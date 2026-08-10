@@ -9,12 +9,12 @@
 #include "Engine/Tables/MonsterTable.h"
 
 #include "Library/Logger/Logger.h"
+#include "Library/Tsv/TsvReader.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Split.h"
 #include "Utility/String/Transformations.h"
 
 MapTable *pMapTable;
@@ -67,7 +67,7 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
                               std::string_view difficulty, std::string_view countRange) {
         MapEncounter result;
 
-        std::string name = unquote(monsterName);
+        std::string name(monsterName);
         if (name != "0") // mapstats.txt writes "0" for a missing encounter.
             result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): MM8's mapless rows 62 to 73 and 75 and MM6's Hive name monsters their dmonlist.bin lacks.
 
@@ -94,27 +94,26 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         return result;
     };
 
-    for (std::string_view line : split(mapStats.str()).by("\r\n").drop(3).skip("")) {
-        std::array<std::string_view, 30> tokens = split(line).by('\t');
-        MapId mapId = static_cast<MapId>(fromString<int>(tokens[0]));
+    for (TsvLine line : TsvReader(mapStats).drop(3).skip(&TsvLine::isEmpty)) {
+        MapId mapId = static_cast<MapId>(line[0].as<int>());
         MapData &info = pInfos[mapId];
-        info.name = unquote(tokens[1]);
-        info.fileName = ascii::toLower(unquote(tokens[2]));
-        info.numResets = fromString<int>(tokens[3]);
-        info.firstVisitedAt = fromString<int>(tokens[4]);
-        info.perceptionDifficulty = fromString<int>(tokens[5]);
-        info.respawnIntervalDays = fromString<int>(tokens[6]);
-        info.alertDays = fromString<int>(tokens[7]);
-        info.baseStealingFine = fromString<int>(tokens[8]);
-        info.disarmDifficulty = fromString<int>(tokens[9]);
-        info.trapDamageD20DiceCount = fromString<int>(tokens[10]);
-        info.mapTreasureLevel = static_cast<MapTreasureLevel>(fromString<int>(tokens[11]));
-        info.encounterChance = fromString<int>(tokens[12]);
-        info.encounters[0] = parseEncounter(info.fileName, tokens[13], tokens[16], tokens[18], tokens[19]);
-        info.encounters[1] = parseEncounter(info.fileName, tokens[14], tokens[20], tokens[22], tokens[23]);
-        info.encounters[2] = parseEncounter(info.fileName, tokens[15], tokens[24], tokens[26], tokens[27]);
-        info.musicId = static_cast<MusicId>(fromString<int>(tokens[28]));
-        info.uEAXEnv = valueOr(eaxEnvMap, std::string(tokens[29]), 26);
+        info.name = line[1];
+        info.fileName = ascii::toLower(line[2]);
+        info.numResets = line[3].as<int>();
+        info.firstVisitedAt = line[4].as<int>();
+        info.perceptionDifficulty = line[5].as<int>();
+        info.respawnIntervalDays = line[6].as<int>();
+        info.alertDays = line[7].as<int>();
+        info.baseStealingFine = line[8].as<int>();
+        info.disarmDifficulty = line[9].as<int>();
+        info.trapDamageD20DiceCount = line[10].as<int>();
+        info.mapTreasureLevel = static_cast<MapTreasureLevel>(line[11].as<int>());
+        info.encounterChance = line[12].as<int>();
+        info.encounters[0] = parseEncounter(info.fileName, line[13], line[16], line[18], line[19]);
+        info.encounters[1] = parseEncounter(info.fileName, line[14], line[20], line[22], line[23]);
+        info.encounters[2] = parseEncounter(info.fileName, line[15], line[24], line[26], line[27]);
+        info.musicId = static_cast<MusicId>(line[28].as<int>());
+        info.uEAXEnv = valueOr(eaxEnvMap, std::string(line[29]), 26);
     }
 }
 
