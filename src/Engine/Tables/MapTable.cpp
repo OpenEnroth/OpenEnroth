@@ -94,26 +94,26 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         return result;
     };
 
-    for (TsvLine line : TsvReader(mapStats).drop(3).skip(&TsvLine::isBlank)) {
-        MapId mapId = static_cast<MapId>(line[0].as<int>());
+    for (TsvLine cells : TsvReader(mapStats).drop(3).skip(&TsvLine::isBlank)) {
+        MapId mapId = static_cast<MapId>(cells[0].as<int>());
         MapData &info = pInfos[mapId];
-        info.name = line[1];
-        info.fileName = ascii::toLower(line[2]);
-        info.numResets = line[3].as<int>();
-        info.firstVisitedAt = line[4].as<int>();
-        info.perceptionDifficulty = line[5].as<int>();
-        info.respawnIntervalDays = line[6].as<int>();
-        info.alertDays = line[7].as<int>();
-        info.baseStealingFine = line[8].as<int>();
-        info.disarmDifficulty = line[9].as<int>();
-        info.trapDamageD20DiceCount = line[10].as<int>();
-        info.mapTreasureLevel = static_cast<MapTreasureLevel>(line[11].as<int>());
-        info.encounterChance = line[12].as<int>();
-        info.encounters[0] = parseEncounter(info.fileName, line[13], line[16], line[18], line[19]);
-        info.encounters[1] = parseEncounter(info.fileName, line[14], line[20], line[22], line[23]);
-        info.encounters[2] = parseEncounter(info.fileName, line[15], line[24], line[26], line[27]);
-        info.musicId = static_cast<MusicId>(line[28].as<int>());
-        info.uEAXEnv = valueOr(eaxEnvMap, std::string(line[29]), 26);
+        info.name = cells[1];
+        info.fileName = ascii::toLower(cells[2]);
+        info.numResets = cells[3].as<int>();
+        info.firstVisitedAt = cells[4].as<int>();
+        info.perceptionDifficulty = cells[5].as<int>();
+        info.respawnIntervalDays = cells[6].as<int>();
+        info.alertDays = cells[7].as<int>();
+        info.baseStealingFine = cells[8].as<int>();
+        info.disarmDifficulty = cells[9].as<int>();
+        info.trapDamageD20DiceCount = cells[10].as<int>();
+        info.mapTreasureLevel = static_cast<MapTreasureLevel>(cells[11].as<int>());
+        info.encounterChance = cells[12].as<int>();
+        info.encounters[0] = parseEncounter(info.fileName, cells[13], cells[16], cells[18], cells[19]);
+        info.encounters[1] = parseEncounter(info.fileName, cells[14], cells[20], cells[22], cells[23]);
+        info.encounters[2] = parseEncounter(info.fileName, cells[15], cells[24], cells[26], cells[27]);
+        info.musicId = static_cast<MusicId>(cells[28].as<int>());
+        info.uEAXEnv = valueOr(eaxEnvMap, std::string(cells[29]), 26);
     }
 }
 
