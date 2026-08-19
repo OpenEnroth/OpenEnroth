@@ -45,9 +45,9 @@ bool Localization::initialize() {
     Blob globalBlob = engine->resources()->eventsText("global.txt");
 
     // global.txt table structure: index | text (localized).
-    for (TsvLine line : TsvReader(globalBlob).drop(2).skip(&TsvLine::isBlank)) {
-        LstrId i = static_cast<LstrId>(line[0].as<int>());
-        _localizationStrings[i] = line[1];
+    for (TsvLine cells : TsvReader(globalBlob).drop(2).skip(&TsvLine::isBlank)) {
+        LstrId i = static_cast<LstrId>(cells[0].as<int>());
+        _localizationStrings[i] = cells[1];
     }
 
     // Only the Russian (Buka) localization uses `^`-tokens, see `sprintfex` in `mm7text_ru.h`.
@@ -323,12 +323,12 @@ void Localization::initializeSkillNames() {
 
     // skilldes.txt table structure: name | description | normal | expert | master | grandmaster (all fields localized).
     Blob skillDesBlob = engine->resources()->eventsText("skilldes.txt");
-    for (auto [line, i] : TsvReader(skillDesBlob).drop(1).skip(&TsvLine::isBlank).zip(allVisibleSkills())) {
-        _skillDescriptions[i] = line[1];
-        _skillDescriptionsNormal[i] = line[2];
-        _skillDescriptionsExpert[i] = line[3];
-        _skillDescriptionsMaster[i] = line[4];
-        _skillDescriptionsGrand[i] = line[5];
+    for (auto [cells, i] : TsvReader(skillDesBlob).drop(1).skip(&TsvLine::isBlank).zip(allVisibleSkills())) {
+        _skillDescriptions[i] = cells[1];
+        _skillDescriptionsNormal[i] = cells[2];
+        _skillDescriptionsExpert[i] = cells[3];
+        _skillDescriptionsMaster[i] = cells[4];
+        _skillDescriptionsGrand[i] = cells[5];
     }
 }
 
@@ -380,8 +380,8 @@ void Localization::initializeClassNames() {
 
     // class.txt table structure: name (localized) | description (localized) | base class name (not localized, not used).
     Blob classBlob = engine->resources()->eventsText("class.txt");
-    for (auto [line, i] : TsvReader(classBlob).drop(1).skip(&TsvLine::isBlank).zip(_classDescriptions.indices()))
-        _classDescriptions[i] = line[1];
+    for (auto [cells, i] : TsvReader(classBlob).drop(1).skip(&TsvLine::isBlank).zip(_classDescriptions.indices()))
+        _classDescriptions[i] = cells[1];
 }
 
 //----- (00452B95) --------------------------------------------------------
@@ -455,8 +455,8 @@ void Localization::initializeAttributeNames() {
     // stats.txt table structure: name | description (all fields localized).
     Blob statsBlob = engine->resources()->eventsText("stats.txt");
     std::array<std::string, 26> statsDescs;
-    for (auto [line, i] : TsvReader(statsBlob).drop(1).skip(&TsvLine::isBlank).zip(Segment<size_t>(0, 25)))
-        statsDescs[i] = line[1];
+    for (auto [cells, i] : TsvReader(statsBlob).drop(1).skip(&TsvLine::isBlank).zip(Segment<size_t>(0, 25)))
+        statsDescs[i] = cells[1];
     for (Attribute i : Segment(ATTRIBUTE_FIRST_STAT, ATTRIBUTE_LAST_STAT))
         _attributeDescriptions[i] = statsDescs[std::to_underlying(i)];
     _hpDescription = statsDescs[7];

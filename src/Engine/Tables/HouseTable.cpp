@@ -76,25 +76,25 @@ void initializeHouses(const Blob &houses) {
         {"Mercenary Guild", HOUSE_TYPE_TOWN_HALL}, // This is MM6 only. TODO(captainurist): Is this right and not Merc Guild (18)?
     };
 
-    for (TsvLine line : TsvReader(houses).drop(2).skip(&TsvLine::isBlank)) {
+    for (TsvLine cells : TsvReader(houses).drop(2).skip(&TsvLine::isBlank)) {
         // Lines are ragged and many numeric cells are empty, so those default to 0.
 
         // TODO(captainurist): We don't check if int is in range. A better way would be to deal away with enums
         //                     entirely, and just use typed ids. Do this once we iron out the details of how #mm6
         //                     enums will be handled by the engine. Also apply to other table parsers.
-        HouseId houseId = static_cast<HouseId>(line[0].as<int>());
-        houseTable[houseId].uType = line[2].empty() ? HOUSE_TYPE_INVALID : valueOr(houseTypeMap, line[2], HOUSE_TYPE_MERCENARY_GUILD);
-        houseTable[houseId].uAnimationID = intOrZero(line[4]);
-        houseTable[houseId].name = line[5];
-        houseTable[houseId].pProprieterName = line[6];
-        houseTable[houseId].pProprieterTitle = line[7];
-        houseTable[houseId].fPriceMultiplier = floatOrZero(line[12]);
-        houseTable[houseId].flt_24 = floatOrZero(line[13]);
-        houseTable[houseId].generation_interval_days = intOrZero(line[15]);
-        houseTable[houseId].uOpenTime = intOrZero(line[18]);
-        houseTable[houseId].uCloseTime = intOrZero(line[19]);
-        houseTable[houseId].uExitPicID = intOrZero(line[20]);
-        houseTable[houseId].uExitMapID = static_cast<MapId>(intOrZero(line[21]));
-        houseTable[houseId]._quest_bit = static_cast<QuestBit>(intOrZero(line[22]));
+        HouseId houseId = static_cast<HouseId>(cells[0].as<int>());
+        houseTable[houseId].uType = cells[2].empty() ? HOUSE_TYPE_INVALID : valueOr(houseTypeMap, cells[2], HOUSE_TYPE_MERCENARY_GUILD);
+        houseTable[houseId].uAnimationID = intOrZero(cells[4]);
+        houseTable[houseId].name = cells[5];
+        houseTable[houseId].pProprieterName = cells[6];
+        houseTable[houseId].pProprieterTitle = cells[7];
+        houseTable[houseId].fPriceMultiplier = floatOrZero(cells[12]);
+        houseTable[houseId].flt_24 = floatOrZero(cells[13]);
+        houseTable[houseId].generation_interval_days = intOrZero(cells[15]);
+        houseTable[houseId].uOpenTime = intOrZero(cells[18]);
+        houseTable[houseId].uCloseTime = intOrZero(cells[19]);
+        houseTable[houseId].uExitPicID = intOrZero(cells[20]);
+        houseTable[houseId].uExitMapID = static_cast<MapId>(intOrZero(cells[21]));
+        houseTable[houseId]._quest_bit = static_cast<QuestBit>(intOrZero(cells[22]));
     }
 }
