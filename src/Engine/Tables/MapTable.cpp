@@ -94,7 +94,7 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         return result;
     };
 
-    for (TsvLine line : TsvReader(mapStats).drop(3).skip(&TsvLine::isEmpty)) {
+    for (TsvLine line : TsvReader(mapStats).drop(3).skip(&TsvLine::isBlank)) {
         MapId mapId = static_cast<MapId>(line[0].as<int>());
         MapData &info = pInfos[mapId];
         info.name = line[1];
