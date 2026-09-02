@@ -36,6 +36,7 @@
 #include "Engine/Resources/EngineFileSystem.h"
 
 #include "Engine/Spells/SpellEnums.h"
+#include "Engine/Timer.h"
 
 #include "Media/MediaPlayer.h"
 
@@ -1556,9 +1557,8 @@ GAME_TEST(Issues, Issue920) {
     float groundZ = pActors[titanId].pos.z;
 
     auto stateTape = actorTapes.aiState(titanId);
-    auto zTape = actorTapes.custom(titanId, [] (const Actor &actor) { return actor.pos.z; });
+    auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, actor.pos.z); });
     auto backgroundTape = actorTapes.custom(titanId, [] (const Actor &actor) { return !(actor.attributes & ACTOR_FULL_AI_STATE); });
-    auto midairTape = tapes.custom([] { return countActorsActingInMidair(); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(250); // Lands at about 4s in, this is 6.25s.
@@ -1566,8 +1566,8 @@ GAME_TEST(Issues, Issue920) {
 
     EXPECT_EQ(backgroundTape, tape(true)); // Never made it into full AI state.
     EXPECT_CONTAINS(stateTape, InPain); // Got hurt...
-    EXPECT_GT(zTape.max(), groundZ + 500); // ...went flying...
-    EXPECT_EQ(midairTape.max(), 0); // ...without getting up in the air...
+    EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), groundZ + 500); // ...went flying...
+    EXPECT_FALSE(flightTape.contains([=] (const auto &p) { return p.second > groundZ + 100 && p.first != InPain; })); // ...in pain all the way up and down...
     EXPECT_FALSE(pActors[titanId].isAirborne()); // ...landed...
     EXPECT_NE(stateTape.back(), InPain); // ...and got up.
 }
