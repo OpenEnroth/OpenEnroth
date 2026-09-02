@@ -1558,7 +1558,7 @@ GAME_TEST(Issues, Issue920) {
     auto stateTape = actorTapes.aiState(titanId);
     auto zTape = actorTapes.custom(titanId, [] (const Actor &actor) { return actor.pos.z; });
     auto backgroundTape = actorTapes.custom(titanId, [] (const Actor &actor) { return !(actor.attributes & ACTOR_FULL_AI_STATE); });
-    auto midairTape = tapes.custom([] { return countBackgroundActorsActingInMidair(); });
+    auto midairTape = tapes.custom([] { return countActorsActingInMidair(); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(250); // Lands at about 4s in, this is 6.25s.
