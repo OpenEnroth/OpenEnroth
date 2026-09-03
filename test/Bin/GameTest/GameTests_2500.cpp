@@ -365,6 +365,12 @@ GAME_TEST(Prs, Pr2599) {
 
 // 2600
 
+GAME_TEST(Prs, Pr2610) {
+    // Reading the tables trims every cell, and this string ends with the space that separates it from the restock
+    // duration appended after it in DrawShops_next_generation_time_string. Trimming it drew "Please try back in3 Days".
+    EXPECT_EQ(localization->str(LSTR_PLEASE_TRY_BACK_IN), "Please try back in ");
+}
+
 GAME_TEST(Prs, Pr2615a) {
     // A decoration's clickable reach extends past the mouse interaction depth by the decoration's radius, so a big
     // one is clickable from further away than its center. This campfire is at depth 560 with radius 52, clickable
