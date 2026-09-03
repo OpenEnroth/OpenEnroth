@@ -1,7 +1,6 @@
 #include "MapTable.h"
 
 #include <cassert>
-#include <array>
 #include <map>
 #include <string>
 
