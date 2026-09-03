@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <array>
 #include <map>
 #include <string>
 
