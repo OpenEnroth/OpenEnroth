@@ -17,4 +17,10 @@ std::vector<Path> resolveMm8Paths(Environment *environment);
 
 bool validateMm7Path(PathView dataPath, std::string *missingFile);
 
+/**
+ * @param environment                   Environment to read the platform's user folder from.
+ * @return                              Folder holding saves, config and the crash log. Never empty, falling
+ *                                      back to the working directory when the platform has no user folder to
+ *                                      give.
+ */
 Path resolveMm7UserPath(Environment *environment);

@@ -85,7 +85,7 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
         throw Exception("--exit-after-start can't be used with a subcommand.");
 
     // Resolved here rather than by each consumer, so that the crash log and the saves can't end up in different
-    // folders. Stays empty if there's no user folder to be had, and everything downstream handles that.
+    // folders. Never empty afterwards, so no consumer needs a fallback of its own.
     if (result.userPath.isEmpty())
         result.userPath = resolveMm7UserPath(env.get());
 
