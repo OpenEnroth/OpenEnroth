@@ -10,6 +10,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/Evt/Processor.h"
 #include "Engine/PartyPlacement.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/LOD.h"
@@ -62,6 +63,7 @@ bool loadGame(std::string_view fileName) {
         return false;
     }
     engine->_lastLoadedSaveFileName = fileName;
+    onGameLoad();
 
     // What's left was meant for the old game.
     engine->_messageQueue->clearAll();

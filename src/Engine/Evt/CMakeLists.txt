@@ -17,6 +17,7 @@ set(ENGINE_EVENTS_HEADERS
         EvtContext.h
         EvtContinuation.h
         EvtEnums.h
+        EvtScripts.h
         Processor.h
         EvtEnumFunctions.h)
 
