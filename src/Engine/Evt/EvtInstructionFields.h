@@ -68,12 +68,14 @@ void assignEvtField(Member *member, const Value &value, const char *name) {
 
 /**
  * Walks the fields of an instruction in the order that an evt record stores them, after the step and the opcode, and
- * calls `visitor(type, name, member, convert)` for each field:
+ * calls `visitor(type, name, member, convert, fromScript)` for each field:
  * - `type` is a `std::type_identity` of what the record stores. A string ends with a zero there.
  * - `name` is MMExtension's name of the field, as a `const char *`.
  * - `member` is a pointer to the member that holds the field.
  * - `convert` takes what the record stores and returns what goes into the member. It's `std::identity` for most
  *   fields.
+ * - `fromScript` takes what a script passes for the field, as the member's type, and returns what goes into the
+ *   member. It's `std::identity` for most fields too.
  *
  * A field that OpenEnroth doesn't keep is padding. Its name is `nullptr` and its member is a null `void *`.
  *
@@ -90,14 +92,17 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
 
     auto fld = overload(
         [&](auto type, const char *name, auto *member) {
-            visitor(type, name, member, std::identity());
+            visitor(type, name, member, std::identity(), std::identity());
         },
         [&](auto type, const char *name, auto *member, auto &&convert) {
-            visitor(type, name, member, convert);
+            visitor(type, name, member, convert, std::identity());
+        },
+        [&](auto type, const char *name, auto *member, auto &&convert, auto &&fromScript) {
+            visitor(type, name, member, convert, fromScript);
         }
     );
     auto pad = [&](auto type) {
-        visitor(type, static_cast<const char *>(nullptr), static_cast<void *>(nullptr), std::identity());
+        visitor(type, static_cast<const char *>(nullptr), static_cast<void *>(nullptr), std::identity(), std::identity());
     };
 
     auto &data = ir.data;
@@ -289,6 +294,8 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u8, "Skill", &data.check_skill_descr.skill_type);
         fld(u8, "Mastery", &data.check_skill_descr.skill_mastery, [](uint8_t mastery) {
             return mastery == 0 ? MASTERY_NONE : static_cast<Mastery>(mastery + 1); // 0 is any mastery, 1 to 3 are expert to grandmaster.
+        }, [](Mastery mastery) {
+            return mastery == MASTERY_NOVICE ? MASTERY_NONE : mastery; // A script passes novice for any mastery.
         });
         fld(u32, "Level", &data.check_skill_descr.skill_level);
         fld(u8, "jump", &ir.target_step);
@@ -315,14 +322,16 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u32, "Greeting", &data.npc_descr.greeting);
         return true;
     case EVENT_IsActorKilled:
-    case EVENT_CanShowTopic_IsActorKilled: // TODO(yoctozepto): not present in used MM7 data
+    case EVENT_CanShowTopic_IsActorKilled: { // TODO(yoctozepto): not present in used MM7 data
         fld(u8, "CheckType", &data.actor_descr.policy);
-        fld(u32, "Id", &data.actor_descr.param, [&](uint32_t id) -> int {
-            return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id + 1 : id; // Evt scripts count monster ids from 0.
-        });
+        auto monsterId = [&](int id) { // Evt files and scripts count monster ids from 0.
+            return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id + 1 : id;
+        };
+        fld(u32, "Id", &data.actor_descr.param, monsterId, monsterId);
         fld(u8, "Count", &data.actor_descr.num);
         fld(u8, "jump", &ir.target_step);
         return true;
+    }
     case EVENT_CheckSeason:
         fld(u8, "Season", &data.season);
         fld(u8, "jump", &ir.target_step);

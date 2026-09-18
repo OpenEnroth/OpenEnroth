@@ -57,6 +57,10 @@ void EvtProgram::add(int eventId, EvtInstruction ir) {
     }
 }
 
+void EvtProgram::remove(int eventId) {
+    _eventsById.erase(eventId);
+}
+
 void EvtProgram::clear() {
     _eventsById.clear();
 }
