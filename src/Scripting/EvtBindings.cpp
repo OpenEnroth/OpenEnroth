@@ -128,10 +128,9 @@ static EvtInstruction scriptInstruction(EvtOpcode opcode, std::string_view comma
     EvtInstruction result(opcode);
 
     std::vector<std::string_view> names; // In the order of positional arguments.
-    visitEvtFields(result, [&]<class Member>(auto, const char *name, Member *member, auto &&, auto &&) {
-        if constexpr (!std::is_void_v<Member>)
-            if (static_cast<void *>(member) != &result.target_step)
-                names.push_back(name);
+    visitEvtFields(result, [&](auto, const char *name, auto *member, auto &&, auto &&) {
+        if (name && static_cast<const void *>(member) != &result.target_step)
+            names.push_back(name);
     });
     for (const auto &[key, _] : args) {
         if (key.is<std::string>()) {
@@ -144,11 +143,11 @@ static EvtInstruction scriptInstruction(EvtOpcode opcode, std::string_view comma
 
     int position = 0;
     visitEvtFields(result, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&, auto &&fromScript) {
-        if constexpr (!std::is_void_v<Member>) {
-            if (static_cast<void *>(member) == &result.target_step)
-                return; // The flow that the instruction returns tells whether it jumped.
+        if (!name || static_cast<const void *>(member) == &result.target_step)
+            return; // The flow that the instruction returns tells whether it jumped.
 
-            position++;
+        position++;
+        if constexpr (!std::is_void_v<Member>) {
             sol::object value = args[name];
             if (isNil(value))
                 value = args[position];
