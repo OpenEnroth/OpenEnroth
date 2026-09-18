@@ -77,7 +77,8 @@ void assignEvtField(Member *member, const Value &value, const char *name) {
  * - `fromScript` takes what a script passes for the field, as the member's type, and returns what goes into the
  *   member. It's `std::identity` for most fields too.
  *
- * A field that OpenEnroth doesn't keep is padding. Its name is `nullptr` and its member is a null `void *`.
+ * A field that OpenEnroth doesn't keep is padding. Its member is a null `void *`, and its name is `nullptr` unless
+ * MMExtension has one for it.
  *
  * @param ir                            Instruction to walk, with its opcode set. Can be const.
  * @param visitor                       Visitor to call.
@@ -101,9 +102,14 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
             visitor(type, name, member, convert, fromScript);
         }
     );
-    auto pad = [&](auto type) {
-        visitor(type, static_cast<const char *>(nullptr), static_cast<void *>(nullptr), std::identity(), std::identity());
-    };
+    auto pad = overload(
+        [&](auto type) {
+            visitor(type, static_cast<const char *>(nullptr), static_cast<void *>(nullptr), std::identity(), std::identity());
+        },
+        [&](auto type, const char *name) {
+            visitor(type, name, static_cast<void *>(nullptr), std::identity(), std::identity());
+        }
+    );
 
     auto &data = ir.data;
 
@@ -158,7 +164,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(str, "Name", &ir.str);
         return true;
     case EVENT_ShowMovie:
-        pad(u8); // TODO(yoctozepto): always 1 in MM7 data, check MM6&8
+        pad(u8, "DoubleSize"); // TODO(yoctozepto): always 1 in MM7 data, check MM6&8
         // TODO(captainurist): rename movie_unknown_field to exit_current_screen.
         fld(u8, "ExitCurrentScreen", &data.movie_unknown_field);
         fld(str, "Name", &ir.str);
