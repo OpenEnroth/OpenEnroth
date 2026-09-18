@@ -162,6 +162,11 @@ void EvtInterpreter::prepare(EvtContext context) {
         _instructions = program.function(context.eventId);
 }
 
+void EvtInterpreter::prepareInstructions(EvtContext context) {
+    _context = context;
+    _instructions.clear();
+}
+
 EvtTransition EvtInterpreter::execute(int startStep) {
     assert(startStep >= 0);
 

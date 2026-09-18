@@ -1,0 +1,346 @@
+#include "EvtBindings.h"
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+#include "Engine/Engine.h"
+#include "Engine/Evt/EvtInstruction.h"
+#include "Engine/Evt/EvtInstructionFields.h"
+#include "Engine/Evt/EvtInterpreter.h"
+#include "Engine/Evt/Processor.h"
+#include "Engine/Party.h"
+#include "Engine/Random/Random.h"
+#include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Tables/HouseTable.h"
+
+#include "Library/Logger/Logger.h"
+#include "Library/Serialization/Serialization.h"
+
+#include "Utility/Exception.h"
+#include "Utility/String/Ascii.h"
+
+#include "ScriptingSystem.h"
+
+/**
+ * What one running handler executes its commands in.
+ */
+struct EvtScriptContext {
+    EvtInterpreter interpreter;
+    int eventId = 0;
+};
+
+namespace {
+
+/**
+ * How a script calls an evt command.
+ */
+enum class EvtScriptCall {
+    EVT_SCRIPT_CALL_NONE, // Scripts do it with Lua: control flow, triggers, hints, topic checks and `evt.ForPlayer`.
+    EVT_SCRIPT_CALL_ACTION,
+    EVT_SCRIPT_CALL_CONDITION, // Returns whether the condition holds.
+};
+using enum EvtScriptCall;
+
+} // namespace
+
+static EvtScriptCall scriptCall(EvtOpcode opcode) {
+    switch (opcode) {
+    case EVENT_Exit:
+    case EVENT_MouseOver:
+    case EVENT_RandomGoTo:
+    case EVENT_OnTimer:
+    case EVENT_ForPartyMember:
+    case EVENT_Jmp:
+    case EVENT_OnMapReload:
+    case EVENT_OnLongTimer:
+    case EVENT_OnCanShowDialogItemCmp:
+    case EVENT_EndCanShowDialogItem:
+    case EVENT_SetCanShowDialogItem:
+    case EVENT_CanShowTopic_IsActorKilled:
+    case EVENT_OnMapLeave:
+        return EVT_SCRIPT_CALL_NONE;
+    case EVENT_Compare:
+    case EVENT_CheckSkill:
+    case EVENT_IsActorKilled:
+    case EVENT_CheckSeason:
+        return EVT_SCRIPT_CALL_CONDITION;
+    default:
+        EvtInstruction ir(opcode);
+        return visitEvtFields(ir, [](auto &&...) {}) ? EVT_SCRIPT_CALL_ACTION : EVT_SCRIPT_CALL_NONE;
+    }
+}
+
+static bool isNil(const sol::object &value) {
+    return !value.valid() || value.is<sol::lua_nil_t>();
+}
+
+static EvtTargetCharacter toPlayer(const sol::object &value, std::string_view what) {
+    if (value.is<std::string>()) {
+        EvtTargetCharacter result = CHOOSE_ACTIVE;
+        if (tryDeserialize(value.as<std::string>(), &result))
+            return result;
+        throw Exception("{}: unknown player '{}'", what, value.as<std::string>());
+    }
+
+    int result = value.as<int>();
+    if (result < std::to_underlying(CHOOSE_PLAYER1) || result > std::to_underlying(CHOOSE_RANDOM))
+        throw Exception("{}: player {} is out of range", what, result);
+    return static_cast<EvtTargetCharacter>(result);
+}
+
+template<class Member>
+static int64_t scriptNumber(const sol::object &value, std::string_view what) {
+    if (isNil(value))
+        return 0;
+
+    if constexpr (std::is_same_v<Member, EvtVariable>) {
+        if (value.is<std::string>()) {
+            EvtVariable variable = VAR_Sex;
+            if (!tryDeserialize(value.as<std::string>(), &variable))
+                throw Exception("{}: unknown variable '{}'", what, value.as<std::string>());
+            return std::to_underlying(variable);
+        }
+    }
+
+    if (value.is<bool>())
+        return value.as<bool>();
+    if (!value.is<double>())
+        throw Exception("{} takes a number", what);
+    return std::llround(value.as<double>());
+}
+
+/**
+ * @param opcode                        Command that the script calls.
+ * @param command                       Its name.
+ * @param args                          Its arguments, by field name, by position, or a mix of the two.
+ * @param player                        Current player of the script, for a player field that the call leaves out.
+ * @return                              The instruction that runs the call.
+ * @throws Exception                    If an argument isn't a field of the command, or doesn't fit it.
+ */
+static EvtInstruction scriptInstruction(EvtOpcode opcode, std::string_view command, const sol::table &args, EvtTargetCharacter player) {
+    EvtInstruction result(opcode);
+
+    std::vector<std::string_view> names; // In the order of positional arguments.
+    visitEvtFields(result, [&]<class Member>(auto, const char *name, Member *member, auto &&, auto &&) {
+        if constexpr (!std::is_void_v<Member>)
+            if (static_cast<void *>(member) != &result.target_step)
+                names.push_back(name);
+    });
+    for (const auto &[key, _] : args) {
+        if (key.is<std::string>()) {
+            if (!std::ranges::contains(names, key.as<std::string>()))
+                throw Exception("evt.{} has no field '{}'", command, key.as<std::string>());
+        } else if (!key.is<int>() || key.as<int>() < 1 || key.as<int>() > static_cast<int>(names.size())) {
+            throw Exception("evt.{} takes {} arguments at most", command, names.size());
+        }
+    }
+
+    int position = 0;
+    visitEvtFields(result, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&, auto &&fromScript) {
+        if constexpr (!std::is_void_v<Member>) {
+            if (static_cast<void *>(member) == &result.target_step)
+                return; // The flow that the instruction returns tells whether it jumped.
+
+            position++;
+            sol::object value = args[name];
+            if (isNil(value))
+                value = args[position];
+
+            std::string what = fmt::format("evt.{}: field {}", command, name);
+            if constexpr (std::is_same_v<Member, std::string>) {
+                if (!isNil(value) && !value.is<std::string>())
+                    throw Exception("{} takes a string", what);
+                assignEvtField<Wire>(member, isNil(value) ? std::string() : value.as<std::string>(), name);
+            } else if constexpr (std::is_same_v<Member, EvtTargetCharacter>) {
+                assignEvtField<Wire>(member, isNil(value) ? player : toPlayer(value, what), name);
+            } else if constexpr (std::is_same_v<Member, bool>) {
+                assignEvtField<Wire>(member, fromScript(scriptNumber<Member>(value, what) != 0), name);
+            } else {
+                Member scriptValue = {}; // What the script passes, checked against the field before it's converted.
+                assignEvtField<Wire>(&scriptValue, scriptNumber<Member>(value, what), name);
+                assignEvtField<Wire>(member, fromScript(scriptValue), name);
+            }
+        }
+    });
+    return result;
+}
+
+/**
+ * @return                              Whether the command's condition held, or nil if it's not a condition. Then
+ *                                      "ok", "exit" if the handler has to stop, or "wait" if it has to stop until
+ *                                      the engine resumes the event.
+ */
+static std::tuple<sol::object, std::string> execute(EvtScriptContext &context, sol::this_state state, const std::string &name, const sol::table &args,
+                                                    const sol::object &player) {
+    EvtOpcode opcode = EVENT_Invalid;
+    if (!tryDeserialize(name, &opcode))
+        throw Exception("evt.{} doesn't exist", name);
+    EvtScriptCall call = scriptCall(opcode);
+    if (call == EVT_SCRIPT_CALL_NONE)
+        throw Exception("evt.{} can't be called from a script", name);
+
+    EvtTargetCharacter who = toPlayer(player, "evt.Player");
+    EvtInstruction ir = scriptInstruction(opcode, name, args, who);
+
+    context.interpreter.setTargetCharacter(who);
+    EvtFlow flow = context.interpreter.executeInstruction(ir);
+
+    sol::object result = sol::make_object(state, sol::lua_nil);
+    if (call == EVT_SCRIPT_CALL_CONDITION)
+        result = sol::make_object(state, flow.type == EVT_FLOW_JUMP);
+
+    switch (flow.type) {
+        case EVT_FLOW_STOP: return {result, "exit"};
+        case EVT_FLOW_YIELD: return {result, "wait"};
+        default: return {result, "ok"};
+    }
+}
+
+static EvtProgram &program(bool isGlobal) {
+    return isGlobal ? engine->_globalEventMap : engine->_localEventMap;
+}
+
+static std::vector<std::string> scriptsIn(std::string_view folder, std::function<bool(std::string_view)> filter) {
+    std::vector<std::string> result;
+    if (!dfs->exists(folder))
+        return result;
+
+    for (const DirectoryEntry &entry : dfs->ls(folder))
+        if (entry.type == FILE_REGULAR && filter(ascii::toLower(entry.name)))
+            result.push_back(fmt::format("{}/{}", folder, entry.name));
+    std::ranges::sort(result);
+    return result;
+}
+
+static std::tuple<sol::object, sol::object> loadChunk(sol::state_view lua, std::string_view code, const std::string &chunkName, const sol::table &environment) {
+    sol::load_result chunk = lua.load(code, chunkName);
+    if (!chunk.valid())
+        return {sol::make_object(lua, sol::lua_nil), sol::make_object(lua, chunk.get<sol::error>().what())};
+    sol::function result = chunk.get<sol::function>();
+    lua["setfenv"](result, environment);
+    return {result, sol::make_object(lua, sol::lua_nil)};
+}
+
+/**
+ * @param period                        Timer period in ticks.
+ * @param start                         Time of day in ticks for a daily timer, if the timer follows the calendar.
+ * @return                              The `OnTimer` or `OnLongTimer` instruction that fires the same way.
+ */
+static EvtInstruction timerInstruction(int64_t period, std::optional<double> start) {
+    EvtInstruction result(start ? EVENT_OnLongTimer : EVENT_OnTimer);
+    auto &timer = result.data.timer_descr;
+    if (!start) {
+        int64_t halfMinutes = period / Duration::fromSeconds(30).ticks();
+        if (halfMinutes < 1 || halfMinutes > 0xFFFF || halfMinutes * Duration::fromSeconds(30).ticks() != period)
+            throw Exception("Timer: a period of {} ticks isn't a whole number of half minutes", period);
+        timer.alt_halfmin_interval = halfMinutes;
+    } else {
+        Duration timeOfDay = Duration::fromSeconds(std::llround(*start * Duration::fromSeconds(30).seconds() / Duration::fromSeconds(30).ticks()));
+        bool isYearly = period == Duration::fromYears(1).ticks();
+        bool isMonthly = period == Duration::fromDays(28).ticks();
+        bool isWeekly = period == Duration::fromDays(7).ticks();
+        if (!isYearly && !isMonthly && !isWeekly && period != Duration::fromDays(1).ticks())
+            throw Exception("Timer: a calendar timer fires every const.Day, const.Week, const.Month or const.Year");
+        if (timeOfDay < 0_ticks || timeOfDay >= Duration::fromDays(1))
+            throw Exception("Timer: the start has to be a time of day");
+        timer.is_yearly = isYearly;
+        timer.is_monthly = isMonthly;
+        timer.is_weekly = isWeekly;
+        timer.daily_start_hour = timeOfDay.hours() % 24;
+        timer.daily_start_minute = timeOfDay.minutes() % 60;
+        timer.daily_start_second = timeOfDay.seconds() % 60;
+    }
+    return result;
+}
+
+sol::table EvtBindings::createBindingTable(sol::state_view &solState) const {
+    solState.new_usertype<EvtScriptContext>("EvtScriptContext", sol::no_constructor,
+        "execute", &execute,
+        "isMapExitTriggered", [](const EvtScriptContext &context) { return context.interpreter.isMapExitTriggered(); });
+
+    return solState.create_table_with(
+        "newContext", sol::as_function([](int eventId, bool isGlobal, int targetPid, bool canShowMessages) {
+            auto result = std::make_unique<EvtScriptContext>();
+            result->eventId = eventId;
+            result->interpreter.prepareInstructions(EvtContext(isGlobal ? EVT_SOURCE_GLOBAL : EVT_SOURCE_MAP, eventId, Pid::fromPacked(targetPid), !canShowMessages));
+            return result;
+        }),
+        "defaultPlayer", sol::as_function([] {
+            return std::to_underlying(pParty->hasActiveCharacter() ? CHOOSE_ACTIVE : CHOOSE_RANDOM);
+        }),
+        "commands", sol::as_function([](sol::this_state state) {
+            sol::state_view lua(state);
+            sol::table result = lua.create_table();
+            std::string name;
+            for (int i = 0; i <= 0xFF; i++)
+                if (scriptCall(static_cast<EvtOpcode>(i)) != EVT_SCRIPT_CALL_NONE && trySerialize(static_cast<EvtOpcode>(i), &name))
+                    result.add(name);
+            return result;
+        }),
+        "constants", sol::as_function([](sol::this_state state) {
+            sol::state_view lua(state);
+            sol::table result = lua.create_table();
+            for (const EvtFlagConstant &constant : evtFlagConstants()) {
+                std::string group(constant.group);
+                if (!result[group].valid())
+                    result[group] = lua.create_table();
+                result[group][constant.name] = static_cast<double>(constant.value);
+            }
+            return result;
+        }),
+        "removeEvent", sol::as_function([](bool isGlobal, int eventId) { program(isGlobal).remove(eventId); }),
+        "clearEvents", sol::as_function([](bool isGlobal) { program(isGlobal).clear(); }),
+        "eventCount", sol::as_function([](bool isGlobal) { return program(isGlobal).eventCount(); }),
+        "str", sol::as_function([](int index) -> std::optional<std::string> {
+            if (index < 0 || index >= engine->_levelStrings.size())
+                return std::nullopt;
+            return engine->_levelStrings[index];
+        }),
+        "setStr", sol::as_function([](int index, std::string value) {
+            if (index < 0 || index >= 500)
+                throw Exception("evt.str index {} is out of bounds [0..499]", index);
+            if (index >= engine->_levelStrings.size())
+                engine->_levelStrings.resize(index + 1);
+            engine->_levelStrings[index] = std::move(value);
+        }),
+        "houseName", sol::as_function([](int houseId) -> std::optional<std::string> {
+            if (!houseTable.indices().contains(static_cast<HouseId>(houseId)))
+                return std::nullopt;
+            return houseTable[static_cast<HouseId>(houseId)].name;
+        }),
+        "random", sol::as_function([](int hi) { return grng->random(hi); }),
+        "time", sol::as_function([] { return static_cast<double>(pParty->GetPlayingTime().ticks()); }),
+        "addTimer", sol::as_function([](double period, std::optional<double> start, sol::protected_function callback) {
+            addTimer(timerInstruction(std::llround(period), start), [callback] {
+                sol::protected_function_result result = callback();
+                if (!result.valid()) {
+                    MM_ERROR_IN(ScriptingSystem::ScriptingLogCategory, "Timer failed: {}", result.get<sol::error>().what());
+                } else if (result.get<bool>()) {
+                    onMapLeave(); // The handler sent the party to another map.
+                }
+            });
+        }),
+        "mapScripts", sol::as_function([](std::string mapName) {
+            std::string fileName = ascii::toLower(mapName) + ".lua";
+            return sol::as_table(scriptsIn("scripts/maps", [&](std::string_view name) {
+                return name == fileName || name.ends_with("." + fileName);
+            }));
+        }),
+        "globalScripts", sol::as_function([] {
+            return sol::as_table(scriptsIn("scripts/global", [](std::string_view name) { return name.ends_with(".lua"); }));
+        }),
+        "loadScript", sol::as_function([](sol::this_state state, std::string path, sol::table environment) {
+            return loadChunk(state, dfs->read(path).str(), "@" + path, environment);
+        }),
+        "questBit", sol::as_function([](int bit) { return pParty->_questBits.test(static_cast<QuestBit>(bit)); }),
+        "setQuestBit", sol::as_function([](int bit, bool value) { pParty->_questBits.set(static_cast<QuestBit>(bit), value); }),
+        "mouseItem", sol::as_function([] { return std::to_underlying(pParty->pPickedItem.itemId); })
+    );
+}
