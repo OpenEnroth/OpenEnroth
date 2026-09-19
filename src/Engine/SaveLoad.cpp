@@ -63,7 +63,6 @@ bool loadGame(std::string_view fileName) {
         return false;
     }
     engine->_lastLoadedSaveFileName = fileName;
-    onGameLoad();
 
     // What's left was meant for the old game.
     engine->_messageQueue->clearAll();
@@ -106,6 +105,8 @@ bool loadGame(std::string_view fileName) {
 
     pParty->setActiveCharacterIndex(-1);
     pParty->setActiveToFirstCanAct();
+
+    onGameLoad();
 
 /*
     for (int i = 0; i < 4; ++i) {
