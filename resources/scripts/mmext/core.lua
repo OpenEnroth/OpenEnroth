@@ -564,6 +564,9 @@ local function newTimer(callback, period, startTime, isRefill)
 
     ---@type EvtTimer
     local timer = { callback = callback, period = period, startTime = startTime, isRefill = isRefill, scope = registrationScope() }
+    if isMapRunning and not timer.scope then
+        timer.scope = "map" -- Set by a handler while a map runs, so the handler sets it again on the next map.
+    end
     table.insert(timers, timer)
     if isLevelLoaded then
         registerTimer(timer)
@@ -583,7 +586,7 @@ local function Timer(callback, period, startTime)
 end
 
 --- OpenEnroth doesn't fire timers on a map refill, so this is a `Timer` that the engine checks after the others, like
---- an evt `OnLongTimer`. Without a start time a calendar period fires at midnight.
+--- an evt `OnLongTimer`. Without a start time a daily one fires at midnight.
 ---@param callback function
 ---@param period number?
 ---@param startTime number|boolean?
@@ -679,11 +682,16 @@ end
 ---@param mapName string
 function Core.loadMapScripts(mapName)
     waiting, isMapRunning = nil, false
-    for i = #timers, 1, -1 do
-        if timers[i].scope == "map" then
-            table.remove(timers, i) -- The engine dropped it with the map.
-        elseif not isLevelLoaded then
-            registerTimer(timers[i])
+    for _, list in ipairs({ timers, firstFires }) do
+        for i = #list, 1, -1 do
+            if list[i].scope == "map" then
+                table.remove(list, i) -- The engine dropped it with the map.
+            end
+        end
+    end
+    if not isLevelLoaded then
+        for _, timer in ipairs(timers) do
+            registerTimer(timer)
         end
     end
     isLevelLoaded = true
@@ -725,7 +733,6 @@ function Core.resumeEvent()
     return (resume(frame))
 end
 
-
 ---@param eventId integer
 ---@return string?
 function Core.eventHint(eventId)
@@ -747,13 +754,13 @@ end
 ---@return boolean mapExitTriggered
 function Core.onMapLoad()
     mapExitTriggered, isMapRunning = false, true
-    for _, timer in ipairs(firstFires) do
-        mapExitTriggered = fire(timer) or mapExitTriggered
-    end
-    firstFires = {}
     events.LoadMap(wasInGame)
     events.AfterLoadMap(wasInGame)
     wasInGame = true
+    for _, timer in ipairs(copyList(firstFires)) do
+        mapExitTriggered = fire(timer) or mapExitTriggered
+    end
+    firstFires = {}
     return mapExitTriggered
 end
 

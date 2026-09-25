@@ -48,7 +48,7 @@ namespace {
  * How a script calls an evt command.
  */
 enum class EvtScriptCall {
-    EVT_SCRIPT_CALL_NONE, // Scripts do it with Lua: control flow, triggers, hints, topic checks and `evt.ForPlayer`.
+    EVT_SCRIPT_CALL_NONE, // Not a function. Scripts do control flow, triggers, hints, topic checks and `evt.ForPlayer` in Lua.
     EVT_SCRIPT_CALL_ACTION,
     EVT_SCRIPT_CALL_CONDITION, // Returns whether the condition holds.
 };
@@ -60,7 +60,9 @@ static EvtScriptCall scriptCall(EvtOpcode opcode) {
     switch (opcode) {
     case EVENT_Exit:
     case EVENT_MouseOver:
+    case EVENT_LocationName:
     case EVENT_RandomGoTo:
+    case EVENT_InputString: // The interpreter asserts on it, there is no dialogue for the answer.
     case EVENT_OnTimer:
     case EVENT_ForPartyMember:
     case EVENT_Jmp:
@@ -88,8 +90,8 @@ static bool isNil(const sol::object &value) {
 }
 
 static int64_t toInteger(double value, std::string_view what) {
-    if (!std::isfinite(value))
-        throw Exception("{} takes a finite number", what);
+    if (!std::isfinite(value) || std::abs(value) >= 0x1p53) // Past 2^53 a double doesn't hold every integer.
+        throw Exception("{} takes a whole number smaller than 2^53, got {}", what, value);
     return std::llround(value);
 }
 
@@ -186,8 +188,8 @@ static EvtInstruction scriptInstruction(EvtOpcode opcode, std::string_view comma
 }
 
 /**
- * Rejects the values that the interpreter would use to index past a table. It takes evt files as they ship and
- * doesn't check these itself.
+ * Rejects the values that the interpreter would use to index past a table, or that it asserts on. It takes evt files
+ * as they ship and doesn't check these itself.
  *
  * @param command                       Name of the command.
  * @param ir                            The command as an instruction.
@@ -196,29 +198,47 @@ static EvtInstruction scriptInstruction(EvtOpcode opcode, std::string_view comma
  * @throws Exception                    If a value is out of range.
  */
 static void checkIndices(std::string_view command, const EvtInstruction &ir, EvtTargetCharacter who, const EvtContext &context) {
-    auto check = [&](int64_t value, int64_t size, std::string_view what) {
-        if (value < 0 || value >= size)
-            throw Exception("evt.{}: {} {} is out of range [0, {})", command, what, value, size);
+    auto check = [&]<class T>(T value, T first, T last, std::string_view what) {
+        auto number = [](T x) -> int64_t {
+            if constexpr (std::is_enum_v<T>) {
+                return std::to_underlying(x);
+            } else {
+                return x;
+            }
+        };
+        if (value < first || value > last)
+            throw Exception("evt.{}: {} {} is out of range [{}, {}]", command, what, number(value), number(first), number(last));
     };
+    int lastNpc = pNPCStats->pNPCData.size() - 1;
 
     switch (ir.opcode) {
+        case EVENT_SpeakInHouse:
+            if (ir.data.house_id != HOUSE_THRONEROOM_WIN_GOOD && ir.data.house_id != HOUSE_THRONEROOM_WIN_EVIL)
+                check(ir.data.house_id, HOUSE_FIRST, HOUSE_LAST, "house");
+            break;
         case EVENT_SpeakNPC:
         case EVENT_SetNPCGreeting:
-            check(ir.data.npc_descr.npc_id, pNPCStats->pNPCData.size(), "NPC");
+            check(ir.data.npc_descr.npc_id, 0, lastNpc, "NPC");
             break;
         case EVENT_SetNPCTopic:
-            check(ir.data.npc_topic_descr.npc_id, pNPCStats->pNPCData.size(), "NPC");
+            check(ir.data.npc_topic_descr.npc_id, 0, lastNpc, "NPC");
             break;
         case EVENT_MoveNPC:
-            check(ir.data.npc_move_descr.npc_id, pNPCStats->pNPCData.size(), "NPC");
+            check(ir.data.npc_move_descr.npc_id, 0, lastNpc, "NPC");
             break;
         case EVENT_SetNPCGroupNews:
-            check(ir.data.npc_groups_descr.groups_id, pNPCStats->pGroups.size(), "NPC group");
+            check(ir.data.npc_groups_descr.groups_id, 0, static_cast<int>(pNPCStats->pGroups.size()) - 1, "NPC group");
+            break;
+        case EVENT_GiveItem:
+            check(ir.data.give_item_descr.treasure_level, ITEM_TREASURE_LEVEL_FIRST_RANDOM, ITEM_TREASURE_LEVEL_LAST_RANDOM, "treasure level");
+            break;
+        case EVENT_CheckSeason:
+            check(ir.data.season, SEASON_SPRING, SEASON_WINTER, "season");
             break;
         case EVENT_StatusText:
         case EVENT_ShowMessage:
             if (context.source == EVT_SOURCE_GLOBAL) // Then the text is an NPC topic, counted from 1.
-                check(ir.data.text_id - 1, pNPCTopics.size(), "topic text");
+                check(ir.data.text_id, 1, static_cast<int>(pNPCTopics.size()), "topic text");
             break;
         case EVENT_ChangeEvent:
             if (context.objectPid.type() != OBJECT_Decoration)
@@ -313,9 +333,9 @@ static std::tuple<sol::object, sol::object> loadChunk(sol::state_view lua, std::
 
 /**
  * @param period                        Timer period in ticks.
- * @param start                         Time of day in ticks that a timer that follows the calendar fires at. A timer
- *                                      without it counts its period from the moment it's added, unless it's a refill
- *                                      timer with a calendar period, which fires at midnight.
+ * @param start                         Time of day in ticks that a daily timer fires at. A timer without it counts its
+ *                                      period from the moment it's added, unless it's a refill timer with a calendar
+ *                                      period. A daily one of those fires at midnight.
  * @param kind                          Which timers the timer is checked with.
  * @return                              When the timer fires.
  * @throws Exception                    If a timer can't fire like that.
@@ -328,7 +348,7 @@ static EvtTimerSchedule timerSchedule(double period, std::optional<double> start
             calendarType = type;
 
     EvtTimerSchedule result;
-    if (!start && !(kind == EVT_TIMER_REFILL && calendarType)) {
+    if (!start && !(kind == EVT_TIMER_KIND_REFILL && calendarType)) {
         if (duration <= 0_ticks)
             throw Exception("Timer: the period has to be positive, got {} ticks", duration.ticks());
         result.type = EVT_TIMER_INTERVAL;
@@ -336,6 +356,8 @@ static EvtTimerSchedule timerSchedule(double period, std::optional<double> start
     } else {
         if (!calendarType)
             throw Exception("Timer: a timer with a start time fires every const.Day, const.Week, const.Month or const.Year");
+        if (start && *start != 0 && duration != Duration::fromDays(1))
+            throw Exception("Timer: only a daily timer takes a start time");
         Duration timeOfDay = Duration::fromTicks(toInteger(start.value_or(0), "Timer: the start"));
         if (timeOfDay < 0_ticks || timeOfDay >= Duration::fromDays(1))
             throw Exception("Timer: the start has to be a time of day");
@@ -380,8 +402,16 @@ sol::table EvtBindings::createBindingTable(sol::state_view &solState) const {
             }
             return result;
         }),
-        "removeEvent", sol::as_function([](bool isGlobal, int eventId) { program(isGlobal).remove(eventId); }),
-        "clearEvents", sol::as_function([](bool isGlobal) { program(isGlobal).clear(); }),
+        "removeEvent", sol::as_function([](bool isGlobal, int eventId) {
+            program(isGlobal).remove(eventId);
+            if (!isGlobal)
+                removeEventTriggers(eventId);
+        }),
+        "clearEvents", sol::as_function([](bool isGlobal) {
+            program(isGlobal).clear();
+            if (!isGlobal)
+                removeEventTriggers(std::nullopt);
+        }),
         "eventCount", sol::as_function([](bool isGlobal) { return program(isGlobal).eventCount(); }),
         "str", sol::as_function([](int index) -> std::optional<std::string> {
             if (index < 0 || index >= engine->_levelStrings.size())
@@ -407,12 +437,12 @@ sol::table EvtBindings::createBindingTable(sol::state_view &solState) const {
         }),
         "time", sol::as_function([] { return static_cast<double>(pParty->GetPlayingTime().ticks()); }),
         "checkTimer", sol::as_function([](double period, std::optional<double> start, bool isRefill) {
-            timerSchedule(period, start, isRefill ? EVT_TIMER_REFILL : EVT_TIMER_REGULAR);
+            timerSchedule(period, start, isRefill ? EVT_TIMER_KIND_REFILL : EVT_TIMER_KIND_REGULAR);
         }),
         "addTimer", sol::as_function([](double period, std::optional<double> start, bool isRefill, bool isGlobal,
                                         sol::main_protected_function callback) {
-            EvtTimerKind kind = isRefill ? EVT_TIMER_REFILL : EVT_TIMER_REGULAR;
-            return addTimer(timerSchedule(period, start, kind), kind, isGlobal ? EVT_TIMER_GAME : EVT_TIMER_MAP, [callback] {
+            EvtTimerKind kind = isRefill ? EVT_TIMER_KIND_REFILL : EVT_TIMER_KIND_REGULAR;
+            return addTimer(timerSchedule(period, start, kind), kind, isGlobal ? EVT_TIMER_LIFETIME_GAME : EVT_TIMER_LIFETIME_MAP, [callback] {
                 sol::protected_function_result result = callback();
                 if (!result.valid()) {
                     MM_ERROR_IN(ScriptingSystem::ScriptingLogCategory, "Timer failed: {}", result.get<sol::error>().what());
