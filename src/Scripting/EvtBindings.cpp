@@ -18,6 +18,7 @@
 #include "Engine/Evt/EvtInterpreter.h"
 #include "Engine/Evt/EvtScripts.h"
 #include "Engine/Evt/Processor.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Party.h"
 #include "Engine/Random/Random.h"
@@ -90,9 +91,9 @@ static bool isNil(const sol::object &value) {
 }
 
 static int64_t toInteger(double value, std::string_view what) {
-    if (!std::isfinite(value) || std::abs(value) >= 0x1p53) // Past 2^53 a double doesn't hold every integer.
-        throw Exception("{} takes a whole number smaller than 2^53, got {}", what, value);
-    return std::llround(value);
+    if (!std::isfinite(value) || std::abs(value) >= 0x1p53 || value != std::trunc(value)) // Past 2^53 a double doesn't hold every integer.
+        throw Exception("{} takes a whole number smaller than 2^53 in magnitude, got {}", what, value);
+    return static_cast<int64_t>(value);
 }
 
 static EvtTargetCharacter toPlayer(const sol::object &value, std::string_view what) {
@@ -113,8 +114,11 @@ static EvtTargetCharacter toPlayer(const sol::object &value, std::string_view wh
 
 template<class Member>
 static int64_t scriptNumber(const sol::object &value, std::string_view what) {
-    if (isNil(value))
+    if (isNil(value)) {
+        if constexpr (std::is_same_v<Member, EvtVariable>)
+            throw Exception("{} is required", what);
         return std::is_same_v<Member, Mastery> ? std::to_underlying(MASTERY_NOVICE) : 0;
+    }
 
     if constexpr (std::is_same_v<Member, EvtVariable>) {
         if (value.is<std::string>()) {
@@ -210,15 +214,23 @@ static void checkIndices(std::string_view command, const EvtInstruction &ir, Evt
             throw Exception("evt.{}: {} {} is out of range [{}, {}]", command, what, number(value), number(first), number(last));
     };
     int lastNpc = pNPCStats->pNPCData.size() - 1;
+    auto checkItem = [&](ItemId item) { check(item, ITEM_NULL, ITEM_LAST_VALID, "item"); };
 
     switch (ir.opcode) {
         case EVENT_SpeakInHouse:
             if (ir.data.house_id != HOUSE_THRONEROOM_WIN_GOOD && ir.data.house_id != HOUSE_THRONEROOM_WIN_EVIL)
                 check(ir.data.house_id, HOUSE_FIRST, HOUSE_LAST, "house");
             break;
+        case EVENT_MoveToMap:
+            check(ir.data.move_map_descr.house_id, HOUSE_INVALID, HOUSE_LAST, "house");
+            check(ir.data.move_map_descr.exit_pic_id, 0, static_cast<int>(pHouse_ExitPictures.size()) - 1, "icon");
+            break;
         case EVENT_SpeakNPC:
+            check(ir.data.npc_descr.npc_id, 0, lastNpc, "NPC");
+            break;
         case EVENT_SetNPCGreeting:
             check(ir.data.npc_descr.npc_id, 0, lastNpc, "NPC");
+            check(ir.data.npc_descr.greeting, 0, static_cast<int>(pNPCStats->pNPCGreetings.size()) - 1, "greeting");
             break;
         case EVENT_SetNPCTopic:
             check(ir.data.npc_topic_descr.npc_id, 0, lastNpc, "NPC");
@@ -231,6 +243,13 @@ static void checkIndices(std::string_view command, const EvtInstruction &ir, Evt
             break;
         case EVENT_GiveItem:
             check(ir.data.give_item_descr.treasure_level, ITEM_TREASURE_LEVEL_FIRST_RANDOM, ITEM_TREASURE_LEVEL_LAST_RANDOM, "treasure level");
+            if (ir.data.give_item_descr.treasure_type != RANDOM_ITEM_ANY) // Types 1 to 19 don't exist.
+                check(ir.data.give_item_descr.treasure_type, RANDOM_ITEM_WEAPON, RANDOM_ITEM_LAST_SPAWNABLE, "item type");
+            checkItem(ir.data.give_item_descr.item_id);
+            break;
+        case EVENT_NPCSetItem:
+        case EVENT_SetActorItem:
+            checkItem(ir.data.npc_item_descr.item);
             break;
         case EVENT_CheckSeason:
             check(ir.data.season, SEASON_SPRING, SEASON_WINTER, "season");
@@ -358,7 +377,7 @@ static EvtTimerSchedule timerSchedule(double period, std::optional<double> start
             throw Exception("Timer: a timer with a start time fires every const.Day, const.Week, const.Month or const.Year");
         if (start && *start != 0 && duration != Duration::fromDays(1))
             throw Exception("Timer: only a daily timer takes a start time");
-        Duration timeOfDay = Duration::fromTicks(toInteger(start.value_or(0), "Timer: the start"));
+        Duration timeOfDay = Duration::fromTicks(toInteger(std::floor(start.value_or(0)), "Timer: the start")); // Seconds are fractions of a tick.
         if (timeOfDay < 0_ticks || timeOfDay >= Duration::fromDays(1))
             throw Exception("Timer: the start has to be a time of day");
         result.type = *calendarType;
@@ -439,10 +458,12 @@ sol::table EvtBindings::createBindingTable(sol::state_view &solState) const {
         "checkTimer", sol::as_function([](double period, std::optional<double> start, bool isRefill) {
             timerSchedule(period, start, isRefill ? EVT_TIMER_KIND_REFILL : EVT_TIMER_KIND_REGULAR);
         }),
-        "addTimer", sol::as_function([](double period, std::optional<double> start, bool isRefill, bool isGlobal,
-                                        sol::main_protected_function callback) {
-            EvtTimerKind kind = isRefill ? EVT_TIMER_KIND_REFILL : EVT_TIMER_KIND_REGULAR;
-            return addTimer(timerSchedule(period, start, kind), kind, isGlobal ? EVT_TIMER_LIFETIME_GAME : EVT_TIMER_LIFETIME_MAP, [callback] {
+        "addTimer", sol::as_function([](const sol::table &options, sol::main_protected_function callback) {
+            EvtTimerKind kind = options.get_or("isRefill", false) ? EVT_TIMER_KIND_REFILL : EVT_TIMER_KIND_REGULAR;
+            EvtTimerSchedule schedule = timerSchedule(options.get<double>("period"), options.get<std::optional<double>>("start"), kind);
+            EvtTimerStart start = options.get_or("countsFromNow", false) ? EVT_TIMER_START_NOW : EVT_TIMER_START_LAST_VISIT;
+            EvtTimerLifetime lifetime = options.get_or("isGlobal", false) ? EVT_TIMER_LIFETIME_GAME : EVT_TIMER_LIFETIME_MAP;
+            return addTimer(schedule, start, kind, lifetime, [callback] {
                 sol::protected_function_result result = callback();
                 if (!result.valid()) {
                     MM_ERROR_IN(ScriptingSystem::ScriptingLogCategory, "Timer failed: {}", result.get<sol::error>().what());
