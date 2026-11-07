@@ -21,13 +21,13 @@ struct Glyph {
 
 // Builds an MM7-format LOD font blob. Every character in `[firstChar, lastChar]` must have a glyph.
 Blob makeFontBlob(int firstChar, int lastChar, int height, const std::map<int, Glyph> &glyphs) {
-    LodFontHeader_MM7 header = {};
+    LodFontHeader_MM6 header = {};
     header.firstChar = static_cast<uint8_t>(firstChar);
     header.lastChar = static_cast<uint8_t>(lastChar);
     header.field_3 = 8;
     header.height = static_cast<uint8_t>(height);
 
-    LodFontAtlas_MM7 atlas = {};
+    LodFontAtlas_MM6 atlas = {};
     std::string pixels;
     for (const auto &[c, glyph] : glyphs) {
         atlas.metrics[c].leftSpacing = glyph.leftSpacing;

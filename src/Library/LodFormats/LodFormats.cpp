@@ -18,7 +18,7 @@
 #include "Library/Binary/CommonSerialization.h"
 #include "Library/Snapshots/CommonSnapshots.h"
 #include "Library/Compression/Compression.h"
-#include "Library/Font/Font.h"
+#include "Library/Font/FontBuilder.h"
 #include "Library/Image/Image.h"
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
@@ -637,7 +637,7 @@ LodFont lod::decodeFont(const Blob &blob) {
 Font lod::decodeFont(const Blob &blob, TextEncoding encoding) {
     LodFont lodFont = decodeFont(blob);
 
-    Font font(lodFont.height());
+    FontBuilder font(lodFont.height());
     for (int c = 0; c <= 255; c++) {
         if (!lodFont.supports(static_cast<char>(c)))
             continue;
@@ -667,5 +667,5 @@ Font lod::decodeFont(const Blob &blob, TextEncoding encoding) {
 
         font.add(codePoint, GlyphMetrics(metrics.leftSpacing, metrics.width, metrics.rightSpacing), image);
     }
-    return font;
+    return std::move(font).build();
 }
