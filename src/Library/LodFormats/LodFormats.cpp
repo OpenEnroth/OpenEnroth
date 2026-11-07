@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <type_traits>
+#include <utility>
 #include <vector>
 #include <string>
 #include <algorithm>
@@ -16,6 +18,8 @@
 #include "Library/Binary/CommonSerialization.h"
 #include "Library/Snapshots/CommonSnapshots.h"
 #include "Library/Compression/Compression.h"
+#include "Library/Font/Font.h"
+#include "Library/Image/Image.h"
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
 
@@ -25,6 +29,8 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/Exception.h"
 #include "Utility/Lambda.h"
+#include "Utility/String/Encoding.h"
+#include "Utility/String/Unicode.h"
 
 enum {
     MIN_GLYPH_WIDTH = 1,
@@ -626,4 +632,40 @@ LodFont lod::decodeFont(const Blob &blob) {
     if (detectFontMm6Compact(blob))
         return decodeFontMm6Compact(blob);
     throw Exception("Cannot decode LOD entry '{}' as LOD font", blob.displayPath());
+}
+
+Font lod::decodeFont(const Blob &blob, TextEncoding encoding) {
+    LodFont lodFont = decodeFont(blob);
+
+    Font font(lodFont.height());
+    for (int c = 0; c <= 255; c++) {
+        if (!lodFont.supports(static_cast<char>(c)))
+            continue;
+
+        char32_t codePoint = txt::encodedToChar32(static_cast<char>(c), encoding);
+        if (codePoint == 0 || codePoint == 0xFFFD)
+            continue; // This byte doesn't map to a character in the provided encoding.
+
+        // Remap LOD pixel values into font color indices: 255 (text) -> 1, 1 (shadow) -> 2.
+        const LodFontMetrics &metrics = lodFont.metrics(static_cast<char>(c));
+        GrayscaleImageView lodImage = lodFont.image(static_cast<char>(c));
+        GrayscaleImage image = GrayscaleImage::solid(0, metrics.width, lodFont.height());
+        bool blank = true;
+        for (int y = 0; y < lodFont.height(); y++) {
+            for (int x = 0; x < metrics.width; x++) {
+                uint8_t pixel = lodImage[y][x];
+                if (pixel == 0)
+                    continue;
+                blank = false;
+                image[y][x] = pixel == 1 ? 2 : 1;
+            }
+        }
+
+        // Some fonts have blank glyphs that should be treated as unsupported. Space is the only legit blank glyph.
+        if (blank && !unicode::isSpace(codePoint))
+            continue;
+
+        font.add(codePoint, GlyphMetrics(metrics.leftSpacing, metrics.width, metrics.rightSpacing), image);
+    }
+    return font;
 }

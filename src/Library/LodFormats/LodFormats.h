@@ -1,7 +1,10 @@
 #pragma once
 
+#include "Library/Font/Font.h"
 #include "Library/Image/Palette.h"
 #include "Library/Geometry/Size.h"
+
+#include "Utility/String/Encoding.h"
 
 #include "LodImage.h"
 #include "LodSprite.h"
@@ -121,5 +124,16 @@ Sizei decodeSpriteSize(const Blob &blob);
  * @throw Exception                     If the format is not recognized or the data is corrupt.
  */
 LodFont decodeFont(const Blob &blob);
+
+/**
+ * Decodes a LOD font into a `Font` keyed by Unicode code point. Glyph bytes are mapped to code points using the
+ * provided encoding, so e.g. `ENCODING_ISO_8859_1` gives a font keyed by the raw byte value.
+ *
+ * @param blob                          LOD font in any format, as read from a LOD file and decompressed.
+ * @param encoding                      Encoding (codepage) the font's glyph bytes are in.
+ * @return                              Decoded `Font`.
+ * @throw Exception                     If the format is not recognized or the data is corrupt.
+ */
+Font decodeFont(const Blob &blob, TextEncoding encoding);
 
 } // namespace lod

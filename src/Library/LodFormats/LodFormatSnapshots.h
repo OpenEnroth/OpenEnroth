@@ -5,10 +5,6 @@
 
 #include "Library/Binary/BinaryFwd.h"
 
-struct LodFontHeader;
-struct LodFontMetrics;
-struct LodFontAtlas;
-
 #pragma pack(push, 1)
 
 struct LodCompressionHeader_MM6 {
