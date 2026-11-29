@@ -7,7 +7,6 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 #include "Engine/Evt/EvtEnumFunctions.h"
 #include "Engine/Evt/EvtEnums.h"
@@ -139,17 +138,17 @@ static std::string luaString(std::string_view text) {
 template<class T>
 static std::string luaFlags(T value) {
     auto bits = std::to_underlying(value);
-    std::vector<std::string> flags;
+    std::string result;
     for (auto bit = std::bit_floor(bits); bit != 0; bit >>= 1) { // From the highest flag down, like MMExtension's decompiler.
         std::string name;
         if ((bits & bit) && trySerialize(static_cast<T>(bit), &name)) {
-            flags.push_back(fmt::format("const.{}.{}", luaConstTable<T>(), name));
+            result += fmt::format("{}const.{}.{}", result.empty() ? "" : " + ", luaConstTable<T>(), name);
             bits &= ~bit;
         }
     }
     if (bits != 0)
-        flags.push_back(fmt::format("0x{:X}", bits));
-    return flags.empty() ? "0" : fmt::format("{}", fmt::join(flags, " + "));
+        result += fmt::format("{}0x{:X}", result.empty() ? "" : " + ", bits);
+    return result.empty() ? "0" : result;
 }
 
 /**
