@@ -97,7 +97,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         return true;
     case EVENT_ShowMovie:
         pad(u8); // TODO(yoctozepto): always 1 in MM7 data, check MM6&8
-        // TODO(captainurist): rename movie_unknown_field.
+        // TODO(captainurist): rename movie_unknown_field to exit_current_screen.
         fld(u8, "ExitCurrentScreen", &data.movie_unknown_field); // NOTE(yoctozepto): seems to be a boolean as it takes either 0 or 1 in MM7 data
         fld(str, "Name", &ir.str);
         return true;
@@ -241,7 +241,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         return true;
     case EVENT_SetNPCGroupNews:
         fld(u32, "NPCGroup", &data.npc_groups_descr.groups_id);
-        fld(u32, "NPCNews", &data.npc_groups_descr.group); // TODO(captainurist): rename group, it holds the news.
+        fld(u32, "NPCNews", &data.npc_groups_descr.group); // TODO(captainurist): rename group to news.
         return true;
     case EVENT_NPCSetItem:
         fld(u32, "NPC", &data.npc_item_descr.id);
