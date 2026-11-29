@@ -260,7 +260,7 @@ bool lod::detectFontMm6Compact(const Blob &blob) {
 }
 
 template<class Header>
-static Blob decodeCompressedWith(const Blob &blob) {
+static Blob decodeCompressedDataWith(const Blob &blob) {
     BlobInputStream stream(blob);
     Header header;
     deserialize(stream, &header);
@@ -281,13 +281,13 @@ static Blob decodeCompressedWith(const Blob &blob) {
 Blob lod::decodeCompressedDataMm6(const Blob &blob) {
     if (!detectCompressedDataMm6(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD compressed data (MM6 format)", blob.displayPath());
-    return decodeCompressedWith<LodCompressionHeader_MM6>(blob);
+    return decodeCompressedDataWith<LodCompressionHeader_MM6>(blob);
 }
 
 Blob lod::decodeCompressedDataMm7(const Blob &blob) {
     if (!detectCompressedDataMm7(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD compressed data (MM7 format)", blob.displayPath());
-    return decodeCompressedWith<LodCompressionHeader_MM7>(blob);
+    return decodeCompressedDataWith<LodCompressionHeader_MM7>(blob);
 }
 
 Blob lod::decodeCompressedData(const Blob &blob) {
@@ -301,13 +301,13 @@ Blob lod::decodeCompressedData(const Blob &blob) {
 Blob lod::decodeCompressedPseudoImageMm6(const Blob &blob) {
     if (!detectCompressedPseudoImageMm6(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM6 format)", blob.displayPath());
-    return decodeCompressedWith<LodImageHeader_MM6>(blob);
+    return decodeCompressedDataWith<LodImageHeader_MM6>(blob);
 }
 
 Blob lod::decodeCompressedPseudoImageMm8(const Blob &blob) {
     if (!detectCompressedPseudoImageMm8(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM8 format)", blob.displayPath());
-    return decodeCompressedWith<LodImageHeader_MM8>(blob);
+    return decodeCompressedDataWith<LodImageHeader_MM8>(blob);
 }
 
 Blob lod::decodeCompressedPseudoImage(const Blob &blob) {
@@ -332,7 +332,7 @@ Blob lod::decodeMaybeCompressed(const Blob &blob) {
 }
 
 template<class Header>
-static Blob encodeCompressedWith(const Blob &blob, Header header) {
+static Blob encodeCompressedDataWith(const Blob &blob, Header header) {
     Blob compressed = zlib::compress(blob);
     header.dataSize = compressed.size();
     header.decompressedSize = blob.size();
@@ -340,26 +340,26 @@ static Blob encodeCompressedWith(const Blob &blob, Header header) {
 }
 
 Blob lod::encodeCompressedDataMm6(const Blob &blob) {
-    return encodeCompressedWith(blob, LodCompressionHeader_MM6());
+    return encodeCompressedDataWith(blob, LodCompressionHeader_MM6());
 }
 
 Blob lod::encodeCompressedDataMm7(const Blob &blob) {
     LodCompressionHeader_MM7 header;
     header.version = 91969;
     header.signature = {{'m', 'v', 'i', 'i'}};
-    return encodeCompressedWith(blob, header);
+    return encodeCompressedDataWith(blob, header);
 }
 
 Blob lod::encodeCompressedPseudoImageMm6(const Blob &blob) {
     LodImageHeader_MM6 header = LodImageHeader_MM6();
     header.flags = 256;
-    return encodeCompressedWith(blob, header);
+    return encodeCompressedDataWith(blob, header);
 }
 
 Blob lod::encodeCompressedPseudoImageMm8(const Blob &blob) {
     LodImageHeader_MM8 header = LodImageHeader_MM8();
     header.flags = 256;
-    return encodeCompressedWith(blob, header);
+    return encodeCompressedDataWith(blob, header);
 }
 
 template<class Header>
