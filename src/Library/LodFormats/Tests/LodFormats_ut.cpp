@@ -16,10 +16,11 @@
 
 static const std::string testData = std::string(1000, 'x') + "map data";
 
-static std::string noise(size_t size) {
+static std::string testRandomString() {
+    // Doesn't compress, so an entry compressed from it is longer than an MM8 image header.
     std::string result;
     uint32_t state = 1;
-    for (size_t i = 0; i < size; i++) {
+    for (size_t i = 0; i < 1000; i++) {
         state = state * 1103515245 + 12345;
         result += static_cast<char>(state >> 24);
     }
@@ -136,7 +137,7 @@ UNIT_TEST(LodFormats, CompressedDataMm7_WrongSize) {
 
 UNIT_TEST(LodFormats, CompressedPseudoImageMm8) {
     // Entries of MM8's EnglishT.lod and EnglishD.lod came out of decodeMaybeCompressed still compressed.
-    std::string data = noise(1000);
+    std::string data = testRandomString();
     Blob mm6 = lod::encodeCompressedPseudoImageMm6(Blob::fromString(data));
     Blob mm8 = lod::encodeCompressedPseudoImageMm8(Blob::fromString(data));
 
