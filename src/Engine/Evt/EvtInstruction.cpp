@@ -219,8 +219,8 @@ std::string EvtInstruction::toString(EvtSource source) const {
         name = fmt::format("Cmd{:02X}", std::to_underlying(opcode)); // What MMExtension calls a command that it has no name for.
 
     std::string fields;
-    bool isKnown = visitEvtFields(*this, [&](auto, const char *fieldName, const auto *member, auto &&) {
-        if constexpr (!isEvtPadding(member))
+    bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&) {
+        if constexpr (!std::is_void_v<Member>)
             fields += fmt::format("{}{} = {}", fields.empty() ? "" : ", ", fieldName, toLua(*member));
     });
     if (!isKnown)
@@ -249,7 +249,7 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
         } else {
             Wire stored = {};
             deserialize(stream, &stored);
-            if constexpr (!isEvtPadding(member)) {
+            if constexpr (!std::is_void_v<Member>) {
                 auto value = convert(stored);
                 if constexpr (std::is_enum_v<Member> && std::is_integral_v<decltype(value)>)
                     if (!std::in_range<std::underlying_type_t<Member>>(value)) // The cast below would cut the value down to the enum's size.
