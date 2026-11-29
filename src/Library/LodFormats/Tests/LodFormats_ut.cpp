@@ -195,12 +195,7 @@ UNIT_TEST(LodFormats, ImageMm8) {
 
     for (const Blob *entry : {&mm6, &mm8}) {
         EXPECT_EQ(lod::decodeImageSize(*entry), Sizei(4, 2));
-
-        LodImage decoded = lod::decodeImage(*entry);
-        ASSERT_EQ(decoded.image.width(), 4);
-        ASSERT_EQ(decoded.image.height(), 2);
-        EXPECT_EQ(decoded.image[1][3], 7);
-        EXPECT_EQ(decoded.palette.colors[5].r, 5);
+        EXPECT_EQ(lod::decodeImage(*entry), testImage());
     }
 }
 
@@ -211,7 +206,7 @@ UNIT_TEST(LodFormats, PaletteMm6) {
         memcpy(entry.data() + offsetof(LodImageHeader_MM6, paletteId), &paletteId, sizeof(paletteId));
 
         EXPECT_TRUE(lod::detectPaletteMm6(Blob::fromString(entry)));
-        EXPECT_EQ(lod::decodePalette(Blob::fromString(entry)).colors[5].g, 5);
+        EXPECT_EQ(lod::decodePalette(Blob::fromString(entry)), testPalette());
     }
 }
 
