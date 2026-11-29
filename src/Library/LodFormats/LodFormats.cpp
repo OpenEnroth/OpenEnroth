@@ -142,8 +142,8 @@ static LodFont decodeFontWith(const Blob &blob) {
         assert(isValidGlyphMetrics(metrics)); // Detection checks the metrics.
 
         int offset = atlas.offsets[c];
-        int size = header.fontHeight * metrics.width;
-        if (offset < 0 || size < 0 || size + offset > pixels.size())
+        size_t size = header.fontHeight * metrics.width;
+        if (offset < 0 || offset + size > pixels.size())
             throw Exception("Cannot decode LOD entry '{}': invalid glyph for character #{}", blob.displayPath(), c);
     }
 
@@ -211,8 +211,9 @@ static Blob decodePayloadWith(const Blob &blob) {
  * Deflates `blob` and puts `header` in front of it, with the packed and unpacked sizes filled in. Empty data is stored
  * instead, since an unpacked size of 0 marks stored data.
  *
+ * @tparam Header                       Compression or image header.
  * @param blob                          Data to compress.
- * @param header                        Compression or image header.
+ * @param header                        Header to write, its sizes aside.
  * @return                              LOD entry.
  */
 template<class Header>
@@ -254,6 +255,7 @@ template<class Header>
 static Blob encodeImageWith(const LodImage &image) {
     int width = image.image.width();
     int height = image.image.height();
+    assert(width > 0 && height > 0 && width <= UINT16_MAX && height <= UINT16_MAX); // Detection rejects empty images, and the header stores 16-bit sizes.
     Blob compressed = zlib::compress(Blob::view(image.image.pixels().data(), image.image.pixels().size()));
 
     Header header = Header();
@@ -300,6 +302,12 @@ static Sizei decodeSizeWith(const Blob &blob) {
 
 template<class Atlas>
 static Blob encodeFontWith(const LodFontHeader &header, const LodFontAtlas &atlas, const Blob &pixels) {
+    // Detection rejects fonts that don't pass these.
+    assert(header.firstChar < header.lastChar);
+    assert(header.fontHeight >= MIN_GLYPH_HEIGHT && header.fontHeight <= MAX_GLYPH_HEIGHT);
+    for (int c = header.firstChar; c <= header.lastChar; c++)
+        assert(isValidGlyphMetrics(atlas.metrics[c]));
+
     Blob result;
     BlobOutputStream stream(&result);
     serialize(header, &stream, tags::via<LodFontHeader_MM6>);
@@ -567,12 +575,12 @@ Blob lod::decodeCompressedPseudoImage(const Blob &blob) {
 Blob lod::decodeMaybeCompressed(const Blob &blob) {
     if (detectCompressedDataMm7(blob))
         return decodeCompressedDataMm7(blob);
+    if (detectCompressedDataMm6(blob))
+        return decodeCompressedDataMm6(blob);
     if (detectCompressedPseudoImageMm6(blob))
         return decodeCompressedPseudoImageMm6(blob);
     if (detectCompressedPseudoImageMm8(blob))
         return decodeCompressedPseudoImageMm8(blob);
-    if (detectCompressedDataMm6(blob)) // Weakest check, so it goes last.
-        return decodeCompressedDataMm6(blob);
     return Blob::share(blob); // Not compressed.
 }
 

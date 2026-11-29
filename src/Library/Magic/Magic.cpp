@@ -88,6 +88,8 @@ MagicFileFormat magic(const Blob &data) {
         return MAGIC_LOD;
     if (lod::detectCompressedDataMm7(data))
         return MAGIC_LOD_COMPRESSED_DATA_MM7;
+    if (lod::detectCompressedDataMm6(data))
+        return MAGIC_LOD_COMPRESSED_DATA_MM6;
     if (lod::detectCompressedPseudoImageMm6(data))
         return MAGIC_LOD_COMPRESSED_PSEUDO_IMAGE_MM6;
     if (lod::detectCompressedPseudoImageMm8(data))
@@ -118,7 +120,5 @@ MagicFileFormat magic(const Blob &data) {
         return MAGIC_SMK;
     if (bik::detect(data))
         return MAGIC_BIK;
-    if (lod::detectCompressedDataMm6(data)) // Weakest check, so it goes last.
-        return MAGIC_LOD_COMPRESSED_DATA_MM6;
     return MAGIC_UNRECOGNIZED;
 }

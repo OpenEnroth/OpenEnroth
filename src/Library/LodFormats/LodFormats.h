@@ -68,7 +68,7 @@ Blob decodeCompressedData(const Blob &blob);
 Blob decodeCompressedPseudoImage(const Blob &blob);
 
 /**
- * Decodes every compressed format above, and returns everything else as is.
+ * Decodes LOD compressed data and LOD compressed pseudo images in any format, and returns everything else as is.
  *
  * @param blob                          `Blob` from a LOD file.
  * @return                              Uncompressed `Blob`.

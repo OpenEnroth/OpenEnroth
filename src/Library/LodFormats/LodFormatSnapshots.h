@@ -30,7 +30,7 @@ MM_DECLARE_MEMCOPY_SERIALIZABLE(LodCompressionHeader_MM7)
 struct LodImageHeader_MM6 {
     std::array<char, 16> name;
 
-    // Note: for a palette-only image, all the rest are zeros.
+    // Note: for a palette-only image, all the rest are zeros, except paletteId in MM8's pal857.
 
     uint32_t size; // Width * height, size of the first mipmap. Can be followed by smaller size bitmaps, down to 16x16.
     uint32_t dataSize; // Size of the pixel data that follows, in bytes.

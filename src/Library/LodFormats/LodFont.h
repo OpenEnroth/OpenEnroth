@@ -40,7 +40,25 @@ struct LodFontAtlas {
 class LodFont {
  public:
     LodFont() = default;
-    LodFont(const LodFontHeader &header, const LodFontAtlas &atlas, Blob pixels) : _header(header), _atlas(atlas), _pixels(std::move(pixels)) {}
+
+    /**
+     * @param header                    Font header.
+     * @param atlas                     Glyph metrics and pixel offsets. Characters outside `[firstChar, lastChar]`
+     *                                  must have all zeros there, and every glyph must fit into `pixels`.
+     * @param pixels                    Glyph pixel data.
+     */
+    LodFont(const LodFontHeader &header, const LodFontAtlas &atlas, Blob pixels) : _header(header), _atlas(atlas), _pixels(std::move(pixels)) {
+        assert(_header.firstChar >= 0 && _header.firstChar <= _header.lastChar && _header.lastChar <= 255 && _header.fontHeight >= 0);
+        for (int c = 0; c <= 255; c++) {
+            const LodFontMetrics &metrics = _atlas.metrics[c];
+            if (c < _header.firstChar || c > _header.lastChar) {
+                assert(metrics.leftSpacing == 0 && metrics.width == 0 && metrics.rightSpacing == 0 && _atlas.offsets[c] == 0);
+            } else {
+                assert(metrics.width >= 0 && _atlas.offsets[c] >= 0);
+                assert(_atlas.offsets[c] + static_cast<size_t>(_header.fontHeight) * metrics.width <= _pixels.size());
+            }
+        }
+    }
 
     [[nodiscard]] int height() const {
         return _header.fontHeight;
