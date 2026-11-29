@@ -246,17 +246,16 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
     bool isKnown = visitEvtFields(ir, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&convert) {
         if constexpr (std::is_same_v<Wire, std::string>) {
             deserialize(stream, member, tags::nullTerminated);
-        } else {
-            Wire stored = {};
-            deserialize(stream, &stored);
-            if constexpr (!std::is_void_v<Member>) {
-                auto value = convert(stored);
-                if constexpr (std::is_enum_v<Member> && std::is_integral_v<decltype(value)>)
-                    if (!std::in_range<std::underlying_type_t<Member>>(value)) // The cast below would cut the value down to the enum's size.
-                        throw Exception("Value '{}' is out of range for evt field '{}'", value, name);
-                *member = static_cast<Member>(value); // An unsigned value past the range of a signed member is a negative one.
-            }
+            return;
         }
+
+        Wire stored = {};
+        deserialize(stream, &stored);
+        if constexpr (std::is_enum_v<Member>)
+            if (!std::in_range<std::underlying_type_t<Member>>(stored)) // The cast below would cut the value down to the enum's size.
+                throw Exception("Value '{}' is out of range for evt field '{}'", stored, name);
+        if constexpr (!std::is_void_v<Member>)
+            *member = static_cast<Member>(convert(stored)); // An unsigned value past the range of a signed member is a negative one.
     });
     if (!isKnown)
         throw Exception("Unknown evt type: {}", std::to_underlying(ir.opcode));
