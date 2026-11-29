@@ -228,13 +228,19 @@ UNIT_TEST(LodFormats, FontMm6AndMm6Compact) {
     EXPECT_EQ(lod::decodeFont(compact), compactFont);
 }
 
-UNIT_TEST(LodFormats, FontMm6_TrailingData) {
+UNIT_TEST(LodFormats, FontMm6AndMm6Compact_TrailingData) {
     // Fonts with data after their glyphs, like Russian MM6 and MM7 fonts with a stray byte, should decode all the same.
     for (int trailingBytes : {1, 16}) {
-        LodFont font = testFont(-1, 2, trailingBytes);
-        Blob entry = lod::encodeFontMm6(font);
+        LodFont mm6Font = testFont(-1, 2, trailingBytes);
+        LodFont compactFont = testFont(0, 0, trailingBytes);
+        Blob mm6 = lod::encodeFontMm6(mm6Font);
+        Blob compact = lod::encodeFontMm6Compact(compactFont);
 
-        EXPECT_TRUE(lod::detectFontMm6(entry));
-        EXPECT_EQ(lod::decodeFont(entry), font);
+        EXPECT_TRUE(lod::detectFontMm6(mm6));
+        EXPECT_FALSE(lod::detectFontMm6Compact(mm6));
+        EXPECT_FALSE(lod::detectFontMm6(compact));
+        EXPECT_TRUE(lod::detectFontMm6Compact(compact));
+        EXPECT_EQ(lod::decodeFont(mm6), mm6Font);
+        EXPECT_EQ(lod::decodeFont(compact), compactFont);
     }
 }

@@ -256,7 +256,7 @@ bool lod::detectFontMm6(const Blob &blob) {
 
 bool lod::detectFontMm6Compact(const Blob &blob) {
     std::optional<size_t> size = expectedFontSizeWith<LodFontAtlas_MM6Compact>(blob);
-    return size && blob.size() == *size;
+    return size && blob.size() >= *size;
 }
 
 template<class Header>
