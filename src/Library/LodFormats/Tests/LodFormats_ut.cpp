@@ -61,7 +61,7 @@ static LodFont testFont() {
 }
 
 UNIT_TEST(LodFormats, CompressedDataMm6) {
-    // MM6 maps came out of decodeMaybeCompressed still compressed.
+    // MM6 compressed data, like MM6's maps, should come out of decodeMaybeCompressed decompressed.
     Blob entry = lod::encodeCompressedDataMm6(Blob::fromString(testData));
 
     EXPECT_TRUE(lod::detectCompressedDataMm6(entry));
@@ -69,7 +69,7 @@ UNIT_TEST(LodFormats, CompressedDataMm6) {
 }
 
 UNIT_TEST(LodFormats, CompressedDataMm6_Stored) {
-    // MM6 compressed data stored without compression came out of decodeMaybeCompressed with its header still on.
+    // MM6 compressed data stored without compression should come out of decodeMaybeCompressed without its header.
     LodCompressionHeader_MM6 header;
     header.dataSize = testData.size();
     header.decompressedSize = 0;
@@ -80,7 +80,7 @@ UNIT_TEST(LodFormats, CompressedDataMm6_Stored) {
 }
 
 UNIT_TEST(LodFormats, CompressedDataMm6_NearMisses) {
-    // Data that only looks like MM6 compressed data comes out of decodeMaybeCompressed as is.
+    // Data that only looks like MM6 compressed data should come out of decodeMaybeCompressed as is.
     Blob compressed = zlib::compress(Blob::fromString(testData));
     LodCompressionHeader_MM6 header;
 
@@ -104,7 +104,7 @@ UNIT_TEST(LodFormats, CompressedDataMm6_NearMisses) {
 }
 
 UNIT_TEST(LodFormats, CompressedDataMm7) {
-    // MM7 compressed data round trips through encodeCompressedDataMm7.
+    // MM7 compressed data should round trip through encodeCompressedDataMm7.
     Blob entry = lod::encodeCompressedDataMm7(Blob::fromString(testData));
 
     EXPECT_TRUE(lod::detectCompressedDataMm7(entry));
@@ -125,7 +125,7 @@ UNIT_TEST(LodFormats, CompressedData_BrokenChecksum) {
 }
 
 UNIT_TEST(LodFormats, CompressedDataMm7_WrongSize) {
-    // Compressed data that didn't unpack into the size its header gives came back without complaint.
+    // Compressed data that doesn't unpack into the size its header gives should fail to decode.
     for (int delta : {-1, 1}) {
         std::string entry(lod::encodeCompressedDataMm7(Blob::fromString(testData)).str());
         uint32_t decompressedSize = testData.size() + delta;
@@ -136,7 +136,8 @@ UNIT_TEST(LodFormats, CompressedDataMm7_WrongSize) {
 }
 
 UNIT_TEST(LodFormats, CompressedPseudoImageMm8) {
-    // Entries of MM8's EnglishT.lod and EnglishD.lod came out of decodeMaybeCompressed still compressed.
+    // Pseudo images should decompress with either header, MM8's in EnglishT.lod and EnglishD.lod included, and
+    // neither should pass for the other.
     std::string data = testRandomString();
     Blob mm6 = lod::encodeCompressedPseudoImageMm6(Blob::fromString(data));
     Blob mm8 = lod::encodeCompressedPseudoImageMm8(Blob::fromString(data));
@@ -150,7 +151,7 @@ UNIT_TEST(LodFormats, CompressedPseudoImageMm8) {
 }
 
 UNIT_TEST(LodFormats, CompressedPseudoImageMm6_Empty) {
-    // Empty pseudo images, like MM6's d4bm.evt, came out of decodeMaybeCompressed with their header still on.
+    // Empty pseudo images, like MM6's d4bm.evt, should come out of decodeMaybeCompressed empty.
     LodImageHeader_MM6 header = LodImageHeader_MM6();
     header.flags = 256;
 
@@ -164,8 +165,8 @@ UNIT_TEST(LodFormats, CompressedPseudoImageMm6_Empty) {
 }
 
 UNIT_TEST(LodFormats, CompressedPseudoImageMm6_ShortName) {
-    // A stored pseudo image whose name, read as a number, is its size minus 8 decodes as a pseudo image, not as MM6
-    // compressed data.
+    // A stored pseudo image whose name, read as a number, is its size minus 8 should decode as a pseudo image, not
+    // as MM6 compressed data.
     std::string data(25145, 'x');
     LodImageHeader_MM6 header = LodImageHeader_MM6();
     memcpy(header.name.data(), "ab", 2); // "ab" reads as 25185.
@@ -183,7 +184,7 @@ UNIT_TEST(LodFormats, CompressedPseudoImageMm6_ShortName) {
 }
 
 UNIT_TEST(LodFormats, ImageMm8) {
-    // LOD images in MM8's EnglishD.lod didn't decode.
+    // Images should decode with either header, MM8's in EnglishD.lod included, and neither should pass for the other.
     Blob mm6 = lod::encodeImageMm6(testImage());
     Blob mm8 = lod::encodeImageMm8(testImage());
 
@@ -204,7 +205,7 @@ UNIT_TEST(LodFormats, ImageMm8) {
 }
 
 UNIT_TEST(LodFormats, PaletteMm6) {
-    // A palette with its own number in the header's paletteId, like MM8's pal857, wasn't recognized as a palette.
+    // A palette should be recognized whatever its header's paletteId holds, like MM8's pal857 that has its own number.
     for (int16_t paletteId : {0, 857}) {
         std::string entry(lod::encodePaletteMm6(testPalette()).str());
         memcpy(entry.data() + offsetof(LodImageHeader_MM6, paletteId), &paletteId, sizeof(paletteId));
@@ -215,7 +216,7 @@ UNIT_TEST(LodFormats, PaletteMm6) {
 }
 
 UNIT_TEST(LodFormats, FontMm6AndMm6Compact) {
-    // Fonts in the MM6 layout and in the MM6 compact layout of calig.fnt both decode, each in its own layout.
+    // Fonts in the MM6 layout and in the MM6 compact layout of calig.fnt should both decode, each in its own layout.
     Blob mm6 = lod::encodeFontMm6(testFont());
     Blob compact = lod::encodeFontMm6Compact(testFont());
 
@@ -232,7 +233,7 @@ UNIT_TEST(LodFormats, FontMm6AndMm6Compact) {
 }
 
 UNIT_TEST(LodFormats, FontMm6_TrailingData) {
-    // Fonts with data after their glyphs, like the Russian MM6 and MM7 fonts with a stray byte, decode all the same.
+    // Fonts with data after their glyphs, like Russian MM6 and MM7 fonts with a stray byte, should decode all the same.
     for (int trailingBytes : {1, 16}) {
         Blob entry = Blob::concat(lod::encodeFontMm6(testFont()), Blob::fromString(std::string(trailingBytes, '\xFF')));
 

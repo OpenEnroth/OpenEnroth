@@ -128,7 +128,7 @@ static Blob makeSndBlobWithCorruptCompressedEntry(std::string_view content) {
 }
 
 UNIT_TEST(SndReader, CorruptChecksumReturnsFullData) {
-    // SND entries with a corrupt zlib checksum failed to read.
+    // SND entries with a corrupt zlib checksum should still read in full.
     BufferLogSink sink;
     Logger testLogger(LOG_TRACE, &sink);
 
