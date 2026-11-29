@@ -139,7 +139,7 @@ static LodFont decodeFontWith(const Blob &blob) {
         }
 
         const LodFontMetrics &metrics = atlas.metrics[c];
-        assert(isValidGlyphMetrics(metrics));
+        assert(isValidGlyphMetrics(metrics)); // Detection checks the metrics.
 
         int offset = atlas.offsets[c];
         int size = header.fontHeight * metrics.width;
