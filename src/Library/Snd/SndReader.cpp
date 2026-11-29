@@ -80,6 +80,8 @@ Blob SndReader::read(std::string_view filename) const {
     std::string path = fmt::format("{}/{}", _snd.displayPath(), filename);
     if (entry.decompressedSize && entry.decompressedSize != entry.size) {
         Blob compressed = result.withDisplayPath(path);
+        // TODO(captainurist): zlib::uncompress should take a flag to ignore errors or return them, instead of us
+        //                     retrying with uncompressBestEffort in a catch.
         try {
             result = zlib::uncompress(compressed, entry.decompressedSize);
         } catch (const Exception &e) {
