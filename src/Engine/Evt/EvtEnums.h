@@ -405,6 +405,7 @@ enum class Season {
 using enum Season;
 
 // TODO(Nik-RE-dev): currently exclusive for MM7, need to be independent from players number
+// TODO(captainurist): rename PLAYER to CHARACTER in the values.
 enum class EvtTargetCharacter {
     CHOOSE_PLAYER1 = 0,
     CHOOSE_PLAYER2 = 1,
