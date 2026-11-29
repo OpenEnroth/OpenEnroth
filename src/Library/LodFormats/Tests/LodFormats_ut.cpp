@@ -70,17 +70,6 @@ UNIT_TEST(LodFormats, CompressedDataMm6) {
     EXPECT_EQ(lod::decodeMaybeCompressed(entry).str(), testData);
 }
 
-UNIT_TEST(LodFormats, CompressedDataMm6_Stored) {
-    // MM6 compressed data stored without compression should come out of decodeMaybeCompressed without its header.
-    LodCompressionHeader_MM6 header;
-    header.dataSize = testData.size();
-    header.decompressedSize = 0;
-    Blob entry = Blob::concat(Blob::view(&header, sizeof(header)), Blob::fromString(testData));
-
-    EXPECT_TRUE(lod::detectCompressedDataMm6(entry));
-    EXPECT_EQ(lod::decodeMaybeCompressed(entry).str(), testData);
-}
-
 UNIT_TEST(LodFormats, CompressedDataMm6_NearMisses) {
     // Data that only looks like MM6 compressed data should come out of decodeMaybeCompressed as is.
     Blob compressed = zlib::compress(Blob::fromString(testData));
@@ -97,12 +86,6 @@ UNIT_TEST(LodFormats, CompressedDataMm6_NearMisses) {
     Blob notZlib = Blob::concat(Blob::view(&header, sizeof(header)), Blob::fromString(testData));
     EXPECT_FALSE(lod::detectCompressedDataMm6(notZlib));
     EXPECT_EQ(lod::decodeMaybeCompressed(notZlib).str(), notZlib.str());
-
-    header.dataSize = testData.size() + 1;
-    header.decompressedSize = 0;
-    Blob storedWrongDataSize = Blob::concat(Blob::view(&header, sizeof(header)), Blob::fromString(testData));
-    EXPECT_FALSE(lod::detectCompressedDataMm6(storedWrongDataSize));
-    EXPECT_EQ(lod::decodeMaybeCompressed(storedWrongDataSize).str(), storedWrongDataSize.str());
 }
 
 UNIT_TEST(LodFormats, CompressedDataMm7) {
@@ -164,25 +147,6 @@ UNIT_TEST(LodFormats, CompressedPseudoImageMm6_Empty) {
 
     EXPECT_TRUE(lod::detectCompressedPseudoImageMm6(entry));
     EXPECT_EQ(lod::decodeMaybeCompressed(entry).size(), 0);
-}
-
-UNIT_TEST(LodFormats, CompressedPseudoImageMm6_ShortName) {
-    // A stored pseudo image whose name, read as a number, is its size minus 8 should decode as a pseudo image, not
-    // as MM6 compressed data.
-    std::string data(25145, 'x');
-    LodImageHeader_MM6 header = LodImageHeader_MM6();
-    memcpy(header.name.data(), "ab", 2); // "ab" reads as 25185.
-    header.dataSize = data.size();
-    header.flags = 256;
-
-    Blob entry;
-    BlobOutputStream stream(&entry);
-    serialize(header, &stream);
-    stream.write(data);
-    stream.close();
-
-    ASSERT_EQ(entry.size(), 25185 + 8);
-    EXPECT_EQ(lod::decodeMaybeCompressed(entry).str(), data);
 }
 
 UNIT_TEST(LodFormats, ImageMm6AndMm8) {

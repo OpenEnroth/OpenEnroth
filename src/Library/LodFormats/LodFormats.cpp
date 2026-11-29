@@ -158,11 +158,8 @@ bool lod::detectCompressedDataMm6(const Blob &blob) {
     LodCompressionHeader_MM6 header;
     deserialize(stream, &header);
 
-    if (header.dataSize != blob.size() - sizeof(LodCompressionHeader_MM6))
-        return false;
-    if (header.decompressedSize == 0)
-        return true; // GrayFace's LOD tools store data that doesn't shrink, or is 256 bytes or less, as is.
-    return zlib::detect(blob.subBlob(sizeof(LodCompressionHeader_MM6)));
+    return header.dataSize == blob.size() - sizeof(LodCompressionHeader_MM6) && header.decompressedSize > 0 &&
+        zlib::detect(blob.subBlob(sizeof(LodCompressionHeader_MM6)));
 }
 
 bool lod::detectCompressedDataMm7(const Blob &blob) {

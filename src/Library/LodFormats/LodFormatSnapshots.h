@@ -13,7 +13,7 @@ struct LodFontAtlas;
 
 struct LodCompressionHeader_MM6 {
     std::uint32_t dataSize;
-    std::uint32_t decompressedSize; // Size of the decompressed data, 0 if data is not compressed.
+    std::uint32_t decompressedSize;
 };
 static_assert(sizeof(LodCompressionHeader_MM6) == 8);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(LodCompressionHeader_MM6)
