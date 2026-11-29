@@ -32,7 +32,7 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(FaceAttribute, CASE_SENSITIVE, {
     {FACE_IsPortal,         "IsPortal"},
     {FACE_IsSecret,         "IsSecret"},
     {FACE_FlowDown,         "ScrollDown"},
-    {FACE_TexAlignDown,     "AlignTop"},
+    {FACE_TexAlignDown,     "AlignTop"}, // TODO(captainurist): the two names disagree, find out which one is right.
     {FACE_IsFluid,          "IsWater"},
     {FACE_FlowUp,           "ScrollUp"},
     {FACE_FlowLeft,         "ScrollLeft"},
@@ -57,17 +57,17 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(FaceAttribute, CASE_SENSITIVE, {
     {FACE_TriggerByObject,  "TriggerByObject"},
     {FACE_ETHEREAL,         "Untouchable"},
     {FACE_IsLava,           "IsLava"},
-    {FACE_IsPicked,         "HasData"}
+    {FACE_IsPicked,         "HasData"} // TODO(captainurist): the two names disagree, find out which one is right.
 })
 
 // TODO(captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
 MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(ActorAttribute, CASE_SENSITIVE, {
     {ACTOR_FULL_AI_STATE, "Active"},
     {ACTOR_NEARBY,        "ShowOnMap"},
-    {ACTOR_UNKNOW11,      "Invisible"},
-    {ACTOR_FLEEING,       "NoFlee"},
+    {ACTOR_UNKNOW11,      "Invisible"}, // TODO(captainurist): rename ACTOR_UNKNOW11.
+    {ACTOR_FLEEING,       "NoFlee"}, // TODO(captainurist): the two names disagree, find out which one is right.
     {ACTOR_AGGRESSOR,     "Hostile"},
-    {ACTOR_UNKNOW7,       "OnAlertMap"},
+    {ACTOR_UNKNOW7,       "OnAlertMap"}, // TODO(captainurist): rename ACTOR_UNKNOW7.
     {ACTOR_HAS_ITEM,      "TreasureGenerated"},
     {ACTOR_HOSTILE,       "ShowAsHostile"}
 })
@@ -76,7 +76,7 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(ActorAttribute, CASE_SENSITIVE, {
 MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(ChestFlag, CASE_SENSITIVE, {
     {CHEST_TRAPPED,      "Trapped"},
     {CHEST_ITEMS_PLACED, "ItemsPlaced"},
-    {CHEST_OPENED,       "Identified"}
+    {CHEST_OPENED,       "Identified"} // TODO(captainurist): the two names disagree, find out which one is right.
 })
 
 // TODO(captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
@@ -95,7 +95,7 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(Mastery, CASE_SENSITIVE, {
  *                                      in, as in `const.FacetBits.Untouchable`. Null if scripts have no names for `T`.
  */
 template<class T>
-static constexpr const char *constGroup() {
+static constexpr const char *luaConstTable() {
     if constexpr (std::is_same_v<T, FaceAttribute>) {
         return "FacetBits";
     } else if constexpr (std::is_same_v<T, ActorAttribute>) {
@@ -143,7 +143,7 @@ static std::string luaFlags(T value) {
     for (auto bit = std::bit_floor(bits); bit != 0; bit >>= 1) { // From the highest flag down, like MMExtension's decompiler.
         std::string name;
         if ((bits & bit) && trySerialize(static_cast<T>(bit), &name)) {
-            flags.push_back(fmt::format("const.{}.{}", constGroup<T>(), name));
+            flags.push_back(fmt::format("const.{}.{}", luaConstTable<T>(), name));
             bits &= ~bit;
         }
     }
@@ -179,7 +179,7 @@ static std::string toLua(const T &value) {
         Mastery mastery = value == MASTERY_NONE ? MASTERY_NOVICE : value; // A skill check takes novice for any mastery.
         std::string name;
         return trySerialize(mastery, &name) ? fmt::format("const.{}", name) : fmt::format("{}", std::to_underlying(value));
-    } else if constexpr (constGroup<T>() != nullptr) {
+    } else if constexpr (luaConstTable<T>() != nullptr) {
         return luaFlags(value);
     } else if constexpr (std::is_enum_v<T>) {
         return fmt::format("{}", std::to_underlying(value));

@@ -63,12 +63,12 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(EvtOpcode, CASE_SENSITIVE, {
     {EVENT_SetActorItem,                     "SetMonsterItem"},
     {EVENT_OnDateTimer,                      "OnDateTimer"},
     {EVENT_EnableDateTimer,                  "EnableDateTimer"},
-    {EVENT_StopAnimation,                    "StopDoor"},
+    {EVENT_StopAnimation,                    "StopDoor"}, // TODO(captainurist): the two names disagree, find out which one is right.
     {EVENT_CheckItemsCount,                  "CheckItemsCount"},
     {EVENT_RemoveItems,                      "RemoveItems"},
     {EVENT_SpecialJump,                      "Jump"},
     {EVENT_IsTotalBountyHuntingAwardInRange, "IsTotalBountyInRange"},
-    {EVENT_IsNPCInParty,                     "CanPlayerAct"}
+    {EVENT_IsNPCInParty,                     "CanPlayerAct"} // TODO(captainurist): the two names disagree, find out which one is right.
 })
 
 // TODO(captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
@@ -319,7 +319,7 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(EvtVariable, CASE_SENSITIVE, {
     {VAR_Counter8,                      "Counter8"},
     {VAR_Counter9,                      "Counter9"},
     {VAR_Counter10,                     "Counter10"},
-    {VAR_UnknownTimeEvent0,             "SpecialDate1"},
+    {VAR_UnknownTimeEvent0,             "SpecialDate1"}, // TODO(captainurist): rename VAR_UnknownTimeEvent0 to 19.
     {VAR_UnknownTimeEvent1,             "SpecialDate2"},
     {VAR_UnknownTimeEvent2,             "SpecialDate3"},
     {VAR_UnknownTimeEvent3,             "SpecialDate4"},

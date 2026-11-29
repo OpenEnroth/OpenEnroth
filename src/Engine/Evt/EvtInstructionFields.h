@@ -98,7 +98,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u32, "Damage", &data.damage_descr.damage);
         return true;
     case EVENT_SetSnow: // TODO(yoctozepto): not present in used MM7 data, likely present in MM6
-        fld(u8, "EffectId", &data.snow_descr.is_nop);
+        fld(u8, "EffectId", &data.snow_descr.is_nop); // TODO(captainurist): the two names disagree, find out which one is right.
         fld(u8, "On", &data.snow_descr.is_enable);
         return true;
     case EVENT_SetTexture:
@@ -107,12 +107,13 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         return true;
     case EVENT_ShowMovie:
         pad(u8); // TODO(yoctozepto): always 1 in MM7 data, check MM6&8
+        // TODO(captainurist): rename movie_unknown_field.
         fld(u8, "ExitCurrentScreen", &data.movie_unknown_field); // NOTE(yoctozepto): seems to be a boolean as it takes either 0 or 1 in MM7 data
         fld(str, "Name", &ir.str);
         return true;
     case EVENT_SetSprite:
         fld(u32, "SpriteId", &data.sprite_texture_descr.cog);
-        fld(u8, "Visible", &data.sprite_texture_descr.hide);
+        fld(u8, "Visible", &data.sprite_texture_descr.hide); // TODO(captainurist): the two names disagree, find out which one is right.
         fld(str, "Name", &ir.str);
         return true;
     case EVENT_Compare:
@@ -250,7 +251,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         return true;
     case EVENT_SetNPCGroupNews:
         fld(u32, "NPCGroup", &data.npc_groups_descr.groups_id);
-        fld(u32, "NPCNews", &data.npc_groups_descr.group);
+        fld(u32, "NPCNews", &data.npc_groups_descr.group); // TODO(captainurist): rename group, it holds the news.
         return true;
     case EVENT_NPCSetItem:
         fld(u32, "NPC", &data.npc_item_descr.id);
