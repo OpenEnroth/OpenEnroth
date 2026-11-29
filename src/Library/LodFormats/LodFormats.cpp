@@ -333,7 +333,7 @@ Blob lod::decodeMaybeCompressed(const Blob &blob) {
         return decodeCompressedPseudoImageMm6(blob);
     if (detectCompressedPseudoImageMm8(blob))
         return decodeCompressedPseudoImageMm8(blob);
-    // MM6 compressed data has no signature, so it goes after the formats with stricter checks.
+    // Stored MM6 compressed data is recognized by its sizes alone, so it goes after the formats with stricter checks.
     if (detectCompressedDataMm6(blob))
         return decodeCompressedDataMm6(blob);
     return Blob::share(blob); // Not compressed.
@@ -387,7 +387,7 @@ static LodImage decodeImageWith(const Blob &blob) {
     if (header.decompressedSize)
         pixels = uncompressEntryData(blob, pixels, header.decompressedSize);
 
-    assert(pixels.size() >= static_cast<size_t>(header.width) * header.height);
+    assert(pixels.size() >= static_cast<size_t>(header.width) * header.height); // Detection and uncompressEntryData check the sizes.
 
     LodImage result;
     deserialize(stream, &result.palette);
