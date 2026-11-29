@@ -217,14 +217,11 @@ UNIT_TEST(LodFormats, FontMm6AndMm6Compact) {
 
     EXPECT_TRUE(lod::detectFontMm6(mm6));
     EXPECT_FALSE(lod::detectFontMm6Compact(mm6));
+    EXPECT_TRUE(lod::detectFontMm6(compact)); // The MM6 check allows trailing data, so decodeFont tries compact first.
     EXPECT_TRUE(lod::detectFontMm6Compact(compact));
 
-    for (const Blob *entry : {&mm6, &compact}) {
-        LodFont font = lod::decodeFont(*entry);
-        EXPECT_EQ(font.height(), 32);
-        EXPECT_EQ(font.metrics('A').width, 30);
-        EXPECT_EQ(font.metrics('C').width, 32);
-    }
+    for (const Blob *entry : {&mm6, &compact})
+        EXPECT_EQ(lod::decodeFont(*entry), testFont());
 }
 
 UNIT_TEST(LodFormats, FontMm6_TrailingData) {

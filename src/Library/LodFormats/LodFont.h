@@ -18,17 +18,23 @@ struct LodFontHeader {
     int firstChar = 0; // First char that has an image in this font.
     int lastChar = 0; // Last char that has an image in this font.
     int fontHeight = 0;
+
+    [[nodiscard]] friend bool operator==(const LodFontHeader &l, const LodFontHeader &r) = default;
 };
 
 struct LodFontMetrics {
     int leftSpacing = 0; // Spacing in pixels to the left of the character. Can be negative.
     int width = 0; // Width of the character image.
     int rightSpacing = 0; // Spacing in pixels to the right of the character. Can be negative.
+
+    [[nodiscard]] friend bool operator==(const LodFontMetrics &l, const LodFontMetrics &r) = default;
 };
 
 struct LodFontAtlas {
     std::array<LodFontMetrics, 256> metrics = {{}};
     std::array<int, 256> offsets = {{}};
+
+    [[nodiscard]] friend bool operator==(const LodFontAtlas &l, const LodFontAtlas &r) = default;
 };
 
 class LodFont {
@@ -67,6 +73,10 @@ class LodFont {
 
     friend Blob lod::encodeFontMm6(const LodFont &font);
     friend Blob lod::encodeFontMm6Compact(const LodFont &font);
+
+    [[nodiscard]] friend bool operator==(const LodFont &l, const LodFont &r) {
+        return l._header == r._header && l._atlas == r._atlas && l._pixels.str() == r._pixels.str();
+    }
 
  private:
     LodFontHeader _header;
