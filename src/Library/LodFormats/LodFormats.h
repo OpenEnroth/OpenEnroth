@@ -22,20 +22,7 @@ bool detectSpriteMm6(const Blob &blob);
 bool detectFontMm6(const Blob &blob);
 bool detectFontMm6Compact(const Blob &blob);
 
-/**
- * @param blob                          MM6 compressed data, the packed and unpacked sizes followed by zlib data,
- *                                      or by the data as is when the unpacked size is 0.
- * @return                              Uncompressed data.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
- */
 Blob decodeCompressedDataMm6(const Blob &blob);
-
-/**
- * @param blob                          MM7 compressed data, 91969 and "mvii" followed by the packed and unpacked
- *                                      sizes and zlib data, or the data as is when the unpacked size is 0.
- * @return                              Uncompressed data.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
- */
 Blob decodeCompressedDataMm7(const Blob &blob);
 
 /**
@@ -45,20 +32,7 @@ Blob decodeCompressedDataMm7(const Blob &blob);
  */
 Blob decodeCompressedData(const Blob &blob);
 
-/**
- * @param blob                          MM6 compressed pseudo image, an image header without an image, followed by
- *                                      zlib data, or by the data as is when the unpacked size is 0.
- * @return                              Uncompressed data.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
- */
 Blob decodeCompressedPseudoImageMm6(const Blob &blob);
-
-/**
- * @param blob                          MM8 compressed pseudo image, the MM6 one with a 64-byte name instead of a
- *                                      16-byte one.
- * @return                              Uncompressed data.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
- */
 Blob decodeCompressedPseudoImageMm8(const Blob &blob);
 
 /**
@@ -103,19 +77,7 @@ Blob encodeCompressedPseudoImageMm6(const Blob &blob);
  */
 Blob encodeCompressedPseudoImageMm8(const Blob &blob);
 
-/**
- * @param blob                          MM6 image, as read from a LOD file.
- * @return                              Decoded `LodImage`.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
- */
 LodImage decodeImageMm6(const Blob &blob);
-
-/**
- * @param blob                          MM8 image, the MM6 one with a 64-byte name instead of a 16-byte one, as read
- *                                      from a LOD file.
- * @return                              Decoded `LodImage`.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
- */
 LodImage decodeImageMm8(const Blob &blob);
 
 /**
@@ -141,22 +103,7 @@ Blob encodeImageMm6(const LodImage &image);
  */
 Blob encodeImageMm8(const LodImage &image);
 
-/**
- * Reads the image header and returns the image size without decompressing the pixel data.
- *
- * @param blob                          MM6 image, as read from a LOD file.
- * @return                              Image size.
- * @throw Exception                     If the format is not recognized.
- */
 Sizei decodeImageSizeMm6(const Blob &blob);
-
-/**
- * Reads the image header and returns the image size without decompressing the pixel data.
- *
- * @param blob                          MM8 image, as read from a LOD file.
- * @return                              Image size.
- * @throw Exception                     If the format is not recognized.
- */
 Sizei decodeImageSizeMm8(const Blob &blob);
 
 /**
@@ -168,12 +115,6 @@ Sizei decodeImageSizeMm8(const Blob &blob);
  */
 Sizei decodeImageSize(const Blob &blob);
 
-/**
- * @param blob                          MM6 palette, an image header without an image followed by the palette, as
- *                                      read from a LOD file.
- * @return                              Decoded `Palette`.
- * @throw Exception                     If the format is not recognized.
- */
 Palette decodePaletteMm6(const Blob &blob);
 
 /**
@@ -189,11 +130,6 @@ Palette decodePalette(const Blob &blob);
  */
 Blob encodePaletteMm6(const Palette &palette);
 
-/**
- * @param blob                          MM6 sprite, as read from a LOD file.
- * @return                              Decoded `LodSprite`.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
- */
 LodSprite decodeSpriteMm6(const Blob &blob);
 
 /**
@@ -203,13 +139,6 @@ LodSprite decodeSpriteMm6(const Blob &blob);
  */
 LodSprite decodeSprite(const Blob &blob);
 
-/**
- * Reads the sprite header and returns the sprite size without decompressing the pixel data.
- *
- * @param blob                          MM6 sprite, as read from a LOD file.
- * @return                              Sprite size.
- * @throw Exception                     If the format is not recognized.
- */
 Sizei decodeSpriteSizeMm6(const Blob &blob);
 
 /**
@@ -221,19 +150,7 @@ Sizei decodeSpriteSizeMm6(const Blob &blob);
  */
 Sizei decodeSpriteSize(const Blob &blob);
 
-/**
- * @param blob                          MM6 font, as read from a LOD file and decompressed.
- * @return                              Decoded `LodFont`.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
- */
 LodFont decodeFontMm6(const Blob &blob);
-
-/**
- * @param blob                          MM6 compact font, the layout of `calig.fnt`, as read from a LOD file and
- *                                      decompressed.
- * @return                              Decoded `LodFont`.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
- */
 LodFont decodeFontMm6Compact(const Blob &blob);
 
 /**
