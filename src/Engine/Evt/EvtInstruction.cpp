@@ -255,7 +255,7 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
             if (!std::in_range<std::underlying_type_t<Member>>(stored)) // The cast below would cut the value down to the enum's size.
                 throw Exception("Value '{}' is out of range for evt field '{}'", stored, name);
         if constexpr (!std::is_void_v<Member>)
-            *member = static_cast<Member>(convert(stored)); // An unsigned value past the range of a signed member is a negative one.
+            *member = static_cast<Member>(convert(stored));
     });
     if (!isKnown)
         throw Exception("Unknown evt type: {}", std::to_underlying(ir.opcode));
