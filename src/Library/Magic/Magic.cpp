@@ -104,9 +104,6 @@ MagicFileFormat magic(const Blob &data) {
         return MAGIC_LOD_FONT_MM6;
     if (lod::detectFontMm6Compact(data))
         return MAGIC_LOD_FONT_MM6_COMPACT;
-    // Stored MM6 compressed data is recognized by its sizes alone, so it goes after the formats with stricter checks.
-    if (lod::detectCompressedDataMm6(data))
-        return MAGIC_LOD_COMPRESSED_DATA_MM6;
     if (vid::detect(data))
         return MAGIC_VID;
     if (snd::detect(data))
@@ -121,5 +118,7 @@ MagicFileFormat magic(const Blob &data) {
         return MAGIC_SMK;
     if (bik::detect(data))
         return MAGIC_BIK;
+    if (lod::detectCompressedDataMm6(data)) // Weakest check, so it goes last.
+        return MAGIC_LOD_COMPRESSED_DATA_MM6;
     return MAGIC_UNRECOGNIZED;
 }

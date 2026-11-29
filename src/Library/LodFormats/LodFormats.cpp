@@ -559,8 +559,7 @@ Blob lod::decodeMaybeCompressed(const Blob &blob) {
         return decodeCompressedPseudoImageMm6(blob);
     if (detectCompressedPseudoImageMm8(blob))
         return decodeCompressedPseudoImageMm8(blob);
-    // Stored MM6 compressed data is recognized by its sizes alone, so it goes after the formats with stricter checks.
-    if (detectCompressedDataMm6(blob))
+    if (detectCompressedDataMm6(blob)) // Weakest check, so it goes last.
         return decodeCompressedDataMm6(blob);
     return Blob::share(blob); // Not compressed.
 }
