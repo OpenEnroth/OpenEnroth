@@ -146,17 +146,18 @@ void snapshot(const LodFontAtlas &src, LodFontAtlas_MM6 *dst);
 void reconstruct(const LodFontAtlas_MM6 &src, LodFontAtlas *dst);
 
 /**
- * Atlas of `calig.fnt` in MM6, MM7 and MM8. No other font uses this layout, and the `calig.fnt` in Russian MM8's
- * `EnglishT.lod` uses `LodFontAtlas_MM6` instead. The engine doesn't load this font.
+ * Compact version of `LodFontAtlas_MM6`, with a one-byte width and no spacing for each glyph. `calig.fnt` in MM6, MM7
+ * and MM8 is the only font that uses it, and the `calig.fnt` in Russian MM8's `EnglishT.lod` uses `LodFontAtlas_MM6`
+ * instead. The engine doesn't load this font.
  */
-struct LodFontAtlas_MMZ {
+struct LodFontAtlas_MM6Compact {
     std::array<uint8_t, 256> widths;
     std::array<uint32_t, 256> offsets;
 };
-static_assert(sizeof(LodFontAtlas_MMZ) == 1280);
-MM_DECLARE_MEMCOPY_SERIALIZABLE(LodFontAtlas_MMZ)
+static_assert(sizeof(LodFontAtlas_MM6Compact) == 1280);
+MM_DECLARE_MEMCOPY_SERIALIZABLE(LodFontAtlas_MM6Compact)
 
-void snapshot(const LodFontAtlas &src, LodFontAtlas_MMZ *dst);
-void reconstruct(const LodFontAtlas_MMZ &src, LodFontAtlas *dst);
+void snapshot(const LodFontAtlas &src, LodFontAtlas_MM6Compact *dst);
+void reconstruct(const LodFontAtlas_MM6Compact &src, LodFontAtlas *dst);
 
 #pragma pack(pop)

@@ -11,7 +11,7 @@ class LodFont;
 
 namespace lod {
 Blob encodeFontMm6(const LodFont &font);
-Blob encodeFontMmz(const LodFont &font);
+Blob encodeFontMm6Compact(const LodFont &font);
 } // namespace lod
 
 struct LodFontHeader {
@@ -66,7 +66,7 @@ class LodFont {
     }
 
     friend Blob lod::encodeFontMm6(const LodFont &font);
-    friend Blob lod::encodeFontMmz(const LodFont &font);
+    friend Blob lod::encodeFontMm6Compact(const LodFont &font);
 
  private:
     LodFontHeader _header;

@@ -42,16 +42,16 @@ void reconstruct(const LodFontAtlas_MM6 &src, LodFontAtlas *dst) {
     reconstruct(src.offsets, &dst->offsets, tags::cast<uint32_t, int>);
 }
 
-void snapshot(const LodFontAtlas &src, LodFontAtlas_MMZ *dst) {
+void snapshot(const LodFontAtlas &src, LodFontAtlas_MM6Compact *dst) {
     for (size_t i = 0; i < 256; i++) {
-        assert(src.metrics[i].leftSpacing == 0 && src.metrics[i].rightSpacing == 0 && src.metrics[i].width <= 255); // MMZ only stores widths.
+        assert(src.metrics[i].leftSpacing == 0 && src.metrics[i].rightSpacing == 0 && src.metrics[i].width <= 255); // The compact atlas only stores widths.
         dst->widths[i] = src.metrics[i].width;
     }
 
     snapshot(src.offsets, &dst->offsets, tags::cast<int, uint32_t>);
 }
 
-void reconstruct(const LodFontAtlas_MMZ &src, LodFontAtlas *dst) {
+void reconstruct(const LodFontAtlas_MM6Compact &src, LodFontAtlas *dst) {
     for (size_t i = 0; i < 256; i++) {
         dst->metrics[i].width = src.widths[i];
         dst->metrics[i].leftSpacing = dst->metrics[i].rightSpacing = 0;

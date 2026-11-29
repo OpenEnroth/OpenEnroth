@@ -20,7 +20,7 @@ bool detectImageMm8(const Blob &blob);
 bool detectPaletteMm6(const Blob &blob);
 bool detectSpriteMm6(const Blob &blob);
 bool detectFontMm6(const Blob &blob);
-bool detectFontMmz(const Blob &blob);
+bool detectFontMm6Compact(const Blob &blob);
 
 /**
  * @param blob                          MM6 compressed data, the packed and unpacked sizes followed by zlib data,
@@ -229,11 +229,12 @@ Sizei decodeSpriteSize(const Blob &blob);
 LodFont decodeFontMm6(const Blob &blob);
 
 /**
- * @param blob                          MMZ font, the layout of `calig.fnt`, as read from a LOD file and decompressed.
+ * @param blob                          MM6 compact font, the layout of `calig.fnt`, as read from a LOD file and
+ *                                      decompressed.
  * @return                              Decoded `LodFont`.
  * @throw Exception                     If the format is not recognized or the data is corrupt.
  */
-LodFont decodeFontMmz(const Blob &blob);
+LodFont decodeFontMm6Compact(const Blob &blob);
 
 /**
  * @param blob                          LOD font in any format, as read from a LOD file and decompressed.
@@ -249,9 +250,9 @@ LodFont decodeFont(const Blob &blob);
 Blob encodeFontMm6(const LodFont &font);
 
 /**
- * @param font                          Font to encode. Its glyphs can't have spacing, the MMZ layout doesn't store it.
- * @return                              MMZ font, as `decodeFontMmz` reads it.
+ * @param font                          Font to encode. The compact layout doesn't store glyph spacing, so it must be 0.
+ * @return                              MM6 compact font, as `decodeFontMm6Compact` reads it.
  */
-Blob encodeFontMmz(const LodFont &font);
+Blob encodeFontMm6Compact(const LodFont &font);
 
 } // namespace lod

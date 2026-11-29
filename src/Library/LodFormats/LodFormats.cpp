@@ -73,7 +73,7 @@ static Blob uncompressEntryData(const Blob &blob, const Blob &compressed, size_t
 /**
  * Reads the header and the atlas of a LOD font, and works out the size of the font entry from them.
  *
- * @tparam Atlas                        Atlas layout of the font, `LodFontAtlas_MM6` or `LodFontAtlas_MMZ`.
+ * @tparam Atlas                        Atlas layout of the font, `LodFontAtlas_MM6` or `LodFontAtlas_MM6Compact`.
  * @param blob                          Font entry.
  * @return                              Size of the header, the atlas and the glyph pixels, or `std::nullopt` if the
  *                                      entry doesn't start with a valid font header and atlas.
@@ -108,7 +108,7 @@ static std::optional<size_t> expectedFontSizeAs(const Blob &blob) {
  * Reads a LOD font, clearing the metrics and offsets of the characters outside `[firstChar, lastChar]` and checking
  * the rest.
  *
- * @tparam Atlas                        Atlas layout of the font, `LodFontAtlas_MM6` or `LodFontAtlas_MMZ`.
+ * @tparam Atlas                        Atlas layout of the font, `LodFontAtlas_MM6` or `LodFontAtlas_MM6Compact`.
  * @param blob                          Font entry.
  * @return                              Decoded `LodFont`.
  * @throw Exception                     If a glyph's metrics or pixel data are invalid.
@@ -248,8 +248,8 @@ bool lod::detectFontMm6(const Blob &blob) {
     return size && blob.size() >= *size; // Some Russian MM6 and MM7 fonts have a stray byte after the glyphs.
 }
 
-bool lod::detectFontMmz(const Blob &blob) {
-    std::optional<size_t> size = expectedFontSizeAs<LodFontAtlas_MMZ>(blob);
+bool lod::detectFontMm6Compact(const Blob &blob) {
+    std::optional<size_t> size = expectedFontSizeAs<LodFontAtlas_MM6Compact>(blob);
     return size && blob.size() == *size;
 }
 
@@ -553,16 +553,16 @@ LodFont lod::decodeFontMm6(const Blob &blob) {
     return decodeFontAs<LodFontAtlas_MM6>(blob);
 }
 
-LodFont lod::decodeFontMmz(const Blob &blob) {
-    if (!detectFontMmz(blob))
-        throw Exception("Cannot decode LOD entry '{}' as LOD font (MMZ format)", blob.displayPath());
-    return decodeFontAs<LodFontAtlas_MMZ>(blob);
+LodFont lod::decodeFontMm6Compact(const Blob &blob) {
+    if (!detectFontMm6Compact(blob))
+        throw Exception("Cannot decode LOD entry '{}' as LOD font (MM6 compact format)", blob.displayPath());
+    return decodeFontAs<LodFontAtlas_MM6Compact>(blob);
 }
 
 LodFont lod::decodeFont(const Blob &blob) {
-    // MMZ goes first, the MM6 check lets trailing data through and can pass an MMZ font.
-    if (detectFontMmz(blob))
-        return decodeFontMmz(blob);
+    // The compact format goes first, the MM6 check lets trailing data through and can pass a compact font.
+    if (detectFontMm6Compact(blob))
+        return decodeFontMm6Compact(blob);
     if (detectFontMm6(blob))
         return decodeFontMm6(blob);
     throw Exception("Cannot decode LOD entry '{}' as LOD font", blob.displayPath());
@@ -583,6 +583,6 @@ Blob lod::encodeFontMm6(const LodFont &font) {
     return encodeFontAs<LodFontAtlas_MM6>(font._header, font._atlas, font._pixels);
 }
 
-Blob lod::encodeFontMmz(const LodFont &font) {
-    return encodeFontAs<LodFontAtlas_MMZ>(font._header, font._atlas, font._pixels);
+Blob lod::encodeFontMm6Compact(const LodFont &font) {
+    return encodeFontAs<LodFontAtlas_MM6Compact>(font._header, font._atlas, font._pixels);
 }

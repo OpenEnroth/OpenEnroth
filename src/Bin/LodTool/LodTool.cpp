@@ -113,7 +113,7 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
         return png::encode(makeRgbaImage(lodSprite.image, palette));
     }
     case MAGIC_LOD_FONT_MM6:
-    case MAGIC_LOD_FONT_MMZ:
+    case MAGIC_LOD_FONT_MM6_COMPACT:
         return png::encode(renderFont(lod::decodeFont(data)));
     default:
         throw Exception("Can't convert {} '{}' to png", formatDescription(magic(data)), data.displayPath());

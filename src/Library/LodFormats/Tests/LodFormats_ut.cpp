@@ -46,7 +46,7 @@ static LodFont testFont() {
     LodFontHeader header;
     header.firstChar = 'A';
     header.lastChar = 'C';
-    header.fontHeight = 32; // Glyphs this big make an MMZ font larger than the smallest possible MM6 font.
+    header.fontHeight = 32; // Glyphs this big make a compact font larger than the smallest possible MM6 font.
 
     LodFontAtlas atlas;
     int offset = 0;
@@ -213,16 +213,16 @@ UNIT_TEST(LodFormats, PaletteMm6) {
     }
 }
 
-UNIT_TEST(LodFormats, FontMm6AndMmz) {
-    // Fonts in the MM6 layout and in the MMZ layout of calig.fnt both decode, each in its own layout.
+UNIT_TEST(LodFormats, FontMm6AndMm6Compact) {
+    // Fonts in the MM6 layout and in the MM6 compact layout of calig.fnt both decode, each in its own layout.
     Blob mm6 = lod::encodeFontMm6(testFont());
-    Blob mmz = lod::encodeFontMmz(testFont());
+    Blob compact = lod::encodeFontMm6Compact(testFont());
 
     EXPECT_TRUE(lod::detectFontMm6(mm6));
-    EXPECT_FALSE(lod::detectFontMmz(mm6));
-    EXPECT_TRUE(lod::detectFontMmz(mmz));
+    EXPECT_FALSE(lod::detectFontMm6Compact(mm6));
+    EXPECT_TRUE(lod::detectFontMm6Compact(compact));
 
-    for (const Blob *entry : {&mm6, &mmz}) {
+    for (const Blob *entry : {&mm6, &compact}) {
         LodFont font = lod::decodeFont(*entry);
         EXPECT_EQ(font.height(), 32);
         EXPECT_EQ(font.metrics('A').width, 30);
