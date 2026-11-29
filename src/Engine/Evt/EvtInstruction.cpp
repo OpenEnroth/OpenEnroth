@@ -250,9 +250,11 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
 
         Wire stored = {};
         deserialize(stream, &stored);
+
         if constexpr (std::is_enum_v<Member>)
             if (!std::in_range<std::underlying_type_t<Member>>(stored)) // The cast below would cut the value down to the enum's size.
                 throw Exception("Value '{}' is out of range for evt field '{}'", stored, name);
+
         if constexpr (!std::is_void_v<Member>)
             *member = static_cast<Member>(convert(stored));
     });
