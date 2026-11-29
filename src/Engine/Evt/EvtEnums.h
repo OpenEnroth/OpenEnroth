@@ -413,7 +413,10 @@ enum class EvtTargetCharacter {
 
     CHOOSE_ACTIVE = 4,
     CHOOSE_PARTY = 5,
-    CHOOSE_RANDOM = 6
+    CHOOSE_RANDOM = 6,
+
+    CHOOSE_FIRST_PLAYER = CHOOSE_PLAYER1,
+    CHOOSE_LAST_PLAYER = CHOOSE_PLAYER4,
 };
 using enum EvtTargetCharacter;
 MM_DECLARE_SERIALIZATION_FUNCTIONS(EvtTargetCharacter) // What a script passes in MMExtension, a number from 0 for a single player or a name.

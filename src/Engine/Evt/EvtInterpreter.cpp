@@ -104,7 +104,7 @@ void spawnMonsters(int16_t typeindex, int16_t level, int count,
 }
 
 static tl::generator<Character &> iterateCharacters(EvtTargetCharacter who, RandomEngine *rng) {
-    if (who >= CHOOSE_PLAYER1 && who <= CHOOSE_PLAYER4) {
+    if (isSingleCharacter(who)) {
         co_yield pParty->pCharacters[std::to_underlying(who)];
     } else if (who == CHOOSE_ACTIVE) {
         if (pParty->hasActiveCharacter()) {

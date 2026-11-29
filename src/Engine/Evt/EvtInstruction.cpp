@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "Engine/Evt/EvtEnumFunctions.h"
 #include "Engine/Evt/EvtEnums.h"
 #include "Engine/Evt/EvtInstructionFields.h"
 #include "Engine/Tables/HouseTable.h"
@@ -171,7 +172,7 @@ static std::string toLua(const T &value) {
         std::string name;
         if (!trySerialize(value, &name))
             return fmt::format("{}", std::to_underlying(value));
-        return value <= CHOOSE_PLAYER4 ? name : luaString(name);
+        return isSingleCharacter(value) ? name : luaString(name);
     } else if constexpr (std::is_same_v<T, Mastery>) {
         // A script takes a mastery and a flag from MMExtension's constants: `const.Master`, `const.FacetBits.Untouchable`.
         // These name Lua values, so they have no quotes.
