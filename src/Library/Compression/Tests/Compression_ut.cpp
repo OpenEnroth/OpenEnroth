@@ -36,6 +36,14 @@ UNIT_TEST(Compression, UncompressBestEffort_CorruptChecksum) {
     EXPECT_EQ(std::string_view(static_cast<const char *>(recovered.data()), recovered.size()), original);
 }
 
+UNIT_TEST(Compression, CompressEmpty) {
+    // Compressing an empty blob should finish and round trip.
+    Blob compressed = zlib::compress(Blob());
+
+    EXPECT_TRUE(zlib::detect(compressed));
+    EXPECT_EQ(zlib::uncompress(compressed).size(), 0);
+}
+
 UNIT_TEST(Compression, UncompressBestEffort_EmptyReturnsEmpty) {
     EXPECT_FALSE(zlib::uncompressBestEffort(Blob()));
 }
