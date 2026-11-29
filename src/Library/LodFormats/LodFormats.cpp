@@ -298,14 +298,6 @@ Blob lod::decodeCompressedDataMm7(const Blob &blob) {
     return decodePayloadWith<LodCompressionHeader_MM7>(blob);
 }
 
-Blob lod::decodeCompressedData(const Blob &blob) {
-    if (detectCompressedDataMm7(blob))
-        return decodeCompressedDataMm7(blob);
-    if (detectCompressedDataMm6(blob))
-        return decodeCompressedDataMm6(blob);
-    throw Exception("Cannot decode LOD entry '{}' as LOD compressed data", blob.displayPath());
-}
-
 Blob lod::decodeCompressedPseudoImageMm6(const Blob &blob) {
     if (!detectCompressedPseudoImageMm6(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM6 format)", blob.displayPath());
@@ -316,27 +308,6 @@ Blob lod::decodeCompressedPseudoImageMm8(const Blob &blob) {
     if (!detectCompressedPseudoImageMm8(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM8 format)", blob.displayPath());
     return decodePayloadWith<LodImageHeader_MM8>(blob);
-}
-
-Blob lod::decodeCompressedPseudoImage(const Blob &blob) {
-    if (detectCompressedPseudoImageMm6(blob))
-        return decodeCompressedPseudoImageMm6(blob);
-    if (detectCompressedPseudoImageMm8(blob))
-        return decodeCompressedPseudoImageMm8(blob);
-    throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image", blob.displayPath());
-}
-
-Blob lod::decodeMaybeCompressed(const Blob &blob) {
-    if (detectCompressedDataMm7(blob))
-        return decodeCompressedDataMm7(blob);
-    if (detectCompressedPseudoImageMm6(blob))
-        return decodeCompressedPseudoImageMm6(blob);
-    if (detectCompressedPseudoImageMm8(blob))
-        return decodeCompressedPseudoImageMm8(blob);
-    // Stored MM6 compressed data is recognized by its sizes alone, so it goes after the formats with stricter checks.
-    if (detectCompressedDataMm6(blob))
-        return decodeCompressedDataMm6(blob);
-    return Blob::share(blob); // Not compressed.
 }
 
 /**
@@ -410,14 +381,6 @@ LodImage lod::decodeImageMm8(const Blob &blob) {
     return decodeImageWith<LodImageHeader_MM8>(blob);
 }
 
-LodImage lod::decodeImage(const Blob &blob) {
-    if (detectImageMm6(blob))
-        return decodeImageMm6(blob);
-    if (detectImageMm8(blob))
-        return decodeImageMm8(blob);
-    throw Exception("Cannot decode LOD entry '{}' as LOD image", blob.displayPath());
-}
-
 template<class Header>
 static Blob encodeImageWith(const LodImage &image) {
     int width = image.image.width();
@@ -479,14 +442,6 @@ Sizei lod::decodeImageSizeMm8(const Blob &blob) {
     return decodeSizeWith<LodImageHeader_MM8>(blob);
 }
 
-Sizei lod::decodeImageSize(const Blob &blob) {
-    if (detectImageMm6(blob))
-        return decodeImageSizeMm6(blob);
-    if (detectImageMm8(blob))
-        return decodeImageSizeMm8(blob);
-    throw Exception("Cannot decode LOD entry '{}' as LOD image", blob.displayPath());
-}
-
 Palette lod::decodePaletteMm6(const Blob &blob) {
     if (!detectPaletteMm6(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD palette (MM6 format)", blob.displayPath());
@@ -498,12 +453,6 @@ Palette lod::decodePaletteMm6(const Blob &blob) {
     Palette result;
     deserialize(stream, &result);
     return result;
-}
-
-Palette lod::decodePalette(const Blob &blob) {
-    if (detectPaletteMm6(blob))
-        return decodePaletteMm6(blob);
-    throw Exception("Cannot decode LOD entry '{}' as LOD palette", blob.displayPath());
 }
 
 Blob lod::encodePaletteMm6(const Palette &palette) {
@@ -550,22 +499,10 @@ LodSprite lod::decodeSpriteMm6(const Blob &blob) {
     return result;
 }
 
-LodSprite lod::decodeSprite(const Blob &blob) {
-    if (detectSpriteMm6(blob))
-        return decodeSpriteMm6(blob);
-    throw Exception("Cannot decode LOD entry '{}' as LOD sprite", blob.displayPath());
-}
-
 Sizei lod::decodeSpriteSizeMm6(const Blob &blob) {
     if (!detectSpriteMm6(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD sprite (MM6 format)", blob.displayPath());
     return decodeSizeWith<LodSpriteHeader_MM6>(blob);
-}
-
-Sizei lod::decodeSpriteSize(const Blob &blob) {
-    if (detectSpriteMm6(blob))
-        return decodeSpriteSizeMm6(blob);
-    throw Exception("Cannot decode LOD entry '{}' as LOD sprite", blob.displayPath());
 }
 
 LodFont lod::decodeFontMm6(const Blob &blob) {
@@ -578,14 +515,6 @@ LodFont lod::decodeFontMm6Compact(const Blob &blob) {
     if (!detectFontMm6Compact(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD font (MM6 compact format)", blob.displayPath());
     return decodeFontWith<LodFontAtlas_MM6Compact>(blob);
-}
-
-LodFont lod::decodeFont(const Blob &blob) {
-    if (detectFontMm6(blob))
-        return decodeFontMm6(blob);
-    if (detectFontMm6Compact(blob))
-        return decodeFontMm6Compact(blob);
-    throw Exception("Cannot decode LOD entry '{}' as LOD font", blob.displayPath());
 }
 
 template<class Atlas>
@@ -605,4 +534,75 @@ Blob lod::encodeFontMm6(const LodFont &font) {
 
 Blob lod::encodeFontMm6Compact(const LodFont &font) {
     return encodeFontWith<LodFontAtlas_MM6Compact>(font._header, font._atlas, font._pixels);
+}
+
+Blob lod::decodeCompressedData(const Blob &blob) {
+    if (detectCompressedDataMm7(blob))
+        return decodeCompressedDataMm7(blob);
+    if (detectCompressedDataMm6(blob))
+        return decodeCompressedDataMm6(blob);
+    throw Exception("Cannot decode LOD entry '{}' as LOD compressed data", blob.displayPath());
+}
+
+Blob lod::decodeCompressedPseudoImage(const Blob &blob) {
+    if (detectCompressedPseudoImageMm6(blob))
+        return decodeCompressedPseudoImageMm6(blob);
+    if (detectCompressedPseudoImageMm8(blob))
+        return decodeCompressedPseudoImageMm8(blob);
+    throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image", blob.displayPath());
+}
+
+Blob lod::decodeMaybeCompressed(const Blob &blob) {
+    if (detectCompressedDataMm7(blob))
+        return decodeCompressedDataMm7(blob);
+    if (detectCompressedPseudoImageMm6(blob))
+        return decodeCompressedPseudoImageMm6(blob);
+    if (detectCompressedPseudoImageMm8(blob))
+        return decodeCompressedPseudoImageMm8(blob);
+    // Stored MM6 compressed data is recognized by its sizes alone, so it goes after the formats with stricter checks.
+    if (detectCompressedDataMm6(blob))
+        return decodeCompressedDataMm6(blob);
+    return Blob::share(blob); // Not compressed.
+}
+
+LodImage lod::decodeImage(const Blob &blob) {
+    if (detectImageMm6(blob))
+        return decodeImageMm6(blob);
+    if (detectImageMm8(blob))
+        return decodeImageMm8(blob);
+    throw Exception("Cannot decode LOD entry '{}' as LOD image", blob.displayPath());
+}
+
+Sizei lod::decodeImageSize(const Blob &blob) {
+    if (detectImageMm6(blob))
+        return decodeImageSizeMm6(blob);
+    if (detectImageMm8(blob))
+        return decodeImageSizeMm8(blob);
+    throw Exception("Cannot decode LOD entry '{}' as LOD image", blob.displayPath());
+}
+
+Palette lod::decodePalette(const Blob &blob) {
+    if (detectPaletteMm6(blob))
+        return decodePaletteMm6(blob);
+    throw Exception("Cannot decode LOD entry '{}' as LOD palette", blob.displayPath());
+}
+
+LodSprite lod::decodeSprite(const Blob &blob) {
+    if (detectSpriteMm6(blob))
+        return decodeSpriteMm6(blob);
+    throw Exception("Cannot decode LOD entry '{}' as LOD sprite", blob.displayPath());
+}
+
+Sizei lod::decodeSpriteSize(const Blob &blob) {
+    if (detectSpriteMm6(blob))
+        return decodeSpriteSizeMm6(blob);
+    throw Exception("Cannot decode LOD entry '{}' as LOD sprite", blob.displayPath());
+}
+
+LodFont lod::decodeFont(const Blob &blob) {
+    if (detectFontMm6(blob))
+        return decodeFontMm6(blob);
+    if (detectFontMm6Compact(blob))
+        return decodeFontMm6Compact(blob);
+    throw Exception("Cannot decode LOD entry '{}' as LOD font", blob.displayPath());
 }

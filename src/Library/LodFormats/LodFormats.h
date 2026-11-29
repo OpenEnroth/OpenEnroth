@@ -25,15 +25,43 @@ bool detectFontMm6Compact(const Blob &blob);
 Blob decodeCompressedDataMm6(const Blob &blob);
 Blob decodeCompressedDataMm7(const Blob &blob);
 
+Blob decodeCompressedPseudoImageMm6(const Blob &blob);
+Blob decodeCompressedPseudoImageMm8(const Blob &blob);
+
+Blob encodeCompressedDataMm6(const Blob &blob);
+Blob encodeCompressedDataMm7(const Blob &blob);
+Blob encodeCompressedPseudoImageMm6(const Blob &blob);
+Blob encodeCompressedPseudoImageMm8(const Blob &blob);
+
+LodImage decodeImageMm6(const Blob &blob);
+LodImage decodeImageMm8(const Blob &blob);
+
+Blob encodeImageMm6(const LodImage &image);
+Blob encodeImageMm8(const LodImage &image);
+
+Sizei decodeImageSizeMm6(const Blob &blob);
+Sizei decodeImageSizeMm8(const Blob &blob);
+
+Palette decodePaletteMm6(const Blob &blob);
+
+Blob encodePaletteMm6(const Palette &palette);
+
+LodSprite decodeSpriteMm6(const Blob &blob);
+
+Sizei decodeSpriteSizeMm6(const Blob &blob);
+
+LodFont decodeFontMm6(const Blob &blob);
+LodFont decodeFontMm6Compact(const Blob &blob);
+
+Blob encodeFontMm6(const LodFont &font);
+Blob encodeFontMm6Compact(const LodFont &font);
+
 /**
  * @param blob                          LOD compressed data in any format.
  * @return                              Uncompressed data.
  * @throw Exception                     If the format is not recognized or the data is corrupt.
  */
 Blob decodeCompressedData(const Blob &blob);
-
-Blob decodeCompressedPseudoImageMm6(const Blob &blob);
-Blob decodeCompressedPseudoImageMm8(const Blob &blob);
 
 /**
  * @param blob                          LOD compressed pseudo image in any format.
@@ -51,26 +79,12 @@ Blob decodeCompressedPseudoImage(const Blob &blob);
  */
 Blob decodeMaybeCompressed(const Blob &blob);
 
-Blob encodeCompressedDataMm6(const Blob &blob);
-Blob encodeCompressedDataMm7(const Blob &blob);
-Blob encodeCompressedPseudoImageMm6(const Blob &blob);
-Blob encodeCompressedPseudoImageMm8(const Blob &blob);
-
-LodImage decodeImageMm6(const Blob &blob);
-LodImage decodeImageMm8(const Blob &blob);
-
 /**
  * @param blob                          LOD image in any format, as read from a LOD file.
  * @return                              Decoded `LodImage`.
  * @throw Exception                     If the format is not recognized or the data is corrupt.
  */
 LodImage decodeImage(const Blob &blob);
-
-Blob encodeImageMm6(const LodImage &image);
-Blob encodeImageMm8(const LodImage &image);
-
-Sizei decodeImageSizeMm6(const Blob &blob);
-Sizei decodeImageSizeMm8(const Blob &blob);
 
 /**
  * Reads the image header and returns the image size without decompressing the pixel data.
@@ -81,8 +95,6 @@ Sizei decodeImageSizeMm8(const Blob &blob);
  */
 Sizei decodeImageSize(const Blob &blob);
 
-Palette decodePaletteMm6(const Blob &blob);
-
 /**
  * @param blob                          LOD palette in any format, as read from a LOD file.
  * @return                              Decoded `Palette`.
@@ -90,18 +102,12 @@ Palette decodePaletteMm6(const Blob &blob);
  */
 Palette decodePalette(const Blob &blob);
 
-Blob encodePaletteMm6(const Palette &palette);
-
-LodSprite decodeSpriteMm6(const Blob &blob);
-
 /**
  * @param blob                          LOD sprite in any format, as read from a LOD file.
  * @return                              Decoded `LodSprite`.
  * @throw Exception                     If the format is not recognized or the data is corrupt.
  */
 LodSprite decodeSprite(const Blob &blob);
-
-Sizei decodeSpriteSizeMm6(const Blob &blob);
 
 /**
  * Reads the sprite header and returns the sprite size without decompressing the pixel data.
@@ -112,17 +118,11 @@ Sizei decodeSpriteSizeMm6(const Blob &blob);
  */
 Sizei decodeSpriteSize(const Blob &blob);
 
-LodFont decodeFontMm6(const Blob &blob);
-LodFont decodeFontMm6Compact(const Blob &blob);
-
 /**
  * @param blob                          LOD font in any format, as read from a LOD file and decompressed.
  * @return                              Decoded `LodFont`.
  * @throw Exception                     If the format is not recognized or the data is corrupt.
  */
 LodFont decodeFont(const Blob &blob);
-
-Blob encodeFontMm6(const LodFont &font);
-Blob encodeFontMm6Compact(const LodFont &font);
 
 } // namespace lod
