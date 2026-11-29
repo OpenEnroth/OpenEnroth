@@ -5,14 +5,12 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Library/Binary/CommonSerialization.h"
 #include "Library/Compression/Compression.h"
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/LodFormats/LodFormatSnapshots.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
-#include "Utility/Streams/BlobOutputStream.h"
 
 static const std::string testData = std::string(1000, 'x') + "map data";
 
@@ -40,6 +38,7 @@ static LodImage testImage() {
     for (int i = 0; i < 8; i++)
         result.image.pixels()[i] = i;
     result.palette = testPalette();
+    result.zeroIsTransparent = true;
     return result;
 }
 
@@ -109,6 +108,14 @@ UNIT_TEST(LodFormats, CompressedDataMm6AndMm7_BrokenChecksum) {
     }
 }
 
+UNIT_TEST(LodFormats, CompressedDataMm7_Empty) {
+    // Empty data should round trip through encodeCompressedDataMm7.
+    Blob entry = lod::encodeCompressedDataMm7(Blob());
+
+    EXPECT_TRUE(lod::detectCompressedDataMm7(entry));
+    EXPECT_EQ(lod::decodeMaybeCompressed(entry).size(), 0);
+}
+
 UNIT_TEST(LodFormats, CompressedDataMm7_WrongSize) {
     // Compressed data that doesn't unpack into the size its header gives should fail to decode.
     for (int delta : {-1, 1}) {
@@ -135,18 +142,18 @@ UNIT_TEST(LodFormats, CompressedPseudoImageMm6AndMm8) {
     EXPECT_EQ(lod::decodeMaybeCompressed(mm8).str(), data);
 }
 
-UNIT_TEST(LodFormats, CompressedPseudoImageMm6_Empty) {
-    // Empty pseudo images, like MM6's d4bm.evt, should come out of decodeMaybeCompressed empty.
+UNIT_TEST(LodFormats, CompressedPseudoImageMm6AndMm8_Empty) {
+    // Empty pseudo images, like MM6's d4bm.evt, should round trip with either header.
     LodImageHeader_MM6 header = LodImageHeader_MM6();
     header.flags = 256;
+    Blob d4bm = Blob::copy(&header, sizeof(header));
+    Blob mm6 = lod::encodeCompressedPseudoImageMm6(Blob());
+    Blob mm8 = lod::encodeCompressedPseudoImageMm8(Blob());
 
-    Blob entry;
-    BlobOutputStream stream(&entry);
-    serialize(header, &stream);
-    stream.close();
-
-    EXPECT_TRUE(lod::detectCompressedPseudoImageMm6(entry));
-    EXPECT_EQ(lod::decodeMaybeCompressed(entry).size(), 0);
+    EXPECT_EQ(mm6.str(), d4bm.str());
+    EXPECT_TRUE(lod::detectCompressedPseudoImageMm8(mm8));
+    for (const Blob *entry : {&mm6, &mm8})
+        EXPECT_EQ(lod::decodeMaybeCompressed(*entry).size(), 0);
 }
 
 UNIT_TEST(LodFormats, ImageMm6AndMm8) {
@@ -163,6 +170,29 @@ UNIT_TEST(LodFormats, ImageMm6AndMm8) {
         EXPECT_EQ(lod::decodeImageSize(*entry), Sizei(4, 2));
         EXPECT_EQ(lod::decodeImage(*entry), testImage());
     }
+}
+
+UNIT_TEST(LodFormats, ImageMm6_PowerOf2Sides) {
+    // Encoded images should fill in the log2 and minus one sizes of every power of 2 side, and set flag 16 only when
+    // both sides are powers of 2, like shipped images.
+    LodImage image;
+    LodImageHeader_MM6 header;
+
+    image.image = GrayscaleImage::solid(0, 4, 2);
+    memcpy(&header, lod::encodeImageMm6(image).data(), sizeof(header));
+    EXPECT_EQ(header.widthLn2, 2);
+    EXPECT_EQ(header.widthMinus1, 3);
+    EXPECT_EQ(header.heightLn2, 1);
+    EXPECT_EQ(header.heightMinus1, 1);
+    EXPECT_TRUE(header.flags & 16);
+
+    image.image = GrayscaleImage::solid(0, 5, 4);
+    memcpy(&header, lod::encodeImageMm6(image).data(), sizeof(header));
+    EXPECT_EQ(header.widthLn2, 0);
+    EXPECT_EQ(header.widthMinus1, 0);
+    EXPECT_EQ(header.heightLn2, 2);
+    EXPECT_EQ(header.heightMinus1, 3);
+    EXPECT_FALSE(header.flags & 16);
 }
 
 UNIT_TEST(LodFormats, PaletteMm6) {

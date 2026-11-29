@@ -208,7 +208,8 @@ static Blob decodePayloadWith(const Blob &blob) {
 }
 
 /**
- * Deflates `blob` and puts `header` in front of it, with the packed and unpacked sizes filled in.
+ * Deflates `blob` and puts `header` in front of it, with the packed and unpacked sizes filled in. Empty data is stored
+ * instead, since an unpacked size of 0 marks stored data.
  *
  * @param blob                          Data to compress.
  * @param header                        Compression or image header.
@@ -216,6 +217,12 @@ static Blob decodePayloadWith(const Blob &blob) {
  */
 template<class Header>
 static Blob encodePayloadWith(const Blob &blob, Header header) {
+    if (blob.size() == 0) {
+        header.dataSize = 0;
+        header.decompressedSize = 0;
+        return Blob::copy(&header, sizeof(header));
+    }
+
     Blob compressed = zlib::compress(blob);
     header.dataSize = compressed.size();
     header.decompressedSize = blob.size();
@@ -254,14 +261,21 @@ static Blob encodeImageWith(const LodImage &image) {
     header.dataSize = compressed.size();
     header.width = width;
     header.height = height;
-    if (std::has_single_bit(static_cast<unsigned>(width)) && std::has_single_bit(static_cast<unsigned>(height))) {
-        // Shipped images fill these in, and set flag 16, only for power of 2 sizes.
+
+    // Shipped images fill in the log2 and minus one sizes of every power of 2 side, and set flag 16 when both are.
+    bool isWidthPowerOf2 = std::has_single_bit(static_cast<unsigned>(width));
+    bool isHeightPowerOf2 = std::has_single_bit(static_cast<unsigned>(height));
+    if (isWidthPowerOf2) {
         header.widthLn2 = std::countr_zero(static_cast<unsigned>(width));
-        header.heightLn2 = std::countr_zero(static_cast<unsigned>(height));
         header.widthMinus1 = width - 1;
-        header.heightMinus1 = height - 1;
-        header.flags |= 16;
     }
+    if (isHeightPowerOf2) {
+        header.heightLn2 = std::countr_zero(static_cast<unsigned>(height));
+        header.heightMinus1 = height - 1;
+    }
+    if (isWidthPowerOf2 && isHeightPowerOf2)
+        header.flags |= 16;
+
     header.decompressedSize = width * height;
     if (image.zeroIsTransparent)
         header.flags |= 512;
@@ -314,6 +328,7 @@ Blob lod::decodeCompressedDataMm6(const Blob &blob) {
 }
 
 Blob lod::encodeCompressedDataMm6(const Blob &blob) {
+    assert(blob.size() > 0); // Detection rejects MM6 compressed data with an unpacked size of 0.
     return encodePayloadWith(blob, LodCompressionHeader_MM6());
 }
 
