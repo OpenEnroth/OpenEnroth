@@ -111,7 +111,7 @@ UNIT_TEST(LodFormats, CompressedDataMm7) {
     EXPECT_EQ(lod::decodeMaybeCompressed(entry).str(), testData);
 }
 
-UNIT_TEST(LodFormats, CompressedData_BrokenChecksum) {
+UNIT_TEST(LodFormats, CompressedDataMm6AndMm7_BrokenChecksum) {
     // Intact zlib data with a broken adler32 checksum, like English MM6's cd3.blv, should decode all the same.
     Blob mm6 = lod::encodeCompressedDataMm6(Blob::fromString(testData));
     Blob mm7 = lod::encodeCompressedDataMm7(Blob::fromString(testData));
@@ -135,7 +135,7 @@ UNIT_TEST(LodFormats, CompressedDataMm7_WrongSize) {
     }
 }
 
-UNIT_TEST(LodFormats, CompressedPseudoImageMm8) {
+UNIT_TEST(LodFormats, CompressedPseudoImageMm6AndMm8) {
     // Pseudo images should decompress with either header, MM8's in EnglishT.lod and EnglishD.lod included, and
     // neither should pass for the other.
     std::string data = testRandomString();
@@ -183,7 +183,7 @@ UNIT_TEST(LodFormats, CompressedPseudoImageMm6_ShortName) {
     EXPECT_EQ(lod::decodeMaybeCompressed(entry).str(), data);
 }
 
-UNIT_TEST(LodFormats, ImageMm8) {
+UNIT_TEST(LodFormats, ImageMm6AndMm8) {
     // Images should decode with either header, MM8's in EnglishD.lod included, and neither should pass for the other.
     Blob mm6 = lod::encodeImageMm6(testImage());
     Blob mm8 = lod::encodeImageMm8(testImage());
