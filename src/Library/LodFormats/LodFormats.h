@@ -21,38 +21,26 @@ bool detectPaletteMm6(const Blob &blob);
 bool detectSpriteMm6(const Blob &blob);
 bool detectFontMm6(const Blob &blob);
 bool detectFontMm6Compact(const Blob &blob);
-
 Blob decodeCompressedDataMm6(const Blob &blob);
 Blob decodeCompressedDataMm7(const Blob &blob);
-
 Blob decodeCompressedPseudoImageMm6(const Blob &blob);
 Blob decodeCompressedPseudoImageMm8(const Blob &blob);
-
 Blob encodeCompressedDataMm6(const Blob &blob);
 Blob encodeCompressedDataMm7(const Blob &blob);
 Blob encodeCompressedPseudoImageMm6(const Blob &blob);
 Blob encodeCompressedPseudoImageMm8(const Blob &blob);
-
 LodImage decodeImageMm6(const Blob &blob);
 LodImage decodeImageMm8(const Blob &blob);
-
 Blob encodeImageMm6(const LodImage &image);
 Blob encodeImageMm8(const LodImage &image);
-
 Sizei decodeImageSizeMm6(const Blob &blob);
 Sizei decodeImageSizeMm8(const Blob &blob);
-
 Palette decodePaletteMm6(const Blob &blob);
-
 Blob encodePaletteMm6(const Palette &palette);
-
 LodSprite decodeSpriteMm6(const Blob &blob);
-
 Sizei decodeSpriteSizeMm6(const Blob &blob);
-
 LodFont decodeFontMm6(const Blob &blob);
 LodFont decodeFontMm6Compact(const Blob &blob);
-
 Blob encodeFontMm6(const LodFont &font);
 Blob encodeFontMm6Compact(const LodFont &font);
 
