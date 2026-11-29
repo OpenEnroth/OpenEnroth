@@ -112,7 +112,7 @@ UNIT_TEST(LodFormats, CompressedDataMm7) {
 }
 
 UNIT_TEST(LodFormats, CompressedData_BrokenChecksum) {
-    // Intact zlib data with a broken adler32 checksum, like English MM6's cd3.blv, failed to decode.
+    // Intact zlib data with a broken adler32 checksum, like English MM6's cd3.blv, should decode all the same.
     Blob mm6 = lod::encodeCompressedDataMm6(Blob::fromString(testData));
     Blob mm7 = lod::encodeCompressedDataMm7(Blob::fromString(testData));
 
