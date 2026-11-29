@@ -156,8 +156,8 @@ void Engine::drawWorld() {
 
         // if ( !render->pRenderD3D )
         // pMouse->DrawCursorToTarget();
-        // TODO(captainurist): fetch the level's textures even when the world isn't drawn. Otherwise the image sweep at
-        //                     the end of Draw() frees the ones the new map shares with the old one.
+        // TODO(captainurist): fetch the level's textures even when the world isn't drawn. Otherwise
+        //                     releaseImagesAfterMapChange() frees the ones the new map shares with the old one.
         if (!PauseGameDrawing()) {
             if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
                 pIndoor->Draw();
@@ -196,11 +196,14 @@ void Engine::Draw() {
     render->flushAndScale();
     drawOverlay();
     render->swapBuffers();
+}
 
-    if (_releaseUnusedImagesAfterDraw) {
-        _releaseUnusedImagesAfterDraw = false;
-        assets->releaseUnusedImages(); // By now the new map holds what it draws.
-    }
+void Engine::releaseImagesAfterMapChange() {
+    if (!_pendingImageRelease)
+        return;
+
+    _pendingImageRelease = false;
+    assets->releaseUnusedImages();
 }
 
 
@@ -983,7 +986,7 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     windowManager.DeleteAllVisibleWindows();
     equipmentHitMap.clear();
 
-    _releaseUnusedImagesAfterDraw = true;
+    _pendingImageRelease = true;
 }
 
 //----- (00461103) --------------------------------------------------------
