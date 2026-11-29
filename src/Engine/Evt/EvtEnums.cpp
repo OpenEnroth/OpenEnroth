@@ -319,7 +319,7 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(EvtVariable, CASE_SENSITIVE, {
     {VAR_Counter8,                      "Counter8"},
     {VAR_Counter9,                      "Counter9"},
     {VAR_Counter10,                     "Counter10"},
-    {VAR_UnknownTimeEvent0,             "SpecialDate1"}, // TODO(captainurist): rename VAR_UnknownTimeEvent0 to 19.
+    {VAR_UnknownTimeEvent0,             "SpecialDate1"}, // TODO(captainurist): rename the twenty VAR_UnknownTimeEvent values.
     {VAR_UnknownTimeEvent1,             "SpecialDate2"},
     {VAR_UnknownTimeEvent2,             "SpecialDate3"},
     {VAR_UnknownTimeEvent3,             "SpecialDate4"},
