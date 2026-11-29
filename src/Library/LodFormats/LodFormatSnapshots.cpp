@@ -10,7 +10,7 @@ void snapshot(const LodFontHeader &src, LodFontHeader_MM6 *dst) {
     *dst = LodFontHeader_MM6();
     dst->firstChar = src.firstChar;
     dst->lastChar = src.lastChar;
-    dst->field_3 = 8;
+    dst->field_3 = 8; // Meaning unknown, 8 in every font of MM6, MM7 and MM8.
     dst->height = src.fontHeight;
 }
 
