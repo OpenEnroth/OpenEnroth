@@ -70,13 +70,19 @@ static Blob uncompressEntryData(const Blob &blob, const Blob &compressed, size_t
     return result.withDisplayPath(blob.displayPath());
 }
 
+static bool isValidGlyphMetrics(const LodFontMetrics &metrics) {
+    return metrics.width >= MIN_GLYPH_WIDTH && metrics.width <= MAX_GLYPH_WIDTH &&
+        metrics.leftSpacing <= MAX_GLYPH_SPACING && metrics.rightSpacing <= MAX_GLYPH_SPACING;
+}
+
 /**
- * Reads the header and the atlas of a LOD font, and works out the size of the font entry from them.
+ * Reads the header and the atlas of a LOD font, checks the glyph metrics, and works out the size of the font entry.
  *
  * @tparam Atlas                        Atlas layout of the font, `LodFontAtlas_MM6` or `LodFontAtlas_MM6Compact`.
  * @param blob                          Font entry.
  * @return                              Size of the header, the atlas and the glyph pixels, or `std::nullopt` if the
- *                                      entry doesn't start with a valid font header and atlas.
+ *                                      entry doesn't start with a valid font header and atlas, or if a glyph's
+ *                                      metrics are invalid.
  */
 template<class Atlas>
 static std::optional<size_t> expectedFontSizeAs(const Blob &blob) {
@@ -96,11 +102,12 @@ static std::optional<size_t> expectedFontSizeAs(const Blob &blob) {
     LodFontAtlas atlas;
     deserialize(stream, &atlas, tags::via<Atlas>);
 
-    int64_t pixelsSize = 0;
-    for (int c = header.firstChar; c <= header.lastChar; c++)
-        pixelsSize += static_cast<int64_t>(header.height) * atlas.metrics[c].width;
-    if (pixelsSize < 0)
-        return std::nullopt;
+    size_t pixelsSize = 0;
+    for (int c = header.firstChar; c <= header.lastChar; c++) {
+        if (!isValidGlyphMetrics(atlas.metrics[c]))
+            return std::nullopt;
+        pixelsSize += header.height * atlas.metrics[c].width;
+    }
     return sizeof(LodFontHeader_MM6) + sizeof(Atlas) + pixelsSize;
 }
 
@@ -111,7 +118,7 @@ static std::optional<size_t> expectedFontSizeAs(const Blob &blob) {
  * @tparam Atlas                        Atlas layout of the font, `LodFontAtlas_MM6` or `LodFontAtlas_MM6Compact`.
  * @param blob                          Font entry.
  * @return                              Decoded `LodFont`.
- * @throw Exception                     If a glyph's metrics or pixel data are invalid.
+ * @throw Exception                     If a glyph's pixel data is out of bounds.
  */
 template<class Atlas>
 static LodFont decodeFontAs(const Blob &blob) {
@@ -132,8 +139,7 @@ static LodFont decodeFontAs(const Blob &blob) {
         }
 
         const LodFontMetrics &metrics = atlas.metrics[c];
-        if (metrics.width < MIN_GLYPH_WIDTH || metrics.width > MAX_GLYPH_WIDTH || metrics.leftSpacing > MAX_GLYPH_SPACING || metrics.rightSpacing > MAX_GLYPH_SPACING)
-            throw Exception("Cannot decode LOD entry '{}': invalid metrics for character #{}", blob.displayPath(), c);
+        assert(isValidGlyphMetrics(metrics));
 
         int offset = atlas.offsets[c];
         int size = header.fontHeight * metrics.width;
@@ -560,11 +566,10 @@ LodFont lod::decodeFontMm6Compact(const Blob &blob) {
 }
 
 LodFont lod::decodeFont(const Blob &blob) {
-    // The compact format goes first, the MM6 check lets trailing data through and can pass a compact font.
-    if (detectFontMm6Compact(blob))
-        return decodeFontMm6Compact(blob);
     if (detectFontMm6(blob))
         return decodeFontMm6(blob);
+    if (detectFontMm6Compact(blob))
+        return decodeFontMm6Compact(blob);
     throw Exception("Cannot decode LOD entry '{}' as LOD font", blob.displayPath());
 }
 
