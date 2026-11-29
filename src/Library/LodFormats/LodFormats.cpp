@@ -150,29 +150,6 @@ static LodFont decodeFontWith(const Blob &blob) {
     return LodFont(header, atlas, std::move(pixels));
 }
 
-bool lod::detectCompressedDataMm6(const Blob &blob) {
-    if (blob.size() < sizeof(LodCompressionHeader_MM6))
-        return false;
-
-    MemoryInputStream stream(blob.data(), blob.size());
-    LodCompressionHeader_MM6 header;
-    deserialize(stream, &header);
-
-    return header.dataSize == blob.size() - sizeof(LodCompressionHeader_MM6) && header.decompressedSize > 0 &&
-        zlib::detect(blob.subBlob(sizeof(LodCompressionHeader_MM6)));
-}
-
-bool lod::detectCompressedDataMm7(const Blob &blob) {
-    if (blob.size() < sizeof(LodCompressionHeader_MM7))
-        return false;
-
-    MemoryInputStream stream(blob.data(), blob.size());
-    LodCompressionHeader_MM7 header;
-    deserialize(stream, &header);
-
-    return header.version == 91969 && memcmp(header.signature.data(), "mvii", 4) == 0;
-}
-
 template<class Header>
 static bool detectCompressedPseudoImageWith(const Blob &blob) {
     if (blob.size() < sizeof(Header))
@@ -188,14 +165,6 @@ static bool detectCompressedPseudoImageWith(const Blob &blob) {
         blob.size() == sizeof(Header) + header.dataSize;
 }
 
-bool lod::detectCompressedPseudoImageMm6(const Blob &blob) {
-    return detectCompressedPseudoImageWith<LodImageHeader_MM6>(blob);
-}
-
-bool lod::detectCompressedPseudoImageMm8(const Blob &blob) {
-    return detectCompressedPseudoImageWith<LodImageHeader_MM8>(blob);
-}
-
 template<class Header>
 static bool detectImageWith(const Blob &blob) {
     if (blob.size() < sizeof(Header))
@@ -209,51 +178,6 @@ static bool detectImageWith(const Blob &blob) {
         header.size == static_cast<uint32_t>(header.width) * header.height &&
         (header.decompressedSize == 0 && header.dataSize >= header.size || header.decompressedSize > 0 && header.decompressedSize >= header.size) &&
         blob.size() == sizeof(Header) + header.dataSize + 0x300;
-}
-
-bool lod::detectImageMm6(const Blob &blob) {
-    return detectImageWith<LodImageHeader_MM6>(blob);
-}
-
-bool lod::detectImageMm8(const Blob &blob) {
-    return detectImageWith<LodImageHeader_MM8>(blob);
-}
-
-bool lod::detectPaletteMm6(const Blob &blob) {
-    if (blob.size() < sizeof(LodImageHeader_MM6))
-        return false;
-
-    MemoryInputStream stream(blob.data(), blob.size());
-    LodImageHeader_MM6 header;
-    deserialize(stream, &header);
-
-    return header.size == 0 && header.dataSize == 0 && header.width == 0 && header.height == 0 &&
-        header.widthLn2 == 0 && header.heightLn2 == 0 && header.widthMinus1 == 0 && header.heightMinus1 == 0 &&
-        header.anotherPaletteId == 0 && header.decompressedSize == 0 && header.flags == 0 &&
-        blob.size() == sizeof(LodImageHeader_MM6) + 0x300;
-}
-
-bool lod::detectSpriteMm6(const Blob &blob) {
-    if (blob.size() < sizeof(LodSpriteHeader_MM6))
-        return false;
-
-    MemoryInputStream stream(blob.data(), blob.size());
-    LodSpriteHeader_MM6 header;
-    deserialize(stream, &header);
-
-    return header.dataSize > 0 && header.width > 0 && header.height > 0 &&
-        header.paletteId > 0 && header.unk_0 == 0 && header.emptyBottomLines <= header.height &&
-        blob.size() == sizeof(LodSpriteHeader_MM6) + header.height * sizeof(LodSpriteLine_MM6) + header.dataSize;
-}
-
-bool lod::detectFontMm6(const Blob &blob) {
-    std::optional<size_t> size = expectedFontSizeWith<LodFontAtlas_MM6>(blob);
-    return size && blob.size() >= *size; // Some Russian MM6 and MM7 fonts have a stray byte after the glyphs.
-}
-
-bool lod::detectFontMm6Compact(const Blob &blob) {
-    std::optional<size_t> size = expectedFontSizeWith<LodFontAtlas_MM6Compact>(blob);
-    return size && blob.size() >= *size;
 }
 
 /**
@@ -283,30 +207,6 @@ static Blob decodePayloadWith(const Blob &blob) {
     return result.withDisplayPath(blob.displayPath());
 }
 
-Blob lod::decodeCompressedDataMm6(const Blob &blob) {
-    if (!detectCompressedDataMm6(blob))
-        throw Exception("Cannot decode LOD entry '{}' as LOD compressed data (MM6 format)", blob.displayPath());
-    return decodePayloadWith<LodCompressionHeader_MM6>(blob);
-}
-
-Blob lod::decodeCompressedDataMm7(const Blob &blob) {
-    if (!detectCompressedDataMm7(blob))
-        throw Exception("Cannot decode LOD entry '{}' as LOD compressed data (MM7 format)", blob.displayPath());
-    return decodePayloadWith<LodCompressionHeader_MM7>(blob);
-}
-
-Blob lod::decodeCompressedPseudoImageMm6(const Blob &blob) {
-    if (!detectCompressedPseudoImageMm6(blob))
-        throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM6 format)", blob.displayPath());
-    return decodePayloadWith<LodImageHeader_MM6>(blob);
-}
-
-Blob lod::decodeCompressedPseudoImageMm8(const Blob &blob) {
-    if (!detectCompressedPseudoImageMm8(blob))
-        throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM8 format)", blob.displayPath());
-    return decodePayloadWith<LodImageHeader_MM8>(blob);
-}
-
 /**
  * Deflates `blob` and puts `header` in front of it, with the packed and unpacked sizes filled in.
  *
@@ -320,29 +220,6 @@ static Blob encodePayloadWith(const Blob &blob, Header header) {
     header.dataSize = compressed.size();
     header.decompressedSize = blob.size();
     return Blob::concat(Blob::view(&header, sizeof(header)), compressed);
-}
-
-Blob lod::encodeCompressedDataMm6(const Blob &blob) {
-    return encodePayloadWith(blob, LodCompressionHeader_MM6());
-}
-
-Blob lod::encodeCompressedDataMm7(const Blob &blob) {
-    LodCompressionHeader_MM7 header;
-    header.version = 91969;
-    header.signature = {{'m', 'v', 'i', 'i'}};
-    return encodePayloadWith(blob, header);
-}
-
-Blob lod::encodeCompressedPseudoImageMm6(const Blob &blob) {
-    LodImageHeader_MM6 header = LodImageHeader_MM6();
-    header.flags = 256;
-    return encodePayloadWith(blob, header);
-}
-
-Blob lod::encodeCompressedPseudoImageMm8(const Blob &blob) {
-    LodImageHeader_MM8 header = LodImageHeader_MM8();
-    header.flags = 256;
-    return encodePayloadWith(blob, header);
 }
 
 template<class Header>
@@ -364,18 +241,6 @@ static LodImage decodeImageWith(const Blob &blob) {
     // TODO(captainurist): just store blob in GrayscaleImage, no need to copy here.
     result.image = GrayscaleImage::copy(static_cast<const uint8_t *>(pixels.data()), header.width, header.height); // NOLINT: this is not std::copy.
     return result;
-}
-
-LodImage lod::decodeImageMm6(const Blob &blob) {
-    if (!detectImageMm6(blob))
-        throw Exception("Cannot decode LOD entry '{}' as LOD image (MM6 format)", blob.displayPath());
-    return decodeImageWith<LodImageHeader_MM6>(blob);
-}
-
-LodImage lod::decodeImageMm8(const Blob &blob) {
-    if (!detectImageMm8(blob))
-        throw Exception("Cannot decode LOD entry '{}' as LOD image (MM8 format)", blob.displayPath());
-    return decodeImageWith<LodImageHeader_MM8>(blob);
 }
 
 template<class Header>
@@ -410,14 +275,6 @@ static Blob encodeImageWith(const LodImage &image) {
     return result;
 }
 
-Blob lod::encodeImageMm6(const LodImage &image) {
-    return encodeImageWith<LodImageHeader_MM6>(image);
-}
-
-Blob lod::encodeImageMm8(const LodImage &image) {
-    return encodeImageWith<LodImageHeader_MM8>(image);
-}
-
 template<class Header>
 static Sizei decodeSizeWith(const Blob &blob) {
     BlobInputStream stream(blob);
@@ -427,16 +284,147 @@ static Sizei decodeSizeWith(const Blob &blob) {
     return Sizei(header.width, header.height);
 }
 
+template<class Atlas>
+static Blob encodeFontWith(const LodFontHeader &header, const LodFontAtlas &atlas, const Blob &pixels) {
+    Blob result;
+    BlobOutputStream stream(&result);
+    serialize(header, &stream, tags::via<LodFontHeader_MM6>);
+    serialize(atlas, &stream, tags::via<Atlas>);
+    stream.write(pixels);
+    stream.close();
+    return result;
+}
+
+bool lod::detectCompressedDataMm6(const Blob &blob) {
+    if (blob.size() < sizeof(LodCompressionHeader_MM6))
+        return false;
+
+    MemoryInputStream stream(blob.data(), blob.size());
+    LodCompressionHeader_MM6 header;
+    deserialize(stream, &header);
+
+    return header.dataSize == blob.size() - sizeof(LodCompressionHeader_MM6) && header.decompressedSize > 0 &&
+        zlib::detect(blob.subBlob(sizeof(LodCompressionHeader_MM6)));
+}
+
+Blob lod::decodeCompressedDataMm6(const Blob &blob) {
+    if (!detectCompressedDataMm6(blob))
+        throw Exception("Cannot decode LOD entry '{}' as LOD compressed data (MM6 format)", blob.displayPath());
+    return decodePayloadWith<LodCompressionHeader_MM6>(blob);
+}
+
+Blob lod::encodeCompressedDataMm6(const Blob &blob) {
+    return encodePayloadWith(blob, LodCompressionHeader_MM6());
+}
+
+bool lod::detectCompressedDataMm7(const Blob &blob) {
+    if (blob.size() < sizeof(LodCompressionHeader_MM7))
+        return false;
+
+    MemoryInputStream stream(blob.data(), blob.size());
+    LodCompressionHeader_MM7 header;
+    deserialize(stream, &header);
+
+    return header.version == 91969 && memcmp(header.signature.data(), "mvii", 4) == 0;
+}
+
+Blob lod::decodeCompressedDataMm7(const Blob &blob) {
+    if (!detectCompressedDataMm7(blob))
+        throw Exception("Cannot decode LOD entry '{}' as LOD compressed data (MM7 format)", blob.displayPath());
+    return decodePayloadWith<LodCompressionHeader_MM7>(blob);
+}
+
+Blob lod::encodeCompressedDataMm7(const Blob &blob) {
+    LodCompressionHeader_MM7 header;
+    header.version = 91969;
+    header.signature = {{'m', 'v', 'i', 'i'}};
+    return encodePayloadWith(blob, header);
+}
+
+bool lod::detectCompressedPseudoImageMm6(const Blob &blob) {
+    return detectCompressedPseudoImageWith<LodImageHeader_MM6>(blob);
+}
+
+Blob lod::decodeCompressedPseudoImageMm6(const Blob &blob) {
+    if (!detectCompressedPseudoImageMm6(blob))
+        throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM6 format)", blob.displayPath());
+    return decodePayloadWith<LodImageHeader_MM6>(blob);
+}
+
+Blob lod::encodeCompressedPseudoImageMm6(const Blob &blob) {
+    LodImageHeader_MM6 header = LodImageHeader_MM6();
+    header.flags = 256;
+    return encodePayloadWith(blob, header);
+}
+
+bool lod::detectCompressedPseudoImageMm8(const Blob &blob) {
+    return detectCompressedPseudoImageWith<LodImageHeader_MM8>(blob);
+}
+
+Blob lod::decodeCompressedPseudoImageMm8(const Blob &blob) {
+    if (!detectCompressedPseudoImageMm8(blob))
+        throw Exception("Cannot decode LOD entry '{}' as LOD compressed pseudo image (MM8 format)", blob.displayPath());
+    return decodePayloadWith<LodImageHeader_MM8>(blob);
+}
+
+Blob lod::encodeCompressedPseudoImageMm8(const Blob &blob) {
+    LodImageHeader_MM8 header = LodImageHeader_MM8();
+    header.flags = 256;
+    return encodePayloadWith(blob, header);
+}
+
+bool lod::detectImageMm6(const Blob &blob) {
+    return detectImageWith<LodImageHeader_MM6>(blob);
+}
+
+LodImage lod::decodeImageMm6(const Blob &blob) {
+    if (!detectImageMm6(blob))
+        throw Exception("Cannot decode LOD entry '{}' as LOD image (MM6 format)", blob.displayPath());
+    return decodeImageWith<LodImageHeader_MM6>(blob);
+}
+
 Sizei lod::decodeImageSizeMm6(const Blob &blob) {
     if (!detectImageMm6(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD image (MM6 format)", blob.displayPath());
     return decodeSizeWith<LodImageHeader_MM6>(blob);
 }
 
+Blob lod::encodeImageMm6(const LodImage &image) {
+    return encodeImageWith<LodImageHeader_MM6>(image);
+}
+
+bool lod::detectImageMm8(const Blob &blob) {
+    return detectImageWith<LodImageHeader_MM8>(blob);
+}
+
+LodImage lod::decodeImageMm8(const Blob &blob) {
+    if (!detectImageMm8(blob))
+        throw Exception("Cannot decode LOD entry '{}' as LOD image (MM8 format)", blob.displayPath());
+    return decodeImageWith<LodImageHeader_MM8>(blob);
+}
+
 Sizei lod::decodeImageSizeMm8(const Blob &blob) {
     if (!detectImageMm8(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD image (MM8 format)", blob.displayPath());
     return decodeSizeWith<LodImageHeader_MM8>(blob);
+}
+
+Blob lod::encodeImageMm8(const LodImage &image) {
+    return encodeImageWith<LodImageHeader_MM8>(image);
+}
+
+bool lod::detectPaletteMm6(const Blob &blob) {
+    if (blob.size() < sizeof(LodImageHeader_MM6))
+        return false;
+
+    MemoryInputStream stream(blob.data(), blob.size());
+    LodImageHeader_MM6 header;
+    deserialize(stream, &header);
+
+    return header.size == 0 && header.dataSize == 0 && header.width == 0 && header.height == 0 &&
+        header.widthLn2 == 0 && header.heightLn2 == 0 && header.widthMinus1 == 0 && header.heightMinus1 == 0 &&
+        header.anotherPaletteId == 0 && header.decompressedSize == 0 && header.flags == 0 &&
+        blob.size() == sizeof(LodImageHeader_MM6) + 0x300;
 }
 
 Palette lod::decodePaletteMm6(const Blob &blob) {
@@ -459,6 +447,19 @@ Blob lod::encodePaletteMm6(const Palette &palette) {
     serialize(palette, &stream);
     stream.close();
     return result;
+}
+
+bool lod::detectSpriteMm6(const Blob &blob) {
+    if (blob.size() < sizeof(LodSpriteHeader_MM6))
+        return false;
+
+    MemoryInputStream stream(blob.data(), blob.size());
+    LodSpriteHeader_MM6 header;
+    deserialize(stream, &header);
+
+    return header.dataSize > 0 && header.width > 0 && header.height > 0 &&
+        header.paletteId > 0 && header.unk_0 == 0 && header.emptyBottomLines <= header.height &&
+        blob.size() == sizeof(LodSpriteHeader_MM6) + header.height * sizeof(LodSpriteLine_MM6) + header.dataSize;
 }
 
 LodSprite lod::decodeSpriteMm6(const Blob &blob) {
@@ -502,31 +503,30 @@ Sizei lod::decodeSpriteSizeMm6(const Blob &blob) {
     return decodeSizeWith<LodSpriteHeader_MM6>(blob);
 }
 
+bool lod::detectFontMm6(const Blob &blob) {
+    std::optional<size_t> size = expectedFontSizeWith<LodFontAtlas_MM6>(blob);
+    return size && blob.size() >= *size; // Some Russian MM6 and MM7 fonts have a stray byte after the glyphs.
+}
+
 LodFont lod::decodeFontMm6(const Blob &blob) {
     if (!detectFontMm6(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD font (MM6 format)", blob.displayPath());
     return decodeFontWith<LodFontAtlas_MM6>(blob);
 }
 
+Blob lod::encodeFontMm6(const LodFont &font) {
+    return encodeFontWith<LodFontAtlas_MM6>(font._header, font._atlas, font._pixels);
+}
+
+bool lod::detectFontMm6Compact(const Blob &blob) {
+    std::optional<size_t> size = expectedFontSizeWith<LodFontAtlas_MM6Compact>(blob);
+    return size && blob.size() >= *size;
+}
+
 LodFont lod::decodeFontMm6Compact(const Blob &blob) {
     if (!detectFontMm6Compact(blob))
         throw Exception("Cannot decode LOD entry '{}' as LOD font (MM6 compact format)", blob.displayPath());
     return decodeFontWith<LodFontAtlas_MM6Compact>(blob);
-}
-
-template<class Atlas>
-static Blob encodeFontWith(const LodFontHeader &header, const LodFontAtlas &atlas, const Blob &pixels) {
-    Blob result;
-    BlobOutputStream stream(&result);
-    serialize(header, &stream, tags::via<LodFontHeader_MM6>);
-    serialize(atlas, &stream, tags::via<Atlas>);
-    stream.write(pixels);
-    stream.close();
-    return result;
-}
-
-Blob lod::encodeFontMm6(const LodFont &font) {
-    return encodeFontWith<LodFontAtlas_MM6>(font._header, font._atlas, font._pixels);
 }
 
 Blob lod::encodeFontMm6Compact(const LodFont &font) {
