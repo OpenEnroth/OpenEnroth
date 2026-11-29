@@ -133,19 +133,21 @@ static std::string luaString(std::string_view text) {
 /**
  * @param value                         Flags that scripts have names for.
  * @return                              The flags as a script writes them, e.g. `const.FacetBits.Untouchable`. Several
- *                                      flags are a sum, and a flag without a name is a hex number.
+ *                                      flags are a sum, and the flags without a name are one hex number at its end.
  */
 template<class T>
 static std::string luaFlags(T value) {
     auto bits = std::to_underlying(value);
     std::vector<std::string> flags;
     for (auto bit = std::bit_floor(bits); bit != 0; bit >>= 1) { // From the highest flag down, like MMExtension's decompiler.
-        if (!(bits & bit))
-            continue;
-
         std::string name;
-        flags.push_back(trySerialize(static_cast<T>(bit), &name) ? fmt::format("const.{}.{}", constGroup<T>(), name) : fmt::format("0x{:X}", bit));
+        if ((bits & bit) && trySerialize(static_cast<T>(bit), &name)) {
+            flags.push_back(fmt::format("const.{}.{}", constGroup<T>(), name));
+            bits &= ~bit;
+        }
     }
+    if (bits != 0)
+        flags.push_back(fmt::format("0x{:X}", bits));
     return flags.empty() ? "0" : fmt::format("{}", fmt::join(flags, " + "));
 }
 
