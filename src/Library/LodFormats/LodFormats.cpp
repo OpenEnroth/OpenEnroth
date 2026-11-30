@@ -208,12 +208,14 @@ static Blob decodePayloadWith(const Blob &blob) {
 }
 
 /**
- * Deflates `blob` and puts `header` in front of it, with the packed and unpacked sizes filled in. Empty data is stored
- * instead, since an unpacked size of 0 marks stored data.
+ * Deflates `blob` and puts `header` in front of it, with the packed and unpacked sizes filled in.
+ *
+ * An empty `blob` is written as just the header, with both sizes set to 0. Deflating it wouldn't round trip, since
+ * decoders treat an unpacked size of 0 as uncompressed data.
  *
  * @tparam Header                       Compression or image header.
  * @param blob                          Data to compress.
- * @param header                        Header to write, its sizes aside.
+ * @param header                        Header to write.
  * @return                              LOD entry.
  */
 template<class Header>
