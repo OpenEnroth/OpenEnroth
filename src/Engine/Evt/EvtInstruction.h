@@ -24,7 +24,7 @@ class EvtInstruction {
     // TODO(captainurist): drop the `source` parameter.
     /**
      * @param source                    Evt file the instruction comes from, which picks the table its texts come from.
-     * @return                          The step of the instruction and the call that a script makes for it, for logging.
+     * @return                          The instruction's step and the call that a script makes for it, for logging.
      */
     std::string toString(EvtSource source) const;
 

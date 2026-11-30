@@ -173,8 +173,8 @@ static std::string toLua(const T &value) {
             return fmt::format("{}", std::to_underlying(value));
         return isSingleCharacter(value) ? name : luaString(name);
     } else if constexpr (std::is_same_v<T, Mastery>) {
-        // A script takes a mastery and a flag from MMExtension's constants: `const.Master`, `const.FacetBits.Untouchable`.
-        // These name Lua values, so they have no quotes.
+        // A script takes a mastery and a flag from MMExtension's constants: `const.Master`,
+        // `const.FacetBits.Untouchable`. These name Lua values, so they have no quotes.
         Mastery mastery = value == MASTERY_NONE ? MASTERY_NOVICE : value; // A skill check takes novice for any mastery.
         std::string name;
         return trySerialize(mastery, &name) ? fmt::format("const.{}", name) : fmt::format("{}", std::to_underlying(value));
@@ -262,7 +262,8 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
         throw Exception("Unknown evt type: {}", std::to_underlying(ir.opcode));
 
     if (ir.opcode == EVENT_MouseOver || ir.opcode == EVENT_LocationName) {
-        // TODO(captainurist): a hint is not an instruction, store it in EvtProgram outside of the instruction list and drop the -1.
+        // TODO(captainurist): a hint is not an instruction, store it in EvtProgram outside of the instruction list
+        //                     and drop the -1.
         ir.step = -1; // Never executed. The data gives a hint the step of the command that follows it, and -1 keeps it out of lookups by step.
     } else if (ir.opcode == EVENT_RandomGoTo) {
         auto &jumps = ir.data.random_goto_descr;
