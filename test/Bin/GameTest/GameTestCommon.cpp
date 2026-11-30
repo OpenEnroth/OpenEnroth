@@ -4,6 +4,8 @@
 #include <vector>
 
 #include "Engine/Engine.h"
+#include "Engine/Graphics/Outdoor.h"
+#include "Engine/Objects/Actor.h"
 #include "Engine/Party.h"
 
 static int faceForRace(Race race) {
@@ -51,4 +53,10 @@ void prepareForBattleTest(const std::vector<CharacterPreset> &presets) {
         c.health = c.GetMaxHealth();
         c._stats[ATTRIBUTE_LUCK] = 0; // We don't want luck rolls that decrease damage dealt.
     }
+}
+
+float heightAboveFloor(const Actor &actor) {
+    bool onWater = false;
+    int faceId = -1;
+    return actor.pos.z - ODM_GetFloorLevel(actor.pos, &onWater, &faceId);
 }
