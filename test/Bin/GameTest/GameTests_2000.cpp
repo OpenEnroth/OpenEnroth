@@ -184,12 +184,12 @@ GAME_TEST(Issues, Issue2003) {
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
     auto queuedTape = actorTapes.custom({farId, nearId}, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
-    auto flightTape = actorTapes.custom({farId, nearId}, [] (const Actor &actor) { return std::pair(actor.aiState, actor.pos.z); });
+    auto flightTape = actorTapes.custom({farId, nearId}, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
     auto turnTape = tapes.custom([nearId] { return std::pair(pActors[nearId].isAirborne(), pParty->hasActiveCharacter()); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    for (int i = 0; i < 15; i++) {
-        game.tick(20); // 7.5s in all, both land at about 5s in.
+    for (int i = 0; i < 10; i++) {
+        game.tick(20); // The titans fly and land, at about 5s in.
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Keep the rounds coming while the titans are in the air.
     }
     test.stopTaping();
@@ -199,14 +199,12 @@ GAME_TEST(Issues, Issue2003) {
     EXPECT_EQ(queuedTape.slice(1).unique(), tape(true)); // ...and the near one was in it throughout.
     for (size_t i = 0; i < 2; i++) {
         auto flight = flightTape.slice(i);
-        float groundZ = flight.front().second;
         EXPECT_TRUE(flight.contains([] (const auto &p) { return p.first == InPain; })); // Got hurt...
-        EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), groundZ + 200); // ...went flying...
-        EXPECT_FALSE(flight.contains([=] (const auto &p) { return p.second > groundZ + 100 && p.first != InPain; })); // ...in pain all the way up and down...
+        EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), 200); // ...went flying...
+        EXPECT_FALSE(flight.contains([] (const auto &p) { return p.second > 0 && p.first != InPain; })); // ...in pain all the way up and down...
+        EXPECT_EQ(flight.back().second, 0); // ...landed...
         EXPECT_NE(flight.back().first, InPain); // ...and got up.
     }
-    EXPECT_FALSE(pActors[farId].isAirborne());
-    EXPECT_FALSE(pActors[nearId].isAirborne());
     EXPECT_TRUE(turnTape.contains(std::pair(true, true))); // The party got its turn while the near titan was still in the air.
 }
 
