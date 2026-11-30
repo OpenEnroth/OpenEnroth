@@ -218,7 +218,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             break;
         case EVENT_MouseOver:
         case EVENT_LocationName:
-            assert(false); // EvtInstruction::parse gives hints step -1, so the lookup by step above never returns one.
+            assert(false); // EvtProgram keeps these out of the instructions of an event.
             break;
         case EVENT_MoveToMap:
         {

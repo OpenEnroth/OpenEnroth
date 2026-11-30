@@ -261,11 +261,7 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
     if (!isKnown)
         throw Exception("Unknown evt type: {}", std::to_underlying(ir.opcode));
 
-    if (ir.opcode == EVENT_MouseOver || ir.opcode == EVENT_LocationName) {
-        // TODO(captainurist): a hint is not an instruction, store it in EvtProgram outside of the instruction list
-        //                     and drop the -1.
-        ir.step = -1; // Never executed. The data gives a hint the step of the command that follows it, and -1 keeps it out of lookups by step.
-    } else if (ir.opcode == EVENT_RandomGoTo) {
+    if (ir.opcode == EVENT_RandomGoTo) {
         auto &jumps = ir.data.random_goto_descr;
         jumps.random_goto_len = std::ranges::count_if(jumps.random_goto, _1 > 0);
         if (jumps.random_goto_len == 0)

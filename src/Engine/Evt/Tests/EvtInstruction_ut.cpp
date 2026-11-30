@@ -80,9 +80,9 @@ UNIT_TEST(EvtInstruction, ParseRandomGoTo) {
 }
 
 UNIT_TEST(EvtInstruction, ParseHints) {
-    // A hint is stored with the step of the command that follows it, and gets a step that no command has.
-    EvtInstruction hint = parse(EVENT_MouseOver, {7}, 0);
-    EXPECT_EQ(hint.step, -1);
+    // A hint is stored with the step of the command that follows it, and keeps that step.
+    EvtInstruction hint = parse(EVENT_MouseOver, {7}, 3);
+    EXPECT_EQ(hint.step, 3);
     EXPECT_EQ(hint.data.text_id, 7);
 }
 
