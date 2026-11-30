@@ -151,6 +151,9 @@ UNIT_TEST(LodFormats, CompressedPseudoImageMm6AndMm8_Empty) {
     Blob mm8 = lod::encodeCompressedPseudoImageMm8(Blob());
 
     EXPECT_EQ(mm6.str(), d4bm.str());
+    EXPECT_TRUE(lod::detectCompressedPseudoImageMm6(mm6));
+    EXPECT_FALSE(lod::detectCompressedPseudoImageMm8(mm6));
+    EXPECT_FALSE(lod::detectCompressedPseudoImageMm6(mm8));
     EXPECT_TRUE(lod::detectCompressedPseudoImageMm8(mm8));
     for (const Blob *entry : {&mm6, &mm8})
         EXPECT_EQ(lod::decodeMaybeCompressed(*entry).size(), 0);
