@@ -2596,12 +2596,12 @@ void Actor::UpdateActorAI() {
         pActor->monsterInfo.recoveryTime = std::max(0_ticks, pActor->monsterInfo.recoveryTime - gameTimer->dt()); // was animTimer
         pActor->currentActionTime += gameTimer->dt(); // was animTimer
 
+        if (!pActor->ActorNearby())
+            pActor->attributes |= ACTOR_NEARBY;
+
         // An actor still in the air keeps falling and leaves the pain state once it lands.
         if (pActor->isAirborneInPain())
             continue;
-
-        if (!pActor->ActorNearby())
-            pActor->attributes |= ACTOR_NEARBY;
 
         AIDirection targetDirection;
         Actor::GetDirectionInfo(actorPid, target_pid, &targetDirection, 0);
