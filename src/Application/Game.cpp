@@ -701,7 +701,7 @@ void Game::processQueuedMessages() {
                 back_to_game();
                 onEscape();
                 if (stayingPut)
-                    runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
+                    continuation(); // Can open another dialogue, so nothing may run after it.
                 continue;
             }
             case UIMSG_CancelIndoorEntryExit:
