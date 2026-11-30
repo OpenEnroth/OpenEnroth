@@ -4,6 +4,8 @@
 
 #include "Engine/Objects/CharacterEnums.h"
 
+class Actor;
+
 struct CharacterPreset {
     Class classType;
     Race race;
@@ -18,3 +20,10 @@ struct CharacterPreset {
  * - Zeroes out luck on each configured character so that luck rolls don't randomly bump damage dealt to them.
  */
 void prepareForBattleTest(const std::vector<CharacterPreset> &presets = {{CLASS_KNIGHT, RACE_GOBLIN}});
+
+/**
+ * @param actor                         Actor on an outdoor map.
+ * @return                              How high the actor is above the terrain or model floor right under it, 0 when
+ *                                      it stands on it.
+ */
+float heightAboveFloor(const Actor &actor);
