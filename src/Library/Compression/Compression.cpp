@@ -15,7 +15,7 @@
 namespace zlib {
 
 Blob compress(const Blob &source) {
-    size_t allocatedSize = compressBound(source.size());
+    size_t allocatedSize = ::compressBound(source.size());
     uLongf destLen = allocatedSize;
     std::unique_ptr<void, FreeDeleter> dest(malloc(allocatedSize));
     int res = ::compress(static_cast<Bytef *>(dest.get()), &destLen, static_cast<const Bytef *>(source.data()), source.size());
