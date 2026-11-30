@@ -225,6 +225,24 @@ UNIT_TEST(LodFormats, FontMm6AndMm6Compact) {
     EXPECT_EQ(lod::decodeFont(compact), compactFont);
 }
 
+UNIT_TEST(LodFormats, FontMm6AndMm6Compact_SingleGlyph) {
+    // Fonts with a single glyph should round trip in both layouts.
+    LodFontHeader header;
+    header.firstChar = 'A';
+    header.lastChar = 'A';
+    header.fontHeight = 8;
+    LodFontAtlas atlas;
+    atlas.metrics['A'].width = 5;
+    LodFont font(header, atlas, Blob::fromString(std::string(40, '\xFF')));
+
+    Blob mm6 = lod::encodeFontMm6(font);
+    Blob compact = lod::encodeFontMm6Compact(font);
+    EXPECT_TRUE(lod::detectFontMm6(mm6));
+    EXPECT_TRUE(lod::detectFontMm6Compact(compact));
+    EXPECT_EQ(lod::decodeFont(mm6), font);
+    EXPECT_EQ(lod::decodeFont(compact), font);
+}
+
 UNIT_TEST(LodFormats, FontMm6AndMm6Compact_TrailingData) {
     // Fonts with data after their glyphs, like Russian MM6 and MM7 fonts with a stray byte, should decode all the same.
     for (int trailingBytes : {1, 16}) {

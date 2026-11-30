@@ -92,7 +92,7 @@ static std::optional<size_t> expectedFontSizeWith(const Blob &blob) {
     MemoryInputStream stream(blob.data(), blob.size());
     LodFontHeader_MM6 header;
     deserialize(stream, &header);
-    bool isValidHeader = header.firstChar < header.lastChar && header.field_3 == 8 && header.field_4 == 0 && header.field_5 == 0 &&
+    bool isValidHeader = header.firstChar <= header.lastChar && header.field_3 == 8 && header.field_4 == 0 && header.field_5 == 0 &&
         header.height >= MIN_GLYPH_HEIGHT && header.height <= MAX_GLYPH_HEIGHT && header.field_7 == 0 &&
         header.field_8 == 0 && header.paletteCount == 0 &&
         std::ranges::all_of(header.palettes, _1 == 0);
@@ -305,7 +305,7 @@ static Sizei decodeSizeWith(const Blob &blob) {
 template<class Atlas>
 static Blob encodeFontWith(const LodFontHeader &header, const LodFontAtlas &atlas, const Blob &pixels) {
     // Detection rejects fonts that don't pass these.
-    assert(header.firstChar < header.lastChar);
+    assert(header.firstChar <= header.lastChar);
     assert(header.fontHeight >= MIN_GLYPH_HEIGHT && header.fontHeight <= MAX_GLYPH_HEIGHT);
     for (int c = header.firstChar; c <= header.lastChar; c++)
         assert(isValidGlyphMetrics(atlas.metrics[c]));
