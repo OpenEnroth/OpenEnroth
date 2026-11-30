@@ -25,6 +25,17 @@
 
 stru262_TurnBased *pTurnEngine = new stru262_TurnBased;
 
+/**
+ * @param monster                       Monster that just used up its turn.
+ * @return                              Initiative until the monster's next turn, doubled while it's slowed.
+ */
+static int monsterRecoveryInitiative(const Actor &monster) {
+    int result = pMonsterStats->infos[monster.monsterInfo.id].recoveryTime.ticks();
+    if (monster.buffs[ACTOR_BUFF_SLOWED].Active())
+        result *= 2;
+    return result;
+}
+
 //----- (00404544) --------------------------------------------------------
 void stru262_TurnBased::SortTurnQueue() {
     int active_actors;
@@ -513,14 +524,8 @@ void stru262_TurnBased::SetAIRecoveryTimes() {
             if (pQueue[i].uPackedID.type() == OBJECT_Character) break;
             monster = &pActors[pQueue[i].uPackedID.id()];
             monster_ai_state = monster->aiState;
-            if (monster_ai_state == Standing || monster_ai_state == Fleeing ||
-                monster_ai_state == Fidgeting) {
-                pQueue[i].actor_initiative =
-                    pMonsterStats->infos[monster->monsterInfo.id]
-                        .recoveryTime.ticks();
-                if (monster->buffs[ACTOR_BUFF_SLOWED].Active())
-                    pQueue[i].actor_initiative *= 2;
-            }
+            if (monster_ai_state == Standing || monster_ai_state == Fleeing || monster_ai_state == Fidgeting)
+                pQueue[i].actor_initiative = monsterRecoveryInitiative(*monster);
         }
     }
 }
@@ -753,7 +758,7 @@ void stru262_TurnBased::AI_Action_(int queue_index) {
 
 void stru262_TurnBased::spendTurnFalling(int queueIndex) {
     pQueue[queueIndex].AI_action_type = TE_AI_STAND;
-    pQueue[queueIndex].actor_initiative = pMonsterStats->infos[pActors[pQueue[queueIndex].uPackedID.id()].monsterInfo.id].recoveryTime.ticks();
+    pQueue[queueIndex].actor_initiative = monsterRecoveryInitiative(pActors[pQueue[queueIndex].uPackedID.id()]);
 }
 
 //----- (00406A63) --------------------------------------------------------
