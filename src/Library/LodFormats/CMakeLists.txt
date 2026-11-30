@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(LIBRARY_LOD_FORMATS_SOURCES
+        LodFont.cpp
         LodFormats.cpp
         LodFormatSnapshots.cpp)
 

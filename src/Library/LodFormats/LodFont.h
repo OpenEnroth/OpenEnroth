@@ -48,16 +48,7 @@ class LodFont {
      * @param pixels                    Glyph pixel data.
      */
     LodFont(const LodFontHeader &header, const LodFontAtlas &atlas, Blob pixels) : _header(header), _atlas(atlas), _pixels(std::move(pixels)) {
-        assert(_header.firstChar >= 0 && _header.firstChar <= _header.lastChar && _header.lastChar <= 255 && _header.fontHeight >= 0);
-        for (int c = 0; c <= 255; c++) {
-            const LodFontMetrics &metrics = _atlas.metrics[c];
-            if (c < _header.firstChar || c > _header.lastChar) {
-                assert(metrics.leftSpacing == 0 && metrics.width == 0 && metrics.rightSpacing == 0 && _atlas.offsets[c] == 0);
-            } else {
-                assert(metrics.width >= 0 && _atlas.offsets[c] >= 0);
-                assert(_atlas.offsets[c] + static_cast<size_t>(_header.fontHeight) * metrics.width <= _pixels.size());
-            }
-        }
+        assert(isValid(_header, _atlas, _pixels));
     }
 
     [[nodiscard]] int height() const {
@@ -95,6 +86,16 @@ class LodFont {
     [[nodiscard]] friend bool operator==(const LodFont &l, const LodFont &r) {
         return l._header == r._header && l._atlas == r._atlas && l._pixels.str() == r._pixels.str();
     }
+
+ private:
+    /**
+     * @param header                    Font header.
+     * @param atlas                     Glyph metrics and pixel offsets.
+     * @param pixels                    Glyph pixel data.
+     * @return                          Whether these make a font that's safe to read: a character range within
+     *                                  `[0, 255]`, zeros in the atlas outside it, and every glyph inside `pixels`.
+     */
+    [[nodiscard]] static bool isValid(const LodFontHeader &header, const LodFontAtlas &atlas, const Blob &pixels);
 
  private:
     LodFontHeader _header;
