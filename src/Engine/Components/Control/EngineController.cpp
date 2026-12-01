@@ -168,10 +168,6 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Pointi 
     pressAndReleaseButton(button, point.x, point.y);
 }
 
-void EngineController::pressAndReleaseButton(PlatformMouseButton button) {
-    pressAndReleaseButton(button, mouse->position());
-}
-
 void EngineController::pressAndReleaseButton(PlatformMouseButton button, PlatformModifiers mods) {
     static constexpr std::array<std::pair<PlatformModifier, PlatformKey>, 3> modifierKeys = {{
         {MOD_SHIFT, PlatformKey::KEY_SHIFT},
@@ -183,7 +179,7 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Platfor
     for (auto [mod, key] : modifierKeys)
         if (mods & mod)
             pressKey(key);
-    pressAndReleaseButton(button);
+    pressAndReleaseButton(button, mouse->position());
     for (auto [mod, key] : modifierKeys)
         if (mods & mod)
             releaseKey(key);
