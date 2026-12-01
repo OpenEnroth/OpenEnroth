@@ -20,6 +20,14 @@
 #include "Utility/MapAccess.h"
 #include "Utility/Exception.h"
 
+/**
+ * @param textId                        Index into the map's strings.
+ * @return                              The string, or an empty one if the index is past their end.
+ */
+static std::string levelString(int textId) {
+    return textId < engine->_levelStrings.size() ? engine->_levelStrings[textId] : std::string();
+}
+
 EvtProgram EvtProgram::load(const Blob &rawData) {
     EvtProgram result;
 
@@ -130,7 +138,7 @@ std::string EvtProgram::hint(int eventId) const {
     if (house != event->instructions.end() && houseTable.indices().contains(house->data.house_id))
         return houseTable[house->data.house_id].name;
 
-    return *event->hintTextId < engine->_levelStrings.size() ? engine->_levelStrings[*event->hintTextId] : std::string();
+    return levelString(*event->hintTextId);
 }
 
 void EvtProgram::dump(int eventId, EvtSource source) const {
@@ -138,7 +146,7 @@ void EvtProgram::dump(int eventId, EvtSource source) const {
     if (event) {
         MM_TRACE("Event: {}", eventId);
         if (event->hintTextId)
-            MM_TRACE("Hint: text {}", *event->hintTextId);
+            MM_TRACE("Hint: \"{}\"", levelString(*event->hintTextId));
         for (const EvtInstruction &ir : event->instructions)
             MM_TRACE("{}", ir.toString(source));
     } else {
