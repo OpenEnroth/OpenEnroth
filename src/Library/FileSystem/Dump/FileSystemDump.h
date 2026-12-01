@@ -1,7 +1,5 @@
 #pragma once
 
-#include <cstdio>
-#include <cstdint>
 #include <cassert>
 #include <ostream>
 #include <vector>
@@ -45,8 +43,6 @@ struct FileSystemDumpEntry {
 };
 
 std::vector<FileSystemDumpEntry> dumpFileSystem(FileSystem *fs, FileSystemDumpFlags flags = 0, int maxEntries = 1024 * 1024);
-
-void dumpFileSystem(FILE *stream, FileSystem *fs, FileSystemDumpFlags flags = 0, int maxEntries = 1024 * 1024);
 
 // Google Test support.
 void PrintTo(const FileSystemDumpEntry &entry, std::ostream *stream);

@@ -101,7 +101,7 @@ Blob MountingFileSystem::_read(FileSystemPathView path) const {
 
 void MountingFileSystem::_write(FileSystemPathView path, const Blob &data) {
     auto [mount, tail] = walkForWriting(path);
-    return mount->write(tail, data);
+    mount->write(tail, data);
 }
 
 std::unique_ptr<InputStream> MountingFileSystem::_openForReading(FileSystemPathView path) const {

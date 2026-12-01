@@ -22,7 +22,7 @@ Blob ProxyFileSystem::_read(FileSystemPathView path) const {
 }
 
 void ProxyFileSystem::_write(FileSystemPathView path, const Blob &data) {
-    return nonNullBase()->_write(path, data);
+    nonNullBase()->_write(path, data);
 }
 
 std::unique_ptr<InputStream> ProxyFileSystem::_openForReading(FileSystemPathView path) const {
