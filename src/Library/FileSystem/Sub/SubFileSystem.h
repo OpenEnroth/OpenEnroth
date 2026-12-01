@@ -13,8 +13,7 @@
  *
  * All paths are prefixed with the base path. Files outside the base path can't be reached.
  *
- * The root of this file system exists even if the base path doesn't, or names a file. Then `ls("")` returns an empty
- * list.
+ * This file system's root always exists. If the base path doesn't, or names a file, the root is an empty directory.
  *
  * Usage:
  * ```
