@@ -558,6 +558,7 @@ void arrangeSpriteObjects() {
     for (SpriteObject &object : pSpriteObjects) {
         if (!object.uObjectDescID)
             continue;
+        pSpriteFrameTable->InitializeSprite(pObjectTable->pObjects[object.uObjectDescID].uSpriteID);
         object.containing_item.postGenerate(ITEM_SOURCE_MAP);
         if ((object.uAttributes & SPRITE_DROPPED_BY_PLAYER) || object.IsUnpickable())
             continue;

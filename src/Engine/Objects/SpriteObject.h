@@ -91,8 +91,8 @@ struct SpriteObject {
 };
 
 /**
- * Post-generates the items of the sprite objects on the current map. On outdoor maps also snaps the
- * map-placed ones to the ground. Called during level loading.
+ * Loads the sprites of the sprite objects on the current map and post-generates their items. On outdoor maps also
+ * snaps the map-placed ones to the ground. Called during level loading.
  */
 void arrangeSpriteObjects();
 
