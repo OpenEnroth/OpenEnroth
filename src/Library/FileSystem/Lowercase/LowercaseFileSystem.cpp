@@ -9,11 +9,8 @@
 #include <tuple>
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
-#include "Library/FileSystem/Proxy/ProxyFileSystem.h"
 
 #include "Utility/String/Ascii.h"
-#include "Utility/MapAccess.h"
-#include "Utility/Exception.h"
 
 static bool hasUpper(std::string_view s) {
     return std::ranges::any_of(s, &ascii::isUpper);
