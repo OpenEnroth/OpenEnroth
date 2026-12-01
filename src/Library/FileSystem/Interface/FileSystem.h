@@ -56,7 +56,7 @@ class FileSystem {
     [[nodiscard]] bool exists(FileSystemPathView path) const;
 
     /**
-     * @param path                      Path to a file of a folder to get information for.
+     * @param path                      Path to a file or a folder to get information for.
      * @return                          Information for a file or directory at `path`. `FileStat::type` will be set to
      *                                  `FILE_INVALID` if `path` doesn't exist.
      * @throws std::runtime_error       On error, e.g. if the current user doesn't have the necessary permissions.

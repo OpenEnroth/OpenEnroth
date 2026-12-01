@@ -124,6 +124,12 @@ class FileSystemTrie {
         return const_cast<FileSystemTrie *>(this)->find(path);
     }
 
+    /**
+     * @param base                      Node to start at.
+     * @param relativePath              Path to follow from `base`.
+     * @param[out] tail                 The part of `relativePath` that's missing, empty if nothing is.
+     * @return                          Deepest existing node on `relativePath`.
+     */
     Node *walk(Node *base, FileSystemPathView relativePath, FileSystemPathView *tail = nullptr) {
         assert(base);
 
@@ -154,6 +160,11 @@ class FileSystemTrie {
         return const_cast<FileSystemTrie *>(this)->walk(path, tail);
     }
 
+    /**
+     * @param base                      Node to start at.
+     * @param relativePath              Path of the node to erase, relative to `base`.
+     * @return                          Whether the node existed.
+     */
     bool erase(Node *base, FileSystemPathView relativePath = {}) {
         assert(base);
 
@@ -171,6 +182,12 @@ class FileSystemTrie {
         return erase(root(), path);
     }
 
+    /**
+     * Drops everything below the node at `relativePath`, keeping its value.
+     *
+     * @param base                      Node to start at.
+     * @param relativePath              Path of the node to chop, relative to `base`.
+     */
     void chop(Node *base, FileSystemPathView relativePath = {}) {
         assert(base);
 

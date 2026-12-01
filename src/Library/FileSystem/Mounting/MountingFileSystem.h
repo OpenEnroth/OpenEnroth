@@ -25,16 +25,27 @@
  * In the example above, repeated calls to `mount` create a hierarchy of virtual directories. These virtual directories
  * override everything with the same name that existed in the underlying file systems.
  *
- * Note that `remove` only works on regular files, and will fail on virtual directories. If you want to tweak the
- * virtual directory tree, use `mount` and `unmount`.
+ * Note that `remove` fails on virtual directories. If you want to tweak them, use `mount` and `unmount`.
  */
 class MountingFileSystem : public FileSystem {
  public:
+    /**
+     * @param displayName               Shown by `displayPath` before `://`.
+     */
     explicit MountingFileSystem(std::string_view displayName);
     virtual ~MountingFileSystem();
 
+    /**
+     * @param path                      Mount point.
+     * @param fileSystem                File system to mount.
+     */
     void mount(std::string_view path, FileSystem *fileSystem);
     void mount(FileSystemPathView path, FileSystem *fileSystem);
+
+    /**
+     * @param path                      Mount point to remove.
+     * @return                          Whether a file system was mounted at exactly `path`.
+     */
     bool unmount(std::string_view path);
     bool unmount(FileSystemPathView path);
 
