@@ -110,6 +110,7 @@ class OpenGLRenderer : public BaseRenderer {
     void SetFogParametersGL();
 
     void ensurePaletteTexture();
+    void ensureWaterFrames();
 
     void _initImGui();
     void _shutdownImGui();
@@ -144,6 +145,10 @@ class OpenGLRenderer : public BaseRenderer {
     OpenGLShader decalshader;
     OpenGLShader forcepershader;
 
+    /** Water animation, uploaded as the first layers of every level's texture arrays. Held for the whole session, so
+     * that a level change doesn't free them. */
+    std::array<std::shared_ptr<GraphicsImage>, 7> _waterFrames;
+
     // terrain shader
     OpenGLVertexBuffer<ShaderVertex> _terrainBuffer;
     std::array<ShaderVertex, 127 * 127 * 6> _terrainVertices;
@@ -152,7 +157,6 @@ class OpenGLRenderer : public BaseRenderer {
     unsigned int numterraintexloaded[8]{};
     unsigned int terraintexturesizes[8]{};
     std::map<std::string, int> terraintexmap;
-    std::vector<std::shared_ptr<GraphicsImage>> _terrainImages; // Keeps the uploaded tiles cached while the map is loaded.
 
     // outside building shader
     std::array<OpenGLVertexBuffer<ShaderVertex>, 16> _outbuildBuffers;
@@ -171,7 +175,6 @@ class OpenGLRenderer : public BaseRenderer {
     unsigned int bsptexturewidths[16]{};
     unsigned int bsptextureheights[16]{};
     std::map<std::string, int> bsptexmap;
-    std::vector<std::shared_ptr<GraphicsImage>> _bspImages; // Keeps the uploaded textures cached while the map is loaded.
 
     // TODO(captainurist): reserve the buffers here, then adjust the flush checks to use reserved size?
 

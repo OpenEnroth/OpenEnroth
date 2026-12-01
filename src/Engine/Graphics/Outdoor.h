@@ -40,6 +40,11 @@ struct OutdoorLocation {
     void Release();
     void Load(std::string_view filename, int days_played, int respawn_interval_days, bool *outdoors_was_respawned);
 
+    /**
+     * Fills `terrainTextures` with the textures of the tiles that `pTerrain` uses right now.
+     */
+    void loadTerrainTextures();
+
     int UpdateDiscoveredArea(Vec2i gridPos);
     bool IsMapCellFullyRevealed(signed int a2, signed int a3);
     bool IsMapCellPartiallyRevealed(signed int a2, signed int a3);
@@ -90,6 +95,7 @@ struct OutdoorLocation {
     std::vector<Pid> pFaceIDLIST;
     std::array<uint32_t, 128 * 128> pOMAP;
     std::shared_ptr<GraphicsImage> sky_texture;        // signed int sSky_TextureID;
+    std::vector<std::shared_ptr<GraphicsImage>> terrainTextures; // Held to keep them cached, the renderer fetches tiles by name.
     std::vector<SpawnPoint> pSpawnPoints;
     LocationInfo ddm;
     Time lastVisitTime;

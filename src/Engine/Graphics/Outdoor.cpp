@@ -5,6 +5,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <utility>
 
 #include "Engine/Engine.h"
@@ -427,6 +428,7 @@ void OutdoorLocation::Release() {
 
     assets->evict(std::move(viewparams->location_minimap));
     sky_texture.reset();
+    terrainTextures.clear();
 }
 
 void OutdoorLocation::Load(std::string_view filename, int days_played, int respawn_interval_days, bool *outdoors_was_respawned) {
@@ -539,6 +541,20 @@ void OutdoorLocation::Load(std::string_view filename, int days_played, int respa
 
     if (engine->config->graphics.SeasonsChange.value())
         pOutdoor->pTerrain.changeSeason(pParty->uCurrentMonth);
+    loadTerrainTextures();
+}
+
+void OutdoorLocation::loadTerrainTextures() {
+    std::unordered_set<int> tileIds;
+    for (int y = 0; y < 127; y++)
+        for (int x = 0; x < 127; x++)
+            tileIds.insert(pTerrain.tileIdByGrid({x, y}));
+
+    terrainTextures.clear();
+    for (int tileId : tileIds) {
+        const TileData &tile = pTileTable->tile(tileId);
+        terrainTextures.push_back(assets->getBitmap(tile.textureName, tile.flags & TILE_GENERATED_TRANSITION));
+    }
 }
 
 //----- (0047EF60) --------------------------------------------------------
@@ -586,6 +602,10 @@ bool OutdoorLocation::PrepareDecorations() {
         LevelDecoration *decor = &pLevelDecorations[i];
 
         const DecorationData *decoration = pDecorationTable->decoration(decor->uDecorationDescID);
+
+        pSpriteFrameTable->InitializeSprite(decoration->uSpriteID);
+        if (engine->config->graphics.SeasonsChange.value())
+            pSpriteFrameTable->InitializeSprite(spriteIdForSeason(decoration->uSpriteID, pParty->uCurrentMonth));
 
         if (decoration->uSoundID != SOUND_Invalid)
             decorationsWithSound.push_back(i);
@@ -885,6 +905,7 @@ OutdoorLocation::OutdoorLocation() {
 
     engine->config->graphics.SeasonsChange.addListener(this, [this](bool seasonsChange) {
         pTerrain.changeSeason(seasonsChange ? pParty->uCurrentMonth : 6);
+        loadTerrainTextures();
         render->ReleaseTerrain();
     });
 }

@@ -114,13 +114,6 @@ class Engine {
     void drawOverlay();
     void DrawGUI();
     void ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
-
-    /**
-     * Frees the images nothing holds, if the map has changed since the last call. Call it right after `Draw()`, so
-     * that the new map already holds what it draws and the images it shares with the old map stay cached.
-     */
-    void releaseImagesAfterMapChange();
-
     void SecondaryInitialization();
     void _461103_load_level_sub();
     void MM7_Initialize();
@@ -170,7 +163,6 @@ class Engine {
 
  private:
     std::unique_ptr<ResourceManager> _resourceManager;
-    bool _pendingImageRelease = false;
 };
 
 extern Engine *engine;

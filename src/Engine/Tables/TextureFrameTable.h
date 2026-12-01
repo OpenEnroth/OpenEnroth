@@ -32,6 +32,13 @@ class TextureFrameTable {
     const std::shared_ptr<GraphicsImage> &animationFrame(int animationId, Duration frameTime);
 
     /**
+     * Loads the textures of every frame of an animation, without waiting for `animationFrame()` to return them.
+     *
+     * @param animationId               Animation index in this table.
+     */
+    void loadAnimation(int animationId);
+
+    /**
      * Drops the textures of every frame. Frames load them again when `animationFrame()` next returns them.
      */
     void resetLoadedTextures();

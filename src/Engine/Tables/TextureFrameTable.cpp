@@ -48,6 +48,15 @@ const std::shared_ptr<GraphicsImage> &TextureFrameTable::animationFrame(int anim
     return loadTexture(i);
 }
 
+void TextureFrameTable::loadAnimation(int animationId) {
+    assert(_frames[animationId].flags & FRAME_FIRST);
+
+    int frameId = animationId;
+    loadTexture(frameId);
+    while (_frames[frameId].flags & FRAME_HAS_MORE)
+        loadTexture(++frameId);
+}
+
 void TextureFrameTable::resetLoadedTextures() {
     _textures.assign(_frames.size(), nullptr);
 }

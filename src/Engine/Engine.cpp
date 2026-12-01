@@ -156,8 +156,6 @@ void Engine::drawWorld() {
 
         // if ( !render->pRenderD3D )
         // pMouse->DrawCursorToTarget();
-        // TODO(captainurist): fetch the level's textures even when the world isn't drawn. Otherwise
-        //                     releaseImagesAfterMapChange() frees the ones the new map shares with the old one.
         if (!PauseGameDrawing()) {
             if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
                 pIndoor->Draw();
@@ -196,14 +194,6 @@ void Engine::Draw() {
     render->flushAndScale();
     drawOverlay();
     render->swapBuffers();
-}
-
-void Engine::releaseImagesAfterMapChange() {
-    if (!_pendingImageRelease)
-        return;
-
-    _pendingImageRelease = false;
-    assets->releaseUnusedImages();
 }
 
 
@@ -772,6 +762,10 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     memset(&render->pBillboardRenderListD3D, 0, sizeof(render->pBillboardRenderListD3D));
     render->pSortedBillboardRenderListD3D.fill(nullptr);
     pGameLoadingUI_ProgressBar->Release();
+
+    // The level holds its images by now, so what it shares with the previous level stays cached. Billboards,
+    // particles, projectiles and the hit map point at images without holding them, the reset at the top cleared them.
+    assets->releaseUnusedImages();
 }
 
 //----- (004647AB) --------------------------------------------------------
@@ -965,7 +959,7 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     if (mouse)
         mouse->SetCursorImage("MICON1");
 
-    // Render billboards are used in hit tests and point at the old map's objects.
+    // Render billboards are used in hit tests, but we're releasing textures, so can't use them anymore.
     render->uNumBillboardsToDraw = 0;
 
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
@@ -985,8 +979,6 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
 
     windowManager.DeleteAllVisibleWindows();
     equipmentHitMap.clear();
-
-    _pendingImageRelease = true;
 }
 
 //----- (00461103) --------------------------------------------------------

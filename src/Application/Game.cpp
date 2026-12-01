@@ -1549,7 +1549,6 @@ void Game::gameLoop() {
 
             if (uGameState == GAME_STATE_PLAYING) {
                 engine->Draw();
-                engine->releaseImagesAfterMapChange();
                 continue;
             }
 
