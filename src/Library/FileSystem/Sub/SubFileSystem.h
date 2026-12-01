@@ -13,8 +13,8 @@
  *
  * All paths are prefixed with the base path. Files outside the base path can't be reached.
  *
- * `exists`, `stat` and `ls` of `""` work as if the base path were a directory, even if it's missing or a file. So
- * `ls("")` returns an empty list for such a base path instead of throwing.
+ * The root of this file system exists even if the base path doesn't, or names a file. Then `ls("")` returns an empty
+ * list.
  *
  * Usage:
  * ```
