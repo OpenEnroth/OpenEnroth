@@ -162,8 +162,9 @@ void EvtInterpreter::prepare(EvtContext context) {
     const EvtProgram &program = context.source == EVT_SOURCE_GLOBAL ? engine->_globalEventMap : engine->_localEventMap;
     program.dump(context.eventId, context.source);
 
+    _isValid = program.hasEvent(context.eventId);
     _instructions.clear();
-    if (program.hasEvent(context.eventId))
+    if (_isValid)
         _instructions = program.function(context.eventId);
 }
 
@@ -195,7 +196,7 @@ bool EvtInterpreter::canShowTopic() {
 }
 
 bool EvtInterpreter::isValid() {
-    return _instructions.size() > 0;
+    return _isValid;
 }
 
 // TODO(captainurist): take a const reference once the MoveToMap data hacks below stop patching `ir`.

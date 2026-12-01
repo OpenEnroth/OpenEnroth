@@ -51,6 +51,10 @@ class EvtInterpreter {
       */
      [[nodiscard]] bool canShowTopic();
 
+     /**
+      * @return                         Whether the event exists. It can exist and have no instructions, when it's
+      *                                 only a hint.
+      */
      [[nodiscard]] bool isValid();
 
      /**
@@ -94,6 +98,7 @@ class EvtInterpreter {
 
  private:
      EvtContext _context;
+     bool _isValid = false;
      std::vector<EvtInstruction> _instructions;
      bool _canShowTopic = true;
      EvtTransition _transition = EVT_TRANSITION_NONE;
