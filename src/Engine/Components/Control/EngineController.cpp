@@ -1,6 +1,7 @@
 #include "EngineController.h"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <utility>
 #include <thread>
@@ -169,6 +170,23 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Pointi 
 
 void EngineController::pressAndReleaseButton(PlatformMouseButton button) {
     pressAndReleaseButton(button, mouse->position());
+}
+
+void EngineController::pressAndReleaseButton(PlatformMouseButton button, PlatformModifiers mods) {
+    static constexpr std::array<std::pair<PlatformModifier, PlatformKey>, 3> modifierKeys = {{
+        {MOD_SHIFT, PlatformKey::KEY_SHIFT},
+        {MOD_CTRL, PlatformKey::KEY_CONTROL},
+        {MOD_ALT, PlatformKey::KEY_ALT}
+    }};
+    assert(!(mods & ~(MOD_SHIFT | MOD_CTRL | MOD_ALT)));
+
+    for (auto [mod, key] : modifierKeys)
+        if (mods & mod)
+            pressKey(key);
+    pressAndReleaseButton(button);
+    for (auto [mod, key] : modifierKeys)
+        if (mods & mod)
+            releaseKey(key);
 }
 
 void EngineController::pressGuiButton(std::string_view buttonId, PlatformMouseButton button) {
@@ -410,9 +428,7 @@ void EngineController::castQuickSpellAtActor(int characterIndex, SpellId spell, 
     SpellId oldQuickSpell = character.uQuickSpell;
     character.uQuickSpell = spell;
     pointMouseAtActor(actorId);
-    pressKey(PlatformKey::KEY_SHIFT);
-    pressAndReleaseButton(BUTTON_LEFT);
-    releaseKey(PlatformKey::KEY_SHIFT);
+    pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
     tick(2); // The click is a queued event, so the quick spell must stay set until the tick that processes it.
     character.uQuickSpell = oldQuickSpell;
 }

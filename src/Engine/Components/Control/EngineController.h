@@ -74,6 +74,14 @@ class EngineController {
     void pressAndReleaseButton(PlatformMouseButton button);
 
     /**
+     * Clicks at the current mouse position with modifier keys held down, the way a player shift-clicks.
+     *
+     * @param button                    Mouse button to click with.
+     * @param mods                      Keys to hold down during the click, any of shift, ctrl and alt.
+     */
+    void pressAndReleaseButton(PlatformMouseButton button, PlatformModifiers mods);
+
+    /**
      * Presses a GUI button identified by the provided id by sending a mouse press and release event.
      *
      * @param buttonId                  Button id.

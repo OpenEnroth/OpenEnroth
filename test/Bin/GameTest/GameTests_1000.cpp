@@ -68,13 +68,6 @@ static void prepareForShiftClickTest(EngineController &game, Skill school, Spell
     knight._some_attack_bonus = 100; // Melee hits almost always.
 }
 
-static void shiftClickActor(EngineController &game, int actorIndex) {
-    game.pointMouseAtActor(actorIndex);
-    game.pressKey(PlatformKey::KEY_SHIFT);
-    game.pressAndReleaseButton(BUTTON_LEFT);
-    game.releaseKey(PlatformKey::KEY_SHIFT);
-}
-
 // 1000
 
 GAME_TEST(Issues, Issue1004) {
@@ -1464,7 +1457,8 @@ GAME_TEST(Issues, Issue1492a) {
         auto hpTape = actorTapes.hp(0);
         auto mpTape = charTapes.mp(0);
         auto soundsTape = tapes.sounds();
-        shiftClickActor(game, 0);
+        game.pointMouseAtActor(0);
+        game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
         game.tick();
 
         EXPECT_LT(hpTape.delta(), 0);
@@ -1489,7 +1483,8 @@ GAME_TEST(Issues, Issue1492b) {
 
     auto hpTape = actorTapes.hp(0);
     auto soundsTape = tapes.sounds();
-    shiftClickActor(game, 0);
+    game.pointMouseAtActor(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
     game.tick();
 
     EXPECT_LT(hpTape.delta(), 0);
@@ -1508,7 +1503,8 @@ GAME_TEST(Issues, Issue1492c) {
     auto hpTape = actorTapes.hp(goblin->id);
     auto mpTape = charTapes.mp(0);
     auto soundsTape = tapes.sounds();
-    shiftClickActor(game, goblin->id);
+    game.pointMouseAtActor(goblin->id);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
     game.tick();
 
     EXPECT_LT(hpTape.delta(), 0);
@@ -1528,7 +1524,8 @@ GAME_TEST(Issues, Issue1492d) {
 
     auto hpTape = actorTapes.hp(goblin->id);
     auto soundsTape = tapes.sounds();
-    shiftClickActor(game, goblin->id);
+    game.pointMouseAtActor(goblin->id);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
     game.tick();
 
     EXPECT_LT(hpTape.delta(), 0);
