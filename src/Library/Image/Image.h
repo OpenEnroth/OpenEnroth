@@ -90,6 +90,10 @@ class ImageBase {
         std::fill_n(pixels().data(), pixels().size(), color);
     }
 
+    [[nodiscard]] friend bool operator==(const ImageBase &l, const ImageBase &r) {
+        return l.size() == r.size() && std::ranges::equal(l.pixels(), r.pixels());
+    }
+
  protected: // Directly accessible from derived classes.
     int _width = 0;
     int _height = 0;

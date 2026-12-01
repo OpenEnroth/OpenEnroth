@@ -15,19 +15,10 @@
 namespace zlib {
 
 Blob compress(const Blob &source) {
-    size_t allocatedSize = source.size();
-    uLongf destLen;
-    std::unique_ptr<void, FreeDeleter> dest;
-    int res = Z_BUF_ERROR;
-    while (res == Z_BUF_ERROR) {
-        if (dest) {
-            dest.reset();
-            allocatedSize *= 2;
-        }
-        dest.reset(malloc(allocatedSize));
-        destLen = allocatedSize;
-        res = ::compress(static_cast<Bytef *>(dest.get()), &destLen, static_cast<const Bytef *>(source.data()), source.size());
-    }
+    size_t allocatedSize = ::compressBound(source.size());
+    uLongf destLen = allocatedSize;
+    std::unique_ptr<void, FreeDeleter> dest(malloc(allocatedSize));
+    int res = ::compress(static_cast<Bytef *>(dest.get()), &destLen, static_cast<const Bytef *>(source.data()), source.size());
     assert(res == Z_OK);
 
     if (destLen < allocatedSize)
