@@ -4,8 +4,10 @@
 
 #include "Testing/Game/GameTest.h"
 
+#include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
+#include "Engine/SpellFxRenderer.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
@@ -79,4 +81,17 @@ GAME_TEST(Issues, Issue3009) {
     EXPECT_EQ(weakTape, tape({true, true, true, false}, {false, true, true, false})); // Only the first character is cured.
     EXPECT_EQ(activeTape, tape(2, 0)); // The third character used the potion and went into recovery.
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL)); // The potion is gone in the frame it was picked up in.
+}
+
+GAME_TEST(Prs, Pr3037) {
+    // The animation over a portrait that was still playing when a new game started went on playing over the new party.
+    auto animTape = tapes.custom([] { return EngineIocContainer::ResolveSpellFxRenderer()->pCharacterBuffs[0].bRender != 0; });
+    game.startNewGame();
+    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_HORSESHOE));
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Use the horseshoe on the first character, which plays the animation.
+    game.tick();
+    game.startNewGame();
+
+    EXPECT_EQ(animTape, tape(true, false));
 }
