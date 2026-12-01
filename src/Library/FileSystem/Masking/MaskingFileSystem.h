@@ -9,7 +9,7 @@
 
 /**
  * Proxy filesystem that supports masking out certain parts of the underlying filesystem. A masked path and everything
- * under it look missing, and can't be written.
+ * under it behave as if they don't exist, except that writing to them throws instead of creating them.
  */
 class MaskingFileSystem : public ProxyFileSystem {
  public:
@@ -21,12 +21,14 @@ class MaskingFileSystem : public ProxyFileSystem {
      */
     void mask(std::string_view path);
     void mask(FileSystemPathView path);
+
     /**
      * @param path                      Path to show again.
      * @return                          Whether `path` itself was masked.
      */
     bool unmask(std::string_view path);
     bool unmask(FileSystemPathView path);
+
     void clearMasks();
 
  private:

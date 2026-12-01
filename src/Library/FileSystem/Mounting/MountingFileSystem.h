@@ -41,6 +41,7 @@ class MountingFileSystem : public FileSystem {
      */
     void mount(std::string_view path, FileSystem *fileSystem);
     void mount(FileSystemPathView path, FileSystem *fileSystem);
+
     /**
      * @param path                      Mount point to remove.
      * @return                          Whether a file system was mounted at exactly `path`.
