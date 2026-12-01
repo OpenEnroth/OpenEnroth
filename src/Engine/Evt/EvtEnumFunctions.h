@@ -5,6 +5,14 @@
 
 #include "Core/Time/Duration.h"
 
+/**
+ * @param who                           Characters that a command applies to.
+ * @return                              Whether it's one character, picked by their place in the party.
+ */
+inline bool isSingleCharacter(EvtTargetCharacter who) {
+    return who >= CHOOSE_FIRST_PLAYER && who <= CHOOSE_LAST_PLAYER;
+}
+
 inline int historyIndex(EvtVariable variable) {
     assert(variable >= VAR_History_0 && variable <= VAR_History_28);
     return std::to_underlying(variable) - std::to_underlying(VAR_History_0);

@@ -21,12 +21,19 @@ class EvtInstruction {
     EvtInstruction() = default;
     explicit EvtInstruction(EvtOpcode opcode) : opcode(opcode), data() {}
 
+    // TODO(captainurist): drop the `source` parameter.
     /**
      * @param source                    Evt file the instruction comes from, which picks the table its texts come from.
-     * @return                          The instruction in readable form, for logging.
+     * @return                          The instruction's step and the call that a script makes for it, for logging.
      */
     std::string toString(EvtSource source) const;
-    static EvtInstruction parse(InputStream &stream, size_t size);
+
+    /**
+     * @param stream                    An evt record, from its step byte to its end.
+     * @return                          The instruction of the record.
+     * @throws Exception                If the record is malformed.
+     */
+    static EvtInstruction parse(InputStream &stream);
 
     EvtOpcode opcode = EVENT_Invalid;
     int step = 0;
@@ -41,8 +48,8 @@ class EvtInstruction {
         int text_id;
         Season season;
         int event_id;
-        int movie_unknown_field;
-        int can_show_npc_dialogue;
+        int movie_unknown_field; // TODO(captainurist): make this a bool.
+        int can_show_npc_dialogue; // TODO(captainurist): make this a bool.
         struct {
             std::array<int, 6> random_goto;  // TODO(yoctozepto): only a byte is read in
             int random_goto_len;
@@ -77,7 +84,7 @@ class EvtInstruction {
         struct {
             int id;
             ActorAttribute attr;
-            int is_set;
+            int is_set; // TODO(captainurist): make this a bool.
         } actor_flag_descr;
         struct {
             SpellId spell_id;
@@ -115,7 +122,7 @@ class EvtInstruction {
         } snow_descr;
         struct {
             int cog;
-            int hide;
+            int hide; // TODO(captainurist): make this a bool.
         } sprite_texture_descr;
         struct {
             int door_id;
@@ -123,7 +130,7 @@ class EvtInstruction {
         } door_descr;
         struct {
             int light_id;
-            int is_enable;
+            int is_enable; // TODO(captainurist): make this a bool.
         } light_descr;
         struct {
             int npc_id;
@@ -143,7 +150,7 @@ class EvtInstruction {
         struct {
             int cog;
             FaceAttribute face_bit;
-            int is_on;
+            int is_on; // TODO(captainurist): make this a bool.
         } faces_bit_descr;
         struct {
             SpriteId sprite;
@@ -170,7 +177,7 @@ class EvtInstruction {
         struct {
             int chest_id;
             ChestFlag flag;
-            int is_set;
+            int is_set; // TODO(captainurist): make this a bool.
         } chest_flag_descr;
         struct {
             Skill skill_type;
