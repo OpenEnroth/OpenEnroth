@@ -524,7 +524,7 @@ void Engine::onGameViewportClick() {
             engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             pAudioPlayer->playUISound(SOUND_error);
         } else if (quickSpell != SPELL_NONE) {
-            engine->_statusBar->setEvent(LSTR_SET_A_QUICK_SPELL);
+            engine->_statusBar->setEvent(LSTR_SET_A_QUICK_SPELL_THAT_TARGETS_A_MONSTER);
             pAudioPlayer->playUISound(SOUND_error);
         } else {
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
