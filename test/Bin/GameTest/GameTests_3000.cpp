@@ -86,6 +86,23 @@ GAME_TEST(Issues, Issue3009) {
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL)); // The potion is gone in the frame it was picked up in.
 }
 
+GAME_TEST(Prs, Pr3036) {
+    // The status bar should show the hint of the event behind the face that the mouse is over. For most events that is
+    // a text of the map, and for the door of a house it is the name of the house.
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.NoMargaret.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12048, 5000, 96), 90); // South of the town's well, facing it.
+    test.startTaping();
+    game.pointMouseAtFace(1925); // The well's wall.
+    game.tick();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop.
+    game.pointMouseAtFace(86); // The shop's door.
+    game.tick();
+
+    EXPECT_EQ(statusTape, tape("Game Options", "Well", "The Knight's Blade")); // The mouse starts over the options button.
+}
+
 GAME_TEST(Issues, Issue3038) {
     // A sparkle over a portrait kept playing after a new game was started.
     auto animTape = tapes.custom([] { return EngineIocContainer::ResolveSpellFxRenderer()->pCharacterBuffs[0].bRender != 0; });
