@@ -1,7 +1,7 @@
 #pragma once
 
 /**
- * Naming is is `FS_<OP>_FAILED_<REASON>`.
+ * Naming is `FS_<OP>_FAILED_<REASON>`.
  *
  * Reasons are sorted by priority. It is expected that if an operation fails due to several different problems, then
  * the highest priority `Code` will be used. E.g. if a filesystem isn't writeable, it doesn't matter if we're trying

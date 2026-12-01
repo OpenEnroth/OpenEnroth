@@ -11,23 +11,23 @@
 /**
  * File system that provides a view into a subdirectory of another file system.
  *
- * All paths are prefixed with the base path. This provides isolation - files outside the base path cannot be accessed.
+ * All paths are prefixed with the base path. Files outside the base path can't be reached.
  *
- * All methods will work as if the base path exists on the underlying file system, even if it doesn't. So `ls("")`
- * returns an empty list instead of throwing for a base path that doesn't exist, or that points to a file.
+ * `exists`, `stat` and `ls` of `""` work as if the base path were a directory, even if it's missing or a file. So
+ * `ls("")` returns an empty list for such a base path instead of throwing.
  *
  * Usage:
  * ```
  * FileSystem *root = ...;
- * SubFileSystem shaders(root, "shaders/");
+ * SubFileSystem shaders("shaders", root);
  * shaders.read("precision.vert");  // reads root/shaders/precision.vert
  * ```
  */
 class SubFileSystem : public FileSystem {
  public:
     /**
-     * @param basePath          Path prefix to apply to all operations.
-     * @param base              The underlying file system.
+     * @param basePath                  Path prefix to apply to all operations.
+     * @param base                      The underlying file system.
      */
     SubFileSystem(FileSystemPathView basePath, FileSystem *base);
     SubFileSystem(std::string_view basePath, FileSystem *base);
