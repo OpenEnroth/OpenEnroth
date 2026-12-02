@@ -1,11 +1,12 @@
 #include <cassert>
 #include <memory>
-#include <utility>
+#include <optional>
 
 #include "UIBranchlessDialogue.h"
 
 #include "Engine/Engine.h"
 #include "Engine/AssetsManager.h"
+#include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Party.h"
 #include "Engine/mm7_data.h"
@@ -18,8 +19,8 @@
 
 #include "Io/KeyboardInputHandler.h"
 
-GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, EvtContinuation continuation)
-    : GUIWindow(WINDOW_GREETING_NPC, {0, 0}, render->GetRenderDimensions()), _opcode(opcode), _continuation(std::move(continuation)) {
+GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
+    : GUIWindow(WINDOW_GREETING_NPC, {0, 0}, render->GetRenderDimensions()), _opcode(opcode), _continuation(continuation) {
     prev_screen_type = current_screen_type;
     keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, this);
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
@@ -75,21 +76,21 @@ void GUIWindow_BranchlessDialogue::Update() {
     }
 }
 
-void startBranchlessDialogue(EvtOpcode opcode, EvtContinuation continuation) {
+void startBranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation) {
     if (!pGUIWindow_BranchlessDialogue) {
         animTimer->setPaused(true);
         gameTimer->setPaused(true);
-        pGUIWindow_BranchlessDialogue = std::make_unique<GUIWindow_BranchlessDialogue>(opcode, std::move(continuation));
+        pGUIWindow_BranchlessDialogue = std::make_unique<GUIWindow_BranchlessDialogue>(opcode, continuation);
     }
 }
 
 void releaseBranchlessDialogue() {
     assert(pGUIWindow_BranchlessDialogue);
-    EvtContinuation continuation = pGUIWindow_BranchlessDialogue->continuation();
+    std::optional<EvtContinuation> continuation = pGUIWindow_BranchlessDialogue->continuation();
     pGUIWindow_BranchlessDialogue.reset();
     DialogueEnding();
     current_screen_type = SCREEN_GAME;
     if (continuation)
-        continuation(); // Can open another dialogue, so nothing may run after it.
+        runEvent(continuation->context, continuation->step); // Can open another dialogue, so nothing may run after it.
 }
 

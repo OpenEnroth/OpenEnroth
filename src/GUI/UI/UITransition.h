@@ -44,7 +44,7 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
     [[nodiscard]] const MapDestination &destination() const { return _destination; }
 
     /**
-     * @return                          Resumes the event paused on this dialogue, for when the party stays where it is.
+     * @return                          Event paused on this dialogue, to resume if the party stays where it is.
      */
     [[nodiscard]] EvtContinuation continuation() const { return _continuation; }
 

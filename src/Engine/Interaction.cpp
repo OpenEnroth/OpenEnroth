@@ -55,7 +55,7 @@ void InteractWithActor(int id) {
     } else if (pNPCStats->pGroups[pActors[id].group]) {
         if (!pNPCStats->pCatchPhrases[pNPCStats->pGroups[pActors[id].group]].empty()) {
             branchless_dialogue_str = pNPCStats->pCatchPhrases[pNPCStats->pGroups[pActors[id].group]];
-            startBranchlessDialogue(EVENT_Invalid, nullptr);
+            startBranchlessDialogue(EVENT_Invalid, std::nullopt);
         }
     }
 }

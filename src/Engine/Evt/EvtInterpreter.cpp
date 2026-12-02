@@ -692,7 +692,7 @@ int EvtInterpreter::checkTopicStep(int step) {
 EvtContinuation EvtInterpreter::continuation(int step) const {
     EvtContext context = _context;
     context.duringMapLoad = false; // The loading screen is gone by the time the dialogue closes.
-    return [context, step] { runEvent(context, step); };
+    return EvtContinuation(context, step);
 }
 
 bool EvtInterpreter::validateVariableValue(const EvtInstruction &ir) const {

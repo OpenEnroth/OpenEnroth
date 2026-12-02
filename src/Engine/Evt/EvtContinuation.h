@@ -1,8 +1,13 @@
 #pragma once
 
-#include <functional>
+#include "Engine/Evt/EvtContext.h"
 
 /**
- * Resumes an event that is paused on a dialogue.
+ * An event paused on a dialogue.
  */
-using EvtContinuation = std::function<void()>;
+struct EvtContinuation {
+    EvtContinuation(EvtContext context, int step) : context(context), step(step) {}
+
+    EvtContext context;
+    int step; // Step the event resumes from.
+};
