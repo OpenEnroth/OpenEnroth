@@ -132,6 +132,7 @@ struct SpellFxRenderer {
     // void _4A80DC_implosion_particle_sw(SpriteObject *a2);
     bool RenderAsSprite(SpriteObject *a2);
     void SetPlayerBuffAnim(SpellId uSpellID, uint16_t uPlayerID);
+    void resetPlayerBuffAnims();
     void SetPartyBuffAnim(SpellId uSpellID);
     void FadeScreen__like_Turn_Undead_and_mb_Armageddon(Color uDiffuseColor, Duration uFadeTime);
     void _4A8BFC_prismatic_light();

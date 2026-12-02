@@ -42,6 +42,7 @@
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
+#include "Engine/SpellFxRenderer.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
@@ -1475,6 +1476,7 @@ void Game::gameLoop() {
 
     extern bool use_music_folder;
     GameUI_LoadPlayerPortraitsAndVoices();
+    engine->spell_fx_renedrer->resetPlayerBuffAnims();
     // pAudioPlayer->SetMusicVolume(engine->config->music_level);
 
     while (true) {

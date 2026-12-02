@@ -1295,6 +1295,10 @@ void SpellFxRenderer::RenderSpecialEffects() {
     }
 }
 
+void SpellFxRenderer::resetPlayerBuffAnims() {
+    pCharacterBuffs.fill(PlayerBuffAnim());
+}
+
 //----- (004A902A) --------------------------------------------------------
 void SpellFxRenderer::DrawPlayerBuffAnims() {
     for (unsigned i = 0; i < 4; ++i) {
