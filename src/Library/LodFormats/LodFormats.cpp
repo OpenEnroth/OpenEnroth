@@ -72,10 +72,9 @@ static Blob uncompressEntryData(const Blob &blob, const Blob &compressed, size_t
         throw Exception("Cannot decode LOD entry '{}': its data unpacks into {} bytes instead of {}", blob.displayPath(), result.size(), decompressedSize);
 
     if (errors & ZLIB_STREAM_ERROR) {
-        MM_WARNING("LodFormats: '{}' has corrupt zlib data, but it unpacks into the expected {} bytes", blob.displayPath(), decompressedSize);
+        MM_WARNING("LOD entry '{}' is damaged, but still unpacks to the expected size, using it anyway", blob.displayPath());
     } else if (errors & ZLIB_CHECKSUM_ERROR) {
-        MM_WARNING("LodFormats: '{}' has a zlib checksum that doesn't match, but its data unpacks into the expected {} bytes",
-                   blob.displayPath(), decompressedSize);
+        MM_WARNING("LOD entry '{}' has a checksum that doesn't match its data, using the data anyway", blob.displayPath());
     }
     return result.withDisplayPath(blob.displayPath());
 }

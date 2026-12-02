@@ -83,14 +83,13 @@ Blob SndReader::read(std::string_view filename) const {
         result = zlib::uncompress(result.withDisplayPath(path), entry.decompressedSize, &errors);
         if (errors & ZLIB_STREAM_ERROR) {
             if (!result) {
-                MM_WARNING("SndReader: '{}' has corrupt zlib data that unpacks into nothing, skipping", path);
+                MM_WARNING("Sound '{}' is corrupt and none of it could be unpacked, skipping it", path);
                 return Blob();
             } else {
-                MM_WARNING("SndReader: '{}' has corrupt zlib data, only {} of {} bytes could be unpacked",
-                           path, result.size(), entry.decompressedSize);
+                MM_WARNING("Sound '{}' is corrupt, only {} of its {} bytes could be unpacked", path, result.size(), entry.decompressedSize);
             }
         } else if (errors & ZLIB_CHECKSUM_ERROR) {
-            MM_WARNING("SndReader: '{}' has a zlib checksum that doesn't match, but its data unpacks into {} bytes", path, result.size());
+            MM_WARNING("Sound '{}' has a checksum that doesn't match its data, using the data anyway", path);
         }
     }
     return result.withDisplayPath(path);
