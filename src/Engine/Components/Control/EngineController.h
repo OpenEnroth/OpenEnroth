@@ -72,13 +72,6 @@ class EngineController {
     // TODO(captainurist): the two overloads that take a position should take mods too.
     void pressAndReleaseButton(PlatformMouseButton button, int x, int y);
     void pressAndReleaseButton(PlatformMouseButton button, Pointi point);
-
-    /**
-     * Clicks at the current mouse position.
-     *
-     * @param button                    Mouse button to click with.
-     * @param mods                      Keys to hold down during the click, any of shift, ctrl and alt.
-     */
     void pressAndReleaseButton(PlatformMouseButton button, PlatformModifiers mods = {});
 
     /**
