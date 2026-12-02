@@ -83,7 +83,7 @@ GAME_TEST(Issues, Issue3009) {
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL)); // The potion is gone in the frame it was picked up in.
 }
 
-GAME_TEST(Prs, Pr3037) {
+GAME_TEST(Issues, Issue3038) {
     // The animation over a portrait that was still playing when a new game started went on playing over the new party.
     auto animTape = tapes.custom([] { return EngineIocContainer::ResolveSpellFxRenderer()->pCharacterBuffs[0].bRender != 0; });
     game.startNewGame();
