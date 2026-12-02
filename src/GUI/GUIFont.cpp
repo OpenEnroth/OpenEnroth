@@ -33,8 +33,10 @@ static constexpr char32_t REPLACEMENT_CHARACTER = 0xFFFD; // First fallback for 
 static int parseMarkupNumber(std::u32string_view s, size_t *pos, int digitCount) {
     char digits[6] = {};
     assert(digitCount > 0 && static_cast<size_t>(digitCount) < sizeof(digits));
-    for (int i = 0; i < digitCount && *pos < s.size(); i++)
-        digits[i] = static_cast<char>(s[(*pos)++]); // Markup numbers are ASCII digits.
+    for (int i = 0; i < digitCount && *pos < s.size(); i++) {
+        char32_t c = s[(*pos)++];
+        digits[i] = c < 0x80 ? static_cast<char>(c) : '\0';
+    }
     return std::strtol(digits, nullptr, 10);
 }
 
@@ -302,6 +304,7 @@ void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_
             color = parseColorTag(chars, &pos, startColor);
             break;
         case U'\t': // Move to next cell, offset from the left border.
+        case U'\r': // Credits lines end with "\r\n", and the "\n" is already gone.
         case U'_': // Use alternative font.
             break;
         default: {
