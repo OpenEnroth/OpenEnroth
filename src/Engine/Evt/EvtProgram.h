@@ -68,8 +68,8 @@ class EvtProgram {
 
     /**
      * @param eventId                   Event id to check.
-     * @return                          Hint to show, if any. For an event that enters a house that is the name of
-     *                                  the house, and not the event's own text. Note that unlike `function()`, this
+     * @return                          Hint to show, if any. For an event that enters a house, it's the name of the
+     *                                  house and not the event's own text. Note that unlike `function()`, this
      *                                  function returns an empty string for non-existent events.
      */
     std::string hint(int eventId) const;

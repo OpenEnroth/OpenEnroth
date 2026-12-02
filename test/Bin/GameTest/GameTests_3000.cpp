@@ -90,7 +90,7 @@ GAME_TEST(Prs, Pr3036) {
     // Pointing the mouse at a face should show its event's hint in the status bar. That is the event's own text for the
     // well, and the name of the house for a shop's door.
     auto statusTape = tapes.statusBar();
-    engine->config->debug.NoMargaret.setValue(true);
+    engine->config->debug.NoMargaret.setValue(true); // A plate of her tour would open her dialogue in front of the shop.
     game.startNewGame();
     test.startTaping();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12048, 5000, 96), 90); // South of the town's well, facing it.

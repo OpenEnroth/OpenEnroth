@@ -52,8 +52,7 @@ class EvtInterpreter {
      [[nodiscard]] bool canShowTopic();
 
      /**
-      * @return                         Whether the event exists. It can exist and have no instructions, when it's
-      *                                 only a hint.
+      * @return                         Whether the event exists, even if it has no instructions.
       */
      [[nodiscard]] bool isValid();
 
