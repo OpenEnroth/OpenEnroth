@@ -855,9 +855,7 @@ GAME_TEST(Issues, Issue1341) {
     for (int i = 0; i < 20 && goldTape.delta() == 0; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick.
         game.pointMouseAtActor(peasant->id);
-        game.pressKey(PlatformKey::KEY_CONTROL);
-        game.pressAndReleaseButton(BUTTON_LEFT);
-        game.releaseKey(PlatformKey::KEY_CONTROL);
+        game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
         game.tick();
         while (pParty->pCharacters[1].timeToRecovery)
             game.tick();

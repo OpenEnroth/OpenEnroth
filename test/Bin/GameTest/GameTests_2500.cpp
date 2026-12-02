@@ -408,11 +408,8 @@ GAME_TEST(Prs, Pr2615b) {
         game.pointMouseAtActor(0);
         EXPECT_EQ(engine->PickMouseForInteraction().pid == Pid(), depth > engine->config->gameplay.MouseInteractionDepth.value());
 
-        game.pressKey(PlatformKey::KEY_SHIFT);
-        game.pressAndReleaseButton(BUTTON_LEFT);
-        game.tick(2);
-        game.releaseKey(PlatformKey::KEY_SHIFT);
-        game.tick(30);
+        game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
+        game.tick(32);
         test.stopTaping();
 
         EXPECT_LT(hpTape.delta(), 0); // The quick spell fired and hit.
