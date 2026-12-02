@@ -1461,7 +1461,7 @@ GAME_TEST(Issues, Issue1492a) {
         game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
         game.tick();
 
-        EXPECT_LT(hpTape.delta(), 0);
+        EXPECT_LT(hpTape.delta(), 0); // The swing or the spell hit the goblin.
         EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
         EXPECT_MISSES(soundsTape.flatten(), SOUND_spellfail0201);
         if (cast) {
@@ -1475,11 +1475,11 @@ GAME_TEST(Issues, Issue1492a) {
 }
 
 GAME_TEST(Issues, Issue1492b) {
-    // Shift-clicking a friendly actor without a quick spell only asked for one. It should attack, like the quick cast
-    // key does.
+    // Shift-clicking a friendly peasant without a quick spell only asked for one. It should attack, like the quick
+    // cast key does.
     prepareForShiftClickTest(game, SKILL_FIRE, SPELL_NONE, 100);
     test.startTaping();
-    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY | SPAWN_FRIENDLY);
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY);
 
     auto hpTape = actorTapes.hp(0);
     auto soundsTape = tapes.sounds();
@@ -1487,7 +1487,7 @@ GAME_TEST(Issues, Issue1492b) {
     game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
     game.tick();
 
-    EXPECT_LT(hpTape.delta(), 0);
+    EXPECT_LT(hpTape.delta(), 0); // The swing hit the peasant.
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
     EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
 }
@@ -1507,7 +1507,7 @@ GAME_TEST(Issues, Issue1492c) {
     game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
     game.tick();
 
-    EXPECT_LT(hpTape.delta(), 0);
+    EXPECT_LT(hpTape.delta(), 0); // The swing hit the goblin.
     EXPECT_EQ(mpTape.delta(), 0);
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
     EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
@@ -1528,7 +1528,7 @@ GAME_TEST(Issues, Issue1492d) {
     game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
     game.tick();
 
-    EXPECT_LT(hpTape.delta(), 0);
+    EXPECT_LT(hpTape.delta(), 0); // The Light Bolt hit the goblin.
     EXPECT_MISSES(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
     EXPECT_MISSES(soundsTape.flatten(), SOUND_spellfail0201);
 }
