@@ -52,16 +52,14 @@ void SpriteFrameTable::InitializeSprite(int spriteId) {
 
     for (;; ++frame) {
         if (frame->flags & SPRITE_FRAME_IMAGE1) {
-            const std::shared_ptr<GraphicsImage> &sprite = assets->getSprite(frame->textureName);
-            if (!sprite)
-                MM_WARNING("Sprite {} not loaded!", frame->textureName);
-            frame->sprites.fill(sprite);
+            frame->sprites.fill(assets->getSprite(frame->textureName));
         } else {
-            for (int octant = 0; octant < 8; octant++) {
+            for (int octant = 0; octant < 8; octant++)
                 frame->sprites[octant] = assets->getSprite(octantImageName(*frame, octant));
-                assert(frame->sprites[octant]);
-            }
         }
+
+        if (std::ranges::contains(frame->sprites, nullptr))
+            MM_WARNING("Sprite {} not loaded!", frame->textureName);
 
         if (!(frame->flags & SPRITE_FRAME_HAS_MORE))
             break;
