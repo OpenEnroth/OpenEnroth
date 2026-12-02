@@ -221,6 +221,13 @@ Duration timeUntilDawn();
  * @offset 0x443E31
  */
 void initLevelStrings(const Blob &blob);
+
+/**
+ * @param index                         Index into the current map's strings.
+ * @return                              The string, or an empty one if the map has none at that index.
+ */
+std::string levelString(int index);
+
 void loadMapEventsAndStrings(MapId mapid);
 bool _44100D_should_alter_right_panel();
 

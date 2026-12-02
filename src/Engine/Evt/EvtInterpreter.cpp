@@ -422,7 +422,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             // that control where events executions must be continued on correct/incorrect input.
             assert(false);
 #if 0
-            game_ui_status_bar_event_string = (ir.data.text_id < engine->_levelStrings.size()) ? engine->_levelStrings[ir.data.text_id] : "";
+            game_ui_status_bar_event_string = levelString(ir.data.text_id);
             startBranchlessDialogue(EVENT_InputString, continuation(ir.step + 1));
 #endif
             return {EVT_FLOW_STOP};
@@ -433,18 +433,18 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                 if (!_context.duringMapLoad)
                     engine->_statusBar->setEvent(pNPCTopics[ir.data.text_id - 1].pText);
             } else {
-                // TODO(captainurist): log an error on an out of range string id here, in ShowMessage, in the pNPCTopics
-                //                     lookups of both, which don't check at all, and in EvtProgram::hint.
+                // TODO(captainurist): log an error on an out of range string id in levelString, and in the pNPCTopics
+                //                     lookups here and in ShowMessage, which don't check at all.
                 if (!_context.duringMapLoad)
-                    engine->_statusBar->setEvent((ir.data.text_id < engine->_levelStrings.size()) ? engine->_levelStrings[ir.data.text_id] : "");
+                    engine->_statusBar->setEvent(levelString(ir.data.text_id));
             }
             break;
         case EVENT_ShowMessage:
             branchless_dialogue_str.clear();
             if (_context.source == EVT_SOURCE_GLOBAL) {
                 current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
-            } else if (ir.data.text_id < engine->_levelStrings.size()) {
-                branchless_dialogue_str = engine->_levelStrings[ir.data.text_id];
+            } else {
+                branchless_dialogue_str = levelString(ir.data.text_id);
             }
             break;
         case EVENT_OnTimer:

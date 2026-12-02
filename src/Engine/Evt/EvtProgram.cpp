@@ -20,14 +20,6 @@
 #include "Utility/MapAccess.h"
 #include "Utility/Exception.h"
 
-/**
- * @param textId                        Index into the map's strings.
- * @return                              The string, or an empty one if the index is past their end.
- */
-static std::string levelString(int textId) {
-    return textId < engine->_levelStrings.size() ? engine->_levelStrings[textId] : std::string();
-}
-
 EvtProgram EvtProgram::load(const Blob &rawData) {
     EvtProgram result;
 

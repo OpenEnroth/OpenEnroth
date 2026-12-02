@@ -1558,6 +1558,10 @@ void initLevelStrings(const Blob &blob) {
     }
 }
 
+std::string levelString(int index) {
+    return index >= 0 && index < engine->_levelStrings.size() ? engine->_levelStrings[index] : std::string();
+}
+
 void loadMapEventsAndStrings(MapId mapid) {
     std::string mapName = pMapTable->pInfos[mapid].fileName;
     std::string mapNameWithoutExt = mapName.substr(0, mapName.rfind('.'));

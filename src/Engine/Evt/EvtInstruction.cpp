@@ -206,7 +206,7 @@ static std::string referencedText(const EvtInstruction &ir, EvtSource source) {
     case EVENT_MouseOver:
     case EVENT_LocationName:
     case EVENT_InputString:
-        return ir.data.text_id >= 0 && ir.data.text_id < engine->_levelStrings.size() ? engine->_levelStrings[ir.data.text_id] : std::string();
+        return levelString(ir.data.text_id);
     default:
         return {};
     }
