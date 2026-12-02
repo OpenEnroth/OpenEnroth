@@ -27,7 +27,6 @@
 #include "Engine/Resources/LOD.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
@@ -87,39 +86,40 @@ GAME_TEST(Issues, Issue2002) {
 }
 
 GAME_TEST(Issues, Issue2003a) {
-    // Monsters can be stuck in pain state. In turn-based mode monsters outside the turn queue never got up from pain,
-    // so everything far away that armageddon hit stayed in its pain animation.
+    // After leaving a dungeon in turn-based mode, the monsters that survived armageddon never got up from their pain.
     test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-
-    engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
-    test.startTaping();
     prepareForBattleTest();
-    engine->config->debug.NoActors.setValue(false);
 
-    int angelId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id; // Too far away for the turn queue.
-
-    auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
-    auto hpTape = actorTapes.hp(angelId);
-    auto stateTape = actorTapes.aiState(angelId);
+    game.teleportTo(MAP_MERCENARY_GUILD, Vec3f(896, 2700, 1), 270); // Facing the exit door.
+    game.tick(); // Until a frame runs, the AI lists still hold Emerald Island's monsters.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
-    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(22); // Armageddon hits, and the angel gets over its pain.
-    test.stopTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_Yes");
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick(); // The party's turn comes up in Tatalia.
 
-    EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_EQ(queuedTape, tape(false)); // The angel stayed out of the turn queue...
-    EXPECT_LT(hpTape.delta(), 0); // ...armageddon hit it...
-    EXPECT_CONTAINS(stateTape, InPain); // ...it was in pain...
-    EXPECT_NE(stateTape.back(), InPain); // ...and got over it.
+    test.startTaping();
+    auto mapTape = tapes.map();
+    auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+    auto painTape = actorTapes.countByState(InPain);
+    auto outsideTape = tapes.custom([] { return std::ranges::count_if(pActors, [] (const Actor &actor) { return actor.aiState == InPain && !(actor.attributes & ACTOR_STAND_IN_QUEUE); }); });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(26); // Armageddon hits, and the monsters get over their pain.
+
+    EXPECT_EQ(mapTape, tape(MAP_TATALIA));
+    ASSERT_EQ(turnBasedTape, tape(true)); // Still in turn-based mode after leaving the guild.
+    EXPECT_GT(outsideTape.max(), 0); // Armageddon hurt monsters outside the turn queue...
+    EXPECT_EQ(painTape.back(), 0); // ...and the survivors got over the pain.
 }
 
 GAME_TEST(Issues, Issue2003b) {
-    // In turn-based mode a monster outside the turn queue whose paralysis had worn off never got up from pain. One
-    // that's still paralyzed should stay in pain until the paralysis wears off.
+    // In turn-based mode a far-off monster whose paralysis had worn off never got up from pain. One that's still
+    // paralyzed should stay in pain.
     test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
 
     engine->config->debug.NoActors.setValue(true);
@@ -137,36 +137,33 @@ GAME_TEST(Issues, Issue2003b) {
     cleric.bHaveSpell[SPELL_LIGHT_PARALYZE] = true;
     cleric.mana = 1000;
 
-    // Only the nearest actors get full AI and a place in the turn queue. Angels behind a crowd of nearer peasants
-    // stay out of both, within reach of a spell.
+    // Only the nearest actors get full AI and a place in the turn queue. With a crowd of peasants nearer to the party,
+    // the angels stay out of both, within reach of a spell.
     for (int i = 0; i < engine->config->gameplay.MaxActiveAIActors.value(); i++)
         game.spawnMonster(pParty->pos + Vec3f(-1000 + 70 * i, -800 - 100 * (i % 3), 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
-    int recoveredId = game.spawnMonster(pParty->pos + Vec3f(-300, 2000, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
+    int wasParalyzedId = game.spawnMonster(pParty->pos + Vec3f(-300, 2000, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
     int paralyzedId = game.spawnMonster(pParty->pos + Vec3f(300, 2000, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    auto queuedTape = actorTapes.custom({recoveredId, paralyzedId}, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
-    auto paralysisTape = actorTapes.haveBuffs({recoveredId, paralyzedId}, ACTOR_BUFF_PARALYZED);
-    auto hpTape = actorTapes.hps({recoveredId, paralyzedId});
-    auto stateTape = actorTapes.aiStates({recoveredId, paralyzedId});
-    game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, recoveredId);
+    auto queuedTape = actorTapes.custom({wasParalyzedId, paralyzedId}, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
+    auto paralysisTape = actorTapes.haveBuffs({wasParalyzedId, paralyzedId}, ACTOR_BUFF_PARALYZED);
+    auto hpTape = actorTapes.hps({wasParalyzedId, paralyzedId});
+    auto stateTape = actorTapes.aiStates({wasParalyzedId, paralyzedId});
+    game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, wasParalyzedId);
     game.tick(59); // The paralysis wears off.
     game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, paralyzedId);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(24); // Armageddon hits, and the first angel gets over its pain.
-    test.stopTaping();
 
-    EXPECT_EQ(turnBasedTape, tape(false, true));
-    EXPECT_EQ(queuedTape.slice(0).unique(), tape(false)); // Both angels stayed out of the turn queue.
-    EXPECT_EQ(queuedTape.slice(1).unique(), tape(false));
-    EXPECT_EQ(paralysisTape.slice(0).unique(), tape(false, true, false)); // The first angel's paralysis wore off...
-    EXPECT_EQ(paralysisTape.slice(1).unique(), tape(false, true)); // ...the second one's didn't.
+    ASSERT_EQ(turnBasedTape, tape(false, true));
+    ASSERT_EQ(queuedTape, tape({false, false})); // Both angels stayed out of the turn queue.
+    ASSERT_EQ(paralysisTape, tape({false, false}, {true, false}, {false, false}, {false, true})); // The first paralysis wore off before the second.
     EXPECT_LT(hpTape.slice(0).delta(), 0); // Armageddon hit both angels.
     EXPECT_LT(hpTape.slice(1).delta(), 0);
-    EXPECT_CONTAINS(stateTape.slice(0), InPain); // The first one got over the pain...
-    EXPECT_NE(stateTape.slice(0).back(), InPain);
+    EXPECT_CONTAINS(stateTape.slice(0), InPain); // The first one was in pain...
+    EXPECT_EQ(stateTape.slice(0).back(), Standing); // ...and got up...
     EXPECT_EQ(stateTape.slice(1).back(), InPain); // ...the second one is still in pain.
 }
 
