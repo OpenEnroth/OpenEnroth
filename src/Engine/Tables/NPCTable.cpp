@@ -11,6 +11,7 @@
 #include "Engine/Resources/ResourceManager.h"
 #include "Engine/Random/Random.h"
 
+#include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/String/Encoding.h"
@@ -293,10 +294,19 @@ static char32_t foldCase(char32_t c) {
     return c;
 }
 
+static char32_t firstLetterOf(std::string_view name) {
+    if (name.empty())
+        return 0;
+
+    char32_t result = txt::encodedToUtf32(name.substr(0, 4), ENCODING_UTF8).front(); // UTF-8 takes up to 4 bytes.
+    if (result == U'\uFFFD')
+        MM_WARNING("Name \"{}\" doesn't start with a valid UTF-8 character", name);
+    return result;
+}
+
 //----- (00495366) --------------------------------------------------------
 const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, Sex gender) {
-    size_t firstLetterPos = 0;
-    char32_t firstLetter = name.empty() ? 0 : txt::nextRune(name, &firstLetterPos);
+    char32_t firstLetter = firstLetterOf(name);
     int pickedName;
 
     // TODO(captainurist): Caching in kinda wrong? Revisit when working on #mm6.
@@ -309,11 +319,9 @@ const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, 
         const std::vector<std::string> &names = this->pNPCNames[gender];
 
         std::vector<int> matches;
-        for (int i = 0; i < static_cast<int>(names.size()); ++i) {
-            size_t pos = 0;
-            if (!names[i].empty() && foldCase(txt::nextRune(names[i], &pos)) == foldCase(firstLetter))
+        for (int i = 0; i < static_cast<int>(names.size()); ++i)
+            if (!names[i].empty() && foldCase(firstLetterOf(names[i])) == foldCase(firstLetter))
                 matches.push_back(i);
-        }
 
         if (!matches.empty()) {
             pickedName = vrng->randomSample(matches);

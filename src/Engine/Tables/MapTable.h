@@ -7,8 +7,6 @@
 
 #include "Utility/IndexedArray.h"
 
-class Blob;
-
 struct MapTable {
     void Initialize(std::string_view mapStats);
     MapId GetMapInfo(std::string_view fileName);

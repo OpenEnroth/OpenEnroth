@@ -30,6 +30,8 @@
 
 #include "Library/Logger/Logger.h"
 
+#include "Utility/String/Encoding.h"
+
 
 std::shared_ptr<GraphicsImage> ui_partycreation_top;
 std::shared_ptr<GraphicsImage> ui_partycreation_sky_scroller;
@@ -520,8 +522,9 @@ void GUIWindow_PartyCreation::Update() {
         pSkillId = pParty->pCharacters[uPlayerCreationUI_SelectedCharacter].GetSkillIdxByOrder(i + 4);
         pText = localization->skillName(pSkillId);
         // trim skills that are too long
-        if (pText.size() > 13)
-            pText.resize(12);
+        std::u32string chars = txt::encodedToUtf32(pText, ENCODING_UTF8);
+        if (chars.size() > 13)
+            pText = txt::utf32ToEncoded(chars.substr(0, 12), ENCODING_UTF8);
         if (pText == "Body Building")
             pText = "Body Build";
         if (pText.starts_with(' '))

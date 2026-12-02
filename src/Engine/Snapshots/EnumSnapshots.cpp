@@ -7,6 +7,8 @@
 #include "Library/Serialization/EnumSerialization.h"
 
 MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(TextEncoding, CASE_INSENSITIVE, {
+    // Savegames store encodings by these names in `z.json`, so the names are a part of the savegame format. They are
+    // iconv names.
     {ENCODING_BYTES, "BYTES"},
     {ENCODING_ASCII, "ASCII"},
 

@@ -141,7 +141,7 @@ void ResourceManager::open(float saturation, float lightness) {
     // TODO(captainurist):
     //  on exception:
     //      Error(localization->str(LSTR_MIGHT_AND_MAGIC_VII_IS_HAVING_TROUBLE), localization->str(LSTR_REINSTALL_NECESSARY));
-    //  but we can't use localization object here cause it's not yet initialized.
+    // but we can't use localization object here cause it's not yet initialized.
 
     Blob items = eventsData("items.txt");
     std::string_view itemsText = items.str();

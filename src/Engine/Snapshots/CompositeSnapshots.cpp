@@ -50,7 +50,7 @@
 MM_DEFINE_JSON_LEXICAL_SERIALIZATION_FUNCTIONS(TextEncoding)
 MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(SaveGameExtension, (
     (encoding, "encoding")
-));
+))
 
 template<class Face>
 static void dropDuplicateFaceVertices(Face *face) {
@@ -803,7 +803,7 @@ static std::string legacySaveNames(const SaveGameHeader_MM7 &header, const Party
 }
 
 /**
- * @param extension                     Contents of the save's `z.json`, empty for a save written by the original game.
+ * @param extension                     Contents of the save's `z.json`, empty for a save that doesn't have one.
  * @param legacyNames                   Names stored in the save, raw bytes. Only used when there's no `z.json`.
  * @return                              The save's extension data, with the encoding detected for a legacy save.
  */
