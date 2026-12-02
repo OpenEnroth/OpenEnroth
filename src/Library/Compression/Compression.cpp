@@ -49,7 +49,7 @@ Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors) {
     z_stream stream = {};
     stream.next_in = const_cast<Bytef *>(static_cast<const Bytef *>(source.data())) + headerSize;
     stream.avail_in = static_cast<uInt>(source.size() - headerSize);
-    int res = inflateInit2(&stream, -MAX_WBITS);
+    int res = inflateInit2(&stream, -MAX_WBITS); // 32K window, negative for raw deflate with no header or trailer.
     assert(res == Z_OK);
 
     size_t allocatedSize = std::max<size_t>(sizeHint ? sizeHint : source.size() * 4, 1);
