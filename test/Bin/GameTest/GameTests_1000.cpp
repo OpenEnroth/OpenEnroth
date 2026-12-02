@@ -1444,9 +1444,11 @@ GAME_TEST(Issues, Issue1489) {
 }
 
 GAME_TEST(Issues, Issue1492a) {
-    // Shift-clicking a monster without a quick spell only asked for one, and without the mana for the quick spell the
-    // cast failed. Both should attack, like the quick cast key does. A quick spell with the mana for it is cast.
+    // Shift-clicking a monster with no quick spell, or with one that can't target a monster, only asked for a quick
+    // spell that can. Without the mana for the quick spell the cast failed. All three should attack. A quick spell
+    // that targets monsters is cast when there's mana for it.
     for (auto [spell, mana, cast] : {std::tuple(SPELL_NONE, 100, false),
+                                     std::tuple(SPELL_FIRE_TORCH_LIGHT, 100, false),
                                      std::tuple(SPELL_FIRE_FIRE_BOLT, 0, false),
                                      std::tuple(SPELL_FIRE_FIRE_BOLT, 100, true)}) {
         test.prepareForNextTest();
