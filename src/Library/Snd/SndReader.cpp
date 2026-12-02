@@ -85,9 +85,10 @@ Blob SndReader::read(std::string_view filename) const {
             if (!result) {
                 MM_WARNING("SndReader: '{}' has corrupt zlib data that unpacks into nothing, skipping", path);
                 return Blob();
+            } else {
+                MM_WARNING("SndReader: '{}' has corrupt zlib data, only {} of {} bytes could be unpacked",
+                           path, result.size(), entry.decompressedSize);
             }
-            MM_WARNING("SndReader: '{}' has corrupt zlib data, only {} of {} bytes could be unpacked",
-                       path, result.size(), entry.decompressedSize);
         } else if (errors & ZLIB_CHECKSUM_ERROR) {
             MM_WARNING("SndReader: '{}' has a zlib checksum that doesn't match, but its data unpacks into {} bytes", path, result.size());
         }
