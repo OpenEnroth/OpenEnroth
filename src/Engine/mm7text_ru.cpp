@@ -656,7 +656,7 @@ static int genderOf(std::string_view name) {
     const std::vector<std::pair<std::string, int>> *table = nullptr;
     char32_t first = txt::encodedToUtf32(name.substr(0, 4), ENCODING_UTF8).front(); // UTF-8 takes up to 4 bytes.
     if (first == U'\uFFFD' && shouldWarnAbout(name))
-        MM_WARNING("Can't tell the grammatical gender of \"{}\", it doesn't start with a valid UTF-8 character", name);
+        MM_WARNING("Can't tell the grammatical gender of \"{}\", its first character can't be decoded", name);
     if (first >= U'а' && first <= U'я') {
         table = &tables.lower;
     } else if (first >= U'А' && first <= U'Я') {

@@ -294,13 +294,18 @@ static char32_t foldCase(char32_t c) {
     return c;
 }
 
+/**
+ * @param name                          Name, UTF-8.
+ * @return                              First character of `name`, `0` for an empty name, or U+FFFD if it can't be
+ *                                      decoded.
+ */
 static char32_t firstLetterOf(std::string_view name) {
     if (name.empty())
         return 0;
 
     char32_t result = txt::encodedToUtf32(name.substr(0, 4), ENCODING_UTF8).front(); // UTF-8 takes up to 4 bytes.
     if (result == U'\uFFFD')
-        MM_WARNING("Name \"{}\" doesn't start with a valid UTF-8 character", name);
+        MM_WARNING("Can't match \"{}\" to NPC names by its first letter, the letter can't be decoded", name);
     return result;
 }
 

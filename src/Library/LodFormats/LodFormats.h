@@ -130,10 +130,10 @@ LodFont decodeFont(const Blob &blob);
  * provided encoding, so e.g. `ENCODING_ISO_8859_1` keys the font by raw byte value. Bytes that don't map to a
  * character, and blank glyphs other than spaces, are left out. Text becomes color `1`, and the shadow color `2`.
  *
- * @param font                          LOD font.
+ * @param lodFont                       LOD font.
  * @param encoding                      Encoding (codepage) the font's glyph bytes are in.
  * @return                              Unicode font.
  */
-Font toUnicodeFont(const LodFont &font, TextEncoding encoding);
+Font toUnicodeFont(const LodFont &lodFont, TextEncoding encoding);
 
 } // namespace lod

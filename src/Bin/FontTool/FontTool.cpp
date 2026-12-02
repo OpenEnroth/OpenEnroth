@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <cstdio>
 #include <exception>
-#include <filesystem>
-#include <system_error>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -145,9 +143,7 @@ static void collectFonts(const Path &path, std::vector<std::string> *result) {
     for (const DirectoryEntry &entry : fs::ls(path)) {
         Path child = path / entry.name;
         if (entry.type == FILE_DIRECTORY) {
-            std::error_code error;
-            if (!std::filesystem::is_symlink(std::filesystem::path(child.native()), error))
-                collectFonts(child, result); // Directory symlinks can form loops.
+            collectFonts(child, result);
         } else if (isFontFile(entry.name)) {
             result->push_back(child.str());
         }

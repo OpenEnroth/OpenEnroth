@@ -99,7 +99,7 @@ class GUIFont {
     /**
      * @param str                       Text to check. Should be a single line without tabs or right-justify.
      * @param maxWidth                  Width of the window that the text should fit into.
-     * @param resultWidth               Width of the substring (in pixels) that fits into maxWidth.
+     * @param[out] resultWidth          Width of the substring (in pixels) that fits into maxWidth.
      * @return                          Number of characters that fit into maxWidth.
      */
     int GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth);

@@ -119,7 +119,7 @@ int GUIFont::GetLineWidth(std::u32string_view str) {
     return resultWidth;
 }
 
-int GUIFont::GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int& resultWidth) {
+int GUIFont::GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth) {
     resultWidth = 0;
     for (size_t pos = 0; pos < str.size();) {
         size_t charPos = pos;
