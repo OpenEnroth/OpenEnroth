@@ -126,14 +126,14 @@ Sizei decodeSpriteSize(const Blob &blob);
 LodFont decodeFont(const Blob &blob);
 
 /**
- * Decodes a LOD font into a `Font` keyed by Unicode code point. Glyph bytes are mapped to code points using the
- * provided encoding, so e.g. `ENCODING_ISO_8859_1` gives a font keyed by the raw byte value.
+ * Converts a LOD font into a `Font` keyed by Unicode code point. Glyph bytes are mapped to code points with the
+ * provided encoding, so e.g. `ENCODING_ISO_8859_1` keys the font by raw byte value. Bytes that don't map to a
+ * character, and blank glyphs other than spaces, are left out. Text becomes color `1`, and the shadow color `2`.
  *
- * @param blob                          LOD font in any format, as read from a LOD file and decompressed.
+ * @param font                          LOD font.
  * @param encoding                      Encoding (codepage) the font's glyph bytes are in.
- * @return                              Decoded `Font`.
- * @throw Exception                     If the format is not recognized or the data is corrupt.
+ * @return                              Unicode font.
  */
-Font decodeFont(const Blob &blob, TextEncoding encoding);
+Font toUnicodeFont(const LodFont &font, TextEncoding encoding);
 
 } // namespace lod

@@ -1,7 +1,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -59,6 +62,30 @@ static LodFont testFont(int leftSpacing, int rightSpacing, int trailingBytes = 0
     }
 
     return LodFont(header, atlas, Blob::fromString(std::string(offset + trailingBytes, '\xFF')));
+}
+
+struct TestGlyph {
+    int leftSpacing = 0;
+    int width = 0;
+    int rightSpacing = 0;
+    std::vector<uint8_t> pixels; // width * height, row-major. LOD values: 0 background, 1 shadow, 255 text.
+};
+
+static LodFont testFontWithGlyphs(int firstChar, int lastChar, int height, const std::map<int, TestGlyph> &glyphs) {
+    LodFontHeader header;
+    header.firstChar = firstChar;
+    header.lastChar = lastChar;
+    header.fontHeight = height;
+
+    LodFontAtlas atlas;
+    std::string pixels;
+    for (int c = firstChar; c <= lastChar; c++) {
+        const TestGlyph &glyph = glyphs.at(c);
+        atlas.metrics[c] = {glyph.leftSpacing, glyph.width, glyph.rightSpacing};
+        atlas.offsets[c] = pixels.size();
+        pixels.append(glyph.pixels.begin(), glyph.pixels.end());
+    }
+    return LodFont(header, atlas, Blob::fromString(std::move(pixels)));
 }
 
 UNIT_TEST(LodFormats, CompressedDataMm6) {
@@ -258,4 +285,56 @@ UNIT_TEST(LodFormats, FontMm6AndMm6Compact_TrailingData) {
         EXPECT_EQ(lod::decodeFont(mm6), mm6Font);
         EXPECT_EQ(lod::decodeFont(compact), compactFont);
     }
+}
+
+UNIT_TEST(LodFormats, ToUnicodeFont) {
+    // toUnicodeFont should keep the glyph metrics, and turn LOD text into color 1 and the LOD shadow into color 2.
+    std::map<int, TestGlyph> glyphs;
+    glyphs['A'] = {1, 2, 1, {255, 1, /**/ 0, 0, /**/ 0, 0, /**/ 0, 0}};
+    glyphs['B'] = {0, 1, 0, {255, 255, 255, 255}};
+    Font font = lod::toUnicodeFont(testFontWithGlyphs('A', 'B', 4, glyphs), ENCODING_ASCII);
+
+    EXPECT_EQ(font.height(), 4);
+    EXPECT_EQ(font.size(), 2);
+    EXPECT_TRUE(font.supports(U'B'));
+    EXPECT_FALSE(font.supports(U'C'));
+
+    const GlyphMetrics &a = font.metrics(font.index(U'A'));
+    EXPECT_EQ(a.leftSpacing, 1);
+    EXPECT_EQ(a.width, 2);
+    EXPECT_EQ(a.rightSpacing, 1);
+
+    GrayscaleImageView image = font.image(font.index(U'A'));
+    EXPECT_EQ(image[0][0], 1);
+    EXPECT_EQ(image[0][1], 2);
+    EXPECT_EQ(image[1][0], 0);
+}
+
+UNIT_TEST(LodFormats, ToUnicodeFontEncoding) {
+    // toUnicodeFont should key each glyph by the code point its byte stands for in the given encoding.
+    std::map<int, TestGlyph> glyphs;
+    glyphs[0xC8] = {0, 1, 0, {255, 255, 255, 255}};
+    glyphs[0xC9] = {0, 1, 0, {255, 255, 255, 255}};
+    LodFont lodFont = testFontWithGlyphs(0xC8, 0xC9, 4, glyphs);
+
+    Font cyrillic = lod::toUnicodeFont(lodFont, ENCODING_WINDOWS_1251);
+    EXPECT_TRUE(cyrillic.supports(U'И'));
+    EXPECT_TRUE(cyrillic.supports(U'Й'));
+    EXPECT_FALSE(cyrillic.supports(U'È'));
+
+    Font latin = lod::toUnicodeFont(lodFont, ENCODING_ISO_8859_1);
+    EXPECT_TRUE(latin.supports(U'È'));
+    EXPECT_TRUE(latin.supports(U'É'));
+    EXPECT_FALSE(latin.supports(U'И'));
+}
+
+UNIT_TEST(LodFormats, ToUnicodeFontBlankGlyphs) {
+    // toUnicodeFont should leave out blank glyphs, except for spaces.
+    std::map<int, TestGlyph> glyphs;
+    glyphs[' '] = {0, 3, 0, std::vector<uint8_t>(12, 0)};
+    glyphs['!'] = {0, 2, 0, std::vector<uint8_t>(8, 0)};
+    Font font = lod::toUnicodeFont(testFontWithGlyphs(' ', '!', 4, glyphs), ENCODING_ASCII);
+
+    EXPECT_TRUE(font.supports(U' '));
+    EXPECT_FALSE(font.supports(U'!'));
 }

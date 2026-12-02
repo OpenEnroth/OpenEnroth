@@ -20,7 +20,7 @@ Font readFont(PathView path, TextEncoding encoding) {
     switch (magic(data)) {
     case MAGIC_LOD_FONT_MM6:
     case MAGIC_LOD_FONT_MM6_COMPACT:
-        return lod::decodeFont(data, encoding);
+        return lod::toUnicodeFont(lod::decodeFont(data), encoding);
     case MAGIC_OE_FONT:
         return oef::decode(data);
     default:

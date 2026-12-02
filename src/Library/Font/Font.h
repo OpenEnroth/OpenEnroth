@@ -45,10 +45,7 @@ class UnicodeMap {
 } // namespace detail
 
 // TODO(captainurist): Next steps:
-//                     - Texture size in GUIFont: get # of characters, sqrt() - that's our atlas size,
-//                       height+1 / maxwidth+1 - that's atlas cells, +1 so that there is no color bleeding if blending.
-//                       Single texture, reusing AtlasLayout.
-//                     - Then, AssetsManager does all font loading. From resources.
+//                     - AssetsManager does all font loading. From resources.
 //                     - MM3 fonts are LOD fonts, so multi-color fonts should work out of the box.
 
 struct GlyphMetrics {

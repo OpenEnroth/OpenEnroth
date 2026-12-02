@@ -11,7 +11,6 @@
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Resources/ResourceManager.h"
 
 #include "Library/FileSystem/Interface/FileSystem.h"
 #include "Library/Font/Oef.h"
@@ -21,8 +20,16 @@
 
 static constexpr char32_t REPLACEMENT_CHARACTER = 0xFFFD; // First fallback for an unsupported character, if present.
 
-// Reads a fixed-width decimal number embedded in the markup, e.g. the offset in a `\tXXX` tag, or the color code in
-// a `\fXXXXX` tag. The tag character is already consumed, `*pos` is at the first digit.
+/**
+ * Reads a fixed-width decimal number embedded in the markup, e.g. the offset in a `\tXXX` tag, or the color code in
+ * a `\fXXXXX` tag.
+ *
+ * @param s                             Text being parsed.
+ * @param[in,out] pos                   Position of the first digit, the tag character is already consumed. Advanced
+ *                                      past the number.
+ * @param digitCount                    Number of digits to read.
+ * @return                              Parsed number.
+ */
 static int parseMarkupNumber(std::string_view s, size_t *pos, int digitCount) {
     // Markup numbers are always ASCII digits, so reading them code point by code point works.
     char digits[6] = {};

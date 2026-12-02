@@ -76,7 +76,8 @@ static Blob uncompressEntryData(const Blob &blob, const Blob &compressed, size_t
 
 static bool isValidGlyphMetrics(const LodFontMetrics &metrics) {
     return metrics.width >= MIN_GLYPH_WIDTH && metrics.width <= MAX_GLYPH_WIDTH &&
-        metrics.leftSpacing <= MAX_GLYPH_SPACING && metrics.rightSpacing <= MAX_GLYPH_SPACING;
+        metrics.leftSpacing >= -MAX_GLYPH_SPACING && metrics.leftSpacing <= MAX_GLYPH_SPACING &&
+        metrics.rightSpacing >= -MAX_GLYPH_SPACING && metrics.rightSpacing <= MAX_GLYPH_SPACING;
 }
 
 /**
@@ -632,9 +633,7 @@ LodFont lod::decodeFont(const Blob &blob) {
     throw Exception("Cannot decode LOD entry '{}' as LOD font", blob.displayPath());
 }
 
-Font lod::decodeFont(const Blob &blob, TextEncoding encoding) {
-    LodFont lodFont = decodeFont(blob);
-
+Font lod::toUnicodeFont(const LodFont &lodFont, TextEncoding encoding) {
     FontBuilder font(lodFont.height());
     for (int c = 0; c <= 255; c++) {
         if (!lodFont.supports(static_cast<char>(c)))
@@ -644,7 +643,6 @@ Font lod::decodeFont(const Blob &blob, TextEncoding encoding) {
         if (codePoint == 0 || codePoint == 0xFFFD)
             continue; // This byte doesn't map to a character in the provided encoding.
 
-        // Remap LOD pixel values into font color indices: 255 (text) -> 1, 1 (shadow) -> 2.
         const LodFontMetrics &metrics = lodFont.metrics(static_cast<char>(c));
         GrayscaleImageView lodImage = lodFont.image(static_cast<char>(c));
         GrayscaleImage image = GrayscaleImage::solid(0, metrics.width, lodFont.height());
@@ -655,7 +653,7 @@ Font lod::decodeFont(const Blob &blob, TextEncoding encoding) {
                 if (pixel == 0)
                     continue;
                 blank = false;
-                image[y][x] = pixel == 1 ? 2 : 1;
+                image[y][x] = pixel == 1 ? 2 : 1; // LOD shadow is 1, and text is 255.
             }
         }
 

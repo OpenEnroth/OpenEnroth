@@ -29,6 +29,32 @@
 
 #include "ArchiveReader.h"
 
+static RgbaImage renderFont(const LodFont &font) {
+    int charHeight = font.height();
+    int charWidth = 0;
+    for (int c = 0; c <= 255; c++)
+        charWidth = std::max(charWidth, font.metrics(c).width);
+
+    RgbaImage image = RgbaImage::solid(Color(0, 0, 0, 255), charWidth * 16, charHeight * 16);
+
+    for (int c = 0; c <= 255; c++) {
+        int x0 = (c % 16) * charWidth;
+        int y0 = (c / 16) * charHeight;
+
+        GrayscaleImageView glyph = font.image(c);
+        for (int y = 0; y < glyph.height(); y++) {
+            for (int x = 0; x < glyph.width(); x++) {
+                int gray = glyph[y][x];
+                if (gray == 1)
+                    gray = 128; // Make the shadow gray.
+                image[y0 + y][x0 + x] = Color(gray, gray, gray, 255);
+            }
+        }
+    }
+
+    return image;
+}
+
 static bool isArchive(MagicFileFormat format) {
     return format == MAGIC_LOD || format == MAGIC_VID || format == MAGIC_SND;
 }
@@ -74,7 +100,7 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
     }
     case MAGIC_LOD_FONT_MM6:
     case MAGIC_LOD_FONT_MM6_COMPACT:
-        return png::encode(renderFontSheet(lod::decodeFont(data, ENCODING_ISO_8859_1)));
+        return png::encode(renderFont(lod::decodeFont(data)));
     case MAGIC_OE_FONT:
         return png::encode(renderFontSheet(oef::decode(data)));
     default:

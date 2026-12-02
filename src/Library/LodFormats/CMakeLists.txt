@@ -6,6 +6,7 @@ set(LIBRARY_LOD_FORMATS_SOURCES
         LodFormatSnapshots.cpp)
 
 set(LIBRARY_LOD_FORMATS_HEADERS
+        LodFont.h
         LodFormats.h
         LodFormatSnapshots.h
         LodImage.h
@@ -17,7 +18,6 @@ target_check_style(library_lod_formats)
 
 if(OE_BUILD_TESTS)
     set(TEST_LIBRARY_LOD_FORMATS_SOURCES
-            Tests/LodFont_ut.cpp
             Tests/LodFormats_ut.cpp)
 
     add_library(test_library_lod_formats OBJECT ${TEST_LIBRARY_LOD_FORMATS_SOURCES})

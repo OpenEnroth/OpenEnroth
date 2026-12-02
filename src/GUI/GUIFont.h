@@ -107,8 +107,9 @@ class GUIFont {
 
     /**
      * @param c                         Character to look up.
-     * @return                          Glyph index for the character, falling back to the replacement character
-     *                                  glyph (aka tofu) for unsupported characters.
+     * @return                          Glyph index for the character. An unsupported character falls back to the
+     *                                  glyph for U+FFFD, '?' or space, whichever the font has first, and to -1 if it
+     *                                  has none of them.
      */
     int glyphIndex(char32_t c) const;
 
