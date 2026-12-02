@@ -18,10 +18,8 @@ FileStat NullFileSystem::_stat(FileSystemPathView path) const {
 }
 
 void NullFileSystem::_ls(FileSystemPathView path, std::vector<DirectoryEntry> *entries) const {
-    if (path.isEmpty()) {
-        entries->clear();
+    if (path.isEmpty())
         return;
-    }
     FileSystemException::raise(this, FS_LS_FAILED_PATH_DOESNT_EXIST, path);
 }
 
