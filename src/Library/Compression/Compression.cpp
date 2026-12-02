@@ -6,11 +6,13 @@
 #include <cstdint>
 #include <cstring>
 #include <algorithm>
+#include <bit>
 #include <memory>
 #include <utility>
 
 #include "Utility/Exception.h"
 #include "Utility/Memory/FreeDeleter.h"
+#include "Utility/Unaligned.h"
 
 namespace zlib {
 
@@ -71,13 +73,11 @@ Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors) {
         *errors |= ZLIB_STREAM_ERROR;
     } else {
         // The adler32 of the unpacked data follows the deflate stream, big-endian.
-        const Bytef *trailer = stream.next_in;
         uLong checksum = ::adler32(::adler32(0, nullptr, 0), static_cast<const Bytef *>(dest.get()), static_cast<uInt>(size));
-        if (stream.avail_in < 4 || (uLong(trailer[0]) << 24 | trailer[1] << 16 | trailer[2] << 8 | trailer[3]) != checksum)
+        if (stream.avail_in < 4 || std::byteswap(readUnaligned<uint32_t>(stream.next_in)) != checksum)
             *errors |= ZLIB_CHECKSUM_ERROR;
     }
     inflateEnd(&stream);
-
 
     if (size == 0)
         return Blob().withDisplayPath(source.displayPath());
