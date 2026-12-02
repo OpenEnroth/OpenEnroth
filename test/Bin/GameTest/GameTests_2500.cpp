@@ -550,7 +550,7 @@ GAME_TEST(Issues, Issue2636) {
                                         "high might statistic do more damage in combat.");
 }
 
-GAME_TEST(Prs, Pr2694) {
+GAME_TEST(Prs, Pr2694a) {
     // A grandmaster mace should paralyze a monster that armageddon has thrown into the air.
     test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
 
@@ -574,6 +574,30 @@ GAME_TEST(Prs, Pr2694) {
     test.stopTaping();
 
     EXPECT_EQ(stateTape, tape(std::pair(Standing, false), std::pair(Thrown, false), std::pair(Thrown, true), std::pair(Standing, true))); // Paralyzed in the air, landed paralyzed.
+}
+
+GAME_TEST(Prs, Pr2694b) {
+    // A monster that armageddon has thrown into the air should keep the party on alert.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
+
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    prepareForBattleTest();
+    engine->config->debug.NoActors.setValue(false);
+
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
+
+    auto alertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
+    auto stateTape = actorTapes.aiState(titanId);
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(167); // The titan flies up and comes down.
+    test.stopTaping();
+
+    EXPECT_CONTAINS(stateTape, Thrown); // The titan was thrown...
+    EXPECT_NE(stateTape.back(), Thrown); // ...and landed...
+    EXPECT_EQ(alertTape, tape(true)); // ...and the party stayed on alert all the while.
 }
 
 // 2700
