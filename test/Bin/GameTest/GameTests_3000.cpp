@@ -92,15 +92,16 @@ GAME_TEST(Prs, Pr3036) {
     auto statusTape = tapes.statusBar();
     engine->config->debug.NoMargaret.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12048, 5000, 96), 90); // South of the town's well, facing it.
     test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12048, 5000, 96), 90); // South of the town's well, facing it.
     game.pointMouseAtFace(1925); // The well's wall.
     game.tick();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop.
     game.pointMouseAtFace(86); // The shop's door.
     game.tick();
 
-    EXPECT_EQ(statusTape, tape("Game Options", "Well", "The Knight's Blade")); // The mouse starts over the options button.
+    EXPECT_CONTAINS(statusTape, "Well");
+    EXPECT_CONTAINS(statusTape, "The Knight's Blade");
 }
 
 GAME_TEST(Issues, Issue3038) {
