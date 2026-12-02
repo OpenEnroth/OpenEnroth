@@ -3799,7 +3799,7 @@ void Actor::MakeActorAIList_ODM() {
 
     for (Actor &actor : pActors) {
         actor.ResetFullAiState();
-        if (!actor.CanAct()) {
+        if (!actor.CanAct() && actor.aiState != Thrown) {
             actor.ResetActive();
             continue;
         }
@@ -3820,6 +3820,10 @@ void Actor::MakeActorAIList_ODM() {
                     pParty->SetYellowAlert();
                 if (distance < 307)
                     pParty->SetRedAlert();
+            }
+            if (actor.aiState == Thrown) {
+                actor.ResetActive();
+                continue; // Keeps the party on alert, but gets no AI until it lands.
             }
             actor.attributes |= ACTOR_ACTIVE;
             activeActorsDistances.push_back({actor.id, distance});
