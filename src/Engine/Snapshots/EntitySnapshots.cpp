@@ -1388,7 +1388,7 @@ void snapshot(const Actor &src, Actor_MM7 *dst) {
     snapshot(src.initialPosition, &dst->initialPosition);
     snapshot(src.guardingPosition, &dst->guardingPosition);
     dst->tetherDistance = src.tetherDistance;
-    dst->aiState = std::to_underlying(src.aiState);
+    dst->aiState = std::to_underlying(src.aiState == Thrown ? InPain : src.aiState);
     dst->currentActionAnimation = std::to_underlying(src.currentActionAnimation);
     dst->carriedItemId = std::to_underlying(src.carriedItemId);
     dst->currentActionTime = src.currentActionTime.ticks();

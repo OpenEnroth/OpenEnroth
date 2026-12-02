@@ -1,6 +1,6 @@
 {
     "header": {
-        "afterLoadRandomState": 178,
+        "afterLoadRandomState": 180,
         "config": [
             {
                 "key": "all_magic",
@@ -653,77 +653,77 @@
             "type": "paint"
         },
         {
-            "randomState": 12,
+            "randomState": 11,
             "tickCount": 400,
             "type": "paint"
         },
         {
-            "randomState": 20,
+            "randomState": 19,
             "tickCount": 500,
             "type": "paint"
         },
         {
-            "randomState": 20,
+            "randomState": 19,
             "tickCount": 600,
             "type": "paint"
         },
         {
-            "randomState": 21,
+            "randomState": 20,
             "tickCount": 700,
             "type": "paint"
         },
         {
-            "randomState": 45,
+            "randomState": 44,
             "tickCount": 800,
             "type": "paint"
         },
         {
-            "randomState": 63,
+            "randomState": 55,
             "tickCount": 900,
             "type": "paint"
         },
         {
-            "randomState": 119,
+            "randomState": 111,
             "tickCount": 1000,
             "type": "paint"
         },
         {
-            "randomState": 137,
+            "randomState": 129,
             "tickCount": 1100,
             "type": "paint"
         },
         {
-            "randomState": 138,
+            "randomState": 135,
             "tickCount": 1200,
             "type": "paint"
         },
         {
-            "randomState": 138,
+            "randomState": 135,
             "tickCount": 1300,
             "type": "paint"
         },
         {
-            "randomState": 147,
+            "randomState": 144,
             "tickCount": 1400,
             "type": "paint"
         },
         {
-            "randomState": 161,
+            "randomState": 158,
             "tickCount": 1500,
             "type": "paint"
         },
         {
-            "randomState": 202,
+            "randomState": 199,
             "tickCount": 1600,
             "type": "paint"
         },
         {
-            "randomState": 206,
+            "randomState": 203,
             "tickCount": 1700,
             "type": "paint"
         },
         {
-            "randomState": 207,
+            "randomState": 203,
             "tickCount": 1800,
             "type": "paint"
         },
@@ -734,7 +734,7 @@
             "type": "keyPress"
         },
         {
-            "randomState": 207,
+            "randomState": 203,
             "tickCount": 1900,
             "type": "paint"
         },
@@ -745,12 +745,12 @@
             "type": "keyPress"
         },
         {
-            "randomState": 207,
+            "randomState": 203,
             "tickCount": 2000,
             "type": "paint"
         },
         {
-            "randomState": 255,
+            "randomState": 251,
             "tickCount": 2100,
             "type": "paint"
         },
@@ -765,7 +765,7 @@
             "type": "mouseMove"
         },
         {
-            "randomState": 289,
+            "randomState": 287,
             "tickCount": 2200,
             "type": "paint"
         }
