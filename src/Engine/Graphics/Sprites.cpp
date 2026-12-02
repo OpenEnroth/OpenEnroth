@@ -1,8 +1,10 @@
 #include "Engine/Graphics/Sprites.h"
 
+#include <cassert>
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
+#include <iterator>
 #include <string>
 #include <memory>
 
@@ -24,128 +26,45 @@ void SpriteFrameTable::resetLoadedSprites() {
     }
 }
 
+/**
+ * @param frame                         Frame that has an image per octant, so not a `SPRITE_FRAME_IMAGE1` one.
+ * @param octant                        Octant that the frame is seen from, in [0, 7].
+ * @return                              Name of the image in sprites.lod that the frame shows from `octant`.
+ */
+static std::string octantImageName(const SpriteFrame &frame, int octant) {
+    assert(!(frame.flags & SPRITE_FRAME_IMAGE1));
+
+    // Octants go around the sprite, so octant 8 - i is the same angle from the other side, and a mirrored octant
+    // draws that one flipped.
+    int imageOctant = frame.flags & mirrorFlagForOctant(octant) ? (8 - octant) % 8 : octant;
+    return fmt::format("{}{}", frame.textureName, imageOctant);
+}
+
 //----- (0044D513) --------------------------------------------------------
-void SpriteFrameTable::InitializeSprite(signed int uSpriteID) {
-    std::string spriteName;
+void SpriteFrameTable::InitializeSprite(int spriteId) {
+    if (spriteId < 0 || spriteId >= std::ssize(pSpriteSFrames))
+        return;
 
-    if (uSpriteID < pSpriteSFrames.size()) {
-        if (uSpriteID >= 0) {
-            unsigned iter_uSpriteID = uSpriteID;
-            //if (iter_uSpriteID == 603) assert(false);
+    SpriteFrame *frame = &pSpriteSFrames[spriteId];
+    if (frame->flags & SPRITE_FRAME_LOADED)
+        return;
+    frame->flags |= SPRITE_FRAME_LOADED;
 
-            SpriteFrameFlags uFlags = pSpriteSFrames[iter_uSpriteID].flags;
-
-            if (!(uFlags & SPRITE_FRAME_LOADED)) {
-                pSpriteSFrames[iter_uSpriteID].flags |= SPRITE_FRAME_LOADED;
-
-                while (1) {
-                    if (uFlags & SPRITE_FRAME_IMAGE1) {
-                        std::shared_ptr<GraphicsImage> sprite = assets->getSprite(pSpriteSFrames[iter_uSpriteID].textureName);
-                        if (sprite == nullptr)
-                            MM_WARNING("Sprite {} not loaded!", pSpriteSFrames[iter_uSpriteID].textureName);
-                        for (unsigned i = 0; i < 8; ++i)
-                            pSpriteSFrames[iter_uSpriteID].sprites[i] = sprite;
-                    } else if (uFlags & SPRITE_FRAME_IMAGES3) {
-                        for (unsigned i = 0; i < 8; ++i) {
-                            switch (i) {
-                                case 3:
-                                case 4:
-                                case 5:
-                                    spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "4";
-                                    break;
-                                case 2:
-                                case 6:
-                                    spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "2";
-                                    break;
-                                case 0:
-                                case 1:
-                                case 7:
-                                    spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "0";
-                                    break;
-                            }
-                            std::shared_ptr<GraphicsImage> sprite = assets->getSprite(spriteName);
-                            assert(sprite);
-                            pSpriteSFrames[iter_uSpriteID].sprites[i] = sprite;
-                        }
-
-                    } else if (uFlags & SPRITE_FRAME_FIDGET) {
-                        for (unsigned i = 0; i < 8; ++i) {
-                            switch (i) {
-                                case 0:
-                                    spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "0";
-                                    break;
-                                case 4:
-                                    spriteName = pSpriteSFrames[iter_uSpriteID].textureName;
-                                    spriteName.erase(spriteName.size() - 3, 3);
-                                    spriteName = spriteName + "stA4";
-                                    break;
-                                case 3:
-                                case 5:
-                                    spriteName = pSpriteSFrames[iter_uSpriteID].textureName;
-                                    spriteName.erase(spriteName.size() - 3, 3);
-                                    spriteName = spriteName + "stA3";
-                                    break;
-                                case 2:
-                                case 6:
-                                    spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "2";
-                                    break;
-                                case 1:
-                                case 7:
-                                    spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "1";
-                                    break;
-                            }
-                            std::shared_ptr<GraphicsImage> sprite = assets->getSprite(spriteName);
-                            assert(sprite);
-                            pSpriteSFrames[iter_uSpriteID].sprites[i] = sprite;
-                        }
-                    } else {
-                        for (unsigned i = 0; i < 8; ++i) {
-                            if (pSpriteSFrames[iter_uSpriteID].flags & mirrorFlagForOctant(i)) {
-                                switch (i) {
-                                    case 1:
-                                        spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "7";
-                                        break;
-                                    case 2:
-                                        spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "6";
-                                        break;
-                                    case 3:
-                                        spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "5";
-                                        break;
-                                    case 4:
-                                        spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "4";
-                                        break;
-                                    case 5:
-                                        spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "3";
-                                        break;
-                                    case 6:
-                                        spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "2";
-                                        break;
-                                    case 7:
-                                        spriteName = pSpriteSFrames[iter_uSpriteID].textureName + "1";
-                                        break;
-                                }
-                            } else {
-                                // some names already passed through with codes attached
-                                if (pSpriteSFrames[iter_uSpriteID].textureName.size() < 7) {
-                                    spriteName = fmt::format("{}{}", pSpriteSFrames[iter_uSpriteID].textureName, i);
-                                } else {
-                                    spriteName = pSpriteSFrames[iter_uSpriteID].textureName;
-                                    // assert(false);
-                                }
-                            }
-
-                            std::shared_ptr<GraphicsImage> sprite = assets->getSprite(spriteName);
-                            assert(sprite);
-                            pSpriteSFrames[iter_uSpriteID].sprites[i] = sprite;
-                        }
-                    }
-
-                    if (!(pSpriteSFrames[iter_uSpriteID].flags & SPRITE_FRAME_HAS_MORE))
-                        return;
-                    ++iter_uSpriteID;
-                }
+    for (;; ++frame) {
+        if (frame->flags & SPRITE_FRAME_IMAGE1) {
+            const std::shared_ptr<GraphicsImage> &sprite = assets->getSprite(frame->textureName);
+            if (!sprite)
+                MM_WARNING("Sprite {} not loaded!", frame->textureName);
+            frame->sprites.fill(sprite);
+        } else {
+            for (int octant = 0; octant < 8; octant++) {
+                frame->sprites[octant] = assets->getSprite(octantImageName(*frame, octant));
+                assert(frame->sprites[octant]);
             }
         }
+
+        if (!(frame->flags & SPRITE_FRAME_HAS_MORE))
+            break;
     }
 }
 
