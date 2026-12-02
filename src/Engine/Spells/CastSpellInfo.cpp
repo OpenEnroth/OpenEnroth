@@ -112,7 +112,6 @@ static void setSpellRecovery(CastSpellInfo *pCastSpell,
 
 // TODO(pskelton): caster index not supplied to buffs ".Apply"
 void CastSpellInfoHelpers::castSpell() {
-    Skill which_skill;
     AIDirection target_direction;
 
     static const int ONE_THIRD_PI = TrigLUT.uIntegerPi / 3;
@@ -181,9 +180,7 @@ void CastSpellInfoHelpers::castSpell() {
             spell_level = pCastSpell->overrideSkillValue.level();
             spell_mastery = pCastSpell->overrideSkillValue.mastery();
         } else {
-            which_skill = skillForSpell(pCastSpell->uSpellID);
-
-            CombinedSkillValue val = pPlayer->getActualSkillValue(which_skill);
+            CombinedSkillValue val = pPlayer->getActualSkillValue(skillForSpell(pCastSpell->uSpellID));
             spell_level = val.level();
             spell_mastery = val.mastery();
 
@@ -194,7 +191,8 @@ void CastSpellInfoHelpers::castSpell() {
         }
 
         if (isRegularSpell(pCastSpell->uSpellID)) {
-            if (pCastSpell->overrideSkillValue || engine->config->debug.AllMagic.value()) {
+            if (pCastSpell->overrideSkillValue || engine->config->debug.AllMagic.value() ||
+                isSpellFreeNow(skillForSpell(pCastSpell->uSpellID))) {
                 uRequiredMana = 0;
             } else {
                 uRequiredMana = pSpellDatas[pCastSpell->uSpellID].mana_per_skill[spell_mastery];
@@ -205,13 +203,6 @@ void CastSpellInfoHelpers::castSpell() {
 
         // Recovery time for spell failure if it cannot be cast at all in current context
         failureRecoveryTime = recoveryTime * engine->config->gameplay.SpellFailureRecoveryMod.value();
-
-        if (!pCastSpell->overrideSkillValue) {
-            if (which_skill == SKILL_DARK && pParty->uCurrentHour == 0 && pParty->uCurrentMinute == 0 ||
-                which_skill == SKILL_LIGHT && pParty->uCurrentHour == 12 && pParty->uCurrentMinute == 0) {  // free spells at midnight or midday
-                uRequiredMana = 0;
-            }
-        }
 
         if (isRegularSpell(pCastSpell->uSpellID) && !pPlayer->CanCastSpell(uRequiredMana)) {
             spellFailed(pCastSpell, LSTR_NOT_ENOUGH_SPELL_POINTS);
@@ -3137,6 +3128,11 @@ void pushNPCSpell(SpellId spell) {
 
 void pushScrollSpell(SpellId spell, int casterIndex) {
     pushSpellOrRangedAttack(spell, casterIndex, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
+}
+
+bool isSpellFreeNow(Skill school) {
+    return school == SKILL_DARK && pParty->uCurrentHour == 0 && pParty->uCurrentMinute == 0 ||
+           school == SKILL_LIGHT && pParty->uCurrentHour == 12 && pParty->uCurrentMinute == 0;
 }
 
 void spellTargetPicked(Pid targetPid, int targetCharacterIndex) {

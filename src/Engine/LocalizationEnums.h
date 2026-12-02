@@ -693,9 +693,8 @@ enum class LstrId {
     LSTR_PLAYER_IS_NOT_ACTIVE           = 687,  // "That player is not active"
     LSTR_NEW_SAVE                       = 688,  // "[New Save]"
     LSTR_QUICKSAVE                      = 689,  // "Quicksave"
-    LSTR_SET_A_QUICK_SPELL              = 690,  // "Set a Quick Spell that targets a monster!"
-    LSTR_ARMOR_HALVED                   = 691,  // "Armor Halved"
-    LSTR_S_HALVES_ARMOR_OF_S            = 692,  // "%s halves armor of %s"
+    LSTR_ARMOR_HALVED                   = 690,  // "Armor Halved"
+    LSTR_S_HALVES_ARMOR_OF_S            = 691,  // "%s halves armor of %s"
 
     LSTR_FIRST = LSTR_AC,
     LSTR_LAST = LSTR_S_HALVES_ARMOR_OF_S,

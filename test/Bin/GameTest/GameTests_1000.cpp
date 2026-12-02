@@ -53,6 +53,21 @@ static bool characterHasJar(int charIndex, int jarIndex) {
     return false;
 }
 
+static void prepareForShiftClickTest(EngineController &game, Skill school, SpellId quickSpell, int mana) {
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    prepareForBattleTest();
+    engine->config->debug.NoActors.setValue(false);
+
+    Character &knight = pParty->pCharacters[0];
+    knight.setSkillValue(school, CombinedSkillValue(1, MASTERY_NOVICE));
+    if (quickSpell != SPELL_NONE)
+        knight.bHaveSpell[quickSpell] = true;
+    knight.uQuickSpell = quickSpell;
+    knight.mana = mana;
+    knight._some_attack_bonus = 100; // Melee hits almost always.
+}
+
 // 1000
 
 GAME_TEST(Issues, Issue1004) {
@@ -840,9 +855,7 @@ GAME_TEST(Issues, Issue1341) {
     for (int i = 0; i < 20 && goldTape.delta() == 0; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Roderick.
         game.pointMouseAtActor(peasant->id);
-        game.pressKey(PlatformKey::KEY_CONTROL);
-        game.pressAndReleaseButton(BUTTON_LEFT);
-        game.releaseKey(PlatformKey::KEY_CONTROL);
+        game.pressAndReleaseButton(BUTTON_LEFT, MOD_CTRL);
         game.tick();
         while (pParty->pCharacters[1].timeToRecovery)
             game.tick();
@@ -1426,6 +1439,109 @@ GAME_TEST(Issues, Issue1489) {
     EXPECT_CONTAINS(gauntletTape, ITEM_NULL);
     EXPECT_EQ(amuletTape.front(), amuletTape.back());
     EXPECT_CONTAINS(amuletTape, ITEM_NULL);
+}
+
+GAME_TEST(Issues, Issue1492a) {
+    // Shift-clicking a monster with no quick spell, or with one that can't target a monster, only asked for a quick
+    // spell that can. Without the mana for the quick spell the cast failed. All three should attack. A quick spell
+    // that targets monsters is cast when there's mana for it.
+    for (auto [spell, mana, cast] : {std::tuple(SPELL_NONE, 100, false),
+                                     std::tuple(SPELL_FIRE_TORCH_LIGHT, 100, false),
+                                     std::tuple(SPELL_FIRE_FIRE_BOLT, 0, false),
+                                     std::tuple(SPELL_FIRE_FIRE_BOLT, 100, true)}) {
+        test.prepareForNextTest();
+        prepareForShiftClickTest(game, SKILL_FIRE, spell, mana);
+        test.startTaping();
+        game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY);
+
+        auto hpTape = actorTapes.hp(0);
+        auto mpTape = charTapes.mp(0);
+        auto soundsTape = tapes.sounds();
+        game.pointMouseAtActor(0);
+        game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
+        game.tick();
+
+        EXPECT_LT(hpTape.delta(), 0); // The swing or the spell hit the goblin.
+        EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+        EXPECT_MISSES(soundsTape.flatten(), SOUND_spellfail0201);
+        if (cast) {
+            EXPECT_LT(mpTape.delta(), 0);
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
+        } else {
+            EXPECT_EQ(mpTape.delta(), 0);
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue1492b) {
+    // Shift-clicking a friendly peasant without a quick spell only asked for one. It should attack, like the quick
+    // cast key does.
+    prepareForShiftClickTest(game, SKILL_FIRE, SPELL_NONE, 100);
+    test.startTaping();
+    game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_DUMMY | SPAWN_FRIENDLY);
+
+    auto hpTape = actorTapes.hp(0);
+    auto soundsTape = tapes.sounds();
+    game.pointMouseAtActor(0);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
+    game.tick();
+
+    EXPECT_LT(hpTape.delta(), 0); // The swing hit the peasant.
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
+    EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue1492c) {
+    // Shift-clicking a monster underwater with a castable quick spell said that can't be done there. It should
+    // attack, like the quick cast key does.
+    prepareForShiftClickTest(game, SKILL_FIRE, SPELL_FIRE_FIRE_BOLT, 100);
+    game.teleportTo(MAP_SHOALS, Vec3f(-6974, 5435, 225), 90);
+    test.startTaping();
+    Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY);
+
+    auto hpTape = actorTapes.hp(goblin->id);
+    auto mpTape = charTapes.mp(0);
+    auto soundsTape = tapes.sounds();
+    game.pointMouseAtActor(goblin->id);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
+    game.tick();
+
+    EXPECT_LT(hpTape.delta(), 0); // The swing hit the goblin.
+    EXPECT_EQ(mpTape.delta(), 0);
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
+    EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue1492d) {
+    // Light spells cost no mana at noon, so a shift-click with Light Bolt as the quick spell should cast it even with
+    // no mana left.
+    prepareForShiftClickTest(game, SKILL_LIGHT, SPELL_LIGHT_LIGHT_BOLT, 0);
+    test.startTaping();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    for (int i = 0; i < 3; i++) { // A new game starts at 9am, wait three hours until noon.
+        game.pressGuiButton("Rest_Wait1Hour");
+        game.tick(2); // An hour of waiting takes two frames.
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    ASSERT_EQ(pParty->uCurrentHour, 12);
+    ASSERT_EQ(pParty->uCurrentMinute, 0);
+    Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY);
+
+    auto hpTape = actorTapes.hp(goblin->id);
+    auto mpTape = charTapes.mp(0);
+    auto soundsTape = tapes.sounds();
+    game.pointMouseAtActor(goblin->id);
+    game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
+    game.tick();
+
+    EXPECT_LT(hpTape.delta(), 0); // The Light Bolt hit the goblin.
+    EXPECT_EQ(mpTape, tape(0));
+    EXPECT_MISSES(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
+    EXPECT_MISSES(soundsTape.flatten(), SOUND_spellfail0201);
 }
 
 GAME_TEST(Issues, Issue1497a) {

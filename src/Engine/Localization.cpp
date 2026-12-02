@@ -70,7 +70,6 @@ bool Localization::initialize() {
     this->_localizationStrings[LSTR_PLAYER_IS_NOT_ACTIVE] = "That player is not active"; // TODO(captainurist): make it "%s is still recovering" with the character's name.
     this->_localizationStrings[LSTR_NEW_SAVE] = "[New Save]";
     this->_localizationStrings[LSTR_QUICKSAVE] = "Quicksave";
-    this->_localizationStrings[LSTR_SET_A_QUICK_SPELL] = "Set a Quick Spell that targets a monster!";
     this->_localizationStrings[LSTR_ARMOR_HALVED] = "Armor Halved";
     this->_localizationStrings[LSTR_S_HALVES_ARMOR_OF_S] = "%s halves armor of %s";
 
