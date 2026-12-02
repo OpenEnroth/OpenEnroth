@@ -71,10 +71,12 @@ Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors) {
 
     if (res != Z_STREAM_END) {
         *errors |= ZLIB_STREAM_ERROR;
+    } else if (stream.avail_in < 4) {
+        *errors |= ZLIB_CHECKSUM_ERROR; // The adler32 after the deflate stream is cut short.
     } else {
         // The adler32 of the unpacked data follows the deflate stream, big-endian.
         uLong checksum = ::adler32(::adler32(0, nullptr, 0), static_cast<const Bytef *>(dest.get()), static_cast<uInt>(size));
-        if (stream.avail_in < 4 || std::byteswap(readUnaligned<uint32_t>(stream.next_in)) != checksum)
+        if (std::byteswap(readUnaligned<uint32_t>(stream.next_in)) != checksum)
             *errors |= ZLIB_CHECKSUM_ERROR;
     }
     inflateEnd(&stream);
