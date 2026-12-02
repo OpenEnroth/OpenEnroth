@@ -80,7 +80,7 @@ Blob SndReader::read(std::string_view filename) const {
     std::string path = fmt::format("{}/{}", _snd.displayPath(), filename);
     if (entry.decompressedSize && entry.decompressedSize != entry.size) {
         ZlibErrors errors;
-        result = zlib::uncompress(result.withDisplayPath(path), entry.decompressedSize, ZLIB_CHECKSUM_ERROR | ZLIB_STREAM_ERROR, &errors);
+        result = zlib::uncompressBestEffort(result.withDisplayPath(path), entry.decompressedSize, &errors);
         if (errors & ZLIB_STREAM_ERROR) {
             if (!result) {
                 MM_WARNING("SndReader: '{}' has corrupt zlib data that unpacks into nothing, skipping", path);
