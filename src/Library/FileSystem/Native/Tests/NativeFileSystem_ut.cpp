@@ -136,3 +136,10 @@ UNIT_TEST(NativeFileSystem, EscapingDisplayPath) {
 
     EXPECT_TRUE(fs.displayPath("..").ends_with(".."));
 }
+
+UNIT_TEST(NativeFileSystem, DisplayPathOfRoot) {
+    // The root displays as the root directory itself, with no trailing separator.
+    NativeFileSystem fs(fs::cwd());
+
+    EXPECT_EQ(fs.displayPath("") + "/1.txt", fs.displayPath("1.txt"));
+}

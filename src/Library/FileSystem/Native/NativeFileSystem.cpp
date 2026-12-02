@@ -54,7 +54,7 @@ Blob NativeFileSystem::_read(FileSystemPathView path) const {
 void NativeFileSystem::_write(FileSystemPathView path, const Blob &data) {
     assert(!path.isEmpty());
     Path basePath = makeBasePath(path);
-    fs::mkdirs(makeBasePath(FileSystemPath(path).parent()));
+    fs::mkdirs(basePath.parent());
     FileOutputStream stream(basePath);
     stream.write(data.data(), data.size());
     stream.close();
@@ -68,7 +68,7 @@ std::unique_ptr<InputStream> NativeFileSystem::_openForReading(FileSystemPathVie
 std::unique_ptr<OutputStream> NativeFileSystem::_openForWriting(FileSystemPathView path) {
     assert(!path.isEmpty());
     Path basePath = makeBasePath(path);
-    fs::mkdirs(makeBasePath(FileSystemPath(path).parent()));
+    fs::mkdirs(basePath.parent());
     return std::make_unique<FileOutputStream>(basePath);
 }
 
@@ -82,5 +82,5 @@ std::string NativeFileSystem::_displayPath(FileSystemPathView path) const {
 }
 
 Path NativeFileSystem::makeBasePath(FileSystemPathView path) const {
-    return _root / path.str();
+    return path.isEmpty() ? _root : _root / path.str();
 }
