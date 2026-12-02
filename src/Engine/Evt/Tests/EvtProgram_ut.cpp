@@ -23,11 +23,11 @@ UNIT_TEST(EvtProgram, Hints) {
 
     ASSERT_EQ(program.function(1).size(), 1);
     EXPECT_EQ(program.function(1)[0].opcode, EVENT_Exit);
-    EXPECT_TRUE(program.hasHint(1));
-    EXPECT_FALSE(program.hasHint(2)); // Opens a chest too.
+    EXPECT_TRUE(program.isHintOnly(1));
+    EXPECT_FALSE(program.isHintOnly(2)); // Opens a chest too.
     EXPECT_TRUE(program.function(3).empty());
-    EXPECT_TRUE(program.hasHint(3));
-    EXPECT_FALSE(program.hasHint(4)); // Has no hint.
+    EXPECT_TRUE(program.isHintOnly(3));
+    EXPECT_FALSE(program.isHintOnly(4)); // Has no hint.
 }
 
 UNIT_TEST(EvtProgram, LocationName) {
@@ -39,5 +39,5 @@ UNIT_TEST(EvtProgram, LocationName) {
 
     ASSERT_EQ(program.function(1).size(), 1);
     EXPECT_EQ(program.function(1)[0].opcode, EVENT_Exit);
-    EXPECT_TRUE(program.hasHint(1));
+    EXPECT_TRUE(program.isHintOnly(1));
 }

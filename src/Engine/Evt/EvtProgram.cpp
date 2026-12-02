@@ -98,7 +98,7 @@ std::vector<EventTrigger> EvtProgram::enumerateTriggers(EvtOpcode triggerType) {
     return result;
 }
 
-bool EvtProgram::hasHint(int eventId) const {
+bool EvtProgram::isHintOnly(int eventId) const {
     const Event *event = valuePtr(_eventsById, eventId);
     if (!event || !event->hintTextId)
         return false;

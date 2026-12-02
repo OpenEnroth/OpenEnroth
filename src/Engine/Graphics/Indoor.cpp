@@ -589,8 +589,8 @@ bool BLVFace::Contains(const Vec3f &pos, int model_idx, int slack, FaceAttribute
 }
 
 
-bool BLVFace::HasEventHint() {
-    return hasEventHint(this->eventId);
+bool BLVFace::hasHintOnlyEvent() {
+    return isHintOnlyEvent(this->eventId);
 }
 
 void BLV_InitialiseDoors() {
