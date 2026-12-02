@@ -1521,7 +1521,7 @@ GAME_TEST(Issues, Issue1492d) {
 
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
-    for (int i = 0; i < 3; i++) { // A new game starts at 9am.
+    for (int i = 0; i < 3; i++) { // A new game starts at 9am, wait three hours until noon.
         game.pressGuiButton("Rest_Wait1Hour");
         game.tick(2); // An hour of waiting takes two frames.
     }
