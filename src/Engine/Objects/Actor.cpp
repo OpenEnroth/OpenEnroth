@@ -15,7 +15,6 @@
 #include "Engine/Graphics/DecalBuilder.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Overlays.h"
 #include "Engine/Graphics/Sprites.h"
@@ -173,7 +172,7 @@ bool Actor::CanAct() const {
     bool paralyzed = this->buffs[ACTOR_BUFF_PARALYZED].Active();
     return !(stoned || paralyzed || this->aiState == Dying ||
              this->aiState == Dead || this->aiState == Removed ||
-             this->aiState == Summoned || this->aiState == Disabled);
+             this->aiState == Summoned || this->aiState == Disabled || this->aiState == Thrown);
 }
 
 bool Actor::CanBeDamaged() const {
@@ -181,24 +180,6 @@ bool Actor::CanBeDamaged() const {
     bool stoned = this->buffs[ACTOR_BUFF_STONED].Active();
     return !(stoned || this->aiState == Dying || this->aiState == Dead ||
              this->aiState == Removed || this->aiState == Summoned || this->aiState == Disabled);
-}
-
-bool Actor::isAirborne() const {
-    if (this->monsterInfo.flying && CanAct())
-        return false;
-
-    float floorZ;
-    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        int sectorId = this->sectorId;
-        floorZ = GetIndoorFloorZ(this->pos + Vec3f(0, 0, this->radius), &sectorId);
-        if (floorZ <= -30000)
-            return false; // No floor under the actor, this happens on levels built with errors.
-    } else {
-        bool onWater = false;
-        int faceId = -1;
-        floorZ = ODM_GetFloorLevel(this->pos, &onWater, &faceId);
-    }
-    return this->pos.z > floorZ + 1;
 }
 
 //----- (004089C7) --------------------------------------------------------
@@ -1676,6 +1657,7 @@ void Actor::AI_Pain(unsigned int uActorID, Pid edx0,
         pActors[uActorID].buffs[ACTOR_BUFF_AFRAID].Reset();
     if (painRegardlessOfState ||
         (pActors[uActorID].aiState != InPain &&
+         pActors[uActorID].aiState != Thrown &&
          pActors[uActorID].aiState != AttackingRanged1 &&
          pActors[uActorID].aiState != AttackingRanged2 &&
          pActors[uActorID].aiState != AttackingRanged3 &&
@@ -2214,6 +2196,7 @@ void Actor::UpdateAnimation() {
             break;
 
         case InPain:
+        case Thrown:
             currentActionAnimation = ANIM_GotHit;
             attributes |= ACTOR_ANIMATION;
             break;
@@ -2541,9 +2524,8 @@ void Actor::UpdateActorAI() {
         if (pActor->currentActionTime < pActor->currentActionLength)
             continue;
 
-        // An actor still in the air, e.g. thrown up by armageddon, keeps falling and leaves the pain state once it lands.
-        if (pActor->isAirborneInPain())
-            continue;
+        if (pActor->aiState == Thrown)
+            continue; // UpdateActors_ODM stands it up once it lands.
 
         if (pActor->aiState == Dying) {
             pActor->aiState = Dead;
@@ -2599,10 +2581,6 @@ void Actor::UpdateActorAI() {
 
         if (!pActor->ActorNearby())
             pActor->attributes |= ACTOR_NEARBY;
-
-        // An actor still in the air keeps falling and leaves the pain state once it lands.
-        if (pActor->isAirborneInPain())
-            continue;
 
         AIDirection targetDirection;
         Actor::GetDirectionInfo(actorPid, target_pid, &targetDirection, 0);

@@ -25,17 +25,6 @@
 
 stru262_TurnBased *pTurnEngine = new stru262_TurnBased;
 
-/**
- * @param monster                       Monster that just used up its turn.
- * @return                              Initiative until the monster's next turn, doubled while it's slowed.
- */
-static int monsterRecoveryInitiative(const Actor &monster) {
-    int result = pMonsterStats->infos[monster.monsterInfo.id].recoveryTime.ticks();
-    if (monster.buffs[ACTOR_BUFF_SLOWED].Active())
-        result *= 2;
-    return result;
-}
-
 //----- (00404544) --------------------------------------------------------
 void stru262_TurnBased::SortTurnQueue() {
     int active_actors;
@@ -269,10 +258,7 @@ void stru262_TurnBased::AITurnBasedAction() {
                     curr_actor->currentActionLength = 0_ticks;
                     curr_actor->aiState = Dead;
                     curr_actor->UpdateAnimation();
-                } else if (curr_actor->aiState == InPain) {
-                    if (!curr_actor->isAirborne()) // Thrown up by armageddon, gets up once it lands.
-                        Actor::AI_StandOrBored(i, target_pid, 32_ticks, &v14);
-                } else if (curr_actor->aiState != Dead && curr_actor->aiState != Removed && curr_actor->aiState != Disabled) {
+                } else if (curr_actor->aiState != Dead && curr_actor->aiState != Removed && curr_actor->aiState != Disabled && curr_actor->aiState != Thrown) {
                     Actor::AI_StandOrBored(i, target_pid, 32_ticks, &v14);
                 }
             }
@@ -399,7 +385,7 @@ void stru262_TurnBased::NextTurn() {
                     pActors[monster_id].currentActionTime = 0_ticks;
                     pActors[monster_id].currentActionLength = 0_ticks;
                     pActors[monster_id].UpdateAnimation();
-                } else if (pActors[monster_id].aiState == InPain && !pActors[monster_id].isAirborne()) { // Gets up once it lands.
+                } else if (pActors[monster_id].aiState == InPain) {
                     Actor::AI_StandOrBored(
                         monster_id,
                         ai_near_actors_targets_pid[monster_id], 32_ticks, 0);
@@ -423,8 +409,6 @@ void stru262_TurnBased::NextTurn() {
                 (pActors[monster_id].aiState != Summoned) &&
                 (pActors[monster_id].aiState != Disabled)) {
                 pQueue[i].uActionLength = 0_ticks;
-                if (pActors[monster_id].isAirborneInPain())
-                    continue;
                 Actor::AI_StandOrBored(monster_id,
                                        ai_near_actors_targets_pid[monster_id],
                                        32_ticks, nullptr);
@@ -524,8 +508,14 @@ void stru262_TurnBased::SetAIRecoveryTimes() {
             if (pQueue[i].uPackedID.type() == OBJECT_Character) break;
             monster = &pActors[pQueue[i].uPackedID.id()];
             monster_ai_state = monster->aiState;
-            if (monster_ai_state == Standing || monster_ai_state == Fleeing || monster_ai_state == Fidgeting)
-                pQueue[i].actor_initiative = monsterRecoveryInitiative(*monster);
+            if (monster_ai_state == Standing || monster_ai_state == Fleeing ||
+                monster_ai_state == Fidgeting) {
+                pQueue[i].actor_initiative =
+                    pMonsterStats->infos[monster->monsterInfo.id]
+                        .recoveryTime.ticks();
+                if (monster->buffs[ACTOR_BUFF_SLOWED].Active())
+                    pQueue[i].actor_initiative *= 2;
+            }
         }
     }
 }
@@ -602,10 +592,7 @@ void stru262_TurnBased::AIAttacks(unsigned int queue_index) {
                         pActors[actor_id].UpdateAnimation();
                         break;
                     case InPain:
-                        if (!pActors[actor_id].isAirborne())
-                            Actor::AI_Stand(actor_id, ai_near_actors_targets_pid[actor_id], 0_ticks, &a4); // Gets up once it lands.
-                        else if (pQueue[queue_index].actor_initiative <= 0)
-                            spendTurnFalling(queue_index); // Its turn came up while it's still in the air.
+                        Actor::AI_Stand(actor_id, ai_near_actors_targets_pid[actor_id], 0_ticks, &a4);
                         break;
                     case AttackingRanged2:
                         Actor::AI_RangedAttack(actor_id, &a4, pActors[actor_id].monsterInfo.attack2MissileType, ABILITY_ATTACK2);
@@ -647,10 +634,6 @@ void stru262_TurnBased::AI_Action_(int queue_index) {
     pQueue[queue_index].uActionLength = 0_ticks;
     if (pQueue[queue_index].uPackedID.type() == OBJECT_Actor) {
         actor_id = pQueue[queue_index].uPackedID.id();
-        if (pActors[actor_id].isAirborneInPain()) {
-            spendTurnFalling(queue_index);
-            return;
-        }
         if (!(pActors[actor_id].aiState == Dying ||
               pActors[actor_id].aiState == Dead ||
               pActors[actor_id].aiState == Summoned ||
@@ -756,11 +739,6 @@ void stru262_TurnBased::AI_Action_(int queue_index) {
     }
 }
 
-void stru262_TurnBased::spendTurnFalling(int queueIndex) {
-    pQueue[queueIndex].AI_action_type = TE_AI_STAND;
-    pQueue[queueIndex].actor_initiative = monsterRecoveryInitiative(pActors[pQueue[queueIndex].uPackedID.id()]);
-}
-
 //----- (00406A63) --------------------------------------------------------
 void stru262_TurnBased::ActorAISetMovementDecision() {
     AIDirection a3;           // [sp+8h] [bp-44h]@5
@@ -774,8 +752,6 @@ void stru262_TurnBased::ActorAISetMovementDecision() {
             Pid target_pid =
                 ai_near_actors_targets_pid[pQueue[i].uPackedID.id()];
             Actor::GetDirectionInfo(pQueue[i].uPackedID, target_pid, &v7, 0);
-            if (pActors[pQueue[i].uPackedID.id()].isAirborneInPain())
-                continue;
             if (!ActorMove(i))
                 Actor::AI_Stand(pQueue[i].uPackedID.id(), target_pid, 32_ticks,
                                 &v7);
@@ -796,8 +772,7 @@ void stru262_TurnBased::ActorAIStopMovement() {
             Pid target_pid =
                 ai_near_actors_targets_pid[pQueue[i].uPackedID.id()];
             Actor::GetDirectionInfo(pQueue[i].uPackedID, target_pid, &v7, 0);
-            if (!pActors[pQueue[i].uPackedID.id()].isAirborneInPain())
-                Actor::AI_Stand(pQueue[i].uPackedID.id(), target_pid, 32_ticks, &v7);
+            Actor::AI_Stand(pQueue[i].uPackedID.id(), target_pid, 32_ticks, &v7);
             pQueue[i].AI_action_type = TE_AI_STAND;
             pQueue[i].uActionLength = 0_ticks;
         }
@@ -821,8 +796,7 @@ void stru262_TurnBased::ActorAIDoAdditionalMove() {
                       .Active() ||
                   pActors[monster_id].aiState == Dead ||
                   pActors[monster_id].aiState == Removed ||
-                  pActors[monster_id].aiState == Disabled ||
-                  pActors[monster_id].isAirborneInPain())) {
+                  pActors[monster_id].aiState == Disabled)) {
                 Pid v13 = ai_near_actors_targets_pid[pQueue[i].uPackedID.id()];
                 Actor::GetDirectionInfo(pQueue[i].uPackedID, v13, &v9, 0);
                 if (pActors[monster_id].aiState == Pursuing ||
@@ -1010,8 +984,7 @@ void stru262_TurnBased::ActorAIChooseNewTargets() {
             if (!(curr_acror->aiState == Summoned ||
                   curr_acror->aiState == Dead ||
                   curr_acror->aiState == Removed ||
-                  curr_acror->aiState == Disabled ||
-                  curr_acror->isAirborneInPain())) {
+                  curr_acror->aiState == Disabled)) {
                 target_pid = ai_near_actors_targets_pid[uActorID];
                 Actor::_SelectTarget(
                     uActorID, &ai_near_actors_targets_pid[uActorID], true);

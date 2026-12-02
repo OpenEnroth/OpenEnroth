@@ -172,9 +172,11 @@ GAME_TEST(Issues, Issue2003) {
     prepareForBattleTest();
     engine->config->debug.NoActors.setValue(false);
 
-    // One titan far enough from the party to stay out of the turn queue, one close enough to be in it.
+    // One titan far enough from the party to stay out of the turn queue, one close enough to be in it. Armageddon
+    // doesn't throw flying monsters, the angel out of the queue only gets hurt.
     int farId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
     int nearId = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
+    int angelId = game.spawnMonster(pParty->pos + Vec3f(1000, 6500, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
     game.tick(1); // Drops them onto the ground.
 
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enter turn-based mode...
@@ -183,29 +185,33 @@ GAME_TEST(Issues, Issue2003) {
     ASSERT_TRUE(pParty->hasActiveCharacter());
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    auto queuedTape = actorTapes.custom({farId, nearId}, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
+    auto queuedTape = actorTapes.custom({farId, nearId, angelId}, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
     auto flightTape = actorTapes.custom({farId, nearId}, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
-    auto turnTape = tapes.custom([nearId] { return std::pair(pActors[nearId].isAirborne(), pParty->hasActiveCharacter()); });
+    auto angelTape = actorTapes.aiState(angelId);
+    auto turnTape = tapes.custom([nearId] { return std::pair(pActors[nearId].aiState, pParty->hasActiveCharacter()); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    for (int i = 0; i < 10; i++) {
-        game.tick(20); // The titans fly and land, at about 5s in.
+    for (int i = 0; i < 11; i++) {
+        game.tick(20); // The titans fly and land, the near one rejoins the queue with the next round.
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Keep the rounds coming while the titans are in the air.
     }
     test.stopTaping();
 
     EXPECT_EQ(turnBasedTape, tape(true)); // Never left turn-based mode.
     EXPECT_EQ(queuedTape.slice(0).unique(), tape(false)); // The far titan never made it into the turn queue...
-    EXPECT_EQ(queuedTape.slice(1).unique(), tape(true)); // ...and the near one was in it throughout.
+    EXPECT_EQ(queuedTape.slice(1).unique(), tape(true, false, true)); // ...the near one left it while it was thrown...
+    EXPECT_EQ(queuedTape.slice(2).unique(), tape(false)); // ...and the angel was never in it.
     for (size_t i = 0; i < 2; i++) {
         auto flight = flightTape.slice(i);
-        EXPECT_TRUE(flight.contains([] (const auto &p) { return p.first == InPain; })); // Got hurt...
-        EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), 200); // ...went flying...
-        EXPECT_FALSE(flight.contains([] (const auto &p) { return p.second > 0 && p.first != InPain; })); // ...in pain all the way up and down...
+        EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), 200); // Went flying...
+        EXPECT_FALSE(flight.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...thrown all the way up and down...
         EXPECT_EQ(flight.back().second, 0); // ...landed...
-        EXPECT_NE(flight.back().first, InPain); // ...and got up.
+        EXPECT_NE(flight.back().first, Thrown); // ...and got up.
     }
-    EXPECT_TRUE(turnTape.contains(std::pair(true, true))); // The party got its turn while the near titan was still in the air.
+    EXPECT_TRUE(turnTape.contains(std::pair(Thrown, true))); // The party got its turn while the near titan was still in the air.
+    EXPECT_MISSES(angelTape, Thrown); // The angel wasn't thrown...
+    EXPECT_CONTAINS(angelTape, InPain); // ...it got hurt...
+    EXPECT_NE(angelTape.back(), InPain); // ...and got over it.
 }
 
 GAME_TEST(Issues, Issue2017) {
