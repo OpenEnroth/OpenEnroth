@@ -12,17 +12,17 @@ class FileSystemException : public Exception {
  public:
     /**
      * @param error                     What failed.
-     * @param arg0                      Path to show in the message.
+     * @param displayPath               Path to show in the message, as `FileSystem::displayPath` gives it.
      */
-    FileSystemException(FileSystemError error, std::string_view arg0);
+    FileSystemException(FileSystemError error, std::string_view displayPath);
 
     /**
      * @param fs                        File system that failed.
      * @param error                     What failed.
-     * @param arg0                      Path inside `fs` that failed, shown as `fs->displayPath` gives it.
+     * @param path                      Path inside `fs` that failed, shown as `fs->displayPath` gives it.
      */
-    [[noreturn]] static void raise(const FileSystem *fs, FileSystemError error, FileSystemPathView arg0);
+    [[noreturn]] static void raise(const FileSystem *fs, FileSystemError error, FileSystemPathView path);
 
  private:
-    std::string formatMessage(FileSystemError error, std::string_view arg0);
+    std::string formatMessage(FileSystemError error, std::string_view displayPath);
 };
