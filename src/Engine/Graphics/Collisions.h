@@ -120,7 +120,14 @@ void CollideWithParty(bool jagged_top);
  */
 void ProcessActorCollisionsBLV(Actor &actor, bool isAboveGround, bool isFlying);
 
-void ProcessActorCollisionsODM(Actor &actor, bool isFlying);
+/**
+ * Handles actor movement outdoors, see `ProcessActorCollisionsBLV`.
+ *
+ * @param actor                         Actor to move.
+ * @param isFlying                      Whether the actor is a flying creature that can fly (e.g. not paralyzed).
+ * @return                              Whether the actor bumped into something on its way.
+ */
+bool ProcessActorCollisionsODM(Actor &actor, bool isFlying);
 
 void ProcessPartyCollisionsBLV(int sectorId, int min_party_move_delta_sqr, int *faceId, int *faceEvent);
 
