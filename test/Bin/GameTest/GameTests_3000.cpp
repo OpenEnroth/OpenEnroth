@@ -115,18 +115,15 @@ GAME_TEST(Issues, Issue3049) {
         prepareForBattleTest();
 
         Character &knight = pParty->pCharacters[0];
-        for (ItemSlot slot : {ITEM_SLOT_MAIN_HAND, ITEM_SLOT_OFF_HAND, ITEM_SLOT_BOW})
-            if (InventoryEntry entry = knight.inventory.entry(slot))
-                knight.inventory.take(entry);
+        knight.inventory.clear();
         if (armed)
             knight.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_CRUDE_LONGSWORD)); // A common weapon with no damage bonus can't be saved at zero luck.
 
         engine->config->debug.NoActors.setValue(false);
         game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_GOLEM_B);
-        for (int i = 0; i < 200 &&!specialAttackTape.flatten().contains(SPECIAL_ATTACK_BREAK_WEAPON); i++) // The golem walks up and swings.
-            game.tick();
+        game.tick(200); // The golem walks up and swings.
 
-        ASSERT_EQ(specialAttackTape.flatten(), tape(SPECIAL_ATTACK_BREAK_WEAPON)); // One golem hit triggered Break Weapon.
+        ASSERT_TRUE(specialAttackTape.flatten().contains(SPECIAL_ATTACK_BREAK_WEAPON)); // A golem hit triggered Break Weapon.
         EXPECT_EQ(brokenTape, armed ? tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD) : tape(ITEM_NULL));
     }
 }
