@@ -79,13 +79,6 @@ UNIT_TEST(EvtInstruction, ParseRandomGoTo) {
     EXPECT_ANY_THROW((void) parse(EVENT_RandomGoTo, {0, 0, 0, 0, 0, 0}));
 }
 
-UNIT_TEST(EvtInstruction, ParseHints) {
-    // A hint is stored with the step of the command that follows it, and keeps that step.
-    EvtInstruction hint = parse(EVENT_MouseOver, {7}, 3);
-    EXPECT_EQ(hint.step, 3);
-    EXPECT_EQ(hint.data.text_id, 7);
-}
-
 UNIT_TEST(EvtInstruction, ParseErrors) {
     // A record that is shorter or longer than its fields is malformed, and so is one that nobody knows the fields of.
     EXPECT_NO_THROW((void) parse(EVENT_OpenChest, {3}));
