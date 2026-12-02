@@ -85,6 +85,11 @@ class Actor {
      */
     MonsterHostility GetActorsRelation(Actor *otherActPtr);
     void SetRandomGoldIfTheresNoItem();
+
+    /**
+     * @return                          Whether the actor can do anything right now, like move, attack or talk.
+     *                                  Paralysis, stone, armageddon's throw, summoning and dying all stop it.
+     */
     bool CanAct() const;
     bool CanBeDamaged() const;
     bool IsNotAlive();

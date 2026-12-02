@@ -550,6 +550,32 @@ GAME_TEST(Issues, Issue2636) {
                                         "high might statistic do more damage in combat.");
 }
 
+GAME_TEST(Prs, Pr2694) {
+    // A grandmaster mace should paralyze a monster that armageddon has thrown into the air.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
+
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    prepareForBattleTest({{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_HUMAN}});
+    engine->config->debug.NoActors.setValue(false);
+
+    Character &maceman = pParty->pCharacters[1];
+    maceman.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_MACE));
+    maceman.setSkillValue(SKILL_MACE, CombinedSkillValue(63, MASTERY_GRANDMASTER));
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
+
+    auto stateTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, actor.buffs[ACTOR_BUFF_PARALYZED].Active()); });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.pointMouseAtActor(titanId);
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character swings the mace.
+    game.tick(170); // The titan flies up and comes down.
+    test.stopTaping();
+
+    EXPECT_EQ(stateTape, tape(std::pair(Standing, false), std::pair(Thrown, false), std::pair(Thrown, true), std::pair(Standing, true))); // Paralyzed in the air, landed paralyzed.
+}
+
 // 2700
 
 GAME_TEST(Prs, Pr2723) {
