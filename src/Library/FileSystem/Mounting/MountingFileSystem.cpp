@@ -69,7 +69,8 @@ void MountingFileSystem::_ls(FileSystemPathView path, std::vector<DirectoryEntry
     }
 
     // Need to merge in this case.
-    mount->ls(tail, entries);
+    if (mount->stat(tail).type == FILE_DIRECTORY) // Where the mount has no directory, only the virtual one is listed.
+        mount->ls(tail, entries);
     std::ranges::sort(*entries);
     size_t originalSize = entries->size();
     bool cleanupNeeded = false;
