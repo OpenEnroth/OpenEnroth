@@ -21,7 +21,8 @@ class EvtProgram {
     /**
      * @param eventId                   Event to add to.
      * @param ir                        Instruction to add. A `MouseOver` becomes the hint of the event and not one
-     *                                  of its instructions, and a `LocationName` is dropped.
+     *                                  of its instructions, unless the event already has a hint. A `LocationName`
+     *                                  is dropped.
      */
     void add(int eventId, EvtInstruction ir);
     void clear();
@@ -67,8 +68,9 @@ class EvtProgram {
 
     /**
      * @param eventId                   Event id to check.
-     * @return                          Hint to show, if any. Note that unlike `events()`, this function returns
-     *                                  an empty string for non-existent events.
+     * @return                          Hint to show, if any. For an event that enters a house that is the name of
+     *                                  the house, and not the event's own text. Note that unlike `function()`, this
+     *                                  function returns an empty string for non-existent events.
      */
     std::string hint(int eventId) const;
 
