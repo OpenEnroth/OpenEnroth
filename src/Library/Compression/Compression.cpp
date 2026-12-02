@@ -26,70 +26,60 @@ Blob compress(const Blob &source) {
     return Blob::fromMalloc(std::move(dest), destLen);
 }
 
-Blob uncompress(const Blob &source, size_t sizeHint) {
-    size_t allocatedSize = sizeHint ? sizeHint : source.size() * 4;
-    uLongf destLen;
-    std::unique_ptr<void, FreeDeleter> dest;
-    int res = Z_BUF_ERROR;
-    while (res == Z_BUF_ERROR) {
-        if (dest) {
-            dest.reset();
-            allocatedSize *= 2;
-        }
-        dest.reset(malloc(allocatedSize));
-        destLen = allocatedSize;
-        res = ::uncompress(static_cast<Bytef *>(dest.get()), &destLen, static_cast<const Bytef *>(source.data()), source.size());
-    }
+Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors ignore, ZlibErrors *ignored) {
+    ZlibErrors errors;
 
-    if (res != Z_OK)
-        throw Exception("Decompression error for '{}': {}", source.displayPath(), zError(res));
-
-    if (destLen < allocatedSize)
-        dest.reset(realloc(dest.release(), destLen));
-    return Blob::fromMalloc(std::move(dest), destLen);
-}
-
-Blob uncompressBestEffort(const Blob &source, size_t sizeHint) {
-    // Use raw deflate mode (inflateInit2 with negative window bits) so we can skip the
-    // 2-byte zlib header and feed all remaining bytes directly as deflate input, without
-    // expecting or verifying a trailing Adler-32 checksum. This recovers data from entries
-    // where the zlib framing is corrupt or absent but the deflate content itself is valid.
-    if (source.size() < 2)
-        return Blob();
+    // The deflate stream is inflated raw, and the header and the checksum are checked here, so that a broken checksum
+    // can be told apart from a broken stream.
+    if (!detect(source))
+        errors |= ZLIB_STREAM_ERROR;
+    size_t headerSize = std::min<size_t>(source.size(), 2);
 
     z_stream stream = {};
-    stream.next_in = const_cast<Bytef *>(static_cast<const Bytef *>(source.data())) + 2; // skip zlib header
-    stream.avail_in = static_cast<uInt>(source.size() - 2);
+    stream.next_in = const_cast<Bytef *>(static_cast<const Bytef *>(source.data())) + headerSize;
+    stream.avail_in = static_cast<uInt>(source.size() - headerSize);
+    int res = inflateInit2(&stream, -MAX_WBITS);
+    assert(res == Z_OK);
 
-    if (inflateInit2(&stream, -MAX_WBITS) != Z_OK)
-        return Blob();
-
-    size_t allocatedSize = sizeHint ? sizeHint : source.size() * 4;
+    size_t allocatedSize = std::max<size_t>(sizeHint ? sizeHint : source.size() * 4, 1);
     std::unique_ptr<void, FreeDeleter> dest(malloc(allocatedSize));
     stream.next_out = static_cast<Bytef *>(dest.get());
     stream.avail_out = static_cast<uInt>(allocatedSize);
-
-    int res;
     do {
         if (stream.avail_out == 0) {
-            uLong prevTotal = stream.total_out;
             allocatedSize *= 2;
             dest.reset(realloc(dest.release(), allocatedSize));
-            stream.next_out = static_cast<Bytef *>(dest.get()) + prevTotal;
-            stream.avail_out = static_cast<uInt>(allocatedSize - prevTotal);
+            stream.next_out = static_cast<Bytef *>(dest.get()) + stream.total_out;
+            stream.avail_out = static_cast<uInt>(allocatedSize - stream.total_out);
         }
         res = inflate(&stream, Z_NO_FLUSH);
     } while (res == Z_OK);
+    size_t size = stream.total_out;
 
-    uLong outputSize = stream.total_out;
+    if (res != Z_STREAM_END) {
+        errors |= ZLIB_STREAM_ERROR;
+    } else {
+        // The adler32 of the unpacked data follows the deflate stream, big-endian.
+        const Bytef *trailer = stream.next_in;
+        uLong checksum = ::adler32(::adler32(0, nullptr, 0), static_cast<const Bytef *>(dest.get()), static_cast<uInt>(size));
+        if (stream.avail_in < 4 || (uLong(trailer[0]) << 24 | trailer[1] << 16 | trailer[2] << 8 | trailer[3]) != checksum)
+            errors |= ZLIB_CHECKSUM_ERROR;
+    }
     inflateEnd(&stream);
 
-    if (outputSize == 0)
-        return Blob();
+    ZlibErrors fatal = errors & ~ignore;
+    if (fatal & ZLIB_STREAM_ERROR)
+        throw Exception("Cannot decompress '{}': the zlib stream is corrupt", source.displayPath());
+    if (fatal & ZLIB_CHECKSUM_ERROR)
+        throw Exception("Cannot decompress '{}': the zlib checksum doesn't match the data", source.displayPath());
+    if (ignored)
+        *ignored = errors;
 
-    if (outputSize < allocatedSize)
-        dest.reset(realloc(dest.release(), outputSize));
-    return Blob::fromMalloc(std::move(dest), outputSize).withDisplayPath(source.displayPath());
+    if (size == 0)
+        return Blob().withDisplayPath(source.displayPath());
+    if (size < allocatedSize)
+        dest.reset(realloc(dest.release(), size));
+    return Blob::fromMalloc(std::move(dest), size).withDisplayPath(source.displayPath());
 }
 
 bool detect(const Blob &data) {

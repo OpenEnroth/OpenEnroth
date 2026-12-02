@@ -4,7 +4,8 @@ set(LIBRARY_COMPRESSION_SOURCES
         Compression.cpp)
 
 set(LIBRARY_COMPRESSION_HEADERS
-        Compression.h)
+        Compression.h
+        CompressionEnums.h)
 
 add_library(library_compression STATIC ${LIBRARY_COMPRESSION_SOURCES} ${LIBRARY_COMPRESSION_HEADERS})
 target_check_style(library_compression)
