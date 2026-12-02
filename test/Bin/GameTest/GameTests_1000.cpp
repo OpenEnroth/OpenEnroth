@@ -1521,13 +1521,13 @@ GAME_TEST(Issues, Issue1492d) {
 
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 3; i++) { // A new game starts at 9am.
         game.pressGuiButton("Rest_Wait1Hour");
         game.tick(2); // An hour of waiting takes two frames.
     }
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    ASSERT_EQ(pParty->uCurrentHour, 12); // A new game starts at 9am.
+    ASSERT_EQ(pParty->uCurrentHour, 12);
     ASSERT_EQ(pParty->uCurrentMinute, 0);
     Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY);
 
