@@ -35,7 +35,15 @@ struct SpriteFrameTable {
      * them.
      */
     void resetLoadedSprites();
-    void InitializeSprite(signed int uSpriteID);
+
+    /**
+     * Loads the sprites of every frame of an animation, unless they're loaded already. An image that's missing from
+     * sprites.lod is logged, and its frame is left without it.
+     *
+     * @param spriteId                  Index of the animation's first frame in `pSpriteSFrames`. An index that's
+     *                                  outside of the table is ignored.
+     */
+    void InitializeSprite(int spriteId);
 
     /**
      * @param pSpriteName               Name of the sprite to find. Names are case-insensitive.
