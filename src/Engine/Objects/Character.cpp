@@ -1511,7 +1511,7 @@ int Character::ReceiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor *p
                 if (!entry->IsBroken() && (entry->type() == ITEM_TYPE_BOW || entry->type() == ITEM_TYPE_SINGLE_HANDED || entry->type() == ITEM_TYPE_TWO_HANDED))
                     itemstobreaklist.push_back(entry);
 
-            if (!itemstobreaklist.empty()) return 0;
+            if (itemstobreaklist.empty()) return 0;
 
             itemtobreak = grng->randomSample(itemstobreaklist);
             statcheckbonus =

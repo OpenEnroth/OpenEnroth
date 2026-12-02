@@ -4,6 +4,7 @@
 
 #include "Testing/Game/GameTest.h"
 
+#include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
@@ -94,4 +95,38 @@ GAME_TEST(Issues, Issue3038) {
     game.startNewGame();
 
     EXPECT_EQ(animTape, tape(true, false));
+}
+
+GAME_TEST(Issues, Issue3049) {
+    // Break Weapon never broke a weapon, and crashed the game when the character had none.
+    for (bool armed : {true, false}) {
+        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        auto specialAttackTape = tapes.specialAttacks();
+        auto brokenTape = tapes.custom([] {
+            for (InventoryEntry entry : pParty->pCharacters[0].inventory.equipment())
+                if (entry->IsBroken())
+                    return entry->itemId;
+            return ITEM_NULL;
+        });
+
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        prepareForBattleTest();
+
+        Character &knight = pParty->pCharacters[0];
+        for (ItemSlot slot : {ITEM_SLOT_MAIN_HAND, ITEM_SLOT_OFF_HAND, ITEM_SLOT_BOW})
+            if (InventoryEntry entry = knight.inventory.entry(slot))
+                knight.inventory.take(entry);
+        if (armed)
+            knight.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_CRUDE_LONGSWORD)); // A common weapon with no damage bonus can't be saved at zero luck.
+
+        engine->config->debug.NoActors.setValue(false);
+        game.spawnMonster(pParty->pos + Vec3f(0, 700, 0), MONSTER_GOLEM_B);
+        for (int i = 0; i < 200 &&!specialAttackTape.flatten().contains(SPECIAL_ATTACK_BREAK_WEAPON); i++) // The golem walks up and swings.
+            game.tick();
+
+        ASSERT_EQ(specialAttackTape.flatten(), tape(SPECIAL_ATTACK_BREAK_WEAPON)); // One golem hit triggered Break Weapon.
+        EXPECT_EQ(brokenTape, armed ? tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD) : tape(ITEM_NULL));
+    }
 }
