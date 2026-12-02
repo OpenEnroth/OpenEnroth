@@ -21,8 +21,8 @@ class EvtProgram {
     /**
      * @param eventId                   Event to add to.
      * @param ir                        Instruction to add. A `MouseOver` becomes the hint of the event and not one
-     *                                  of its instructions, unless the event already has a hint. A `LocationName`
-     *                                  is dropped.
+     *                                  of its instructions. A second `MouseOver` for the same event is dropped, and
+     *                                  so is a `LocationName`.
      */
     void add(int eventId, EvtInstruction ir);
     void clear();

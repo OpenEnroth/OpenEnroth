@@ -87,8 +87,8 @@ GAME_TEST(Issues, Issue3009) {
 }
 
 GAME_TEST(Prs, Pr3036) {
-    // The status bar should show the hint of the event behind the face that the mouse is over. For most events that is
-    // a text of the map, and for the door of a house it is the name of the house.
+    // Pointing the mouse at a face should show its event's hint in the status bar. That is the event's own text for the
+    // well, and the name of the house for a shop's door.
     auto statusTape = tapes.statusBar();
     engine->config->debug.NoMargaret.setValue(true);
     game.startNewGame();
