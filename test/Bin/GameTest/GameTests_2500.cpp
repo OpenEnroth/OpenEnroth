@@ -600,6 +600,63 @@ GAME_TEST(Prs, Pr2694b) {
     EXPECT_EQ(alertTape, tape(true)); // ...and the party stayed on alert all the while.
 }
 
+GAME_TEST(Prs, Pr2694c) {
+    // Resting should put a monster that armageddon has thrown back where it stood.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
+
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    prepareForBattleTest();
+    engine->config->debug.NoActors.setValue(false);
+
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Too far to keep the party from resting.
+
+    auto stateTape = actorTapes.aiState(titanId);
+    auto homeTape = actorTapes.custom(titanId, [] (const Actor &actor) { return actor.pos.xy() == actor.initialPosition.xy(); });
+    auto screenTape = tapes.screen();
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(59); // Armageddon's push is over, the titan is still flying up.
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressGuiButton("Rest_RestAndHeal");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Cutting the rest short still rests the hours left, which resets the monsters around.
+    game.tick();
+    test.stopTaping();
+
+    EXPECT_CONTAINS(screenTape, SCREEN_REST);
+    EXPECT_EQ(stateTape, tape(Standing, Thrown, Standing)); // Thrown, then stood up by the rest...
+    EXPECT_EQ(homeTape, tape(true, false, true)); // ...back where it was spawned.
+}
+
+GAME_TEST(Prs, Pr2694d) {
+    // Hitting a peasant should turn its fellow peasants against the party also while armageddon has them in the air.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
+
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    prepareForBattleTest({{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_HUMAN}});
+    engine->config->debug.NoActors.setValue(false);
+
+    int victimId = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
+    int fellowId = game.spawnMonster(pParty->pos + Vec3f(600, 900, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
+
+    auto victimTape = actorTapes.custom(victimId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_AGGRESSOR); });
+    auto fellowTape = actorTapes.custom(fellowId, [] (const Actor &actor) { return std::pair(actor.aiState, static_cast<bool>(actor.attributes & ACTOR_AGGRESSOR)); });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.pointMouseAtActor(victimId);
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character hits the peasant.
+    game.tick();
+    test.stopTaping();
+
+    EXPECT_EQ(victimTape, tape(false, true)); // The peasant was hit...
+    EXPECT_EQ(fellowTape, tape(std::pair(Tethered, false), std::pair(Thrown, false), std::pair(Thrown, true))); // ...and the one in the air with it turned on the party.
+}
+
 // 2700
 
 GAME_TEST(Prs, Pr2723) {
