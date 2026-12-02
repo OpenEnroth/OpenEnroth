@@ -25,7 +25,7 @@ enum class SpriteFrameFlag : int {
     SPRITE_FRAME_FIRST = 0x4,           // First frame of animation.
     SPRITE_FRAME_IMAGE1 = 0x10,         // Single image for all 8 octants.
     SPRITE_FRAME_CENTER = 0x20,         // Z-center the sprite. If not set, `pos.z` will be at the bottom of the sprite.
-    SPRITE_FRAME_FIDGET = 0x40,         // Part of a monster fidget sequence. No sprite in MM6, MM7 or MM8 uses it.
+    SPRITE_FRAME_FIDGET = 0x40,         // Part of a monster fidget sequence. No sprite in MM6, MM7 or MM8 uses it. Fidgets are regular animations that actors play as `ANIM_Bored`.
     SPRITE_FRAME_LOADED = 0x80,         // Sprite group has been loaded.
     SPRITE_FRAME_MIRROR_0 = 0x100,      // Mirror octant 0.
     SPRITE_FRAME_MIRROR_1 = 0x200,      // Mirror octant 1.
