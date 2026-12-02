@@ -1,7 +1,5 @@
 #include "Processor.h"
 
-#include <functional>
-#include <utility>
 #include <vector>
 #include <string>
 
@@ -36,11 +34,12 @@ struct EvtTimerSchedule {
 struct MapTimer {
     EvtTimerSchedule schedule;
     Time alarmTime;
-    std::function<EvtTransition()> fire;
+    int eventId = 0;
+    int eventStep = 0;
 };
 
-static std::vector<std::function<void()>> onMapLoadHandlers;
-static std::vector<std::function<void()>> onMapLeaveHandlers;
+static std::vector<EventTrigger> onMapLoadTriggers;
+static std::vector<EventTrigger> onMapLeaveTriggers;
 
 static std::vector<MapTimer> mapTimers;
 
@@ -134,8 +133,9 @@ static void registerTimers() {
             MapTimer timer;
             timer.schedule = timerSchedule(engine->_localEventMap.instruction(trigger.eventId, trigger.eventStep));
             timer.alarmTime = firstAlarm(timer.schedule, levelEnterTime, levelLastVisit);
-            timer.fire = [trigger] { return runEvent(EvtContext(EVT_SOURCE_MAP, trigger.eventId), trigger.eventStep + 1); };
-            mapTimers.push_back(std::move(timer));
+            timer.eventId = trigger.eventId;
+            timer.eventStep = trigger.eventStep;
+            mapTimers.push_back(timer);
         }
     }
 }
@@ -177,16 +177,10 @@ std::string getEventHintString(int eventId) {
 }
 
 static void registerEventTriggers() {
-    onMapLoadHandlers.clear();
-    for (const EventTrigger &trigger : engine->_localEventMap.enumerateTriggers(EVENT_OnMapReload)) {
-        onMapLoadHandlers.push_back([trigger] {
-            runEvent(EvtContext(EVT_SOURCE_MAP, trigger.eventId, Pid(), /* duringMapLoad = */ true), trigger.eventStep + 1);
-        });
-    }
-
-    onMapLeaveHandlers.clear();
-    for (const EventTrigger &trigger : engine->_localEventMap.enumerateTriggers(EVENT_OnMapLeave))
-        onMapLeaveHandlers.push_back([trigger] { runEvent(EvtContext(EVT_SOURCE_MAP, trigger.eventId), trigger.eventStep + 1); });
+    onMapLoadTriggers.clear();
+    onMapLoadTriggers = engine->_localEventMap.enumerateTriggers(EVENT_OnMapReload);
+    onMapLeaveTriggers.clear();
+    onMapLeaveTriggers = engine->_localEventMap.enumerateTriggers(EVENT_OnMapLeave);
 
     registerTimers();
 }
@@ -197,13 +191,13 @@ void onMapLoad() {
 
     timerGuard = pParty->GetPlayingTime();
 
-    for (const std::function<void()> &handler : onMapLoadHandlers)
-        handler();
+    for (EventTrigger &triggers : onMapLoadTriggers)
+        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId, Pid(), /* duringMapLoad = */ true), triggers.eventStep + 1);
 }
 
 void onMapLeave() {
-    for (const std::function<void()> &handler : onMapLeaveHandlers)
-        handler();
+    for (EventTrigger &triggers : onMapLeaveTriggers)
+        runEvent(EvtContext(EVT_SOURCE_MAP, triggers.eventId), triggers.eventStep + 1);
 
     // Cleanup timers to avoid firing while map transition is in process
     mapTimers.clear();
@@ -217,8 +211,7 @@ static void checkTimers() {
         if (pParty->GetPlayingTime() < timer.alarmTime)
             continue;
 
-        std::function<EvtTransition()> fire = timer.fire; // Leaving the map destroys the timer while it fires.
-        if (fire() == EVT_TRANSITION_STARTED)
+        if (runEvent(EvtContext(EVT_SOURCE_MAP, timer.eventId), timer.eventStep + 1) == EVT_TRANSITION_STARTED)
             return; // Leaving the map cleared the timers.
 
         Time now = pParty->GetPlayingTime();
