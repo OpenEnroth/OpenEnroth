@@ -87,11 +87,17 @@ class Actor {
     void SetRandomGoldIfTheresNoItem();
 
     /**
-     * @return                          Whether the actor can do anything right now, like move, attack or talk.
-     *                                  Paralysis, stone, armageddon's throw, summoning and dying all stop it.
+     * @return                          Whether the actor can do anything right now, like move, attack or talk. An
+     *                                  unimpaired actor that armageddon has thrown can't.
      */
     bool CanAct() const;
     bool CanBeDamaged() const;
+
+    /**
+     * @return                          Whether the actor is alive, done being summoned, and neither paralyzed nor
+     *                                  stoned.
+     */
+    bool isUnimpaired() const;
     bool IsNotAlive();
     bool IsPeasant();
 

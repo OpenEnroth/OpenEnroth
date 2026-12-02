@@ -1388,6 +1388,8 @@ void snapshot(const Actor &src, Actor_MM7 *dst) {
     snapshot(src.initialPosition, &dst->initialPosition);
     snapshot(src.guardingPosition, &dst->guardingPosition);
     dst->tetherDistance = src.tetherDistance;
+    // TODO(captainurist): save Thrown in OE's own part of the save. Saved as InPain, a monster that was in the air
+    //                     gets up in mid-air after a load.
     dst->aiState = std::to_underlying(src.aiState == Thrown ? InPain : src.aiState);
     dst->currentActionAnimation = std::to_underlying(src.currentActionAnimation);
     dst->carriedItemId = std::to_underlying(src.carriedItemId);
