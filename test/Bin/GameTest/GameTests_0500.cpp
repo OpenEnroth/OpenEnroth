@@ -59,8 +59,8 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
     return result;
 }
 
-static int spawnBackgroundTitan(EngineController &game, TestController &test) {
-    // A new game with a titan far enough from the party to stay a background actor, ready for an armageddon cast.
+static void prepareForArmageddonTest(EngineController &game, TestController &test) {
+    // A new game with the party ready to cast armageddon and no monsters around.
     test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
 
     engine->config->debug.NoActors.setValue(true);
@@ -69,7 +69,11 @@ static int spawnBackgroundTitan(EngineController &game, TestController &test) {
     test.startTaping();
     prepareForBattleTest();
     engine->config->debug.NoActors.setValue(false);
+}
 
+static int spawnBackgroundTitan(EngineController &game, TestController &test) {
+    // A new game with a titan far enough from the party to stay a background actor, ready for an armageddon cast.
+    prepareForArmageddonTest(game, test);
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
     game.tick(1); // Drops it onto the ground.
     return titanId;
@@ -143,8 +147,8 @@ GAME_TEST(Issues, Issue518) {
         auto flight = flightTape.slice(i);
         float groundZ = flight.front().second;
         EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), groundZ + 500); // Went flying...
-        // ...in pain or dying all the way, the stops were actors standing up in mid-air once the pain animation ran out.
-        EXPECT_FALSE(flight.contains([=] (const auto &p) { return p.second > groundZ + 100 && p.first != InPain && p.first != Dying && p.first != Dead; }));
+        // ...thrown or dying all the way, the stops were actors standing up in mid-air once the pain animation ran out.
+        EXPECT_FALSE(flight.contains([=] (const auto &p) { return p.second > groundZ + 100 && p.first != Thrown && p.first != Dying && p.first != Dead; }));
     }
 
     for (auto &actor : pActors)
@@ -852,10 +856,9 @@ GAME_TEST(Issues, Issue774) {
     test.stopTaping();
 
     EXPECT_EQ(backgroundTape, tape(true)); // Never made it into full AI state.
-    EXPECT_TRUE(flightTape.contains([] (const auto &p) { return p.first == InPain; })); // Got hurt...
-    EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 500); // ...went flying...
+    EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 500); // Went flying...
     EXPECT_EQ(flightTape.back().second, 0); // ...landed...
-    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != InPain; })); // ...and was in pain all the way up and down.
+    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...and stayed thrown all the way up and down.
 }
 
 GAME_TEST(Issues, Issue779) {
@@ -1200,14 +1203,14 @@ GAME_TEST(Issues, Issue920a) {
     auto backgroundTape = actorTapes.custom(titanId, [] (const Actor &actor) { return !(actor.attributes & ACTOR_FULL_AI_STATE); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(155); // Flies up, lands 3.8s in and gets up.
+    game.tick(154); // Flies up, lands 3.8s in and gets up.
     test.stopTaping();
 
     EXPECT_EQ(backgroundTape, tape(true)); // Never made it into full AI state.
-    EXPECT_TRUE(flightTape.contains([] (const auto &p) { return p.first == InPain; })); // Got hurt...
+    EXPECT_TRUE(flightTape.contains([] (const auto &p) { return p.first == Thrown; })); // Got thrown...
     EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 500); // ...went flying...
     EXPECT_EQ(flightTape.back().second, 0); // ...landed...
-    EXPECT_NE(flightTape.back().first, InPain); // ...and got up.
+    EXPECT_EQ(flightTape.back().first, Standing); // ...and got up.
 }
 
 GAME_TEST(Issues, Issue920b) {
@@ -1247,6 +1250,24 @@ GAME_TEST(Issues, Issue920b) {
     EXPECT_EQ(std::get<1>(inPain.front()), 0_ticks); // The pain started with the hit...
     EXPECT_LT(lastTime, painLength); // ...held while the pain animation ran...
     EXPECT_GE(lastTime + Duration::fromRealtimeMilliseconds(100), painLength); // ...and ended on the frame it ran out.
+}
+
+GAME_TEST(Issues, Issue920c) {
+    // A monster that armageddon throws onto a hillside should get up there. It comes to rest a few units above the floor
+    // point under its center, where its collision sphere touches the slope.
+    prepareForArmageddonTest(game, test);
+    int titanId = game.spawnMonster(Vec3f(11078, 4598, 495), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // On the hillside past the bridge.
+
+    auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
+
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(171); // Flies up and comes down on the hillside 4.3s in.
+    test.stopTaping();
+
+    EXPECT_GT(flightTape.front().second, 1); // Stood on the slope, above the floor point under it...
+    EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 500); // ...went flying...
+    EXPECT_GT(flightTape.back().second, 1); // ...came down on the slope again...
+    EXPECT_EQ(flightTape.back().first, Standing); // ...and got up.
 }
 
 GAME_TEST(Issues, Issue929) {
