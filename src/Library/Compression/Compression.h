@@ -25,10 +25,10 @@ Blob uncompress(const Blob &source, size_t sizeHint = 0);
  *
  * @param source                        Blob to decompress.
  * @param sizeHint                      Expected decompressed size. If zero, a default heuristic is used.
- * @param[out] errors                   If not null, set to the errors that were found.
+ * @param[out] errors                   Set to the errors that were found.
  * @return                              Decompressed blob, possibly cut short.
  */
-Blob uncompressBestEffort(const Blob &source, size_t sizeHint = 0, ZlibErrors *errors = nullptr);
+Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors);
 
 /**
  * Checks for a zlib header (RFC 1950) that zlib can decode at the start of `data`. The header has to:

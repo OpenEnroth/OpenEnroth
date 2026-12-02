@@ -64,7 +64,8 @@ static void serialize(const Palette &src, OutputStream *dst) {
  * @throw Exception                     If the data doesn't unpack into exactly `decompressedSize` bytes.
  */
 static Blob uncompressEntryData(const Blob &blob, const Blob &compressed, size_t decompressedSize) {
-    Blob result = zlib::uncompressBestEffort(compressed, decompressedSize);
+    ZlibErrors errors;
+    Blob result = zlib::uncompress(compressed, decompressedSize, &errors);
     if (result.size() != decompressedSize)
         throw Exception("Cannot decode LOD entry '{}': its data unpacks into {} bytes instead of {}", blob.displayPath(), result.size(), decompressedSize);
     return result.withDisplayPath(blob.displayPath());

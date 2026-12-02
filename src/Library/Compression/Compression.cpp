@@ -28,7 +28,7 @@ Blob compress(const Blob &source) {
 
 Blob uncompress(const Blob &source, size_t sizeHint) {
     ZlibErrors errors;
-    Blob result = uncompressBestEffort(source, sizeHint, &errors);
+    Blob result = uncompress(source, sizeHint, &errors);
     if (errors & ZLIB_STREAM_ERROR)
         throw Exception("Cannot decompress '{}': the zlib stream is corrupt", source.displayPath());
     if (errors & ZLIB_CHECKSUM_ERROR)
@@ -36,13 +36,14 @@ Blob uncompress(const Blob &source, size_t sizeHint) {
     return result;
 }
 
-Blob uncompressBestEffort(const Blob &source, size_t sizeHint, ZlibErrors *errors) {
-    ZlibErrors foundErrors;
+Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors) {
+    assert(errors);
+    *errors = 0;
 
     // The deflate stream is inflated raw, and the header and the checksum are checked here, so that a broken checksum
     // can be told apart from a broken stream.
     if (!detect(source))
-        foundErrors |= ZLIB_STREAM_ERROR;
+        *errors |= ZLIB_STREAM_ERROR;
     size_t headerSize = std::min<size_t>(source.size(), 2);
 
     z_stream stream = {};
@@ -67,18 +68,16 @@ Blob uncompressBestEffort(const Blob &source, size_t sizeHint, ZlibErrors *error
     size_t size = stream.total_out;
 
     if (res != Z_STREAM_END) {
-        foundErrors |= ZLIB_STREAM_ERROR;
+        *errors |= ZLIB_STREAM_ERROR;
     } else {
         // The adler32 of the unpacked data follows the deflate stream, big-endian.
         const Bytef *trailer = stream.next_in;
         uLong checksum = ::adler32(::adler32(0, nullptr, 0), static_cast<const Bytef *>(dest.get()), static_cast<uInt>(size));
         if (stream.avail_in < 4 || (uLong(trailer[0]) << 24 | trailer[1] << 16 | trailer[2] << 8 | trailer[3]) != checksum)
-            foundErrors |= ZLIB_CHECKSUM_ERROR;
+            *errors |= ZLIB_CHECKSUM_ERROR;
     }
     inflateEnd(&stream);
 
-    if (errors)
-        *errors = foundErrors;
 
     if (size == 0)
         return Blob().withDisplayPath(source.displayPath());

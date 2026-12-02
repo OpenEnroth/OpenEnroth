@@ -27,26 +27,25 @@ UNIT_TEST(Compression, Uncompress_NoErrors) {
 
     ZlibErrors errors = ZLIB_STREAM_ERROR;
     EXPECT_EQ(zlib::uncompress(compressed).str(), original);
-    EXPECT_EQ(zlib::uncompressBestEffort(compressed, 0, &errors).str(), original);
+    EXPECT_EQ(zlib::uncompress(compressed, 0, &errors).str(), original);
     EXPECT_FALSE(errors);
 }
 
 UNIT_TEST(Compression, Uncompress_BrokenChecksum) {
-    // A broken checksum should make uncompress throw, while uncompressBestEffort should unpack the data in full and
-    // report it.
+    // A broken checksum should make uncompress throw, and without throwing, unpack the data in full and report it.
     std::string original = testData();
     Blob broken = withBrokenChecksum(zlib::compress(Blob::fromString(original)));
 
     EXPECT_THROW(zlib::uncompress(broken), Exception);
 
     ZlibErrors errors;
-    EXPECT_EQ(zlib::uncompressBestEffort(broken, 0, &errors).str(), original);
+    EXPECT_EQ(zlib::uncompress(broken, 0, &errors).str(), original);
     EXPECT_EQ(errors, ZLIB_CHECKSUM_ERROR);
 }
 
 UNIT_TEST(Compression, Uncompress_TruncatedStream) {
-    // A stream cut short should make uncompress throw, while uncompressBestEffort should return what unpacks before
-    // the cut and report it.
+    // A stream cut short should make uncompress throw, and without throwing, return what unpacks before the cut and
+    // report it.
     std::string original = testData();
     Blob compressed = zlib::compress(Blob::fromString(original));
     Blob truncated = compressed.subBlob(0, compressed.size() / 2);
@@ -54,7 +53,7 @@ UNIT_TEST(Compression, Uncompress_TruncatedStream) {
     EXPECT_THROW(zlib::uncompress(truncated), Exception);
 
     ZlibErrors errors;
-    Blob partial = zlib::uncompressBestEffort(truncated, 0, &errors);
+    Blob partial = zlib::uncompress(truncated, 0, &errors);
     EXPECT_EQ(errors, ZLIB_STREAM_ERROR);
     EXPECT_GT(partial.size(), 0);
     EXPECT_LT(partial.size(), original.size());
@@ -62,12 +61,12 @@ UNIT_TEST(Compression, Uncompress_TruncatedStream) {
 }
 
 UNIT_TEST(Compression, Uncompress_Empty) {
-    // An empty blob isn't a zlib stream, so uncompress should throw, while uncompressBestEffort should unpack it into
-    // nothing and report it.
+    // An empty blob isn't a zlib stream, so uncompress should throw, and without throwing, unpack it into nothing and
+    // report it.
     EXPECT_THROW(zlib::uncompress(Blob()), Exception);
 
     ZlibErrors errors;
-    EXPECT_EQ(zlib::uncompressBestEffort(Blob(), 0, &errors).size(), 0);
+    EXPECT_EQ(zlib::uncompress(Blob(), 0, &errors).size(), 0);
     EXPECT_EQ(errors, ZLIB_STREAM_ERROR);
 }
 
