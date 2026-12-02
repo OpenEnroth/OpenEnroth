@@ -108,8 +108,6 @@ std::string LowercaseFileSystem::_displayPath(FileSystemPathView path) const {
 
 std::tuple<FileSystemPath, LowercaseFileSystem::Node *, FileSystemPathView> LowercaseFileSystem::walk(FileSystemPathView path) const {
     Node *node = _trie.root();
-    if (path.isEmpty())
-        return {FileSystemPath(), node, FileSystemPathView()};
 
     FileSystemPath basePath;
     for (std::string_view chunk : path.split()) {
