@@ -3155,8 +3155,7 @@ int Actor::DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const V
         if (engine->config->settings.ShowHits.value())
             engine->_statusBar->setEvent(LSTR_S_STUNS_S, character->name, pMonster->GetDisplayName());
     }
-    if (hit_will_paralyze && pMonster->CanAct() &&
-        pMonster->DoesDmgTypeDoDamage(DAMAGE_EARTH)) {
+    if (hit_will_paralyze && pMonster->CanBeDamaged() && !pMonster->buffs[ACTOR_BUFF_PARALYZED].Active() && pMonster->DoesDmgTypeDoDamage(DAMAGE_EARTH)) {
         CombinedSkillValue maceSkill = character->getActualSkillValue(SKILL_MACE);
         pMonster->buffs[ACTOR_BUFF_PARALYZED].Apply(pParty->GetPlayingTime() + Duration::fromMinutes(maceSkill.level()), maceSkill.mastery(), 0, 0, -1);
         if (engine->config->settings.ShowHits.value())
