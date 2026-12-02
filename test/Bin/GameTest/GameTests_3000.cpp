@@ -84,12 +84,12 @@ GAME_TEST(Issues, Issue3009) {
 }
 
 GAME_TEST(Issues, Issue3038) {
-    // The animation over a portrait that was still playing when a new game started went on playing over the new party.
+    // A sparkle over a portrait kept playing after a new game was started.
     auto animTape = tapes.custom([] { return EngineIocContainer::ResolveSpellFxRenderer()->pCharacterBuffs[0].bRender != 0; });
     game.startNewGame();
     test.startTaping();
     pParty->setHoldingItem(Item(ITEM_HORSESHOE));
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Use the horseshoe on the first character, which plays the animation.
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Use the horseshoe on the first character, which starts a sparkle.
     game.tick();
     game.startNewGame();
 
