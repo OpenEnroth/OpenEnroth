@@ -13,6 +13,7 @@
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 
 #include "GUI/UI/UIDialogue.h"
@@ -128,6 +129,23 @@ GAME_TEST(Issues, Issue3049) {
         ASSERT_TRUE(specialAttackTape.flatten().contains(SPECIAL_ATTACK_BREAK_WEAPON)); // A golem hit triggered Break Weapon.
         EXPECT_EQ(brokenTape, armed ? tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD) : tape(ITEM_NULL));
     }
+}
+
+GAME_TEST(Issues, Issue3051) {
+    // A chest trap went off at the position its chest slot had on the previous map, and missed the party.
+    auto hpTape = charTapes.hp(0);
+    auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame(); // Emerald Island has a chest 1 of its own.
+    prepareForBattleTest();
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Chest 1 here is two chests on opposite sides of the map.
+    test.startTaping();
+    game.pointMouseAtFace(3887);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_EQ(trappedTape, tape(true, false)); // The trap went off.
+    EXPECT_LT(hpTape.delta(), 0); // The explosion hit the knight next to the chest.
 }
 
 GAME_TEST(Issues, Issue3061) {
