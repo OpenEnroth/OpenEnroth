@@ -1517,18 +1517,28 @@ GAME_TEST(Issues, Issue1492d) {
     // Light spells cost no mana at noon, so a shift-click with Light Bolt as the quick spell should cast it even with
     // no mana left.
     prepareForShiftClickTest(game, SKILL_LIGHT, SPELL_LIGHT_LIGHT_BOLT, 0);
-    while (pParty->uCurrentHour != 12)
-        game.tick();
     test.startTaping();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    for (int i = 0; i < 3; i++) {
+        game.pressGuiButton("Rest_Wait1Hour");
+        game.tick(2); // An hour of waiting takes two frames.
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    ASSERT_EQ(pParty->uCurrentHour, 12); // A new game starts at 9am.
     Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY);
 
     auto hpTape = actorTapes.hp(goblin->id);
+    auto mpTape = charTapes.mp(0);
     auto soundsTape = tapes.sounds();
     game.pointMouseAtActor(goblin->id);
     game.pressAndReleaseButton(BUTTON_LEFT, MOD_SHIFT);
     game.tick();
 
     EXPECT_LT(hpTape.delta(), 0); // The Light Bolt hit the goblin.
+    EXPECT_EQ(mpTape, tape(0));
     EXPECT_MISSES(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
     EXPECT_MISSES(soundsTape.flatten(), SOUND_spellfail0201);
 }
