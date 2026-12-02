@@ -360,6 +360,9 @@ void GenerateItemsInChest() {
 }
 
 void UpdateChestPositions() {
+    for (Chest &chest : vChests)
+        chest.position.reset();
+
     std::unordered_map<int, std::vector<Vec3f>> pointsByChestId;
 
     auto processEvent = [&](int eventId, const Vec3f &position) {
