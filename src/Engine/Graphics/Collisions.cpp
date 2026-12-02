@@ -744,8 +744,9 @@ void ProcessActorCollisionsBLV(Actor &actor, bool isAboveGround, bool isFlying) 
     }
 }
 
-void ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
+bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
     int actorRadius = !isFlying ? 40 : actor.radius;
+    bool result = false;
 
     collision_state.total_move_distance = 0;
     collision_state.check_hi = true;
@@ -794,11 +795,12 @@ void ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
         if (fuzzyEquals(collision_state.adjusted_move_distance, collision_state.move_distance))
             break; // No collision happened.
 
+        result = true;
         collision_state.total_move_distance += collision_state.adjusted_move_distance;
         int id = collision_state.pid.id();
         ObjectType type = collision_state.pid.type();
 
-        if (type == OBJECT_Actor) {
+        if (type == OBJECT_Actor && actor.aiState != Thrown) {
             if (!pParty->bTurnBasedModeOn || (pTurnEngine->turn_stage != TE_ATTACK && pTurnEngine->turn_stage != TE_MOVEMENT)) {
                 bool isFriendly = actor.monsterInfo.hostilityType == HOSTILITY_FRIENDLY;
                 bool otherFriendly = pActors[id].monsterInfo.hostilityType == HOSTILITY_FRIENDLY;
@@ -819,7 +821,7 @@ void ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
 
                 if (pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active())
                     pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Reset();
-            } else {
+            } else if (actor.aiState != Thrown) {
                 Actor::AI_FaceObject(actor.id, collision_state.pid, nullptr);
             }
         }
@@ -859,6 +861,7 @@ void ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
 
         actor.velocity *= 0.89263916f; // was 58500 fp
     }
+    return result;
 }
 
 /**
