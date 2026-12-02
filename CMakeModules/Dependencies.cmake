@@ -52,7 +52,7 @@ macro(resolve_dependencies) # Intentionally a macro - we want set() to work in p
     if(OE_USE_PREBUILT_DEPENDENCIES)
         # "r9" is version as set in yml files in OpenEnroth_Dependencies, "master" is a branch name. This way it's
         # possible to test with dependencies built from different branches of the OpenEnroth_Dependencies repo.
-        set(PREBUILT_DEPS_TAG "deps_r9_macos_26")
+        set(PREBUILT_DEPS_TAG "deps_r9_master")
 
         message(STATUS "Using prebuilt dependencies with PREBUILT_DEPS_TAG=${PREBUILT_DEPS_TAG}")
 
