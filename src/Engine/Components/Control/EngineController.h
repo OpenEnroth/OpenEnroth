@@ -69,6 +69,7 @@ class EngineController {
     void moveMouse(Pointi point);
 
     void pressAndReleaseKey(PlatformKey key);
+    // TODO(captainurist): the two overloads that take a position should take mods too.
     void pressAndReleaseButton(PlatformMouseButton button, int x, int y);
     void pressAndReleaseButton(PlatformMouseButton button, Pointi point);
 
