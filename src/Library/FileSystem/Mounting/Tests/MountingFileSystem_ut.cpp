@@ -87,6 +87,22 @@ UNIT_TEST(MountingFileSystem, SimpleMerge) {
     }));
 }
 
+UNIT_TEST(MountingFileSystem, LsVirtualDirMissingInMount) {
+    // ls of a virtual directory should list what's mounted in it, even if the mount above has nothing or a file there.
+    MemoryFileSystem base("");
+    MemoryFileSystem mfs("");
+    mfs.write("c", Blob());
+
+    MountingFileSystem fs("");
+    fs.mount("", &base);
+    fs.mount("a/b", &mfs);
+
+    EXPECT_EQ(fs.ls("a"), std::vector<DirectoryEntry>({{"b", FILE_DIRECTORY}}));
+
+    base.write("a", Blob());
+    EXPECT_EQ(fs.ls("a"), std::vector<DirectoryEntry>({{"b", FILE_DIRECTORY}}));
+}
+
 UNIT_TEST(MountingFileSystem, WriteIntoVfs) {
     MemoryFileSystem mfs("");
 
