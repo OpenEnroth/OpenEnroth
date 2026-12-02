@@ -251,8 +251,8 @@ void stru262_TurnBased::AITurnBasedAction() {
         }
 
         if (!(curr_actor->attributes & ACTOR_STAND_IN_QUEUE) &&
-            !curr_actor->buffs[ACTOR_BUFF_STONED].Expired() &&
-            !curr_actor->buffs[ACTOR_BUFF_PARALYZED].Expired()) {
+            !curr_actor->buffs[ACTOR_BUFF_STONED].Active() &&
+            !curr_actor->buffs[ACTOR_BUFF_PARALYZED].Active()) {
             curr_actor->currentActionTime += animTimer->dt();
             if (curr_actor->currentActionTime >=
                 curr_actor->currentActionLength) {
@@ -266,8 +266,7 @@ void stru262_TurnBased::AITurnBasedAction() {
                     curr_actor->currentActionLength = 0_ticks;
                     curr_actor->aiState = Dead;
                     curr_actor->UpdateAnimation();
-                } else if ((curr_actor->aiState > Removed) &&
-                           (curr_actor->aiState < Disabled)) {
+                } else if (curr_actor->aiState != Dead && curr_actor->aiState != Removed && curr_actor->aiState != Disabled) {
                     Actor::AI_StandOrBored(i, target_pid, 32_ticks, &v14);
                 }
             }
