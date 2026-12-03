@@ -108,6 +108,8 @@ bool Chest::open(int uChestID, Pid objectPid, std::optional<Vec3f> objectPoint) 
                 pOut.z -= frame->scale * frame->sprites[0]->height() / 2; // The renderer draws these up from their position.
             pSpellObject.vPosition = pOut;
 
+            // TODO(captainurist): draw SPRITE_NO_Z_BUFFER sprites without the depth test, nothing reads the flag now.
+            //                     A tall cabinet the party stands against can hide part of the explosion.
             pSpellObject.uAttributes = SPRITE_IGNORE_RANGE | SPRITE_NO_Z_BUFFER;
             pSpellObject.uSectorID = pIndoor->GetSector(pSpellObject.vPosition);
             pSpellObject.timeSinceCreated = 0_ticks;
