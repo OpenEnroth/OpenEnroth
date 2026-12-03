@@ -368,13 +368,13 @@ void UpdateChestPositions() {
     const std::vector<BLVFace> &faces = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR ? pOutdoor->faces : pIndoor->faces;
     for (const BLVFace &face : faces)
         if (face.eventId && engine->_localEventMap.hasEvent(face.eventId))
-            for (const EvtInstruction &event : engine->_localEventMap.function(face.eventId)) // Vanilla MM7 scripts can open a different chest on each branch, e.g. Castle Gloaming's event 181.
+            for (const EvtInstruction &event : engine->_localEventMap.function(face.eventId)) // Vanilla MM7 scripts can pick the chest by branch, e.g. Castle Gloaming's event 181.
                 if (event.opcode == EVENT_OpenChest)
                     pointsByChestId[event.data.chest_id].push_back(face.boundingBox.center());
 
     for (const auto &[chestId, points] : pointsByChestId) {
         Vec3f center = std::accumulate(points.begin(), points.end(), Vec3f()) / points.size();
-        if (std::ranges::all_of(points, [&](Vec3f point) { return (point - center).lengthSqr() <= 256 * 256; })) // Faces more than half an ODM tile apart make a wormhole chest.
+        if (std::ranges::all_of(points, [&](Vec3f point) { return (point - center).lengthSqr() <= 256 * 256; })) // A face over half an ODM tile from the center makes a wormhole chest.
             vChests[chestId].position = center;
     }
 }

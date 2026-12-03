@@ -130,18 +130,18 @@ GAME_TEST(Issues, Issue3049) {
 }
 
 GAME_TEST(Issues, Issue3051) {
-    // A chest trap went off at the position its chest slot had on the previous map, and missed the party.
+    // A chest trap exploded far from its chest and missed the party.
     auto hpTape = charTapes.hp(0);
     auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame(); // Emerald Island has a chest 1 of its own.
     prepareForBattleTest();
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Chest 1 here is a wormhole chest, opened from both ends of the map.
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Chest 1 here is a wormhole chest, opened from two places far apart.
     test.startTaping();
     game.pointMouseAtFace(3887);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
 
-    EXPECT_EQ(trappedTape, tape(true, false)); // The trap went off.
+    ASSERT_EQ(trappedTape, tape(true, false)); // The click reached the chest.
     EXPECT_LT(hpTape.delta(), 0); // The explosion hit the knight next to the chest.
 }
