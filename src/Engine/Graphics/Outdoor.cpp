@@ -894,7 +894,6 @@ OutdoorLocation::~OutdoorLocation() {
 }
 
 // TODO(pskelton): Magic numbers
-// TODO(pskelton): check pointer maths for updating fly and waterwalk overlays
 // TODO(pskelton): Split function up
 // TODO(pskelton): Pass party as param
 //----- (00473893) --------------------------------------------------------
@@ -903,7 +902,6 @@ void ODM_ProcessPartyActions() {
     pParty->uFlags &= ~PARTY_FLAG_STANDING_ON_WATER;
     if (pParty->WaterWalkActive()) {
         waterWalkActive = true;
-        engine->_persistentVariables.decorVars[20 * pParty->pPartyBuffs[PARTY_BUFF_WATER_WALK].overlayId + 119] |= 1;
         if (!pParty->pPartyBuffs[PARTY_BUFF_WATER_WALK].isGM &&
             pParty->pCharacters[pParty->pPartyBuffs[PARTY_BUFF_WATER_WALK].caster].mana <= 0)
             waterWalkActive = false;
@@ -1228,20 +1226,14 @@ void ODM_ProcessPartyActions() {
             partyNewPos.z = partyOldFlightZ + 4 * TrigLUT.cos(gameTimer->time().realtimeMilliseconds());
         }
 
-        if (pParty->FlyActive())
-            engine->_persistentVariables.decorVars[20 * pParty->pPartyBuffs[PARTY_BUFF_FLY].overlayId + 119] &= 0xFE;
         pParty->uFallStartZ = partyNewPos.z;
     } else if (partyNewPos.z < currentGroundLevel) {
         partyNewPos.z = currentGroundLevel;
         partyInputSpeed.z = 0;
         pParty->uFallStartZ = currentGroundLevel;
         partyOldFlightZ = partyNewPos.z;
-        if (pParty->FlyActive())
-            engine->_persistentVariables.decorVars[20 * pParty->pPartyBuffs[PARTY_BUFF_FLY].overlayId + 119] |= 1;
     } else {
         partyOldFlightZ = partyNewPos.z;
-        if (pParty->FlyActive())
-            engine->_persistentVariables.decorVars[20 * pParty->pPartyBuffs[PARTY_BUFF_FLY].overlayId + 119] |= 1;
     }
     //------------------------------------------
 
@@ -1356,13 +1348,8 @@ void ODM_ProcessPartyActions() {
         if (waterMoveY || waterMoveX) {
             if (waterWalkActive) {
                 pParty->uFlags &= ~PARTY_FLAG_STANDING_ON_WATER;
-                engine->_persistentVariables.decorVars[20 * pParty->pPartyBuffs[PARTY_BUFF_WATER_WALK].overlayId + 119] |= 1;
-                if (!partyNewXOnLand || !partyNewYOnLand) {
-                    if (!pParty->bFlying) {
-                        pParty->uFlags |= PARTY_FLAG_STANDING_ON_WATER;
-                        engine->_persistentVariables.decorVars[20 * pParty->pPartyBuffs[PARTY_BUFF_WATER_WALK].overlayId + 119] &= 0xFFFE;
-                    }
-                }
+                if ((!partyNewXOnLand || !partyNewYOnLand) && !pParty->bFlying)
+                    pParty->uFlags |= PARTY_FLAG_STANDING_ON_WATER;
             }
         }
 
