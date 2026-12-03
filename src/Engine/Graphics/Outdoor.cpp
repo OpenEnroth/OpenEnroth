@@ -950,11 +950,14 @@ void ODM_ProcessPartyActions() {
 
      // is party standing on any trigger faces
     int triggerID = 0;
+    Pid triggerPid;
     if (!partyNotTouchingFloor) {
         if (pParty->floor_face_id != floorFaceId && floorFaceId != -1) {
             const BLVFace &face = pOutdoor->faces[floorFaceId];
-            if (face.attributes & FACE_PRESSURE_PLATE)
+            if (face.attributes & FACE_PRESSURE_PLATE) {
                 triggerID = face.eventId;
+                triggerPid = Pid::face(floorFaceId);
+            }
         }
         pParty->floor_face_id = floorFaceId;
     }
@@ -1379,7 +1382,7 @@ void ODM_ProcessPartyActions() {
 
     // Falling damage
     if (!triggerID ||
-        (runEvent(EvtContext(EVT_SOURCE_MAP, triggerID)), pParty->pos.x == partyNewPos.x) &&
+        (runEvent(EvtContext(EVT_SOURCE_MAP, triggerID, triggerPid, pParty->pos)), pParty->pos.x == partyNewPos.x) &&
         pParty->pos.y == partyNewPos.y && pParty->pos.z == partyNewPos.z) {
         if (((pParty->pos.z <= newGroundLevel || partyHasHitModel) && savedZSpeed < 0)) {
             pParty->velocity.z = 0;

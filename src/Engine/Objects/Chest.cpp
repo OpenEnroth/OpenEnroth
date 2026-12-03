@@ -46,17 +46,18 @@ static Vec3f faceCenter(Pid facePid) {
 }
 
 /**
- * @param touchPoint                    Point of the chest the party touched.
- * @return                              Where a trap on the chest explodes, halfway from that point to the party's
- *                                      eyes, but at most 256 units from the chest.
+ * @param chestPoint                    Point on the chest to start from.
+ * @return                              Where a trap on the chest explodes, between `chestPoint` and the party's eyes.
+ *                                      That's halfway, but at most 256 units from `chestPoint`, and it moves no
+ *                                      nearer than 64 to the eyes.
  */
-static Vec3f trapExplosionPoint(Vec3f touchPoint) {
-    Vec3f toEyes = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) - touchPoint;
+static Vec3f trapExplosionPoint(Vec3f chestPoint) {
+    Vec3f toEyes = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) - chestPoint;
     float distance = toEyes.length();
     if (distance <= 64)
-        return touchPoint;
-    float step = std::min({distance / 2, 256.0f, distance - 64}); // Nearer than 64 to the eyes, the sprite would cross the near clip plane.
-    return touchPoint + toEyes * (step / distance);
+        return chestPoint;
+    float step = std::min({distance / 2, 256.0f, distance - 64}); // Nearer to the eyes, the sprite can fall behind the near clip plane and not be drawn.
+    return chestPoint + toEyes * (step / distance);
 }
 
 bool Chest::open(int uChestID, Pid objectPid, std::optional<Vec3f> objectPoint) {
@@ -84,16 +85,14 @@ bool Chest::open(int uChestID, Pid objectPid, std::optional<Vec3f> objectPoint) 
             int pRandom = grng->random(4); // Not sure if this should be grng or vrng, so we'd rather err on the side of safety.
             int objId = objectPid.id();
 
-            // TODO(captainurist): pass the face from pressure plates too, this explodes near the map origin without one.
-            //                     MM6's d04 and sci-fi maps open chests by stepping on a face.
-            Vec3f objectPos;
+            Vec3f chestPoint;
             if (objectPid.type() == OBJECT_Decoration) {
-                objectPos = pLevelDecorations[objId].vPosition +
+                chestPoint = pLevelDecorations[objId].vPosition +
                     Vec3f(0, 0, pDecorationTable->decoration(pLevelDecorations[objId].uDecorationDescID)->uDecorationHeight / 2);
             } else if (objectPid.type() == OBJECT_Face) {
-                objectPos = objectPoint ? *objectPoint : faceCenter(objectPid); // Telekinesis doesn't pass a touch point.
+                chestPoint = objectPoint ? *objectPoint : faceCenter(objectPid); // Telekinesis passes no point.
             }
-            Vec3f pOut = trapExplosionPoint(objectPos);
+            Vec3f explosionPoint = trapExplosionPoint(chestPoint);
 
             pSpellObject.containing_item.Reset();
             pSpellObject.spell_skill = MASTERY_NONE;
@@ -104,14 +103,14 @@ bool Chest::open(int uChestID, Pid objectPid, std::optional<Vec3f> objectPoint) 
             pSpellObject.uObjectDescID = pObjectTable->ObjectIDByItemID(pSpellObject.spriteId);
 
             SpriteFrame *frame = pSpellObject.spriteFrame();
+            pSpellObject.vPosition = explosionPoint;
             if (!(frame->flags & SPRITE_FRAME_CENTER))
-                pOut.z -= frame->scale * frame->sprites[0]->height() / 2; // The renderer draws these up from their position.
-            pSpellObject.vPosition = pOut;
+                pSpellObject.vPosition.z -= frame->scale * frame->sprites[0]->height() / 2; // The renderer draws these up from their position.
 
             // TODO(captainurist): draw SPRITE_NO_Z_BUFFER sprites without the depth test, nothing reads the flag now.
             //                     A tall cabinet the party stands against can hide part of the explosion.
             pSpellObject.uAttributes = SPRITE_IGNORE_RANGE | SPRITE_NO_Z_BUFFER;
-            pSpellObject.uSectorID = pIndoor->GetSector(pSpellObject.vPosition);
+            pSpellObject.uSectorID = pIndoor->GetSector(explosionPoint); // The sprite's own position can sit under the floor.
             pSpellObject.timeSinceCreated = 0_ticks;
             pSpellObject.spell_caster_pid = Pid();
             pSpellObject.spell_target_pid = Pid();
