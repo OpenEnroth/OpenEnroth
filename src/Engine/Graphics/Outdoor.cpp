@@ -894,7 +894,6 @@ OutdoorLocation::~OutdoorLocation() {
 }
 
 // TODO(pskelton): Magic numbers
-// TODO(pskelton): check pointer maths for updating fly and waterwalk overlays
 // TODO(pskelton): Split function up
 // TODO(pskelton): Pass party as param
 //----- (00473893) --------------------------------------------------------
