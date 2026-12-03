@@ -1,5 +1,6 @@
 #include <set>
 #include <string>
+#include <tuple>
 #include <utility>
 
 #include "Testing/Game/GameTest.h"
@@ -9,6 +10,7 @@
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
@@ -125,5 +127,39 @@ GAME_TEST(Issues, Issue3049) {
 
         ASSERT_TRUE(specialAttackTape.flatten().contains(SPECIAL_ATTACK_BREAK_WEAPON)); // A golem hit triggered Break Weapon.
         EXPECT_EQ(brokenTape, armed ? tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD) : tape(ITEM_NULL));
+    }
+}
+
+GAME_TEST(Issues, Issue3061) {
+    // Liches took damage from Mind and Body spells.
+    for (auto [spell, impact, immune] : {std::tuple(SPELL_MIND_MIND_BLAST, SPRITE_SPELL_MIND_MIND_BLAST_IMPACT, true),
+                                         std::tuple(SPELL_BODY_HARM, SPRITE_SPELL_BODY_HARM_IMPACT, true),
+                                         std::tuple(SPELL_FIRE_FIRE_BOLT, SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT, false)}) {
+        SCOPED_TRACE(fmt::format("spell={}", std::to_underlying(spell)));
+        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        auto hpTape = charTapes.hp(0);
+        auto spritesTape = tapes.sprites();
+
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        prepareForBattleTest();
+
+        Character &lich = pParty->pCharacters[0];
+        lich.inventory.add(Item(ITEM_QUEST_LICH_JAR_EMPTY)); // A Lich without a jar of their own loses HP over time.
+        setEvtVariable(lich, VAR_Class, std::to_underlying(CLASS_LICH));
+
+        engine->config->debug.NoActors.setValue(false);
+        Actor *cleric = game.spawnMonster(pParty->pos + Vec3f(0, 1500, 0), MONSTER_CLERIC_SUN_B, SPAWN_STATIONARY);
+        cleric->monsterInfo.spell1Id = spell;
+        cleric->monsterInfo.spell1UseChance = 100;
+        game.tick(65); // The cleric casts twice.
+
+        ASSERT_TRUE(spritesTape.flatten().contains(impact)); // The spell hit the party.
+        if (immune) {
+            EXPECT_EQ(hpTape.size(), 1);
+        } else {
+            EXPECT_LT(hpTape.back(), hpTape.front());
+        }
     }
 }

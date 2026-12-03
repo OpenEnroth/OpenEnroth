@@ -1157,15 +1157,6 @@ Color Character::GetExperienceDisplayColor() {
 
 //----- (0048D4B3) --------------------------------------------------------
 int Character::CalculateIncommingDamage(DamageType dmg_type, int dmg) {
-    // TODO(captainurist): these are some weird casts to CharacterAttributeType
-    if (classType == CLASS_LICH &&
-        ((Attribute)dmg_type == ATTRIBUTE_RESIST_MIND ||
-         (Attribute)dmg_type == ATTRIBUTE_RESIST_BODY ||
-         (Attribute)dmg_type == ATTRIBUTE_RESIST_SPIRIT))  // TODO(_): determine if spirit
-                                                          // resistance should be handled
-                                                          // by body res. modifier
-        return 0;  // liches are not affected by self magics
-
     int resist_value = 0;
     switch (dmg_type) {  // get resistance
         case DAMAGE_FIRE:
@@ -1192,6 +1183,9 @@ int Character::CalculateIncommingDamage(DamageType dmg_type, int dmg) {
         default:
             break;
     }
+
+    if (classType == CLASS_LICH && resist_value >= 200)
+        return 0; // Promotion sets a Lich's Mind and Body resistance to 200, and Spirit damage is resisted with Body.
 
     int player_luck = GetActualLuck();
     signed int res_rand_divider =
