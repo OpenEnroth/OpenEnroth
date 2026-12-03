@@ -76,8 +76,9 @@ static std::vector<Path> resolvePaths(Environment *environment, const PathResolu
 
     std::vector<Path> result;
 
-#ifndef __ANDROID__ // On Android the game data goes into app storage, never into the working directory.
-    // Otherwise we check PWD first.
+    // Otherwise we check PWD first, but not on Android, where the game data goes into app storage and never into the
+    // working directory.
+#ifndef __ANDROID__
     result.push_back(fs::cwd());
 #endif
 

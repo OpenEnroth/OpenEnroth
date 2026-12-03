@@ -239,7 +239,7 @@ void GameStarter::resolveDataPath(Environment *environment, GameStarterOptions *
 
     // TODO(captainurist): show this in a message box once we have proper user-facing error reporting.
     if (candidates.empty())
-        throw Exception("Device doesn't have any storage to look for game data in");
+        throw Exception("Couldn't find any folder to look for game data in");
 
     for (int i = 0; i < candidates.size(); i++) {
         std::string missingFile;
