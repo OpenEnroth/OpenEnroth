@@ -155,6 +155,7 @@ class Character {
     int GetActualAge() const;
     int GetBaseResistance(Attribute a2) const;
     int GetActualResistance(Attribute resistance) const;
+    bool isImmuneTo(DamageType damageType) const;
     void SetRecoveryTime(Duration sRecoveryTime);
     void RandomizeName();
     Condition GetMajorConditionIdx() const;

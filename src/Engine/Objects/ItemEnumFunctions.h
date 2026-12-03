@@ -3,6 +3,7 @@
 #include <cassert>
 #include <string>
 #include <initializer_list>
+#include <optional>
 #include <utility>
 
 #include "Engine/Objects/CharacterEnums.h"
@@ -20,6 +21,25 @@ class Localization;
 //
 
 std::string displayNameForDamageType(DamageType damageType, Localization *localization);
+
+/**
+ * @param damageType                    Damage type to look up.
+ * @return                              Resistance that protects a character against this damage type, or `std::nullopt` if
+ *                                      characters can't resist it.
+ */
+// TODO(captainurist): return ATTRIBUTE_NULL instead of std::optional once it exists, see Item::standardEnchantment.
+inline std::optional<Attribute> resistanceForDamageType(DamageType damageType) {
+    switch (damageType) {
+    case DAMAGE_FIRE:       return ATTRIBUTE_RESIST_FIRE;
+    case DAMAGE_AIR:        return ATTRIBUTE_RESIST_AIR;
+    case DAMAGE_WATER:      return ATTRIBUTE_RESIST_WATER;
+    case DAMAGE_EARTH:      return ATTRIBUTE_RESIST_EARTH;
+    case DAMAGE_SPIRIT:     return ATTRIBUTE_RESIST_SPIRIT;
+    case DAMAGE_MIND:       return ATTRIBUTE_RESIST_MIND;
+    case DAMAGE_BODY:       return ATTRIBUTE_RESIST_BODY;
+    default:                return std::nullopt; // Also covers out-of-range values, scripts pass the damage type as a raw byte.
+    }
+}
 
 
 //

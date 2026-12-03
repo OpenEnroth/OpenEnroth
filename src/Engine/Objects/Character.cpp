@@ -25,6 +25,7 @@
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
+#include "Engine/Objects/ItemEnumFunctions.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteEnumFunctions.h"
 #include "Engine/Party.h"
@@ -1157,41 +1158,11 @@ Color Character::GetExperienceDisplayColor() {
 
 //----- (0048D4B3) --------------------------------------------------------
 int Character::CalculateIncommingDamage(DamageType dmg_type, int dmg) {
-    // TODO(captainurist): these are some weird casts to CharacterAttributeType
-    if (classType == CLASS_LICH &&
-        ((Attribute)dmg_type == ATTRIBUTE_RESIST_MIND ||
-         (Attribute)dmg_type == ATTRIBUTE_RESIST_BODY ||
-         (Attribute)dmg_type == ATTRIBUTE_RESIST_SPIRIT))  // TODO(_): determine if spirit
-                                                          // resistance should be handled
-                                                          // by body res. modifier
-        return 0;  // liches are not affected by self magics
+    if (isImmuneTo(dmg_type))
+        return 0;
 
-    int resist_value = 0;
-    switch (dmg_type) {  // get resistance
-        case DAMAGE_FIRE:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_FIRE);
-            break;
-        case DAMAGE_AIR:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_AIR);
-            break;
-        case DAMAGE_WATER:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_WATER);
-            break;
-        case DAMAGE_EARTH:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_EARTH);
-            break;
-        case DAMAGE_SPIRIT:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_SPIRIT);
-            break;
-        case DAMAGE_MIND:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_MIND);
-            break;
-        case DAMAGE_BODY:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_BODY);
-            break;
-        default:
-            break;
-    }
+    std::optional<Attribute> resistance = resistanceForDamageType(dmg_type);
+    int resist_value = resistance ? GetActualResistance(*resistance) : 0;
 
     int player_luck = GetActualLuck();
     signed int res_rand_divider =
@@ -2071,6 +2042,12 @@ int Character::GetActualResistance(Attribute resistance) const {
     if (classType == CLASS_LICH && result > 200)
         result = 200;
     return result;
+}
+
+bool Character::isImmuneTo(DamageType damageType) const {
+    // This deviates from vanilla MM7. Vanilla zeroes damage only for a Lich, and does it for any element whose resistance
+    // has reached 200, while other classes are never immune at any resistance.
+    return classType == CLASS_LICH && (damageType == DAMAGE_MIND || damageType == DAMAGE_BODY || damageType == DAMAGE_SPIRIT);
 }
 
 //----- (0048E8F5) --------------------------------------------------------
