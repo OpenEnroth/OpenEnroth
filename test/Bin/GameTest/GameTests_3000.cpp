@@ -131,7 +131,7 @@ GAME_TEST(Issues, Issue3049) {
 }
 
 GAME_TEST(Issues, Issue3061) {
-    // Liches took damage from Mind and Body spells.
+    // A Lich should take no damage from Mind and Body spells, but should take Fire damage even at 200 Fire resistance.
     for (auto [spell, impact, immune] : {std::tuple(SPELL_MIND_MIND_BLAST, SPRITE_SPELL_MIND_MIND_BLAST_IMPACT, true),
                                          std::tuple(SPELL_BODY_HARM, SPRITE_SPELL_BODY_HARM_IMPACT, true),
                                          std::tuple(SPELL_FIRE_FIRE_BOLT, SPRITE_SPELL_FIRE_FIRE_BOLT_IMPACT, false)}) { // Vanilla MM7 makes a Lich at 200 Fire resistance immune to Fire, we don't.
