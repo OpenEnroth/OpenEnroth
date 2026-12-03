@@ -59,7 +59,8 @@ struct GlyphMetrics {
  * a font glyph by glyph, or `fromData` if the data is already laid out.
  *
  * Glyphs are addressed by a dense glyph index in `[0, size())`, with `index()` translating characters into
- * glyph indices.
+ * glyph indices. A character is looked up once, and its index then gets its metrics and image without another lookup.
+ * Being dense, glyph indices can also key per-glyph data kept outside the font, like the cells of a texture atlas.
  */
 class Font {
  public:
