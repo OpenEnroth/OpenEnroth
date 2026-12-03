@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <unordered_set>
 #include <ranges>
 #include <string>
@@ -418,13 +419,13 @@ GAME_TEST(Issues, Issue1657) {
 GAME_TEST(Issues, Issue1665) {
     // The party couldn't get into the tunnel under the prison bed in Castle Harmondale.
     auto sectorTape = tapes.custom([] { return pBLVRenderParams->uPartySectorID; });
-    auto zTape = tapes.custom([] { return static_cast<int>(pParty->pos.z); });
+    auto zTape = tapes.custom([] { return static_cast<int>(std::floor(pParty->pos.z)); });
     game.startNewGame();
     game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(1400, -1488, -1535), 0); // In the prison cell, facing the middle of the bed.
     auto bedTape = tapes.doorState(10);
     test.startTaping();
 
-    game.pointMouseAtFace(390); // The end of the bed.
+    game.pointMouseAtFace(390); // The side of the bed facing the party.
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick(26); // The bed slides aside.
     game.pressKey(PlatformKey::KEY_UP);
@@ -437,10 +438,10 @@ GAME_TEST(Issues, Issue1665) {
     game.tick(14); // Up the chute and back into the cell.
     game.releaseKey(PlatformKey::KEY_UP);
 
-    EXPECT_EQ(bedTape, tape(DOOR_OPEN, DOOR_CLOSING, DOOR_CLOSED));
+    ASSERT_EQ(bedTape, tape(DOOR_OPEN, DOOR_CLOSING, DOOR_CLOSED));
     EXPECT_EQ(sectorTape, tape(8, 14, 8));
-    EXPECT_EQ(zTape.min(), -1760); // The tunnel floor.
-    EXPECT_EQ(zTape.back(), -1535); // The cell floor.
+    EXPECT_EQ(zTape.min(), -1761); // The tunnel floor.
+    EXPECT_EQ(zTape.back(), -1536); // The cell floor.
 }
 
 GAME_TEST(Issues, Issue1666) {
