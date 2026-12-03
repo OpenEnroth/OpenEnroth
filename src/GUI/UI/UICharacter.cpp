@@ -1562,37 +1562,27 @@ void GUIWindow_CharacterRecord::CharacterUI_StatsTab_Draw(Character *player) {
     GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
                                      fmt::format("{}\t100 {}\n\n", localization->str(LSTR_DAMAGE), player->GetRangedDamageString()), pGUIWindow_CurrentMenu->frameRect);
 
+    auto formatResistance = [&] (LstrId lstr, Attribute resistance) {
+        return formatRightCol(lstr, player->GetActualResistance(resistance), player->GetBaseResistance(resistance), player->isImmuneTo(resistance));
+    };
+
     pY += 2 * assets->pFontArrus->GetHeight() - 4;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     formatRightCol(LSTR_FIRE, player->GetActualResistance(ATTRIBUTE_RESIST_FIRE),
-                                                    player->GetBaseResistance(ATTRIBUTE_RESIST_FIRE)), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_FIRE, ATTRIBUTE_RESIST_FIRE), pGUIWindow_CurrentMenu->frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     formatRightCol(LSTR_AIR, player->GetActualResistance(ATTRIBUTE_RESIST_AIR),
-                                                    player->GetBaseResistance(ATTRIBUTE_RESIST_AIR)), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_AIR, ATTRIBUTE_RESIST_AIR), pGUIWindow_CurrentMenu->frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     formatRightCol(LSTR_WATER, player->GetActualResistance(ATTRIBUTE_RESIST_WATER),
-                                                    player->GetBaseResistance(ATTRIBUTE_RESIST_WATER)), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_WATER, ATTRIBUTE_RESIST_WATER), pGUIWindow_CurrentMenu->frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     formatRightCol(LSTR_EARTH, player->GetActualResistance(ATTRIBUTE_RESIST_EARTH),
-                                                    player->GetBaseResistance(ATTRIBUTE_RESIST_EARTH)), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_EARTH, ATTRIBUTE_RESIST_EARTH), pGUIWindow_CurrentMenu->frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    bool immuneToMind = player->classType == CLASS_LICH && player->GetBaseResistance(ATTRIBUTE_RESIST_MIND) == 200;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     formatRightCol(LSTR_MIND, player->GetActualResistance(ATTRIBUTE_RESIST_MIND),
-                                                    player->GetBaseResistance(ATTRIBUTE_RESIST_MIND), immuneToMind), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_MIND, ATTRIBUTE_RESIST_MIND), pGUIWindow_CurrentMenu->frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    bool immuneToBody = player->classType == CLASS_LICH && player->GetBaseResistance(ATTRIBUTE_RESIST_BODY) == 200;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     formatRightCol(LSTR_BODY, player->GetActualResistance(ATTRIBUTE_RESIST_BODY),
-                                                    player->GetBaseResistance(ATTRIBUTE_RESIST_BODY), immuneToBody), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_BODY, ATTRIBUTE_RESIST_BODY), pGUIWindow_CurrentMenu->frameRect);
 }
 
 void GUIWindow_CharacterRecord::fillAwardsData() {

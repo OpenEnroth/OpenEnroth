@@ -1157,35 +1157,37 @@ Color Character::GetExperienceDisplayColor() {
 
 //----- (0048D4B3) --------------------------------------------------------
 int Character::CalculateIncommingDamage(DamageType dmg_type, int dmg) {
-    int resist_value = 0;
-    switch (dmg_type) {  // get resistance
+    std::optional<Attribute> resistance;
+    switch (dmg_type) {
         case DAMAGE_FIRE:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_FIRE);
+            resistance = ATTRIBUTE_RESIST_FIRE;
             break;
         case DAMAGE_AIR:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_AIR);
+            resistance = ATTRIBUTE_RESIST_AIR;
             break;
         case DAMAGE_WATER:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_WATER);
+            resistance = ATTRIBUTE_RESIST_WATER;
             break;
         case DAMAGE_EARTH:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_EARTH);
+            resistance = ATTRIBUTE_RESIST_EARTH;
             break;
         case DAMAGE_SPIRIT:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_SPIRIT);
+            resistance = ATTRIBUTE_RESIST_SPIRIT;
             break;
         case DAMAGE_MIND:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_MIND);
+            resistance = ATTRIBUTE_RESIST_MIND;
             break;
         case DAMAGE_BODY:
-            resist_value = GetActualResistance(ATTRIBUTE_RESIST_BODY);
+            resistance = ATTRIBUTE_RESIST_BODY;
             break;
         default:
             break;
     }
 
-    if (classType == CLASS_LICH && resist_value >= 200)
-        return 0; // Promotion sets a Lich's Mind and Body resistance to 200, and Spirit damage is resisted with Body.
+    if (resistance && isImmuneTo(*resistance))
+        return 0;
+
+    int resist_value = resistance ? GetActualResistance(*resistance) : 0;
 
     int player_luck = GetActualLuck();
     signed int res_rand_divider =
@@ -2065,6 +2067,10 @@ int Character::GetActualResistance(Attribute resistance) const {
     if (classType == CLASS_LICH && result > 200)
         result = 200;
     return result;
+}
+
+bool Character::isImmuneTo(Attribute resistance) const {
+    return classType == CLASS_LICH && GetActualResistance(resistance) >= 200; // Promotion sets a Lich's Mind and Body resistance to 200, and Spirit is resisted with Body.
 }
 
 //----- (0048E8F5) --------------------------------------------------------

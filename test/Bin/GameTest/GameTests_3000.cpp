@@ -130,7 +130,7 @@ GAME_TEST(Issues, Issue3049) {
     }
 }
 
-GAME_TEST(Issues, Issue3061) {
+GAME_TEST(Issues, Issue3061a) {
     // Liches took damage from Mind and Body spells.
     for (auto [spell, impact, immune] : {std::tuple(SPELL_MIND_MIND_BLAST, SPRITE_SPELL_MIND_MIND_BLAST_IMPACT, true),
                                          std::tuple(SPELL_BODY_HARM, SPRITE_SPELL_BODY_HARM_IMPACT, true),
@@ -161,5 +161,27 @@ GAME_TEST(Issues, Issue3061) {
         } else {
             EXPECT_LT(hpTape.back(), hpTape.front());
         }
+    }
+}
+
+GAME_TEST(Issues, Issue3061b) {
+    // The character screen showed Immune only for a Lich's Mind and Body, never for another element a Lich is immune to.
+    for (Class classType : {CLASS_WIZARD, CLASS_LICH}) {
+        SCOPED_TRACE(fmt::format("class={}", std::to_underlying(classType)));
+        test.prepareForNextTest();
+        auto textTape = tapes.allGUIWindowsText();
+        game.startNewGame();
+        test.startTaping();
+
+        setEvtVariable(pParty->pCharacters[0], VAR_Class, std::to_underlying(classType));
+        pParty->pPartyBuffs[PARTY_BUFF_RESIST_FIRE].Apply(pParty->GetPlayingTime() + Duration::fromHours(1), MASTERY_GRANDMASTER, 200, 0, 0);
+        game.goToInventory(0);
+        game.pressAndReleaseKey(PlatformKey::KEY_C); // Switch to the stats tab.
+        game.tick();
+
+        auto immuneRows = textTape.back()
+            .filter([](const std::string &text) { return text.contains("Immune"); })
+            .map([](const std::string &text) { return text.substr(0, text.find('\f')); }); // A row starts with its name, then a color code.
+        EXPECT_EQ(immuneRows, classType == CLASS_LICH ? tape<std::string>("Fire", "Mind", "Body") : AccessibleVector<std::string>());
     }
 }
