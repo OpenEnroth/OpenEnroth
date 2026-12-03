@@ -76,8 +76,11 @@ static std::vector<Path> resolvePaths(Environment *environment, const PathResolu
 
     std::vector<Path> result;
 
-    // Otherwise we check PWD first.
+    // Otherwise we check PWD first, but not on Android, where the game data goes into app storage and never into the
+    // working directory.
+#ifndef __ANDROID__
     result.push_back(fs::cwd());
+#endif
 
     // Then we check paths from registry on Windows,...
     for (const char *registryKey : config.registryKeys) {
@@ -96,9 +99,6 @@ static std::vector<Path> resolvePaths(Environment *environment, const PathResolu
     std::string internalPath = environment->path(PATH_ANDROID_STORAGE_INTERNAL);
     if (!internalPath.empty())
         result.push_back(Path(std::move(internalPath)));
-    // TODO(captainurist): need a mechanism to show user-visible errors. Commenting out for now.
-    //if (ANDROID && result.empty())
-    //    platform->showMessageBox("Device currently unsupported", "Your device doesn't have any storage so it is unsupported!");
 #endif
 
 #ifdef __APPLE__
