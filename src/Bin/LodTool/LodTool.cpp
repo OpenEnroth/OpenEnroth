@@ -15,6 +15,8 @@
 #include "Library/Image/ImageFunctions.h"
 #include "Library/Image/Pcx.h"
 #include "Library/Image/Png.h"
+#include "Library/Font/FontSheet.h"
+#include "Library/Font/Oef.h"
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/Magic/Magic.h"
 
@@ -115,6 +117,8 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
     case MAGIC_LOD_FONT_MM6:
     case MAGIC_LOD_FONT_MM6_COMPACT:
         return png::encode(renderFont(lod::decodeFont(data)));
+    case MAGIC_OE_FONT:
+        return png::encode(renderFontSheet(oef::decode(data)));
     default:
         throw Exception("Can't convert {} '{}' to png", formatDescription(magic(data)), data.displayPath());
     }
