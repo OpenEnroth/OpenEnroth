@@ -2046,10 +2046,7 @@ int Character::GetActualResistance(Attribute resistance) const {
 
 bool Character::isImmuneTo(DamageType damageType) const {
     // This deviates from vanilla MM7. Vanilla zeroes damage only for a Lich, and does it for any element whose resistance
-    // has reached 200, while other classes are never immune at any resistance. Promotion sets Mind and Body to 200, and
-    // those are the only rows vanilla's character screen ever shows as Immune, so the immunity is kept to them. Spirit
-    // has no row on that screen, and ATTRIBUTE_RESIST_SPIRIT returns the Body resistance (see GetActualResistance), so
-    // Spirit goes with Body.
+    // has reached 200, while other classes are never immune at any resistance.
     return classType == CLASS_LICH && (damageType == DAMAGE_MIND || damageType == DAMAGE_BODY || damageType == DAMAGE_SPIRIT);
 }
 
