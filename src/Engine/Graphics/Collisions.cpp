@@ -436,10 +436,6 @@ void CollideIndoorWithGeometry(bool ignore_ethereal) {
             if (face->isPortal() || !collision_state.bbox.intersects(face->boundingBox))
                 continue;
 
-            // TODO(pskelton): Modify game data face attribs to ethereal eventually - hack so that secret tunnel under prison bed can be accessed
-            if (engine->_currentLoadedMapId == MAP_CASTLE_HARMONDALE)
-                if (face_id == 385 || face_id == 405 || face_id == 4602 || face_id == 4606)
-                    continue;
             if (engine->_currentLoadedMapId == MAP_TEMPLE_OF_THE_LIGHT) // For #1706 glitch on waterway
                 if (face_id == 1181)
                     continue;

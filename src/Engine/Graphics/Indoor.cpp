@@ -326,6 +326,14 @@ void IndoorLocation::Load(std::string_view filename, int num_days_played, int re
 
     reconstruct(delta, this);
 
+    // TODO(captainurist): this should be a data patch.
+    // The tunnel under the prison bed in Castle Harmondale opens at the bottom of a steep chute, and the party can't
+    // get low enough there to fit under the wall above the opening. The .dlv and saves carry face attributes, so this
+    // has to come after reconstruct(delta).
+    if (pMapTable->GetMapInfo(filename) == MAP_CASTLE_HARMONDALE && faces.size() > 4606)
+        for (int faceId : {385, 386, 387, 388, 405, 4602, 4606}) // The wall strips around the opening and the tunnel ceiling just inside.
+            faces[faceId].attributes |= FACE_ETHEREAL;
+
     if (respawnTimed || respawnInitial)
         dlv.lastRespawnDay = num_days_played;
     if (respawnTimed)
