@@ -33,8 +33,9 @@ class TextureFrameTable {
     const std::shared_ptr<GraphicsImage> &animationFrame(int animationId, Duration frameTime);
 
     /**
-     * @param animationId               Animation index in this table.
-     * @return                          Texture names of all frames of the animation.
+     * @param animationId               Index of an animation's first frame in this table.
+     * @return                          Names in bitmaps.lod of the textures that the frames of the animation show.
+     *                                  Empty if the index is outside of the table.
      */
     std::vector<std::string> textureNames(int animationId) const;
 

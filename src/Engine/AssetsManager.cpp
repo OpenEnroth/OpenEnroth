@@ -121,7 +121,7 @@ const std::shared_ptr<GraphicsImage> &AssetsManager::getSprite(std::string_view 
     return i->second;
 }
 
-void AssetsManager::releaseUnusedImages(std::span<const std::string> bitmapNames, std::span<const std::string> spriteNames) {
+void AssetsManager::releaseUnusedImagesExcept(std::span<const std::string> bitmapNamesToKeep, std::span<const std::string> spriteNamesToKeep) {
     auto release = [](std::unordered_map<std::string, std::shared_ptr<GraphicsImage>> &cache, std::span<const std::string> namesToKeep) {
         std::unordered_set<std::string> keys;
         for (const std::string &name : namesToKeep)
@@ -131,6 +131,6 @@ void AssetsManager::releaseUnusedImages(std::span<const std::string> bitmapNames
     };
 
     release(images, {});
-    release(bitmaps, bitmapNames);
-    release(sprites, spriteNames);
+    release(bitmaps, bitmapNamesToKeep);
+    release(sprites, spriteNamesToKeep);
 }

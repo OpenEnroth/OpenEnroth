@@ -714,8 +714,8 @@ static std::vector<std::string> levelBitmapNames() {
 }
 
 /**
- * @return                              Names of the sprites that the actors, decorations and sprite objects of the
- *                                      loaded level show.
+ * @return                              Names in sprites.lod of the images that the actors, decorations and sprite
+ *                                      objects of the loaded level show.
  */
 static std::vector<std::string> levelSpriteNames() {
     std::unordered_set<int> spriteIds;
@@ -821,9 +821,9 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     render->pSortedBillboardRenderListD3D.fill(nullptr);
     pGameLoadingUI_ProgressBar->Release();
 
-    // Billboards, particles, projectiles and the hit map point at images without holding them, and the reset at the
-    // top cleared them.
-    assets->releaseUnusedImages(levelBitmapNames(), levelSpriteNames());
+    // Particles, projectiles, the hit map and the billboards point at images without holding them. The reset at the
+    // top emptied all of them but `pBillboardRenderList`, which every frame fills anew before reading it.
+    assets->releaseUnusedImagesExcept(levelBitmapNames(), levelSpriteNames());
 }
 
 //----- (004647AB) --------------------------------------------------------
@@ -1017,7 +1017,7 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     if (mouse)
         mouse->SetCursorImage("MICON1");
 
-    // Render billboards are used in hit tests, but we're releasing textures, so can't use them anymore.
+    // Render billboards are used in hit tests, and they point at images that the next level load frees.
     render->uNumBillboardsToDraw = 0;
 
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {

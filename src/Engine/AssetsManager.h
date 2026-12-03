@@ -18,7 +18,7 @@ class AssetsManager {
 
     /**
      * Removes an image from the cache if nobody else holds it. An image that's still held stays cached until
-     * `releaseUnusedImages()` finds it unused.
+     * `releaseUnusedImagesExcept()` finds it unused.
      *
      * @param image                     Image returned by one of the getters below, moved in and left empty. Can be
      *                                  null, and can be an image that's not in the cache, then this function does
@@ -40,10 +40,10 @@ class AssetsManager {
     /**
      * Removes all images that are held by nothing but the cache, apart from the ones named.
      *
-     * @param bitmapNames               Names of the bitmaps to keep, case-insensitive.
-     * @param spriteNames               Names of the sprites to keep, case-insensitive.
+     * @param bitmapNamesToKeep         Names as passed to `getBitmap()`, case-insensitive.
+     * @param spriteNamesToKeep         Names as passed to `getSprite()`, case-insensitive.
      */
-    void releaseUnusedImages(std::span<const std::string> bitmapNames, std::span<const std::string> spriteNames);
+    void releaseUnusedImagesExcept(std::span<const std::string> bitmapNamesToKeep, std::span<const std::string> spriteNamesToKeep);
 
     std::unique_ptr<GUIFont> pFontBookOnlyShadow;
     std::unique_ptr<GUIFont> pFontBookLloyds;
