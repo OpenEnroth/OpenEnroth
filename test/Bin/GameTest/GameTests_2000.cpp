@@ -117,46 +117,55 @@ GAME_TEST(Issues, Issue2003a) {
 }
 
 GAME_TEST(Issues, Issue2003b) {
-    // In turn-based mode a far-off monster whose paralysis wore off never got up from pain.
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    prepareForBattleTest({{CLASS_SORCERER, RACE_HUMAN}, {CLASS_CLERIC, RACE_HUMAN}});
-    engine->config->debug.NoActors.setValue(false);
+    // In turn-based mode a far-off monster that had been paralyzed never got up from pain, whether the paralysis wore
+    // off before armageddon hit it or after.
+    for (bool paralyzedThroughHit : {false, true}) {
+        SCOPED_TRACE(fmt::format("paralyzedThroughHit={}", paralyzedThroughHit));
+        test.prepareForNextTest();
+        engine->config->debug.NoActors.setValue(true);
+        engine->config->gameplay.RangedAttackDepth.setValue(8192); // Paralyze reaches beyond full AI range.
+        game.startNewGame();
+        test.startTaping();
+        prepareForBattleTest({{CLASS_SORCERER, RACE_HUMAN}, {CLASS_CLERIC, RACE_HUMAN}});
+        engine->config->debug.NoActors.setValue(false);
 
-    Character &sorcerer = pParty->pCharacters[0];
-    sorcerer.setSkillValue(SKILL_DARK, CombinedSkillValue(10, MASTERY_GRANDMASTER));
-    sorcerer.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
-    sorcerer.mana = 1000;
-    Character &cleric = pParty->pCharacters[1];
-    cleric.setSkillValue(SKILL_LIGHT, CombinedSkillValue(1, MASTERY_EXPERT)); // Paralyze lasts three minutes.
-    cleric.bHaveSpell[SPELL_LIGHT_PARALYZE] = true;
-    cleric.mana = 1000;
+        Character &sorcerer = pParty->pCharacters[0];
+        sorcerer.setSkillValue(SKILL_DARK, CombinedSkillValue(10, MASTERY_GRANDMASTER));
+        sorcerer.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
+        sorcerer.mana = 1000;
+        Character &cleric = pParty->pCharacters[1];
+        cleric.setSkillValue(SKILL_LIGHT, CombinedSkillValue(1, MASTERY_EXPERT)); // Paralyze lasts three minutes.
+        cleric.bHaveSpell[SPELL_LIGHT_PARALYZE] = true;
+        cleric.mana = 1000;
+        // Too far away for full AI and the turn queue. Up in the air, where the hills don't hide it.
+        int angelId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 1600), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
 
-    // Only the nearest actors get full AI and a place in the turn queue. With a crowd of titans nearer to the party,
-    // the angel stays out of both, within reach of a spell. Titans live through armageddon and keep their places.
-    for (int i = 0; i < engine->config->gameplay.MaxActiveAIActors.value(); i++)
-        game.spawnMonster(pParty->pos + Vec3f(0, -800, 0), MONSTER_TITAN_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
-    int angelId = game.spawnMonster(pParty->pos + Vec3f(0, 2000, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
+        auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+        auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
+        auto hpTape = actorTapes.hp(angelId);
+        auto paralyzedInPainTape = actorTapes.custom(angelId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState == InPain); });
+        game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, angelId);
+        if (!paralyzedThroughHit)
+            game.tick(59); // The paralysis wears off.
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
+        game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+        for (int i = 0; i < 42; i++) { // Armageddon hits, any paralysis left wears off over the next turns, and the angel gets up.
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+            game.tick();
+        }
 
-    auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
-    auto hpTape = actorTapes.hp(angelId);
-    auto stateTape = actorTapes.custom(angelId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState); });
-    game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, angelId);
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
-    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    for (int i = 0; i < 199; i++) { // Armageddon hits, the paralysis wears off over the next turns, and the angel gets up.
-        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
-        game.tick();
+        ASSERT_EQ(turnBasedTape, tape(false, true));
+        ASSERT_EQ(queuedTape, tape(false)); // The angel stayed out of the turn queue.
+        EXPECT_LT(hpTape.delta(), 0); // Armageddon hit it...
+        if (paralyzedThroughHit) {
+            EXPECT_EQ(paralyzedInPainTape, tape(std::pair(false, false), std::pair(true, false), std::pair(true, true), // ...it stayed in pain while paralyzed...
+                                                std::pair(false, true), std::pair(false, false))); // ...and got up once the paralysis wore off.
+        } else {
+            EXPECT_EQ(paralyzedInPainTape, tape(std::pair(false, false), std::pair(true, false), std::pair(false, false), // ...after the paralysis wore off...
+                                                std::pair(false, true), std::pair(false, false))); // ...and it got over the pain.
+        }
     }
-
-    ASSERT_EQ(turnBasedTape, tape(false, true));
-    ASSERT_EQ(queuedTape, tape(false)); // The angel stayed out of the turn queue.
-    EXPECT_LT(hpTape.delta(), 0); // Armageddon hit it...
-    EXPECT_EQ(stateTape, tape(std::pair(false, Standing), std::pair(true, Standing), std::pair(true, InPain), // ...it stayed in pain while paralyzed...
-                              std::pair(false, InPain), std::pair(false, Standing))); // ...and got up once the paralysis wore off.
 }
 
 GAME_TEST(Issues, Issue2017) {
