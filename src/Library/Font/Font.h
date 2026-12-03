@@ -21,6 +21,8 @@ class UnicodeMap {
     explicit UnicodeMap(T defaultValue = T()) : _default(defaultValue) {}
 
     void insert(char32_t c, T value) {
+        assert(c <= 0x10FFFF);
+
         size_t lo = static_cast<uint32_t>(c) & 0xFF;
         size_t hi = static_cast<uint32_t>(c) >> 8;
         if (hi >= _pages.size())
@@ -55,7 +57,7 @@ struct GlyphMetrics {
 };
 
 /**
- * An immutable unicode bitmap font. All glyph images are stored in a single `Blob`. Use `FontBuilder` to assemble
+ * An immutable Unicode bitmap font. All glyph images are stored in a single `Blob`. Use `FontBuilder` to assemble
  * a font glyph by glyph, or `fromData` if the data is already laid out.
  *
  * Glyphs are addressed by a dense glyph index in `[0, size())`, with `index()` translating characters into
@@ -76,7 +78,8 @@ class Font {
 
     /**
      * @param height                    Font height in pixels. Must be positive.
-     * @param characters                Glyph index -> character. Characters must be non-zero and unique.
+     * @param characters                Glyph index -> character. Characters must be non-zero, unique and at most
+     *                                  `U+10FFFF`.
      * @param metrics                   Glyph index -> metrics, same size as `characters`.
      * @param offsets                   Glyph index -> offset of the glyph image in `pixels`, same size as
      *                                  `characters`.
@@ -153,7 +156,7 @@ class Font {
 
  private:
     int _height = 0;
-    detail::UnicodeMap<int> _indexByCharacter{-1}; // Character -> glyph index.
+    detail::UnicodeMap<int> _indexByCharacter{-1};
     std::vector<char32_t> _characters; // Glyph index -> character.
     std::vector<GlyphMetrics> _metrics; // Glyph index -> metrics.
     std::vector<size_t> _offsets; // Glyph index -> offset of the glyph image in `_pixels`.

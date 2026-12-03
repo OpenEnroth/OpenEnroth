@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <algorithm>
+#include <limits>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -22,15 +23,23 @@
 
 static constexpr std::string_view OEF_SIGNATURE = "OEFT";
 static constexpr uint32_t OEF_VERSION = 1;
+static constexpr uint32_t MAX_CODE_POINT = 0x10FFFF;
+static constexpr uint8_t MAX_COLOR = 4;
 
-// Sanity limits, so that malformed data is rejected instead of triggering huge allocations.
+/**
+ * Limits on font data, checked by both `encode` and `decode`. Height and width also bound the payload size, so that
+ * a malformed header can't trigger a huge allocation.
+ */
 static constexpr uint32_t MAX_FONT_HEIGHT = 256;
 static constexpr int32_t MAX_GLYPH_WIDTH = 256;
 static constexpr int32_t MAX_GLYPH_SPACING = 256;
-static constexpr uint32_t MAX_CODE_POINT = 0x110000;
 
 static bool isValidSpacing(int32_t spacing) {
     return spacing >= -MAX_GLYPH_SPACING && spacing <= MAX_GLYPH_SPACING;
+}
+
+static bool isValidImage(std::span<const uint8_t> pixels) {
+    return std::ranges::none_of(pixels, [](uint8_t pixel) { return pixel > MAX_COLOR; });
 }
 
 bool oef::detect(const Blob &blob) {
@@ -47,7 +56,7 @@ bool oef::detect(const Blob &blob) {
 
 Font oef::decode(const Blob &blob) {
     if (!detect(blob))
-        throw Exception("Cannot decode entry '{}' as an OpenEnroth font", blob.displayPath());
+        throw Exception("Cannot decode font '{}': not an OpenEnroth font file", blob.displayPath());
 
     BlobInputStream stream(blob);
     OefHeader header;
@@ -59,9 +68,10 @@ Font oef::decode(const Blob &blob) {
         throw Exception("Cannot decode font '{}': invalid glyph count {}", blob.displayPath(), header.glyphCount);
 
     Blob compressed = stream.readAllAsBlob();
-    uint64_t maxPayloadSize = header.glyphCount * (sizeof(OefGlyph) + uint64_t(MAX_GLYPH_WIDTH) * header.height);
+    uint64_t glyphTableSize = uint64_t(header.glyphCount) * sizeof(OefGlyph);
+    uint64_t maxPayloadSize = glyphTableSize + uint64_t(header.glyphCount) * MAX_GLYPH_WIDTH * header.height;
     maxPayloadSize = std::min<uint64_t>(maxPayloadSize, compressed.size() * uint64_t(1032)); // Deflate's maximum ratio.
-    if (header.decompressedSize > maxPayloadSize)
+    if (header.decompressedSize < glyphTableSize || header.decompressedSize > maxPayloadSize)
         throw Exception("Cannot decode font '{}': invalid font data size {}", blob.displayPath(), header.decompressedSize);
 
     Blob payload = zlib::uncompress(compressed, header.decompressedSize);
@@ -81,7 +91,7 @@ Font oef::decode(const Blob &blob) {
     std::vector<size_t> offsets;
     detail::UnicodeMap<bool> seen(false);
     for (const OefGlyph &glyph : glyphs) {
-        if (glyph.codePoint == 0 || glyph.codePoint >= MAX_CODE_POINT || seen.value(glyph.codePoint))
+        if (glyph.codePoint == 0 || glyph.codePoint > MAX_CODE_POINT || seen.value(glyph.codePoint))
             throw Exception("Cannot decode font '{}': invalid code point {} in glyph table", blob.displayPath(),
                             glyph.codePoint);
         if (glyph.width < 0 || glyph.width > MAX_GLYPH_WIDTH || !isValidSpacing(glyph.leftSpacing) ||
@@ -90,7 +100,8 @@ Font oef::decode(const Blob &blob) {
                             glyph.codePoint);
 
         size_t size = static_cast<size_t>(glyph.width) * header.height;
-        if (glyph.pixelOffset > pixels.size() || size > pixels.size() - glyph.pixelOffset)
+        if (glyph.pixelOffset > pixels.size() || size > pixels.size() - glyph.pixelOffset ||
+            !isValidImage(std::span(static_cast<const uint8_t *>(pixels.data()) + glyph.pixelOffset, size)))
             throw Exception("Cannot decode font '{}': invalid glyph data for code point {}", blob.displayPath(),
                             glyph.codePoint);
 
@@ -109,12 +120,16 @@ Blob oef::encode(const Font &font) {
 
     if (static_cast<uint32_t>(font.height()) > MAX_FONT_HEIGHT)
         throw Exception("Cannot encode font: height {} is over {}", font.height(), MAX_FONT_HEIGHT);
+    uint64_t payloadSize = 0;
     for (int i = 0; i < font.size(); i++) {
         const GlyphMetrics &metrics = font.metrics(i);
-        if (static_cast<uint32_t>(font.character(i)) >= MAX_CODE_POINT || metrics.width > MAX_GLYPH_WIDTH ||
-            !isValidSpacing(metrics.leftSpacing) || !isValidSpacing(metrics.rightSpacing))
-            throw Exception("Cannot encode font: code point {} or its metrics are out of range", static_cast<uint32_t>(font.character(i)));
+        if (metrics.width > MAX_GLYPH_WIDTH || !isValidSpacing(metrics.leftSpacing) || !isValidSpacing(metrics.rightSpacing) ||
+            !isValidImage(font.image(i).pixels()))
+            throw Exception("Cannot encode font: the glyph for code point {} is out of range", static_cast<uint32_t>(font.character(i)));
+        payloadSize += sizeof(OefGlyph) + uint64_t(metrics.width) * font.height();
     }
+    if (payloadSize > std::numeric_limits<uint32_t>::max())
+        throw Exception("Cannot encode font: {} bytes of font data is over the format's limit", payloadSize);
 
     Blob payload;
     BlobOutputStream payloadStream(&payload);
