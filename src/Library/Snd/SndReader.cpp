@@ -37,7 +37,7 @@ void SndReader::open(Blob blob) {
     BlobInputStream stream(blob);
 
     std::vector<SndEntry> entries;
-    deserialize(stream, &entries, tags::each, tags::via<SndEntry_MM7>);
+    deserialize(stream, &entries, tags::each, tags::via<SndEntry_MM6>);
 
     std::unordered_map<std::string, SndEntry> files;
     for (SndEntry &entry : entries) {
@@ -123,13 +123,13 @@ bool snd::detect(const Blob &data) {
     if (entryCount == 0)
         return false; // Empty snd file is not valid.
 
-    size_t headerSize = 4 + entryCount * sizeof(SndEntry_MM7);
+    size_t headerSize = 4 + entryCount * sizeof(SndEntry_MM6);
     if (data.size() < headerSize)
         return false;
 
     // Just check up to 16 entries and we're good.
     for (size_t i = 0, count = std::min<size_t>(entryCount, 16); i < count; i++) {
-        SndEntry_MM7 entry;
+        SndEntry_MM6 entry;
         deserialize(stream, &entry);
 
         if (entry.offset < headerSize)

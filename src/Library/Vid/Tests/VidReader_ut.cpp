@@ -11,9 +11,9 @@
 #include "Utility/Streams/BlobOutputStream.h"
 
 static Blob makeVidBlob(int entryCount) {
-    // VID layout: uint32_t entryCount, then entryCount * VidEntry_MM7, then data.
+    // VID layout: uint32_t entryCount, then entryCount * VidEntry_MM6, then data.
     // Entry sizes are implied by the distance between consecutive offsets.
-    size_t headerSize = 4 + entryCount * sizeof(VidEntry_MM7);
+    size_t headerSize = 4 + entryCount * sizeof(VidEntry_MM6);
     size_t dataSize = 100;
 
     Blob result;
@@ -22,7 +22,7 @@ static Blob makeVidBlob(int entryCount) {
     serialize(uint32_t(entryCount), &stream);
 
     for (int i = 0; i < entryCount; i++) {
-        VidEntry_MM7 entry = {};
+        VidEntry_MM6 entry = {};
         snapshot(fmt::format("video{}.smk", i), &entry.name);
         entry.offset = headerSize + i * dataSize;
         serialize(entry, &stream);
@@ -65,7 +65,7 @@ UNIT_TEST(VidDetect, OffsetInsideHeader) {
 
     serialize(uint32_t(1), &stream);
 
-    VidEntry_MM7 entry = {};
+    VidEntry_MM6 entry = {};
     snapshot(std::string("test.smk"), &entry.name);
     entry.offset = 0; // Points inside header.
     serialize(entry, &stream);
@@ -76,19 +76,19 @@ UNIT_TEST(VidDetect, OffsetInsideHeader) {
 }
 
 UNIT_TEST(VidDetect, NonMonotonicOffsets) {
-    size_t headerSize = 4 + 2 * sizeof(VidEntry_MM7);
+    size_t headerSize = 4 + 2 * sizeof(VidEntry_MM6);
 
     Blob result;
     BlobOutputStream stream(&result);
 
     serialize(uint32_t(2), &stream);
 
-    VidEntry_MM7 entry0 = {};
+    VidEntry_MM6 entry0 = {};
     snapshot(std::string("a.smk"), &entry0.name);
     entry0.offset = headerSize + 100;
     serialize(entry0, &stream);
 
-    VidEntry_MM7 entry1 = {};
+    VidEntry_MM6 entry1 = {};
     snapshot(std::string("b.smk"), &entry1.name);
     entry1.offset = headerSize; // Less than entry0, non-monotonic.
     serialize(entry1, &stream);

@@ -37,7 +37,7 @@ void VidReader::open(Blob blob) {
     BlobInputStream stream(blob);
 
     std::vector<VidEntry> entries;
-    deserialize(stream, &entries, tags::each, tags::via<VidEntry_MM7>);
+    deserialize(stream, &entries, tags::each, tags::via<VidEntry_MM6>);
     std::ranges::sort(entries, std::ranges::less(), &VidEntry::offset);
 
     std::unordered_map<std::string, VidRegion> files;
@@ -109,14 +109,14 @@ bool vid::detect(const Blob &data) {
     if (entryCount == 0)
         return false; // Empty vid file is not valid.
 
-    size_t headerSize = 4 + entryCount * sizeof(VidEntry_MM7);
+    size_t headerSize = 4 + entryCount * sizeof(VidEntry_MM6);
     if (data.size() < headerSize)
         return false;
 
     // Just check up to 16 entries and we're good.
     size_t lastOffset = 0;
     for (size_t i = 0, count = std::min<size_t>(entryCount, 16); i < count; i++) {
-        VidEntry_MM7 entry;
+        VidEntry_MM6 entry;
         deserialize(stream, &entry);
 
         if (entry.offset < headerSize)
