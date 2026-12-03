@@ -30,6 +30,8 @@
 
 #include "Library/Logger/Logger.h"
 
+#include "Utility/String/Encoding.h"
+
 
 std::shared_ptr<GraphicsImage> ui_partycreation_top;
 std::shared_ptr<GraphicsImage> ui_partycreation_sky_scroller;
@@ -520,8 +522,9 @@ void GUIWindow_PartyCreation::Update() {
         pSkillId = pParty->pCharacters[uPlayerCreationUI_SelectedCharacter].GetSkillIdxByOrder(i + 4);
         pText = localization->skillName(pSkillId);
         // trim skills that are too long
-        if (pText.size() > 13)
-            pText.resize(12);
+        std::u32string chars = txt::encodedToUtf32(pText, ENCODING_UTF8);
+        if (chars.size() > 13)
+            pText = txt::utf32ToEncoded(chars.substr(0, 12), ENCODING_UTF8);
         if (pText == "Body Building")
             pText = "Body Build";
         if (pText.starts_with(' '))
@@ -694,7 +697,7 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     pPlayerCreationUI_BtnMinus = CreateButton({523, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationClickMinus, 0, INPUT_ACTION_PARTY_CREATION_DEC, "", {ui_partycreation_minus});
     pPlayerCreationUI_BtnPlus = CreateButton({613, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationClickPlus, 1, INPUT_ACTION_PARTY_CREATION_INC, "", {ui_partycreation_plus});
 
-    ui_partycreation_font = GUIFont::LoadFont("cchar.fnt");
+    ui_partycreation_font = GUIFont::LoadFont("cchar.oef");
 }
 
 GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {

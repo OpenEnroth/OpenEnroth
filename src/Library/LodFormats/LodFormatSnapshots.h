@@ -148,7 +148,7 @@ void reconstruct(const LodFontAtlas_MM6 &src, LodFontAtlas *dst);
 /**
  * Compact version of `LodFontAtlas_MM6`, with a one-byte width and no spacing for each glyph. `calig.fnt` in MM6, MM7
  * and MM8 is the only font that uses it, and the `calig.fnt` in Russian MM8's `EnglishT.lod` uses `LodFontAtlas_MM6`
- * instead. The engine doesn't load this font.
+ * instead.
  */
 struct LodFontAtlas_MM6Compact {
     std::array<uint8_t, 256> widths;
