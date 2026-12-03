@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <unordered_set>
 #include <ranges>
 #include <string>
@@ -416,16 +417,31 @@ GAME_TEST(Issues, Issue1657) {
 }
 
 GAME_TEST(Issues, Issue1665) {
-    // Secret Room under the bed in Castle Harmondale Dungeon. Can't enter room
-    auto xpos = tapes.custom([]() { return static_cast<int>(pParty->pos.x); });
-    auto zpos = tapes.custom([]() { return static_cast<int>(pParty->pos.z); });
-    test.playTraceFromTestData("issue_1665.mm7", "issue_1665.json");
+    // The party couldn't get into the tunnel under the prison bed in Castle Harmondale.
+    auto sectorTape = tapes.custom([] { return pBLVRenderParams->uPartySectorID; });
+    auto zTape = tapes.custom([] { return static_cast<int>(std::floor(pParty->pos.z)); });
+    game.startNewGame();
+    game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(1400, -1488, -1535), 0); // In the prison cell, facing the middle of the bed.
+    auto bedTape = tapes.doorState(10);
+    test.startTaping();
 
-    // TODO(pskelton): fixing cylinder collisions means we can no longer get into this hole
-    //EXPECT_GT(xpos.max(), 2200);
-    //EXPECT_LT(zpos.min(), -1700); // weve made it into the hole
-    //EXPECT_LT(xpos.back(), 1500);
-    //EXPECT_GT(zpos.back(), -1550); // And made it back out
+    game.pointMouseAtFace(390); // The side of the bed facing the party.
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick(26); // The bed slides aside.
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(10); // Down the chute and onto the tunnel floor.
+    game.releaseKey(PlatformKey::KEY_UP);
+    game.pressKey(PlatformKey::KEY_LEFT);
+    game.tick(10); // Turn around.
+    game.releaseKey(PlatformKey::KEY_LEFT);
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(14); // Up the chute and back into the cell.
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    ASSERT_EQ(bedTape, tape(DOOR_OPEN, DOOR_CLOSING, DOOR_CLOSED));
+    EXPECT_EQ(sectorTape, tape(8, 14, 8));
+    EXPECT_EQ(zTape.min(), -1761); // The tunnel floor.
+    EXPECT_EQ(zTape.back(), -1536); // The cell floor.
 }
 
 GAME_TEST(Issues, Issue1666) {
