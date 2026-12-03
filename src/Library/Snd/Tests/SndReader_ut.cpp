@@ -15,8 +15,8 @@
 #include "Utility/Streams/BlobOutputStream.h"
 
 static Blob makeSndBlob(int entryCount) {
-    // SND layout: uint32_t entryCount, then entryCount * SndEntry_MM7, then data.
-    size_t headerSize = 4 + entryCount * sizeof(SndEntry_MM7);
+    // SND layout: uint32_t entryCount, then entryCount * SndEntry_MM6, then data.
+    size_t headerSize = 4 + entryCount * sizeof(SndEntry_MM6);
     size_t dataSize = 100;
 
     Blob result;
@@ -25,7 +25,7 @@ static Blob makeSndBlob(int entryCount) {
     serialize(uint32_t(entryCount), &stream);
 
     for (int i = 0; i < entryCount; i++) {
-        SndEntry_MM7 entry = {};
+        SndEntry_MM6 entry = {};
         snapshot(fmt::format("sound{}.wav", i), &entry.name);
         entry.offset = headerSize + i * dataSize;
         entry.size = dataSize;
@@ -70,7 +70,7 @@ UNIT_TEST(SndDetect, OffsetInsideHeader) {
 
     serialize(uint32_t(1), &stream);
 
-    SndEntry_MM7 entry = {};
+    SndEntry_MM6 entry = {};
     snapshot(std::string("test.wav"), &entry.name);
     entry.offset = 0; // Points inside header.
     entry.size = 10;
@@ -83,14 +83,14 @@ UNIT_TEST(SndDetect, OffsetInsideHeader) {
 }
 
 UNIT_TEST(SndDetect, GarbageDecompressedSize) {
-    size_t headerSize = 4 + sizeof(SndEntry_MM7);
+    size_t headerSize = 4 + sizeof(SndEntry_MM6);
 
     Blob result;
     BlobOutputStream stream(&result);
 
     serialize(uint32_t(1), &stream);
 
-    SndEntry_MM7 entry = {};
+    SndEntry_MM6 entry = {};
     snapshot(std::string("test.wav"), &entry.name);
     entry.offset = headerSize;
     entry.size = 100;
@@ -109,13 +109,13 @@ static Blob makeSndBlobWithCorruptCompressedEntry(std::string_view content) {
     bytes[compressed.size() - 1] ^= 0xFF;
     bytes[compressed.size() - 2] ^= 0xFF;
 
-    size_t headerSize = 4 + sizeof(SndEntry_MM7);
+    size_t headerSize = 4 + sizeof(SndEntry_MM6);
     Blob result;
     BlobOutputStream stream(&result);
 
     serialize(uint32_t(1), &stream);
 
-    SndEntry_MM7 entry = {};
+    SndEntry_MM6 entry = {};
     snapshot(std::string("corrupt.wav"), &entry.name);
     entry.offset = headerSize;
     entry.size = compressed.size();
@@ -147,9 +147,9 @@ UNIT_TEST(SndDetect, OffsetPastEnd) {
 
     serialize(uint32_t(1), &stream);
 
-    SndEntry_MM7 entry = {};
+    SndEntry_MM6 entry = {};
     snapshot(std::string("test.wav"), &entry.name);
-    entry.offset = 4 + sizeof(SndEntry_MM7);
+    entry.offset = 4 + sizeof(SndEntry_MM6);
     entry.size = 9999; // Way past end.
     entry.decompressedSize = 0;
     serialize(entry, &stream);
