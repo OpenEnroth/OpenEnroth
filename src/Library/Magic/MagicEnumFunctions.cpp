@@ -31,6 +31,8 @@ std::string_view formatDescription(MagicFileFormat format) {
         return "LOD font (MM6 format)";
     case MAGIC_LOD_FONT_MM6_COMPACT:
         return "LOD font (MM6 compact format)";
+    case MAGIC_OE_FONT:
+        return "OpenEnroth font";
     case MAGIC_VID:
         return "VID archive";
     case MAGIC_SND:
