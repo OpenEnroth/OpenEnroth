@@ -1,0 +1,66 @@
+name: Rerun Unstarted Jobs
+
+on:
+  workflow_run:
+    workflows:
+      - Build
+      - Build Release
+      - Linux (Flatpak)
+      - Lint
+    types:
+      - completed
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rerun:
+    name: Rerun
+    timeout-minutes: 10
+    runs-on: ubuntu-26.04
+    # The first run is attempt 1, so a run gets two automatic reruns at most.
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled') &&
+      github.event.workflow_run.run_attempt < 3
+    env:
+      GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+      GH_REPO: ${{github.repository}}
+      RUN_ID: ${{github.event.workflow_run.id}}
+      RUN_ATTEMPT: ${{github.event.workflow_run.run_attempt}}
+      HEAD_SHA: ${{github.event.workflow_run.head_sha}}
+      HEAD_REPO: ${{github.event.workflow_run.head_repository.full_name}}
+      HEAD_BRANCH: ${{github.event.workflow_run.head_branch}}
+    steps:
+      - name: 'Rerun jobs that never got a runner'
+        run: |
+          # Rerunning a superseded commit would cancel the newer PR run, or overwrite newer nightly files.
+          BRANCH_PATH=$(jq -rn --arg branch "$HEAD_BRANCH" '$branch | @uri')
+          BRANCH_SHA=$(gh api "repos/$HEAD_REPO/branches/$BRANCH_PATH" --jq .commit.sha || true)
+          if [ "$BRANCH_SHA" != "$HEAD_SHA" ]; then
+            echo "$HEAD_REPO:$HEAD_BRANCH is no longer at $HEAD_SHA."
+            exit 0
+          fi
+
+          JOBS=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.id) \(.conclusion) \(.name)"')
+          if [ -z "$JOBS" ]; then
+            exit 0
+          fi
+
+          while read -r JOB_ID CONCLUSION JOB_NAME; do
+            # GitHub cancels a job it couldn't find a hosted runner for, and says so only in an annotation.
+            MESSAGES=$(gh api "repos/$GH_REPO/check-runs/$JOB_ID/annotations" --jq '.[].message')
+            if [ "$CONCLUSION" != cancelled ] || [[ "$MESSAGES" != *'was not acquired by Runner'* ]]; then
+              echo "Not rerunning, $JOB_NAME ended as $CONCLUSION."
+              exit 0
+            fi
+            echo "$JOB_NAME never got a runner."
+          done <<< "$JOBS"
+
+          gh run rerun "$RUN_ID" --failed
