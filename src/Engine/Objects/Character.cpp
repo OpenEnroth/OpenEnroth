@@ -2045,7 +2045,9 @@ int Character::GetActualResistance(Attribute resistance) const {
 }
 
 bool Character::isImmuneTo(Attribute resistance) const {
-    // Vanilla MM7 checks for 200 resistance instead, in any element.
+    // This deviates from vanilla MM7, which makes a Lich immune to any element at 200 resistance. Promotion sets Mind and
+    // Body to 200, and those are the only rows vanilla's character screen ever shows as Immune, so the immunity is kept
+    // to them, plus Spirit, which is resisted with Body.
     return classType == CLASS_LICH &&
            (resistance == ATTRIBUTE_RESIST_MIND || resistance == ATTRIBUTE_RESIST_BODY || resistance == ATTRIBUTE_RESIST_SPIRIT);
 }
