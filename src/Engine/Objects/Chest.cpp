@@ -35,55 +35,33 @@
 
 #include "Library/Logger/Logger.h"
 
-#include "Utility/Math/TrigLut.h"
-
 std::vector<Chest> vChests;
 
-/**
- * @param chestId                       Chest that is being opened.
- * @param facePid                       Face that was clicked to open it.
- * @return                              Top center of the chest's faces around the clicked one, where they are now.
- */
-static Vec3f chestTop(int chestId, Pid facePid) {
+static Vec3f faceCenter(Pid facePid) {
     bool outdoor = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR;
     const std::vector<Vec3f> &vertices = outdoor ? pOutdoor->vertices : pIndoor->vertices;
-    const std::vector<BLVFace> &faces = outdoor ? pOutdoor->faces : pIndoor->faces;
-    auto faceBox = [&](const BLVFace &face) {
-        auto points = face.vertexIds | std::views::transform([&](int vertexId) { return vertices[vertexId]; });
-        return BBoxf::forPoints(points); // Door faces move, and their stored bounding boxes span the whole travel.
-    };
-
-    BBoxf clickedBox = faceBox(faces[facePid.id()]);
-    BBoxf chestBox = clickedBox;
-    for (const BLVFace &face : faces) {
-        if (!face.eventId || !engine->_localEventMap.hasEvent(face.eventId))
-            continue;
-
-        BBoxf box = faceBox(face);
-        // Faces over an ODM tile apart are different openings of a wormhole chest, one chest opened from places far
-        // apart, like Castle Gloaming's chests 6 and 18, Colony Zod's chest 1, The Small House's chest 1 and Mount
-        // Nighon's chest 5 in vanilla MM7. A box around all openings would put the explosion between them, beyond the
-        // 768 units a trap explosion reaches. The widest regular chest, a coffin in The Hidden Tomb, has face centers
-        // at most 427 units apart.
-        if ((box.center() - clickedBox.center()).lengthSqr() > 512 * 512)
-            continue;
-
-        if (std::ranges::any_of(engine->_localEventMap.function(face.eventId), [&](const EvtInstruction &event) { return event.opcode == EVENT_OpenChest && event.data.chest_id == chestId; }))
-            chestBox = chestBox | box;
-    }
-    return Vec3f(chestBox.center().x, chestBox.center().y, chestBox.z2);
+    const BLVFace &face = outdoor ? pOutdoor->faces[facePid.id()] : pIndoor->faces[facePid.id()];
+    auto points = face.vertexIds | std::views::transform([&](int vertexId) { return vertices[vertexId]; });
+    return BBoxf::forPoints(points).center(); // Door faces move, and their stored bounding boxes span the whole travel.
 }
 
-bool Chest::open(int uChestID, Pid objectPid) {
-    double dir_x;
-    double dir_y;
-    double length_vector;
-    int pDepth;
+/**
+ * @param touchPoint                    Point of the chest the party touched.
+ * @return                              Where a trap on the chest explodes, halfway from that point to the party's
+ *                                      eyes, but at most 256 units from the chest.
+ */
+static Vec3f trapExplosionPoint(Vec3f touchPoint) {
+    Vec3f toEyes = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) - touchPoint;
+    float distance = toEyes.length();
+    if (distance <= 64)
+        return touchPoint;
+    float step = std::min({distance / 2, 256.0f, distance - 64}); // Nearer than 64 to the eyes, the sprite would cross the near clip plane.
+    return touchPoint + toEyes * (step / distance);
+}
+
+bool Chest::open(int uChestID, Pid objectPid, std::optional<Vec3f> objectPoint) {
     bool flag_shout;
     SpriteId pSpriteID[4];
-    Vec3f pOut;
-    int yawAngle = 0;
-    int pitchAngle = 0;
     SpriteObject pSpellObject;
 
     assert(uChestID < 20);
@@ -106,30 +84,16 @@ bool Chest::open(int uChestID, Pid objectPid) {
             int pRandom = grng->random(4); // Not sure if this should be grng or vrng, so we'd rather err on the side of safety.
             int objId = objectPid.id();
 
+            // TODO(captainurist): pass the face from pressure plates too, this explodes near the map origin without one.
+            //                     MM6's d04 and sci-fi maps open chests by stepping on a face.
             Vec3f objectPos;
             if (objectPid.type() == OBJECT_Decoration) {
                 objectPos = pLevelDecorations[objId].vPosition +
                     Vec3f(0, 0, pDecorationTable->decoration(pLevelDecorations[objId].uDecorationDescID)->uDecorationHeight / 2);
             } else if (objectPid.type() == OBJECT_Face) {
-                objectPos = chestTop(uChestID, objectPid);
+                objectPos = objectPoint ? *objectPoint : faceCenter(objectPid); // Telekinesis doesn't pass a touch point.
             }
-
-            dir_x = (double)pParty->pos.x - (double)objectPos.x;
-            dir_y = (double)pParty->pos.y - (double)objectPos.y;
-            length_vector = std::sqrt(dir_x * dir_x + dir_y * dir_y);
-            if (length_vector <= 1.0) {
-                yawAngle = 0;
-                pitchAngle = 0;
-            } else {
-                // sprite should be rotated towards the party and moved slightly forward
-                yawAngle = TrigLUT.atan2(dir_x, dir_y);
-                pitchAngle = 256;
-            }
-
-            pDepth = 96;
-            if (length_vector < pDepth)
-                pDepth = length_vector;
-            pOut = objectPos + Vec3f::fromPolar(pDepth, yawAngle, pitchAngle);
+            Vec3f pOut = trapExplosionPoint(objectPos);
 
             pSpellObject.containing_item.Reset();
             pSpellObject.spell_skill = MASTERY_NONE;
@@ -139,14 +103,9 @@ bool Chest::open(int uChestID, Pid objectPid) {
             pSpellObject.spriteId = pSpriteID[pRandom];
             pSpellObject.uObjectDescID = pObjectTable->ObjectIDByItemID(pSpellObject.spriteId);
 
-            // adjust height to account for different sprite sizes and offset
             SpriteFrame *frame = pSpellObject.spriteFrame();
-            if (frame->flags & SPRITE_FRAME_CENTER) {
-                // centering
-                pOut += Vec3f(0, 0, frame->sprites[0]->height() / 4);
-            } else {
-                pOut -= Vec3f(0, 0, (frame->sprites[0]->height() - 64) / 2);
-            }
+            if (!(frame->flags & SPRITE_FRAME_CENTER))
+                pOut.z -= frame->scale * frame->sprites[0]->height() / 2; // The renderer draws these up from their position.
             pSpellObject.vPosition = pOut;
 
             pSpellObject.uAttributes = SPRITE_IGNORE_RANGE | SPRITE_NO_Z_BUFFER;
