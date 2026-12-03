@@ -87,7 +87,6 @@ GAME_TEST(Issues, Issue2002) {
 
 GAME_TEST(Issues, Issue2003a) {
     // After leaving a dungeon in turn-based mode, the monsters that survived armageddon never got up from their pain.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     prepareForBattleTest();
@@ -107,21 +106,19 @@ GAME_TEST(Issues, Issue2003a) {
     auto mapTape = tapes.map();
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
     auto painTape = actorTapes.countByState(InPain);
-    auto outsideTape = tapes.custom([] { return std::ranges::count_if(pActors, [] (const Actor &actor) { return actor.aiState == InPain && !(actor.attributes & ACTOR_STAND_IN_QUEUE); }); });
+    auto painOutsideQueueTape = tapes.custom([] { return std::ranges::count_if(pActors, [] (const Actor &actor) { return actor.aiState == InPain && !(actor.attributes & ACTOR_STAND_IN_QUEUE); }); });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(26); // Armageddon hits, and the monsters get over their pain.
 
     EXPECT_EQ(mapTape, tape(MAP_TATALIA));
     ASSERT_EQ(turnBasedTape, tape(true)); // Still in turn-based mode after leaving the guild.
-    EXPECT_GT(outsideTape.max(), 0); // Armageddon hurt monsters outside the turn queue...
+    EXPECT_GT(painOutsideQueueTape.max(), 0); // Armageddon hurt monsters outside the turn queue...
     EXPECT_EQ(painTape.back(), 0); // ...and the survivors got over the pain.
 }
 
 GAME_TEST(Issues, Issue2003b) {
     // In turn-based mode a far-off monster whose paralysis had worn off never got up from pain. One that's still
     // paralyzed should stay in pain.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
