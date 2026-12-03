@@ -13,6 +13,7 @@ enum class MagicFileFormat {
     MAGIC_LOD_SPRITE_MM6,
     MAGIC_LOD_FONT_MM6,
     MAGIC_LOD_FONT_MM6_COMPACT,
+    MAGIC_OE_FONT,
     MAGIC_VID,
     MAGIC_SND,
     MAGIC_PNG,
