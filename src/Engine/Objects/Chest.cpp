@@ -60,7 +60,7 @@ static Vec3f trapExplosionPoint(Vec3f chestPoint) {
     return chestPoint + toEyes * (step / distance);
 }
 
-bool Chest::open(int uChestID, Pid objectPid, std::optional<Vec3f> objectPoint) {
+bool Chest::open(int uChestID, Pid objectPid) {
     bool flag_shout;
     SpriteId pSpriteID[4];
     SpriteObject pSpellObject;
@@ -90,7 +90,7 @@ bool Chest::open(int uChestID, Pid objectPid, std::optional<Vec3f> objectPoint) 
                 chestPoint = pLevelDecorations[objId].vPosition +
                     Vec3f(0, 0, pDecorationTable->decoration(pLevelDecorations[objId].uDecorationDescID)->uDecorationHeight / 2);
             } else if (objectPid.type() == OBJECT_Face) {
-                chestPoint = objectPoint ? *objectPoint : faceCenter(objectPid); // Telekinesis passes no point.
+                chestPoint = faceCenter(objectPid);
             }
             Vec3f explosionPoint = trapExplosionPoint(chestPoint);
 

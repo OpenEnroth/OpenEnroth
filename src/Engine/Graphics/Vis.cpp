@@ -284,7 +284,7 @@ void Vis::PickIndoorFaces_Mouse(float fDepth, const Vec3f &rayOrigin, const Vec3
         if (isFacePartOfSelection(face, filter)) {
             if (Intersect_Ray_Face(rayOrigin, rayStep, &a1, face, 0xFFFFFFFFu)) {
                 pCamera3D->ViewTransform(&a1, 1);
-                list->AddObject(VisObjectType_Face, a1.vWorldViewPosition.x, Pid(OBJECT_Face, faceId), a1.vWorldPosition);
+                list->AddObject(VisObjectType_Face, a1.vWorldViewPosition.x, Pid(OBJECT_Face, faceId));
                 if (engine->config->debug.ShowPickedFace.value())
                     face->attributes |= FACE_OUTLINED;
             }
@@ -365,7 +365,7 @@ void Vis::PickOutdoorFaces_Mouse(float fDepth, const Vec3f &rayOrigin, const Vec
                     // */intersection.vWorldViewPosition.x); v13 &= 0xFFFF0000;
                     // v13 += Pid(OBJECT_Face, j | (i << 6));
                     Pid pid = Pid::face(face.faceId);
-                    list->AddObject(VisObjectType_Face, intersection.vWorldViewPosition.x, pid, intersection.vWorldPosition);
+                    list->AddObject(VisObjectType_Face, intersection.vWorldViewPosition.x, pid);
 
                     if (engine->config->debug.ShowPickedFace.value())
                         face.attributes |= FACE_OUTLINED;
@@ -414,7 +414,6 @@ Vis_PIDAndDepth Vis::get_object_zbuf_val(Vis_ObjectInfo *info) {
             Vis_PIDAndDepth result;
             result.depth = info->depth;
             result.pid = info->object_pid;
-            result.point = info->point;
             return result;
         }
 
@@ -868,7 +867,7 @@ void Vis::PickIndoorFaces_Keyboard(float pick_depth, Vis_SelectionList *list, Vi
         if (isFacePartOfSelection(pFace, filter)) {
             Vis_ObjectInfo *v8 = DetermineFacetIntersection(pFace, Pid(OBJECT_Face, pFaceID), pick_depth);
             if (v8)
-                list->AddObject(v8->object_type, v8->depth, v8->object_pid, v8->point);
+                list->AddObject(v8->object_type, v8->depth, v8->object_pid);
         }
     }
 }
@@ -884,7 +883,7 @@ void Vis::PickOutdoorFaces_Keyboard(float pick_depth, Vis_SelectionList *list,
                     if (isFacePartOfSelection(&face, filter)) {
                         Pid pid = Pid::face(face.faceId);
                         if (Vis_ObjectInfo *object_info = DetermineFacetIntersection(&face, pid, pick_depth))
-                            list->AddObject(object_info->object_type, object_info->depth, object_info->object_pid, object_info->point);
+                            list->AddObject(object_info->object_type, object_info->depth, object_info->object_pid);
                     }
                 }
             }

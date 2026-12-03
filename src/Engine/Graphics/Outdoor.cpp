@@ -1382,7 +1382,7 @@ void ODM_ProcessPartyActions() {
 
     // Falling damage
     if (!triggerID ||
-        (runEvent(EvtContext(EVT_SOURCE_MAP, triggerID, triggerPid, pParty->pos)), pParty->pos.x == partyNewPos.x) &&
+        (runEvent(EvtContext(EVT_SOURCE_MAP, triggerID, triggerPid)), pParty->pos.x == partyNewPos.x) &&
         pParty->pos.y == partyNewPos.y && pParty->pos.z == partyNewPos.z) {
         if (((pParty->pos.z <= newGroundLevel || partyHasHitModel) && savedZSpeed < 0)) {
             pParty->velocity.z = 0;
