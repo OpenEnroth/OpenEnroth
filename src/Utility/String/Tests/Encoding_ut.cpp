@@ -337,8 +337,10 @@ UNIT_TEST(Encoding, Windows1251) {
     EXPECT_EQ(txt::utf8ToEncoded("\xce\xb1", ENCODING_WINDOWS_1251), "?");  // α (Greek) -> ?
     EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1251), "?");  // 中 -> ?
 
-    // Undefined byte 0x98 maps to U+FFFF in ztd::text (noncharacter)
-    EXPECT_EQ(txt::encodedToUtf8("\x98", ENCODING_WINDOWS_1251), "\xef\xbf\xbf");  // U+FFFF
+    // Undefined byte 0x98 maps to the C1 control U+0098 both ways, as on Windows
+    EXPECT_EQ(txt::encodedToUtf8("\x98", ENCODING_WINDOWS_1251), "\xc2\x98");  // U+0098
+    EXPECT_EQ(txt::utf8ToEncoded("\xc2\x98", ENCODING_WINDOWS_1251), "\x98");
+    EXPECT_EQ(txt::utf8ToEncoded("\xef\xbf\xbf", ENCODING_WINDOWS_1251), "?");  // U+FFFF (noncharacter) -> ?
 }
 
 UNIT_TEST(Encoding, Windows1252) {
@@ -364,8 +366,9 @@ UNIT_TEST(Encoding, Windows1253) {
     EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1253), "?");  // а (Cyrillic) -> ?
     EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1253), "?");  // 中 -> ?
 
-    // Undefined byte 0xAA maps to U+FFFF in ztd::text (noncharacter)
-    EXPECT_EQ(txt::encodedToUtf8("\xaa", ENCODING_WINDOWS_1253), "\xef\xbf\xbf");  // U+FFFF
+    // Undefined byte 0xAA decodes into the replacement character
+    EXPECT_EQ(txt::encodedToUtf8("\xaa", ENCODING_WINDOWS_1253), "\xef\xbf\xbd");  // U+FFFD
+    EXPECT_EQ(txt::utf8ToEncoded("\xef\xbf\xbf", ENCODING_WINDOWS_1253), "?");  // U+FFFF (noncharacter) -> ?
 }
 
 UNIT_TEST(Encoding, Windows1255) {
