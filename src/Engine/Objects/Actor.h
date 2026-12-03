@@ -64,7 +64,7 @@ class Actor {
 
     /**
      * Ends the buffs that ran out by `now`. A shrunk actor gets its height back, a charmed one goes back to the
-     * hostility from its monster stats, and a summoned one with HP left is removed.
+     * hostility from its monster stats, and a summoned one is removed.
      *
      * @param now                       Current game time.
      */

@@ -2451,8 +2451,7 @@ void Actor::updateBuffs(Time now) {
     }
 
     if (buffs[ACTOR_BUFF_SUMMONED].Expired()) {
-        if (hp > 0) // At 0 HP the AI loop kills the actor, and it leaves a corpse.
-            aiState = Removed;
+        aiState = Removed;
         buffs[ACTOR_BUFF_SUMMONED].Reset();
     }
 }
