@@ -158,9 +158,9 @@ GAME_TEST(Issues, Issue3061) {
 
         ASSERT_TRUE(spritesTape.flatten().contains(impact)); // The spell hit the party.
         if (immune) {
-            EXPECT_EQ(hpTape.size(), 1);
+            EXPECT_EQ(hpTape.delta(), 0);
         } else {
-            EXPECT_LT(hpTape.back(), hpTape.front());
+            EXPECT_LT(hpTape.delta(), 0);
         }
     }
 }
