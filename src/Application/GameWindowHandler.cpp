@@ -286,7 +286,6 @@ void GameWindowHandler::OnKey(PlatformKey key) {
     if (!keyboardInputHandler || !keyboardActionMapping)
         return;
 
-    // TODO: many of hardcoded keys below should be moved out of there and made configurable
     if (keyboardActionMapping->isBound(INPUT_ACTION_TAKE_SCREENSHOT, key)) {
         OnScreenshot();
         return;
