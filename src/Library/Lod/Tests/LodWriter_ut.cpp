@@ -45,3 +45,25 @@ UNIT_TEST(LodWriter, TestWrite) {
     EXPECT_EQ(reader.read("3").str(), file3);
     EXPECT_EQ(reader.read("4").str(), file4);
 }
+
+UNIT_TEST(LodWriter, Mm8LongNames) {
+    // MM8 LOD entry names should keep all their characters, not just the first 16. EnglishD.lod has 23 groups of
+    // names that match in their first 16 characters.
+    LodInfo info;
+    info.version = LOD_VERSION_MM8;
+    info.rootName = "language";
+
+    Blob lod;
+    BlobOutputStream stream(&lod, "englishd.lod");
+
+    LodWriter writer(&stream, info);
+    writer.write("bedraggled peasant death.wav", Blob::fromString("death"));
+    writer.write("bedraggled peasant wince.wav", Blob::fromString("wince"));
+    writer.close();
+    stream.close();
+
+    LodReader reader(std::move(lod));
+    EXPECT_EQ(reader.ls(), (std::vector<std::string>{"bedraggled peasant death.wav", "bedraggled peasant wince.wav"}));
+    EXPECT_EQ(reader.read("bedraggled peasant death.wav").str(), "death");
+    EXPECT_EQ(reader.read("bedraggled peasant wince.wav").str(), "wince");
+}

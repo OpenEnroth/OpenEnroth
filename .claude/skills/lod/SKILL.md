@@ -17,9 +17,6 @@ an entry name is a single segment, and there are no archives inside archives.
   case-insensitive, and LodTool prints LOD entry names in lowercase.
 - Entry names can contain spaces, `hit with arrow01l` in MM6's `Audio.snd`. Quote paths, and loop over `ls`
   output with `while IFS= read -r`, never with `for e in $(...)`.
-- LodTool cuts entry names at 16 characters. Only MM8's `EnglishD.lod` stores longer names, so `01female_wince.wav`
-  is listed as `01female_wince.w` and must be read under that name. Where cut names match, only the first of those
-  entries can be read.
 
 ## Commands
 
