@@ -1,10 +1,10 @@
 #include "Engine/Graphics/Sprites.h"
 
-#include <cassert>
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
 #include <iterator>
+#include <span>
 #include <string>
 #include <memory>
 #include <vector>
@@ -28,12 +28,13 @@ void SpriteFrameTable::resetLoadedSprites() {
 }
 
 /**
- * @param frame                         Frame that has an image per octant, so not a `SPRITE_FRAME_IMAGE1` one.
+ * @param frame                         Frame of an animation.
  * @param octant                        Octant that the frame is seen from, in [0, 7].
  * @return                              Name of the image in sprites.lod that the frame shows from `octant`.
  */
-static std::string octantImageName(const SpriteFrame &frame, int octant) {
-    assert(!(frame.flags & SPRITE_FRAME_IMAGE1));
+static std::string imageName(const SpriteFrame &frame, int octant) {
+    if (frame.flags & SPRITE_FRAME_IMAGE1)
+        return frame.textureName;
 
     // Octants go around the sprite, so octant 8 - i is the same angle from the other side, and a mirrored octant
     // draws that one flipped.
@@ -41,49 +42,50 @@ static std::string octantImageName(const SpriteFrame &frame, int octant) {
     return fmt::format("{}{}", frame.textureName, imageOctant);
 }
 
+/**
+ * @param frames                        Frames of all animations.
+ * @param spriteId                      Index of an animation's first frame in `frames`.
+ * @return                              Frames of that animation. Empty if the index is outside of `frames`.
+ */
+template<class Frame>
+static std::span<Frame> animationFrames(std::span<Frame> frames, int spriteId) {
+    if (spriteId < 0 || spriteId >= std::ssize(frames))
+        return {};
+
+    size_t size = 1;
+    while (frames[spriteId + size - 1].flags & SPRITE_FRAME_HAS_MORE)
+        size++;
+    return frames.subspan(spriteId, size);
+}
+
 //----- (0044D513) --------------------------------------------------------
 void SpriteFrameTable::InitializeSprite(int spriteId) {
     if (spriteId < 0 || spriteId >= std::ssize(pSpriteSFrames))
         return;
 
-    SpriteFrame *frame = &pSpriteSFrames[spriteId];
-    if (frame->flags & SPRITE_FRAME_LOADED)
+    SpriteFrame &first = pSpriteSFrames[spriteId];
+    if (first.flags & SPRITE_FRAME_LOADED)
         return;
-    frame->flags |= SPRITE_FRAME_LOADED;
+    first.flags |= SPRITE_FRAME_LOADED;
 
-    for (;; ++frame) {
-        if (frame->flags & SPRITE_FRAME_IMAGE1) {
-            frame->sprites.fill(assets->getSprite(frame->textureName));
+    for (SpriteFrame &frame : animationFrames(std::span(pSpriteSFrames), spriteId)) {
+        if (frame.flags & SPRITE_FRAME_IMAGE1) {
+            frame.sprites.fill(assets->getSprite(imageName(frame, 0))); // One lookup. A missing image is logged on every lookup.
         } else {
             for (int octant = 0; octant < 8; octant++)
-                frame->sprites[octant] = assets->getSprite(octantImageName(*frame, octant));
+                frame.sprites[octant] = assets->getSprite(imageName(frame, octant));
         }
 
-        if (std::ranges::contains(frame->sprites, nullptr))
-            MM_WARNING("Sprite {} not loaded!", frame->textureName);
-
-        if (!(frame->flags & SPRITE_FRAME_HAS_MORE))
-            break;
+        if (std::ranges::contains(frame.sprites, nullptr))
+            MM_WARNING("Sprite {} not loaded!", frame.textureName);
     }
 }
 
 std::vector<std::string> SpriteFrameTable::imageNames(int spriteId) const {
     std::vector<std::string> result;
-    if (spriteId < 0 || spriteId >= std::ssize(pSpriteSFrames))
-        return result;
-
-    for (const SpriteFrame *frame = &pSpriteSFrames[spriteId];; ++frame) {
-        if (frame->flags & SPRITE_FRAME_IMAGE1) {
-            result.push_back(frame->textureName);
-        } else {
-            for (int octant = 0; octant < 8; octant++)
-                result.push_back(octantImageName(*frame, octant));
-        }
-
-        if (!(frame->flags & SPRITE_FRAME_HAS_MORE))
-            break;
-    }
-
+    for (const SpriteFrame &frame : animationFrames(std::span(pSpriteSFrames), spriteId))
+        for (int octant = 0; octant < 8; octant++)
+            result.push_back(imageName(frame, octant));
     return result;
 }
 

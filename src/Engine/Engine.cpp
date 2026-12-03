@@ -699,7 +699,7 @@ static std::vector<std::string> levelBitmapNames() {
         if (face.IsAnimated())
             animationIds.insert(face.animationId);
     for (int animationId : animationIds)
-        std::ranges::move(pTextureFrameTable->textureNames(animationId), std::back_inserter(result));
+        std::ranges::copy(pTextureFrameTable->textureNames(animationId), std::back_inserter(result));
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         std::unordered_set<int> tileIds;
@@ -720,8 +720,7 @@ static std::vector<std::string> levelBitmapNames() {
 static std::vector<std::string> levelSpriteNames() {
     std::unordered_set<int> spriteIds;
     for (const Actor &actor : pActors)
-        for (ActorAnimation animation : actor.spriteIds.indices())
-            spriteIds.insert(actor.spriteIds[animation]);
+        spriteIds.insert(actor.spriteIds.begin(), actor.spriteIds.end());
 
     bool seasonal = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR && engine->config->graphics.SeasonsChange.value();
     for (const LevelDecoration &decoration : pLevelDecorations) {
@@ -737,7 +736,7 @@ static std::vector<std::string> levelSpriteNames() {
 
     std::vector<std::string> result;
     for (int spriteId : spriteIds)
-        std::ranges::move(pSpriteFrameTable->imageNames(spriteId), std::back_inserter(result));
+        std::ranges::copy(pSpriteFrameTable->imageNames(spriteId), std::back_inserter(result));
     return result;
 }
 
