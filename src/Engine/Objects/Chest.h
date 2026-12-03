@@ -29,6 +29,7 @@ struct Chest {
     static int PutItemInChest(int a1, Item *a2, int uChestID);
     static void PlaceItemAt(unsigned int put_cell_pos, unsigned int uItemIdx, int uChestID);
     static void PlaceItems(int uChestID);
+
     /**
      * Opens a chest, setting off its trap if the active character fails to disarm it.
      *
