@@ -13,7 +13,7 @@
  */
 struct OefHeader {
     std::array<char, 4> signature; // Always "OEFT".
-    uint32_t version; // Format version.
+    uint32_t version;
     uint32_t height; // Font height in pixels. All glyph images are of this height.
     uint32_t glyphCount; // Number of `OefGlyph`s at the start of the payload.
     uint32_t decompressedSize; // Size of the payload after decompression.
@@ -21,6 +21,9 @@ struct OefHeader {
 static_assert(sizeof(OefHeader) == 20);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(OefHeader)
 
+/**
+ * Glyph table entry of an OpenEnroth font file. The glyph table opens the decompressed payload.
+ */
 struct OefGlyph {
     uint32_t codePoint; // Unicode code point this glyph is for.
     int32_t leftSpacing; // Spacing in pixels to the left of the glyph, can be negative.

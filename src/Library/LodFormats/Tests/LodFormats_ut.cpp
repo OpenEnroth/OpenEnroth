@@ -290,7 +290,12 @@ UNIT_TEST(LodFormats, FontMm6AndMm6Compact_TrailingData) {
 UNIT_TEST(LodFormats, ToUnicodeFont) {
     // toUnicodeFont should keep the glyph metrics, and turn LOD text into color 1 and the LOD shadow into color 2.
     std::map<int, TestGlyph> glyphs;
-    glyphs['A'] = {1, 2, 3, {255, 1, /**/ 0, 0, /**/ 0, 0, /**/ 0, 0}};
+    glyphs['A'] = {1, 2, 3, {
+        255, 1,
+        0, 0,
+        0, 0,
+        0, 0,
+    }};
     Font font = lod::toUnicodeFont(testFontWithGlyphs(4, glyphs), ENCODING_ASCII);
 
     EXPECT_EQ(font.height(), 4);
@@ -302,7 +307,12 @@ UNIT_TEST(LodFormats, ToUnicodeFont) {
     EXPECT_EQ(metrics.width, 2);
     EXPECT_EQ(metrics.rightSpacing, 3);
 
-    const uint8_t pixels[] = {1, 2, /**/ 0, 0, /**/ 0, 0, /**/ 0, 0};
+    const uint8_t pixels[] = {
+        1, 2,
+        0, 0,
+        0, 0,
+        0, 0,
+    };
     EXPECT_EQ(font.image(font.index(U'A')), GrayscaleImageView(pixels, 2, 4));
 }
 
@@ -333,4 +343,16 @@ UNIT_TEST(LodFormats, ToUnicodeFont_BlankGlyphs) {
 
     EXPECT_TRUE(font.supports(U' '));
     EXPECT_FALSE(font.supports(U'!'));
+}
+
+UNIT_TEST(LodFormats, ToUnicodeFont_UnmappedBytes) {
+    // toUnicodeFont should leave out byte 0, and bytes that don't map to a character in the given encoding.
+    std::map<int, TestGlyph> glyphs;
+    for (int c = 0; c <= 0x98; c++)
+        glyphs[c] = {0, 1, 0, {255, 255, 255, 255}};
+    Font font = lod::toUnicodeFont(testFontWithGlyphs(4, glyphs), ENCODING_WINDOWS_1251);
+
+    EXPECT_EQ(font.size(), 0x97); // Bytes 0x01 to 0x97.
+    EXPECT_TRUE(font.supports(U'Ђ')); // Byte 0x80.
+    EXPECT_FALSE(font.supports(0xFFFF));
 }
