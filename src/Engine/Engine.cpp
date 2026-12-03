@@ -1046,7 +1046,6 @@ void Engine::_461103_load_level_sub() {
     }
 
     GenerateItemsInChest();
-    UpdateChestPositions();
     pGameLoadingUI_ProgressBar->Progress();
     pParty->arenaState = ARENA_STATE_INITIAL;
     pParty->arenaLevel = ARENA_LEVEL_INVALID;
