@@ -276,7 +276,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             break;
         }
         case EVENT_OpenChest:
-            if (!Chest::open(ir.data.chest_id, _context.objectPid, _context.objectPoint))
+            if (!Chest::open(ir.data.chest_id, _context.objectPid))
                 return {EVT_FLOW_STOP};
             break;
         case EVENT_ShowFace:

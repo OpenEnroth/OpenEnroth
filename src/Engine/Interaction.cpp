@@ -71,7 +71,7 @@ void DecorationInteraction(int id, Pid pid) {
 }
 
 //----- (0046A334) --------------------------------------------------------
-void DoInteractionWithTopmostZObject(Pid pid, Vec3f point) {
+void DoInteractionWithTopmostZObject(Pid pid) {
     auto id = pid.id();
     auto type = pid.type();
 
@@ -121,7 +121,7 @@ void DoInteractionWithTopmostZObject(Pid pid, Vec3f point) {
                 return;
 
             if (pParty->hasActiveCharacter()) {
-                runEvent(EvtContext(EVT_SOURCE_MAP, face.eventId, pid, point));
+                runEvent(EvtContext(EVT_SOURCE_MAP, face.eventId, pid));
             } else {
                 engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             }

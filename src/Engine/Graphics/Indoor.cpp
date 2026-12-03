@@ -1586,7 +1586,7 @@ void BLV_ProcessPartyActions() {  // could this be combined with odm process act
             pParty->uFlags |= PARTY_FLAG_BURNING;
 
     if (faceEvent)
-        runEvent(EvtContext(EVT_SOURCE_MAP, faceEvent, faceEventPid, pParty->pos));
+        runEvent(EvtContext(EVT_SOURCE_MAP, faceEvent, faceEventPid));
 }
 
 //----- (004088E9) --------------------------------------------------------
