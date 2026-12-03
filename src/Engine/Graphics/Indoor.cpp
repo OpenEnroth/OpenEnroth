@@ -1306,6 +1306,7 @@ void BLV_UpdateUserInputAndOther() {
 //----- (00472866) --------------------------------------------------------
 void BLV_ProcessPartyActions() {  // could this be combined with odm process actions?
     int faceEvent = 0;
+    Pid faceEventPid;
 
     bool party_running_flag = false;
     bool party_walking_flag = false;
@@ -1355,8 +1356,10 @@ void BLV_ProcessPartyActions() {  // could this be combined with odm process act
     }
 
     // not hovering & stepped onto a new face => activate potential pressure plate.
-    if (!isAboveGround && pParty->floor_face_id != -1 && pParty->floor_face_id != faceId && (pIndoor->faces[faceId].attributes & FACE_PRESSURE_PLATE))
+    if (!isAboveGround && pParty->floor_face_id != -1 && pParty->floor_face_id != faceId && (pIndoor->faces[faceId].attributes & FACE_PRESSURE_PLATE)) {
         faceEvent = pIndoor->faces[faceId].eventId;
+        faceEventPid = Pid::face(faceId);
+    }
 
     if (!isAboveGround)
         pParty->floor_face_id = faceId;
@@ -1583,7 +1586,7 @@ void BLV_ProcessPartyActions() {  // could this be combined with odm process act
             pParty->uFlags |= PARTY_FLAG_BURNING;
 
     if (faceEvent)
-        runEvent(EvtContext(EVT_SOURCE_MAP, faceEvent));
+        runEvent(EvtContext(EVT_SOURCE_MAP, faceEvent, faceEventPid, pParty->pos));
 }
 
 //----- (004088E9) --------------------------------------------------------

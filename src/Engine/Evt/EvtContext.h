@@ -23,7 +23,7 @@ struct EvtContext {
     /** Face or decoration that triggered the event, or empty when none did. */
     Pid objectPid;
 
-    /** Where the player's click or Space press hit `objectPid`, if the event started that way. */
+    /** Where the party touched `objectPid`, with a click, a Space press or a step, if it did. */
     std::optional<Vec3f> objectPoint;
 
     /** The loading screen is still up, so status texts are dropped and an NPC dialogue waits for the first frame,

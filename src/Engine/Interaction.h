@@ -12,7 +12,7 @@ void DecorationInteraction(int id, Pid pid);
 /**
  * Interacts with what the party faces, as on a Space press.
  *
- * @param pid                           Object to interact with.
- * @param point                         Where the pick ray hit it.
+ * @param pid                           Sprite, actor, decoration or face the pick found.
+ * @param point                         Where the pick ray hit `pid`, zero unless it's a face.
  */
 void DoInteractionWithTopmostZObject(Pid pid, Vec3f point);

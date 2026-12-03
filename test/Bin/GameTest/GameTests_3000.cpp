@@ -155,7 +155,7 @@ GAME_TEST(Issues, Issue3058) {
     prepareForBattleTest();
     game.teleportTo(MAP_TULAREAN_CAVES, Vec3f(6380, 5680, 1528), 0, -20); // On the ledge, facing chest 4 at the top of its lift.
     test.startTaping();
-    game.tick();
+    game.tick(); // The tapes see the chest trapped before the key press.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
 
