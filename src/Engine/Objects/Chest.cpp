@@ -374,7 +374,11 @@ void UpdateChestPositions() {
 
     for (const auto &[chestId, points] : pointsByChestId) {
         Vec3f center = std::accumulate(points.begin(), points.end(), Vec3f()) / points.size();
-        if (std::ranges::all_of(points, [&](Vec3f point) { return (point - center).lengthSqr() <= 256 * 256; })) // A face over half an ODM tile from the center makes a wormhole chest.
+        // A face over half an ODM tile from the center makes a wormhole chest, one chest opened from places far apart.
+        // In vanilla MM7 these are Castle Gloaming's chests 6 and 18, Colony Zod's chest 1, The Small House's chest 1
+        // and Mount Nighon's chest 5, each opened from two places. The center falls between the two, so a trap goes
+        // off at the clicked face instead.
+        if (std::ranges::all_of(points, [&](Vec3f point) { return (point - center).lengthSqr() <= 256 * 256; }))
             vChests[chestId].position = center;
     }
 }
