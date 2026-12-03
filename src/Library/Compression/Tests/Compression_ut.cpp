@@ -7,33 +7,67 @@
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
 
-static Blob makeCorruptZlibBlob(const Blob &source) {
-    // Compress, then corrupt the last 4 bytes (Adler-32 checksum).
-    Blob compressed = zlib::compress(source);
-    Blob corrupted = Blob::copy(compressed.data(), compressed.size());
-    auto *bytes = static_cast<uint8_t *>(const_cast<void *>(corrupted.data()));
-    bytes[corrupted.size() - 1] ^= 0xFF; // Flip bits in the last byte.
-    bytes[corrupted.size() - 2] ^= 0xFF;
-    return corrupted;
+static std::string testData() {
+    std::string result;
+    for (int i = 0; i < 4000; i++)
+        result += static_cast<char>(i * i % 251);
+    return result;
 }
 
-UNIT_TEST(Compression, UncompressBestEffort_CorruptChecksum) {
-    // Data that compresses and decompresses cleanly.
-    std::string original(1000, 'A');
-    Blob source = Blob::fromString(original);
+static Blob withBrokenChecksum(const Blob &compressed) {
+    std::string result(compressed.str());
+    result.back() ^= 0xFF; // The last 4 bytes are the adler32.
+    return Blob::fromString(result);
+}
 
-    // Normal uncompress works.
-    Blob compressed = zlib::compress(source);
-    Blob decompressed = zlib::uncompress(compressed, source.size());
-    EXPECT_EQ(decompressed.size(), source.size());
+UNIT_TEST(Compression, Uncompress_NoErrors) {
+    // Intact data should unpack in full either way, with no errors reported.
+    std::string original = testData();
+    Blob compressed = zlib::compress(Blob::fromString(original));
 
-    // Corrupt the checksum — strict uncompress throws, best-effort recovers.
-    Blob corrupted = makeCorruptZlibBlob(source);
-    EXPECT_THROW(zlib::uncompress(corrupted, source.size()), Exception);
+    ZlibErrors errors = ZLIB_STREAM_ERROR;
+    EXPECT_EQ(zlib::uncompress(compressed).str(), original);
+    EXPECT_EQ(zlib::uncompress(compressed, 0, &errors).str(), original);
+    EXPECT_FALSE(errors);
+}
 
-    Blob recovered = zlib::uncompressBestEffort(corrupted, source.size());
-    ASSERT_EQ(recovered.size(), source.size());
-    EXPECT_EQ(std::string_view(static_cast<const char *>(recovered.data()), recovered.size()), original);
+UNIT_TEST(Compression, Uncompress_BrokenChecksum) {
+    // A broken checksum should make uncompress throw, and without throwing, unpack the data in full and report it.
+    std::string original = testData();
+    Blob broken = withBrokenChecksum(zlib::compress(Blob::fromString(original)));
+
+    EXPECT_THROW(zlib::uncompress(broken), Exception);
+
+    ZlibErrors errors;
+    EXPECT_EQ(zlib::uncompress(broken, 0, &errors).str(), original);
+    EXPECT_EQ(errors, ZLIB_CHECKSUM_ERROR);
+}
+
+UNIT_TEST(Compression, Uncompress_TruncatedStream) {
+    // A stream cut short should make uncompress throw, and without throwing, return what unpacks before the cut and
+    // report it.
+    std::string original = testData();
+    Blob compressed = zlib::compress(Blob::fromString(original));
+    Blob truncated = compressed.subBlob(0, compressed.size() / 2);
+
+    EXPECT_THROW(zlib::uncompress(truncated), Exception);
+
+    ZlibErrors errors;
+    Blob partial = zlib::uncompress(truncated, 0, &errors);
+    EXPECT_EQ(errors, ZLIB_STREAM_ERROR);
+    EXPECT_GT(partial.size(), 0);
+    EXPECT_LT(partial.size(), original.size());
+    EXPECT_EQ(partial.str(), std::string_view(original).substr(0, partial.size()));
+}
+
+UNIT_TEST(Compression, Uncompress_Empty) {
+    // An empty blob isn't a zlib stream, so uncompress should throw, and without throwing, unpack it into nothing and
+    // report it.
+    EXPECT_THROW(zlib::uncompress(Blob()), Exception);
+
+    ZlibErrors errors;
+    EXPECT_EQ(zlib::uncompress(Blob(), 0, &errors).size(), 0);
+    EXPECT_EQ(errors, ZLIB_STREAM_ERROR);
 }
 
 UNIT_TEST(Compression, CompressEmpty) {
@@ -42,10 +76,6 @@ UNIT_TEST(Compression, CompressEmpty) {
 
     EXPECT_TRUE(zlib::detect(compressed));
     EXPECT_EQ(zlib::uncompress(compressed).size(), 0);
-}
-
-UNIT_TEST(Compression, UncompressBestEffort_EmptyReturnsEmpty) {
-    EXPECT_FALSE(zlib::uncompressBestEffort(Blob()));
 }
 
 UNIT_TEST(Compression, Detect) {

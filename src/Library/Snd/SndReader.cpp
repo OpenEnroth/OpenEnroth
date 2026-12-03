@@ -79,24 +79,17 @@ Blob SndReader::read(std::string_view filename) const {
     Blob result = _snd.subBlob(entry.offset, entry.size);
     std::string path = fmt::format("{}/{}", _snd.displayPath(), filename);
     if (entry.decompressedSize && entry.decompressedSize != entry.size) {
-        Blob compressed = result.withDisplayPath(path);
-        // TODO(captainurist): zlib::uncompress should take a flag to ignore errors or return them, instead of us
-        //                     retrying with uncompressBestEffort in a catch.
-        try {
-            result = zlib::uncompress(compressed, entry.decompressedSize);
-        } catch (const Exception &e) {
-            result = zlib::uncompressBestEffort(compressed, entry.decompressedSize);
+        ZlibErrors errors;
+        result = zlib::uncompress(result.withDisplayPath(path), entry.decompressedSize, &errors);
+        if (errors & ZLIB_STREAM_ERROR) {
             if (!result) {
-                MM_WARNING("SndReader: failed to decompress '{}', skipping: {}", path, e.what());
+                MM_WARNING("Sound '{}' is corrupt and none of it could be unpacked, skipping it", path);
                 return Blob();
-            }
-            if (result.size() == entry.decompressedSize) {
-                MM_WARNING("SndReader: '{}' has a zlib checksum that doesn't match, but its data unpacks to the expected {} bytes",
-                           path, result.size());
             } else {
-                MM_WARNING("SndReader: '{}' has corrupt zlib data, only {} of {} bytes could be unpacked",
-                           path, result.size(), entry.decompressedSize);
+                MM_WARNING("Sound '{}' is corrupt, only {} of its {} bytes could be unpacked", path, result.size(), entry.decompressedSize);
             }
+        } else if (errors & ZLIB_CHECKSUM_ERROR) {
+            MM_WARNING("Sound '{}' has a checksum that doesn't match its data, using the data anyway", path);
         }
     }
     return result.withDisplayPath(path);

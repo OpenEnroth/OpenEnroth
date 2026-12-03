@@ -16,6 +16,7 @@
 #include "Library/Binary/CommonSerialization.h"
 #include "Library/Snapshots/CommonSnapshots.h"
 #include "Library/Compression/Compression.h"
+#include "Library/Logger/Logger.h"
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
 
@@ -54,8 +55,9 @@ static void serialize(const Palette &src, OutputStream *dst) {
 }
 
 /**
- * Inflates the zlib data of a LOD entry. A broken adler32 checksum is tolerated, since some entries carry one over
- * intact data, and the unpacked size from the entry's header takes its place as the integrity check.
+ * Inflates the zlib data of a LOD entry. The unpacked size from the entry's header is the integrity check, and broken
+ * zlib data that still unpacks into it is accepted with a warning, since some entries carry a broken adler32 checksum
+ * over intact data.
  *
  * @param blob                          LOD entry the data comes from, for error messages.
  * @param compressed                    zlib data.
@@ -64,9 +66,16 @@ static void serialize(const Palette &src, OutputStream *dst) {
  * @throw Exception                     If the data doesn't unpack into exactly `decompressedSize` bytes.
  */
 static Blob uncompressEntryData(const Blob &blob, const Blob &compressed, size_t decompressedSize) {
-    Blob result = zlib::uncompressBestEffort(compressed, decompressedSize);
+    ZlibErrors errors;
+    Blob result = zlib::uncompress(compressed, decompressedSize, &errors);
     if (result.size() != decompressedSize)
         throw Exception("Cannot decode LOD entry '{}': its data unpacks into {} bytes instead of {}", blob.displayPath(), result.size(), decompressedSize);
+
+    if (errors & ZLIB_STREAM_ERROR) {
+        MM_WARNING("LOD entry '{}' is damaged, but still unpacks to the expected size, using it anyway", blob.displayPath());
+    } else if (errors & ZLIB_CHECKSUM_ERROR) {
+        MM_WARNING("LOD entry '{}' has a checksum that doesn't match its data, using the data anyway", blob.displayPath());
+    }
     return result.withDisplayPath(blob.displayPath());
 }
 
