@@ -310,16 +310,26 @@ static void CollideBodyWithFace(BLVFace *face, Pid face_pid, bool ignore_etherea
 }
 
 /**
+ * Part of the moving body that a cylinder can block.
+ */
+enum class CylinderHitBy {
+    CYLINDER_HIT_BY_FEET, // The lower half of the lower sphere, so a cylinder that starts above the sphere's center doesn't block.
+    CYLINDER_HIT_BY_WHOLE_BODY, // Everything from the bottom of the lower sphere to the top of the upper one.
+};
+using enum CylinderHitBy;
+
+/**
  * Performs a collision check with a cylinder.
  *
  * @param center_lo                     Center of the cylinder's base.
  * @param radius                        Cylinder radius.
  * @param height                        Cylinder height.
  * @param pid                           Pid of the object represented by the cylinder.
+ * @param hitBy                         Part of the moving body that the cylinder can block.
  * @param jagged_top                    See `CollideWithParty`.
  * @return                              Whether there is a collision.
  */
-static bool CollideWithCylinder(const Vec3f &center_lo, float radius, float height, Pid pid, bool jagged_top) {
+static bool CollideWithCylinder(const Vec3f &center_lo, float radius, float height, Pid pid, CylinderHitBy hitBy, bool jagged_top) {
     BBoxf bbox = BBoxf::forCylinder(center_lo, radius, height + radius);
 
     if (!collision_state.bbox.intersects(bbox))
@@ -336,14 +346,17 @@ static bool CollideWithCylinder(const Vec3f &center_lo, float radius, float heig
 
     Vec3f vert1 = center_lo;
     Vec3f vert2 = center_lo + Vec3f(0, 0, height + radius);
+    Vec3f pos = collision_state.position_lo;
+    if (hitBy == CYLINDER_HIT_BY_WHOLE_BODY) {
+        // For upright cylinders, find the optimal Z to test at: clamp the midpoint of the cylinder's Z range
+        // to within the sphere's reachable Z extents. This avoids testing outside the sphere's actual reach.
+        pos.z = std::clamp((vert1.z + vert2.z) / 2,
+                           collision_state.position_lo.z - collision_state.radius_lo,
+                           collision_state.position_hi.z + collision_state.radius_hi);
+    } else {
+        vert2.z = center_lo.z + height + collision_state.radius_lo; // The sphere's center is tested, so the top is raised by the sphere's radius.
+    }
     radius += collision_state.radius_lo;
-
-    // For upright cylinders, find the optimal Z to test at: clamp the midpoint of the cylinder's Z range
-    // to within the sphere's reachable Z extents. This avoids testing outside the sphere's actual reach.
-    float opt_z = std::clamp((vert1.z + vert2.z) / 2,
-                             collision_state.position_lo.z - collision_state.radius_lo,
-                             collision_state.position_hi.z + collision_state.radius_hi);
-    Vec3f pos = Vec3f(collision_state.position_lo.x, collision_state.position_lo.y, opt_z);
 
     float newdist, intersection;
     if (CollideSphereWithLine(pos, vert1, vert2, radius, collision_state.adjusted_move_distance, &newdist, &intersection, true)) {
@@ -372,7 +385,8 @@ static void CollideWithDecoration(int id) {
     if (desc->canMoveThrough())
         return;
 
-    CollideWithCylinder(decor->vPosition, desc->uRadius, desc->uDecorationHeight, Pid(OBJECT_Decoration, id), false);
+    // Vanilla MM7 lets the party walk under hanging decorations, like wall torches.
+    CollideWithCylinder(decor->vPosition, desc->uRadius, desc->uDecorationHeight, Pid(OBJECT_Decoration, id), CYLINDER_HIT_BY_FEET, false);
 }
 
 
@@ -541,7 +555,7 @@ bool CollideWithActor(int actor_idx, int override_radius) {
     if (override_radius != 0)
         radius = override_radius;
 
-    return CollideWithCylinder(actor->pos, radius, actor->height, Pid(OBJECT_Actor, actor_idx), true);
+    return CollideWithCylinder(actor->pos, radius, actor->height, Pid(OBJECT_Actor, actor_idx), CYLINDER_HIT_BY_WHOLE_BODY, true);
 }
 
 void _46ED8A_collide_against_sprite_objects(Pid pid) {
@@ -584,7 +598,7 @@ void _46ED8A_collide_against_sprite_objects(Pid pid) {
 
 void CollideWithParty(bool jagged_top) {
     // Why x2? on radius?? - vanilla behaviour
-    CollideWithCylinder(pParty->pos, 2 * pParty->radius, pParty->height, Pid::character(0), jagged_top);
+    CollideWithCylinder(pParty->pos, 2 * pParty->radius, pParty->height, Pid::character(0), CYLINDER_HIT_BY_WHOLE_BODY, jagged_top);
 }
 
 void ProcessActorCollisionsBLV(Actor &actor, bool isAboveGround, bool isFlying) {
