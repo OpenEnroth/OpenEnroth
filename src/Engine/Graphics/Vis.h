@@ -4,6 +4,7 @@
 #include "Engine/Pid.h"
 
 #include "Library/Geometry/Plane.h"
+#include "Library/Geometry/Vec.h"
 
 #include "Utility/Flags.h"
 
@@ -46,12 +47,14 @@ extern Vis_SelectionFilter vis_decoration_noevent_filter;  // 00F93E6C
 struct Vis_PIDAndDepth {
     Pid pid;
     int depth = 0;
+    Vec3f point; // Where the pick ray hit a face, zero for sprites.
 };
 
 struct Vis_ObjectInfo {
     Pid object_pid = Pid();
     int16_t depth = -1;
     VisObjectType object_type = VisObjectType_Any;
+    Vec3f point; // Where the pick ray hit a face, zero for sprites.
 };
 
 struct Vis_SelectionList {
@@ -62,10 +65,11 @@ struct Vis_SelectionList {
     void create_object_pointers(PointerCreationType type = All);
     void sort_object_pointers();
 
-    inline void AddObject(VisObjectType type, int depth, Pid pid) {
+    inline void AddObject(VisObjectType type, int depth, Pid pid, Vec3f point = Vec3f()) {
         object_pool[uSize].object_type = type;
         object_pool[uSize].depth = depth;
         object_pool[uSize].object_pid = pid;
+        object_pool[uSize].point = point;
         uSize++;
     }
 

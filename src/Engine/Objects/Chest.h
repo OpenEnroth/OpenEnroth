@@ -1,9 +1,12 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "Engine/Objects/Item.h"
 #include "Engine/Pid.h"
+
+#include "Library/Geometry/Vec.h"
 
 #include "ChestEnums.h"
 #include "Inventory.h"
@@ -26,7 +29,15 @@ struct Chest {
     static int PutItemInChest(int a1, Item *a2, int uChestID);
     static void PlaceItemAt(unsigned int put_cell_pos, unsigned int uItemIdx, int uChestID);
     static void PlaceItems(int uChestID);
-    static bool open(int uChestID, Pid objectPid);
+    /**
+     * Opens a chest, setting off its trap if the active character fails to disarm it.
+     *
+     * @param uChestID                  Chest to open.
+     * @param objectPid                 Face or decoration the chest was opened through, or empty.
+     * @param objectPoint               Where the player touched `objectPid`, if known.
+     * @return                          Whether the chest window opened.
+     */
+    static bool open(int uChestID, Pid objectPid, std::optional<Vec3f> objectPoint);
     static void toggleFlag(int uChestID, ChestFlag uFlag, bool bValue);
     static bool ChestUI_WritePointedObjectStatusString();
     static void OnChestLeftClick();

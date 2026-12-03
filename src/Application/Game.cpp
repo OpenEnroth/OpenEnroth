@@ -1456,10 +1456,10 @@ void Game::processQueuedMessages() {
 
 //----- (0046A14B) --------------------------------------------------------
 void Game::onPressSpace() {
-    Pid pid = engine->PickKeyboard(engine->config->gameplay.KeyboardInteractionDepth.value(),
-                                    &vis_decoration_noevent_filter, &vis_door_filter).pid;
-    if (pid)
-        DoInteractionWithTopmostZObject(pid);
+    Vis_PIDAndDepth pick = engine->PickKeyboard(engine->config->gameplay.KeyboardInteractionDepth.value(),
+                                                &vis_decoration_noevent_filter, &vis_door_filter);
+    if (pick.pid)
+        DoInteractionWithTopmostZObject(pick.pid, pick.point);
 }
 
 void Game::gameLoop() {
