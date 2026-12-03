@@ -117,8 +117,7 @@ GAME_TEST(Issues, Issue2003a) {
 }
 
 GAME_TEST(Issues, Issue2003b) {
-    // In turn-based mode a far-off monster whose paralysis had worn off never got up from pain. One that's still
-    // paralyzed should stay in pain.
+    // In turn-based mode a far-off monster whose paralysis wore off never got up from pain.
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -134,34 +133,30 @@ GAME_TEST(Issues, Issue2003b) {
     cleric.bHaveSpell[SPELL_LIGHT_PARALYZE] = true;
     cleric.mana = 1000;
 
-    // Only the nearest actors get full AI and a place in the turn queue. With a crowd of peasants nearer to the party,
-    // the angels stay out of both, within reach of a spell.
+    // Only the nearest actors get full AI and a place in the turn queue. With a crowd of titans nearer to the party,
+    // the angel stays out of both, within reach of a spell. Titans live through armageddon and keep their places.
     for (int i = 0; i < engine->config->gameplay.MaxActiveAIActors.value(); i++)
-        game.spawnMonster(pParty->pos + Vec3f(-1000 + 70 * i, -800 - 100 * (i % 3), 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
-    int wasParalyzedId = game.spawnMonster(pParty->pos + Vec3f(-300, 2000, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
-    int paralyzedId = game.spawnMonster(pParty->pos + Vec3f(300, 2000, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
+        game.spawnMonster(pParty->pos + Vec3f(0, -800, 0), MONSTER_TITAN_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+    int angelId = game.spawnMonster(pParty->pos + Vec3f(0, 2000, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    auto queuedTape = actorTapes.custom({wasParalyzedId, paralyzedId}, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
-    auto paralysisTape = actorTapes.haveBuffs({wasParalyzedId, paralyzedId}, ACTOR_BUFF_PARALYZED);
-    auto hpTape = actorTapes.hps({wasParalyzedId, paralyzedId});
-    auto stateTape = actorTapes.aiStates({wasParalyzedId, paralyzedId});
-    game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, wasParalyzedId);
-    game.tick(59); // The paralysis wears off.
-    game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, paralyzedId);
+    auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
+    auto hpTape = actorTapes.hp(angelId);
+    auto stateTape = actorTapes.custom(angelId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState); });
+    game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, angelId);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(24); // Armageddon hits, and the first angel gets over its pain.
+    for (int i = 0; i < 199; i++) { // Armageddon hits, the paralysis wears off over the next turns, and the angel gets up.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
 
     ASSERT_EQ(turnBasedTape, tape(false, true));
-    ASSERT_EQ(queuedTape, tape({false, false})); // Both angels stayed out of the turn queue.
-    ASSERT_EQ(paralysisTape, tape({false, false}, {true, false}, {false, false}, {false, true})); // The first paralysis wore off before the second.
-    EXPECT_LT(hpTape.slice(0).delta(), 0); // Armageddon hit both angels.
-    EXPECT_LT(hpTape.slice(1).delta(), 0);
-    EXPECT_CONTAINS(stateTape.slice(0), InPain); // The first one was in pain...
-    EXPECT_EQ(stateTape.slice(0).back(), Standing); // ...and got up...
-    EXPECT_EQ(stateTape.slice(1).back(), InPain); // ...the second one is still in pain.
+    ASSERT_EQ(queuedTape, tape(false)); // The angel stayed out of the turn queue.
+    EXPECT_LT(hpTape.delta(), 0); // Armageddon hit it...
+    EXPECT_EQ(stateTape, tape(std::pair(false, Standing), std::pair(true, Standing), std::pair(true, InPain), // ...it stayed in pain while paralyzed...
+                              std::pair(false, InPain), std::pair(false, Standing))); // ...and got up once the paralysis wore off.
 }
 
 GAME_TEST(Issues, Issue2017) {
