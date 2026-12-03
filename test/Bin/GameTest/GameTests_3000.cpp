@@ -165,7 +165,7 @@ GAME_TEST(Issues, Issue3061) {
     }
 }
 
-GAME_TEST(Prs, Pr3066) {
+GAME_TEST(Issues, Issue3068) {
     // A summoned elemental stayed after the summon ran out in turn-based mode.
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
