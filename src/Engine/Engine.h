@@ -3,7 +3,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <vector>
 #include <array>
 
@@ -221,7 +220,7 @@ Duration timeUntilDawn();
 /**
  * @offset 0x443E31
  */
-void initLevelStrings(std::string_view strings);
+void initLevelStrings(const Blob &blob);
 void loadMapEventsAndStrings(MapId mapid);
 bool _44100D_should_alter_right_panel();
 

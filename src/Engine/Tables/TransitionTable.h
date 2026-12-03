@@ -2,11 +2,12 @@
 
 #include <string>
 #include <array>
-#include <string_view>
+
+class Blob;
 
 /**
  * @offset 0x476682
  */
-void initializeTransitions(std::string_view transitions);
+void initializeTransitions(const Blob &transitions);
 
 extern std::array<std::string, 465> pTransitionStrings;

@@ -2,7 +2,6 @@
 
 #include <memory>
 #include <span>
-#include <string>
 #include <string_view>
 
 #include "Engine/Tables/ResourceMaskTable.h"
@@ -49,7 +48,7 @@ class ResourceManager {
      * @return                          The file's contents up to the first DOS end-of-file byte (0x1A), or all of it
      *                                  if there is none, converted to UTF-8 from the game data's encoding.
      */
-    std::string eventsText(std::string_view filename);
+    Blob eventsText(std::string_view filename);
 
     /**
      * @param filename                  Name of an image in `icons.lod`, case-insensitive.

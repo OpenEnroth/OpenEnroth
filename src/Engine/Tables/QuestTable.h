@@ -1,15 +1,16 @@
 #pragma once
 
 #include <string>
-#include <string_view>
 
 #include "Engine/PartyEnums.h"
 
 #include "Utility/IndexedArray.h"
 
+class Blob;
+
 /**
  * @offset 0x4768A9
  */
-void initializeQuests(std::string_view quests);
+void initializeQuests(const Blob &quests);
 
 extern IndexedArray<std::string, QBIT_FIRST, QBIT_LAST> pQuestTable;

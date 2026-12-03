@@ -159,11 +159,11 @@ Blob ResourceManager::eventsData(std::string_view filename) {
     return lod::decodeMaybeCompressed(_eventsLodReader.read(filename));
 }
 
-std::string ResourceManager::eventsText(std::string_view filename) {
+Blob ResourceManager::eventsText(std::string_view filename) {
     Blob data = eventsData(filename);
     std::string_view text = data.str();
     text = text.substr(0, text.find('\x1A')); // The Czech fan translation ends some of its text tables with a 0x1A.
-    return txt::encodedToUtf8(text, _gameDataEncoding);
+    return Blob::fromString(txt::encodedToUtf8(text, _gameDataEncoding));
 }
 
 RgbaImage ResourceManager::icon(std::string_view filename) {

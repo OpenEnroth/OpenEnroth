@@ -1,11 +1,11 @@
 #pragma once
 
-#include <string_view>
-
 #include "Utility/IndexedArray.h"
 
 #include "Engine/Data/HouseData.h"
 
-void initializeHouses(std::string_view houses);
+class Blob;
+
+void initializeHouses(const Blob &houses);
 
 extern IndexedArray<HouseData, HOUSE_FIRST, HOUSE_LAST> houseTable;

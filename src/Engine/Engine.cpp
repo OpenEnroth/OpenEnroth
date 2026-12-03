@@ -1547,15 +1547,15 @@ Duration timeUntilDawn() {
     return next5am - now;
 }
 
-void initLevelStrings(std::string_view strings) {
+void initLevelStrings(const Blob &blob) {
     engine->_levelStrings.clear();
 
     // TODO(captainurist): use MemoryInputStream here.
     int offs = 0;
-    while (offs < strings.size()) {
-        const char *nextNullTerm = (const char*)memchr(&strings[offs], '\0', strings.size() - offs);
-        size_t stringSize = nextNullTerm ? (nextNullTerm - &strings[offs]) : (strings.size() - offs);
-        engine->_levelStrings.push_back(trimRemoveQuotes(std::string(&strings[offs], stringSize)));
+    while (offs < blob.size()) {
+        const char *nextNullTerm = (const char*)memchr(&blob.str()[offs], '\0', blob.size() - offs);
+        size_t stringSize = nextNullTerm ? (nextNullTerm - &blob.str()[offs]) : (blob.size() - offs);
+        engine->_levelStrings.push_back(trimRemoveQuotes(std::string(&blob.str()[offs], stringSize)));
         offs += stringSize + 1;
     }
 }
@@ -1565,7 +1565,7 @@ void loadMapEventsAndStrings(MapId mapid) {
     std::string mapNameWithoutExt = mapName.substr(0, mapName.rfind('.'));
 
     Blob strings = engine->resources()->eventsData(fmt::format("{}.str", mapNameWithoutExt));
-    initLevelStrings(txt::encodedToUtf8(strings.str(), engine->resources()->encoding())); // 0x1A in a .str is data, unlike in text tables.
+    initLevelStrings(Blob::fromString(txt::encodedToUtf8(strings.str(), engine->resources()->encoding()))); // 0x1A in a .str is data, unlike in text tables.
 
     engine->_localEventMap = EvtProgram::load(engine->resources()->eventsData(fmt::format("{}.evt", mapNameWithoutExt)));
 }
