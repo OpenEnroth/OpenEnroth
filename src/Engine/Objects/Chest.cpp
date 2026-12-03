@@ -66,7 +66,7 @@ bool Chest::open(int uChestID, Pid objectPid, std::optional<Vec3f> objectPoint) 
     SpriteObject pSpellObject;
 
     assert(uChestID < 20);
-    if ((uChestID < 0) && (uChestID >= 20))
+    if ((uChestID < 0) || (uChestID >= 20))
         return false;
     Chest *chest = &vChests[uChestID];
 
