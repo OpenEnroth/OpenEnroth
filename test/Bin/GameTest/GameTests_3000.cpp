@@ -164,3 +164,33 @@ GAME_TEST(Issues, Issue3061) {
         }
     }
 }
+
+GAME_TEST(Prs, Pr3066) {
+    // A summoned elemental stayed after the summon ran out in turn-based mode.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    prepareForBattleTest();
+    engine->config->debug.NoActors.setValue(false);
+
+    Character &knight = pParty->pCharacters[0];
+    knight.setSkillValue(SKILL_LIGHT, CombinedSkillValue(1, MASTERY_EXPERT)); // The elemental stays for five minutes.
+    knight.bHaveSpell[SPELL_LIGHT_SUMMON_ELEMENTAL] = true;
+    knight.mana = 100;
+
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto summonedTape = actorTapes.countByBuff(ACTOR_BUFF_SUMMONED);
+    auto removedTape = actorTapes.countByState(Removed);
+    game.castSpell(0, SPELL_LIGHT_SUMMON_ELEMENTAL);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+    for (int i = 0; i < 65; i++) { // Six rounds pass and the summon runs out.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+
+    ASSERT_EQ(turnBasedTape, tape(false, true));
+    EXPECT_EQ(summonedTape, tape(0, 1, 0));
+    EXPECT_EQ(removedTape, tape(0, 1));
+}

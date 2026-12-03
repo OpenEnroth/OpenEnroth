@@ -63,6 +63,14 @@ class Actor {
     void UpdateAnimation();
 
     /**
+     * Ends the buffs that ran out by `now`. A shrunk actor gets its height back, a charmed one goes back to the
+     * hostility from its monster stats, and a summoned one with HP left is removed.
+     *
+     * @param now                       Current game time.
+     */
+    void updateBuffs(Time now);
+
+    /**
      * Determines hostility between this actor and another actor (or the party if null).
      *
      * Hostility is resolved via the hostility table indexed by monster type, with several overrides:

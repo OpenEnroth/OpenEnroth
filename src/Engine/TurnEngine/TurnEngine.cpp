@@ -242,14 +242,6 @@ void stru262_TurnBased::AITurnBasedAction() {
     for (unsigned i = 0; i < pActors.size(); ++i) {
         curr_actor = &pActors[i];
 
-        for (ActorBuff j : pActors[i].buffs.indices())
-            pActors[i].buffs[j].IsBuffExpiredToTime(pParty->GetPlayingTime());
-
-        if (pActors[i].buffs[ACTOR_BUFF_SHRINK].Expired()) {
-            pActors[i].height = pMonsterList->monsters[pActors[i].monsterInfo.id].monsterHeight;
-            pActors[i].buffs[ACTOR_BUFF_SHRINK].Reset();
-        }
-
         if (!(curr_actor->attributes & ACTOR_STAND_IN_QUEUE) &&
             !curr_actor->buffs[ACTOR_BUFF_STONED].Active() &&
             !curr_actor->buffs[ACTOR_BUFF_PARALYZED].Active()) {
