@@ -166,7 +166,8 @@ GAME_TEST(Issues, Issue3061a) {
 }
 
 GAME_TEST(Issues, Issue3061b) {
-    // The character screen shows Immune on a Lich's Mind and Body rows only, even with Fire resistance at 200.
+    // The character screen should show Immune exactly where a character takes no damage. For a Lich that's Mind and
+    // Body, even with Fire resistance at 200, and for a Wizard it's nowhere.
     for (Class classType : {CLASS_WIZARD, CLASS_LICH}) {
         SCOPED_TRACE(fmt::format("class={}", std::to_underlying(classType)));
         test.prepareForNextTest();
