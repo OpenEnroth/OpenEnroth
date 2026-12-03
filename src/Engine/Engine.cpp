@@ -1559,6 +1559,7 @@ void initLevelStrings(const Blob &blob) {
 }
 
 std::string levelString(int index) {
+    // TODO(captainurist): log an error on an out of range index.
     return index >= 0 && index < engine->_levelStrings.size() ? engine->_levelStrings[index] : std::string();
 }
 

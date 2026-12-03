@@ -44,7 +44,7 @@ EvtProgram EvtProgram::load(const Blob &rawData) {
 void EvtProgram::add(int eventId, EvtInstruction ir) {
     Event &event = _eventsById[eventId];
     if (ir.opcode == EVENT_MouseOver) {
-        if (!event.hintTextId) // MM7's out06.evt gives event 303 two hints and two bodies, and the first body is the one that runs.
+        if (!event.hintTextId) // MM6's outa2.evt gives event 65 two hints and two bodies, and the first body is the one that runs.
             event.hintTextId = ir.data.text_id;
     } else if (ir.opcode != EVENT_LocationName) { // MM6's name of the map, OpenEnroth takes the name from the map table.
         event.instructions.push_back(std::move(ir));
@@ -63,10 +63,10 @@ const EvtInstruction &EvtProgram::instruction(int eventId, int step) const {
 }
 
 const std::vector<EvtInstruction>& EvtProgram::function(int eventId) const {
-    const Event *result = valuePtr(_eventsById, eventId);
-    if (!result)
+    const Event *event = valuePtr(_eventsById, eventId);
+    if (!event)
         throw Exception("Event {} not found", eventId);
-    return result->instructions;
+    return event->instructions;
 }
 
 std::vector<EventTrigger> EvtProgram::enumerateTriggers(EvtOpcode triggerType) {
@@ -95,7 +95,8 @@ bool EvtProgram::isHintOnly(int eventId) const {
     if (!event || !event->hintTextId)
         return false;
 
-    return event->instructions.empty() || event->instructions[0].opcode == EVENT_Exit;
+    auto ir = std::ranges::find(event->instructions, 0, &EvtInstruction::step);
+    return ir == event->instructions.end() || ir->opcode == EVENT_Exit;
 }
 
 bool EvtProgram::isInteractive(int eventId) const {
@@ -126,9 +127,9 @@ std::string EvtProgram::hint(int eventId) const {
     if (!event || !event->hintTextId)
         return {};
 
-    auto house = std::ranges::find(event->instructions, EVENT_SpeakInHouse, &EvtInstruction::opcode);
-    if (house != event->instructions.end() && houseTable.indices().contains(house->data.house_id))
-        return houseTable[house->data.house_id].name;
+    auto speakInHouse = std::ranges::find(event->instructions, EVENT_SpeakInHouse, &EvtInstruction::opcode);
+    if (speakInHouse != event->instructions.end() && houseTable.indices().contains(speakInHouse->data.house_id))
+        return houseTable[speakInHouse->data.house_id].name;
 
     return levelString(*event->hintTextId);
 }

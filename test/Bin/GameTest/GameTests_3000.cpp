@@ -87,8 +87,7 @@ GAME_TEST(Issues, Issue3009) {
 }
 
 GAME_TEST(Prs, Pr3036) {
-    // Pointing the mouse at a face should show its event's hint in the status bar. That is the event's own text for the
-    // well, and the name of the house for a shop's door.
+    // Pointing at a face should show its event's hint in the status bar, and the shop's name for a shop's door.
     auto statusTape = tapes.statusBar();
     engine->config->debug.NoMargaret.setValue(true); // A plate of her tour would open her dialogue in front of the shop.
     game.startNewGame();

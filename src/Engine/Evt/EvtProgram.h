@@ -55,7 +55,7 @@ class EvtProgram {
     /**
      * @param eventId                   Event id to check.
      * @return                          Whether the event shows a hint and does nothing else. That is, it has a hint
-     *                                  and its first instruction, if there is one, is an `Exit`.
+     *                                  and its step 0, if it has one, is an `Exit`.
      */
     bool isHintOnly(int eventId) const;
 

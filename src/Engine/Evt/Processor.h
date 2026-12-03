@@ -27,7 +27,13 @@ EvtTransition runEvent(EvtContext context, int startStep = 0);
  * @return                              Whether the topic is listed in the NPC's dialogue.
  */
 bool canShowTopic(int eventId);
+
+/**
+ * @param eventId                       Event of the current map.
+ * @return                              Whether the event only shows a hint, see `EvtProgram::isHintOnly`.
+ */
 bool isHintOnlyEvent(int eventId);
+
 std::string getEventHintString(int eventId);
 
 void onMapLoad();

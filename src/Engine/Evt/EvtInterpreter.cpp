@@ -428,13 +428,13 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             return {EVT_FLOW_STOP};
         case EVENT_StatusText:
             if (_context.source == EVT_SOURCE_GLOBAL) {
+                // TODO(captainurist): log an error on an out of range topic id here and in ShowMessage, the pNPCTopics
+                //                     lookups don't check at all.
                 if (!_context.objectPid) // An NPC topic.
                     current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
                 if (!_context.duringMapLoad)
                     engine->_statusBar->setEvent(pNPCTopics[ir.data.text_id - 1].pText);
             } else {
-                // TODO(captainurist): log an error on an out of range string id in levelString, and in the pNPCTopics
-                //                     lookups here and in ShowMessage, which don't check at all.
                 if (!_context.duringMapLoad)
                     engine->_statusBar->setEvent(levelString(ir.data.text_id));
             }
