@@ -366,6 +366,10 @@ UNIT_TEST(Encoding, Windows1253) {
     EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1253), "?");  // а (Cyrillic) -> ?
     EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1253), "?");  // 中 -> ?
 
+    // Unassigned byte 0x81 maps to the C1 control U+0081 both ways, as in the WHATWG index
+    EXPECT_EQ(txt::encodedToUtf8("\x81", ENCODING_WINDOWS_1253), "\xc2\x81");  // U+0081
+    EXPECT_EQ(txt::utf8ToEncoded("\xc2\x81", ENCODING_WINDOWS_1253), "\x81");
+
     // Undefined byte 0xAA decodes into the replacement character
     EXPECT_EQ(txt::encodedToUtf8("\xaa", ENCODING_WINDOWS_1253), "\xef\xbf\xbd");  // U+FFFD
     EXPECT_EQ(txt::utf8ToEncoded("\xef\xbf\xbf", ENCODING_WINDOWS_1253), "?");  // U+FFFF (noncharacter) -> ?
@@ -381,6 +385,17 @@ UNIT_TEST(Encoding, Windows1255) {
     // Cyrillic and CJK characters are not in Windows-1255
     EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1255), "?");  // а -> ?
     EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1255), "?");  // 中 -> ?
+
+    // 0xCA is U+05BA (Hebrew point holam haser for vav) both ways, as in the WHATWG index
+    EXPECT_EQ(txt::encodedToUtf8("\xca", ENCODING_WINDOWS_1255), "\xd6\xba");  // U+05BA
+    EXPECT_EQ(txt::utf8ToEncoded("\xd6\xba", ENCODING_WINDOWS_1255), "\xca");
+
+    // Unassigned byte 0x8A maps to the C1 control U+008A both ways, as in the WHATWG index
+    EXPECT_EQ(txt::encodedToUtf8("\x8a", ENCODING_WINDOWS_1255), "\xc2\x8a");  // U+008A
+    EXPECT_EQ(txt::utf8ToEncoded("\xc2\x8a", ENCODING_WINDOWS_1255), "\x8a");
+
+    // Undefined byte 0xD9 decodes into the replacement character
+    EXPECT_EQ(txt::encodedToUtf8("\xd9", ENCODING_WINDOWS_1255), "\xef\xbf\xbd");  // U+FFFD
 }
 
 UNIT_TEST(Encoding, Windows1256) {
@@ -405,6 +420,13 @@ UNIT_TEST(Encoding, Windows1257) {
     // Cyrillic and CJK characters are not in Windows-1257
     EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1257), "?");  // а -> ?
     EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1257), "?");  // 中 -> ?
+
+    // Unassigned byte 0x98 maps to the C1 control U+0098 both ways, as in the WHATWG index
+    EXPECT_EQ(txt::encodedToUtf8("\x98", ENCODING_WINDOWS_1257), "\xc2\x98");  // U+0098
+    EXPECT_EQ(txt::utf8ToEncoded("\xc2\x98", ENCODING_WINDOWS_1257), "\x98");
+
+    // Undefined byte 0xA1 decodes into the replacement character
+    EXPECT_EQ(txt::encodedToUtf8("\xa1", ENCODING_WINDOWS_1257), "\xef\xbf\xbd");  // U+FFFD
 }
 
 UNIT_TEST(Encoding, Windows1258) {
@@ -417,6 +439,10 @@ UNIT_TEST(Encoding, Windows1258) {
     // Cyrillic and CJK characters are not in Windows-1258
     EXPECT_EQ(txt::utf8ToEncoded("\xd0\xb0", ENCODING_WINDOWS_1258), "?");  // а -> ?
     EXPECT_EQ(txt::utf8ToEncoded("\xe4\xb8\xad", ENCODING_WINDOWS_1258), "?");  // 中 -> ?
+
+    // Unassigned byte 0x8A maps to the C1 control U+008A both ways, as in the WHATWG index
+    EXPECT_EQ(txt::encodedToUtf8("\x8a", ENCODING_WINDOWS_1258), "\xc2\x8a");  // U+008A
+    EXPECT_EQ(txt::utf8ToEncoded("\xc2\x8a", ENCODING_WINDOWS_1258), "\x8a");
 }
 
 UNIT_TEST(Encoding, Ibm865) {
