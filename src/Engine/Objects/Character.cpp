@@ -25,6 +25,7 @@
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
+#include "Engine/Objects/ItemEnumFunctions.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteEnumFunctions.h"
 #include "Engine/Party.h"
@@ -1157,33 +1158,7 @@ Color Character::GetExperienceDisplayColor() {
 
 //----- (0048D4B3) --------------------------------------------------------
 int Character::CalculateIncommingDamage(DamageType dmg_type, int dmg) {
-    std::optional<Attribute> resistance;
-    switch (dmg_type) {
-        case DAMAGE_FIRE:
-            resistance = ATTRIBUTE_RESIST_FIRE;
-            break;
-        case DAMAGE_AIR:
-            resistance = ATTRIBUTE_RESIST_AIR;
-            break;
-        case DAMAGE_WATER:
-            resistance = ATTRIBUTE_RESIST_WATER;
-            break;
-        case DAMAGE_EARTH:
-            resistance = ATTRIBUTE_RESIST_EARTH;
-            break;
-        case DAMAGE_SPIRIT:
-            resistance = ATTRIBUTE_RESIST_SPIRIT;
-            break;
-        case DAMAGE_MIND:
-            resistance = ATTRIBUTE_RESIST_MIND;
-            break;
-        case DAMAGE_BODY:
-            resistance = ATTRIBUTE_RESIST_BODY;
-            break;
-        default:
-            break;
-    }
-
+    std::optional<Attribute> resistance = resistanceForDamageType(dmg_type);
     if (resistance && isImmuneTo(*resistance))
         return 0;
 
