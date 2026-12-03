@@ -50,11 +50,11 @@ const std::shared_ptr<GraphicsImage> &TextureFrameTable::animationFrame(int anim
     return loadTexture(i);
 }
 
-std::vector<std::string> TextureFrameTable::textureNames(int animationId) const {
-    std::vector<std::string> result;
+std::vector<std::string> TextureFrameTable::animationTextureNames(int animationId) const {
     if (animationId < 0 || animationId >= std::ssize(_frames))
-        return result;
+        return {};
 
+    std::vector<std::string> result;
     for (int frameId = animationId;; frameId++) {
         result.push_back(_frames[frameId].textureName);
         if (!(_frames[frameId].flags & FRAME_HAS_MORE))

@@ -28,7 +28,7 @@ void SpriteFrameTable::resetLoadedSprites() {
 }
 
 /**
- * @param frames                        Frames of all animations, const or not.
+ * @param frames                        Frames of all animations. Can be const.
  * @param spriteId                      Index of an animation's first frame in `frames`.
  * @return                              Frames of that animation. Empty if the index is outside of `frames`.
  */
@@ -37,33 +37,33 @@ static std::span<Frame> animationFrames(std::span<Frame> frames, int spriteId) {
     if (spriteId < 0 || spriteId >= std::ssize(frames))
         return {};
 
-    size_t size = 1;
-    while (frames[spriteId + size - 1].flags & SPRITE_FRAME_HAS_MORE)
-        size++;
-    return frames.subspan(spriteId, size);
+    int last = spriteId;
+    while (frames[last].flags & SPRITE_FRAME_HAS_MORE)
+        last++;
+    return frames.subspan(spriteId, last - spriteId + 1);
 }
 
 /**
- * Calls a function for each image that a frame shows. A single-image frame has one image, any other frame has an
- * image per octant.
+ * Calls `visitor(sprites, name)` once for a single-image frame, and once per octant for any other frame:
+ * - `sprites` is a span of the elements of `frame.sprites` that the call is for, all eight or one.
+ * - `name` is the name in sprites.lod of the image that belongs in them. A mirrored octant shows the image of another
+ *   octant, so a name can come up more than once.
  *
- * @param frame                         Frame to go through, const or not.
- * @param function                      Called as `function(sprites, name)`, where `sprites` is a span of the elements
- *                                      of `frame.sprites` that the image belongs in, and `name` is the image's name
- *                                      in sprites.lod.
+ * @param frame                         Frame to walk. Can be const.
+ * @param visitor                       Visitor to call.
  */
-template<class Frame, class Function>
-static void forEachImage(Frame &frame, Function function) {
+template<class Frame, class Visitor>
+static void visitImages(Frame &frame, Visitor &&visitor) {
     if (frame.flags & SPRITE_FRAME_IMAGE1) {
-        function(std::span(frame.sprites), frame.textureName);
+        visitor(std::span(frame.sprites), frame.textureName);
         return;
     }
 
     for (int octant = 0; octant < 8; octant++) {
-        // Octants go around the sprite, so octant 8 - i is the same angle from the other side, and a mirrored octant
-        // draws that one flipped.
+        // Octants go around the sprite, so 1 and 7, 2 and 6, and 3 and 5 are the same angle from either side. A
+        // mirrored octant draws the image of its counterpart, flipped.
         int imageOctant = frame.flags & mirrorFlagForOctant(octant) ? (8 - octant) % 8 : octant;
-        function(std::span(frame.sprites).subspan(octant, 1), fmt::format("{}{}", frame.textureName, imageOctant));
+        visitor(std::span(frame.sprites).subspan(octant, 1), fmt::format("{}{}", frame.textureName, imageOctant));
     }
 }
 
@@ -78,7 +78,7 @@ void SpriteFrameTable::InitializeSprite(int spriteId) {
     first.flags |= SPRITE_FRAME_LOADED;
 
     for (SpriteFrame &frame : animationFrames(std::span(pSpriteSFrames), spriteId)) {
-        forEachImage(frame, [](std::span<std::shared_ptr<GraphicsImage>> sprites, const std::string &name) {
+        visitImages(frame, [](std::span<std::shared_ptr<GraphicsImage>> sprites, const std::string &name) {
             std::ranges::fill(sprites, assets->getSprite(name));
         });
 
@@ -90,7 +90,7 @@ void SpriteFrameTable::InitializeSprite(int spriteId) {
 std::vector<std::string> SpriteFrameTable::imageNames(int spriteId) const {
     std::vector<std::string> result;
     for (const SpriteFrame &frame : animationFrames(std::span(pSpriteSFrames), spriteId))
-        forEachImage(frame, [&](auto, const std::string &name) { result.push_back(name); });
+        visitImages(frame, [&](auto, const std::string &name) { result.push_back(name); });
     return result;
 }
 

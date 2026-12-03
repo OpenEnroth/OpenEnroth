@@ -686,8 +686,9 @@ static void repairClickableFaces(std::span<BLVFace> faces, const EvtProgram &eve
 }
 
 /**
- * @return                              Names of the bitmaps that the loaded level draws and nothing holds: the water
- *                                      animation, the frames of animated face textures, and the terrain tiles.
+ * @return                              Names of the bitmaps that the loaded level draws and that nothing holds when
+ *                                      the load ends: the water animation, the frames of animated face textures, and
+ *                                      the terrain tiles.
  */
 static std::vector<std::string> levelBitmapNames() {
     std::vector<std::string> result;
@@ -699,7 +700,7 @@ static std::vector<std::string> levelBitmapNames() {
         if (face.IsAnimated())
             animationIds.insert(face.animationId);
     for (int animationId : animationIds)
-        std::ranges::copy(pTextureFrameTable->textureNames(animationId), std::back_inserter(result));
+        std::ranges::copy(pTextureFrameTable->animationTextureNames(animationId), std::back_inserter(result));
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         std::unordered_set<int> tileIds;
@@ -822,7 +823,8 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     pGameLoadingUI_ProgressBar->Release();
 
     // Particles, projectiles, the hit map and the billboards point at images without holding them. The reset at the
-    // top emptied all of them but `pBillboardRenderList`, which every frame fills anew before reading it.
+    // top emptied all of them but `pBillboardRenderList`, and a frame reads the images in that one only after filling
+    // it anew.
     assets->releaseUnusedImagesExcept(levelBitmapNames(), levelSpriteNames());
 }
 
@@ -1017,7 +1019,7 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     if (mouse)
         mouse->SetCursorImage("MICON1");
 
-    // Render billboards are used in hit tests, and they point at images that the next level load frees.
+    // Render billboards are used in hit tests, and they point at images that the next level load can free.
     render->uNumBillboardsToDraw = 0;
 
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {

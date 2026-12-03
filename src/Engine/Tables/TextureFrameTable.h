@@ -37,7 +37,7 @@ class TextureFrameTable {
      * @return                          Names in bitmaps.lod of the textures that the frames of the animation show.
      *                                  Empty if the index is outside of the table.
      */
-    std::vector<std::string> textureNames(int animationId) const;
+    std::vector<std::string> animationTextureNames(int animationId) const;
 
     /**
      * Drops the textures of every frame. Frames load them again when `animationFrame()` next returns them.
