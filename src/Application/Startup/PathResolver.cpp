@@ -76,8 +76,10 @@ static std::vector<Path> resolvePaths(Environment *environment, const PathResolu
 
     std::vector<Path> result;
 
+#ifndef __ANDROID__ // On Android the game data goes into app storage, never into the working directory.
     // Otherwise we check PWD first.
     result.push_back(fs::cwd());
+#endif
 
     // Then we check paths from registry on Windows,...
     for (const char *registryKey : config.registryKeys) {

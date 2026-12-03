@@ -236,7 +236,10 @@ void GameStarter::resolveDataPath(Environment *environment, GameStarterOptions *
     } else {
         candidates = resolveMm7Paths(environment);
     }
-    assert(!candidates.empty());
+
+    // TODO(captainurist): show this in a message box once we have proper user-facing error reporting.
+    if (candidates.empty())
+        throw Exception("Device doesn't have any storage to look for game data in");
 
     for (int i = 0; i < candidates.size(); i++) {
         std::string missingFile;
