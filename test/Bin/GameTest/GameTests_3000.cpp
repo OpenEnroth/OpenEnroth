@@ -11,6 +11,7 @@
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 
 #include "GUI/UI/UIDialogue.h"
@@ -126,4 +127,38 @@ GAME_TEST(Issues, Issue3049) {
         ASSERT_TRUE(specialAttackTape.flatten().contains(SPECIAL_ATTACK_BREAK_WEAPON)); // A golem hit triggered Break Weapon.
         EXPECT_EQ(brokenTape, armed ? tape(ITEM_NULL, ITEM_CRUDE_LONGSWORD) : tape(ITEM_NULL));
     }
+}
+
+GAME_TEST(Issues, Issue3051) {
+    // A chest trap exploded far from its chest and missed the party.
+    auto hpTape = charTapes.hp(0);
+    auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame(); // Emerald Island has a chest 1 of its own.
+    prepareForBattleTest();
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Chest 1 here is a wormhole chest, opened from two places far apart.
+    test.startTaping();
+    game.pointMouseAtFace(3887);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    ASSERT_EQ(trappedTape, tape(true, false)); // The click reached the chest.
+    EXPECT_LT(hpTape.delta(), 0); // The explosion hit the knight next to the chest.
+}
+
+GAME_TEST(Issues, Issue3058) {
+    // A trap on a chest riding a lift exploded halfway down the shaft and missed the party.
+    auto hpTape = charTapes.hp(0);
+    auto trappedTape = tapes.custom([] { return vChests[4].Trapped(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    prepareForBattleTest();
+    game.teleportTo(MAP_TULAREAN_CAVES, Vec3f(6380, 5680, 1528), 0, -20); // On the ledge, facing chest 4 at the top of its lift.
+    test.startTaping();
+    game.tick(); // The tapes see the chest trapped before the key press.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+
+    ASSERT_EQ(trappedTape, tape(true, false)); // The key press reached the chest.
+    EXPECT_LT(hpTape.delta(), 0); // The explosion hit the knight on the ledge.
 }

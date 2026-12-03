@@ -1,12 +1,9 @@
 #pragma once
 
 #include <vector>
-#include <optional>
 
 #include "Engine/Objects/Item.h"
 #include "Engine/Pid.h"
-
-#include "Library/Geometry/Vec.h"
 
 #include "ChestEnums.h"
 #include "Inventory.h"
@@ -29,6 +26,14 @@ struct Chest {
     static int PutItemInChest(int a1, Item *a2, int uChestID);
     static void PlaceItemAt(unsigned int put_cell_pos, unsigned int uItemIdx, int uChestID);
     static void PlaceItems(int uChestID);
+
+    /**
+     * Opens a chest, setting off its trap if the active character fails to disarm it.
+     *
+     * @param uChestID                  Index into `vChests`.
+     * @param objectPid                 Face or decoration the chest was opened through, or empty.
+     * @return                          Whether the chest window opened.
+     */
     static bool open(int uChestID, Pid objectPid);
     static void toggleFlag(int uChestID, ChestFlag uFlag, bool bValue);
     static bool ChestUI_WritePointedObjectStatusString();
@@ -38,15 +43,10 @@ struct Chest {
     uint16_t chestTypeId = 0;
     ChestFlags flags;
 
-    // Chest position, OE addition. Recalculated on level load in UpdateChestPositions. It's used to display
-    // trap explosions in the same place regardless of which chest face was clicked.
-    std::optional<Vec3f> position;
-
     ChestInventory inventory;
 };
 
 void RemoveItemAtChestIndex(int index);
 void GenerateItemsInChest();
-void UpdateChestPositions();
 
 extern std::vector<Chest> vChests;

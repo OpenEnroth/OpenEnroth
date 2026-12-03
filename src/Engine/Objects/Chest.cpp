@@ -1,8 +1,9 @@
 #include "Engine/Objects/Chest.h"
 
+#include <algorithm>
 #include <memory>
-#include <numeric>
-#include <unordered_map>
+#include <optional>
+#include <ranges>
 #include <vector>
 
 #include "Engine/Engine.h"
@@ -34,24 +35,38 @@
 
 #include "Library/Logger/Logger.h"
 
-#include "Utility/Math/TrigLut.h"
-
 std::vector<Chest> vChests;
 
+static Vec3f faceCenter(Pid facePid) {
+    bool outdoor = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR;
+    const std::vector<Vec3f> &vertices = outdoor ? pOutdoor->vertices : pIndoor->vertices;
+    const BLVFace &face = outdoor ? pOutdoor->faces[facePid.id()] : pIndoor->faces[facePid.id()];
+    auto points = face.vertexIds | std::views::transform([&](int vertexId) { return vertices[vertexId]; });
+    return BBoxf::forPoints(points).center(); // Door faces move, and their stored bounding boxes span the whole travel.
+}
+
+/**
+ * @param chestPoint                    Point on the chest to start from.
+ * @return                              Where a trap on the chest explodes, between `chestPoint` and the party's eyes.
+ *                                      That's halfway, but at most 256 units from `chestPoint`, and it moves no
+ *                                      nearer than 64 to the eyes.
+ */
+static Vec3f trapExplosionPoint(Vec3f chestPoint) {
+    Vec3f toEyes = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) - chestPoint;
+    float distance = toEyes.length();
+    if (distance <= 64)
+        return chestPoint;
+    float step = std::min({distance / 2, 256.0f, distance - 64}); // Nearer to the eyes, the sprite can fall behind the near clip plane and not be drawn.
+    return chestPoint + toEyes * (step / distance);
+}
+
 bool Chest::open(int uChestID, Pid objectPid) {
-    double dir_x;
-    double dir_y;
-    double length_vector;
-    int pDepth;
     bool flag_shout;
     SpriteId pSpriteID[4];
-    Vec3f pOut;
-    int yawAngle = 0;
-    int pitchAngle = 0;
     SpriteObject pSpellObject;
 
     assert(uChestID < 20);
-    if ((uChestID < 0) && (uChestID >= 20))
+    if ((uChestID < 0) || (uChestID >= 20))
         return false;
     Chest *chest = &vChests[uChestID];
 
@@ -70,36 +85,14 @@ bool Chest::open(int uChestID, Pid objectPid) {
             int pRandom = grng->random(4); // Not sure if this should be grng or vrng, so we'd rather err on the side of safety.
             int objId = objectPid.id();
 
-            Vec3f objectPos;
-            if (chest->position) {
-                objectPos = *chest->position;
-            } else if (objectPid.type() == OBJECT_Decoration) {
-                objectPos = pLevelDecorations[objId].vPosition +
+            Vec3f chestPoint;
+            if (objectPid.type() == OBJECT_Decoration) {
+                chestPoint = pLevelDecorations[objId].vPosition +
                     Vec3f(0, 0, pDecorationTable->decoration(pLevelDecorations[objId].uDecorationDescID)->uDecorationHeight / 2);
             } else if (objectPid.type() == OBJECT_Face) {
-                if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-                    objectPos = pOutdoor->face(objectPid).boundingBox.center();
-                } else {
-                    objectPos = pIndoor->faces[objId].boundingBox.center();
-                }
+                chestPoint = faceCenter(objectPid);
             }
-
-            dir_x = (double)pParty->pos.x - (double)objectPos.x;
-            dir_y = (double)pParty->pos.y - (double)objectPos.y;
-            length_vector = std::sqrt(dir_x * dir_x + dir_y * dir_y);
-            if (length_vector <= 1.0) {
-                yawAngle = 0;
-                pitchAngle = 0;
-            } else {
-                // sprite should be rotated towards the party and moved slightly forward
-                yawAngle = TrigLUT.atan2(dir_x, dir_y);
-                pitchAngle = 256;
-            }
-
-            pDepth = 96;
-            if (length_vector < pDepth)
-                pDepth = length_vector;
-            pOut = objectPos + Vec3f::fromPolar(pDepth, yawAngle, pitchAngle);
+            Vec3f explosionPoint = trapExplosionPoint(chestPoint);
 
             pSpellObject.containing_item.Reset();
             pSpellObject.spell_skill = MASTERY_NONE;
@@ -109,18 +102,15 @@ bool Chest::open(int uChestID, Pid objectPid) {
             pSpellObject.spriteId = pSpriteID[pRandom];
             pSpellObject.uObjectDescID = pObjectTable->ObjectIDByItemID(pSpellObject.spriteId);
 
-            // adjust height to account for different sprite sizes and offset
             SpriteFrame *frame = pSpellObject.spriteFrame();
-            if (frame->flags & SPRITE_FRAME_CENTER) {
-                // centering
-                pOut += Vec3f(0, 0, frame->sprites[0]->height() / 4);
-            } else {
-                pOut -= Vec3f(0, 0, (frame->sprites[0]->height() - 64) / 2);
-            }
-            pSpellObject.vPosition = pOut;
+            pSpellObject.vPosition = explosionPoint;
+            if (!(frame->flags & SPRITE_FRAME_CENTER))
+                pSpellObject.vPosition.z -= frame->scale * frame->sprites[0]->height() / 2; // The renderer draws these up from their position.
 
+            // TODO(captainurist): draw SPRITE_NO_Z_BUFFER sprites without the depth test, nothing reads the flag now.
+            //                     A tall cabinet the party stands against can hide part of the explosion.
             pSpellObject.uAttributes = SPRITE_IGNORE_RANGE | SPRITE_NO_Z_BUFFER;
-            pSpellObject.uSectorID = pIndoor->GetSector(pSpellObject.vPosition);
+            pSpellObject.uSectorID = pIndoor->GetSector(explosionPoint); // The sprite's own position can sit under the floor.
             pSpellObject.timeSinceCreated = 0_ticks;
             pSpellObject.spell_caster_pid = Pid();
             pSpellObject.spell_target_pid = Pid();
@@ -356,44 +346,5 @@ void GenerateItemsInChest() {
             if (entry) // We didn't generate anything.
                 vChests[i].inventory.take(entry);
         }
-    }
-}
-
-void UpdateChestPositions() {
-    std::unordered_map<int, std::vector<Vec3f>> pointsByChestId;
-
-    auto processEvent = [&](int eventId, const Vec3f &position) {
-        // Can there be two EVENT_OpenChest in a single script, with different chests? If no, then we can
-        // break out of the loop below early. If yes... Well. This should work.
-        if (engine->_localEventMap.hasEvent(eventId))
-            for (const EvtInstruction &event : engine->_localEventMap.function(eventId))
-                if (event.opcode == EVENT_OpenChest)
-                    pointsByChestId[event.data.chest_id].push_back(position);
-    };
-
-    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-        for (const BLVFace &face : pOutdoor->faces)
-            if (face.eventId)
-                processEvent(face.eventId, face.boundingBox.center());
-    } else {
-        for (const BLVFace &face : pIndoor->faces)
-            if (int eventId = face.eventId)
-                processEvent(eventId, face.boundingBox.center());
-    }
-
-    for (const auto &[chestId, points] : pointsByChestId) {
-        Vec3f center = std::accumulate(points.begin(), points.end(), Vec3f()) / points.size();
-
-        bool isChestLike = true;
-        for (const Vec3f &point : points) {
-            if ((point - center).lengthSqr() > 256 * 256) {
-                // Wormhole chest detected. 256 is half the size of the ODM tile.
-                isChestLike = false;
-                break;
-            }
-        }
-
-        if (isChestLike)
-            vChests[chestId].position = center;
     }
 }
