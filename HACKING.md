@@ -192,24 +192,6 @@ Changing game logic might result in failures in game tests because they check th
 * Commit the updated traces alongside your code changes in the same PR.
 
 
-## Issue labels and milestones
-
-Every issue gets a type label and a milestone. The [milestones page](https://github.com/OpenEnroth/OpenEnroth/milestones) says what each release is about.
-
-The type label is either `bug` or `enhancement`:
-* `bug` is for something that works wrong. That's a crash, behavior that differs from vanilla MM7, a bug that vanilla MM7 has too, or a broken build.
-* `enhancement` is for everything else, including new features, refactoring, tooling, packaging and questions.
-
-The milestone is picked as follows:
-* `v0.1` is for crashes, for behavior that differs from vanilla MM7, and for anything that stops MM7 from being completed.
-  It also takes what the first release needs on top of that, like easy setup and clear error reporting.
-* `v0.2` is for minor bugs that vanilla MM7 has too, and for improvements on top of vanilla, like GrayFace features, modern resolutions and new config options.
-* `v0.3`, `v1.0` and `v1.1` are for work that's specific to MM6, MM8 and modding.
-
-If an issue doesn't say whether vanilla MM7 has the bug, find out before choosing between `v0.1` and `v0.2`.
-The code in [OpenEnroth_PreHistory](https://github.com/OpenEnroth/OpenEnroth_PreHistory) is a good place to start.
-
-
 ## Scripting
 
 We're using Lua as the scripting language, and all our scripts are currently located under the `resources/scripts` folder.

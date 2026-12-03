@@ -22,7 +22,20 @@ The commit message is where the reasoning lives. Say what was wrong and why this
 
 Keep pull request descriptions short - a few sentences on what was done and how, and that's it. Two or three paragraphs at most, humans don't want to read an essay. The evidence you gathered along the way belongs in a comment on the PR if it belongs anywhere.
 
-Put the `🤖 Human Needed` label on every pull request you open, as part of opening it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add, and you *NEVER* remove a label, this one included.
+Put the `🤖 Human Needed` label on every pull request you open, as part of opening it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add to a pull request, and you *NEVER* remove a label, this one included.
+
+# Issues
+
+An issue you file gets a type label and a milestone. So does an issue a user filed, when you're asked to label it.
+
+The type label is `bug` for something that works wrong, and `enhancement` for everything else, questions included.
+
+The milestone follows the [milestone descriptions](https://github.com/OpenEnroth/OpenEnroth/milestones):
+* `v0.1` takes crashes, departures from vanilla MM7, anything that stops MM7 from being completed, and what the first release needs.
+* `v0.2` takes minor bugs that vanilla MM7 has too, and improvements on top of vanilla.
+* `v0.3`, `v1.0` and `v1.1` take work specific to MM6, MM8 and modding.
+
+When the issue doesn't say whether vanilla MM7 has the bug, check before choosing between `v0.1` and `v0.2`.
 
 # Comments
 
