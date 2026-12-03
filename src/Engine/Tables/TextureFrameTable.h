@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -32,11 +33,10 @@ class TextureFrameTable {
     const std::shared_ptr<GraphicsImage> &animationFrame(int animationId, Duration frameTime);
 
     /**
-     * Loads the textures of every frame of an animation, without waiting for `animationFrame()` to return them.
-     *
      * @param animationId               Animation index in this table.
+     * @return                          Texture names of all frames of the animation.
      */
-    void loadAnimation(int animationId);
+    std::vector<std::string> textureNames(int animationId) const;
 
     /**
      * Drops the textures of every frame. Frames load them again when `animationFrame()` next returns them.

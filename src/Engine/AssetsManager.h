@@ -1,5 +1,6 @@
 #pragma once
 
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <memory>
@@ -37,9 +38,12 @@ class AssetsManager {
     const std::shared_ptr<GraphicsImage> &getSprite(std::string_view name);
 
     /**
-     * Removes all images that are held by nothing but the cache.
+     * Removes all images that are held by nothing but the cache, apart from the ones named.
+     *
+     * @param bitmapNames               Names of the bitmaps to keep, case-insensitive.
+     * @param spriteNames               Names of the sprites to keep, case-insensitive.
      */
-    void releaseUnusedImages();
+    void releaseUnusedImages(std::span<const std::string> bitmapNames, std::span<const std::string> spriteNames);
 
     std::unique_ptr<GUIFont> pFontBookOnlyShadow;
     std::unique_ptr<GUIFont> pFontBookLloyds;

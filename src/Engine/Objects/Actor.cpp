@@ -2242,10 +2242,8 @@ void Actor::PrepareSprites(char load_sounds_if_bit1_set) {
 
     v3 = &pMonsterList->monsters[monsterInfo.id];
     v9 = &pMonsterStats->infos[monsterInfo.id /*- 1 + 1*/];
-    for (ActorAnimation i : spriteIds.indices()) {
+    for (ActorAnimation i : spriteIds.indices())
         spriteIds[i] = pSpriteFrameTable->FastFindSprite(v3->spriteNames[i]);
-        pSpriteFrameTable->InitializeSprite(spriteIds[i]);
-    }
     height = v3->monsterHeight;
     radius = v3->monsterRadius;
     moveSpeed = v9->baseSpeed;

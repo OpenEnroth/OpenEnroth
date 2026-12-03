@@ -1,7 +1,10 @@
 #include "Engine/AssetsManager.h"
 
 #include <memory>
+#include <span>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 #include "Engine/Engine.h"
@@ -118,7 +121,16 @@ const std::shared_ptr<GraphicsImage> &AssetsManager::getSprite(std::string_view 
     return i->second;
 }
 
-void AssetsManager::releaseUnusedImages() {
-    for (auto *cache : {&images, &bitmaps, &sprites})
-        std::erase_if(*cache, [](const auto &entry) { return entry.second.use_count() == 1; });
+void AssetsManager::releaseUnusedImages(std::span<const std::string> bitmapNames, std::span<const std::string> spriteNames) {
+    auto release = [](std::unordered_map<std::string, std::shared_ptr<GraphicsImage>> &cache, std::span<const std::string> namesToKeep) {
+        std::unordered_set<std::string> keys;
+        for (const std::string &name : namesToKeep)
+            keys.insert(ascii::toLower(name));
+
+        std::erase_if(cache, [&](const auto &entry) { return entry.second.use_count() == 1 && !keys.contains(entry.first); });
+    };
+
+    release(images, {});
+    release(bitmaps, bitmapNames);
+    release(sprites, spriteNames);
 }

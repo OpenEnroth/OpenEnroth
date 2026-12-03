@@ -988,8 +988,8 @@ void OpenGLRenderer::DrawOutdoorTerrain() {
                 pTerrainVertices[y * 128 + x].vWorldPosition = pOutdoor->pTerrain.vertexByGridUnsafe({x, y}).toFloat();
 
         // reserve first 7 layers for water tiles in unit 0
-        ensureWaterFrames();
-        terraintexturesizes[0] = _waterFrames[0]->width();
+        std::shared_ptr<GraphicsImage> wtrtexture = assets->getBitmap("HDWTR000");
+        terraintexturesizes[0] = wtrtexture->width();
 
         for (int buff = 0; buff < 7; buff++) {
             std::string container_name = fmt::format("HDWTR{:03}", buff);
@@ -1846,14 +1846,6 @@ void OpenGLRenderer::ensurePaletteTexture() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
 
-void OpenGLRenderer::ensureWaterFrames() {
-    if (_waterFrames[0])
-        return;
-
-    for (size_t i = 0; i < _waterFrames.size(); i++)
-        _waterFrames[i] = assets->getBitmap(fmt::format("HDWTR{:03}", i));
-}
-
 // name better
 void OpenGLRenderer::DrawBillboards() {
     if (_billboardVertices.empty()) return;
@@ -2248,11 +2240,11 @@ void OpenGLRenderer::DrawOutdoorBuildings() {
             _outbuildVertices[i].clear();
 
         // reserve first 7 layers for water tiles in unit 0
-        ensureWaterFrames();
+        std::shared_ptr<GraphicsImage> wtrtexture = assets->getBitmap("HDWTR000");
         //terraintexmap.insert(std::make_pair("wtrtyl", terraintexmap.size()));
         //numterraintexloaded[0]++;
-        outbuildtexturewidths[0] = _waterFrames[0]->width();
-        outbuildtextureheights[0] = _waterFrames[0]->height();
+        outbuildtexturewidths[0] = wtrtexture->width();
+        outbuildtextureheights[0] = wtrtexture->height();
 
         for (int buff = 0; buff < 7; buff++) {
             std::string container_name = fmt::format("HDWTR{:03}", buff);
@@ -2760,11 +2752,11 @@ void OpenGLRenderer::DrawIndoorFaces() {
 
 
             // reserve first 7 layers for water tiles in unit 0
-            ensureWaterFrames();
+            std::shared_ptr<GraphicsImage> wtrtexture = assets->getBitmap("HDWTR000");
             //terraintexmap.insert(std::make_pair("wtrtyl", terraintexmap.size()));
             //numterraintexloaded[0]++;
-            bsptexturewidths[0] = _waterFrames[0]->width();
-            bsptextureheights[0] = _waterFrames[0]->height();
+            bsptexturewidths[0] = wtrtexture->width();
+            bsptextureheights[0] = wtrtexture->height();
 
             for (int buff = 0; buff < 7; buff++) {
                 std::string container_name = fmt::format("HDWTR{:03}", buff);

@@ -7,6 +7,7 @@
 #include <iterator>
 #include <string>
 #include <memory>
+#include <vector>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Data/DecorationData.h"
@@ -64,6 +65,26 @@ void SpriteFrameTable::InitializeSprite(int spriteId) {
         if (!(frame->flags & SPRITE_FRAME_HAS_MORE))
             break;
     }
+}
+
+std::vector<std::string> SpriteFrameTable::imageNames(int spriteId) const {
+    std::vector<std::string> result;
+    if (spriteId < 0 || spriteId >= std::ssize(pSpriteSFrames))
+        return result;
+
+    for (const SpriteFrame *frame = &pSpriteSFrames[spriteId];; ++frame) {
+        if (frame->flags & SPRITE_FRAME_IMAGE1) {
+            result.push_back(frame->textureName);
+        } else {
+            for (int octant = 0; octant < 8; octant++)
+                result.push_back(octantImageName(*frame, octant));
+        }
+
+        if (!(frame->flags & SPRITE_FRAME_HAS_MORE))
+            break;
+    }
+
+    return result;
 }
 
 //----- (0044D813) --------------------------------------------------------

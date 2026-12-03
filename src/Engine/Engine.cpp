@@ -6,7 +6,9 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <iterator>
 #include <unordered_set>
+#include <vector>
 
 #include "Engine/Engine.h"
 
@@ -44,6 +46,7 @@
 #include "Engine/PartyPlacement.h"
 #include "Engine/Random/Random.h"
 #include "Engine/SaveLoad.h"
+#include "Engine/Seasons.h"
 #include "Engine/Snapshots/TableSerialization.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Spells/CastSpellInfo.h"
@@ -682,6 +685,62 @@ static void repairClickableFaces(std::span<BLVFace> faces, const EvtProgram &eve
     }
 }
 
+/**
+ * @return                              Names of the bitmaps that the loaded level draws and nothing holds: the water
+ *                                      animation, the frames of animated face textures, and the terrain tiles.
+ */
+static std::vector<std::string> levelBitmapNames() {
+    std::vector<std::string> result;
+    for (int i = 0; i < 7; i++)
+        result.push_back(fmt::format("HDWTR{:03}", i)); // The renderer starts every level's texture arrays with these.
+
+    std::unordered_set<int> animationIds;
+    for (const BLVFace &face : uCurrentlyLoadedLevelType == LEVEL_INDOOR ? pIndoor->faces : pOutdoor->faces)
+        if (face.IsAnimated())
+            animationIds.insert(face.animationId);
+    for (int animationId : animationIds)
+        std::ranges::move(pTextureFrameTable->textureNames(animationId), std::back_inserter(result));
+
+    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
+        std::unordered_set<int> tileIds;
+        for (int y = 0; y < 127; y++)
+            for (int x = 0; x < 127; x++)
+                tileIds.insert(pOutdoor->pTerrain.tileIdByGrid({x, y}));
+        for (int tileId : tileIds)
+            result.push_back(pTileTable->tile(tileId).textureName);
+    }
+
+    return result;
+}
+
+/**
+ * @return                              Names of the sprites that the actors, decorations and sprite objects of the
+ *                                      loaded level show.
+ */
+static std::vector<std::string> levelSpriteNames() {
+    std::unordered_set<int> spriteIds;
+    for (const Actor &actor : pActors)
+        for (ActorAnimation animation : actor.spriteIds.indices())
+            spriteIds.insert(actor.spriteIds[animation]);
+
+    bool seasonal = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR && engine->config->graphics.SeasonsChange.value();
+    for (const LevelDecoration &decoration : pLevelDecorations) {
+        int spriteId = pDecorationTable->decoration(decoration.uDecorationDescID)->uSpriteID;
+        spriteIds.insert(spriteId);
+        if (seasonal)
+            spriteIds.insert(spriteIdForSeason(spriteId, pParty->uCurrentMonth));
+    }
+
+    for (const SpriteObject &object : pSpriteObjects)
+        if (object.uObjectDescID)
+            spriteIds.insert(pObjectTable->pObjects[object.uObjectDescID].uSpriteID);
+
+    std::vector<std::string> result;
+    for (int spriteId : spriteIds)
+        std::ranges::move(pSpriteFrameTable->imageNames(spriteId), std::back_inserter(result));
+    return result;
+}
+
 //----- (00464866) --------------------------------------------------------
 void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
@@ -763,9 +822,9 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     render->pSortedBillboardRenderListD3D.fill(nullptr);
     pGameLoadingUI_ProgressBar->Release();
 
-    // The level holds its images by now, so what it shares with the previous level stays cached. Billboards,
-    // particles, projectiles and the hit map point at images without holding them, the reset at the top cleared them.
-    assets->releaseUnusedImages();
+    // Billboards, particles, projectiles and the hit map point at images without holding them, and the reset at the
+    // top cleared them.
+    assets->releaseUnusedImages(levelBitmapNames(), levelSpriteNames());
 }
 
 //----- (004647AB) --------------------------------------------------------

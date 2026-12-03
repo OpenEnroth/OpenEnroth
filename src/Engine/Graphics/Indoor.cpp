@@ -213,10 +213,8 @@ const std::shared_ptr<GraphicsImage> &BLVFace::GetTexture() const {
 void BLVFace::SetTexture(std::string_view filename) {
     if (this->IsAnimated()) {
         this->animationId = pTextureFrameTable->animationId(filename);
-        if (this->animationId != -1) {
-            pTextureFrameTable->loadAnimation(this->animationId);
+        if (this->animationId != -1)
             return;
-        }
 
         // Failed to find animated texture so disable
         this->ToggleIsAnimated();
@@ -933,8 +931,6 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     int interactiveDecorationsNum = 0;
     for (unsigned i = 0; i < pLevelDecorations.size(); ++i) {
         const DecorationData *decoration = pDecorationTable->decoration(pLevelDecorations[i].uDecorationDescID);
-
-        pSpriteFrameTable->InitializeSprite(decoration->uSpriteID);
 
         if (decoration->uSoundID != SOUND_Invalid)
             decorationsWithSound.push_back(i);

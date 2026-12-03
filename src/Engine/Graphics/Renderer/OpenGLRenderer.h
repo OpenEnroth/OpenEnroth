@@ -110,7 +110,6 @@ class OpenGLRenderer : public BaseRenderer {
     void SetFogParametersGL();
 
     void ensurePaletteTexture();
-    void ensureWaterFrames();
 
     void _initImGui();
     void _shutdownImGui();
@@ -144,10 +143,6 @@ class OpenGLRenderer : public BaseRenderer {
     OpenGLShader billbshader;
     OpenGLShader decalshader;
     OpenGLShader forcepershader;
-
-    /** Water animation, uploaded as the first layers of every level's texture arrays. Held for the whole session, so
-     * that a level change doesn't free them. */
-    std::array<std::shared_ptr<GraphicsImage>, 7> _waterFrames;
 
     // terrain shader
     OpenGLVertexBuffer<ShaderVertex> _terrainBuffer;

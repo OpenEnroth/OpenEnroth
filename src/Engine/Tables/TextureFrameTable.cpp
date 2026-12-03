@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -48,13 +49,14 @@ const std::shared_ptr<GraphicsImage> &TextureFrameTable::animationFrame(int anim
     return loadTexture(i);
 }
 
-void TextureFrameTable::loadAnimation(int animationId) {
-    assert(_frames[animationId].flags & FRAME_FIRST);
-
-    int frameId = animationId;
-    loadTexture(frameId);
-    while (_frames[frameId].flags & FRAME_HAS_MORE)
-        loadTexture(++frameId);
+std::vector<std::string> TextureFrameTable::textureNames(int animationId) const {
+    std::vector<std::string> result;
+    for (int frameId = animationId;; frameId++) {
+        result.push_back(_frames[frameId].textureName);
+        if (!(_frames[frameId].flags & FRAME_HAS_MORE))
+            break;
+    }
+    return result;
 }
 
 void TextureFrameTable::resetLoadedTextures() {
