@@ -1,5 +1,6 @@
 #include "Engine/Objects/Chest.h"
 
+#include <algorithm>
 #include <memory>
 #include <numeric>
 #include <unordered_map>
@@ -364,39 +365,16 @@ void UpdateChestPositions() {
         chest.position.reset();
 
     std::unordered_map<int, std::vector<Vec3f>> pointsByChestId;
-
-    auto processEvent = [&](int eventId, const Vec3f &position) {
-        // Can there be two EVENT_OpenChest in a single script, with different chests? If no, then we can
-        // break out of the loop below early. If yes... Well. This should work.
-        if (engine->_localEventMap.hasEvent(eventId))
-            for (const EvtInstruction &event : engine->_localEventMap.function(eventId))
+    const std::vector<BLVFace> &faces = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR ? pOutdoor->faces : pIndoor->faces;
+    for (const BLVFace &face : faces)
+        if (face.eventId && engine->_localEventMap.hasEvent(face.eventId))
+            for (const EvtInstruction &event : engine->_localEventMap.function(face.eventId)) // One script can open several chests, e.g. Castle Gloaming's event 181.
                 if (event.opcode == EVENT_OpenChest)
-                    pointsByChestId[event.data.chest_id].push_back(position);
-    };
-
-    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-        for (const BLVFace &face : pOutdoor->faces)
-            if (face.eventId)
-                processEvent(face.eventId, face.boundingBox.center());
-    } else {
-        for (const BLVFace &face : pIndoor->faces)
-            if (int eventId = face.eventId)
-                processEvent(eventId, face.boundingBox.center());
-    }
+                    pointsByChestId[event.data.chest_id].push_back(face.boundingBox.center());
 
     for (const auto &[chestId, points] : pointsByChestId) {
         Vec3f center = std::accumulate(points.begin(), points.end(), Vec3f()) / points.size();
-
-        bool isChestLike = true;
-        for (const Vec3f &point : points) {
-            if ((point - center).lengthSqr() > 256 * 256) {
-                // Wormhole chest detected. 256 is half the size of the ODM tile.
-                isChestLike = false;
-                break;
-            }
-        }
-
-        if (isChestLike)
+        if (std::ranges::all_of(points, [&](Vec3f point) { return (point - center).lengthSqr() <= 256 * 256; })) // Faces more than half an ODM tile apart make a wormhole chest.
             vChests[chestId].position = center;
     }
 }

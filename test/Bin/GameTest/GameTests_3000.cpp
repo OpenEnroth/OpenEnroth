@@ -138,7 +138,7 @@ GAME_TEST(Issues, Issue3051) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame(); // Emerald Island has a chest 1 of its own.
     prepareForBattleTest();
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Chest 1 here is two chests on opposite sides of the map.
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Chest 1 here is a wormhole chest, opened from both ends of the map.
     test.startTaping();
     game.pointMouseAtFace(3887);
     game.pressAndReleaseButton(BUTTON_LEFT);
