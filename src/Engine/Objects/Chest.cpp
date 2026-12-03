@@ -368,7 +368,7 @@ void UpdateChestPositions() {
     const std::vector<BLVFace> &faces = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR ? pOutdoor->faces : pIndoor->faces;
     for (const BLVFace &face : faces)
         if (face.eventId && engine->_localEventMap.hasEvent(face.eventId))
-            for (const EvtInstruction &event : engine->_localEventMap.function(face.eventId)) // One script can open several chests, e.g. Castle Gloaming's event 181.
+            for (const EvtInstruction &event : engine->_localEventMap.function(face.eventId)) // Vanilla MM7 scripts can open a different chest on each branch, e.g. Castle Gloaming's event 181.
                 if (event.opcode == EVENT_OpenChest)
                     pointsByChestId[event.data.chest_id].push_back(face.boundingBox.center());
 
