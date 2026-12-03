@@ -2,8 +2,8 @@
 
 #include <algorithm>
 #include <memory>
-#include <numeric>
-#include <unordered_map>
+#include <optional>
+#include <ranges>
 #include <vector>
 
 #include "Engine/Engine.h"
@@ -39,6 +39,43 @@
 
 std::vector<Chest> vChests;
 
+/**
+ * @param chestId                       Chest that is being opened.
+ * @param facePid                       Face that was clicked to open it.
+ * @return                              Center of the chest's faces around the clicked one, where they are now.
+ */
+static Vec3f chestCenter(int chestId, Pid facePid) {
+    bool outdoor = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR;
+    const std::vector<Vec3f> &vertices = outdoor ? pOutdoor->vertices : pIndoor->vertices;
+    const std::vector<BLVFace> &faces = outdoor ? pOutdoor->faces : pIndoor->faces;
+    auto faceCenter = [&](const BLVFace &face) {
+        auto points = face.vertexIds | std::views::transform([&](int vertexId) { return vertices[vertexId]; });
+        return BBoxf::forPoints(points).center(); // Door faces move, and their stored bounding boxes span the whole travel.
+    };
+
+    Vec3f clickedCenter = faceCenter(faces[facePid.id()]);
+    Vec3f sum;
+    int count = 0;
+    for (const BLVFace &face : faces) {
+        if (!face.eventId || !engine->_localEventMap.hasEvent(face.eventId))
+            continue;
+
+        Vec3f center = faceCenter(face);
+        // Faces over an ODM tile apart are different openings of a wormhole chest, one chest opened from places far
+        // apart, like Castle Gloaming's chests 6 and 18, Colony Zod's chest 1, The Small House's chest 1 and Mount
+        // Nighon's chest 5 in vanilla MM7. The center of all openings would lie beyond the 768 units a trap explosion
+        // reaches. The widest regular chest, a coffin in The Hidden Tomb, has face centers at most 427 units apart.
+        if ((center - clickedCenter).lengthSqr() > 512 * 512)
+            continue;
+
+        if (std::ranges::any_of(engine->_localEventMap.function(face.eventId), [&](const EvtInstruction &event) { return event.opcode == EVENT_OpenChest && event.data.chest_id == chestId; })) {
+            sum += center;
+            count++;
+        }
+    }
+    return count ? sum / count : clickedCenter;
+}
+
 bool Chest::open(int uChestID, Pid objectPid) {
     double dir_x;
     double dir_y;
@@ -72,17 +109,11 @@ bool Chest::open(int uChestID, Pid objectPid) {
             int objId = objectPid.id();
 
             Vec3f objectPos;
-            if (chest->position) {
-                objectPos = *chest->position;
-            } else if (objectPid.type() == OBJECT_Decoration) {
+            if (objectPid.type() == OBJECT_Decoration) {
                 objectPos = pLevelDecorations[objId].vPosition +
                     Vec3f(0, 0, pDecorationTable->decoration(pLevelDecorations[objId].uDecorationDescID)->uDecorationHeight / 2);
             } else if (objectPid.type() == OBJECT_Face) {
-                if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-                    objectPos = pOutdoor->face(objectPid).boundingBox.center();
-                } else {
-                    objectPos = pIndoor->faces[objId].boundingBox.center();
-                }
+                objectPos = chestCenter(uChestID, objectPid);
             }
 
             dir_x = (double)pParty->pos.x - (double)objectPos.x;
@@ -357,28 +388,5 @@ void GenerateItemsInChest() {
             if (entry) // We didn't generate anything.
                 vChests[i].inventory.take(entry);
         }
-    }
-}
-
-void UpdateChestPositions() {
-    for (Chest &chest : vChests)
-        chest.position.reset();
-
-    std::unordered_map<int, std::vector<Vec3f>> pointsByChestId;
-    const std::vector<BLVFace> &faces = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR ? pOutdoor->faces : pIndoor->faces;
-    for (const BLVFace &face : faces)
-        if (face.eventId && engine->_localEventMap.hasEvent(face.eventId))
-            for (const EvtInstruction &event : engine->_localEventMap.function(face.eventId)) // Vanilla MM7 scripts can pick the chest by branch, e.g. Castle Gloaming's event 181.
-                if (event.opcode == EVENT_OpenChest)
-                    pointsByChestId[event.data.chest_id].push_back(face.boundingBox.center());
-
-    for (const auto &[chestId, points] : pointsByChestId) {
-        Vec3f center = std::accumulate(points.begin(), points.end(), Vec3f()) / points.size();
-        // A face over half an ODM tile from the center makes a wormhole chest, one chest opened from places far apart.
-        // In vanilla MM7 these are Castle Gloaming's chests 6 and 18, Colony Zod's chest 1, The Small House's chest 1
-        // and Mount Nighon's chest 5, each opened from two places. The center falls between the two, so a trap goes
-        // off at the clicked face instead.
-        if (std::ranges::all_of(points, [&](Vec3f point) { return (point - center).lengthSqr() <= 256 * 256; }))
-            vChests[chestId].position = center;
     }
 }

@@ -145,3 +145,20 @@ GAME_TEST(Issues, Issue3051) {
     ASSERT_EQ(trappedTape, tape(true, false)); // The click reached the chest.
     EXPECT_LT(hpTape.delta(), 0); // The explosion hit the knight next to the chest.
 }
+
+GAME_TEST(Issues, Issue3058) {
+    // A trap on a chest riding a lift exploded halfway down the shaft and missed the party.
+    auto hpTape = charTapes.hp(0);
+    auto trappedTape = tapes.custom([] { return vChests[4].Trapped(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    prepareForBattleTest();
+    game.teleportTo(MAP_TULAREAN_CAVES, Vec3f(6380, 5680, 1528), 0, -20); // On the ledge, facing chest 4 at the top of its lift.
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+
+    ASSERT_EQ(trappedTape, tape(true, false)); // The key press reached the chest.
+    EXPECT_LT(hpTape.delta(), 0); // The explosion hit the knight on the ledge.
+}

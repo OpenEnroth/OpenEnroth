@@ -1,12 +1,9 @@
 #pragma once
 
 #include <vector>
-#include <optional>
 
 #include "Engine/Objects/Item.h"
 #include "Engine/Pid.h"
-
-#include "Library/Geometry/Vec.h"
 
 #include "ChestEnums.h"
 #include "Inventory.h"
@@ -38,15 +35,10 @@ struct Chest {
     uint16_t chestTypeId = 0;
     ChestFlags flags;
 
-    // Chest position, OE addition. Recalculated on level load in UpdateChestPositions. It's used to display
-    // trap explosions in the same place regardless of which chest face was clicked.
-    std::optional<Vec3f> position;
-
     ChestInventory inventory;
 };
 
 void RemoveItemAtChestIndex(int index);
 void GenerateItemsInChest();
-void UpdateChestPositions();
 
 extern std::vector<Chest> vChests;
