@@ -162,15 +162,15 @@ void EvtInterpreter::prepare(EvtContext context) {
     const EvtProgram &program = context.source == EVT_SOURCE_GLOBAL ? engine->_globalEventMap : engine->_localEventMap;
     program.dump(context.eventId, context.source);
 
-    _events.clear();
+    _instructions.clear();
     if (program.hasEvent(context.eventId))
-        _events = program.function(context.eventId);
+        _instructions = program.function(context.eventId);
 }
 
 EvtTransition EvtInterpreter::execute(int startStep) {
     assert(startStep >= 0);
 
-    if (!_context.eventId || !_events.size())
+    if (!_context.eventId || !_instructions.size())
         return EVT_TRANSITION_NONE;
 
     int step = startStep;
@@ -195,7 +195,7 @@ bool EvtInterpreter::canShowTopic() {
 }
 
 bool EvtInterpreter::isValid() {
-    return _events.size() > 0;
+    return _instructions.size() > 0;
 }
 
 // TODO(captainurist): take a const reference once the MoveToMap data hacks below stop patching `ir`.
@@ -704,6 +704,6 @@ bool EvtInterpreter::validateVariableValue(const EvtInstruction &ir) const {
 }
 
 const EvtInstruction *EvtInterpreter::instructionAt(int step) const {
-    auto pos = std::ranges::find(_events, step, &EvtInstruction::step);
-    return pos == _events.end() ? nullptr : &*pos;
+    auto pos = std::ranges::find(_instructions, step, &EvtInstruction::step);
+    return pos == _instructions.end() ? nullptr : &*pos;
 }
