@@ -127,8 +127,9 @@ LodFont decodeFont(const Blob &blob);
 
 /**
  * Converts a LOD font into a `Font` keyed by Unicode code point. Glyph bytes are mapped to code points with the
- * provided encoding, so e.g. `ENCODING_ISO_8859_1` keys the font by raw byte value. Bytes that don't map to a
- * character, and blank glyphs other than spaces, are left out. Text becomes color `1`, and the shadow color `2`.
+ * provided encoding, so e.g. `ENCODING_ISO_8859_1` keys the font by raw byte value. Byte 0, bytes that don't
+ * map to a character, and blank glyphs other than spaces are left out. Text becomes color `1`, and the shadow
+ * color `2`.
  *
  * @param lodFont                       LOD font.
  * @param encoding                      Encoding (codepage) the font's glyph bytes are in.

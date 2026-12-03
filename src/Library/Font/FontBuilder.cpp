@@ -46,6 +46,8 @@ Font FontBuilder::build() && {
         if (!_images[i].pixels().empty())
             std::memcpy(pixels.get() + offsets[i], _images[i].pixels().data(), _images[i].pixels().size());
 
-    return Font::fromData(_height, std::move(_characters), std::move(_metrics), std::move(offsets),
-                          Blob::fromMalloc(std::move(pixels), size));
+    Font result = Font::fromData(_height, std::move(_characters), std::move(_metrics), std::move(offsets),
+                                 Blob::fromMalloc(std::move(pixels), size));
+    *this = FontBuilder(_height);
+    return result;
 }
