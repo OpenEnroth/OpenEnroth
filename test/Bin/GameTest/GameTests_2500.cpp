@@ -1085,6 +1085,38 @@ GAME_TEST(Issues, Issue2859b) {
     EXPECT_EQ(monsterIdTape, tape({1, 0, 0, 0}, {7, 6, 6, 6}));
 }
 
+GAME_TEST(Issues, Issue2861a) {
+    // Wall torches in the Temple of the Dark blocked the party on the stairs.
+    auto zTape = tapes.custom([] { return pParty->pos.z; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_TEMPLE_OF_THE_DARK, Vec3f(2304, 1900, -128), 270); // In the auditorium, facing the stairs.
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(26);
+    game.releaseKey(PlatformKey::KEY_UP);
+    game.pressKey(PlatformKey::KEY_DOWN);
+    game.tick(42);
+    game.releaseKey(PlatformKey::KEY_DOWN);
+
+    EXPECT_EQ(zTape.max(), 640.5f); // On the landing at the top of the stairs.
+    EXPECT_EQ(zTape.back(), zTape.front()); // Back on the auditorium floor.
+}
+
+GAME_TEST(Issues, Issue2861b) {
+    // A barrel on the floor should stop the party.
+    auto xTape = tapes.custom([] { return pParty->pos.x; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_TEMPLE_OF_THE_DARK, Vec3f(148, 8544, -768), 0); // Facing a barrel.
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(3);
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    EXPECT_EQ(xTape.back(), 358.5f); // Stopped by the barrel.
+}
+
 GAME_TEST(Issues, Issue2864a) {
     // A Lloyd's Beacon scroll opened the book with the reader's own slot count, not the five slots of the scroll's
     // master skill.
