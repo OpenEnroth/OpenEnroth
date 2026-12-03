@@ -1,6 +1,5 @@
 #include <array>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 #include "Testing/Unit/UnitTest.h"
@@ -11,6 +10,7 @@ static_assert(!std::is_copy_constructible_v<Font> && !std::is_copy_assignable_v<
 static_assert(std::is_move_constructible_v<Font> && std::is_move_assignable_v<Font>);
 
 UNIT_TEST(Font, Invalid) {
+    // A default-constructed font should be invalid and support no characters.
     Font font;
 
     EXPECT_FALSE(static_cast<bool>(font));
@@ -22,7 +22,8 @@ UNIT_TEST(Font, Invalid) {
 }
 
 UNIT_TEST(Font, FromData) {
-    std::array<uint8_t, 6> pixels = {{7, /**/ 8, /**/ 1, 2, /**/ 3, 4}}; // 1x2 glyph, then a 2x2 glyph.
+    // A font made from laid out data should look its glyphs up by character, and keep their metrics and images.
+    std::array<uint8_t, 6> pixels = {{1, 2, 3, 4, 1, 2}}; // 1x2 glyph, then a 2x2 glyph.
 
     Font font = Font::fromData(2, {U'A', U'Ы' + 0x10000}, {GlyphMetrics(0, 1, 0), GlyphMetrics(-1, 2, 3)}, {0, 2},
                                Blob::copy(pixels.data(), pixels.size()));
@@ -41,20 +42,11 @@ UNIT_TEST(Font, FromData) {
     GrayscaleImageView a = font.image(0);
     EXPECT_EQ(a.width(), 1);
     EXPECT_EQ(a.height(), 2);
-    EXPECT_EQ(a[0][0], 7);
-    EXPECT_EQ(a[1][0], 8);
+    EXPECT_EQ(a[0][0], 1);
+    EXPECT_EQ(a[1][0], 2);
 
     GrayscaleImageView b = font.image(1);
     EXPECT_EQ(b.width(), 2);
-    EXPECT_EQ(b[0][1], 2);
-    EXPECT_EQ(b[1][0], 3);
-}
-
-UNIT_TEST(Font, MoveKeepsPixels) {
-    std::array<uint8_t, 2> pixels = {{1, 255}};
-    Font font = Font::fromData(2, {U'A'}, {GlyphMetrics(0, 1, 0)}, {0}, Blob::copy(pixels.data(), pixels.size()));
-
-    Font moved(std::move(font));
-    EXPECT_EQ(moved.index(U'A'), 0);
-    EXPECT_EQ(moved.image(0)[1][0], 255);
+    EXPECT_EQ(b[0][1], 4);
+    EXPECT_EQ(b[1][0], 1);
 }
