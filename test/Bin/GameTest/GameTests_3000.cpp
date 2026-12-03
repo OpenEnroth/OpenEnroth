@@ -148,6 +148,7 @@ GAME_TEST(Issues, Issue3061a) {
         Character &lich = pParty->pCharacters[0];
         lich.inventory.add(Item(ITEM_QUEST_LICH_JAR_EMPTY)); // A Lich without a jar of their own loses HP over time.
         setEvtVariable(lich, VAR_Class, std::to_underlying(CLASS_LICH));
+        pParty->pPartyBuffs[PARTY_BUFF_RESIST_FIRE].Apply(pParty->GetPlayingTime() + Duration::fromHours(1), MASTERY_GRANDMASTER, 200, 0, 0); // Fire resistance at the Lich cap of 200.
 
         engine->config->debug.NoActors.setValue(false);
         Actor *cleric = game.spawnMonster(pParty->pos + Vec3f(0, 1500, 0), MONSTER_CLERIC_SUN_B, SPAWN_STATIONARY);
@@ -165,7 +166,7 @@ GAME_TEST(Issues, Issue3061a) {
 }
 
 GAME_TEST(Issues, Issue3061b) {
-    // The character screen showed Immune only for a Lich's Mind and Body, never for another element a Lich is immune to.
+    // The character screen shows Immune on a Lich's Mind and Body rows only, even with Fire resistance at 200.
     for (Class classType : {CLASS_WIZARD, CLASS_LICH}) {
         SCOPED_TRACE(fmt::format("class={}", std::to_underlying(classType)));
         test.prepareForNextTest();
@@ -182,6 +183,6 @@ GAME_TEST(Issues, Issue3061b) {
         auto immuneRows = textTape.back()
             .filter([](const std::string &text) { return text.contains("Immune"); })
             .map([](const std::string &text) { return text.substr(0, text.find('\f')); }); // A row starts with its name, then a color code.
-        EXPECT_EQ(immuneRows, classType == CLASS_LICH ? tape<std::string>("Fire", "Mind", "Body") : AccessibleVector<std::string>());
+        EXPECT_EQ(immuneRows, classType == CLASS_LICH ? tape<std::string>("Mind", "Body") : AccessibleVector<std::string>());
     }
 }

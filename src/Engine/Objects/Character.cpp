@@ -2045,7 +2045,11 @@ int Character::GetActualResistance(Attribute resistance) const {
 }
 
 bool Character::isImmuneTo(Attribute resistance) const {
-    return classType == CLASS_LICH && GetActualResistance(resistance) >= 200; // Promotion sets a Lich's Mind and Body resistance to 200, and Spirit is resisted with Body.
+    if (classType != CLASS_LICH)
+        return false;
+    if (resistance != ATTRIBUTE_RESIST_MIND && resistance != ATTRIBUTE_RESIST_BODY && resistance != ATTRIBUTE_RESIST_SPIRIT)
+        return false; // Vanilla MM7 also makes a Lich immune to Fire, Air, Water and Earth once that resistance reaches 200.
+    return GetActualResistance(resistance) >= 200; // Promotion sets a Lich's Mind and Body resistance to 200, and Spirit is resisted with Body.
 }
 
 //----- (0048E8F5) --------------------------------------------------------
