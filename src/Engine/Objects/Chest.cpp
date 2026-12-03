@@ -42,38 +42,36 @@ std::vector<Chest> vChests;
 /**
  * @param chestId                       Chest that is being opened.
  * @param facePid                       Face that was clicked to open it.
- * @return                              Center of the chest's faces around the clicked one, where they are now.
+ * @return                              Top center of the chest's faces around the clicked one, where they are now.
  */
-static Vec3f chestCenter(int chestId, Pid facePid) {
+static Vec3f chestTop(int chestId, Pid facePid) {
     bool outdoor = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR;
     const std::vector<Vec3f> &vertices = outdoor ? pOutdoor->vertices : pIndoor->vertices;
     const std::vector<BLVFace> &faces = outdoor ? pOutdoor->faces : pIndoor->faces;
-    auto faceCenter = [&](const BLVFace &face) {
+    auto faceBox = [&](const BLVFace &face) {
         auto points = face.vertexIds | std::views::transform([&](int vertexId) { return vertices[vertexId]; });
-        return BBoxf::forPoints(points).center(); // Door faces move, and their stored bounding boxes span the whole travel.
+        return BBoxf::forPoints(points); // Door faces move, and their stored bounding boxes span the whole travel.
     };
 
-    Vec3f clickedCenter = faceCenter(faces[facePid.id()]);
-    Vec3f sum;
-    int count = 0;
+    BBoxf clickedBox = faceBox(faces[facePid.id()]);
+    BBoxf chestBox = clickedBox;
     for (const BLVFace &face : faces) {
         if (!face.eventId || !engine->_localEventMap.hasEvent(face.eventId))
             continue;
 
-        Vec3f center = faceCenter(face);
+        BBoxf box = faceBox(face);
         // Faces over an ODM tile apart are different openings of a wormhole chest, one chest opened from places far
         // apart, like Castle Gloaming's chests 6 and 18, Colony Zod's chest 1, The Small House's chest 1 and Mount
-        // Nighon's chest 5 in vanilla MM7. The center of all openings would lie beyond the 768 units a trap explosion
-        // reaches. The widest regular chest, a coffin in The Hidden Tomb, has face centers at most 427 units apart.
-        if ((center - clickedCenter).lengthSqr() > 512 * 512)
+        // Nighon's chest 5 in vanilla MM7. A box around all openings would put the explosion between them, beyond the
+        // 768 units a trap explosion reaches. The widest regular chest, a coffin in The Hidden Tomb, has face centers
+        // at most 427 units apart.
+        if ((box.center() - clickedBox.center()).lengthSqr() > 512 * 512)
             continue;
 
-        if (std::ranges::any_of(engine->_localEventMap.function(face.eventId), [&](const EvtInstruction &event) { return event.opcode == EVENT_OpenChest && event.data.chest_id == chestId; })) {
-            sum += center;
-            count++;
-        }
+        if (std::ranges::any_of(engine->_localEventMap.function(face.eventId), [&](const EvtInstruction &event) { return event.opcode == EVENT_OpenChest && event.data.chest_id == chestId; }))
+            chestBox = chestBox | box;
     }
-    return count ? sum / count : clickedCenter;
+    return Vec3f(chestBox.center().x, chestBox.center().y, chestBox.z2);
 }
 
 bool Chest::open(int uChestID, Pid objectPid) {
@@ -113,7 +111,7 @@ bool Chest::open(int uChestID, Pid objectPid) {
                 objectPos = pLevelDecorations[objId].vPosition +
                     Vec3f(0, 0, pDecorationTable->decoration(pLevelDecorations[objId].uDecorationDescID)->uDecorationHeight / 2);
             } else if (objectPid.type() == OBJECT_Face) {
-                objectPos = chestCenter(uChestID, objectPid);
+                objectPos = chestTop(uChestID, objectPid);
             }
 
             dir_x = (double)pParty->pos.x - (double)objectPos.x;
