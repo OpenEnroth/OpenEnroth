@@ -155,13 +155,7 @@ class Character {
     int GetActualAge() const;
     int GetBaseResistance(Attribute a2) const;
     int GetActualResistance(Attribute resistance) const;
-
-    /**
-     * @param resistance                Resistance to check, one of the `ATTRIBUTE_RESIST_*` values.
-     * @return                          Whether the character takes no damage of the types this resistance covers.
-     */
-    bool isImmuneTo(Attribute resistance) const;
-
+    bool isImmuneTo(DamageType damageType) const;
     void SetRecoveryTime(Duration sRecoveryTime);
     void RandomizeName();
     Condition GetMajorConditionIdx() const;
