@@ -26,13 +26,14 @@ jobs:
       (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled') &&
       github.event.workflow_run.run_attempt < 3
     steps:
+      # A workflow_run event points at master, so this checks out master's scripts folder. The script that runs is
+      # always master's copy, never one from the PR whose run is being checked.
       - name: 'Checkout'
-        uses: actions/checkout@v7.0.1 # On workflow_run this is master, never the commit of the run being checked.
+        uses: actions/checkout@v7.0.1
         with:
           sparse-checkout: scripts
 
       - name: 'Rerun jobs that never got a runner'
-        run: scripts/rerun_unstarted_jobs.sh "$GITHUB_REPOSITORY" "$RUN_ID"
+        run: scripts/rerun_unstarted_jobs.sh ${{github.repository}} ${{github.event.workflow_run.id}}
         env:
           GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
-          RUN_ID: ${{github.event.workflow_run.id}}

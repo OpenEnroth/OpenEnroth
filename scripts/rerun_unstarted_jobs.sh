@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Reruns the failed jobs of a GitHub Actions run if every one of them was cancelled because GitHub found no runner for it.
+# Reruns the failed jobs of a GitHub Actions run if GitHub cancelled every one of them for want of a runner.
 
 set -euo pipefail
 
@@ -20,7 +20,8 @@ if [[ "$STATUS" != completed ]]; then
     exit 0
 fi
 
-# Rerunning a superseded commit would cancel the newer PR run, or overwrite newer nightly files.
+# Rerunning a superseded commit would cancel the newer PR run through their shared concurrency group, or overwrite
+# newer nightly files.
 BRANCH_PATH=$(jq -rn --arg branch "$HEAD_BRANCH" '$branch | @uri')
 BRANCH_SHA=$(gh api "repos/$HEAD_REPO/branches/$BRANCH_PATH" --jq .commit.sha || true)
 if [[ "$BRANCH_SHA" != "$HEAD_SHA" ]]; then
