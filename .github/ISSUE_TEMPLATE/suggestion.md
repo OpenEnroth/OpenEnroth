@@ -1,8 +1,9 @@
 ---
-name: Suggestion
+name: Feature request
 about: Share an idea for an improvement
 title: ''
-labels: 'enhancement'
+labels: ''
+type: 'Feature'
 assignees: ''
 
 ---
