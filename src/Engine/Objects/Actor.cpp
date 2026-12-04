@@ -4168,7 +4168,8 @@ static MonsterTier rollMonsterTier(int difficulty) {
     return MONSTER_TIER_C;
 }
 
-void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::optional<int> count, bool aggro) {
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::optional<int> count,
+                    ActorAttributes attributes) {
     assert(spawn.type == OBJECT_Actor);
 
     char v8;               // zf@5
@@ -4236,8 +4237,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
         newPos.z = spawn.position.z;
 
         if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-            if (aggro)
-                pMonster->attributes |= ACTOR_AGGRESSOR;
+            pMonster->attributes |= attributes;
             continue;
         }
 
@@ -4247,8 +4247,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
             if (newFloorLevel != -30000) {
                 if (std::abs(newFloorLevel - newPos.z) <= 1024) {
                     newPos.z = newFloorLevel;
-                    if (aggro)
-                        pMonster->attributes |= ACTOR_AGGRESSOR;
+                    pMonster->attributes |= attributes;
                     continue;
                 }
             }

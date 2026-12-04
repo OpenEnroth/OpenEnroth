@@ -98,14 +98,14 @@ class EvtInstruction {
             int toz;
         } spell_descr;
         struct {
-            int type;
-            int level;
-            int count;
+            int type; // Map encounter, 1 to 3.
+            int level; // 1 to 3 are tiers A to C, 0 rolls a tier for each monster.
+            int count; // 0 is one monster at a set level, or a roll in the encounter's count range at level 0.
             int x;
             int y;
             int z;
             int group;
-            int name_id;
+            int name_id; // Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
         } monster_descr;
         struct {
             bool is_yearly;
