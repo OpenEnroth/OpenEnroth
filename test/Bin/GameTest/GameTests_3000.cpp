@@ -220,7 +220,6 @@ GAME_TEST(Issues, Issue3073a) {
 GAME_TEST(Issues, Issue3073b) {
     // Rest and Heal wrote past the end of the overlay list after loading a vanilla MM7 save with Hammerhands cast at Body Magic 51.
     game.startNewGame();
-    // Vanilla MM7 saves Hammerhands with the spell level as its overlay id.
     for (Character &character : pParty->pCharacters)
         character.pCharacterBuffs[CHARACTER_BUFF_HAMMERHANDS].Apply(pParty->GetPlayingTime() + Duration::fromHours(51), MASTERY_GRANDMASTER, 51, 51, -1);
     game.loadGame(game.saveGame());
