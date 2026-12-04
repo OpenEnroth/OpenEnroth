@@ -59,7 +59,8 @@ void MapTable::Initialize(const Blob &mapStats) {
         }
     };
 
-    auto parseEncounter = [&](std::string_view chance, std::string_view monsterName, std::string_view difficulty, std::string_view count) {
+    auto parseEncounter = [&](std::string_view chance, std::string_view monsterName, std::string_view difficulty,
+                              std::string_view count) {
         MapEncounter result;
         result.monsterName = unquote(monsterName);
         if (result.monsterName == "0")
