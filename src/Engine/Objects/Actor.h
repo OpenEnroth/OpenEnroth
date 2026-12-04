@@ -1,6 +1,8 @@
 #pragma once
 
 #include <deque>
+#include <optional>
+#include <span>
 #include <string>
 
 #include "Engine/Spells/SpellBuff.h"
@@ -289,7 +291,27 @@ void npcSetItem(int npc, ItemId item, int a3);
 void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag, bool bValue);
 bool Detect_Between_Objects(Pid uObjID, Pid uObj2ID);
 void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Duration duration);
-void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int countOverride, int aggro);
+
+/**
+ * @offset 0x44F57C
+ *
+ * @param mapData                       Map whose encounters the spawn point refers to.
+ * @param spawn                         Actor spawn point.
+ * @param count                         Number of monsters to spawn, `std::nullopt` for the spawn point's own count.
+ * @param attributes                    Attributes to add to the monsters.
+ */
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::optional<int> count = std::nullopt,
+                    ActorAttributes attributes = {});
+
+/**
+ * Spawns the monsters and treasure of a map's spawn points. The monsters that `spawn_count_multiplier` adds are
+ * spawned after all the others, because map scripts can address spawned monsters by actor id.
+ *
+ * @param mapData                       Map whose encounters the spawn points refer to.
+ * @param spawns                        The map's spawn points.
+ */
+void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spawns);
+
 /**
  * @offset 0x438F8F
  */

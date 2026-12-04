@@ -17,6 +17,8 @@
 #include "Utility/Exception.h"
 #include "Utility/String/Transformations.h"
 
+#include "MonsterEnumFunctions.h"
+
 MonsterStats *pMonsterStats;
 MonsterList *pMonsterList;
 
@@ -230,14 +232,6 @@ MonsterSpecialAttack ParseSpecialAttack(std::string_view spec_att_str) {
     }
 
     return SPECIAL_ATTACK_NONE;
-}
-
-//----- (004563FF) --------------------------------------------------------
-MonsterId MonsterStats::FindMonsterByInternalName(std::string_view internalName) {
-    for (MonsterId i : infos.indices())
-        if (!infos[i].name.empty() && ascii::noCaseEquals(infos[i].internalName, internalName))
-            return i;
-    return MONSTER_INVALID;
 }
 
 //----- (00454F4E) --------------------------------------------------------
@@ -559,12 +553,18 @@ void MonsterStats::Initialize(const Blob &monsters) {
 }
 
 //----- (0044FA08) --------------------------------------------------------
-MonsterId MonsterList::GetMonsterIDByName(std::string_view pMonsterName) {
+MonsterId MonsterList::GetMonsterIDByName(std::string_view pMonsterName) const {
     for (MonsterId i : monsters.indices())
         if (ascii::noCaseEquals(monsters[i].internalMonsterName, pMonsterName))
             return i;
     MM_ERROR("Monster not found: {}", pMonsterName);
     return MONSTER_INVALID;
+}
+
+MonsterType MonsterList::monsterTypeByName(std::string_view name) const {
+    // MM7 and MM8 name the tiers "<name> A", "<name> B" and "<name> C", MM6 has no space.
+    MonsterId monsterId = GetMonsterIDByName(fmt::format("{} A", name));
+    return monsterId == MONSTER_INVALID ? MONSTER_TYPE_INVALID : monsterTypeForMonsterId(monsterId);
 }
 
 MonsterId GetBaseMonsterId(MonsterId monsterId) {

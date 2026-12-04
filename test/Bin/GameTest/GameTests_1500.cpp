@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cmath>
 #include <unordered_set>
+#include <optional>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -476,7 +477,8 @@ GAME_TEST(Issues, Issue1673) {
         test.startTaping();
         game.tick();
         for (int i = 0; i < 5; i++) {
-            spawnMonsters(1, 0, 5, pParty->pos + Vec3f(0, 1000, 0), 0, i); // Spawning dragonflies in front of the party.
+            // Spawning dragonflies in front of the party.
+            spawnMonsters(0, std::nullopt, 5, pParty->pos + Vec3f(0, 1000, 0), 0, i);
             game.tick();
         }
         test.stopTaping();
