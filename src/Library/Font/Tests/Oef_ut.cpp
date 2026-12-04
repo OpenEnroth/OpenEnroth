@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -19,32 +20,47 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobOutputStream.h"
 
-struct TestOef {
+struct OefSnapshot {
     OefHeader header = {};
     std::vector<OefGlyph> glyphs;
     std::vector<uint8_t> pixels;
 };
 
-static Font makeFont() {
-    FontBuilder result(3);
+static GrayscaleImage drawGlyph(std::initializer_list<std::string_view> rows) {
+    // A space is color 0, a digit is that color.
+    GrayscaleImage result = GrayscaleImage::solid(0, rows.begin()->size(), rows.size());
+    int y = 0;
+    for (std::string_view row : rows) {
+        for (size_t x = 0; x < row.size(); x++)
+            result[y][x] = row[x] == ' ' ? 0 : row[x] - '0';
+        y++;
+    }
+    return result;
+}
 
-    std::vector<uint8_t> aPixels = {
-        1, 2,
-        0, 1,
-        2, 0,
-    };
-    result.add(U'A', GlyphMetrics(1, 2, -1), GrayscaleImageView(aPixels.data(), 2, 3));
-
-    std::vector<uint8_t> spacePixels = {0, 0, 0};
-    result.add(U' ', GlyphMetrics(0, 1, 0), GrayscaleImageView(spacePixels.data(), 1, 3));
-
-    std::vector<uint8_t> yeryPixels = { // Uses all four colors.
-        4, 3, 2,
-        1, 0, 4,
-        3, 2, 1,
-    };
-    result.add(U'Ы', GlyphMetrics(-2, 3, 5), GrayscaleImageView(yeryPixels.data(), 3, 3));
-
+static Font makeThreeGlyphFont() {
+    FontBuilder result(5);
+    result.add(U'A', GlyphMetrics(1, 3, -1), drawGlyph({
+        " 1 ",
+        "1 1",
+        "111",
+        "1 1",
+        "1 1",
+    }));
+    result.add(U' ', GlyphMetrics(0, 2, 0), drawGlyph({
+        "  ",
+        "  ",
+        "  ",
+        "  ",
+        "  ",
+    }));
+    result.add(U'Ы', GlyphMetrics(-2, 5, 5), drawGlyph({ // Uses all four colors.
+        "1   4",
+        "1   4",
+        "122 4",
+        "1  34",
+        "133 4",
+    }));
     return std::move(result).build();
 }
 
@@ -55,8 +71,8 @@ static Font makeOneGlyphFont(int height, const GlyphMetrics &metrics, uint8_t co
     return std::move(result).build();
 }
 
-static TestOef makeTestOef() {
-    TestOef result;
+static OefSnapshot makeOefSnapshot() {
+    OefSnapshot result;
     std::ranges::copy(std::string_view("OEFT"), result.header.signature.begin());
     result.header.version = 1;
     result.header.height = 2;
@@ -67,7 +83,7 @@ static TestOef makeTestOef() {
     return result;
 }
 
-static Blob encodeTestOef(const TestOef &oef) {
+static Blob encodeOefSnapshot(const OefSnapshot &oef) {
     Blob payload;
     BlobOutputStream payloadStream(&payload);
     for (const OefGlyph &glyph : oef.glyphs)
@@ -86,7 +102,7 @@ static Blob encodeTestOef(const TestOef &oef) {
 UNIT_TEST(Oef, RoundTrip) {
     // A font, empty or not, should come out of encode and decode unchanged.
     std::vector<Font> fonts;
-    fonts.push_back(makeFont());
+    fonts.push_back(makeThreeGlyphFont());
     fonts.push_back(FontBuilder(5).build());
 
     for (const Font &font : fonts) {
@@ -106,14 +122,14 @@ UNIT_TEST(Oef, RoundTrip) {
             EXPECT_EQ(decoded.metrics(j).leftSpacing, font.metrics(i).leftSpacing);
             EXPECT_EQ(decoded.metrics(j).width, font.metrics(i).width);
             EXPECT_EQ(decoded.metrics(j).rightSpacing, font.metrics(i).rightSpacing);
-            EXPECT_TRUE(std::ranges::equal(decoded.image(j).pixels(), font.image(i).pixels()));
+            EXPECT_EQ(decoded.image(j), font.image(i));
         }
     }
 }
 
 UNIT_TEST(Oef, DetectRejectsGarbage) {
     // detect should accept only data that starts with a whole header with the right signature and version.
-    std::string valid(oef::encode(makeFont()).str());
+    std::string valid(oef::encode(makeThreeGlyphFont()).str());
     EXPECT_TRUE(oef::detect(Blob::fromString(valid)));
 
     EXPECT_FALSE(oef::detect(Blob()));
@@ -127,30 +143,30 @@ UNIT_TEST(Oef, DetectRejectsGarbage) {
 
 UNIT_TEST(Oef, DecodeRejectsMalformedData) {
     // decode should throw on data outside the format's limits, and on data that contradicts itself.
-    std::vector<void (*)(TestOef &)> mutations = {
-        [](TestOef &oef) { oef.header.signature[0] = 'X'; },
-        [](TestOef &oef) { oef.header.height = 0; },
-        [](TestOef &oef) { oef.header.height = 257; },
-        [](TestOef &oef) { oef.header.glyphCount = 0x110000; },
-        [](TestOef &oef) { oef.header.glyphCount = 0x10FFFF; }, // Glyph table doesn't fit into the payload.
-        [](TestOef &oef) { oef.header.decompressedSize = 100000; },
-        [](TestOef &oef) { oef.header.decompressedSize += 1; }, // More than the payload decompresses into.
-        [](TestOef &oef) { oef.glyphs[0].codePoint = 0; },
-        [](TestOef &oef) { oef.glyphs[0].codePoint = 0x110000; },
-        [](TestOef &oef) { oef.glyphs[1].codePoint = U'A'; },
-        [](TestOef &oef) { oef.glyphs[0].width = -1; },
-        [](TestOef &oef) { oef.glyphs[0].width = 257; },
-        [](TestOef &oef) { oef.glyphs[0].leftSpacing = -257; },
-        [](TestOef &oef) { oef.glyphs[0].rightSpacing = 257; },
-        [](TestOef &oef) { oef.glyphs[1].pixelOffset = 5; }, // Image runs past the end of the pixel data.
-        [](TestOef &oef) { oef.pixels[0] = 5; },
+    std::vector<void (*)(OefSnapshot &)> mutations = {
+        [](OefSnapshot &oef) { oef.header.signature[0] = 'X'; },
+        [](OefSnapshot &oef) { oef.header.height = 0; },
+        [](OefSnapshot &oef) { oef.header.height = 257; },
+        [](OefSnapshot &oef) { oef.header.glyphCount = 0x110000; },
+        [](OefSnapshot &oef) { oef.header.glyphCount = 0x10FFFF; }, // Glyph table doesn't fit into the payload.
+        [](OefSnapshot &oef) { oef.header.decompressedSize = 100000; },
+        [](OefSnapshot &oef) { oef.header.decompressedSize += 1; }, // More than the payload decompresses into.
+        [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0; },
+        [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0x110000; },
+        [](OefSnapshot &oef) { oef.glyphs[1].codePoint = U'A'; },
+        [](OefSnapshot &oef) { oef.glyphs[0].width = -1; },
+        [](OefSnapshot &oef) { oef.glyphs[0].width = 257; },
+        [](OefSnapshot &oef) { oef.glyphs[0].leftSpacing = -257; },
+        [](OefSnapshot &oef) { oef.glyphs[0].rightSpacing = 257; },
+        [](OefSnapshot &oef) { oef.glyphs[1].pixelOffset = 5; }, // Image runs past the end of the pixel data.
+        [](OefSnapshot &oef) { oef.pixels[0] = 5; },
     };
 
-    EXPECT_NO_THROW((void) oef::decode(encodeTestOef(makeTestOef())));
+    EXPECT_NO_THROW((void) oef::decode(encodeOefSnapshot(makeOefSnapshot())));
     for (auto mutation : mutations) {
-        TestOef oef = makeTestOef();
+        OefSnapshot oef = makeOefSnapshot();
         mutation(oef);
-        EXPECT_THROW((void) oef::decode(encodeTestOef(oef)), Exception);
+        EXPECT_THROW((void) oef::decode(encodeOefSnapshot(oef)), Exception);
     }
 }
 
