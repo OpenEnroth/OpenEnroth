@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <optional>
 #include <string>
 
 #include "Engine/Spells/SpellBuff.h"
@@ -295,10 +296,10 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
  *
  * @param mapData                       Map whose encounters the spawn point refers to.
  * @param spawn                         Actor spawn point.
- * @param countOverride                 Number of monsters to spawn, 0 for the spawn point's own count.
+ * @param count                         Number of monsters to spawn, `std::nullopt` for the spawn point's own count.
  * @param aggro                         Whether to flag the monsters with `ACTOR_AGGRESSOR`.
  */
-void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, bool aggro);
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::optional<int> count, bool aggro);
 
 /**
  * @offset 0x438F8F
