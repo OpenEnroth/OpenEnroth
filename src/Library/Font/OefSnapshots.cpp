@@ -100,8 +100,6 @@ void deserialize(const Blob &src, OefSnapshot *dst) {
     const OefHeader &header = dst->header;
     if (header.height == 0 || header.height > MAX_FONT_HEIGHT)
         throw Exception("Cannot decode font '{}': invalid font height {}", src.displayPath(), header.height);
-    if (header.glyphCount > MAX_CODE_POINT)
-        throw Exception("Cannot decode font '{}': invalid glyph count {}", src.displayPath(), header.glyphCount);
 
     Blob compressed = stream.readAllAsBlob();
     uint64_t glyphTableSize = uint64_t(header.glyphCount) * sizeof(OefGlyph);
