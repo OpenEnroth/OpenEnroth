@@ -912,14 +912,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     engineFlags &= ~ENGINE_LOADING_SAVEGAME;
 
     if (indoor_was_respawned) {
-        for (unsigned i = 0; i < pIndoor->pSpawnPoints.size(); ++i) {
-            auto spawn = &pIndoor->pSpawnPoints[i];
-            if (spawn->type == OBJECT_Actor) {
-                SpawnEncounter(*mapData, *spawn);
-            } else {
-                SpawnRandomTreasure(mapData, spawn);
-            }
-        }
+        spawnAtSpawnPoints(*mapData, pIndoor->pSpawnPoints);
         RespawnGlobalDecorations();
     }
 
@@ -1706,14 +1699,15 @@ int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f p
     return a1.Create(0, 0, 0, 0);
 }
 
-void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn) {
-    assert(spawn->type == OBJECT_Sprite);
+void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
+    assert(spawn.type == OBJECT_Sprite);
 
     SpriteObject spawnedObject;
     spawnedObject.containing_item.Reset();
 
     int typeRandom = grng->random(100);
-    ItemTreasureLevel levelRandom = grng->randomSample(RemapTreasureLevel(spawn->treasureLevel, mapData->mapTreasureLevel));
+    ItemTreasureLevel levelRandom =
+        grng->randomSample(RemapTreasureLevel(spawn.treasureLevel, mapData.mapTreasureLevel));
     if (levelRandom != ITEM_TREASURE_LEVEL_7) {
         // TODO(pskelton): configurable thresholds for treasure
         // [0, 20) -- nothing
@@ -1724,11 +1718,11 @@ void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn) {
             return;
 
         if (typeRandom >= 60) {
-            DropTreasureAt(levelRandom, grng->randomSample(allSpawnableRandomItemTypes()), spawn->position, 0);
+            DropTreasureAt(levelRandom, grng->randomSample(allSpawnableRandomItemTypes()), spawn.position, 0);
             return;
         }
 
-        spawnedObject.containing_item.generateGold(spawn->treasureLevel);
+        spawnedObject.containing_item.generateGold(spawn.treasureLevel);
         spawnedObject.spriteId = pItemTable->items[spawnedObject.containing_item.itemId].spriteId;
         spawnedObject.uObjectDescID = pObjectTable->ObjectIDByItemID(spawnedObject.spriteId);
     } else {
@@ -1741,14 +1735,14 @@ void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn) {
 
     spawnedObject.uAttributes = 0;
     spawnedObject.uFacing = 0;
-    spawnedObject.vPosition = spawn->position;
+    spawnedObject.vPosition = spawn.position;
     spawnedObject.spell_skill = MASTERY_NONE;
     spawnedObject.spell_level = 0;
     spawnedObject.uSpellID = SPELL_NONE;
     spawnedObject.spell_target_pid = Pid();
     spawnedObject.spell_caster_pid = Pid();
     spawnedObject.timeSinceCreated = 0_ticks;
-    spawnedObject.uSectorID = pIndoor->GetSector(spawn->position);
+    spawnedObject.uSectorID = pIndoor->GetSector(spawn.position);
     spawnedObject.Create(0, 0, 0, 0);
 }
 
