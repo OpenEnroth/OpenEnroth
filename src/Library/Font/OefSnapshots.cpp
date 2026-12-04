@@ -50,7 +50,7 @@ void snapshot(const Font &src, OefSnapshot *dst) {
         const GlyphMetrics &metrics = src.metrics(i);
         if (metrics.width > MAX_GLYPH_WIDTH || !isValidSpacing(metrics.leftSpacing) ||
             !isValidSpacing(metrics.rightSpacing) || !isValidImage(src.image(i).pixels()))
-            throw Exception("Cannot encode font: invalid glyph data for code point {}",
+            throw Exception("Cannot encode font: invalid glyph data for U+{:04X}",
                             static_cast<uint32_t>(src.character(i)));
 
         OefGlyph &glyph = dst->glyphs.emplace_back();
@@ -121,17 +121,17 @@ void deserialize(const Blob &src, OefSnapshot *dst) {
     detail::UnicodeMap<bool> seen(false);
     for (const OefGlyph &glyph : dst->glyphs) {
         if (glyph.codePoint == 0 || glyph.codePoint > MAX_CODE_POINT || seen.value(glyph.codePoint))
-            throw Exception("Cannot decode font '{}': invalid code point {} in glyph table", src.displayPath(),
+            throw Exception("Cannot decode font '{}': invalid code point U+{:04X} in glyph table", src.displayPath(),
                             glyph.codePoint);
         if (glyph.width < 0 || glyph.width > MAX_GLYPH_WIDTH || !isValidSpacing(glyph.leftSpacing) ||
             !isValidSpacing(glyph.rightSpacing))
-            throw Exception("Cannot decode font '{}': invalid glyph metrics for code point {}", src.displayPath(),
+            throw Exception("Cannot decode font '{}': invalid glyph metrics for U+{:04X}", src.displayPath(),
                             glyph.codePoint);
 
         size_t size = static_cast<size_t>(glyph.width) * header.height;
         if (glyph.pixelOffset > dst->pixels.size() || size > dst->pixels.size() - glyph.pixelOffset ||
             !isValidImage(std::span(static_cast<const uint8_t *>(dst->pixels.data()) + glyph.pixelOffset, size)))
-            throw Exception("Cannot decode font '{}': invalid glyph data for code point {}", src.displayPath(),
+            throw Exception("Cannot decode font '{}': invalid glyph data for U+{:04X}", src.displayPath(),
                             glyph.codePoint);
 
         seen.insert(glyph.codePoint, true);
