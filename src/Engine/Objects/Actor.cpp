@@ -63,14 +63,14 @@ static constexpr IndexedArray<int, HOSTILITY_FIRST, HOSTILITY_LAST> _4DF380_host
 };
 
 /**
- * Indexed by mapstats.txt encounter difficulty.
+ * Chance in percent to spawn a monster of each tier, for each encounter difficulty in mapstats.txt.
  */
-static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER_LAST>, 1, 5> monsterTierChances = {
-    {1, {{MONSTER_TIER_A, 90}, {MONSTER_TIER_B,  8}, {MONSTER_TIER_C,  2}}},
+static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER_LAST>, 1, 5> monsterTierChancesByDifficulty = {
+    {1, {{MONSTER_TIER_A, 90}, {MONSTER_TIER_B, 8}, {MONSTER_TIER_C, 2}}},
     {2, {{MONSTER_TIER_A, 70}, {MONSTER_TIER_B, 20}, {MONSTER_TIER_C, 10}}},
     {3, {{MONSTER_TIER_A, 50}, {MONSTER_TIER_B, 30}, {MONSTER_TIER_C, 20}}},
     {4, {{MONSTER_TIER_A, 30}, {MONSTER_TIER_B, 40}, {MONSTER_TIER_C, 30}}},
-    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}}, // TODO(captainurist): Vanilla MM7 clamps difficulty to 4, so its difficulty 5 encounters roll the row above.
+    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}},
 };
 
 //----- (0042FB5C) --------------------------------------------------------
@@ -4153,6 +4153,21 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     }
 }
 
+/**
+ * @param difficulty                    Encounter difficulty, a row of `monsterTierChancesByDifficulty`.
+ * @return                              Randomly chosen monster tier.
+ */
+static MonsterTier rollMonsterTier(int difficulty) {
+    const auto &chances = monsterTierChancesByDifficulty[difficulty];
+    int roll = grng->random(100);
+    for (MonsterTier tier : {MONSTER_TIER_A, MONSTER_TIER_B}) {
+        if (roll < chances[tier])
+            return tier;
+        roll -= chances[tier];
+    }
+    return MONSTER_TIER_C;
+}
+
 void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, bool aggro) {
     assert(spawn.type == OBJECT_Actor);
 
@@ -4241,17 +4256,8 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
         if (!pMonster)
             continue;
 
-        MonsterTier tier = fixedTier ? *fixedTier : rollMonsterTier(encounter.difficulty);
-        MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
-
-            if (finalCat == 1) {
-                fullInternalName = baseInternalName + " A";
-            } else if (finalCat == 2) {
-                fullInternalName = baseInternalName + " B";
-            } else {
-                fullInternalName = baseInternalName + " C";
-            }
-        }
+        if (monsterCategoryOddsSet)
+            fullInternalName = fmt::format("{} {}", baseInternalName, "ABC"[std::to_underlying(rollMonsterTier(monsterCategoryOddsSet))]);
 
         MonsterId monsterDataId = pMonsterTable->GetMonsterIDByName(fullInternalName);
         // TODO(captainurist): reads out of bounds if the name isn't in dmonlist.bin.
