@@ -83,7 +83,8 @@ class Font {
     Font &operator=(Font &&) = default;
 
     /**
-     * @param height                    Font height in pixels. Must be positive.
+     * @param height                    Font height in pixels. Must be positive, or zero with no characters, which
+     *                                  gives an invalid font, same as `Font()`.
      * @param characters                Glyph index -> character. Characters must be non-zero, unique and at most
      *                                  `U+10FFFF`.
      * @param metrics                   Glyph index -> metrics, same size as `characters`.

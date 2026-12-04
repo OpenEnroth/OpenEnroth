@@ -11,7 +11,7 @@
 
 Font Font::fromData(int height, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
                     std::vector<size_t> offsets, Blob pixels) {
-    assert(height > 0);
+    assert(height > 0 || (height == 0 && characters.empty()));
     assert(characters.size() == metrics.size() && characters.size() == offsets.size());
 
     Font result;
