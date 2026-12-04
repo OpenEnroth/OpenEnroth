@@ -32,7 +32,7 @@ static_assert(sizeof(OefHeader) == 20);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(OefHeader)
 
 /**
- * Glyph table entry of an OpenEnroth font file. The glyph table opens the decompressed payload.
+ * Glyph table entry of an OpenEnroth font file.
  */
 struct OefGlyph {
     uint32_t codePoint; // Unicode code point this glyph is for.
