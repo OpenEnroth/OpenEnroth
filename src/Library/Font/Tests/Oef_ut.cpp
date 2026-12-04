@@ -91,9 +91,7 @@ UNIT_TEST(Oef, RoundTrip) {
             ASSERT_NE(j, -1);
 
             EXPECT_EQ(decoded.character(j), c);
-            EXPECT_EQ(decoded.metrics(j).leftSpacing, font.metrics(i).leftSpacing);
-            EXPECT_EQ(decoded.metrics(j).width, font.metrics(i).width);
-            EXPECT_EQ(decoded.metrics(j).rightSpacing, font.metrics(i).rightSpacing);
+            EXPECT_EQ(decoded.metrics(j), font.metrics(i));
             EXPECT_EQ(decoded.image(j), font.image(i));
         }
     }
