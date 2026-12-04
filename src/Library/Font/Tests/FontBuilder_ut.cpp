@@ -1,9 +1,13 @@
-#include <array>
+#include <cstdint>
 #include <utility>
 
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Font/FontBuilder.h"
+
+static GrayscaleImageView imageView(const char *pixels, int width, int height) {
+    return GrayscaleImageView(reinterpret_cast<const uint8_t *>(pixels), width, height);
+}
 
 UNIT_TEST(FontBuilder, Empty) {
     // A builder with no glyphs should build a valid font with no glyphs.
@@ -17,10 +21,8 @@ UNIT_TEST(FontBuilder, Empty) {
 
 UNIT_TEST(FontBuilder, Add) {
     // The built font should have every added glyph, with its image.
-    std::array<uint8_t, 4> aPixels = {{1, 0, 0, 2}};
-    std::array<uint8_t, 2> supplementaryPixels = {{1, 2}};
-    GrayscaleImageView aImage(aPixels.data(), 2, 2);
-    GrayscaleImageView supplementaryImage(supplementaryPixels.data(), 1, 2);
+    GrayscaleImageView aImage = imageView("\1\0\0\2", 2, 2);
+    GrayscaleImageView supplementaryImage = imageView("\1\2", 1, 2);
 
     FontBuilder builder(2);
     builder.add(U'A', GlyphMetrics(0, 2, 0), aImage);
@@ -34,14 +36,11 @@ UNIT_TEST(FontBuilder, Add) {
 
 UNIT_TEST(FontBuilder, Overwrite) {
     // Adding a character again should replace its glyph.
-    std::array<uint8_t, 2> oldPixels = {{1, 2}};
-    std::array<uint8_t, 2> otherPixels = {{3, 4}};
-    std::array<uint8_t, 4> newPixels = {{4, 3, 2, 1}};
-    GrayscaleImageView newImage(newPixels.data(), 2, 2);
+    GrayscaleImageView newImage = imageView("\4\3\2\1", 2, 2);
 
     FontBuilder builder(2);
-    builder.add(U'A', GlyphMetrics(0, 1, 0), GrayscaleImageView(oldPixels.data(), 1, 2));
-    builder.add(U'B', GlyphMetrics(0, 1, 0), GrayscaleImageView(otherPixels.data(), 1, 2));
+    builder.add(U'A', GlyphMetrics(0, 1, 0), imageView("\1\2", 1, 2));
+    builder.add(U'B', GlyphMetrics(0, 1, 0), imageView("\3\4", 1, 2));
     builder.add(U'A', GlyphMetrics(1, 2, 1), newImage);
 
     Font font = std::move(builder).build();
