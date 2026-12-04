@@ -4,7 +4,8 @@ set(LIBRARY_FONT_SOURCES
         Font.cpp
         FontBuilder.cpp
         FontSheet.cpp
-        Oef.cpp)
+        Oef.cpp
+        OefSnapshots.cpp)
 
 set(LIBRARY_FONT_HEADERS
         Font.h

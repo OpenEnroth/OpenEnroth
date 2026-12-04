@@ -11,6 +11,8 @@
 
 #include "Utility/Memory/Blob.h"
 
+struct OefSnapshot;
+
 namespace detail {
 /**
  * Sparse map from `char32_t` into `T`, implemented as a paged array.
@@ -153,6 +155,8 @@ class Font {
         return GrayscaleImageView(static_cast<const uint8_t *>(_pixels.data()) + _offsets[index], _metrics[index].width,
                                   _height);
     }
+
+    friend void snapshot(const Font &src, OefSnapshot *dst); // In OefSnapshots.cpp.
 
  private:
     int _height = 0;

@@ -2,8 +2,18 @@
 
 #include <cstdint>
 #include <array>
+#include <string_view>
+#include <vector>
 
 #include "Library/Binary/BinaryFwd.h"
+
+#include "Utility/Memory/Blob.h"
+
+class Font;
+class OutputStream;
+
+inline constexpr std::string_view OEF_SIGNATURE = "OEFT";
+inline constexpr uint32_t OEF_VERSION = 1;
 
 #pragma pack(push, 1)
 
@@ -38,3 +48,18 @@ static_assert(sizeof(OefGlyph) == 20);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(OefGlyph)
 
 #pragma pack(pop)
+
+/**
+ * OpenEnroth font file with the payload decompressed.
+ */
+struct OefSnapshot {
+    OefHeader header = {};
+    std::vector<OefGlyph> glyphs;
+    Blob pixels;
+};
+
+void serialize(const OefSnapshot &src, OutputStream *dst);
+void deserialize(const Blob &src, OefSnapshot *dst);
+
+void snapshot(const Font &src, OefSnapshot *dst);
+void reconstruct(const OefSnapshot &src, Font *dst);
