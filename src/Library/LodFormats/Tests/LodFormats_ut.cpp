@@ -401,11 +401,11 @@ UNIT_TEST(LodFormats, ToUnicodeFont_BlankGlyphs) {
 UNIT_TEST(LodFormats, ToUnicodeFont_UnmappedBytes) {
     // toUnicodeFont should leave out byte 0, and bytes that don't map to a character in the given encoding.
     std::map<int, TestGlyph> glyphs;
-    for (int c = 0; c <= 0x98; c++)
+    for (int c = 0; c <= 0xAA; c++)
         glyphs[c] = {0, 1, 0, {255, 255, 255, 255}};
-    Font font = lod::toUnicodeFont(testFontWithGlyphs(4, glyphs), ENCODING_WINDOWS_1251);
+    Font font = lod::toUnicodeFont(testFontWithGlyphs(4, glyphs), ENCODING_WINDOWS_1253);
 
-    EXPECT_EQ(font.size(), 0x97); // Bytes 0x01 to 0x97.
-    EXPECT_TRUE(font.supports(U'Ђ')); // Byte 0x80.
-    EXPECT_FALSE(font.supports(0xFFFF));
+    EXPECT_EQ(font.size(), 0xA9); // Bytes 0x01 to 0xA9, windows-1253 leaves 0xAA undefined.
+    EXPECT_TRUE(font.supports(U'Ά')); // Byte 0xA2.
+    EXPECT_FALSE(font.supports(0xFFFD));
 }
