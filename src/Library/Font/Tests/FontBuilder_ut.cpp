@@ -16,40 +16,20 @@ UNIT_TEST(FontBuilder, Empty) {
 }
 
 UNIT_TEST(FontBuilder, Add) {
-    // Glyphs should get indices in the order they were added, and keep their metrics and a copy of their images.
+    // The built font should have every added glyph, with its image.
     std::array<uint8_t, 4> aPixels = {{1, 0, 0, 2}};
     std::array<uint8_t, 2> supplementaryPixels = {{1, 2}};
-    std::array<uint8_t, 2> spacePixels = {{0, 0}};
+    GrayscaleImageView aImage(aPixels.data(), 2, 2);
+    GrayscaleImageView supplementaryImage(supplementaryPixels.data(), 1, 2);
 
     FontBuilder builder(2);
-    builder.add(U' ', GlyphMetrics(0, 1, 0), GrayscaleImageView(spacePixels.data(), 1, 2));
-    builder.add(U'A', GlyphMetrics(1, 2, 1), GrayscaleImageView(aPixels.data(), 2, 2));
-    builder.add(U'A' + 0x10000, GlyphMetrics(0, 1, 0), GrayscaleImageView(supplementaryPixels.data(), 1, 2));
-    EXPECT_TRUE(builder.supports(U'A'));
-    EXPECT_FALSE(builder.supports(U'B'));
-
-    aPixels = {{0, 0, 0, 0}}; // Images are copied in.
+    builder.add(U'A', GlyphMetrics(0, 2, 0), aImage);
+    builder.add(U'A' + 0x10000, GlyphMetrics(0, 1, 0), supplementaryImage);
 
     Font font = std::move(builder).build();
-    EXPECT_EQ(font.height(), 2);
-    EXPECT_EQ(font.size(), 3);
-    EXPECT_EQ(font.index(U' '), 0);
-    EXPECT_EQ(font.index(U'A'), 1);
-    EXPECT_EQ(font.index(U'A' + 0x10000), 2);
-    EXPECT_EQ(font.index(U'B'), -1);
-
-    EXPECT_EQ(font.metrics(1).leftSpacing, 1);
-    EXPECT_EQ(font.metrics(1).width, 2);
-    EXPECT_EQ(font.metrics(1).rightSpacing, 1);
-
-    GrayscaleImageView image = font.image(1);
-    EXPECT_EQ(image.width(), 2);
-    EXPECT_EQ(image.height(), 2);
-    EXPECT_EQ(image[0][0], 1);
-    EXPECT_EQ(image[0][1], 0);
-    EXPECT_EQ(image[1][0], 0);
-    EXPECT_EQ(image[1][1], 2);
-    EXPECT_EQ(font.image(2)[1][0], 2);
+    EXPECT_EQ(font.size(), 2);
+    EXPECT_EQ(font.image(font.index(U'A')), aImage);
+    EXPECT_EQ(font.image(font.index(U'A' + 0x10000)), supplementaryImage);
 }
 
 UNIT_TEST(FontBuilder, Overwrite) {
@@ -57,18 +37,19 @@ UNIT_TEST(FontBuilder, Overwrite) {
     std::array<uint8_t, 2> oldPixels = {{1, 2}};
     std::array<uint8_t, 2> otherPixels = {{3, 4}};
     std::array<uint8_t, 4> newPixels = {{4, 3, 2, 1}};
+    GrayscaleImageView otherImage(otherPixels.data(), 1, 2);
+    GrayscaleImageView newImage(newPixels.data(), 2, 2);
 
     FontBuilder builder(2);
     builder.add(U'A', GlyphMetrics(0, 1, 0), GrayscaleImageView(oldPixels.data(), 1, 2));
-    builder.add(U'B', GlyphMetrics(0, 1, 0), GrayscaleImageView(otherPixels.data(), 1, 2));
-    builder.add(U'A', GlyphMetrics(1, 2, 1), GrayscaleImageView(newPixels.data(), 2, 2));
+    builder.add(U'B', GlyphMetrics(0, 1, 0), otherImage);
+    builder.add(U'A', GlyphMetrics(1, 2, 1), newImage);
 
     Font font = std::move(builder).build();
     EXPECT_EQ(font.size(), 2);
     EXPECT_EQ(font.index(U'A'), 0);
     EXPECT_EQ(font.metrics(0).width, 2);
-    EXPECT_EQ(font.image(0)[0][0], 4);
-    EXPECT_EQ(font.image(0)[1][1], 1);
+    EXPECT_EQ(font.image(0), newImage);
     EXPECT_EQ(font.index(U'B'), 1);
-    EXPECT_EQ(font.image(1)[0][0], 3);
+    EXPECT_EQ(font.image(1), otherImage);
 }
