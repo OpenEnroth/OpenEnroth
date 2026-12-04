@@ -1,6 +1,5 @@
-#include <initializer_list>
+#include <cstdint>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -16,48 +15,31 @@
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
 
-static GrayscaleImage drawGlyph(std::initializer_list<std::string_view> rows) {
-    // A space is color 0, a digit is that color.
-    GrayscaleImage result = GrayscaleImage::solid(0, rows.begin()->size(), rows.size());
-    int y = 0;
-    for (std::string_view row : rows) {
-        for (size_t x = 0; x < row.size(); x++)
-            result[y][x] = row[x] == ' ' ? 0 : row[x] - '0';
-        y++;
-    }
-    return result;
+static GrayscaleImageView imageView(const char *pixels, int width, int height) {
+    return GrayscaleImageView(reinterpret_cast<const uint8_t *>(pixels), width, height);
 }
 
 static Font makeThreeGlyphFont() {
     FontBuilder result(5);
-    result.add(U'A', GlyphMetrics(1, 3, -1), drawGlyph({
-        " 1 ",
-        "1 1",
-        "111",
-        "1 1",
-        "1 1",
-    }));
-    result.add(U' ', GlyphMetrics(0, 2, 0), drawGlyph({
-        "  ",
-        "  ",
-        "  ",
-        "  ",
-        "  ",
-    }));
-    result.add(U'Ы', GlyphMetrics(-2, 5, 5), drawGlyph({ // Uses all four colors.
-        "1   4",
-        "1   4",
-        "122 4",
-        "1  34",
-        "133 4",
-    }));
+    result.add(U'A', GlyphMetrics(1, 3, -1), imageView(
+        "\0\1\0"
+        "\1\0\1"
+        "\1\1\1"
+        "\1\0\1"
+        "\1\0\1", 3, 5));
+    result.add(U' ', GlyphMetrics(0, 2, 0), GrayscaleImage::solid(0, 2, 5));
+    result.add(U'Ы', GlyphMetrics(-2, 5, 5), imageView( // Uses all four colors.
+        "\1\0\0\0\4"
+        "\1\0\0\0\4"
+        "\1\2\2\0\4"
+        "\1\0\0\3\4"
+        "\1\3\3\0\4", 5, 5));
     return std::move(result).build();
 }
 
 static Font makeOneGlyphFont(int height, const GlyphMetrics &metrics, uint8_t color) {
     FontBuilder result(height);
-    std::vector<uint8_t> pixels(metrics.width * height, color);
-    result.add(U'A', metrics, GrayscaleImageView(pixels.data(), metrics.width, height));
+    result.add(U'A', metrics, GrayscaleImage::solid(color, metrics.width, height));
     return std::move(result).build();
 }
 
