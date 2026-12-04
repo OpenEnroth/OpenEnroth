@@ -1737,15 +1737,7 @@ static void loadAndPrepareODMInternal(MapId mapid) {
     engineFlags &= ~ENGINE_LOADING_SAVEGAME;
 
     if (outdoor_was_respawned) {
-        for (unsigned i = 0; i < pOutdoor->pSpawnPoints.size(); ++i) {
-            SpawnPoint *spawn = &pOutdoor->pSpawnPoints[i];
-
-            if (spawn->type == OBJECT_Actor) {
-                SpawnEncounter(*mapData, *spawn);
-            } else if (spawn->type == OBJECT_Sprite) {
-                SpawnRandomTreasure(*mapData, *spawn);
-            }
-        }
+        spawnAtSpawnPoints(*mapData, pOutdoor->pSpawnPoints);
         RespawnGlobalDecorations();
     }
     pOutdoor->PrepareDecorations();
