@@ -18,10 +18,8 @@
 static constexpr uint32_t MAX_CODE_POINT = 0x10FFFF;
 static constexpr uint8_t MAX_COLOR = 4;
 
-/**
- * Limits on font data, checked both when reading and when writing a font. Height and width also bound the payload
- * size, so that a malformed header can't trigger a huge allocation.
- */
+// Limits on font data, checked both when reading and when writing a font. Height and width also bound the payload
+// size, so that a malformed header can't trigger a huge allocation.
 static constexpr uint32_t MAX_FONT_HEIGHT = 256;
 static constexpr int32_t MAX_GLYPH_WIDTH = 256;
 static constexpr int32_t MAX_GLYPH_SPACING = 256;
