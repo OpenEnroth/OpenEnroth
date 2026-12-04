@@ -55,8 +55,8 @@ static Blob encodeMutated(const Font &font, void (*mutation)(OefSnapshot &)) {
 }
 
 UNIT_TEST(Oef, RoundTrip) {
-    // A font, empty or not, should come out of encode and decode unchanged.
-    for (const Font &font : {makeThreeGlyphFont(), FontBuilder(5).build()}) {
+    // Any font, a default-constructed one included, should come out of encode and decode unchanged.
+    for (const Font &font : {makeThreeGlyphFont(), FontBuilder(5).build(), Font()}) {
         Blob blob = oef::encode(font);
         EXPECT_TRUE(oef::detect(blob));
 

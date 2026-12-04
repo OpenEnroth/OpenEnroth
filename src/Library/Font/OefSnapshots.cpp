@@ -1,6 +1,5 @@
 #include "OefSnapshots.h"
 
-#include <cassert>
 #include <algorithm>
 #include <limits>
 #include <span>
@@ -33,8 +32,6 @@ static bool isValidImage(std::span<const uint8_t> pixels) {
 }
 
 void snapshot(const Font &src, OefSnapshot *dst) {
-    assert(src);
-
     if (static_cast<uint32_t>(src.height()) > MAX_FONT_HEIGHT)
         throw Exception("Cannot encode font: height {} is over {}", src.height(), MAX_FONT_HEIGHT);
     uint64_t payloadSize = uint64_t(src.size()) * sizeof(OefGlyph) + src._pixels.size();
@@ -67,6 +64,11 @@ void snapshot(const Font &src, OefSnapshot *dst) {
 }
 
 void reconstruct(const OefSnapshot &src, Font *dst) {
+    if (src.header.height == 0) {
+        *dst = Font();
+        return;
+    }
+
     std::vector<char32_t> characters;
     std::vector<GlyphMetrics> metrics;
     std::vector<size_t> offsets;
@@ -96,7 +98,7 @@ void deserialize(const Blob &src, OefSnapshot *dst) {
     deserialize(stream, &dst->header);
 
     const OefHeader &header = dst->header;
-    if (header.height == 0 || header.height > MAX_FONT_HEIGHT)
+    if (header.height > MAX_FONT_HEIGHT || (header.height == 0 && header.glyphCount != 0))
         throw Exception("Cannot decode font '{}': invalid font height {}", src.displayPath(), header.height);
 
     Blob compressed = stream.readAllAsBlob();
