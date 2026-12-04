@@ -78,16 +78,14 @@ UNIT_TEST(Oef, RoundTrip) {
 
 UNIT_TEST(Oef, DetectRejectsGarbage) {
     // detect should accept only data that starts with a whole header with the right signature and version.
-    std::string valid(oef::encode(makeThreeGlyphFont()).str());
-    EXPECT_TRUE(oef::detect(Blob::fromString(valid)));
+    Font font = makeThreeGlyphFont();
+    Blob valid = oef::encode(font);
+    EXPECT_TRUE(oef::detect(valid));
 
     EXPECT_FALSE(oef::detect(Blob()));
-    EXPECT_FALSE(oef::detect(Blob::fromString(valid.substr(0, sizeof(OefHeader) - 1)))); // Too short.
-    EXPECT_FALSE(oef::detect(Blob::fromString("NOPE" + valid.substr(4)))); // Bad signature.
-
-    std::string wrongVersion = valid;
-    wrongVersion[4] = 99;
-    EXPECT_FALSE(oef::detect(Blob::fromString(wrongVersion)));
+    EXPECT_FALSE(oef::detect(valid.subBlob(0, sizeof(OefHeader) - 1)));
+    EXPECT_FALSE(oef::detect(encodeMutated(font, [](OefSnapshot &oef) { oef.header.signature[0] = 'X'; })));
+    EXPECT_FALSE(oef::detect(encodeMutated(font, [](OefSnapshot &oef) { oef.header.version = 99; })));
 }
 
 UNIT_TEST(Oef, DecodeRejectsMalformedData) {
