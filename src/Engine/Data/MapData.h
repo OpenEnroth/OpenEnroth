@@ -20,6 +20,19 @@ struct MapEncounter {
     int maxCount = 0;
 };
 
+#include "Utility/IndexedArray.h"
+
+/**
+ * Monsters that a map's spawn points and rest encounters spawn.
+ */
+struct MapEncounter {
+    std::string monsterName; // E.g. "Angel", w/o the A/B/C suffix. Empty if the map has no such encounter.
+    int chance = 0; // In [0, 100], chance that a rest encounter is this one.
+    int difficulty = 0; // In [1, 5], higher difficulties roll more tier B and C monsters.
+    int minCount = 0;
+    int maxCount = 0;
+};
+
 struct MapData {
     std::string name; // Display name, e.g. "The Tularean Forest".
     std::string fileName; // E.g. "out02.odm".
@@ -34,7 +47,7 @@ struct MapData {
     char trapDamageD20DiceCount = 0; // Traps will deal this number d20 total damage.
     MapTreasureLevel mapTreasureLevel = MAP_TREASURE_LEVEL_1;
     char encounterChance = 0; // In [0, 100], chance for an encounter when resting.
-    std::array<MapEncounter, 3> encounters; // Chances add up to 100 or are all 0, except in MM6's Frozen Highlands, where they add up to 80.
+    IndexedArray<MapEncounter, 1, 3> encounters; // Their chances add up to 100 or are all 0, MM6's OutC1.Odm is the only exception.
     char field_3D = 0;
     char field_3E = 0;
     char field_3F = 0;

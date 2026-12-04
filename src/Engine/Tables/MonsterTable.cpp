@@ -9,7 +9,7 @@
 MonsterTable *pMonsterTable;
 
 //----- (0044FA08) --------------------------------------------------------
-MonsterId MonsterTable::GetMonsterIDByName(std::string_view name) const {
+MonsterId MonsterTable::GetMonsterIDByName(std::string_view pMonsterName) const {
     for (MonsterId i : monsters.indices())
         if (ascii::noCaseEquals(monsters[i].internalMonsterName, name))
             return i;
@@ -18,6 +18,6 @@ MonsterId MonsterTable::GetMonsterIDByName(std::string_view name) const {
 }
 
 MonsterType MonsterTable::monsterTypeByName(std::string_view name) const {
-    MonsterId monsterId = GetMonsterIDByName(fmt::format("{} A", name)); // TODO(captainurist): MM6 has no space before the tier letter.
+    MonsterId monsterId = GetMonsterIDByName(fmt::format("{} A", name)); // MM7 and MM8 name the tiers "<name> A", "<name> B" and "<name> C", MM6 has no space.
     return monsterId == MONSTER_INVALID ? MONSTER_TYPE_INVALID : monsterTypeForMonsterId(monsterId);
 }

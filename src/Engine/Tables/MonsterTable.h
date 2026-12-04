@@ -8,11 +8,11 @@
 #include "Utility/IndexedArray.h"
 
 struct MonsterTable {
-    MonsterId GetMonsterIDByName(std::string_view name) const;
+    MonsterId GetMonsterIDByName(std::string_view pMonsterName) const;
 
     /**
      * @param name                      Monster name without the tier suffix, e.g. "Angel".
-     * @return                          `MONSTER_TYPE_INVALID` if no monster has this name.
+     * @return                          Type of the monsters with this name, `MONSTER_TYPE_INVALID` if there are none.
      */
     MonsterType monsterTypeByName(std::string_view name) const;
 

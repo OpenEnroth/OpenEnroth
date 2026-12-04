@@ -90,7 +90,9 @@ void spawnMonsters(int16_t typeindex, int16_t level, int count,
     pSpawnPoint.group = group;
     pSpawnPoint.radius = 32;
     pSpawnPoint.type = OBJECT_Actor;
-    pSpawnPoint.monsterIndex = typeindex + 2 * level + level;
+    pSpawnPoint.encounterIndex = typeindex;
+    if (level > 0) // Levels 1 to 3 are tiers A to C, level 0 rolls a tier for each monster.
+        pSpawnPoint.monsterTier = static_cast<MonsterTier>(level - 1);
 
     AIDirection direction;
     int oldNumActors = pActors.size();

@@ -1594,12 +1594,16 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
     dst->radius = src.radius;
     dst->type = static_cast<ObjectType>(src.type);
     if (dst->type == OBJECT_Actor) {
+        // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
+        int monsterIndex = src.treasureLevelOrMonsterIndex - 1;
+        assert(monsterIndex >= 0 && monsterIndex < 12);
         dst->treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
-        dst->monsterIndex = src.treasureLevelOrMonsterIndex;
+        dst->encounterIndex = monsterIndex % 3 + 1;
+        if (monsterIndex >= 3)
+            dst->monsterTier = static_cast<MonsterTier>(monsterIndex / 3 - 1);
     } else {
         assert(dst->type == OBJECT_Sprite);
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
-        dst->monsterIndex = 0;
     }
     dst->attributes = src.attributes;
     dst->group = src.group;
