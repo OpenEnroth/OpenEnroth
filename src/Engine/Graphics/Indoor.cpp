@@ -1636,7 +1636,7 @@ int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
             enc_spawn_point.type = OBJECT_Actor;
-            enc_spawn_point.monsterIndex = enc_index;
+            enc_spawn_point.encounterIndex = enc_index;
 
             // get proposed floor level
             enc_spawn_point.position.z = ODM_GetFloorLevel(enc_spawn_point.position, &bInWater, &floorFaceId);
@@ -1670,7 +1670,7 @@ int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
             enc_spawn_point.type = OBJECT_Actor;
-            enc_spawn_point.monsterIndex = enc_index;
+            enc_spawn_point.encounterIndex = enc_index;
 
             // get proposed sector
             mon_sectorID = pIndoor->GetSector(enc_spawn_point.position);
