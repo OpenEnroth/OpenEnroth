@@ -194,3 +194,25 @@ GAME_TEST(Issues, Issue3068) {
     EXPECT_EQ(summonedTape, tape(0, 1, 0));
     EXPECT_EQ(removedTape, tape(0, 1));
 }
+
+GAME_TEST(Issues, Issue3073) {
+    // Rest and Heal with Hammerhands cast at Body Magic 51 wrote past the end of the overlay list.
+    game.startNewGame();
+    test.startTaping();
+
+    Character &cleric = pParty->pCharacters[2];
+    cleric.setSkillValue(SKILL_BODY, CombinedSkillValue(51, MASTERY_GRANDMASTER)); // Grandmaster casts on the whole party.
+    cleric.bHaveSpell[SPELL_BODY_HAMMERHANDS] = true;
+
+    auto hammerhandsTape = charTapes.haveBuffs(CHARACTER_BUFF_HAMMERHANDS);
+    auto screenTape = tapes.screen();
+    game.castSpell(2, SPELL_BODY_HAMMERHANDS);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressGuiButton("Rest_RestAndHeal");
+    game.tick();
+
+    EXPECT_EQ(hammerhandsTape, tape({false, false, false, false}, {true, true, true, true}, {false, false, false, false}));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_REST));
+}
