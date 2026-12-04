@@ -61,7 +61,16 @@ static constexpr IndexedArray<int, HOSTILITY_FIRST, HOSTILITY_LAST> _4DF380_host
     {HOSTILITY_LONG, 10240}
 };
 
-std::array<int16_t, 18> word_4E8152 = {{0, 0, 0, 90, 8, 2, 70, 20, 10, 50, 30, 20, 30, 40, 30, 10, 50, 40}};  // level spawn monster levels ABC
+/**
+ * Chance in percent to spawn a monster of each tier, for each encounter difficulty in mapstats.txt.
+ */
+static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER_LAST>, 1, 5> monsterTierChancesByDifficulty = {
+    {1, {{MONSTER_TIER_A, 90}, {MONSTER_TIER_B, 8}, {MONSTER_TIER_C, 2}}},
+    {2, {{MONSTER_TIER_A, 70}, {MONSTER_TIER_B, 20}, {MONSTER_TIER_C, 10}}},
+    {3, {{MONSTER_TIER_A, 50}, {MONSTER_TIER_B, 30}, {MONSTER_TIER_C, 20}}},
+    {4, {{MONSTER_TIER_A, 30}, {MONSTER_TIER_B, 40}, {MONSTER_TIER_C, 30}}},
+    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}},
+};
 
 //----- (0042FB5C) --------------------------------------------------------
 // True if monster should play attack animation when casting this spell.
@@ -4147,6 +4156,21 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     }
 }
 
+/**
+ * @param difficulty                    Encounter difficulty, a row of `monsterTierChancesByDifficulty`.
+ * @return                              Randomly chosen monster tier.
+ */
+static MonsterTier rollMonsterTier(int difficulty) {
+    const auto &chances = monsterTierChancesByDifficulty[difficulty];
+    int roll = grng->random(100);
+    for (MonsterTier tier : {MONSTER_TIER_A, MONSTER_TIER_B}) {
+        if (roll < chances[tier])
+            return tier;
+        roll -= chances[tier];
+    }
+    return MONSTER_TIER_C;
+}
+
 void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, bool aggro) {
     assert(spawn.type == OBJECT_Actor);
 
@@ -4231,26 +4255,8 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
         if (!pMonster)
             continue;
 
-        // random monster levels ABC
-        if (monsterCategoryOddsSet) {
-            int catRandom = grng->random(100);
-            int finalCat = 3;  // 2 , 10 , 20 - C
-            int lowThresh = word_4E8152[3 * monsterCategoryOddsSet];
-            if (catRandom >= lowThresh) {
-                if (catRandom < lowThresh + word_4E8152[3 * monsterCategoryOddsSet + 1])
-                    finalCat = 2;  // 8 , 20 , 30 - B
-            } else {
-                finalCat = 1;  // 90 , 70 , 50 - A
-            }
-
-            if (finalCat == 1) {
-                fullInternalName = baseInternalName + " A";
-            } else if (finalCat == 2) {
-                fullInternalName = baseInternalName + " B";
-            } else {
-                fullInternalName = baseInternalName + " C";
-            }
-        }
+        if (monsterCategoryOddsSet)
+            fullInternalName = fmt::format("{} {}", baseInternalName, "ABC"[std::to_underlying(rollMonsterTier(monsterCategoryOddsSet))]);
 
         MonsterId monsterDescID = pMonsterList->GetMonsterIDByName(fullInternalName);
         MonsterDesc* monsterDesc = &pMonsterList->monsters[monsterDescID];
