@@ -2,8 +2,6 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-#include <utility>
-#include <vector>
 
 #include "Testing/Unit/UnitTest.h"
 
