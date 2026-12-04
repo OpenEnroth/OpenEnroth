@@ -1592,9 +1592,9 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
         int monsterIndex = src.treasureLevelOrMonsterIndex - 1;
         assert(monsterIndex >= 0 && monsterIndex < 12);
         dst->treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
-        dst->encounterIndex = monsterIndex % 3 + 1;
+        dst->encounterIndex = monsterIndex % 3;
         if (monsterIndex >= 3)
-            dst->monsterTier = static_cast<MonsterTier>(monsterIndex / 3 - 1);
+            dst->singleMonsterTier = static_cast<MonsterTier>(monsterIndex / 3 - 1);
     } else {
         assert(dst->type == OBJECT_Sprite);
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);

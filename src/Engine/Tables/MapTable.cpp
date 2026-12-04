@@ -88,9 +88,9 @@ void MapTable::Initialize(const Blob &mapStats) {
         info.trapDamageD20DiceCount = fromString<int>(tokens[10]);
         info.mapTreasureLevel = static_cast<MapTreasureLevel>(fromString<int>(tokens[11]));
         info.encounterChance = fromString<int>(tokens[12]);
-        info.encounters[1] = parseEncounter(tokens[13], tokens[16], tokens[18], tokens[19]);
-        info.encounters[2] = parseEncounter(tokens[14], tokens[20], tokens[22], tokens[23]);
-        info.encounters[3] = parseEncounter(tokens[15], tokens[24], tokens[26], tokens[27]);
+        info.encounters[0] = parseEncounter(tokens[13], tokens[16], tokens[18], tokens[19]);
+        info.encounters[1] = parseEncounter(tokens[14], tokens[20], tokens[22], tokens[23]);
+        info.encounters[2] = parseEncounter(tokens[15], tokens[24], tokens[26], tokens[27]);
         info.musicId = static_cast<MusicId>(fromString<int>(tokens[28]));
         info.uEAXEnv = valueOr(eaxEnvMap, std::string(tokens[29]), 26);
     }

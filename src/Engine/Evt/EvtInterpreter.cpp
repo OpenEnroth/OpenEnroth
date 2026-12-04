@@ -78,9 +78,17 @@ static bool checkSeason(Season season) {
 
 /**
  * @offset 0x448CF4
+ *
+ * @param encounterIndex                Index into the current map's `MapData::encounters`.
+ * @param tier                          Tier of the monsters, `std::nullopt` to roll a tier for each monster.
+ * @param count                         Number of monsters, `std::nullopt` for one if `tier` is set, or a roll in the
+ *                                      encounter's count range if not.
+ * @param pos                           Where to spawn the monsters.
+ * @param group                         Actor group of the monsters.
+ * @param uniqueNameIndex               Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
  */
-void spawnMonsters(int16_t typeindex, int16_t level, int count,
-                          Vec3f pos, int group, int uUniqueName) {
+void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, std::optional<int> count, Vec3f pos, int group,
+                   int uniqueNameIndex) {
     if (engine->_currentLoadedMapId == MAP_INVALID || engine->config->debug.NoActors.value())
         return;
 
@@ -90,9 +98,8 @@ void spawnMonsters(int16_t typeindex, int16_t level, int count,
     pSpawnPoint.group = group;
     pSpawnPoint.radius = 32;
     pSpawnPoint.type = OBJECT_Actor;
-    pSpawnPoint.encounterIndex = typeindex;
-    if (level > 0) // Levels 1 to 3 are tiers A to C, level 0 rolls a tier for each monster.
-        pSpawnPoint.monsterTier = static_cast<MonsterTier>(level - 1);
+    pSpawnPoint.encounterIndex = encounterIndex;
+    pSpawnPoint.singleMonsterTier = tier;
 
     AIDirection direction;
     int oldNumActors = pActors.size();
@@ -101,7 +108,7 @@ void spawnMonsters(int16_t typeindex, int16_t level, int count,
     for (int i = oldNumActors; i < pActors.size(); ++i) {
         pActors[i].PrepareSprites(0);
         pActors[i].yawAngle = direction.uYawAngle;
-        pActors[i].uniqueNameIndex = uUniqueName;
+        pActors[i].uniqueNameIndex = uniqueNameIndex;
     }
 }
 
@@ -383,11 +390,18 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             for (Character &character : iterateCharacters(_who, ir.data.variable_descr.type, grng))
                 setEvtVariable(character, ir.data.variable_descr.type, ir.data.variable_descr.value);
             break;
-        case EVENT_SummonMonsters:
-            spawnMonsters(ir.data.monster_descr.type, ir.data.monster_descr.level, ir.data.monster_descr.count,
-                          Vec3f(ir.data.monster_descr.x, ir.data.monster_descr.y, ir.data.monster_descr.z),
-                          ir.data.monster_descr.group, ir.data.monster_descr.name_id);
+        case EVENT_SummonMonsters: {
+            const auto &summon = ir.data.monster_descr;
+            std::optional<MonsterTier> tier;
+            if (summon.level > 0) // Level 0 rolls a tier for each monster.
+                tier = static_cast<MonsterTier>(summon.level - 1);
+            std::optional<int> count;
+            if (summon.count > 0)
+                count = summon.count;
+            spawnMonsters(summon.type - 1, tier, count, Vec3f(summon.x, summon.y, summon.z), summon.group,
+                          summon.name_id);
             break;
+        }
         case EVENT_CastSpell:
             eventCastSpell(ir.data.spell_descr.spell_id, ir.data.spell_descr.spell_mastery, ir.data.spell_descr.spell_level,
                          Vec3f(ir.data.spell_descr.fromx, ir.data.spell_descr.fromy, ir.data.spell_descr.fromz),

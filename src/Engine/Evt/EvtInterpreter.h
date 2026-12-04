@@ -1,11 +1,13 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "Engine/Evt/EvtContext.h"
 #include "Engine/Evt/EvtContinuation.h"
 #include "Engine/Evt/EvtInstruction.h"
 #include "Engine/Evt/EvtProgram.h"
+#include "Engine/Objects/MonsterEnums.h"
 
 #include "Library/Geometry/Vec.h"
 
@@ -100,5 +102,5 @@ class EvtInterpreter {
      EvtTargetCharacter _who = CHOOSE_PARTY;
 };
 
-void spawnMonsters(int16_t typeindex, int16_t level, int count,
-    Vec3f pos, int group, int uUniqueName);
+void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, std::optional<int> count, Vec3f pos, int group,
+                   int uniqueNameIndex);
