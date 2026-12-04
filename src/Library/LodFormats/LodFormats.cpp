@@ -648,7 +648,7 @@ Font lod::toUnicodeFont(const LodFont &lodFont, TextEncoding encoding) {
             continue;
 
         char32_t codePoint = txt::encodedToChar32(static_cast<char>(c), encoding);
-        if (codePoint == 0 || codePoint == 0xFFFD || codePoint == 0xFFFF) // ztd decodes windows-1251's 0x98 into U+FFFF.
+        if (codePoint == 0 || codePoint == 0xFFFD)
             continue;
 
         const LodFontMetrics &metrics = lodFont.metrics(static_cast<char>(c));
