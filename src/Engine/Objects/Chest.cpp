@@ -56,7 +56,7 @@ static Vec3f trapExplosionPoint(Vec3f chestPoint) {
     float distance = toEyes.length();
     if (distance <= 64)
         return chestPoint;
-    float step = std::min({distance / 2, 256.0f, distance - 64}); // Nearer to the eyes, the sprite can fall behind the near clip plane and not be drawn.
+    float step = std::min({distance / 2, 256.0f, distance - 64}); // Within 64 of the eyes, the sprite's bottom can be nearer than the near clip distance, and the renderer skips the sprite.
     return chestPoint + toEyes * (step / distance);
 }
 
