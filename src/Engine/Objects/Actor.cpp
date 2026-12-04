@@ -61,7 +61,16 @@ static constexpr IndexedArray<int, HOSTILITY_FIRST, HOSTILITY_LAST> _4DF380_host
     {HOSTILITY_LONG, 10240}
 };
 
-std::array<int16_t, 18> word_4E8152 = {{0, 0, 0, 90, 8, 2, 70, 20, 10, 50, 30, 20, 30, 40, 30, 10, 50, 40}};  // level spawn monster levels ABC
+/**
+ * Chance in percent to spawn a monster of each tier, for each encounter difficulty in mapstats.txt.
+ */
+static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER_LAST>, 1, 5> monsterTierChances = {
+    {1, {{MONSTER_TIER_A, 90}, {MONSTER_TIER_B,  8}, {MONSTER_TIER_C,  2}}},
+    {2, {{MONSTER_TIER_A, 70}, {MONSTER_TIER_B, 20}, {MONSTER_TIER_C, 10}}},
+    {3, {{MONSTER_TIER_A, 50}, {MONSTER_TIER_B, 30}, {MONSTER_TIER_C, 20}}},
+    {4, {{MONSTER_TIER_A, 30}, {MONSTER_TIER_B, 40}, {MONSTER_TIER_C, 30}}},
+    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}},
+};
 
 //----- (0042FB5C) --------------------------------------------------------
 // True if monster should play attack animation when casting this spell.
@@ -4147,133 +4156,77 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     }
 }
 
-//----- (0044F57C) --------------------------------------------------------
-void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int countOverride, int aggro) {
-    assert(spawn->type == OBJECT_Actor);
+/**
+ * @param difficulty                    Encounter difficulty, in [1, 5].
+ * @return                              Randomly chosen monster tier.
+ */
+static MonsterTier rollMonsterTier(int difficulty) {
+    const auto &chances = monsterTierChances[difficulty];
+    int roll = grng->random(100);
+    for (MonsterTier tier : {MONSTER_TIER_A, MONSTER_TIER_B}) {
+        if (roll < chances[tier])
+            return tier;
+        roll -= chances[tier];
+    }
+    return MONSTER_TIER_C;
+}
+
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::optional<int> count,
+                    ActorAttributes attributes) {
+    assert(spawn.type == OBJECT_Actor);
 
     char v8;               // zf@5
     if (GetAlertStatus()) {
-        v8 = (spawn->attributes & 1) == 0;
+        v8 = (spawn.attributes & 1) == 0;
     } else {
-        v8 = (spawn->attributes & 1) == 1;
+        v8 = (spawn.attributes & 1) == 1;
     }
     if (v8) return;
 
+    const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
     int NumToSpawn = 1;
-    std::string baseInternalName;
-    int monsterCategoryOddsSet = 0;
-    switch (spawn->monsterIndex - 1) {
-        case 0:
-            monsterCategoryOddsSet = mapData->Dif_M1;
-            NumToSpawn = mapData->encounter1MinCount + grng->random(mapData->encounter1MaxCount - mapData->encounter1MinCount + 1);
-            baseInternalName = mapData->encounter1MonsterInternalName;
-            break;
-        case 1:
-            monsterCategoryOddsSet = mapData->Dif_M2;
-            NumToSpawn = mapData->encounter2MinCount + grng->random(mapData->encounter2MaxCount - mapData->encounter2MinCount + 1);
-            baseInternalName = mapData->encounter2MonsterInternalName;
-            break;
-        case 2:
-            monsterCategoryOddsSet = mapData->Dif_M3;
-            NumToSpawn = mapData->encounter3MinCount + grng->random(mapData->encounter3MaxCount - mapData->encounter3MinCount + 1);
-            baseInternalName = mapData->encounter3MonsterInternalName;
-            break;
-        case 3:
-            baseInternalName = mapData->encounter1MonsterInternalName + " A";
-            break;
-        case 4:
-            baseInternalName = mapData->encounter2MonsterInternalName + " A";
-            break;
-        case 5:
-            baseInternalName = mapData->encounter3MonsterInternalName + " A";
-            break;
-        case 6:
-            baseInternalName = mapData->encounter1MonsterInternalName + " B";
-            break;
-        case 7:
-            baseInternalName = mapData->encounter2MonsterInternalName + " B";
-            break;
-        case 8:
-            baseInternalName = mapData->encounter3MonsterInternalName + " B";
-            break;
-        case 9:
-            baseInternalName = mapData->encounter1MonsterInternalName + " C";
-            break;
-        case 10:
-            baseInternalName = mapData->encounter2MonsterInternalName + " C";
-            break;
-        case 11:
-            baseInternalName = mapData->encounter3MonsterInternalName + " C";
-            break;
-        default:
-            return;
-    }
+    if (!spawn.singleMonsterTier)
+        NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1);
 
-    if (baseInternalName[0] == '0') return;
+    if (encounter.monsterName.empty())
+        return;
 
-    monsterCategoryOddsSet += monsterCatMod;
-    if (monsterCategoryOddsSet > 5) monsterCategoryOddsSet = 5;
+    MonsterType monsterType = pMonsterList->monsterTypeByName(encounter.monsterName);
+    if (monsterType == MONSTER_TYPE_INVALID)
+        return;
 
-    if (countOverride) NumToSpawn = countOverride;
+    if (count) NumToSpawn = *count;
     if (NumToSpawn <= 0) return;
 
     NumToSpawn = std::max(1, static_cast<int>(std::ceil(NumToSpawn * engine->config->gameplay.SpawnCountMultiplier.value())));
 
     int pSector = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        pSector = pIndoor->GetSector(spawn->position);
+        pSector = pIndoor->GetSector(spawn.position);
         if (pSector == 0)
             return; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
     }
 
-    // spawning loop
-    std::string fullInternalName = baseInternalName;
     for (int i = 0; i < NumToSpawn; ++i) {
         Actor *pMonster = AllocateActor();
         if (!pMonster)
             continue;
 
-        // random monster levels ABC
-        if (monsterCategoryOddsSet) {
-            int catRandom = grng->random(100);
-            int finalCat = 3;  // 2 , 10 , 20 - C
-            int lowThresh = word_4E8152[3 * monsterCategoryOddsSet];
-            if (catRandom >= lowThresh) {
-                if (catRandom < lowThresh + word_4E8152[3 * monsterCategoryOddsSet + 1])
-                    finalCat = 2;  // 8 , 20 , 30 - B
-            } else {
-                finalCat = 1;  // 90 , 70 , 50 - A
-            }
-
-            if (finalCat == 1) {
-                fullInternalName = baseInternalName + " A";
-            } else if (finalCat == 2) {
-                fullInternalName = baseInternalName + " B";
-            } else {
-                fullInternalName = baseInternalName + " C";
-            }
-        }
-
-        MonsterId monsterDescID = pMonsterList->GetMonsterIDByName(fullInternalName);
-        MonsterDesc* monsterDesc = &pMonsterList->monsters[monsterDescID];
-        MonsterId monster = pMonsterStats->FindMonsterByInternalName(fullInternalName);
-
-        // TODO(captainurist): MONSTER_ANGEL_A is monster #1, why do we even need this check?
-        if (monster == MONSTER_INVALID) monster = MONSTER_ANGEL_A;
-
-        MonsterInfo* Src = &pMonsterStats->infos[monster];
-        pMonster->hp = Src->hp;
-        pMonster->monsterInfo = pMonsterStats->infos[monster];
-        pMonster->monsterId = monsterDescID;
-        pMonster->radius = monsterDesc->monsterRadius;
-        pMonster->height = monsterDesc->monsterHeight;
-        pMonster->moveSpeed = monsterDesc->movementSpeed;
-        pMonster->initialPosition = spawn->position;
-        pMonster->pos = spawn->position;
+        MonsterTier tier = spawn.singleMonsterTier ? *spawn.singleMonsterTier : rollMonsterTier(encounter.difficulty);
+        MonsterId monsterId = monsterIdForMonsterTypeAndTier(monsterType, tier);
+        const MonsterDesc &monsterDesc = pMonsterList->monsters[monsterId];
+        pMonster->hp = pMonsterStats->infos[monsterId].hp;
+        pMonster->monsterInfo = pMonsterStats->infos[monsterId];
+        pMonster->monsterId = monsterId;
+        pMonster->radius = monsterDesc.monsterRadius;
+        pMonster->height = monsterDesc.monsterHeight;
+        pMonster->moveSpeed = monsterDesc.movementSpeed;
+        pMonster->initialPosition = spawn.position;
+        pMonster->pos = spawn.position;
         pMonster->tetherDistance = 256;
         pMonster->sectorId = pSector;
         pMonster->hostilityGroup = monsterTypeForMonsterId(pMonster->monsterInfo.id);
-        pMonster->group = spawn->group;
+        pMonster->group = spawn.group;
         pMonster->PrepareSprites(0);
         pMonster->monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
 
@@ -4282,13 +4235,12 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
         int distance = (((uCurrentlyLoadedLevelType != LEVEL_OUTDOOR) - 1) & 0x40) + 64; // 64 indoor or 128 outdoor
 
         Vec3f newPos;
-        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn->position.x;
-        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn->position.y;
-        newPos.z = spawn->position.z;
+        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn.position.x;
+        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn.position.y;
+        newPos.z = spawn.position.z;
 
         if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-            if (aggro)
-                pMonster->attributes |= ACTOR_AGGRESSOR;
+            pMonster->attributes |= attributes;
             continue;
         }
 
@@ -4298,8 +4250,7 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
             if (newFloorLevel != -30000) {
                 if (std::abs(newFloorLevel - newPos.z) <= 1024) {
                     newPos.z = newFloorLevel;
-                    if (aggro)
-                        pMonster->attributes |= ACTOR_AGGRESSOR;
+                    pMonster->attributes |= attributes;
                     continue;
                 }
             }
