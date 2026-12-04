@@ -5,6 +5,7 @@
 #include "OefSnapshots.h"
 
 #include "Library/Binary/BinarySerialization.h"
+#include "Library/Snapshots/SnapshotSerialization.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
@@ -26,19 +27,13 @@ Font oef::decode(const Blob &blob) {
     if (!detect(blob))
         throw Exception("Cannot decode font '{}': not an OpenEnroth font file", blob.displayPath());
 
-    OefSnapshot oef;
-    deserialize(blob, &oef);
-
     Font result;
-    reconstruct(oef, &result);
+    deserialize(blob, &result, tags::via<OefSnapshot>);
     return result;
 }
 
 Blob oef::encode(const Font &font) {
-    OefSnapshot oef;
-    snapshot(font, &oef);
-
     Blob result;
-    serialize(oef, &result);
+    serialize(font, &result, tags::via<OefSnapshot>);
     return result;
 }
