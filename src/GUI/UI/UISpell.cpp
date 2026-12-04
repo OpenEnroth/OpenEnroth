@@ -1,13 +1,16 @@
 #include "UISpell.h"
 
+#include <array>
 #include <cassert>
 
 #include "Engine/Engine.h"
+#include "Engine/GameType.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Timer.h"
 
 #include "Io/Mouse.h"
 
+#include "UIGame.h"
 #include "UIStatusBar.h"
 #include "Engine/Graphics/Viewport.h"
 
@@ -50,6 +53,15 @@ TargetedSpellUI_Telekinesis::TargetedSpellUI_Telekinesis(Pointi position, Sizei 
 }
 
 void TargetedSpellUI::CreateButtonsTargetCharacters() {
+    if (gameType() == GAME_TYPE_MM8) {
+        static constexpr std::array<InputAction, 5> actions = {{INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2, INPUT_ACTION_SELECT_CHAR_3,
+                                                               INPUT_ACTION_SELECT_CHAR_4, INPUT_ACTION_SELECT_CHAR_5}};
+        for (int slot = 0; slot < 5; slot++)
+            CreateButton(fmt::format("CastSpell_Character{}", slot + 1), {29 + mm8PortraitSlotShift(slot), 383}, {63, 81}, BUTTON_TYPE_CHARACTER, 0,
+                         UIMSG_CastSpell_TargetCharacter, slot, actions[slot]);
+        return;
+    }
+
     // TODO(pskelton): why is position / size different to normal character buttons. These are 72 by 72 circles
     // where the game portraits are 64 by 82 ovals, and their centers sit 18, 16, 16 and 11 pixels right of the
     // portrait's left edge, where the game buttons hold a constant 27 to 28. That offset should be the same for

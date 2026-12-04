@@ -6,8 +6,26 @@
 #include <type_traits>
 
 #include "Engine/Evt/EvtInstruction.h"
+#include "Engine/GameType.h"
 
 #include "Utility/Overload.h"
+
+/**
+ * @param raw                           The "which member" byte of a script instruction.
+ * @return                              The member it names. MM6 and MM7 write 0-3 for a member, 4 for the active one,
+ *                                      5 for the whole party and 6 for a random one. MM8 has five members, so its
+ *                                      scripts write 0-4 for a member, 5 for the party, 6 for a random one and 7 for
+ *                                      the active one (the same table MMExtension's evt.lua uses).
+ */
+inline EvtTargetCharacter evtTargetCharacterFromByte(uint8_t raw) {
+    if (gameType() == GAME_TYPE_MM8) {
+        if (raw == 4)
+            return CHOOSE_PLAYER5;
+        if (raw == 7)
+            return CHOOSE_ACTIVE;
+    }
+    return static_cast<EvtTargetCharacter>(raw);
+}
 
 /**
  * Walks the fields of an instruction in the order that an evt record stores them, after the step and the opcode, and
@@ -71,19 +89,24 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u32, "Direction", &data.move_map_descr.yaw);
         fld(u32, "LookAngle", &data.move_map_descr.pitch);
         fld(u32, "SpeedZ", &data.move_map_descr.zspeed);
-        fld(u8, "HouseId", &data.move_map_descr.house_id); // TODO(captainurist): Is this correct? Houses can have ids > 255.
-        fld(u8, "Icon", &data.move_map_descr.exit_pic_id);
+        if (gameType() == GAME_TYPE_MM8) {
+            fld(u16, "HouseId", &data.move_map_descr.house_id); // MM8 has doors above 255, e.g. 455 "Prison of the Lord of Fire".
+            fld(u8, "Icon", &data.move_map_descr.mm8_exit_pic_id);
+        } else {
+            fld(u8, "HouseId", &data.move_map_descr.house_id); // TODO(captainurist): Is this correct? Houses can have ids > 255.
+            fld(u8, "Icon", &data.move_map_descr.exit_pic_id);
+        }
         fld(str, "Name", &ir.str);
         return true;
     case EVENT_OpenChest:
         fld(u8, "Id", &data.chest_id);
         return true;
     case EVENT_ShowFace: // TODO(yoctozepto): not present in used MM7 data
-        fld(u8, "Player", &ir.who);
+        fld(u8, "Player", &ir.who, evtTargetCharacterFromByte);
         fld(u8, "Frame", &data.portrait_id);
         return true;
     case EVENT_ReceiveDamage:
-        fld(u8, "Player", &ir.who);
+        fld(u8, "Player", &ir.who, evtTargetCharacterFromByte);
         fld(u8, "DamageType", &data.damage_descr.damage_type);
         fld(u32, "Damage", &data.damage_descr.damage);
         return true;
@@ -166,8 +189,16 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u8, "jumpE", &data.random_goto_descr.random_goto[4]);
         fld(u8, "jumpF", &data.random_goto_descr.random_goto[5]);
         return true;
-    case EVENT_InputString: // TODO(yoctozepto): not present in used MM7 data, likely present in MM8 (e.g., Escaton's riddles)
-        fld(u32, "Question", &data.text_id);
+    case EVENT_InputString: // TODO(yoctozepto): not present in used MM7 data
+        if (gameType() == GAME_TYPE_MM8) {
+            // MM8's riddles (e.g. Escaton's) carry two accepted answers and a jump on a match.
+            fld(u32, "Question", &data.input_string_descr.text_id);
+            fld(u32, "Answer1", &data.input_string_descr.answer_id_a);
+            fld(u32, "Answer2", &data.input_string_descr.answer_id_b);
+            fld(u8, "jump", &ir.target_step);
+        } else {
+            fld(u32, "Question", &data.text_id);
+        }
         return true;
     case EVENT_StatusText:
     case EVENT_ShowMessage:
@@ -201,7 +232,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u8, "RandomAngle", &data.summon_item_descr.random_rotate);
         return true;
     case EVENT_ForPartyMember:
-        fld(u8, "Player", &ir.who);
+        fld(u8, "Player", &ir.who, evtTargetCharacterFromByte);
         return true;
     case EVENT_Jmp:
         fld(u8, "jump", &ir.target_step);
@@ -261,9 +292,15 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
     case EVENT_CanShowTopic_IsActorKilled: // TODO(yoctozepto): not present in used MM7 data
         fld(u8, "CheckType", &data.actor_descr.policy);
         fld(u32, "Id", &data.actor_descr.param, [&](uint32_t id) -> int {
+            if (gameType() == GAME_TYPE_MM8)
+                return id;
             return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id + 1 : id; // Evt scripts count monster ids from 0.
         });
         fld(u8, "Count", &data.actor_descr.num);
+        if (gameType() == GAME_TYPE_MM8 && ir.opcode == EVENT_IsActorKilled) {
+            // Not the high byte of a 16-bit count: that made every flagged row demand >= 256 kills.
+            fld(u8, "InvisibleAsDead", &data.actor_descr.invisibleAsDead);
+        }
         fld(u8, "jump", &ir.target_step);
         return true;
     case EVENT_CheckSeason:
@@ -281,8 +318,31 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u8, "On", &data.chest_flag_descr.is_set);
         return true;
     case EVENT_CharacterAnimation:
-        fld(u8, "Player", &ir.who);
+        fld(u8, "Player", &ir.who, evtTargetCharacterFromByte);
         fld(u8, "Animation", &data.speech_id);
+        return true;
+    case EVENT_CheckItemsCount: // MM8 only.
+        fld(u16, "MinItemIndex", &data.check_items_count_descr.item_id_low);
+        fld(u16, "MaxItemIndex", &data.check_items_count_descr.item_id_high);
+        fld(u16, "Count", &data.check_items_count_descr.count);
+        fld(u8, "jump", &ir.target_step);
+        return true;
+    case EVENT_RemoveItems: // MM8 only.
+        fld(u16, "MinItemIndex", &data.check_items_count_descr.item_id_low);
+        fld(u16, "MaxItemIndex", &data.check_items_count_descr.item_id_high);
+        fld(u16, "Count", &data.check_items_count_descr.count);
+        return true;
+    case EVENT_IsTotalBountyHuntingAwardInRange: // MM8 only.
+        fld(u32, "MinAmount", &data.bounty_award_range_descr.min_award);
+        fld(u32, "MaxAmount", &data.bounty_award_range_descr.max_award);
+        fld(u8, "jump", &ir.target_step);
+        return true;
+    case EVENT_IsNPCInParty: // MM8 only.
+        fld(u32, "NPC", &data.npc_in_party_descr.npc_id);
+        fld(u8, "jump", &ir.target_step);
+        return true;
+    case EVENT_StopAnimation: // In MM8's map scripts. The layout is not decoded, `EvtInstruction::parse` skips the record.
+    case EVENT_SpecialJump: // In MM8's map scripts, e.g. Ravenshore's out02.evt. Same.
         return true;
     default:
         return false; // TODO(yoctozepto): the rest aren't present in used MM7 data, and nobody has decoded them.

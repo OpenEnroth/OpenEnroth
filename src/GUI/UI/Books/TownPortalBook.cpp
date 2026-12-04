@@ -5,6 +5,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/GameType.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
@@ -18,6 +19,7 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Graphics/Viewport.h"
 
+#include "GUI/GUIButton.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIGame.h"
@@ -65,6 +67,30 @@ std::array<TownPortalData, TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS> townPortal
     {Vec3f( -9916, -18482, -2800), 1024, 0, MAP_CASTLE_GLOAMING,     QBIT_INVALID},
 }};
 
+// MM8 destinations in marker order. Positions and map rows are the six records at mm8.exe .data 0x4fca88, each {x, y, z, yaw,
+// row} in 20 bytes, with map = row + MAP_LAST_MM7. The records hold no look angle, so the pitch is 0. Quest bits are the ones
+// each town's first-visit or fountain event sets: Ravenshore out02 ev104, Alvar out03 ev104, Shadowspire out06 ev104, Regna
+// out13 ev104, Balthazar Lair d24.blv ev451, Dagger Wound out01 ev3.
+static const std::array<TownPortalData, TOWN_PORTAL_DESTINATION_COUNT> townPortalListMm8 = {{
+    {Vec3f(    -8,  15447,  448), 512, 0, MAP_MM8_ALVAR,                static_cast<QuestBit>(181)},
+    {Vec3f( 10296, -12283,    1),   0, 0, MAP_MM8_RAVENSHORE,           static_cast<QuestBit>(180)},
+    {Vec3f( -1632,  -1630, -2239), 776, 0, MAP_MM8_BALTHAZAR_LAIR,      static_cast<QuestBit>(184)},
+    {Vec3f(  2579,  -1597,   384), 512, 0, MAP_MM8_REGNA,                static_cast<QuestBit>(183)},
+    {Vec3f( -7088, -15860,    97),   0, 0, MAP_MM8_SHADOWSPIRE,          static_cast<QuestBit>(182)},
+    {Vec3f(  7924,   5335,   737), 897, 0, MAP_MM8_DAGGER_WOUND_ISLAND,  static_cast<QuestBit>(185)},
+}};
+
+// Measured, not read: sizes are the tp* icons' bitmap sizes in icons.lod, and each corner is where that icon
+// matches the retail townport background, plus (8, 8) for the window.
+static const std::array<Recti, TOWN_PORTAL_DESTINATION_COUNT> townPortalButtonsPosMm8 = {{
+    {277,  44, 55, 50}, // tpharmndy, Alvar
+    {282, 182, 62, 43}, // tpelf, Ravenshore
+    { 22, 306, 63, 64}, // tpwarlock, Balthazar Lair
+    {212, 356, 73, 46}, // tpisland, Regna
+    {452, 135, 76, 53}, // tpheaven, Shadowspire
+    {468, 311, 61, 49}, // tphell, Dagger Wound
+}};
+
 static std::array<Recti, TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS> townPortalButtonsPos = {{
     {260, 206, 80, 55}, // Harmondale
     {324,  84, 66, 56}, // Tularean forest
@@ -89,10 +115,22 @@ static std::array<Recti, TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS> townPortalBu
     { 19, 243, 39, 36}, // Gloaming throne room
 }};
 
+static const TownPortalData &townPortalData(int i) {
+    return gameType() == GAME_TYPE_MM8 ? townPortalListMm8[i] : townPortalList[i];
+}
+
+static const Recti &townPortalButtonRect(int i) {
+    return gameType() == GAME_TYPE_MM8 ? townPortalButtonsPosMm8[i] : townPortalButtonsPos[i];
+}
+
 static std::array<std::shared_ptr<GraphicsImage>, TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS> ui_book_townportal_icons;
 
 std::shared_ptr<GraphicsImage> ui_book_townportal_background;
 std::shared_ptr<GraphicsImage> ui_townportal_cheat_destination_icon;
+
+// MM8's Close button sits at (553,448) here, not at the other books' (555,445). This screen has
+// its own "townport" background.
+static const Pointi kMm8TownPortalCloseButtonPos = {553, 448};
 
 GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags castFlags)
         : _casterPid(casterPid), _castFlags(castFlags) {
@@ -107,63 +145,93 @@ GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags
     ui_book_townportal_icons[4] = assets->getIcon("tpheaven");
     ui_book_townportal_icons[5] = assets->getIcon("tphell");
 
-    // cheat locations
-    ui_townportal_cheat_destination_icon = assets->getIcon("tab-an-2a");
-    for (int i = TOWN_PORTAL_DESTINATION_COUNT; i < TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS; ++i)
-        ui_book_townportal_icons[i] = assets->getIcon("tab-an-2b");
+    // cheat locations (debug.TownPortal-only). MM8 ships no equivalent for
+    // "tab-an-2a"/"tab-an-2b", the debug-only draw call is a no-op on the null texture.
+    if (gameType() != GAME_TYPE_MM8) {
+        ui_townportal_cheat_destination_icon = assets->getImage_ColorKey("tab-an-2a");
+        for (int i = TOWN_PORTAL_DESTINATION_COUNT; i < TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS; ++i) {
+            ui_book_townportal_icons[i] = assets->getImage_ColorKey("tab-an-2b");
+        }
+    }
 
     int count = TOWN_PORTAL_DESTINATION_COUNT;
-    if (engine->config->debug.TownPortal.value())
+    if (engine->config->debug.TownPortal.value() && gameType() != GAME_TYPE_MM8) {
         count = TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS;
-    for (int i = 0; i < count; ++i)
-        CreateButton(fmt::format("TownPortalBook_Marker{}", i), townPortalButtonsPos[i].topLeft(), townPortalButtonsPos[i].size(), BUTTON_TYPE_NORMAL, UIMSG_HintTownPortal, UIMSG_ClickTownInTP, i);
+    }
+    for (int i = 0; i < count; ++i) {
+        CreateButton(fmt::format("TownPortalBook_Marker{}", i), townPortalButtonRect(i).topLeft(), townPortalButtonRect(i).size(), BUTTON_TYPE_NORMAL, UIMSG_HintTownPortal, UIMSG_ClickTownInTP, i);
+    }
+
+    if (gameType() == GAME_TYPE_MM8) {
+        // Real MM8 Close button position/size (see kMm8TownPortalCloseButtonPos above) -
+        // re-positions the clickable rect the base ctor already created at MM7's slot.
+        for (GUIButton *button : vButtons) {
+            if (button->id == "Book_Close") {
+                button->rect = Recti(kMm8TownPortalCloseButtonPos, ui_exit_cancel_button_background->size());
+                break;
+            }
+        }
+    }
 }
 
 void GUIWindow_TownPortalBook::Update() {
-    render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
+    bool isMm8 = gameType() == GAME_TYPE_MM8;
+    if (!isMm8)
+        render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
 
     Pointi cursorPos = mouse->position();
-    bool townPortalCheats = engine->config->debug.TownPortal.value();
+    bool townPortalCheats = engine->config->debug.TownPortal.value() && !isMm8;
     int count = townPortalCheats ? TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS : TOWN_PORTAL_DESTINATION_COUNT;
 
     render->DrawQuad2D(ui_book_townportal_background, {8, 8});
-    render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
+    if (!isMm8)
+        render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
 
     if (townPortalCheats) {
         // draw grey icons for cheat locations
         // ordinary locations are in the background image already
-        for (int i = TOWN_PORTAL_DESTINATION_COUNT; i < TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS; ++i)
-            render->DrawQuad2D(ui_townportal_cheat_destination_icon, townPortalButtonsPos[i].topLeft());
+        for (int i = TOWN_PORTAL_DESTINATION_COUNT; i < TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS; ++i) {
+            render->DrawQuad2D(ui_townportal_cheat_destination_icon, townPortalButtonRect(i).topLeft());
+        }
     }
 
     // highlight the covered location
-    for (int i = 0; i < count; ++i)
-        if ((townPortalCheats || pParty->_questBits[townPortalList[i].qBit]) && townPortalButtonsPos[i].contains(cursorPos))
-            render->DrawQuad2D(ui_book_townportal_icons[i], townPortalButtonsPos[i].topLeft());
+    for (int i = 0; i < count; ++i) {
+        if (townPortalCheats || pParty->_questBits[townPortalData(i).qBit]) {
+            if (townPortalButtonRect(i).contains(cursorPos)) {
+                render->DrawQuad2D(ui_book_townportal_icons[i], townPortalButtonRect(i).topLeft());
+            }
+        }
+    }
 
     DrawTitleText(assets->pFontBookTitle.get(), 0, 22, colorTable.White, localization->str(LSTR_TOWN_PORTAL), 3, pViewport);
+
+    // Drawn last (not at the top of Update() like MM7's line above) so the background fill above
+    // doesn't paint over it - see kMm8TownPortalCloseButtonPos's own comment.
+    if (isMm8)
+        render->DrawQuad2D(ui_exit_cancel_button_background, kMm8TownPortalCloseButtonPos);
 }
 
 void GUIWindow_TownPortalBook::clickTown(int townId) {
     // check if tp location is unlocked
-    if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalList[townId].qBit])
+    if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalData(townId).qBit])
         return;
 
     // begin TP
     autoSave();
     // if in current map
     // TODO(Nik-RE-dev): need separate function for teleportation to other maps
-    if (engine->_currentLoadedMapId == townPortalList[townId].mapInfoID) {
-        pParty->pos = townPortalList[townId].pos;
+    if (engine->_currentLoadedMapId == townPortalData(townId).mapInfoID) {
+        pParty->pos = townPortalData(townId).pos;
         pParty->uFallStartZ = pParty->pos.z;
-        pParty->_viewYaw = townPortalList[townId].viewYaw;
-        pParty->_viewPitch = townPortalList[townId].viewPitch;
+        pParty->_viewYaw = townPortalData(townId).viewYaw;
+        pParty->_viewPitch = townPortalData(townId).viewPitch;
     } else {  // if change map
         onMapLeave();
         engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
         uGameState = GAME_STATE_CHANGE_LOCATION;
-        engine->_pendingTransition = MapDestination(townPortalList[townId].mapInfoID,
-                                                    PartyPlacement(townPortalList[townId].pos, townPortalList[townId].viewYaw, townPortalList[townId].viewPitch, 0));
+        engine->_pendingTransition = MapDestination(townPortalData(townId).mapInfoID,
+                                                    PartyPlacement(townPortalData(townId).pos, townPortalData(townId).viewYaw, townPortalData(townId).viewPitch, 0));
         Actor::InitializeActors();
     }
 
@@ -201,10 +269,10 @@ void GUIWindow_TownPortalBook::clickTown(int townId) {
 }
 
 void GUIWindow_TownPortalBook::hintTown(int townId) {
-    if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalList[townId].qBit]) {
+    if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalData(townId).qBit]) {
         render->DrawQuad2D(game_ui_statusbar, {0, 352}); // TODO(captainurist): engine->_statusBar->smthSmth()???
         return;
     }
 
-    engine->_statusBar->setPermanent(LSTR_TOWN_PORTAL_TO_S, pMapTable->pInfos[townPortalList[townId].mapInfoID].name);
+    engine->_statusBar->setPermanent(LSTR_TOWN_PORTAL_TO_S, pMapTable->pInfos[townPortalData(townId).mapInfoID].name);
 }

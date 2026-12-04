@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 
+#include "Engine/GameType.h"
 #include "Engine/Party.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Overlays.h"
@@ -16,6 +17,7 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 
+#include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -34,7 +36,7 @@ SpellStats *pSpellStats = nullptr;
 /**
  * @offset 0x4E3ACC
  */
-const IndexedArray<SpriteId, SPELL_FIRST_WITH_SPRITE, SPELL_LAST_WITH_SPRITE> SpellSpriteMapping = {
+IndexedArray<SpriteId, SPELL_FIRST_WITH_SPRITE, SPELL_LAST_WITH_SPRITE> SpellSpriteMapping = {
     {SPELL_FIRE_TORCH_LIGHT, SPRITE_SPELL_FIRE_TORCH_LIGHT},
     {SPELL_FIRE_FIRE_BOLT, SPRITE_SPELL_FIRE_FIRE_BOLT},
     {SPELL_FIRE_PROTECTION_FROM_FIRE, SPRITE_SPELL_FIRE_PROTECTION_FROM_FIRE},
@@ -190,7 +192,7 @@ SpellData::SpellData(int16_t inNormalMana,
  *                                                 |   |   |   |     |     |     |     |   |   |  |  Required skill mastery
  *                                                 |   |   |   |     |     |     |     |   |   |  |  |
  */
-IndexedArray<SpellData, SPELL_FIRST_REGULAR, SPELL_LAST_REGULAR> pSpellDatas = {
+IndexedArray<SpellData, SPELL_FIRST_REGULAR, SPELL_LAST_RACIAL> pSpellDatas = {
     {SPELL_FIRE_TORCH_LIGHT,            SpellData( 1,  1,  1,  1,   60,   60,   60,   40,  0,  0, 0, MASTERY_NOVICE)},
     {SPELL_FIRE_FIRE_BOLT,              SpellData( 2,  2,  2,  2,  110,  110,  100,   90,  0,  3, 0, MASTERY_NOVICE)},
     {SPELL_FIRE_PROTECTION_FROM_FIRE,   SpellData( 3,  3,  3,  3,  120,  120,  120,  120,  0,  0, 0, MASTERY_NOVICE)},
@@ -297,7 +299,35 @@ IndexedArray<SpellData, SPELL_FIRST_REGULAR, SPELL_LAST_REGULAR> pSpellDatas = {
     {SPELL_DARK_SACRIFICE,              SpellData(45, 45, 45, 45,  200,  200,  200,  150,  0,  0, 0, MASTERY_MASTER)},
     {SPELL_DARK_DRAGON_BREATH,          SpellData(50, 50, 50, 50,  120,  120,  120,  100,  0, 25, 0, MASTERY_MASTER)},
     {SPELL_DARK_ARMAGEDDON,             SpellData(55, 55, 55, 55,  250,  250,  250,  250, 50,  1, 0, MASTERY_MASTER)},
-    {SPELL_DARK_SOULDRINKER,            SpellData(60, 60, 60, 60,  300,  300,  300,  300, 25,  8, 0, MASTERY_GRANDMASTER)}
+    {SPELL_DARK_SOULDRINKER,            SpellData(60, 60, 60, 60,  300,  300,  300,  300, 25,  8, 0, MASTERY_GRANDMASTER)},
+
+    // MM8 racial abilities, from the table at 0x4F4884 of mm8.exe. The ids between them are not spells of a book.
+    {SPELL_BOW_ARROW, SpellData()},
+    {SPELL_101, SpellData()},
+    {SPELL_BLASTER_PROJECTILE, SpellData()},
+    {static_cast<SpellId>(103), SpellData()},
+    {SPELL_DARK_ELF_GLAMOUR, SpellData(5,  5,  5,  5,  100,  100,  100,  100,  0,  0, 0, MASTERY_NOVICE)},
+    {SPELL_DARK_ELF_TRAVELERS_BOON, SpellData(10, 10, 10, 10,  110,  110,  110,  110,  0,  0, 0, MASTERY_EXPERT)},
+    {SPELL_DARK_ELF_BLIND, SpellData(15, 15, 15, 15,  110,  110,  110,  110,  0,  0, 0, MASTERY_MASTER)},
+    {SPELL_DARK_ELF_DARKFIRE_BOLT, SpellData(30, 30, 30, 30,  120,  120,  120,  120,  0, 17, 0, MASTERY_GRANDMASTER)},
+    {static_cast<SpellId>(108), SpellData()},
+    {static_cast<SpellId>(109), SpellData()},
+    {static_cast<SpellId>(110), SpellData()},
+    {SPELL_VAMPIRE_LIFEDRAIN, SpellData(5,  5,  5,  5,  100,   90,   90,   90,  0,  0, 0, MASTERY_NOVICE)},
+    {SPELL_VAMPIRE_LEVITATE, SpellData(10, 10, 10, 10,   90,   90,   80,   80,  0,  0, 0, MASTERY_EXPERT)},
+    {SPELL_VAMPIRE_CHARM, SpellData(15, 15, 15, 15,  100,  100,  100,  100,  0,  0, 0, MASTERY_MASTER)},
+    {SPELL_VAMPIRE_MISTFORM, SpellData(30, 30, 30, 30,  110,  110,  110,  110,  0,  0, 0, MASTERY_GRANDMASTER)},
+    {static_cast<SpellId>(115), SpellData()},
+    {static_cast<SpellId>(116), SpellData()},
+    {static_cast<SpellId>(117), SpellData()},
+    {static_cast<SpellId>(118), SpellData()},
+    {static_cast<SpellId>(119), SpellData()},
+    {static_cast<SpellId>(120), SpellData()},
+    {static_cast<SpellId>(121), SpellData()},
+    {SPELL_DRAGON_FEAR, SpellData(5,  5,  5,  5,  120,  120,  120,  120,  0,  0, 0, MASTERY_NOVICE)},
+    {SPELL_DRAGON_FLAME_BLAST, SpellData(10, 10, 10, 10,  100,  100,   90,   90,  0,  0, 0, MASTERY_EXPERT)},
+    {SPELL_DRAGON_FLIGHT, SpellData(15, 15, 15, 15,  250,  250,  250,  250,  0,  0, 0, MASTERY_MASTER)},
+    {SPELL_DRAGON_WING_BUFFET, SpellData(30, 30, 30, 30,  120,  120,  120,  120,  0,  0, 0, MASTERY_GRANDMASTER)}
 };
 
 IndexedArray<std::array<struct SpellBookIconPos, 12>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> pIconPos = {
@@ -481,7 +511,40 @@ bool SpellBuff::Apply(Time expire_time, Mastery uSkillMastery,
     return true;
 }
 
+SpellId spellEffect(SpellId spell) {
+    if (gameType() != GAME_TYPE_MM8)
+        return spell;
+    switch (std::to_underlying(spell)) {
+        case 56: return SPELL_MIND_TELEPATHY;
+        case 57: return SPELL_MIND_REMOVE_FEAR;
+        case 59: return SPELL_MIND_MIND_BLAST;
+        default: return spell;
+    }
+}
+
+SpellId spellWithEffect(SpellId effect) {
+    if (gameType() != GAME_TYPE_MM8)
+        return effect;
+    switch (effect) {
+        case SPELL_MIND_TELEPATHY: return static_cast<SpellId>(56);
+        case SPELL_MIND_REMOVE_FEAR: return static_cast<SpellId>(57);
+        case SPELL_MIND_MIND_BLAST: return static_cast<SpellId>(59);
+        default: return effect;
+    }
+}
+
 void SpellStats::Initialize(const Blob &spells) {
+    static const auto spellDatasByEffect = pSpellDatas;
+    static const auto spritesByEffect = SpellSpriteMapping;
+    for (SpellId spell : allRegularSpells()) {
+        const SpellData &data = spellDatasByEffect[spellEffect(spell)];  // the SP cost is the slot's, it rises with the slot in every school
+        pSpellDatas[spell].recovery_per_skill = data.recovery_per_skill;
+        pSpellDatas[spell].baseDamage = data.baseDamage;
+        pSpellDatas[spell].bonusSkillDamage = data.bonusSkillDamage;
+        pSpellDatas[spell].skillMastery = data.skillMastery;
+        SpellSpriteMapping[spell] = spritesByEffect[spellEffect(spell)];
+    }
+
     static const std::map<std::string, DamageType, ascii::NoCaseLess> spellSchoolMaps = { // TODO(captainurist): #enum, use enum serialization
         {"fire", DAMAGE_FIRE},
         {"air", DAMAGE_AIR},
@@ -502,7 +565,12 @@ void SpellStats::Initialize(const Blob &spells) {
         if (tokens[0].empty())
             continue; // Skip section headers.
 
-        SpellId uSpellID = static_cast<SpellId>(fromString<int>(tokens[0]));
+        int rawId = fromString<int>(tokens[0]);
+        if (gameType() == GAME_TYPE_MM8 && rawId >= 100 && rawId <= 103)
+            rawId += std::to_underlying(SPELL_DARK_ELF_GLAMOUR) - 100;
+        SpellId uSpellID = static_cast<SpellId>(rawId);
+        if (!isRegularSpell(uSpellID) && !(gameType() == GAME_TYPE_MM8 && isRacialSpell(uSpellID)))
+            continue; // MM8 pads its three racial pages to eleven rows with "Unused!!!".
         pInfos[uSpellID].name = unquote(tokens[2]);
         pInfos[uSpellID].damageType = valueOr(spellSchoolMaps, tokens[3], DAMAGE_PHYSICAL);
         pInfos[uSpellID].pShortName = unquote(tokens[4]);
@@ -544,8 +612,13 @@ void SpellStats::Initialize(const Blob &spells) {
 }
 
 void eventCastSpell(SpellId uSpellID, Mastery skillMastery, int skillLevel, Vec3f from, Vec3f to) {
-    // For bug catching
-    assert(skillMastery >= MASTERY_NOVICE && skillMastery <= MASTERY_GRANDMASTER);
+    // MM8's map-timer events can encode a "mastery" byte outside the normal character-mastery range for
+    // environmental/trap casts that never consume skillMastery downstream. Dagger Wound Island's out01.evt
+    // event 456, a 19-shot Meteor Shower barrage, encodes mastery=10.
+    if (skillMastery < MASTERY_NOVICE || skillMastery > MASTERY_GRANDMASTER) {
+        MM_WARNING("eventCastSpell: skillMastery {} out of range for spell #{}, clamping", std::to_underlying(skillMastery), std::to_underlying(uSpellID));
+        skillMastery = std::clamp(skillMastery, MASTERY_NOVICE, MASTERY_GRANDMASTER);
+    }
 
     Vec3f coord_delta;
     if (to.lengthSqr() > 1.0f) {
@@ -569,7 +642,7 @@ void eventCastSpell(SpellId uSpellID, Mastery skillMastery, int skillLevel, Vec3
 
     SpriteObject spell_sprites;
 
-    switch (uSpellID) {
+    switch (spellEffect(uSpellID)) {
         case SPELL_FIRE_FIRE_BOLT:
         case SPELL_FIRE_FIREBALL:
         case SPELL_AIR_LIGHTNING_BOLT:
@@ -608,7 +681,7 @@ void eventCastSpell(SpellId uSpellID, Mastery skillMastery, int skillLevel, Vec3
     int spriteid;
     PartyBuff buff_id;
 
-    switch (uSpellID) {
+    switch (spellEffect(uSpellID)) {
         case SPELL_FIRE_FIRE_BOLT:
         case SPELL_FIRE_FIREBALL:
         case SPELL_AIR_LIGHTNING_BOLT:
@@ -830,6 +903,12 @@ int CalcSpellDamage(SpellId uSpellID, int spellLevel, Mastery skillMastery, int 
         result = pSpellDatas[uSpellID].baseDamage + spellLevel * 2; // does 2 damage per point of skill at GM
     } else if (uSpellID == SPELL_EARTH_MASS_DISTORTION) {
         result = currentHp * (pSpellDatas[SPELL_EARTH_MASS_DISTORTION].baseDamage + pSpellDatas[uSpellID].bonusSkillDamage * spellLevel) / 100;
+    } else if (uSpellID == SPELL_VAMPIRE_LIFEDRAIN) {
+        int step = skillMastery == MASTERY_GRANDMASTER ? 7 : skillMastery == MASTERY_MASTER ? 5 : 3; // 3 + 1d3 per point, then 5 and 7.
+        result = step + grng->randomDice(spellLevel, step);
+    } else if (uSpellID == SPELL_DRAGON_FLAME_BLAST) {
+        int step = skillMastery == MASTERY_GRANDMASTER ? 12 : skillMastery == MASTERY_MASTER ? 11 : 10; // 10 + 1d10 per point, then 11 and 12.
+        result = step + grng->randomDice(spellLevel, step);
     } else if (uSpellID == SPELL_SPIRIT_SPIRIT_LASH) {
         result = pSpellDatas[uSpellID].baseDamage + spellLevel + grng->randomDice(spellLevel, pSpellDatas[uSpellID].bonusSkillDamage - 1); // damage is 2-8 per point of skill
     } else {

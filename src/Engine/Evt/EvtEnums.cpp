@@ -395,5 +395,6 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(EvtTargetCharacter, CASE_SENSITIVE, {
     {CHOOSE_PLAYER4, "3"},
     {CHOOSE_ACTIVE,  "Current"},
     {CHOOSE_PARTY,   "All"},
-    {CHOOSE_RANDOM,  "Random"}
+    {CHOOSE_RANDOM,  "Random"},
+    {CHOOSE_PLAYER5, "4"} // MM8's fifth member, see `evtTargetCharacterFromByte`.
 })

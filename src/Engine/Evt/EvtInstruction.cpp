@@ -11,6 +11,7 @@
 #include "Engine/Evt/EvtEnumFunctions.h"
 #include "Engine/Evt/EvtEnums.h"
 #include "Engine/Evt/EvtInstructionFields.h"
+#include "Engine/GameType.h"
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/Engine.h"
@@ -171,7 +172,7 @@ static std::string toLua(const T &value) {
         std::string name;
         if (!trySerialize(value, &name))
             return fmt::format("{}", std::to_underlying(value));
-        return isSingleCharacter(value) ? name : luaString(name);
+        return isSingleCharacter(value) || value == CHOOSE_PLAYER5 ? name : luaString(name);
     } else if constexpr (std::is_same_v<T, Mastery>) {
         // A script takes a mastery and a flag from MMExtension's constants: `const.Master`,
         // `const.FacetBits.Untouchable`. These name Lua values, so they have no quotes.
@@ -260,6 +261,19 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
     });
     if (!isKnown)
         throw Exception("Unknown evt type: {}", std::to_underlying(ir.opcode));
+
+    if (ir.opcode == EVENT_IsActorKilled || ir.opcode == EVENT_CanShowTopic_IsActorKilled) {
+        // Only MM8's IsActorKilled stores the flag. Everywhere else an invisible actor counts as dead.
+        if (gameType() != GAME_TYPE_MM8 || ir.opcode != EVENT_IsActorKilled)
+            ir.data.actor_descr.invisibleAsDead = true;
+    }
+
+    if (gameType() == GAME_TYPE_MM8 &&
+        (ir.opcode == EVENT_MoveToMap || ir.opcode == EVENT_StopAnimation || ir.opcode == EVENT_SpecialJump)) {
+        // MM8 records of these carry bytes that are not decoded yet (a few after MoveToMap's name, the whole payload
+        // of the other two), so they are skipped instead of guessing a layout.
+        stream.skipOrFail(stream.size() - stream.position());
+    }
 
     if (ir.opcode == EVENT_MouseOver || ir.opcode == EVENT_LocationName) {
         // TODO(captainurist): a hint is not an instruction, store it in EvtProgram outside of the instruction list
