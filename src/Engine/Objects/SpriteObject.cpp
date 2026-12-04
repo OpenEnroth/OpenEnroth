@@ -17,6 +17,7 @@
 
 #include "Engine/Objects/Actor.h"
 #include "Engine/Tables/ObjectTable.h"
+#include "Engine/Tables/MonsterTable.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteEnumFunctions.h"
@@ -378,10 +379,10 @@ LABEL_25:
                         continue;
 
                     // not sure:
-                    // pMonsterList->pMonsters[v39b->monsterId-1].uToHitRadius
+                    // pMonsterTable->pMonsters[v39b->monsterId-1].uToHitRadius
                     int radius = 0;
                     if (pActors[actloop].monsterId != MONSTER_INVALID)  // not always filled in from scripted monsters
-                        radius = pMonsterList->monsters[pActors[actloop].monsterId].toHitRadius;
+                        radius = pMonsterTable->monsters[pActors[actloop].monsterId].toHitRadius;
                     CollideWithActor(actloop, radius);
                 }
 

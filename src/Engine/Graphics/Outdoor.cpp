@@ -41,6 +41,7 @@
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/MapEnumFunctions.h"
 #include "Engine/Tables/MapTable.h"
+#include "Engine/Tables/MonsterTable.h"
 #include "Engine/Resources/LOD.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Seasons.h"
@@ -768,7 +769,7 @@ void OutdoorLocation::PrepareActorsDrawList() {
             ++uNumSpritesDrawnThisFrame;
             pActors[i].attributes |= ACTOR_VISIBLE;
             // TODO(pskelton): drop tint color anyway?
-            pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor = pMonsterList->monsters[pActors[i].monsterInfo.id].tintColor;
+            pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor = pMonsterTable->monsters[pActors[i].monsterInfo.id].tintColor;
         }
     }
 }

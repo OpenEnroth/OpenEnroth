@@ -7,16 +7,12 @@
 
 #include "Engine/Spells/SpellEnums.h"
 #include "Engine/Objects/CombinedSkillValue.h"
-#include "Engine/Data/SoundEnums.h"
 
 #include "Core/Time/Duration.h"
-
-#include "Library/Color/Color.h"
 
 #include "Utility/IndexedArray.h"
 #include "Utility/Segment.h"
 
-#include "ActorEnums.h"
 #include "ItemEnums.h"
 #include "MonsterEnums.h"
 
@@ -90,24 +86,6 @@ struct MonsterStats {
     std::array<std::string, 31> uniqueNames; // Names of unique monsters, see Actor::uniqueNameIndex. Element 0 is unused.
 };
 
-struct MonsterDesc {
-    uint16_t monsterHeight = 0;
-    uint16_t monsterRadius = 0;
-    uint16_t movementSpeed = 0;
-    int16_t toHitRadius = 0;
-    Color tintColor;
-    IndexedArray<SoundId, ACTOR_SOUND_FIRST, ACTOR_SOUND_LAST> soundSampleIds;
-    std::string internalMonsterName; // Internal monster name, e.g. "Angel A".
-    IndexedArray<std::string, ANIM_First, ANIM_Last> spriteNames;
-};
-
-struct MonsterList {
-    MonsterId GetMonsterIDByName(std::string_view pMonsterName);
-
-    IndexedArray<MonsterDesc, MONSTER_FIRST, MONSTER_LAST> monsters;
-};
-
 MonsterId GetBaseMonsterId(MonsterId monsterId);
 
 extern MonsterStats *pMonsterStats;
-extern MonsterList *pMonsterList;
