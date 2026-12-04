@@ -35,12 +35,13 @@ plain WAV.
 `extract` takes a LOD, VID or SND archive only, and creates `OUT` if needed. Only decompression happens, and
 entries are written under the names `ls` prints. To save a single entry, redirect `cat` into a file.
 
-`convert` writes PNG only, and takes LOD images, LOD palettes, LOD sprites, LOD fonts (rendered as a 16x16 glyph
-grid) and PCX images, decompressing first. A sprite only stores palette indices and the id of its default palette.
-Without `--palettes-lod-path` pointing at the game's bitmaps archive it comes out grayscale, with indices as gray
-levels. With it, it's drawn in the default palette. For monsters that palette has cyan as the transparent
-background and magenta in the recolored parts, so it's not what the game shows. Read the resulting PNG to see the
-image.
+`convert` writes PNG only, and takes LOD images, LOD palettes, LOD sprites, LOD fonts, OpenEnroth `.oef` fonts and
+PCX images, decompressing first. A font is drawn as a grid of its glyphs, sixteen to a row. A LOD font's glyphs come in
+byte order, with byte 0 and blank glyphs other than spaces left out, so a glyph's cell doesn't tell its byte. A sprite
+only stores palette indices and the id of its default palette. Without `--palettes-lod-path` pointing at the game's
+bitmaps archive it comes out grayscale, with indices as gray levels. With it, it's drawn in the default palette. For
+monsters that palette has cyan as the transparent background and magenta in the recolored parts, so it's not what the
+game shows. Read the resulting PNG to see the image.
 
 `magic` prints one line, naming the format inside compressed data too. Formats are named after the game that
 introduced them, so an MM7 map shows up as `LOD compressed data (MM7 format) containing raw data`, an MM7 icon as
