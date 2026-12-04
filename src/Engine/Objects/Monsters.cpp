@@ -562,7 +562,8 @@ MonsterId MonsterList::GetMonsterIDByName(std::string_view pMonsterName) const {
 }
 
 MonsterType MonsterList::monsterTypeByName(std::string_view name) const {
-    MonsterId monsterId = GetMonsterIDByName(fmt::format("{} A", name)); // MM7 and MM8 name the tiers "<name> A", "<name> B" and "<name> C", MM6 has no space.
+    // MM7 and MM8 name the tiers "<name> A", "<name> B" and "<name> C", MM6 has no space.
+    MonsterId monsterId = GetMonsterIDByName(fmt::format("{} A", name));
     return monsterId == MONSTER_INVALID ? MONSTER_TYPE_INVALID : monsterTypeForMonsterId(monsterId);
 }
 

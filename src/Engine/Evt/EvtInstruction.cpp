@@ -272,9 +272,10 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
             throw Exception("RandomGoTo event has 0 targets");
     } else if (ir.opcode == EVENT_SummonMonsters) {
         const auto &summon = ir.data.monster_descr;
-        if (summon.type < 1 || summon.type > 3 || summon.level > 3)
-            throw Exception("SummonMonsters event refers to encounter {} at level {}, maps have encounters 1 to 3 and levels 0 to 3",
+        if (summon.type < 1 || summon.type > 3 || summon.level > 3) {
+            throw Exception("SummonMonsters event has encounter {} and level {}, expected 1 to 3 and 0 to 3",
                             summon.type, summon.level);
+        }
     }
 
     if (stream.position() != stream.size())
