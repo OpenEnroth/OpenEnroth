@@ -2436,6 +2436,26 @@ void Actor::SummonMinion(int summonerId) {
     actor->summonerId = Pid(OBJECT_Actor, summonerId);
 }
 
+void Actor::updateBuffs(Time now) {
+    for (SpellBuff &buff : buffs)
+        buff.IsBuffExpiredToTime(now);
+
+    if (buffs[ACTOR_BUFF_SHRINK].Expired()) {
+        height = pMonsterList->monsters[monsterInfo.id].monsterHeight;
+        buffs[ACTOR_BUFF_SHRINK].Reset();
+    }
+
+    if (buffs[ACTOR_BUFF_CHARM].Expired()) {
+        monsterInfo.hostilityType = pMonsterStats->infos[monsterInfo.id].hostilityType;
+        buffs[ACTOR_BUFF_CHARM].Reset();
+    }
+
+    if (buffs[ACTOR_BUFF_SUMMONED].Expired()) {
+        aiState = Removed;
+        buffs[ACTOR_BUFF_SUMMONED].Reset();
+    }
+}
+
 //----- (00401A91) --------------------------------------------------------
 void Actor::UpdateActorAI() {
     double v42;              // st7@176
@@ -2464,6 +2484,9 @@ void Actor::UpdateActorAI() {
     if (uCurrentlyLoadedLevelType != LEVEL_INDOOR && pParty->armageddon_timer)
         armageddonProgress();
 
+    for (Actor &actor : pActors)
+        actor.updateBuffs(pParty->GetPlayingTime());
+
     // Turn-based mode: return
     if (pParty->bTurnBasedModeOn) {
         pTurnEngine->AITurnBasedAction();
@@ -2484,24 +2507,8 @@ void Actor::UpdateActorAI() {
         if (!pActor->hp && pActor->aiState != Dying)
             Actor::Die(i);
 
-        // Kill buffs if expired
-        for (ActorBuff i : pActor->buffs.indices())
-            pActor->buffs[i].IsBuffExpiredToTime(pParty->GetPlayingTime());
-
-        // If shrink expired: reset height
-        if (pActor->buffs[ACTOR_BUFF_SHRINK].Expired()) {
-            pActor->height = pMonsterList->monsters[pActor->monsterInfo.id].monsterHeight;
-            pActor->buffs[ACTOR_BUFF_SHRINK].Reset();
-        }
-
-        // If Charm still active: make actor friendly
-        if (pActor->buffs[ACTOR_BUFF_CHARM].Active()) {
+        if (pActor->buffs[ACTOR_BUFF_CHARM].Active())
             pActor->monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
-        } else if (pActor->buffs[ACTOR_BUFF_CHARM].Expired()) {
-          // Else: reset hostilty
-          pActor->monsterInfo.hostilityType = pMonsterStats->infos[pActor->monsterInfo.id].hostilityType;
-          pActor->buffs[ACTOR_BUFF_CHARM].Reset();
-        }
 
         // If actor Paralyzed or Stoned: skip
         if (pActor->buffs[ACTOR_BUFF_PARALYZED].Active() || pActor->buffs[ACTOR_BUFF_STONED].Active())
@@ -2562,27 +2569,8 @@ void Actor::UpdateActorAI() {
         if (!pActor->hp)
             Actor::Die(actor_id);
 
-        for (ActorBuff i : pActor->buffs.indices())
-            pActor->buffs[i].IsBuffExpiredToTime(pParty->GetPlayingTime());
-
-        if (pActor->buffs[ACTOR_BUFF_SHRINK].Expired()) {
-            pActor->height = pMonsterList->monsters[pActor->monsterInfo.id].monsterHeight;
-            pActor->buffs[ACTOR_BUFF_SHRINK].Reset();
-        }
-
-        if (pActor->buffs[ACTOR_BUFF_CHARM].Active()) {
+        if (pActor->buffs[ACTOR_BUFF_CHARM].Active())
             pActor->monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
-        } else if (pActor->buffs[ACTOR_BUFF_CHARM].Expired()) {
-            pActor->monsterInfo.hostilityType = pMonsterStats->infos[pActor->monsterInfo.id].hostilityType;
-            pActor->buffs[ACTOR_BUFF_CHARM].Reset();
-        }
-
-        // If actor is summoned and buff expired: continue and set state to
-        // Removed
-        if (pActor->buffs[ACTOR_BUFF_SUMMONED].Expired()) {
-            pActor->aiState = Removed;
-            continue;
-        }
 
         if (pActor->buffs[ACTOR_BUFF_STONED].Active() || pActor->buffs[ACTOR_BUFF_PARALYZED].Active())
             continue;
