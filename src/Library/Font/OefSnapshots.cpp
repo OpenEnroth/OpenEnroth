@@ -84,13 +84,13 @@ void reconstruct(const OefSnapshot &src, Font *dst) {
 }
 
 void serialize(const OefSnapshot &src, OutputStream *dst) {
+    serialize(src.header, dst);
+
     Blob payload;
     BlobOutputStream payloadStream(&payload);
     serialize(src.glyphs, &payloadStream, tags::unsized);
     payloadStream.write(src.pixels);
     payloadStream.close(); // Need to close before we can compress `payload`.
-
-    serialize(src.header, dst);
     dst->write(zlib::compress(payload));
 }
 
