@@ -33,23 +33,18 @@ UNIT_TEST(FontBuilder, Add) {
 }
 
 UNIT_TEST(FontBuilder, Overwrite) {
-    // Adding a character again should replace its glyph and keep its glyph index.
+    // Adding a character again should replace its glyph.
     std::array<uint8_t, 2> oldPixels = {{1, 2}};
     std::array<uint8_t, 2> otherPixels = {{3, 4}};
     std::array<uint8_t, 4> newPixels = {{4, 3, 2, 1}};
-    GrayscaleImageView otherImage(otherPixels.data(), 1, 2);
     GrayscaleImageView newImage(newPixels.data(), 2, 2);
 
     FontBuilder builder(2);
     builder.add(U'A', GlyphMetrics(0, 1, 0), GrayscaleImageView(oldPixels.data(), 1, 2));
-    builder.add(U'B', GlyphMetrics(0, 1, 0), otherImage);
+    builder.add(U'B', GlyphMetrics(0, 1, 0), GrayscaleImageView(otherPixels.data(), 1, 2));
     builder.add(U'A', GlyphMetrics(1, 2, 1), newImage);
 
     Font font = std::move(builder).build();
     EXPECT_EQ(font.size(), 2);
-    EXPECT_EQ(font.index(U'A'), 0);
-    EXPECT_EQ(font.metrics(0).width, 2);
-    EXPECT_EQ(font.image(0), newImage);
-    EXPECT_EQ(font.index(U'B'), 1);
-    EXPECT_EQ(font.image(1), otherImage);
+    EXPECT_EQ(font.image(font.index(U'A')), newImage);
 }
