@@ -908,13 +908,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     engineFlags &= ~ENGINE_LOADING_SAVEGAME;
 
     if (indoor_was_respawned) {
-        for (const SpawnPoint &spawn : pIndoor->pSpawnPoints) {
-            if (spawn.type == OBJECT_Actor) {
-                SpawnEncounter(mapData, spawn);
-            } else if (spawn.type == OBJECT_Sprite) {
-                SpawnRandomTreasure(mapData, spawn);
-            }
-        }
+        spawnAtSpawnPoints(mapData, pIndoor->pSpawnPoints);
         RespawnGlobalDecorations();
     }
 
@@ -1702,7 +1696,8 @@ void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
     spawnedObject.containing_item.Reset();
 
     int typeRandom = grng->random(100);
-    ItemTreasureLevel levelRandom = grng->randomSample(RemapTreasureLevel(spawn.treasureLevel, mapData.mapTreasureLevel));
+    ItemTreasureLevel levelRandom =
+        grng->randomSample(RemapTreasureLevel(spawn.treasureLevel, mapData.mapTreasureLevel));
     if (levelRandom != ITEM_TREASURE_LEVEL_7) {
         // TODO(pskelton): configurable thresholds for treasure
         // [0, 20) -- nothing
