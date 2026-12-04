@@ -7,7 +7,6 @@
 
 #include "Engine/Party.h"
 #include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/Overlays.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Tables/ObjectTable.h"
@@ -442,10 +441,7 @@ void SpellBuff::Reset() {
     expireTime = Time();
     caster = -1;
     isGM = false;
-    if (overlayId) {
-        pActiveOverlayList->pOverlays[overlayId - 1].Reset();
-        overlayId = 0;
-    }
+    overlayId = 0;
 }
 
 bool SpellBuff::IsBuffExpiredToTime(Time time) {
@@ -471,10 +467,6 @@ bool SpellBuff::Apply(Time expire_time, Mastery uSkillMastery,
     this->skillMastery = uSkillMastery;
     this->power = uPower;
     this->expireTime = expire_time;
-    if (this->overlayId && this->overlayId != uOverlayID) {
-        pActiveOverlayList->pOverlays[this->overlayId - 1].Reset();
-        this->overlayId = 0;
-    }
     this->overlayId = uOverlayID;
     this->caster = caster;
 

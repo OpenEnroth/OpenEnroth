@@ -195,7 +195,7 @@ GAME_TEST(Issues, Issue3068) {
     EXPECT_EQ(removedTape, tape(0, 1));
 }
 
-GAME_TEST(Issues, Issue3073) {
+GAME_TEST(Issues, Issue3073a) {
     // Rest and Heal with Hammerhands cast at Body Magic 51 wrote past the end of the overlay list.
     game.startNewGame();
     test.startTaping();
@@ -215,4 +215,24 @@ GAME_TEST(Issues, Issue3073) {
 
     EXPECT_EQ(hammerhandsTape, tape({false, false, false, false}, {true, true, true, true}, {false, false, false, false}));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_REST));
+}
+
+GAME_TEST(Issues, Issue3073b) {
+    // Rest and Heal after loading a save with Hammerhands cast at Body Magic 51 wrote past the end of the overlay list.
+    game.startNewGame();
+    // Vanilla MM7 saves Hammerhands with the spell level as its overlay id.
+    for (Character &character : pParty->pCharacters)
+        character.pCharacterBuffs[CHARACTER_BUFF_HAMMERHANDS].Apply(pParty->GetPlayingTime() + Duration::fromHours(51), MASTERY_GRANDMASTER, 51, 51, -1);
+    game.loadGame(game.saveGame());
+    test.startTaping();
+
+    auto hammerhandsTape = charTapes.haveBuffs(CHARACTER_BUFF_HAMMERHANDS);
+    auto screenTape = tapes.screen();
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressGuiButton("Rest_RestAndHeal");
+    game.tick();
+
+    EXPECT_EQ(hammerhandsTape, tape({true, true, true, true}, {false, false, false, false}));
+    EXPECT_EQ(screenTape, tape(SCREEN_REST));
 }
