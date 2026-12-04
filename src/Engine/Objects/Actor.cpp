@@ -4168,7 +4168,7 @@ static MonsterTier rollMonsterTier(int difficulty) {
     return MONSTER_TIER_C;
 }
 
-void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, bool aggro) {
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::optional<int> count, bool aggro) {
     assert(spawn.type == OBJECT_Actor);
 
     char v8;               // zf@5
@@ -4181,7 +4181,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
 
     const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
     int NumToSpawn = 1;
-    if (!spawn.monsterTier)
+    if (!spawn.singleMonsterTier)
         NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1);
 
     if (encounter.monsterName.empty())
@@ -4191,7 +4191,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
     if (monsterType == MONSTER_TYPE_INVALID)
         return;
 
-    if (countOverride) NumToSpawn = countOverride;
+    if (count) NumToSpawn = *count;
     if (NumToSpawn <= 0) return;
 
     NumToSpawn = std::max(1, static_cast<int>(std::ceil(NumToSpawn * engine->config->gameplay.SpawnCountMultiplier.value())));
@@ -4208,7 +4208,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
         if (!pMonster)
             continue;
 
-        MonsterTier tier = spawn.monsterTier ? *spawn.monsterTier : rollMonsterTier(encounter.difficulty);
+        MonsterTier tier = spawn.singleMonsterTier ? *spawn.singleMonsterTier : rollMonsterTier(encounter.difficulty);
         MonsterId monsterId = monsterIdForMonsterTypeAndTier(monsterType, tier);
         const MonsterData &monsterData = pMonsterTable->monsters[monsterId];
         pMonster->hp = pMonsterStats->infos[monsterId].hp;

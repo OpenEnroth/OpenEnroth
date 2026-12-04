@@ -20,8 +20,6 @@ struct MapEncounter {
     int maxCount = 0;
 };
 
-#include "Utility/IndexedArray.h"
-
 /**
  * Monsters that a map's spawn points and rest encounters spawn.
  */
@@ -47,7 +45,7 @@ struct MapData {
     char trapDamageD20DiceCount = 0; // Traps will deal this number d20 total damage.
     MapTreasureLevel mapTreasureLevel = MAP_TREASURE_LEVEL_1;
     char encounterChance = 0; // In [0, 100], chance for an encounter when resting.
-    IndexedArray<MapEncounter, 1, 3> encounters; // Chances add up to 100 or are all 0, except in MM6's OutC1.Odm.
+    std::array<MapEncounter, 3> encounters; // Chances add up to 100 or are all 0, except in MM6's OutC1.Odm.
     char field_3D = 0;
     char field_3E = 0;
     char field_3F = 0;
