@@ -10,7 +10,9 @@
 #include "Library/Image/Image.h"
 
 #include "Utility/Memory/Blob.h"
+#include "Utility/String/Encoding.h"
 
+class LodFont;
 struct OefSnapshot;
 
 namespace detail {
@@ -56,6 +58,8 @@ struct GlyphMetrics {
     int leftSpacing = 0; // Spacing in pixels to the left of the glyph. Can be negative.
     int width = 0; // Width of the glyph image.
     int rightSpacing = 0; // Spacing in pixels to the right of the glyph. Can be negative.
+
+    [[nodiscard]] friend bool operator==(const GlyphMetrics &l, const GlyphMetrics &r) = default;
 };
 
 /**
@@ -92,6 +96,17 @@ class Font {
      */
     [[nodiscard]] static Font fromData(int height, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
                                        std::vector<size_t> offsets, Blob pixels);
+
+    /**
+     * Converts a LOD font into a `Font`. Glyph bytes are mapped to code points with the provided encoding, so e.g.
+     * `ENCODING_ISO_8859_1` keys the font by raw byte value. Byte 0, bytes that don't map to a character, and blank
+     * glyphs other than spaces are left out. Text becomes color `1`, and the shadow color `2`.
+     *
+     * @param lodFont                   LOD font.
+     * @param encoding                  Encoding (codepage) the font's glyph bytes are in.
+     * @return                          Unicode font.
+     */
+    [[nodiscard]] static Font fromLodFont(const LodFont &lodFont, TextEncoding encoding);
 
     [[nodiscard]] bool operator!() const {
         return _height == 0;
