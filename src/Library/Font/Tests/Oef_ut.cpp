@@ -43,9 +43,9 @@ static Font makeOneGlyphFont(int height, const GlyphMetrics &metrics, uint8_t co
     return std::move(result).build();
 }
 
-static Blob encodeMutated(void (*mutation)(OefSnapshot &)) {
+static Blob encodeMutated(const Font &font, void (*mutation)(OefSnapshot &)) {
     OefSnapshot oef;
-    snapshot(makeThreeGlyphFont(), &oef);
+    snapshot(font, &oef);
     mutation(oef);
 
     Blob result;
@@ -114,9 +114,10 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
         [](OefSnapshot &oef) { oef.pixels = Blob::fromString(std::string(oef.pixels.size(), 5)); },
     };
 
-    EXPECT_NO_THROW((void) oef::decode(encodeMutated([](OefSnapshot &) {})));
+    Font font = makeThreeGlyphFont();
+    EXPECT_NO_THROW((void) oef::decode(encodeMutated(font, [](OefSnapshot &) {})));
     for (auto mutation : mutations)
-        EXPECT_THROW((void) oef::decode(encodeMutated(mutation)), Exception);
+        EXPECT_THROW((void) oef::decode(encodeMutated(font, mutation)), Exception);
 }
 
 UNIT_TEST(Oef, EncodeRejectsWhatDecodeWouldReject) {
