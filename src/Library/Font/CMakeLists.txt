@@ -15,7 +15,7 @@ set(LIBRARY_FONT_HEADERS
         OefSnapshots.h)
 
 add_library(library_font STATIC ${LIBRARY_FONT_SOURCES} ${LIBRARY_FONT_HEADERS})
-target_link_libraries(library_font PUBLIC library_image library_binary library_snapshots library_compression utility)
+target_link_libraries(library_font PUBLIC library_image library_binary library_snapshots library_compression library_lod_formats utility)
 target_check_style(library_font)
 
 if(OE_BUILD_TESTS)
