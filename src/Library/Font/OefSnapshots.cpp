@@ -34,6 +34,7 @@ static bool isValidImage(std::span<const uint8_t> pixels) {
 void snapshot(const Font &src, OefSnapshot *dst) {
     if (static_cast<uint32_t>(src.height()) > MAX_FONT_HEIGHT)
         throw Exception("Cannot encode font: height {} is over {}", src.height(), MAX_FONT_HEIGHT);
+
     uint64_t payloadSize = uint64_t(src.size()) * sizeof(OefGlyph) + src._pixels.size();
     if (payloadSize > std::numeric_limits<uint32_t>::max())
         throw Exception("Cannot encode font: {} bytes of font data is over the format's limit", payloadSize);
