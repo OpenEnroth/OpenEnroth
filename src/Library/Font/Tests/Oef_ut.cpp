@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -7,24 +6,15 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Library/Binary/CommonSerialization.h"
-#include "Library/Compression/Compression.h"
+#include "Library/Binary/BinarySerialization.h"
 #include "Library/Font/Oef.h"
 #include "Library/Font/OefSnapshots.h"
 #include "Library/Font/Font.h"
 #include "Library/Font/FontBuilder.h"
 #include "Library/Image/Image.h"
-#include "Library/Snapshots/CommonSnapshots.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
-#include "Utility/Streams/BlobOutputStream.h"
-
-struct OefSnapshot {
-    OefHeader header = {};
-    std::vector<OefGlyph> glyphs;
-    std::vector<uint8_t> pixels;
-};
 
 static GrayscaleImage drawGlyph(std::initializer_list<std::string_view> rows) {
     // A space is color 0, a digit is that color.
@@ -71,32 +61,13 @@ static Font makeOneGlyphFont(int height, const GlyphMetrics &metrics, uint8_t co
     return std::move(result).build();
 }
 
-static OefSnapshot makeOefSnapshot(void (*mutation)(OefSnapshot &) = [](OefSnapshot &) {}) {
-    OefSnapshot result;
-    std::ranges::copy(std::string_view("OEFT"), result.header.signature.begin());
-    result.header.version = 1;
-    result.header.height = 2;
-    result.header.glyphCount = 2;
-    result.glyphs = {OefGlyph(U'A', 0, 2, 0, 0), OefGlyph(U'B', 0, 1, 0, 4)};
-    result.pixels = {1, 2, 3, 4, 0, 1};
-    result.header.decompressedSize = 2 * sizeof(OefGlyph) + result.pixels.size();
-    mutation(result);
-    return result;
-}
-
-static Blob encodeOefSnapshot(const OefSnapshot &oef) {
-    Blob payload;
-    BlobOutputStream payloadStream(&payload);
-    for (const OefGlyph &glyph : oef.glyphs)
-        serialize(glyph, &payloadStream);
-    payloadStream.write(oef.pixels.data(), oef.pixels.size());
-    payloadStream.close();
+static Blob encodeMutated(void (*mutation)(OefSnapshot &)) {
+    OefSnapshot oef;
+    snapshot(makeThreeGlyphFont(), &oef);
+    mutation(oef);
 
     Blob result;
-    BlobOutputStream stream(&result);
-    serialize(oef.header, &stream);
-    stream.write(zlib::compress(payload));
-    stream.close();
+    serialize(oef, &result);
     return result;
 }
 
@@ -159,13 +130,13 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
         [](OefSnapshot &oef) { oef.glyphs[0].width = 257; },
         [](OefSnapshot &oef) { oef.glyphs[0].leftSpacing = -257; },
         [](OefSnapshot &oef) { oef.glyphs[0].rightSpacing = 257; },
-        [](OefSnapshot &oef) { oef.glyphs[1].pixelOffset = 5; }, // Image runs past the end of the pixel data.
-        [](OefSnapshot &oef) { oef.pixels[0] = 5; },
+        [](OefSnapshot &oef) { oef.glyphs[2].pixelOffset = 26; }, // Image runs past the end of the pixel data.
+        [](OefSnapshot &oef) { oef.pixels = Blob::fromString(std::string(oef.pixels.size(), 5)); },
     };
 
-    EXPECT_NO_THROW((void) oef::decode(encodeOefSnapshot(makeOefSnapshot())));
+    EXPECT_NO_THROW((void) oef::decode(encodeMutated([](OefSnapshot &) {})));
     for (auto mutation : mutations)
-        EXPECT_THROW((void) oef::decode(encodeOefSnapshot(makeOefSnapshot(mutation))), Exception);
+        EXPECT_THROW((void) oef::decode(encodeMutated(mutation)), Exception);
 }
 
 UNIT_TEST(Oef, EncodeRejectsWhatDecodeWouldReject) {
