@@ -71,7 +71,7 @@ static Font makeOneGlyphFont(int height, const GlyphMetrics &metrics, uint8_t co
     return std::move(result).build();
 }
 
-static OefSnapshot makeOefSnapshot() {
+static OefSnapshot makeOefSnapshot(void (*mutation)(OefSnapshot &) = [](OefSnapshot &) {}) {
     OefSnapshot result;
     std::ranges::copy(std::string_view("OEFT"), result.header.signature.begin());
     result.header.version = 1;
@@ -80,6 +80,7 @@ static OefSnapshot makeOefSnapshot() {
     result.glyphs = {OefGlyph(U'A', 0, 2, 0, 0), OefGlyph(U'B', 0, 1, 0, 4)};
     result.pixels = {1, 2, 3, 4, 0, 1};
     result.header.decompressedSize = 2 * sizeof(OefGlyph) + result.pixels.size();
+    mutation(result);
     return result;
 }
 
@@ -163,11 +164,8 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
     };
 
     EXPECT_NO_THROW((void) oef::decode(encodeOefSnapshot(makeOefSnapshot())));
-    for (auto mutation : mutations) {
-        OefSnapshot oef = makeOefSnapshot();
-        mutation(oef);
-        EXPECT_THROW((void) oef::decode(encodeOefSnapshot(oef)), Exception);
-    }
+    for (auto mutation : mutations)
+        EXPECT_THROW((void) oef::decode(encodeOefSnapshot(makeOefSnapshot(mutation))), Exception);
 }
 
 UNIT_TEST(Oef, EncodeRejectsWhatDecodeWouldReject) {
