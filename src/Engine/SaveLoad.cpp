@@ -1,5 +1,6 @@
 #include "SaveLoad.h"
 
+#include <algorithm>
 #include <cassert>
 #include <unordered_map>
 #include <string>
@@ -10,6 +11,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/GameType.h"
 #include "Engine/PartyPlacement.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/LOD.h"
@@ -24,10 +26,12 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
+#include "Engine/Objects/Actor.h"
 #include "Engine/Objects/SpriteObject.h"
 
 #include "Engine/Snapshots/CompositeSnapshots.h"
 
+#include "Library/Snapshots/CommonSnapshots.h"
 #include "Engine/Spells/CastSpellInfo.h"
 
 #include "GUI/GUIWindow.h"
@@ -39,9 +43,60 @@
 #include "Library/Snapshots/SnapshotSerialization.h"
 #include "Library/Image/Pcx.h"
 #include "Library/Logger/Logger.h"
+#include "Utility/Exception.h"
 #include "Library/LodFormats/LodFormats.h"
 
 std::unordered_map<std::string, Blob> pMapDeltas;
+
+/**
+ * Decodes a map delta, rewrites its actor buffs to MM8 order and returns it uncompressed.
+ *
+ * @param mapFile                       Map file that holds the delta's location, `.blv` or `.odm`.
+ * @param blob                          Delta from the save, possibly compressed.
+ * @return                              Uncompressed delta with migrated actors.
+ */
+template<class LocationT, class DeltaT>
+static Blob migrateDeltaActors(const std::string &mapFile, const Blob &blob) {
+    LocationT location;
+    deserialize(lod::decodeMaybeCompressed(pGames_LOD->read(mapFile)), &location);
+    DeltaT delta;
+    deserialize(lod::decodeMaybeCompressed(blob), &delta, tags::context(location));
+    for (Actor_MM8 &actor : delta.actors)
+        migrateLegacyMm8Buffs(&actor);
+    Blob uncompressed;
+    serialize(delta, &uncompressed);
+    return uncompressed;
+}
+
+// A fork save that holds `kMm8LegacyLiveActorsKey` keeps every MM8 actor list in engine buff order. This rewrites them to
+// MM8 buff order and moves the live actor list to its current key. A delta that fails to parse is kept with its pre-change buff order.
+static void migrateLegacyMm8SaveDeltas(std::unordered_map<std::string, Blob> *deltas) {
+    if (auto legacy = deltas->find(std::string(kMm8LegacyLiveActorsKey)); legacy != deltas->end()) {
+        std::vector<Actor_MM8> actors;
+        deserialize(legacy->second, &actors);
+        for (Actor_MM8 &actor : actors)
+            migrateLegacyMm8Buffs(&actor);
+        Blob migrated;
+        serialize(actors, &migrated);
+        deltas->erase(legacy);
+        (*deltas)[std::string(kMm8LiveActorsKey)] = std::move(migrated);
+    }
+
+    for (auto &[name, blob] : *deltas) {
+        if (name == kMm8LiveActorsKey || name == kMm8LiveSpritesKey)
+            continue;
+        bool isIndoor = name.ends_with(".dlv");
+        std::string mapFile = name;
+        mapFile[mapFile.size() - 3] = isIndoor ? 'b' : 'o';
+        try {
+            blob = lod::encodeCompressedDataMm7(isIndoor
+                ? migrateDeltaActors<IndoorLocation_MM8, IndoorDelta_MM8>(mapFile, blob)
+                : migrateDeltaActors<OutdoorLocation_MM8, OutdoorDelta_MM8>(mapFile, blob));
+        } catch (const Exception &e) {
+            MM_WARNING("Map delta '{}' kept as saved: its actor buffs stay in pre-change order ({})", name, e.what());
+        }
+    }
+}
 
 void loadGame(std::string_view fileName) {
     std::string path = fmt::format("saves/{}", fileName);
@@ -66,10 +121,19 @@ void loadGame(std::string_view fileName) {
 
     // Move loaded state to global variables.
     *pParty = std::move(state.party);
+    // An older save, or one taken mid-recruit, can carry non-recruited members (rosterId==0
+    // beyond the champion) that are not marked inert.
+    pParty->enforcePlaceholderInertness();
     *gameTimer = std::move(state.eventTimer);
     *pActiveOverlayList = std::move(state.overlays);
-    pNPCStats->pNPCData = std::move(state.npcData);
+    // `state.npcData` is wider than `pNPCStats->pNPCData` (551 vs 528) to match an MM8 save's
+    // npcdata.bin size - the extra slots are pure filler (see `SaveLoad.h`), so only copy the
+    // ones gameplay indexes into.
+    std::copy_n(state.npcData.begin(), pNPCStats->pNPCData.size(), pNPCStats->pNPCData.begin());
     pNPCStats->pGroups = std::move(state.npcGroups);
+    // Original game saves have no live actor key and already hold MM8 buff order, so they are left alone.
+    if (gameType() == GAME_TYPE_MM8 && state.mapDeltas.contains(std::string(kMm8LegacyLiveActorsKey)))
+        migrateLegacyMm8SaveDeltas(&state.mapDeltas);
     pMapDeltas = std::move(state.mapDeltas);
 
     // Patch up the game timer.
@@ -92,7 +156,10 @@ void loadGame(std::string_view fileName) {
     }
 
     pParty->setActiveCharacterIndex(-1);
-    pParty->setActiveToFirstCanAct();
+    // A save written while every member is down (the moment before the game revives the party) has nobody to
+    // make active. The party-death state takes over on the next frame, as when the party dies in play.
+    if (pParty->canActCount() > 0)
+        pParty->setActiveToFirstCanAct();
 
 /*
     for (int i = 0; i < 4; ++i) {
@@ -142,6 +209,13 @@ void loadGame(std::string_view fileName) {
     bFlashHistoryBook = false;
 }
 
+static std::string mapDeltaFileName(std::string_view mapFileName) {
+    std::string deltaName(mapFileName);
+    size_t pos = deltaName.find_last_of('.');
+    deltaName[pos + 1] = 'd';
+    return deltaName;
+}
+
 std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title) {
     std::string currentMapName = pMapTable->pInfos[engine->_currentLoadedMapId].fileName;
 
@@ -153,7 +227,9 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     state.party = *pParty;
     state.eventTimer = *gameTimer;
     state.overlays = *pActiveOverlayList;
-    state.npcData = pNPCStats->pNPCData;
+    // Pad the trailing (filler-only) slots with defaults - see the `state.npcData` comment above.
+    state.npcData.fill(NPCData());
+    std::copy(pNPCStats->pNPCData.begin(), pNPCStats->pNPCData.end(), state.npcData.begin());
     state.npcGroups = pNPCStats->pGroups;
 
     // Populate map deltas.
@@ -176,17 +252,39 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
         CompactLayingItemsList();
 
         Blob uncompressed;
+        bool isMm8 = gameType() == GAME_TYPE_MM8;
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-            serialize(*pIndoor, &uncompressed, tags::via<IndoorDelta_MM7>);
+            if (isMm8) {
+                serialize(*pIndoor, &uncompressed, tags::via<IndoorDelta_MM8>);
+            } else {
+                serialize(*pIndoor, &uncompressed, tags::via<IndoorDelta_MM7>);
+            }
         } else {
             assert(uCurrentlyLoadedLevelType == LEVEL_OUTDOOR);
-            serialize(*pOutdoor, &uncompressed, tags::via<OutdoorDelta_MM7>);
+            if (isMm8) {
+                serialize(*pOutdoor, &uncompressed, tags::via<OutdoorDelta_MM8>);
+            } else {
+                serialize(*pOutdoor, &uncompressed, tags::via<OutdoorDelta_MM7>);
+            }
         }
 
-        std::string deltaName = currentMapName;
-        size_t pos = deltaName.find_last_of('.');
-        deltaName[pos + 1] = 'd';
+        std::string deltaName = mapDeltaFileName(currentMapName);
         state.mapDeltas[deltaName] = lod::encodeCompressedDataMm7(uncompressed);
+
+        // See `kMm8LiveActorsKey`'s comment in `SaveLoad.h`.
+        if (isMm8) {
+            std::vector<Actor_MM8> actorsMm8;
+            snapshot(pActors, &actorsMm8);
+            Blob actorsBlob;
+            serialize(actorsMm8, &actorsBlob);
+            state.mapDeltas[std::string(kMm8LiveActorsKey)] = std::move(actorsBlob);
+
+            std::vector<SpriteObject_MM7> spritesMm8;
+            snapshot(pSpriteObjects, &spritesMm8);
+            Blob spritesBlob;
+            serialize(spritesMm8, &spritesBlob);
+            state.mapDeltas[std::string(kMm8LiveSpritesKey)] = std::move(spritesBlob);
+        }
     }
 
     // Capture thumbnail.

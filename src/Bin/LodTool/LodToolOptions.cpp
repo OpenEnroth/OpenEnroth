@@ -32,7 +32,8 @@ LodToolOptions LodToolOptions::parse(int argc, char **argv) {
     convert->add_option("PATH", result.path, "Path to an image, a sprite, a palette or a font.")->required()->option_text(" ");
     convert->add_option("OUTPUT", result.output, "Path to the output file.")->required()->option_text(" ");
 
-    CLI::App *magic = app->add_subcommand("magic", "Print the format of a file.", result.subcommand, SUBCOMMAND_MAGIC)->fallthrough();
+    CLI::App *magic = app->add_subcommand("magic", "Print the format of a file. MM8 images without a signature and MM8 compressed entries print as raw data, use convert or cat on them.",
+                                          result.subcommand, SUBCOMMAND_MAGIC)->fallthrough();
     magic->add_option("PATH", result.path, "Path to a file.")->required()->option_text(" ");
 
     app->parse(argc, argv, result.helpPrinted);

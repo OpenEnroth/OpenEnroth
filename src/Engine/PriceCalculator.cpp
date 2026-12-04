@@ -3,6 +3,8 @@
 #include "Engine/PriceCalculator.h"
 
 #include "Engine/Data/HouseData.h"
+#include "Engine/GameType.h"
+#include "Engine/Graphics/LocationFunctions.h"
 #include "Engine/Objects/Item.h"
 #include "Engine/Objects/Character.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
@@ -123,7 +125,32 @@ int PriceCalculator::templeHealingCostForPlayer(const Character *player, float p
     return result;
 }
 
+// mm8.exe's GetMerchantTotalSkill (0x49028F) multiplies only the base level, adds the Glamour and item bonuses after
+// that, reads the location's reputation alone and does not cap the result.
+static int playerMerchantMM8(const Character *player) {
+    CombinedSkillValue merchantSkill = player->getActualSkillValue(SKILL_MERCHANT);
+
+    if (merchantSkill.mastery() == MASTERY_GRANDMASTER) {
+        return 100;
+    }
+
+    int rep = currentLocationInfo().reputation;
+
+    if (merchantSkill.level() == 0) {
+        return -rep;
+    }
+
+    int baseLevel = player->pActiveSkills[SKILL_MERCHANT].level();
+    int multiplier = player->GetMultiplierForSkillLevel(SKILL_MERCHANT, 1, 2, 3, 5);
+    int bonus = merchantSkill.level() - baseLevel;
+    return multiplier * baseLevel + bonus + 7 - rep;
+}
+
 int PriceCalculator::playerMerchant(const Character *player) {
+    if (gameType() == GAME_TYPE_MM8) {
+        return playerMerchantMM8(player);
+    }
+
     CombinedSkillValue merchantSkill = player->getActualSkillValue(SKILL_MERCHANT);
     int multiplier = player->GetMultiplierForSkillLevel(SKILL_MERCHANT, 1, 2, 3, 5);
 
@@ -183,8 +210,27 @@ int PriceCalculator::tavernRoomCostForPlayer(const Character *player, const Hous
     return roomPrice;
 }
 
+namespace {
+// Real MM8 taverns ("Type" == "Tavern") carry a 6-60 `fPriceMultiplier` "quality tier" -
+// e.g. Pirate's Rest's 60 reproduces its documented 360-gold room exactly via the formula below.
+// MM8's generic "The Adventurer's Inn" houses instead carry 1.5, the small scale MM8 uses for ship
+// fares on this same shared column - below every real tavern's tier (minimum 6, "The Grog and
+// Grub"), it rounds down to a single day of food, which the default new-game party (7 food) is
+// already past, so the purchase is permanently a no-op. No MM8 source gives this house type its
+// own tavern-quality tier, so this floor is a documented approximation, not a decompiled retail
+// value: round enough above default starting food to be observably useful, and to price cleanly
+// (10^3/100 = 10 gold flat) via the same formula real taverns already use unmodified.
+constexpr float kGenericAdventurersInnFoodMultiplier = 10.0f;
+
+float tavernFoodMultiplier(const HouseData &house) {
+    return house.isGenericAdventurersInn
+        ? std::max(house.fPriceMultiplier, kGenericAdventurersInnFoodMultiplier)
+        : house.fPriceMultiplier;
+}
+} // namespace
+
 int PriceCalculator::tavernFoodCostForPlayer(const Character *player, const HouseData &house) {
-    float houseMult = house.fPriceMultiplier;
+    float houseMult = tavernFoodMultiplier(house);
 
     int foodPrice = applyMerchantDiscount(player, static_cast<float>(std::pow(houseMult, 3) / 100)), minFoodPrice = std::pow(houseMult, 3) / 300;
     if (foodPrice < minFoodPrice)
@@ -195,11 +241,15 @@ int PriceCalculator::tavernFoodCostForPlayer(const Character *player, const Hous
     return foodPrice;
 }
 
+int PriceCalculator::tavernFoodDaysForHouse(const HouseData &house) {
+    return static_cast<int>(tavernFoodMultiplier(house));
+}
+
 int PriceCalculator::trainingCostForPlayer(const Character *player, const HouseData &house) {
     int trainPrice = 0;
     uint64_t expForNextLevel = 1000ull * player->uLevel * (player->uLevel + 1) / 2;
     if (player->experience >= expForNextLevel) { // can train
-        int playerClassTier = getClassTier(player->classType);
+        int playerClassTier = classTierForClass(player->classType);
         int baseTrainPrice = player->uLevel * house.fPriceMultiplier * (double)playerClassTier;
         trainPrice = applyMerchantDiscount(player, baseTrainPrice);
         if (trainPrice < baseTrainPrice / 3)

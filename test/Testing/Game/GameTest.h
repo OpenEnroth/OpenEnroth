@@ -1,3 +1,5 @@
+#pragma once
+
 #include <gtest/gtest.h>
 
 #include "Testing/Extensions/ThrowingAssertions.h"
@@ -6,6 +8,7 @@
 #include "Testing/Extensions/ScopedTestFileSlot.h"
 
 #include "Engine/Components/Control/EngineController.h"
+#include "Engine/GameType.h"
 
 #include "Utility/Preprocessor.h"
 
@@ -46,3 +49,7 @@ class GameTest : public testing::Test {
                                                                                                                         \
     void TestFunctionName(EngineController &game, TestController &test,                                                 \
                           CommonTapeRecorder &tapes, CharacterTapeRecorder &charTapes, ActorTapeRecorder &actorTapes) /* Body follows. */
+
+#define REQUIRE_MM8()                                                                                                  \
+    if (gameType() != GAME_TYPE_MM8)                                                                                   \
+        GTEST_SKIP() << "Requires --data-path pointing at an MM8 install."

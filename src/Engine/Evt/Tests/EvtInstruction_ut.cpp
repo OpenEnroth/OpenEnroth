@@ -1,17 +1,30 @@
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "Testing/Unit/UnitTest.h"
 
 #include "Engine/Evt/EvtEnums.h"
 #include "Engine/Evt/EvtInstruction.h"
+#include "Engine/GameType.h"
 
 #include "Utility/Streams/MemoryInputStream.h"
+#include "Utility/ScopeGuard.h"
 
-static EvtInstruction parse(EvtOpcode opcode, std::vector<uint8_t> payload, uint8_t step = 0) {
+static EvtInstruction parseAs(GameType type, EvtOpcode opcode, std::vector<uint8_t> payload, uint8_t step = 0) {
+    // The layout of some records depends on the game, and these tests also run in a binary that has loaded MM8's data.
+    GameType oldType = gameType();
+    setGameType(type);
+    MM_AT_SCOPE_EXIT(setGameType(oldType));
+
     // An evt record without its size and event id, which `EvtProgram::load` reads.
     payload.insert(payload.begin(), {step, std::to_underlying(opcode)});
     MemoryInputStream stream(payload.data(), payload.size());
     return EvtInstruction::parse(stream);
+}
+
+static EvtInstruction parse(EvtOpcode opcode, std::vector<uint8_t> payload, uint8_t step = 0) {
+    return parseAs(GAME_TYPE_MM7, opcode, std::move(payload), step);
 }
 
 UNIT_TEST(EvtInstruction, ParseFields) {
@@ -114,4 +127,76 @@ UNIT_TEST(EvtInstruction, ToString) {
     EXPECT_EQ(parse(EVENT_CheckSkill, {0, 3, 4, 0, 0, 0, 9}).toString(EVT_SOURCE_MAP), "0: evt.CheckSkill{Skill = 0, Mastery = const.GM, Level = 4, jump = 9}");
     EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).toString(EVT_SOURCE_MAP), "0: evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4, jump = 9}");
     EXPECT_EQ(parse(EVENT_RandomGoTo, {4, 8, 0, 0, 0, 0}).toString(EVT_SOURCE_MAP), "0: evt.RandomGoTo{jumpA = 4, jumpB = 8, jumpC = 0, jumpD = 0, jumpE = 0, jumpF = 0}");
+}
+
+static EvtInstruction parseMm8(EvtOpcode opcode, std::vector<uint8_t> payload) {
+    return parseAs(GAME_TYPE_MM8, opcode, std::move(payload));
+}
+
+static std::vector<uint8_t> moveToMapPayload(std::vector<uint8_t> tail) {
+    std::vector<uint8_t> payload(24); // X, Y, Z, Direction, LookAngle, SpeedZ.
+    payload.insert(payload.end(), tail.begin(), tail.end());
+    return payload;
+}
+
+UNIT_TEST(EvtInstruction, ParseMoveToMapMm8) {
+    // MM8 stores the house id in two bytes, it has doors above 255. The Plane Between Planes, event 503: the door of
+    // house 455, "Prison of the Lord of Fire".
+    EvtInstruction door = parseMm8(EVENT_MoveToMap, moveToMapPayload({0xC7, 0x01, 1, 'd', '3', '7', '.', 'b', 'l', 'v', 0}));
+    EXPECT_EQ(std::to_underlying(door.data.move_map_descr.house_id), 455);
+    EXPECT_EQ(door.data.move_map_descr.exit_pic_id, 0);
+    EXPECT_EQ(door.data.move_map_descr.mm8_exit_pic_id, 1);
+    EXPECT_EQ(door.str, "d37.blv");
+
+    // Some MM8 records carry a few bytes after the name, they are skipped.
+    EvtInstruction trailing = parseMm8(EVENT_MoveToMap, moveToMapPayload({0, 0, 3, 'o', 'u', 't', '1', '3', '.', 'o', 'd', 'm', 0, 0, 0}));
+    EXPECT_EQ(trailing.data.move_map_descr.mm8_exit_pic_id, 3);
+    EXPECT_EQ(trailing.str, "out13.odm");
+
+    EvtInstruction mm7 = parse(EVENT_MoveToMap, moveToMapPayload({5, 2, 'd', '4', '0', '.', 'b', 'l', 'v', 0}));
+    EXPECT_EQ(std::to_underlying(mm7.data.move_map_descr.house_id), 5);
+    EXPECT_EQ(mm7.data.move_map_descr.exit_pic_id, 2);
+    EXPECT_EQ(mm7.data.move_map_descr.mm8_exit_pic_id, 0);
+}
+
+UNIT_TEST(EvtInstruction, ParseTargetCharacterMm8) {
+    // MM8 scripts write 4 for the fifth member and 7 for the active one. The log shows the number a script writes.
+    EXPECT_EQ(parseMm8(EVENT_ForPartyMember, {4}).who, CHOOSE_PLAYER5);
+    EXPECT_EQ(parseMm8(EVENT_ForPartyMember, {7}).who, CHOOSE_ACTIVE);
+    EXPECT_EQ(parseMm8(EVENT_ForPartyMember, {5}).who, CHOOSE_PARTY);
+    EXPECT_EQ(parse(EVENT_ForPartyMember, {4}).who, CHOOSE_ACTIVE);
+    EXPECT_EQ(parseMm8(EVENT_ForPartyMember, {4}).toString(EVT_SOURCE_MAP), "0: evt.ForPlayer{Player = 4}");
+    EXPECT_EQ(parseMm8(EVENT_ForPartyMember, {7}).toString(EVT_SOURCE_MAP), "0: evt.ForPlayer{Player = \"Current\"}");
+}
+
+UNIT_TEST(EvtInstruction, ParseKillCheckMm8) {
+    // MM8 keeps monster ids as stored, and has an InvisibleAsDead byte after the count.
+    EvtInstruction mm8 = parseMm8(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_MONSTERID), 10, 0, 0, 0, 2, 0, 5});
+    EXPECT_EQ(mm8.data.actor_descr.param, 10);
+    EXPECT_EQ(mm8.data.actor_descr.num, 2);
+    EXPECT_FALSE(mm8.data.actor_descr.invisibleAsDead);
+    EXPECT_EQ(mm8.target_step, 5);
+
+    EXPECT_TRUE(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_MONSTERID), 10, 0, 0, 0, 2, 5}).data.actor_descr.invisibleAsDead);
+}
+
+UNIT_TEST(EvtInstruction, ParseMm8Commands) {
+    EvtInstruction riddle = parseMm8(EVENT_InputString, {7, 0, 0, 0, 8, 0, 0, 0, 9, 0, 0, 0, 4});
+    EXPECT_EQ(riddle.data.input_string_descr.text_id, 7);
+    EXPECT_EQ(riddle.data.input_string_descr.answer_id_a, 8);
+    EXPECT_EQ(riddle.data.input_string_descr.answer_id_b, 9);
+    EXPECT_EQ(riddle.target_step, 4);
+
+    EvtInstruction items = parseMm8(EVENT_CheckItemsCount, {0x10, 0x01, 0x20, 0x01, 3, 0, 9});
+    EXPECT_EQ(std::to_underlying(items.data.check_items_count_descr.item_id_low), 272);
+    EXPECT_EQ(std::to_underlying(items.data.check_items_count_descr.item_id_high), 288);
+    EXPECT_EQ(items.data.check_items_count_descr.count, 3);
+    EXPECT_EQ(items.target_step, 9);
+
+    EvtInstruction npc = parseMm8(EVENT_IsNPCInParty, {44, 0, 0, 0, 6});
+    EXPECT_EQ(npc.data.npc_in_party_descr.npc_id, 44);
+    EXPECT_EQ(npc.target_step, 6);
+
+    // Not decoded yet, the record is skipped.
+    EXPECT_NO_THROW((void) parseMm8(EVENT_SpecialJump, {1, 2, 3}));
 }
