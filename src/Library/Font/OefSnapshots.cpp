@@ -65,11 +65,6 @@ void snapshot(const Font &src, OefSnapshot *dst) {
 }
 
 void reconstruct(const OefSnapshot &src, Font *dst) {
-    if (src.header.height == 0) {
-        *dst = Font();
-        return;
-    }
-
     std::vector<char32_t> characters;
     std::vector<GlyphMetrics> metrics;
     std::vector<size_t> offsets;
