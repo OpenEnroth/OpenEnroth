@@ -289,7 +289,17 @@ void npcSetItem(int npc, ItemId item, int a3);
 void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag, bool bValue);
 bool Detect_Between_Objects(Pid uObjID, Pid uObj2ID);
 void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Duration duration);
-void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int countOverride, int aggro);
+
+/**
+ * @offset 0x44F57C
+ *
+ * @param mapData                       Map whose encounters the spawn point refers to.
+ * @param spawn                         Actor spawn point.
+ * @param countOverride                 Number of monsters to spawn, 0 for the spawn point's own count.
+ * @param aggro                         Whether to flag the monsters with `ACTOR_AGGRESSOR`.
+ */
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, bool aggro);
+
 /**
  * @offset 0x438F8F
  */

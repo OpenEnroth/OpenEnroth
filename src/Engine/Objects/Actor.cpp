@@ -4149,63 +4149,62 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     }
 }
 
-//----- (0044F57C) --------------------------------------------------------
-void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int countOverride, int aggro) {
-    assert(spawn->type == OBJECT_Actor);
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, bool aggro) {
+    assert(spawn.type == OBJECT_Actor);
 
     char v8;               // zf@5
     if (GetAlertStatus()) {
-        v8 = (spawn->attributes & 1) == 0;
+        v8 = (spawn.attributes & 1) == 0;
     } else {
-        v8 = (spawn->attributes & 1) == 1;
+        v8 = (spawn.attributes & 1) == 1;
     }
     if (v8) return;
 
     int NumToSpawn = 1;
     std::string baseInternalName;
     int monsterCategoryOddsSet = 0;
-    switch (spawn->monsterIndex - 1) {
+    switch (spawn.monsterIndex - 1) {
         case 0:
-            monsterCategoryOddsSet = mapData->Dif_M1;
-            NumToSpawn = mapData->encounter1MinCount + grng->random(mapData->encounter1MaxCount - mapData->encounter1MinCount + 1);
-            baseInternalName = mapData->encounter1MonsterInternalName;
+            monsterCategoryOddsSet = mapData.Dif_M1;
+            NumToSpawn = mapData.encounter1MinCount + grng->random(mapData.encounter1MaxCount - mapData.encounter1MinCount + 1);
+            baseInternalName = mapData.encounter1MonsterInternalName;
             break;
         case 1:
-            monsterCategoryOddsSet = mapData->Dif_M2;
-            NumToSpawn = mapData->encounter2MinCount + grng->random(mapData->encounter2MaxCount - mapData->encounter2MinCount + 1);
-            baseInternalName = mapData->encounter2MonsterInternalName;
+            monsterCategoryOddsSet = mapData.Dif_M2;
+            NumToSpawn = mapData.encounter2MinCount + grng->random(mapData.encounter2MaxCount - mapData.encounter2MinCount + 1);
+            baseInternalName = mapData.encounter2MonsterInternalName;
             break;
         case 2:
-            monsterCategoryOddsSet = mapData->Dif_M3;
-            NumToSpawn = mapData->encounter3MinCount + grng->random(mapData->encounter3MaxCount - mapData->encounter3MinCount + 1);
-            baseInternalName = mapData->encounter3MonsterInternalName;
+            monsterCategoryOddsSet = mapData.Dif_M3;
+            NumToSpawn = mapData.encounter3MinCount + grng->random(mapData.encounter3MaxCount - mapData.encounter3MinCount + 1);
+            baseInternalName = mapData.encounter3MonsterInternalName;
             break;
         case 3:
-            baseInternalName = mapData->encounter1MonsterInternalName + " A";
+            baseInternalName = mapData.encounter1MonsterInternalName + " A";
             break;
         case 4:
-            baseInternalName = mapData->encounter2MonsterInternalName + " A";
+            baseInternalName = mapData.encounter2MonsterInternalName + " A";
             break;
         case 5:
-            baseInternalName = mapData->encounter3MonsterInternalName + " A";
+            baseInternalName = mapData.encounter3MonsterInternalName + " A";
             break;
         case 6:
-            baseInternalName = mapData->encounter1MonsterInternalName + " B";
+            baseInternalName = mapData.encounter1MonsterInternalName + " B";
             break;
         case 7:
-            baseInternalName = mapData->encounter2MonsterInternalName + " B";
+            baseInternalName = mapData.encounter2MonsterInternalName + " B";
             break;
         case 8:
-            baseInternalName = mapData->encounter3MonsterInternalName + " B";
+            baseInternalName = mapData.encounter3MonsterInternalName + " B";
             break;
         case 9:
-            baseInternalName = mapData->encounter1MonsterInternalName + " C";
+            baseInternalName = mapData.encounter1MonsterInternalName + " C";
             break;
         case 10:
-            baseInternalName = mapData->encounter2MonsterInternalName + " C";
+            baseInternalName = mapData.encounter2MonsterInternalName + " C";
             break;
         case 11:
-            baseInternalName = mapData->encounter3MonsterInternalName + " C";
+            baseInternalName = mapData.encounter3MonsterInternalName + " C";
             break;
         default:
             return;
@@ -4213,7 +4212,6 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
 
     if (baseInternalName[0] == '0') return;
 
-    monsterCategoryOddsSet += monsterCatMod;
     if (monsterCategoryOddsSet > 5) monsterCategoryOddsSet = 5;
 
     if (countOverride) NumToSpawn = countOverride;
@@ -4223,7 +4221,7 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
 
     int pSector = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        pSector = pIndoor->GetSector(spawn->position);
+        pSector = pIndoor->GetSector(spawn.position);
         if (pSector == 0)
             return; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
     }
@@ -4271,12 +4269,12 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
         pMonster->radius = monsterData->monsterRadius;
         pMonster->height = monsterData->monsterHeight;
         pMonster->moveSpeed = monsterData->movementSpeed;
-        pMonster->initialPosition = spawn->position;
-        pMonster->pos = spawn->position;
+        pMonster->initialPosition = spawn.position;
+        pMonster->pos = spawn.position;
         pMonster->tetherDistance = 256;
         pMonster->sectorId = pSector;
         pMonster->hostilityGroup = monsterTypeForMonsterId(pMonster->monsterInfo.id);
-        pMonster->group = spawn->group;
+        pMonster->group = spawn.group;
         pMonster->PrepareSprites(0);
         pMonster->monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
 
@@ -4285,9 +4283,9 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
         int distance = (((uCurrentlyLoadedLevelType != LEVEL_OUTDOOR) - 1) & 0x40) + 64; // 64 indoor or 128 outdoor
 
         Vec3f newPos;
-        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn->position.x;
-        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn->position.y;
-        newPos.z = spawn->position.z;
+        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn.position.x;
+        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn.position.y;
+        newPos.z = spawn.position.z;
 
         if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
             if (aggro)
