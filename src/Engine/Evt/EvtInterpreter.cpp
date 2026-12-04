@@ -94,7 +94,7 @@ void spawnMonsters(int16_t typeindex, int16_t level, int count,
 
     AIDirection direction;
     int oldNumActors = pActors.size();
-    SpawnEncounter(&pMapTable->pInfos[engine->_currentLoadedMapId], &pSpawnPoint, count, 0);
+    SpawnEncounter(pMapTable->pInfos[engine->_currentLoadedMapId], pSpawnPoint, count, false);
     Actor::GetDirectionInfo(pos, pParty->pos + Vec3f(0, 0, pParty->eyeLevel), &direction);
     for (int i = oldNumActors; i < pActors.size(); ++i) {
         pActors[i].PrepareSprites(0);

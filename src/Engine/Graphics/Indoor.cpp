@@ -915,7 +915,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
         for (unsigned i = 0; i < pIndoor->pSpawnPoints.size(); ++i) {
             auto spawn = &pIndoor->pSpawnPoints[i];
             if (spawn->type == OBJECT_Actor) {
-                SpawnEncounter(mapData, spawn, 0, 0);
+                SpawnEncounter(*mapData, *spawn, 0, false);
             } else {
                 SpawnRandomTreasure(mapData, spawn);
             }
@@ -1691,7 +1691,7 @@ int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
     if (failed_point) {
         return false;
     } else {
-        SpawnEncounter(mapData, &enc_spawn_point, 0, 1);
+        SpawnEncounter(*mapData, enc_spawn_point, 0, true);
     }
 
     return enc_index;

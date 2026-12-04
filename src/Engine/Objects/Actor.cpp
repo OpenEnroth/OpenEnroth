@@ -4153,27 +4153,14 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     }
 }
 
-static MonsterTier rollMonsterTier(int difficulty) {
-    assert(monsterTierChances.indices().contains(difficulty));
-    const auto &chances = monsterTierChances[difficulty];
-    int roll = grng->random(100);
-    for (MonsterTier tier : {MONSTER_TIER_A, MONSTER_TIER_B}) {
-        if (roll < chances[tier])
-            return tier;
-        roll -= chances[tier];
-    }
-    return MONSTER_TIER_C;
-}
-
-//----- (0044F57C) --------------------------------------------------------
-void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int aggro) {
-    assert(spawn->type == OBJECT_Actor);
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, bool aggro) {
+    assert(spawn.type == OBJECT_Actor);
 
     char v8;               // zf@5
     if (GetAlertStatus()) {
-        v8 = (spawn->attributes & 1) == 0;
+        v8 = (spawn.attributes & 1) == 0;
     } else {
-        v8 = (spawn->attributes & 1) == 1;
+        v8 = (spawn.attributes & 1) == 1;
     }
     if (v8) return;
 
@@ -4184,14 +4171,58 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int 
     const MapEncounter &encounter = mapData->encounters[index % 3];
     std::optional<MonsterTier> fixedTier;
     int NumToSpawn = 1;
-    if (index < 3) {
-        NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
-    } else {
-        fixedTier = static_cast<MonsterTier>(index / 3 - 1);
+    std::string baseInternalName;
+    int monsterCategoryOddsSet = 0;
+    switch (spawn.monsterIndex - 1) {
+        case 0:
+            monsterCategoryOddsSet = mapData.Dif_M1;
+            NumToSpawn = mapData.encounter1MinCount + grng->random(mapData.encounter1MaxCount - mapData.encounter1MinCount + 1);
+            baseInternalName = mapData.encounter1MonsterInternalName;
+            break;
+        case 1:
+            monsterCategoryOddsSet = mapData.Dif_M2;
+            NumToSpawn = mapData.encounter2MinCount + grng->random(mapData.encounter2MaxCount - mapData.encounter2MinCount + 1);
+            baseInternalName = mapData.encounter2MonsterInternalName;
+            break;
+        case 2:
+            monsterCategoryOddsSet = mapData.Dif_M3;
+            NumToSpawn = mapData.encounter3MinCount + grng->random(mapData.encounter3MaxCount - mapData.encounter3MinCount + 1);
+            baseInternalName = mapData.encounter3MonsterInternalName;
+            break;
+        case 3:
+            baseInternalName = mapData.encounter1MonsterInternalName + " A";
+            break;
+        case 4:
+            baseInternalName = mapData.encounter2MonsterInternalName + " A";
+            break;
+        case 5:
+            baseInternalName = mapData.encounter3MonsterInternalName + " A";
+            break;
+        case 6:
+            baseInternalName = mapData.encounter1MonsterInternalName + " B";
+            break;
+        case 7:
+            baseInternalName = mapData.encounter2MonsterInternalName + " B";
+            break;
+        case 8:
+            baseInternalName = mapData.encounter3MonsterInternalName + " B";
+            break;
+        case 9:
+            baseInternalName = mapData.encounter1MonsterInternalName + " C";
+            break;
+        case 10:
+            baseInternalName = mapData.encounter2MonsterInternalName + " C";
+            break;
+        case 11:
+            baseInternalName = mapData.encounter3MonsterInternalName + " C";
+            break;
+        default:
+            return;
     }
 
-    if (encounter.monsterType == MONSTER_TYPE_INVALID)
-        return;
+    if (baseInternalName[0] == '0') return;
+
+    if (monsterCategoryOddsSet > 5) monsterCategoryOddsSet = 5;
 
     if (countOverride) NumToSpawn = countOverride;
     if (NumToSpawn <= 0) return;
@@ -4200,7 +4231,7 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int 
 
     int pSector = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        pSector = pIndoor->GetSector(spawn->position);
+        pSector = pIndoor->GetSector(spawn.position);
         if (pSector == 0)
             return; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
     }
@@ -4213,15 +4244,36 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int 
         MonsterTier tier = fixedTier ? *fixedTier : rollMonsterTier(encounter.difficulty);
         MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
 
-        pMonster->hp = pMonsterStats->infos[monsterId].hp;
-        pMonster->monsterInfo = pMonsterStats->infos[monsterId];
-        pMonster->monsterId = monsterId;
-        pMonster->initialPosition = spawn->position;
-        pMonster->pos = spawn->position;
+            if (finalCat == 1) {
+                fullInternalName = baseInternalName + " A";
+            } else if (finalCat == 2) {
+                fullInternalName = baseInternalName + " B";
+            } else {
+                fullInternalName = baseInternalName + " C";
+            }
+        }
+
+        MonsterId monsterDataId = pMonsterTable->GetMonsterIDByName(fullInternalName);
+        // TODO(captainurist): reads out of bounds if the name isn't in dmonlist.bin.
+        MonsterData *monsterData = &pMonsterTable->monsters[monsterDataId];
+        MonsterId monster = pMonsterStats->FindMonsterByInternalName(fullInternalName);
+
+        // TODO(captainurist): MONSTER_ANGEL_A is monster #1, why do we even need this check?
+        if (monster == MONSTER_INVALID) monster = MONSTER_ANGEL_A;
+
+        MonsterInfo* Src = &pMonsterStats->infos[monster];
+        pMonster->hp = Src->hp;
+        pMonster->monsterInfo = pMonsterStats->infos[monster];
+        pMonster->monsterId = monsterDataId;
+        pMonster->radius = monsterData->monsterRadius;
+        pMonster->height = monsterData->monsterHeight;
+        pMonster->moveSpeed = monsterData->movementSpeed;
+        pMonster->initialPosition = spawn.position;
+        pMonster->pos = spawn.position;
         pMonster->tetherDistance = 256;
         pMonster->sectorId = pSector;
-        pMonster->hostilityGroup = encounter.monsterType;
-        pMonster->group = spawn->group;
+        pMonster->hostilityGroup = monsterTypeForMonsterId(pMonster->monsterInfo.id);
+        pMonster->group = spawn.group;
         pMonster->PrepareSprites(0);
         pMonster->monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
 
@@ -4230,9 +4282,9 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int 
         int distance = (((uCurrentlyLoadedLevelType != LEVEL_OUTDOOR) - 1) & 0x40) + 64; // 64 indoor or 128 outdoor
 
         Vec3f newPos;
-        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn->position.x;
-        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn->position.y;
-        newPos.z = spawn->position.z;
+        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn.position.x;
+        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn.position.y;
+        newPos.z = spawn.position.z;
 
         if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
             if (aggro)
