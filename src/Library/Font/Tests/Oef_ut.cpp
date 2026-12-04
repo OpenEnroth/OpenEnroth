@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <utility>
 #include <vector>
@@ -55,11 +56,7 @@ static Blob encodeMutated(const Font &font, void (*mutation)(OefSnapshot &)) {
 
 UNIT_TEST(Oef, RoundTrip) {
     // A font, empty or not, should come out of encode and decode unchanged.
-    std::vector<Font> fonts;
-    fonts.push_back(makeThreeGlyphFont());
-    fonts.push_back(FontBuilder(5).build());
-
-    for (const Font &font : fonts) {
+    for (const Font &font : {makeThreeGlyphFont(), FontBuilder(5).build()}) {
         Blob blob = oef::encode(font);
         EXPECT_TRUE(oef::detect(blob));
 
