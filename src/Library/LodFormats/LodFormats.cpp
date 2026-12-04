@@ -16,7 +16,6 @@
 #include "Library/Binary/CommonSerialization.h"
 #include "Library/Snapshots/CommonSnapshots.h"
 #include "Library/Compression/Compression.h"
-#include "Library/Image/Image.h"
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
