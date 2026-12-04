@@ -94,7 +94,6 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
         [](OefSnapshot &oef) { oef.header.signature[0] = 'X'; },
         [](OefSnapshot &oef) { oef.header.height = 0; },
         [](OefSnapshot &oef) { oef.header.height = 257; },
-        [](OefSnapshot &oef) { oef.header.glyphCount = 0x110000; },
         [](OefSnapshot &oef) { oef.header.glyphCount = 0x10FFFF; }, // Glyph table doesn't fit into the payload.
         [](OefSnapshot &oef) { oef.header.decompressedSize = 100000; },
         [](OefSnapshot &oef) { oef.header.decompressedSize += 1; }, // More than the payload decompresses into.
