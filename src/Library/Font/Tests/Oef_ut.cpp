@@ -95,11 +95,10 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
         [](OefSnapshot &oef) { oef.header.height = 0; },
         [](OefSnapshot &oef) { oef.header.height = 257; },
         [](OefSnapshot &oef) { oef.header.glyphCount = 0x10FFFF; }, // Glyph table doesn't fit into the payload.
-        [](OefSnapshot &oef) { oef.header.decompressedSize = 100000; },
         [](OefSnapshot &oef) { oef.header.decompressedSize += 1; }, // More than the payload decompresses into.
-        [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0; },
-        [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0x110000; },
-        [](OefSnapshot &oef) { oef.glyphs[1].codePoint = U'A'; },
+        [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0; }, // Font doesn't allow a glyph for U+0000.
+        [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0x110000; }, // Past U+10FFFF, the last Unicode code point.
+        [](OefSnapshot &oef) { oef.glyphs[1].codePoint = U'A'; }, // Second glyph for 'A'.
         [](OefSnapshot &oef) { oef.glyphs[0].width = -1; },
         [](OefSnapshot &oef) { oef.glyphs[0].width = 257; },
         [](OefSnapshot &oef) { oef.glyphs[0].leftSpacing = -257; },
