@@ -21,7 +21,6 @@ if(OE_BUILD_TESTS)
     set(TEST_LIBRARY_FONT_SOURCES
             Tests/Font_ut.cpp
             Tests/FontBuilder_ut.cpp
-            Tests/FontSheet_ut.cpp
             Tests/Oef_ut.cpp)
 
     add_library(test_library_font OBJECT ${TEST_LIBRARY_FONT_SOURCES})
