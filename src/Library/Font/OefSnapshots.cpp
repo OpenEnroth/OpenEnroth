@@ -50,7 +50,7 @@ void snapshot(const Font &src, OefSnapshot *dst) {
         const GlyphMetrics &metrics = src.metrics(i);
         if (metrics.width > MAX_GLYPH_WIDTH || !isValidSpacing(metrics.leftSpacing) ||
             !isValidSpacing(metrics.rightSpacing) || !isValidImage(src.image(i).pixels()))
-            throw Exception("Cannot encode font: the glyph for code point {} is out of range",
+            throw Exception("Cannot encode font: invalid glyph data for code point {}",
                             static_cast<uint32_t>(src.character(i)));
 
         OefGlyph &glyph = dst->glyphs.emplace_back();
