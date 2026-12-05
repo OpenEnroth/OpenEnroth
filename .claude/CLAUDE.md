@@ -12,17 +12,35 @@ Build `Run_UnitTest` and `Run_GameTest_Headless_Parallel` targets to test your c
 
 *NEVER* claim anything about game data or runtime behaviour that you haven't checked. OpenEnroth targets MM6, MM7 and MM8, so a claim about the data means all three were scanned. Go the extra mile when scanning data, and say what you checked - "no shipped record does this" means MM6, MM7 and MM8 scripts were all read, and if one of them wasn't, say which.
 
-Before every commit, do a deletion pass over the comments in the diff, as a separate step. For each added comment ask whether it describes the code or defends the change, and delete the ones that defend it. Then check what's left against the Comments section. You *MUST* do this, the review rounds exist for design questions, not for comment cleanup you could have caught yourself.
+Before every commit, do a deletion pass over the comments in the diff, as a separate step. For each added comment ask whether it describes the code or defends the change, and delete the ones that defend it. Then check what's left against the Comments section. You *MUST* do this, the human's review rounds exist for design questions, not for comment cleanup you could have caught yourself.
 
 *NEVER* amend a commit or rewrite pushed history unless explicitly asked to. Fixes go on top as new commits with their own messages, and squashing is the human's call. The one exception is keeping up with master. When a PR branch falls behind or conflicts, rebase it onto master and push with `--force-with-lease`. *NEVER* merge master into it.
 
-For a follow-up commit on an open PR, build and run the tests it touches, then push. The style checks, the full test suite and CI run after the push. *NEVER* sit in a loop waiting for them. Launch them detached, so the human can keep working with you while they run, and report the results once they're in. A failure found later goes on top as its own commit.
+For a follow-up commit on an open PR, build and run the tests it touches, then push. The style checks, the full test suite, the review and CI run after the push. *NEVER* sit in a loop waiting for them. Launch them detached, so the human can keep working with you while they run, and report the results once they're in. A failure found later goes on top as its own commit.
 
 The commit message is where the reasoning lives. Say what was wrong and why this is the fix, in a paragraph. Every "why" about the diff that you were tempted to put in a comment goes here instead. A "why" about the game or the platform stays in the source, see Comments.
 
 Keep pull request descriptions short - a few sentences on what was done and how, and that's it. Two or three paragraphs at most, humans don't want to read an essay. The evidence you gathered along the way belongs in a comment on the PR if it belongs anywhere.
 
-Put the `🤖 Human Needed` label on every pull request you open, as part of opening it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add to a pull request, and you *NEVER* remove a label, this one included.
+Open every pull request as a draft. Once its review is over, see Review, mark the draft ready and put the `🤖 Human Needed` label on it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add to a pull request, and you *NEVER* remove a label, this one included.
+
+# Review
+
+Every pull request you open gets a review by subagents, and nobody has to ask for it. Run it as soon as the PR is open and holds the whole change, and again after every later change to the PR, a rebase that needed edits included. *NEVER* tell a human that a PR is ready while it holds a change no review has read. When it holds one, say so.
+
+Asked for or not, a review runs these side by side:
+* The `code-review` skill on the PR, at `xhigh`. A big diff, 2000 or more lines added and removed in total, gets `max` instead. A PR that only moves code stays at `xhigh`.
+* An agent on the tests, the comments, the doxygen blocks and the names, checked against this document and `HACKING.md`. It looks for things like a test that no longer tests anything or a comment that isn't true.
+* An agent on the design. It questions the design decisions and the direction of the change, like duplicated logic and classes, a file, class or layer that doesn't need to exist, or a direction taken only halfway.
+* When the human has pushed back on the work, in the session or in comments on the PR, or named a focus for the review, one more agent that gets the human's words. It works out what kind of problem they point at, and looks for more of that kind in the whole PR. It reads the whole PR in a later round too, where the skill and the other agents read only the latest change.
+
+Only the first round on a PR reads all of it. Every later round, on fixes or on a later change, reads only that change, with the tests and callers of what it touches. It runs the skill when the change touches code, and an agent when it touches what that agent looks at. A change that reshapes the PR gets a full round.
+
+The skill and the agents *NEVER* modify the working tree. Every agent's brief says so, and names the PR and the head to review.
+
+Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then run a second round on the fixes and fix what holds up from that one too. *NEVER* run a third round on your own. Fixes from the second round go unread by the skill and the agents, so say in the report whether you think they need another round, and leave that call to the human. A finding that goes against a decision the human made goes into the report, not into a fix. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
+
+Then report to the human in the session, not in a comment on the PR. Say which head the review covered, and for each finding what you did about it and why.
 
 # Issues
 
