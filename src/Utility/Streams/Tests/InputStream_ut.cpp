@@ -1,9 +1,12 @@
 #include <cstddef>
 #include <algorithm>
 #include <string>
+#include <string_view>
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "Utility/Streams/FileInputStream.h"
+#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/InputStream.h"
 #include "Utility/Streams/MemoryInputStream.h"
 
@@ -55,6 +58,36 @@ class UnsizedInputStream : public InputStream {
     size_t _chunkSize;
     size_t _pos = 0;
 };
+
+static std::string testData() {
+    std::string result;
+    for (int i = 0; i < 1000; i++)
+        result += static_cast<char>('a' + i % 26);
+    return result;
+}
+
+static void testInPlaceMixed(InputStream *input, std::string_view data) {
+    std::string result;
+    auto consume = [&](size_t maxSize) {
+        return input->readInPlace([&](const void *buffer, size_t bufferSize) {
+            size_t bytes = std::min(bufferSize, maxSize);
+            result.append(static_cast<const char *>(buffer), bytes);
+            return bytes;
+        });
+    };
+
+    int rounds = 0;
+    while (consume(data.size()) > 0) { // Takes everything buffered, so that the next call has to refill.
+        consume(50);
+        char c;
+        result.append(&c, input->read(&c, 1));
+        rounds++;
+    }
+
+    EXPECT_EQ(result, data);
+    EXPECT_EQ(input->position(), data.size());
+    EXPECT_GE(rounds, 2); // The data didn't fit into one buffer, so readInPlace had to refill.
+}
 
 UNIT_TEST(InputStream, ReadAll) {
     std::string largeString(10000, 'a');
@@ -158,6 +191,7 @@ UNIT_TEST(InputStream, ReadUntilDelimiterNotFound) {
     MemoryInputStream input("hello", 5);
     std::string result = input.readUntil('\0');
     EXPECT_EQ(result, "hello");
+    EXPECT_EQ(input.position(), 5u);
 }
 
 UNIT_TEST(InputStream, ReadUntilConsumesDelimiter) {
@@ -266,3 +300,42 @@ UNIT_TEST(InputStream, UnsizedReadAllEmpty) {
     EXPECT_EQ(result, "");
 }
 
+UNIT_TEST(InputStream, UnsizedReadInPlace) {
+    // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
+    std::string data = testData();
+    UnsizedInputStream input(data.data(), data.size(), 128);
+    testInPlaceMixed(&input, data);
+}
+
+UNIT_TEST(InputStream, FileReadInPlace) {
+    // readInPlace should refill an empty file buffer, and hand out the whole file in order when mixed with plain reads.
+    std::string data = testData();
+    Path tmpfile = Path("tmp_readinplace_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream out(tmpfile);
+    out.write(data);
+    out.close();
+
+    FileInputStream input(tmpfile, 64);
+    testInPlaceMixed(&input, data);
+}
+
+UNIT_TEST(InputStream, ReadInPlace) {
+    // readInPlace on a memory stream should hand out all of the remaining data, and nothing at the end of the stream.
+    MemoryInputStream input("hello", 5);
+    std::string seen;
+    auto consume = [&](size_t count) {
+        return input.readInPlace([&](const void *data, size_t size) {
+            seen.assign(static_cast<const char *>(data), size);
+            return std::min(count, size);
+        });
+    };
+
+    EXPECT_EQ(consume(2), 2u);
+    EXPECT_EQ(seen, "hello");
+    EXPECT_EQ(consume(10), 3u);
+    EXPECT_EQ(seen, "llo");
+    EXPECT_EQ(consume(10), 0u);
+    EXPECT_EQ(seen, "");
+    EXPECT_EQ(input.position(), 5u);
+}

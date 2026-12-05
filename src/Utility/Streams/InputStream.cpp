@@ -63,7 +63,7 @@ void InputStream::_close(bool /*canThrow*/) {
 }
 
 size_t InputStream::underflow(void *data, size_t size) {
-    assert(size > _buffer.remaining());
+    assert(size > _buffer.remaining() || (size == 0 && _buffer.remaining() == 0));
 
     size_t pos = position();
 
@@ -93,8 +93,7 @@ size_t InputStream::readUntilSlow(char delimiter, std::string *dst) {
 
     // Refill from source and search.
     while (true) {
-        _bufferBase += _buffer.used();
-        _underflow(nullptr, 0, &_buffer);
+        underflow(nullptr, 0);
         if (_buffer.remaining() == 0)
             break; // No more data.
 
