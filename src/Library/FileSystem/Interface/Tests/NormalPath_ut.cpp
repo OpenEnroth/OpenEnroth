@@ -5,7 +5,7 @@
 #include "Library/FileSystem/Interface/NormalPath.h"
 
 UNIT_TEST(NormalPath, Normalizes) {
-    // A backslash is a separator on every platform, then the path is brought to normal form.
+    // NormalPath brings a path to normal form, with a backslash as a separator on every platform.
     auto testOne = [] (std::string_view path, std::string_view result) {
         EXPECT_EQ(NormalPath(path).str(), result) << "for '" << path << "'";
     };
