@@ -6,7 +6,7 @@
 
 #include "FileSystemFwd.h"
 #include "FileSystemEnums.h"
-#include "NormalPath.h"
+#include "NormalPathView.h"
 
 class FileSystemException : public Exception {
  public:

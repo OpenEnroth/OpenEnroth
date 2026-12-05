@@ -4,6 +4,7 @@ set(LIBRARY_FILESYSTEM_INTERFACE_SOURCES
         FileSystem.cpp
         FileSystemException.cpp
         NormalPath.cpp
+        NormalPathView.cpp
         ReadOnlyFileSystem.cpp)
 
 set(LIBRARY_FILESYSTEM_INTERFACE_HEADERS
@@ -11,6 +12,7 @@ set(LIBRARY_FILESYSTEM_INTERFACE_HEADERS
         FileSystemEnums.h
         FileSystemException.h
         NormalPath.h
+        NormalPathView.h
         ReadOnlyFileSystem.h
         FileSystemFwd.h)
 
