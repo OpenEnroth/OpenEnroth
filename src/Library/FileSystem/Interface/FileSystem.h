@@ -37,7 +37,7 @@
  * Unlike a real file system, this interface doesn't have a concept of a "current directory." All methods take paths
  * relative to the root. A path with a root of its own, like `"/foo/bar"` or `"C:/foo"` on Windows, is refused, and on
  * Windows so is one with a segment starting with a drive, like `"a/c:b"`. For such a path `exists` returns `false`,
- * `stat` returns `FILE_INVALID`, `displayPath` appends it to the root's display path, and the other methods throw.
+ * `stat` returns `FILE_INVALID`, `displayPath` shows it on its own, and the other methods throw.
  *
  * The root folder is `""`, which `"."` and `".."` also name, and always exists. Thus, `exists("")` always returns
  * `true`, `stat("")` always returns `FILE_DIRECTORY`, `ls("")` never throws, and `remove("")` always throws.
@@ -117,8 +117,8 @@ class FileSystem {
     bool remove(PathView path);
 
     /**
-     * @param path                      Path to display. Any path is accepted, a missing or an inaccessible one
-     *                                  included.
+     * @param path                      Path to display. Any path is accepted, a missing one included, and an
+     *                                  inaccessible one is shown on its own.
      * @return                          A path string that's suitable to be displayed to the user. E.g. an absolute path
      *                                  on the underlying OS file system. Always valid UTF-8, with everything that's
      *                                  not valid UTF-8 replaced with U+FFFD, so it might not map back to a real path.

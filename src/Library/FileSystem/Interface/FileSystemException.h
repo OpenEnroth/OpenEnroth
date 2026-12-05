@@ -13,8 +13,10 @@ class FileSystemException : public Exception {
     /**
      * @param error                     What failed.
      * @param displayPath               Path to show in the message, as `FileSystem::displayPath` gives it.
+     * @param rootDisplayPath           The file system's root, as `FileSystem::displayPath` gives it, named when the
+     *                                  path isn't accessible.
      */
-    FileSystemException(FileSystemError error, std::string_view displayPath);
+    FileSystemException(FileSystemError error, std::string_view displayPath, std::string_view rootDisplayPath);
 
     /**
      * @param fs                        File system that failed.
@@ -24,5 +26,5 @@ class FileSystemException : public Exception {
     [[noreturn]] static void raise(const FileSystem *fs, FileSystemError error, NormalPathView path);
 
  private:
-    std::string formatMessage(FileSystemError error, std::string_view displayPath);
+    std::string formatMessage(FileSystemError error, std::string_view displayPath, std::string_view rootDisplayPath);
 };

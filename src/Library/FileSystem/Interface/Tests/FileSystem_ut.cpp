@@ -75,10 +75,18 @@ UNIT_TEST(FileSystem, ErrorAboutRootNamesRoot) {
 }
 
 UNIT_TEST(FileSystem, DisplayPathOfInaccessiblePath) {
-    // An inaccessible path is appended to the root's display path, without reaching the implementation.
+    // An inaccessible path is shown on its own, without reaching the implementation.
     MemoryFileSystem fs("ram");
     SubFileSystem sub("a", &fs);
 
-    EXPECT_EQ(fs.displayPath("/x"), "ram:///x");
-    EXPECT_EQ(sub.displayPath("/x"), "ram://a//x");
+    EXPECT_EQ(sub.displayPath("/x"), "/x");
+}
+
+UNIT_TEST(FileSystem, ErrorAboutInaccessiblePathNamesRoot) {
+    // An error about an inaccessible path shows it on its own, and names the file system it isn't accessible in.
+    MemoryFileSystem fs("ram");
+    SubFileSystem sub("a", &fs);
+
+    EXPECT_THAT([&] { (void) sub.read("/x"); },
+                testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("'/x' because the provided path is not accessible in 'ram://a'")));
 }

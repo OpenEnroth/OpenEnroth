@@ -108,12 +108,5 @@ bool FileSystem::remove(NormalPathView path) {
 }
 
 std::string FileSystem::displayPath(NormalPathView path) const {
-    if (path.isAccessible())
-        return _displayPath(path);
-
-    std::string result = _displayPath(NormalPathView()); // The implementation never sees an inaccessible path.
-    if (!result.ends_with('/'))
-        result += '/';
-    result += path.displayString();
-    return result;
+    return path.isAccessible() ? _displayPath(path) : path.displayString();
 }
