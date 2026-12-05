@@ -28,9 +28,9 @@ Put the `🤖 Human Needed` label on every pull request you open, as part of ope
 
 Every pull request you open gets a review by subagents, and nobody has to ask for it. Run it as soon as the PR is open and holds the whole change, and again after every later change to the PR, be it a rework, a batch of fixes or a rebase that needed edits. A round after fixes can read only the fixes. *NEVER* tell a human that a PR is ready while it holds a change no review has read. When it holds one, say so.
 
-Asked for or not, a review is the `code-review` skill at `high`, and next to it a read-only agent that checks the tests, the comments, the doxygen blocks and the names against this document and `HACKING.md`. The agent looks for what a bug hunt misses, like a test that no longer tests anything or a comment that isn't true. Use `xhigh` for a big diff. When the human names a focus, like duplication or the docs, it gets an agent of its own. Review agents *NEVER* modify the working tree.
+Asked for or not, a review is the `code-review` skill at `high`, and next to it a read-only agent that checks the tests, the comments, the doxygen blocks and the names against this document and `HACKING.md`. The agent looks for what a bug hunt misses, like a test that no longer tests anything or a comment that isn't true. Run the skill at `xhigh` for a big diff. When the human names a focus, like duplication or the docs, it gets an agent of its own. Review agents *NEVER* modify the working tree.
 
-A finding is a lead, not a fact. Before writing code for one, check that its scenario can happen and that the consequence is real. Fix what holds up, then review the fixes, and stop when a round leaves nothing to fix. When the human asked for a report, or the PR isn't yours and nobody told you to push to it, don't fix anything.
+A finding is a lead, not a fact. Before fixing or reporting one, check that its scenario can happen and that the consequence is real. Fix what holds up, then review the fixes, and stop when a round leaves nothing to fix. When the human asked for a report, or the PR isn't yours and nobody told you to push to it, don't fix anything.
 
 Then report to the human. Say which head the review covered, and for each finding whether you fixed it or left it alone and why.
 
