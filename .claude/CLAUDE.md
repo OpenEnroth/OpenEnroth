@@ -16,29 +16,29 @@ Before every commit, do a deletion pass over the comments in the diff, as a sepa
 
 *NEVER* amend a commit or rewrite pushed history unless explicitly asked to. Fixes go on top as new commits with their own messages, and squashing is the human's call. The one exception is keeping up with master. When a PR branch falls behind or conflicts, rebase it onto master and push with `--force-with-lease`. *NEVER* merge master into it.
 
-For a follow-up commit on an open PR, build and run the tests it touches, then push. The style checks, the full test suite and CI run after the push. *NEVER* sit in a loop waiting for them. Launch them detached, so the human can keep working with you while they run, and report the results once they're in. A failure found later goes on top as its own commit.
+For a follow-up commit on an open PR, build and run the tests it touches, then push. The style checks, the full test suite, the review and CI run after the push. *NEVER* sit in a loop waiting for them. Launch them detached, so the human can keep working with you while they run, and report the results once they're in. A failure found later goes on top as its own commit.
 
 The commit message is where the reasoning lives. Say what was wrong and why this is the fix, in a paragraph. Every "why" about the diff that you were tempted to put in a comment goes here instead. A "why" about the game or the platform stays in the source, see Comments.
 
 Keep pull request descriptions short - a few sentences on what was done and how, and that's it. Two or three paragraphs at most, humans don't want to read an essay. The evidence you gathered along the way belongs in a comment on the PR if it belongs anywhere.
 
-Open every pull request as a draft, and run the review on it, see Review. Once the findings are fixed, mark the PR ready and put the `🤖 Human Needed` label on it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add to a pull request, and you *NEVER* remove a label, this one included.
+Open every pull request as a draft. Once its review leaves nothing to fix, see Review, mark the draft ready and put the `🤖 Human Needed` label on it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add to a pull request, and you *NEVER* remove a label, this one included.
 
 # Review
 
-Every pull request you open gets a review by subagents, and nobody has to ask for it. Run it as soon as the PR is open and holds the whole change, and again after every later change to the PR, be it a rework, a batch of fixes or a rebase that needed edits. A round after fixes can read only the fixes. *NEVER* tell a human that a PR is ready while it holds a change no review has read. When it holds one, say so.
+Every pull request you open gets a review by subagents, and nobody has to ask for it. Run it as soon as the PR is open and holds the whole change, and again after every later change to the PR, a rebase that needed edits included. *NEVER* tell a human that a PR is ready while it holds a change no review has read. When it holds one, say so.
 
-Asked for or not, a review is these, run side by side:
+Asked for or not, a review runs these side by side:
 * The `code-review` skill at `xhigh`, or at `max` for a big diff.
-* An agent on the tests, the comments, the doxygen blocks and the names, checked against this document and `HACKING.md`. It looks for what a bug hunt misses, like a test that no longer tests anything or a comment that isn't true.
-* An agent on the design. It looks for duplicated logic and classes, for a file, class or layer that doesn't need to exist, and for a direction the change takes only halfway.
-* When the human has pushed back on something in the session, or named a focus for the review, one more agent that gets the human's words. It works out what kind of problem they point at, and looks for more of that kind in the PR.
+* An agent on the tests, the comments, the doxygen blocks and the names, checked against this document and `HACKING.md`. It looks for things like a test that no longer tests anything or a comment that isn't true.
+* An agent on the design. It questions the design decisions and the direction of the change, like duplicated logic and classes, a file, class or layer that doesn't need to exist, or a direction taken only halfway.
+* When the human has pushed back on the work in the session, or named a focus for the review, one more agent that gets the human's words. It works out what kind of problem they point at, and looks for more of that kind in the whole PR.
 
-Review agents *NEVER* modify the working tree.
+A review *NEVER* modifies the working tree. Every agent's brief says so, and names the head to review.
 
-A finding is a lead, not a fact. Before fixing or reporting one, check that its scenario can happen and that the consequence is real. Fix what holds up, then review the fixes, and stop when a round leaves nothing to fix. When the human asked for a report, or the PR isn't yours and nobody told you to push to it, don't fix anything.
+Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then review the fixes, and stop when a round leaves nothing to fix. A round on fixes needs only the parts whose findings you fixed, and it reads the fixes with the tests and callers of what they change. Fixes that reshape the PR get a full round. A finding that goes against a decision the human made goes into the report, not into a fix. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
 
-Then report to the human. Say which head the review covered, and for each finding whether you fixed it or left it alone and why.
+Then report to the human in the session, not in a comment on the PR. Say which head the review covered, and for each finding what you did about it and why.
 
 # Issues
 
