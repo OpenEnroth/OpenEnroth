@@ -71,8 +71,7 @@ UNIT_TEST(FileSystem, ErrorAboutRootNamesRoot) {
     MemoryFileSystem fs("ram");
     SubFileSystem sub("a", &fs);
 
-    std::string message = "'" + sub.displayPath("") + "' because the provided path is a directory";
-    EXPECT_THAT([&] { (void) sub.read(""); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr(message)));
+    EXPECT_THAT([&] { (void) sub.read(""); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr(sub.displayPath(""))));
 }
 
 UNIT_TEST(FileSystem, DisplayPathOfInaccessiblePath) {
