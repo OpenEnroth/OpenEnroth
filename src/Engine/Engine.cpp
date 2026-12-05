@@ -726,9 +726,7 @@ static std::vector<std::string> levelSpriteNames() {
     bool seasonal = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR && engine->config->graphics.SeasonsChange.value();
     for (const LevelDecoration &decoration : pLevelDecorations) {
         int spriteId = pDecorationTable->decoration(decoration.uDecorationDescID)->uSpriteID;
-        spriteIds.insert(spriteId);
-        if (seasonal)
-            spriteIds.insert(spriteIdForSeason(spriteId, pParty->uCurrentMonth));
+        spriteIds.insert(seasonal ? spriteIdForSeason(spriteId, pParty->uCurrentMonth) : spriteId);
     }
 
     for (const SpriteObject &object : pSpriteObjects)
