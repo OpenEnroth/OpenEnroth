@@ -2,6 +2,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <memory>
 
 #include "GUI/GUIFont.h"
@@ -17,7 +18,7 @@ class AssetsManager {
 
     /**
      * Removes an image from the cache if nobody else holds it. An image that's still held stays cached until
-     * `releaseUnusedImages()` finds it unused.
+     * `releaseUnusedImagesExcept()` finds it unused.
      *
      * @param image                     Image returned by one of the getters below, moved in and left empty. Can be
      *                                  null, and can be an image that's not in the cache, then this function does
@@ -37,9 +38,13 @@ class AssetsManager {
     const std::shared_ptr<GraphicsImage> &getSprite(std::string_view name);
 
     /**
-     * Removes all images that are held by nothing but the cache.
+     * Removes all images that are held by nothing but the cache, apart from the ones named.
+     *
+     * @param bitmapNamesToKeep         Names as passed to `getBitmap()`, in lower case.
+     * @param spriteNamesToKeep         Names as passed to `getSprite()`, in lower case.
      */
-    void releaseUnusedImages();
+    void releaseUnusedImagesExcept(const std::unordered_set<std::string> &bitmapNamesToKeep,
+                                   const std::unordered_set<std::string> &spriteNamesToKeep);
 
     std::unique_ptr<GUIFont> pFontBookOnlyShadow;
     std::unique_ptr<GUIFont> pFontBookLloyds;

@@ -46,6 +46,13 @@ struct SpriteFrameTable {
     void InitializeSprite(int spriteId);
 
     /**
+     * @param spriteId                  Index of an animation's first frame in `pSpriteSFrames`.
+     * @return                          Names in sprites.lod of the images that the frames of the animation show. A
+     *                                  name can come up more than once. Empty if the index is outside of the table.
+     */
+    std::vector<std::string> imageNames(int spriteId) const;
+
+    /**
      * @param pSpriteName               Name of the sprite to find. Names are case-insensitive.
      * @return                          Index in `pSpriteSFrames` for the sprite, or 0 if sprite wasn't found.
      *                                  Conveniently, sprite 0 is a dummy sprite that actually exists.

@@ -44,6 +44,7 @@
 #include "Engine/PartyPlacement.h"
 #include "Engine/Random/Random.h"
 #include "Engine/SaveLoad.h"
+#include "Engine/Seasons.h"
 #include "Engine/Snapshots/TableSerialization.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Spells/CastSpellInfo.h"
@@ -90,6 +91,7 @@
 #include "Library/Logger/Logger.h"
 #include "Library/BuildInfo/BuildInfo.h"
 
+#include "Utility/String/Ascii.h"
 #include "Utility/String/Transformations.h"
 
 /*
@@ -682,6 +684,62 @@ static void repairClickableFaces(std::span<BLVFace> faces, const EvtProgram &eve
     }
 }
 
+/**
+ * @return                              Lowercased names of the bitmaps that the loaded level draws and that nothing
+ *                                      holds when the load ends: the water animation, the frames of animated face
+ *                                      textures, and the terrain tiles.
+ */
+static std::unordered_set<std::string> levelBitmapNames() {
+    std::unordered_set<std::string> result;
+    for (int i = 0; i < 7; i++)
+        result.insert(fmt::format("hdwtr{:03}", i)); // The renderer starts every level's texture arrays with these.
+
+    std::unordered_set<int> animationIds;
+    for (const BLVFace &face : uCurrentlyLoadedLevelType == LEVEL_INDOOR ? pIndoor->faces : pOutdoor->faces)
+        if (face.IsAnimated())
+            animationIds.insert(face.animationId);
+    for (int animationId : animationIds)
+        for (const std::string &name : pTextureFrameTable->animationTextureNames(animationId))
+            result.insert(ascii::toLower(name));
+
+    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
+        std::unordered_set<int> tileIds;
+        for (int y = 0; y < 127; y++)
+            for (int x = 0; x < 127; x++)
+                tileIds.insert(pOutdoor->pTerrain.tileIdByGrid({x, y}));
+        for (int tileId : tileIds)
+            result.insert(ascii::toLower(pTileTable->tile(tileId).textureName));
+    }
+
+    return result;
+}
+
+/**
+ * @return                              Lowercased names in sprites.lod of the images that the actors, decorations
+ *                                      and sprite objects of the loaded level show.
+ */
+static std::unordered_set<std::string> levelSpriteNames() {
+    std::unordered_set<int> spriteIds;
+    for (const Actor &actor : pActors)
+        spriteIds.insert(actor.spriteIds.begin(), actor.spriteIds.end());
+
+    bool seasonal = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR && engine->config->graphics.SeasonsChange.value();
+    for (const LevelDecoration &decoration : pLevelDecorations) {
+        int spriteId = pDecorationTable->decoration(decoration.uDecorationDescID)->uSpriteID;
+        spriteIds.insert(seasonal ? spriteIdForSeason(spriteId, pParty->uCurrentMonth) : spriteId);
+    }
+
+    for (const SpriteObject &object : pSpriteObjects)
+        if (object.uObjectDescID)
+            spriteIds.insert(pObjectTable->pObjects[object.uObjectDescID].uSpriteID);
+
+    std::unordered_set<std::string> result;
+    for (int spriteId : spriteIds)
+        for (const std::string &name : pSpriteFrameTable->imageNames(spriteId))
+            result.insert(ascii::toLower(name));
+    return result;
+}
+
 //----- (00464866) --------------------------------------------------------
 void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     engine->ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
@@ -762,6 +820,8 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     memset(&render->pBillboardRenderListD3D, 0, sizeof(render->pBillboardRenderListD3D));
     render->pSortedBillboardRenderListD3D.fill(nullptr);
     pGameLoadingUI_ProgressBar->Release();
+
+    assets->releaseUnusedImagesExcept(levelBitmapNames(), levelSpriteNames());
 }
 
 //----- (004647AB) --------------------------------------------------------
@@ -955,8 +1015,9 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     if (mouse)
         mouse->SetCursorImage("MICON1");
 
-    // Render billboards are used in hit tests, but we're releasing textures, so can't use them anymore.
-    render->uNumBillboardsToDraw = 0;
+    // Billboards are used in hit tests, and they point at images that the next level load can free.
+    uNumBillboardsToDraw = 0; // Size of `pBillboardRenderList`.
+    render->uNumBillboardsToDraw = 0; // Size of `pBillboardRenderListD3D`.
 
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Release();
@@ -975,8 +1036,6 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
 
     windowManager.DeleteAllVisibleWindows();
     equipmentHitMap.clear();
-
-    assets->releaseUnusedImages(); // Particles, projectiles, the hit map and windows hold images, so this comes last.
 }
 
 //----- (00461103) --------------------------------------------------------

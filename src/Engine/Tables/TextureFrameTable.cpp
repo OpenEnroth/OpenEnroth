@@ -1,7 +1,9 @@
 #include "TextureFrameTable.h"
 
 #include <cassert>
+#include <iterator>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -46,6 +48,19 @@ const std::shared_ptr<GraphicsImage> &TextureFrameTable::animationFrame(int anim
     for (i = animationId; t >= _frames[i].frameLength; i++)
         t -= _frames[i].frameLength;
     return loadTexture(i);
+}
+
+std::vector<std::string> TextureFrameTable::animationTextureNames(int animationId) const {
+    if (animationId < 0 || animationId >= std::ssize(_frames))
+        return {};
+
+    std::vector<std::string> result;
+    for (int frameId = animationId;; frameId++) {
+        result.push_back(_frames[frameId].textureName);
+        if (!(_frames[frameId].flags & FRAME_HAS_MORE))
+            break;
+    }
+    return result;
 }
 
 void TextureFrameTable::resetLoadedTextures() {
