@@ -15,6 +15,6 @@ struct SpawnPoint {
     ItemTreasureLevel treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
     int encounterIndex = 0; // Index into `MapData::encounters`, the map encounter to spawn monsters from.
     std::optional<MonsterTier> singleMonsterTier; // Tier of all monsters, and one monster instead of a rolled count unless `SpawnEncounter` gets a count.
-    uint16_t attributes = 0; // Bit 1 set spawns monsters only while the map is on alert, clear only while it isn't.
+    bool spawnsOnAlert = false; // Monsters spawn only while `GetAlertStatus()` matches this.
     unsigned int group = 0;
 };

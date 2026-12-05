@@ -44,7 +44,6 @@
 #include "Utility/Memory/MemSet.h"
 #include "Utility/String/Ascii.h"
 #include "Utility/MapAccess.h"
-#include "Utility/Exception.h"
 
 /**
  * Mapping used for beacon map id serialization.
@@ -1597,17 +1596,21 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
     if (dst->type == OBJECT_Actor) {
         // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
         int index = src.treasureLevelOrMonsterIndex - 1;
-        if (index < 0 || index >= 12)
-            throw Exception("Actor spawn point has monster index {}, expected 1 to 12", src.treasureLevelOrMonsterIndex);
         dst->treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
-        dst->encounterIndex = index % 3;
-        if (index >= 3)
-            dst->singleMonsterTier = static_cast<MonsterTier>(index / 3 - 1);
+        if (index < 0 || index >= 12) {
+            MM_ERROR("Skipping actor spawn point at ({}, {}, {}), its monster index is {}, expected 1 to 12",
+                     src.position.x, src.position.y, src.position.z, src.treasureLevelOrMonsterIndex);
+            dst->type = OBJECT_None;
+        } else {
+            dst->encounterIndex = index % 3;
+            if (index >= 3)
+                dst->singleMonsterTier = static_cast<MonsterTier>(index / 3 - 1);
+        }
     } else {
         assert(dst->type == OBJECT_Sprite);
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
     }
-    dst->attributes = src.attributes;
+    dst->spawnsOnAlert = src.attributes & 1;
     dst->group = src.group;
 }
 
