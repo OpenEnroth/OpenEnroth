@@ -22,8 +22,7 @@ target_link_libraries(library_compression
 if(OE_BUILD_TESTS)
     set(TEST_LIBRARY_COMPRESSION_SOURCES
             Tests/Compression_ut.cpp
-            Tests/ZlibInputStream_ut.cpp
-            Tests/ZlibOutputStream_ut.cpp)
+            Tests/ZlibStreams_ut.cpp)
 
     add_library(test_library_compression OBJECT ${TEST_LIBRARY_COMPRESSION_SOURCES})
     target_link_libraries(test_library_compression PUBLIC testing_unit library_compression)

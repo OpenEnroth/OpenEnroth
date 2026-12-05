@@ -7,6 +7,7 @@
 #include <array>
 #include <limits>
 #include <memory>
+#include <utility>
 
 ZlibOutputStream::ZlibOutputStream() = default;
 
@@ -21,8 +22,8 @@ ZlibOutputStream::~ZlibOutputStream() {
 void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
     assert(target && target->isOpen());
 
-    _stream = std::make_unique<z_stream>();
-    int res = deflateInit(_stream.get(), Z_DEFAULT_COMPRESSION);
+    _zstream = std::make_unique<z_stream>();
+    int res = deflateInit(_zstream.get(), Z_DEFAULT_COMPRESSION);
     assert(res == Z_OK);
 
     _target = target;
@@ -36,19 +37,19 @@ void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
     if (size < _bufSize) {
         // Small write: fill the buffer, compress it, and buffer the rest.
         size_t head = buffer->write(data, buffer->remaining());
-        compress(buffer->start(), buffer->used(), Z_NO_FLUSH);
+        deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
         *buffer = emptyBuffer();
         buffer->write(static_cast<const char *>(data) + head, size - head);
     } else {
         // Large write, or no buffer: compress what's buffered, then the data straight from the caller.
-        compress(buffer->start(), buffer->used(), Z_NO_FLUSH);
-        compress(data, size, Z_NO_FLUSH);
+        deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
+        deflateToTarget(data, size, Z_NO_FLUSH);
         *buffer = emptyBuffer();
     }
 }
 
 void ZlibOutputStream::_flush(Buffer *buffer) {
-    compress(buffer->start(), buffer->used(), Z_SYNC_FLUSH);
+    deflateToTarget(buffer->start(), buffer->used(), Z_SYNC_FLUSH);
     *buffer = emptyBuffer();
     _target->flush();
 }
@@ -56,18 +57,19 @@ void ZlibOutputStream::_flush(Buffer *buffer) {
 void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
     assert(isOpen());
 
+    Buffer pending = std::exchange(*buffer, emptyBuffer()); // deflate refuses input once a finish has started.
     if (canThrow) {
-        compress(buffer->start(), buffer->used(), Z_FINISH);
+        deflateToTarget(pending.start(), pending.used(), Z_FINISH);
     } else {
         try {
-            compress(buffer->start(), buffer->used(), Z_FINISH);
+            deflateToTarget(pending.start(), pending.used(), Z_FINISH);
         } catch (...) {
             // Closing from a destructor, so an error from the target is dropped.
         }
     }
 
-    deflateEnd(_stream.get());
-    _stream.reset();
+    deflateEnd(_zstream.get());
+    _zstream.reset();
     _buf.reset();
     _bufSize = 0;
     _target = nullptr;
@@ -75,8 +77,8 @@ void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
     base_type::_close(buffer, canThrow);
 }
 
-void ZlibOutputStream::compress(const void *data, size_t size, int flush) {
-    if (size == 0 && flush == Z_NO_FLUSH)
+void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushMode) {
+    if (size == 0 && flushMode == Z_NO_FLUSH)
         return;
 
     std::array<Bytef, 16 * 1024> chunk;
@@ -84,18 +86,18 @@ void ZlibOutputStream::compress(const void *data, size_t size, int flush) {
     while (true) {
         uInt pieceSize = static_cast<uInt>(std::min<size_t>(size, std::numeric_limits<uInt>::max()));
         size -= pieceSize;
-        _stream->next_in = const_cast<Bytef *>(pos);
-        _stream->avail_in = pieceSize;
+        _zstream->next_in = const_cast<Bytef *>(pos);
+        _zstream->avail_in = pieceSize;
         pos += pieceSize;
 
         do {
-            _stream->next_out = chunk.data();
-            _stream->avail_out = static_cast<uInt>(chunk.size());
-            int res = deflate(_stream.get(), size == 0 ? flush : Z_NO_FLUSH);
+            _zstream->next_out = chunk.data();
+            _zstream->avail_out = static_cast<uInt>(chunk.size());
+            int res = deflate(_zstream.get(), size == 0 ? flushMode : Z_NO_FLUSH);
             assert(res != Z_STREAM_ERROR);
-            _target->write(chunk.data(), chunk.size() - _stream->avail_out);
-        } while (_stream->avail_out == 0);
-        assert(_stream->avail_in == 0);
+            _target->write(chunk.data(), chunk.size() - _zstream->avail_out);
+        } while (_zstream->avail_out == 0);
+        assert(_zstream->avail_in == 0);
 
         if (size == 0)
             return;

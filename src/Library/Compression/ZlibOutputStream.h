@@ -11,7 +11,8 @@ struct z_stream_s;
  * Output stream that compresses the data written into it, and writes a zlib stream (RFC 1950) into the target stream.
  * The result is the same format that `zlib::compress` produces.
  *
- * Closing this stream finishes the zlib stream, but leaves the target open.
+ * Flushing this stream does a zlib sync flush and then flushes the target, so that everything written so far can be
+ * decompressed from the target. Closing this stream finishes the zlib stream, but leaves the target open.
  */
 class ZlibOutputStream : public OutputStream {
     using base_type = OutputStream;
@@ -23,8 +24,8 @@ class ZlibOutputStream : public OutputStream {
 
     /**
      * @param target                    Stream to write the compressed data into. Must outlive this stream.
-     * @param bufferSize                Size of the internal write buffer. Zero means no buffer, and then every write
-     *                                  goes straight into zlib.
+     * @param bufferSize                Size of the internal write buffer. Writes of at least this size, or every write
+     *                                  when it's zero, go straight into zlib.
      */
     explicit ZlibOutputStream(OutputStream *target, size_t bufferSize = DEFAULT_BUFFER_SIZE);
     virtual ~ZlibOutputStream();
@@ -33,8 +34,8 @@ class ZlibOutputStream : public OutputStream {
      * Opens the stream for writing into the given target.
      *
      * @param target                    Stream to write the compressed data into. Must outlive this stream.
-     * @param bufferSize                Size of the internal write buffer. Zero means no buffer, and then every write
-     *                                  goes straight into zlib.
+     * @param bufferSize                Size of the internal write buffer. Writes of at least this size, or every write
+     *                                  when it's zero, go straight into zlib.
      */
     void open(OutputStream *target, size_t bufferSize = DEFAULT_BUFFER_SIZE);
 
@@ -43,12 +44,12 @@ class ZlibOutputStream : public OutputStream {
     virtual void _flush(Buffer *buffer) override;
     virtual void _close(Buffer *buffer, bool canThrow) override;
 
-    void compress(const void *data, size_t size, int flush);
+    void deflateToTarget(const void *data, size_t size, int flushMode);
     [[nodiscard]] Buffer emptyBuffer() const;
 
  private:
     OutputStream *_target = nullptr;
-    std::unique_ptr<z_stream_s> _stream;
+    std::unique_ptr<z_stream_s> _zstream;
     std::unique_ptr<char[]> _buf;
     size_t _bufSize = 0;
 };

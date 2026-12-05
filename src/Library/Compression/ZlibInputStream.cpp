@@ -23,15 +23,15 @@ void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
     assert(source && source->isOpen());
     assert(bufferSize > 0 && bufferSize <= std::numeric_limits<uInt>::max());
 
-    _stream = std::make_unique<z_stream>();
-    int res = inflateInit(_stream.get());
+    _zstream = std::make_unique<z_stream>();
+    int res = inflateInit(_zstream.get());
     assert(res == Z_OK);
 
     _source = source;
     _buf = std::make_unique<char[]>(bufferSize);
     _sourceBuf = std::make_unique<char[]>(bufferSize);
     _bufSize = bufferSize;
-    _finished = false;
+    _streamEnded = false;
     base_type::open({}, static_cast<size_t>(-1), source->displayPath());
 }
 
@@ -39,12 +39,12 @@ size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
     assert(buffer->remaining() == 0);
 
     if (data && size >= _bufSize)
-        return uncompress(data, size);
+        return inflateInto(data, size);
 
     // Small read, skip or refill. A large skip goes through the buffer chunk by chunk.
     size_t bytesDone = 0;
     while (true) {
-        size_t bytesBuffered = uncompress(_buf.get(), _bufSize);
+        size_t bytesBuffered = inflateInto(_buf.get(), _bufSize);
         buffer->reset(_buf.get(), _buf.get(), _buf.get() + bytesBuffered);
         size_t chunkSize = std::min(size - bytesDone, bytesBuffered);
         if (data) {
@@ -53,7 +53,7 @@ size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
             buffer->skip(chunkSize);
         }
         bytesDone += chunkSize;
-        if (bytesDone == size || bytesBuffered < _bufSize)
+        if (bytesDone == size || _streamEnded)
             return bytesDone;
     }
 }
@@ -61,33 +61,33 @@ size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
 void ZlibInputStream::_close(bool canThrow) {
     assert(isOpen());
 
-    inflateEnd(_stream.get());
-    _stream.reset();
+    inflateEnd(_zstream.get());
+    _zstream.reset();
     _source = nullptr;
     _buf.reset();
     _sourceBuf.reset();
     _bufSize = 0;
-    _finished = false;
+    _streamEnded = false;
 
     base_type::_close(canThrow);
 }
 
-size_t ZlibInputStream::uncompress(void *data, size_t size) {
+size_t ZlibInputStream::inflateInto(void *data, size_t size) {
     size_t bytesRead = 0;
-    while (bytesRead < size && !_finished) {
-        if (_stream->avail_in == 0) {
-            _stream->next_in = reinterpret_cast<Bytef *>(_sourceBuf.get());
-            _stream->avail_in = static_cast<uInt>(_source->read(_sourceBuf.get(), _bufSize));
+    while (bytesRead < size && !_streamEnded) {
+        if (_zstream->avail_in == 0) {
+            _zstream->next_in = reinterpret_cast<Bytef *>(_sourceBuf.get());
+            _zstream->avail_in = static_cast<uInt>(_source->read(_sourceBuf.get(), _bufSize));
         }
 
         size_t chunkSize = std::min<size_t>(size - bytesRead, std::numeric_limits<uInt>::max());
-        _stream->next_out = static_cast<Bytef *>(data) + bytesRead;
-        _stream->avail_out = static_cast<uInt>(chunkSize);
-        int res = inflate(_stream.get(), Z_NO_FLUSH);
-        bytesRead += chunkSize - _stream->avail_out;
+        _zstream->next_out = static_cast<Bytef *>(data) + bytesRead;
+        _zstream->avail_out = static_cast<uInt>(chunkSize);
+        int res = inflate(_zstream.get(), Z_NO_FLUSH);
+        bytesRead += chunkSize - _zstream->avail_out;
 
         if (res == Z_STREAM_END) {
-            _finished = true;
+            _streamEnded = true;
         } else if (res != Z_OK) {
             throw Exception("Cannot decompress '{}': the zlib stream is corrupt", displayPath());
         }

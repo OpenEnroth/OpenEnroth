@@ -12,8 +12,11 @@ struct z_stream_s;
  * `zlib::compress` and `ZlibOutputStream` produce.
  *
  * The source is read in chunks of the buffer size, so it can be read past the end of the zlib stream. Data after the
- * end of the zlib stream is ignored. Reading throws if the zlib stream is broken or cut short, and the checksum is
- * checked when reading reaches the end of the zlib stream.
+ * end of the zlib stream is ignored, and closing this stream leaves the source open.
+ *
+ * Reading throws if the zlib stream is broken, cut short or fails its checksum. The checksum is only checked once a
+ * read hits the end of the zlib stream, so a caller that reads exactly the size it expects should then check that the
+ * next read returns nothing.
  */
 class ZlibInputStream : public InputStream {
     using base_type = InputStream;
@@ -26,8 +29,8 @@ class ZlibInputStream : public InputStream {
     /**
      * @param source                    Stream to read the compressed data from. Must outlive this stream.
      * @param bufferSize                Size of each of the internal buffers, one for the compressed data and one for
-     *                                  the decompressed data. Reads that don't fit into the buffer decompress straight
-     *                                  into the caller's memory.
+     *                                  the decompressed data. Must be positive. Reads of at least this size decompress
+     *                                  straight into the caller's memory.
      */
     explicit ZlibInputStream(InputStream *source, size_t bufferSize = DEFAULT_BUFFER_SIZE);
     virtual ~ZlibInputStream();
@@ -37,8 +40,8 @@ class ZlibInputStream : public InputStream {
      *
      * @param source                    Stream to read the compressed data from. Must outlive this stream.
      * @param bufferSize                Size of each of the internal buffers, one for the compressed data and one for
-     *                                  the decompressed data. Reads that don't fit into the buffer decompress straight
-     *                                  into the caller's memory.
+     *                                  the decompressed data. Must be positive. Reads of at least this size decompress
+     *                                  straight into the caller's memory.
      */
     void open(InputStream *source, size_t bufferSize = DEFAULT_BUFFER_SIZE);
 
@@ -46,13 +49,13 @@ class ZlibInputStream : public InputStream {
     virtual size_t _underflow(void *data, size_t size, Buffer *buffer) override;
     virtual void _close(bool canThrow) override;
 
-    size_t uncompress(void *data, size_t size);
+    size_t inflateInto(void *data, size_t size);
 
  private:
     InputStream *_source = nullptr;
-    std::unique_ptr<z_stream_s> _stream;
+    std::unique_ptr<z_stream_s> _zstream;
     std::unique_ptr<char[]> _buf; // Decompressed data.
     std::unique_ptr<char[]> _sourceBuf; // Compressed data read from the source.
     size_t _bufSize = 0;
-    bool _finished = false; // Whether the end of the zlib stream was reached.
+    bool _streamEnded = false;
 };
