@@ -39,14 +39,9 @@ void FileOutputStream::open(PathView path, size_t bufferSize) {
 }
 
 void FileOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
-    if (size == 0) {
-        // Making room for writeInPlace: write out the full buffer and start a fresh one.
-        writeBuffer(*buffer, true);
-        if (!_buf)
-            _buf = std::make_unique<char[]>(_bufSize);
-        buffer->reset(_buf.get(), _buf.get(), _buf.get() + _bufSize);
-    } else if (size < _bufSize) {
-        // Small write: fill current buffer, write it all out, put the tail into a fresh buffer.
+    if (size < _bufSize) {
+        // Small write, or making room for writeInPlace: fill current buffer, write it all out, put the tail into a fresh
+        // buffer.
         size_t head = buffer->write(data, buffer->remaining());
         writeBuffer(*buffer, true);
         data = static_cast<const char *>(data) + head;

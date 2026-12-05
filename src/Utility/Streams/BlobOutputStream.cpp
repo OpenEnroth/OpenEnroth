@@ -23,12 +23,6 @@ void BlobOutputStream::open(Blob *target, std::string_view displayPath) {
 }
 
 void BlobOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
-    if (size == 0) {
-        assert(buffer->remaining() == 0); // MemoryScratchpad::materialize needs every chunk but the last to be full.
-        *buffer = _scratchpad.next();
-        return;
-    }
-
     size_t head = buffer->write(data, buffer->remaining());
     data = static_cast<const char *>(data) + head;
     size -= head;

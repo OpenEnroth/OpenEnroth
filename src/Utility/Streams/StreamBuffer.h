@@ -82,10 +82,11 @@ class StreamBuffer {
     }
 
     size_t write(const void *src, size_t size) requires (!std::is_const_v<T>) {
-        assert(src);
+        assert(src || size == 0);
         assert(size <= remaining());
 
-        memcpy(_pos, src, size);
+        if (size > 0) // memcpy can't take a null src, even for zero bytes.
+            memcpy(_pos, src, size);
         _pos += size;
         return size;
     }
