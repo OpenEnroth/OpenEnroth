@@ -29,7 +29,7 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
     _target = target;
     _bufSize = bufferSize;
     if (bufferSize > 0)
-        _buf = std::make_unique<char[]>(bufferSize);
+        _buf = std::make_unique_for_overwrite<char[]>(bufferSize);
     base_type::open(emptyBuffer(), target->displayPath());
 }
 

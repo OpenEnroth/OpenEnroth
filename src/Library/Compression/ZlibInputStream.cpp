@@ -28,8 +28,8 @@ void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
     assert(res == Z_OK);
 
     _source = source;
-    _buf = std::make_unique<char[]>(bufferSize);
-    _sourceBuf = std::make_unique<char[]>(bufferSize);
+    _buf = std::make_unique_for_overwrite<char[]>(bufferSize);
+    _sourceBuf = std::make_unique_for_overwrite<char[]>(bufferSize);
     _bufSize = bufferSize;
     _streamEnded = false;
     base_type::open({}, static_cast<size_t>(-1), source->displayPath());
