@@ -9,6 +9,7 @@
 
 #include "Library/Serialization/Serialization.h"
 
+#include "Utility/Exception.h"
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
@@ -62,15 +63,16 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
     };
 
     auto parseEncounter = [&](std::string_view chance, std::string_view monsterName, std::string_view difficulty,
-                              std::string_view count) {
+                              std::string_view countRange) {
         MapEncounter result;
         std::string name = unquote(monsterName);
         if (name != "0") // mapstats.txt writes "0" for a missing encounter.
             result.monsterType = monsterTable.monsterTypeByName(name);
         result.chance = fromString<int>(chance);
         result.difficulty = fromString<int>(difficulty);
-        assert(result.monsterType == MONSTER_TYPE_INVALID || (result.difficulty >= 1 && result.difficulty <= 5));
-        parseRange(count, &result.minCount, &result.maxCount);
+        if (result.monsterType != MONSTER_TYPE_INVALID && (result.difficulty < 1 || result.difficulty > 5))
+            throw Exception("Map encounter '{}' has difficulty {}, expected 1 to 5", name, result.difficulty);
+        parseRange(countRange, &result.minCount, &result.maxCount);
         return result;
     };
 

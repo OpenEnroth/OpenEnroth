@@ -18,7 +18,6 @@ MonsterId MonsterTable::GetMonsterIDByName(std::string_view pMonsterName) const 
 }
 
 MonsterType MonsterTable::monsterTypeByName(std::string_view name) const {
-    // MM7 and MM8 name the tiers "<name> A", "<name> B" and "<name> C", MM6 has no space.
-    MonsterId monsterId = GetMonsterIDByName(fmt::format("{} A", name));
+    MonsterId monsterId = GetMonsterIDByName(fmt::format("{} A", name)); // TODO(captainurist): MM6 has no space before the tier letter.
     return monsterId == MONSTER_INVALID ? MONSTER_TYPE_INVALID : monsterTypeForMonsterId(monsterId);
 }

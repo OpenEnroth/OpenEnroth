@@ -108,5 +108,16 @@ class EvtInterpreter {
      EvtTargetCharacter _who = CHOOSE_PARTY;
 };
 
+/**
+ * @offset 0x448CF4
+ *
+ * @param encounterIndex                Index into the current map's `MapData::encounters`.
+ * @param tier                          Tier of the monsters, `std::nullopt` to roll a tier for each monster.
+ * @param count                         Number of monsters, `std::nullopt` for one if `tier` is set, or a roll in the
+ *                                      encounter's count range if not.
+ * @param pos                           Where to spawn the monsters.
+ * @param group                         Actor group of the monsters.
+ * @param uniqueNameIndex               Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
+ */
 void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, std::optional<int> count, Vec3f pos, int group,
                    int uniqueNameIndex);

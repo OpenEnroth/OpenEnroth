@@ -1117,14 +1117,16 @@ void Game::processQueuedMessages() {
                     // Encounters when resting
                     if ((grng->random(100) + 1) <= mapData->encounterChance && !engine->config->debug.NoActors.value()) {
                         int encRand = grng->random(100) + 1;
-                        int encIndex = 2;
+                        int encounterIndex;
                         if (encRand <= mapData->encounters[0].chance) {
-                            encIndex = 0;
+                            encounterIndex = 0;
                         } else if (encRand <= mapData->encounters[0].chance + mapData->encounters[1].chance) {
-                            encIndex = 1;
+                            encounterIndex = 1;
+                        } else {
+                            encounterIndex = 2;
                         }
 
-                        if (SpawnEncounterMonsters(*mapData, encIndex)) {
+                        if (SpawnEncounterMonsters(*mapData, encounterIndex)) {
                             pParty->pCharacters[grng->random(pParty->pCharacters.size())].conditions.reset(CONDITION_SLEEP);
                             Rest(Duration::fromHours(1) + Duration::fromMinutes(grng->random(6)));
                             remainingRestTime = Duration();
