@@ -2,7 +2,8 @@
 name: Bug report
 about: Create a report to help us improve
 title: ''
-labels: 'bug'
+labels: ''
+type: 'Bug'
 assignees: ''
 
 ---
@@ -22,8 +23,8 @@ A clear and concise description of what you expected to happen.
 
 **Environment (please complete the following information):**
  - OS: [e.g. Windows, Linux, OSX]
- - Architecture [e.g. x86, x64i]
- - Version [e.g. Windows 10, Ubuntu 18.04, OSX 10.15]
+ - Architecture: [e.g. x86, x64]
+ - Version: [e.g. Windows 10, Ubuntu 18.04, OSX 10.15]
 
 **Screenshots**
 If applicable, add screenshots to help explain your problem.
