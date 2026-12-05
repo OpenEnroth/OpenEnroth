@@ -32,7 +32,7 @@ Asked for or not, a review runs these side by side:
 * The `code-review` skill on the PR, at `xhigh`. A big diff, 2000 or more lines added and removed in total, gets `max` instead. A PR that only moves code stays at `xhigh`.
 * An agent on the tests, the comments, the doxygen blocks and the names, checked against this document and `HACKING.md`. It looks for things like a test that no longer tests anything or a comment that isn't true.
 * An agent on the design. It questions the design decisions and the direction of the change, like duplicated logic and classes, a file, class or layer that doesn't need to exist, or a direction taken only halfway.
-* When the human has pushed back on the work, in the session or in comments on the PR, or named a focus for the review, one more agent that gets the human's words. It works out what kind of problem they point at, and looks for more of that kind in the whole PR, even when the round reads only a change.
+* When the human has pushed back on the work, in the session or in comments on the PR, or named a focus for the review, one more agent that gets the human's words. It works out what kind of problem they point at, and looks for more of that kind in the whole PR. It reads the whole PR in a later round too, where the skill and the other agents read only the latest change.
 
 Only the first round on a PR reads all of it. Every later round, on fixes or on a later change, reads only that change, with the tests and callers of what it touches. It runs the skill when the change touches code, and an agent when it touches what that agent looks at. A change that reshapes the PR gets a full round.
 
