@@ -1,6 +1,7 @@
 #include "LowercaseFileSystem.h"
 
 #include <cassert>
+#include <iterator>
 #include <memory>
 #include <vector>
 #include <string>
@@ -103,7 +104,8 @@ bool LowercaseFileSystem::_remove(NormalPathView path) {
 
 std::string LowercaseFileSystem::_displayPath(NormalPathView path) const {
     auto [basePath, node, tail] = walk(path);
-    return _base->displayPath(basePath / tail);
+    basePath /= tail;
+    return _base->displayPath(basePath);
 }
 
 std::tuple<NormalPath, LowercaseFileSystem::Node *, NormalPathView> LowercaseFileSystem::walk(NormalPathView path) const {
@@ -144,8 +146,8 @@ void LowercaseFileSystem::cacheLs(Node *node, NormalPathView basePath) const {
             continue;
         }
 
-        NormalPath baseName(entry.name);
-        assert(baseName.str() == entry.name && baseName.isAccessible());
+        NormalPath baseName(std::move(entry.name));
+        assert(std::ranges::distance(baseName.path().split()) == 1 && baseName.isAccessible());
         _trie.insertOrAssign(node,
                              lowerEntryName,
                              detail::LowercaseFileData(entry.type, std::move(baseName)));

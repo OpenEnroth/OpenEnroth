@@ -25,7 +25,9 @@
 class NormalPath {
  public:
     NormalPath() = default;
-    explicit NormalPath(PathView path);
+    explicit NormalPath(const char *path) : NormalPath(PathView(path)) {}
+    explicit NormalPath(std::string &&path);
+    explicit NormalPath(PathView path) : NormalPath(std::string(path.str())) {}
 
     operator NormalPathView() const MM_LIFETIMEBOUND { // NOLINT: intentionally implicit.
         return NormalPathView(_path);

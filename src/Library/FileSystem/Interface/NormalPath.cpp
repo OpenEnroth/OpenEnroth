@@ -14,10 +14,9 @@ NormalPath operator/(NormalPathView head, NormalPathView tail) {
     return path;
 }
 
-NormalPath::NormalPath(PathView path) {
-    std::string copy(path.str());
-    std::ranges::replace(copy, '\\', '/');
-    _path = Path(std::move(copy));
+NormalPath::NormalPath(std::string &&path) {
+    std::ranges::replace(path, '\\', '/');
+    _path = Path(std::move(path));
     if (!_path.isNormalized())
         _path = _path.normalized();
 
