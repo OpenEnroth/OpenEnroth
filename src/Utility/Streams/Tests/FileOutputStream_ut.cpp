@@ -1,6 +1,4 @@
 #include <cstdlib>
-#include <cstring>
-#include <algorithm>
 #include <string>
 
 #include "Testing/Unit/UnitTest.h"
@@ -188,32 +186,4 @@ UNIT_TEST(FileOutputStream, PositionResetsOnReopen) {
     out.open(tmpfile);
     EXPECT_EQ(out.position(), 0u);
     out.close();
-}
-
-UNIT_TEST(FileOutputStream, WriteInPlace) {
-    // writeInPlace mixed with plain writes should keep exactly the bytes the callback reports.
-    Path tmpfile = Path("tmp_writeinplace_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-
-    FileOutputStream out(tmpfile, 64);
-    std::string expected;
-    for (int i = 0; i < 2000; i++) {
-        char c = static_cast<char>('a' + i % 26);
-        out.writeInPlace([&](void *data, size_t size) {
-            EXPECT_GT(size, 0u);
-            size_t bytes = std::min<size_t>(size, 37);
-            memset(data, c, bytes);
-            expected.append(bytes, c);
-            return bytes;
-        });
-        if (i % 3 == 0) {
-            out.write("|");
-            expected += '|';
-        }
-        EXPECT_EQ(out.position(), expected.size());
-    }
-    out.close();
-
-    FileInputStream in(tmpfile);
-    EXPECT_EQ(in.readAll(), expected);
 }

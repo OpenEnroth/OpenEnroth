@@ -4,6 +4,8 @@
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "Utility/Streams/FileInputStream.h"
+#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/InputStream.h"
 #include "Utility/Streams/MemoryInputStream.h"
 
@@ -55,6 +57,27 @@ class UnsizedInputStream : public InputStream {
     size_t _chunkSize;
     size_t _pos = 0;
 };
+
+static std::string readInPlaceMixed(InputStream *input, size_t size) {
+    std::string result;
+    auto consume = [&](size_t maxSize) {
+        input->readInPlace([&](const void *buffer, size_t bufferSize) {
+            EXPECT_EQ(bufferSize == 0, result.size() == size);
+            size_t bytes = std::min(bufferSize, maxSize);
+            result.append(static_cast<const char *>(buffer), bytes);
+            return bytes;
+        });
+    };
+    while (result.size() < size) {
+        consume(size); // Takes everything buffered, so that the next call has to refill.
+        consume(50);
+        char c;
+        result.append(&c, input->read(&c, 1));
+        EXPECT_EQ(input->position(), result.size());
+    }
+    consume(size);
+    return result;
+}
 
 UNIT_TEST(InputStream, ReadAll) {
     std::string largeString(10000, 'a');
@@ -267,31 +290,22 @@ UNIT_TEST(InputStream, UnsizedReadAllEmpty) {
     EXPECT_EQ(result, "");
 }
 
-UNIT_TEST(InputStream, UnsizedReadInPlace) {
+UNIT_TEST(InputStream, ReadInPlaceRefill) {
     // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
     std::string data;
     for (int i = 0; i < 1000; i++)
         data += static_cast<char>('a' + i % 26);
-    UnsizedInputStream input(data.data(), data.size(), 128);
 
-    std::string result;
-    auto consume = [&](size_t maxSize) {
-        input.readInPlace([&](const void *buffer, size_t size) {
-            EXPECT_EQ(size == 0, result.size() == data.size());
-            size_t bytes = std::min(size, maxSize);
-            result.append(static_cast<const char *>(buffer), bytes);
-            return bytes;
-        });
-    };
-    while (result.size() < data.size()) {
-        consume(data.size()); // Takes everything buffered, so that the next call has to refill.
-        consume(50);
-        char c;
-        result.append(&c, input.read(&c, 1));
-        EXPECT_EQ(input.position(), result.size());
-    }
-    consume(data.size());
-    EXPECT_EQ(result, data);
+    UnsizedInputStream unsized(data.data(), data.size(), 128);
+    EXPECT_EQ(readInPlaceMixed(&unsized, data.size()), data);
+
+    Path tmpfile = Path("tmp_readinplace_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream out(tmpfile);
+    out.write(data);
+    out.close();
+    FileInputStream file(tmpfile, 64);
+    EXPECT_EQ(readInPlaceMixed(&file, data.size()), data);
 }
 
 UNIT_TEST(InputStream, ReadInPlace) {

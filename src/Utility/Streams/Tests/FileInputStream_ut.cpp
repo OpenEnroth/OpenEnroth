@@ -1,5 +1,4 @@
 #include <cstdlib>
-#include <algorithm>
 #include <string>
 
 #include "Testing/Unit/UnitTest.h"
@@ -381,35 +380,3 @@ UNIT_TEST(FileInputStream, PositionResetsOnReopen) {
     in.close();
 }
 
-UNIT_TEST(FileInputStream, ReadInPlace) {
-    // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
-    Path tmpfile = Path("tmp_readinplace_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-
-    std::string data;
-    for (int i = 0; i < 1000; i++)
-        data += static_cast<char>('a' + i % 26);
-    FileOutputStream out(tmpfile);
-    out.write(data);
-    out.close();
-
-    FileInputStream in(tmpfile, 64);
-    std::string result;
-    auto consume = [&](size_t maxSize) {
-        in.readInPlace([&](const void *buffer, size_t size) {
-            EXPECT_EQ(size == 0, result.size() == data.size());
-            size_t bytes = std::min(size, maxSize);
-            result.append(static_cast<const char *>(buffer), bytes);
-            return bytes;
-        });
-    };
-    while (result.size() < data.size()) {
-        consume(data.size()); // Takes everything buffered, so that the next call has to refill.
-        consume(50);
-        char c;
-        result.append(&c, in.read(&c, 1));
-        EXPECT_EQ(in.position(), result.size());
-    }
-    consume(data.size());
-    EXPECT_EQ(result, data);
-}
