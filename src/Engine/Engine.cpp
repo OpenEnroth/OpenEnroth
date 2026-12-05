@@ -823,8 +823,7 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     pGameLoadingUI_ProgressBar->Release();
 
     // Particles, projectiles, the hit map and the billboards point at images without holding them. The reset at the
-    // top emptied all of them but `pBillboardRenderList`, and a frame reads the images in that one only after filling
-    // it anew.
+    // top emptied all of them.
     assets->releaseUnusedImagesExcept(levelBitmapNames(), levelSpriteNames());
 }
 
@@ -1019,8 +1018,9 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     if (mouse)
         mouse->SetCursorImage("MICON1");
 
-    // Render billboards are used in hit tests, and they point at images that the next level load can free.
-    render->uNumBillboardsToDraw = 0;
+    // Billboards are used in hit tests, and they point at images that the next level load can free.
+    uNumBillboardsToDraw = 0; // Size of `pBillboardRenderList`.
+    render->uNumBillboardsToDraw = 0; // Size of `pBillboardRenderListD3D`.
 
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Release();
