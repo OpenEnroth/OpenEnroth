@@ -24,6 +24,16 @@ Keep pull request descriptions short - a few sentences on what was done and how,
 
 Put the `🤖 Human Needed` label on every pull request you open, as part of opening it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add to a pull request, and you *NEVER* remove a label, this one included.
 
+# Review
+
+Every pull request you open gets a review by subagents, and nobody has to ask for it. This is what a human means by "review with agents". Run it as soon as the PR is open and holds the whole change, and again after every change to the code that follows, be it a rework, a batch of fixes or a rebase that had conflicts. A follow-up round can be narrower and read only what changed. A review covers one head, so *NEVER* tell a human that a PR is ready when its head hasn't been reviewed.
+
+Run the `code-review` skill at `high`, and next to it a read-only agent that checks the tests, the comments, the doc blocks and the names against this document and `HACKING.md`. The skill is after bugs. The agent is after what the skill lets through, like a test that no longer tests anything or a comment that isn't true. Add agents for a big diff. When the human names a focus, like duplication or the docs, it gets an agent of its own. Review agents *NEVER* modify the working tree, and you leave it alone until they report.
+
+A finding is a lead, not a fact. Before writing code for one, check that its scenario can happen and that the consequence is real. Fix what holds up, as new commits on top. When you were asked to only report, or the PR isn't yours and nobody told you to push to it, don't fix anything.
+
+End with a report. Say which head the review covered, and for each finding whether you fixed it or left it alone and why.
+
 # Issues
 
 An issue you file gets a type label and a milestone. So does an issue a user filed, when you're asked to label it.
