@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include "Engine/Tables/MonsterTable.h"
+
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
@@ -18,7 +20,6 @@
 #include "Utility/String/Transformations.h"
 
 MonsterStats *pMonsterStats;
-MonsterList *pMonsterList;
 
 void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
                  uint8_t *dice_sides, uint8_t *dmg_bonus);
@@ -250,7 +251,7 @@ void MonsterStats::InitializePlacements(const Blob &placements) {
     }
 }
 
-// TODO(captainurist): move to MonsterTable?
+// TODO(captainurist): move to Engine/Tables?
 //----- (0045501E) --------------------------------------------------------
 void MonsterStats::Initialize(const Blob &monsters) {
     // monsters.txt table structure: id | name (localized) | internal name | level | hp | ac | exp | treasure |
@@ -426,8 +427,8 @@ void MonsterStats::Initialize(const Blob &monsters) {
                 case 'c': info.specialAbilityDamageDiceRolls = 3; break;
                 default:  info.specialAbilityDamageDiceRolls = 0;
             }
-            if (!pMonsterList->monsters.empty())
-                info.field_3C_some_special_attack = std::to_underlying(GetBaseMonsterId(pMonsterList->GetMonsterIDByName(summonName)));
+            info.field_3C_some_special_attack =
+                std::to_underlying(GetBaseMonsterId(pMonsterTable->GetMonsterIDByName(summonName)));
             info.specialAbilityDamageDiceSides = ascii::noCaseEquals(props[1], "ground") ? 1 : 0; // TODO(captainurist): do a honest parse of air/ground.
             if (info.field_3C_some_special_attack == -1)
                 info.specialAbilityType = MONSTER_SPECIAL_ABILITY_NONE;
@@ -556,15 +557,6 @@ void MonsterStats::Initialize(const Blob &monsters) {
         info.resPhysical = parseResistance(tokens[37]);
         parseSpecialAbility(tokens[38], info);
     }
-}
-
-//----- (0044FA08) --------------------------------------------------------
-MonsterId MonsterList::GetMonsterIDByName(std::string_view pMonsterName) {
-    for (MonsterId i : monsters.indices())
-        if (ascii::noCaseEquals(monsters[i].internalMonsterName, pMonsterName))
-            return i;
-    MM_ERROR("Monster not found: {}", pMonsterName);
-    return MONSTER_INVALID;
 }
 
 MonsterId GetBaseMonsterId(MonsterId monsterId) {

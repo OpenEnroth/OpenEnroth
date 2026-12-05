@@ -89,7 +89,7 @@ constexpr ContextTag<T> context(const T &ctx) {
  * Example usage:
  * ```
  * std::vector<Monster> monsters;
- * deserialize(src, &monsters, tags::append, tags::each, tags::via<MonsterDesc_MM7>);
+ * deserialize(src, &monsters, tags::append, tags::each, tags::via<MonsterData_MM7>);
  * ```
  */
 constexpr EachTag each;

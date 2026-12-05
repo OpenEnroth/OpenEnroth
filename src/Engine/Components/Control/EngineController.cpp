@@ -29,6 +29,7 @@
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Tables/ObjectTable.h"
+#include "Engine/Tables/MonsterTable.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Vis.h"
@@ -329,9 +330,9 @@ Actor *EngineController::spawnMonster(Vec3f position, MonsterId id, SpawnFlags f
     actor->hp = pMonsterStats->infos[id].hp;
     actor->monsterInfo = pMonsterStats->infos[id];
     actor->monsterId = id;
-    actor->radius = pMonsterList->monsters[id].monsterRadius;
-    actor->height = pMonsterList->monsters[id].monsterHeight;
-    actor->moveSpeed = pMonsterList->monsters[id].movementSpeed;
+    actor->radius = pMonsterTable->monsters[id].monsterRadius;
+    actor->height = pMonsterTable->monsters[id].monsterHeight;
+    actor->moveSpeed = pMonsterTable->monsters[id].movementSpeed;
     actor->initialPosition = position;
     actor->pos = actor->initialPosition;
     actor->sectorId = uCurrentlyLoadedLevelType == LEVEL_INDOOR ? pIndoor->GetSector(position) : 0;

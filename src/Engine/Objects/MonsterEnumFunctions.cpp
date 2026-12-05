@@ -7,17 +7,18 @@
 
 #include "Utility/IndexedArray.h"
 
-struct MonsterData {
+struct MonsterTypeData {
     Sex sex = SEX_MALE;
     Race race = RACE_HUMAN;
     bool appearsInArena = false;
 
-    constexpr MonsterData() = default;
-    constexpr MonsterData(Sex sex, Race race, bool appearsInArena) : sex(sex), race(race), appearsInArena(appearsInArena) {}
+    constexpr MonsterTypeData() = default;
+    constexpr MonsterTypeData(Sex sex, Race race, bool appearsInArena)
+        : sex(sex), race(race), appearsInArena(appearsInArena) {}
 };
 
 // TODO(captainurist): a bit weird that all the monsters belong to RACE_HUMAN.
-static constexpr IndexedArray<MonsterData, MONSTER_TYPE_FIRST, MONSTER_TYPE_LAST> dataByMonsterType = {
+static constexpr IndexedArray<MonsterTypeData, MONSTER_TYPE_FIRST, MONSTER_TYPE_LAST> dataByMonsterType = {
     // type                                  sex            race            appearsInArena
     {MONSTER_TYPE_ANGEL,                    {SEX_MALE,      RACE_HUMAN,     true}},
     {MONSTER_TYPE_ARCHER,                   {SEX_MALE,      RACE_HUMAN,     true}},

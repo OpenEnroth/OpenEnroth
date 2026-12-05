@@ -22,6 +22,7 @@
 #include "Engine/Localization.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Tables/ObjectTable.h"
+#include "Engine/Tables/MonsterTable.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Party.h"
@@ -2237,10 +2238,10 @@ void Actor::Reset() {
 
 //----- (0045959A) --------------------------------------------------------
 void Actor::PrepareSprites(char load_sounds_if_bit1_set) {
-    MonsterDesc *v3;  // esi@1
+    MonsterData *v3;  // esi@1
     MonsterInfo *v9;  // [sp+84h] [bp-10h]@1
 
-    v3 = &pMonsterList->monsters[monsterInfo.id];
+    v3 = &pMonsterTable->monsters[monsterInfo.id];
     v9 = &pMonsterStats->infos[monsterInfo.id /*- 1 + 1*/];
     for (ActorAnimation i : spriteIds.indices())
         spriteIds[i] = pSpriteFrameTable->FastFindSprite(v3->spriteNames[i]);
@@ -2354,7 +2355,7 @@ void Actor::SummonMinion(int summonerId) {
     int v5;                            // edx@2
     int v7;                            // edi@10
     MonsterInfo *v9;                   // ebx@10
-    // MonsterDesc *v10; // edi@10
+    // MonsterData *v10; // edi@10
     int v13;                 // ebx@10
     int64_t v15;                 // edi@10
     int64_t v17;                 // ebx@10
@@ -2405,12 +2406,12 @@ void Actor::SummonMinion(int summonerId) {
     actor->hp = v9->hp;
     actor->monsterInfo = *v9;
     actor->monsterId = summonMonsterId;
-    actor->radius = pMonsterList->monsters[summonMonsterId].monsterRadius;
-    actor->height = pMonsterList->monsters[summonMonsterId].monsterHeight;
+    actor->radius = pMonsterTable->monsters[summonMonsterId].monsterRadius;
+    actor->height = pMonsterTable->monsters[summonMonsterId].monsterHeight;
     actor->monsterInfo.goldDiceRolls = 0;
     actor->monsterInfo.treasureType = RANDOM_ITEM_ANY;
     actor->monsterInfo.exp = 0;
-    actor->moveSpeed = pMonsterList->monsters[summonMonsterId].movementSpeed;
+    actor->moveSpeed = pMonsterTable->monsters[summonMonsterId].movementSpeed;
 
     actor->initialPosition.x = v15;
     actor->initialPosition.y = v17;
@@ -2441,7 +2442,7 @@ void Actor::updateBuffs(Time now) {
         buff.IsBuffExpiredToTime(now);
 
     if (buffs[ACTOR_BUFF_SHRINK].Expired()) {
-        height = pMonsterList->monsters[monsterInfo.id].monsterHeight;
+        height = pMonsterTable->monsters[monsterInfo.id].monsterHeight;
         buffs[ACTOR_BUFF_SHRINK].Reset();
     }
 
@@ -3189,9 +3190,9 @@ void Actor::Arena_summon_actor(MonsterId monster_id, Vec3f pos) {
     actor->hp = (short)pMonsterStats->infos[monster_id].hp;
     actor->monsterInfo = pMonsterStats->infos[monster_id];
     actor->monsterId = monster_id;
-    actor->radius = pMonsterList->monsters[monster_id].monsterRadius;
-    actor->height = pMonsterList->monsters[monster_id].monsterHeight;
-    actor->moveSpeed = pMonsterList->monsters[monster_id].movementSpeed;
+    actor->radius = pMonsterTable->monsters[monster_id].monsterRadius;
+    actor->height = pMonsterTable->monsters[monster_id].monsterHeight;
+    actor->moveSpeed = pMonsterTable->monsters[monster_id].movementSpeed;
     actor->initialPosition = pos;
     actor->pos = pos;
     actor->attributes |= ACTOR_AGGRESSOR;
@@ -3207,7 +3208,7 @@ void Actor::Arena_summon_actor(MonsterId monster_id, Vec3f pos) {
     actor->monsterInfo.hostilityType = HOSTILITY_LONG;
     actor->PrepareSprites(0);
     //    for ( int i = 0; i < 4; i++)
-    //      pSoundList->LoadSound(pMonsterList->pMonsters[monster_id -
+    //      pSoundList->LoadSound(pMonsterTable->pMonsters[monster_id -
     //      1].pSoundSampleIDs[i], 0);
     //    v12 = 0;
     //    do
@@ -4093,7 +4094,8 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     } else {
         cMonsterName = "Elemental Light A";
     }
-    MonsterId uMonsterID = pMonsterList->GetMonsterIDByName(cMonsterName);
+    // TODO(captainurist): the lookups below read out of bounds if the name isn't in dmonlist.bin.
+    MonsterId uMonsterID = pMonsterTable->GetMonsterIDByName(cMonsterName);
 
     Actor *actor = AllocateActor();
     if (!actor)
@@ -4109,12 +4111,12 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     actor->hp = pMonsterStats->infos[uMonsterID].hp;
     actor->monsterInfo = pMonsterStats->infos[uMonsterID];
     actor->monsterId = uMonsterID;
-    actor->radius = pMonsterList->monsters[uMonsterID].monsterRadius;
-    actor->height = pMonsterList->monsters[uMonsterID].monsterHeight;
+    actor->radius = pMonsterTable->monsters[uMonsterID].monsterRadius;
+    actor->height = pMonsterTable->monsters[uMonsterID].monsterHeight;
     actor->monsterInfo.goldDiceRolls = 0;
     actor->monsterInfo.treasureType = RANDOM_ITEM_ANY;
     actor->monsterInfo.exp = 0;
-    actor->moveSpeed = pMonsterList->monsters[uMonsterID].movementSpeed;
+    actor->moveSpeed = pMonsterTable->monsters[uMonsterID].movementSpeed;
     actor->initialPosition.x = pParty->pos.x + TrigLUT.cos(angle) * radius;
     actor->initialPosition.y = pParty->pos.y + TrigLUT.sin(angle) * radius;
     actor->initialPosition.z = pParty->pos.z;
@@ -4254,8 +4256,9 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
             }
         }
 
-        MonsterId monsterDescID = pMonsterList->GetMonsterIDByName(fullInternalName);
-        MonsterDesc* monsterDesc = &pMonsterList->monsters[monsterDescID];
+        MonsterId monsterDataId = pMonsterTable->GetMonsterIDByName(fullInternalName);
+        // TODO(captainurist): reads out of bounds if the name isn't in dmonlist.bin.
+        MonsterData *monsterData = &pMonsterTable->monsters[monsterDataId];
         MonsterId monster = pMonsterStats->FindMonsterByInternalName(fullInternalName);
 
         // TODO(captainurist): MONSTER_ANGEL_A is monster #1, why do we even need this check?
@@ -4264,10 +4267,10 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
         MonsterInfo* Src = &pMonsterStats->infos[monster];
         pMonster->hp = Src->hp;
         pMonster->monsterInfo = pMonsterStats->infos[monster];
-        pMonster->monsterId = monsterDescID;
-        pMonster->radius = monsterDesc->monsterRadius;
-        pMonster->height = monsterDesc->monsterHeight;
-        pMonster->moveSpeed = monsterDesc->movementSpeed;
+        pMonster->monsterId = monsterDataId;
+        pMonster->radius = monsterData->monsterRadius;
+        pMonster->height = monsterData->monsterHeight;
+        pMonster->moveSpeed = monsterData->movementSpeed;
         pMonster->initialPosition = spawn->position;
         pMonster->pos = spawn->position;
         pMonster->tetherDistance = 256;

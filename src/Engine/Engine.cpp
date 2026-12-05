@@ -37,6 +37,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Tables/ObjectTable.h"
+#include "Engine/Tables/MonsterTable.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
@@ -885,8 +886,8 @@ void Engine::MM7_Initialize() {
     pObjectTable = new ObjectTable;
     deserialize(engine->resources()->eventsData("dobjlist.bin"), pObjectTable);
 
-    pMonsterList = new MonsterList;
-    deserialize(engine->resources()->eventsData("dmonlist.bin"), pMonsterList);
+    pMonsterTable = new MonsterTable;
+    deserialize(engine->resources()->eventsData("dmonlist.bin"), pMonsterTable);
 
     pOverlayTable = std::make_unique<OverlayTable>();
     deserialize(engine->resources()->eventsData("doverlay.bin"), pOverlayTable.get());

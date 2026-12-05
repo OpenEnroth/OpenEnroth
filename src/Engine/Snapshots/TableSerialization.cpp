@@ -8,7 +8,7 @@
 #include "Engine/Tables/OverlayTable.h"
 #include "Engine/Tables/TextureFrameTable.h"
 #include "Engine/Tables/TileTable.h"
-#include "Engine/Objects/Monsters.h"
+#include "Engine/Tables/MonsterTable.h"
 #include "Engine/Tables/ObjectTable.h"
 #include "Engine/Tables/DecorationTable.h"
 
@@ -46,17 +46,17 @@ void deserialize(const Blob &src, IconFrameTable *dst) {
     assert(!dst->_frames.empty());
 }
 
-void deserialize(const Blob &src, MonsterList *dst) {
-    std::vector<MonsterDesc> monsters;
+void deserialize(const Blob &src, MonsterTable *dst) {
+    std::vector<MonsterData> monsters;
 
-    deserialize(src, &monsters, tags::append, tags::each, tags::via<MonsterDesc_MM7>);
+    deserialize(src, &monsters, tags::append, tags::each, tags::via<MonsterData_MM7>);
 
     if (monsters.size() != 277)
         throw Exception("Invalid monster list size, expected {}, got {}", 277, monsters.size());
     monsters.pop_back(); // Last one is unused.
 
     assert(monsters.size() == dst->monsters.size());
-    dst->monsters.fill(MonsterDesc());
+    dst->monsters.fill(MonsterData());
     for (size_t i = 0; MonsterId index : dst->monsters.indices())
         dst->monsters[index] = monsters[i++];
 }
