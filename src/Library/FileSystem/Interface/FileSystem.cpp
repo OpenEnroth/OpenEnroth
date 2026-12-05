@@ -51,9 +51,7 @@ bool FileSystem::exists(NormalPathView path) const {
 }
 
 FileStat FileSystem::stat(NormalPathView path) const {
-    if (!path.isAccessible())
-        return {};
-    return path.isEmpty() ? FileStat(FILE_DIRECTORY, 0) : _stat(path);
+    return !path.isAccessible() ? FileStat() : path.isEmpty() ? FileStat(FILE_DIRECTORY, 0) : _stat(path);
 }
 
 std::vector<DirectoryEntry> FileSystem::ls(NormalPathView path) const {
