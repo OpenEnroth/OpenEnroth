@@ -53,21 +53,17 @@ struct BBox {
         if (pos == end)
             return BBox();
 
-        BBox result;
-        result.x1 = pos->x;
-        result.x2 = pos->x;
-        result.y1 = pos->y;
-        result.y2 = pos->y;
-        result.z1 = pos->z;
-        result.z2 = pos->z;
+        Vec3<T> first = *pos;
+        BBox result = forPoints(first, first);
 
         while (++pos != end) {
-            result.x1 = std::min(result.x1, pos->x);
-            result.x2 = std::max(result.x2, pos->x);
-            result.y1 = std::min(result.y1, pos->y);
-            result.y2 = std::max(result.y2, pos->y);
-            result.z1 = std::min(result.z1, pos->z);
-            result.z2 = std::max(result.z2, pos->z);
+            Vec3<T> point = *pos;
+            result.x1 = std::min(result.x1, point.x);
+            result.x2 = std::max(result.x2, point.x);
+            result.y1 = std::min(result.y1, point.y);
+            result.y2 = std::max(result.y2, point.y);
+            result.z1 = std::min(result.z1, point.z);
+            result.z2 = std::max(result.z2, point.z);
         }
 
         return result;
