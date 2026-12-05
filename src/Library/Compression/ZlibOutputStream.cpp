@@ -58,14 +58,11 @@ void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
     assert(isOpen());
 
     Buffer pending = std::exchange(*buffer, emptyBuffer()); // deflate refuses input once a finish has started.
-    if (canThrow) {
+    try {
         deflateToTarget(pending.start(), pending.used(), Z_FINISH);
-    } else {
-        try {
-            deflateToTarget(pending.start(), pending.used(), Z_FINISH);
-        } catch (...) {
-            // Closing from a destructor, so an error from the target is dropped.
-        }
+    } catch (...) {
+        if (canThrow)
+            throw;
     }
 
     deflateEnd(_zstream.get());
