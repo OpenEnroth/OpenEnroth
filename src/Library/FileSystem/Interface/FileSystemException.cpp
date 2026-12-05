@@ -3,7 +3,6 @@
 #include <cassert>
 #include <string>
 
-#include "FileSystemPath.h"
 #include "FileSystem.h"
 
 FileSystemException::FileSystemException(FileSystemError error, std::string_view displayPath) :
@@ -46,6 +45,6 @@ std::string FileSystemException::formatMessage(FileSystemError error, std::strin
     }
 }
 
-[[noreturn]] void FileSystemException::raise(const FileSystem *fs, FileSystemError error, FileSystemPathView path) {
+[[noreturn]] void FileSystemException::raise(const FileSystem *fs, FileSystemError error, NormalPathView path) {
     throw FileSystemException(error, fs->displayPath(path));
 }

@@ -10,79 +10,73 @@ UNIT_TEST(FileSystemTrie, AddRemove) {
 
     FileSystemTrie<int> trie;
 
-    trie.insertOrAssign(FileSystemPath("a/b/c"), 10);
-    trie.insertOrAssign(FileSystemPath("a/b/e/f/g"), 20);
-    EXPECT_TRUE(trie.erase(FileSystemPath("a/b/e/f")));
-    EXPECT_FALSE(trie.erase(FileSystemPath("a/b/e/f")));
+    trie.insertOrAssign("a/b/c", 10);
+    trie.insertOrAssign("a/b/e/f/g", 20);
+    EXPECT_TRUE(trie.erase("a/b/e/f"));
+    EXPECT_FALSE(trie.erase("a/b/e/f"));
 
-    EXPECT_NE(trie.find(FileSystemPath("a")), nullptr);
-    EXPECT_FALSE(trie.find(FileSystemPath("a"))->hasValue());
+    EXPECT_NE(trie.find("a"), nullptr);
+    EXPECT_FALSE(trie.find("a")->hasValue());
 
-    EXPECT_NE(trie.find(FileSystemPath("a/b")), nullptr);
-    EXPECT_FALSE(trie.find(FileSystemPath("a/b"))->hasValue());
+    EXPECT_NE(trie.find("a/b"), nullptr);
+    EXPECT_FALSE(trie.find("a/b")->hasValue());
 
-    EXPECT_NE(trie.find(FileSystemPath("a/b/c")), nullptr);
-    EXPECT_TRUE(trie.find(FileSystemPath("a/b/c"))->hasValue());
-    EXPECT_EQ(trie.find(FileSystemPath("a/b/c"))->value(), 10);
+    EXPECT_NE(trie.find("a/b/c"), nullptr);
+    EXPECT_TRUE(trie.find("a/b/c")->hasValue());
+    EXPECT_EQ(trie.find("a/b/c")->value(), 10);
 
-    EXPECT_EQ(trie.find(FileSystemPath("a/b/e")), nullptr);
+    EXPECT_EQ(trie.find("a/b/e"), nullptr);
 
-    EXPECT_TRUE(trie.erase(FileSystemPath("a/b/c")));
-    EXPECT_FALSE(trie.erase(FileSystemPath("a/b/c")));
-    EXPECT_EQ(trie.find(FileSystemPath("a")), nullptr);
+    EXPECT_TRUE(trie.erase("a/b/c"));
+    EXPECT_FALSE(trie.erase("a/b/c"));
+    EXPECT_EQ(trie.find("a"), nullptr);
 }
 
 UNIT_TEST(FileSystemTrie, EmptyWalk) {
     using namespace detail; // NOLINT
 
     FileSystemTrie<bool> trie;
-    FileSystemPathView tail;
-    FileSystemPath path("a/b/c");
-    FileSystemTrieNode<bool> *node = trie.walk(path, &tail);
+    PathView tail;
+    FileSystemTrieNode<bool> *node = trie.walk("a/b/c", &tail);
 
     EXPECT_EQ(node, trie.root());
-    EXPECT_EQ(tail, FileSystemPath("a/b/c"));
+    EXPECT_EQ(tail, "a/b/c");
 }
 
 UNIT_TEST(FileSystemTrie, NonEmptyWalk) {
     using namespace detail; // NOLINT
 
     FileSystemTrie<int> trie;
-    trie.insertOrAssign(FileSystemPath("a/b"), 10);
+    trie.insertOrAssign("a/b", 10);
 
-    FileSystemPathView tail;
+    PathView tail;
     FileSystemTrieNode<int> *node = nullptr;
 
-    FileSystemPath path0("a/b/c");
-    node = trie.walk(path0, &tail);
-    EXPECT_EQ(node, trie.find(FileSystemPath("a/b")));
-    EXPECT_EQ(tail, FileSystemPath("c"));
+    node = trie.walk("a/b/c", &tail);
+    EXPECT_EQ(node, trie.find("a/b"));
+    EXPECT_EQ(tail, "c");
 
-    FileSystemPath path1("a/b");
-    node = trie.walk(path1, &tail);
-    EXPECT_EQ(node, trie.find(FileSystemPath("a/b")));
-    EXPECT_EQ(tail, FileSystemPath());
+    node = trie.walk("a/b", &tail);
+    EXPECT_EQ(node, trie.find("a/b"));
+    EXPECT_EQ(tail, "");
 
-    FileSystemPath path2("");
-    node = trie.walk(path2, &tail);
+    node = trie.walk("", &tail);
     EXPECT_EQ(node, trie.root());
-    EXPECT_EQ(tail, FileSystemPath());
+    EXPECT_EQ(tail, "");
 }
 
 UNIT_TEST(FileSystemTrie, WalkClearsTail) {
     using namespace detail; // NOLINT
 
     FileSystemTrie<int> trie;
-    trie.insertOrAssign(FileSystemPath("a/b"), 10);
+    trie.insertOrAssign("a/b", 10);
 
-    FileSystemPath path0("a/b");
-    FileSystemPathView tail0 = path0;
-    trie.walk(path0, &tail0);
-    EXPECT_EQ(tail0, FileSystemPathView());
+    PathView tail0 = "a/b";
+    trie.walk("a/b", &tail0);
+    EXPECT_EQ(tail0, "");
 
-    FileSystemPath path1("");
-    FileSystemPathView tail1 = path0;
-    trie.walk(path1, &tail1);
-    EXPECT_EQ(tail1, FileSystemPath());
+    PathView tail1 = "a/b";
+    trie.walk("", &tail1);
+    EXPECT_EQ(tail1, "");
 }
 

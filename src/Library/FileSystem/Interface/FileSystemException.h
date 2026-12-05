@@ -6,7 +6,7 @@
 
 #include "FileSystemFwd.h"
 #include "FileSystemEnums.h"
-#include "FileSystemPathView.h"
+#include "NormalPath.h"
 
 class FileSystemException : public Exception {
  public:
@@ -19,9 +19,9 @@ class FileSystemException : public Exception {
     /**
      * @param fs                        File system that failed.
      * @param error                     What failed.
-     * @param path                      Path inside `fs` that failed, shown as `fs->displayPath` gives it.
+     * @param path                      Path inside `fs` that failed, which may be inaccessible.
      */
-    [[noreturn]] static void raise(const FileSystem *fs, FileSystemError error, FileSystemPathView path);
+    [[noreturn]] static void raise(const FileSystem *fs, FileSystemError error, NormalPathView path);
 
  private:
     std::string formatMessage(FileSystemError error, std::string_view displayPath);
