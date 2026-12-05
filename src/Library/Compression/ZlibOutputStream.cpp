@@ -4,7 +4,6 @@
 
 #include <cassert>
 #include <algorithm>
-#include <array>
 #include <limits>
 #include <memory>
 #include <utility>
@@ -34,8 +33,14 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
 }
 
 void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
+    if (size == 0 && !_buf) {
+        // A stream opened without a buffer needs one to hand out to writeInPlace.
+        _bufSize = DEFAULT_BUFFER_SIZE;
+        _buf = std::make_unique_for_overwrite<char[]>(_bufSize);
+    }
+
     if (size < _bufSize) {
-        // Small write: fill the buffer, compress it, and buffer the rest.
+        // Small write, or making room for writeInPlace: fill the buffer, compress it, and buffer the rest.
         size_t head = buffer->write(data, buffer->remaining());
         deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
         *buffer = emptyBuffer();
@@ -78,9 +83,6 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
     if (size == 0 && flushMode == Z_NO_FLUSH)
         return;
 
-    // TODO(captainurist): OutputStream could offer a zero-copy interface that hands out its buffer, and then deflate
-    //                     could write straight into the target's buffer instead of into `chunk`.
-    std::array<Bytef, 16 * 1024> chunk;
     const Bytef *pos = static_cast<const Bytef *>(data);
     while (true) {
         uInt pieceSize = static_cast<uInt>(std::min<size_t>(size, std::numeric_limits<uInt>::max()));
@@ -90,11 +92,14 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
         pos += pieceSize;
 
         do {
-            _zstream->next_out = chunk.data();
-            _zstream->avail_out = static_cast<uInt>(chunk.size());
-            int res = deflate(_zstream.get(), size == 0 ? flushMode : Z_NO_FLUSH);
-            assert(res != Z_STREAM_ERROR);
-            _target->write(chunk.data(), chunk.size() - _zstream->avail_out);
+            _target->writeInPlace([&](void *buffer, size_t bufferSize) {
+                uInt outSize = static_cast<uInt>(std::min<size_t>(bufferSize, std::numeric_limits<uInt>::max()));
+                _zstream->next_out = static_cast<Bytef *>(buffer);
+                _zstream->avail_out = outSize;
+                int res = deflate(_zstream.get(), size == 0 ? flushMode : Z_NO_FLUSH);
+                assert(res != Z_STREAM_ERROR);
+                return outSize - _zstream->avail_out;
+            });
         } while (_zstream->avail_out == 0);
         assert(_zstream->avail_in == 0);
 
