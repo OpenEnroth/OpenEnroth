@@ -17,15 +17,16 @@ static std::string testData() {
     return result;
 }
 
-static void testInPlaceMixed(OutputStream *output, std::string_view data) {
+template<class ReadBack>
+static void testInPlaceMixed(OutputStream *output, std::string_view data, ReadBack readBack) {
     std::string_view rest = data;
     bool bufferFull = false;
-    size_t roomsMade = 0;
+    size_t overflows = 0;
     for (int i = 0; !rest.empty(); i++) {
         output->writeInPlace([&](void *buffer, size_t size) {
             EXPECT_GT(size, 0u);
             if (bufferFull)
-                roomsMade++;
+                overflows++;
             size_t bytes = std::min({size, rest.size(), size_t(37)});
             memcpy(buffer, rest.data(), bytes);
             rest.remove_prefix(bytes);
@@ -41,7 +42,8 @@ static void testInPlaceMixed(OutputStream *output, std::string_view data) {
     }
     output->close();
 
-    EXPECT_GT(roomsMade, 0u);
+    EXPECT_EQ(readBack(), data);
+    EXPECT_GT(overflows, 0u);
 }
 
 UNIT_TEST(OutputStream, BlobWriteInPlace) {
@@ -49,8 +51,7 @@ UNIT_TEST(OutputStream, BlobWriteInPlace) {
     std::string data = testData();
     Blob blob;
     BlobOutputStream output(&blob);
-    testInPlaceMixed(&output, data);
-    EXPECT_EQ(blob.str(), data);
+    testInPlaceMixed(&output, data, [&] { return blob.str(); });
 }
 
 UNIT_TEST(OutputStream, FileWriteInPlace) {
@@ -59,6 +60,5 @@ UNIT_TEST(OutputStream, FileWriteInPlace) {
     Path tmpfile = Path("tmp_writeinplace_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream output(tmpfile, 64);
-    testInPlaceMixed(&output, data);
-    EXPECT_EQ(FileInputStream(tmpfile).readAll(), data);
+    testInPlaceMixed(&output, data, [&] { return FileInputStream(tmpfile).readAll(); });
 }
