@@ -1,6 +1,7 @@
 #include "EvtProgram.h"
 
 #include <algorithm>
+#include <cassert>
 #include <ranges>
 #include <tuple>
 #include <vector>
@@ -42,6 +43,8 @@ EvtProgram EvtProgram::load(const Blob &rawData) {
 }
 
 void EvtProgram::add(int eventId, EvtInstruction ir) {
+    assert(ir.step >= 0);
+
     Event &event = _eventsById[eventId];
     if (ir.opcode == EVENT_MouseOver) {
         if (!event.hintTextId) // MM6's outa2.evt gives event 65 two hints and two bodies, and the first body is the one that runs.

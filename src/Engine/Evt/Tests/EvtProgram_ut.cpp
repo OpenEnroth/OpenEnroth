@@ -46,9 +46,9 @@ UNIT_TEST(EvtProgram, StepOrder) {
     // Instructions should be kept in step order, so an event whose Exit at step 0 comes after its step 1 should only
     // show its hint.
     EvtProgram program;
+    program.add(1, makeInstruction(EVENT_MouseOver, 1));
     program.add(1, makeInstruction(EVENT_Add, 1));
     program.add(1, makeInstruction(EVENT_Exit, 0));
-    program.add(1, makeInstruction(EVENT_MouseOver, -1));
 
     ASSERT_EQ(program.function(1).size(), 2);
     EXPECT_EQ(program.function(1)[0].opcode, EVENT_Exit);
