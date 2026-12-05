@@ -21,13 +21,13 @@ struct SpellBuff {
 
     /**
      * @offset 0x4585CA
-     * @param now                       Current game time.
-     * @return                          Whether the buff is `Active()` but ran out before `now`.
      */
     [[nodiscard]] bool isExpired(Time now) const { return Active() && expireTime < now; }
 
     /**
      * @offset 0x42EB31
+     * @return                          Whether the buff is applied. A buff stays applied after it runs out, until
+     *                                  it's reset.
      */
     bool Active() const { return this->expireTime.isValid(); }
     bool Inactive() const { return !Active(); }
