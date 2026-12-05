@@ -7,8 +7,8 @@
 #include <optional>
 #include <span>
 #include <iterator>
+#include <set>
 #include <unordered_set>
-#include <vector>
 
 #include "Engine/Engine.h"
 
@@ -93,6 +93,7 @@
 #include "Library/Logger/Logger.h"
 #include "Library/BuildInfo/BuildInfo.h"
 
+#include "Utility/String/Ascii.h"
 #include "Utility/String/Transformations.h"
 
 /*
@@ -690,17 +691,17 @@ static void repairClickableFaces(std::span<BLVFace> faces, const EvtProgram &eve
  *                                      the load ends: the water animation, the frames of animated face textures, and
  *                                      the terrain tiles.
  */
-static std::vector<std::string> levelBitmapNames() {
-    std::vector<std::string> result;
+static std::set<std::string, ascii::NoCaseLess> levelBitmapNames() {
+    std::set<std::string, ascii::NoCaseLess> result;
     for (int i = 0; i < 7; i++)
-        result.push_back(fmt::format("HDWTR{:03}", i)); // The renderer starts every level's texture arrays with these.
+        result.insert(fmt::format("HDWTR{:03}", i)); // The renderer starts every level's texture arrays with these.
 
     std::unordered_set<int> animationIds;
     for (const BLVFace &face : uCurrentlyLoadedLevelType == LEVEL_INDOOR ? pIndoor->faces : pOutdoor->faces)
         if (face.IsAnimated())
             animationIds.insert(face.animationId);
     for (int animationId : animationIds)
-        std::ranges::copy(pTextureFrameTable->animationTextureNames(animationId), std::back_inserter(result));
+        std::ranges::copy(pTextureFrameTable->animationTextureNames(animationId), std::inserter(result, result.end()));
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         std::unordered_set<int> tileIds;
@@ -708,7 +709,7 @@ static std::vector<std::string> levelBitmapNames() {
             for (int x = 0; x < 127; x++)
                 tileIds.insert(pOutdoor->pTerrain.tileIdByGrid({x, y}));
         for (int tileId : tileIds)
-            result.push_back(pTileTable->tile(tileId).textureName);
+            result.insert(pTileTable->tile(tileId).textureName);
     }
 
     return result;
@@ -718,7 +719,7 @@ static std::vector<std::string> levelBitmapNames() {
  * @return                              Names in sprites.lod of the images that the actors, decorations and sprite
  *                                      objects of the loaded level show.
  */
-static std::vector<std::string> levelSpriteNames() {
+static std::set<std::string, ascii::NoCaseLess> levelSpriteNames() {
     std::unordered_set<int> spriteIds;
     for (const Actor &actor : pActors)
         spriteIds.insert(actor.spriteIds.begin(), actor.spriteIds.end());
@@ -733,9 +734,9 @@ static std::vector<std::string> levelSpriteNames() {
         if (object.uObjectDescID)
             spriteIds.insert(pObjectTable->pObjects[object.uObjectDescID].uSpriteID);
 
-    std::vector<std::string> result;
+    std::set<std::string, ascii::NoCaseLess> result;
     for (int spriteId : spriteIds)
-        std::ranges::copy(pSpriteFrameTable->imageNames(spriteId), std::back_inserter(result));
+        std::ranges::copy(pSpriteFrameTable->imageNames(spriteId), std::inserter(result, result.end()));
     return result;
 }
 

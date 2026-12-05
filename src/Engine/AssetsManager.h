@@ -1,11 +1,13 @@
 #pragma once
 
-#include <span>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <memory>
 
 #include "GUI/GUIFont.h"
+
+#include "Utility/String/Ascii.h"
 
 class GraphicsImage;
 
@@ -40,10 +42,11 @@ class AssetsManager {
     /**
      * Removes all images that are held by nothing but the cache, apart from the ones named.
      *
-     * @param bitmapNamesToKeep         Names as passed to `getBitmap()`, case-insensitive.
-     * @param spriteNamesToKeep         Names as passed to `getSprite()`, case-insensitive.
+     * @param bitmapNamesToKeep         Names as passed to `getBitmap()`.
+     * @param spriteNamesToKeep         Names as passed to `getSprite()`.
      */
-    void releaseUnusedImagesExcept(std::span<const std::string> bitmapNamesToKeep, std::span<const std::string> spriteNamesToKeep);
+    void releaseUnusedImagesExcept(const std::set<std::string, ascii::NoCaseLess> &bitmapNamesToKeep,
+                                   const std::set<std::string, ascii::NoCaseLess> &spriteNamesToKeep);
 
     std::unique_ptr<GUIFont> pFontBookOnlyShadow;
     std::unique_ptr<GUIFont> pFontBookLloyds;
