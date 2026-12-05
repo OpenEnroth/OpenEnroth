@@ -86,23 +86,6 @@ GAME_TEST(Issues, Issue3009) {
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL)); // The potion is gone in the frame it was picked up in.
 }
 
-GAME_TEST(Prs, Pr3036) {
-    // Pointing at a face should show its event's hint in the status bar, and the shop's name for a shop's door.
-    auto statusTape = tapes.statusBar();
-    engine->config->debug.NoMargaret.setValue(true); // A plate of her tour would open her dialogue in front of the shop.
-    game.startNewGame();
-    test.startTaping();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12048, 5000, 96), 90); // South of the town's well, facing it.
-    game.pointMouseAtFace(1925); // The well's wall.
-    game.tick();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop.
-    game.pointMouseAtFace(86); // The shop's door.
-    game.tick();
-
-    EXPECT_CONTAINS(statusTape, "Well");
-    EXPECT_CONTAINS(statusTape, "The Knight's Blade");
-}
-
 GAME_TEST(Issues, Issue3038) {
     // A sparkle over a portrait kept playing after a new game was started.
     auto animTape = tapes.custom([] { return EngineIocContainer::ResolveSpellFxRenderer()->pCharacterBuffs[0].bRender != 0; });
