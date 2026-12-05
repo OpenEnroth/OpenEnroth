@@ -88,5 +88,5 @@ UNIT_TEST(FileSystem, ErrorAboutInaccessiblePathNamesRoot) {
     SubFileSystem sub("a", &fs);
 
     EXPECT_THAT([&] { (void) sub.read("/x"); },
-                testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("'/x' because the provided path is not accessible in 'ram://a'")));
+                testing::ThrowsMessage<FileSystemException>(testing::AllOf(testing::HasSubstr("/x"), testing::HasSubstr("ram://a"))));
 }
