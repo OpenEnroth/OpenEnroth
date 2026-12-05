@@ -44,6 +44,7 @@ NormalPath::NormalPath(PathView path) {
         rest = {};
     if (rest.size() != _path.str().size()) {
         _path = Path(std::string(rest));
+
 #ifdef _WINDOWS
         if (!_path.isNormalized())
             _path = _path.normalized(); // Dropping the ".." can expose a drive, as in "../C:.".
