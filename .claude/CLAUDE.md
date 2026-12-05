@@ -22,21 +22,21 @@ The commit message is where the reasoning lives. Say what was wrong and why this
 
 Keep pull request descriptions short - a few sentences on what was done and how, and that's it. Two or three paragraphs at most, humans don't want to read an essay. The evidence you gathered along the way belongs in a comment on the PR if it belongs anywhere.
 
-Open every pull request as a draft. Once its review leaves nothing to fix, see Review, mark the draft ready and put the `🤖 Human Needed` label on it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add to a pull request, and you *NEVER* remove a label, this one included.
+Open every pull request as a draft. Once its review is over, see Review, mark the draft ready and put the `🤖 Human Needed` label on it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add to a pull request, and you *NEVER* remove a label, this one included.
 
 # Review
 
 Every pull request you open gets a review by subagents, and nobody has to ask for it. Run it as soon as the PR is open and holds the whole change, and again after every later change to the PR, a rebase that needed edits included. *NEVER* tell a human that a PR is ready while it holds a change no review has read. When it holds one, say so.
 
 Asked for or not, a review runs these side by side:
-* The `code-review` skill at `xhigh`, or at `max` for a big diff.
+* The `code-review` skill on the PR, at `xhigh`. A big diff, 2000 or more lines added and removed in total, gets `max` instead.
 * An agent on the tests, the comments, the doxygen blocks and the names, checked against this document and `HACKING.md`. It looks for things like a test that no longer tests anything or a comment that isn't true.
 * An agent on the design. It questions the design decisions and the direction of the change, like duplicated logic and classes, a file, class or layer that doesn't need to exist, or a direction taken only halfway.
 * When the human has pushed back on the work in the session, or named a focus for the review, one more agent that gets the human's words. It works out what kind of problem they point at, and looks for more of that kind in the whole PR.
 
-A review *NEVER* modifies the working tree. Every agent's brief says so, and names the head to review.
+The skill and the agents *NEVER* modify the working tree. Every agent's brief says so, and names the PR and the head to review.
 
-Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then review the fixes, and stop when a round leaves nothing to fix. A round on fixes needs only the parts whose findings you fixed, and it reads the fixes with the tests and callers of what they change. Fixes that reshape the PR get a full round. A finding that goes against a decision the human made goes into the report, not into a fix. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
+Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then run a second round on the fixes and fix what holds up from that one too. The second round reads only the fixes, with the tests and callers of what they change. It runs the skill when the fixes change code, and an agent when they change what that agent looks at. When the fixes reshape the PR, it is a full round. *NEVER* run a third round on your own. Fixes from the second round go unread, so say in the report whether you think they need another round, and leave that call to the human. A finding that goes against a decision the human made goes into the report, not into a fix. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
 
 Then report to the human in the session, not in a comment on the PR. Say which head the review covered, and for each finding what you did about it and why.
 
