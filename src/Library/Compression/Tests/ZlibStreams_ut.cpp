@@ -154,7 +154,7 @@ UNIT_TEST(ZlibOutputStream, DestructorFinishes) {
 UNIT_TEST(ZlibOutputStream, TargetThrows) {
     // An error from the target should come out of close, but not out of the destructor that runs after it.
     ThrowingOutputStream target;
-    ZlibOutputStream out(&target);
+    ZlibOutputStream out(&target, 100); // Buffered, so that close is the first to reach the target.
     out.write("hello");
     EXPECT_THROW(out.close(), Exception);
 }

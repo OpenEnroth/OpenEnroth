@@ -8,6 +8,8 @@
 #include <memory>
 #include <utility>
 
+static constexpr size_t IN_PLACE_BUFFER_SIZE = 64 * 1024;
+
 ZlibOutputStream::ZlibOutputStream() = default;
 
 ZlibOutputStream::ZlibOutputStream(OutputStream *target, size_t bufferSize) {
@@ -33,23 +35,23 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
 }
 
 void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
-    if (size == 0 && !_buf) {
-        // A stream opened without a buffer needs one to hand out to writeInPlace.
-        _bufSize = DEFAULT_BUFFER_SIZE;
-        _buf = std::make_unique_for_overwrite<char[]>(_bufSize);
-    }
-
     if (size < _bufSize) {
         // Small write, or making room for writeInPlace: fill the buffer, compress it, and buffer the rest.
         size_t head = buffer->write(data, buffer->remaining());
         deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
         *buffer = emptyBuffer();
         buffer->write(static_cast<const char *>(data) + head, size - head);
-    } else {
-        // Large write, or no buffer: compress what's buffered, then the data straight from the caller.
+    } else if (size > 0) {
+        // Large write, or no write buffer: compress what's buffered, then the data straight from the caller.
         deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
         deflateToTarget(data, size, Z_NO_FLUSH);
         *buffer = emptyBuffer();
+    } else {
+        // Making room for writeInPlace without a write buffer, so the buffer handed out is for in-place writes only.
+        deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
+        if (!_buf)
+            _buf = std::make_unique_for_overwrite<char[]>(IN_PLACE_BUFFER_SIZE);
+        *buffer = Buffer(_buf.get(), _buf.get(), _buf.get() + IN_PLACE_BUFFER_SIZE);
     }
 }
 
