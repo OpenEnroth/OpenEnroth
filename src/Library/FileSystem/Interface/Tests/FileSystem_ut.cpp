@@ -75,7 +75,7 @@ UNIT_TEST(FileSystem, ErrorAboutRootNamesRoot) {
 }
 
 UNIT_TEST(FileSystem, DisplayPathOfInaccessiblePath) {
-    // An inaccessible path is shown on its own, without reaching the implementation.
+    // An inaccessible path displays as itself, without reaching the implementation.
     MemoryFileSystem fs("ram");
     SubFileSystem sub("a", &fs);
 
@@ -83,7 +83,7 @@ UNIT_TEST(FileSystem, DisplayPathOfInaccessiblePath) {
 }
 
 UNIT_TEST(FileSystem, ErrorAboutInaccessiblePathNamesRoot) {
-    // An error about an inaccessible path shows it on its own, and names the file system it isn't accessible in.
+    // An error about an inaccessible path shows the path itself and the file system it isn't accessible in.
     MemoryFileSystem fs("ram");
     SubFileSystem sub("a", &fs);
 
