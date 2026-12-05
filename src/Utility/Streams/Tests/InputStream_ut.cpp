@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <algorithm>
 #include <string>
+#include <string_view>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -65,11 +66,11 @@ static std::string testData() {
     return result;
 }
 
-static std::string readInPlaceMixed(InputStream *input, size_t size) {
+static void testInPlaceMixed(InputStream *input, std::string_view data) {
     std::string result;
     auto consume = [&](size_t maxSize) {
         return input->readInPlace([&](const void *buffer, size_t bufferSize) {
-            EXPECT_EQ(bufferSize == 0, result.size() == size);
+            EXPECT_EQ(bufferSize == 0, result.size() == data.size());
             size_t bytes = std::min(bufferSize, maxSize);
             result.append(static_cast<const char *>(buffer), bytes);
             return bytes;
@@ -78,8 +79,8 @@ static std::string readInPlaceMixed(InputStream *input, size_t size) {
 
     size_t refills = 0;
     size_t plainBytes = 0;
-    while (result.size() < size) {
-        consume(size); // Takes everything buffered, so that the next call has to refill.
+    while (result.size() < data.size()) {
+        consume(data.size()); // Takes everything buffered, so that the next call has to refill.
         if (consume(50) > 0)
             refills++;
         char c;
@@ -88,11 +89,11 @@ static std::string readInPlaceMixed(InputStream *input, size_t size) {
         plainBytes += bytesRead;
         EXPECT_EQ(input->position(), result.size());
     }
-    consume(size);
+    consume(data.size());
 
+    EXPECT_EQ(result, data);
     EXPECT_GT(refills, 0u);
     EXPECT_GT(plainBytes, 0u);
-    return result;
 }
 
 UNIT_TEST(InputStream, ReadAll) {
@@ -310,7 +311,7 @@ UNIT_TEST(InputStream, UnsizedReadInPlace) {
     // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
     std::string data = testData();
     UnsizedInputStream input(data.data(), data.size(), 128);
-    EXPECT_EQ(readInPlaceMixed(&input, data.size()), data);
+    testInPlaceMixed(&input, data);
 }
 
 UNIT_TEST(InputStream, FileReadInPlace) {
@@ -323,7 +324,7 @@ UNIT_TEST(InputStream, FileReadInPlace) {
     out.close();
 
     FileInputStream input(tmpfile, 64);
-    EXPECT_EQ(readInPlaceMixed(&input, data.size()), data);
+    testInPlaceMixed(&input, data);
 }
 
 UNIT_TEST(InputStream, ReadInPlace) {

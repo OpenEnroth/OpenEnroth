@@ -1,6 +1,7 @@
 #include <cstring>
 #include <algorithm>
 #include <string>
+#include <string_view>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -9,48 +10,55 @@
 #include "Utility/Streams/FileInputStream.h"
 #include "Utility/Streams/FileOutputStream.h"
 
-static std::string writeInPlaceMixed(OutputStream *output) {
-    std::string expected;
+static std::string testData() {
+    std::string result;
+    for (int i = 0; i < 50000; i++)
+        result += static_cast<char>('a' + i % 26);
+    return result;
+}
+
+static void testInPlaceMixed(OutputStream *output, std::string_view data) {
+    std::string_view rest = data;
     bool bufferFull = false;
     size_t roomsMade = 0;
-    for (int i = 0; i < 2000; i++) {
-        char c = static_cast<char>('a' + i % 26);
-        output->writeInPlace([&](void *data, size_t size) {
+    for (int i = 0; !rest.empty(); i++) {
+        output->writeInPlace([&](void *buffer, size_t size) {
             EXPECT_GT(size, 0u);
             if (bufferFull)
                 roomsMade++;
-            size_t bytes = std::min<size_t>(size, 37);
-            memset(data, c, bytes);
-            expected.append(bytes, c);
+            size_t bytes = std::min({size, rest.size(), size_t(37)});
+            memcpy(buffer, rest.data(), bytes);
+            rest.remove_prefix(bytes);
             bufferFull = bytes == size;
             return bytes;
         });
-        if (i % 3 == 0) {
-            output->write("|");
-            expected += '|';
+        if (i % 3 == 0 && !rest.empty()) {
+            output->write(rest.data(), 1);
+            rest.remove_prefix(1);
             bufferFull = false;
         }
-        EXPECT_EQ(output->position(), expected.size());
+        EXPECT_EQ(output->position(), data.size() - rest.size());
     }
     output->close();
 
     EXPECT_GT(roomsMade, 0u);
-    return expected;
 }
 
 UNIT_TEST(OutputStream, BlobWriteInPlace) {
-    // writeInPlace mixed with plain writes should keep exactly the bytes the callback reports.
+    // writeInPlace mixed with plain writes should write the data unchanged.
+    std::string data = testData();
     Blob blob;
     BlobOutputStream output(&blob);
-    std::string expected = writeInPlaceMixed(&output);
-    EXPECT_EQ(blob.str(), expected);
+    testInPlaceMixed(&output, data);
+    EXPECT_EQ(blob.str(), data);
 }
 
 UNIT_TEST(OutputStream, FileWriteInPlace) {
-    // writeInPlace into a file mixed with plain writes should write exactly the bytes the callback reports.
+    // writeInPlace into a file mixed with plain writes should write the data unchanged.
+    std::string data = testData();
     Path tmpfile = Path("tmp_writeinplace_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream output(tmpfile, 64);
-    std::string expected = writeInPlaceMixed(&output);
-    EXPECT_EQ(FileInputStream(tmpfile).readAll(), expected);
+    testInPlaceMixed(&output, data);
+    EXPECT_EQ(FileInputStream(tmpfile).readAll(), data);
 }
