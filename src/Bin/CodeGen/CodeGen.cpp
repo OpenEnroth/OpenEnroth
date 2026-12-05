@@ -162,7 +162,7 @@ std::string mapIdEnumName(const MapData &mapData) {
     return result;
 }
 
-static MapTable loadMapTable(ResourceManager *resourceManager) {
+MapTable loadMapTable(ResourceManager *resourceManager) {
     MonsterTable monsterTable;
     deserialize(resourceManager->eventsData("dmonlist.bin"), &monsterTable);
 

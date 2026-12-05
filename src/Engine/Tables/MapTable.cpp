@@ -8,7 +8,6 @@
 
 #include "Engine/Tables/MonsterTable.h"
 
-#include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/MapAccess.h"
@@ -66,12 +65,12 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
     auto parseEncounter = [&](std::string_view chance, std::string_view monsterName, std::string_view difficulty,
                               std::string_view count) {
         MapEncounter result;
-        result.monsterName = unquote(monsterName);
-        if (result.monsterName == "0")
-            result.monsterName.clear(); // mapstats.txt writes "0" for a missing encounter.
+        std::string name = unquote(monsterName);
+        if (name != "0") // mapstats.txt writes "0" for a missing encounter.
+            result.monsterType = monsterTable.monsterTypeByName(name);
         result.chance = fromString<int>(chance);
         result.difficulty = fromString<int>(difficulty);
-        assert(result.monsterName.empty() || (result.difficulty >= 1 && result.difficulty <= 5));
+        assert(result.monsterType == MONSTER_TYPE_INVALID || (result.difficulty >= 1 && result.difficulty <= 5));
         parseRange(count, &result.minCount, &result.maxCount);
         return result;
     };
