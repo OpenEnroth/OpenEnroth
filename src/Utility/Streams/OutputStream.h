@@ -75,7 +75,7 @@ class OutputStream {
      * @throws Exception                On error.
      */
     template<class Callback>
-    size_t writeDirect(Callback &&callback) {
+    size_t writeInPlace(Callback &&callback) {
         assert(isOpen());
 
         if (_buffer.remaining() == 0)
@@ -144,7 +144,7 @@ class OutputStream {
     void open(Buffer buffer, std::string_view displayPath);
 
     /**
-     * Called when a write doesn't fit in the current buffer, or when `writeDirect` needs free space in a full buffer.
+     * Called when a write doesn't fit in the current buffer, or when `writeInPlace` needs free space in a full buffer.
      * Implementations should provide a new writable buffer via the out parameter.
      *
      * Two modes of operation:

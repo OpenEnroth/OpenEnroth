@@ -267,8 +267,8 @@ UNIT_TEST(InputStream, UnsizedReadAllEmpty) {
     EXPECT_EQ(result, "");
 }
 
-UNIT_TEST(InputStream, UnsizedReadDirect) {
-    // readDirect should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
+UNIT_TEST(InputStream, UnsizedReadInPlace) {
+    // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
     std::string data;
     for (int i = 0; i < 1000; i++)
         data += static_cast<char>('a' + i % 26);
@@ -276,7 +276,7 @@ UNIT_TEST(InputStream, UnsizedReadDirect) {
 
     std::string result;
     auto consume = [&](size_t maxSize) {
-        input.readDirect([&](const void *buffer, size_t size) {
+        input.readInPlace([&](const void *buffer, size_t size) {
             EXPECT_EQ(size == 0, result.size() == data.size());
             size_t bytes = std::min(size, maxSize);
             result.append(static_cast<const char *>(buffer), bytes);
@@ -294,12 +294,12 @@ UNIT_TEST(InputStream, UnsizedReadDirect) {
     EXPECT_EQ(result, data);
 }
 
-UNIT_TEST(InputStream, ReadDirect) {
-    // readDirect on a memory stream should hand out all of the remaining data, and nothing at the end of the stream.
+UNIT_TEST(InputStream, ReadInPlace) {
+    // readInPlace on a memory stream should hand out all of the remaining data, and nothing at the end of the stream.
     MemoryInputStream input("hello", 5);
     std::string seen;
     auto consume = [&](size_t count) {
-        return input.readDirect([&](const void *data, size_t size) {
+        return input.readInPlace([&](const void *data, size_t size) {
             seen.assign(static_cast<const char *>(data), size);
             return std::min(count, size);
         });

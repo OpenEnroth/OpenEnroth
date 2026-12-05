@@ -150,7 +150,7 @@ class InputStream {
      * @throws Exception                On error.
      */
     template<class Callback>
-    size_t readDirect(Callback &&callback) {
+    size_t readInPlace(Callback &&callback) {
         assert(isOpen());
 
         if (_buffer.remaining() == 0)

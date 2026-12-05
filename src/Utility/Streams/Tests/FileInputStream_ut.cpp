@@ -381,9 +381,9 @@ UNIT_TEST(FileInputStream, PositionResetsOnReopen) {
     in.close();
 }
 
-UNIT_TEST(FileInputStream, ReadDirect) {
-    // readDirect should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
-    Path tmpfile = Path("tmp_readdirect_test.txt");
+UNIT_TEST(FileInputStream, ReadInPlace) {
+    // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
+    Path tmpfile = Path("tmp_readinplace_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
     std::string data;
@@ -396,7 +396,7 @@ UNIT_TEST(FileInputStream, ReadDirect) {
     FileInputStream in(tmpfile, 64);
     std::string result;
     auto consume = [&](size_t maxSize) {
-        in.readDirect([&](const void *buffer, size_t size) {
+        in.readInPlace([&](const void *buffer, size_t size) {
             EXPECT_EQ(size == 0, result.size() == data.size());
             size_t bytes = std::min(size, maxSize);
             result.append(static_cast<const char *>(buffer), bytes);

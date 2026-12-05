@@ -175,14 +175,14 @@ UNIT_TEST(BlobOutputStream, PositionResetsOnReopen) {
     output.close();
 }
 
-UNIT_TEST(BlobOutputStream, WriteDirect) {
-    // writeDirect mixed with plain writes should keep exactly the bytes the callback reports.
+UNIT_TEST(BlobOutputStream, WriteInPlace) {
+    // writeInPlace mixed with plain writes should keep exactly the bytes the callback reports.
     Blob blob;
     BlobOutputStream output(&blob);
     std::string expected;
     for (int i = 0; i < 2000; i++) {
         char c = static_cast<char>('a' + i % 26);
-        output.writeDirect([&](void *data, size_t size) {
+        output.writeInPlace([&](void *data, size_t size) {
             EXPECT_GT(size, 0u);
             size_t bytes = std::min<size_t>(size, 37);
             memset(data, c, bytes);

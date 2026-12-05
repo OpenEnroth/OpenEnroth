@@ -190,16 +190,16 @@ UNIT_TEST(FileOutputStream, PositionResetsOnReopen) {
     out.close();
 }
 
-UNIT_TEST(FileOutputStream, WriteDirect) {
-    // writeDirect mixed with plain writes should keep exactly the bytes the callback reports.
-    Path tmpfile = Path("tmp_writedirect_test.txt");
+UNIT_TEST(FileOutputStream, WriteInPlace) {
+    // writeInPlace mixed with plain writes should keep exactly the bytes the callback reports.
+    Path tmpfile = Path("tmp_writeinplace_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
     FileOutputStream out(tmpfile, 64);
     std::string expected;
     for (int i = 0; i < 2000; i++) {
         char c = static_cast<char>('a' + i % 26);
-        out.writeDirect([&](void *data, size_t size) {
+        out.writeInPlace([&](void *data, size_t size) {
             EXPECT_GT(size, 0u);
             size_t bytes = std::min<size_t>(size, 37);
             memset(data, c, bytes);

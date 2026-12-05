@@ -40,7 +40,7 @@ void FileOutputStream::open(PathView path, size_t bufferSize) {
 
 void FileOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
     if (size == 0) {
-        // Making room for writeDirect: write out the full buffer and start a fresh one.
+        // Making room for writeInPlace: write out the full buffer and start a fresh one.
         writeBuffer(*buffer, true);
         if (!_buf)
             _buf = std::make_unique<char[]>(_bufSize);
