@@ -28,7 +28,8 @@ struct EvtFlow {
     int target = 0; // Step to go on with, for `EVT_FLOW_JUMP`.
 };
 
-// EvtInterpreter
+// TODO(captainurist): split the state of a running event (context, instructions, step, target character, transition)
+//                     from the interpretation of an instruction, and drop isValid() for EvtProgram::hasEvent().
 class EvtInterpreter {
  public:
      /**
