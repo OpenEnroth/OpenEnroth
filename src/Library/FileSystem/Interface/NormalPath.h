@@ -17,8 +17,7 @@
 /**
  * A path inside a `FileSystem`, in the normal form the file system layer works in. A backslash is a separator on every
  * platform, and `.`, `..` and repeated separators are folded. The root is `""`, so `"."` and `"a/.."` normalize to
- * it, and `..` stops there, so `"../a"` is `"a"`. Build one to join paths, or to use a path repeatedly without
- * normalizing it again.
+ * it, and `..` stops there, so `"../a"` is `"a"`.
  *
  * This is the file system layer's own type, for `FileSystem` implementations. Code outside the layer passes a
  * `PathView` and stores a `Path`.
