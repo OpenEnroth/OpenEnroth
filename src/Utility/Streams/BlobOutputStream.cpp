@@ -23,8 +23,8 @@ void BlobOutputStream::open(Blob *target, std::string_view displayPath) {
 }
 
 void BlobOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
-    if (!data) {
-        // Room for writeDirect. The scratchpad needs every chunk but the last to be full, and the current one is.
+    if (size == 0) {
+        assert(buffer->remaining() == 0); // MemoryScratchpad::materialize needs every chunk but the last to be full.
         *buffer = _scratchpad.next();
         return;
     }

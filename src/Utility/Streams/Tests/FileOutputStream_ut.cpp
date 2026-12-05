@@ -191,8 +191,7 @@ UNIT_TEST(FileOutputStream, PositionResetsOnReopen) {
 }
 
 UNIT_TEST(FileOutputStream, WriteDirect) {
-    // writeDirect should hand out free space, make room when the buffer is full, and keep only what the callback
-    // reports, in step with plain writes.
+    // writeDirect mixed with plain writes should keep exactly the bytes the callback reports.
     Path tmpfile = Path("tmp_writedirect_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 

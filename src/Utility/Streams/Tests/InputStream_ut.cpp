@@ -158,6 +158,7 @@ UNIT_TEST(InputStream, ReadUntilDelimiterNotFound) {
     MemoryInputStream input("hello", 5);
     std::string result = input.readUntil('\0');
     EXPECT_EQ(result, "hello");
+    EXPECT_EQ(input.position(), 5u);
 }
 
 UNIT_TEST(InputStream, ReadUntilConsumesDelimiter) {
@@ -188,13 +189,6 @@ UNIT_TEST(InputStream, ReadUntilNewlineDelimiter) {
     EXPECT_EQ(input.readUntil('\n'), "line1");
     EXPECT_EQ(input.readUntil('\n'), "line2");
     EXPECT_EQ(input.readUntil('\n'), "line3");
-}
-
-UNIT_TEST(InputStream, ReadUntilPositionWithoutDelimiter) {
-    // A readUntil that runs to the end of a memory stream should leave the position at the end of the stream.
-    MemoryInputStream input("hello", 5);
-    EXPECT_EQ(input.readUntil('\0'), "hello");
-    EXPECT_EQ(input.position(), 5u);
 }
 
 UNIT_TEST(InputStream, ReadUntilEmpty) {
@@ -273,33 +267,34 @@ UNIT_TEST(InputStream, UnsizedReadAllEmpty) {
     EXPECT_EQ(result, "");
 }
 
-
-UNIT_TEST(InputStream, ReadDirect) {
-    // readDirect should hand out the buffered data, refill the buffer when it runs out, and consume only what the
-    // callback reports, in step with plain reads.
+UNIT_TEST(InputStream, UnsizedReadDirect) {
+    // readDirect should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
     std::string data;
     for (int i = 0; i < 1000; i++)
         data += static_cast<char>('a' + i % 26);
     UnsizedInputStream input(data.data(), data.size(), 128);
 
     std::string result;
-    while (true) {
-        size_t bytesConsumed = input.readDirect([&](const void *buffer, size_t size) {
-            size_t bytes = std::min<size_t>(size, 50);
+    auto consume = [&](size_t maxSize) {
+        input.readDirect([&](const void *buffer, size_t size) {
+            EXPECT_EQ(size == 0, result.size() == data.size());
+            size_t bytes = std::min(size, maxSize);
             result.append(static_cast<const char *>(buffer), bytes);
             return bytes;
         });
+    };
+    while (result.size() < data.size()) {
+        consume(data.size()); // Takes everything buffered, so that the next call has to refill.
+        consume(50);
         char c;
-        size_t bytesRead = input.read(&c, 1);
-        result.append(&c, bytesRead);
+        result.append(&c, input.read(&c, 1));
         EXPECT_EQ(input.position(), result.size());
-        if (bytesConsumed == 0 && bytesRead == 0)
-            break;
     }
+    consume(data.size());
     EXPECT_EQ(result, data);
 }
 
-UNIT_TEST(InputStream, ReadDirectMemory) {
+UNIT_TEST(InputStream, ReadDirect) {
     // readDirect on a memory stream should hand out all of the remaining data, and nothing at the end of the stream.
     MemoryInputStream input("hello", 5);
     std::string seen;

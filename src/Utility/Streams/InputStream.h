@@ -141,8 +141,8 @@ class InputStream {
     }
 
     /**
-     * Reads straight from this stream's buffer, without copying. The callback gets the buffered data, refilled first
-     * if the buffer is empty, and the stream then consumes as many bytes as the callback reports.
+     * Lets the callback read straight from this stream's buffer, without copying, and consumes as many bytes as the
+     * callback reports. One call only sees what's buffered, which can be less than what's left in the stream.
      *
      * @param callback                  Called as `callback(const void *data, size_t size)`, returns the number of bytes
      *                                  it consumed, at most `size`. `size` is zero only at the end of the stream.

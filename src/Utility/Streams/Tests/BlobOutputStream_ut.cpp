@@ -176,8 +176,7 @@ UNIT_TEST(BlobOutputStream, PositionResetsOnReopen) {
 }
 
 UNIT_TEST(BlobOutputStream, WriteDirect) {
-    // writeDirect should hand out free space, make room when the buffer is full, and keep only what the callback
-    // reports, in step with plain writes.
+    // writeDirect mixed with plain writes should keep exactly the bytes the callback reports.
     Blob blob;
     BlobOutputStream output(&blob);
     std::string expected;

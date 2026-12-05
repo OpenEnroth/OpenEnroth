@@ -66,8 +66,8 @@ class OutputStream {
     }
 
     /**
-     * Writes straight into this stream's buffer, without copying. The callback gets the free space in the buffer, made
-     * first if the buffer is full, and the stream then keeps as many bytes as the callback reports.
+     * Lets the callback write straight into this stream's buffer, without copying, and keeps as many bytes as the
+     * callback reports. One call only gets the free space left in the buffer, which can be small.
      *
      * @param callback                  Called as `callback(void *data, size_t size)`, returns the number of bytes it
      *                                  wrote, at most `size`. `size` is never zero.
@@ -144,16 +144,18 @@ class OutputStream {
     void open(Buffer buffer, std::string_view displayPath);
 
     /**
-     * Called when a write doesn't fit in the current buffer, or when `writeDirect` finds the buffer full.
-     * Implementations should handle the overflow data (write it out or store it), and provide a new writable buffer
-     * via the out parameter.
+     * Called when a write doesn't fit in the current buffer, or when `writeDirect` needs free space in a full buffer.
+     * Implementations should provide a new writable buffer via the out parameter.
+     *
+     * Two modes of operation:
+     * - `size > 0`: a write of more than `buffer->remaining()` bytes doesn't fit. Handle the overflow data (write it
+     *   out or store it).
+     * - `size == 0`: the buffer is full and there's nothing to write. The new buffer must have free space.
      *
      * @param[in,out] buffer            Current buffer state on input. Set to the new buffer state on output. Data in
      *                                  `[buffer->start, buffer->pos)` is treated as dirty (not yet flushed).
-     * @param data                      Pointer to the overflow data to write, or `nullptr` when called from
-     *                                  `writeDirect`. Then the buffer is full, and the new buffer must have free space.
-     * @param size                      Size of the overflow data, greater than `buffer->remaining()`. Zero when `data`
-     *                                  is `nullptr`.
+     * @param data                      Pointer to the overflow data to write, `nullptr` if `size` is zero.
+     * @param size                      Size of the overflow data.
      * @throws Exception                On error.
      */
     virtual void _overflow(Buffer *buffer, const void *data, size_t size) = 0;
