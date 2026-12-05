@@ -21,6 +21,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Data/ObjectData.h"
+#include "Engine/Data/MonsterData.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Party.h"
@@ -1254,7 +1255,7 @@ void reconstruct(const IconFrameData_MM7 &src, IconFrameData *dst) {
     dst->flags = static_cast<FrameFlags>(src.flags);
 }
 
-void reconstruct(const MonsterDesc_MM6 &src, MonsterDesc *dst) {
+void reconstruct(const MonsterData_MM6 &src, MonsterData *dst) {
     dst->monsterHeight = src.monsterHeight;
     dst->monsterRadius = src.monsterRadius;
     dst->movementSpeed = src.movementSpeed;
@@ -1265,7 +1266,7 @@ void reconstruct(const MonsterDesc_MM6 &src, MonsterDesc *dst) {
     reconstruct(src.spriteNames, &dst->spriteNames);
 }
 
-void snapshot(const MonsterDesc &src, MonsterDesc_MM7 *dst) {
+void snapshot(const MonsterData &src, MonsterData_MM7 *dst) {
     memzero(dst);
 
     dst->monsterHeight = src.monsterHeight;
@@ -1280,7 +1281,7 @@ void snapshot(const MonsterDesc &src, MonsterDesc_MM7 *dst) {
     dst->spriteNamesUnused[1].fill('\0');
 }
 
-void reconstruct(const MonsterDesc_MM7 &src, MonsterDesc *dst) {
+void reconstruct(const MonsterData_MM7 &src, MonsterData *dst) {
     dst->monsterHeight = src.monsterHeight;
     dst->monsterRadius = src.monsterRadius;
     dst->movementSpeed = src.movementSpeed;

@@ -13,6 +13,7 @@ set(ENGINE_TABLES_SOURCES
         MapTable.cpp
         MerchantTable.cpp
         MessageScrollTable.cpp
+        MonsterTable.cpp
         NPCTable.cpp
         ObjectTable.cpp
         OverlayTable.cpp
@@ -36,6 +37,7 @@ set(ENGINE_TABLES_HEADERS
         MapTable.h
         MerchantTable.h
         MessageScrollTable.h
+        MonsterTable.h
         NPCTable.h
         ObjectTable.h
         OverlayTable.h

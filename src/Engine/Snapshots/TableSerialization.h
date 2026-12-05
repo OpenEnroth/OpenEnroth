@@ -6,7 +6,7 @@ struct DecorationTable;
 struct ObjectTable;
 class SoundList;
 class IconFrameTable;
-struct MonsterList;
+struct MonsterTable;
 struct OverlayTable;
 struct PortraitFrameTable;
 struct SpriteFrameTable;
@@ -31,7 +31,7 @@ void deserialize(const Blob &src, IconFrameTable *dst);
 /**
  * @offset 0x004598AF
  */
-void deserialize(const Blob &src, MonsterList *dst);
+void deserialize(const Blob &src, MonsterTable *dst);
 
 void deserialize(const Blob &src, ObjectTable *dst);
 

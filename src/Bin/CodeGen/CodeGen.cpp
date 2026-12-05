@@ -21,6 +21,7 @@
 #include "Engine/Data/DecorationEnums.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Objects/Monsters.h"
+#include "Engine/Tables/MonsterTable.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Snapshots/TableSerialization.h"
 #include "Engine/Resources/ResourceManager.h"
@@ -269,8 +270,8 @@ int runHouseIdCodeGen(const CodeGenOptions &options, ResourceManager *resourceMa
 MonsterStats loadMonsterStats(ResourceManager *resourceManager) {
     Blob dmon = resourceManager->eventsData("dmonlist.bin");
 
-    pMonsterList = new MonsterList;
-    deserialize(dmon, pMonsterList);
+    pMonsterTable = new MonsterTable;
+    deserialize(dmon, pMonsterTable);
 
     MonsterStats result;
     result.Initialize(resourceManager->eventsText("monsters.txt"));
@@ -300,9 +301,9 @@ int runMonsterIdCodeGen(const CodeGenOptions &options, ResourceManager *resource
     map.insert(static_cast<MonsterId>(0), "INVALID", "");
 
     for (const MonsterId i : allMonsters()) {
-        const MonsterDesc &desc = pMonsterList->monsters[i];
+        const MonsterData &data = pMonsterTable->monsters[i];
         const MonsterInfo &info = monsterStats.infos[i];
-        std::string enumName = cleanupMonsterIdEnumName(toUpperCaseEnum(desc.internalMonsterName));
+        std::string enumName = cleanupMonsterIdEnumName(toUpperCaseEnum(data.internalMonsterName));
 
         std::string comment = info.name;
         if (comment == "peasant")
@@ -340,8 +341,8 @@ int runMonsterTypeCodeGen(const CodeGenOptions &options, ResourceManager *resour
         if (++counter % 3 != 1)
             continue;
 
-        const MonsterDesc &desc = pMonsterList->monsters[i];
-        std::string enumName = cleanupMonsterTypeEnumName(toUpperCaseEnum(desc.internalMonsterName));
+        const MonsterData &data = pMonsterTable->monsters[i];
+        std::string enumName = cleanupMonsterTypeEnumName(toUpperCaseEnum(data.internalMonsterName));
 
         map.insert(monsterTypeForMonsterId(i), enumName, "");
     }

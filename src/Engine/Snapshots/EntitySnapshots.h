@@ -49,7 +49,7 @@ struct Item;
 struct LevelDecoration;
 struct LocationInfo;
 struct MapWeather;
-struct MonsterDesc;
+struct MonsterData;
 struct NPCData;
 struct ObjectData;
 struct OutdoorTileType;
@@ -714,7 +714,7 @@ static_assert(sizeof(MonsterInfo_MM7) == 0x58);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(MonsterInfo_MM7)
 
 
-struct MonsterDesc_MM6 {
+struct MonsterData_MM6 {
     uint16_t monsterHeight;
     uint16_t monsterRadius;
     uint16_t movementSpeed;
@@ -724,13 +724,13 @@ struct MonsterDesc_MM6 {
     std::array<std::array<char, 10>, 8> spriteNames; // Sprite names, to be looked up in sprite frame table.
     std::array<std::array<char, 10>, 2> spriteNamesUnused;
 };
-static_assert(sizeof(MonsterDesc_MM6) == 148);
-MM_DECLARE_MEMCOPY_SERIALIZABLE(MonsterDesc_MM6)
+static_assert(sizeof(MonsterData_MM6) == 148);
+MM_DECLARE_MEMCOPY_SERIALIZABLE(MonsterData_MM6)
 
-void reconstruct(const MonsterDesc_MM6 &src, MonsterDesc *dst);
+void reconstruct(const MonsterData_MM6 &src, MonsterData *dst);
 
 
-struct MonsterDesc_MM7 {
+struct MonsterData_MM7 {
     uint16_t monsterHeight;
     uint16_t monsterRadius;
     uint16_t movementSpeed;
@@ -741,11 +741,11 @@ struct MonsterDesc_MM7 {
     std::array<std::array<char, 10>, 8> spriteNames; // Sprite names, to be looked up in sprite frame table.
     std::array<std::array<char, 10>, 2> spriteNamesUnused;
 };
-static_assert(sizeof(MonsterDesc_MM7) == 152);
-MM_DECLARE_MEMCOPY_SERIALIZABLE(MonsterDesc_MM7)
+static_assert(sizeof(MonsterData_MM7) == 152);
+MM_DECLARE_MEMCOPY_SERIALIZABLE(MonsterData_MM7)
 
-void snapshot(const MonsterDesc &src, MonsterDesc_MM7 *dst);
-void reconstruct(const MonsterDesc_MM7 &src, MonsterDesc *dst);
+void snapshot(const MonsterData &src, MonsterData_MM7 *dst);
+void reconstruct(const MonsterData_MM7 &src, MonsterData *dst);
 
 
 struct ActorJob_MM7 {

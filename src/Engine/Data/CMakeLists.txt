@@ -27,6 +27,7 @@ set(ENGINE_DATA_HEADERS
         IconFrameData.h
         ItemData.h
         MapData.h
+        MonsterData.h
         ObjectData.h
         ObjectEnums.h
         OverlayData.h
