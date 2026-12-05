@@ -4178,13 +4178,13 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
     assert(spawn.type == OBJECT_Actor);
     assert(spawn.encounterIndex >= 0 && spawn.encounterIndex < mapData.encounters.size());
 
-    if ((spawn.attributes & 1) != GetAlertStatus())
+    if (spawn.spawnsOnAlert != GetAlertStatus())
         return;
 
     const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
     int NumToSpawn = 1;
     if (!spawn.singleMonsterTier)
-        NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1);
+        NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // Vanilla MM7 rolls this for a missing encounter too.
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return;

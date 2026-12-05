@@ -1,5 +1,6 @@
 #include "MapTable.h"
 
+#include <algorithm>
 #include <cassert>
 #include <array>
 #include <map>
@@ -7,9 +8,9 @@
 
 #include "Engine/Tables/MonsterTable.h"
 
+#include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
-#include "Utility/Exception.h"
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
@@ -62,16 +63,20 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         }
     };
 
-    auto parseEncounter = [&](std::string_view chance, std::string_view monsterName, std::string_view difficulty,
-                              std::string_view countRange) {
+    auto parseEncounter = [&](std::string_view mapFileName, std::string_view chance, std::string_view monsterName,
+                              std::string_view difficulty, std::string_view countRange) {
         MapEncounter result;
         std::string name = unquote(monsterName);
         if (name != "0") // mapstats.txt writes "0" for a missing encounter.
             result.monsterType = monsterTable.monsterTypeByName(name);
         result.chance = fromString<int>(chance);
         result.difficulty = fromString<int>(difficulty);
-        if (result.monsterType != MONSTER_TYPE_INVALID && (result.difficulty < 1 || result.difficulty > 5))
-            throw Exception("Map encounter '{}' has difficulty {}, expected 1 to 5", name, result.difficulty);
+        if (result.monsterType != MONSTER_TYPE_INVALID && (result.difficulty < 1 || result.difficulty > 5)) {
+            int difficulty = std::clamp(result.difficulty, 1, 5);
+            MM_WARNING("Encounter '{}' on map '{}' has difficulty {}, expected 1 to 5, using {}", name, mapFileName,
+                       result.difficulty, difficulty);
+            result.difficulty = difficulty;
+        }
         parseRange(countRange, &result.minCount, &result.maxCount);
         return result;
     };
@@ -92,9 +97,9 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         info.trapDamageD20DiceCount = fromString<int>(tokens[10]);
         info.mapTreasureLevel = static_cast<MapTreasureLevel>(fromString<int>(tokens[11]));
         info.encounterChance = fromString<int>(tokens[12]);
-        info.encounters[0] = parseEncounter(tokens[13], tokens[16], tokens[18], tokens[19]);
-        info.encounters[1] = parseEncounter(tokens[14], tokens[20], tokens[22], tokens[23]);
-        info.encounters[2] = parseEncounter(tokens[15], tokens[24], tokens[26], tokens[27]);
+        info.encounters[0] = parseEncounter(info.fileName, tokens[13], tokens[16], tokens[18], tokens[19]);
+        info.encounters[1] = parseEncounter(info.fileName, tokens[14], tokens[20], tokens[22], tokens[23]);
+        info.encounters[2] = parseEncounter(info.fileName, tokens[15], tokens[24], tokens[26], tokens[27]);
         info.musicId = static_cast<MusicId>(fromString<int>(tokens[28]));
         info.uEAXEnv = valueOr(eaxEnvMap, std::string(tokens[29]), 26);
     }

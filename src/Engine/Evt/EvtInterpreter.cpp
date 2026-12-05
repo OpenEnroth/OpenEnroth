@@ -93,7 +93,6 @@ void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, std::opt
     SpawnEncounter(pMapTable->pInfos[engine->_currentLoadedMapId], spawn, count);
     Actor::GetDirectionInfo(pos, pParty->pos + Vec3f(0, 0, pParty->eyeLevel), &direction);
     for (int i = oldNumActors; i < pActors.size(); ++i) {
-        pActors[i].PrepareSprites(0);
         pActors[i].yawAngle = direction.uYawAngle;
         pActors[i].uniqueNameIndex = uniqueNameIndex;
     }
@@ -380,6 +379,11 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             break;
         case EVENT_SummonMonsters: {
             const auto &summon = ir.data.monster_descr;
+            if (summon.type < 1 || summon.type > 3 || summon.level > 3) {
+                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has encounter {} and level {}, expected 1 to 3 "
+                         "and 0 to 3", ir.step, _context.eventId, summon.type, summon.level);
+                break;
+            }
             std::optional<MonsterTier> tier;
             if (summon.level > 0)
                 tier = static_cast<MonsterTier>(summon.level - 1);

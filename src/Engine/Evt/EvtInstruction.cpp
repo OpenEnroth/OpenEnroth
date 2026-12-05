@@ -266,12 +266,6 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
         jumps.random_goto_len = std::ranges::count_if(jumps.random_goto, _1 > 0);
         if (jumps.random_goto_len == 0)
             throw Exception("RandomGoTo event has 0 targets");
-    } else if (ir.opcode == EVENT_SummonMonsters) {
-        const auto &summon = ir.data.monster_descr;
-        if (summon.type < 1 || summon.type > 3 || summon.level > 3) {
-            throw Exception("SummonMonsters event has encounter {} and level {}, expected 1 to 3 and 0 to 3",
-                            summon.type, summon.level);
-        }
     }
 
     if (stream.position() != stream.size())
