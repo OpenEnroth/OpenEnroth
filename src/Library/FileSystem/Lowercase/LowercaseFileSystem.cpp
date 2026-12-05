@@ -1,7 +1,6 @@
 #include "LowercaseFileSystem.h"
 
 #include <cassert>
-#include <iterator>
 #include <memory>
 #include <vector>
 #include <string>
@@ -146,9 +145,9 @@ void LowercaseFileSystem::cacheLs(Node *node, NormalPathView basePath) const {
             continue;
         }
 
-        NormalPath baseName(std::move(entry.name));
-        assert(std::ranges::distance(baseName.path().split()) == 1 && baseName.isAccessible());
-        _trie.insertOrAssignChild(node, lowerEntryName, detail::LowercaseFileData(entry.type, std::move(baseName)));
+        _trie.insertOrAssign(node,
+                             NormalPathView::fromNormalSegment(lowerEntryName),
+                             detail::LowercaseFileData(entry.type, NormalPath(std::move(entry.name))));
     }
 
     node->value().listed = true;
@@ -195,7 +194,9 @@ void LowercaseFileSystem::cacheInsert(Node *node, NormalPathView tail, FileType 
     assert(!node->children().contains(firstSegment));
 
     FileType nodeType = pos == end ? type : FILE_DIRECTORY;
-    _trie.insertOrAssignChild(node, firstSegment, detail::LowercaseFileData(nodeType, NormalPath(firstSegment)));
+    _trie.insertOrAssign(node,
+                         NormalPathView::fromNormalSegment(firstSegment),
+                         detail::LowercaseFileData(nodeType, NormalPath(firstSegment)));
 }
 
 NormalPath LowercaseFileSystem::locateForReading(NormalPathView path) const {

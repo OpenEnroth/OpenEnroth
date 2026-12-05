@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cassert>
 #include <concepts>
 #include <string>
 #include <string_view>
@@ -9,13 +10,23 @@
 class NormalPath;
 
 /**
- * View over a path in the normal form the file system layer works in. It comes from a `NormalPath` or from a tail of
- * another `NormalPathView`, so a function that takes one can rely on it being normal. It can be inaccessible, see
- * `isAccessible`, and the public `FileSystem` methods check that. An empty view names the root.
+ * View over a path in the normal form the file system layer works in. It comes from a `NormalPath`, a tail of another
+ * `NormalPathView` or `fromNormalSegment`, so a function that takes one can rely on it being normal. It can be
+ * inaccessible, see `isAccessible`, and the public `FileSystem` methods check that. An empty view names the root.
  */
 class NormalPathView {
  public:
     NormalPathView() = default;
+
+    /**
+     * @param segment                   A single segment of a normal path, so not `.` or `..`, and without separators.
+     * @return                          View over `segment`.
+     */
+    [[nodiscard]] static NormalPathView fromNormalSegment(std::string_view segment) {
+        assert(!segment.empty() && segment != "." && segment != "..");
+        assert(!segment.contains('/') && !segment.contains('\\'));
+        return NormalPathView(PathView(segment));
+    }
 
     operator PathView() const { // NOLINT: intentionally implicit.
         return _path;

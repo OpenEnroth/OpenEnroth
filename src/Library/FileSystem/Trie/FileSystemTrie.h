@@ -217,20 +217,6 @@ class FileSystemTrie {
         return insertOrAssign(root(), path, std::move(value));
     }
 
-    /**
-     * @param base                      Node to insert under.
-     * @param name                      Name of the child, a single segment.
-     * @param value                     Value to store.
-     * @return                          The child.
-     */
-    Node *insertOrAssignChild(Node *base, std::string_view name, T value) {
-        assert(base && !name.empty() && !name.contains('/'));
-
-        base = _growChild(base, name);
-        base->_value = std::move(value);
-        return base;
-    }
-
     void clear() {
         erase(root());
     }
@@ -253,15 +239,16 @@ class FileSystemTrie {
     Node *_grow(Node *base, NormalPathView relativePath) {
         assert(base && relativePath.isAccessible());
 
-        for (std::string_view segment : relativePath.split())
-            base = _growChild(base, segment);
-        return base;
-    }
+        for (std::string_view segment : relativePath.split()) {
+            if (Node *child = base->child(segment)) {
+                base = child;
+                continue;
+            }
 
-    Node *_growChild(Node *base, std::string_view name) {
-        if (Node *child = base->child(name))
-            return child;
-        return base->_children.emplace(name, std::make_unique<Node>(base, name)).first->second.get();
+            base = base->_children.emplace(segment, std::make_unique<Node>(base, segment)).first->second.get();
+        }
+
+        return base;
     }
 
  private:
