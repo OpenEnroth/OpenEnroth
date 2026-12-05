@@ -1320,7 +1320,7 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
     // Check if Fly/Water Walk caster can act
     for (PartyBuff buffIdx : {PARTY_BUFF_WATER_WALK, PARTY_BUFF_FLY}) {
         SpellBuff *pBuff = &pParty->pPartyBuffs[buffIdx];
-        if (pBuff->Inactive())
+        if (!pBuff->Active())
             continue;
 
         if (!pBuff->isGM) {

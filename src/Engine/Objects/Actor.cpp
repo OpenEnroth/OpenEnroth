@@ -3555,25 +3555,25 @@ bool Actor::_427102_IsOkToCastSpell(SpellId spell) {
         }
 
         case SPELL_LIGHT_DAY_OF_PROTECTION:
-            return this->buffs[ACTOR_BUFF_DAY_OF_PROTECTION].Inactive();
+            return !this->buffs[ACTOR_BUFF_DAY_OF_PROTECTION].Active();
         case SPELL_LIGHT_HOUR_OF_POWER:
-            return this->buffs[ACTOR_BUFF_HOUR_OF_POWER].Inactive();
+            return !this->buffs[ACTOR_BUFF_HOUR_OF_POWER].Active();
         case SPELL_DARK_PAIN_REFLECTION:
-            return this->buffs[ACTOR_BUFF_PAIN_REFLECTION].Inactive();
+            return !this->buffs[ACTOR_BUFF_PAIN_REFLECTION].Active();
         case SPELL_BODY_HAMMERHANDS:
-            return this->buffs[ACTOR_BUFF_HAMMERHANDS].Inactive();
+            return !this->buffs[ACTOR_BUFF_HAMMERHANDS].Active();
         case SPELL_FIRE_HASTE:
-            return this->buffs[ACTOR_BUFF_HASTE].Inactive();
+            return !this->buffs[ACTOR_BUFF_HASTE].Active();
         case SPELL_AIR_SHIELD:
-            return this->buffs[ACTOR_BUFF_SHIELD].Inactive();
+            return !this->buffs[ACTOR_BUFF_SHIELD].Active();
         case SPELL_EARTH_STONESKIN:
-            return this->buffs[ACTOR_BUFF_STONESKIN].Inactive();
+            return !this->buffs[ACTOR_BUFF_STONESKIN].Active();
         case SPELL_SPIRIT_BLESS:
-            return this->buffs[ACTOR_BUFF_BLESS].Inactive();
+            return !this->buffs[ACTOR_BUFF_BLESS].Active();
         case SPELL_SPIRIT_FATE:
-            return this->buffs[ACTOR_BUFF_FATE].Inactive();
+            return !this->buffs[ACTOR_BUFF_FATE].Active();
         case SPELL_SPIRIT_HEROISM:
-            return this->buffs[ACTOR_BUFF_HEROISM].Inactive();
+            return !this->buffs[ACTOR_BUFF_HEROISM].Active();
         case SPELL_NONE:
             return false;
         default:

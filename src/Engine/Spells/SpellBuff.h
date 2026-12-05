@@ -30,7 +30,6 @@ struct SpellBuff {
      *                                  it's reset.
      */
     bool Active() const { return this->expireTime.isValid(); }
-    bool Inactive() const { return !Active(); }
     Time &GetExpireTime() { return this->expireTime; }
 
     Time expireTime;
