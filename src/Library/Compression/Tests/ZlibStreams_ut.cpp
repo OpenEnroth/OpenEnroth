@@ -1,3 +1,5 @@
+#include <cstring>
+#include <algorithm>
 #include <random>
 #include <string>
 #include <string_view>
@@ -56,6 +58,32 @@ UNIT_TEST(ZlibOutputStream, Write) {
             rest.remove_prefix(size);
         }
         out.write(rest);
+        out.close();
+        target.close();
+
+        EXPECT_EQ(zlib::uncompress(compressed).str(), data);
+    }
+}
+
+UNIT_TEST(ZlibOutputStream, WriteInPlace) {
+    // writeInPlace mixed with plain writes should decompress back into the data written, whatever the buffer size.
+    std::string data = testData();
+    for (size_t bufferSize : {0, 100}) {
+        Blob compressed;
+        BlobOutputStream target(&compressed);
+        ZlibOutputStream out(&target, bufferSize);
+        std::string_view rest = data;
+        while (!rest.empty()) {
+            out.writeInPlace([&](void *buffer, size_t size) {
+                size_t bytes = std::min({size, rest.size(), size_t(37)});
+                memcpy(buffer, rest.data(), bytes);
+                rest.remove_prefix(bytes);
+                return bytes;
+            });
+            std::string_view plain = rest.substr(0, 3);
+            out.write(plain);
+            rest.remove_prefix(plain.size());
+        }
         out.close();
         target.close();
 
@@ -196,11 +224,12 @@ UNIT_TEST(ZlibInputStream, Empty) {
 }
 
 UNIT_TEST(ZlibInputStream, TrailingData) {
-    // Data after the end of the zlib stream should be ignored.
+    // Data after the end of the zlib stream should stay unread in the source.
     std::string compressed(zlib::compress(Blob::fromString("hello")).str());
     BlobInputStream source(Blob::fromString(compressed + "garbage"));
     ZlibInputStream in(&source);
     EXPECT_EQ(in.readAll(), "hello");
+    EXPECT_EQ(source.readAll(), "garbage");
 }
 
 UNIT_TEST(ZlibInputStream, Broken) {

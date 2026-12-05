@@ -25,7 +25,8 @@ class ZlibOutputStream : public OutputStream {
     /**
      * @param target                    Stream to write the compressed data into. Must outlive this stream.
      * @param bufferSize                Size of the internal write buffer. Writes of at least this size, or every write
-     *                                  when it's zero, go straight into zlib.
+     *                                  when it's zero, go straight into zlib. A `writeInPlace` into a stream without a
+     *                                  buffer gives it one of the default size.
      */
     explicit ZlibOutputStream(OutputStream *target, size_t bufferSize = DEFAULT_BUFFER_SIZE);
     virtual ~ZlibOutputStream();
@@ -35,7 +36,8 @@ class ZlibOutputStream : public OutputStream {
      *
      * @param target                    Stream to write the compressed data into. Must outlive this stream.
      * @param bufferSize                Size of the internal write buffer. Writes of at least this size, or every write
-     *                                  when it's zero, go straight into zlib.
+     *                                  when it's zero, go straight into zlib. A `writeInPlace` into a stream without a
+     *                                  buffer gives it one of the default size.
      */
     void open(OutputStream *target, size_t bufferSize = DEFAULT_BUFFER_SIZE);
 
