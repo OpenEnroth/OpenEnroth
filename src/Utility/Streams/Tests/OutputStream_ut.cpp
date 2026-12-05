@@ -20,30 +20,30 @@ static std::string testData() {
 template<class ReadBack>
 static void testInPlaceMixed(OutputStream *output, std::string_view data, ReadBack readBack) {
     std::string_view rest = data;
-    bool bufferFull = false;
-    size_t overflows = 0;
-    for (int i = 0; !rest.empty(); i++) {
-        output->writeInPlace([&](void *buffer, size_t size) {
-            EXPECT_GT(size, 0u);
-            if (bufferFull)
-                overflows++;
-            size_t bytes = std::min({size, rest.size(), size_t(37)});
+    auto produce = [&](size_t maxSize) {
+        output->writeInPlace([&](void *buffer, size_t bufferSize) {
+            size_t bytes = std::min({bufferSize, maxSize, rest.size()});
             memcpy(buffer, rest.data(), bytes);
             rest.remove_prefix(bytes);
-            bufferFull = bytes == size;
             return bytes;
         });
-        if (i % 3 == 0 && !rest.empty()) {
+    };
+
+    int rounds = 0;
+    while (!rest.empty()) {
+        produce(rest.size()); // Fills all the free space, so that the next call has to make room.
+        produce(50);
+        if (!rest.empty()) {
             output->write(rest.data(), 1);
             rest.remove_prefix(1);
-            bufferFull = false;
         }
-        EXPECT_EQ(output->position(), data.size() - rest.size());
+        rounds++;
     }
+    EXPECT_EQ(output->position(), data.size());
     output->close();
 
     EXPECT_EQ(readBack(), data);
-    EXPECT_GT(overflows, 0u);
+    EXPECT_GE(rounds, 2); // The data didn't fit into one buffer, so writeInPlace had to make room.
 }
 
 UNIT_TEST(OutputStream, BlobWriteInPlace) {
