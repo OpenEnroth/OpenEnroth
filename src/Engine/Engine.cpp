@@ -1285,6 +1285,7 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
         recoveryTimeDt /= 2;
     }
 
+    Time now = pParty->GetPlayingTime();
     unsigned numPlayersCouldAct = pParty->pCharacters.size();
     for (Character &character : pParty->pCharacters) {
         if (character.timeToRecovery && recoveryTimeDt > 0_ticks)
@@ -1301,20 +1302,20 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
         if (!character.CanAct())
             --numPlayersCouldAct;
 
-        if (character.pCharacterBuffs[CHARACTER_BUFF_HASTE].isExpired(pParty->GetPlayingTime()))
+        if (character.pCharacterBuffs[CHARACTER_BUFF_HASTE].isExpired(now))
             character.SetCondition(CONDITION_WEAK, 0);
 
         for (SpellBuff &buff : character.pCharacterBuffs)
-            if (buff.isExpired(pParty->GetPlayingTime()))
+            if (buff.isExpired(now))
                 buff.Reset();
     }
 
-    if (pParty->pPartyBuffs[PARTY_BUFF_HASTE].isExpired(pParty->GetPlayingTime()))
+    if (pParty->pPartyBuffs[PARTY_BUFF_HASTE].isExpired(now))
         for (Character &character : pParty->pCharacters)
             character.SetCondition(CONDITION_WEAK, 0);
 
     for (SpellBuff &buff : pParty->pPartyBuffs)
-        if (buff.isExpired(pParty->GetPlayingTime()))
+        if (buff.isExpired(now))
             buff.Reset();
 
     // Check if Fly/Water Walk caster can act
