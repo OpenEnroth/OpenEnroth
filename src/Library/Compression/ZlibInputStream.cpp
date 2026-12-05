@@ -21,7 +21,7 @@ ZlibInputStream::~ZlibInputStream() {
 
 void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
     assert(source && source->isOpen());
-    assert(bufferSize > 0 && bufferSize <= std::numeric_limits<uInt>::max());
+    assert(bufferSize > 0);
 
     _zstream = std::make_unique<z_stream>();
     int res = inflateInit(_zstream.get());
@@ -29,7 +29,6 @@ void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
 
     _source = source;
     _buf = std::make_unique_for_overwrite<char[]>(bufferSize);
-    _sourceBuf = std::make_unique_for_overwrite<char[]>(bufferSize);
     _bufSize = bufferSize;
     _streamEnded = false;
     base_type::open({}, static_cast<size_t>(-1), source->displayPath());
@@ -65,7 +64,6 @@ void ZlibInputStream::_close(bool canThrow) {
     _zstream.reset();
     _source = nullptr;
     _buf.reset();
-    _sourceBuf.reset();
     _bufSize = 0;
     _streamEnded = false;
 
@@ -75,20 +73,18 @@ void ZlibInputStream::_close(bool canThrow) {
 size_t ZlibInputStream::inflateInto(void *data, size_t size) {
     size_t bytesRead = 0;
     while (bytesRead < size && !_streamEnded) {
-        // TODO(captainurist): InputStream could offer a zero-copy interface too, the way OutputStream could, and then
-        //                     inflate could read straight from the source's buffer instead of from `_sourceBuf`,
-        //                     consuming only what it used. That would also stop reading the source past the end of the
-        //                     zlib stream.
-        if (_zstream->avail_in == 0) {
-            _zstream->next_in = reinterpret_cast<Bytef *>(_sourceBuf.get());
-            _zstream->avail_in = static_cast<uInt>(_source->read(_sourceBuf.get(), _bufSize));
-        }
-
-        size_t chunkSize = std::min<size_t>(size - bytesRead, std::numeric_limits<uInt>::max());
-        _zstream->next_out = static_cast<Bytef *>(data) + bytesRead;
-        _zstream->avail_out = static_cast<uInt>(chunkSize);
-        int res = inflate(_zstream.get(), Z_NO_FLUSH);
-        bytesRead += chunkSize - _zstream->avail_out;
+        int res = Z_OK;
+        _source->readInPlace([&](const void *input, size_t inputSize) {
+            uInt inSize = static_cast<uInt>(std::min<size_t>(inputSize, std::numeric_limits<uInt>::max()));
+            uInt outSize = static_cast<uInt>(std::min<size_t>(size - bytesRead, std::numeric_limits<uInt>::max()));
+            _zstream->next_in = static_cast<Bytef *>(const_cast<void *>(input));
+            _zstream->avail_in = inSize;
+            _zstream->next_out = static_cast<Bytef *>(data) + bytesRead;
+            _zstream->avail_out = outSize;
+            res = inflate(_zstream.get(), Z_NO_FLUSH);
+            bytesRead += outSize - _zstream->avail_out;
+            return inSize - _zstream->avail_in;
+        });
 
         if (res == Z_STREAM_END) {
             _streamEnded = true;
