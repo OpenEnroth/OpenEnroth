@@ -1611,13 +1611,14 @@ int CalcDistPointToLine(int x1, int y1, int x2, int y2, int x3, int y3) {
     return result;
 }
 
-//----- (0045063B) --------------------------------------------------------
 bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     // creates random spawn point for encounter
     bool failed_point = false;
     float angle_from_party;
     int dist_from_party;
     SpawnPoint enc_spawn_point;
+    enc_spawn_point.type = OBJECT_Actor;
+    enc_spawn_point.encounterIndex = encounterIndex;
     unsigned loop_cnt = 0;
 
     //// why check this ??
@@ -1638,8 +1639,6 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
             enc_spawn_point.position.x = pParty->pos.x + std::cos(angle_from_party) * dist_from_party;
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
-            enc_spawn_point.type = OBJECT_Actor;
-            enc_spawn_point.encounterIndex = encounterIndex;
 
             // get proposed floor level
             enc_spawn_point.position.z = ODM_GetFloorLevel(enc_spawn_point.position, &bInWater, &floorFaceId);
@@ -1672,8 +1671,6 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
             enc_spawn_point.position.x = pParty->pos.x + std::cos(angle_from_party) * dist_from_party;
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
-            enc_spawn_point.type = OBJECT_Actor;
-            enc_spawn_point.encounterIndex = encounterIndex;
 
             // get proposed sector
             mon_sectorID = pIndoor->GetSector(enc_spawn_point.position);

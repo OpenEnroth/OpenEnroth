@@ -477,8 +477,7 @@ GAME_TEST(Issues, Issue1673) {
         test.startTaping();
         game.tick();
         for (int i = 0; i < 5; i++) {
-            // Spawning dragonflies in front of the party.
-            spawnMonsters(0, std::nullopt, 5, pParty->pos + Vec3f(0, 1000, 0), 0, i);
+            spawnMonsters(0, std::nullopt, 5, pParty->pos + Vec3f(0, 1000, 0), 0, i); // Spawning dragonflies in front of the party.
             game.tick();
         }
         test.stopTaping();

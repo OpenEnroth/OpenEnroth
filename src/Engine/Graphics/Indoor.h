@@ -319,6 +319,8 @@ void PrepareDrawLists_BLV();
 void loadAndPrepareBLV(MapId mapid, bool bLoading);
 
 /**
+ * @offset 0x45063B
+ *
  * Spawns a rest encounter's monsters near the party.
  *
  * @param mapData                       Map whose encounter to spawn.

@@ -4171,14 +4171,10 @@ static MonsterTier rollMonsterTier(int difficulty) {
 void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::optional<int> count,
                     ActorAttributes attributes) {
     assert(spawn.type == OBJECT_Actor);
+    assert(spawn.encounterIndex >= 0 && spawn.encounterIndex < mapData.encounters.size());
 
-    char v8;               // zf@5
-    if (GetAlertStatus()) {
-        v8 = (spawn.attributes & 1) == 0;
-    } else {
-        v8 = (spawn.attributes & 1) == 1;
-    }
-    if (v8) return;
+    if ((spawn.attributes & 1) != GetAlertStatus())
+        return;
 
     const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
     int NumToSpawn = 1;
@@ -4207,25 +4203,21 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
 
         MonsterTier tier = spawn.singleMonsterTier ? *spawn.singleMonsterTier : rollMonsterTier(encounter.difficulty);
         MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
-        const MonsterData &monsterData = pMonsterTable->monsters[monsterId];
         pMonster->hp = pMonsterStats->infos[monsterId].hp;
         pMonster->monsterInfo = pMonsterStats->infos[monsterId];
         pMonster->monsterId = monsterId;
-        pMonster->radius = monsterData.monsterRadius;
-        pMonster->height = monsterData.monsterHeight;
-        pMonster->moveSpeed = monsterData.movementSpeed;
         pMonster->initialPosition = spawn.position;
         pMonster->pos = spawn.position;
         pMonster->tetherDistance = 256;
         pMonster->sectorId = pSector;
-        pMonster->hostilityGroup = monsterTypeForMonsterId(pMonster->monsterInfo.id);
+        pMonster->hostilityGroup = encounter.monsterType;
         pMonster->group = spawn.group;
         pMonster->PrepareSprites(0);
         pMonster->monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
 
         // TODO(pskelton): We calculate a new position for the monster, but we never use it.
         int randomAngle = grng->random(2048);
-        int distance = (((uCurrentlyLoadedLevelType != LEVEL_OUTDOOR) - 1) & 0x40) + 64; // 64 indoor or 128 outdoor
+        int distance = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR ? 128 : 64;
 
         Vec3f newPos;
         newPos.x = TrigLUT.cos(randomAngle) * distance + spawn.position.x;

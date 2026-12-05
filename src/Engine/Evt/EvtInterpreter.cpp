@@ -76,34 +76,21 @@ static bool checkSeason(Season season) {
     }
 }
 
-/**
- * @offset 0x448CF4
- *
- * @param encounterIndex                Index into the current map's `MapData::encounters`.
- * @param tier                          Tier of the monsters, `std::nullopt` to roll a tier for each monster.
- * @param count                         Number of monsters, `std::nullopt` for one if `tier` is set, or a roll in the
- *                                      encounter's count range if not.
- * @param pos                           Where to spawn the monsters.
- * @param group                         Actor group of the monsters.
- * @param uniqueNameIndex               Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
- */
 void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, std::optional<int> count, Vec3f pos, int group,
                    int uniqueNameIndex) {
     if (engine->_currentLoadedMapId == MAP_INVALID || engine->config->debug.NoActors.value())
         return;
 
-    SpawnPoint pSpawnPoint;
-
-    pSpawnPoint.position = pos;
-    pSpawnPoint.group = group;
-    pSpawnPoint.radius = 32;
-    pSpawnPoint.type = OBJECT_Actor;
-    pSpawnPoint.encounterIndex = encounterIndex;
-    pSpawnPoint.singleMonsterTier = tier;
+    SpawnPoint spawn;
+    spawn.position = pos;
+    spawn.group = group;
+    spawn.type = OBJECT_Actor;
+    spawn.encounterIndex = encounterIndex;
+    spawn.singleMonsterTier = tier;
 
     AIDirection direction;
     int oldNumActors = pActors.size();
-    SpawnEncounter(pMapTable->pInfos[engine->_currentLoadedMapId], pSpawnPoint, count);
+    SpawnEncounter(pMapTable->pInfos[engine->_currentLoadedMapId], spawn, count);
     Actor::GetDirectionInfo(pos, pParty->pos + Vec3f(0, 0, pParty->eyeLevel), &direction);
     for (int i = oldNumActors; i < pActors.size(); ++i) {
         pActors[i].PrepareSprites(0);
@@ -394,7 +381,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
         case EVENT_SummonMonsters: {
             const auto &summon = ir.data.monster_descr;
             std::optional<MonsterTier> tier;
-            if (summon.level > 0) // Level 0 rolls a tier for each monster.
+            if (summon.level > 0)
                 tier = static_cast<MonsterTier>(summon.level - 1);
             std::optional<int> count;
             if (summon.count > 0)
