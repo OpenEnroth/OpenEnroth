@@ -7,12 +7,13 @@
 #include "SoundEnums.h"
 
 #include "Engine/MapEnums.h"
+#include "Engine/Objects/MonsterEnums.h" // TODO(captainurist): Data -> Objects dependency, we don't want that.
 
 /**
  * Monsters that a map's spawn points and rest encounters spawn.
  */
 struct MapEncounter {
-    std::string monsterName; // E.g. "Angel", w/o the A/B/C suffix. Empty if the map has no such encounter.
+    MonsterType monsterType = MONSTER_TYPE_INVALID; // `MONSTER_TYPE_INVALID` if the map has no such encounter.
     int chance = 0; // In [0, 100], chance that a rest encounter is this one.
     int difficulty = 0; // In [1, 5], higher difficulties roll more tier B and C monsters.
     int minCount = 0;

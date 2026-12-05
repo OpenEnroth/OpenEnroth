@@ -912,7 +912,7 @@ void Engine::SecondaryInitialization() {
     mouse->Initialize();
 
     pMapTable = new MapTable();
-    pMapTable->Initialize(engine->resources()->eventsText("MapStats.txt"));
+    pMapTable->Initialize(engine->resources()->eventsText("MapStats.txt"), *pMonsterTable);
 
     pMonsterStats = new MonsterStats();
     pMonsterStats->Initialize(engine->resources()->eventsText("monsters.txt"));

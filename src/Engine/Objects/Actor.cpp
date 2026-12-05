@@ -4190,11 +4190,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
     if (!spawn.singleMonsterTier)
         NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1);
 
-    if (encounter.monsterName.empty())
-        return;
-
-    MonsterType monsterType = pMonsterTable->monsterTypeByName(encounter.monsterName);
-    if (monsterType == MONSTER_TYPE_INVALID)
+    if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return;
 
     if (count) NumToSpawn = *count;
@@ -4215,7 +4211,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
             continue;
 
         MonsterTier tier = spawn.singleMonsterTier ? *spawn.singleMonsterTier : rollMonsterTier(encounter.difficulty);
-        MonsterId monsterId = monsterIdForMonsterTypeAndTier(monsterType, tier);
+        MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
         const MonsterData &monsterData = pMonsterTable->monsters[monsterId];
         pMonster->hp = pMonsterStats->infos[monsterId].hp;
         pMonster->monsterInfo = pMonsterStats->infos[monsterId];
