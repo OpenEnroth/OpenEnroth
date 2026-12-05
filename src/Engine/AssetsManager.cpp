@@ -1,9 +1,11 @@
 #include "Engine/AssetsManager.h"
 
+#include <algorithm>
+#include <cassert>
 #include <memory>
-#include <set>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 #include "Engine/Engine.h"
@@ -120,10 +122,11 @@ const std::shared_ptr<GraphicsImage> &AssetsManager::getSprite(std::string_view 
     return i->second;
 }
 
-void AssetsManager::releaseUnusedImagesExcept(const std::set<std::string, ascii::NoCaseLess> &bitmapNamesToKeep,
-                                              const std::set<std::string, ascii::NoCaseLess> &spriteNamesToKeep) {
+void AssetsManager::releaseUnusedImagesExcept(const std::unordered_set<std::string> &bitmapNamesToKeep,
+                                              const std::unordered_set<std::string> &spriteNamesToKeep) {
     auto release = [](std::unordered_map<std::string, std::shared_ptr<GraphicsImage>> &cache,
-                      const std::set<std::string, ascii::NoCaseLess> &namesToKeep) {
+                      const std::unordered_set<std::string> &namesToKeep) {
+        assert(std::ranges::none_of(namesToKeep, [](const std::string &name) { return std::ranges::any_of(name, ascii::isUpper); }));
         std::erase_if(cache, [&](const auto &entry) { return entry.second.use_count() == 1 && !namesToKeep.contains(entry.first); });
     };
 
