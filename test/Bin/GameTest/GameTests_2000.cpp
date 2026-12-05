@@ -162,9 +162,9 @@ GAME_TEST(Issues, Issue2003b) {
 }
 
 GAME_TEST(Issues, Issue2003c) {
-    // Monsters can be stuck in pain state. In turn-based mode actors outside the turn queue never left the pain state,
-    // so everything armageddon threw up stayed in its pain animation after landing. Actors in the queue got up in mid-air
-    // instead, on their turn and at the end of every round, and stopped dead in the air each time.
+    // In turn-based mode monsters that armageddon threw up got up in mid-air. Outside the turn queue they got up once their pain
+    // ran out and fidgeted on the way down. In the queue they got up on their turn and at the end of every round, and stopped dead
+    // in the air each time.
     test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
 
     engine->config->debug.NoActors.setValue(true);
