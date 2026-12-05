@@ -123,6 +123,7 @@ std::string EvtProgram::hint(int eventId) const {
     if (!event || !event->hintTextId)
         return {};
 
+    // An event that enters a house shows the house's name in place of its own hint.
     auto speakInHouse = std::ranges::find(event->instructions, EVENT_SpeakInHouse, &EvtInstruction::opcode);
     if (speakInHouse != event->instructions.end() && houseTable.indices().contains(speakInHouse->data.house_id))
         return houseTable[speakInHouse->data.house_id].name;
@@ -135,7 +136,7 @@ void EvtProgram::dump(int eventId, EvtSource source) const {
     if (event) {
         MM_TRACE("Event: {}", eventId);
         if (event->hintTextId)
-            MM_TRACE("Hint: \"{}\"", levelString(*event->hintTextId));
+            MM_TRACE("Hint: \"{}\"", hint(eventId));
         for (const EvtInstruction &ir : event->instructions)
             MM_TRACE("{}", ir.toString(source));
     } else {
