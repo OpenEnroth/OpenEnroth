@@ -108,10 +108,11 @@ GAME_TEST(Issues, Issue2003a) {
     test.startTaping();
     auto mapTape = tapes.map();
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    auto painTape = actorTapes.countByState(InPain);
-    auto painOutsideQueueTape = tapes.custom([] { return std::ranges::count_if(pActors, [] (const Actor &actor) { return actor.aiState == InPain && !(actor.attributes & ACTOR_STAND_IN_QUEUE); }); });
+    auto inPain = [] (const Actor &actor) { return actor.aiState == InPain || actor.aiState == Thrown; }; // A thrown monster plays its pain animation.
+    auto painTape = tapes.custom([=] { return std::ranges::count_if(pActors, inPain); });
+    auto painOutsideQueueTape = tapes.custom([=] { return std::ranges::count_if(pActors, [=] (const Actor &actor) { return inPain(actor) && !(actor.attributes & ACTOR_STAND_IN_QUEUE); }); });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(26); // Armageddon hits, and the monsters get over their pain.
+    game.tick(24); // Armageddon throws the monsters, and they land and get up.
 
     EXPECT_EQ(mapTape, tape(MAP_TATALIA));
     ASSERT_EQ(turnBasedTape, tape(true)); // Still in turn-based mode after leaving the guild.
@@ -120,7 +121,7 @@ GAME_TEST(Issues, Issue2003a) {
 }
 
 GAME_TEST(Issues, Issue2003b) {
-    // In turn-based mode a far-off monster that armageddon hit while paralyzed never got up once the paralysis wore off.
+    // In turn-based mode a far-off monster that armageddon hit while paralyzed never fidgeted again once the paralysis wore off.
     engine->config->debug.NoActors.setValue(true);
     engine->config->gameplay.RangedAttackDepth.setValue(8192); // Paralyze reaches beyond full AI range.
     game.startNewGame();
@@ -142,12 +143,12 @@ GAME_TEST(Issues, Issue2003b) {
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
     auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
     auto hpTape = actorTapes.hp(angelId);
-    auto paralyzedInPainTape = actorTapes.custom(angelId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState == InPain); });
+    auto paralyzedStateTape = actorTapes.custom(angelId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState); });
     game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, angelId);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    for (int i = 0; i < 42; i++) { // Armageddon hits, the paralysis wears off over the next turns, and the angel gets up.
+    for (int i = 0; i < 39; i++) { // Armageddon throws the angel, it lands, and the paralysis wears off over the next turns.
         game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
         game.tick();
     }
@@ -155,8 +156,9 @@ GAME_TEST(Issues, Issue2003b) {
     ASSERT_EQ(turnBasedTape, tape(false, true));
     ASSERT_EQ(queuedTape, tape(false)); // The angel stayed out of the turn queue.
     EXPECT_LT(hpTape.delta(), 0); // Armageddon hit it...
-    EXPECT_EQ(paralyzedInPainTape, tape(std::pair(false, false), std::pair(true, false), std::pair(true, true), // ...it stayed in pain while paralyzed...
-                                        std::pair(false, true), std::pair(false, false))); // ...and got up once the paralysis wore off.
+    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Standing), std::pair(true, Standing), std::pair(true, Thrown), // ...threw it...
+                                       std::pair(true, Standing), std::pair(false, Standing), // ...it landed...
+                                       std::pair(false, Fidgeting))); // ...and went back to fidgeting once the paralysis wore off.
 }
 
 GAME_TEST(Issues, Issue2003c) {
