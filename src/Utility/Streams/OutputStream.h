@@ -79,7 +79,7 @@ class OutputStream {
         assert(isOpen());
 
         if (_buffer.remaining() == 0)
-            overflow(nullptr, 0);
+            overflow("", 0);
 
         size_t bytesWritten = callback(static_cast<void *>(_buffer.pos()), _buffer.remaining());
         assert(bytesWritten <= _buffer.remaining());
@@ -154,7 +154,7 @@ class OutputStream {
      *
      * @param[in,out] buffer            Current buffer state on input. Set to the new buffer state on output. Data in
      *                                  `[buffer->start, buffer->pos)` is treated as dirty (not yet flushed).
-     * @param data                      Pointer to the overflow data to write, `nullptr` if `size` is zero.
+     * @param data                      Pointer to the overflow data to write.
      * @param size                      Size of the overflow data.
      * @throws Exception                On error.
      */
