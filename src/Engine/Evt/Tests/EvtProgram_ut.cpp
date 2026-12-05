@@ -4,6 +4,12 @@
 #include "Engine/Evt/EvtInstruction.h"
 #include "Engine/Evt/EvtProgram.h"
 
+static EvtInstruction instruction(EvtOpcode opcode, int step) {
+    EvtInstruction result(opcode);
+    result.step = step;
+    return result;
+}
+
 UNIT_TEST(EvtProgram, Hints) {
     // A MouseOver should become the hint of its event and stay out of its instructions. An event that has a hint and
     // then exits, or has nothing else, should only show the hint.
@@ -33,5 +39,19 @@ UNIT_TEST(EvtProgram, LocationName) {
 
     ASSERT_EQ(program.function(1).size(), 1);
     EXPECT_EQ(program.function(1)[0].opcode, EVENT_Exit);
+    EXPECT_TRUE(program.isHintOnly(1));
+}
+
+UNIT_TEST(EvtProgram, StepOrder) {
+    // Instructions should be kept in step order, so an event whose Exit at step 0 comes after its step 1 should only
+    // show its hint.
+    EvtProgram program;
+    program.add(1, instruction(EVENT_Add, 1));
+    program.add(1, instruction(EVENT_Exit, 0));
+    program.add(1, instruction(EVENT_MouseOver, -1));
+
+    ASSERT_EQ(program.function(1).size(), 2);
+    EXPECT_EQ(program.function(1)[0].opcode, EVENT_Exit);
+    EXPECT_EQ(program.function(1)[1].opcode, EVENT_Add);
     EXPECT_TRUE(program.isHintOnly(1));
 }

@@ -41,7 +41,8 @@ class EvtProgram {
 
     /**
      * @param eventId                   Event id.
-     * @return                          Reference to the instructions of the event, which don't include its hint.
+     * @return                          Reference to the instructions of the event in step order, which don't include
+     *                                  its hint.
      * @throws Exception                If there is no event for the provided `eventId`.
      */
     const std::vector<EvtInstruction>& function(int eventId) const;
@@ -55,14 +56,14 @@ class EvtProgram {
     /**
      * @param eventId                   Event id to check.
      * @return                          Whether the event shows a hint and does nothing else. That is, it has a hint
-     *                                  and its step 0, if it has one, is an `Exit`.
+     *                                  and its first instruction, if it has one, is an `Exit`.
      */
     bool isHintOnly(int eventId) const;
 
     /**
      * @param eventId                   Event id to check.
      * @return                          Whether running the event does something. That is, a script exists for it
-     *                                  and its step 0 is neither `Exit` nor a trigger header like `OnTimer`.
+     *                                  and its first instruction is neither `Exit` nor a trigger header like `OnTimer`.
      */
     bool isInteractive(int eventId) const;
 
