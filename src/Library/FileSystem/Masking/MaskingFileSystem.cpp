@@ -16,7 +16,7 @@ MaskingFileSystem::~MaskingFileSystem() = default;
 void MaskingFileSystem::mask(PathView path) {
     NormalPath normalPath(path);
     assert(normalPath.isAccessible());
-    _masks.insertOrAssign(normalPath.path(), true);
+    _masks.insertOrAssign(normalPath, true);
 }
 
 bool MaskingFileSystem::unmask(PathView path) {
@@ -24,7 +24,7 @@ bool MaskingFileSystem::unmask(PathView path) {
     if (!normalPath.isAccessible())
         return false; // mask asserts that its path is accessible, so this one was never masked.
 
-    FileSystemTrieNode<bool> *node = _masks.find(normalPath.path());
+    FileSystemTrieNode<bool> *node = _masks.find(normalPath);
     if (!node || !node->hasValue() || !node->value())
         return false; // Can only unmask what was previously masked.
     node->value() = false;

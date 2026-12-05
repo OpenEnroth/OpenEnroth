@@ -148,9 +148,7 @@ void LowercaseFileSystem::cacheLs(Node *node, NormalPathView basePath) const {
 
         NormalPath baseName(std::move(entry.name));
         assert(std::ranges::distance(baseName.path().split()) == 1 && baseName.isAccessible());
-        _trie.insertOrAssign(node,
-                             lowerEntryName,
-                             detail::LowercaseFileData(entry.type, std::move(baseName)));
+        _trie.insertOrAssignChild(node, lowerEntryName, detail::LowercaseFileData(entry.type, std::move(baseName)));
     }
 
     node->value().listed = true;
@@ -197,9 +195,7 @@ void LowercaseFileSystem::cacheInsert(Node *node, NormalPathView tail, FileType 
     assert(!node->children().contains(firstSegment));
 
     FileType nodeType = pos == end ? type : FILE_DIRECTORY;
-    _trie.insertOrAssign(node,
-                         firstSegment,
-                         detail::LowercaseFileData(nodeType, NormalPath(firstSegment)));
+    _trie.insertOrAssignChild(node, firstSegment, detail::LowercaseFileData(nodeType, NormalPath(firstSegment)));
 }
 
 NormalPath LowercaseFileSystem::locateForReading(NormalPathView path) const {

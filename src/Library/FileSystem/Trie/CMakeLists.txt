@@ -6,7 +6,7 @@ set(LIBRARY_FILESYSTEM_TRIE_HEADERS
         FileSystemTrie.h)
 
 add_library(library_filesystem_trie INTERFACE ${LIBRARY_FILESYSTEM_TRIE_SOURCES} ${LIBRARY_FILESYSTEM_TRIE_HEADERS})
-target_link_libraries(library_filesystem_trie INTERFACE utility)
+target_link_libraries(library_filesystem_trie INTERFACE library_filesystem_interface utility)
 target_check_style(library_filesystem_trie)
 
 if(OE_BUILD_TESTS)

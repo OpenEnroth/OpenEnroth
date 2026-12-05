@@ -17,7 +17,7 @@ MountingFileSystem::~MountingFileSystem() = default;
 void MountingFileSystem::mount(PathView path, FileSystem *fileSystem) {
     NormalPath normalPath(path);
     assert(normalPath.isAccessible());
-    _trie.insertOrAssign(normalPath.path(), fileSystem);
+    _trie.insertOrAssign(normalPath, fileSystem);
 }
 
 bool MountingFileSystem::unmount(PathView path) {
@@ -25,7 +25,7 @@ bool MountingFileSystem::unmount(PathView path) {
     if (!normalPath.isAccessible())
         return false; // mount asserts that its path is accessible, so nothing was mounted at this one.
 
-    Node *node = _trie.find(normalPath.path());
+    Node *node = _trie.find(normalPath);
     if (!node || !node->hasValue())
         return false; // Should be a real mount point, unmount("") is not equivalent to clearMounts().
 

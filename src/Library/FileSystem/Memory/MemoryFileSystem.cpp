@@ -97,7 +97,7 @@ const MemoryFileSystem::Node *MemoryFileSystem::nodeForReading(NormalPathView pa
 MemoryFileSystem::Node *MemoryFileSystem::nodeForWriting(NormalPathView path) {
     assert(!path.isEmpty());
 
-    PathView tail;
+    NormalPathView tail;
     Node *node = _trie.walk(path, &tail);
 
     if (!tail.isEmpty()) { // File doesn't exist.
