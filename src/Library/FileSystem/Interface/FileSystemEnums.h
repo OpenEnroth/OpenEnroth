@@ -2,8 +2,7 @@
 
 /**
  * Naming is `FS_<OP>_FAILED_<REASON>`. `*_PATH_NOT_ACCESSIBLE` means that `NormalPathView::isAccessible` refused the
- * path. `FileSystem` itself reports an inaccessible path, and the root where an operation can't take it. The rest
- * comes from the implementation.
+ * path.
  */
 enum class FileSystemError {
     FS_LS_FAILED_PATH_DOESNT_EXIST,
