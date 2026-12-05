@@ -66,6 +66,27 @@ class OutputStream {
     }
 
     /**
+     * Lets the callback write straight into this stream's buffer, without copying, and keeps as many bytes as the
+     * callback reports. One call only gets the free space left in the buffer, which can be small.
+     *
+     * @param callback                  Called as `callback(void *data, size_t size)`, returns the number of bytes it
+     *                                  wrote, at most `size`. `size` is never zero.
+     * @return                          Number of bytes written.
+     * @throws Exception                On error.
+     */
+    template<class Callback>
+    size_t writeInPlace(Callback &&callback) {
+        assert(isOpen());
+
+        if (_buffer.remaining() == 0)
+            overflow("", 0); // overflow requires a non-null data pointer, even for zero bytes.
+
+        size_t bytesWritten = callback(static_cast<void *>(_buffer.pos()), _buffer.remaining());
+        assert(bytesWritten <= _buffer.remaining());
+        return _buffer.skip(bytesWritten);
+    }
+
+    /**
      * Flushes this output stream, writing any buffered data to the underlying target.
      *
      * @throws Exception                On error.
@@ -123,13 +144,19 @@ class OutputStream {
     void open(Buffer buffer, std::string_view displayPath);
 
     /**
-     * Called when a write doesn't fit in the current buffer. Implementations should handle the overflow data
-     * (write it out or store it), and provide a new writable buffer via the out parameter.
+     * Called when a write doesn't fit in the current buffer, or when `writeInPlace` needs free space in a full buffer.
+     * Implementations should provide a new writable buffer via the out parameter.
+     *
+     * Two modes of operation:
+     * - `size > 0`: a write of more than `buffer->remaining()` bytes doesn't fit. Handle the overflow data (write it
+     *   out or store it).
+     * - `size == 0`: the buffer is full and there's nothing to write. The new buffer must have free space.
      *
      * @param[in,out] buffer            Current buffer state on input. Set to the new buffer state on output. Data in
      *                                  `[buffer->start, buffer->pos)` is treated as dirty (not yet flushed).
-     * @param data                      Pointer to the overflow data to write.
-     * @param size                      Size of the overflow data, always greater than `buffer->remaining()`.
+     * @param data                      Pointer to the overflow data to write. Never null, even when `size` is zero, so
+     *                                  that it can be passed on to `memcpy`.
+     * @param size                      Size of the overflow data.
      * @throws Exception                On error.
      */
     virtual void _overflow(Buffer *buffer, const void *data, size_t size) = 0;

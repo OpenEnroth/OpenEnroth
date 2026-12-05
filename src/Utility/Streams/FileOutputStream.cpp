@@ -40,7 +40,8 @@ void FileOutputStream::open(PathView path, size_t bufferSize) {
 
 void FileOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
     if (size < _bufSize) {
-        // Small write: fill current buffer, write it all out, put the tail into a fresh buffer.
+        // Small write, or making room for writeInPlace: fill current buffer, write it all out, put the tail into a fresh
+        // buffer.
         size_t head = buffer->write(data, buffer->remaining());
         writeBuffer(*buffer, true);
         data = static_cast<const char *>(data) + head;

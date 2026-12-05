@@ -141,6 +141,27 @@ class InputStream {
     }
 
     /**
+     * Lets the callback read straight from this stream's buffer, without copying, and consumes as many bytes as the
+     * callback reports. One call only sees what's buffered, which can be less than what's left in the stream.
+     *
+     * @param callback                  Called as `callback(const void *data, size_t size)`, returns the number of bytes
+     *                                  it consumed, at most `size`. `size` is zero only at the end of the stream.
+     * @return                          Number of bytes consumed.
+     * @throws Exception                On error.
+     */
+    template<class Callback>
+    size_t readInPlace(Callback &&callback) {
+        assert(isOpen());
+
+        if (_buffer.remaining() == 0)
+            underflow(nullptr, 0);
+
+        size_t bytesConsumed = callback(static_cast<const void *>(_buffer.pos()), _buffer.remaining());
+        assert(bytesConsumed <= _buffer.remaining());
+        return _buffer.skip(bytesConsumed);
+    }
+
+    /**
      * Closes this input stream. Reading from a closed stream will result in undefined behavior.
      *
      * Does nothing if the stream is already closed.

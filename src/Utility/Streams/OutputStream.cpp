@@ -21,8 +21,9 @@ void OutputStream::_close(Buffer *buffer, bool /*canThrow*/) {
 
 
 void OutputStream::overflow(const void *data, size_t size) {
-    assert(size > _buffer.remaining());
+    assert(size > _buffer.remaining() || (size == 0 && _buffer.remaining() == 0));
     size_t pos = position();
     _overflow(&_buffer, data, size);
     _bufferBase = pos + size - _buffer.used();
+    assert(size > 0 || _buffer.remaining() > 0);
 }
