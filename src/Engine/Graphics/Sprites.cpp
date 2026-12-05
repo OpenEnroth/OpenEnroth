@@ -45,10 +45,11 @@ static void visitImages(std::span<Frame> frames, int spriteId, Visitor &&visitor
         return;
 
     for (Frame *frame = &frames[spriteId];; frame++) {
-        for (int octant = 0; octant < 8; octant++) {
-            if (frame->flags & SPRITE_FRAME_IMAGE1) {
+        if (frame->flags & SPRITE_FRAME_IMAGE1) {
+            for (int octant = 0; octant < 8; octant++)
                 visitor(frame, octant, frame->textureName);
-            } else {
+        } else {
+            for (int octant = 0; octant < 8; octant++) {
                 // Octants go around the sprite, so 1 and 7, 2 and 6, and 3 and 5 are the same angle from either
                 // side. A mirrored octant draws the image of its counterpart, flipped.
                 int imageOctant = frame->flags & mirrorFlagForOctant(octant) ? (8 - octant) % 8 : octant;
@@ -74,7 +75,7 @@ void SpriteFrameTable::InitializeSprite(int spriteId) {
     visitImages(std::span(pSpriteSFrames), spriteId, [](SpriteFrame *frame, size_t index, std::string_view name) {
         frame->sprites[index] = assets->getSprite(name);
         if (!frame->sprites[index])
-            MM_WARNING("Sprite {} not loaded!", name);
+            MM_WARNING("Sprite '{}' not loaded!", name);
     });
 }
 
