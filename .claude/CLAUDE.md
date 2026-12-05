@@ -38,7 +38,7 @@ Only the first round on a PR reads all of it. Every later round, on fixes or on 
 
 The skill and the agents *NEVER* modify the working tree. Every agent's brief says so, and names the PR and the head to review.
 
-Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then run a second round on the fixes and fix what holds up from that one too. *NEVER* run a third round on your own. Fixes from the second round go unread, so say in the report whether you think they need another round, and leave that call to the human. A finding that goes against a decision the human made goes into the report, not into a fix. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
+Before fixing or reporting a finding, check that it holds. For a bug that means its scenario can happen and the consequence is real. Fix what holds up, then run a second round on the fixes and fix what holds up from that one too. *NEVER* run a third round on your own. Fixes from the second round go unread by the skill and the agents, so say in the report whether you think they need another round, and leave that call to the human. A finding that goes against a decision the human made goes into the report, not into a fix. When the human asked for a report instead of fixes, or the PR isn't yours and nobody told you to push to it, don't fix anything.
 
 Then report to the human in the session, not in a comment on the PR. Say which head the review covered, and for each finding what you did about it and why.
 
