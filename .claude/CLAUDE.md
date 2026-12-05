@@ -26,9 +26,9 @@ Put the `🤖 Human Needed` label on every pull request you open, as part of ope
 
 # Issues
 
-An issue you file gets a type label and a milestone. So does an issue a user filed, when you're asked to label it.
+An issue you file gets an issue type and a milestone. So does an issue a user filed, when you're asked to triage it.
 
-The type label is `bug` for something that works wrong, and `enhancement` for everything else, questions included.
+The type is `Bug` for something that works wrong, `Feature` for something new that players or packagers would use, and `Task` for work on the project itself, like refactoring, build, CI, tests, docs and questions.
 
 The milestone follows the [milestone descriptions](https://github.com/OpenEnroth/OpenEnroth/milestones):
 * `v0.1` takes crashes, departures from vanilla MM7, anything that stops MM7 from being completed, and what the first release needs.
