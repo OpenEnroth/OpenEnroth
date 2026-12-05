@@ -1,0 +1,107 @@
+#include "ZlibOutputStream.h"
+
+#include <zlib.h>
+
+#include <cassert>
+#include <algorithm>
+#include <array>
+#include <limits>
+#include <memory>
+
+ZlibOutputStream::ZlibOutputStream() = default;
+
+ZlibOutputStream::ZlibOutputStream(OutputStream *target, size_t bufferSize) {
+    open(target, bufferSize);
+}
+
+ZlibOutputStream::~ZlibOutputStream() {
+    destroy();
+}
+
+void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
+    assert(target && target->isOpen());
+
+    _stream = std::make_unique<z_stream>();
+    int res = deflateInit(_stream.get(), Z_DEFAULT_COMPRESSION);
+    assert(res == Z_OK);
+
+    _target = target;
+    _bufSize = bufferSize;
+    if (bufferSize > 0)
+        _buf = std::make_unique<char[]>(bufferSize);
+    base_type::open(emptyBuffer(), target->displayPath());
+}
+
+void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
+    if (size < _bufSize) {
+        // Small write: fill the buffer, compress it, and buffer the rest.
+        size_t head = buffer->write(data, buffer->remaining());
+        compress(buffer->start(), buffer->used(), Z_NO_FLUSH);
+        *buffer = emptyBuffer();
+        buffer->write(static_cast<const char *>(data) + head, size - head);
+    } else {
+        // Large write, or no buffer: compress what's buffered, then the data straight from the caller.
+        compress(buffer->start(), buffer->used(), Z_NO_FLUSH);
+        compress(data, size, Z_NO_FLUSH);
+        *buffer = emptyBuffer();
+    }
+}
+
+void ZlibOutputStream::_flush(Buffer *buffer) {
+    compress(buffer->start(), buffer->used(), Z_SYNC_FLUSH);
+    *buffer = emptyBuffer();
+    _target->flush();
+}
+
+void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
+    assert(isOpen());
+
+    if (canThrow) {
+        compress(buffer->start(), buffer->used(), Z_FINISH);
+    } else {
+        try {
+            compress(buffer->start(), buffer->used(), Z_FINISH);
+        } catch (...) {
+            // Closing from a destructor, so an error from the target is dropped.
+        }
+    }
+
+    deflateEnd(_stream.get());
+    _stream.reset();
+    _buf.reset();
+    _bufSize = 0;
+    _target = nullptr;
+
+    base_type::_close(buffer, canThrow);
+}
+
+void ZlibOutputStream::compress(const void *data, size_t size, int flush) {
+    if (size == 0 && flush == Z_NO_FLUSH)
+        return;
+
+    std::array<Bytef, 16 * 1024> chunk;
+    const Bytef *pos = static_cast<const Bytef *>(data);
+    while (true) {
+        uInt pieceSize = static_cast<uInt>(std::min<size_t>(size, std::numeric_limits<uInt>::max()));
+        size -= pieceSize;
+        _stream->next_in = const_cast<Bytef *>(pos);
+        _stream->avail_in = pieceSize;
+        pos += pieceSize;
+
+        do {
+            _stream->next_out = chunk.data();
+            _stream->avail_out = static_cast<uInt>(chunk.size());
+            int res = deflate(_stream.get(), size == 0 ? flush : Z_NO_FLUSH);
+            assert(res != Z_STREAM_ERROR);
+            _target->write(chunk.data(), chunk.size() - _stream->avail_out);
+        } while (_stream->avail_out == 0);
+        assert(_stream->avail_in == 0);
+
+        if (size == 0)
+            return;
+    }
+}
+
+OutputStream::Buffer ZlibOutputStream::emptyBuffer() const {
+    return Buffer(_buf.get(), _buf.get(), _buf.get() + _bufSize);
+}
