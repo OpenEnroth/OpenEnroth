@@ -41,8 +41,7 @@ class EvtProgram {
 
     /**
      * @param eventId                   Event id.
-     * @return                          Reference to the instructions of the event in step order, which don't include
-     *                                  its hint.
+     * @return                          The event's instructions in step order, without its hint.
      * @throws Exception                If there is no event for the provided `eventId`.
      */
     const std::vector<EvtInstruction>& function(int eventId) const;

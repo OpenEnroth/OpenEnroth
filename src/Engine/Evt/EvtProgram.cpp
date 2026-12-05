@@ -46,8 +46,10 @@ void EvtProgram::add(int eventId, EvtInstruction ir) {
     if (ir.opcode == EVENT_MouseOver) {
         if (!event.hintTextId) // MM6's outa2.evt gives event 65 two hints and two bodies, and the first body is the one that runs.
             event.hintTextId = ir.data.text_id;
-    } else if (ir.opcode != EVENT_LocationName) { // MM6's name of the map, OpenEnroth takes the name from the map table.
-        auto pos = std::ranges::upper_bound(event.instructions, ir.step, std::less(), &EvtInstruction::step); // After those with the same step.
+    } else if (ir.opcode == EVENT_LocationName) {
+        return; // MM6's name of the map, OpenEnroth takes the name from the map table.
+    } else {
+        auto pos = std::ranges::upper_bound(event.instructions, ir.step, {}, &EvtInstruction::step); // After those with the same step, lookups by step take the first.
         event.instructions.insert(pos, std::move(ir));
     }
 }
@@ -96,7 +98,7 @@ bool EvtProgram::isHintOnly(int eventId) const {
     if (!event || !event->hintTextId)
         return false;
 
-    return event->instructions.empty() || event->instructions.front().opcode == EVENT_Exit;
+    return event->instructions.empty() || event->instructions[0].opcode == EVENT_Exit;
 }
 
 bool EvtProgram::isInteractive(int eventId) const {
@@ -104,7 +106,7 @@ bool EvtProgram::isInteractive(int eventId) const {
     if (!event || event->instructions.empty())
         return false;
 
-    switch (event->instructions.front().opcode) {
+    switch (event->instructions[0].opcode) {
     case EVENT_Exit:
     case EVENT_OnTimer:
     case EVENT_OnMapReload:
