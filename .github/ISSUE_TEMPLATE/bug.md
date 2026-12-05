@@ -23,7 +23,7 @@ A clear and concise description of what you expected to happen.
 
 **Environment (please complete the following information):**
  - OS: [e.g. Windows, Linux, OSX]
- - Architecture: [e.g. x86, x64i]
+ - Architecture: [e.g. x86, x64]
  - Version: [e.g. Windows 10, Ubuntu 18.04, OSX 10.15]
 
 **Screenshots**
