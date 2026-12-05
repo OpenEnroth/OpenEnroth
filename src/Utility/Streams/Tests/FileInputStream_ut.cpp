@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <algorithm>
 #include <string>
 
 #include "Testing/Unit/UnitTest.h"
@@ -380,3 +381,33 @@ UNIT_TEST(FileInputStream, PositionResetsOnReopen) {
     in.close();
 }
 
+
+UNIT_TEST(FileInputStream, ReadDirect) {
+    // readDirect should refill the file buffer when it runs out, in step with plain reads.
+    Path tmpfile = Path("tmp_readdirect_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+
+    std::string data;
+    for (int i = 0; i < 1000; i++)
+        data += static_cast<char>('a' + i % 26);
+    FileOutputStream out(tmpfile);
+    out.write(data);
+    out.close();
+
+    FileInputStream in(tmpfile, 64);
+    std::string result;
+    while (true) {
+        size_t bytesConsumed = in.readDirect([&](const void *buffer, size_t size) {
+            size_t bytes = std::min<size_t>(size, 50);
+            result.append(static_cast<const char *>(buffer), bytes);
+            return bytes;
+        });
+        char c;
+        size_t bytesRead = in.read(&c, 1);
+        result.append(&c, bytesRead);
+        EXPECT_EQ(in.position(), result.size());
+        if (bytesConsumed == 0 && bytesRead == 0)
+            break;
+    }
+    EXPECT_EQ(result, data);
+}

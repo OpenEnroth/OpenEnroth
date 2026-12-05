@@ -26,3 +26,12 @@ void OutputStream::overflow(const void *data, size_t size) {
     _overflow(&_buffer, data, size);
     _bufferBase = pos + size - _buffer.used();
 }
+
+void OutputStream::makeRoom() {
+    assert(_buffer.remaining() == 0);
+
+    size_t pos = position();
+    _overflow(&_buffer, nullptr, 0);
+    _bufferBase = pos - _buffer.used();
+    assert(_buffer.remaining() > 0);
+}

@@ -141,6 +141,27 @@ class InputStream {
     }
 
     /**
+     * Reads straight from this stream's buffer, without copying. The callback gets the buffered data, refilled first
+     * if the buffer is empty, and the stream then consumes as many bytes as the callback reports.
+     *
+     * @param callback                  Called as `callback(const void *data, size_t size)`, returns the number of bytes
+     *                                  it consumed, at most `size`. `size` is zero only at the end of the stream.
+     * @return                          Number of bytes consumed.
+     * @throws Exception                On error.
+     */
+    template<class Callback>
+    size_t readDirect(Callback &&callback) {
+        assert(isOpen());
+
+        if (_buffer.remaining() == 0)
+            refill();
+
+        size_t bytesConsumed = callback(static_cast<const void *>(_buffer.pos()), _buffer.remaining());
+        assert(bytesConsumed <= _buffer.remaining());
+        return _buffer.skip(bytesConsumed);
+    }
+
+    /**
      * Closes this input stream. Reading from a closed stream will result in undefined behavior.
      *
      * Does nothing if the stream is already closed.
@@ -227,6 +248,7 @@ class InputStream {
 
  private:
     size_t underflow(void *data, size_t size);
+    void refill();
     size_t readUntilSlow(char delimiter, std::string *dst);
 
  private:

@@ -23,6 +23,12 @@ void BlobOutputStream::open(Blob *target, std::string_view displayPath) {
 }
 
 void BlobOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
+    if (!data) {
+        // Room for writeDirect. The scratchpad needs every chunk but the last to be full, and the current one is.
+        *buffer = _scratchpad.next();
+        return;
+    }
+
     size_t head = buffer->write(data, buffer->remaining());
     data = static_cast<const char *>(data) + head;
     size -= head;

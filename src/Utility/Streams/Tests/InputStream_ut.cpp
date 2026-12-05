@@ -190,6 +190,13 @@ UNIT_TEST(InputStream, ReadUntilNewlineDelimiter) {
     EXPECT_EQ(input.readUntil('\n'), "line3");
 }
 
+UNIT_TEST(InputStream, ReadUntilPositionWithoutDelimiter) {
+    // A readUntil that runs to the end of a memory stream should leave the position at the end of the stream.
+    MemoryInputStream input("hello", 5);
+    EXPECT_EQ(input.readUntil('\0'), "hello");
+    EXPECT_EQ(input.position(), 5u);
+}
+
 UNIT_TEST(InputStream, ReadUntilEmpty) {
     MemoryInputStream input("", 0);
     std::string result = input.readUntil('\0');
@@ -266,3 +273,48 @@ UNIT_TEST(InputStream, UnsizedReadAllEmpty) {
     EXPECT_EQ(result, "");
 }
 
+
+UNIT_TEST(InputStream, ReadDirect) {
+    // readDirect should hand out the buffered data, refill the buffer when it runs out, and consume only what the
+    // callback reports, in step with plain reads.
+    std::string data;
+    for (int i = 0; i < 1000; i++)
+        data += static_cast<char>('a' + i % 26);
+    UnsizedInputStream input(data.data(), data.size(), 128);
+
+    std::string result;
+    while (true) {
+        size_t bytesConsumed = input.readDirect([&](const void *buffer, size_t size) {
+            size_t bytes = std::min<size_t>(size, 50);
+            result.append(static_cast<const char *>(buffer), bytes);
+            return bytes;
+        });
+        char c;
+        size_t bytesRead = input.read(&c, 1);
+        result.append(&c, bytesRead);
+        EXPECT_EQ(input.position(), result.size());
+        if (bytesConsumed == 0 && bytesRead == 0)
+            break;
+    }
+    EXPECT_EQ(result, data);
+}
+
+UNIT_TEST(InputStream, ReadDirectMemory) {
+    // readDirect on a memory stream should hand out all of the remaining data, and nothing at the end of the stream.
+    MemoryInputStream input("hello", 5);
+    std::string seen;
+    auto consume = [&](size_t count) {
+        return input.readDirect([&](const void *data, size_t size) {
+            seen.assign(static_cast<const char *>(data), size);
+            return std::min(count, size);
+        });
+    };
+
+    EXPECT_EQ(consume(2), 2u);
+    EXPECT_EQ(seen, "hello");
+    EXPECT_EQ(consume(10), 3u);
+    EXPECT_EQ(seen, "llo");
+    EXPECT_EQ(consume(10), 0u);
+    EXPECT_EQ(seen, "");
+    EXPECT_EQ(input.position(), 5u);
+}
