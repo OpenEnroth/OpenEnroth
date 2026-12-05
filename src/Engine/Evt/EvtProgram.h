@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <unordered_map>
 #include <vector>
 #include <string>
@@ -17,6 +18,12 @@ class EvtProgram {
  public:
     static EvtProgram load(const Blob &rawData);
 
+    /**
+     * @param eventId                   Event to add to.
+     * @param ir                        Instruction to add. A `MouseOver` becomes the hint of the event and not one
+     *                                  of its instructions. A second `MouseOver` for the same event is dropped, and
+     *                                  so is a `LocationName`.
+     */
     void add(int eventId, EvtInstruction ir);
     void clear();
 
@@ -34,8 +41,8 @@ class EvtProgram {
 
     /**
      * @param eventId                   Event id.
-     * @return                          Reference to a list of events for the provided `eventId`.
-     * @throws Exception                If there are no events for the provided `eventId`.
+     * @return                          The event's instructions in step order, without its hint.
+     * @throws Exception                If there is no event for the provided `eventId`.
      */
     const std::vector<EvtInstruction>& function(int eventId) const;
 
@@ -46,11 +53,11 @@ class EvtProgram {
     std::vector<EventTrigger> enumerateTriggers(EvtOpcode triggerType);
 
     /**
-     *
      * @param eventId                   Event id to check.
-     * @return                          Whether a script exists for the provided `eventId` that shows a hint.
+     * @return                          Whether the event shows a hint and does nothing else. That is, it has a hint
+     *                                  and its step 0, if it has one, is an `Exit`.
      */
-    bool hasHint(int eventId) const;
+    bool isHintOnly(int eventId) const;
 
     /**
      * @param eventId                   Event id to check.
@@ -61,8 +68,9 @@ class EvtProgram {
 
     /**
      * @param eventId                   Event id to check.
-     * @return                          Hint to show, if any. Note that unlike `events()`, this function returns
-     *                                  an empty string for non-existent events.
+     * @return                          Hint to show, if any. For an event that enters a house, it's the name of the
+     *                                  house and not the event's own text. Note that unlike `function()`, this
+     *                                  function returns an empty string for non-existent events.
      */
     std::string hint(int eventId) const;
 
@@ -75,5 +83,10 @@ class EvtProgram {
     void dump(int eventId, EvtSource source) const;
 
  private:
-    std::unordered_map<int, std::vector<EvtInstruction>> _eventsById;
+    struct Event {
+        std::optional<int> hintTextId; // Index into the map's strings.
+        std::vector<EvtInstruction> instructions;
+    };
+
+    std::unordered_map<int, Event> _eventsById;
 };

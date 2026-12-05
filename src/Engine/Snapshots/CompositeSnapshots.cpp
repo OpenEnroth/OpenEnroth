@@ -226,7 +226,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst) {
         pFace->eventId = pFaceExtra->eventId;
 
         if (pFace->eventId) {
-            if (pFace->HasEventHint()) {
+            if (pFace->hasHintOnlyEvent()) {
                 pFace->attributes |= FACE_EVENT_IS_HINT;
             } else {
                 pFace->attributes &= ~FACE_EVENT_IS_HINT;
@@ -519,7 +519,7 @@ void reconstruct(std::tuple<const BSPModelData_MM7 &, const BSPModelExtras_MM7 &
         faces[i].SetTexture(textureName);
 
         if (faces[i].eventId) {
-            if (faces[i].HasEventHint()) {
+            if (faces[i].hasHintOnlyEvent()) {
                 faces[i].attributes |= FACE_EVENT_IS_HINT;
             } else {
                 faces[i].attributes &= ~FACE_EVENT_IS_HINT;

@@ -162,8 +162,9 @@ void EvtInterpreter::prepare(EvtContext context) {
     const EvtProgram &program = context.source == EVT_SOURCE_GLOBAL ? engine->_globalEventMap : engine->_localEventMap;
     program.dump(context.eventId, context.source);
 
+    _isValid = program.hasEvent(context.eventId);
     _instructions.clear();
-    if (program.hasEvent(context.eventId))
+    if (_isValid)
         _instructions = program.function(context.eventId);
 }
 
@@ -195,7 +196,7 @@ bool EvtInterpreter::canShowTopic() {
 }
 
 bool EvtInterpreter::isValid() {
-    return _instructions.size() > 0;
+    return _isValid;
 }
 
 // TODO(captainurist): take a const reference once the MoveToMap data hacks below stop patching `ir`.
@@ -218,7 +219,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             break;
         case EVENT_MouseOver:
         case EVENT_LocationName:
-            assert(false); // EvtInstruction::parse gives hints step -1, so the lookup by step above never returns one.
+            assert(false); // EvtProgram keeps these out of the instructions of an event.
             break;
         case EVENT_MoveToMap:
         {
@@ -421,29 +422,29 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             // that control where events executions must be continued on correct/incorrect input.
             assert(false);
 #if 0
-            game_ui_status_bar_event_string = (ir.data.text_id < engine->_levelStrings.size()) ? engine->_levelStrings[ir.data.text_id] : "";
+            game_ui_status_bar_event_string = levelString(ir.data.text_id);
             startBranchlessDialogue(EVENT_InputString, continuation(ir.step + 1));
 #endif
             return {EVT_FLOW_STOP};
         case EVENT_StatusText:
             if (_context.source == EVT_SOURCE_GLOBAL) {
+                // TODO(captainurist): log an error on an out of range topic id here and in ShowMessage, the pNPCTopics
+                //                     lookups don't check at all.
                 if (!_context.objectPid) // An NPC topic.
                     current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
                 if (!_context.duringMapLoad)
                     engine->_statusBar->setEvent(pNPCTopics[ir.data.text_id - 1].pText);
             } else {
-                // TODO(captainurist): log an error on an out of range string id here, in ShowMessage, in the pNPCTopics
-                //                     lookups of both, which don't check at all, and in EvtProgram::hint.
                 if (!_context.duringMapLoad)
-                    engine->_statusBar->setEvent((ir.data.text_id < engine->_levelStrings.size()) ? engine->_levelStrings[ir.data.text_id] : "");
+                    engine->_statusBar->setEvent(levelString(ir.data.text_id));
             }
             break;
         case EVENT_ShowMessage:
             branchless_dialogue_str.clear();
             if (_context.source == EVT_SOURCE_GLOBAL) {
                 current_npc_text = pNPCTopics[ir.data.text_id - 1].pText;
-            } else if (ir.data.text_id < engine->_levelStrings.size()) {
-                branchless_dialogue_str = engine->_levelStrings[ir.data.text_id];
+            } else {
+                branchless_dialogue_str = levelString(ir.data.text_id);
             }
             break;
         case EVENT_OnTimer:

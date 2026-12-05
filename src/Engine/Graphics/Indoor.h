@@ -172,7 +172,7 @@ struct BLVFace {
     BBoxf boundingBox;
     PolygonType polygonType = POLYGON_Invalid;
 
-    bool HasEventHint();
+    bool hasHintOnlyEvent();
 
     int faceId; // Index into IndoorLocation::faces or OutdoorLocation::faces.
     uint16_t additionalBitmapId; // TODO(captainurist): why is this one unused?

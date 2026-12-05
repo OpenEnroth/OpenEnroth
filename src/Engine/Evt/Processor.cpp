@@ -168,8 +168,8 @@ bool canShowTopic(int eventId) {
     return interpreter.canShowTopic();
 }
 
-bool hasEventHint(int eventId) {
-    return engine->_localEventMap.hasHint(eventId);
+bool isHintOnlyEvent(int eventId) {
+    return engine->_localEventMap.isHintOnly(eventId);
 }
 
 std::string getEventHintString(int eventId) {

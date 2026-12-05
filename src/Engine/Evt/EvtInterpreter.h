@@ -28,7 +28,9 @@ struct EvtFlow {
     int target = 0; // Step to go on with, for `EVT_FLOW_JUMP`.
 };
 
-// EvtInterpreter
+// TODO(captainurist): split the state of a running event (context, instructions, step, target character, transition,
+//                     topic result) from the interpretation of an instruction, and drop isValid() for
+//                     EvtProgram::hasEvent().
 class EvtInterpreter {
  public:
      /**
@@ -51,6 +53,9 @@ class EvtInterpreter {
       */
      [[nodiscard]] bool canShowTopic();
 
+     /**
+      * @return                         Whether the event exists, even if it has no instructions.
+      */
      [[nodiscard]] bool isValid();
 
      /**
@@ -94,6 +99,7 @@ class EvtInterpreter {
 
  private:
      EvtContext _context;
+     bool _isValid = false;
      std::vector<EvtInstruction> _instructions;
      bool _canShowTopic = true;
      EvtTransition _transition = EVT_TRANSITION_NONE;

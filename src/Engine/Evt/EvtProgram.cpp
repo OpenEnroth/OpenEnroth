@@ -1,6 +1,7 @@
 #include "EvtProgram.h"
 
 #include <algorithm>
+#include <cassert>
 #include <ranges>
 #include <tuple>
 #include <vector>
@@ -42,7 +43,18 @@ EvtProgram EvtProgram::load(const Blob &rawData) {
 }
 
 void EvtProgram::add(int eventId, EvtInstruction ir) {
-    _eventsById[eventId].push_back(std::move(ir));
+    assert(ir.step >= 0);
+
+    Event &event = _eventsById[eventId];
+    if (ir.opcode == EVENT_MouseOver) {
+        if (!event.hintTextId) // MM6's outa2.evt gives event 65 two hints and two bodies, and the first body is the one that runs.
+            event.hintTextId = ir.data.text_id;
+    } else if (ir.opcode == EVENT_LocationName) {
+        return; // MM6's name of the map, OpenEnroth takes the name from the map table.
+    } else {
+        auto pos = std::ranges::upper_bound(event.instructions, ir.step, {}, &EvtInstruction::step); // After those with the same step, lookups by step take the first.
+        event.instructions.insert(pos, std::move(ir));
+    }
 }
 
 void EvtProgram::clear() {
@@ -57,23 +69,23 @@ const EvtInstruction &EvtProgram::instruction(int eventId, int step) const {
 }
 
 const std::vector<EvtInstruction>& EvtProgram::function(int eventId) const {
-    const auto *result = valuePtr(_eventsById, eventId);
-    if (!result)
+    const Event *event = valuePtr(_eventsById, eventId);
+    if (!event)
         throw Exception("Event {} not found", eventId);
-    return *result;
+    return event->instructions;
 }
 
 std::vector<EventTrigger> EvtProgram::enumerateTriggers(EvtOpcode triggerType) {
     std::vector<EventTrigger> result;
 
-    for (const auto &[id, events] : _eventsById) {
-        for (const EvtInstruction &event : events) {
+    for (const auto &[id, event] : _eventsById) {
+        for (const EvtInstruction &ir : event.instructions) {
             // As retarded as it might look, there are scripts that have THREE EVENT_OnLongTimer instructions.
             // Thus, we might have several event triggers for the same event id.
-            if (event.opcode == triggerType) {
+            if (ir.opcode == triggerType) {
                 EventTrigger trigger;
                 trigger.eventId = id;
-                trigger.eventStep = event.step;
+                trigger.eventStep = ir.step;
                 result.push_back(trigger);
             }
         }
@@ -84,24 +96,21 @@ std::vector<EventTrigger> EvtProgram::enumerateTriggers(EvtOpcode triggerType) {
     return result;
 }
 
-bool EvtProgram::hasHint(int eventId) const {
-    const auto* events = valuePtr(_eventsById, eventId);
-    if (!events || events->size() < 2)
+bool EvtProgram::isHintOnly(int eventId) const {
+    const Event *event = valuePtr(_eventsById, eventId);
+    if (!event || !event->hintTextId)
         return false;
 
-    return (*events)[0].opcode == EVENT_MouseOver && (*events)[1].opcode == EVENT_Exit;
+    bool hasStepZero = !event->instructions.empty() && event->instructions[0].step == 0;
+    return !hasStepZero || event->instructions[0].opcode == EVENT_Exit;
 }
 
 bool EvtProgram::isInteractive(int eventId) const {
-    const auto *events = valuePtr(_eventsById, eventId);
-    if (!events)
+    const Event *event = valuePtr(_eventsById, eventId);
+    if (!event || event->instructions.empty() || event->instructions[0].step != 0)
         return false;
 
-    auto ir = std::ranges::find(*events, 0, &EvtInstruction::step);
-    if (ir == events->end())
-        return false;
-
-    switch (ir->opcode) {
+    switch (event->instructions[0].opcode) {
     case EVENT_Exit:
     case EVENT_OnTimer:
     case EVENT_OnMapReload:
@@ -116,34 +125,25 @@ bool EvtProgram::isInteractive(int eventId) const {
 }
 
 std::string EvtProgram::hint(int eventId) const {
-    std::string result;
-    bool mouseOverFound = false;
+    const Event *event = valuePtr(_eventsById, eventId);
+    if (!event || !event->hintTextId)
+        return {};
 
-    const auto* events = valuePtr(_eventsById, eventId);
-    if (!events) // no entry in .evt file
-        return result;
+    // An event that enters a house shows the house's name in place of its own hint.
+    auto speakInHouse = std::ranges::find(event->instructions, EVENT_SpeakInHouse, &EvtInstruction::opcode);
+    if (speakInHouse != event->instructions.end() && houseTable.indices().contains(speakInHouse->data.house_id))
+        return houseTable[speakInHouse->data.house_id].name;
 
-    for (const EvtInstruction &ir : *events) {
-        if (ir.opcode == EVENT_MouseOver) {
-            mouseOverFound = true;
-            if (ir.data.text_id < engine->_levelStrings.size())
-                result = engine->_levelStrings[ir.data.text_id];
-        }
-        if (mouseOverFound && ir.opcode == EVENT_SpeakInHouse) {
-            if (houseTable.indices().contains(ir.data.house_id))
-                result = houseTable[ir.data.house_id].name;
-            break;
-        }
-    }
-
-    return result;
+    return levelString(*event->hintTextId);
 }
 
 void EvtProgram::dump(int eventId, EvtSource source) const {
-    const auto *events = valuePtr(_eventsById, eventId);
-    if (events) {
+    const Event *event = valuePtr(_eventsById, eventId);
+    if (event) {
         MM_TRACE("Event: {}", eventId);
-        for (const EvtInstruction &ir : *events)
+        if (event->hintTextId)
+            MM_TRACE("Hint: \"{}\"", hint(eventId));
+        for (const EvtInstruction &ir : event->instructions)
             MM_TRACE("{}", ir.toString(source));
     } else {
         MM_TRACE("Event {} not found", eventId);
