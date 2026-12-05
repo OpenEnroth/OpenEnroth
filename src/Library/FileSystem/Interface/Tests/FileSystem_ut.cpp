@@ -80,5 +80,5 @@ UNIT_TEST(FileSystem, DisplayPathOfInaccessiblePath) {
     SubFileSystem sub("a", &fs);
 
     EXPECT_EQ(fs.displayPath("/x"), "ram:///x");
-    EXPECT_EQ(sub.displayPath("/x"), "ram://a//x"); // SubFileSystem's join asserts if the path reaches it.
+    EXPECT_EQ(sub.displayPath("/x"), "ram://a//x");
 }
