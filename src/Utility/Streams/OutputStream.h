@@ -79,7 +79,7 @@ class OutputStream {
         assert(isOpen());
 
         if (_buffer.remaining() == 0)
-            overflow("", 0); // Non-null, memcpy can't take a null pointer even for zero bytes.
+            overflow("", 0); // overflow requires a non-null data pointer, even for zero bytes.
 
         size_t bytesWritten = callback(static_cast<void *>(_buffer.pos()), _buffer.remaining());
         assert(bytesWritten <= _buffer.remaining());
