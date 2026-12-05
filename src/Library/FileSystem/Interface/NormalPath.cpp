@@ -6,14 +6,6 @@
 #include <string_view>
 #include <utility>
 
-NormalPath operator/(NormalPathView head, NormalPathView tail) {
-    assert(head.isAccessible() && tail.isAccessible());
-
-    NormalPath path;
-    path._path = tail.isEmpty() ? Path(PathView(head)) : PathView(head) / tail; // Path gives "a/" for "a" / "".
-    return path;
-}
-
 NormalPath::NormalPath(std::string &&path) {
     std::ranges::replace(path, '\\', '/');
     _path = Path(std::move(path));
@@ -44,4 +36,12 @@ NormalPath &NormalPath::operator/=(NormalPathView tail) {
     if (!tail.isEmpty()) // Path gives "a/" for "a" / "".
         _path /= tail;
     return *this;
+}
+
+NormalPath operator/(NormalPathView head, NormalPathView tail) {
+    assert(head.isAccessible() && tail.isAccessible());
+
+    NormalPath path;
+    path._path = tail.isEmpty() ? Path(PathView(head)) : PathView(head) / tail; // Path gives "a/" for "a" / "".
+    return path;
 }

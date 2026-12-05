@@ -8,13 +8,6 @@
 #include "NormalPathView.h"
 
 /**
- * @param head                          Path to join onto, must be accessible.
- * @param tail                          Path to append, must be accessible.
- * @return                              `head` and `tail` joined, in normal form.
- */
-[[nodiscard]] NormalPath operator/(NormalPathView head, NormalPathView tail);
-
-/**
  * A path inside a `FileSystem`, in the normal form the file system layer works in. A backslash is a separator on every
  * platform, and `.`, `..` and repeated separators are folded. The root is `""`, so `"."` and `"a/.."` normalize to
  * it, and `..` stops there, so `"../a"` is `"a"`.
@@ -61,3 +54,9 @@ class NormalPath {
     Path _path;
 };
 
+/**
+ * @param head                          Path to join onto, must be accessible.
+ * @param tail                          Path to append, must be accessible.
+ * @return                              `head` and `tail` joined, in normal form.
+ */
+[[nodiscard]] NormalPath operator/(NormalPathView head, NormalPathView tail);
