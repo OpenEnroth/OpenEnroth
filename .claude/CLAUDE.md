@@ -29,7 +29,7 @@ Open every pull request as a draft. Once its review is over, see Review, mark th
 Every pull request you open gets a review by subagents, and nobody has to ask for it. Run it as soon as the PR is open and holds the whole change, and again after every later change to the PR, a rebase that needed edits included. *NEVER* tell a human that a PR is ready while it holds a change no review has read. When it holds one, say so.
 
 Asked for or not, a review runs these side by side:
-* The `code-review` skill on the PR, at `xhigh`. A big diff, 2000 or more lines added and removed in total, gets `max` instead.
+* The `code-review` skill on the PR, at `xhigh`. A big diff, 2000 or more lines added and removed in total, gets `max` instead. A PR that only moves code stays at `xhigh`.
 * An agent on the tests, the comments, the doxygen blocks and the names, checked against this document and `HACKING.md`. It looks for things like a test that no longer tests anything or a comment that isn't true.
 * An agent on the design. It questions the design decisions and the direction of the change, like duplicated logic and classes, a file, class or layer that doesn't need to exist, or a direction taken only halfway.
 * When the human has pushed back on the work, in the session or in comments on the PR, or named a focus for the review, one more agent that gets the human's words. It works out what kind of problem they point at, and looks for more of that kind in the whole PR, even when the round reads only a change.
