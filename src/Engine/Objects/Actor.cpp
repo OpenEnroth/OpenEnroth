@@ -2438,23 +2438,18 @@ void Actor::SummonMinion(int summonerId) {
 }
 
 void Actor::updateBuffs(Time now) {
-    for (SpellBuff &buff : buffs)
-        buff.IsBuffExpiredToTime(now);
-
-    if (buffs[ACTOR_BUFF_SHRINK].Expired()) {
+    if (buffs[ACTOR_BUFF_SHRINK].isExpired(now))
         height = pMonsterTable->monsters[monsterInfo.id].monsterHeight;
-        buffs[ACTOR_BUFF_SHRINK].Reset();
-    }
 
-    if (buffs[ACTOR_BUFF_CHARM].Expired()) {
+    if (buffs[ACTOR_BUFF_CHARM].isExpired(now))
         monsterInfo.hostilityType = pMonsterStats->infos[monsterInfo.id].hostilityType;
-        buffs[ACTOR_BUFF_CHARM].Reset();
-    }
 
-    if (buffs[ACTOR_BUFF_SUMMONED].Expired()) {
+    if (buffs[ACTOR_BUFF_SUMMONED].isExpired(now))
         aiState = Removed;
-        buffs[ACTOR_BUFF_SUMMONED].Reset();
-    }
+
+    for (SpellBuff &buff : buffs)
+        if (buff.isExpired(now))
+            buff.Reset();
 }
 
 //----- (00401A91) --------------------------------------------------------

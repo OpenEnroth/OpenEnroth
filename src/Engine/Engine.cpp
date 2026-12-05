@@ -1301,26 +1301,21 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
         if (!character.CanAct())
             --numPlayersCouldAct;
 
-        for (auto &playerBuff : character.pCharacterBuffs)
-            playerBuff.IsBuffExpiredToTime(pParty->GetPlayingTime());
-
-        if (character.pCharacterBuffs[CHARACTER_BUFF_HASTE].Expired()) {
+        if (character.pCharacterBuffs[CHARACTER_BUFF_HASTE].isExpired(pParty->GetPlayingTime()))
             character.SetCondition(CONDITION_WEAK, 0);
-            character.pCharacterBuffs[CHARACTER_BUFF_HASTE].Reset();
-        }
+
+        for (SpellBuff &buff : character.pCharacterBuffs)
+            if (buff.isExpired(pParty->GetPlayingTime()))
+                buff.Reset();
     }
 
-    for (auto &partyBuff : pParty->pPartyBuffs) {
-        if (partyBuff.IsBuffExpiredToTime(pParty->GetPlayingTime()) == 1) {
-            /* Do nothing, check above has side effects. */
-        }
-    }
-
-    if (pParty->pPartyBuffs[PARTY_BUFF_HASTE].Expired()) {
+    if (pParty->pPartyBuffs[PARTY_BUFF_HASTE].isExpired(pParty->GetPlayingTime()))
         for (Character &character : pParty->pCharacters)
             character.SetCondition(CONDITION_WEAK, 0);
-        pParty->pPartyBuffs[PARTY_BUFF_HASTE].Reset();
-    }
+
+    for (SpellBuff &buff : pParty->pPartyBuffs)
+        if (buff.isExpired(pParty->GetPlayingTime()))
+            buff.Reset();
 
     // Check if Fly/Water Walk caster can act
     for (PartyBuff buffIdx : {PARTY_BUFF_WATER_WALK, PARTY_BUFF_FLY}) {

@@ -444,17 +444,6 @@ void SpellBuff::Reset() {
     overlayId = 0;
 }
 
-bool SpellBuff::IsBuffExpiredToTime(Time time) {
-    if (this->expireTime && (this->expireTime < time)) {
-        expireTime.SetExpired();
-        power = 0;
-        skillMastery = MASTERY_NONE;
-        overlayId = 0;
-        return true;
-    }
-    return false;
-}
-
 bool SpellBuff::Apply(Time expire_time, Mastery uSkillMastery,
                       int uPower, int uOverlayID,
                       int caster) {

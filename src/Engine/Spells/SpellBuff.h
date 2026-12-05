@@ -20,9 +20,10 @@ struct SpellBuff {
     void Reset();
 
     /**
-     * @offset 0x4585CA
+     * @param now                       Current game time.
+     * @return                          Whether the buff ran out before `now` and hasn't been reset yet.
      */
-    bool IsBuffExpiredToTime(Time time);
+    [[nodiscard]] bool isExpired(Time now) const { return Active() && expireTime < now; }
 
     /**
      * @offset 0x42EB31
@@ -30,13 +31,9 @@ struct SpellBuff {
      */
     bool Active() const { return this->expireTime.isValid(); }
     /**
-    * Inactive is state where spell buff is not in effect (includes state expired)
+    * Inactive is state where spell buff is not in effect
     */
     bool Inactive() const { return !Active(); }
-    /**
-    * Expired is state where spell buff is not in effect after previously being active
-    */
-    bool Expired() const { return this->expireTime.Expired(); }
     Time &GetExpireTime() { return this->expireTime; }
 
     Time expireTime;
