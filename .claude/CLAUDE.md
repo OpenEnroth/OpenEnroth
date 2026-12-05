@@ -12,7 +12,7 @@ Build `Run_UnitTest` and `Run_GameTest_Headless_Parallel` targets to test your c
 
 *NEVER* claim anything about game data or runtime behaviour that you haven't checked. OpenEnroth targets MM6, MM7 and MM8, so a claim about the data means all three were scanned. Go the extra mile when scanning data, and say what you checked - "no shipped record does this" means MM6, MM7 and MM8 scripts were all read, and if one of them wasn't, say which.
 
-Before every commit, do a deletion pass over the comments in the diff, as a separate step. For each added comment ask whether it describes the code or defends the change, and delete the ones that defend it. Then check what's left against the Comments section. You *MUST* do this, the review rounds exist for design questions, not for comment cleanup you could have caught yourself.
+Before every commit, do a deletion pass over the comments in the diff, as a separate step. For each added comment ask whether it describes the code or defends the change, and delete the ones that defend it. Then check what's left against the Comments section. You *MUST* do this, the human's review rounds exist for design questions, not for comment cleanup you could have caught yourself.
 
 *NEVER* amend a commit or rewrite pushed history unless explicitly asked to. Fixes go on top as new commits with their own messages, and squashing is the human's call. The one exception is keeping up with master. When a PR branch falls behind or conflicts, rebase it onto master and push with `--force-with-lease`. *NEVER* merge master into it.
 
@@ -26,13 +26,13 @@ Put the `🤖 Human Needed` label on every pull request you open, as part of ope
 
 # Review
 
-Every pull request you open gets a review by subagents, and nobody has to ask for it. Run it as soon as the PR is open and holds the whole change, and again after every change to the code that follows, be it a rework, a batch of fixes or a rebase that had conflicts. A follow-up round can be narrower and read only what changed. A review covers one head, so *NEVER* tell a human that a PR is ready when its head hasn't been reviewed.
+Every pull request you open gets a review by subagents, and nobody has to ask for it. Run it as soon as the PR is open and holds the whole change, and again after every later change to the PR, be it a rework, a batch of fixes or a rebase that needed edits. A round after fixes can read only the fixes. *NEVER* tell a human that a PR is ready while it holds a change no review has read. When it holds one, say so.
 
-Run the `code-review` skill at `high`, and next to it a read-only agent that checks the tests, the comments, the doc blocks and the names against this document and `HACKING.md`. The skill is after bugs. The agent is after what the skill lets through, like a test that no longer tests anything or a comment that isn't true. Add agents for a big diff. When the human names a focus, like duplication or the docs, it gets an agent of its own. Review agents *NEVER* modify the working tree, and you leave it alone until they report.
+Asked for or not, a review is the `code-review` skill at `high`, and next to it a read-only agent that checks the tests, the comments, the doxygen blocks and the names against this document and `HACKING.md`. The agent looks for what a bug hunt misses, like a test that no longer tests anything or a comment that isn't true. Use `xhigh` for a big diff. When the human names a focus, like duplication or the docs, it gets an agent of its own. Review agents *NEVER* modify the working tree.
 
-A finding is a lead, not a fact. Before writing code for one, check that its scenario can happen and that the consequence is real. Fix what holds up, as new commits on top. When you were asked to only report, or the PR isn't yours and nobody told you to push to it, don't fix anything.
+A finding is a lead, not a fact. Before writing code for one, check that its scenario can happen and that the consequence is real. Fix what holds up, then review the fixes, and stop when a round leaves nothing to fix. When the human asked for a report, or the PR isn't yours and nobody told you to push to it, don't fix anything.
 
-End with a report. Say which head the review covered, and for each finding whether you fixed it or left it alone and why.
+Then report to the human. Say which head the review covered, and for each finding whether you fixed it or left it alone and why.
 
 # Issues
 
