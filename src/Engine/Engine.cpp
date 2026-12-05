@@ -821,8 +821,6 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
     render->pSortedBillboardRenderListD3D.fill(nullptr);
     pGameLoadingUI_ProgressBar->Release();
 
-    // Particles, projectiles, the hit map and the billboards point at images without holding them. The reset at the
-    // top emptied all of them.
     assets->releaseUnusedImagesExcept(levelBitmapNames(), levelSpriteNames());
 }
 
