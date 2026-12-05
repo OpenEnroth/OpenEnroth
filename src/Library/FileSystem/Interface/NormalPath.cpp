@@ -15,6 +15,7 @@ bool NormalPathView::isAccessible() const {
         if (!PathView(segment).root().empty())
             return false;
 #endif
+
     return true;
 }
 
