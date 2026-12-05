@@ -193,7 +193,7 @@ GAME_TEST(Issues, Issue2003c) {
     auto turnTape = tapes.custom([nearId] { return std::pair(pActors[nearId].aiState, pParty->hasActiveCharacter()); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    for (int i = 0; i < 11; i++) {
+    for (int i = 0; i < 14; i++) {
         game.tick(20); // The titans fly and land, the near one rejoins the queue with the next round.
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Keep the rounds coming while the titans are in the air.
     }
