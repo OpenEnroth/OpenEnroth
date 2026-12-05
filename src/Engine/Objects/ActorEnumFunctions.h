@@ -5,6 +5,24 @@
 #include "ActorEnums.h"
 #include "Engine/Spells/SpellEnums.h"
 
+/**
+ * @param state                         AI state of an actor that's outside the turn queue in turn-based mode.
+ * @return                              Whether the actor goes back to standing or fidgeting once its action in this
+ *                                      state has run out. In any other state it stays as it is.
+ */
+inline bool returnsToIdleOutsideTurnQueue(AIState state) {
+    switch (state) {
+    case Dying:
+    case Dead:
+    case Removed:
+    case Disabled:
+    case Thrown: // Gets up once it lands.
+        return false;
+    default:
+        return true;
+    }
+}
+
 inline SpellId spellForActorBuff(ActorBuff buff) {
     switch (buff) {
     default:

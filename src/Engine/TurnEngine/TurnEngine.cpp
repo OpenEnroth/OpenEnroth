@@ -10,6 +10,7 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/ActorEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 
@@ -258,7 +259,7 @@ void stru262_TurnBased::AITurnBasedAction() {
                     curr_actor->currentActionLength = 0_ticks;
                     curr_actor->aiState = Dead;
                     curr_actor->UpdateAnimation();
-                } else if (curr_actor->aiState != Dead && curr_actor->aiState != Removed && curr_actor->aiState != Disabled && curr_actor->aiState != Thrown) {
+                } else if (returnsToIdleOutsideTurnQueue(curr_actor->aiState)) {
                     Actor::AI_StandOrBored(i, target_pid, 32_ticks, &v14);
                 }
             }
