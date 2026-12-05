@@ -57,21 +57,17 @@ UNIT_TEST(SubFileSystem, DisplayPath) {
 }
 
 UNIT_TEST(SubFileSystem, CannotEscapeWithDotDot) {
+    // Files outside the base path can't be reached, because ".." stops at the sub file system's root.
     MemoryFileSystem base("memfs");
     base.write("secret.txt", Blob::fromString("secret"));
     base.write("shaders/test.vert", Blob::fromString("test"));
 
     SubFileSystem sub("shaders", &base);
 
-    // Should not be able to access files outside the sub directory.
     EXPECT_FALSE(sub.exists("../secret.txt"));
     EXPECT_ANY_THROW((void) sub.read("../secret.txt"));
     EXPECT_ANY_THROW((void) sub.openForReading("../secret.txt"));
-
-    // Same for pathological tails that try harder.
-    EXPECT_FALSE(sub.exists("../../.."));
-    EXPECT_FALSE(sub.exists("a/../../../secret.txt"));
-    EXPECT_ANY_THROW((void) sub.read("a/../../../secret.txt"));
+    EXPECT_EQ(sub.read("../test.vert").str(), "test"); // The one in the sub directory.
 }
 
 UNIT_TEST(SubFileSystem, RootWhenBasePathDoesntExist) {

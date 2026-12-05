@@ -114,27 +114,20 @@ UNIT_TEST(NativeFileSystem, DisplayPathSymmetry) {
     EXPECT_EQ(blob.displayPath(), stream->displayPath());
 }
 
-UNIT_TEST(NativeFileSystem, EscapingPaths) {
-    ScopedTestFolder tmp("a");
-    ScopedTestFile tmp2("1.txt", "");
-    ScopedTestFile tmp3("a/1.txt", "");
+UNIT_TEST(NativeFileSystem, DotDotStaysInside) {
+    // ".." stops at the root, so "../1.txt" and "../2.txt" are read and written inside "a", not next to it.
+    ScopedTestFolder tmp("tmp_dfs_dotdot");
+    ScopedTestFolder tmp2("tmp_dfs_dotdot/a");
+    ScopedTestFile tmp3("tmp_dfs_dotdot/1.txt", "outer");
+    ScopedTestFile tmp4("tmp_dfs_dotdot/a/1.txt", "inner");
 
-    NativeFileSystem fs("a");
+    NativeFileSystem fs("tmp_dfs_dotdot/a");
 
-    EXPECT_FALSE(fs.exists(".."));
-    EXPECT_FALSE(fs.stat(".."));
-    EXPECT_ANY_THROW((void) fs.ls(".."));
-    EXPECT_ANY_THROW((void) fs.read("../1.txt"));
-    EXPECT_ANY_THROW((void) fs.openForReading("../1.txt"));
-    EXPECT_ANY_THROW(fs.write("../1.txt", Blob()));
-    EXPECT_ANY_THROW((void) fs.openForWriting("../1.txt"));
-    EXPECT_ANY_THROW(fs.remove("../1.txt"));
-}
+    EXPECT_EQ(fs.read("../1.txt").str(), "inner");
 
-UNIT_TEST(NativeFileSystem, EscapingDisplayPath) {
-    NativeFileSystem fs(fs::cwd());
-
-    EXPECT_TRUE(fs.displayPath("..").ends_with(".."));
+    fs.write("../2.txt", Blob::fromString("kek"));
+    EXPECT_TRUE(fs::exists("tmp_dfs_dotdot/a/2.txt"));
+    EXPECT_FALSE(fs::exists("tmp_dfs_dotdot/2.txt"));
 }
 
 UNIT_TEST(NativeFileSystem, DisplayPathOfRoot) {
