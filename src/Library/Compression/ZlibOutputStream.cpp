@@ -78,6 +78,8 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
     if (size == 0 && flushMode == Z_NO_FLUSH)
         return;
 
+    // TODO(captainurist): OutputStream could offer a zero-copy interface that hands out its buffer, and then deflate
+    //                     could write straight into the target's buffer instead of into `chunk`.
     std::array<Bytef, 16 * 1024> chunk;
     const Bytef *pos = static_cast<const Bytef *>(data);
     while (true) {

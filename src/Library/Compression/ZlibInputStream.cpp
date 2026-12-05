@@ -75,6 +75,10 @@ void ZlibInputStream::_close(bool canThrow) {
 size_t ZlibInputStream::inflateInto(void *data, size_t size) {
     size_t bytesRead = 0;
     while (bytesRead < size && !_streamEnded) {
+        // TODO(captainurist): InputStream could offer a zero-copy interface too, the way OutputStream could, and then
+        //                     inflate could read straight from the source's buffer instead of from `_sourceBuf`,
+        //                     consuming only what it used. That would also stop reading the source past the end of the
+        //                     zlib stream.
         if (_zstream->avail_in == 0) {
             _zstream->next_in = reinterpret_cast<Bytef *>(_sourceBuf.get());
             _zstream->avail_in = static_cast<uInt>(_source->read(_sourceBuf.get(), _bufSize));
