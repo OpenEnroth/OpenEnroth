@@ -55,14 +55,14 @@ class EvtProgram {
     /**
      * @param eventId                   Event id to check.
      * @return                          Whether the event shows a hint and does nothing else. That is, it has a hint
-     *                                  and its first instruction, if it has one, is an `Exit`.
+     *                                  and its step 0, if it has one, is an `Exit`.
      */
     bool isHintOnly(int eventId) const;
 
     /**
      * @param eventId                   Event id to check.
      * @return                          Whether running the event does something. That is, a script exists for it
-     *                                  and its first instruction is neither `Exit` nor a trigger header like `OnTimer`.
+     *                                  and its step 0 is neither `Exit` nor a trigger header like `OnTimer`.
      */
     bool isInteractive(int eventId) const;
 

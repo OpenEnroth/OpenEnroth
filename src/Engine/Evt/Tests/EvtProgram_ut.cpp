@@ -66,3 +66,14 @@ UNIT_TEST(EvtProgram, RepeatedStep) {
 
     EXPECT_EQ(program.instruction(1, 0).opcode, EVENT_ChangeDoorState);
 }
+
+UNIT_TEST(EvtProgram, NoStepZero) {
+    // A click starts an event at step 0, so an event with nothing there should neither be interactive nor do more than
+    // show its hint.
+    EvtProgram program;
+    program.add(1, makeInstruction(EVENT_MouseOver, 1));
+    program.add(1, makeInstruction(EVENT_Add, 1));
+
+    EXPECT_TRUE(program.isHintOnly(1));
+    EXPECT_FALSE(program.isInteractive(1));
+}

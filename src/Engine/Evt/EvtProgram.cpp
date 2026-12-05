@@ -101,12 +101,13 @@ bool EvtProgram::isHintOnly(int eventId) const {
     if (!event || !event->hintTextId)
         return false;
 
-    return event->instructions.empty() || event->instructions[0].opcode == EVENT_Exit;
+    bool hasStepZero = !event->instructions.empty() && event->instructions[0].step == 0;
+    return !hasStepZero || event->instructions[0].opcode == EVENT_Exit;
 }
 
 bool EvtProgram::isInteractive(int eventId) const {
     const Event *event = valuePtr(_eventsById, eventId);
-    if (!event || event->instructions.empty())
+    if (!event || event->instructions.empty() || event->instructions[0].step != 0)
         return false;
 
     switch (event->instructions[0].opcode) {
