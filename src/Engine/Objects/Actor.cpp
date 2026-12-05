@@ -4094,6 +4094,7 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     } else {
         cMonsterName = "Elemental Light A";
     }
+    // TODO(captainurist): the lookups below read out of bounds if the name isn't in dmonlist.bin.
     MonsterId uMonsterID = pMonsterTable->GetMonsterIDByName(cMonsterName);
 
     Actor *actor = AllocateActor();
@@ -4256,7 +4257,8 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
         }
 
         MonsterId monsterDataId = pMonsterTable->GetMonsterIDByName(fullInternalName);
-        MonsterData* monsterData = &pMonsterTable->monsters[monsterDataId];
+        // TODO(captainurist): reads out of bounds if the name isn't in dmonlist.bin.
+        MonsterData *monsterData = &pMonsterTable->monsters[monsterDataId];
         MonsterId monster = pMonsterStats->FindMonsterByInternalName(fullInternalName);
 
         // TODO(captainurist): MONSTER_ANGEL_A is monster #1, why do we even need this check?

@@ -251,7 +251,7 @@ void MonsterStats::InitializePlacements(const Blob &placements) {
     }
 }
 
-// TODO(captainurist): move to MonsterTable?
+// TODO(captainurist): move to Engine/Tables?
 //----- (0045501E) --------------------------------------------------------
 void MonsterStats::Initialize(const Blob &monsters) {
     // monsters.txt table structure: id | name (localized) | internal name | level | hp | ac | exp | treasure |
@@ -427,8 +427,8 @@ void MonsterStats::Initialize(const Blob &monsters) {
                 case 'c': info.specialAbilityDamageDiceRolls = 3; break;
                 default:  info.specialAbilityDamageDiceRolls = 0;
             }
-            if (!pMonsterTable->monsters.empty())
-                info.field_3C_some_special_attack = std::to_underlying(GetBaseMonsterId(pMonsterTable->GetMonsterIDByName(summonName)));
+            info.field_3C_some_special_attack =
+                std::to_underlying(GetBaseMonsterId(pMonsterTable->GetMonsterIDByName(summonName)));
             info.specialAbilityDamageDiceSides = ascii::noCaseEquals(props[1], "ground") ? 1 : 0; // TODO(captainurist): do a honest parse of air/ground.
             if (info.field_3C_some_special_attack == -1)
                 info.specialAbilityType = MONSTER_SPECIAL_ABILITY_NONE;

@@ -12,7 +12,8 @@
 #include "Utility/IndexedArray.h"
 
 /**
- * A kind of monster, a row of `dmonlist.bin`.
+ * Size, speed, tint, sounds and sprites of a monster, a row of `dmonlist.bin` indexed by `MonsterId`. Its stats from
+ * `monsters.txt` are in `MonsterInfo`.
  */
 struct MonsterData {
     uint16_t monsterHeight = 0;
