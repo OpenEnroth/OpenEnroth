@@ -154,7 +154,7 @@ class InputStream {
         assert(isOpen());
 
         if (_buffer.remaining() == 0)
-            refill();
+            underflow(nullptr, 0);
 
         size_t bytesConsumed = callback(static_cast<const void *>(_buffer.pos()), _buffer.remaining());
         assert(bytesConsumed <= _buffer.remaining());
@@ -248,7 +248,6 @@ class InputStream {
 
  private:
     size_t underflow(void *data, size_t size);
-    void refill();
     size_t readUntilSlow(char delimiter, std::string *dst);
 
  private:

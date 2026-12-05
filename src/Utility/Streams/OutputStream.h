@@ -79,7 +79,7 @@ class OutputStream {
         assert(isOpen());
 
         if (_buffer.remaining() == 0)
-            makeRoom();
+            overflow(nullptr, 0);
 
         size_t bytesWritten = callback(static_cast<void *>(_buffer.pos()), _buffer.remaining());
         assert(bytesWritten <= _buffer.remaining());
@@ -191,7 +191,6 @@ class OutputStream {
 
  private:
     void overflow(const void *data, size_t size);
-    void makeRoom();
 
  private:
     Buffer _buffer;
