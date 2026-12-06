@@ -20,7 +20,7 @@ bool AudioBufferDataSource::Open() {
     if (pFormatContext == nullptr)
         return false;
 
-    _ioContext.reset(Blob::share(_blob)); // FFmpeg's mp3 demuxer can leave a checksum running on the AVIOContext, and the next avformat_open_input frees the buffer the checksum points into.
+    _ioContext.reset(Blob::share(_blob)); // An AVIOContext keeps state from the previous avformat_open_input, and for some mp3s that state makes the next one read freed memory.
 
     pFormatContext->pb = _ioContext.avioContext();
 
