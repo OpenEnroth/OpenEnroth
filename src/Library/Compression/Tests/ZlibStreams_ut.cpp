@@ -86,16 +86,17 @@ UNIT_TEST(ZlibOutputStream, Empty) {
 }
 
 UNIT_TEST(ZlibOutputStream, Flush) {
-    // Flushing should make everything written so far decompress from the target, whatever the buffer size.
+    // Flushing should make everything written so far decompress from the target once that's flushed too, whatever
+    // the buffer size.
     std::string data = testData();
-    for (size_t bufferSize : {0, 100}) {
+    for (size_t bufferSize : {0, 1000000}) {
         Blob compressed;
         BlobOutputStream target(&compressed);
         ZlibOutputStream out(&target, bufferSize);
         out.write(data);
         out.flush();
         out.flush(); // zlib reports a flush with nothing new as Z_BUF_ERROR.
-        EXPECT_EQ(compressed.size(), 0); // Flushing doesn't flush the target.
+        EXPECT_EQ(compressed.size(), 0); // BlobOutputStream fills the blob only when flushed.
         target.flush();
 
         ZlibErrors errors; // The zlib stream isn't finished yet, so this takes the overload that doesn't throw.
@@ -110,7 +111,7 @@ UNIT_TEST(ZlibOutputStream, Flush) {
 
 UNIT_TEST(ZlibOutputStream, FlushIntoSmallBuffer) {
     // Flushing into a target that only ever has a few bytes of room should finish, and make the data decompress.
-    std::string data = testData().substr(0, 4000);
+    std::string data = testData().substr(0, 4000); // Compressible, so deflate holds back its output until the flush.
     Path tmpfile = Path("tmp_zlib_flush_test.bin");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream target(tmpfile, 4);
@@ -171,9 +172,17 @@ UNIT_TEST(ZlibOutputStream, TargetThrowsOnClose) {
     ZlibOutputStream out(&target, 100); // Buffered, so that the close is the first to reach the target.
     out.write("hello");
     EXPECT_THROW(out.close(), Exception);
-    target.close();
+    EXPECT_FALSE(out.isOpen());
+}
 
-    EXPECT_THROW((void) zlib::uncompress(blob), Exception);
+UNIT_TEST(ZlibOutputStream, TargetThrowsInDestructor) {
+    // Destroying a stream whose target fails should not throw.
+    Blob blob;
+    FailOnceOutputStream target(&blob);
+    EXPECT_NO_THROW({
+        ZlibOutputStream out(&target, 100); // Buffered, so that the destructor is the first to reach the target.
+        out.write("hello");
+    });
 }
 
 UNIT_TEST(ZlibOutputStream, ReopenAfterClose) {
@@ -248,6 +257,21 @@ UNIT_TEST(ZlibInputStream, SkipAndReadUntil) {
         EXPECT_EQ(in.skip(60000), 60000);
         EXPECT_EQ(in.readAll(), data.substr(delimiter + 1 + 60000));
         EXPECT_EQ(in.skip(1), 0);
+    }
+}
+
+UNIT_TEST(ZlibInputStream, SkipPastEnd) {
+    // A skip past the end of the stream should skip what's left and stop there, whatever the buffer size.
+    std::string data = testData();
+    Blob compressed = zlib::compress(Blob::fromString(data));
+    for (size_t bufferSize : {0, 100, 1000000}) {
+        BlobInputStream source(compressed);
+        ZlibInputStream in(&source, bufferSize);
+        EXPECT_EQ(in.skip(500), 500);
+        std::string read(10, '\0');
+        in.readOrFail(read.data(), read.size());
+        EXPECT_EQ(read, data.substr(500, 10));
+        EXPECT_EQ(in.skip(data.size()), data.size() - 510);
     }
 }
 

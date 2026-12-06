@@ -17,10 +17,10 @@ struct z_stream_s;
  * `writeInPlace` needs a buffer to hand out, so it gives a stream without one a 64K buffer, and the stream is buffered
  * from then on.
  *
- * Flushing this stream does a zlib sync flush, so that everything written so far reaches the target and can be
- * decompressed from it. It doesn't flush the target. Closing this stream finishes the zlib stream, but leaves the
- * target open. After the target fails, this stream is broken: it writes nothing more into the target, and closing it
- * throws and leaves the zlib stream unfinished.
+ * Flushing this stream does a zlib sync flush, so that everything written so far reaches the target, and can be
+ * decompressed from it once the target is flushed too. It doesn't flush the target. Closing this stream, or destroying
+ * it without a close, finishes the zlib stream, but leaves the target open. After the target fails, this stream is
+ * broken: it writes nothing more into the target, and closing it throws and leaves the zlib stream unfinished.
  */
 class ZlibOutputStream : public OutputStream {
     using base_type = OutputStream;
@@ -48,6 +48,13 @@ class ZlibOutputStream : public OutputStream {
     virtual void _flush(Buffer *buffer) override;
     virtual void _close(Buffer *buffer, bool canThrow) override;
 
+    /**
+     * Compresses the data and writes zlib's output into the target. A failure in the target breaks this stream.
+     *
+     * @param data                      Data to compress.
+     * @param size                      Size of the data.
+     * @param flushMode                 zlib's flush mode for the data, `Z_NO_FLUSH`, `Z_SYNC_FLUSH` or `Z_FINISH`.
+     */
     void deflateToTarget(const void *data, size_t size, int flushMode);
 
  private:
