@@ -76,7 +76,7 @@ static bool checkSeason(Season season) {
     }
 }
 
-void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, std::optional<int> count, Vec3f pos, int group,
+void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, int count, Vec3f pos, int group,
                    int uniqueNameIndex) {
     if (engine->_currentLoadedMapId == MAP_INVALID || engine->config->debug.NoActors.value())
         return;
@@ -379,17 +379,20 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             break;
         case EVENT_SummonMonsters: {
             const auto &summon = ir.data.monster_descr;
-            if (summon.type < 1 || summon.type > 3 || summon.level > 3) {
-                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has encounter {} and level {}, expected 1 to 3 "
-                         "and 0 to 3", ir.step, _context.eventId, summon.type, summon.level);
+            if (summon.type < 1 || summon.type > 3) {
+                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has encounter {}, expected 1 to 3", ir.step,
+                         _context.eventId, summon.type);
+                break;
+            }
+            if (summon.level > 3) {
+                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has level {}, expected 0 to 3", ir.step,
+                         _context.eventId, summon.level);
                 break;
             }
             std::optional<MonsterTier> tier;
             if (summon.level > 0)
                 tier = static_cast<MonsterTier>(summon.level - 1);
-            std::optional<int> count;
-            if (summon.count > 0)
-                count = summon.count;
+            int count = summon.count > 0 ? summon.count : -1;
             spawnMonsters(summon.type - 1, tier, count, Vec3f(summon.x, summon.y, summon.z), summon.group,
                           summon.name_id); // TODO(captainurist): Unchecked, a name_id past MonsterStats::uniqueNames is read out of bounds.
             break;
