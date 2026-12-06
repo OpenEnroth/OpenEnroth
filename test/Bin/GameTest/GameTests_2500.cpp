@@ -1139,6 +1139,7 @@ GAME_TEST(Issues, Issue2861c) {
 GAME_TEST(Issues, Issue2861d) {
     // The party should walk over a flower on a slope.
     auto xTape = tapes.custom([] { return pParty->pos.x; });
+    auto yTape = tapes.custom([] { return pParty->pos.y; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(15784, 7360, 37), 180); // Facing a flower up the slope.
@@ -1148,11 +1149,13 @@ GAME_TEST(Issues, Issue2861d) {
     game.releaseKey(PlatformKey::KEY_UP);
 
     EXPECT_EQ(xTape.back(), 15556); // Past the flower.
+    EXPECT_EQ(yTape, tape(7360)); // Straight over it.
 }
 
 GAME_TEST(Issues, Issue2861e) {
     // The party should slide around a tree when walking at it up a slope.
     auto xTape = tapes.custom([] { return pParty->pos.x; });
+    auto yTape = tapes.custom([] { return pParty->pos.y; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2551, 12722.5f, 552.4375f), 0); // Below a tree on a slope, heading for the side of its trunk.
@@ -1161,7 +1164,8 @@ GAME_TEST(Issues, Issue2861e) {
     game.tick(4);
     game.releaseKey(PlatformKey::KEY_UP);
 
-    EXPECT_EQ(xTape.back(), 2791.6768f); // Past the tree.
+    EXPECT_EQ(xTape.back(), 2791.6768f); // Past the trunk.
+    EXPECT_EQ(yTape.back(), 12792.323f); // Slid aside around it.
 }
 
 GAME_TEST(Issues, Issue2864a) {
