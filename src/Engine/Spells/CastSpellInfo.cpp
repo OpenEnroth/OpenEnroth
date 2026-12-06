@@ -2139,9 +2139,7 @@ void CastSpellInfoHelpers::castSpell() {
                         } else {
                             event = pOutdoor->face(spell_targeted_at).eventId;
                         }
-                        EvtContext context(EVT_SOURCE_MAP, event, spell_targeted_at);
-                        context.actingCharacterIndex = pCastSpell->casterCharacterIndex;
-                        runEvent(context);
+                        runEvent(EvtContext(EVT_SOURCE_MAP, event, spell_targeted_at, pCastSpell->casterCharacterIndex));
                     }
                     break;
                 }
