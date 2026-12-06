@@ -140,13 +140,13 @@ GAME_TEST(Issues, Issue3015a) {
 GAME_TEST(Issues, Issue3015b) {
     // A spawn_count_multiplier below 1 spawned fewer monsters, which shifted the actor ids that map scripts use.
     for (float multiplier : {1.0f, 0.5f}) {
+        SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
         test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
         engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
         auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
         game.startNewGame();
         test.startTaping();
         game.tick();
-        test.stopTaping();
         EXPECT_EQ(actorCountTape, tape(76));
     }
 }
