@@ -979,17 +979,18 @@ GAME_TEST(Issues, Issue2289) {
     game.startNewGame();
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5858, 10324, 0), 0); // In front of the J.V.C Corral.
     engine->config->debug.NoActors.setValue(false);
+    auto isAttacking = [] (const Actor &actor) { return actor.aiState == AttackingMelee || actor.aiState == AttackingRanged2; };
     std::vector<TestTape<bool>> attackTapes;
-    for (int i = 0; i < 10; i++) { // Monsters start on one of three random initiatives, so out of ten some come up right after another.
+    for (int i = 0; i < 10; i++) { // Monsters start on one of three random initiatives.
         Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(-250, 0, 0), MONSTER_GOBLIN_A, SPAWN_STATIONARY);
-        attackTapes.push_back(actorTapes.custom(goblin->id, [] (const Actor &actor) {
-            return actor.aiState == AttackingMelee || actor.aiState == AttackingRanged2;
-        }));
+        attackTapes.push_back(actorTapes.custom(goblin->id, isAttacking));
     }
+    auto attackingCountTape = tapes.custom([=] { return std::ranges::count_if(pActors, isAttacking); });
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.passTurnBasedAttackStage();
 
+    ASSERT_LT(attackingCountTape.max(), 10); // All ten attacking at once would mean they tied, and then none could lose its turn.
     for (int i = 0; i < 10; i++) {
         SCOPED_TRACE(fmt::format("goblin={}", i));
         EXPECT_EQ(attackTapes[i], tape(false, true, false));

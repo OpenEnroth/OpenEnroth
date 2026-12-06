@@ -323,7 +323,7 @@ void EngineController::restAndHeal() {
 }
 
 void EngineController::passTurnBasedAttackStage() {
-    ThrowingTicker ticker(this, "Couldn't reach the turn-based movement stage", 200);
+    ThrowingTicker ticker(this, "Couldn't reach the turn-based movement stage");
 
     while (pTurnEngine->turn_stage != TE_MOVEMENT) {
         if (pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && !pParty->activeCharacter().timeToRecovery)

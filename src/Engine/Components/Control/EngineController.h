@@ -158,8 +158,11 @@ class EngineController {
     void restAndHeal();
 
     /**
-     * In turn-based mode, passes every character's turn with B until the round reaches the party's movement stage.
-     * The monsters take their turns in between.
+     * Ticks until the turn-based round reaches the party's movement stage, passing each character's turn with B.
+     * The monsters take their turns in between. Can be called right after the key press that starts turn-based
+     * mode, and returns at once when the round is already in its movement stage.
+     *
+     * @throws Exception                If the movement stage doesn't come.
      */
     void passTurnBasedAttackStage();
 
