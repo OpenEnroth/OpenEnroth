@@ -327,7 +327,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             break;
         }
         case EVENT_SetSprite:
-            setDecorationSprite(ir.data.sprite_texture_descr.cog, ir.data.sprite_texture_descr.hide, ir.str);
+            setDecorationSprite(ir.data.sprite_texture_descr.cog, ir.data.sprite_texture_descr.is_visible, ir.str);
             break;
         case EVENT_Compare:
             if (!validateVariableValue(ir))
