@@ -366,9 +366,23 @@ GAME_TEST(Prs, Pr2599) {
 // 2600
 
 GAME_TEST(Prs, Pr2610) {
-    // Reading the tables trims every cell, and this string ends with the space that separates it from the restock
-    // duration appended after it in DrawShops_next_generation_time_string. Trimming it drew "Please try back in3 Days".
-    EXPECT_EQ(localization->str(LSTR_PLEASE_TRY_BACK_IN), "Please try back in ");
+    // A sold-out shop says when it restocks, with a space between the message and the time.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
+    auto textTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // Facing the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    pParty->standartItemsInShops[HOUSE_WEAPON_SHOP_EMERALD_ISLAND].fill({}); // The party bought everything.
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_WEAPON_SHOP_EMERALD_ISLAND] = pParty->GetPlayingTime() + Duration::fromDays(3);
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_STANDARD));
+    EXPECT_CONTAINS(textTape.flatten(), "Please try back in 3 Days");
 }
 
 GAME_TEST(Prs, Pr2615a) {
