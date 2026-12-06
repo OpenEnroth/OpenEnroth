@@ -24,8 +24,11 @@ UNIT_TEST(MarginsLayout, Sizes) {
 }
 
 UNIT_TEST(MarginsLayout, ChildGeometry) {
-    // The child should fill the layout except for the margins, and get an empty rectangle when the margins don't fit.
+    // The child should fill the layout except for the margins, whatever sizes it reports, and get an empty rectangle
+    // when the margins don't fit.
     LeafBox leaf;
+    leaf.setMinSize({2, 2});
+    leaf.setMaxSize({5, 5});
     MarginsLayout layout;
     layout.setMargins({1, 2, 3, 4});
     layout.setChild(&leaf);

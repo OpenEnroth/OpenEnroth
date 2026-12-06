@@ -16,7 +16,8 @@ class LeafBox : public LayoutBox {
     /**
      * @param function                  Function for `heightForWidth()` to call, or null for a box whose height
      *                                  doesn't depend on its width. It usually finds its object through
-     *                                  `data()`, and has to cope with any width from zero up.
+     *                                  `data()`, and has to cope with any width from zero up. Its result is
+     *                                  cut to the heights of `minSize()` and `maxSize()`.
      */
     void setHeightForWidth(HeightForWidthFunction function);
 

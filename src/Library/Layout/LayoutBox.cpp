@@ -80,7 +80,7 @@ void LayoutBox::appendChild(LayoutBox *child) {
 const LayoutBox::Sizes &LayoutBox::sizes() const {
     if (!_sizesValid) {
         _sizes = calculateSizes();
-        assert(_sizes.min.w >= 0 && _sizes.min.h >= 0);
+        assert(_sizes.min.w >= 0 && _sizes.min.h >= 0 && _sizes.max.w >= 0 && _sizes.max.h >= 0);
 
         _sizes.min.w = std::min(_sizes.min.w, MAX_LAYOUT_SIZE);
         _sizes.min.h = std::min(_sizes.min.h, MAX_LAYOUT_SIZE);

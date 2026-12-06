@@ -24,7 +24,8 @@ class MarginsLayout : public LayoutBox {
 
     /**
      * @param child                     Box to put into this layout, in place of the child it has now. Must have
-     *                                  no parent. Null leaves the layout without a child.
+     *                                  no parent, unless it's the child this layout already has. Null leaves the
+     *                                  layout without a child.
      */
     void setChild(LayoutBox *child);
 

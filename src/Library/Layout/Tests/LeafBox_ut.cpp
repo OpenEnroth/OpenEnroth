@@ -29,7 +29,9 @@ UNIT_TEST(LeafBox, HeightForWidth) {
 
     int area = 3000;
     box.setData(&area);
-    box.setHeightForWidth([](const LeafBox *leaf, int width) { return *static_cast<int *>(leaf->data()) / std::max(width, 1); });
+    box.setHeightForWidth([](const LeafBox *leaf, int width) {
+        return *static_cast<int *>(leaf->data()) / std::max(width, 1);
+    });
 
     EXPECT_TRUE(box.hasHeightForWidth());
     EXPECT_EQ(box.heightForWidth(100), 30);

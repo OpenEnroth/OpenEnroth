@@ -88,7 +88,7 @@ class LayoutBox {
     [[nodiscard]] virtual bool hasHeightForWidth() const;
 
     /**
-     * @param width                     Width to get the height for.
+     * @param width                     Width to get the height for, zero or more.
      * @return                          Height this box needs at the given width, never outside the heights of
      *                                  `minSize()` and `maxSize()`. For a box without height for width that's the
      *                                  height of `minSize()`.
@@ -140,8 +140,8 @@ class LayoutBox {
 
     /**
      * @return                          Sizes of this box, as they follow from its settings and from its visible
-     *                                  children. `max` can be below `min`, and both can be above
-     *                                  `MAX_LAYOUT_SIZE`, the caller fixes that up.
+     *                                  children. Neither can be negative. `max` can be below `min`, and both can
+     *                                  be above `MAX_LAYOUT_SIZE`, the caller fixes that up.
      */
     [[nodiscard]] virtual Sizes calculateSizes() const = 0;
 
