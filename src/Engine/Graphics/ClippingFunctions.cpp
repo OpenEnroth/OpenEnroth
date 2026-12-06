@@ -38,7 +38,7 @@ bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding,  //
       static_AE3FB4.flt_2C = 0.0;
     }*/
 
-    Vec3f static_AE3FA4;  // idb
+    Vec3f static_AE3FA4;
     /*static bool __init_flag2 = false;
     if (!__init_flag2) {
       __init_flag2 = true;
@@ -46,7 +46,7 @@ bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding,  //
       //stru312::stru312(&static_AE3FA4);
     }*/
 
-    VertexBuffer static_AE33A0;  // idb
+    VertexBuffer static_AE33A0;
     /*static bool __init_flag3 = false;
     if (!__init_flag3) {
       __init_flag3 = true;
@@ -398,8 +398,8 @@ bool ClippingFunctions::ClipVertsToFace(RenderVertexSoft *a1, unsigned int uNumV
     signed int v25;         // [sp+18h] [bp-Ch]@7
 
     RenderVertexSoft stru_AE4BFC;
-    Vec3f static_sub_4980B9_stru_AE4BEC;       // idb
-    VertexBuffer static_sub_4980B9_stru_AE3FE8;  // idb
+    Vec3f static_sub_4980B9_stru_AE4BEC;
+    VertexBuffer static_sub_4980B9_stru_AE3FE8;
 
     v25 = 0;
     if (uNumVertices <= 0) {
