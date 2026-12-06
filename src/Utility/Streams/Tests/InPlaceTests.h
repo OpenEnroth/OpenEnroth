@@ -10,8 +10,14 @@
 #include "Utility/Streams/InputStream.h"
 #include "Utility/Streams/OutputStream.h"
 
+/**
+ * Reads the whole stream with `readInPlace` mixed with plain reads, and checks that it holds the given data and that
+ * `readInPlace` had to refill the stream's buffer.
+ *
+ * @param input                         Stream to read.
+ * @param data                          Data the stream should hold, more than fits into its buffer.
+ */
 inline void testInPlaceMixed(InputStream *input, std::string_view data) {
-    // Reads the stream with readInPlace mixed with plain reads, and checks that it holds the data.
     std::string result;
     auto consume = [&](size_t maxSize) {
         return input->readInPlace([&](const void *buffer, size_t bufferSize) {
@@ -34,9 +40,17 @@ inline void testInPlaceMixed(InputStream *input, std::string_view data) {
     EXPECT_GE(rounds, 2); // The data didn't fit into one buffer, so readInPlace had to refill.
 }
 
+/**
+ * Writes the given data with `writeInPlace` mixed with plain writes and closes the stream, then checks what was written
+ * and that `writeInPlace` had to make room in the stream's buffer.
+ *
+ * @param output                        Stream to write into.
+ * @param data                          Data to write, more than fits into the stream's buffer.
+ * @param readBack                      Called after the stream is closed, returns what ended up written. The result
+ *                                      can't point into anything the close released.
+ */
 template<class ReadBack>
 void testInPlaceMixed(OutputStream *output, std::string_view data, ReadBack readBack) {
-    // Writes the data with writeInPlace mixed with plain writes, closes the stream, and checks what readBack returns.
     std::string_view rest = data;
     auto produce = [&](size_t maxSize) {
         output->writeInPlace([&](void *buffer, size_t bufferSize) {

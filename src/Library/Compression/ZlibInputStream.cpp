@@ -9,6 +9,8 @@
 
 #include "Utility/Exception.h"
 
+static constexpr size_t ON_DEMAND_BUFFER_SIZE = 64 * 1024;
+
 ZlibInputStream::ZlibInputStream() = default;
 
 ZlibInputStream::ZlibInputStream(InputStream *source, size_t bufferSize) {
@@ -21,6 +23,8 @@ ZlibInputStream::~ZlibInputStream() {
 
 void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
     assert(source && source->isOpen());
+
+    destroy();
 
     _zstream = std::make_unique<z_stream>();
     int res = inflateInit(_zstream.get());
@@ -40,7 +44,7 @@ size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
 
     // Small read, skip or refill. A large skip goes through the buffer chunk by chunk.
     if (_bufSize == 0)
-        _bufSize = DEFAULT_BUFFER_SIZE; // Skips and refills need a buffer to inflate into.
+        _bufSize = ON_DEMAND_BUFFER_SIZE; // Skips and refills need a buffer to inflate into.
     if (!_buf)
         _buf = std::make_unique_for_overwrite<char[]>(_bufSize);
     size_t bytesDone = 0;
