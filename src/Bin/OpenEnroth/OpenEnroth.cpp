@@ -43,7 +43,7 @@
 #include "CrashDialog.h"
 #include "OpenEnrothOptions.h"
 
-static bool crashNeedsAcknowledgement = false; // Set in main before the first thread starts, read from a crash on any of them.
+static bool crashNeedsAcknowledgement = false; // Set in main before any thread starts, read on a failed exit or a crash.
 
 #ifdef __APPLE__
 static const bool stderrIsTerminal = isatty(STDERR_FILENO); // Sampled at startup, because by crash time fd 2 can be closed or pointing somewhere else.
@@ -159,8 +159,8 @@ int openEnrothMain(int argc, char **argv) {
 
         crashNeedsAcknowledgement = !options.headless; // Every subcommand takes --headless and opens a window without it, retrace and play included.
 
-        // Declared out here so that it lives until the function returns. Its destructor writes the exit line,
-        // and that has to happen on every way out, including an exception thrown out of the switch below.
+        // Declared out here so that it lives through the switch below. Its destructor writes the exit line, and
+        // that has to happen on every way out, including an exception thrown out of the switch.
         std::optional<Blackbox> blackbox;
         Path crashLog = options.userPath / "crash.log";
         if (!options.ramFsUserData) { // Retrace and play set ramFsUserData, and they write nothing to disk.
@@ -188,7 +188,7 @@ int platformMain(int argc, char **argv) {
     int result = openEnrothMain(argc, argv);
 
 #ifdef _WINDOWS
-    if (result != 0)
+    if (result != 0 && crashNeedsAcknowledgement)
         waitForAnyKey();
 #elif __ANDROID__
     // TODO: on android without this it won't close application properly until it finishes music track?!

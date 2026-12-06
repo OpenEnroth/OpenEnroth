@@ -6,34 +6,31 @@
 
 /**
  * Crash log that outlives the process. Every crash chunk is appended to the file as it arrives, so that a
- * crash in a process with no console - a mac app bundle launched from finder, say - still leaves its trace
+ * crash in a process with no console (a mac app bundle launched from finder, say) still leaves its trace
  * somewhere. A started line goes in at construction and an exit line at destruction, so a started line with
- * neither an exit line nor a trace after it reads as a death no handler ever sees - SIGKILL, OOM, power loss.
+ * neither an exit line nor a trace after it reads as a death no handler sees, like a kill signal, Ctrl+C, a
+ * closed console window, OOM or power loss.
  *
- * The file is written with raw writes to a descriptor that stays open for the life of the process, never
- * through the file system abstraction. That one virtualizes game data, while this is process diagnostics, like
- * stderr, and has to be a physical file that survives the process.
+ * The file is written with raw writes to a descriptor that stays open for the life of the process.
  *
- * One per process, and only the game binary constructs one, on the main thread before any other thread is
- * spawned.
+ * One per process, constructed on the main thread before any other thread is spawned.
  */
 class Blackbox {
  public:
     /**
      * Opens the crash log, rotating it to `.old` first if it has grown past a megabyte, writes the started
      * line, and registers a crash callback that appends every chunk to the file before handing it on to
-     * `callback`. Degrades silently when the file can't be opened - no home directory, an unwritable path -
-     * and `callback` then sees every chunk with nothing written to disk.
+     * `callback`. When the file can't be opened, `callback` sees every chunk with nothing written to disk.
      *
-     * @param path                      Path of the crash log, `<userDir>/crash.log` for the game.
+     * @param path                      Path of the crash log, `crash.log` under the user path for the game.
      * @param callback                  Callback to hand each chunk on to once the file has it.
      */
     Blackbox(PathView path, CrashCallback callback);
 
     /**
-     * Writes the exit line - a clean exit, or an exit with an exception when the destructor runs during
-     * unwinding. The file stays open and the callback stays registered, static destructors can crash too, and
-     * a trace after an exit line is exactly how such a crash should read.
+     * Writes the exit line, a clean exit or an exit with an exception when the destructor runs during
+     * unwinding. The file stays open and the callback stays registered, because static destructors can crash
+     * too, and their trace then follows the exit line.
      */
     ~Blackbox();
 
@@ -42,8 +39,7 @@ class Blackbox {
 
     /**
      * @return                          Whether the crash log is open. False means the file couldn't be opened
-     *                                  and nothing is being logged, which is not an error, but is worth knowing
-     *                                  before telling a user where to find their crash log.
+     *                                  and nothing is being logged.
      */
     bool isLogging() const;
 };

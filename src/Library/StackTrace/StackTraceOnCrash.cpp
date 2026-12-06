@@ -47,8 +47,8 @@ static void writeAll(int fd, std::string_view text) {
         ssize_t written = write(fd, text.data(), text.size());
 #endif
 #ifndef _WINDOWS
-        // Only EINTR is worth retrying. Spinning on EAGAIN would hang the handler whenever nothing is draining
-        // the far end of a non-blocking pipe, and a truncated trace beats a process that never dies.
+        // Only EINTR is retried. Spinning on EAGAIN would hang the handler whenever nothing drains the far end
+        // of a non-blocking pipe.
         if (written < 0 && errno == EINTR)
             continue;
 #endif
@@ -291,17 +291,14 @@ static const int handledSignals[] = {
 };
 
 /**
- * Signal names for the crash header. Calling `strsignal` instead would not be safe here. It goes through
- * gettext, which takes a lock and allocates a message catalog on first use, so a crash inside the allocator
- * would hang in the handler instead of printing anything.
- *
- * The spelling is the same on every platform, so that one crash log reads the same wherever it was written.
- * `strsignal` is the one that differs, glibc calling SIGABRT "Aborted" where darwin calls it "Abort trap".
- *
  * @param signal                        Signal the process is dying of.
- * @return                              Static name of the signal.
+ * @return                              Static name of the signal for the crash header, spelled the same on every
+ *                                      posix platform.
  */
 static const char *signalName(int signal) {
+    // strsignal goes through gettext, which takes a lock and allocates a message catalog on first use, so a crash
+    // inside the allocator would hang there. Its spelling differs between platforms too, glibc calls SIGABRT
+    // "Aborted" where darwin calls it "Abort trap".
     switch (signal) {
     case SIGABRT: return "Aborted";
     case SIGBUS: return "Bus error";

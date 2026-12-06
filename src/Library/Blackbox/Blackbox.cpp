@@ -22,14 +22,14 @@
 #include "Utility/System/Fs.h"
 #include "Utility/Exception.h"
 
-// Not members, because the crash callback is a plain function pointer. No synchronization either - the
-// constructor writes both before any other thread is spawned, and everything after that only reads.
+// Not members, because the crash callback is a plain function pointer. Written by the constructor before any
+// other thread is spawned, read-only after that.
 static int crashLogFd = -1;
 static CrashCallback chainedCallback = &printCrashChunk;
 
 static void blackboxCrashCallback(std::string_view text, bool final) {
-    // File first. The callback chained to may never return from the final chunk - a crash dialog, a console
-    // wait - or die trying to show it, and the trace has to be on disk by then.
+    // File first. The callback chained to may never return from the final chunk (a crash dialog, a console
+    // wait), or may die trying to show it, and the trace has to be on disk by then.
     if (crashLogFd >= 0)
         writeCrashChunk(crashLogFd, text);
     chainedCallback(text, final);
@@ -49,11 +49,9 @@ Blackbox::Blackbox(PathView path, CrashCallback callback) {
     chainedCallback = callback; // Before registering, or a crash in between would go to the default printer instead.
     initStackTraceOnCrash(&blackboxCrashCallback);
 
-    // Errors are swallowed throughout - the process has better things to do than complain about its crash log,
-    // and without a file the chained callback handles the crash on its own.
+    // A log that can't be rotated or opened is skipped, and the chained callback then handles a crash on its own.
     try {
-        if (!path.parent().isEmpty())
-            fs::mkdirs(path.parent());
+        fs::mkdirs(path.parent());
         if (fs::stat(path).size > 1024 * 1024)
             fs::rename(path, Path(std::string(path.str()) + ".old")); // Replaces the previous .old.
     } catch (const Exception &) {}
@@ -73,10 +71,6 @@ Blackbox::Blackbox(PathView path, CrashCallback callback) {
     writeCrashChunk(fd, fmt::format("--- started {} pid={} revision={} ---", localTimestamp(), pid, gitRevision()));
 }
 
-bool Blackbox::isLogging() const {
-    return crashLogFd >= 0;
-}
-
 Blackbox::~Blackbox() {
     if (crashLogFd < 0)
         return;
@@ -86,6 +80,10 @@ Blackbox::~Blackbox() {
     try {
         writeCrashChunk(crashLogFd, fmt::format("--- {} {} ---", how, localTimestamp()));
     } catch (...) {
-        // Formatting allocates, and a destructor is noexcept. Losing the exit line beats terminating on the way out.
+        // Formatting allocates, and a destructor is noexcept.
     }
+}
+
+bool Blackbox::isLogging() const {
+    return crashLogFd >= 0;
 }

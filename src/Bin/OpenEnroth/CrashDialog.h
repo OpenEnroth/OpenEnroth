@@ -14,8 +14,8 @@
 void setCrashDialogLogPath(PathView path);
 
 /**
- * Shows a modal alert about the crash and blocks until it's dismissed. This is the counterpart of the windows
- * key wait for a bundle launched from finder, where stderr goes nowhere.
+ * Shows a modal alert about the crash and blocks until it's dismissed or a minute passes. This is the
+ * counterpart of the windows key wait for a bundle launched from finder, where stderr goes nowhere.
  */
 void showCrashDialog();
 

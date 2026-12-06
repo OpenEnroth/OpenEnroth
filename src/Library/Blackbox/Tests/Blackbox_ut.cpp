@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "Testing/Unit/UnitTest.h"
@@ -16,17 +17,13 @@
 #include "Utility/String/Split.h"
 #include "Utility/System/Fs.h"
 
-#ifndef __ANDROID__ // No crash handlers on android, so nothing ever reaches the file.
-
 static const Path logPath("blackbox_ut.log"); // Relative, a death test child runs in the same directory.
 static const Path oldLogPath("blackbox_ut.log.old");
 
-/**
- * Every test here runs the blackbox in a death test child. It registers a process-wide callback and holds its
- * file open for good, so the parent never constructs one - a second instance asserts, and on windows the
- * parent couldn't remove the file afterwards.
- */
 class BlackboxTest : public testing::Test {
+    // Every test runs the blackbox in a death test child. It registers a process-wide callback and holds its
+    // file open for good, so the parent never constructs one. A second instance asserts, and on windows the
+    // parent couldn't remove the file afterwards.
  protected:
     std::vector<std::string> logLines() {
         std::vector<std::string> result;
@@ -42,16 +39,8 @@ class BlackboxTest : public testing::Test {
     ScopedTestFileSlot _oldLogSlot{oldLogPath};
 };
 
-MM_NOINLINE int blackboxCrashingFunction() {
-    // Faults at a small address rather than at zero, so that the code differs from the null write in the stack
-    // trace tests - the windows linker folds identical functions into one, and the trace then names whichever
-    // survived.
-    int *volatile nowhere = reinterpret_cast<int *>(64); // Volatile, or the store is folded away.
-    *nowhere = 1;
-    return *nowhere; // The read feeds the return value, a store on its own is dead code that some compilers drop.
-}
-
 UNIT_TEST_FIXTURE(BlackboxTest, StartedAndCleanExitLinesAreWritten) {
+    // A blackbox should write a started line when it's constructed and a clean exit line when it's destroyed.
     EXPECT_EXIT({
         {
             Blackbox blackbox(logPath, &printCrashChunk);
@@ -64,12 +53,10 @@ UNIT_TEST_FIXTURE(BlackboxTest, StartedAndCleanExitLinesAreWritten) {
     EXPECT_TRUE(lines[0].starts_with("--- started "));
     EXPECT_CONTAINS(lines[0], "pid=");
     EXPECT_TRUE(lines[1].starts_with("--- clean exit "));
-    EXPECT_FALSE(fs::exists(oldLogPath)); // A fresh file has nothing to rotate.
 }
 
 UNIT_TEST_FIXTURE(BlackboxTest, ExitDuringUnwindingIsNotClean) {
-    // The destructor runs during stack unwinding too, and calling that a clean exit would send whoever reads
-    // the log looking in the wrong place.
+    // A blackbox destroyed during unwinding should log an exit with an exception.
     EXPECT_EXIT({
         try {
             Blackbox blackbox(logPath, &printCrashChunk);
@@ -84,10 +71,37 @@ UNIT_TEST_FIXTURE(BlackboxTest, ExitDuringUnwindingIsNotClean) {
     EXPECT_TRUE(lines[1].starts_with("--- exiting with exception "));
 }
 
+UNIT_TEST_FIXTURE(BlackboxTest, OversizedLogIsRotated) {
+    // A log should be rotated to .old once it has grown past a megabyte, and kept as it is up to that.
+    for (auto [size, rotated] : {std::pair(1024 * 1024, false), std::pair(1024 * 1024 + 1, true)}) {
+        FileOutputStream(logPath).write(std::string(size, 'x'));
+
+        EXPECT_EXIT({
+            {
+                Blackbox blackbox(logPath, &printCrashChunk);
+            }
+            std::exit(0);
+        }, testing::ExitedWithCode(0), "");
+
+        EXPECT_EQ(fs::stat(oldLogPath), rotated ? FileStat(FILE_REGULAR, size) : FileStat());
+        EXPECT_EQ(Blob::fromFile(logPath).str().starts_with("--- started "), rotated);
+    }
+}
+
+#ifndef __ANDROID__ // No crash handlers on android.
+
+MM_NOINLINE int blackboxCrashingFunction() {
+    // Faults at a small address rather than at zero, so that the code differs from the null write in the stack
+    // trace tests - the windows linker folds identical functions into one, and the trace then names whichever
+    // survived.
+    int *volatile nowhere = reinterpret_cast<int *>(64); // Volatile, or the store is folded away.
+    *nowhere = 1;
+    return *nowhere; // The read feeds the return value, a store on its own is dead code that some compilers drop.
+}
+
 UNIT_TEST_FIXTURE(BlackboxTest, CrashIsInTheFileBeforeTheChainedCallbackRuns) {
-    // The chained callback is the one that may never return - a crash dialog, a console wait - so the file has
-    // to hold the whole trace by the time that callback sees the final chunk. The callback below checks the
-    // file at exactly that moment and reports on stderr, which is what the death test sees.
+    // The crash log should hold the trace by the time the chained callback gets the final chunk. The callback
+    // below checks the file at exactly that moment and reports on stderr, which is what the death test sees.
     EXPECT_DEATH({
         GTEST_FLAG_SET(catch_exceptions, false);
 
@@ -103,26 +117,22 @@ UNIT_TEST_FIXTURE(BlackboxTest, CrashIsInTheFileBeforeTheChainedCallbackRuns) {
     EXPECT_CONTAINS(log, "--- started ");
     EXPECT_CONTAINS(log, "Crashed because of");
     EXPECT_CONTAINS(log, "blackboxCrashingFunction");
-    // Matching the whole line, because a symbolized trace has frame names and build paths in it that can
-    // contain "exit" on their own.
     EXPECT_MISSES(log, "--- clean exit");
     EXPECT_MISSES(log, "--- exiting with exception");
 }
 
-UNIT_TEST_FIXTURE(BlackboxTest, OversizedLogIsRotated) {
-    FileOutputStream(logPath).write(std::string(1024 * 1024 + 1, 'x'));
+UNIT_TEST_FIXTURE(BlackboxTest, UnopenableLogLeavesTheCrashToTheChainedCallback) {
+    // A blackbox that can't open its log should say so, and still hand a crash on to the chained callback.
+    FileOutputStream(logPath).write(""); // A file where the log's folder should be.
 
-    EXPECT_EXIT({
-        {
-            Blackbox blackbox(logPath, &printCrashChunk);
-        }
-        std::exit(0);
-    }, testing::ExitedWithCode(0), "");
+    EXPECT_DEATH({
+        GTEST_FLAG_SET(catch_exceptions, false);
 
-    EXPECT_EQ(fs::stat(oldLogPath), FileStat(FILE_REGULAR, 1024 * 1024 + 1));
-    std::vector<std::string> lines = logLines();
-    ASSERT_EQ(lines.size(), 2);
-    EXPECT_TRUE(lines[0].starts_with("--- started "));
+        Blackbox blackbox(logPath / "crash.log", &printCrashChunk);
+        if (!blackbox.isLogging())
+            printCrashChunk("not logging", false);
+        blackboxCrashingFunction();
+    }, testing::AllOf(testing::HasSubstr("not logging"), testing::HasSubstr("blackboxCrashingFunction")));
 }
 
 #endif // !__ANDROID__

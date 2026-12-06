@@ -138,7 +138,7 @@ void fs::rename(PathView from, PathView to) {
     std::error_code ec;
     std::filesystem::rename(toStdPath(from), toStdPath(to), ec);
     if (ec)
-        throwError("rename", from, ec);
+        throw Exception("Couldn't rename '{}' to '{}': {}", from.displayString(), to.displayString(), ec.message());
 }
 
 Path fs::cwd() {

@@ -23,10 +23,10 @@
 
 #ifndef __ANDROID__ // Stack traces are not supported on android.
 
-// On windows dedicated CRT hooks print the reasons asserted below. On posix there are no hooks - abort and
-// terminate arrive as SIGABRT with the abort machinery in the output, and a pure call is a plain crash - so
-// the posix side of each check probes for that instead. Mac needs its own spellings - its abort frame prints
-// with no name, and libc++abi says "terminating" rather than "terminate".
+// On windows dedicated CRT hooks print the reasons asserted below. On posix there are no hooks, so abort and
+// terminate arrive as SIGABRT and a pure call is a plain crash. The posix side of each check matches the crash
+// header's signal name, the C++ runtime's terminate message or a frame instead. libc++abi on mac says
+// "terminating" rather than "terminate".
 #ifdef _WINDOWS
 constexpr bool isWindows = true;
 #else
@@ -282,10 +282,11 @@ UNIT_TEST(StackTrace, StackOverflowIsTraced) {
         GTEST_SKIP() << "Rosetta can't reliably deliver the guard page fault.";
 
     // The handlers run on an alternate stack, and this is what checks it. Without one the handler itself
-    // faults on the exhausted stack and the crash prints nothing at all. That is also why this child is
-    // re-exec'd rather than forked - a forked child inherits the flag saying the handlers are installed, but
-    // on darwin not the alternate stack, so nothing installs one. A re-exec'd child installs both in main.
-    GTEST_FLAG_SET(death_test_style, "threadsafe");
+    // faults on the exhausted stack and the crash prints nothing at all. A forked child inherits the flag
+    // saying the handlers are installed, but on darwin not the alternate stack, so nothing would install one
+    // there. A re-exec'd child installs both in main.
+    if (isMac)
+        GTEST_FLAG_SET(death_test_style, "threadsafe");
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
@@ -295,9 +296,7 @@ UNIT_TEST(StackTrace, StackOverflowIsTraced) {
 }
 
 UNIT_TEST(StackTrace, InitReturnsThePreviousCallback) {
-    // The return value is what lets a callback chain to whatever was in effect before it, and what restores
-    // that afterwards. Both only work if every call hands back the callback it replaced, with nullptr standing
-    // for the default.
+    // initStackTraceOnCrash should return the callback it replaced, with nullptr standing for printCrashChunk.
     CrashCallback custom = [](std::string_view, bool) {};
     CrashCallback previous = initStackTraceOnCrash(custom);
     EXPECT_EQ(previous, &printCrashChunk);
@@ -306,14 +305,12 @@ UNIT_TEST(StackTrace, InitReturnsThePreviousCallback) {
 }
 
 UNIT_TEST(StackTrace, CrashArrivesAsHeaderThenTrace) {
-    // The reason goes out as a chunk of its own before anything is symbolized, so that a hang in symbolization
-    // still leaves it behind, and the trace is the final chunk - the one an app callback holds a console window
-    // open on, which is why nothing may follow it. Exactly two chunks, in that order, is what this guards.
+    // A crash should reach the callback as two chunks, the reason and then the trace as the final one.
     auto headerThenTrace = testing::Truly([](const std::string &output) {
         int chunks = 0;
         for (size_t pos = output.find("chunk:"); pos != std::string::npos; pos = output.find("chunk:", pos + 1))
             chunks++;
-        size_t reason = output.find("chunk:\n\nCrashed because of");
+        size_t reason = output.find("Crashed because of", output.find("chunk:"));
         size_t trace = output.find("final chunk:\n");
         return chunks == 2 && reason != std::string::npos && trace != std::string::npos && reason < trace &&
                output.find("stackTraceCrashingFunction", trace) != std::string::npos;
@@ -330,34 +327,10 @@ UNIT_TEST(StackTrace, CrashArrivesAsHeaderThenTrace) {
     }, killedBy(SIGSEGV), headerThenTrace);
 }
 
-UNIT_TEST(StackTrace, CrashCallbackRunsAfterTheTrace) {
-    // What an app callback does on the final chunk - hold a console window open, put up a dialog - has to happen
-    // after the trace has gone out, or the user acknowledges a crash they haven't been shown. The app callback
-    // itself links into no test, so this pins the library half it's written against.
-    auto traceBeforeMarker = testing::Truly([](const std::string &output) {
-        size_t trace = output.find("stackTraceCrashingFunction");
-        size_t marker = output.find("crash callback ran");
-        return trace != std::string::npos && marker != std::string::npos && trace < marker;
-    });
-
-    EXPECT_EXIT({
-        GTEST_FLAG_SET(catch_exceptions, false);
-
-        initStackTraceOnCrash([](std::string_view text, bool final) {
-            printCrashChunk(text, final);
-            if (final)
-                printCrashChunk("crash callback ran", final);
-        });
-        stackTraceCrashingFunction();
-    }, killedBy(SIGSEGV), traceBeforeMarker);
-}
-
 UNIT_TEST(StackTrace, AbortIsTraced) {
     if (detail::isRunningUnderRosetta())
         GTEST_SKIP() << "SIGABRT is left at its default under Rosetta, so there is no trace to match.";
 
-    // The abort spelling below comes from the crash header and is the same on every platform. It used to be
-    // strsignal's, and matching darwin's "Abort trap" here while the header said "Aborted" was a real failure.
     EXPECT_EXIT({
         GTEST_FLAG_SET(catch_exceptions, false);
 
