@@ -7,7 +7,7 @@ This document describes the development process we're following. It's required r
 
 The project requires:
 * [CMake 3.31+](https://cmake.org/download/).
-* [Python 3.10+](https://www.python.org/downloads/) (optional, for style checks).
+* [Python 3.10+](https://www.python.org/downloads/) (optional, for style checks and the `*_Parallel` test targets).
 
 By default, we are using prebuilt dependencies, and they are resolved automatically during the cmake phase.
 
