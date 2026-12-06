@@ -15,7 +15,7 @@ struct z_stream_s;
  * Without a write buffer, the default, writes go straight from the caller's memory into zlib, without a copy. With one,
  * writes smaller than the buffer are copied into it first, which saves zlib calls when there are many small writes.
  * `writeInPlace` needs a buffer to hand out, so on a stream without one it uses a 64K buffer, which then takes plain
- * writes too until it fills up.
+ * writes too until one doesn't fit.
  *
  * Flushing this stream does a zlib sync flush, so that everything written so far reaches the target, and can be
  * decompressed from it once the target is flushed too. It doesn't flush the target. Closing this stream, or destroying
@@ -36,7 +36,8 @@ class ZlibOutputStream : public OutputStream {
     virtual ~ZlibOutputStream();
 
     /**
-     * Opens the stream for writing into the given target, closing it first if it's open.
+     * Opens the stream for writing into the given target. An open stream is closed first, the way the destructor closes
+     * it, without throwing.
      *
      * @param target                    Stream to write the compressed data into. Must stay open while this stream is.
      * @param bufferSize                Size of the internal write buffer, zero for none.
@@ -61,5 +62,5 @@ class ZlibOutputStream : public OutputStream {
     OutputStream *_target = nullptr;
     std::unique_ptr<z_stream_s, void(*)(z_stream_s *)> _zstream = {nullptr, nullptr}; // Null once broken or closed.
     std::unique_ptr<char[]> _buf;
-    size_t _bufSize = 0;
+    size_t _requestedBufSize = 0;
 };

@@ -48,7 +48,7 @@ UNIT_TEST(ZlibOutputStream, Write) {
         BlobOutputStream target(&compressed);
         ZlibOutputStream out(&target, bufferSize);
         std::string_view rest = data;
-        for (size_t size : {1, 1, 37, 99, 101, 1000, 70000}) {
+        for (size_t size : {1, 1, 37, 99, 101, 1, 1000, 70000}) {
             out.write(rest.substr(0, size));
             rest.remove_prefix(size);
         }
@@ -166,7 +166,7 @@ UNIT_TEST(ZlibOutputStream, TargetThrows) {
 }
 
 UNIT_TEST(ZlibOutputStream, TargetThrowsOnClose) {
-    // A close that the target fails should throw, and leave the zlib stream unfinished.
+    // A close that the target fails should throw, and still close the stream.
     Blob blob;
     FailOnceOutputStream target(&blob);
     ZlibOutputStream out(&target, 100); // Buffered, so that the close is the first to reach the target.
@@ -310,37 +310,52 @@ UNIT_TEST(ZlibInputStream, Broken) {
     EXPECT_THROW(readToEnd(truncated), Exception);
 }
 
+UNIT_TEST(ZlibInputStream, BrokenStaysBroken) {
+    // After a read finds the zlib stream broken, reads should keep throwing, and closing should not throw again.
+    std::string compressed(zlib::compress(Blob::fromString("hello")).str());
+    compressed[0] ^= 0xFF;
+    BlobInputStream source(Blob::fromString(compressed));
+    ZlibInputStream in(&source);
+    EXPECT_THROW((void) in.readAll(), Exception);
+    EXPECT_THROW((void) in.readAll(), Exception);
+    EXPECT_NO_THROW(in.close());
+}
+
 UNIT_TEST(ZlibInputStream, CloseChecksChecksum) {
-    // Closing should check the checksum when a read took all the data but stopped before the end of the zlib stream.
-    std::string data = testData();
-    std::string compressed(zlib::compress(Blob::fromString(data)).str());
+    // Closing after a read took all the data but stopped before the end of the zlib stream should check the checksum,
+    // and leave the source right after the zlib stream.
+    std::string compressed(zlib::compress(Blob::fromString("hello")).str());
     for (bool corrupt : {false, true}) {
         std::string payload = compressed + "tail";
         if (corrupt)
             payload[compressed.size() - 1] ^= 0xFF; // The last 4 bytes of the zlib stream are the adler32.
         UnsizedInputStream source(payload.data(), payload.size(), 1); // The read stops before the checksum.
         ZlibInputStream in(&source);
-        std::string read(data.size(), '\0');
+        std::string read(5, '\0');
         in.readOrFail(read.data(), read.size());
-        EXPECT_EQ(read, data);
+        EXPECT_EQ(read, "hello");
         if (corrupt) {
             EXPECT_THROW(in.close(), Exception);
         } else {
-            in.close();
-            EXPECT_EQ(source.readAll(), "tail");
+            EXPECT_NO_THROW(in.close());
         }
+        EXPECT_FALSE(in.isOpen());
+        EXPECT_EQ(source.readAll(), "tail");
     }
 }
 
 UNIT_TEST(ZlibInputStream, CloseWithDataLeft) {
-    // Closing with data left unread should not check the checksum.
-    std::string compressed(zlib::compress(Blob::fromString(testData())).str());
+    // Closing with data left unread should not check the checksum, also when the stream's buffer holds the rest.
+    std::string compressed(zlib::compress(Blob::fromString("hello")).str());
     compressed.back() ^= 0xFF; // The last 4 bytes are the adler32.
-    BlobInputStream source(Blob::fromString(compressed));
-    ZlibInputStream in(&source);
-    std::string read(10, '\0');
-    in.readOrFail(read.data(), read.size());
-    EXPECT_NO_THROW(in.close());
+    for (size_t bufferSize : {0, 5}) {
+        UnsizedInputStream source(compressed.data(), compressed.size(), 1); // Buffer size 5 stops before the checksum.
+        ZlibInputStream in(&source, bufferSize);
+        char c = 0;
+        in.readOrFail(&c, 1);
+        EXPECT_EQ(c, 'h');
+        EXPECT_NO_THROW(in.close());
+    }
 }
 
 UNIT_TEST(ZlibInputStream, ReopenAfterClose) {

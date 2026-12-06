@@ -36,14 +36,14 @@ void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
     assert(res == Z_OK);
 
     _source = source;
-    _bufSize = bufferSize;
+    _requestedBufSize = bufferSize;
     base_type::open({}, static_cast<size_t>(-1), source->displayPath());
 }
 
 size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
     assert(buffer->remaining() == 0);
 
-    if (data && size >= _bufSize)
+    if (data && size >= _requestedBufSize)
         return inflateInto(data, size);
 
     if (!data && size > 0) {
@@ -51,12 +51,12 @@ size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         std::array<char, 16 * 1024> chunk;
         size_t bytesSkipped = 0;
         while (bytesSkipped < size && !_streamEnded)
-            bytesSkipped += inflateInto(chunk.data(), std::min(size - bytesSkipped, chunk.size()));
+            bytesSkipped += inflateOnce(chunk.data(), std::min(size - bytesSkipped, chunk.size()));
         return bytesSkipped;
     }
 
-    // Small read or refill, through the buffer.
-    size_t capacity = _bufSize > 0 ? _bufSize : ON_DEMAND_BUFFER_SIZE; // Refills need a buffer to hand out.
+    // Small read, or a refill for readUntil or readInPlace, which needs a buffer even on a stream without one.
+    size_t capacity = _requestedBufSize > 0 ? _requestedBufSize : ON_DEMAND_BUFFER_SIZE;
     if (!_buf)
         _buf = std::make_unique_for_overwrite<char[]>(capacity);
     size_t bytesBuffered = inflateInto(_buf.get(), capacity);
@@ -71,19 +71,21 @@ void ZlibInputStream::_close(bool canThrow) {
         _zstream.reset();
         _source = nullptr;
         _buf.reset();
-        _bufSize = 0;
+        _requestedBufSize = 0;
         _streamEnded = false;
         base_type::_close(canThrow);
     });
 
-    // Without room for output, inflate gets through to the end of the zlib stream and checks the checksum only if no
-    // data is left before it.
-    char unused = 0;
-    while (canThrow && !_streamEnded) {
-        inflateOnce(&unused, 0);
-        if (_zstream->avail_in > 0)
-            break; // inflate stopped at data.
-    }
+    if (!canThrow || !_zstream)
+        return;
+    if (static_cast<uLong>(position()) != _zstream->total_out)
+        return; // Decompressed data is left unread in the buffer.
+
+    // Inflate on to the end of the zlib stream, which checks the checksum, unless a byte of data left comes out first.
+    char scratch;
+    size_t bytesInflated = 0;
+    while (!_streamEnded && bytesInflated == 0)
+        bytesInflated = inflateOnce(&scratch, 1);
 }
 
 size_t ZlibInputStream::inflateInto(void *data, size_t size) {
@@ -94,6 +96,9 @@ size_t ZlibInputStream::inflateInto(void *data, size_t size) {
 }
 
 size_t ZlibInputStream::inflateOnce(void *data, size_t size) {
+    if (!_zstream)
+        throw Exception("Cannot decompress '{}': the zlib stream broke on an earlier error", displayPath());
+
     uInt outSize = static_cast<uInt>(std::min<size_t>(size, std::numeric_limits<uInt>::max()));
     int res = Z_OK;
     _source->readInPlace([&](const void *input, size_t inputSize) {
@@ -106,10 +111,10 @@ size_t ZlibInputStream::inflateOnce(void *data, size_t size) {
         return inSize - _zstream->avail_in;
     });
 
-    bool stoppedAtData = res == Z_BUF_ERROR && _zstream->avail_in > 0; // Only happens without room for output.
     if (res == Z_STREAM_END) {
         _streamEnded = true;
-    } else if (res != Z_OK && !stoppedAtData) {
+    } else if (res != Z_OK) {
+        _zstream.reset();
         throw Exception("Cannot decompress '{}': the zlib stream is corrupt", displayPath());
     }
     return outSize - _zstream->avail_out;
