@@ -25,6 +25,21 @@ static std::string testData() {
     return result;
 }
 
+class FailOnceInputStream : public UnsizedInputStream {
+ public:
+    using UnsizedInputStream::UnsizedInputStream;
+
+ protected:
+    virtual size_t _underflow(void *data, size_t size, Buffer *buffer) override {
+        if (++_calls == 2)
+            throw Exception("Cannot read");
+        return UnsizedInputStream::_underflow(data, size, buffer);
+    }
+
+ private:
+    int _calls = 0;
+};
+
 class FailOnceOutputStream : public BlobOutputStream {
  public:
     using BlobOutputStream::BlobOutputStream;
@@ -179,10 +194,8 @@ UNIT_TEST(ZlibOutputStream, TargetThrowsInDestructor) {
     // Destroying a stream whose target fails should not throw.
     Blob blob;
     FailOnceOutputStream target(&blob);
-    EXPECT_NO_THROW({
-        ZlibOutputStream out(&target, 100); // Buffered, so that the destructor is the first to reach the target.
-        out.write("hello");
-    });
+    ZlibOutputStream out(&target, 100); // Buffered, so that the destructor is the first to reach the target.
+    out.write("hello");
 }
 
 UNIT_TEST(ZlibOutputStream, ReopenAfterClose) {
@@ -310,6 +323,16 @@ UNIT_TEST(ZlibInputStream, Broken) {
     EXPECT_THROW(readToEnd(truncated), Exception);
 }
 
+UNIT_TEST(ZlibInputStream, SourceThrows) {
+    // A read that the source fails partway should throw, and so should every read after it.
+    Blob compressed = zlib::compress(Blob::fromString("hello"));
+    FailOnceInputStream source(compressed.data(), compressed.size(), 7); // The first refill holds "hell".
+    ZlibInputStream in(&source);
+    std::string read(5, '\0');
+    EXPECT_THROW((void) in.read(read.data(), read.size()), Exception);
+    EXPECT_THROW((void) in.read(read.data(), read.size()), Exception);
+}
+
 UNIT_TEST(ZlibInputStream, BrokenStaysBroken) {
     // After a read finds the zlib stream broken, reads should keep throwing, and closing should not throw again.
     std::string compressed(zlib::compress(Blob::fromString("hello")).str());
@@ -322,8 +345,8 @@ UNIT_TEST(ZlibInputStream, BrokenStaysBroken) {
 }
 
 UNIT_TEST(ZlibInputStream, CloseChecksChecksum) {
-    // Closing after a read took all the data but stopped before the end of the zlib stream should check the checksum,
-    // and leave the source right after the zlib stream.
+    // Closing after reading all the data should check the checksum, close the stream and leave the source after the
+    // zlib stream.
     std::string compressed(zlib::compress(Blob::fromString("hello")).str());
     for (bool corrupt : {false, true}) {
         std::string payload = compressed + "tail";
@@ -349,13 +372,25 @@ UNIT_TEST(ZlibInputStream, CloseWithDataLeft) {
     std::string compressed(zlib::compress(Blob::fromString("hello")).str());
     compressed.back() ^= 0xFF; // The last 4 bytes are the adler32.
     for (size_t bufferSize : {0, 5}) {
-        UnsizedInputStream source(compressed.data(), compressed.size(), 1); // Buffer size 5 stops before the checksum.
+        // One byte per refill, so a 5-byte buffer fills up before zlib reaches the checksum.
+        UnsizedInputStream source(compressed.data(), compressed.size(), 1);
         ZlibInputStream in(&source, bufferSize);
         char c = 0;
         in.readOrFail(&c, 1);
         EXPECT_EQ(c, 'h');
         EXPECT_NO_THROW(in.close());
     }
+}
+
+UNIT_TEST(ZlibInputStream, CloseWithDataBeforeCut) {
+    // Closing with data left should not throw when the source is cut after that data.
+    std::string compressed(zlib::compress(Blob::fromString("hello")).str());
+    BlobInputStream source(Blob::fromString(compressed.substr(0, 5))); // Holds the codes for "he".
+    ZlibInputStream in(&source);
+    char c = 0;
+    in.readOrFail(&c, 1);
+    EXPECT_EQ(c, 'h');
+    EXPECT_NO_THROW(in.close());
 }
 
 UNIT_TEST(ZlibInputStream, ReopenAfterClose) {
