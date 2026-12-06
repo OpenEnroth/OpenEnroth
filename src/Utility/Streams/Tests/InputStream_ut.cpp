@@ -5,8 +5,6 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Utility/Streams/FileInputStream.h"
-#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/InputStream.h"
 #include "Utility/Streams/MemoryInputStream.h"
 #include "Utility/Streams/Tests/InPlaceTests.h"
@@ -59,13 +57,6 @@ class UnsizedInputStream : public InputStream {
     size_t _chunkSize;
     size_t _pos = 0;
 };
-
-static std::string testData() {
-    std::string result;
-    for (int i = 0; i < 1000; i++)
-        result += static_cast<char>('a' + i % 26);
-    return result;
-}
 
 UNIT_TEST(InputStream, ReadAll) {
     std::string largeString(10000, 'a');
@@ -280,21 +271,8 @@ UNIT_TEST(InputStream, UnsizedReadAllEmpty) {
 
 UNIT_TEST(InputStream, UnsizedReadInPlace) {
     // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
-    std::string data = testData();
+    std::string data = inPlaceTestData(1000);
     UnsizedInputStream input(data.data(), data.size(), 128);
-    testInPlaceMixed(&input, data);
-}
-
-UNIT_TEST(InputStream, FileReadInPlace) {
-    // readInPlace should refill an empty file buffer, and hand out the whole file in order when mixed with plain reads.
-    std::string data = testData();
-    Path tmpfile = Path("tmp_readinplace_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-    FileOutputStream out(tmpfile);
-    out.write(data);
-    out.close();
-
-    FileInputStream input(tmpfile, 64);
     testInPlaceMixed(&input, data);
 }
 

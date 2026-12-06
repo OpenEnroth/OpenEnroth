@@ -5,6 +5,7 @@
 
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/FileInputStream.h"
+#include "Utility/Streams/Tests/InPlaceTests.h"
 
 UNIT_TEST(FileOutputStream, Write) {
     Path tmpfile = Path("tmp_test.txt");
@@ -186,4 +187,13 @@ UNIT_TEST(FileOutputStream, PositionResetsOnReopen) {
     out.open(tmpfile);
     EXPECT_EQ(out.position(), 0u);
     out.close();
+}
+
+UNIT_TEST(FileOutputStream, WriteInPlace) {
+    // writeInPlace mixed with plain writes should write the data into the file unchanged.
+    std::string data = inPlaceTestData(10000);
+    Path tmpfile = Path("tmp_writeinplace_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream output(tmpfile, 64);
+    testInPlaceMixed(&output, data, [&] { return FileInputStream(tmpfile).readAll(); });
 }
