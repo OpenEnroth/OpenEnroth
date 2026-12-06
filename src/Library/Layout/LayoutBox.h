@@ -1,0 +1,189 @@
+#pragma once
+
+#include <cstddef>
+#include <span>
+#include <vector>
+
+#include "Library/Geometry/Rect.h"
+#include "Library/Geometry/Size.h"
+
+/**
+ * Width or height that a box reports as its maximum when it can grow without limit.
+ */
+inline constexpr int MAX_LAYOUT_SIZE = 1 << 24;
+
+/**
+ * Node of a layout tree. A box reports how small and how large it can be and what size it would like to have. A
+ * parent box reads that from its children and gives each of them a rectangle inside itself.
+ *
+ * Boxes don't own each other. Whoever creates a box owns it, and a box takes itself out of the tree when it's
+ * destroyed.
+ */
+class LayoutBox {
+ public:
+    LayoutBox() = default;
+    virtual ~LayoutBox();
+
+    LayoutBox(const LayoutBox &) = delete;
+    LayoutBox &operator=(const LayoutBox &) = delete;
+
+    [[nodiscard]] LayoutBox *parent() const {
+        return _parent;
+    }
+
+    /**
+     * @return                          Child boxes, in the order they were added.
+     */
+    [[nodiscard]] std::span<LayoutBox *const> children() const {
+        return _children;
+    }
+
+    /**
+     * Takes a child out of this box, without destroying it.
+     *
+     * @param child                     Child to remove. Must be one of `children()`.
+     */
+    void removeChild(LayoutBox *child);
+
+    /**
+     * @return                          Pointer set with `setData()`, null by default. Layout code never reads it,
+     *                                  it leads from a box back to the object that uses the box.
+     */
+    [[nodiscard]] void *data() const {
+        return _data;
+    }
+
+    void setData(void *data) {
+        _data = data;
+    }
+
+    [[nodiscard]] bool isVisible() const {
+        return _visible;
+    }
+
+    /**
+     * Shows or hides this box. A hidden box takes no space in its parent, and neither the box nor anything inside
+     * it is laid out.
+     *
+     * @param visible                   Whether the box should be visible.
+     */
+    void setVisible(bool visible);
+
+    [[nodiscard]] Sizei minSize() const {
+        return sizes().min;
+    }
+
+    /**
+     * @return                          Largest size this box can take, never below `minSize()`. A component is
+     *                                  `MAX_LAYOUT_SIZE` when there's no limit.
+     */
+    [[nodiscard]] Sizei maxSize() const {
+        return sizes().max;
+    }
+
+    /**
+     * @return                          Size this box would like to have, always between `minSize()` and
+     *                                  `maxSize()`.
+     */
+    [[nodiscard]] Sizei sizeHint() const {
+        return sizes().hint;
+    }
+
+    /**
+     * @return                          Whether the height this box wants depends on its width, as it does for
+     *                                  wrapped text.
+     */
+    [[nodiscard]] virtual bool hasHeightForWidth() const;
+
+    /**
+     * @param width                     Width to get the height for.
+     * @return                          Height this box wants at the given width. For a box without height for
+     *                                  width that's the height of `sizeHint()`.
+     */
+    [[nodiscard]] virtual int heightForWidth(int width) const;
+
+    /**
+     * @return                          Rectangle this box got in the last `layout()` call, in the coordinates of
+     *                                  its parent.
+     */
+    [[nodiscard]] const Recti &geometry() const {
+        return _geometry;
+    }
+
+    /**
+     * Places this box, and then its visible children inside it. A parent box calls this for its children, so
+     * outside code only calls it for the root of a tree.
+     *
+     * @param geometry                  Rectangle for this box, in the coordinates of its parent. It's taken as
+     *                                  is, even when `minSize()` and `maxSize()` don't allow it.
+     */
+    void layout(const Recti &geometry);
+
+    /**
+     * @return                          Whether this box or a box inside it has changed since it was last laid
+     *                                  out.
+     */
+    [[nodiscard]] bool isDirty() const {
+        return _dirty;
+    }
+
+    /**
+     * Marks this box and every box above it as changed. The setters of the box classes call this themselves.
+     * Outside code needs it when what a box reports changes in another way, like the result of a height for width
+     * function.
+     */
+    void invalidate();
+
+    /**
+     * Lays this box out again in its current geometry if it's dirty. This is for the root of a tree.
+     */
+    void polish();
+
+ protected:
+    struct Sizes {
+        Sizei min;
+        Sizei hint;
+        Sizei max;
+    };
+
+    /**
+     * @return                          Sizes of this box, as they follow from its settings and from its visible
+     *                                  children. `hint` can be outside of `min` and `max`, and `max` can be below
+     *                                  `min`, the caller fixes both up.
+     */
+    [[nodiscard]] virtual Sizes calculateSizes() const = 0;
+
+    /**
+     * Gives every visible child its rectangle inside `geometry()` by calling `layout()` on it.
+     */
+    virtual void layoutChildren() {}
+
+    /**
+     * Lets a derived class drop what it stores for a child. `removeChild()` calls this while the child is still
+     * in `children()`.
+     *
+     * @param index                     Index of the child in `children()`.
+     */
+    virtual void childRemoved(size_t index) {}
+
+    /**
+     * Adds a box at the end of `children()`.
+     *
+     * @param child                     Box to add. Must have no parent, and must not be this box or a box above
+     *                                  it.
+     */
+    void appendChild(LayoutBox *child);
+
+ private:
+    [[nodiscard]] const Sizes &sizes() const;
+
+ private:
+    LayoutBox *_parent = nullptr;
+    std::vector<LayoutBox *> _children;
+    void *_data = nullptr;
+    bool _visible = true;
+    bool _dirty = true;
+    Recti _geometry;
+    mutable Sizes _sizes;
+    mutable bool _sizesValid = false;
+};
