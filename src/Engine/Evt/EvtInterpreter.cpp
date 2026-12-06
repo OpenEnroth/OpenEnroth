@@ -78,6 +78,8 @@ static bool checkSeason(Season season) {
 
 void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, int count, Vec3f pos, int group,
                    int uniqueNameIndex) {
+    assert(!tier || count != -1);
+
     if (engine->_currentLoadedMapId == MAP_INVALID || engine->config->debug.NoActors.value())
         return;
 
@@ -392,7 +394,9 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             std::optional<MonsterTier> tier;
             if (summon.level > 0)
                 tier = static_cast<MonsterTier>(summon.level - 1);
-            int count = summon.count > 0 ? summon.count : -1;
+            int count = tier ? 1 : -1;
+            if (summon.count > 0)
+                count = summon.count;
             spawnMonsters(summon.type - 1, tier, count, Vec3f(summon.x, summon.y, summon.z), summon.group,
                           summon.name_id); // TODO(captainurist): Unchecked, a name_id past MonsterStats::uniqueNames is read out of bounds.
             break;
