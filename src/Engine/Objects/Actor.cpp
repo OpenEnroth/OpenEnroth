@@ -4226,6 +4226,7 @@ static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, cons
  * @return                              `count` times the multiplier, rounded up and at least 1.
  */
 static int multipliedSpawnCount(int count) {
+    // TODO(captainurist): A huge or NaN multiplier overflows the cast, and one below 1 shifts later spawn points' ids.
     return std::max(1, static_cast<int>(std::ceil(count * engine->config->gameplay.SpawnCountMultiplier.value())));
 }
 
