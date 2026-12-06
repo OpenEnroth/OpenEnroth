@@ -70,8 +70,9 @@ class ThrowingTicker {
     int _ticks = 0;
     int _maxTicks = 128;
 };
+} // anonymous namespace
 
-GUIButton *findButton(const auto &predicate) {
+static GUIButton *findButton(const auto &predicate) {
     for (GUIWindow *window : lWindowList)
         for (GUIButton *button : window->vButtons)
             if (predicate(button))
@@ -79,20 +80,19 @@ GUIButton *findButton(const auto &predicate) {
     return nullptr;
 }
 
-void checkButtonIsOnTop(GUIButton *button) {
+static void checkButtonIsOnTop(GUIButton *button) {
     Pointi point = button->rect.center();
 
     for (GUIWindow *window : lWindowList) {
         for (GUIButton *otherButton : window->vButtons) {
             if (otherButton->Contains(point)) {
                 if (button != otherButton)
-                    throw Exception("Coundn't press GUI button '{}' because it's overlapping with another GUI button", button->id);
+                    throw Exception("Couldn't press GUI button '{}' because it's overlapping with another GUI button", button->id.empty() ? button->label : button->id);
                 return;
             }
         }
     }
 }
-} // anonymous namespace
 
 EngineController::EngineController(EngineControlStateHandle state): _state(std::move(state)) {}
 
@@ -231,9 +231,16 @@ void EngineController::hoverGuiButton(std::string_view buttonId) {
 }
 
 void EngineController::pressGuiButtonWithLabel(std::string_view labelPrefix) {
-    GUIButton *button = findButton([labelPrefix](GUIButton *button) { return button->label.starts_with(labelPrefix); });
+    assert(!labelPrefix.empty());
+
+    GUIButton *button = findButton([labelPrefix](GUIButton *candidate) { return candidate->label.starts_with(labelPrefix); });
     if (!button)
         throw Exception("GUI button with a label starting with '{}' not found", labelPrefix);
+    GUIButton *other = findButton([labelPrefix, button](GUIButton *candidate) {
+        return candidate->label.starts_with(labelPrefix) && candidate->label != button->label;
+    });
+    if (other)
+        throw Exception("Both '{}' and '{}' start with '{}'", button->label, other->label, labelPrefix);
     checkButtonIsOnTop(button);
     pressAndReleaseButton(BUTTON_LEFT, button->rect.center());
 }
@@ -483,10 +490,11 @@ void EngineController::pointMouseAtFace(int faceId) {
 
 void EngineController::pointMouseAtInventoryItem(ItemId item) {
     auto findCell = [item](const auto &inventory) -> std::optional<Pointi> {
-        for (InventoryConstEntry entry : inventory.entries())
-            if (entry->itemId == item && entry.zone() == INVENTORY_ZONE_GRID)
-                return entry.geometry().topLeft();
-        return std::nullopt;
+        auto entries = inventory.entries(item);
+        auto entry = std::ranges::find(entries, INVENTORY_ZONE_GRID, &InventoryConstEntry::zone);
+        if (entry == entries.end())
+            return std::nullopt;
+        return (*entry).geometry().topLeft();
     };
 
     std::optional<Pointi> cell;
