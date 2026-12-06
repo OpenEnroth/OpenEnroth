@@ -12,7 +12,8 @@ class EvtProgram;
  * removing the file's events, so it takes their place when it's loaded as the map's script.
  *
  * An event turns into a function for each way of entering it. Running the event by its id is one way, and each timer
- * and each map trigger in it is another.
+ * and each map trigger in it is another. An event of `global.evt` that decides whether its topic is offered gets a
+ * function for that too.
  *
  * @param program                       The evt file.
  * @param source                        Which evt file it is.

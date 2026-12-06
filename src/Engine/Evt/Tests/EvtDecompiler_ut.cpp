@@ -9,6 +9,8 @@
 #include "Engine/Evt/EvtInstruction.h"
 #include "Engine/Evt/EvtProgram.h"
 
+#include "Utility/String/Format.h"
+
 static EvtInstruction instruction(EvtOpcode opcode, int step) {
     EvtInstruction result(opcode);
     result.step = step;
@@ -48,11 +50,35 @@ static EvtInstruction timer(EvtOpcode opcode, int step, int hour, int halfMinute
     return result;
 }
 
+static EvtInstruction topicCompare(int step, int questBit, int target) {
+    EvtInstruction result = instruction(EVENT_OnCanShowDialogItemCmp, step);
+    result.data.variable_descr = {VAR_QBits_QuestsDone, questBit};
+    result.target_step = target;
+    return result;
+}
+
+static EvtInstruction showTopic(int step, bool isShown) {
+    EvtInstruction result = instruction(EVENT_SetCanShowDialogItem, step);
+    result.data.can_show_npc_dialogue = isShown;
+    return result;
+}
+
 static EvtProgram program(int eventId, std::initializer_list<EvtInstruction> instructions) {
     EvtProgram result;
     for (const EvtInstruction &ir : instructions)
         result.add(eventId, ir);
     return result;
+}
+
+static std::string timerScript(std::string_view function, std::string_view arguments) {
+    return fmt::format("Game.MapEvtLines.Count = 0\n"
+                       "\n"
+                       "evt.map[1] = function()\n"
+                       "end\n"
+                       "{}(function()\n"
+                       "    evt.Add(\"Gold\", 1)\n"
+                       "end, {})\n"
+                       "\n", function, arguments);
 }
 
 UNIT_TEST(EvtDecompiler, If) {
@@ -181,6 +207,43 @@ UNIT_TEST(EvtDecompiler, Goto) {
               "\n");
 }
 
+UNIT_TEST(EvtDecompiler, GotoInsideIf) {
+    // Code that several jumps lead to should stay inside the if that all of them are in, with its label there too.
+    EvtProgram events = program(1, {
+        compare(0, 9, 9),
+        compare(1, 1, 4),
+        compare(2, 2, 6),
+        jump(3, 8),
+        compare(4, 3, 6),
+        jump(5, 8),
+        addGold(6, 1),
+        instruction(EVENT_Exit, 7),
+        addGold(8, 2),
+    });
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
+              "Game.MapEvtLines.Count = 0\n"
+              "\n"
+              "evt.map[1] = function()\n"
+              "    if not evt.Cmp(\"QBits\", 9) then\n"
+              "        if evt.Cmp(\"QBits\", 1) then\n"
+              "            if evt.Cmp(\"QBits\", 3) then\n"
+              "                goto _6\n"
+              "            end\n"
+              "        else\n"
+              "            if evt.Cmp(\"QBits\", 2) then\n"
+              "                goto _6\n"
+              "            end\n"
+              "        end\n"
+              "        evt.Add(\"Gold\", 2)\n"
+              "        do return end\n"
+              "    ::_6::\n"
+              "        evt.Add(\"Gold\", 1)\n"
+              "    end\n"
+              "end\n"
+              "\n");
+}
+
 UNIT_TEST(EvtDecompiler, Loop) {
     // A jump back should become a goto to a label above it.
     EvtProgram events = program(1, {
@@ -296,6 +359,34 @@ UNIT_TEST(EvtDecompiler, RandomJumpIntoSharedCode) {
               "\n");
 }
 
+UNIT_TEST(EvtDecompiler, RandomJumpPastCode) {
+    // A target of a RandomGoTo that the other targets run into should get no if, and the last of the others should
+    // get an elseif, because one number is left for doing nothing.
+    EvtProgram events = program(1, {
+        randomJump(0, {1, 3, 5}),
+        addGold(1, 1),
+        jump(2, 5),
+        addGold(3, 2),
+        jump(4, 5),
+        addGold(5, 3),
+    });
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
+              "Game.MapEvtLines.Count = 0\n"
+              "\n"
+              "evt.map[1] = function()\n"
+              "    local i\n"
+              "    i = Game.Rand() % 3\n"
+              "    if i == 0 then\n"
+              "        evt.Add(\"Gold\", 1)\n"
+              "    elseif i == 1 then\n"
+              "        evt.Add(\"Gold\", 2)\n"
+              "    end\n"
+              "    evt.Add(\"Gold\", 3)\n"
+              "end\n"
+              "\n");
+}
+
 UNIT_TEST(EvtDecompiler, DeadCode) {
     // Instructions that nothing leads to should be left out, and a jump to a step that isn't there should end the
     // event.
@@ -331,6 +422,18 @@ UNIT_TEST(EvtDecompiler, RepeatedStep) {
               "evt.map[1] = function()\n"
               "    evt.Add(\"Gold\", 1)\n"
               "    evt.Add(\"Gold\", 3)\n"
+              "end\n"
+              "\n");
+}
+
+UNIT_TEST(EvtDecompiler, Empty) {
+    // An event that does nothing should still get a function.
+    EvtProgram events = program(1, {instruction(EVENT_Exit, 0)});
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
+              "Game.MapEvtLines.Count = 0\n"
+              "\n"
+              "evt.map[1] = function()\n"
               "end\n"
               "\n");
 }
@@ -383,17 +486,40 @@ UNIT_TEST(EvtDecompiler, Triggers) {
               "\n");
 }
 
+UNIT_TEST(EvtDecompiler, Timers) {
+    // A timer should be set up the way MMExtension's decompiler does it. An interval makes a Timer out of either
+    // command, and only a daily OnTimer gets a start time and a false. A daily RefillTimer should keep its time of day.
+    auto script = [](const EvtInstruction &ir) {
+        return decompileEvt(program(1, {ir, addGold(1, 1)}), EVT_SOURCE_MAP, {});
+    };
+    EvtInstruction weekly = timer(EVENT_OnTimer, 0, 0, 0);
+    weekly.data.timer_descr.is_weekly = true;
+    EvtInstruction monthly = timer(EVENT_OnLongTimer, 0, 0, 0);
+    monthly.data.timer_descr.is_monthly = true;
+    EvtInstruction yearly = timer(EVENT_OnTimer, 0, 0, 0);
+    yearly.data.timer_descr.is_yearly = true;
+    EvtInstruction morning = timer(EVENT_OnLongTimer, 0, 9, 0);
+    morning.data.timer_descr.daily_start_minute = 30;
+    morning.data.timer_descr.daily_start_second = 1;
+
+    EXPECT_EQ(script(timer(EVENT_OnTimer, 0, 0, 2)), timerScript("Timer", "1*const.Minute"));
+    EXPECT_EQ(script(timer(EVENT_OnTimer, 0, 0, 5)), timerScript("Timer", "2.5*const.Minute"));
+    EXPECT_EQ(script(timer(EVENT_OnLongTimer, 0, 0, 240)), timerScript("Timer", "2*const.Hour"));
+    EXPECT_EQ(script(weekly), timerScript("Timer", "const.Week"));
+    EXPECT_EQ(script(monthly), timerScript("RefillTimer", "const.Month"));
+    EXPECT_EQ(script(yearly), timerScript("Timer", "const.Year"));
+    EXPECT_EQ(script(timer(EVENT_OnTimer, 0, 0, 0)), timerScript("Timer", "const.Day, 0, false"));
+    EXPECT_EQ(script(timer(EVENT_OnTimer, 0, 9, 0)), timerScript("Timer", "const.Day, 9*const.Hour, false"));
+    EXPECT_EQ(script(timer(EVENT_OnLongTimer, 0, 0, 0)), timerScript("RefillTimer", "const.Day"));
+    EXPECT_EQ(script(morning), timerScript("RefillTimer", "const.Day, 9*const.Hour + 30*const.Minute + 1*const.Second"));
+}
+
 UNIT_TEST(EvtDecompiler, Topic) {
     // A topic's event should become two functions. One decides whether the topic is offered, out of the CanShowTopic
     // commands alone, and the other is the event without them.
-    EvtInstruction check = instruction(EVENT_OnCanShowDialogItemCmp, 0);
-    check.data.variable_descr = {VAR_QBits_QuestsDone, 1};
-    check.target_step = 2;
-    EvtInstruction hide = instruction(EVENT_SetCanShowDialogItem, 1);
-    hide.data.can_show_npc_dialogue = 0;
     EvtProgram events = program(1, {
-        check,
-        hide,
+        topicCompare(0, 1, 2),
+        showTopic(1, false),
         instruction(EVENT_EndCanShowDialogItem, 2),
         addGold(3, 1),
     });
@@ -410,6 +536,36 @@ UNIT_TEST(EvtDecompiler, Topic) {
               "end\n"
               "evt.global[1] = function()\n"
               "    evt.Add(\"Gold\", 1)\n"
+              "end\n"
+              "\n");
+}
+
+UNIT_TEST(EvtDecompiler, TopicReturn) {
+    // An Exit in the middle of a topic check should return what the check has decided so far.
+    EvtProgram events = program(1, {
+        topicCompare(0, 1, 4),
+        topicCompare(1, 2, 3),
+        instruction(EVENT_EndCanShowDialogItem, 2),
+        showTopic(3, false),
+        showTopic(4, true),
+    });
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL, {}),
+              "Game.GlobalEvtLines.Count = 0\n"
+              "\n"
+              "evt.CanShowTopic[1] = function()\n"
+              "    local visible = true\n"
+              "    if not evt.Cmp(\"QBits\", 1) then\n"
+              "        if evt.Cmp(\"QBits\", 2) then\n"
+              "            visible = false\n"
+              "        else\n"
+              "            return visible\n"
+              "        end\n"
+              "    end\n"
+              "    visible = true\n"
+              "    return visible\n"
+              "end\n"
+              "evt.global[1] = function()\n"
               "end\n"
               "\n");
 }
