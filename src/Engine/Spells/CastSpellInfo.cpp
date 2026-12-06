@@ -2128,13 +2128,10 @@ void CastSpellInfoHelpers::castSpell() {
                     }
                     if (spell_targeted_at.type() == OBJECT_Actor)
                         pActors[obj_id].LootActor();
-                    if (spell_targeted_at.type() == OBJECT_Decoration) {
-                        OpenedTelekinesis = true;
+                    if (spell_targeted_at.type() == OBJECT_Decoration)
                         DecorationInteraction(obj_id, spell_targeted_at);
-                    }
                     if (spell_targeted_at.type() == OBJECT_Face) {
                         int event;
-                        OpenedTelekinesis = true;
                         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
                             event = pIndoor->faces[obj_id].eventId;
                         } else {
