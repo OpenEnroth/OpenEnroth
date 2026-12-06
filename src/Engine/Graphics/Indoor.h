@@ -330,6 +330,13 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading);
 bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex);
 
 int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f pos, uint16_t facing);
+
+/**
+ * Spawns gold, an item, an artifact or nothing at an item spawn point.
+ *
+ * @param mapData                       Map whose treasure level remaps the spawn point's treasure level.
+ * @param spawn                         Item spawn point.
+ */
 void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn);
 
 void FindBillboardsLightLevels_BLV();

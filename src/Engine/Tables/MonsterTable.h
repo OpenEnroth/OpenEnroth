@@ -8,7 +8,7 @@
 #include "Utility/IndexedArray.h"
 
 struct MonsterTable {
-    MonsterId GetMonsterIDByName(std::string_view pMonsterName) const;
+    MonsterId GetMonsterIDByName(std::string_view name) const;
 
     /**
      * @param name                      Monster name without the tier suffix, e.g. "Angel".

@@ -1727,7 +1727,7 @@ void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
             return;
         }
 
-        spawnedObject.containing_item.generateGold(spawn.treasureLevel);
+        spawnedObject.containing_item.generateGold(spawn.treasureLevel); // TODO(captainurist): Asserts on a level 7 spawn point, which gets here when the map's treasure level remaps it below 7.
         spawnedObject.spriteId = pItemTable->items[spawnedObject.containing_item.itemId].spriteId;
         spawnedObject.uObjectDescID = pObjectTable->ObjectIDByItemID(spawnedObject.spriteId);
     } else {

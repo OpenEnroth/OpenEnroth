@@ -10,7 +10,7 @@
 #include "Engine/Objects/MonsterEnums.h" // TODO(captainurist): Data -> Objects dependency, we don't want that.
 
 /**
- * Monsters that a map's spawn points and rest encounters spawn.
+ * Monsters that a map's spawn points, rest encounters and evt summons spawn.
  */
 struct MapEncounter {
     MonsterType monsterType = MONSTER_TYPE_INVALID; // `MONSTER_TYPE_INVALID` if the map has no such encounter.
