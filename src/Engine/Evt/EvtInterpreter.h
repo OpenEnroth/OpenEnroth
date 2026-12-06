@@ -9,8 +9,6 @@
 
 #include "Library/Geometry/Vec.h"
 
-class Character;
-
 /**
  * What an instruction tells the interpreter to do next.
  */
@@ -92,19 +90,6 @@ class EvtInterpreter {
       * @return                         Whether the value is in range.
       */
      [[nodiscard]] bool validateVariableValue(const EvtInstruction &ir) const;
-
-     /**
-      * @param who                      Characters that a command targets.
-      * @return                         `who`, with `CHOOSE_ACTIVE` replaced by the context's acting character when
-      *                                 it has one.
-      */
-     [[nodiscard]] EvtTargetCharacter resolveTarget(EvtTargetCharacter who) const;
-
-     /**
-      * @return                         Character that `CHOOSE_ACTIVE` stands for, or `nullptr` when the context has no
-      *                                 acting character and nobody is active.
-      */
-     [[nodiscard]] Character *actingCharacter() const;
 
      /**
       * @param step                     Step to look up.
