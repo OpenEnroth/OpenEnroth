@@ -12,10 +12,12 @@
 #include "Application/Startup/GameStarter.h"
 
 #include "Engine/Data/HouseEnumFunctions.h"
+#include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Components/Random/EngineRandomComponent.h"
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/HouseTable.h"
+#include "Engine/Evt/EvtDecompiler.h"
 #include "Engine/Evt/EvtProgram.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Data/DecorationEnums.h"
@@ -567,6 +569,18 @@ int runLstrCodegen(const CodeGenOptions &options, ResourceManager *resourceManag
     return 0;
 }
 
+int runEvtCodegen(const CodeGenOptions &options, ResourceManager *resourceManager) {
+    std::string name = ascii::toLower(options.evtName);
+    EvtSource source = name == "global" ? EVT_SOURCE_GLOBAL : EVT_SOURCE_MAP;
+
+    std::vector<std::string> strings;
+    if (source == EVT_SOURCE_MAP)
+        strings = parseLevelStrings(resourceManager->eventsData(name + ".str"));
+
+    fmt::print("{}", decompileEvt(EvtProgram::load(resourceManager->eventsData(name + ".evt")), source, strings));
+    return 0;
+}
+
 // TODO(captainurist): run every subcommand in the integration tests and check that it exits with 0.
 int platformMain(int argc, char **argv) {
     try {
@@ -592,6 +606,7 @@ int platformMain(int argc, char **argv) {
         case CodeGenOptions::SUBCOMMAND_DECORATIONS: return runDecorationsCodegen(options, &resourceManager);
         case CodeGenOptions::SUBCOMMAND_SPEECH_PORTRAITS: return runSpeechPortraitsCodegen(options, &resourceManager);
         case CodeGenOptions::SUBCOMMAND_LSTR_ID: return runLstrCodegen(options, &resourceManager);
+        case CodeGenOptions::SUBCOMMAND_EVT: return runEvtCodegen(options, &resourceManager);
         default:
             assert(false);
             return 1;
