@@ -25,7 +25,9 @@ class EvtInstruction {
     // TODO(captainurist): drop the `source` parameter.
     /**
      * @param source                    Evt file the instruction comes from, which picks the table its texts come from.
-     * @return                          The instruction's step and the call that a script makes for it, for logging.
+     * @return                          The instruction's step, command and fields, all fields by name and the steps
+     *                                  to jump to among them, e.g. `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`.
+     *                                  It's for logging.
      */
     std::string toString(EvtSource source) const;
 
@@ -34,6 +36,11 @@ class EvtInstruction {
      *                                  The steps that the instruction can jump to aren't a part of it.
      */
     std::string scriptCall() const;
+
+    /**
+     * @return                          When the timer fires. The instruction must be an `OnTimer` or an `OnLongTimer`.
+     */
+    EvtTimerType timerType() const;
 
     /**
      * @param stream                    An evt record, from its step byte to its end.
