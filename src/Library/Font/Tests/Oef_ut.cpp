@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -89,28 +90,30 @@ UNIT_TEST(Oef, DetectRejectsGarbage) {
 }
 
 UNIT_TEST(Oef, DecodeRejectsMalformedData) {
-    // decode should throw on data outside the format's limits, and on data that contradicts itself.
-    std::vector<void (*)(OefSnapshot &)> mutations = {
-        [](OefSnapshot &oef) { oef.header.signature[0] = 'X'; },
-        [](OefSnapshot &oef) { oef.header.height = 0; },
-        [](OefSnapshot &oef) { oef.header.height = 257; },
-        [](OefSnapshot &oef) { oef.header.glyphCount = 0x10FFFF; }, // Glyph table doesn't fit into the payload.
-        [](OefSnapshot &oef) { oef.header.decompressedSize += 1; }, // More than the payload decompresses into.
-        [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0; }, // Font doesn't allow a glyph for U+0000.
-        [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0x110000; }, // Past U+10FFFF, the last Unicode code point.
-        [](OefSnapshot &oef) { oef.glyphs[1].codePoint = U'A'; }, // Second glyph for 'A'.
-        [](OefSnapshot &oef) { oef.glyphs[0].width = -1; },
-        [](OefSnapshot &oef) { oef.glyphs[0].width = 257; },
-        [](OefSnapshot &oef) { oef.glyphs[0].leftSpacing = -257; },
-        [](OefSnapshot &oef) { oef.glyphs[0].rightSpacing = 257; },
-        [](OefSnapshot &oef) { oef.glyphs[2].pixelOffset = 26; }, // Image runs past the end of the pixel data.
-        [](OefSnapshot &oef) { oef.pixels = Blob::fromString(std::string(oef.pixels.size(), 5)); },
+    // decode should throw on data outside the format's limits, and on data that contradicts itself, each from the
+    // check for it.
+    std::vector<std::pair<void (*)(OefSnapshot &), std::string_view>> mutations = {
+        {[](OefSnapshot &oef) { oef.header.signature[0] = 'X'; }, "not an OpenEnroth font"},
+        {[](OefSnapshot &oef) { oef.header.height = 0; }, "invalid font height"},
+        {[](OefSnapshot &oef) { oef.header.height = 257; }, "invalid font height"},
+        {[](OefSnapshot &oef) { oef.header.glyphCount = 0x10FFFF; }, "invalid font data size"},
+        {[](OefSnapshot &oef) { oef.header.decompressedSize += 1; }, "expected 111 bytes"},
+        {[](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0; }, "invalid code point"}, // Font has no U+0000.
+        {[](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0x110000; }, "invalid code point"}, // Past U+10FFFF.
+        {[](OefSnapshot &oef) { oef.glyphs[1].codePoint = U'A'; }, "invalid code point"}, // Second glyph for 'A'.
+        {[](OefSnapshot &oef) { oef.glyphs[0].width = -1; }, "invalid glyph metrics"},
+        {[](OefSnapshot &oef) { oef.glyphs[0].width = 257; }, "invalid glyph metrics"},
+        {[](OefSnapshot &oef) { oef.glyphs[0].leftSpacing = -257; }, "invalid glyph metrics"},
+        {[](OefSnapshot &oef) { oef.glyphs[0].rightSpacing = 257; }, "invalid glyph metrics"},
+        {[](OefSnapshot &oef) { oef.glyphs[2].pixelOffset = 26; }, "invalid glyph data"}, // Runs past the pixel data.
+        {[](OefSnapshot &oef) { oef.pixels = Blob::fromString(std::string(oef.pixels.size(), 5)); },
+         "invalid glyph data"},
     };
 
     Font font = makeThreeGlyphFont();
     EXPECT_NO_THROW((void) oef::decode(encodeMutated(font, [](OefSnapshot &) {})));
-    for (auto mutation : mutations)
-        EXPECT_THROW((void) oef::decode(encodeMutated(font, mutation)), Exception);
+    for (auto [mutation, message] : mutations)
+        EXPECT_THROW_MESSAGE((void) oef::decode(encodeMutated(font, mutation)), message);
 }
 
 UNIT_TEST(Oef, DecodeReportsVersion) {
