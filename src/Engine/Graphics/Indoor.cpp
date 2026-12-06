@@ -1621,8 +1621,7 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     enc_spawn_point.encounterIndex = encounterIndex;
     unsigned loop_cnt = 0;
 
-    //// why check this ??
-    // if (!uNumActors) return 0;
+    // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor here can act, three peasant types excluded.
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         int dist_y;

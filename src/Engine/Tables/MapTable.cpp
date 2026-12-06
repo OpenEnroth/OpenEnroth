@@ -68,7 +68,7 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         MapEncounter result;
         std::string name = unquote(monsterName);
         if (name != "0") // mapstats.txt writes "0" for a missing encounter.
-            result.monsterType = monsterTable.monsterTypeByName(name);
+            result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): Logs errors for MM8's rows without a map and MM6's DemonQueen.
         result.chance = fromString<int>(chance);
         result.difficulty = fromString<int>(difficulty);
         if (result.monsterType != MONSTER_TYPE_INVALID && (result.difficulty < 1 || result.difficulty > 5)) {
