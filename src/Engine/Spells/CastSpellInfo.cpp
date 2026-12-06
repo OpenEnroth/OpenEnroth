@@ -2945,8 +2945,8 @@ void CastSpellInfoHelpers::cancelSpellCastInProgress() {
 }
 
 void CastSpellInfoHelpers::chargeOwedRecovery() {
-    if (current_screen_type != SCREEN_GAME)
-        return;
+    if (current_screen_type != SCREEN_GAME || pGUIWindow_CastTargetedSpell)
+        return; // A scroll read on the screen can still be aiming, and its spell adds the owed recovery when it lands.
 
     for (Character &character : pParty->pCharacters) {
         if (!character.owedRecovery)
@@ -2956,8 +2956,7 @@ void CastSpellInfoHelpers::chargeOwedRecovery() {
         if (pParty->bTurnBasedModeOn) {
             chargeSpellRecovery(character, owedRecovery);
         } else {
-            // The screen paused the game, so recovery from an action taken on it hasn't run down.
-            character.SetRecoveryTime(character.timeToRecovery + debug_combat_recovery_mul * flt_debugrecmod3 * owedRecovery);
+            character.SetRecoveryTime(character.timeToRecovery + debug_combat_recovery_mul * flt_debugrecmod3 * owedRecovery); // The screen paused the game, so recovery from it hasn't run down.
         }
     }
 }
@@ -3178,4 +3177,3 @@ void spellTargetPicked(Pid targetPid, int targetCharacterIndex) {
     if (pCastSpell->uSpellID != SPELL_EARTH_TELEKINESIS) // Telekinesis acts as the active caster and charges recovery after. Vanilla MM7 makes no exception.
         pParty->pCharacters[pCastSpell->casterCharacterIndex].SetRecoveryTime(300_ticks);
 }
-
