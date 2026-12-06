@@ -11,17 +11,18 @@ struct z_stream_s;
  * Input stream that reads a zlib stream (RFC 1950) from the source stream, and decompresses it. This is the format that
  * `zlib::compress` and `ZlibOutputStream` produce.
  *
- * Compressed data is read straight from the source's buffer. A read that hits the end of the zlib stream consumes the
- * source exactly up to it, so any data after it stays in the source. Closing this stream leaves the source open.
+ * Compressed data is read straight from the source's buffer. Reaching the end of the zlib stream consumes the source
+ * exactly up to it, so any data after it stays in the source. Closing this stream leaves the source open.
  *
  * Without a buffer, the default, reads decompress straight into the caller's memory, without a copy. With one, reads
  * smaller than the buffer decompress into it first, which saves zlib calls when there are many small reads.
- * `readUntil` and `readInPlace` need a buffer to hand out, so they give a stream without one a 64K buffer, and the
- * stream is buffered from then on.
+ * `readUntil` and `readInPlace` need a buffer to hand out, so on a stream without one they decompress into a 64K
+ * buffer, and reads go straight into the caller's memory again once it's drained.
  *
- * Reading throws if the zlib stream is broken, cut short or fails its checksum. The checksum is only checked once a
- * read hits the end of the zlib stream, so a caller that reads exactly the size it expects should then check that the
- * next read returns nothing.
+ * Reading throws if the zlib stream is broken, cut short or fails its checksum. The checksum is checked at the end of
+ * the zlib stream, which a read that takes all the data can stop short of. `close()` then reaches the end and checks
+ * the checksum, so a caller that reads exactly the size it expects should close this stream rather than just destroy
+ * it. With data left unread, the checksum can't be checked.
  */
 class ZlibInputStream : public InputStream {
     using base_type = InputStream;
@@ -59,9 +60,19 @@ class ZlibInputStream : public InputStream {
      */
     size_t inflateInto(void *data, size_t size);
 
+    /**
+     * Calls inflate once on the compressed data the source has buffered, and consumes what inflate took from it.
+     *
+     * @param data                      Memory to decompress into.
+     * @param size                      Size of that memory, can be zero.
+     * @return                          Number of bytes decompressed.
+     * @throws Exception                If the zlib stream is broken, cut short or fails its checksum.
+     */
+    size_t inflateOnce(void *data, size_t size);
+
  private:
     InputStream *_source = nullptr;
-    std::unique_ptr<z_stream_s> _zstream;
+    std::unique_ptr<z_stream_s, void(*)(z_stream_s *)> _zstream = {nullptr, nullptr};
     std::unique_ptr<char[]> _buf;
     size_t _bufSize = 0;
     bool _streamEnded = false;
