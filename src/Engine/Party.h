@@ -102,14 +102,6 @@ struct Party {
     void switchToNextActiveCharacter();
 
     /**
-     * Makes a character active out of turn. In real time the character they replace is marked as not picked yet, so
-     * that `switchToNextActiveCharacter()` can pick them again.
-     *
-     * @param characterIndex            0-based index of the character to make active.
-     */
-    void setActiveCharacterOutOfTurn(int characterIndex);
-
-    /**
      * @offset 0x497FC5
      */
     bool checkPartyPerceptionAgainstCurrentMap();
