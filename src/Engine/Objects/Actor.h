@@ -29,7 +29,7 @@ struct stru319 {
     Pid FindClosestActor(int pick_depth, int a3, int target_undead);
 };
 
-extern stru319 stru_50C198;  // idb
+extern stru319 stru_50C198;
 
 struct AIDirection {
     Vec3f vDirection;

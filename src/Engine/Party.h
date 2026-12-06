@@ -387,7 +387,7 @@ struct Party {
     int _activeCharacterIndex = -1;
 };
 
-extern Party *pParty;  // idb
+extern Party *pParty;
 
 extern ActionQueue *pPartyActionQueue;
 

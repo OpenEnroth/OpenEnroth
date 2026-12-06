@@ -2245,7 +2245,7 @@ std::vector<Pid> ai_near_actors_targets_pid;
 std::vector<unsigned int> ai_near_actors_ids;
 
 char byte_4FAA24;  // turn over break??
-// HWND dword_4FAA28; // idb
+// HWND dword_4FAA28;
 
 // std::array<unsigned int, 480> pSRZBufferLineOffsets;
 
@@ -2258,13 +2258,13 @@ SpellId dword_507B00_spell_info_to_draw_in_popup;
 int dword_507CC0_activ_ch = -1;
 bool OpenedTelekinesis;
 int enchantingActiveCharacter = -1;
-int uSpriteID_Spell11;  // idb
+int uSpriteID_Spell11;
 bool IsEnchantingInProgress;
 Duration ItemEnchantmentTimer;
 UIMessageType AfterEnchClickEventId;
 int AfterEnchClickEventSecondParam;
 Duration AfterEnchClickEventTimeout;
-// int dword_50C9E8; // idb
+// int dword_50C9E8;
 // int dword_50C9EC[120];
 
 unsigned int uNumBlueFacesInBLVMinimap;
