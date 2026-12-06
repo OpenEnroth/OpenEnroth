@@ -2,7 +2,7 @@
   "configurations": [
     {
       "name": "x32-Debug",
-      "generator": "Visual Studio 17 2022",
+      "generator": "Ninja",
       "configurationType": "Debug",
       "inheritEnvironments": [ "msvc_x86" ],
       "buildRoot": "${projectDir}\\out\\build\\${name}",
@@ -10,7 +10,6 @@
       "cmakeCommandArgs": "",
       "buildCommandArgs": "",
       "ctestCommandArgs": "",
-      "cmakeExecutable": "cmake",
       "variables": [
         {
           "name": "CMAKE_BUILD_TYPE",
@@ -21,7 +20,7 @@
     },
     {
       "name": "x32-Release",
-      "generator": "Visual Studio 17 2022",
+      "generator": "Ninja",
       "configurationType": "Release",
       "inheritEnvironments": [ "msvc_x86" ],
       "buildRoot": "${projectDir}\\out\\build\\${name}",
@@ -29,7 +28,6 @@
       "cmakeCommandArgs": "",
       "buildCommandArgs": "",
       "ctestCommandArgs": "",
-      "cmakeExecutable": "cmake",
       "variables": [
         {
           "name": "CMAKE_BUILD_TYPE",
@@ -40,7 +38,7 @@
     },
     {
       "name": "x32-RelWithDebInfo",
-      "generator": "Visual Studio 17 2022",
+      "generator": "Ninja",
       "configurationType": "RelWithDebInfo",
       "inheritEnvironments": [ "msvc_x86" ],
       "buildRoot": "${projectDir}\\out\\build\\${name}",
@@ -48,7 +46,6 @@
       "cmakeCommandArgs": "",
       "buildCommandArgs": "",
       "ctestCommandArgs": "",
-      "cmakeExecutable": "cmake",
       "variables": [
         {
           "name": "CMAKE_BUILD_TYPE",
@@ -59,7 +56,7 @@
     },
     {
       "name": "x64-Debug",
-      "generator": "Visual Studio 17 2022 Win64",
+      "generator": "Ninja",
       "configurationType": "Debug",
       "inheritEnvironments": [ "msvc_x64_x64" ],
       "buildRoot": "${projectDir}\\out\\build\\${name}",
@@ -67,7 +64,6 @@
       "cmakeCommandArgs": "",
       "buildCommandArgs": "",
       "ctestCommandArgs": "",
-      "cmakeExecutable": "cmake",
       "variables": [
         {
           "name": "CMAKE_BUILD_TYPE",
@@ -78,7 +74,7 @@
     },
     {
       "name": "x64-Release",
-      "generator": "Visual Studio 17 2022 Win64",
+      "generator": "Ninja",
       "configurationType": "Release",
       "inheritEnvironments": [ "msvc_x64_x64" ],
       "buildRoot": "${projectDir}\\out\\build\\${name}",
@@ -86,7 +82,6 @@
       "cmakeCommandArgs": "",
       "buildCommandArgs": "",
       "ctestCommandArgs": "",
-      "cmakeExecutable": "cmake",
       "variables": [
         {
           "name": "CMAKE_BUILD_TYPE",
@@ -97,7 +92,7 @@
     },
     {
       "name": "x64-RelWithDebInfo",
-      "generator": "Visual Studio 17 2022 Win64",
+      "generator": "Ninja",
       "configurationType": "RelWithDebInfo",
       "inheritEnvironments": [ "msvc_x64_x64" ],
       "buildRoot": "${projectDir}\\out\\build\\${name}",
@@ -105,7 +100,6 @@
       "cmakeCommandArgs": "",
       "buildCommandArgs": "",
       "ctestCommandArgs": "",
-      "cmakeExecutable": "cmake",
       "variables": [
         {
           "name": "CMAKE_BUILD_TYPE",

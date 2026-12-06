@@ -71,14 +71,12 @@ android {
                     arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
                     abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
                     targets "main"
-                    version "3.24.0+"
                 }
             } else {
                 cmake {
                     arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
                     abiFilters System.env['GITHUBARCH']
                     targets "main"
-                    version "3.24.0+"
                 }
             }
         }
@@ -107,7 +105,7 @@ android {
         externalNativeBuild {
             cmake {
                 path 'jni/CMakeLists.txt'
-                version "3.24.0+"
+                version "3.31.0+"
             }
         }
     }
