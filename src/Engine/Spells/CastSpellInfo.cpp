@@ -2115,7 +2115,7 @@ void CastSpellInfoHelpers::castSpell() {
 
                     int obj_id = spell_targeted_at.id();
                     int previousActiveIndex = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
-                    pParty->setActiveCharacterIndex(pCastSpell->casterCharacterIndex); // spellTargetPicked has moved the slot on.
+                    pParty->setActiveCharacterIndex(pCastSpell->casterCharacterIndex); // The recovery set in spellTargetPicked can have moved the slot on.
                     if (spell_targeted_at.type() == OBJECT_Sprite) {
                         if (pSpriteObjects[obj_id].containing_item.isGold()) {
                             pParty->partyFindsGold(pSpriteObjects[obj_id].containing_item.goldAmount, GOLD_RECEIVE_SHARE);
@@ -2137,13 +2137,12 @@ void CastSpellInfoHelpers::castSpell() {
                         } else {
                             event = pOutdoor->face(spell_targeted_at).eventId;
                         }
-                        // TODO(captainurist): Telekinesis on an exit door leaves the dungeon from a distance. Decide whether to keep that.
+                        // TODO(captainurist): Telekinesis on an exit door leaves the dungeon from a distance. Decide whether
+                        //                     to keep that.
                         runEvent(EvtContext(EVT_SOURCE_MAP, event, spell_targeted_at));
                     }
-                    pParty->setActiveCharacterIndex(previousActiveIndex);
+                    pParty->setActiveCharacterIndex(previousActiveIndex); // Keeps setSpellRecovery from moving the slot on again.
                     keepCasterActive = current_screen_type != SCREEN_GAME;
-                    if (keepCasterActive && previousActiveIndex != -1 && !pParty->bTurnBasedModeOn)
-                        pParty->playerAlreadyPicked[previousActiveIndex] = false; // The screen hands the slot back to them when it closes.
                     break;
                 }
 
@@ -2871,7 +2870,7 @@ void CastSpellInfoHelpers::castSpell() {
             setSpellRecovery(pCastSpell, recoveryTime);
             pAudioPlayer->playSpellSound(pCastSpell->uSpellID, false, SOUND_MODE_EXCLUSIVE);
             if (keepCasterActive)
-                pParty->setActiveCharacterIndex(pCastSpell->casterCharacterIndex); // The screen moves the slot on when it closes.
+                pParty->setActiveCharacterOutOfTurn(pCastSpell->casterCharacterIndex); // The screen moves the slot on when it closes.
         }
 
         pCastSpell->uSpellID = SPELL_NONE;
