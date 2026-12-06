@@ -1,6 +1,5 @@
 #include <algorithm>
-#include <limits>
-#include <numbers>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -13,7 +12,6 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
-#include "Engine/MapEnumFunctions.h"
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/SpellFxRenderer.h"
@@ -33,7 +31,6 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
-#include "Engine/Tables/ChestTable.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Tables/IconFrameTable.h"
 #include "Engine/Tables/MapTable.h"
@@ -42,11 +39,9 @@
 #include "GUI/GUIButton.h"
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UIRest.h"
 #include "GUI/UI/UISaveLoad.h"
 
 #include "Library/Platform/Interface/Platform.h"
@@ -54,8 +49,6 @@
 
 #include "Media/Audio/SoundList.h"
 
-#include "Utility/Exception.h"
-#include "Utility/Lambda.h"
 
 #include "GameTestCommon.h"
 
@@ -93,51 +86,44 @@ static int lloydsBookSlotCount() {
     return std::ranges::count_if(pGUIWindow_CurrentMenu->vButtons, [](std::string_view id) { return id.starts_with("LloydsBook_Slot"); }, &GUIButton::id);
 }
 
-static void killHostileMonsters(EngineController &game, float radius = std::numeric_limits<float>::infinity()) {
-    // Timers can summon more monsters while the first batch is dying, so this goes on until nothing is left.
-    auto isTarget = [radius](const Actor &actor) {
-        return actor.CanAct() && (actor.ActorEnemy() || (actor.attributes & ACTOR_HOSTILE)) && (actor.pos - pParty->pos).length() < radius;
+static void killHostileMonsters(EngineController &game) {
+    auto isTarget = [](const Actor &actor) {
+        return actor.CanAct() && (actor.ActorEnemy() || (actor.attributes & ACTOR_HOSTILE));
     };
-    while (std::ranges::any_of(pActors, isTarget)) {
+    for (int wave = 0; wave < 2 && std::ranges::any_of(pActors, isTarget); wave++) { // Emerald Island's timer summons a new wave when one dies out.
         for (const Actor &actor : pActors)
             if (isTarget(actor))
                 Actor::Die(actor.id);
-        while (std::ranges::any_of(pActors, _1 == Dying, &Actor::aiState))
-            game.tick();
+        game.tick(12); // The monsters fall.
     }
+    ASSERT_FALSE(std::ranges::any_of(pActors, isTarget));
 }
 
-static void emptyOpenChest(EngineController &game) {
-    // Space takes one item per press, in the chest's order.
+static void emptyChest(EngineController &game) {
+    // Opens the chest the party faces. Space then takes one item per press, in the chest's order.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
     ASSERT_EQ(current_screen_type, SCREEN_CHEST);
-    while (!vChests[pGUIWindow_CurrentChest->chestId()].inventory.entries().empty()) {
+    const Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+    for (int items = std::ranges::distance(chest.inventory.entries()); items > 0; items--) {
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
     }
+    ASSERT_TRUE(chest.inventory.entries().empty());
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
 }
 
 static void takeFromOpenChest(EngineController &game, ItemId item) {
-    // Clicks the item in the chest, then the active character's digit key drops it from the cursor into their backpack.
-    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
-    const Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
-    InventoryConstEntry entry = chest.inventory.find(item);
-    ASSERT_TRUE(entry);
-    game.pressAndReleaseButton(BUTTON_LEFT, mapFromInventoryGrid(entry.geometry().topLeft(), chestTable[chest.chestTypeId].inventoryOffset) + Pointi(16, 16));
+    // The active character's digit key drops the item from the cursor into their backpack.
+    game.pointMouseAtInventoryItem(item);
+    game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
     game.pressAndReleaseKey(platformKeyForDigit(pParty->activeCharacterIndex() + 1));
     game.tick();
     ASSERT_TRUE(pParty->hasItem(item));
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-}
-
-static void takeAllFromChest(EngineController &game, MapId map, Vec3f pos, int yaw) {
-    game.teleportTo(map, pos, yaw);
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    emptyOpenChest(game);
 }
 
 static void pickUpFloorItem(EngineController &game, ItemId item) {
@@ -148,29 +134,6 @@ static void pickUpFloorItem(EngineController &game, ItemId item) {
     game.tick();
 }
 
-static void clickInventoryItem(EngineController &game, ItemId item, PlatformMouseButton button) {
-    // Right-click actions run while the button is held, so the press and the release go into separate frames.
-    InventoryEntry entry = pParty->activeCharacter().inventory.find(item);
-    Pointi pos = mapFromInventoryGrid(entry.geometry().topLeft(), Pointi(14, 17)) + Pointi(16, 16);
-    game.pressButton(button, pos);
-    game.tick();
-    game.releaseButton(button, pos);
-    game.tick();
-}
-
-static void chooseDialogueOption(EngineController &game, std::string_view topic) {
-    for (GUIWindow *window : lWindowList) {
-        for (GUIButton *button : window->vButtons) {
-            if (button->id.contains("Option") && button->label.starts_with(topic)) {
-                game.pressGuiButton(button->id);
-                game.tick();
-                return;
-            }
-        }
-    }
-    throw Exception("Dialogue option '{}' not found", topic);
-}
-
 static void talkToNpc(EngineController &game, int npcId) {
     auto actor = std::ranges::find(pActors, npcId, &Actor::npcId);
     ASSERT_NE(actor, pActors.end());
@@ -179,41 +142,19 @@ static void talkToNpc(EngineController &game, int npcId) {
     game.tick();
 }
 
-static void talkToHouseNpc(EngineController &game, std::string_view npcName) {
-    // A house with a single resident opens on that resident's topics.
-    if (houseNpcs.size() == 1)
-        return;
-    for (GUIWindow *window : lWindowList) {
-        for (GUIButton *button : window->vButtons) {
-            if (button->id.starts_with("House_Npc") && button->label.contains(npcName)) {
-                game.pressGuiButton(button->id);
-                game.tick();
-                return;
-            }
-        }
-    }
-    throw Exception("House resident '{}' not found", npcName);
-}
-
-static void enterHouseThroughDoor(EngineController &game, MapId map, Vec3f pos, int yaw, std::string_view npcName = {}) {
-    game.teleportTo(map, pos, yaw);
+static void talkInHouse(EngineController &game, std::initializer_list<std::string_view> labels) {
+    // Enters the house the party faces, presses the dialogue buttons with these labels in order, and leaves.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    ASSERT_EQ(current_screen_type, SCREEN_HOUSE);
-    if (!npcName.empty())
-        talkToHouseNpc(game, npcName);
-}
-
-static void leaveHouse(EngineController &game) {
-    for (int i = 0; i < 3 && current_screen_type != SCREEN_GAME; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    for (std::string_view label : labels) {
+        game.pressGuiButtonWithLabel(label);
         game.tick();
     }
-    ASSERT_EQ(current_screen_type, SCREEN_GAME);
+    game.goToGame();
 }
 
-static void useMapExit(EngineController &game, MapId map, Vec3f pos, int yaw) {
-    game.teleportTo(map, pos, yaw);
+static void useMapExit(EngineController &game) {
+    // Uses the exit the party faces and confirms the travel.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("Transition_Yes");
@@ -221,7 +162,8 @@ static void useMapExit(EngineController &game, MapId map, Vec3f pos, int yaw) {
 }
 
 static void walkThroughExit(EngineController &game, MapId map, Vec3f pos, int yaw, int frames) {
-    // Walks forward for the given number of frames from a spot next to a map edge or an exit pad, and confirms the travel.
+    // Walks forward for the given number of frames from a spot next to a map edge or an exit pad, and confirms the
+    // travel.
     game.teleportTo(map, pos, yaw);
     game.pressKey(PlatformKey::KEY_UP);
     game.tick(frames);
@@ -230,175 +172,97 @@ static void walkThroughExit(EngineController &game, MapId map, Vec3f pos, int ya
     game.skipLoadingScreen();
 }
 
-static bool clickFrom(EngineController &game, Vec3f pos, int yaw, int pitch, Pid target) {
-    // Teleports to the spot and clicks the target if the mouse can reach it from there. Indoors the spot has to be
-    // over a floor, and the party stands on it.
-    if (isMapIndoor(engine->_currentLoadedMapId)) {
-        int sector = 0;
-        float floorZ = GetIndoorFloorZ(pos + Vec3f(0, 0, 40), &sector);
-        if (!sector || floorZ < pos.z - 300)
-            return false;
-        pos.z = floorZ;
-    }
-    game.teleportTo(engine->_currentLoadedMapId, pos, yaw, pitch);
-    try {
-        if (target.type() == OBJECT_Actor) {
-            game.pointMouseAtActor(target.id());
-        } else {
-            game.pointMouseAtFace(target.id());
-        }
-    } catch (const Exception &) {
-        return false;
-    }
-    if (engine->PickMouseForInteraction().pid != target)
-        return false;
+static void enterTemple(EngineController &game, std::string_view temple) {
+    // Enters the temple's building the party faces, and goes down into the temple through the building's entrance.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButtonWithLabel(fmt::format("Converse with {}", temple));
+    game.tick();
+    game.pressGuiButtonWithLabel(fmt::format("Enter {}", temple));
+    game.tick();
+    game.skipLoadingScreen();
+}
+
+static void takeLightAltarPiece(EngineController &game) {
+    // Takes the Light half of the altar key from its chest in the Temple of Light.
+    game.teleportTo(MAP_TEMPLE_OF_THE_LIGHT, Vec3f(-150, 17888, -319), 180); // In front of the chest.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    takeFromOpenChest(game, ITEM_QUEST_ALTAR_PIECE_LIGHT);
+}
+
+static void takeDarkAltarPiece(EngineController &game) {
+    // Takes the Dark half of the altar key from its chest in the Temple of Dark. Space doesn't reach the altar or the
+    // chest under its hood, so both take a click.
+    game.teleportTo(MAP_TEMPLE_OF_THE_DARK, Vec3f(0, 2998, 129), 270, -30); // North of the altar.
+    game.pointMouseAtFace(3558); // The altar.
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick(8); // The altar slides open far enough to reach the chest.
+    game.pointMouseAtFace(3552); // The chest.
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
-    return true;
-}
-
-static Vec3f directionForYaw(int yaw) {
-    return Vec3f(std::cos(yaw * std::numbers::pi / 180), std::sin(yaw * std::numbers::pi / 180), 0);
-}
-
-static void activateEvent(EngineController &game, int eventId) {
-    // Clicks a face that runs the event on the current map, from the first spot nearby where the mouse reaches it.
-    // Walls are tried from straight in front, tops of chests and pedestals from all four sides and from above.
-    const std::vector<BLVFace> &faces = isMapIndoor(engine->_currentLoadedMapId) ? pIndoor->faces : pOutdoor->faces;
-    for (bool walls : {true, false}) {
-        for (const BLVFace &face : faces) {
-            if (face.eventId != eventId || (std::abs(face.facePlane.normal.z) < 0.7f) != walls)
-                continue;
-            Vec3f center = face.boundingBox.center();
-            center.z = face.boundingBox.z1;
-            if (walls) {
-                int yaw = static_cast<int>(std::lround(std::atan2(-face.facePlane.normal.y, -face.facePlane.normal.x) * 180 / std::numbers::pi));
-                for (float distance : {150.0f, 250.0f, 100.0f})
-                    if (clickFrom(game, center - directionForYaw(yaw) * distance, yaw, 0, Pid::face(face.faceId)))
-                        return;
-            } else {
-                for (int yaw : {90, 270, 0, 180})
-                    for (float distance : {150.0f, 250.0f, 100.0f})
-                        for (int pitch : {-30, -50})
-                            if (clickFrom(game, center - directionForYaw(yaw) * distance, yaw, pitch, Pid::face(face.faceId)))
-                                return;
-                if (clickFrom(game, center, 90, -85, Pid::face(face.faceId)))
-                    return;
-            }
-        }
-    }
-    throw Exception("Found no spot to run event {} on map {}", eventId, std::to_underlying(engine->_currentLoadedMapId));
-}
-
-static void lootCorpse(EngineController &game, int actorId) {
-    // Clicks the dead actor's body from the first spot nearby where the mouse reaches it.
-    for (int yaw : {270, 90, 180, 0})
-        for (float distance : {200.0f, 300.0f, 120.0f})
-            for (int pitch : {-30, -45, -15})
-                if (clickFrom(game, pActors[actorId].pos - directionForYaw(yaw) * distance, yaw, pitch, Pid(OBJECT_Actor, actorId)))
-                    return;
-    throw Exception("Found no spot to loot actor #{}", actorId);
-}
-
-static void clickSkill(EngineController &game, Skill skill) {
-    // Clicks the skill's row on the open Skills tab, which spends skill points on it.
-    auto button = std::ranges::find_if(pGUIWindow_CurrentMenu->vButtons, [skill](GUIButton *button) {
-        return button->msg == UIMSG_SkillUp && button->msg_param == std::to_underlying(skill);
-    });
-    if (button == pGUIWindow_CurrentMenu->vButtons.end())
-        throw Exception("Skill {} is not on the Skills tab", std::to_underlying(skill));
-    game.pressAndReleaseButton(BUTTON_LEFT, (*button)->rect.center());
-    game.tick();
+    takeFromOpenChest(game, ITEM_QUEST_ALTAR_PIECE_DARK);
 }
 
 static void restUntilEvening(EngineController &game) {
     // Rents a room in the Pit's tavern, whose guests sleep until the evening, when Castle Gloaming's throne room opens.
-    game.teleportTo(MAP_PIT, Vec3f(-1837, -4247, 65), 0);
-    activateEvent(game, 435); // The Vampyre Lounge.
-    game.pressGuiButton("HouseDialogue_Option0"); // Rent Room.
+    game.teleportTo(MAP_PIT, Vec3f(-1824, -5048, 65), 270); // In front of the Vampyre Lounge.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    while (current_screen_type != SCREEN_GAME)
-        game.tick();
-}
-
-static void leaveThrough(EngineController &game, int eventId) {
-    // Runs the exit's event and confirms the transition.
-    activateEvent(game, eventId);
-    game.pressGuiButton("Transition_Yes");
-    game.skipLoadingScreen();
-}
-
-static void talkInThroneRoom(EngineController &game, int castleDoor, int throneRoomDoor, std::string_view npcName, std::string_view topic) {
-    // Enters the castle from its town, then picks the topic with the throne room's resident and leaves the room.
-    leaveThrough(game, castleDoor);
-    activateEvent(game, throneRoomDoor);
-    talkToHouseNpc(game, npcName);
-    chooseDialogueOption(game, topic);
-    leaveHouse(game);
-}
-
-static void enterTemple(EngineController &game, int templeDoor, std::string_view topic) {
-    // Enters the town's temple building and asks its spirit to let the party into the temple proper.
-    activateEvent(game, templeDoor);
-    talkToHouseNpc(game, "Temple");
-    chooseDialogueOption(game, topic);
-    game.skipLoadingScreen();
+    game.pressGuiButtonWithLabel("Rent Room");
+    game.tick(59); // The party sleeps.
+    ASSERT_EQ(current_screen_type, SCREEN_GAME);
 }
 
 static void fetchSoulJars(EngineController &game) {
     // Takes the case of soul jars from its chest in Thunderfist Mountain.
-    game.teleportTo(MAP_MOUNT_NIGHON, Vec3f(-7673, -7957, 3201), 0);
-    leaveThrough(game, 501); // Thunderfist Mountain.
+    game.teleportTo(MAP_MOUNT_NIGHON, Vec3f(-7616, -7850, 3201), 270); // In front of Thunderfist Mountain.
+    useMapExit(game);
     killHostileMonsters(game);
-    activateEvent(game, 176); // The soul jars chest.
+    game.teleportTo(MAP_THUNDERFIST_MOUNTAIN, Vec3f(240, -9466, 1985), 90); // In front of the soul jars' chest.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
     takeFromOpenChest(game, ITEM_QUEST_CASE_OF_SOUL_JARS);
 }
 
 static void killXenofex(EngineController &game) {
     // Kills Xenofex in Colony Zod and leaves the hive, which is when the game marks him dead.
     game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(20890, -3119, 1), 180);
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Archibald's greeting.
-    game.tick();
+    game.goToGame(); // Closes Archibald's greeting.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // His Blaster goes from the cursor into a backpack.
     game.tick();
     killHostileMonsters(game);
-    leaveThrough(game, 501); // Colony Zod.
+    game.teleportTo(MAP_LAND_OF_THE_GIANTS, Vec3f(-18369, -11921, 3226), 180); // In front of Colony Zod.
+    useMapExit(game);
     killHostileMonsters(game); // Xenofex is one of them.
-    leaveThrough(game, 501); // Out of the hive.
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(2486, -1356, 1), 0); // In front of the hive's exit.
+    useMapExit(game);
 }
 
 static void learnDisarmTrap(EngineController &game) {
-    // Trains the thief to level 12 in the capital's training hall, puts the skill points into Disarm Trap and buys
-    // Expert in Tularean Forest and Master in Harmondale. Starts in front of the training hall's door.
-    activateEvent(game, 433); // The training hall.
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    // Trains the thief to level 12 in the training hall the party faces, puts the skill points into Disarm Trap and
+    // buys Expert in Tularean Forest and Master in Harmondale.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // The thief.
     game.tick();
     for (int level = 2; level <= 12; level++) {
-        game.pressGuiButton("HouseDialogue_Option0"); // Train.
+        game.pressGuiButtonWithLabel("Train to level");
         game.tick(2); // The hall closes the training dialogue and opens its menu again on the next frame.
     }
-    leaveHouse(game);
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // The character screen.
-    game.tick();
+    game.goToInventory(1);
     game.pressAndReleaseKey(PlatformKey::KEY_S);
     game.tick();
-    for (int level = 2; level <= 10; level++)
-        clickSkill(game, SKILL_TRAP_DISARM);
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
-    game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-2527, -6773, 1153), 0);
-    activateEvent(game, 65); // Gretchin Fiddlebone's house.
-    talkToHouseNpc(game, "Gretchin Fiddlebone");
-    chooseDialogueOption(game, "Disarm Trap Expert");
-    chooseDialogueOption(game, "Become Expert in Disarm Trap");
-    leaveHouse(game);
-    game.teleportTo(MAP_HARMONDALE, Vec3f(-5692, 11137, 1), 0);
+    for (int level = 2; level <= 10; level++) {
+        game.pressGuiButton(fmt::format("CharacterSkills_Skill{}", std::to_underlying(SKILL_TRAP_DISARM)));
+        game.tick();
+    }
+    game.goToGame();
+    game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-15510, -7914, 1345), 135); // In front of Gretchin Fiddlebone's house.
+    talkInHouse(game, {"Converse with Gretchin Fiddlebone", "Disarm Trap Expert", "Become Expert in Disarm Trap"});
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-18066, 3552, 2625), 180); // In front of Lenord Skinner's house.
     killHostileMonsters(game);
-    activateEvent(game, 267); // Lenord Skinner's house.
-    talkToHouseNpc(game, "Lenord Skinner");
-    chooseDialogueOption(game, "Disarm Trap Master");
-    chooseDialogueOption(game, "Become Master in Disarm Trap");
-    leaveHouse(game);
+    talkInHouse(game, {"Converse with Lenord Skinner", "Disarm Trap Master", "Become Master in Disarm Trap"});
 }
 
 // 2500
@@ -2016,6 +1880,7 @@ GAME_TEST(Prs, Pr2979) {
     // The main quest can be finished from a new game on both the Light and the Dark path.
     for (bool light : {true, false}) {
         test.prepareForNextTest();
+        SCOPED_TRACE(light ? "Light path" : "Dark path");
         std::vector<QuestBit> milestones = {QBIT_HARMONDALE_REBUILT, light ? QBIT_LIGHT_PATH : QBIT_DARK_PATH, QBIT_XENOFEX_KILLED,
                                             QBIT_OSCILLATION_OVERTHRUSTER_TAKEN};
         if (light) {
@@ -2038,300 +1903,317 @@ GAME_TEST(Prs, Pr2979) {
         game.startNewGame();
         test.startTaping();
 
+        auto goToThroneRoomDoor = [&] {
+            if (light) {
+                game.teleportTo(MAP_CELESTE, Vec3f(-1088, 19626, 225), 90); // In front of Castle Lambent.
+                useMapExit(game);
+                game.teleportTo(MAP_CASTLE_LAMBENT, Vec3f(-3584, 12714, 1121), 90); // In front of the throne room.
+            } else {
+                game.teleportTo(MAP_PIT, Vec3f(-11226, -20284, 1), 180); // In front of Castle Gloaming.
+                useMapExit(game);
+                game.teleportTo(MAP_CASTLE_GLOAMING, Vec3f(-10314, -18560, -2855), 180); // In front of the throne room.
+            }
+        };
+
         // Margaret's tour would stop the party on every plate it steps on.
         game.pressGuiButton("Game_Hireling1");
         game.tick();
-        chooseDialogueOption(game, "Tour Off");
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.pressGuiButtonWithLabel("Tour Off");
         game.tick();
+        game.goToGame();
 
         // Emerald Island crates: potion bottles and berries for the red potion, and the seashell.
-        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(-696, 16800, 96), 90);
-        killHostileMonsters(game, 5000);
-        takeAllFromChest(game, MAP_EMERALD_ISLAND, Vec3f(-696, 16800, 96), 90);
-        takeAllFromChest(game, MAP_EMERALD_ISLAND, Vec3f(-568, 16560, 96), 90);
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(-696, 16800, 96), 90); // In front of the first crate.
+        killHostileMonsters(game);
+        emptyChest(game);
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(-568, 16560, 96), 90); // In front of the second crate.
+        emptyChest(game);
         game.goToInventory(0);
-        clickInventoryItem(game, ITEM_REAGENT_WIDOWSWEEP_BERRIES, BUTTON_LEFT);
-        clickInventoryItem(game, ITEM_POTION_BOTTLE, BUTTON_RIGHT);
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.pointMouseAtInventoryItem(ITEM_REAGENT_WIDOWSWEEP_BERRIES);
+        game.pressAndReleaseButton(BUTTON_LEFT);
         game.tick();
+        game.pointMouseAtInventoryItem(ITEM_POTION_BOTTLE);
+        game.pressButton(BUTTON_RIGHT); // Right-click actions run while the button is held.
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT);
+        game.tick();
+        game.goToGame();
 
         // Temple of the Moon: the floor tile and the wealthy hat.
         game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-4020, 6336, -96), 180, -30);
-        killHostileMonsters(game, 2000);
+        killHostileMonsters(game);
         pickUpFloorItem(game, ITEM_QUEST_FLOOR_TILE_W_MOON_INSIGNIA);
-        takeAllFromChest(game, MAP_TEMPLE_OF_THE_MOON, Vec3f(-6058, 6784, -96), 180);
+        game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-6058, 6784, -96), 180); // In front of the chest.
+        emptyChest(game);
 
         // Dragon's Lair: the longbow, and a missing contestant's shield that Lord Markham pays for.
         game.teleportTo(MAP_DRAGONS_LAIR, Vec3f(0, 2780, 1), 90, -30);
-        killHostileMonsters(game, 3000);
+        killHostileMonsters(game);
         pickUpFloorItem(game, ITEM_LONGBOW);
         game.teleportTo(MAP_DRAGONS_LAIR, Vec3f(0, 2480, 1), 270, -30);
         pickUpFloorItem(game, ITEM_QUEST_CONTESTANTS_SHIELD);
-        enterHouseThroughDoor(game, MAP_EMERALD_ISLAND, Vec3f(16154, 8560, 128), 180, "Lord Markham");
-        chooseDialogueOption(game, "Missing Contestants");
-        chooseDialogueOption(game, "Missing Contestants");
-        leaveHouse(game);
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(16154, 8560, 128), 180); // In front of Lord Markham's manor.
+        talkInHouse(game, {"Converse with Lord Markham", "Missing Contestants", "Missing Contestants"});
 
         // Ailyssa the Bard sells her lute.
         game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(11700, 4672, 96), 0);
         talkToNpc(game, 4);
-        chooseDialogueOption(game, "Lute");
-        chooseDialogueOption(game, "Buy Lute for 500 gold");
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.pressGuiButtonWithLabel("Lute");
         game.tick();
+        game.pressGuiButtonWithLabel("Buy Lute");
+        game.tick();
+        game.goToGame();
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Puts the lute from the cursor into a backpack.
         game.tick();
 
         // The judge takes one item per question, and the seventh question declares the winner.
-        enterHouseThroughDoor(game, MAP_EMERALD_ISLAND, Vec3f(16154, 8560, 128), 180, "Thomas the Judge");
-        for (int i = 0; i < 7; i++)
-            chooseDialogueOption(game, "What do you have?");
-        leaveHouse(game);
-        enterHouseThroughDoor(game, MAP_EMERALD_ISLAND, Vec3f(16154, 8560, 128), 180);
-        chooseDialogueOption(game, "Congratulations");
-        chooseDialogueOption(game, "Your ship");
-        leaveHouse(game);
-        enterHouseThroughDoor(game, MAP_EMERALD_ISLAND, Vec3f(11008, 34, 192), 90);
-        chooseDialogueOption(game, "Cast off!");
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(16154, 8560, 128), 180); // In front of Lord Markham's manor.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButtonWithLabel("Converse with Thomas the Judge");
+        game.tick();
+        for (int question = 0; question < 7; question++) {
+            game.pressGuiButtonWithLabel("What do you have?");
+            game.tick();
+        }
+        game.goToGame();
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(16154, 8560, 128), 180); // In front of Lord Markham's manor.
+        talkInHouse(game, {"Congratulations", "Your ship"});
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(11008, 34, 192), 90); // In front of the ship.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButtonWithLabel("Cast off!");
+        game.tick();
         game.skipLoadingScreen();
 
         // In Harmondale, the butler meets the new lords at the castle door and asks them to clean the castle out.
-        game.teleportTo(MAP_HARMONDALE, Vec3f(-18118, 12544, 480), 180);
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-18118, 12544, 480), 180); // In front of Castle Harmondale.
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick();
-        useMapExit(game, MAP_HARMONDALE, Vec3f(-18118, 12544, 480), 180);
+        game.goToGame(); // Closes the butler's greeting.
+        useMapExit(game);
         for (const Actor &actor : pActors)
-            if (actor.group == 5 && actor.CanAct())
+            if (actor.group == 5 && actor.CanAct()) // The castle is clean once the party leaves with these dead.
                 Actor::Die(actor.id);
-        while (std::ranges::any_of(pActors, _1 == Dying, &Actor::aiState))
-            game.tick();
-        useMapExit(game, MAP_CASTLE_HARMONDALE, Vec3f(-5120, -2630, 0), 270);
-        enterHouseThroughDoor(game, MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270, "Butler");
-        chooseDialogueOption(game, "Goblins");
-        leaveHouse(game);
+        game.tick(10); // The goblins fall.
+        game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-5120, -2630, 0), 270); // In front of the castle's exit.
+        useMapExit(game);
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House.
+        talkInHouse(game, {"Converse with Butler", "Goblins"});
 
         // Hothfarr IX gives an elixir that wakes the dwarves turned to stone in the Red Dwarf Mines.
-        useMapExit(game, MAP_BARROW_DOWNS, Vec3f(-2630, 3072, 2080), 180);
-        enterHouseThroughDoor(game, MAP_STONE_CITY, Vec3f(4486, 384, 59), 0);
-        chooseDialogueOption(game, "Rescue Dwarves");
-        leaveHouse(game);
-        useMapExit(game, MAP_BRACADA_DESERT, Vec3f(20976, 14590, 0), 90);
-        for (auto [decoration, statue] : {std::pair(1, Vec3f(416, 11360, 0)), std::pair(2, Vec3f(11136, 6400, -256)),
-                                          std::pair(3, Vec3f(8704, 13824, 0)), std::pair(4, Vec3f(4892, 8968, -128)),
-                                          std::pair(5, Vec3f(-3408, 9816, -128)), std::pair(6, Vec3f(1280, 3072, -128)),
-                                          std::pair(7, Vec3f(-3784, 5280, -128))}) {
+        game.teleportTo(MAP_BARROW_DOWNS, Vec3f(-2630, 3072, 2080), 180); // In front of Stone City.
+        useMapExit(game);
+        game.teleportTo(MAP_STONE_CITY, Vec3f(4486, 384, 59), 0); // In front of Hothfarr IX's throne room.
+        talkInHouse(game, {"Rescue Dwarves"});
+        game.teleportTo(MAP_BRACADA_DESERT, Vec3f(20976, 14590, 0), 90); // In front of the Red Dwarf Mines.
+        useMapExit(game);
+        for (Vec3f statue : {Vec3f(416, 11360, 0), Vec3f(11136, 6400, -256), Vec3f(8704, 13824, 0), Vec3f(4892, 8968, -128),
+                             Vec3f(-3408, 9816, -128), Vec3f(1280, 3072, -128), Vec3f(-3784, 5280, -128)}) {
             game.teleportTo(MAP_RED_DWARF_MINES, statue + Vec3f(250, 0, 0), 180);
-            killHostileMonsters(game, 2000);
-            game.pointMouseAtDecoration(decoration);
+            killHostileMonsters(game);
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
-            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-            game.tick();
+            game.goToGame();
         }
-        enterHouseThroughDoor(game, MAP_STONE_CITY, Vec3f(4486, 384, 59), 0);
-        chooseDialogueOption(game, "Rescue Dwarves");
-        leaveHouse(game);
+        game.teleportTo(MAP_STONE_CITY, Vec3f(4486, 384, 59), 0); // In front of Hothfarr IX's throne room.
+        talkInHouse(game, {"Rescue Dwarves"});
 
         // Harmondale's first load after the rebuild starts the clock on the arbiter's messenger, who comes 112 days
-        // later. The party spends the nights in the tavern, where a rented room ends each one outside at dawn.
-        game.teleportTo(MAP_HARMONDALE, Vec3f(-5692, 11137, 1), 0); // The stable yard.
+        // later. The party spends the nights in the tavern, where a rented room ends each one outside at dawn. The
+        // clock starts after dawn, so the 112th day is over at the dawn after the 113th night.
         for (int night = 0; night < 113; night++) {
-            activateEvent(game, 15); // On the House.
-            talkToHouseNpc(game, "Corbie");
-            game.pressGuiButton("HouseDialogue_Option0"); // Rent Room.
+            game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House.
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
-            while (current_screen_type != SCREEN_GAME)
-                game.tick();
+            game.pressGuiButtonWithLabel("Converse with Corbie");
+            game.tick();
+            game.pressGuiButtonWithLabel("Rent Room");
+            game.tick(40); // The party sleeps.
         }
-        useMapExit(game, MAP_HARMONDALE, Vec3f(-18118, 12544, 480), 180); // Into Castle Harmondale.
-        leaveThrough(game, 501); // The messenger meets the party on the way out.
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick();
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-18118, 12544, 480), 180); // In front of Castle Harmondale.
+        useMapExit(game);
+        game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-5120, -2630, 0), 270); // In front of the castle's exit.
+        useMapExit(game); // The messenger meets the party on the way out.
+        game.goToGame();
 
         // Judge Grey is dead, and the judge the lords hire for the arbiter's seat decides which side they're on.
         if (light) {
-            game.teleportTo(MAP_BRACADA_DESERT, Vec3f(8923, 17191, 1), 0);
-            activateEvent(game, 109); // Familiar Place.
-            talkToHouseNpc(game, "Judge Fairweather");
+            game.teleportTo(MAP_BRACADA_DESERT, Vec3f(-13206, 18496, 801), 0); // In front of Familiar Place.
+            talkInHouse(game, {"Converse with Judge Fairweather", "I choose you!"});
         } else {
-            game.teleportTo(MAP_DEYJA, Vec3f(7227, -16007, 2625), 0);
-            activateEvent(game, 9); // The Snobbish Goblin.
-            talkToHouseNpc(game, "Judge Sleen");
+            game.teleportTo(MAP_DEYJA, Vec3f(4544, -12378, 2593), 90); // In front of the Snobbish Goblin.
+            talkInHouse(game, {"Converse with Judge Sleen", "I choose you!"});
         }
-        chooseDialogueOption(game, "I choose you!");
-        leaveHouse(game);
-        game.teleportTo(MAP_HARMONDALE, Vec3f(-5692, 11137, 1), 0);
-        activateEvent(game, 37); // The arbiter's house.
-        leaveHouse(game);
+        game.teleportTo(MAP_HARMONDALE, Vec3f(20992, -6486, 673), 90); // In front of the arbiter's house.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // The arbiter rules for the side of the party's judge.
+        game.tick();
+        game.goToGame();
 
         if (light) {
             // Gavin Magnus tests the new allies in the Walls of Mist. They have to leave through the back door
             // without killing anything.
-            walkThroughExit(game, MAP_BRACADA_DESERT, Vec3f(-9728, 9950, 2472), 90, 2); // Onto the teleporter to Celeste.
-            talkInThroneRoom(game, 503, 416, "Gavin Magnus", "Proving Grounds");
-            leaveThrough(game, 501); // Out to Celeste.
-            leaveThrough(game, 502); // The Walls of Mist.
-            leaveThrough(game, 502); // The back door.
+            goToThroneRoomDoor();
+            talkInHouse(game, {"Proving Grounds"});
+            game.teleportTo(MAP_CELESTE, Vec3f(1642, 3712, 97), 0); // In front of the Walls of Mist.
+            useMapExit(game);
+            game.teleportTo(MAP_WALLS_OF_MIST, Vec3f(-1536, 6154, 1), 90); // In front of the back door.
+            useMapExit(game);
 
-            // Passing the test makes the Light Guild's four advisors move to Celeste with a task each.
-            talkInThroneRoom(game, 503, 416, "Gavin Magnus", "Proving Grounds");
-            leaveThrough(game, 501); // Out to Celeste.
-            for (auto [door, npc, topic] : {std::tuple(420, "Resurectra", "Temple of the Dark"), std::tuple(421, "Crag Hack", "Vampires"),
-                                            std::tuple(422, "Sir Caneghem", "Soul Jars")}) {
-                activateEvent(game, door);
-                talkToHouseNpc(game, npc);
-                chooseDialogueOption(game, topic);
-                leaveHouse(game);
+            // Passing the test makes the Light Guild's four advisors move to Celeste. Resurectra, Crag Hack and Sir
+            // Caneghem give their tasks now, Robert the Wise once theirs are done.
+            goToThroneRoomDoor();
+            talkInHouse(game, {"Proving Grounds"});
+            for (auto [door, yaw, topic] : {std::tuple(Vec3f(5910, 11584, 1), 180, "Temple of the Dark"), std::tuple(Vec3f(6538, 11456, 33), 0, "Vampires"),
+                                            std::tuple(Vec3f(6538, 12544, 33), 0, "Soul Jars")}) {
+                game.teleportTo(MAP_CELESTE, door, yaw);
+                talkInHouse(game, {topic});
             }
 
             // The altar pieces lie in trapped chests that kill a low level party, so the thief learns to disarm them.
+            game.teleportTo(MAP_CELESTE, Vec3f(-2422, 3408, 1), 0); // In front of the training hall.
             learnDisarmTrap(game);
 
             // Resurectra wants both halves of the altar key, one from each faction's temple. The Pit and its temple
             // attack a Light party.
-            game.teleportTo(MAP_CELESTE, Vec3f(-6781, 792, 57), 0);
-            enterTemple(game, 504, "Enter Temple of Light");
-            activateEvent(game, 176); // The altar piece chest.
-            takeFromOpenChest(game, ITEM_QUEST_ALTAR_PIECE_LIGHT);
-            game.teleportTo(MAP_PIT, Vec3f(-16202, -4096, -95), 0);
+            game.teleportTo(MAP_CELESTE, Vec3f(-5840, 15030, 225), 90); // In front of the Temple of Light.
+            enterTemple(game, "Temple of Light");
+            takeLightAltarPiece(game);
+            game.teleportTo(MAP_PIT, Vec3f(-16256, -4182, -95), 90); // In front of the Temple of Dark.
             killHostileMonsters(game);
-            enterTemple(game, 502, "Enter Temple of Dark");
+            enterTemple(game, "Temple of Dark");
             killHostileMonsters(game);
-            activateEvent(game, 13); // The altar, it slides open over the chest.
-            activateEvent(game, 195); // The altar piece chest.
-            takeFromOpenChest(game, ITEM_QUEST_ALTAR_PIECE_DARK);
+            takeDarkAltarPiece(game);
 
             // Crag Hack only needs the party to come out of the Wine Cellar through the vampires' house.
-            game.teleportTo(MAP_TATALIA, Vec3f(8216, -10619, 289), 0);
-            leaveThrough(game, 501); // The Wine Cellar.
-            leaveThrough(game, 501); // Out through the vampires' house.
+            game.teleportTo(MAP_TATALIA, Vec3f(8310, -10608, 289), 180); // In front of the Wine Cellar.
+            useMapExit(game);
+            game.teleportTo(MAP_WINE_CELLAR, Vec3f(490, -512, 1), 0); // In front of the way out through the vampires' house.
+            useMapExit(game);
 
             // Sir Caneghem's soul jars are in Thunderfist Mountain.
             fetchSoulJars(game);
 
             // The three advisors take their deliveries, and Robert the Wise sends the party after Tolberti's
             // control cube.
-            game.teleportTo(MAP_CELESTE, Vec3f(-6781, 792, 57), 0);
-            for (auto [door, npc, topic] : {std::tuple(420, "Resurectra", "Temple of the Dark"), std::tuple(421, "Crag Hack", "Vampires"),
-                                            std::tuple(422, "Sir Caneghem", "Soul Jars"), std::tuple(376, "Robert the Wise", "Tolberti")}) {
-                activateEvent(game, door);
-                talkToHouseNpc(game, npc);
-                chooseDialogueOption(game, topic);
-                leaveHouse(game);
+            for (auto [door, yaw, topic] : {std::tuple(Vec3f(5910, 11584, 1), 180, "Temple of the Dark"), std::tuple(Vec3f(6538, 11456, 33), 0, "Vampires"),
+                                            std::tuple(Vec3f(6538, 12544, 33), 0, "Soul Jars"), std::tuple(Vec3f(5750, 12416, 33), 180, "Tolberti")}) {
+                game.teleportTo(MAP_CELESTE, door, yaw);
+                talkInHouse(game, {topic});
             }
-            game.teleportTo(MAP_PIT, Vec3f(-7745, -6673, 65), 0);
+            game.teleportTo(MAP_PIT, Vec3f(-7658, -6672, 65), 180); // In front of Tolberti's house.
             killHostileMonsters(game);
-            leaveThrough(game, 376); // Tolberti's house.
+            useMapExit(game);
             killHostileMonsters(game);
             Actor::Die(1); // Tolberti.
-            while (pActors[1].aiState == Dying)
-                game.tick();
-            lootCorpse(game, 1);
-            leaveThrough(game, 501); // Out to Celeste.
-            activateEvent(game, 376); // Robert the Wise.
-            talkToHouseNpc(game, "Robert the Wise");
-            chooseDialogueOption(game, "Tolberti");
-            leaveHouse(game);
+            game.tick(8); // He falls.
+            game.teleportTo(MAP_SMALL_HOUSE, Vec3f(-15616, 812, 1), 270, -15); // Next to his body.
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            game.teleportTo(MAP_SMALL_HOUSE, Vec3f(0, 3690, 129), 90); // In front of the house's exit.
+            useMapExit(game);
+            game.teleportTo(MAP_CELESTE, Vec3f(5750, 12416, 33), 180); // In front of Robert the Wise's house.
+            talkInHouse(game, {"Tolberti"});
 
             // With the cube delivered, Resurectra waits in the throne room and wants Xenofex dead.
-            talkInThroneRoom(game, 503, 416, "Resurectra", "Strike the Devils");
+            goToThroneRoomDoor();
+            talkInHouse(game, {"Converse with Resurectra", "Strike the Devils"});
             killXenofex(game);
-            game.teleportTo(MAP_CELESTE, Vec3f(-6781, 792, 57), 0);
-            talkInThroneRoom(game, 503, 416, "Resurectra", "Strike the Devils");
+            goToThroneRoomDoor();
+            talkInHouse(game, {"Converse with Resurectra", "Strike the Devils"});
         } else {
-            // Archibald sends the new allies through the Breeding Zone under the Pit. His throne room only opens at
-            // night, and the Pit's tavern lets its guests sleep until the evening.
+            // Archibald sends the new allies through the Breeding Zone under the Pit.
             restUntilEvening(game);
-            talkInThroneRoom(game, 504, 5, "Archibald Ironfist", "Breeding Pit");
-            activateEvent(game, 501); // Out to the Pit, no confirmation for this exit.
-            game.skipLoadingScreen();
-            leaveThrough(game, 503); // The Breeding Zone.
+            goToThroneRoomDoor();
+            talkInHouse(game, {"Breeding Pit"});
+            game.teleportTo(MAP_PIT, Vec3f(-5376, 394, -415), 90); // In front of the Breeding Zone.
+            useMapExit(game);
             killHostileMonsters(game);
-            leaveThrough(game, 502); // The far exit.
+            game.teleportTo(MAP_BREEDING_ZONE, Vec3f(-3776, 9898, -2111), 90); // In front of the far exit.
+            useMapExit(game);
 
-            // Coming back makes the Dark Guild's four advisors move into the Pit with a task each.
-            talkInThroneRoom(game, 504, 5, "Archibald Ironfist", "Breeding Pit");
-            activateEvent(game, 501); // Out to the Pit, no confirmation for this exit.
-            game.skipLoadingScreen();
-            for (auto [door, npc, topic] : {std::tuple(441, "Kastore", "Temple of the Light"), std::tuple(440, "Maximus", "Soul Jars"),
-                                            std::tuple(439, "Dark Shade", "Clanker's Laboratory")}) {
-                activateEvent(game, door);
-                talkToHouseNpc(game, npc);
-                chooseDialogueOption(game, topic);
-                leaveHouse(game);
+            // Coming back makes the Dark Guild's four advisors move into the Pit. Kastore, Maximus and Dark Shade give
+            // their tasks now, Tolberti once theirs are done.
+            goToThroneRoomDoor();
+            talkInHouse(game, {"Breeding Pit"});
+            for (auto [door, yaw, topic] : {std::tuple(Vec3f(-6294, -6736, 65), 0, "Temple of the Light"), std::tuple(Vec3f(-6294, -7952, 65), 0, "Soul Jars"),
+                                            std::tuple(Vec3f(-7658, -7952, 65), 180, "Clanker's Laboratory")}) {
+                game.teleportTo(MAP_PIT, door, yaw);
+                talkInHouse(game, {topic});
             }
 
             // The altar pieces lie in trapped chests that kill a low level party, so the thief learns to disarm them.
+            game.teleportTo(MAP_PIT, Vec3f(-1792, -11242, 65), 270); // In front of the training hall.
             learnDisarmTrap(game);
 
             // Kastore wants both halves of the altar key, one from each faction's temple. Celeste and its temple
             // attack a Dark party.
-            game.teleportTo(MAP_PIT, Vec3f(-16202, -4096, -95), 0);
-            enterTemple(game, 502, "Enter Temple of Dark");
-            activateEvent(game, 13); // The altar, it slides open over the chest.
-            activateEvent(game, 195); // The altar piece chest.
-            takeFromOpenChest(game, ITEM_QUEST_ALTAR_PIECE_DARK);
-            walkThroughExit(game, MAP_BRACADA_DESERT, Vec3f(-9728, 9950, 2472), 90, 2); // Onto the teleporter to Celeste.
+            game.teleportTo(MAP_PIT, Vec3f(-16256, -4182, -95), 90); // In front of the Temple of Dark.
+            enterTemple(game, "Temple of Dark");
+            takeDarkAltarPiece(game);
+            game.teleportTo(MAP_CELESTE, Vec3f(-5840, 15030, 225), 90); // In front of the Temple of Light.
             killHostileMonsters(game);
-            enterTemple(game, 504, "Enter Temple of Light");
+            enterTemple(game, "Temple of Light");
             killHostileMonsters(game);
-            activateEvent(game, 176); // The altar piece chest.
-            takeFromOpenChest(game, ITEM_QUEST_ALTAR_PIECE_LIGHT);
+            takeLightAltarPiece(game);
 
             // Maximus wants the soul jars from Thunderfist Mountain.
             fetchSoulJars(game);
 
             // Dark Shade wants the defenses of Clanker's Laboratory switched off.
-            game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(14670, 12831, 193), 0);
-            leaveThrough(game, 503); // Clanker's Laboratory.
+            game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(14560, 12896, 160), 0); // In front of Clanker's Laboratory.
+            useMapExit(game);
             killHostileMonsters(game);
-            activateEvent(game, 376); // The defenses.
-            leaveThrough(game, 501); // Out of the laboratory.
+            game.teleportTo(MAP_CLANKERS_LABORATORY, Vec3f(2752, 778, 193), 90, -30); // In front of the defenses' switch.
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            game.teleportTo(MAP_CLANKERS_LABORATORY, Vec3f(0, -618, 1), 270); // In front of the laboratory's exit.
+            useMapExit(game);
 
             // The three advisors take their deliveries, and Tolberti sends the party after Robert the Wise's
             // control cube.
-            game.teleportTo(MAP_PIT, Vec3f(-7745, -6673, 65), 0);
-            for (auto [door, npc, topic] : {std::tuple(441, "Kastore", "Temple of the Light"), std::tuple(440, "Maximus", "Soul Jars"),
-                                            std::tuple(439, "Dark Shade", "Clanker's Laboratory"), std::tuple(376, "Tolberti", "Robert the Wise")}) {
-                activateEvent(game, door);
-                talkToHouseNpc(game, npc);
-                chooseDialogueOption(game, topic);
-                leaveHouse(game);
+            for (auto [door, yaw, topic] : {std::tuple(Vec3f(-6294, -6736, 65), 0, "Temple of the Light"), std::tuple(Vec3f(-6294, -7952, 65), 0, "Soul Jars"),
+                                            std::tuple(Vec3f(-7658, -7952, 65), 180, "Clanker's Laboratory"),
+                                            std::tuple(Vec3f(-7658, -6672, 65), 180, "Robert the Wise")}) {
+                game.teleportTo(MAP_PIT, door, yaw);
+                talkInHouse(game, {topic});
             }
-            walkThroughExit(game, MAP_BRACADA_DESERT, Vec3f(-9728, 9950, 2472), 90, 2); // Onto the teleporter to Celeste.
+            game.teleportTo(MAP_CELESTE, Vec3f(5750, 12416, 33), 180); // In front of Robert the Wise's house.
             killHostileMonsters(game);
-            leaveThrough(game, 376); // Robert the Wise's house.
+            useMapExit(game);
             killHostileMonsters(game); // Robert the Wise is one of them.
-            lootCorpse(game, 0);
-            leaveThrough(game, 502); // Out to the Pit.
-            activateEvent(game, 376); // Tolberti.
-            talkToHouseNpc(game, "Tolberti");
-            chooseDialogueOption(game, "Robert the Wise");
-            leaveHouse(game);
+            game.teleportTo(MAP_SMALL_HOUSE, Vec3f(0, 940, 1), 270, -15); // Next to his body.
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            game.teleportTo(MAP_SMALL_HOUSE, Vec3f(-15360, 3690, 129), 90); // In front of the house's exit.
+            useMapExit(game);
+            game.teleportTo(MAP_PIT, Vec3f(-7658, -6672, 65), 180); // In front of Tolberti's house.
+            talkInHouse(game, {"Robert the Wise"});
 
             // With the cube delivered, Kastore waits in the castle's throne room and wants Xenofex dead.
             restUntilEvening(game);
-            talkInThroneRoom(game, 504, 5, "Kastore", "Strike the Devils");
+            goToThroneRoomDoor();
+            talkInHouse(game, {"Strike the Devils"});
             killXenofex(game);
             restUntilEvening(game);
-            talkInThroneRoom(game, 504, 5, "Kastore", "Strike the Devils");
+            goToThroneRoomDoor();
+            talkInHouse(game, {"Strike the Devils"});
         }
 
         // The patron's last task is the Oscillation Overthruster from the Lincoln. The wetsuits for it wait in two
-        // chests in front of the throne room.
-        int castleDoor = light ? 503 : 504;
-        int throneRoom = light ? 416 : 5;
-        const char *patron = light ? "Resurectra" : "Kastore";
-        activateEvent(game, throneRoom);
-        talkToHouseNpc(game, patron);
-        chooseDialogueOption(game, "Final Task");
-        leaveHouse(game);
-        for (int chest : light ? std::initializer_list<int>{182, 183} : std::initializer_list<int>{181, 182}) {
-            activateEvent(game, chest);
-            emptyOpenChest(game);
+        // chests in the castle.
+        if (light) {
+            talkInHouse(game, {"Converse with Resurectra", "Final Task"});
+            game.teleportTo(MAP_CASTLE_LAMBENT, Vec3f(-2938, 12704, 1057), 180); // In front of the first wetsuit chest.
+            emptyChest(game);
+            game.teleportTo(MAP_CASTLE_LAMBENT, Vec3f(-3974, 12704, 1057), 0); // In front of the second one.
+            emptyChest(game);
+        } else {
+            talkInHouse(game, {"Final Task"});
+            game.teleportTo(MAP_CASTLE_GLOAMING, Vec3f(-13846, -1408, -1991), 180); // In front of the first wetsuit chest.
+            emptyChest(game);
+            game.teleportTo(MAP_CASTLE_GLOAMING, Vec3f(-9560, -18790, -2855), 270); // In front of the second one.
+            emptyChest(game);
         }
 
         // The active character got all four. Digit keys hand three of them out, then everyone puts one on.
@@ -2340,53 +2222,73 @@ GAME_TEST(Prs, Pr2979) {
         for (int i = 0; i < 4; i++) {
             if (i == holder)
                 continue;
-            clickInventoryItem(game, ITEM_QUEST_WETSUIT, BUTTON_LEFT);
+            game.pointMouseAtInventoryItem(ITEM_QUEST_WETSUIT);
+            game.pressAndReleaseButton(BUTTON_LEFT);
+            game.tick();
             game.pressAndReleaseKey(platformKeyForDigit(i + 1));
             game.tick();
         }
         for (int i = 0; i < 4; i++) {
             game.pressAndReleaseKey(platformKeyForDigit(i + 1));
             game.tick();
-            clickInventoryItem(game, ITEM_QUEST_WETSUIT, BUTTON_LEFT);
-            game.pressAndReleaseButton(BUTTON_LEFT, 560, 170); // The paperdoll.
+            game.pointMouseAtInventoryItem(ITEM_QUEST_WETSUIT);
+            game.pressAndReleaseButton(BUTTON_LEFT);
+            game.tick();
+            game.pressAndReleaseButton(BUTTON_LEFT, pCharacterScreen_DollBtn->rect.center());
             game.tick();
         }
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick();
+        game.goToGame();
 
         // The Shoals are past Avlee's west edge, and only a party in wetsuits can walk there.
         walkThroughExit(game, MAP_AVLEE, Vec3f(-22500, 0, 0), 180, 1);
-        useMapExit(game, MAP_SHOALS, Vec3f(-6850, 7920, 288), 180); // The Lincoln's hatch.
+        game.teleportTo(MAP_SHOALS, Vec3f(-6850, 7920, 288), 180); // In front of the Lincoln's hatch.
+        useMapExit(game);
 
         // The Overthruster's pedestal does nothing until the power is back on.
-        activateEvent(game, 475); // The power console.
-        activateEvent(game, 376); // The pedestal, the Overthruster goes to the cursor.
+        game.teleportTo(MAP_LINCOLN, Vec3f(3923, -1302, 1116), 90, -30); // In front of the power console.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.teleportTo(MAP_LINCOLN, Vec3f(4356, -9494, 1549), 90, -30); // In front of the pedestal.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // The Overthruster goes to the cursor.
+        game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Into the first character's backpack.
         game.tick();
-        leaveThrough(game, 501); // Out to the Shoals.
-        walkThroughExit(game, MAP_SHOALS, Vec3f(22500, -16448, 2405), 0, 1);
+        game.teleportTo(MAP_LINCOLN, Vec3f(560, 1386, 225), 90); // In front of the hatch.
+        useMapExit(game);
+        walkThroughExit(game, MAP_SHOALS, Vec3f(22500, -16448, 2405), 0, 1); // Back to Avlee over the Shoals' east edge.
 
+        // Handing the Overthruster over ends the game, and the ending's movie gives way to the winner's certificate.
         if (light) {
-            game.teleportTo(MAP_CELESTE, Vec3f(-6781, 792, 57), 0);
+            goToThroneRoomDoor();
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            game.pressGuiButtonWithLabel("Converse with Resurectra");
+            game.tick();
         } else {
             restUntilEvening(game);
+            goToThroneRoomDoor();
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
         }
-        talkInThroneRoom(game, castleDoor, throneRoom, patron, "Final Task");
-        game.tick(); // The ending's script queues the certificate window for the next frame.
+        game.pressGuiButtonWithLabel("Final Task");
+        game.tick(2); // The ending plays, and the certificate opens on the next frame.
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Shows the closing message over the certificate.
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Closes the certificate, the game goes on in Harmondale.
-        game.tick();
         game.skipLoadingScreen();
 
-        for (const TestTape<bool> &bitTape : bitTapes)
-            EXPECT_EQ(bitTape, tape(false, true));
+        for (size_t i = 0; i < milestones.size(); i++)
+            EXPECT_EQ(bitTapes[i], tape(false, true)) << "Quest bit " << std::to_underlying(milestones[i]);
         EXPECT_EQ(otherPathTape, tape(false));
         EXPECT_EQ(wetsuitsTape, tape(0, 1, 2, 3, 4));
         EXPECT_EQ(overthrusterTape, tape(false, true, false));
-        EXPECT_CONTAINS(moviesTape.flatten(), light ? "Endgame 1 Good" : "Endgame 2 Evil");
+        if (light) {
+            EXPECT_EQ(moviesTape.flatten(), tape("pcout01", "arbiter good", "family reunion", "mm3 people good", "Endgame 1 Good"));
+        } else {
+            EXPECT_EQ(moviesTape.flatten(), tape("pcout01", "arbiter evil", "family reunion", "mm3 people evil", "Endgame 2 Evil"));
+        }
         EXPECT_CONTAINS(screenTape, SCREEN_GAMEOVER_WINDOW);
-        EXPECT_TRUE(std::ranges::any_of(messageBoxesTape.flatten(), [](std::string_view text) { return text.starts_with(localization->str(LSTR_CONGRATULATIONS_ADVENTURER)); }));
+        EXPECT_CONTAINS(messageBoxesTape.flatten(), [](std::string_view text) { return text.starts_with(localization->str(LSTR_CONGRATULATIONS_ADVENTURER)); });
         EXPECT_EQ(mapTape.back(), MAP_HARMONDALE);
     }
 }
