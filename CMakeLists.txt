@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.31 FATAL_ERROR)
 
 # Use upper-case <PACKAGENAME>_ROOT variables in find_package().
 cmake_policy(SET CMP0144 NEW)
