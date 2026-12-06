@@ -4217,7 +4217,9 @@ static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, cons
  * @return                              `count` times the multiplier, rounded up.
  */
 static int multipliedSpawnCount(int count) {
-    return static_cast<int>(std::ceil(count * engine->config->gameplay.SpawnCountMultiplier.value())); // TODO(captainurist): Casting a huge product is undefined.
+    float multiplier = engine->config->gameplay.SpawnCountMultiplier.value();
+    assert(multiplier >= 1.0f);
+    return static_cast<int>(std::ceil(count * multiplier)); // TODO(captainurist): Casting an infinite or huge product is undefined.
 }
 
 /**
