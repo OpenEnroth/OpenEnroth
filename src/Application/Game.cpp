@@ -542,7 +542,7 @@ void Game::processQueuedMessages() {
                                     onEscape();
                                     continue;
                                 case SCREEN_CHEST_INVENTORY:
-                                    pParty->switchToNextActiveCharacter(); // The pack view lets anyone be picked.
+                                    pParty->switchToNextActiveCharacter(); // The pack view lets a dead or recovering character be picked.
                                     current_screen_type = SCREEN_CHEST;
                                     continue;
                                 case SCREEN_CHEST:
