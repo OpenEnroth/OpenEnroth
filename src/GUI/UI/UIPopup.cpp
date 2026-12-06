@@ -92,7 +92,7 @@ std::array<int16_t, 4> RightClickPortraitXmin = {{20, 131, 242, 357}};
 std::array<int16_t, 4> RightClickPortraitXmax = {{83, 198, 312, 423}};
 
 bool tryUseItemOnPortrait(Pointi mousePos) {
-    if (pParty->pPickedItem.itemId == ITEM_NULL)
+    if (pParty->pPickedItem.itemId == ITEM_NULL || !pParty->hasActiveCharacter())
         return false;
     for (int i = 0; i < pParty->pCharacters.size(); ++i) {
         if (mousePos.x > RightClickPortraitXmin[i] && mousePos.x < RightClickPortraitXmax[i] &&
