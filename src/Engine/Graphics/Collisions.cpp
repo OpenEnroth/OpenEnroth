@@ -348,8 +348,6 @@ static bool CollideWithCylinder(const Vec3f &center_lo, float radius, float heig
     Vec3f vert2 = center_lo + Vec3f(0, 0, height + radius);
     Vec3f pos = collision_state.position_lo;
     if (hitBy == CYLINDER_HIT_BY_WHOLE_BODY) {
-        // For upright cylinders, find the optimal Z to test at: clamp the midpoint of the cylinder's Z range
-        // to within the sphere's reachable Z extents. This avoids testing outside the sphere's actual reach.
         pos.z = std::clamp((vert1.z + vert2.z) / 2,
                            collision_state.position_lo.z - collision_state.radius_lo,
                            collision_state.position_hi.z + collision_state.radius_hi);
@@ -385,7 +383,10 @@ static void CollideWithDecoration(int id) {
     if (desc->canMoveThrough())
         return;
 
-    // Vanilla MM7 lets the party walk under hanging decorations, like wall torches.
+    if (desc->uDecorationHeight == 0)
+        return; // Vanilla MM7 lets anything pass through flat decorations, like flowers and rocks.
+
+    // Vanilla MM7 lets anything pass under hanging decorations, like wall torches.
     CollideWithCylinder(decor->vPosition, desc->uRadius, desc->uDecorationHeight, Pid(OBJECT_Decoration, id), CYLINDER_HIT_BY_FEET, false);
 }
 
@@ -881,14 +882,10 @@ void ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
 
 /**
  * @return                              Direction to slide along after bumping into the decoration recorded in
- *                                      `collision_state`, or a zero vector if the collision happened at the
- *                                      starting position.
+ *                                      `collision_state`.
  */
 static Vec3f decorationSlideDirection() {
     assert(collision_state.pid.type() == OBJECT_Decoration);
-
-    if (collision_state.adjusted_move_distance <= 0.0f)
-        return Vec3f();
 
     // Create new sliding plane from collision
     Vec3f slidePlaneOrigin = collision_state.collisionPos;

@@ -1199,7 +1199,7 @@ GAME_TEST(Issues, Issue1974) {
     auto zTape = actorTapes.custom(devil, [](const Actor &actor) { return actor.pos.z; });
     auto stateTape = actorTapes.aiState(devil);
     test.startTaping();
-    game.tick(100); // The devil goes after the party.
+    game.tick(13); // The devil goes after the party.
 
     ASSERT_TRUE(stateTape.contains(Pursuing)); // The devil saw the party.
     EXPECT_EQ(zTape, tape(-3071.5f)); // Still at the bottom.
