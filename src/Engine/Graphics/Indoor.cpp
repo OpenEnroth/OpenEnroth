@@ -915,9 +915,9 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
         for (unsigned i = 0; i < pIndoor->pSpawnPoints.size(); ++i) {
             auto spawn = &pIndoor->pSpawnPoints[i];
             if (spawn->type == OBJECT_Actor) {
-                SpawnEncounter(mapData, spawn, 0, 0, 0);
-            } else {
-                SpawnRandomTreasure(mapData, spawn);
+                SpawnEncounter(*mapData, *spawn);
+            } else if (spawn->type == OBJECT_Sprite) {
+                SpawnRandomTreasure(*mapData, *spawn);
             }
         }
         RespawnGlobalDecorations();
@@ -963,7 +963,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     arrangeSpriteObjects();
 
     // INDOOR initialize actors
-    alertStatus = false;
+    alertStatus = false; // TODO(captainurist): Vanilla MM7 keeps the alert status read above.
 
     for (Actor &actor : pActors) {
         if (actor.attributes & ACTOR_UNKNOW7) {
@@ -1611,17 +1611,17 @@ int CalcDistPointToLine(int x1, int y1, int x2, int y2, int x3, int y3) {
     return result;
 }
 
-//----- (0045063B) --------------------------------------------------------
-int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
+bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     // creates random spawn point for encounter
     bool failed_point = false;
     float angle_from_party;
     int dist_from_party;
     SpawnPoint enc_spawn_point;
+    enc_spawn_point.type = OBJECT_Actor;
+    enc_spawn_point.encounterIndex = encounterIndex;
     unsigned loop_cnt = 0;
 
-    //// why check this ??
-    // if (!uNumActors) return 0;
+    // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act, three peasant types excluded.
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         int dist_y;
@@ -1638,8 +1638,6 @@ int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
             enc_spawn_point.position.x = pParty->pos.x + std::cos(angle_from_party) * dist_from_party;
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
-            enc_spawn_point.type = OBJECT_Actor;
-            enc_spawn_point.monsterIndex = enc_index;
 
             // get proposed floor level
             enc_spawn_point.position.z = ODM_GetFloorLevel(enc_spawn_point.position, &bInWater, &floorFaceId);
@@ -1672,8 +1670,6 @@ int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
             enc_spawn_point.position.x = pParty->pos.x + std::cos(angle_from_party) * dist_from_party;
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
-            enc_spawn_point.type = OBJECT_Actor;
-            enc_spawn_point.monsterIndex = enc_index;
 
             // get proposed sector
             mon_sectorID = pIndoor->GetSector(enc_spawn_point.position);
@@ -1688,13 +1684,11 @@ int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
         failed_point = loop_cnt == 100;
     }
 
-    if (failed_point) {
+    if (failed_point)
         return false;
-    } else {
-        SpawnEncounter(mapData, &enc_spawn_point, 0, 0, 1);
-    }
 
-    return enc_index;
+    SpawnEncounter(mapData, enc_spawn_point, -1, ACTOR_AGGRESSOR);
+    return true;
 }
 
 //----- (00450521) --------------------------------------------------------
@@ -1711,14 +1705,14 @@ int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f p
     return a1.Create(0, 0, 0, 0);
 }
 
-void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn) {
-    assert(spawn->type == OBJECT_Sprite);
+void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
+    assert(spawn.type == OBJECT_Sprite);
 
     SpriteObject spawnedObject;
     spawnedObject.containing_item.Reset();
 
     int typeRandom = grng->random(100);
-    ItemTreasureLevel levelRandom = grng->randomSample(RemapTreasureLevel(spawn->treasureLevel, mapData->mapTreasureLevel));
+    ItemTreasureLevel levelRandom = grng->randomSample(RemapTreasureLevel(spawn.treasureLevel, mapData.mapTreasureLevel));
     if (levelRandom != ITEM_TREASURE_LEVEL_7) {
         // TODO(pskelton): configurable thresholds for treasure
         // [0, 20) -- nothing
@@ -1729,11 +1723,11 @@ void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn) {
             return;
 
         if (typeRandom >= 60) {
-            DropTreasureAt(levelRandom, grng->randomSample(allSpawnableRandomItemTypes()), spawn->position, 0);
+            DropTreasureAt(levelRandom, grng->randomSample(allSpawnableRandomItemTypes()), spawn.position, 0);
             return;
         }
 
-        spawnedObject.containing_item.generateGold(spawn->treasureLevel);
+        spawnedObject.containing_item.generateGold(spawn.treasureLevel); // TODO(captainurist): Asserts on a level 7 spawn point, which gets here when the map's treasure level remaps it below 7.
         spawnedObject.spriteId = pItemTable->items[spawnedObject.containing_item.itemId].spriteId;
         spawnedObject.uObjectDescID = pObjectTable->ObjectIDByItemID(spawnedObject.spriteId);
     } else {
@@ -1746,14 +1740,14 @@ void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn) {
 
     spawnedObject.uAttributes = 0;
     spawnedObject.uFacing = 0;
-    spawnedObject.vPosition = spawn->position;
+    spawnedObject.vPosition = spawn.position;
     spawnedObject.spell_skill = MASTERY_NONE;
     spawnedObject.spell_level = 0;
     spawnedObject.uSpellID = SPELL_NONE;
     spawnedObject.spell_target_pid = Pid();
     spawnedObject.spell_caster_pid = Pid();
     spawnedObject.timeSinceCreated = 0_ticks;
-    spawnedObject.uSectorID = pIndoor->GetSector(spawn->position);
+    spawnedObject.uSectorID = pIndoor->GetSector(spawn.position);
     spawnedObject.Create(0, 0, 0, 0);
 }
 

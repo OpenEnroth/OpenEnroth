@@ -1,11 +1,13 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "Engine/Evt/EvtContext.h"
 #include "Engine/Evt/EvtContinuation.h"
 #include "Engine/Evt/EvtInstruction.h"
 #include "Engine/Evt/EvtProgram.h"
+#include "Engine/Objects/MonsterEnums.h"
 
 #include "Library/Geometry/Vec.h"
 
@@ -106,5 +108,16 @@ class EvtInterpreter {
      EvtTargetCharacter _who = CHOOSE_PARTY;
 };
 
-void spawnMonsters(int16_t typeindex, int16_t level, int count,
-    Vec3f pos, int group, int uUniqueName);
+/**
+ * @offset 0x448CF4
+ *
+ * @param encounterIndex                Index into the current map's `MapData::encounters`.
+ * @param tier                          Tier of the monsters, `std::nullopt` to roll a tier for each monster.
+ * @param count                         Number of monsters before `spawn_count_multiplier` applies, -1 for a roll in
+ *                                      the encounter's count range. Must not be -1 if `tier` is set.
+ * @param pos                           Where to spawn the monsters.
+ * @param group                         Actor group of the monsters.
+ * @param uniqueNameIndex               Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
+ */
+void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, int count, Vec3f pos, int group,
+                   int uniqueNameIndex);

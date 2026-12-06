@@ -1109,28 +1109,21 @@ void Game::processQueuedMessages() {
                         character.conditions.set(CONDITION_SLEEP, pParty->GetPlayingTime());
                     MapId mapIdx = engine->_currentLoadedMapId;
                     assert(mapIdx != MAP_INVALID);
-                    // Was this, which made exactly zero sense:
-                    // if (mapIdx == MAP_INVALID)
-                    //    mapIdx = static_cast<MAP_TYPE>(grng->random(pMapStats->uNumMaps + 1));
                     MapData *mapData = &pMapTable->pInfos[mapIdx];
 
                     // Encounters when resting
                     if ((grng->random(100) + 1) <= mapData->encounterChance && !engine->config->debug.NoActors.value()) {
                         int encRand = grng->random(100) + 1;
-                        int encIndex = 0; // 1-3 index for which monster to spawn
-
-                        if (encRand <= mapData->encounter1Chance) {
-                            encIndex = 1;
-                        } else if (encRand <= (mapData->encounter1Chance + mapData->encounter2Chance)) {
-                            encIndex = 2;
+                        int encounterIndex;
+                        if (encRand <= mapData->encounters[0].chance) {
+                            encounterIndex = 0;
+                        } else if (encRand <= mapData->encounters[0].chance + mapData->encounters[1].chance) {
+                            encounterIndex = 1;
                         } else {
-                            encIndex = 3;
+                            encounterIndex = 2;
                         }
 
-                        if (!SpawnEncounterMonsters(mapData, encIndex))
-                            encIndex = 0;
-
-                        if (encIndex) {
+                        if (SpawnEncounterMonsters(*mapData, encounterIndex)) {
                             pParty->pCharacters[grng->random(pParty->pCharacters.size())].conditions.reset(CONDITION_SLEEP);
                             Rest(Duration::fromHours(1) + Duration::fromMinutes(grng->random(6)));
                             remainingRestTime = Duration();

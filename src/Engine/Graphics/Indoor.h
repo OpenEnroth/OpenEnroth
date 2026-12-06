@@ -317,9 +317,27 @@ void PrepareDrawLists_BLV();
  * @offset 0x460A78
  */
 void loadAndPrepareBLV(MapId mapid, bool bLoading);
-int SpawnEncounterMonsters(MapData *mapData, int encIndex);
+
+/**
+ * @offset 0x45063B
+ *
+ * Spawns a rest encounter's monsters near the party.
+ *
+ * @param mapData                       Map whose encounter to spawn.
+ * @param encounterIndex                Index into `mapData.encounters`.
+ * @return                              Whether a spot for the monsters was found.
+ */
+bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex);
+
 int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f pos, uint16_t facing);
-void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn);
+
+/**
+ * Spawns gold, an item, an artifact or nothing at an item spawn point.
+ *
+ * @param mapData                       Map whose treasure level remaps the spawn point's treasure level.
+ * @param spawn                         Item spawn point.
+ */
+void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn);
 
 void FindBillboardsLightLevels_BLV();
 

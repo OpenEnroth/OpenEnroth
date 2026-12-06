@@ -1741,9 +1741,9 @@ static void loadAndPrepareODMInternal(MapId mapid) {
             SpawnPoint *spawn = &pOutdoor->pSpawnPoints[i];
 
             if (spawn->type == OBJECT_Actor) {
-                SpawnEncounter(mapData, spawn, 0, 0, 0);
-            } else {
-                SpawnRandomTreasure(mapData, spawn);
+                SpawnEncounter(*mapData, *spawn);
+            } else if (spawn->type == OBJECT_Sprite) {
+                SpawnRandomTreasure(*mapData, *spawn);
             }
         }
         RespawnGlobalDecorations();
