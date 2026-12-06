@@ -152,7 +152,7 @@ GAME_TEST(Issues, Issue3015b) {
 }
 
 GAME_TEST(Issues, Issue3015c) {
-    // A huge spawn_count_multiplier crashed the game on too many monsters in view, or hung map loading.
+    // A spawn_count_multiplier of 100 spawned more monsters on the starting map than the renderer could draw.
     for (float multiplier : {20.0f, 100.0f}) {
         SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
         test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
