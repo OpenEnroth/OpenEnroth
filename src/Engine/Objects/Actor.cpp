@@ -4173,8 +4173,7 @@ static MonsterTier rollMonsterTier(int difficulty) {
     return MONSTER_TIER_C;
 }
 
-void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::optional<int> count,
-                    ActorAttributes attributes) {
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, ActorAttributes attributes) {
     assert(spawn.type == OBJECT_Actor);
     assert(spawn.encounterIndex >= 0 && spawn.encounterIndex < mapData.encounters.size());
 
@@ -4189,7 +4188,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return;
 
-    if (count) NumToSpawn = *count;
+    if (count != -1) NumToSpawn = count;
     if (NumToSpawn <= 0) return;
 
     NumToSpawn = std::max(1, static_cast<int>(std::ceil(NumToSpawn * engine->config->gameplay.SpawnCountMultiplier.value())));

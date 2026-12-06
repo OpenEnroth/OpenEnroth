@@ -296,14 +296,13 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
  *
  * @param mapData                       Map whose encounters the spawn point refers to.
  * @param spawn                         Actor spawn point.
- * @param count                         Number of monsters to spawn before `spawn_count_multiplier` applies,
- *                                      `std::nullopt` for one if `spawn.fixedMonsterTier` is set, or a roll in the
- *                                      encounter's count range if not.
+ * @param count                         Number of monsters to spawn before `spawn_count_multiplier` applies, -1 for
+ *                                      one if `spawn.fixedMonsterTier` is set, or a roll in the encounter's count
+ *                                      range if not.
  * @param attributes                    Attributes to add to the monsters. Indoors, a monster gets them only if a
  *                                      random spot next to it is over a floor in the same sector.
  */
-void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::optional<int> count = std::nullopt,
-                    ActorAttributes attributes = {});
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count = -1, ActorAttributes attributes = {});
 
 /**
  * @offset 0x438F8F

@@ -1687,7 +1687,7 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     if (failed_point)
         return false;
 
-    SpawnEncounter(mapData, enc_spawn_point, std::nullopt, ACTOR_AGGRESSOR);
+    SpawnEncounter(mapData, enc_spawn_point, -1, ACTOR_AGGRESSOR);
     return true;
 }
 
