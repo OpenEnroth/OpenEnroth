@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 #include <ranges>
+#include <stdexcept>
 #include <tuple>
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
@@ -25,15 +26,15 @@ LowercaseFileSystem::~LowercaseFileSystem() = default;
 
 void LowercaseFileSystem::refresh() {
     _trie.clear();
-    _trie.insertOrAssign({}, detail::LowercaseFileData(FILE_DIRECTORY, NormalPath()));
+    _trie.insertOrAssign({}, detail::LowercaseFileData(FILE_DIRECTORY, std::string()));
 }
 
-bool LowercaseFileSystem::_exists(NormalPathView path) const {
+bool LowercaseFileSystem::_exists(NormalPathView path) const noexcept {
     const auto [basePath, node, tail] = walk(path);
     return tail.isEmpty();
 }
 
-FileStat LowercaseFileSystem::_stat(NormalPathView path) const {
+FileStat LowercaseFileSystem::_stat(NormalPathView path) const noexcept {
     const auto [basePath, node, tail] = walk(path);
     if (!tail.isEmpty())
         return FileStat();
@@ -101,7 +102,7 @@ bool LowercaseFileSystem::_remove(NormalPathView path) {
     return true;
 }
 
-std::string LowercaseFileSystem::_displayPath(NormalPathView path) const {
+std::string LowercaseFileSystem::_displayPath(NormalPathView path) const noexcept {
     auto [basePath, node, tail] = walk(path);
     basePath /= tail;
     return _base->displayPath(basePath);
@@ -122,7 +123,7 @@ std::tuple<NormalPath, LowercaseFileSystem::Node *, NormalPathView> LowercaseFil
             return {std::move(basePath), node, path.tailAt(segment)};
 
         node = child;
-        basePath /= child->value().baseName;
+        basePath /= NormalPathView::fromNormalSegment(child->value().baseName);
     }
 
     return {std::move(basePath), node, NormalPathView()};
@@ -134,7 +135,13 @@ void LowercaseFileSystem::cacheLs(Node *node, NormalPathView basePath) const {
     if (node->value().listed)
         return;
 
-    std::vector<DirectoryEntry> entries = _base->ls(basePath);
+    std::vector<DirectoryEntry> entries;
+    try {
+        entries = _base->ls(basePath);
+    } catch (const std::runtime_error &) {
+        // The directory was removed from the base, or replaced with a file, after it got into the cache.
+    }
+
     for (DirectoryEntry &entry : entries) {
         std::string lowerEntryName = ascii::toLower(entry.name);
 
@@ -147,7 +154,7 @@ void LowercaseFileSystem::cacheLs(Node *node, NormalPathView basePath) const {
 
         _trie.insertOrAssign(node,
                              NormalPathView::fromNormalSegment(lowerEntryName),
-                             detail::LowercaseFileData(entry.type, NormalPath(std::move(entry.name))));
+                             detail::LowercaseFileData(entry.type, std::move(entry.name)));
     }
 
     node->value().listed = true;
@@ -196,7 +203,7 @@ void LowercaseFileSystem::cacheInsert(Node *node, NormalPathView tail, FileType 
     FileType nodeType = pos == end ? type : FILE_DIRECTORY;
     _trie.insertOrAssign(node,
                          NormalPathView::fromNormalSegment(firstSegment),
-                         detail::LowercaseFileData(nodeType, NormalPath(firstSegment)));
+                         detail::LowercaseFileData(nodeType, std::string(firstSegment)));
 }
 
 NormalPath LowercaseFileSystem::locateForReading(NormalPathView path) const {

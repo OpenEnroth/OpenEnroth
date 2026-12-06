@@ -18,12 +18,12 @@ NativeFileSystem::NativeFileSystem(PathView root) {
 
 NativeFileSystem::~NativeFileSystem() = default;
 
-bool NativeFileSystem::_exists(NormalPathView path) const {
+bool NativeFileSystem::_exists(NormalPathView path) const noexcept {
     assert(!path.isEmpty());
     return fs::exists(makeBasePath(path));
 }
 
-FileStat NativeFileSystem::_stat(NormalPathView path) const {
+FileStat NativeFileSystem::_stat(NormalPathView path) const noexcept {
     assert(!path.isEmpty());
     return fs::stat(makeBasePath(path));
 }
@@ -77,7 +77,7 @@ bool NativeFileSystem::_remove(NormalPathView path) {
     return fs::remove(makeBasePath(path));
 }
 
-std::string NativeFileSystem::_displayPath(NormalPathView path) const {
+std::string NativeFileSystem::_displayPath(NormalPathView path) const noexcept {
     return makeBasePath(path).displayString();
 }
 

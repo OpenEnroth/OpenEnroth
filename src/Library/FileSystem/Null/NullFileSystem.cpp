@@ -8,11 +8,11 @@
 
 #include "Utility/String/Join.h"
 
-bool NullFileSystem::_exists(NormalPathView path) const {
+bool NullFileSystem::_exists(NormalPathView path) const noexcept {
     return false;
 }
 
-FileStat NullFileSystem::_stat(NormalPathView path) const {
+FileStat NullFileSystem::_stat(NormalPathView path) const noexcept {
     return {};
 }
 
@@ -30,7 +30,7 @@ std::unique_ptr<InputStream> NullFileSystem::_openForReading(NormalPathView path
     reportReadError(path);
 }
 
-std::string NullFileSystem::_displayPath(NormalPathView path) const {
+std::string NullFileSystem::_displayPath(NormalPathView path) const noexcept {
     return join("null://", path.displayString());
 }
 

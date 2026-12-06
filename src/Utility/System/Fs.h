@@ -8,26 +8,26 @@
 namespace fs {
 
 /**
- * Checks whether `path` exists. Never throws, errors read as a missing path.
+ * Checks whether `path` exists. Errors read as a missing path.
  *
  * @param path                          Path to check.
  * @return                              Whether `path` exists. `false` for an empty path.
  */
-[[nodiscard]] bool exists(PathView path);
+[[nodiscard]] bool exists(PathView path) noexcept;
 
 /**
- * Looks up the type and size of `path`. Never throws.
+ * Looks up the type and size of `path`.
  *
  * @param path                          Path to stat.
  * @return                              Stats for `path`, or an empty `FileStat` on errors, for an empty path, or
  *                                      if `path` is neither a file nor a directory.
  */
-[[nodiscard]] FileStat stat(PathView path);
+[[nodiscard]] FileStat stat(PathView path) noexcept;
 
 /**
  * Splits `path` into its longest existing prefix and the rest. Prefixes are checked one segment at a time, so a file
- * in the middle of `path` ends the prefix, and `"games.lod/d.odm"` splits into `"games.lod"` and `"d.odm"`. Never
- * throws, errors read as a missing path.
+ * in the middle of `path` ends the prefix, and `"games.lod/d.odm"` splits into `"games.lod"` and `"d.odm"`. Errors
+ * read as a missing path.
  *
  * Trailing separators are not checked, so `"games.lod/"` gives `"games.lod"` with an empty tail.
  *
@@ -39,7 +39,7 @@ namespace fs {
  *                                      first segment exists. Non-empty results point into the string that `path`
  *                                      views.
  */
-[[nodiscard]] PathView walk(PathView path, PathView *tail = nullptr);
+[[nodiscard]] PathView walk(PathView path, PathView *tail = nullptr) noexcept;
 
 /**
  * Lists a directory. Entries that can't be stat'ed are skipped, and a directory that can't be opened lists as empty,

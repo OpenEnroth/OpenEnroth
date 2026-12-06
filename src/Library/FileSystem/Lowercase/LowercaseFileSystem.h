@@ -14,9 +14,9 @@ struct LowercaseFileData {
     FileType type = FILE_INVALID;
     bool listed = false; // Only for `FILE_DIRECTORY`, means that `ls()` call was cached.
     bool conflicting = false; // Was there a conflict in the underlying FS? `type` should be set to `FILE_REGULAR`.
-    NormalPath baseName;
+    std::string baseName;
 
-    LowercaseFileData(FileType type, NormalPath baseName) : type(type), baseName(std::move(baseName)) {}
+    LowercaseFileData(FileType type, std::string baseName) : type(type), baseName(std::move(baseName)) {}
 };
 } // namespace detail
 
@@ -54,15 +54,15 @@ class LowercaseFileSystem : public FileSystem {
     void refresh();
 
  private:
-    virtual bool _exists(NormalPathView path) const override;
-    virtual FileStat _stat(NormalPathView path) const override;
+    virtual bool _exists(NormalPathView path) const noexcept override;
+    virtual FileStat _stat(NormalPathView path) const noexcept override;
     virtual void _ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const override;
     virtual Blob _read(NormalPathView path) const override;
     virtual void _write(NormalPathView path, const Blob &data) override;
     virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const override;
     virtual std::unique_ptr<OutputStream> _openForWriting(NormalPathView path) override;
     virtual bool _remove(NormalPathView path) override;
-    virtual std::string _displayPath(NormalPathView path) const override;
+    virtual std::string _displayPath(NormalPathView path) const noexcept override;
 
  private:
     using Node = FileSystemTrieNode<detail::LowercaseFileData>;
