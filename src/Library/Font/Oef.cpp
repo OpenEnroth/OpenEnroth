@@ -19,14 +19,10 @@ bool oef::detect(const Blob &blob) {
     OefHeader header;
     deserialize(stream, &header);
 
-    return std::string_view(header.signature.data(), header.signature.size()) == OEF_SIGNATURE &&
-           header.version == OEF_VERSION;
+    return std::string_view(header.signature.data(), header.signature.size()) == OEF_SIGNATURE;
 }
 
 Font oef::decode(const Blob &blob) {
-    if (!detect(blob))
-        throw Exception("Cannot decode font '{}': not an OpenEnroth font file", blob.displayPath());
-
     Font result;
     deserialize(blob, &result, tags::via<OefSnapshot>);
     return result;

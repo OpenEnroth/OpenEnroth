@@ -26,7 +26,7 @@ struct OefHeader {
     uint32_t version;
     uint32_t height; // Font height in pixels. All glyph images are of this height.
     uint32_t glyphCount; // Number of `OefGlyph`s at the start of the payload.
-    uint32_t decompressedSize; // Size of the payload after decompression.
+    uint32_t decompressedSize;
 };
 static_assert(sizeof(OefHeader) == 20);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(OefHeader)
@@ -35,9 +35,9 @@ MM_DECLARE_MEMCOPY_SERIALIZABLE(OefHeader)
  * Glyph table entry of an OpenEnroth font file.
  */
 struct OefGlyph {
-    uint32_t codePoint; // Unicode code point this glyph is for.
+    uint32_t codePoint;
     int32_t leftSpacing; // Spacing in pixels to the left of the glyph, can be negative.
-    int32_t width; // Width of the glyph image.
+    int32_t width;
     int32_t rightSpacing; // Spacing in pixels to the right of the glyph, can be negative.
     uint32_t pixelOffset; // Offset of the glyph image inside the pixel data that follows the glyph table.
 };
@@ -55,8 +55,8 @@ struct OefSnapshot {
     Blob pixels;
 };
 
-void serialize(const OefSnapshot &src, OutputStream *dst);
-void deserialize(const Blob &src, OefSnapshot *dst);
-
 void snapshot(const Font &src, OefSnapshot *dst);
 void reconstruct(const OefSnapshot &src, Font *dst);
+
+void serialize(const OefSnapshot &src, OutputStream *dst);
+void deserialize(const Blob &src, OefSnapshot *dst);

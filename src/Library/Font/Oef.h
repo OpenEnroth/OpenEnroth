@@ -8,7 +8,7 @@ namespace oef {
 
 /**
  * @param blob                          `Blob` to check.
- * @return                              Whether the blob looks like an OpenEnroth font file.
+ * @return                              Whether the blob looks like an OpenEnroth font file, of any version.
  */
 bool detect(const Blob &blob);
 
@@ -17,7 +17,8 @@ bool detect(const Blob &blob);
  *
  * @param blob                          Font `Blob`.
  * @return                              Decoded `Font`, keyed by Unicode code point.
- * @throw Exception                     If the format is not recognized, or the data is malformed.
+ * @throw Exception                     If the format is not recognized, the version is not supported, or the
+ *                                      data is malformed.
  */
 Font decode(const Blob &blob);
 
