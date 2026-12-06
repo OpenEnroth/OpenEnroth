@@ -123,6 +123,16 @@ UNIT_TEST(TsvReader, Trimming) {
     }
 }
 
+UNIT_TEST(TsvReader, QuotedCellsKeepTheirSpaces) {
+    // A quoted cell should keep the spaces inside its quotes, and lose the ones outside them.
+    TsvReader reader("\" a \"\t \" b\" \r\n");
+
+    for (TsvLine cells : reader) {
+        EXPECT_EQ(cells[0], " a ");
+        EXPECT_EQ(cells[1], " b");
+    }
+}
+
 UNIT_TEST(TsvReader, Unquoting) {
     TsvReader reader("\"quoted\"\tplain\t\"\"\r\n");
 
