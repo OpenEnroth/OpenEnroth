@@ -12,14 +12,14 @@ The project requires:
 By default, we are using prebuilt dependencies, and they are resolved automatically during the cmake phase.
 
 Minimum required compiler versions are as follows:
-* Latest Visual Studio 2026;
-* GCC 15;
-* AppleClang 17 (Xcode 26.0.1).
+* Latest Visual Studio
+* GCC 15
+* AppleClang 17 (Xcode 26.0.1)
 
 The following IDEs have been tested and should work fine:
-* Visual Studio (latest 2026);
-* Visual Studio Code (2022 or later);
-* CLion (2025 or later).
+* Visual Studio (latest)
+* Visual Studio Code
+* CLion (2025 or later)
 
 
 ## Building on \*nix platforms
@@ -47,12 +47,12 @@ Make sure you have the latest Xcode installed. Do this through the App Store or 
 
 ## Building on Windows
 
-* Get [git](https://git-scm.com/download/win) and the latest [Visual Studio 2026](https://visualstudio.microsoft.com/downloads/). Note that you will need MSVC compiler, so while you can use Visual Studio Code, you will still need to download the plain old Visual Studio.
+* Get [git](https://git-scm.com/download/win) and the latest [Visual Studio](https://visualstudio.microsoft.com/downloads/). Note that you will need the MSVC compiler, so while you can use Visual Studio Code, you will still need to download the plain old Visual Studio.
 * Make sure you have Windows SDK v10.0.17134.0 or higher (required for UTF-8 locale support).
 * Clone, fork or download the repo `https://github.com/OpenEnroth/OpenEnroth`.
 * Setup CMake:
   * either install standalone cmake from the official website,
-  * or add Microsoft one (that's coming with the VS installation) to your PATH environment variable (e.g `c:\Program Files\Microsoft Visual Studio\18\<edition>\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin`). 
+  * or add Microsoft one (that's coming with the VS installation) to your PATH environment variable (e.g. `c:\Program Files\Microsoft Visual Studio\18\<edition>\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin`).
 * Open the folder in Visual Studio.
 * Select build configuration (x32 or x64) and wait for CMake configuration to complete.
 * Select startup item as `OpenEnroth.exe`.
