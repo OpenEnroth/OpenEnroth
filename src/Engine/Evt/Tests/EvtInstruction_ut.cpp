@@ -90,7 +90,7 @@ UNIT_TEST(EvtInstruction, ParseErrors) {
 }
 
 UNIT_TEST(EvtInstruction, ToString) {
-    // The log shows an instruction as its step and the call that a script makes for it, with MMExtension's names.
+    // An instruction should be logged as its step, its command and all of its fields by name, with MMExtension's names.
     EXPECT_EQ(parse(EVENT_SetSprite, {20, 0, 0, 0, 1, 'd', 'e', 'c', '0', '5', 0}, 3).toString(EVT_SOURCE_MAP),
               "3: evt.SetSprite{SpriteId = 20, Visible = 1, Name = \"dec05\"}");
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).toString(EVT_SOURCE_MAP), "0: evt.Cmp{VarNum = \"QBits\", Value = 240, jump = 7}");
@@ -107,4 +107,23 @@ UNIT_TEST(EvtInstruction, ToString) {
     EXPECT_EQ(parse(EVENT_CheckSkill, {0, 3, 4, 0, 0, 0, 9}).toString(EVT_SOURCE_MAP), "0: evt.CheckSkill{Skill = 0, Mastery = const.GM, Level = 4, jump = 9}");
     EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).toString(EVT_SOURCE_MAP), "0: evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4, jump = 9}");
     EXPECT_EQ(parse(EVENT_RandomGoTo, {4, 8, 0, 0, 0, 0}).toString(EVT_SOURCE_MAP), "0: evt.RandomGoTo{jumpA = 4, jumpB = 8, jumpC = 0, jumpD = 0, jumpE = 0, jumpF = 0}");
+    EXPECT_EQ(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_MONSTERID), 10, 0, 0, 0, 2, 5}).toString(EVT_SOURCE_MAP),
+              "0: evt.CheckMonstersKilled{CheckType = 2, Id = 10, Count = 2, jump = 5}"); // The monster id is counted from 0, as scripts do.
+}
+
+UNIT_TEST(EvtInstruction, ScriptCall) {
+    // A script call should have no steps to jump to. A single argument and the arguments of a command on a variable
+    // should go by position, and the rest by name.
+    EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).scriptCall(), "evt.Cmp(\"QBits\", 240)");
+    EXPECT_EQ(parse(EVENT_SpeakInHouse, {1, 0, 0, 0}).scriptCall(), "evt.EnterHouse(1)");
+    EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).scriptArguments(), "(\"QBits\", 240)");
+    EXPECT_EQ(parse(EVENT_SetSnow, {0, 1}).scriptCall(), "evt.SetSnow{EffectId = 0, On = true}");
+    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1}).scriptCall(), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = 1}");
+    EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).scriptCall(), "evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4}");
+
+    // A script should count monster ids from 0, the way an evt file does. Groups are kept as stored.
+    EXPECT_EQ(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_MONSTERID), 10, 0, 0, 0, 2, 5}).scriptCall(),
+              "evt.CheckMonstersKilled{CheckType = 2, Id = 10, Count = 2}");
+    EXPECT_EQ(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_GROUPID), 10, 0, 0, 0, 2, 5}).scriptCall(),
+              "evt.CheckMonstersKilled{CheckType = 1, Id = 10, Count = 2}");
 }

@@ -218,6 +218,12 @@ std::string GetReputationString(int reputation);
 Duration timeUntilDawn();
 
 /**
+ * @param blob                          A map's str file.
+ * @return                              The strings of the map.
+ */
+std::vector<std::string> parseLevelStrings(const Blob &blob);
+
+/**
  * @offset 0x443E31
  */
 void initLevelStrings(const Blob &blob);

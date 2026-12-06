@@ -79,20 +79,11 @@ void checkDecorationEvents() {
 }
 
 static EvtTimerSchedule timerSchedule(const EvtInstruction &ir) {
-    assert(ir.opcode == EVENT_OnTimer || ir.opcode == EVENT_OnLongTimer);
-
     EvtTimerSchedule result;
-    if (ir.data.timer_descr.alt_halfmin_interval) {
-        result.type = EVT_TIMER_INTERVAL;
+    result.type = ir.timerType();
+    if (result.type == EVT_TIMER_INTERVAL) {
         result.duration = Duration::fromSeconds(ir.data.timer_descr.alt_halfmin_interval * 30);
-    } else if (ir.data.timer_descr.is_yearly) {
-        result.type = EVT_TIMER_YEARLY;
-    } else if (ir.data.timer_descr.is_monthly) {
-        result.type = EVT_TIMER_MONTHLY;
-    } else if (ir.data.timer_descr.is_weekly) {
-        result.type = EVT_TIMER_WEEKLY;
-    } else {
-        result.type = EVT_TIMER_DAILY;
+    } else if (result.type == EVT_TIMER_DAILY) {
         result.duration = Duration::fromHours(ir.data.timer_descr.daily_start_hour) + Duration::fromMinutes(ir.data.timer_descr.daily_start_minute) +
                           Duration::fromSeconds(ir.data.timer_descr.daily_start_second);
     }

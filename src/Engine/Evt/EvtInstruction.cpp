@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cassert>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -107,30 +108,6 @@ static constexpr const char *luaConstTable() {
 }
 
 /**
- * @param text                          Text to quote.
- * @return                              The text as a Lua string.
- */
-static std::string luaString(std::string_view text) {
-    std::string result = "\"";
-    for (char c : text) {
-        if (c == '"' || c == '\\') {
-            result += '\\';
-            result += c;
-        } else if (c == '\n') {
-            result += "\\n";
-        } else if (c == '\r') {
-            result += "\\r";
-        } else if (static_cast<unsigned char>(c) < 0x20) {
-            result += fmt::format("\\{:03}", static_cast<int>(c));
-        } else {
-            result += c;
-        }
-    }
-    result += '"';
-    return result;
-}
-
-/**
  * @param value                         Flags that scripts have names for.
  * @return                              The flags as a script writes them, e.g. `const.FacetBits.Untouchable`. Several
  *                                      flags are a sum, and the flags without a name are one hex number at its end.
@@ -175,9 +152,8 @@ static std::string toLua(const T &value) {
     } else if constexpr (std::is_same_v<T, Mastery>) {
         // A script takes a mastery and a flag from MMExtension's constants: `const.Master`,
         // `const.FacetBits.Untouchable`. These name Lua values, so they have no quotes.
-        Mastery mastery = value == MASTERY_NONE ? MASTERY_NOVICE : value; // A skill check takes novice for any mastery.
         std::string name;
-        return trySerialize(mastery, &name) ? fmt::format("const.{}", name) : fmt::format("{}", std::to_underlying(value));
+        return trySerialize(value, &name) ? fmt::format("const.{}", name) : fmt::format("{}", std::to_underlying(value));
     } else if constexpr (luaConstTable<T>() != nullptr) {
         return luaFlags(value);
     } else if constexpr (std::is_enum_v<T>) {
@@ -212,15 +188,24 @@ static std::string referencedText(const EvtInstruction &ir, EvtSource source) {
     }
 }
 
+/**
+ * @param opcode                        Opcode of an instruction.
+ * @return                              MMExtension's name of the command.
+ */
+static std::string commandName(EvtOpcode opcode) {
+    std::string result;
+    if (!trySerialize(opcode, &result))
+        result = fmt::format("Cmd{:02X}", std::to_underlying(opcode)); // What MMExtension calls a command that it has no name for.
+    return result;
+}
+
 std::string EvtInstruction::toString(EvtSource source) const {
-    std::string name;
-    if (!trySerialize(opcode, &name))
-        name = fmt::format("Cmd{:02X}", std::to_underlying(opcode)); // What MMExtension calls a command that it has no name for.
+    std::string name = commandName(opcode);
 
     std::string fields;
-    bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&) {
+    bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
         if constexpr (!std::is_void_v<Member>)
-            fields += fmt::format("{}{} = {}", fields.empty() ? "" : ", ", fieldName, toLua(*member));
+            fields += fmt::format("{}{} = {}", fields.empty() ? "" : ", ", fieldName, toLua(toScript(*member)));
     });
     if (!isKnown)
         return fmt::format("{}: UNPROCESSED/{}", step, name);
@@ -229,6 +214,47 @@ std::string EvtInstruction::toString(EvtSource source) const {
     if (std::string text = referencedText(*this, source); !text.empty())
         result += fmt::format("  -- {}", luaString(text));
     return result;
+}
+
+std::string EvtInstruction::scriptCall() const {
+    return fmt::format("evt.{}{}", commandName(opcode), scriptArguments());
+}
+
+std::string EvtInstruction::scriptArguments() const {
+    std::string positional;
+    std::string named;
+    int count = 0;
+    bool takesVariable = false;
+    bool isKnown = visitEvtFields(*this, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
+        if constexpr (!std::is_void_v<Member> && !std::is_same_v<Wire, EvtJumpStep>) {
+            std::string value = toLua(toScript(*member));
+            positional += fmt::format("{}{}", count ? ", " : "", value);
+            named += fmt::format("{}{} = {}", count ? ", " : "", fieldName, value);
+            takesVariable = takesVariable || std::is_same_v<Member, EvtVariable>;
+            count++;
+        }
+    });
+    assert(isKnown);
+
+    // MMExtension's decompiler passes a single argument and the arguments of a command on a variable by position, and
+    // the rest by name.
+    if (count <= 1 || takesVariable)
+        return fmt::format("({})", positional);
+    return fmt::format("{{{}}}", named);
+}
+
+EvtTimerType EvtInstruction::timerType() const {
+    assert(opcode == EVENT_OnTimer || opcode == EVENT_OnLongTimer);
+
+    if (data.timer_descr.alt_halfmin_interval != 0)
+        return EVT_TIMER_INTERVAL;
+    if (data.timer_descr.is_yearly)
+        return EVT_TIMER_YEARLY;
+    if (data.timer_descr.is_monthly)
+        return EVT_TIMER_MONTHLY;
+    if (data.timer_descr.is_weekly)
+        return EVT_TIMER_WEEKLY;
+    return EVT_TIMER_DAILY;
 }
 
 EvtInstruction EvtInstruction::parse(InputStream &stream) {
@@ -242,7 +268,7 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
     ir.opcode = static_cast<EvtOpcode>(opcode);
 
     // TODO(captainurist): verify enum ranges here.
-    bool isKnown = visitEvtFields(ir, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&convert) {
+    bool isKnown = visitEvtFields(ir, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&toMember, auto &&) {
         if constexpr (std::is_same_v<Wire, std::string>) {
             deserialize(stream, member, tags::nullTerminated);
             return;
@@ -256,7 +282,7 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
                 throw Exception("Value '{}' is out of range for evt field '{}'", stored, name);
 
         if constexpr (!std::is_void_v<Member>)
-            *member = static_cast<Member>(convert(stored));
+            *member = static_cast<Member>(toMember(stored));
     });
     if (!isKnown)
         throw Exception("Unknown evt type: {}", std::to_underlying(ir.opcode));
@@ -272,4 +298,24 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
         throwBinarySerializationLeftoverDataError(stream.position(), stream.size() - stream.position(), typeid(EvtInstruction).name());
 
     return ir;
+}
+
+std::string luaString(std::string_view text) {
+    std::string result = "\"";
+    for (char c : text) {
+        if (c == '"' || c == '\\') {
+            result += '\\';
+            result += c;
+        } else if (c == '\n') {
+            result += "\\n";
+        } else if (c == '\r') {
+            result += "\\r";
+        } else if (static_cast<unsigned char>(c) < 0x20) {
+            result += fmt::format("\\{:03}", static_cast<int>(c));
+        } else {
+            result += c;
+        }
+    }
+    result += '"';
+    return result;
 }
