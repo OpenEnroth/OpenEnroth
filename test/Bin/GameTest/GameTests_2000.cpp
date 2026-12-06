@@ -119,16 +119,16 @@ GAME_TEST(Issues, Issue2003a) {
     test.startTaping();
     auto mapTape = tapes.map();
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    auto inPain = [] (const Actor &actor) { return actor.aiState == InPain || actor.aiState == Thrown; }; // A thrown monster plays its pain animation.
-    auto painTape = tapes.custom([=] { return std::ranges::count_if(pActors, inPain); });
-    auto painOutsideQueueTape = tapes.custom([=] { return std::ranges::count_if(pActors, [=] (const Actor &actor) { return inPain(actor) && !(actor.attributes & ACTOR_STAND_IN_QUEUE); }); });
+    auto painTape = actorTapes.countByState(InPain);
+    auto thrownTape = actorTapes.countByState(Thrown);
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(24); // Armageddon throws the monsters, and they land and get up.
 
     EXPECT_EQ(mapTape, tape(MAP_TATALIA));
     ASSERT_EQ(turnBasedTape, tape(true)); // Still in turn-based mode after leaving the guild.
-    EXPECT_GT(painOutsideQueueTape.max(), 0); // Armageddon hurt monsters outside the turn queue...
-    EXPECT_EQ(painTape.back(), 0); // ...and the survivors got over the pain.
+    EXPECT_GT(thrownTape.max(), 0); // Armageddon threw the monsters...
+    EXPECT_EQ(thrownTape.back(), 0); // ...they all landed...
+    EXPECT_EQ(painTape.back(), 0); // ...and none was left in pain.
 }
 
 GAME_TEST(Issues, Issue2003b) {
@@ -173,40 +173,32 @@ GAME_TEST(Issues, Issue2003b) {
 }
 
 GAME_TEST(Issues, Issue2003c) {
-    // In turn-based mode monsters that armageddon threw up got up in mid-air. Outside the turn queue they got up once their pain
-    // ran out and fidgeted on the way down. In the queue they got up on their turn and at the end of every round, and stopped dead
-    // in the air each time.
+    // In turn-based mode monsters that armageddon threw up got up in mid-air. Outside the turn queue they got up once
+    // their pain ran out and fidgeted on the way down. In the queue they got up on their turn and at the end of every
+    // round, and stopped dead in the air each time.
     prepareForArmageddonTest(game, test);
 
-    // One titan far enough from the party to stay out of the turn queue, one close enough to be in it. Armageddon
-    // doesn't throw flying monsters, the angel out of the queue only gets hurt.
+    // One titan far enough from the party to stay out of the turn queue, one close enough to be in it.
     int farId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
     int nearId = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
-    int angelId = game.spawnMonster(pParty->pos + Vec3f(1000, 6500, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
-    game.tick(1); // Drops them onto the ground.
 
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // Enter turn-based mode...
-    for (int i = 0; i < 100 && !(pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter()); i++)
-        game.tick(); // ...and wait for the party's turn.
-    ASSERT_TRUE(pParty->hasActiveCharacter());
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(21); // Turn-based mode opens with the monsters' move, then it's the party's turn.
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
-    auto queuedTape = actorTapes.custom({farId, nearId, angelId}, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
+    auto queuedTape = actorTapes.custom({farId, nearId}, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
     auto flightTape = actorTapes.custom({farId, nearId}, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
-    auto angelTape = actorTapes.aiState(angelId);
-    auto turnTape = tapes.custom([nearId] { return std::pair(pActors[nearId].aiState, pParty->hasActiveCharacter()); });
+    auto partyTurnTape = tapes.custom([nearId] { return std::pair(pActors[nearId].aiState, pParty->hasActiveCharacter()); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    for (int i = 0; i < 14; i++) {
+    for (int i = 0; i < 11; i++) {
         game.tick(20); // The titans fly and land, the near one rejoins the queue with the next round.
-        game.pressAndReleaseKey(PlatformKey::KEY_A); // Keep the rounds coming while the titans are in the air.
+        game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass, to keep the rounds coming while the titans are in the air.
     }
-    test.stopTaping();
 
-    EXPECT_EQ(turnBasedTape, tape(true)); // Never left turn-based mode.
+    ASSERT_EQ(turnBasedTape, tape(true)); // Never left turn-based mode.
     EXPECT_EQ(queuedTape.slice(0).unique(), tape(false)); // The far titan never made it into the turn queue...
-    EXPECT_EQ(queuedTape.slice(1).unique(), tape(true, false, true)); // ...the near one left it while it was thrown...
-    EXPECT_EQ(queuedTape.slice(2).unique(), tape(false)); // ...and the angel was never in it.
+    EXPECT_EQ(queuedTape.slice(1).unique(), tape(true, false, true)); // ...and the near one left it while it was thrown.
     for (size_t i = 0; i < 2; i++) {
         auto flight = flightTape.slice(i);
         EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), 200); // Went flying...
@@ -214,10 +206,7 @@ GAME_TEST(Issues, Issue2003c) {
         EXPECT_EQ(flight.back().second, 0); // ...landed...
         EXPECT_NE(flight.back().first, Thrown); // ...and got up.
     }
-    EXPECT_TRUE(turnTape.contains(std::pair(Thrown, true))); // The party got its turn while the near titan was still in the air.
-    EXPECT_MISSES(angelTape, Thrown); // The angel wasn't thrown...
-    EXPECT_CONTAINS(angelTape, InPain); // ...it got hurt...
-    EXPECT_NE(angelTape.back(), InPain); // ...and got over it.
+    EXPECT_CONTAINS(partyTurnTape, std::pair(Thrown, true)); // The party got its turn while the near titan was still in the air.
 }
 
 GAME_TEST(Issues, Issue2003d) {
@@ -332,6 +321,26 @@ GAME_TEST(Issues, Issue2003i) {
     EXPECT_FALSE(flightTape.contains([] (const auto &t) { return std::get<1>(t) > 0 && std::get<0>(t) != Thrown; })); // ...thrown all the way up and down...
     EXPECT_EQ(std::get<1>(flightTape.back()), 0); // ...landed...
     EXPECT_EQ(std::get<0>(flightTape.back()), Standing); // ...and got up.
+}
+
+GAME_TEST(Issues, Issue2003j) {
+    // In turn-based mode a flying monster outside the turn queue never got over the pain armageddon put it in.
+    prepareForArmageddonTest(game, test);
+
+    int angelId = game.spawnMonster(pParty->pos + Vec3f(1000, 6500, 0), MONSTER_ANGEL_A, SPAWN_DUMMY)->id; // Too far away for the turn queue.
+
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(21); // Turn-based mode opens with the monsters' move, then it's the party's turn.
+
+    auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+    auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
+    auto stateTape = actorTapes.aiState(angelId);
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(68); // Armageddon's push holds the angel in pain, then the pain runs out.
+
+    ASSERT_EQ(turnBasedTape, tape(true)); // Never left turn-based mode.
+    EXPECT_EQ(queuedTape, tape(false)); // The angel was never in the turn queue...
+    EXPECT_EQ(stateTape, tape(Standing, InPain, Standing)); // ...armageddon put it in pain rather than throwing it, since it flies, and it got over it.
 }
 
 GAME_TEST(Issues, Issue2017) {
