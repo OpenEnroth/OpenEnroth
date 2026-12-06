@@ -103,7 +103,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         return true;
     case EVENT_SetSprite:
         fld(u32, "SpriteId", &data.sprite_texture_descr.cog);
-        fld(u8, "Visible", &data.sprite_texture_descr.hide); // TODO(captainurist): the two names disagree, find out which one is right.
+        fld(u8, "Visible", &data.sprite_texture_descr.is_visible);
         fld(str, "Name", &ir.str);
         return true;
     case EVENT_Compare:

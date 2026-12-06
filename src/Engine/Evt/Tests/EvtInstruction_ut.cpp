@@ -20,7 +20,7 @@ UNIT_TEST(EvtInstruction, ParseFields) {
     EXPECT_EQ(sprite.opcode, EVENT_SetSprite);
     EXPECT_EQ(sprite.step, 3);
     EXPECT_EQ(sprite.data.sprite_texture_descr.cog, 276);
-    EXPECT_TRUE(sprite.data.sprite_texture_descr.hide);
+    EXPECT_TRUE(sprite.data.sprite_texture_descr.is_visible);
     EXPECT_EQ(sprite.str, "dec05");
 
     EvtInstruction movie = parse(EVENT_ShowMovie, {1, 1, 'a', 0});

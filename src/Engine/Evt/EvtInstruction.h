@@ -122,7 +122,7 @@ class EvtInstruction {
         } snow_descr;
         struct {
             int cog;
-            bool hide;
+            bool is_visible;
         } sprite_texture_descr;
         struct {
             int door_id;
