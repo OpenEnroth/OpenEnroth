@@ -4,6 +4,7 @@
 
 #include <cassert>
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <memory>
 
@@ -32,7 +33,6 @@ void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
 
     _source = source;
     _bufSize = bufferSize;
-    _streamEnded = false;
     base_type::open({}, static_cast<size_t>(-1), source->displayPath());
 }
 
@@ -42,25 +42,23 @@ size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
     if (data && size >= _bufSize)
         return inflateInto(data, size);
 
-    // Small read, skip or refill. A large skip goes through the buffer chunk by chunk.
+    if (!data && size > 0) {
+        // Skip: inflate into a scratch chunk and drop it.
+        std::array<char, 16 * 1024> chunk;
+        size_t bytesSkipped = 0;
+        while (bytesSkipped < size && !_streamEnded)
+            bytesSkipped += inflateInto(chunk.data(), std::min(size - bytesSkipped, chunk.size()));
+        return bytesSkipped;
+    }
+
+    // Small read or refill, through the buffer.
     if (_bufSize == 0)
-        _bufSize = ON_DEMAND_BUFFER_SIZE; // Skips and refills need a buffer to inflate into.
+        _bufSize = ON_DEMAND_BUFFER_SIZE; // readUntil and readInPlace need a buffer to hand out.
     if (!_buf)
         _buf = std::make_unique_for_overwrite<char[]>(_bufSize);
-    size_t bytesDone = 0;
-    while (true) {
-        size_t bytesBuffered = inflateInto(_buf.get(), _bufSize);
-        buffer->reset(_buf.get(), _buf.get(), _buf.get() + bytesBuffered);
-        size_t chunkSize = std::min(size - bytesDone, bytesBuffered);
-        if (data) {
-            buffer->read(static_cast<char *>(data) + bytesDone, chunkSize);
-        } else {
-            buffer->skip(chunkSize);
-        }
-        bytesDone += chunkSize;
-        if (bytesDone == size || _streamEnded)
-            return bytesDone;
-    }
+    size_t bytesBuffered = inflateInto(_buf.get(), _bufSize);
+    buffer->reset(_buf.get(), _buf.get(), _buf.get() + bytesBuffered);
+    return data ? buffer->read(data, std::min(size, bytesBuffered)) : 0;
 }
 
 void ZlibInputStream::_close(bool canThrow) {

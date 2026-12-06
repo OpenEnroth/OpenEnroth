@@ -11,8 +11,8 @@
 #include "Utility/Streams/OutputStream.h"
 
 /**
- * @param size                          Size of the data.
- * @return                              Data for `testInPlaceMixed`, the alphabet repeated over and over.
+ * @param size                          Length of the result.
+ * @return                              The alphabet repeated over and over, for `testInPlaceMixed`.
  */
 inline std::string inPlaceTestData(size_t size) {
     std::string result;
@@ -57,8 +57,7 @@ inline void testInPlaceMixed(InputStream *input, std::string_view data) {
  *
  * @param output                        Stream to write into.
  * @param data                          Data to write, more than fits into the stream's buffer.
- * @param readBack                      Called after the stream is closed, returns what ended up written. The result
- *                                      can't point into anything the close released.
+ * @param readBack                      Called after the stream is closed, returns what ended up written.
  */
 template<class ReadBack>
 void testInPlaceMixed(OutputStream *output, std::string_view data, ReadBack readBack) {

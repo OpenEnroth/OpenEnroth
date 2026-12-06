@@ -5,11 +5,11 @@
 #include <cassert>
 #include <algorithm>
 #include <array>
-#include <exception>
 #include <limits>
 #include <memory>
 
 #include "Utility/Exception.h"
+#include "Utility/ScopeGuard.h"
 
 static constexpr size_t ON_DEMAND_BUFFER_SIZE = 64 * 1024;
 
@@ -41,17 +41,15 @@ void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
     if (size == 0 && _bufSize == 0)
         _bufSize = ON_DEMAND_BUFFER_SIZE; // writeInPlace needs a buffer to hand out.
 
+    deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
     if (size < _bufSize) {
-        // Small write, or making room for writeInPlace: fill the buffer, compress it, and buffer the rest.
-        size_t head = buffer->write(data, buffer->remaining());
-        deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
+        // Small write, or making room for writeInPlace: buffer the data.
         if (!_buf)
             _buf = std::make_unique_for_overwrite<char[]>(_bufSize);
         buffer->reset(_buf.get(), _buf.get(), _buf.get() + _bufSize);
-        buffer->write(static_cast<const char *>(data) + head, size - head);
+        buffer->write(data, size);
     } else {
-        // Large write, or no buffer: compress what's buffered, then the data straight from the caller.
-        deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
+        // Large write, or no buffer: compress the data straight from the caller.
         deflateToTarget(data, size, Z_NO_FLUSH);
         if (_buf)
             buffer->reset(_buf.get(), _buf.get(), _buf.get() + _bufSize);
@@ -61,31 +59,28 @@ void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
 void ZlibOutputStream::_flush(Buffer *buffer) {
     deflateToTarget(buffer->start(), buffer->used(), Z_SYNC_FLUSH);
     buffer->commit();
-    _target->flush();
 }
 
 void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
     assert(isOpen());
 
-    std::exception_ptr error;
+    MM_AT_SCOPE_EXIT({
+        if (_zstream) {
+            deflateEnd(_zstream.get());
+            _zstream.reset();
+        }
+        _buf.reset();
+        _bufSize = 0;
+        _target = nullptr;
+        base_type::_close(buffer, canThrow);
+    });
+
     try {
         deflateToTarget(buffer->start(), buffer->used(), Z_FINISH);
     } catch (...) {
-        error = std::current_exception();
+        if (canThrow)
+            throw;
     }
-
-    if (_zstream) {
-        deflateEnd(_zstream.get());
-        _zstream.reset();
-    }
-    _buf.reset();
-    _bufSize = 0;
-    _target = nullptr;
-
-    base_type::_close(buffer, canThrow);
-
-    if (error && canThrow)
-        std::rethrow_exception(error);
 }
 
 void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushMode) {
@@ -122,7 +117,7 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
             }
         } while (size > 0 || _zstream->avail_out == 0);
     } catch (...) {
-        // The rest of the data never reached deflate, so a zlib stream finished later would read back without it.
+        // What didn't make it through deflate into the target would be missing from a zlib stream finished later.
         deflateEnd(_zstream.get());
         _zstream.reset();
         throw;
