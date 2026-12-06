@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <climits>
+
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Layout/LeafBox.h"
@@ -14,30 +17,40 @@ UNIT_TEST(LayoutBox, LeafDefaults) {
 }
 
 UNIT_TEST(LayoutBox, SizesAreConsistent) {
-    // The maximum should never be reported below the minimum.
+    // The maximum should never be reported below the minimum, and no size above `MAX_LAYOUT_SIZE`.
     LeafBox box;
     box.setMinSize({10, 20});
     box.setMaxSize({50, 10});
 
     EXPECT_EQ(box.minSize(), Sizei(10, 20));
     EXPECT_EQ(box.maxSize(), Sizei(50, 20));
+
+    box.setMinSize({INT_MAX, 20});
+    box.setMaxSize({INT_MAX, INT_MAX});
+
+    EXPECT_EQ(box.minSize(), Sizei(MAX_LAYOUT_SIZE, 20));
+    EXPECT_EQ(box.maxSize(), Sizei(MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE));
 }
 
 UNIT_TEST(LayoutBox, HeightForWidth) {
-    // A leaf box should report the height its function returns, and its minimum height without one.
+    // A leaf box should report the height its function returns, kept within its minimum and maximum heights, and its
+    // minimum height without a function.
     LeafBox box;
-    box.setMinSize({100, 30});
+    box.setMinSize({0, 10});
+    box.setMaxSize({MAX_LAYOUT_SIZE, 50});
 
     EXPECT_FALSE(box.hasHeightForWidth());
-    EXPECT_EQ(box.heightForWidth(50), 30);
+    EXPECT_EQ(box.heightForWidth(100), 10);
 
-    int area = 600;
+    int area = 3000;
     box.setData(&area);
-    box.setHeightForWidth([](const LeafBox *box, int width) { return *static_cast<int *>(box->data()) / width; });
+    box.setHeightForWidth([](const LeafBox *leaf, int width) { return *static_cast<int *>(leaf->data()) / std::max(width, 1); });
 
     EXPECT_TRUE(box.hasHeightForWidth());
-    EXPECT_EQ(box.heightForWidth(50), 12);
-    EXPECT_EQ(box.heightForWidth(20), 30);
+    EXPECT_EQ(box.heightForWidth(100), 30);
+    EXPECT_EQ(box.heightForWidth(1000), 10);
+    EXPECT_EQ(box.heightForWidth(10), 50);
+    EXPECT_EQ(box.heightForWidth(0), 50);
 }
 
 UNIT_TEST(LayoutBox, SizesFollowChanges) {

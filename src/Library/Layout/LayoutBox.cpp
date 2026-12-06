@@ -33,7 +33,9 @@ bool LayoutBox::hasHeightForWidth() const {
 }
 
 int LayoutBox::heightForWidth(int width) const {
-    return minSize().h;
+    assert(width >= 0);
+
+    return std::clamp(calculateHeightForWidth(width), minSize().h, maxSize().h);
 }
 
 void LayoutBox::layout(const Recti &geometry) {
@@ -60,6 +62,10 @@ void LayoutBox::polish() {
         layout(_geometry);
 }
 
+int LayoutBox::calculateHeightForWidth(int width) const {
+    return minSize().h;
+}
+
 void LayoutBox::appendChild(LayoutBox *child) {
     assert(child && !child->_parent);
     for (LayoutBox *box = this; box; box = box->_parent)
@@ -73,8 +79,12 @@ void LayoutBox::appendChild(LayoutBox *child) {
 const LayoutBox::Sizes &LayoutBox::sizes() const {
     if (!_sizesValid) {
         _sizes = calculateSizes();
-        _sizes.max.w = std::max(_sizes.max.w, _sizes.min.w);
-        _sizes.max.h = std::max(_sizes.max.h, _sizes.min.h);
+        assert(_sizes.min.w >= 0 && _sizes.min.h >= 0);
+
+        _sizes.min.w = std::min(_sizes.min.w, MAX_LAYOUT_SIZE);
+        _sizes.min.h = std::min(_sizes.min.h, MAX_LAYOUT_SIZE);
+        _sizes.max.w = std::clamp(_sizes.max.w, _sizes.min.w, MAX_LAYOUT_SIZE);
+        _sizes.max.h = std::clamp(_sizes.max.h, _sizes.min.h, MAX_LAYOUT_SIZE);
         _sizesValid = true;
     }
     return _sizes;

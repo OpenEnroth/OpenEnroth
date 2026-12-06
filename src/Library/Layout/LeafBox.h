@@ -16,15 +16,15 @@ class LeafBox : public LayoutBox {
     /**
      * @param function                  Function for `heightForWidth()` to call, or null for a box whose height
      *                                  doesn't depend on its width. It usually finds its object through
-     *                                  `data()`.
+     *                                  `data()`, and has to cope with any width from zero up.
      */
     void setHeightForWidth(HeightForWidthFunction function);
 
     [[nodiscard]] virtual bool hasHeightForWidth() const override;
-    [[nodiscard]] virtual int heightForWidth(int width) const override;
 
  protected:
     [[nodiscard]] virtual Sizes calculateSizes() const override;
+    [[nodiscard]] virtual int calculateHeightForWidth(int width) const override;
 
  private:
     Sizei _minSize;

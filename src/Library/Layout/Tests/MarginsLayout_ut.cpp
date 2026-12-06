@@ -1,10 +1,12 @@
+#include <climits>
+
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Layout/LeafBox.h"
 #include "Library/Layout/MarginsLayout.h"
 
-static int heightForArea1000(const LeafBox *box, int width) {
-    return 1000 / width;
+static int wrappedTextHeight(const LeafBox *box, int width) {
+    return width < 50 ? 40 : 20;
 }
 
 UNIT_TEST(MarginsLayout, Sizes) {
@@ -12,7 +14,7 @@ UNIT_TEST(MarginsLayout, Sizes) {
     // should stay that way.
     LeafBox leaf;
     leaf.setMinSize({10, 20});
-    leaf.setMaxSize({50, MAX_LAYOUT_SIZE});
+    leaf.setMaxSize({50, INT_MAX});
     MarginsLayout layout;
     layout.setMargins({1, 2, 3, 4});
     layout.setChild(&leaf);
@@ -70,20 +72,22 @@ UNIT_TEST(MarginsLayout, SetChild) {
 }
 
 UNIT_TEST(MarginsLayout, HeightForWidth) {
-    // The height for a width should come from the child, asked at the width that's left inside the margins.
+    // The height for a width should come from the child, asked at the width that's left inside the margins, and at
+    // zero when the margins leave none.
     LeafBox leaf;
-    leaf.setMinSize({50, 20});
+    leaf.setMinSize({10, 10});
     MarginsLayout layout;
     layout.setMargins({5, 1, 5, 2});
     layout.setChild(&leaf);
 
     EXPECT_FALSE(layout.hasHeightForWidth());
-    EXPECT_EQ(layout.heightForWidth(110), 23);
+    EXPECT_EQ(layout.heightForWidth(60), 13);
 
-    leaf.setHeightForWidth(&heightForArea1000);
+    leaf.setHeightForWidth(&wrappedTextHeight);
     EXPECT_TRUE(layout.hasHeightForWidth());
-    EXPECT_EQ(layout.heightForWidth(110), 13);
     EXPECT_EQ(layout.heightForWidth(60), 23);
+    EXPECT_EQ(layout.heightForWidth(59), 43);
+    EXPECT_EQ(layout.heightForWidth(4), 43);
 }
 
 UNIT_TEST(MarginsLayout, HiddenChild) {
@@ -92,7 +96,7 @@ UNIT_TEST(MarginsLayout, HiddenChild) {
     LeafBox leaf;
     leaf.setMinSize({10, 10});
     leaf.setMaxSize({30, 30});
-    leaf.setHeightForWidth(&heightForArea1000);
+    leaf.setHeightForWidth(&wrappedTextHeight);
     MarginsLayout layout;
     layout.setMargins({1, 2, 3, 4});
     layout.setChild(&leaf);

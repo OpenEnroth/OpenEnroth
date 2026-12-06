@@ -34,10 +34,10 @@ bool LeafBox::hasHeightForWidth() const {
     return _heightForWidth != nullptr;
 }
 
-int LeafBox::heightForWidth(int width) const {
-    return _heightForWidth ? _heightForWidth(this, width) : LayoutBox::heightForWidth(width);
-}
-
 LayoutBox::Sizes LeafBox::calculateSizes() const {
     return {_minSize, _maxSize};
+}
+
+int LeafBox::calculateHeightForWidth(int width) const {
+    return _heightForWidth ? _heightForWidth(this, width) : LayoutBox::calculateHeightForWidth(width);
 }
