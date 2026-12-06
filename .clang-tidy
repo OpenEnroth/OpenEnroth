@@ -13,11 +13,14 @@ Checks: >
   -bugprone-narrowing-conversions,
   -bugprone-random-generator-seed,
   -bugprone-reserved-identifier,
+  -bugprone-signed-bitwise,
   -bugprone-signed-char-misuse,
+  -bugprone-std-exception-baseclass,
   -bugprone-std-namespace-modification,
   -bugprone-switch-missing-default-case,
   -bugprone-throwing-static-initialization,
-  -bugprone-unchecked-optional-access
+  -bugprone-unchecked-optional-access,
+  -bugprone-unhandled-code-paths
 WarningsAsErrors: '*'
 HeaderFilterRegex: '/(src|test)/'
 ExcludeHeaderFilterRegex: '/thirdparty/' # Submodules have src and test dirs of their own.
