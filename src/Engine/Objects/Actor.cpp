@@ -4166,7 +4166,7 @@ static MonsterTier rollMonsterTier(int difficulty) {
 }
 
 /**
- * A spawn point's encounter with its monster count rolled. Tiers are rolled as each monster spawns.
+ * A spawn point's encounter and its monster count. Monster tiers are picked as each monster spawns.
  */
 struct RolledEncounter {
     const SpawnPoint *spawn = nullptr;
@@ -4181,11 +4181,11 @@ struct RolledEncounter {
  * @param count                         Number of monsters before `spawn_count_multiplier` applies, -1 for one if
  *                                      `spawn.fixedMonsterTier` is set, or a roll in the encounter's count range
  *                                      if not.
- * @return                              The spawn point's encounter with its count rolled, or `std::nullopt` if it
+ * @return                              The spawn point's encounter with its monster count, or `std::nullopt` if it
  *                                      spawns nothing.
  */
 static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, const SpawnPoint &spawn,
-                                                    int count) {
+                                                    int count = -1) {
     assert(spawn.type == OBJECT_Actor);
     assert(spawn.encounterIndex >= 0 && spawn.encounterIndex < mapData.encounters.size());
 
@@ -4223,7 +4223,7 @@ static int multipliedSpawnCount(int count) {
 
 /**
  * @param roll                          Encounter returned by `rollEncounter`.
- * @param count                         Number of monsters to spawn, used instead of `roll.count`.
+ * @param count                         Number of monsters to spawn.
  * @param attributes                    Attributes to add to the monsters. Indoors, a monster gets them only if a
  *                                      random spot next to it is over a floor in the same sector.
  */
@@ -4296,7 +4296,7 @@ void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spaw
         if (spawn.type == OBJECT_Sprite) {
             SpawnRandomTreasure(mapData, spawn);
         } else if (spawn.type == OBJECT_Actor) {
-            if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn, -1)) {
+            if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn)) {
                 int totalCount = multipliedSpawnCount(roll->count);
                 spawnRolledEncounter(*roll, std::min(totalCount, roll->count)); // A multiplier below 1 spawns fewer.
                 if (totalCount > roll->count)
