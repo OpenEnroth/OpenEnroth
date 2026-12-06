@@ -61,6 +61,7 @@ UNIT_TEST(FileSystem, InaccessiblePathsAreRefused) {
         expectNotAccessible([&] { (void) fs.remove(path); }, path);
         expectNotAccessible([&] { (void) fs.openForReading(path); }, path);
         expectNotAccessible([&] { (void) fs.openForWriting(path); }, path);
+        EXPECT_EQ(fs.displayPath(path), path);
     }
 }
 

@@ -58,7 +58,8 @@ class FileSystem {
     /**
      * @param path                      Path to a file or a folder to get information for.
      * @return                          Information for a file or directory at `path`. `FileStat::type` will be set to
-     *                                  `FILE_INVALID` if `path` doesn't exist or can't be checked.
+     *                                  `FILE_INVALID` if `path` doesn't exist, can't be checked, or is neither a file
+     *                                  nor a directory.
      */
     [[nodiscard]] FileStat stat(PathView path) const noexcept;
 

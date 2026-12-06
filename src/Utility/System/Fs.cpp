@@ -56,7 +56,7 @@ FileStat fs::stat(PathView path) noexcept {
     return FileStat(isRegular ? FILE_REGULAR : FILE_DIRECTORY, size);
 }
 
-PathView fs::walk(PathView path, PathView *tail) {
+PathView fs::walk(PathView path, PathView *tail) noexcept {
     std::string_view lastSegment;
     for (std::string_view segment : path.split()) {
         if (!exists(path.headAt(segment))) {

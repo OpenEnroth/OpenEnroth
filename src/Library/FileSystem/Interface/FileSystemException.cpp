@@ -42,10 +42,10 @@ static std::string formatMessage(const FileSystem *fs, FileSystemError error, No
     }
 }
 
-FileSystemException::FileSystemException(const FileSystem *fs, FileSystemError error, NormalPathView path) :
-    Exception("{}", formatMessage(fs, error, path))
-{}
-
 [[noreturn]] void FileSystemException::raise(const FileSystem *fs, FileSystemError error, NormalPathView path) {
     throw FileSystemException(fs, error, path);
 }
+
+FileSystemException::FileSystemException(const FileSystem *fs, FileSystemError error, NormalPathView path) :
+    Exception("{}", formatMessage(fs, error, path))
+{}

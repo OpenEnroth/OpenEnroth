@@ -219,14 +219,22 @@ UNIT_TEST(LowercaseFileSystem, RemoveDeep) {
 UNIT_TEST(LowercaseFileSystem, DirectoryRemovedFromBase) {
     // Calls under a directory removed from the base after its parent was listed should treat the directory as empty.
     MemoryFileSystem base("ram");
-    base.write("A/b", Blob::fromString("b"));
     LowercaseFileSystem fs(&base);
-    EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({{"a", FILE_DIRECTORY}}));
-    base.remove("A");
+    auto removeAfterListing = [&] {
+        base.write("A/b", Blob::fromString("b"));
+        fs.refresh();
+        EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({{"a", FILE_DIRECTORY}}));
+        base.remove("A");
+    };
 
+    removeAfterListing();
     EXPECT_FALSE(fs.exists("a/b"));
+    removeAfterListing();
     EXPECT_EQ(fs.stat("a/b"), FileStat());
+    removeAfterListing();
     EXPECT_EQ(fs.displayPath("a/b"), "ram://A/b");
+    removeAfterListing();
     EXPECT_THAT([&] { (void) fs.read("a/b"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("'ram://A/b'")));
+    removeAfterListing();
     EXPECT_TRUE(fs.ls("a").empty());
 }
