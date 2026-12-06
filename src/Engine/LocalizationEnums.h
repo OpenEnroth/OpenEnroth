@@ -227,7 +227,7 @@ enum class LstrId {
     LSTR_223 = 223,                                      // ""
     LSTR_224 = 224,                                      // ""
     LSTR_GRANDMASTER = 225,                              // "Grandmaster"
-    LSTR_GAMMA_CONTROLS_THE_RELATIVE_BRIGHTNESS = 226,   // "Gamma controls the relative ""brightness"" of the game.  May vary depending on..."
+    LSTR_GAMMA_CONTROLS_THE_RELATIVE_BRIGHTNESS = 226,   // "Gamma controls the relative "brightness" of the game.  May vary depending on..."
     LSTR_THURSDAY = 227,                                 // "Thursday"
     LSTR_HAMMERHANDS = 228,                              // "Hammerhands"
     LSTR_PAIN_REFLECTION = 229,                          // "Pain Reflection"
