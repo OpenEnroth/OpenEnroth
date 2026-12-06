@@ -102,6 +102,14 @@ struct Party {
     void switchToNextActiveCharacter();
 
     /**
+     * Makes a character active out of turn, for a screen they opened. In real time the character it replaces gets
+     * their place in the rotation back, so that `switchToNextActiveCharacter()` can pick them once the screen closes.
+     *
+     * @param characterIndex            0-based index of the character to make active.
+     */
+    void setActiveCharacterOutOfTurn(int characterIndex);
+
+    /**
      * @offset 0x497FC5
      */
     bool checkPartyPerceptionAgainstCurrentMap();
