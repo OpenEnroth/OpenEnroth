@@ -2137,8 +2137,7 @@ void CastSpellInfoHelpers::castSpell() {
                         } else {
                             event = pOutdoor->face(spell_targeted_at).eventId;
                         }
-                        // Vanilla MM7 runs this event for the active character. In real time the caster's recovery has
-                        // already moved that slot on.
+                        // Vanilla MM7 runs this event for the active character, who need not be the caster.
                         runEvent(EvtContext(EVT_SOURCE_MAP, event, spell_targeted_at, pCastSpell->casterCharacterIndex));
                     }
                     break;
