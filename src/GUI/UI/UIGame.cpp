@@ -567,6 +567,11 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         return;
 
     if (current_screen_type == SCREEN_CHEST) {
+        if (!pParty->hasActiveCharacter()) {
+            if (player->CanAct())
+                pParty->setActiveCharacterIndex(uPlayerID); // Recovering or not, as this screen pauses recovery.
+            return;
+        }
         if (pParty->activeCharacterIndex() == uPlayerID) {
             current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
             current_screen_type = SCREEN_CHEST_INVENTORY;
