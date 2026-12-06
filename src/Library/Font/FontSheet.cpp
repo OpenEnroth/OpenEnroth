@@ -16,8 +16,8 @@ RgbaImage renderFontSheet(const Font &font) {
     int columns = 16;
     int rows = std::max(1, (font.size() + columns - 1) / columns);
     int rowHeight = std::max(1, font.height());
-    uint64_t sheetBytes = uint64_t(cellWidth) * columns * rowHeight * rows * sizeof(Color);
-    if (sheetBytes > static_cast<uint64_t>(std::numeric_limits<int>::max())) // Image sizes are ints.
+    uint64_t sheetPixels = uint64_t(cellWidth) * columns * rowHeight * rows;
+    if (sheetPixels > static_cast<uint64_t>(std::numeric_limits<int>::max())) // Image's pixel count is an int.
         throw Exception("Cannot render a sheet of {} glyphs {} pixels high, it's too big", font.size(), font.height());
     RgbaImage image = RgbaImage::solid(Color(0, 0, 0, 255), cellWidth * columns, rowHeight * rows);
 

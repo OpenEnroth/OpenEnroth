@@ -2,7 +2,7 @@
 
 #include <cassert>
 #include <cstdlib>
-#include <cstring>
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -43,8 +43,7 @@ Font FontBuilder::build() && {
 
     std::unique_ptr<uint8_t, FreeDeleter> pixels(static_cast<uint8_t *>(std::malloc(size)));
     for (size_t i = 0; i < _images.size(); i++)
-        if (!_images[i].pixels().empty())
-            std::memcpy(pixels.get() + offsets[i], _images[i].pixels().data(), _images[i].pixels().size());
+        std::ranges::copy(_images[i].pixels(), pixels.get() + offsets[i]);
 
     Font result = Font::fromData(_height, std::move(_characters), std::move(_metrics), std::move(offsets),
                                  Blob::fromMalloc(std::move(pixels), size));

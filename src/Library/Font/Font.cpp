@@ -29,9 +29,6 @@ Font Font::fromData(int height, std::vector<char32_t> characters, std::vector<Gl
 }
 
 Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
-    if (lodFont.height() == 0)
-        return Font();
-
     FontBuilder font(lodFont.height());
     for (int c = 0; c <= 255; c++) {
         if (!lodFont.supports(static_cast<char>(c)))
