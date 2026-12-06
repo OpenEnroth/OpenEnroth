@@ -291,6 +291,8 @@ bool IsWindowSwitchable() {
         || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION) {
         return false;
     }
+    if (std::ranges::any_of(pParty->pCharacters, [](const Character &character) { return character.owedRecovery > 0_ticks; }))
+        return false; // A screen opened by Telekinesis closes back to the game screen, where its recovery starts.
     return true;
 }
 
@@ -540,6 +542,7 @@ void Game::processQueuedMessages() {
                                     onEscape();
                                     continue;
                                 case SCREEN_CHEST_INVENTORY:
+                                    pParty->switchToNextActiveCharacter(); // The pack view lets a dead or recovering character be picked.
                                     current_screen_type = SCREEN_CHEST;
                                     continue;
                                 case SCREEN_CHEST:
@@ -1377,7 +1380,8 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_CHEST_ClickItem:
                 if (current_screen_type == SCREEN_CHEST_INVENTORY) {
-                    pParty->activeCharacter().OnInventoryLeftClick();
+                    if (pParty->hasActiveCharacter())
+                        pParty->activeCharacter().OnInventoryLeftClick();
                     continue;
                 }
                 Chest::OnChestLeftClick();
@@ -1452,6 +1456,7 @@ void Game::processQueuedMessages() {
         }
     }
     CastSpellInfoHelpers::castSpell();
+    CastSpellInfoHelpers::chargeOwedRecovery();
 }
 
 //----- (0046A14B) --------------------------------------------------------
