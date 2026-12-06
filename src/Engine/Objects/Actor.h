@@ -302,7 +302,7 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
  * @param attributes                    Attributes to add to the monsters. Indoors, a monster gets them only if a
  *                                      random spot next to it is over a floor in the same sector.
  */
-void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count = -1, ActorAttributes attributes = {});
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, ActorAttributes attributes = {});
 
 /**
  * Spawns the monsters and treasure of a map's spawn points. The monsters that `spawn_count_multiplier` adds are

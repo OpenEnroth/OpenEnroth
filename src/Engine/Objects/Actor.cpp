@@ -4214,10 +4214,10 @@ static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, cons
 
 /**
  * @param count                         Number of monsters before `spawn_count_multiplier` applies.
- * @return                              `count` times the multiplier, rounded up and at least 1.
+ * @return                              `count` times the multiplier, rounded up.
  */
 static int multipliedSpawnCount(int count) {
-    return std::max(1, static_cast<int>(std::ceil(count * engine->config->gameplay.SpawnCountMultiplier.value()))); // TODO(captainurist): A NaN or out-of-range multiplier makes the cast undefined.
+    return static_cast<int>(std::ceil(count * engine->config->gameplay.SpawnCountMultiplier.value())); // TODO(captainurist): Casting a huge product is undefined.
 }
 
 /**
@@ -4297,7 +4297,7 @@ void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spaw
         } else if (spawn.type == OBJECT_Actor) {
             if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn)) {
                 int totalCount = multipliedSpawnCount(roll->count);
-                spawnRolledEncounter(*roll, std::min(totalCount, roll->count)); // TODO(captainurist): A multiplier below 1 spawns fewer, which shifts later spawn points' ids.
+                spawnRolledEncounter(*roll, roll->count);
                 if (totalCount > roll->count)
                     extras.emplace_back(*roll, totalCount - roll->count);
             }
