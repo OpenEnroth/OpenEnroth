@@ -5,6 +5,7 @@
 
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/FileInputStream.h"
+#include "Utility/Streams/Tests/InPlaceTests.h"
 #include "Utility/System/Fs.h"
 
 UNIT_TEST(FileInputStream, Skip) {
@@ -365,5 +366,16 @@ UNIT_TEST(FileInputStream, PositionResetsOnReopen) {
     EXPECT_EQ(in.position(), 0u);
     EXPECT_EQ(in.size(), 7u);
     in.close();
+}
+
+UNIT_TEST(FileInputStream, ReadInPlace) {
+    // readInPlace should refill an empty file buffer, and hand out the whole file in order when mixed with plain reads.
+    std::string data = inPlaceTestData(1000);
+    Path tmpfile = Path("tmp_readinplace_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).write(data);
+
+    FileInputStream input(tmpfile, 64);
+    testInPlaceMixed(&input, data);
 }
 

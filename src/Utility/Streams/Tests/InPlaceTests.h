@@ -11,6 +11,17 @@
 #include "Utility/Streams/OutputStream.h"
 
 /**
+ * @param size                          Size of the data.
+ * @return                              Data for `testInPlaceMixed`, the alphabet repeated over and over.
+ */
+inline std::string inPlaceTestData(size_t size) {
+    std::string result;
+    for (size_t i = 0; i < size; i++)
+        result += static_cast<char>('a' + i % 26);
+    return result;
+}
+
+/**
  * Reads the whole stream with `readInPlace` mixed with plain reads, and checks that it holds the given data and that
  * `readInPlace` had to refill the stream's buffer.
  *
