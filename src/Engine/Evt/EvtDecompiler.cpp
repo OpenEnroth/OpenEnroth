@@ -126,12 +126,6 @@ class FunctionPrinter {
         if (ir.opcode == EVENT_SetCanShowDialogItem)
             return fmt::format("visible = {}", ir.data.can_show_npc_dialogue ? "true" : "false");
 
-        if (ir.opcode == EVENT_OnCanShowDialogItemCmp) { // The function of a topic checks a variable the way an event does.
-            EvtInstruction compare = ir;
-            compare.opcode = EVENT_Compare;
-            return compare.scriptCall();
-        }
-
         return ir.scriptCall();
     }
 
