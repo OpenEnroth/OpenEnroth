@@ -897,6 +897,7 @@ GAME_TEST(Issues, Issue2786a) {
             sum += character.GetActualResistance(resistance);
         return sum;
     };
+    auto activeTape = tapes.activeCharacterIndex();
     auto casterTape = charTapes.custom(0, resistanceSum);
     auto nextTape = charTapes.custom(1, resistanceSum);
     engine->config->debug.NoActors.setValue(true);
@@ -912,6 +913,7 @@ GAME_TEST(Issues, Issue2786a) {
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
 
+    EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(casterTape.delta(), 2);
     EXPECT_EQ(nextTape.delta(), 0);
 }
@@ -945,7 +947,6 @@ GAME_TEST(Issues, Issue2786c) {
     auto activeTape = tapes.activeCharacterIndex();
     auto hpTape = tapes.totalHp();
     auto screenTape = tapes.screen();
-    auto soundsTape = tapes.sounds();
     auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -962,7 +963,6 @@ GAME_TEST(Issues, Issue2786c) {
     ASSERT_EQ(trappedTape, tape(true, false));
     EXPECT_EQ(hpTape.delta(), 0); // The trap didn't go off.
     EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
-    EXPECT_CONTAINS(soundNames(soundsTape), "GM201a"); // The caster's voice.
 }
 
 GAME_TEST(Issues, Issue2786d) {
@@ -1006,7 +1006,7 @@ GAME_TEST(Issues, Issue2786e) {
     engine->config->debug.AllMagic.setValue(true);
     for (int i = 1; i < 4; i++) {
         pParty->pCharacters[i].SetCondDeadWithBlockCheck(false);
-        pParty->pCharacters[i].conditions.set(CONDITION_DISEASE_WEAK, pParty->GetPlayingTime()); // The well cures it.
+        pParty->pCharacters[i].conditions.set(CONDITION_DISEASE_WEAK, pParty->GetPlayingTime()); // The well clears every condition of a diseased drinker.
     }
     game.teleportTo(MAP_ERATHIA, Vec3f(-5872, 5300, 649), 90, -45); // Facing a well.
     test.startTaping();
@@ -1020,7 +1020,7 @@ GAME_TEST(Issues, Issue2786e) {
     EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_DEAD}));
 }
 
-GAME_TEST(Issues, Issue2786g) {
+GAME_TEST(Issues, Issue2786f) {
     // Telekinesis on a guild door turned the caster away when the next character in line wasn't a member.
     auto houseTape = tapes.house();
     auto activeTape = tapes.activeCharacterIndex();
@@ -1045,7 +1045,7 @@ GAME_TEST(Issues, Issue2786g) {
     EXPECT_CONTAINS(textTape.flatten(), "Buy Spells");
 }
 
-GAME_TEST(Issues, Issue2786h) {
+GAME_TEST(Issues, Issue2786g) {
     // An item picked up with Telekinesis went to the next character in line, not to the caster.
     auto casterItemsTape = charTapes.custom(0, [](const Character &character) { return character.inventory.size(); });
     auto nextItemsTape = charTapes.custom(1, [](const Character &character) { return character.inventory.size(); });
@@ -1066,7 +1066,7 @@ GAME_TEST(Issues, Issue2786h) {
     EXPECT_EQ(nextItemsTape.delta(), 0);
 }
 
-GAME_TEST(Issues, Issue2786i) {
+GAME_TEST(Issues, Issue2786h) {
     // A corpse looted with Telekinesis gave its item to the next character in line, not to the caster.
     auto casterItemsTape = charTapes.custom(0, [](const Character &character) { return character.inventory.size(); });
     auto nextItemsTape = charTapes.custom(1, [](const Character &character) { return character.inventory.size(); });
@@ -1089,7 +1089,7 @@ GAME_TEST(Issues, Issue2786i) {
     EXPECT_EQ(nextItemsTape.delta(), 0);
 }
 
-GAME_TEST(Issues, Issue2786j) {
+GAME_TEST(Issues, Issue2786i) {
     // Telekinesis on a dungeon exit played the leave-dungeon line on the next character in line, not the caster.
     auto screenTape = tapes.screen();
     auto activeTape = tapes.activeCharacterIndex();
@@ -1110,12 +1110,14 @@ GAME_TEST(Issues, Issue2786j) {
     EXPECT_CONTAINS(soundNames(soundsTape), "GM240e"); // The caster's voice.
 }
 
-GAME_TEST(Issues, Issue2786k) {
-    // In turn-based mode, a chest opened with Telekinesis should let the caster take items with Space.
+GAME_TEST(Issues, Issue2786j) {
+    // In turn-based mode, Space on a chest opened with Telekinesis put the items in the next character's pack, not in
+    // the caster's.
     auto activeTape = tapes.activeCharacterIndex();
     auto screenTape = tapes.screen();
     auto turnBasedTape = tapes.turnBasedMode();
     auto casterItemsTape = charTapes.custom(0, [](const Character &character) { return character.inventory.size(); });
+    auto nextItemsTape = charTapes.custom(1, [](const Character &character) { return character.inventory.size(); });
     auto chestItemsTape = tapes.custom([] { return vChests[1].inventory.size(); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -1135,50 +1137,57 @@ GAME_TEST(Issues, Issue2786k) {
     game.tick();
 
     EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_EQ(activeTape, tape(0, 1)); // Closing the chest hands the turn to the next character.
+    EXPECT_EQ(activeTape, tape(0, 1)); // The cast passed the turn, closing the chest makes the next character active.
     EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME));
     EXPECT_EQ(chestItemsTape.delta(), -1);
     EXPECT_EQ(casterItemsTape.delta(), 1);
+    EXPECT_EQ(nextItemsTape.delta(), 0);
+}
+
+GAME_TEST(Issues, Issue2786k) {
+    // In turn-based mode, a caster kept active on a chest opened with Telekinesis should not drink a potion while a
+    // monster or another character heads the queue.
+    for (bool alone : {true, false}) {
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto screenTape = tapes.screen();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue[0].uPackedID; });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        engine->config->debug.AllMagic.setValue(true);
+        if (alone)
+            for (int i = 1; i < 4; i++)
+                pParty->pCharacters[i].SetCondDeadWithBlockCheck(false);
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
+        pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
+        game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
+        Pid next = Pid::character(1);
+        if (alone)
+            next = Pid(OBJECT_Actor, game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id);
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
+        test.startTaping();
+        game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+        game.pointMouseAtFace(3887);
+        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.tick();
+        game.pressGuiButton("Game_Character1"); // Opens the caster's pack.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
+        game.tick();
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to drink it.
+        game.tick();
+
+        EXPECT_EQ(activeTape, tape(0));
+        EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY));
+        EXPECT_EQ(queueHeadTape, tape(Pid::character(0), next)); // The next in line keeps their turn.
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS)); // The potion stays in hand.
+    }
 }
 
 GAME_TEST(Issues, Issue2786l) {
-    // In turn-based mode, a caster kept active on a chest opened with Telekinesis should not drink a potion on a
-    // monster's turn.
-    auto activeTape = tapes.activeCharacterIndex();
-    auto screenTape = tapes.screen();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue[0].uPackedID; });
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    engine->config->debug.AllMagic.setValue(true);
-    for (int i = 1; i < 4; i++)
-        pParty->pCharacters[i].SetCondDeadWithBlockCheck(false);
-    pParty->pCharacters[0].inventory.clear();
-    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
-    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
-    Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY);
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
-    test.startTaping();
-    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
-    game.pointMouseAtFace(3887);
-    game.pressAndReleaseButton(BUTTON_LEFT);
-    game.tick();
-    game.pressGuiButton("Game_Character1"); // Opens the caster's pack.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
-    game.tick();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to drink it.
-    game.tick();
-
-    EXPECT_EQ(activeTape, tape(0));
-    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY));
-    EXPECT_EQ(queueHeadTape, tape(Pid::character(0), Pid(OBJECT_Actor, goblin->id))); // The goblin keeps its turn.
-    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS)); // The potion stays in hand.
-}
-
-GAME_TEST(Issues, Issue2786m) {
     // The caster should react to a chest trap set off with Telekinesis.
     auto hpTape = tapes.totalHp();
     auto portraitTape = charTapes.portraits();
@@ -1200,6 +1209,51 @@ GAME_TEST(Issues, Issue2786m) {
         EXPECT_MISSES(portraitTape.slice(i), PORTRAIT_41);
         EXPECT_MISSES(portraitTape.slice(i), PORTRAIT_42);
     }
+}
+
+GAME_TEST(Issues, Issue2786m) {
+    // The caster should say the trap disarmed line on a chest opened with Telekinesis.
+    auto soundsTape = tapes.sounds();
+    auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.AllMagic.setValue(true);
+    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
+    test.startTaping();
+    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+    game.pointMouseAtFace(3887);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    ASSERT_EQ(trappedTape, tape(true, false));
+    EXPECT_CONTAINS(soundNames(soundsTape), "GM201a"); // The caster's voice.
+}
+
+GAME_TEST(Issues, Issue2786n) {
+    // A house opened with Telekinesis should hand the active slot on from the recovering caster when one of its
+    // topics moves the party to another map.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto houseTape = tapes.house();
+    auto mapTape = tapes.map();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.AllMagic.setValue(true);
+    game.teleportTo(MAP_CELESTE, Vec3f(-5776, 14700, 225), 90); // Facing the Temple of Light's door.
+    test.startTaping();
+    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+    game.pointMouseAtFace(2988);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+    game.pressGuiButton("House_Npc1");
+    game.tick();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Enter Temple of Light.
+    game.tick();
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_TEMPLE_CELESTE, HOUSE_INVALID));
+    EXPECT_EQ(mapTape, tape(MAP_CELESTE, MAP_TEMPLE_OF_THE_LIGHT));
+    EXPECT_EQ(activeTape, tape(0, 1));
 }
 
 GAME_TEST(Issues, Issue2789) {
@@ -2038,8 +2092,3 @@ GAME_TEST(Issues, Issue2998) {
     game.teleportTo(MAP_TEMPLE_OF_BAA, Vec3f(200, -600, -3072), 256); // Facing that wall from inside its room.
     EXPECT_EQ(pIndoor->faces[406].texture->name(), pIndoor->faces[408].texture->name()); // The walls on both sides of the doorway.
 }
-
-
-
-
-
