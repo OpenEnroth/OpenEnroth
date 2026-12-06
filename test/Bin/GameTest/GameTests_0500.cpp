@@ -1168,7 +1168,7 @@ GAME_TEST(Issues, Issue895) {
 // 900
 
 GAME_TEST(Issues, Issue906_773) {
-    // Issue with some use of Spellbuff Expired() - check actors cast buffs.
+    // Monsters should cast their buff spells again after the buffs run out.
     // #773: AI_SpellAttack using wrong actor buff for bless.
     auto blessTape = actorTapes.hasBuff(2, ACTOR_BUFF_BLESS);
     auto heroismTape = actorTapes.hasBuff(2, ACTOR_BUFF_HEROISM);

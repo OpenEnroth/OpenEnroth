@@ -73,10 +73,6 @@ class Time {
         return result;
     }
 
-    // TODO(captainurist): #time doesn't belong to GameTime.
-    void SetExpired() { _ticks = -1;  }
-    bool Expired() const { return _ticks < 0; }
-
     // TODO(captainurist): #time This is something to look at, we have comparisons with GameTime() in the code, they are not
     //                     the same as Valid().
     bool isValid() const { return _ticks > 0; }

@@ -22,21 +22,14 @@ struct SpellBuff {
     /**
      * @offset 0x4585CA
      */
-    bool IsBuffExpiredToTime(Time time);
+    [[nodiscard]] bool isExpired(Time now) const { return Active() && expireTime < now; }
 
     /**
      * @offset 0x42EB31
-     * Active is state where spell buff is in effect
+     * @return                          Whether the buff is applied. A buff stays applied after it runs out, until
+     *                                  it's reset.
      */
     bool Active() const { return this->expireTime.isValid(); }
-    /**
-    * Inactive is state where spell buff is not in effect (includes state expired)
-    */
-    bool Inactive() const { return !Active(); }
-    /**
-    * Expired is state where spell buff is not in effect after previously being active
-    */
-    bool Expired() const { return this->expireTime.Expired(); }
     Time &GetExpireTime() { return this->expireTime; }
 
     Time expireTime;
