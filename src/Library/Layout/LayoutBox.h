@@ -8,7 +8,8 @@
 #include "Library/Geometry/Size.h"
 
 /**
- * Width or height that a box reports as its maximum when it can grow without limit.
+ * Width or height that a box reports as its maximum when it can grow without limit. No box reports a size above it.
+ * It's far enough below the largest `int` that a hundred of them add up without overflowing.
  */
 inline constexpr int MAX_LAYOUT_SIZE = 1 << 24;
 
@@ -89,10 +90,11 @@ class LayoutBox {
 
     /**
      * @param width                     Width to get the height for.
-     * @return                          Height this box needs at the given width. For a box without height for
-     *                                  width that's the height of `minSize()`.
+     * @return                          Height this box needs at the given width, never outside the heights of
+     *                                  `minSize()` and `maxSize()`. For a box without height for width that's the
+     *                                  height of `minSize()`.
      */
-    [[nodiscard]] virtual int heightForWidth(int width) const;
+    [[nodiscard]] int heightForWidth(int width) const;
 
     /**
      * @return                          Rectangle this box got in the last `layout()` call, in the coordinates of
@@ -139,9 +141,17 @@ class LayoutBox {
 
     /**
      * @return                          Sizes of this box, as they follow from its settings and from its visible
-     *                                  children. `max` can be below `min`, the caller fixes that up.
+     *                                  children. `max` can be below `min`, and both can be above
+     *                                  `MAX_LAYOUT_SIZE`, the caller fixes that up.
      */
     [[nodiscard]] virtual Sizes calculateSizes() const = 0;
+
+    /**
+     * @param width                     Width to get the height for, zero or more.
+     * @return                          Height this box needs at the given width. It can be outside the heights of
+     *                                  `minSize()` and `maxSize()`, the caller fixes that up.
+     */
+    [[nodiscard]] virtual int calculateHeightForWidth(int width) const;
 
     /**
      * Gives every visible child its rectangle inside `geometry()` by calling `layout()` on it.

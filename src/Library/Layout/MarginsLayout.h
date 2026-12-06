@@ -28,10 +28,10 @@ class MarginsLayout : public LayoutBox {
     void setChild(LayoutBox *child);
 
     [[nodiscard]] virtual bool hasHeightForWidth() const override;
-    [[nodiscard]] virtual int heightForWidth(int width) const override;
 
  protected:
     [[nodiscard]] virtual Sizes calculateSizes() const override;
+    [[nodiscard]] virtual int calculateHeightForWidth(int width) const override;
     virtual void layoutChildren() override;
 
  private:
