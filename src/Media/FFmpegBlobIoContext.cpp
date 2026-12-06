@@ -48,10 +48,6 @@ int64_t ffSeek(void *opaque, int64_t offset, int whence) {
     return ctx->_stream.skip(pos);
 }
 
-FFmpegBlobIoContext::FFmpegBlobIoContext(Blob blob) {
-    reset(std::move(blob));
-}
-
 FFmpegBlobIoContext::~FFmpegBlobIoContext() {
     destroyAvioContext();
 }

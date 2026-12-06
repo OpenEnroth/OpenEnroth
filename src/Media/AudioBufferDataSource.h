@@ -13,6 +13,7 @@ class AudioBufferDataSource : public AudioBaseDataSource {
     virtual bool Open() override;
 
  protected:
+    Blob _blob;
     FFmpegBlobIoContext _ioContext;
 };
 

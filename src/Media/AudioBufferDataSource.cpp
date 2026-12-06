@@ -10,7 +10,7 @@ extern "C" {
 
 #include "Library/Logger/Logger.h"
 
-AudioBufferDataSource::AudioBufferDataSource(Blob buffer) : _ioContext(std::move(buffer)) {}
+AudioBufferDataSource::AudioBufferDataSource(Blob buffer) : _blob(std::move(buffer)) {}
 
 bool AudioBufferDataSource::Open() {
     if (bOpened)
@@ -20,7 +20,7 @@ bool AudioBufferDataSource::Open() {
     if (pFormatContext == nullptr)
         return false;
 
-    _ioContext.reset(Blob::share(_ioContext.blob())); // FFmpeg can leave the mp3 demuxer's checksum running on the context, and the next open would run it over a freed buffer.
+    _ioContext.reset(Blob::share(_blob)); // FFmpeg's mp3 demuxer can leave a checksum running on the AVIOContext, and the next avformat_open_input frees the buffer it reads from.
 
     pFormatContext->pb = _ioContext.avioContext();
 

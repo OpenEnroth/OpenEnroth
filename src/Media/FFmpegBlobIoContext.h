@@ -10,7 +10,6 @@ struct AVIOContext;
 class FFmpegBlobIoContext {
  public:
     FFmpegBlobIoContext() = default;
-    explicit FFmpegBlobIoContext(Blob blob);
     ~FFmpegBlobIoContext();
 
     void reset(Blob blob);
