@@ -10,11 +10,15 @@
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Evt/EvtDecompiler.h"
+#include "Engine/Evt/EvtProgram.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Resources/ResourceManager.h"
+#include "Engine/Tables/MapTable.h"
 
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -271,4 +275,19 @@ GAME_TEST(Issues, Issue3073b) {
 
     EXPECT_EQ(hammerhandsTape, tape({true, true, true, true}, {false, false, false, false}));
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+GAME_TEST(Prs, Pr3086) {
+    // Every MM7 evt file should decompile. The decompiler asserts that each function it makes runs like the event.
+    std::string scripts = decompileEvt(engine->_globalEventMap, EVT_SOURCE_GLOBAL, {});
+    for (const MapData &map : pMapTable->pInfos) {
+        std::string name = map.fileName.substr(0, map.fileName.rfind('.'));
+        EvtProgram events = EvtProgram::load(engine->resources()->eventsData(name + ".evt"));
+        scripts += decompileEvt(events, EVT_SOURCE_MAP, parseLevelStrings(engine->resources()->eventsData(name + ".str")));
+    }
+
+    int gotos = 0;
+    for (size_t pos = scripts.find("goto _"); pos != std::string::npos; pos = scripts.find("goto _", pos + 1))
+        gotos++;
+    EXPECT_EQ(gotos, 122);
 }
