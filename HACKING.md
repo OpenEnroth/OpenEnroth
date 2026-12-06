@@ -16,11 +16,6 @@ Minimum required compiler versions are as follows:
 * GCC 15
 * AppleClang 17 (Xcode 26.0.1)
 
-The following IDEs have been tested and should work fine:
-* Visual Studio (2026 18.12 or later)
-* Visual Studio Code
-* CLion (2025 or later)
-
 
 ## Building on \*nix platforms
 
