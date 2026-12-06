@@ -3,104 +3,102 @@
 #include <algorithm>
 #include <cassert>
 #include <ranges>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
+#include "Engine/Evt/EvtInstructionFields.h"
+
 static constexpr int END = EvtFlowGraph::END;
 
-static bool isEmpty(const EvtBlock &block) {
-    return block.statements.empty() && block.selector == -1;
+static bool hasJumpStep(const EvtInstruction &ir) {
+    bool result = false;
+    visitEvtFields(ir, [&]<class Wire>(std::type_identity<Wire>, const char *, const auto *, auto &&, auto &&) {
+        result = result || std::is_same_v<Wire, EvtJumpStep>;
+    });
+    return result;
 }
 
 /**
- * Makes every jump to a block that only passes control on go to where that block leads.
+ * Makes every jump to a node that does nothing go to where that node leads.
  *
- * @param[in,out] blocks                Blocks to change.
- * @param[in,out] entry                 Block that the event is entered at, or `END`.
+ * @param[in,out] nodes                 Nodes to change.
+ * @param[in,out] entry                 Node that the event is entered at, or `END`.
  */
-static void skipEmptyBlocks(std::vector<EvtBlock> &blocks, int &entry) {
-    auto destination = [&](int block) {
-        for (size_t hops = 0; block != END && isEmpty(blocks[block]) && hops < blocks.size(); hops++) // Empty blocks can form a loop.
-            block = blocks[block].successors[0];
-        return block;
+static void skipPassNodes(std::vector<EvtFlowNode> &nodes, int &entry) {
+    auto destination = [&](int node) {
+        std::vector<int> path;
+        while (node != END && nodes[node].kind == EVT_NODE_PASS && !std::ranges::contains(path, node)) {
+            path.push_back(node);
+            node = nodes[node].successors[0];
+        }
+        if (node == END || nodes[node].kind != EVT_NODE_PASS)
+            return node;
+
+        // Nodes that do nothing form a loop here. Every way into the loop gets the same one of them.
+        return std::ranges::min(std::ranges::subrange(std::ranges::find(path, node), path.end()));
     };
 
-    entry = destination(entry);
-    for (EvtBlock &block : blocks)
-        for (int &successor : block.successors)
-            successor = destination(successor);
+    std::vector<int> destinations;
+    for (size_t node = 0; node < nodes.size(); node++)
+        destinations.push_back(destination(node));
+
+    if (entry != END)
+        entry = destinations[entry];
+    for (EvtFlowNode &node : nodes)
+        for (int &successor : node.successors)
+            if (successor != END)
+                successor = destinations[successor];
 }
 
 /**
- * Turns each condition that leads to the same block either way into a statement.
+ * Turns each condition that leads to the same node either way into an action.
  *
- * @param[in,out] blocks                Blocks to change.
+ * @param[in,out] nodes                 Nodes to change.
  */
-static void flattenConditions(std::vector<EvtBlock> &blocks) {
-    for (EvtBlock &block : blocks) {
-        if (block.exit != EVT_INSTRUCTION_CONDITION || block.successors[0] != block.successors[1])
-            continue;
-
-        block.statements.push_back(block.selector);
-        block.exit = EVT_INSTRUCTION_JUMP;
-        block.selector = -1;
-        block.successors.pop_back();
+static void flattenConditions(std::vector<EvtFlowNode> &nodes) {
+    for (EvtFlowNode &node : nodes) {
+        if (node.kind == EVT_NODE_CONDITION && node.successors[0] == node.successors[1]) {
+            node.kind = EVT_NODE_ACTION;
+            node.successors.pop_back();
+        }
     }
 }
 
-static void visitInPostorder(const std::vector<EvtBlock> &blocks, int block, std::vector<bool> &isVisited, std::vector<int> &order) {
-    if (block == END || isVisited[block])
+static void visitInPostorder(const std::vector<EvtFlowNode> &nodes, int node, std::vector<bool> &isVisited, std::vector<int> &order) {
+    if (node == END || isVisited[node])
         return;
 
-    isVisited[block] = true;
-    for (int successor : blocks[block].successors | std::views::reverse) // So that what the block falls into gets the lower index.
-        visitInPostorder(blocks, successor, isVisited, order);
-    order.push_back(block);
+    isVisited[node] = true;
+    for (int successor : nodes[node].successors | std::views::reverse) // So that what the node falls into gets the lower index.
+        visitInPostorder(nodes, successor, isVisited, order);
+    order.push_back(node);
 }
 
 /**
- * Drops the blocks that the entry doesn't lead to and puts the rest into reverse postorder.
+ * Drops the nodes that the entry doesn't lead to and puts the rest into reverse postorder.
  *
- * @param[in,out] blocks                Blocks to sort.
- * @param entry                         Block that the event is entered at, or `END`.
+ * @param[in,out] nodes                 Nodes to sort.
+ * @param entry                         Node that the event is entered at, or `END`.
  */
-static void sortBlocks(std::vector<EvtBlock> &blocks, int entry) {
+static void sortNodes(std::vector<EvtFlowNode> &nodes, int entry) {
     std::vector<int> order;
-    std::vector<bool> isVisited(blocks.size());
-    visitInPostorder(blocks, entry, isVisited, order);
+    std::vector<bool> isVisited(nodes.size());
+    visitInPostorder(nodes, entry, isVisited, order);
     std::ranges::reverse(order);
 
-    std::vector<int> newIndices(blocks.size(), END);
+    std::vector<int> newIndices(nodes.size(), END);
     for (size_t i = 0; i < order.size(); i++)
         newIndices[order[i]] = i;
 
-    std::vector<EvtBlock> result;
-    for (int block : order) {
-        EvtBlock &sorted = result.emplace_back(std::move(blocks[block]));
+    std::vector<EvtFlowNode> result;
+    for (int node : order) {
+        EvtFlowNode &sorted = result.emplace_back(std::move(nodes[node]));
         for (int &successor : sorted.successors)
             if (successor != END)
                 successor = newIndices[successor];
     }
-    blocks = std::move(result);
-}
-
-/**
- * Joins each block with the block that runs after it, where that one can't be entered in any other way. A block that
- * was joined to another stays in the graph, with nothing leading to it.
- *
- * @param[in,out] graph                 Graph to change.
- */
-static void joinChains(EvtFlowGraph &graph) {
-    std::vector<int> counts = entryCounts(graph);
-    for (EvtBlock &block : graph.blocks) {
-        while (block.exit == EVT_INSTRUCTION_JUMP && block.successors[0] != END && counts[block.successors[0]] == 1) {
-            const EvtBlock &next = graph.blocks[block.successors[0]];
-            block.statements.insert(block.statements.end(), next.statements.begin(), next.statements.end());
-            block.exit = next.exit;
-            block.selector = next.selector;
-            block.successors = std::vector<int>(next.successors);
-        }
-    }
+    nodes = std::move(result);
 }
 
 EvtInstructionKind evtInstructionKind(const EvtInstruction &ir, EvtRunMode mode) {
@@ -110,9 +108,10 @@ EvtInstructionKind evtInstructionKind(const EvtInstruction &ir, EvtRunMode mode)
         case EVENT_EndCanShowDialogItem:
             return EVT_INSTRUCTION_EXIT;
         case EVENT_OnCanShowDialogItemCmp:
+        case EVENT_CanShowTopic_IsActorKilled:
             return EVT_INSTRUCTION_CONDITION;
         case EVENT_SetCanShowDialogItem:
-            return EVT_INSTRUCTION_STATEMENT;
+            return EVT_INSTRUCTION_ACTION;
         default:
             return EVT_INSTRUCTION_NOP;
         }
@@ -124,7 +123,6 @@ EvtInstructionKind evtInstructionKind(const EvtInstruction &ir, EvtRunMode mode)
     case EVENT_OnLongTimer:
     case EVENT_OnMapReload:
     case EVENT_OnMapLeave:
-    case EVENT_InputString: // The interpreter has no support for it and ends the event.
         return EVT_INSTRUCTION_EXIT;
     case EVENT_Jmp:
         return EVT_INSTRUCTION_JUMP;
@@ -141,7 +139,8 @@ EvtInstructionKind evtInstructionKind(const EvtInstruction &ir, EvtRunMode mode)
     case EVENT_CanShowTopic_IsActorKilled:
         return EVT_INSTRUCTION_NOP;
     default:
-        return EVT_INSTRUCTION_STATEMENT;
+        assert(!hasJumpStep(ir));
+        return EVT_INSTRUCTION_ACTION;
     }
 }
 
@@ -155,7 +154,7 @@ std::vector<int> evtSuccessors(std::span<const EvtInstruction> instructions, int
     int next = evtInstructionAt(instructions, ir.step + 1);
 
     switch (evtInstructionKind(ir, mode)) {
-    case EVT_INSTRUCTION_STATEMENT:
+    case EVT_INSTRUCTION_ACTION:
     case EVT_INSTRUCTION_NOP:
         return {next};
     case EVT_INSTRUCTION_EXIT:
@@ -178,34 +177,41 @@ std::vector<int> evtSuccessors(std::span<const EvtInstruction> instructions, int
 
 EvtFlowGraph buildEvtFlowGraph(std::span<const EvtInstruction> instructions, int entry, EvtRunMode mode) {
     EvtFlowGraph result;
-    result.blocks.resize(instructions.size()); // A block for each instruction at first.
-    for (size_t i = 0; i < instructions.size(); i++) {
-        EvtBlock &block = result.blocks[i];
-        block.successors = evtSuccessors(instructions, i, mode);
+    for (size_t i = 0; i < instructions.size(); i++) { // A node for each instruction at first.
+        EvtFlowNode &node = result.nodes.emplace_back();
+        node.instruction = i;
+        node.successors = evtSuccessors(instructions, i, mode);
 
-        EvtInstructionKind kind = evtInstructionKind(instructions[i], mode);
-        if (kind == EVT_INSTRUCTION_STATEMENT) {
-            block.statements.push_back(i);
-        } else if (kind == EVT_INSTRUCTION_CONDITION || kind == EVT_INSTRUCTION_RANDOM_JUMP) {
-            block.exit = kind;
-            block.selector = i;
+        switch (evtInstructionKind(instructions[i], mode)) {
+        case EVT_INSTRUCTION_ACTION:
+            node.kind = EVT_NODE_ACTION;
+            break;
+        case EVT_INSTRUCTION_CONDITION:
+            node.kind = EVT_NODE_CONDITION;
+            break;
+        case EVT_INSTRUCTION_RANDOM_JUMP:
+            node.kind = EVT_NODE_RANDOM;
+            break;
+        case EVT_INSTRUCTION_NOP:
+        case EVT_INSTRUCTION_EXIT:
+        case EVT_INSTRUCTION_JUMP:
+            node.kind = EVT_NODE_PASS;
+            break;
         }
     }
 
-    skipEmptyBlocks(result.blocks, entry);
-    flattenConditions(result.blocks);
-    sortBlocks(result.blocks, entry);
-    joinChains(result);
-    sortBlocks(result.blocks, result.blocks.empty() ? END : 0);
+    skipPassNodes(result.nodes, entry);
+    flattenConditions(result.nodes);
+    sortNodes(result.nodes, entry);
     return result;
 }
 
 std::vector<int> entryCounts(const EvtFlowGraph &graph) {
-    std::vector<int> result(graph.blocks.size());
+    std::vector<int> result(graph.nodes.size());
     if (!result.empty())
         result[0] = 1;
-    for (const EvtBlock &block : graph.blocks) {
-        std::vector<int> successors = block.successors;
+    for (const EvtFlowNode &node : graph.nodes) {
+        std::vector<int> successors = node.successors;
         std::ranges::sort(successors);
         auto repeats = std::ranges::unique(successors);
         successors.erase(repeats.begin(), repeats.end());
@@ -217,17 +223,17 @@ std::vector<int> entryCounts(const EvtFlowGraph &graph) {
 }
 
 std::vector<int> immediateDominators(const EvtFlowGraph &graph) {
-    size_t size = graph.blocks.size();
-    std::vector<int> result(size, END); // `END` until a block gets its dominator.
+    size_t size = graph.nodes.size();
+    std::vector<int> result(size, END); // `END` until a node gets its dominator.
     if (size == 0)
         return result;
     result[0] = 0;
 
     std::vector<std::vector<int>> predecessors(size);
-    for (size_t block = 0; block < size; block++)
-        for (int successor : graph.blocks[block].successors)
+    for (size_t node = 0; node < size; node++)
+        for (int successor : graph.nodes[node].successors)
             if (successor != END)
-                predecessors[successor].push_back(block);
+                predecessors[successor].push_back(node);
 
     // In reverse postorder a dominator has a lower index than what it dominates, so two candidates meet by walking up
     // from whichever is higher.
@@ -244,16 +250,19 @@ std::vector<int> immediateDominators(const EvtFlowGraph &graph) {
 
     for (bool isChanged = true; isChanged;) {
         isChanged = false;
-        for (size_t block = 1; block < size; block++) {
+        for (size_t node = 1; node < size; node++) {
             int dominator = END;
-            for (int predecessor : predecessors[block])
+            for (int predecessor : predecessors[node])
                 if (result[predecessor] != END)
                     dominator = dominator == END ? predecessor : meet(predecessor, dominator);
-            if (result[block] != dominator) {
-                result[block] = dominator;
+            if (result[node] != dominator) {
+                result[node] = dominator;
                 isChanged = true;
             }
         }
     }
+
+    for (int node = 1; node < std::ssize(result); node++)
+        assert(result[node] != END && result[node] < node);
     return result;
 }
