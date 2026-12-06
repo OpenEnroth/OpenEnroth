@@ -60,13 +60,13 @@ void InteractWithActor(int id) {
     }
 }
 
-void DecorationInteraction(int id, Pid pid, int actingCharacterIndex) {
+void DecorationInteraction(int id, Pid pid) {
     if (pLevelDecorations[id].uEventID) {
-        runEvent(EvtContext(EVT_SOURCE_MAP, pLevelDecorations[id].uEventID, pid, actingCharacterIndex));
+        runEvent(EvtContext(EVT_SOURCE_MAP, pLevelDecorations[id].uEventID, pid));
         pLevelDecorations[id].uFlags |= LEVEL_DECORATION_VISIBLE_ON_MAP;
     } else if (pLevelDecorations[id].IsInteractive()) {
         int eventId = engine->_persistentVariables.decorVars[pLevelDecorations[id].eventVarId] + 380; // 380 is the MM7 dispatch base, see EVENT_ChangeEvent.
-        runEvent(EvtContext(EVT_SOURCE_GLOBAL, eventId, pid, actingCharacterIndex));
+        runEvent(EvtContext(EVT_SOURCE_GLOBAL, eventId, pid));
     }
 }
 
