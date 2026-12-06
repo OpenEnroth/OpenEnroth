@@ -25,7 +25,7 @@ LowercaseFileSystem::~LowercaseFileSystem() = default;
 
 void LowercaseFileSystem::refresh() {
     _trie.clear();
-    _trie.insertOrAssign({}, detail::LowercaseFileData(FILE_DIRECTORY, NormalPath()));
+    _trie.insertOrAssign({}, detail::LowercaseFileData(FILE_DIRECTORY, std::string()));
 }
 
 bool LowercaseFileSystem::_exists(NormalPathView path) const {
@@ -122,7 +122,7 @@ std::tuple<NormalPath, LowercaseFileSystem::Node *, NormalPathView> LowercaseFil
             return {std::move(basePath), node, path.tailAt(segment)};
 
         node = child;
-        basePath /= child->value().baseName;
+        basePath /= NormalPathView::fromNormalSegment(child->value().baseName);
     }
 
     return {std::move(basePath), node, NormalPathView()};
@@ -147,7 +147,7 @@ void LowercaseFileSystem::cacheLs(Node *node, NormalPathView basePath) const {
 
         _trie.insertOrAssign(node,
                              NormalPathView::fromNormalSegment(lowerEntryName),
-                             detail::LowercaseFileData(entry.type, NormalPath(std::move(entry.name))));
+                             detail::LowercaseFileData(entry.type, std::move(entry.name)));
     }
 
     node->value().listed = true;
@@ -196,7 +196,7 @@ void LowercaseFileSystem::cacheInsert(Node *node, NormalPathView tail, FileType 
     FileType nodeType = pos == end ? type : FILE_DIRECTORY;
     _trie.insertOrAssign(node,
                          NormalPathView::fromNormalSegment(firstSegment),
-                         detail::LowercaseFileData(nodeType, NormalPath(firstSegment)));
+                         detail::LowercaseFileData(nodeType, std::string(firstSegment)));
 }
 
 NormalPath LowercaseFileSystem::locateForReading(NormalPathView path) const {

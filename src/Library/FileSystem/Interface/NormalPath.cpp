@@ -6,9 +6,10 @@
 #include <string_view>
 #include <utility>
 
-NormalPath::NormalPath(std::string &&path) {
-    std::ranges::replace(path, '\\', '/');
-    _path = Path(std::move(path));
+NormalPath::NormalPath(PathView path) {
+    std::string string(path.str());
+    std::ranges::replace(string, '\\', '/');
+    _path = Path(std::move(string));
     if (!_path.isNormalized())
         _path = _path.normalized();
 

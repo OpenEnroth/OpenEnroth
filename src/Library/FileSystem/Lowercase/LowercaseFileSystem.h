@@ -14,9 +14,9 @@ struct LowercaseFileData {
     FileType type = FILE_INVALID;
     bool listed = false; // Only for `FILE_DIRECTORY`, means that `ls()` call was cached.
     bool conflicting = false; // Was there a conflict in the underlying FS? `type` should be set to `FILE_REGULAR`.
-    NormalPath baseName;
+    std::string baseName;
 
-    LowercaseFileData(FileType type, NormalPath baseName) : type(type), baseName(std::move(baseName)) {}
+    LowercaseFileData(FileType type, std::string baseName) : type(type), baseName(std::move(baseName)) {}
 };
 } // namespace detail
 
