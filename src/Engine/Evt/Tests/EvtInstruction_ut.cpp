@@ -23,8 +23,8 @@ UNIT_TEST(EvtInstruction, ParseFields) {
     EXPECT_TRUE(sprite.data.sprite_texture_descr.is_visible);
     EXPECT_EQ(sprite.str, "dec05");
 
-    EvtInstruction movie = parse(EVENT_ShowMovie, {1, 0, 'a', 0});
-    EXPECT_FALSE(movie.data.movie_unknown_field);
+    EvtInstruction movie = parse(EVENT_ShowMovie, {0, 1, 'a', 0});
+    EXPECT_TRUE(movie.data.movie_unknown_field);
     EXPECT_EQ(movie.str, "a");
 
     EvtInstruction compare = parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7});
@@ -96,12 +96,12 @@ UNIT_TEST(EvtInstruction, ToString) {
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).toString(EVT_SOURCE_MAP), "0: evt.Cmp{VarNum = \"QBits\", Value = 240, jump = 7}");
     EXPECT_EQ(parse(EVENT_Exit, {0}, 9).toString(EVT_SOURCE_MAP), "9: evt.Exit{}");
     EXPECT_EQ(parse(EVENT_SetTexture, {5, 0, 0, 0, '"', 'a', '"', 0}).toString(EVT_SOURCE_MAP), "0: evt.SetTexture{Facet = 5, Name = \"\\\"a\\\"\"}");
-    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1}).toString(EVT_SOURCE_MAP), "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}");
+    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 0}).toString(EVT_SOURCE_MAP), "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = false}");
     EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0x20, 0, 0x20, 1}).toString(EVT_SOURCE_MAP),
               "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable + const.FacetBits.Invisible, On = true}");
     EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0x80, 0, 0x01, 0x20, 1}).toString(EVT_SOURCE_MAP),
               "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable + 0x10080, On = true}"); // Two flags without a name.
-    EXPECT_EQ(parse(EVENT_ToggleChestFlag, {3, 0, 0, 0, 1, 0, 0, 0, 0}).toString(EVT_SOURCE_MAP), "0: evt.SetChestBit{ChestId = 3, Bit = const.ChestBits.Trapped, On = false}");
+    EXPECT_EQ(parse(EVENT_ToggleChestFlag, {3, 0, 0, 0, 1, 0, 0, 0, 1}).toString(EVT_SOURCE_MAP), "0: evt.SetChestBit{ChestId = 3, Bit = const.ChestBits.Trapped, On = true}");
     EXPECT_EQ(parse(EVENT_ForPartyMember, {5}).toString(EVT_SOURCE_MAP), "0: evt.ForPlayer{Player = \"All\"}");
     EXPECT_EQ(parse(EVENT_ForPartyMember, {2}).toString(EVT_SOURCE_MAP), "0: evt.ForPlayer{Player = 2}");
     EXPECT_EQ(parse(EVENT_CheckSkill, {0, 3, 4, 0, 0, 0, 9}).toString(EVT_SOURCE_MAP), "0: evt.CheckSkill{Skill = 0, Mastery = const.GM, Level = 4, jump = 9}");
