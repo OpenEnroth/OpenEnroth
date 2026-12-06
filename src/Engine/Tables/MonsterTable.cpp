@@ -9,7 +9,7 @@
 MonsterTable *pMonsterTable;
 
 //----- (0044FA08) --------------------------------------------------------
-MonsterId MonsterTable::GetMonsterIDByName(std::string_view pMonsterName) const {
+MonsterId MonsterTable::GetMonsterIDByName(std::string_view name) const {
     for (MonsterId i : monsters.indices())
         if (ascii::noCaseEquals(monsters[i].internalMonsterName, name))
             return i;

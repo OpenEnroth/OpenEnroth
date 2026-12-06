@@ -4186,7 +4186,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, 
     if (count != -1) monsterCount = count;
     if (monsterCount <= 0) return;
 
-    monsterCount = std::max(1, static_cast<int>(std::ceil(monsterCount * engine->config->gameplay.SpawnCountMultiplier.value())));
+    monsterCount = std::max(1, static_cast<int>(std::ceil(monsterCount * engine->config->gameplay.SpawnCountMultiplier.value()))); // TODO(captainurist): Casting a NaN or huge product is undefined.
 
     int sectorId = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
@@ -4215,7 +4215,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, 
         pMonster->monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
 
         // TODO(pskelton): We calculate a new position for the monster, but we never use it.
-        int randomAngle = grng->random(2048);
+        int randomAngle = grng->random(TrigLUT.uIntegerDoublePi);
         int distance = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR ? 128 : 64;
 
         Vec3f newPos;
