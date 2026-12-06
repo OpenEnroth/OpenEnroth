@@ -1086,7 +1086,26 @@ GAME_TEST(Issues, Issue2859b) {
 }
 
 GAME_TEST(Issues, Issue2861a) {
-    // Wall torches in the Temple of the Dark blocked the party on the stairs.
+    // Wall torches in the Temple of the Dark trapped the party in the hallway above the entrance hall.
+    auto yTape = tapes.custom([] { return pParty->pos.y; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_TEMPLE_OF_THE_DARK, Vec3f(1813, -512, 640.5f), 90); // Between two pairs of torches, where the party stands in the issue's save.
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(34);
+    game.releaseKey(PlatformKey::KEY_UP);
+    game.teleportTo(MAP_TEMPLE_OF_THE_DARK, Vec3f(1813, -512, 640.5f), 270);
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(8);
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    EXPECT_EQ(yTape.max(), 2010.5f); // At the far end of the hallway.
+    EXPECT_EQ(yTape.min(), -1050.5f); // At the other end.
+}
+
+GAME_TEST(Issues, Issue2861b) {
+    // Wall torches in the Temple of the Dark blocked the party on the stairs up from the auditorium.
     auto zTape = tapes.custom([] { return pParty->pos.z; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -1099,11 +1118,11 @@ GAME_TEST(Issues, Issue2861a) {
     game.tick(42);
     game.releaseKey(PlatformKey::KEY_DOWN);
 
-    EXPECT_EQ(zTape.max(), 640.5f); // On the landing at the top of the stairs.
+    ASSERT_EQ(zTape.max(), 640.5f); // On the landing at the top of the stairs.
     EXPECT_EQ(zTape.back(), zTape.front()); // Back on the auditorium floor.
 }
 
-GAME_TEST(Issues, Issue2861b) {
+GAME_TEST(Issues, Issue2861c) {
     // A barrel on the floor should stop the party.
     auto xTape = tapes.custom([] { return pParty->pos.x; });
     engine->config->debug.NoActors.setValue(true);
@@ -1115,6 +1134,34 @@ GAME_TEST(Issues, Issue2861b) {
     game.releaseKey(PlatformKey::KEY_UP);
 
     EXPECT_EQ(xTape.back(), 358.5f); // Stopped by the barrel.
+}
+
+GAME_TEST(Issues, Issue2861d) {
+    // The party should walk over a flower on a slope.
+    auto xTape = tapes.custom([] { return pParty->pos.x; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(15784, 7360, 37), 180); // Facing a flower up the slope.
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(3);
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    EXPECT_EQ(xTape.back(), 15556); // Past the flower.
+}
+
+GAME_TEST(Issues, Issue2861e) {
+    // The party should slide around a tree when walking at it up a slope.
+    auto xTape = tapes.custom([] { return pParty->pos.x; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2551, 12722.5f, 552.4375f), 0); // Below a tree on a slope, heading for the side of its trunk.
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(4);
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    EXPECT_EQ(xTape.back(), 2791.6768f); // Past the tree.
 }
 
 GAME_TEST(Issues, Issue2864a) {
