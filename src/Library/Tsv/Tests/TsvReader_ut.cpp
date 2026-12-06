@@ -127,8 +127,7 @@ UNIT_TEST(TsvReader, Trimming) {
 }
 
 UNIT_TEST(TsvReader, KeptSpacesStayAroundCells) {
-    // A reader made with `TSV_SPACES_KEPT` should trim no cell, and should unquote only the cells that start with a
-    // quote.
+    // A `TSV_SPACES_KEPT` reader should trim no cell, and should unquote only the cells that start with a quote.
     TsvReader reader(" a \t\" b \"\t 42\t \"c\"\r\n", {}, TSV_SPACES_KEPT);
 
     size_t count = 0;
