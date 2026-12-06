@@ -6,10 +6,10 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Transformations.h"
 
-TsvReader::TsvReader(std::string_view data, std::string_view displayPath) :
-    _data(data), _displayPath(displayPath) {}
+TsvReader::TsvReader(std::string_view data, std::string_view displayPath, TsvSpaces spaces) :
+    _data(data), _displayPath(displayPath), _spaces(spaces) {}
 
-TsvReader::TsvReader(const Blob &data) : TsvReader(data.str(), data.displayPath()) {}
+TsvReader::TsvReader(const Blob &data, TsvSpaces spaces) : TsvReader(data.str(), data.displayPath(), spaces) {}
 
 
 TsvReader::Iterator TsvReader::begin() {
@@ -33,7 +33,8 @@ bool TsvReader::readLine() {
     _blank = true;
     for (size_t cellStart = 0; ; ) {
         size_t cellEnd = _line.find('\t', cellStart);
-        std::string_view cell = unquote(trim(_line.substr(cellStart, cellEnd - cellStart)));
+        std::string_view cell = _line.substr(cellStart, cellEnd - cellStart);
+        cell = unquote(_spaces == TSV_SPACES_TRIMMED ? trim(cell) : cell);
         _blank = _blank && cell.empty();
         _cells.push_back(cell);
 

@@ -8,6 +8,7 @@
 
 #include "Utility/View.h"
 
+#include "TsvEnums.h"
 #include "TsvLine.h"
 
 class Blob;
@@ -21,7 +22,7 @@ class Blob;
  *   double quotes inside such a cell are then written out doubled.
  *
  * Cells come out trimmed and unquoted. Trimming happens outside the quotes, so a quoted cell keeps the spaces inside
- * them.
+ * them. A reader made with `TSV_SPACES_KEPT` trims nothing.
  *
  * Lines are read lazily and the buffers are reused between lines, so iterating a table doesn't allocate. A reader
  * makes a single pass, a second loop over the same reader continues where the first one stopped.
@@ -36,17 +37,19 @@ class TsvReader : public ViewInterface<TsvReader> {
      * @param data                      Table contents, as written out by Excel. Not copied, so it must outlive the
      *                                  reader.
      * @param displayPath               Path to the table, used in error messages.
+     * @param spaces                    What to do with the spaces around a cell.
      */
-    explicit TsvReader(std::string_view data, std::string_view displayPath = {});
+    explicit TsvReader(std::string_view data, std::string_view displayPath = {}, TsvSpaces spaces = TSV_SPACES_TRIMMED);
 
     /**
      * Same as above, taking the display path from the blob.
      *
      * @param data                      Table contents. Not copied, so the blob must outlive the reader - which is
      *                                  why there is no overload for a temporary.
+     * @param spaces                    What to do with the spaces around a cell.
      */
-    explicit TsvReader(const Blob &data);
-    explicit TsvReader(Blob &&data) = delete;
+    explicit TsvReader(const Blob &data, TsvSpaces spaces = TSV_SPACES_TRIMMED);
+    explicit TsvReader(Blob &&data, TsvSpaces spaces = TSV_SPACES_TRIMMED) = delete;
 
     class Iterator;
     class Sentinel {};
@@ -80,6 +83,7 @@ class TsvReader : public ViewInterface<TsvReader> {
 
     std::string_view _data;
     std::string _displayPath;
+    TsvSpaces _spaces = TSV_SPACES_TRIMMED;
 
     size_t _pos = 0; // Offset of the next line in `_data`.
     size_t _lineNumber = 0; // 1-based number of the current line.

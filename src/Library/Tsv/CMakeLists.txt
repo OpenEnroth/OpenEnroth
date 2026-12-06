@@ -6,6 +6,7 @@ set(LIBRARY_TSV_SOURCES
 
 set(LIBRARY_TSV_HEADERS
         TsvCell.h
+        TsvEnums.h
         TsvLine.h
         TsvReader.h)
 
