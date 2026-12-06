@@ -330,7 +330,7 @@ class GameConfig : public Config {
             return std::clamp(num, 0, 4);
         }
         static float ValidateSpawnCountMultiplier(float multiplier) {
-            return std::fmin(std::fmax(multiplier, 1.0f), 20.0f); // Fewer monsters would shift the actor ids that map scripts use. fmax turns NaN into 1.
+            return std::fmin(std::fmax(multiplier, 1.0f), 20.0f); // Fewer monsters would shift the actor ids that map scripts use, huge counts hang map loading. fmax turns NaN into 1.
         }
         static int ValidateMaxActors(int num) {
             return std::clamp(num, 500, 5000);
