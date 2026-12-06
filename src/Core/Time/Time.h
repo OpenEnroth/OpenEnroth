@@ -73,9 +73,7 @@ class Time {
         return result;
     }
 
-    // TODO(captainurist): #time This is something to look at, we have comparisons with GameTime() in the code, they are not
-    //                     the same as Valid().
-    bool isValid() const { return _ticks > 0; }
+    bool isValid() const { return _ticks > 0; } // Old OpenEnroth saves store -1 in buffs that ran out.
 
     Time &operator+=(Duration rhs) {
         _ticks += rhs.ticks();
