@@ -16,7 +16,7 @@ FontBuilder::FontBuilder(int height) : _height(height) {
 void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageView image) {
     assert(c != 0);
     assert(metrics.width == image.width());
-    assert(image.height() == _height);
+    assert(image.width() == 0 || image.height() == _height); // A zero-width image is 0x0.
 
     GrayscaleImage copy = GrayscaleImage::copy(image.pixels().data(), image.width(), image.height());
 

@@ -29,6 +29,9 @@ Font Font::fromData(int height, std::vector<char32_t> characters, std::vector<Gl
 }
 
 Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
+    if (lodFont.height() == 0)
+        return Font();
+
     FontBuilder font(lodFont.height());
     for (int c = 0; c <= 255; c++) {
         if (!lodFont.supports(static_cast<char>(c)))
@@ -52,8 +55,7 @@ Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
             }
         }
 
-        // Some fonts have blank glyphs that should be treated as unsupported. Spaces are the only legit ones.
-        if (blank && !unicode::isSpace(codePoint))
+        if (blank && !unicode::isSpace(codePoint)) // Some fonts have blank glyphs for characters they lack.
             continue;
 
         font.add(codePoint, GlyphMetrics(metrics.leftSpacing, metrics.width, metrics.rightSpacing), image);
