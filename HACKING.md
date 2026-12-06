@@ -7,7 +7,7 @@ This document describes the development process we're following. It's required r
 
 The project requires:
 * [CMake 3.31+](https://cmake.org/download/).
-* [Python 3.x](https://www.python.org/downloads/) (optional, for style checks).
+* [Python 3.10+](https://www.python.org/downloads/) (optional, for style checks).
 
 By default, we are using prebuilt dependencies, and they are resolved automatically during the cmake phase.
 
@@ -37,13 +37,13 @@ You can also select platform dependent [generator](https://cmake.org/cmake/help/
 
 Everything written above for \*nix platforms applies.
 
-Make sure you have Xcode 26.0.1 or later installed. Do this through the App Store or by downloading it from the [Apple Developer website](https://developer.apple.com/download/more/).
+Make sure you have Xcode 26.0.1+ installed. Do this through the App Store or by downloading it from the [Apple Developer website](https://developer.apple.com/download/more/).
 
 
 ## Building on Windows
 
 * Get [git](https://git-scm.com/download/win) and [Visual Studio 2026 18.12+](https://visualstudio.microsoft.com/downloads/). Note that you will need the MSVC compiler, so while you can use Visual Studio Code, you will still need to download the plain old Visual Studio.
-* Make sure you have Windows SDK 10.0.26100.0 or later.
+* Make sure you have Windows SDK 10.0.26100.0+.
 * Clone, fork or download the repo `https://github.com/OpenEnroth/OpenEnroth`.
 * Open the folder in Visual Studio.
 * Select build configuration (x32 or x64) and wait for CMake configuration to complete.
@@ -52,7 +52,7 @@ Make sure you have Xcode 26.0.1 or later installed. Do this through the App Stor
 
 If you wish you can also disable prebuilt dependencies by turning off `OE_USE_PREBUILT_DEPENDENCIES` cmake option and pass your own dependencies source, e.g. via [vcpkg](https://github.com/microsoft/vcpkg) integration.
 
-__Be aware__ that Visual Studio has a bug with git submodules not syncing between branches. So when checking out the branch or switching to different branch you may need to run the following command manually: `git submodule update --init`
+__Be aware__ that switching branches doesn't update git submodules. After checking out a different branch, run `git submodule update --init`.
 
 
 ## Coding style
