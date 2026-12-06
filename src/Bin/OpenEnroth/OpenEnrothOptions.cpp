@@ -84,7 +84,6 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
     if (result.exitAfterStart && result.subcommand != SUBCOMMAND_GAME)
         throw Exception("--exit-after-start can't be used with a subcommand.");
 
-    // The saves, the config and the crash log all live under this path.
     if (result.userPath.isEmpty())
         result.userPath = resolveMm7UserPath(env.get());
 

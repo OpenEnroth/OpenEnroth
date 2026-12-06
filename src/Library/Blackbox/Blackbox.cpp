@@ -49,12 +49,11 @@ Blackbox::Blackbox(PathView path, CrashCallback callback) {
     chainedCallback = callback; // Before registering, or a crash in between would go to the default printer instead.
     initStackTraceOnCrash(&blackboxCrashCallback);
 
-    // A log that can't be rotated or opened is skipped, and the chained callback then handles a crash on its own.
     try {
         fs::mkdirs(path.parent());
         if (fs::stat(path).size > 1024 * 1024)
             fs::rename(path, Path(std::string(path.str()) + ".old")); // Replaces the previous .old.
-    } catch (const Exception &) {}
+    } catch (const Exception &) {} // A log that can't be rotated is appended to as it is.
 
     auto nativePath = path.native();
 #ifdef _WINDOWS

@@ -24,9 +24,9 @@
 #ifndef __ANDROID__ // Stack traces are not supported on android.
 
 // On windows dedicated CRT hooks print the reasons asserted below. On posix there are no hooks, so abort and
-// terminate arrive as SIGABRT and a pure call is a plain crash. The posix side of each check matches the crash
-// header's signal name, the C++ runtime's terminate message or a frame instead. libc++abi on mac says
-// "terminating" rather than "terminate".
+// terminate arrive as SIGABRT, and a pure call aborts through the runtime or faults (see sigPureCall). The posix
+// side of each check matches the crash header's signal name, the C++ runtime's terminate message or a frame
+// instead. libc++abi on mac says "terminating" rather than "terminate".
 #ifdef _WINDOWS
 constexpr bool isWindows = true;
 #else
@@ -310,7 +310,7 @@ UNIT_TEST(StackTrace, CrashArrivesAsHeaderThenTrace) {
         int chunks = 0;
         for (size_t pos = output.find("chunk:"); pos != std::string::npos; pos = output.find("chunk:", pos + 1))
             chunks++;
-        size_t reason = output.find("Crashed because of", output.find("chunk:"));
+        size_t reason = output.find("chunk:\n\nCrashed because of");
         size_t trace = output.find("final chunk:\n");
         return chunks == 2 && reason != std::string::npos && trace != std::string::npos && reason < trace &&
                output.find("stackTraceCrashingFunction", trace) != std::string::npos;

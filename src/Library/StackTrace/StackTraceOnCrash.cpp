@@ -47,8 +47,8 @@ static void writeAll(int fd, std::string_view text) {
         ssize_t written = write(fd, text.data(), text.size());
 #endif
 #ifndef _WINDOWS
-        // Only EINTR is retried. Spinning on EAGAIN would hang the handler whenever nothing drains the far end
-        // of a non-blocking pipe.
+        // Not EAGAIN, spinning on it would hang the handler whenever nothing drains the far end of a non-blocking
+        // pipe.
         if (written < 0 && errno == EINTR)
             continue;
 #endif
@@ -296,9 +296,9 @@ static const int handledSignals[] = {
  *                                      posix platform.
  */
 static const char *signalName(int signal) {
-    // strsignal goes through gettext, which takes a lock and allocates a message catalog on first use, so a crash
-    // inside the allocator would hang there. Its spelling differs between platforms too, glibc calls SIGABRT
-    // "Aborted" where darwin calls it "Abort trap".
+    // glibc's strsignal goes through gettext, which takes a lock and allocates a message catalog on first use, so
+    // a crash inside the allocator would hang there. Its spelling differs between platforms too, glibc calls
+    // SIGABRT "Aborted" where darwin calls it "Abort trap".
     switch (signal) {
     case SIGABRT: return "Aborted";
     case SIGBUS: return "Bus error";
