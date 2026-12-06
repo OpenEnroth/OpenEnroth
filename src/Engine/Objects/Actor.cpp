@@ -4181,26 +4181,26 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, 
         return;
 
     const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
-    int NumToSpawn = 1;
+    int monsterCount = 1;
     if (!spawn.fixedMonsterTier)
-        NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // Vanilla MM7 rolls this for a missing encounter too.
+        monsterCount = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // Vanilla MM7 rolls this for a missing encounter too.
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return;
 
-    if (count != -1) NumToSpawn = count;
-    if (NumToSpawn <= 0) return;
+    if (count != -1) monsterCount = count;
+    if (monsterCount <= 0) return;
 
-    NumToSpawn = std::max(1, static_cast<int>(std::ceil(NumToSpawn * engine->config->gameplay.SpawnCountMultiplier.value())));
+    monsterCount = std::max(1, static_cast<int>(std::ceil(monsterCount * engine->config->gameplay.SpawnCountMultiplier.value())));
 
-    int pSector = 0;
+    int sectorId = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        pSector = pIndoor->GetSector(spawn.position);
-        if (pSector == 0)
+        sectorId = pIndoor->GetSector(spawn.position);
+        if (sectorId == 0)
             return; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
     }
 
-    for (int i = 0; i < NumToSpawn; ++i) {
+    for (int i = 0; i < monsterCount; ++i) {
         Actor *pMonster = AllocateActor();
         if (!pMonster)
             continue;
@@ -4213,7 +4213,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, 
         pMonster->initialPosition = spawn.position;
         pMonster->pos = spawn.position;
         pMonster->tetherDistance = 256;
-        pMonster->sectorId = pSector;
+        pMonster->sectorId = sectorId;
         pMonster->hostilityGroup = encounter.monsterType;
         pMonster->group = spawn.group;
         pMonster->PrepareSprites(0);
@@ -4234,7 +4234,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, 
         }
 
         int newSector = pIndoor->GetSector(newPos);
-        if (newSector == pSector) {
+        if (newSector == sectorId) {
             int newFloorLevel = BLV_GetFloorLevel(newPos, newSector);
             if (newFloorLevel != -30000) {
                 if (std::abs(newFloorLevel - newPos.z) <= 1024) {

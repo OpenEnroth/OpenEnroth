@@ -77,7 +77,7 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
                        result.difficulty, clamped);
             result.difficulty = clamped;
         }
-        parseRange(countRange, &result.minCount, &result.maxCount); // TODO(captainurist): A max below the min asserts in SpawnEncounter's count roll.
+        parseRange(countRange, &result.minCount, &result.maxCount); // TODO(captainurist): A max below the min asserts when a spawn point rolls its count.
         return result;
     };
 

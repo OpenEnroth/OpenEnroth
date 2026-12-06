@@ -330,7 +330,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading);
 bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex);
 
 int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f pos, uint16_t facing);
-void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn);
+void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn);
 
 void FindBillboardsLightLevels_BLV();
 
