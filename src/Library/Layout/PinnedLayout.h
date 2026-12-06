@@ -7,8 +7,8 @@
 /**
  * Layout that puts every child into a fixed rectangle. The sizes that a child reports play no part in it.
  *
- * The layout itself can't shrink or grow. All three of its sizes are the area that its visible children take up,
- * measured from its top left corner.
+ * The layout itself can't shrink or grow. Both of its sizes are the area that its visible children take up, measured
+ * from its top left corner.
  */
 class PinnedLayout : public LayoutBox {
  public:

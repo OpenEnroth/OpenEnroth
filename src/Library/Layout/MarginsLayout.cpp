@@ -47,11 +47,10 @@ LayoutBox::Sizes MarginsLayout::calculateSizes() const {
 
     LayoutBox *child = visibleChild();
     if (!child)
-        return {margins, margins, {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE}};
+        return {margins, {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE}};
 
     Sizes result;
     result.min = {child->minSize().w + margins.w, child->minSize().h + margins.h};
-    result.hint = {child->sizeHint().w + margins.w, child->sizeHint().h + margins.h};
     result.max = {boundedSum(child->maxSize().w, margins.w), boundedSum(child->maxSize().h, margins.h)};
     return result;
 }

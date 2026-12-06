@@ -13,8 +13,8 @@
 inline constexpr int MAX_LAYOUT_SIZE = 1 << 24;
 
 /**
- * Node of a layout tree. A box reports how small and how large it can be and what size it would like to have. A
- * parent box reads that from its children and gives each of them a rectangle inside itself.
+ * Node of a layout tree. A box reports how small and how large it can be. A parent box reads that from its children
+ * and gives each of them a rectangle inside itself.
  *
  * Boxes don't own each other. Whoever creates a box owns it, and a box takes itself out of the tree when it's
  * destroyed.
@@ -82,23 +82,15 @@ class LayoutBox {
     }
 
     /**
-     * @return                          Size this box would like to have, always between `minSize()` and
-     *                                  `maxSize()`.
-     */
-    [[nodiscard]] Sizei sizeHint() const {
-        return sizes().hint;
-    }
-
-    /**
-     * @return                          Whether the height this box wants depends on its width, as it does for
+     * @return                          Whether the height this box needs depends on its width, as it does for
      *                                  wrapped text.
      */
     [[nodiscard]] virtual bool hasHeightForWidth() const;
 
     /**
      * @param width                     Width to get the height for.
-     * @return                          Height this box wants at the given width. For a box without height for
-     *                                  width that's the height of `sizeHint()`.
+     * @return                          Height this box needs at the given width. For a box without height for
+     *                                  width that's the height of `minSize()`.
      */
     [[nodiscard]] virtual int heightForWidth(int width) const;
 
@@ -142,14 +134,12 @@ class LayoutBox {
  protected:
     struct Sizes {
         Sizei min;
-        Sizei hint;
         Sizei max;
     };
 
     /**
      * @return                          Sizes of this box, as they follow from its settings and from its visible
-     *                                  children. `hint` can be outside of `min` and `max`, and `max` can be below
-     *                                  `min`, the caller fixes both up.
+     *                                  children. `max` can be below `min`, the caller fixes that up.
      */
     [[nodiscard]] virtual Sizes calculateSizes() const = 0;
 

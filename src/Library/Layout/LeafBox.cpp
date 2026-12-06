@@ -22,16 +22,6 @@ void LeafBox::setMaxSize(Sizei maxSize) {
     invalidate();
 }
 
-void LeafBox::setSizeHint(Sizei sizeHint) {
-    assert(sizeHint.w >= 0 && sizeHint.h >= 0);
-
-    if (_sizeHint == sizeHint)
-        return;
-
-    _sizeHint = sizeHint;
-    invalidate();
-}
-
 void LeafBox::setHeightForWidth(HeightForWidthFunction function) {
     if (_heightForWidth == function)
         return;
@@ -49,5 +39,5 @@ int LeafBox::heightForWidth(int width) const {
 }
 
 LayoutBox::Sizes LeafBox::calculateSizes() const {
-    return {_minSize, _sizeHint, _maxSize};
+    return {_minSize, _maxSize};
 }
