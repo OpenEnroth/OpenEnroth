@@ -34,6 +34,17 @@ UNIT_TEST(FontBuilder, Add) {
     EXPECT_EQ(font.image(font.index(U'A' + 0x10000)), supplementaryImage);
 }
 
+UNIT_TEST(FontBuilder, ZeroWidth) {
+    // A zero-width glyph should go into the font like any other.
+    FontBuilder builder(2);
+    builder.add(U'\u200B', GlyphMetrics(1, 0, 1), GrayscaleImage::solid(0, 0, 2));
+
+    Font font = std::move(builder).build();
+    ASSERT_EQ(font.size(), 1);
+    EXPECT_EQ(font.metrics(0), GlyphMetrics(1, 0, 1));
+    EXPECT_EQ(font.image(0).width(), 0);
+}
+
 UNIT_TEST(FontBuilder, Overwrite) {
     // Adding a character again should replace its glyph.
     GrayscaleImageView newImage = imageView("\4\3\2\1", 2, 2);

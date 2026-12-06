@@ -56,7 +56,7 @@ class UnicodeMap {
 
 struct GlyphMetrics {
     int leftSpacing = 0; // Spacing in pixels to the left of the glyph. Can be negative.
-    int width = 0; // Width of the glyph image.
+    int width = 0;
     int rightSpacing = 0; // Spacing in pixels to the right of the glyph. Can be negative.
 
     [[nodiscard]] friend bool operator==(const GlyphMetrics &l, const GlyphMetrics &r) = default;
@@ -105,7 +105,7 @@ class Font {
      *
      * @param lodFont                   LOD font.
      * @param encoding                  Encoding (codepage) the font's glyph bytes are in.
-     * @return                          Unicode font.
+     * @return                          Unicode font, invalid if the LOD font has zero height.
      */
     [[nodiscard]] static Font fromLodFont(const LodFont &lodFont, TextEncoding encoding);
 
