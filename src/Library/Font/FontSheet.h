@@ -10,5 +10,6 @@ class Font;
  *
  * @param font                          Font to render.
  * @return                              Rendered glyph sheet.
+ * @throw Exception                     If the sheet is too big for an image.
  */
 RgbaImage renderFontSheet(const Font &font);

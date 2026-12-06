@@ -7,7 +7,6 @@
 #include "Library/Binary/BinarySerialization.h"
 #include "Library/Snapshots/SnapshotSerialization.h"
 
-#include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/MemoryInputStream.h"
 

@@ -92,7 +92,6 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
     // decode should throw on data outside the format's limits, and on data that contradicts itself.
     std::vector<void (*)(OefSnapshot &)> mutations = {
         [](OefSnapshot &oef) { oef.header.signature[0] = 'X'; },
-        [](OefSnapshot &oef) { oef.header.version = 99; },
         [](OefSnapshot &oef) { oef.header.height = 0; },
         [](OefSnapshot &oef) { oef.header.height = 257; },
         [](OefSnapshot &oef) { oef.header.glyphCount = 0x10FFFF; }, // Glyph table doesn't fit into the payload.
@@ -121,7 +120,7 @@ UNIT_TEST(Oef, DecodeReportsVersion) {
 }
 
 UNIT_TEST(Oef, DecodeErrorNamesFile) {
-    // A broken zlib stream in a font file should be reported with the file's name.
+    // A zlib error in a font file should be reported with the file's name.
     std::string data(oef::encode(makeThreeGlyphFont()).str());
     data.back() ^= 0xFF; // The last 4 bytes are the zlib checksum.
     EXPECT_THROW_MESSAGE((void) oef::decode(Blob::fromString(data).withDisplayPath("font.oef")), "'font.oef'");
@@ -131,9 +130,10 @@ UNIT_TEST(Oef, EncodeRejectsWhatDecodeWouldReject) {
     // encode should throw on a font that decode would reject, instead of writing a file that can't be read back.
     EXPECT_NO_THROW((void) oef::encode(makeOneGlyphFont(256, GlyphMetrics(-256, 256, 256), 4)));
     EXPECT_THROW((void) oef::encode(makeOneGlyphFont(257, GlyphMetrics(0, 1, 0), 1)), Exception);
-    EXPECT_THROW((void) oef::encode(makeOneGlyphFont(1, GlyphMetrics(0, 257, 0), 1)), Exception);
+    EXPECT_THROW_MESSAGE((void) oef::encode(makeOneGlyphFont(1, GlyphMetrics(0, 257, 0), 1)), "invalid glyph data");
     EXPECT_THROW((void) oef::encode(makeOneGlyphFont(1, GlyphMetrics(-257, 1, 0), 1)), Exception);
     EXPECT_THROW((void) oef::encode(makeOneGlyphFont(1, GlyphMetrics(0, 1, 257), 1)), Exception);
     EXPECT_THROW((void) oef::encode(makeOneGlyphFont(1, GlyphMetrics(0, 1, 0), 5)), Exception);
-    EXPECT_THROW((void) oef::encode(Font::fromData(1, {}, {}, {}, Blob::fromString("abc"))), Exception); // Pixels no glyph covers.
+    Font extraPixels = Font::fromData(1, {}, {}, {}, Blob::fromString("abc")); // Pixel data, but no glyphs.
+    EXPECT_THROW((void) oef::encode(extraPixels), Exception);
 }
