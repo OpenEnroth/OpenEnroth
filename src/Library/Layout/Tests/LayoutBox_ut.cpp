@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <climits>
 
 #include "Testing/Unit/UnitTest.h"
@@ -7,14 +6,19 @@
 #include "Library/Layout/MarginsLayout.h"
 #include "Library/Layout/PinnedLayout.h"
 
-UNIT_TEST(LayoutBox, LeafDefaults) {
-    // A new leaf box should have no minimum and no maximum.
-    LeafBox box;
+class CountingBox : public LayoutBox {
+ public:
+    int layoutCount = 0;
 
-    EXPECT_EQ(box.minSize(), Sizei(0, 0));
-    EXPECT_EQ(box.maxSize(), Sizei(MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE));
-    EXPECT_FALSE(box.hasHeightForWidth());
-}
+ protected:
+    [[nodiscard]] virtual Sizes calculateSizes() const override {
+        return {};
+    }
+
+    virtual void layoutChildren() override {
+        layoutCount++;
+    }
+};
 
 UNIT_TEST(LayoutBox, SizesAreConsistent) {
     // The maximum should never be reported below the minimum, and no size above `MAX_LAYOUT_SIZE`.
@@ -32,27 +36,6 @@ UNIT_TEST(LayoutBox, SizesAreConsistent) {
     EXPECT_EQ(box.maxSize(), Sizei(MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE));
 }
 
-UNIT_TEST(LayoutBox, HeightForWidth) {
-    // A leaf box should report the height its function returns, kept within its minimum and maximum heights, and its
-    // minimum height without a function.
-    LeafBox box;
-    box.setMinSize({0, 10});
-    box.setMaxSize({MAX_LAYOUT_SIZE, 50});
-
-    EXPECT_FALSE(box.hasHeightForWidth());
-    EXPECT_EQ(box.heightForWidth(100), 10);
-
-    int area = 3000;
-    box.setData(&area);
-    box.setHeightForWidth([](const LeafBox *leaf, int width) { return *static_cast<int *>(leaf->data()) / std::max(width, 1); });
-
-    EXPECT_TRUE(box.hasHeightForWidth());
-    EXPECT_EQ(box.heightForWidth(100), 30);
-    EXPECT_EQ(box.heightForWidth(1000), 10);
-    EXPECT_EQ(box.heightForWidth(10), 50);
-    EXPECT_EQ(box.heightForWidth(0), 50);
-}
-
 UNIT_TEST(LayoutBox, SizesFollowChanges) {
     // The sizes of a box should follow a change in a box below it right away, with no layout in between.
     LeafBox leaf;
@@ -62,9 +45,13 @@ UNIT_TEST(LayoutBox, SizesFollowChanges) {
 
     leaf.setMinSize({10, 10});
     EXPECT_EQ(layout.minSize(), Sizei(14, 16));
+    EXPECT_EQ(layout.maxSize(), Sizei(MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE));
 
     leaf.setMinSize({20, 30});
     EXPECT_EQ(layout.minSize(), Sizei(24, 36));
+
+    leaf.setMaxSize({40, 50});
+    EXPECT_EQ(layout.maxSize(), Sizei(44, 56));
 }
 
 UNIT_TEST(LayoutBox, Invalidate) {
@@ -91,23 +78,42 @@ UNIT_TEST(LayoutBox, Invalidate) {
     EXPECT_FALSE(leaf.isDirty());
 }
 
-UNIT_TEST(LayoutBox, SettingTheSameValue) {
-    // Setting a value that a box already has should not make it dirty.
-    LeafBox leaf;
-    leaf.setMinSize({10, 10});
-    MarginsLayout layout;
-    layout.setMargins({1, 2, 3, 4});
-    layout.setChild(&leaf);
-    layout.layout({0, 0, 100, 100});
+UNIT_TEST(LayoutBox, CleanBoxIsSkipped) {
+    // Laying out a tree should place the children of a box only when the box is dirty or got a new size.
+    CountingBox counting;
+    LeafBox sibling;
+    PinnedLayout root;
+    root.addChild({0, 0, 10, 10}, &counting);
+    root.addChild({10, 0, 10, 10}, &sibling);
 
-    leaf.setMinSize({10, 10});
-    leaf.setVisible(true);
-    layout.setMargins({1, 2, 3, 4});
-    EXPECT_FALSE(layout.isDirty());
+    root.layout({0, 0, 100, 100});
+    EXPECT_EQ(counting.layoutCount, 1);
+
+    sibling.setMinSize({5, 5});
+    root.polish();
+    EXPECT_EQ(counting.layoutCount, 1);
+
+    counting.invalidate();
+    root.polish();
+    EXPECT_EQ(counting.layoutCount, 2);
+
+    counting.layout({0, 0, 20, 20});
+    EXPECT_EQ(counting.layoutCount, 3);
+}
+
+UNIT_TEST(LayoutBox, MovedBox) {
+    // A clean box that is moved without getting a new size should report its new geometry.
+    LeafBox box;
+    box.layout({0, 0, 10, 10});
+    EXPECT_FALSE(box.isDirty());
+
+    box.layout({5, 5, 10, 10});
+    EXPECT_EQ(box.geometry(), Recti(5, 5, 10, 10));
 }
 
 UNIT_TEST(LayoutBox, HiddenChild) {
-    // A hidden box should not be laid out, and should get its geometry once it's shown again.
+    // A hidden box should not be laid out, and should get its geometry once it's shown again. Showing a box that is
+    // already visible should change nothing.
     LeafBox leaf;
     PinnedLayout root;
     root.addChild({10, 20, 30, 40}, &leaf);
@@ -120,6 +126,9 @@ UNIT_TEST(LayoutBox, HiddenChild) {
     EXPECT_TRUE(root.isDirty());
     root.polish();
     EXPECT_EQ(leaf.geometry(), Recti(10, 20, 30, 40));
+
+    leaf.setVisible(true);
+    EXPECT_FALSE(root.isDirty());
 }
 
 UNIT_TEST(LayoutBox, DestroyedChild) {

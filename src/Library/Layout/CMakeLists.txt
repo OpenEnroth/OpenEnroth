@@ -19,6 +19,7 @@ target_check_style(library_layout)
 if(OE_BUILD_TESTS)
     set(TEST_LIBRARY_LAYOUT_SOURCES
             Tests/LayoutBox_ut.cpp
+            Tests/LeafBox_ut.cpp
             Tests/MarginsLayout_ut.cpp
             Tests/PinnedLayout_ut.cpp)
 
