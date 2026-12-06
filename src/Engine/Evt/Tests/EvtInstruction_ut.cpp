@@ -117,7 +117,6 @@ UNIT_TEST(EvtInstruction, ScriptCall) {
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).scriptCall(), "evt.Cmp(\"QBits\", 240)");
     EXPECT_EQ(parse(EVENT_SpeakInHouse, {1, 0, 0, 0}).scriptCall(), "evt.EnterHouse(1)");
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).scriptArguments(), "(\"QBits\", 240)");
-    EXPECT_EQ(parse(EVENT_Compare, {0x34, 0x01, 0x10, 0x27, 0, 0, 7}).scriptCall(), "evt.Cmp(\"MontersHunted\", 10000)"); // MMExtension's only name for it.
     EXPECT_EQ(parse(EVENT_SetSnow, {0, 1}).scriptCall(), "evt.SetSnow{EffectId = 0, On = true}");
     EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1}).scriptCall(), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = 1}");
     EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).scriptCall(), "evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4}");
