@@ -33,7 +33,6 @@
 #include "Engine/Resources/EngineFileSystem.h"
 
 #include "Engine/Spells/SpellEnums.h"
-#include "Engine/Timer.h"
 
 #include "Media/MediaPlayer.h"
 
@@ -87,18 +86,6 @@ static std::string actorSpriteName(int actorId) {
         if (pBillboardRenderList[i].object_pid == Pid::actor(actorId))
             return pBillboardRenderList[i].sprite->name();
     return {};
-}
-
-static void prepareForArmageddonTest(EngineController &game, TestController &test) {
-    // A new game with the party ready to cast armageddon and no monsters around.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
-
-    engine->config->debug.NoActors.setValue(true);
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    prepareForBattleTest();
-    engine->config->debug.NoActors.setValue(false);
 }
 
 static int spawnBackgroundTitan(EngineController &game, TestController &test) {
