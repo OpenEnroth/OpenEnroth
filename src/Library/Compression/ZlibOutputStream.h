@@ -14,8 +14,8 @@ struct z_stream_s;
  *
  * Without a write buffer, the default, writes go straight from the caller's memory into zlib, without a copy. With one,
  * writes smaller than the buffer are copied into it first, which saves zlib calls when there are many small writes.
- * `writeInPlace` needs a buffer to hand out, so it gives a stream without one a 64K buffer, and the stream is buffered
- * from then on.
+ * `writeInPlace` needs a buffer to hand out, so on a stream without one it uses a 64K buffer, which then takes plain
+ * writes too until it fills up.
  *
  * Flushing this stream does a zlib sync flush, so that everything written so far reaches the target, and can be
  * decompressed from it once the target is flushed too. It doesn't flush the target. Closing this stream, or destroying
@@ -59,7 +59,7 @@ class ZlibOutputStream : public OutputStream {
 
  private:
     OutputStream *_target = nullptr;
-    std::unique_ptr<z_stream_s> _zstream; // Null after the target failed, and once closed.
+    std::unique_ptr<z_stream_s, void(*)(z_stream_s *)> _zstream = {nullptr, nullptr}; // Null once broken or closed.
     std::unique_ptr<char[]> _buf;
     size_t _bufSize = 0;
 };

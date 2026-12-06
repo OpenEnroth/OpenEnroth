@@ -28,7 +28,10 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
 
     destroy();
 
-    _zstream = std::make_unique<z_stream>();
+    _zstream = {new z_stream(), [](z_stream *zstream) {
+        deflateEnd(zstream);
+        delete zstream;
+    }};
     int res = deflateInit(_zstream.get(), Z_DEFAULT_COMPRESSION);
     assert(res == Z_OK);
 
@@ -38,21 +41,18 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
 }
 
 void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
-    if (size == 0 && _bufSize == 0)
-        _bufSize = ON_DEMAND_BUFFER_SIZE; // writeInPlace needs a buffer to hand out.
-
     deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
-    if (size < _bufSize) {
+    if (size < _bufSize || size == 0) {
         // Small write, or making room for writeInPlace: buffer the data.
+        size_t capacity = _bufSize > 0 ? _bufSize : ON_DEMAND_BUFFER_SIZE; // writeInPlace needs a buffer to hand out.
         if (!_buf)
-            _buf = std::make_unique_for_overwrite<char[]>(_bufSize);
-        buffer->reset(_buf.get(), _buf.get(), _buf.get() + _bufSize);
+            _buf = std::make_unique_for_overwrite<char[]>(capacity);
+        buffer->reset(_buf.get(), _buf.get(), _buf.get() + capacity);
         buffer->write(data, size);
     } else {
         // Large write, or no buffer: compress the data straight from the caller.
         deflateToTarget(data, size, Z_NO_FLUSH);
-        if (_buf)
-            buffer->reset(_buf.get(), _buf.get(), _buf.get() + _bufSize);
+        buffer->reset(nullptr, nullptr, nullptr); // A small write or writeInPlace brings the buffer back.
     }
 }
 
@@ -65,10 +65,7 @@ void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
     assert(isOpen());
 
     MM_AT_SCOPE_EXIT({
-        if (_zstream) {
-            deflateEnd(_zstream.get());
-            _zstream.reset();
-        }
+        _zstream.reset();
         _buf.reset();
         _bufSize = 0;
         _target = nullptr;
@@ -118,7 +115,6 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
         } while (size > 0 || _zstream->avail_out == 0);
     } catch (...) {
         // What didn't make it through deflate into the target would be missing from a zlib stream finished later.
-        deflateEnd(_zstream.get());
         _zstream.reset();
         throw;
     }
