@@ -7,8 +7,7 @@
 #include "Utility/Streams/InputStream.h"
 
 /**
- * Input stream over a block of memory that doesn't report its size, and hands out the data through `_underflow` in
- * chunks of the given size.
+ * Input stream that reads a block of memory without reporting its size. A refill hands out at most `chunkSize` bytes.
  */
 class UnsizedInputStream : public InputStream {
  public:

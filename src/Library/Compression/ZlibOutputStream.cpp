@@ -105,13 +105,13 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
 
     try {
         do {
-            // Sync flushes need over six bytes of output per deflate call, so a smaller window goes through a chunk.
-            bool windowTooSmall = false;
+            // Sync flushes need over six bytes of output per deflate call, so less room than that goes through a chunk.
+            bool tooLittleRoom = false;
             _target->writeInPlace([&](void *buffer, size_t bufferSize) {
-                windowTooSmall = flushMode == Z_SYNC_FLUSH && bufferSize <= 6;
-                return windowTooSmall ? 0 : deflateOnce(buffer, bufferSize);
+                tooLittleRoom = flushMode == Z_SYNC_FLUSH && bufferSize <= 6;
+                return tooLittleRoom ? 0 : deflateOnce(buffer, bufferSize);
             });
-            if (windowTooSmall) {
+            if (tooLittleRoom) {
                 std::array<char, 64> chunk;
                 _target->write(chunk.data(), deflateOnce(chunk.data(), chunk.size()));
             }
