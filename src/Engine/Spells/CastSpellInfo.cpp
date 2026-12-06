@@ -84,7 +84,7 @@ static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
 }
 
 /**
- * Starts a caster's recovery from a spell, and in turn-based mode ends their turn.
+ * Starts a caster's recovery from a spell, and in turn-based mode passes the turn of whoever heads the queue.
  *
  * @param caster                        Character who cast the spell.
  * @param recoveryTime                  Recovery from the spell's table, before the real-time multipliers.
@@ -2876,7 +2876,7 @@ void CastSpellInfoHelpers::castSpell() {
 
             pPlayer->SpendMana(uRequiredMana);
             if (deferRecovery) {
-                pPlayer->owedRecovery = recoveryTime; // The caster stays ready on the screen the effect opened.
+                pPlayer->owedRecovery += recoveryTime; // The caster stays ready on the screen the effect opened.
                 pPlayer->playReaction(SPEECH_CAST_SPELL);
             } else {
                 setSpellRecovery(pCastSpell, recoveryTime);
@@ -2940,6 +2940,24 @@ void CastSpellInfoHelpers::cancelSpellCastInProgress() {
             back_to_game();
 
             targeted_spell_canceled = true;
+        }
+    }
+}
+
+void CastSpellInfoHelpers::chargeOwedRecovery() {
+    if (current_screen_type != SCREEN_GAME)
+        return;
+
+    for (Character &character : pParty->pCharacters) {
+        if (!character.owedRecovery)
+            continue;
+
+        Duration owedRecovery = std::exchange(character.owedRecovery, 0_ticks);
+        if (pParty->bTurnBasedModeOn) {
+            chargeSpellRecovery(character, owedRecovery);
+        } else {
+            // The screen paused the game, so recovery from an action taken on it hasn't run down.
+            character.SetRecoveryTime(character.timeToRecovery + debug_combat_recovery_mul * flt_debugrecmod3 * owedRecovery);
         }
     }
 }
@@ -3157,15 +3175,7 @@ void spellTargetPicked(Pid targetPid, int targetCharacterIndex) {
     // TODO(Nik-RE-dev): need to get rid of uPlayerID_2 and use pid with OBJECT_Character and something else for hirelings.
     pCastSpell->targetCharacterIndex = targetCharacterIndex;
     // TODO(Nik-RE-dev): why recovery time is set here?
-    if (pCastSpell->uSpellID != SPELL_EARTH_TELEKINESIS) // Telekinesis acts as the active caster and charges recovery after. Vanilla MM7 charges it here too.
+    if (pCastSpell->uSpellID != SPELL_EARTH_TELEKINESIS) // Telekinesis acts as the active caster and charges recovery after. Vanilla MM7 makes no exception.
         pParty->pCharacters[pCastSpell->casterCharacterIndex].SetRecoveryTime(300_ticks);
 }
 
-void CastSpellInfoHelpers::chargeOwedRecovery() {
-    if (current_screen_type != SCREEN_GAME)
-        return;
-
-    for (Character &character : pParty->pCharacters)
-        if (character.owedRecovery)
-            chargeSpellRecovery(character, std::exchange(character.owedRecovery, 0_ticks));
-}
