@@ -8,8 +8,7 @@
  * Crash log that outlives the process. Every crash chunk is appended to the file as it arrives, so that a
  * crash in a process with no console (a mac app bundle launched from finder, say) still leaves its trace
  * somewhere. A started line goes in at construction and an exit line at destruction, so a started line with
- * neither an exit line nor a trace after it reads as a death no handler sees, like a kill signal, Ctrl+C, a
- * closed console window, OOM or power loss.
+ * neither an exit line nor a trace after it reads as a death no handler sees, like SIGKILL, OOM or power loss.
  *
  * The file is written with raw writes to a descriptor that stays open for the life of the process.
  *
@@ -18,9 +17,9 @@
 class Blackbox {
  public:
     /**
-     * Opens the crash log, rotating it to `.old` first if it has grown past a megabyte, writes the started
-     * line, and registers a crash callback that appends every chunk to the file before handing it on to
-     * `callback`. When the file can't be opened, `callback` sees every chunk with nothing written to disk.
+     * Registers a crash callback that appends every chunk to the crash log before handing it on to `callback`,
+     * then opens the log, rotating it to `.old` first if it has grown past a megabyte, and writes the started
+     * line. When the file can't be opened, `callback` sees every chunk with nothing written to disk.
      *
      * @param path                      Path of the crash log, `crash.log` under the user path for the game.
      * @param callback                  Callback to hand each chunk on to once the file has it.

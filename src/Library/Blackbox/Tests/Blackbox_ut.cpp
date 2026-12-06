@@ -42,10 +42,12 @@ class BlackboxTest : public testing::Test {
 UNIT_TEST_FIXTURE(BlackboxTest, StartedAndCleanExitLinesAreWritten) {
     // A blackbox should write a started line when it's constructed and a clean exit line when it's destroyed.
     EXPECT_EXIT({
+        bool logging = false;
         {
             Blackbox blackbox(logPath, &printCrashChunk);
+            logging = blackbox.isLogging();
         }
-        std::exit(0);
+        std::exit(logging ? 0 : 1);
     }, testing::ExitedWithCode(0), "");
 
     std::vector<std::string> lines = logLines();
@@ -128,11 +130,16 @@ UNIT_TEST_FIXTURE(BlackboxTest, UnopenableLogLeavesTheCrashToTheChainedCallback)
     EXPECT_DEATH({
         GTEST_FLAG_SET(catch_exceptions, false);
 
-        Blackbox blackbox(logPath / "crash.log", &printCrashChunk);
+        Blackbox blackbox(logPath / "crash.log", [](std::string_view text, bool final) {
+            printCrashChunk(text, final);
+            if (final)
+                printCrashChunk("chained callback ran", false);
+        });
         if (!blackbox.isLogging())
             printCrashChunk("not logging", false);
         blackboxCrashingFunction();
-    }, testing::AllOf(testing::HasSubstr("not logging"), testing::HasSubstr("blackboxCrashingFunction")));
+    }, testing::AllOf(testing::HasSubstr("not logging"), testing::HasSubstr("blackboxCrashingFunction"),
+                      testing::HasSubstr("chained callback ran")));
 }
 
 #endif // !__ANDROID__

@@ -15,8 +15,8 @@ using enum StackTraceSymbolLoading;
 /**
  * Receives crash output, chunk by chunk. The text comes without a trailing newline, as sinks append their own,
  * and `final` says whether it's the last chunk of this crash. Runs inside a crash handler in a dying process,
- * possibly on a small alternate stack, so no allocation where it can be avoided, raw `write` rather than stdio
- * for file output, and no locks that might already be held.
+ * on an alternate stack or on whatever a crashing worker thread has left, so no allocation where it can be
+ * avoided, raw `write` rather than stdio for file output, and no locks that might already be held.
  *
  * The last chunk may never arrive - symbolization can hang, and a second crash with the same signal kills the
  * process outright. Treat the flag as best effort.
