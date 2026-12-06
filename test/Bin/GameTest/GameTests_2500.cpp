@@ -977,10 +977,17 @@ GAME_TEST(Issues, Issue2786d) {
     game.pointMouseAtFace(3887);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
+    game.pressButton(BUTTON_RIGHT, 100, 100); // Inspect the chest's contents.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.pressGuiButton("Game_Character1"); // Select the caster.
+    game.tick();
+    game.pressGuiButton("Game_Character1"); // Open the caster's inventory.
+    game.tick();
 
-    EXPECT_CONTAINS(activeTape, -1); // The cast left nobody active.
+    EXPECT_EQ(activeTape, tape(0, -1, 0)); // The cast left nobody active, then the click picked the caster.
     ASSERT_EQ(trappedTape, tape(true, false));
-    EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY));
 }
 
 GAME_TEST(Issues, Issue2789) {
