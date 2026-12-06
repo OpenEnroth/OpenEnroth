@@ -33,7 +33,7 @@ class Blob;
  */
 class TsvReader : public ViewInterface<TsvReader> {
  public:
-    TsvReader() = default; // An empty table. Needed because the view adaptors store the reader by value.
+    TsvReader() = default; // An empty table.
 
     /**
      * @param data                      Table contents, as written out by Excel. Not copied, so it must outlive the
@@ -89,8 +89,8 @@ class TsvReader : public ViewInterface<TsvReader> {
     std::string_view _line;
     bool _blank = false; // Whether all cells of the current line are empty.
     std::vector<std::string_view> _cells;
-    // Holds the unquoted text of the cells that needed un-doubling, which is a rarity. A deque because
-    // references into it must survive the pushes that happen while the rest of the line is parsed.
+    /** Holds the unquoted text of the cells that needed un-doubling, which is a rarity. A deque because
+     * references into it must survive the pushes that happen while the rest of the line is parsed. */
     std::deque<std::string> _scratch;
     size_t _scratchUsed = 0; // Entries of `_scratch` used by the current line, the rest are reused as is.
 };
