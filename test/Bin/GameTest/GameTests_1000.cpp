@@ -687,12 +687,7 @@ GAME_TEST(Issues, Issue1301a) {
         engine->config->debug.NoActors.setValue(false);
         if (turnBased) {
             game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-            for (int i = 0; i < 200 && pTurnEngine->turn_stage != TE_MOVEMENT; ++i) {
-                if (pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && !pParty->activeCharacter().timeToRecovery)
-                    game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
-                game.tick();
-            }
-            ASSERT_EQ(pTurnEngine->turn_stage, TE_MOVEMENT);
+            game.passTurnBasedAttackStage();
         }
         ASSERT_EQ(pParty->bTurnBasedModeOn, turnBased);
         ASSERT_TRUE(pParty->hasActiveCharacter());
