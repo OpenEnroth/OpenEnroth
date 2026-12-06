@@ -48,8 +48,8 @@ class EvtInstruction {
         int text_id;
         Season season;
         int event_id;
-        int movie_unknown_field; // TODO(captainurist): make this a bool.
-        int can_show_npc_dialogue; // TODO(captainurist): make this a bool.
+        bool movie_unknown_field;
+        bool can_show_npc_dialogue;
         struct {
             std::array<int, 6> random_goto;  // TODO(yoctozepto): only a byte is read in
             int random_goto_len;
@@ -84,7 +84,7 @@ class EvtInstruction {
         struct {
             int id;
             ActorAttribute attr;
-            int is_set; // TODO(captainurist): make this a bool.
+            bool is_set;
         } actor_flag_descr;
         struct {
             SpellId spell_id;
@@ -122,7 +122,7 @@ class EvtInstruction {
         } snow_descr;
         struct {
             int cog;
-            int hide; // TODO(captainurist): make this a bool.
+            bool hide;
         } sprite_texture_descr;
         struct {
             int door_id;
@@ -130,7 +130,7 @@ class EvtInstruction {
         } door_descr;
         struct {
             int light_id;
-            int is_enable; // TODO(captainurist): make this a bool.
+            bool is_enable;
         } light_descr;
         struct {
             int npc_id;
@@ -150,7 +150,7 @@ class EvtInstruction {
         struct {
             int cog;
             FaceAttribute face_bit;
-            int is_on; // TODO(captainurist): make this a bool.
+            bool is_on;
         } faces_bit_descr;
         struct {
             SpriteId sprite;
@@ -177,7 +177,7 @@ class EvtInstruction {
         struct {
             int chest_id;
             ChestFlag flag;
-            int is_set; // TODO(captainurist): make this a bool.
+            bool is_set;
         } chest_flag_descr;
         struct {
             Skill skill_type;
