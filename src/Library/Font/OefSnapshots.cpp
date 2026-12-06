@@ -33,10 +33,16 @@ static bool isValidMetrics(const OefGlyph &glyph) {
            isValidSpacing(glyph.rightSpacing);
 }
 
-static bool isValidImage(std::span<const uint8_t> pixels) {
+static bool hasValidColors(std::span<const uint8_t> pixels) {
     return std::ranges::none_of(pixels, [](uint8_t pixel) { return pixel > MAX_COLOR; });
 }
 
+/**
+ * @param glyphCount                    Number of glyphs.
+ * @param height                        Font height.
+ * @return                              Largest payload a font of this size can have, with every glyph image at the
+ *                                      widest glyph width.
+ */
 static uint64_t maxPayloadSize(uint64_t glyphCount, uint64_t height) {
     return glyphCount * sizeof(OefGlyph) + glyphCount * MAX_GLYPH_WIDTH * height;
 }
@@ -54,7 +60,7 @@ void snapshot(const Font &src, OefSnapshot *dst) {
         glyph.width = metrics.width;
         glyph.rightSpacing = metrics.rightSpacing;
         glyph.pixelOffset = src._offsets[i];
-        if (!isValidMetrics(glyph) || !isValidImage(src.image(i).pixels()))
+        if (!isValidMetrics(glyph) || !hasValidColors(src.image(i).pixels()))
             throw Exception("Cannot encode font: invalid glyph data for U+{:04X}", glyph.codePoint);
     }
 
@@ -138,7 +144,7 @@ void deserialize(const Blob &src, OefSnapshot *dst) {
 
         size_t size = static_cast<size_t>(glyph.width) * header.height;
         if (glyph.pixelOffset > dst->pixels.size() || size > dst->pixels.size() - glyph.pixelOffset ||
-            !isValidImage(std::span(static_cast<const uint8_t *>(dst->pixels.data()) + glyph.pixelOffset, size)))
+            !hasValidColors(std::span(static_cast<const uint8_t *>(dst->pixels.data()) + glyph.pixelOffset, size)))
             throw Exception("Cannot decode font '{}': invalid glyph data for U+{:04X}", src.displayPath(),
                             glyph.codePoint);
 
