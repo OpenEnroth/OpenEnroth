@@ -20,7 +20,10 @@ bool AudioBufferDataSource::Open() {
     if (pFormatContext == nullptr)
         return false;
 
-    _ioContext.reset(Blob::share(_blob)); // An AVIOContext keeps state from the previous avformat_open_input, and for some mp3s that state makes the next one read freed memory.
+    // We need to keep the blob alive because every open builds a fresh AVIOContext from it. A context that went
+    // through avformat_open_input keeps state from that call, and with some mp3s that state makes the next open
+    // read freed memory.
+    _ioContext.reset(Blob::share(_blob));
 
     pFormatContext->pb = _ioContext.avioContext();
 
