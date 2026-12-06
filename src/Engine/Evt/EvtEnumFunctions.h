@@ -13,16 +13,6 @@ inline bool isSingleCharacter(EvtTargetCharacter who) {
     return who >= CHOOSE_FIRST_PLAYER && who <= CHOOSE_LAST_PLAYER;
 }
 
-/**
- * @param characterIndex                Index of a character in the party.
- * @return                              Target that picks that character.
- */
-inline EvtTargetCharacter targetForCharacterIndex(int characterIndex) {
-    EvtTargetCharacter result = static_cast<EvtTargetCharacter>(std::to_underlying(CHOOSE_FIRST_PLAYER) + characterIndex);
-    assert(isSingleCharacter(result));
-    return result;
-}
-
 inline int historyIndex(EvtVariable variable) {
     assert(variable >= VAR_History_0 && variable <= VAR_History_28);
     return std::to_underlying(variable) - std::to_underlying(VAR_History_0);

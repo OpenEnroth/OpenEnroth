@@ -8,8 +8,6 @@
 #include "ChestEnums.h"
 #include "Inventory.h"
 
-class Character;
-
 struct Chest {
     inline bool Initialized() const {
         return flags & CHEST_ITEMS_PLACED;
@@ -30,14 +28,13 @@ struct Chest {
     static void PlaceItems(int uChestID);
 
     /**
-     * Opens a chest, setting off its trap if the opener fails to disarm it.
+     * Opens a chest, setting off its trap if the active character fails to disarm it.
      *
      * @param uChestID                  Index into `vChests`.
      * @param objectPid                 Face or decoration the chest was opened through, or empty.
-     * @param opener                    Character who opens the chest and tries to disarm its trap.
      * @return                          Whether the chest window opened.
      */
-    static bool open(int uChestID, Pid objectPid, Character &opener);
+    static bool open(int uChestID, Pid objectPid);
     static void toggleFlag(int uChestID, ChestFlag uFlag, bool bValue);
     static bool ChestUI_WritePointedObjectStatusString();
     static void OnChestLeftClick();
