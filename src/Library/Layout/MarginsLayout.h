@@ -5,8 +5,9 @@
 #include "LayoutBox.h"
 
 /**
- * Layout that holds one child and keeps a margin around it. Its sizes are the sizes of the child plus the margins.
- * Without a visible child it's as large as the margins alone, and can grow without limit.
+ * Layout that holds one child and keeps a margin around it. The child gets everything inside the margins, whatever
+ * sizes it reports. The sizes of the layout are the sizes of the child plus the margins, and the margins alone when
+ * there's no visible child.
  */
 class MarginsLayout : public LayoutBox {
  public:
