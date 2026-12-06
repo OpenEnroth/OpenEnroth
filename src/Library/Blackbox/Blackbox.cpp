@@ -1,13 +1,10 @@
 #include "Blackbox.h"
 
 #include <cassert>
-#include <cstdint>
 #include <ctime>
 #include <exception>
-#include <filesystem>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 #include <fcntl.h> // NOLINT: not a C++ system header.
 #ifdef _WINDOWS
@@ -22,6 +19,8 @@
 #include "Library/StackTrace/StackTraceOnCrash.h"
 
 #include "Utility/String/Format.h"
+#include "Utility/System/Fs.h"
+#include "Utility/Exception.h"
 
 // Not members, because the crash callback is a plain function pointer. No synchronization either - the
 // constructor writes both before any other thread is spawned, and everything after that only reads.
@@ -40,7 +39,7 @@ static std::string localTimestamp() {
     return fmt::format("{:%Y-%m-%dT%H:%M:%S}", fmt::localtime(std::time(nullptr)));
 }
 
-Blackbox::Blackbox(const NativePath &path, CrashCallback callback) {
+Blackbox::Blackbox(PathView path, CrashCallback callback) {
     assert(callback);
 
     static bool constructed = false;
@@ -52,22 +51,19 @@ Blackbox::Blackbox(const NativePath &path, CrashCallback callback) {
 
     // Errors are swallowed throughout - the process has better things to do than complain about its crash log,
     // and without a file the chained callback handles the crash on its own.
-    std::error_code error;
-    const std::filesystem::path &stdPath = path.toStdPath();
-    std::filesystem::create_directories(stdPath.parent_path(), error);
+    try {
+        if (!path.parent().isEmpty())
+            fs::mkdirs(path.parent());
+        if (fs::stat(path).size > 1024 * 1024)
+            fs::rename(path, Path(std::string(path.str()) + ".old")); // Replaces the previous .old.
+    } catch (const Exception &) {}
 
-    std::uintmax_t size = std::filesystem::file_size(stdPath, error);
-    if (!error && size > 1024 * 1024) {
-        std::filesystem::path oldPath = stdPath;
-        oldPath += ".old";
-        std::filesystem::rename(stdPath, oldPath, error); // Replaces the previous .old.
-    }
-
+    auto nativePath = path.native();
 #ifdef _WINDOWS
-    int fd = _wopen(stdPath.c_str(), _O_WRONLY | _O_APPEND | _O_CREAT | _O_BINARY | _O_NOINHERIT, _S_IREAD | _S_IWRITE);
+    int fd = _wopen(nativePath.c_str(), _O_WRONLY | _O_APPEND | _O_CREAT | _O_BINARY | _O_NOINHERIT, _S_IREAD | _S_IWRITE);
     int pid = _getpid();
 #else
-    int fd = open(stdPath.c_str(), O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
+    int fd = open(nativePath.c_str(), O_WRONLY | O_APPEND | O_CREAT | O_CLOEXEC, 0644);
     int pid = getpid();
 #endif
     if (fd < 0)

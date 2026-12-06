@@ -2,7 +2,7 @@
 
 #include "Library/StackTrace/StackTraceOnCrash.h"
 
-#include "Utility/System/NativePath.h"
+#include "Utility/System/Path.h"
 
 /**
  * Crash log that outlives the process. Every crash chunk is appended to the file as it arrives, so that a
@@ -25,10 +25,10 @@ class Blackbox {
      * `callback`. Degrades silently when the file can't be opened - no home directory, an unwritable path -
      * and `callback` then sees every chunk with nothing written to disk.
      *
-     * @param path                      Native path of the crash log, `<userDir>/crash.log` for the game.
+     * @param path                      Path of the crash log, `<userDir>/crash.log` for the game.
      * @param callback                  Callback to hand each chunk on to once the file has it.
      */
-    Blackbox(const NativePath &path, CrashCallback callback);
+    Blackbox(PathView path, CrashCallback callback);
 
     /**
      * Writes the exit line - a clean exit, or an exit with an exception when the destructor runs during

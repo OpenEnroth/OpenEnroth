@@ -10,7 +10,7 @@
 
 static CFStringRef crashDialogText = CFSTR("OpenEnroth has crashed."); // Written once at startup, before any other thread is spawned.
 
-void setCrashDialogLogPath(const NativePath &path) {
+void setCrashDialogLogPath(PathView path) {
     std::string text = fmt::format("OpenEnroth has crashed.\nA crash log was written to:\n{}", path.displayString());
     crashDialogText = CFStringCreateWithCString(nullptr, text.c_str(), kCFStringEncodingUTF8); // Never released, it's for the crash.
 }

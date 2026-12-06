@@ -1,6 +1,5 @@
 #include <cstdlib>
 #include <exception>
-#include <filesystem>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -15,11 +14,12 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/String/Split.h"
+#include "Utility/System/Fs.h"
 
 #ifndef __ANDROID__ // No crash handlers on android, so nothing ever reaches the file.
 
-static const NativePath logPath("blackbox_ut.log"); // Relative, a death test child runs in the same directory.
-static const NativePath oldLogPath("blackbox_ut.log.old");
+static const Path logPath("blackbox_ut.log"); // Relative, a death test child runs in the same directory.
+static const Path oldLogPath("blackbox_ut.log.old");
 
 /**
  * Every test here runs the blackbox in a death test child. It registers a process-wide callback and holds its
@@ -64,7 +64,7 @@ UNIT_TEST_FIXTURE(BlackboxTest, StartedAndCleanExitLinesAreWritten) {
     EXPECT_TRUE(lines[0].starts_with("--- started "));
     EXPECT_CONTAINS(lines[0], "pid=");
     EXPECT_TRUE(lines[1].starts_with("--- clean exit "));
-    EXPECT_FALSE(std::filesystem::exists(oldLogPath.toStdPath())); // A fresh file has nothing to rotate.
+    EXPECT_FALSE(fs::exists(oldLogPath)); // A fresh file has nothing to rotate.
 }
 
 UNIT_TEST_FIXTURE(BlackboxTest, ExitDuringUnwindingIsNotClean) {
@@ -119,7 +119,7 @@ UNIT_TEST_FIXTURE(BlackboxTest, OversizedLogIsRotated) {
         std::exit(0);
     }, testing::ExitedWithCode(0), "");
 
-    EXPECT_EQ(std::filesystem::file_size(oldLogPath.toStdPath()), 1024 * 1024 + 1);
+    EXPECT_EQ(fs::stat(oldLogPath), FileStat(FILE_REGULAR, 1024 * 1024 + 1));
     std::vector<std::string> lines = logLines();
     ASSERT_EQ(lines.size(), 2);
     EXPECT_TRUE(lines[0].starts_with("--- started "));
