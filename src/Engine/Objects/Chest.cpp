@@ -60,7 +60,7 @@ static Vec3f trapExplosionPoint(Vec3f chestPoint) {
     return chestPoint + toEyes * (step / distance);
 }
 
-bool Chest::open(int uChestID, Pid objectPid) {
+bool Chest::open(int uChestID, Pid objectPid, Character &opener) {
     bool flag_shout;
     SpriteId pSpriteID[4];
     SpriteObject pSpellObject;
@@ -73,11 +73,9 @@ bool Chest::open(int uChestID, Pid objectPid) {
     if (!chest->Initialized() || engine->config->gameplay.ChestTryPlaceItems.value() == 1)
         Chest::PlaceItems(uChestID);
 
-    if (!pParty->hasActiveCharacter())
-        return false;
     flag_shout = false;
     if (chest->Trapped() && engine->_currentLoadedMapId != MAP_INVALID) {
-        if (pParty->activeCharacter().GetDisarmTrap() < 2 * pMapTable->pInfos[engine->_currentLoadedMapId].disarmDifficulty) {
+        if (opener.GetDisarmTrap() < 2 * pMapTable->pInfos[engine->_currentLoadedMapId].disarmDifficulty) {
             pSpriteID[0] = SPRITE_TRAP_FIRE;
             pSpriteID[1] = SPRITE_TRAP_LIGHTNING;
             pSpriteID[2] = SPRITE_TRAP_COLD;
@@ -120,8 +118,8 @@ bool Chest::open(int uChestID, Pid objectPid) {
             pAudioPlayer->playSound(SOUND_fireBall, SOUND_MODE_UI);
             pSpellObject.explosionTraps();
             chest->flags &= ~CHEST_TRAPPED;
-            if (pParty->hasActiveCharacter() && !OpenedTelekinesis)
-                pParty->setDelayedReaction(SPEECH_TRAP_EXPLODED, pParty->activeCharacterIndex());
+            if (!OpenedTelekinesis)
+                pParty->setDelayedReaction(SPEECH_TRAP_EXPLODED, opener.characterIndex());
             OpenedTelekinesis = false;
             return false;
         }
@@ -130,7 +128,7 @@ bool Chest::open(int uChestID, Pid objectPid) {
     }
     pAudioPlayer->playUISound(SOUND_openchest0101);
     if (flag_shout == true && !OpenedTelekinesis)
-        pParty->activeCharacter().playReaction(SPEECH_TRAP_DISARMED);
+        opener.playReaction(SPEECH_TRAP_DISARMED);
     OpenedTelekinesis = false;
 
     pGUIWindow_CurrentChest = std::make_unique<GUIWindow_Chest>(uChestID);
