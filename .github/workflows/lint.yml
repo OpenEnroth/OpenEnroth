@@ -17,10 +17,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LLS_TAG: '3.19.1'
-  CLANG_TIDY_VERSION: '22.1.8'
-  DOXYGEN_VERSION: '1.9.5'
-  MOLD_VERSION: '2.36.0'
+  LLS_TAG: '3.19.2'
+  CLANG_TIDY_VERSION: '23.1.4'
+  DOXYGEN_VERSION: '1.18.0'
+  MOLD_VERSION: '3.0.0'
 
 defaults:
   run:

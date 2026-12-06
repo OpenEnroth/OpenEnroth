@@ -40,7 +40,7 @@ env:
   NDK_VERSION: '28.1.13356709'
   XCODE_VERSION: '26.0.1' # The minimum compiler in HACKING.md.
   JAVA_VERSION: '17'
-  DMGBUILD_VERSION: '1.6.7'
+  DMGBUILD_VERSION: '2.0.0'
   # This is required for ccache to work for android build, otherwise we get 100% cache misses.
   CCACHE_COMPILERCHECK: content
 
