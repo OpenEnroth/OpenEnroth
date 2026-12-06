@@ -9,6 +9,7 @@
 #include "Library/Binary/BinarySerialization.h"
 #include "Library/Compression/Compression.h"
 #include "Library/Font/Font.h"
+#include "Library/Font/Oef.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Streams/BlobInputStream.h"
@@ -31,12 +32,16 @@ static bool isValidImage(std::span<const uint8_t> pixels) {
     return std::ranges::none_of(pixels, [](uint8_t pixel) { return pixel > MAX_COLOR; });
 }
 
+static uint64_t maxPayloadSize(uint64_t glyphCount, uint64_t height) {
+    return glyphCount * sizeof(OefGlyph) + glyphCount * MAX_GLYPH_WIDTH * height;
+}
+
 void snapshot(const Font &src, OefSnapshot *dst) {
     if (static_cast<uint32_t>(src.height()) > MAX_FONT_HEIGHT)
         throw Exception("Cannot encode font: height {} is over {}", src.height(), MAX_FONT_HEIGHT);
 
     uint64_t payloadSize = uint64_t(src.size()) * sizeof(OefGlyph) + src._pixels.size();
-    if (payloadSize > std::numeric_limits<uint32_t>::max())
+    if (payloadSize > std::min<uint64_t>(maxPayloadSize(src.size(), src.height()), std::numeric_limits<uint32_t>::max()))
         throw Exception("Cannot encode font: {} bytes of font data is over the format's limit", payloadSize);
 
     std::ranges::copy(OEF_SIGNATURE, dst->header.signature.begin());
@@ -90,18 +95,23 @@ void serialize(const OefSnapshot &src, OutputStream *dst) {
 }
 
 void deserialize(const Blob &src, OefSnapshot *dst) {
+    if (!oef::detect(src))
+        throw Exception("Cannot decode font '{}': not an OpenEnroth font file", src.displayPath());
+
     BlobInputStream stream(src);
     deserialize(stream, &dst->header);
 
     const OefHeader &header = dst->header;
+    if (header.version != OEF_VERSION)
+        throw Exception("Cannot decode font '{}': unsupported OpenEnroth font version {}", src.displayPath(), header.version);
     if (header.height > MAX_FONT_HEIGHT || (header.height == 0 && header.glyphCount != 0))
         throw Exception("Cannot decode font '{}': invalid font height {}", src.displayPath(), header.height);
 
-    Blob compressed = stream.readAllAsBlob();
+    Blob compressed = stream.readAllAsBlob().withDisplayPath(src.displayPath());
     uint64_t glyphTableSize = uint64_t(header.glyphCount) * sizeof(OefGlyph);
-    uint64_t maxPayloadSize = glyphTableSize + uint64_t(header.glyphCount) * MAX_GLYPH_WIDTH * header.height;
-    maxPayloadSize = std::min<uint64_t>(maxPayloadSize, compressed.size() * uint64_t(1032)); // Deflate's maximum ratio.
-    if (header.decompressedSize < glyphTableSize || header.decompressedSize > maxPayloadSize)
+    uint64_t payloadSizeLimit = std::min<uint64_t>(maxPayloadSize(header.glyphCount, header.height),
+                                                   compressed.size() * uint64_t(1032)); // Deflate's maximum ratio.
+    if (header.decompressedSize < glyphTableSize || header.decompressedSize > payloadSizeLimit)
         throw Exception("Cannot decode font '{}': invalid font data size {}", src.displayPath(), header.decompressedSize);
 
     Blob payload = zlib::uncompress(compressed, header.decompressedSize);

@@ -1,8 +1,12 @@
 #include "FontSheet.h"
 
+#include <cstdint>
 #include <algorithm>
+#include <limits>
 
 #include "Library/Font/Font.h"
+
+#include "Utility/Exception.h"
 
 RgbaImage renderFontSheet(const Font &font) {
     int cellWidth = 1;
@@ -11,11 +15,15 @@ RgbaImage renderFontSheet(const Font &font) {
 
     int columns = 16;
     int rows = std::max(1, (font.size() + columns - 1) / columns);
-    RgbaImage image = RgbaImage::solid(Color(0, 0, 0, 255), cellWidth * columns, font.height() * rows);
+    int rowHeight = std::max(1, font.height());
+    uint64_t sheetBytes = uint64_t(cellWidth) * columns * rowHeight * rows * sizeof(Color);
+    if (sheetBytes > static_cast<uint64_t>(std::numeric_limits<int>::max())) // Image sizes are ints.
+        throw Exception("Cannot render a sheet of {} glyphs {} pixels high, it's too big", font.size(), font.height());
+    RgbaImage image = RgbaImage::solid(Color(0, 0, 0, 255), cellWidth * columns, rowHeight * rows);
 
     for (int i = 0; i < font.size(); i++) {
         int x0 = (i % columns) * cellWidth;
-        int y0 = (i / columns) * font.height();
+        int y0 = (i / columns) * rowHeight;
 
         GrayscaleImageView glyph = font.image(i);
         for (int y = 0; y < glyph.height(); y++) {
