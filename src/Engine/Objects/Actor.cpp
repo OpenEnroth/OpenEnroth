@@ -4184,8 +4184,7 @@ struct RolledEncounter {
  * @return                              The spawn point's encounter with its monster count, or `std::nullopt` if it
  *                                      spawns nothing.
  */
-static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, const SpawnPoint &spawn,
-                                                    int count = -1) {
+static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, const SpawnPoint &spawn, int count = -1) {
     assert(spawn.type == OBJECT_Actor);
     assert(spawn.encounterIndex >= 0 && spawn.encounterIndex < mapData.encounters.size());
 
@@ -4218,8 +4217,7 @@ static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, cons
  * @return                              `count` times the multiplier, rounded up and at least 1.
  */
 static int multipliedSpawnCount(int count) {
-    // TODO(captainurist): A huge or NaN multiplier overflows the cast, and one below 1 shifts later spawn points' ids.
-    return std::max(1, static_cast<int>(std::ceil(count * engine->config->gameplay.SpawnCountMultiplier.value())));
+    return std::max(1, static_cast<int>(std::ceil(count * engine->config->gameplay.SpawnCountMultiplier.value()))); // TODO(captainurist): A NaN or out-of-range multiplier makes the cast undefined.
 }
 
 /**
@@ -4299,7 +4297,7 @@ void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spaw
         } else if (spawn.type == OBJECT_Actor) {
             if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn)) {
                 int totalCount = multipliedSpawnCount(roll->count);
-                spawnRolledEncounter(*roll, std::min(totalCount, roll->count)); // A multiplier below 1 spawns fewer.
+                spawnRolledEncounter(*roll, std::min(totalCount, roll->count)); // TODO(captainurist): A multiplier below 1 spawns fewer, which shifts later spawn points' ids.
                 if (totalCount > roll->count)
                     extras.emplace_back(*roll, totalCount - roll->count);
             }
