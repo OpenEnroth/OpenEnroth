@@ -19,8 +19,8 @@ class Blob;
  * tabs and newlines:
  * - Rows are separated by CRLF, and cells inside a row by a tab.
  * - A cell can contain newlines, and those are bare LFs.
- * - Excel wraps a cell in double quotes if it contains a newline or a double quote, and the double quotes inside
- *   such a cell are then written out doubled.
+ * - Excel wraps some cells in double quotes, e.g. ones that contain a comma, a newline or a double quote, and the
+ *   double quotes inside such a cell are then written out doubled.
  *
  * Cells come out trimmed and unquoted. Trimming happens outside the quotes, so a quoted cell keeps the spaces inside
  * them.
@@ -87,7 +87,7 @@ class TsvReader : public ViewInterface<TsvReader> {
     size_t _pos = 0; // Offset of the next line in `_data`.
     size_t _lineNumber = 0; // 1-based number of the current line.
     std::string_view _line;
-    bool _empty = false; // Whether all cells of the current line are empty.
+    bool _blank = false; // Whether all cells of the current line are empty.
     std::vector<std::string_view> _cells;
     // Holds the unquoted text of the cells that needed un-doubling, which is a rarity. A deque because
     // references into it must survive the pushes that happen while the rest of the line is parsed.
@@ -149,5 +149,5 @@ inline TsvLine::Iterator TsvLine::end() const {
 }
 
 inline bool TsvLine::isBlank() const {
-    return _reader->_empty;
+    return _reader->_blank;
 }
