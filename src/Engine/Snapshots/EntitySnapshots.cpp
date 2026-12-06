@@ -443,6 +443,11 @@ void snapshot(const SpellBuff &src, SpellBuff_MM7 *dst) {
 }
 
 void reconstruct(const SpellBuff_MM7 &src, SpellBuff *dst) {
+    if (src.expireTime < 0) { // Old OpenEnroth saves can hold -1 in buffs that ran out.
+        dst->Reset();
+        return;
+    }
+
     reconstruct(src.expireTime, &dst->expireTime);
     dst->power = src.power;
     dst->skillMastery = static_cast<Mastery>(src.skillMastery);

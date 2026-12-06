@@ -73,8 +73,6 @@ class Time {
         return result;
     }
 
-    // TODO(captainurist): #time This is something to look at, we have comparisons with GameTime() in the code, they are not
-    //                     the same as Valid().
     bool isValid() const { return _ticks > 0; }
 
     Time &operator+=(Duration rhs) {
