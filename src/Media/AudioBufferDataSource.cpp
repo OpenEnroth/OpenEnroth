@@ -20,12 +20,12 @@ bool AudioBufferDataSource::Open() {
     if (pFormatContext == nullptr)
         return false;
 
-    _ioContext.reset(Blob::share(_blob)); // FFmpeg's mp3 demuxer can leave a checksum running on the AVIOContext, and the next avformat_open_input frees the buffer it reads from.
+    _ioContext.reset(Blob::share(_blob)); // FFmpeg's mp3 demuxer can leave a checksum running on the AVIOContext, and the next avformat_open_input frees the buffer the checksum points into.
 
     pFormatContext->pb = _ioContext.avioContext();
 
     // Open audio file
-    if (avformat_open_input(&pFormatContext, _ioContext.blob().displayPath().c_str(), nullptr, nullptr) < 0) {
+    if (avformat_open_input(&pFormatContext, _blob.displayPath().c_str(), nullptr, nullptr) < 0) {
         MM_WARNING("ffmpeg: Unable to open input buffer");
         return false;
     }
