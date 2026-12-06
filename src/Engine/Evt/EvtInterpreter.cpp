@@ -705,8 +705,8 @@ bool EvtInterpreter::validateVariableValue(const EvtInstruction &ir) const {
 }
 
 EvtTargetCharacter EvtInterpreter::resolveTarget(EvtTargetCharacter who) const {
-    if (who == CHOOSE_ACTIVE && _context.actingCharacterIndex)
-        return static_cast<EvtTargetCharacter>(*_context.actingCharacterIndex);
+    if (who == CHOOSE_ACTIVE && _context.actingCharacterIndex != -1)
+        return targetForCharacterIndex(_context.actingCharacterIndex);
     return who;
 }
 
