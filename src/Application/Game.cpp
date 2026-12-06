@@ -1377,7 +1377,8 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_CHEST_ClickItem:
                 if (current_screen_type == SCREEN_CHEST_INVENTORY) {
-                    pParty->activeCharacter().OnInventoryLeftClick();
+                    if (pParty->hasActiveCharacter())
+                        pParty->activeCharacter().OnInventoryLeftClick();
                     continue;
                 }
                 Chest::OnChestLeftClick();
