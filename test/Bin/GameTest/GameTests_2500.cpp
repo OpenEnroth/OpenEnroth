@@ -990,6 +990,30 @@ GAME_TEST(Issues, Issue2786d) {
     EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY));
 }
 
+GAME_TEST(Issues, Issue2786e) {
+    // A well drunk from with Telekinesis raised the dead when nobody but the caster could act.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto statusTape = tapes.statusBar();
+    auto conditionsTape = charTapes.conditions();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.AllMagic.setValue(true);
+    for (int i = 1; i < 4; i++) {
+        pParty->pCharacters[i].SetCondDeadWithBlockCheck(false);
+        pParty->pCharacters[i].conditions.set(CONDITION_DISEASE_WEAK, pParty->GetPlayingTime()); // The well cures it.
+    }
+    game.teleportTo(MAP_ERATHIA, Vec3f(-5872, 5300, 649), 90, -45); // Facing a well.
+    test.startTaping();
+    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+    game.pointMouseAtFace(1177);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_CONTAINS(activeTape, -1); // The cast left nobody active.
+    EXPECT_CONTAINS(statusTape, "Refreshing!");
+    EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_DEAD}));
+}
+
 GAME_TEST(Issues, Issue2789) {
     // Quickloading while an enchantment spell waited for its target item crashed on the next click on an item.
     test.prepareForNextTest(10, RANDOM_ENGINE_SEQUENTIAL);
