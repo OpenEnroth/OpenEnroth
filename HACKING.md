@@ -6,13 +6,13 @@ This document describes the development process we're following. It's required r
 ## Dependencies
 
 The project requires:
-* [CMake 3.27+](https://cmake.org/download/).
+* [CMake 3.31+](https://cmake.org/download/).
 * [Python 3.x](https://www.python.org/downloads/) (optional, for style checks).
 
 By default, we are using prebuilt dependencies, and they are resolved automatically during the cmake phase.
 
 Minimum required compiler versions are as follows:
-* Visual Studio 2026 18.12
+* MSVC 14.52 (Visual Studio 2026 18.12)
 * GCC 15
 * AppleClang 17 (Xcode 26.0.1)
 
@@ -37,17 +37,14 @@ You can also select platform dependent [generator](https://cmake.org/cmake/help/
 
 Everything written above for \*nix platforms applies.
 
-Make sure you have the latest Xcode installed. Do this through the App Store or by downloading it from the [Apple Developer website](https://developer.apple.com/download/more/).
+Make sure you have Xcode 26.0.1 or later installed. Do this through the App Store or by downloading it from the [Apple Developer website](https://developer.apple.com/download/more/).
 
 
 ## Building on Windows
 
 * Get [git](https://git-scm.com/download/win) and [Visual Studio 2026 18.12+](https://visualstudio.microsoft.com/downloads/). Note that you will need the MSVC compiler, so while you can use Visual Studio Code, you will still need to download the plain old Visual Studio.
-* Make sure you have Windows SDK v10.0.17134.0 or higher (required for UTF-8 locale support).
+* Make sure you have Windows SDK 10.0.26100.0 or later.
 * Clone, fork or download the repo `https://github.com/OpenEnroth/OpenEnroth`.
-* Setup CMake:
-  * either install standalone cmake from the official website,
-  * or add Microsoft one (that's coming with the VS installation) to your PATH environment variable (e.g. `c:\Program Files\Microsoft Visual Studio\18\<edition>\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin`).
 * Open the folder in Visual Studio.
 * Select build configuration (x32 or x64) and wait for CMake configuration to complete.
 * Select startup item as `OpenEnroth.exe`.
@@ -62,7 +59,7 @@ __Be aware__ that Visual Studio has a bug with git submodules not syncing betwee
 
 For the C++ code we are following the [Google C++ Style Guide](http://google.github.io/styleguide/cppguide.html). Source code is automatically checked against it and pull request will fail if you don't follow it.
 
-To perform a style check before pushing anything you can build `check_style` target. In Visual Studio you can do that by going to ***Solution Explorer → Change Views → CMake targets***. Right click and build `check_style`, errors will be listed in output.
+To perform a style check before pushing anything you can build `check_style` target, e.g. with `cmake --build build --target check_style`. In Visual Studio you can do that by going to ***Solution Explorer → Change Views → CMake targets***. Right click and build `check_style`, errors will be listed in output.
 
 CI also runs `clang-tidy` with the checks listed in `.clang-tidy`, and any finding fails the build. To run it locally you need clang-tidy 23, with `run-clang-tidy` alongside it on PATH. Distro packages are usually older than that. The PyPI `clang-tidy` package has both binaries and is the one CI installs. Install it with pipx or into a virtualenv, not into the system python. Reconfigure so that cmake finds it, then build the `check_tidy` target. Only the ninja and makefile generators offer that target, because they are the ones that write a compile commands database.
 
@@ -201,8 +198,7 @@ Script files undergo a syntax checking process during the build generation. If y
 Little note: If `LuaLS` is not found, everything still build but no checks will be run against the Lua scripts. This is worth checking before you push, as CI does run them. The devcontainer ships `LuaLS` already, so there's nothing to install there.
 
 #### Tools
-To go through a better experience while working with scripts it is strongly recommended to use [VS Code](https://code.visualstudio.com/) and [install the LuaLS extension](https://luals.github.io/#vscode-install).
-Just be sure to open the root repository folder in `VS Code`. By doing so `LuaLS` reads the correct configuration file used by the project
+If you edit scripts in [VS Code](https://code.visualstudio.com/) with the [LuaLS extension](https://luals.github.io/#vscode-install), open the root repository folder, so that `LuaLS` reads the project's configuration file.
 
 #### Modding ?
 Scripting is currently used only for debugging purposes. Modding support is not planned for the near future. You can check the [milestones](https://github.com/OpenEnroth/OpenEnroth/milestones) to get a better idea.
