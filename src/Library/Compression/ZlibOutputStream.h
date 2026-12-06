@@ -9,17 +9,18 @@ struct z_stream_s;
 
 /**
  * Output stream that compresses the data written into it, and writes a zlib stream (RFC 1950) into the target stream.
- * The result is the same format that `zlib::compress` produces. zlib's output goes straight into the target's buffer.
+ * The result is the same format that `zlib::compress` produces. zlib's output goes straight into the target's buffer,
+ * except when a flush finds six bytes of room or less there.
  *
  * Without a write buffer, the default, writes go straight from the caller's memory into zlib, without a copy. With one,
  * writes smaller than the buffer are copied into it first, which saves zlib calls when there are many small writes.
  * `writeInPlace` needs a buffer to hand out, so it gives a stream without one a 64K buffer, and the stream is buffered
  * from then on.
  *
- * Flushing this stream does a zlib sync flush and then flushes the target, so that everything written so far can be
- * decompressed from the target. Closing this stream finishes the zlib stream, but leaves the target open. After the
- * target fails, this stream is broken: it writes nothing more into the target, and closing it throws and leaves the
- * zlib stream unfinished.
+ * Flushing this stream does a zlib sync flush, so that everything written so far reaches the target and can be
+ * decompressed from it. It doesn't flush the target. Closing this stream finishes the zlib stream, but leaves the
+ * target open. After the target fails, this stream is broken: it writes nothing more into the target, and closing it
+ * throws and leaves the zlib stream unfinished.
  */
 class ZlibOutputStream : public OutputStream {
     using base_type = OutputStream;
@@ -51,7 +52,7 @@ class ZlibOutputStream : public OutputStream {
 
  private:
     OutputStream *_target = nullptr;
-    std::unique_ptr<z_stream_s> _zstream; // Null once the target failed.
+    std::unique_ptr<z_stream_s> _zstream; // Null after the target failed, and once closed.
     std::unique_ptr<char[]> _buf;
     size_t _bufSize = 0;
 };

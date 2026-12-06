@@ -13,7 +13,9 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobInputStream.h"
 #include "Utility/Streams/BlobOutputStream.h"
+#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/Tests/InPlaceTests.h"
+#include "Utility/Streams/Tests/UnsizedInputStream.h"
 
 static std::string testData() {
     std::mt19937 rng(0);
@@ -93,6 +95,8 @@ UNIT_TEST(ZlibOutputStream, Flush) {
         out.write(data);
         out.flush();
         out.flush(); // zlib reports a flush with nothing new as Z_BUF_ERROR.
+        EXPECT_EQ(compressed.size(), 0); // Flushing doesn't flush the target.
+        target.flush();
 
         ZlibErrors errors; // The zlib stream isn't finished yet, so this takes the overload that doesn't throw.
         EXPECT_EQ(zlib::uncompress(compressed, 0, &errors).str(), data);
@@ -106,16 +110,17 @@ UNIT_TEST(ZlibOutputStream, Flush) {
 
 UNIT_TEST(ZlibOutputStream, FlushIntoSmallBuffer) {
     // Flushing into a target that only ever has a few bytes of room should finish, and make the data decompress.
-    std::string data = testData();
-    Blob compressed;
-    BlobOutputStream target(&compressed);
-    ZlibOutputStream inner(&target, 4);
-    ZlibOutputStream out(&inner);
+    std::string data = testData().substr(0, 4000);
+    Path tmpfile = Path("tmp_zlib_flush_test.bin");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream target(tmpfile, 4);
+    ZlibOutputStream out(&target);
     out.write(data);
     out.flush();
+    target.flush();
 
-    ZlibErrors errors; // Neither zlib stream is finished, so this takes the overload that doesn't throw.
-    EXPECT_EQ(zlib::uncompress(zlib::uncompress(compressed, 0, &errors), 0, &errors).str(), data);
+    ZlibErrors errors; // The zlib stream isn't finished yet, so this takes the overload that doesn't throw.
+    EXPECT_EQ(zlib::uncompress(Blob::fromFile(tmpfile), 0, &errors).str(), data);
 }
 
 UNIT_TEST(ZlibOutputStream, LeavesTargetOpen) {
@@ -212,9 +217,9 @@ UNIT_TEST(ZlibInputStream, Read) {
 UNIT_TEST(ZlibInputStream, ReadFromSmallSourceBuffer) {
     // Reading should give back the original data when the source hands out the compressed data a few bytes at a time.
     std::string data = testData();
-    BlobInputStream source(zlib::compress(zlib::compress(Blob::fromString(data))));
-    ZlibInputStream inner(&source, 7);
-    ZlibInputStream in(&inner);
+    Blob compressed = zlib::compress(Blob::fromString(data));
+    UnsizedInputStream source(compressed.data(), compressed.size(), 7);
+    ZlibInputStream in(&source);
     EXPECT_EQ(in.readAll(), data);
 }
 
