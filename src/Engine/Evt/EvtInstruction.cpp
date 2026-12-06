@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cassert>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -107,30 +108,6 @@ static constexpr const char *luaConstTable() {
 }
 
 /**
- * @param text                          Text to quote.
- * @return                              The text as a Lua string.
- */
-static std::string luaString(std::string_view text) {
-    std::string result = "\"";
-    for (char c : text) {
-        if (c == '"' || c == '\\') {
-            result += '\\';
-            result += c;
-        } else if (c == '\n') {
-            result += "\\n";
-        } else if (c == '\r') {
-            result += "\\r";
-        } else if (static_cast<unsigned char>(c) < 0x20) {
-            result += fmt::format("\\{:03}", static_cast<int>(c));
-        } else {
-            result += c;
-        }
-    }
-    result += '"';
-    return result;
-}
-
-/**
  * @param value                         Flags that scripts have names for.
  * @return                              The flags as a script writes them, e.g. `const.FacetBits.Untouchable`. Several
  *                                      flags are a sum, and the flags without a name are one hex number at its end.
@@ -212,10 +189,19 @@ static std::string referencedText(const EvtInstruction &ir, EvtSource source) {
     }
 }
 
+/**
+ * @param opcode                        Opcode of an instruction.
+ * @return                              MMExtension's name of the command.
+ */
+static std::string commandName(EvtOpcode opcode) {
+    std::string result;
+    if (!trySerialize(opcode, &result))
+        result = fmt::format("Cmd{:02X}", std::to_underlying(opcode)); // What MMExtension calls a command that it has no name for.
+    return result;
+}
+
 std::string EvtInstruction::toString(EvtSource source) const {
-    std::string name;
-    if (!trySerialize(opcode, &name))
-        name = fmt::format("Cmd{:02X}", std::to_underlying(opcode)); // What MMExtension calls a command that it has no name for.
+    std::string name = commandName(opcode);
 
     std::string fields;
     bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&) {
@@ -229,6 +215,31 @@ std::string EvtInstruction::toString(EvtSource source) const {
     if (std::string text = referencedText(*this, source); !text.empty())
         result += fmt::format("  -- {}", luaString(text));
     return result;
+}
+
+std::string EvtInstruction::scriptCall() const {
+    std::string positional;
+    std::string named;
+    int count = 0;
+    bool takesVariable = false;
+    bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&) {
+        if constexpr (!std::is_void_v<Member>) {
+            if (std::string_view(fieldName).starts_with("jump"))
+                return; // A step to jump to. MMExtension calls these fields `jump` and `jumpA` to `jumpF`.
+
+            std::string value = toLua(*member);
+            positional += fmt::format("{}{}", count ? ", " : "", value);
+            named += fmt::format("{}{} = {}", count ? ", " : "", fieldName, value);
+            takesVariable = takesVariable || std::is_same_v<Member, EvtVariable>;
+            count++;
+        }
+    });
+    assert(isKnown);
+
+    // Scripts pass a single argument and the arguments of a command on a variable by position, and the rest by name.
+    if (count <= 1 || takesVariable)
+        return fmt::format("evt.{}({})", commandName(opcode), positional);
+    return fmt::format("evt.{}{{{}}}", commandName(opcode), named);
 }
 
 EvtInstruction EvtInstruction::parse(InputStream &stream) {
@@ -272,4 +283,24 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
         throwBinarySerializationLeftoverDataError(stream.position(), stream.size() - stream.position(), typeid(EvtInstruction).name());
 
     return ir;
+}
+
+std::string luaString(std::string_view text) {
+    std::string result = "\"";
+    for (char c : text) {
+        if (c == '"' || c == '\\') {
+            result += '\\';
+            result += c;
+        } else if (c == '\n') {
+            result += "\\n";
+        } else if (c == '\r') {
+            result += "\\r";
+        } else if (static_cast<unsigned char>(c) < 0x20) {
+            result += fmt::format("\\{:03}", static_cast<int>(c));
+        } else {
+            result += c;
+        }
+    }
+    result += '"';
+    return result;
 }

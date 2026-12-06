@@ -2,6 +2,7 @@
 
 #include <array>
 #include <string>
+#include <string_view>
 
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Evt/EvtEnums.h"
@@ -27,6 +28,12 @@ class EvtInstruction {
      * @return                          The instruction's step and the call that a script makes for it, for logging.
      */
     std::string toString(EvtSource source) const;
+
+    /**
+     * @return                          The call that a script makes for the instruction, e.g. `evt.Cmp("QBits", 240)`.
+     *                                  The steps that the instruction can jump to aren't a part of it.
+     */
+    std::string scriptCall() const;
 
     /**
      * @param stream                    An evt record, from its step byte to its end.
@@ -187,3 +194,8 @@ class EvtInstruction {
     } data;
 };
 
+/**
+ * @param text                          Text to quote.
+ * @return                              The text as a Lua string.
+ */
+std::string luaString(std::string_view text);
