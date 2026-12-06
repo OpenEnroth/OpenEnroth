@@ -1606,7 +1606,7 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
                 dst->fixedMonsterTier = static_cast<MonsterTier>(index / 3 - 1);
         }
     } else if (dst->type == OBJECT_Sprite) {
-        dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
+        dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex); // TODO(captainurist): Unchecked, a level outside 1 to 7 asserts or overreads in RemapTreasureLevel.
     } else {
         MM_ERROR("Skipping spawn point at ({}, {}, {}), its type is {}, expected an item or an actor",
                  src.position.x, src.position.y, src.position.z, src.type);
