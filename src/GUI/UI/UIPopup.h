@@ -5,7 +5,7 @@
 
 #include "Library/Geometry/Point.h"
 
-void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);  // idb
+void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);
 
 /**
  * If `mousePos` is over a character portrait, uses the picked item on that character and return true. Note that using

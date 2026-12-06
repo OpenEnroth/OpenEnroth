@@ -70,7 +70,7 @@ extern SpellId dword_507B00_spell_info_to_draw_in_popup;
 extern int dword_507CC0_activ_ch;
 extern bool OpenedTelekinesis;
 extern int enchantingActiveCharacter;
-extern int uSpriteID_Spell11;  // idb
+extern int uSpriteID_Spell11;
 extern bool IsEnchantingInProgress; // 50C9A0 Indicates that inventory window is opened for enchant-like spell
 extern Duration ItemEnchantmentTimer; // 50C9A8 Timer for enchanting animation for item in inventory
 extern UIMessageType AfterEnchClickEventId; // 50C9D0 Event id that is pushed in queue after enchant item has been clicked

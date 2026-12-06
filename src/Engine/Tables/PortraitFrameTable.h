@@ -14,4 +14,4 @@ struct PortraitFrameTable {
     std::vector<PortraitFrameData> pFrames;
 };
 
-extern PortraitFrameTable *pPortraitFrameTable;  // idb
+extern PortraitFrameTable *pPortraitFrameTable;

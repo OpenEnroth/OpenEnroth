@@ -108,7 +108,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid);
 /**
  * @offset 0x43A97E
  */
-void applySpellSpriteDamage(unsigned int uLayingItemID, Pid pid);  // idb
+void applySpellSpriteDamage(unsigned int uLayingItemID, Pid pid);
 
 /**
  * @offset 0x46DEF2
