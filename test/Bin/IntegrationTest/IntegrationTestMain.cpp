@@ -14,7 +14,7 @@
 
 int main(int argc, char **argv) {
     try {
-        StackTraceOnCrash st;
+        initStackTraceOnCrash();
         UnicodeCrt _(argc, argv);
         IntegrationTestOptions opts = IntegrationTestOptions::parse(argc, argv);
         if (opts.helpPrinted) {

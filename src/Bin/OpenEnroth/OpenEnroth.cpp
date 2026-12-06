@@ -162,7 +162,7 @@ int openEnrothMain(int argc, char **argv) {
         // Declared out here so that it lives until the function returns. Its destructor writes the exit line,
         // and that has to happen on every way out, including an exception thrown out of the switch below.
         std::optional<Blackbox> blackbox;
-        NativePath crashLog = options.userPath / NativePath("crash.log");
+        Path crashLog = options.userPath / "crash.log";
         if (!options.ramFsUserData) { // Retrace and play set ramFsUserData, and they write nothing to disk.
             blackbox.emplace(crashLog, &appCrashCallback);
 #ifdef __APPLE__
