@@ -829,7 +829,8 @@ bool stru262_TurnBased::ActorMove(signed int queue_position) {
         pActors[uActorID].aiState == Dying ||
         pActors[uActorID].aiState == Removed ||
         pActors[uActorID].aiState == Disabled ||
-        pActors[uActorID].aiState == Materializing)
+        pActors[uActorID].aiState == Materializing ||
+        pActors[uActorID].aiState == Thrown) // Still in the queue if the cast that threw it ended the round.
         return 1;
     Actor::_SelectTarget(uActorID, &ai_near_actors_targets_pid[uActorID], true);
     if (pActors[uActorID].monsterInfo.hostilityType != HOSTILITY_FRIENDLY &&
@@ -974,7 +975,8 @@ void stru262_TurnBased::ActorAIChooseNewTargets() {
             if (!(curr_acror->aiState == Materializing ||
                   curr_acror->aiState == Dead ||
                   curr_acror->aiState == Removed ||
-                  curr_acror->aiState == Disabled)) {
+                  curr_acror->aiState == Disabled ||
+                  curr_acror->aiState == Thrown)) { // Still in the queue if the cast that threw it ended the round.
                 target_pid = ai_near_actors_targets_pid[uActorID];
                 Actor::_SelectTarget(
                     uActorID, &ai_near_actors_targets_pid[uActorID], true);
