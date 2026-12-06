@@ -66,7 +66,7 @@ UNIT_TEST(EvtStatement, RunsLikeEventWithGotos) {
     EXPECT_TRUE(runs(event, {branch(0, false, {call(3)}, {call(1), go(4)}), label(4), call(4)}));
     EXPECT_FALSE(runs(event, {branch(0, false, {call(3)}, {call(1), go(3)}), label(4), call(4)})); // No such label.
     EXPECT_FALSE(runs(event, {branch(0, false, {call(3), label(4)}, {call(1), go(4)}), call(4)})); // The label is inside the other branch.
-    EXPECT_FALSE(runs(event, {branch(0, false, {call(3)}, {call(1), go(4)}), label(4), label(4), call(4)}));
+    EXPECT_FALSE(runs(event, {branch(0, false, {call(3)}, {call(1), go(4)}), label(4), label(4), call(4)})); // The label is there twice.
 
     // A loop that never runs an instruction is the same on both sides.
     std::vector<EvtInstruction> loop = {instruction(EVENT_Jmp, 0, 0)};
