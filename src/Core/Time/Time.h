@@ -73,7 +73,7 @@ class Time {
         return result;
     }
 
-    bool isValid() const { return _ticks > 0; } // Old OpenEnroth saves store -1 in buffs that ran out.
+    bool isValid() const { return _ticks > 0; } // Old OpenEnroth saves can hold -1 in buffs that ran out.
 
     Time &operator+=(Duration rhs) {
         _ticks += rhs.ticks();
