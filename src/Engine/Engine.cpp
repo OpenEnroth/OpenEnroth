@@ -1159,13 +1159,13 @@ void setFacesBit(int sCogNumber, FaceAttribute bit, int on) {
     }
 }
 
-void setDecorationSprite(uint16_t uCog, bool bHide, std::string_view pFileName) {
+void setDecorationSprite(uint16_t uCog, bool isVisible, std::string_view pFileName) {
     for (size_t i = 0; i < pLevelDecorations.size(); i++) {
         if (pLevelDecorations[i].uCog == uCog) {
             if (!pFileName.empty() && pFileName != "0")
                 pLevelDecorations[i].uDecorationDescID = pDecorationTable->decorationId(pFileName);
 
-            if (bHide) {
+            if (isVisible) {
                 pLevelDecorations[i].uFlags &= ~LEVEL_DECORATION_INVISIBLE;
             } else {
                 pLevelDecorations[i].uFlags |= LEVEL_DECORATION_INVISIBLE;
