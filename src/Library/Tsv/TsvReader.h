@@ -73,6 +73,7 @@ class TsvReader : public ViewInterface<TsvReader> {
      *
      * @param str                       Cell to unquote.
      * @return                          View into `str`, or into `_scratch` if the cell needed un-doubling.
+     * @offset 0x00452C30
      */
     std::string_view unquote(std::string_view str);
 
