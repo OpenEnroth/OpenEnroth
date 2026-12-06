@@ -258,7 +258,7 @@ void ItemTable::LoadPotions(const Blob &potions) {
             TsvCell cell = cells[flatPotionId + 7];
             if (cell == "no") {
                 potionCombination[row][column] = ITEM_NULL;
-            } else if (cell[0] == 'E') {
+            } else if (cell.starts_with('E')) {
                 potionCombination[row][column] = static_cast<ItemId>(cell.substr(1).as<int>()); // Damage level.
             } else {
                 potionCombination[row][column] = static_cast<ItemId>(cell.as<int>());

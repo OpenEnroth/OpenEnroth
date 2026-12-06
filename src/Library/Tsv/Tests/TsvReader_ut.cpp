@@ -18,9 +18,6 @@ static_assert(std::ranges::view<TsvLine>);
 static_assert(std::ranges::forward_range<TsvLine>);
 static_assert(!std::default_initializable<TsvLine>);
 
-// `f(std::string_view)` + `f(std::string &&)` is a sane overload set, and `Split.h` is exactly that shape, with
-// the string overload deleted. A cell has to pick the view - back when it converted to both, the call was
-// ambiguous, because two user-defined conversions rank the same.
 static std::string_view pickedOverload(std::string_view) {
     return "string_view";
 }
@@ -30,6 +27,8 @@ static std::string_view pickedOverload(std::string &&) {
 }
 
 UNIT_TEST(TsvCell, PicksTheStringViewOverload) {
+    // A cell should pick the view in an `f(std::string_view)` + `f(std::string &&)` overload set, the shape `Split.h`
+    // has with its string overload deleted.
     for (TsvLine cells : TsvReader("hello\tworld\r\n")) {
         EXPECT_EQ(pickedOverload(cells[0]), "string_view");
 
@@ -206,8 +205,7 @@ UNIT_TEST(TsvReader, ParseErrorMentionsPosition) {
 }
 
 UNIT_TEST(TsvCell, SubstrKeepsThePosition) {
-    // Taking a substring used to slice the cell back to a plain `std::string_view`, and the parse error that came
-    // out of it named no file and no column.
+    // A substring of a cell should still report the cell's file and column when it doesn't parse.
     TsvReader reader("skip\tE12\tEnope\r\n", "table.txt");
 
     for (TsvLine cells : reader) {
@@ -229,8 +227,7 @@ UNIT_TEST(TsvLine, IsARangeOfCells) {
 }
 
 UNIT_TEST(TsvLine, CellsReportPosition) {
-    // Iterating a line used to yield plain `std::string_view`s, so the tables that walk all cells had to reach for
-    // `fromString` and lost the position of the offending cell in the file.
+    // Cells reached by iterating a line should report their file and column when they don't parse.
     TsvReader reader("skip\t10\tnope\r\n", "table.txt");
 
     for (TsvLine cells : reader)
