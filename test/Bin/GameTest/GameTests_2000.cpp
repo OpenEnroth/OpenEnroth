@@ -51,6 +51,17 @@ static void readScroll(EngineController &game, int characterIndex, ItemId scroll
     game.pressGuiButton(fmt::format("Game_Character{}", characterIndex + 1), BUTTON_RIGHT);
 }
 
+static int prepareForRoundEndingCast(EngineController &game, TestController &test) {
+    // Turn-based mode with a titan in the turn queue, and the knight's last turn of the round coming up.
+    prepareForArmageddonTest(game, test);
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(21); // Turn-based mode opens with the monsters' move, then it's the party's turn.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass. The knight's next turn comes up at the very end of the round.
+    game.tick(43); // The titan takes its turn, and the knight recovers.
+    return titanId;
+}
+
 // 2000
 
 GAME_TEST(Issues, Issue2002) {
@@ -286,6 +297,41 @@ GAME_TEST(Issues, Issue2003g) {
 
     EXPECT_EQ(victimTape, tape(false, true)); // The peasant was hit...
     EXPECT_EQ(fellowTape, tape(std::pair(Tethered, false), std::pair(Thrown, false), std::pair(Thrown, true))); // ...and the one in the air with it turned on the party.
+}
+
+GAME_TEST(Issues, Issue2003h) {
+    // In turn-based mode a monster in the turn queue that armageddon threw up got up in mid-air when the cast ended the round.
+    int titanId = prepareForRoundEndingCast(game, test);
+
+    auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+    auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::tuple(actor.aiState, heightAboveFloor(actor), static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE)); });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(102); // The titan flies up and comes down.
+
+    ASSERT_EQ(turnBasedTape, tape(true)); // Never left turn-based mode.
+    EXPECT_TRUE(flightTape.contains([] (const auto &t) { return std::get<1>(t) > 100 && std::get<2>(t); })); // Went flying while still in the turn queue...
+    EXPECT_FALSE(flightTape.contains([] (const auto &t) { return std::get<1>(t) > 0 && std::get<0>(t) != Thrown; })); // ...thrown all the way up and down...
+    EXPECT_EQ(std::get<1>(flightTape.back()), 0); // ...landed...
+    EXPECT_EQ(std::get<0>(flightTape.back()), Standing); // ...and got up.
+}
+
+GAME_TEST(Issues, Issue2003i) {
+    // In turn-based mode a monster in the turn queue that armageddon threw up got up in mid-air when the cast ended the round
+    // and the party cut the monsters' move short while it was in the air.
+    int titanId = prepareForRoundEndingCast(game, test);
+
+    auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
+    auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::tuple(actor.aiState, heightAboveFloor(actor), static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE)); });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(60); // Armageddon's push is over, the titan is still flying up.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // Cut the monsters' move short.
+    game.tick(42); // The titan comes down.
+
+    ASSERT_EQ(turnBasedTape, tape(true)); // Never left turn-based mode.
+    EXPECT_TRUE(flightTape.contains([] (const auto &t) { return std::get<1>(t) > 100 && std::get<2>(t); })); // Went flying while still in the turn queue...
+    EXPECT_FALSE(flightTape.contains([] (const auto &t) { return std::get<1>(t) > 0 && std::get<0>(t) != Thrown; })); // ...thrown all the way up and down...
+    EXPECT_EQ(std::get<1>(flightTape.back()), 0); // ...landed...
+    EXPECT_EQ(std::get<0>(flightTape.back()), Standing); // ...and got up.
 }
 
 GAME_TEST(Issues, Issue2017) {
