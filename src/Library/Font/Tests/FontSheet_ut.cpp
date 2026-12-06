@@ -26,7 +26,7 @@ UNIT_TEST(FontSheet, TooBig) {
 }
 
 UNIT_TEST(FontSheet, InvalidFont) {
-    // An invalid font should render into a sheet with one empty row, which can be saved as an image.
+    // An invalid font should render into a sheet with one empty row.
     RgbaImage sheet = renderFontSheet(Font());
     EXPECT_EQ(sheet.width(), 16);
     EXPECT_EQ(sheet.height(), 1);
