@@ -376,8 +376,7 @@ GAME_TEST(Prs, Pr2610) {
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    // Shops start a new game empty, and Buy stocks one only once its restock time has passed.
-    pParty->PartyTimes.shopNextRefreshTime[HOUSE_WEAPON_SHOP_EMERALD_ISLAND] = pParty->GetPlayingTime() + Duration::fromDays(3);
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_WEAPON_SHOP_EMERALD_ISLAND] = pParty->GetPlayingTime() + Duration::fromDays(3); // New game shops are empty, Buy restocks after this.
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND));

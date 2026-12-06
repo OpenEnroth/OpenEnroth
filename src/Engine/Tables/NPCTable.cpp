@@ -127,9 +127,6 @@ void NPCStats::InitializeNPCProfs(const Blob &npcProfs) {
     //                              action text (localized) | benefit description (localized) |
     //                              join text (localized) | dismiss text (localized).
     for (TsvLine cells : TsvReader(npcProfs).drop(4).skip(&TsvLine::isBlank)) {
-        if (cells[0].empty())
-            continue; // MM6 ends the table with a "Random Total" row.
-
         NpcProfession prof = static_cast<NpcProfession>(cells[0].as<int>());
         pProfessions[prof].uHirePrice = cells[2].as<int>();
         pProfessions[prof].pActionText = cells[3];
