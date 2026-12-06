@@ -89,7 +89,7 @@ GAME_TEST(Issues, Issue3009) {
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL)); // The potion is gone in the frame it was picked up in.
 }
 
-GAME_TEST(Issues, Issue3015) {
+GAME_TEST(Issues, Issue3015a) {
     // With spawn_count_multiplier at 2, neither Tolberti carried the Control Cube.
     auto mapTape = tapes.map();
     auto tolbertiCountTape = tapes.custom([] {
@@ -135,6 +135,20 @@ GAME_TEST(Issues, Issue3015) {
               tape<MonsterId>({}, {MONSTER_BLASTERGUY_B, MONSTER_BLASTERGUY_A}, {MONSTER_BLASTERGUY_B}));
     EXPECT_EQ(cubeTape, tape(false, true));
     EXPECT_EQ(blasterTape, tape(false, true));
+}
+
+GAME_TEST(Issues, Issue3015b) {
+    // A spawn_count_multiplier below 1 spawned fewer monsters, which shifted the actor ids that map scripts use.
+    for (float multiplier : {1.0f, 0.5f}) {
+        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
+        auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        test.stopTaping();
+        EXPECT_EQ(actorCountTape, tape(76));
+    }
 }
 
 GAME_TEST(Issues, Issue3038) {
