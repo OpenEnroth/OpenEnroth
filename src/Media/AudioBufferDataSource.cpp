@@ -20,8 +20,7 @@ bool AudioBufferDataSource::Open() {
     if (pFormatContext == nullptr)
         return false;
 
-    // Seek to start if already played (e.g. looping music tracks).
-    avio_seek(_ioContext.avioContext(), 0, SEEK_SET);
+    _ioContext.reset(Blob::share(_ioContext.blob())); // FFmpeg can leave the mp3 demuxer's checksum running on the context, and the next open would run it over a freed buffer.
 
     pFormatContext->pb = _ioContext.avioContext();
 
