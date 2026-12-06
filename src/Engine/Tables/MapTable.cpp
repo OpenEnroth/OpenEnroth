@@ -78,13 +78,13 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
             result.difficulty = clamped;
         }
         parseRange(countRange, &result.minCount, &result.maxCount); // TODO(captainurist): A max below the min asserts when a spawn point rolls its count.
-        for (int *count : {&result.minCount, &result.maxCount}) {
-            if (*count < 0 || *count > 255) {
-                int clamped = std::clamp(*count, 0, 255);
-                MM_WARNING("Encounter '{}' on map '{}' has count {}, expected 0 to 255, using {}", name, mapFileName,
-                           *count, clamped);
-                *count = clamped;
-            }
+        int minCount = std::clamp(result.minCount, 0, 255);
+        int maxCount = std::clamp(result.maxCount, 0, 255);
+        if (minCount != result.minCount || maxCount != result.maxCount) {
+            MM_WARNING("Encounter '{}' on map '{}' has count range {}-{}, expected 0 to 255, using {}-{}", name,
+                       mapFileName, result.minCount, result.maxCount, minCount, maxCount);
+            result.minCount = minCount;
+            result.maxCount = maxCount;
         }
         return result;
     };
