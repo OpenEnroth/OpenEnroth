@@ -42,8 +42,7 @@ UNIT_TEST(FileSystem, PublicApiNormalizes) {
 }
 
 UNIT_TEST(FileSystem, InaccessiblePathsAreRefused) {
-    // Every method but displayPath refuses a path with a root, or on Windows one with a segment starting with a
-    // drive. displayPath doesn't throw on it.
+    // Every method but displayPath refuses a path with a root, or on Windows one with a segment starting with a drive.
     MemoryFileSystem fs("ram");
     fs.write("foo", Blob::fromString("lol"));
 
@@ -75,7 +74,7 @@ UNIT_TEST(FileSystem, ErrorAboutRootNamesRoot) {
 }
 
 UNIT_TEST(FileSystem, DisplayPathOfInaccessiblePath) {
-    // An inaccessible path displays as itself, without reaching the implementation.
+    // An inaccessible path displays as itself.
     MemoryFileSystem fs("ram");
     SubFileSystem sub("a", &fs);
 
@@ -87,6 +86,5 @@ UNIT_TEST(FileSystem, ErrorAboutInaccessiblePathNamesRoot) {
     MemoryFileSystem fs("ram");
     SubFileSystem sub("a", &fs);
 
-    EXPECT_THAT([&] { (void) sub.read("/x"); },
-                testing::ThrowsMessage<FileSystemException>(testing::AllOf(testing::HasSubstr("/x"), testing::HasSubstr("ram://a"))));
+    EXPECT_THAT([&] { (void) sub.read("/x"); }, testing::ThrowsMessage<FileSystemException>(testing::AllOf(testing::HasSubstr("'/x'"), testing::HasSubstr("'ram://a'"))));
 }

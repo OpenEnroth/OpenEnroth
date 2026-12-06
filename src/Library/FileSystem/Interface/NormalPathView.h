@@ -12,7 +12,7 @@ class NormalPath;
 /**
  * View over a path in the normal form the file system layer works in. It comes from a `NormalPath`, a tail of another
  * `NormalPathView` or `fromNormalSegment`, so a function that takes one can rely on it being normal. It can be
- * inaccessible, see `isAccessible`, and the public `FileSystem` methods check that. An empty view names the root.
+ * inaccessible, see `isAccessible`. An empty view names the root.
  */
 class NormalPathView {
  public:

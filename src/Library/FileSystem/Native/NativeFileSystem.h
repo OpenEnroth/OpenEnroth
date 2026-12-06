@@ -14,8 +14,7 @@
  * All methods will work as if the root directory of this `FileSystem` exists, even if it doesn't exist on the
  * underlying file system.
  *
- * Files outside of the root directory can't be reached through this `FileSystem`. `..` stops at the root, and a path
- * with a root of its own is refused.
+ * Files outside of the root directory can't be reached through this `FileSystem`.
  *
  * When it comes to permissions, this filesystem tries its best to provide a simple guarantee that `ls` for an existing
  * folder never throws, and is in sync with what `stat` / `exists` return. This means that some files or folders that
