@@ -2,9 +2,9 @@
 
 #include <string>
 
-#include "Library/Tsv/TsvReader.h"
-
 #include "Engine/Objects/NPCEnumFunctions.h"
+
+#include "Library/Tsv/TsvReader.h"
 
 #include "Utility/Memory/Blob.h"
 
