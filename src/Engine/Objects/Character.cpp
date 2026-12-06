@@ -2070,6 +2070,9 @@ bool Character::Recover(Duration dt) {
 
 //----- (0048E96A) --------------------------------------------------------
 void Character::SetRecoveryTime(Duration rec) {
+    if (!pParty->bTurnBasedModeOn) // Turn-based mode adds owed recovery in the turn queue, see stru262_TurnBased::_406457().
+        rec += debug_combat_recovery_mul * flt_debugrecmod3 * std::exchange(owedRecovery, 0_ticks);
+
     // to avoid switching characters if endurance eliminates hit recovery
     if (rec <= 0_ticks) return;
 
@@ -3099,9 +3102,8 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
 
 void Character::useItem(int targetCharacter, bool isPortraitClick) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
-    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT ||
-                                     pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character))
-        return; // A potion or a spell scroll spends the turn of whoever heads the queue.
+    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT))
+        return;
     if (pParty->pPickedItem.isReagent()) {
         // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
         // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)

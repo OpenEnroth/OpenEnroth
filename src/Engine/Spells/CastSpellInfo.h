@@ -26,6 +26,11 @@ void castSpell();
  * @offset 0x00427D48
  */
 void cancelSpellCastInProgress();
+
+/**
+ * Starts the recovery that a Telekinesis left owing while its screen was open, once the game screen is back.
+ */
+void chargeOwedRecovery();
 };  // namespace CastSpellInfoHelpers
 
 class GUIWindow;

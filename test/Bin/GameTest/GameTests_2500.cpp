@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -29,6 +30,7 @@
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Spells/Spells.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Tables/IconFrameTable.h"
@@ -1147,53 +1149,40 @@ GAME_TEST(Issues, Issue2786j) {
 }
 
 GAME_TEST(Issues, Issue2786k) {
-    // In turn-based mode, a caster kept active on a chest opened with Telekinesis should not drink a potion while a
-    // monster heads the queue. With a character at the head, the potion spends that character's turn.
-    for (bool monsterNext : {true, false}) {
+    // A potion drunk on a chest opened with Telekinesis should add its recovery to the spell's.
+    std::array<Duration, 2> recoveries;
+    for (bool telekinesis : {false, true}) {
         test.prepareForNextTest();
-        auto activeTape = tapes.activeCharacterIndex();
-        auto screenTape = tapes.screen();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-        auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue[0].uPackedID; });
+        auto recoveryTape = charTapes.custom(0, [](const Character &character) { return character.timeToRecovery; });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         engine->config->debug.AllMagic.setValue(true);
-        if (monsterNext) {
-            for (int i = 1; i < 4; i++)
-                pParty->pCharacters[i].SetCondDeadWithBlockCheck(false);
-        }
         pParty->pCharacters[0].inventory.clear();
         pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
         pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
         game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
-        Pid next = Pid::character(1);
-        if (monsterNext)
-            next = Pid::actor(game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id);
-        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
         test.startTaping();
-        game.castSpell(0, SPELL_EARTH_TELEKINESIS);
-        game.pointMouseAtFace(3887);
-        game.pressAndReleaseButton(BUTTON_LEFT);
+        if (telekinesis) {
+            game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+            game.pointMouseAtFace(3887);
+            game.pressAndReleaseButton(BUTTON_LEFT);
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        }
         game.tick();
         game.pressGuiButton("Game_Character1"); // Opens the caster's pack.
         game.tick();
         game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
         game.tick();
-        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to drink it.
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks it.
         game.tick();
 
-        EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY));
-        if (monsterNext) {
-            EXPECT_EQ(activeTape, tape(0));
-            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS)); // The potion stays in hand.
-            EXPECT_EQ(queueHeadTape, tape(Pid::character(0), next)); // The goblin keeps its turn.
-        } else {
-            EXPECT_EQ(activeTape, tape(0, 2));
-            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
-            EXPECT_EQ(queueHeadTape, tape(Pid::character(0), next, Pid::character(2)));
-        }
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
+        recoveries[telekinesis] = recoveryTape.back(); // The chest pauses the game, so the recovery doesn't run down.
     }
+    Duration spellRecovery = pSpellDatas[SPELL_EARTH_TELEKINESIS].recovery_per_skill[MASTERY_GRANDMASTER];
+    EXPECT_EQ(recoveries[true] - recoveries[false], debug_combat_recovery_mul * flt_debugrecmod3 * spellRecovery);
 }
 
 GAME_TEST(Issues, Issue2786l) {
@@ -1262,6 +1251,77 @@ GAME_TEST(Issues, Issue2786n) {
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_TEMPLE_CELESTE, HOUSE_INVALID));
     EXPECT_EQ(mapTape, tape(MAP_CELESTE, MAP_TEMPLE_OF_THE_LIGHT));
     EXPECT_EQ(activeTape, tape(0, 1));
+}
+
+GAME_TEST(Issues, Issue2786o) {
+    // In turn-based mode, a potion drunk on a chest opened with Telekinesis should add its recovery to the spell's in
+    // the turn queue.
+    std::array<int, 2> initiatives;
+    for (bool telekinesis : {false, true}) {
+        test.prepareForNextTest();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto initiativeTape = tapes.custom([] {
+            auto caster = std::ranges::find(pTurnEngine->pQueue, Pid::character(0), &TurnBased_QueueElem::uPackedID);
+            return caster == pTurnEngine->pQueue.end() ? -1 : caster->actor_initiative;
+        });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        engine->config->debug.AllMagic.setValue(true);
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
+        pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
+        game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(8); // Turn-based mode opens with the monsters' turn, then counts down to the first character's turn.
+        test.startTaping();
+        if (telekinesis) {
+            game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+            game.pointMouseAtFace(3887);
+            game.pressAndReleaseButton(BUTTON_LEFT);
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        }
+        game.tick();
+        game.pressGuiButton("Game_Character1"); // Opens the caster's pack.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
+        game.tick();
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks it.
+        game.tick();
+
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
+        initiatives[telekinesis] = initiativeTape.back();
+    }
+    EXPECT_EQ(initiatives[true] - initiatives[false], pSpellDatas[SPELL_EARTH_TELEKINESIS].recovery_per_skill[MASTERY_GRANDMASTER].ticks());
+}
+
+GAME_TEST(Issues, Issue2786p) {
+    // A Telekinesis scroll read by the second character gave the cauldron's bonus to the active first character.
+    auto resistanceSum = [](const Character &character) {
+        int sum = 0;
+        for (Attribute resistance : {ATTRIBUTE_RESIST_FIRE, ATTRIBUTE_RESIST_AIR, ATTRIBUTE_RESIST_WATER, ATTRIBUTE_RESIST_EARTH,
+                                     ATTRIBUTE_RESIST_MIND, ATTRIBUTE_RESIST_BODY})
+            sum += character.GetActualResistance(resistance);
+        return sum;
+    };
+    auto readerTape = charTapes.custom(1, resistanceSum);
+    auto activeCharacterTape = charTapes.custom(0, resistanceSum);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_ERATHIA, Vec3f(0, 0, 0), 0); // Decorations belong to the loaded map.
+    const LevelDecoration &cauldron = pLevelDecorations[534];
+    ASSERT_EQ(pDecorationTable->decoration(cauldron.uDecorationDescID)->hint, "cauldron");
+    game.teleportTo(MAP_ERATHIA, cauldron.vPosition - Vec3f(1000, 0, 0), 0);
+    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_TELEKINESIS));
+    game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // The second character reads the scroll.
+    game.tick();
+    game.pointMouseAtDecoration(534);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_EQ(readerTape.delta(), 2);
+    EXPECT_EQ(activeCharacterTape.delta(), 0);
 }
 
 GAME_TEST(Issues, Issue2789) {
