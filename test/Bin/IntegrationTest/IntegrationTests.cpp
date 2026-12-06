@@ -24,3 +24,22 @@ TEST_F(IntegrationTest, Issue1167b) {
     EXPECT_EQ(result.exitCode, 0) << result.stdErr;
     EXPECT_TRUE(Blob::fromFile(userPath() / configName).str().contains("party_walk_speed = 400")) << result.stdErr;
 }
+
+TEST_F(IntegrationTest, Pr2683a) {
+    // A run should leave a crash log in the user folder with a started line and a clean exit line.
+    ProcessResult result = runOpenEnroth({"--headless", "--exit-after-start", "--user-path", userPath().str()});
+    EXPECT_EQ(result.exitCode, 0) << result.stdErr;
+    ASSERT_TRUE(fs::exists(userPath() / "crash.log")) << result.stdErr;
+
+    std::string log(Blob::fromFile(userPath() / "crash.log").str());
+    EXPECT_TRUE(log.starts_with("--- started ")) << log;
+    EXPECT_TRUE(log.contains("\n--- clean exit ")) << log;
+}
+
+TEST_F(IntegrationTest, Pr2683b) {
+    // A headless run that fails at startup should exit with an error rather than wait for a key.
+    ProcessResult result = runOpenEnroth({"--headless", "--exit-after-start", "--data-path", userPath().str(),
+                                          "--user-path", userPath().str()});
+    EXPECT_FALSE(result.timedOut) << result.stdErr;
+    EXPECT_EQ(result.exitCode, 1) << result.stdErr;
+}

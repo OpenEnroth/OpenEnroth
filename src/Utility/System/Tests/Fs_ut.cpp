@@ -66,6 +66,19 @@ UNIT_TEST(Fs, LsRemoveMkdirs) {
     EXPECT_FALSE(fs::exists("tmp_fs_dir"));
 }
 
+UNIT_TEST(Fs, Rename) {
+    // A rename moves the contents and replaces a file that's already at the target.
+    ScopedTestFile from("tmp_fs_rename_from.txt", "new");
+    ScopedTestFile to("tmp_fs_rename_to.txt", "older");
+
+    fs::rename("tmp_fs_rename_from.txt", "tmp_fs_rename_to.txt");
+    EXPECT_FALSE(fs::exists("tmp_fs_rename_from.txt"));
+    EXPECT_EQ(fs::stat("tmp_fs_rename_to.txt"), FileStat(FILE_REGULAR, 3));
+
+    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_doesnt_exist", "tmp_fs_rename_to.txt"), "Couldn't rename 'tmp_fs_doesnt_exist' to 'tmp_fs_rename_to.txt': ");
+    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_rename_to.txt", ""), "Couldn't rename 'tmp_fs_rename_to.txt' to '': ");
+}
+
 UNIT_TEST(Fs, LsNonAscii) {
     // Non-ASCII names have to come back from ls unchanged.
     std::string name = "\xD1\x84\xD0\xB0\xD0\xB9\xD0\xBB.txt"; // "файл.txt" in UTF-8.
@@ -103,6 +116,7 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_THROW((void) fs::ls(""), Exception);
     EXPECT_FALSE(fs::remove(""));
     EXPECT_THROW(fs::mkdirs(""), Exception);
+    EXPECT_THROW(fs::rename("", "a"), Exception);
     EXPECT_THROW((void) fs::absolute(""), Exception);
 }
 
