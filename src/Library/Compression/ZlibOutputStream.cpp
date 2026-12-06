@@ -41,16 +41,18 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
 }
 
 void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
-    deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
     if (size < _requestedBufSize || size == 0) {
-        // Small write, or making room for writeInPlace: buffer the data.
+        // Small write, or making room for writeInPlace: fill the buffer, compress it, and buffer the rest.
+        size_t head = buffer->write(data, buffer->remaining());
+        deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
         size_t capacity = _requestedBufSize > 0 ? _requestedBufSize : ON_DEMAND_BUFFER_SIZE;
         if (!_buf)
             _buf = std::make_unique_for_overwrite<char[]>(capacity);
         buffer->reset(_buf.get(), _buf.get(), _buf.get() + capacity);
-        buffer->write(data, size);
+        buffer->write(static_cast<const char *>(data) + head, size - head);
     } else {
-        // Large write, or no buffer: compress the data straight from the caller.
+        // Large write, or no buffer: compress what's buffered, then the data straight from the caller.
+        deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
         deflateToTarget(data, size, Z_NO_FLUSH);
         buffer->reset(nullptr, nullptr, nullptr); // A small write or writeInPlace brings the buffer back.
     }
