@@ -384,7 +384,7 @@ static void CollideWithDecoration(int id) {
         return;
 
     if (desc->uDecorationHeight == 0)
-        return; // Vanilla MM7 lets anything pass through flat decorations, like flowers and rocks.
+        return; // Vanilla MM7 lets anything pass through decorations with no height, like flowers and rocks.
 
     // Vanilla MM7 lets anything pass under hanging decorations, like wall torches.
     CollideWithCylinder(decor->vPosition, desc->uRadius, desc->uDecorationHeight, Pid(OBJECT_Decoration, id), CYLINDER_HIT_BY_FEET, false);
@@ -882,7 +882,7 @@ void ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
 
 /**
  * @return                              Direction to slide along after bumping into the decoration recorded in
- *                                      `collision_state`.
+ *                                      `collision_state`, or a zero vector for a head-on bump.
  */
 static Vec3f decorationSlideDirection() {
     assert(collision_state.pid.type() == OBJECT_Decoration);
