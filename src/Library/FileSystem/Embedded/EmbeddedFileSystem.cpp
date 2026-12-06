@@ -11,11 +11,11 @@ EmbeddedFileSystem::EmbeddedFileSystem(cmrc::embedded_filesystem base, std::stri
 
 EmbeddedFileSystem::~EmbeddedFileSystem() = default;
 
-bool EmbeddedFileSystem::_exists(NormalPathView path) const {
+bool EmbeddedFileSystem::_exists(NormalPathView path) const noexcept {
     return _base.exists(std::string(path.str()));
 }
 
-FileStat EmbeddedFileSystem::_stat(NormalPathView path) const {
+FileStat EmbeddedFileSystem::_stat(NormalPathView path) const noexcept {
     std::string stringPath(path.str());
 
     if (!_base.exists(stringPath))
@@ -43,6 +43,6 @@ std::unique_ptr<InputStream> EmbeddedFileSystem::_openForReading(NormalPathView 
     return std::make_unique<MemoryInputStream>(file.begin(), file.size(), displayPath(path));
 }
 
-std::string EmbeddedFileSystem::_displayPath(NormalPathView path) const {
+std::string EmbeddedFileSystem::_displayPath(NormalPathView path) const noexcept {
     return join(_displayName, "://", path.displayString());
 }

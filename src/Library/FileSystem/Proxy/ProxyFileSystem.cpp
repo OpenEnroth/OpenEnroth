@@ -5,11 +5,11 @@
 #include <memory>
 #include <string>
 
-bool ProxyFileSystem::_exists(NormalPathView path) const {
+bool ProxyFileSystem::_exists(NormalPathView path) const noexcept {
     return nonNullBase()->exists(path);
 }
 
-FileStat ProxyFileSystem::_stat(NormalPathView path) const {
+FileStat ProxyFileSystem::_stat(NormalPathView path) const noexcept {
     return nonNullBase()->stat(path);
 }
 
@@ -37,7 +37,7 @@ bool ProxyFileSystem::_remove(NormalPathView path) {
     return nonNullBase()->remove(path);
 }
 
-std::string ProxyFileSystem::_displayPath(NormalPathView path) const {
+std::string ProxyFileSystem::_displayPath(NormalPathView path) const noexcept {
     return nonNullBase()->displayPath(path);
 }
 

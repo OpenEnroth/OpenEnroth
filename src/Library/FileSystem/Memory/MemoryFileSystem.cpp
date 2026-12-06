@@ -18,12 +18,12 @@ void MemoryFileSystem::clear() {
     _trie.clear();
 }
 
-bool MemoryFileSystem::_exists(NormalPathView path) const {
+bool MemoryFileSystem::_exists(NormalPathView path) const noexcept {
     assert(!path.isEmpty());
     return _trie.find(path) != nullptr;
 }
 
-FileStat MemoryFileSystem::_stat(NormalPathView path) const {
+FileStat MemoryFileSystem::_stat(NormalPathView path) const noexcept {
     assert(!path.isEmpty());
 
     const Node *node = _trie.find(path);
@@ -78,7 +78,7 @@ bool MemoryFileSystem::_remove(NormalPathView path) {
     return _trie.erase(node);
 }
 
-std::string MemoryFileSystem::_displayPath(NormalPathView path) const {
+std::string MemoryFileSystem::_displayPath(NormalPathView path) const noexcept {
     return join(_displayName, "://", path.displayString());
 }
 

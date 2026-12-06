@@ -21,12 +21,12 @@ class EmbeddedFileSystem : public ReadOnlyFileSystem {
     virtual ~EmbeddedFileSystem();
 
  private:
-    virtual bool _exists(NormalPathView path) const override;
-    virtual FileStat _stat(NormalPathView path) const override;
+    virtual bool _exists(NormalPathView path) const noexcept override;
+    virtual FileStat _stat(NormalPathView path) const noexcept override;
     virtual void _ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const override;
     virtual Blob _read(NormalPathView path) const override;
     virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const override;
-    virtual std::string _displayPath(NormalPathView path) const override;
+    virtual std::string _displayPath(NormalPathView path) const noexcept override;
 
  private:
     cmrc::embedded_filesystem _base;

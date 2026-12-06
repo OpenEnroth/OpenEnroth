@@ -16,14 +16,14 @@ MergingFileSystem::MergingFileSystem(std::vector<const FileSystem *> bases) {
 
 MergingFileSystem::~MergingFileSystem() = default;
 
-bool MergingFileSystem::_exists(NormalPathView path) const {
+bool MergingFileSystem::_exists(NormalPathView path) const noexcept {
     for (const FileSystem *base : _bases)
         if (base->exists(path))
             return true;
     return false;
 }
 
-FileStat MergingFileSystem::_stat(NormalPathView path) const {
+FileStat MergingFileSystem::_stat(NormalPathView path) const noexcept {
     bool dirFound = false;
     for (const FileSystem *base : _bases) {
         FileStat stat = base->stat(path);
@@ -67,7 +67,7 @@ std::unique_ptr<InputStream> MergingFileSystem::_openForReading(NormalPathView p
     return locateForReading(path)->openForReading(path);
 }
 
-std::string MergingFileSystem::_displayPath(NormalPathView path) const {
+std::string MergingFileSystem::_displayPath(NormalPathView path) const noexcept {
     if (_bases.empty())
         return NullFileSystem().displayPath(path); // Empty merging FS is basically a NullFileSystem.
 

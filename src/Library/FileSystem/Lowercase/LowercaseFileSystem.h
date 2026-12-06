@@ -54,15 +54,15 @@ class LowercaseFileSystem : public FileSystem {
     void refresh();
 
  private:
-    virtual bool _exists(NormalPathView path) const override;
-    virtual FileStat _stat(NormalPathView path) const override;
+    virtual bool _exists(NormalPathView path) const noexcept override;
+    virtual FileStat _stat(NormalPathView path) const noexcept override;
     virtual void _ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const override;
     virtual Blob _read(NormalPathView path) const override;
     virtual void _write(NormalPathView path, const Blob &data) override;
     virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const override;
     virtual std::unique_ptr<OutputStream> _openForWriting(NormalPathView path) override;
     virtual bool _remove(NormalPathView path) override;
-    virtual std::string _displayPath(NormalPathView path) const override;
+    virtual std::string _displayPath(NormalPathView path) const noexcept override;
 
  private:
     using Node = FileSystemTrieNode<detail::LowercaseFileData>;

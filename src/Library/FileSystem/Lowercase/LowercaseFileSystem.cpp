@@ -11,6 +11,7 @@
 #include "Library/FileSystem/Interface/FileSystemException.h"
 
 #include "Utility/String/Ascii.h"
+#include "Utility/Exception.h"
 
 static bool hasUpper(std::string_view s) {
     return std::ranges::any_of(s, &ascii::isUpper);
@@ -28,12 +29,12 @@ void LowercaseFileSystem::refresh() {
     _trie.insertOrAssign({}, detail::LowercaseFileData(FILE_DIRECTORY, std::string()));
 }
 
-bool LowercaseFileSystem::_exists(NormalPathView path) const {
+bool LowercaseFileSystem::_exists(NormalPathView path) const noexcept {
     const auto [basePath, node, tail] = walk(path);
     return tail.isEmpty();
 }
 
-FileStat LowercaseFileSystem::_stat(NormalPathView path) const {
+FileStat LowercaseFileSystem::_stat(NormalPathView path) const noexcept {
     const auto [basePath, node, tail] = walk(path);
     if (!tail.isEmpty())
         return FileStat();
@@ -101,7 +102,7 @@ bool LowercaseFileSystem::_remove(NormalPathView path) {
     return true;
 }
 
-std::string LowercaseFileSystem::_displayPath(NormalPathView path) const {
+std::string LowercaseFileSystem::_displayPath(NormalPathView path) const noexcept {
     auto [basePath, node, tail] = walk(path);
     basePath /= tail;
     return _base->displayPath(basePath);
@@ -134,7 +135,13 @@ void LowercaseFileSystem::cacheLs(Node *node, NormalPathView basePath) const {
     if (node->value().listed)
         return;
 
-    std::vector<DirectoryEntry> entries = _base->ls(basePath);
+    std::vector<DirectoryEntry> entries;
+    try {
+        entries = _base->ls(basePath);
+    } catch (const Exception &) {
+        // The directory is gone from the base since its parent was listed. It stays cached as empty until `refresh`.
+    }
+
     for (DirectoryEntry &entry : entries) {
         std::string lowerEntryName = ascii::toLower(entry.name);
 

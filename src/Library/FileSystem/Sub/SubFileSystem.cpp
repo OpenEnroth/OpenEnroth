@@ -10,11 +10,11 @@ SubFileSystem::SubFileSystem(PathView basePath, FileSystem *base) : _base(base),
     assert(_basePath.isAccessible());
 }
 
-bool SubFileSystem::_exists(NormalPathView path) const {
+bool SubFileSystem::_exists(NormalPathView path) const noexcept {
     return _base->exists(makeBasePath(path));
 }
 
-FileStat SubFileSystem::_stat(NormalPathView path) const {
+FileStat SubFileSystem::_stat(NormalPathView path) const noexcept {
     return _base->stat(makeBasePath(path));
 }
 
@@ -46,7 +46,7 @@ bool SubFileSystem::_remove(NormalPathView path) {
     return _base->remove(makeBasePath(path));
 }
 
-std::string SubFileSystem::_displayPath(NormalPathView path) const {
+std::string SubFileSystem::_displayPath(NormalPathView path) const noexcept {
     return _base->displayPath(makeBasePath(path));
 }
 

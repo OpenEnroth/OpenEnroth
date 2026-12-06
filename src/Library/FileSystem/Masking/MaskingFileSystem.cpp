@@ -50,13 +50,13 @@ bool MaskingFileSystem::isMasked(NormalPathView path) const {
     return node->hasValue() && node->value();
 }
 
-bool MaskingFileSystem::_exists(NormalPathView path) const {
+bool MaskingFileSystem::_exists(NormalPathView path) const noexcept {
     if (isMasked(path))
         return false;
     return ProxyFileSystem::_exists(path);
 }
 
-FileStat MaskingFileSystem::_stat(NormalPathView path) const {
+FileStat MaskingFileSystem::_stat(NormalPathView path) const noexcept {
     if (isMasked(path))
         return {};
     return ProxyFileSystem::_stat(path);
@@ -114,7 +114,7 @@ bool MaskingFileSystem::_remove(NormalPathView path) {
     return ProxyFileSystem::_remove(path);
 }
 
-std::string MaskingFileSystem::_displayPath(NormalPathView path) const {
+std::string MaskingFileSystem::_displayPath(NormalPathView path) const noexcept {
     if (isMasked(path))
         return join("masked://", path.displayString());
     return ProxyFileSystem::_displayPath(path);

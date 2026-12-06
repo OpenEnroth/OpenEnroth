@@ -6,11 +6,11 @@
 
 #include "FileSystemException.h"
 
-bool FileSystem::exists(PathView path) const {
+bool FileSystem::exists(PathView path) const noexcept {
     return exists(NormalPath(path));
 }
 
-FileStat FileSystem::stat(PathView path) const {
+FileStat FileSystem::stat(PathView path) const noexcept {
     return stat(NormalPath(path));
 }
 
@@ -42,15 +42,15 @@ bool FileSystem::remove(PathView path) {
     return remove(NormalPath(path));
 }
 
-std::string FileSystem::displayPath(PathView path) const {
+std::string FileSystem::displayPath(PathView path) const noexcept {
     return displayPath(NormalPath(path));
 }
 
-bool FileSystem::exists(NormalPathView path) const {
+bool FileSystem::exists(NormalPathView path) const noexcept {
     return path.isAccessible() && (path.isEmpty() || _exists(path)); // Root always exists.
 }
 
-FileStat FileSystem::stat(NormalPathView path) const {
+FileStat FileSystem::stat(NormalPathView path) const noexcept {
     return !path.isAccessible() ? FileStat() : path.isEmpty() ? FileStat(FILE_DIRECTORY, 0) : _stat(path);
 }
 
@@ -107,6 +107,6 @@ bool FileSystem::remove(NormalPathView path) {
     return _remove(path);
 }
 
-std::string FileSystem::displayPath(NormalPathView path) const {
+std::string FileSystem::displayPath(NormalPathView path) const noexcept {
     return path.isAccessible() ? _displayPath(path) : path.displayString();
 }

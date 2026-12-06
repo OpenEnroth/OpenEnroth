@@ -36,14 +36,14 @@ void MountingFileSystem::clearMounts() {
     _trie.clear();
 }
 
-bool MountingFileSystem::_exists(NormalPathView path) const {
+bool MountingFileSystem::_exists(NormalPathView path) const noexcept {
     assert(!path.isEmpty());
 
     auto [node, mount, tail] = walk(path);
     return node ? true : mount ? mount->exists(tail) : false;
 }
 
-FileStat MountingFileSystem::_stat(NormalPathView path) const {
+FileStat MountingFileSystem::_stat(NormalPathView path) const noexcept {
     assert(!path.isEmpty());
     auto [node, mount, tail] = walk(path);
     return node ? FileStat(FILE_DIRECTORY, 0) : mount ? mount->stat(tail) : FileStat();
@@ -122,7 +122,7 @@ bool MountingFileSystem::_remove(NormalPathView path) {
     return mount->remove(tail);
 }
 
-std::string MountingFileSystem::_displayPath(NormalPathView path) const {
+std::string MountingFileSystem::_displayPath(NormalPathView path) const noexcept {
     // TODO(captainurist): this is not symmetric with that's done in read / openForReading / openForWriting.
     return join(_displayName, "://", path.displayString());
 }

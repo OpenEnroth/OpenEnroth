@@ -52,17 +52,15 @@ class FileSystem {
     /**
      * @param path                      Path to check.
      * @return                          Whether the given path exists.
-     * @throws std::runtime_error       If the underlying storage fails.
      */
-    [[nodiscard]] bool exists(PathView path) const;
+    [[nodiscard]] bool exists(PathView path) const noexcept;
 
     /**
      * @param path                      Path to a file or a folder to get information for.
      * @return                          Information for a file or directory at `path`. `FileStat::type` will be set to
      *                                  `FILE_INVALID` if `path` doesn't exist.
-     * @throws std::runtime_error       If the underlying storage fails.
      */
-    [[nodiscard]] FileStat stat(PathView path) const;
+    [[nodiscard]] FileStat stat(PathView path) const noexcept;
 
     /**
      * @param path                      Path to an existing directory to list.
@@ -124,11 +122,11 @@ class FileSystem {
      *                                  UTF-8, with everything that's not valid UTF-8 replaced with U+FFFD, so it might
      *                                  not map back to a real path.
      */
-    [[nodiscard]] std::string displayPath(PathView path) const;
+    [[nodiscard]] std::string displayPath(PathView path) const noexcept;
 
     // The same methods for a path that's already normal. They skip normalizing it.
-    [[nodiscard]] bool exists(NormalPathView path) const;
-    [[nodiscard]] FileStat stat(NormalPathView path) const;
+    [[nodiscard]] bool exists(NormalPathView path) const noexcept;
+    [[nodiscard]] FileStat stat(NormalPathView path) const noexcept;
     [[nodiscard]] std::vector<DirectoryEntry> ls(NormalPathView path) const;
     void ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const;
     [[nodiscard]] Blob read(NormalPathView path) const;
@@ -136,7 +134,7 @@ class FileSystem {
     [[nodiscard]] std::unique_ptr<InputStream> openForReading(NormalPathView path) const;
     [[nodiscard]] std::unique_ptr<OutputStream> openForWriting(NormalPathView path);
     bool remove(NormalPathView path);
-    [[nodiscard]] std::string displayPath(NormalPathView path) const;
+    [[nodiscard]] std::string displayPath(NormalPathView path) const noexcept;
 
  protected:
     template<class T>
@@ -147,15 +145,15 @@ class FileSystem {
  protected:
     // The public methods call these with an accessible path. Only `_ls` and `_displayPath` can get the root.
     // `_ls` gets an empty `entries`, and must succeed for the root even if the backing storage is missing.
-    [[nodiscard]] virtual bool _exists(NormalPathView path) const = 0;
-    [[nodiscard]] virtual FileStat _stat(NormalPathView path) const = 0;
+    [[nodiscard]] virtual bool _exists(NormalPathView path) const noexcept = 0;
+    [[nodiscard]] virtual FileStat _stat(NormalPathView path) const noexcept = 0;
     virtual void _ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const = 0;
     [[nodiscard]] virtual Blob _read(NormalPathView path) const = 0;
     virtual void _write(NormalPathView path, const Blob &data) = 0;
     [[nodiscard]] virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const = 0;
     [[nodiscard]] virtual std::unique_ptr<OutputStream> _openForWriting(NormalPathView path) = 0;
     virtual bool _remove(NormalPathView path) = 0;
-    [[nodiscard]] virtual std::string _displayPath(NormalPathView path) const = 0;
+    [[nodiscard]] virtual std::string _displayPath(NormalPathView path) const noexcept = 0;
 };
 
 
