@@ -24,9 +24,9 @@ struct CharacterPreset {
 void prepareForBattleTest(const std::vector<CharacterPreset> &presets = {{CLASS_KNIGHT, RACE_GOBLIN}});
 
 /**
- * Starts a new game at 25ms frames with all magic and no monsters on the map, sets the party up with
- * `prepareForBattleTest` and starts taping. Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins
- * and nobody takes off.
+ * Starts a new game at 25ms frames with all magic, sets the party up with `prepareForBattleTest` and starts taping. The
+ * map's monsters are cleared at load, but Emerald Island's script summons dragonflies far away a second later. Resets
+ * the config and the tapes, so it goes first in a test.
  *
  * @param game                          Engine controller.
  * @param test                          Test controller.
@@ -36,7 +36,6 @@ void prepareForArmageddonTest(EngineController &game, TestController &test, cons
 
 /**
  * @param actor                         Actor on an outdoor map.
- * @return                              How high the actor is above the terrain or model floor right under its
- *                                      center.
+ * @return                              How high the actor is above the terrain or model floor right under its center.
  */
 float heightAboveFloor(const Actor &actor);

@@ -62,7 +62,7 @@ void prepareForBattleTest(const std::vector<CharacterPreset> &presets) {
 }
 
 void prepareForArmageddonTest(EngineController &game, TestController &test, const std::vector<CharacterPreset> &presets) {
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER);
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame. At 100ms frames in real time gravity wins, and monsters barely leave the ground.
 
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
