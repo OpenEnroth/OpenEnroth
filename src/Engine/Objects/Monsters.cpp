@@ -496,8 +496,8 @@ void MonsterStats::Initialize(const Blob &monsters) {
         }
     };
 
-    // HP and EXP cells are mostly plain numbers, but MM7's Mega-Dragon has `" 1,300 "` in English and `1 300` in
-    // German. The spaces inside the quotes survive unquoting, so strip spaces and commas, then parse as int.
+    // Excel writes HP and EXP of 1000 and up with a thousands separator, e.g. MM7's Mega-Dragon has `" 1,300 "` in
+    // English and `1 300` in German. The spaces inside the quotes survive unquoting, so strip spaces and commas.
     auto parseThousand = [](std::string_view s) {
         std::string buf(s);
         std::erase(buf, ',');

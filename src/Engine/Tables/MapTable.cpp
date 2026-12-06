@@ -56,8 +56,7 @@ void MapTable::Initialize(const Blob &mapStats) {
     };
 
     for (TsvLine cells : TsvReader(mapStats).drop(3).skip(&TsvLine::isBlank)) {
-        MapId mapId = static_cast<MapId>(cells[0].as<int>());
-        MapData &info = pInfos[mapId];
+        MapData &info = pInfos[static_cast<MapId>(cells[0].as<int>())];
         info.name = cells[1];
         info.fileName = ascii::toLower(cells[2]);
         info.numResets = cells[3].as<int>();

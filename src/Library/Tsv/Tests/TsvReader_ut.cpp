@@ -47,7 +47,7 @@ UNIT_TEST(TsvReader, Basics) {
     for (TsvLine cells : reader) {
         EXPECT_EQ(cells.size(), 3);
         for (size_t i = 0; i < cells.size(); i++)
-            values.push_back(std::string(cells[i]));
+            values.push_back(cells[i]);
     }
 
     EXPECT_EQ(values, (std::vector<std::string>{"a", "b", "c", "d", "e", "f"}));
@@ -75,18 +75,18 @@ UNIT_TEST(TsvReader, EmptyRowsAreReadUnlessSkipped) {
 
     std::vector<std::string> all;
     for (TsvLine cells : TsvReader(data))
-        all.push_back(std::string(cells[0]));
+        all.push_back(cells[0]);
     EXPECT_EQ(all, (std::vector<std::string>{"a", "", "", "", "b"}));
 
     // Excel pads a table with runs of tabs past the last data row.
     std::vector<std::string> nonEmpty;
     for (TsvLine cells : TsvReader(data).skip(&TsvLine::isBlank))
-        nonEmpty.push_back(std::string(cells[0]));
+        nonEmpty.push_back(cells[0]);
     EXPECT_EQ(nonEmpty, (std::vector<std::string>{"a", "b"}));
 
     std::vector<std::string> nonEmptyKept;
     for (TsvLine cells : TsvReader(data, {}, TSV_SPACES_KEPT).skip(&TsvLine::isBlank))
-        nonEmptyKept.push_back(std::string(cells[0]));
+        nonEmptyKept.push_back(cells[0]);
     EXPECT_EQ(nonEmptyKept, (std::vector<std::string>{"a", "b"})); // A line of spaces is blank even when they're kept.
 }
 
@@ -202,7 +202,7 @@ UNIT_TEST(TsvReader, ScratchIsReusedBetweenLines) {
 
     std::vector<std::string> values;
     for (TsvLine cells : reader)
-        values.push_back(std::string(cells[0]));
+        values.push_back(cells[0]);
 
     EXPECT_EQ(values, (std::vector<std::string>{"a\"a", "b\"b"}));
 }
@@ -288,7 +288,7 @@ UNIT_TEST(TsvReader, BareNewlinesStayInsideCells) {
 
     std::vector<std::string> values;
     for (TsvLine cells : reader)
-        values.push_back(std::string(cells[1]));
+        values.push_back(cells[1]);
 
     EXPECT_EQ(values, (std::vector<std::string>{"first\n\nsecond", "plain"}));
 }
