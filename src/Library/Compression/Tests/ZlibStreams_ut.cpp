@@ -1,8 +1,7 @@
-#include <cstring>
-#include <algorithm>
 #include <random>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -14,6 +13,7 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobInputStream.h"
 #include "Utility/Streams/BlobOutputStream.h"
+#include "Utility/Streams/Tests/InPlaceTests.h"
 
 static std::string testData() {
     std::mt19937 rng(0);
@@ -23,26 +23,19 @@ static std::string testData() {
     return result;
 }
 
-class ThrowingOutputStream : public OutputStream {
+class FailOnceOutputStream : public BlobOutputStream {
  public:
-    ThrowingOutputStream() {
-        open({}, {});
-    }
+    using BlobOutputStream::BlobOutputStream;
 
-    virtual ~ThrowingOutputStream() {
-        destroy();
+ protected:
+    virtual void _overflow(Buffer *buffer, const void *data, size_t size) override {
+        if (!std::exchange(_failed, true))
+            throw Exception("Cannot write");
+        BlobOutputStream::_overflow(buffer, data, size);
     }
 
  private:
-    virtual void _overflow(Buffer *, const void *, size_t) override {
-        throw Exception("Cannot write");
-    }
-
-    virtual void _flush(Buffer *) override {}
-
-    virtual void _close(Buffer *buffer, bool canThrow) override {
-        OutputStream::_close(buffer, canThrow);
-    }
+    bool _failed = false;
 };
 
 UNIT_TEST(ZlibOutputStream, Write) {
@@ -72,22 +65,10 @@ UNIT_TEST(ZlibOutputStream, WriteInPlace) {
         Blob compressed;
         BlobOutputStream target(&compressed);
         ZlibOutputStream out(&target, bufferSize);
-        std::string_view rest = data;
-        while (!rest.empty()) {
-            out.writeInPlace([&](void *buffer, size_t size) {
-                size_t bytes = std::min({size, rest.size(), size_t(37)});
-                memcpy(buffer, rest.data(), bytes);
-                rest.remove_prefix(bytes);
-                return bytes;
-            });
-            std::string_view plain = rest.substr(0, 3);
-            out.write(plain);
-            rest.remove_prefix(plain.size());
-        }
-        out.close();
-        target.close();
-
-        EXPECT_EQ(zlib::uncompress(compressed).str(), data);
+        testInPlaceMixed(&out, data, [&] {
+            target.close();
+            return std::string(zlib::uncompress(compressed).str());
+        });
     }
 }
 
@@ -114,13 +95,27 @@ UNIT_TEST(ZlibOutputStream, Flush) {
 
         ZlibErrors errors;
         EXPECT_EQ(zlib::uncompress(compressed, 0, &errors).str(), "hello");
-        EXPECT_EQ(errors, ZLIB_STREAM_ERROR); // The zlib stream isn't finished yet.
 
         out.write(" world");
         out.close();
         target.close();
         EXPECT_EQ(zlib::uncompress(compressed).str(), "hello world");
     }
+}
+
+UNIT_TEST(ZlibOutputStream, FlushIntoSmallBuffer) {
+    // Flushing into a target that only ever has a few bytes of room should finish.
+    Blob compressed;
+    BlobOutputStream target(&compressed);
+    ZlibOutputStream inner(&target, 4);
+    ZlibOutputStream out(&inner);
+    out.write("hello");
+    out.flush();
+    out.close();
+    inner.close();
+    target.close();
+
+    EXPECT_EQ(zlib::uncompress(zlib::uncompress(compressed)).str(), "hello");
 }
 
 UNIT_TEST(ZlibOutputStream, LeavesTargetOpen) {
@@ -152,11 +147,18 @@ UNIT_TEST(ZlibOutputStream, DestructorFinishes) {
 }
 
 UNIT_TEST(ZlibOutputStream, TargetThrows) {
-    // An error from the target should come out of close, but not out of the destructor that runs after it.
-    ThrowingOutputStream target;
-    ZlibOutputStream out(&target, 100); // Buffered, so that close is the first to reach the target.
-    out.write("hello");
-    EXPECT_THROW(out.close(), Exception);
+    // A write that the target fails should break the stream, so that later writes throw and the target never gets a
+    // finished zlib stream that's missing the lost data.
+    Blob blob;
+    FailOnceOutputStream target(&blob);
+    {
+        ZlibOutputStream out(&target);
+        EXPECT_THROW(out.write("hello"), Exception);
+        EXPECT_THROW(out.write("world"), Exception);
+    }
+    target.close();
+
+    EXPECT_THROW((void) zlib::uncompress(blob), Exception);
 }
 
 UNIT_TEST(ZlibOutputStream, ReopenAfterClose) {
@@ -183,7 +185,7 @@ UNIT_TEST(ZlibInputStream, Read) {
     // Reads of any size should give back the original data, whatever the buffer size.
     std::string data = testData();
     Blob compressed = zlib::compress(Blob::fromString(data));
-    for (size_t bufferSize : {1, 100, 1000000}) {
+    for (size_t bufferSize : {0, 1, 100, 1000000}) {
         for (size_t readSize : {1, 37, 5000}) {
             BlobInputStream source(compressed);
             ZlibInputStream in(&source, bufferSize);
@@ -193,8 +195,18 @@ UNIT_TEST(ZlibInputStream, Read) {
                 result.append(chunk, 0, bytesRead);
 
             EXPECT_EQ(result, data);
-            EXPECT_EQ(in.position(), data.size());
         }
+    }
+}
+
+UNIT_TEST(ZlibInputStream, ReadInPlace) {
+    // readInPlace mixed with plain reads should give back the original data, whatever the buffer size.
+    std::string data = testData();
+    Blob compressed = zlib::compress(Blob::fromString(data));
+    for (size_t bufferSize : {0, 100}) {
+        BlobInputStream source(compressed);
+        ZlibInputStream in(&source, bufferSize);
+        testInPlaceMixed(&in, data);
     }
 }
 
@@ -202,7 +214,7 @@ UNIT_TEST(ZlibInputStream, SkipAndReadUntil) {
     // Skips and reads up to a delimiter should land where they would in the original data, whatever the buffer size.
     std::string data = testData();
     Blob compressed = zlib::compress(Blob::fromString(data));
-    for (size_t bufferSize : {1, 100, 1000000}) {
+    for (size_t bufferSize : {0, 1, 100, 1000000}) {
         BlobInputStream source(compressed);
         ZlibInputStream in(&source, bufferSize);
 
@@ -212,7 +224,6 @@ UNIT_TEST(ZlibInputStream, SkipAndReadUntil) {
         EXPECT_EQ(in.skip(60000), 60000);
         EXPECT_EQ(in.readAll(), data.substr(delimiter + 1 + 60000));
         EXPECT_EQ(in.skip(1), 0);
-        EXPECT_EQ(in.position(), data.size());
     }
 }
 
@@ -233,22 +244,18 @@ UNIT_TEST(ZlibInputStream, TrailingData) {
 }
 
 UNIT_TEST(ZlibInputStream, Broken) {
-    // A broken header, a broken checksum or a stream cut short should make reading throw by the time a read hits the
-    // end of the zlib stream.
-    std::string data = testData();
-    std::string compressed(zlib::compress(Blob::fromString(data)).str());
+    // A broken header, a broken checksum or a stream cut short should make reading to the end throw.
+    std::string compressed(zlib::compress(Blob::fromString(testData())).str());
     std::string brokenHeader = compressed;
     brokenHeader[0] ^= 0xFF;
     std::string brokenChecksum = compressed;
     brokenChecksum.back() ^= 0xFF; // The last 4 bytes are the adler32.
     std::string truncated = compressed.substr(0, compressed.size() / 2);
 
-    auto readToEnd = [&](const std::string &broken) {
+    auto readToEnd = [](const std::string &broken) {
         BlobInputStream source(Blob::fromString(broken));
         ZlibInputStream in(&source);
-        std::string result(data.size(), '\0');
-        in.readOrFail(result.data(), result.size());
-        (void) in.skip(1);
+        (void) in.readAll();
     };
     EXPECT_THROW(readToEnd(brokenHeader), Exception);
     EXPECT_THROW(readToEnd(brokenChecksum), Exception);

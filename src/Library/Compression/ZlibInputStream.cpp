@@ -21,14 +21,12 @@ ZlibInputStream::~ZlibInputStream() {
 
 void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
     assert(source && source->isOpen());
-    assert(bufferSize > 0);
 
     _zstream = std::make_unique<z_stream>();
     int res = inflateInit(_zstream.get());
     assert(res == Z_OK);
 
     _source = source;
-    _buf = std::make_unique_for_overwrite<char[]>(bufferSize);
     _bufSize = bufferSize;
     _streamEnded = false;
     base_type::open({}, static_cast<size_t>(-1), source->displayPath());
@@ -41,6 +39,10 @@ size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         return inflateInto(data, size);
 
     // Small read, skip or refill. A large skip goes through the buffer chunk by chunk.
+    if (_bufSize == 0)
+        _bufSize = DEFAULT_BUFFER_SIZE; // Skips and refills need a buffer to inflate into.
+    if (!_buf)
+        _buf = std::make_unique_for_overwrite<char[]>(_bufSize);
     size_t bytesDone = 0;
     while (true) {
         size_t bytesBuffered = inflateInto(_buf.get(), _bufSize);
