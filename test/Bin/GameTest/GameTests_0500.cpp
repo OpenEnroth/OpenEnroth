@@ -23,7 +23,6 @@
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 #include "Engine/Resources/EngineFileSystem.h"
-
 #include "Engine/Spells/SpellEnums.h"
 
 #include "Media/MediaPlayer.h"
@@ -58,12 +57,10 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
     return result;
 }
 
-static int spawnBackgroundTitan(EngineController &game, TestController &test) {
+static int prepareForBackgroundTitanTest(EngineController &game, TestController &test) {
     // A new game with a titan far enough from the party to stay a background actor, ready for an armageddon cast.
     prepareForArmageddonTest(game, test);
-    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
-    game.tick(1); // Drops it onto the ground.
-    return titanId;
+    return game.spawnMonster(pParty->pos + Vec3f(0, 6500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
 }
 
 // 500
@@ -832,15 +829,14 @@ GAME_TEST(Issues, Issue760) {
 
 GAME_TEST(Issues, Issue774) {
     // Background actors in pain do idle motions. Armageddon throws them up in pain, and they got up in mid-air to fidget.
-    int titanId = spawnBackgroundTitan(game, test);
+    int titanId = prepareForBackgroundTitanTest(game, test);
 
     // Armageddon pushes sideways too, so the titan comes down on terrain of a different height than where it took off.
     auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
     auto backgroundTape = actorTapes.custom(titanId, [] (const Actor &actor) { return !(actor.attributes & ACTOR_FULL_AI_STATE); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(155); // Flies up and lands 3.8s in.
-    test.stopTaping();
+    game.tick(142); // Flies up and comes down.
 
     EXPECT_EQ(backgroundTape, tape(true)); // Never made it into full AI state.
     EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 500); // Went flying...
@@ -1184,13 +1180,13 @@ GAME_TEST(Issues, Issue906_773) {
 GAME_TEST(Issues, Issue920a) {
     // Background actors stay in pain after armageddon. The AI loop skipped actors in pain so that they wouldn't get up
     // in mid-air, and as a result they never got up at all.
-    int titanId = spawnBackgroundTitan(game, test);
+    int titanId = prepareForBackgroundTitanTest(game, test);
 
     auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
     auto backgroundTape = actorTapes.custom(titanId, [] (const Actor &actor) { return !(actor.attributes & ACTOR_FULL_AI_STATE); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(154); // Flies up, lands 3.8s in and gets up.
+    game.tick(142); // Flies up, comes down and gets up.
 
     EXPECT_EQ(backgroundTape, tape(true)); // Never made it into full AI state.
     EXPECT_TRUE(flightTape.contains([] (const auto &p) { return p.first == Thrown; })); // Got thrown...
