@@ -9,12 +9,10 @@
 
 #include "Library/Logger/Logger.h"
 #include "Library/Tsv/TsvReader.h"
-#include "Library/Serialization/Serialization.h"
 
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Transformations.h"
 
 MapTable *pMapTable;
 
@@ -50,20 +48,19 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         {"PSYCHOTIC", 25},
     };
 
-    auto parseRange = [](std::string_view s, int *minOut, int *maxOut) {
-        // Range cells can have leading whitespace (e.g. " 2-5"), so trim before each fromString.
-        auto dash = s.find('-');
+    auto parseRange = [](TsvCell cell, int *minOut, int *maxOut) {
+        size_t dash = cell.find('-');
         if (dash == std::string_view::npos) {
-            *minOut = fromString<int>(trim(s));
+            *minOut = cell.as<int>();
             *maxOut = *minOut;
         } else {
-            *minOut = fromString<int>(trim(s.substr(0, dash)));
-            *maxOut = fromString<int>(trim(s.substr(dash + 1)));
+            *minOut = cell.substr(0, dash).as<int>();
+            *maxOut = cell.substr(dash + 1).as<int>();
         }
     };
 
     auto parseEncounter = [&](std::string_view mapFileName, std::string_view chance, std::string_view monsterName,
-                              std::string_view difficulty, std::string_view countRange) {
+                              std::string_view difficulty, TsvCell countRange) {
         MapEncounter result;
 
         std::string name(monsterName);
@@ -112,7 +109,7 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         info.encounters[1] = parseEncounter(info.fileName, cells[14], cells[20], cells[22], cells[23]);
         info.encounters[2] = parseEncounter(info.fileName, cells[15], cells[24], cells[26], cells[27]);
         info.musicId = static_cast<MusicId>(cells[28].as<int>());
-        info.uEAXEnv = valueOr(eaxEnvMap, std::string(cells[29]), 26);
+        info.uEAXEnv = valueOr(eaxEnvMap, cells[29], 26);
     }
 }
 
