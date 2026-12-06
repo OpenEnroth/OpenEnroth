@@ -19,10 +19,11 @@ struct z_stream_s;
  * `readUntil` and `readInPlace` need a buffer to hand out, so on a stream without one they decompress into a 64K
  * buffer, and reads go straight into the caller's memory again once it's drained.
  *
- * Reading throws if the zlib stream is broken, cut short or fails its checksum. The checksum is checked at the end of
- * the zlib stream, which a read that takes all the data can stop short of. `close()` then reaches the end and checks
- * the checksum, so a caller that reads exactly the size it expects should close this stream rather than just destroy
- * it. With data left unread, the checksum can't be checked.
+ * Reading throws if the zlib stream is broken, cut short or fails its checksum, and every read after that throws too.
+ * The checksum is checked at the end of the zlib stream, which a read that takes all the data can stop short of.
+ * `close()` then reaches the end and checks the checksum, so a caller that reads exactly the size it expects should
+ * close this stream rather than just destroy it. With data left unread, or after a read threw, `close()` doesn't check
+ * the checksum.
  */
 class ZlibInputStream : public InputStream {
     using base_type = InputStream;
@@ -38,7 +39,8 @@ class ZlibInputStream : public InputStream {
     virtual ~ZlibInputStream();
 
     /**
-     * Opens the stream for reading from the given source, closing it first if it's open.
+     * Opens the stream for reading from the given source. An open stream is closed first, the way the destructor closes
+     * it, without checking the checksum.
      *
      * @param source                    Stream to read the compressed data from. Must stay open while this stream is.
      * @param bufferSize                Size of the internal buffer for the decompressed data, zero for none.
@@ -72,8 +74,8 @@ class ZlibInputStream : public InputStream {
 
  private:
     InputStream *_source = nullptr;
-    std::unique_ptr<z_stream_s, void(*)(z_stream_s *)> _zstream = {nullptr, nullptr};
+    std::unique_ptr<z_stream_s, void(*)(z_stream_s *)> _zstream = {nullptr, nullptr}; // Null once broken or closed.
     std::unique_ptr<char[]> _buf;
-    size_t _bufSize = 0;
+    size_t _requestedBufSize = 0;
     bool _streamEnded = false;
 };

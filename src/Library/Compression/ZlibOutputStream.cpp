@@ -36,15 +36,15 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
     assert(res == Z_OK);
 
     _target = target;
-    _bufSize = bufferSize;
+    _requestedBufSize = bufferSize;
     base_type::open({}, target->displayPath());
 }
 
 void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
     deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
-    if (size < _bufSize || size == 0) {
+    if (size < _requestedBufSize || size == 0) {
         // Small write, or making room for writeInPlace: buffer the data.
-        size_t capacity = _bufSize > 0 ? _bufSize : ON_DEMAND_BUFFER_SIZE; // writeInPlace needs a buffer to hand out.
+        size_t capacity = _requestedBufSize > 0 ? _requestedBufSize : ON_DEMAND_BUFFER_SIZE;
         if (!_buf)
             _buf = std::make_unique_for_overwrite<char[]>(capacity);
         buffer->reset(_buf.get(), _buf.get(), _buf.get() + capacity);
@@ -67,7 +67,7 @@ void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
     MM_AT_SCOPE_EXIT({
         _zstream.reset();
         _buf.reset();
-        _bufSize = 0;
+        _requestedBufSize = 0;
         _target = nullptr;
         base_type::_close(buffer, canThrow);
     });
