@@ -13,10 +13,10 @@ enum class StackTraceSymbolLoading {
 using enum StackTraceSymbolLoading;
 
 /**
- * Receives crash output, chunk by chunk - the chunk text, without a trailing newline as sinks append their own,
- * and whether it's the last chunk of this crash. Runs inside a signal handler on an alternate stack, in a
- * dying process - so no allocation where it can be avoided, raw `write` rather than stdio for file output, and
- * no locks that might already be held.
+ * Receives crash output, chunk by chunk. The text comes without a trailing newline, as sinks append their own,
+ * and `final` says whether it's the last chunk of this crash. Runs inside a crash handler in a dying process,
+ * possibly on a small alternate stack, so no allocation where it can be avoided, raw `write` rather than stdio
+ * for file output, and no locks that might already be held.
  *
  * The last chunk may never arrive - symbolization can hang, and a second crash with the same signal kills the
  * process outright. Treat the flag as best effort.
@@ -50,8 +50,8 @@ void printCrashChunk(std::string_view text, bool final);
  * the callback returned.
  *
  * Call in `main` before anything else can crash, then again once there is more to hand a crash to, like a
- * crash log file. The handlers need stack of their own for when the crash is stack exhaustion - an alternate
- * signal stack on posix, a committed stack guarantee on windows - and both are per-thread, so only the thread
+ * crash log file. The handlers need stack of their own for when the crash is stack exhaustion (an alternate
+ * signal stack on posix, a committed stack guarantee on windows), and both are per-thread, so only the thread
  * that makes the first call gets one. On a worker thread the handlers are left to run on whatever stack
  * remains. The handlers themselves are process-wide. A forked child inherits the handlers and the knowledge
  * that they are installed, so a later call installs nothing there - and on darwin, where a child inherits no

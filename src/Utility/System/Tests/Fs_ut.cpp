@@ -75,7 +75,7 @@ UNIT_TEST(Fs, Rename) {
     EXPECT_FALSE(fs::exists("tmp_fs_rename_from.txt"));
     EXPECT_EQ(fs::stat("tmp_fs_rename_to.txt"), FileStat(FILE_REGULAR, 3));
 
-    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_doesnt_exist", "tmp_fs_rename_to.txt"), "Couldn't rename 'tmp_fs_doesnt_exist': ");
+    EXPECT_THROW_MESSAGE(fs::rename("tmp_fs_doesnt_exist", "tmp_fs_rename_to.txt"), "Couldn't rename 'tmp_fs_doesnt_exist' to 'tmp_fs_rename_to.txt': ");
 }
 
 UNIT_TEST(Fs, LsNonAscii) {
@@ -116,6 +116,7 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_FALSE(fs::remove(""));
     EXPECT_THROW(fs::mkdirs(""), Exception);
     EXPECT_THROW(fs::rename("", "a"), Exception);
+    EXPECT_THROW(fs::rename("a", ""), Exception);
     EXPECT_THROW((void) fs::absolute(""), Exception);
 }
 

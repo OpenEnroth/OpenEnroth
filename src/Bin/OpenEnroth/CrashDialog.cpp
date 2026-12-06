@@ -16,8 +16,8 @@ void setCrashDialogLogPath(PathView path) {
 }
 
 void showCrashDialog() {
-    // The alert is rendered out of process by the system - no app object, no run loop, no main thread, all of
-    // which a cocoa alert would want from a crashed worker thread. Everything it displays was created at
+    // The alert is rendered out of process by the system, so it needs no app object, run loop or main thread,
+    // all of which a cocoa alert would want from a crashed worker thread. Everything it displays was created at
     // startup, so this is the one call.
     //
     // The timeout is what keeps an unwatched run from parking here forever, a zero would mean no timeout at
