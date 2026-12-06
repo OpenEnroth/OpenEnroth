@@ -18,7 +18,7 @@ concurrency:
 
 env:
   LLS_TAG: '3.19.2'
-  CLANG_TIDY_VERSION: '23.1.4'
+  CLANG_TIDY_VERSION: '23.1.6'
   DOXYGEN_VERSION: '1.18.0'
   MOLD_VERSION: '3.0.0'
 
