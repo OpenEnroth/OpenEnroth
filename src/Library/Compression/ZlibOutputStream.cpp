@@ -4,11 +4,11 @@
 
 #include <cassert>
 #include <algorithm>
+#include <array>
 #include <limits>
 #include <memory>
-#include <utility>
 
-static constexpr size_t IN_PLACE_BUFFER_SIZE = 64 * 1024;
+#include "Utility/Exception.h"
 
 ZlibOutputStream::ZlibOutputStream() = default;
 
@@ -29,51 +29,50 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
 
     _target = target;
     _bufSize = bufferSize;
-    if (bufferSize > 0)
-        _buf = std::make_unique_for_overwrite<char[]>(bufferSize);
-    base_type::open(emptyBuffer(), target->displayPath());
+    base_type::open({}, target->displayPath());
 }
 
 void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
+    if (size == 0 && _bufSize == 0)
+        _bufSize = DEFAULT_BUFFER_SIZE; // writeInPlace needs a buffer to hand out.
+
     if (size < _bufSize) {
         // Small write, or making room for writeInPlace: fill the buffer, compress it, and buffer the rest.
         size_t head = buffer->write(data, buffer->remaining());
         deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
-        *buffer = emptyBuffer();
+        if (!_buf)
+            _buf = std::make_unique_for_overwrite<char[]>(_bufSize);
+        buffer->reset(_buf.get(), _buf.get(), _buf.get() + _bufSize);
         buffer->write(static_cast<const char *>(data) + head, size - head);
-    } else if (size > 0) {
-        // Large write, or no write buffer: compress what's buffered, then the data straight from the caller.
+    } else {
+        // Large write, or no buffer: compress what's buffered, then the data straight from the caller.
         deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
         deflateToTarget(data, size, Z_NO_FLUSH);
-        *buffer = emptyBuffer();
-    } else {
-        // Making room for writeInPlace without a write buffer, so the buffer handed out is for in-place writes only.
-        deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
-        if (!_buf)
-            _buf = std::make_unique_for_overwrite<char[]>(IN_PLACE_BUFFER_SIZE);
-        *buffer = Buffer(_buf.get(), _buf.get(), _buf.get() + IN_PLACE_BUFFER_SIZE);
+        if (_buf)
+            buffer->reset(_buf.get(), _buf.get(), _buf.get() + _bufSize);
     }
 }
 
 void ZlibOutputStream::_flush(Buffer *buffer) {
     deflateToTarget(buffer->start(), buffer->used(), Z_SYNC_FLUSH);
-    *buffer = emptyBuffer();
+    buffer->commit();
     _target->flush();
 }
 
 void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
     assert(isOpen());
 
-    Buffer pending = std::exchange(*buffer, emptyBuffer()); // deflate refuses input once a finish has started.
-    try {
-        deflateToTarget(pending.start(), pending.used(), Z_FINISH);
-    } catch (...) {
-        if (canThrow)
-            throw;
+    if (_zstream) {
+        try {
+            deflateToTarget(buffer->start(), buffer->used(), Z_FINISH);
+            deflateEnd(_zstream.get());
+            _zstream.reset();
+        } catch (...) {
+            if (canThrow)
+                throw;
+        }
     }
 
-    deflateEnd(_zstream.get());
-    _zstream.reset();
     _buf.reset();
     _bufSize = 0;
     _target = nullptr;
@@ -82,34 +81,39 @@ void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
 }
 
 void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushMode) {
+    if (!_zstream)
+        throw Exception("Cannot write into '{}': an earlier write into it failed", displayPath());
     if (size == 0 && flushMode == Z_NO_FLUSH)
         return;
 
-    const Bytef *pos = static_cast<const Bytef *>(data);
-    while (true) {
-        uInt pieceSize = static_cast<uInt>(std::min<size_t>(size, std::numeric_limits<uInt>::max()));
-        size -= pieceSize;
-        _zstream->next_in = const_cast<Bytef *>(pos);
-        _zstream->avail_in = pieceSize;
-        pos += pieceSize;
+    auto deflateInto = [&](void *buffer, size_t bufferSize) {
+        uInt inSize = static_cast<uInt>(std::min<size_t>(size, std::numeric_limits<uInt>::max()));
+        uInt outSize = static_cast<uInt>(std::min<size_t>(bufferSize, std::numeric_limits<uInt>::max()));
+        _zstream->next_in = static_cast<Bytef *>(const_cast<void *>(data));
+        _zstream->avail_in = inSize;
+        _zstream->next_out = static_cast<Bytef *>(buffer);
+        _zstream->avail_out = outSize;
+        int res = deflate(_zstream.get(), inSize == size ? flushMode : Z_NO_FLUSH);
+        assert(res != Z_STREAM_ERROR);
+        data = static_cast<const char *>(data) + (inSize - _zstream->avail_in);
+        size -= inSize - _zstream->avail_in;
+        return static_cast<size_t>(outSize - _zstream->avail_out);
+    };
 
+    try {
         do {
-            _target->writeInPlace([&](void *buffer, size_t bufferSize) {
-                uInt outSize = static_cast<uInt>(std::min<size_t>(bufferSize, std::numeric_limits<uInt>::max()));
-                _zstream->next_out = static_cast<Bytef *>(buffer);
-                _zstream->avail_out = outSize;
-                int res = deflate(_zstream.get(), size == 0 ? flushMode : Z_NO_FLUSH);
-                assert(res != Z_STREAM_ERROR);
-                return outSize - _zstream->avail_out;
-            });
-        } while (_zstream->avail_out == 0);
-        assert(_zstream->avail_in == 0);
-
-        if (size == 0)
-            return;
+            if (flushMode == Z_SYNC_FLUSH) {
+                // Sync flushes need over six bytes of output per deflate call, which writeInPlace doesn't promise.
+                std::array<char, 64> chunk;
+                _target->write(chunk.data(), deflateInto(chunk.data(), chunk.size()));
+            } else {
+                _target->writeInPlace(deflateInto);
+            }
+        } while (size > 0 || _zstream->avail_out == 0);
+    } catch (...) {
+        // deflate may hold input whose output never reached the target, so finishing the zlib stream would drop data.
+        deflateEnd(_zstream.get());
+        _zstream.reset();
+        throw;
     }
-}
-
-OutputStream::Buffer ZlibOutputStream::emptyBuffer() const {
-    return Buffer(_buf.get(), _buf.get(), _buf.get() + _bufSize);
 }

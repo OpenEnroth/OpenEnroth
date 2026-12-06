@@ -9,6 +9,7 @@
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/InputStream.h"
 #include "Utility/Streams/MemoryInputStream.h"
+#include "Utility/Streams/Tests/InPlaceTests.h"
 
 /**
  * An input stream that doesn't report its size, feeding data through `_underflow` in small chunks.
@@ -64,29 +65,6 @@ static std::string testData() {
     for (int i = 0; i < 1000; i++)
         result += static_cast<char>('a' + i % 26);
     return result;
-}
-
-static void testInPlaceMixed(InputStream *input, std::string_view data) {
-    std::string result;
-    auto consume = [&](size_t maxSize) {
-        return input->readInPlace([&](const void *buffer, size_t bufferSize) {
-            size_t bytes = std::min(bufferSize, maxSize);
-            result.append(static_cast<const char *>(buffer), bytes);
-            return bytes;
-        });
-    };
-
-    int rounds = 0;
-    while (consume(data.size()) > 0) { // Takes everything buffered, so that the next call has to refill.
-        consume(50);
-        char c;
-        result.append(&c, input->read(&c, 1));
-        rounds++;
-    }
-
-    EXPECT_EQ(result, data);
-    EXPECT_EQ(input->position(), data.size());
-    EXPECT_GE(rounds, 2); // The data didn't fit into one buffer, so readInPlace had to refill.
 }
 
 UNIT_TEST(InputStream, ReadAll) {

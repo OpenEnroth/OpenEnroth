@@ -1,0 +1,65 @@
+#pragma once
+
+#include <cstring>
+#include <algorithm>
+#include <string>
+#include <string_view>
+
+#include "Testing/Unit/UnitTest.h"
+
+#include "Utility/Streams/InputStream.h"
+#include "Utility/Streams/OutputStream.h"
+
+inline void testInPlaceMixed(InputStream *input, std::string_view data) {
+    // Reads the stream with readInPlace mixed with plain reads, and checks that it holds the data.
+    std::string result;
+    auto consume = [&](size_t maxSize) {
+        return input->readInPlace([&](const void *buffer, size_t bufferSize) {
+            size_t bytes = std::min(bufferSize, maxSize);
+            result.append(static_cast<const char *>(buffer), bytes);
+            return bytes;
+        });
+    };
+
+    int rounds = 0;
+    while (consume(data.size()) > 0) { // Takes everything buffered, so that the next call has to refill.
+        consume(50);
+        char c;
+        result.append(&c, input->read(&c, 1));
+        rounds++;
+    }
+
+    EXPECT_EQ(result, data);
+    EXPECT_EQ(input->position(), data.size());
+    EXPECT_GE(rounds, 2); // The data didn't fit into one buffer, so readInPlace had to refill.
+}
+
+template<class ReadBack>
+void testInPlaceMixed(OutputStream *output, std::string_view data, ReadBack readBack) {
+    // Writes the data with writeInPlace mixed with plain writes, closes the stream, and checks what readBack returns.
+    std::string_view rest = data;
+    auto produce = [&](size_t maxSize) {
+        output->writeInPlace([&](void *buffer, size_t bufferSize) {
+            size_t bytes = std::min({bufferSize, maxSize, rest.size()});
+            memcpy(buffer, rest.data(), bytes);
+            rest.remove_prefix(bytes);
+            return bytes;
+        });
+    };
+
+    int rounds = 0;
+    while (!rest.empty()) {
+        produce(rest.size()); // Fills all the free space, so that the next call has to make room.
+        produce(50);
+        if (!rest.empty()) {
+            output->write(rest.data(), 1);
+            rest.remove_prefix(1);
+        }
+        rounds++;
+    }
+    EXPECT_EQ(output->position(), data.size());
+    output->close();
+
+    EXPECT_EQ(readBack(), data);
+    EXPECT_GE(rounds, 2); // The data didn't fit into one buffer, so writeInPlace had to make room.
+}
