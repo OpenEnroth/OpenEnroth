@@ -212,6 +212,12 @@ void Party::setActiveToFirstCanAct() {  // added to fix some nzi problems enteri
     assert(false);  // should not get here
 }
 
+void Party::setActiveCharacterOutOfTurn(int characterIndex) {
+    if (!bTurnBasedModeOn && hasActiveCharacter())
+        playerAlreadyPicked[_activeCharacterIndex] = false;
+    setActiveCharacterIndex(characterIndex);
+}
+
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
     // avoid switching away from char that can act
