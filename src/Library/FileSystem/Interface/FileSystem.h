@@ -126,7 +126,7 @@ class FileSystem {
      */
     [[nodiscard]] std::string displayPath(PathView path) const;
 
-    // The same methods for a path that's already normal, so they don't normalize it again.
+    // The same methods for a path that's already normal. They skip normalizing it.
     [[nodiscard]] bool exists(NormalPathView path) const;
     [[nodiscard]] FileStat stat(NormalPathView path) const;
     [[nodiscard]] std::vector<DirectoryEntry> ls(NormalPathView path) const;
@@ -145,7 +145,7 @@ class FileSystem {
     using FileSystemTrie = detail::FileSystemTrie<T>;
 
  protected:
-    // The public methods call these with a normal, accessible path. Only `_ls` and `_displayPath` can get the root.
+    // The public methods call these with an accessible path. Only `_ls` and `_displayPath` can get the root.
     // `_ls` gets an empty `entries`, and must succeed for the root even if the backing storage is missing.
     [[nodiscard]] virtual bool _exists(NormalPathView path) const = 0;
     [[nodiscard]] virtual FileStat _stat(NormalPathView path) const = 0;

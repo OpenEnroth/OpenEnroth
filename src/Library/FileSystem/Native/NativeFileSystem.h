@@ -14,7 +14,7 @@
  * All methods will work as if the root directory of this `FileSystem` exists, even if it doesn't exist on the
  * underlying file system.
  *
- * Files outside of the root directory can't be reached through this `FileSystem`.
+ * A path can't lead outside of the root directory, but a symlink inside it is followed wherever it points.
  *
  * When it comes to permissions, this filesystem tries its best to provide a simple guarantee that `ls` for an existing
  * folder never throws, and is in sync with what `stat` / `exists` return. This means that some files or folders that

@@ -74,11 +74,12 @@ UNIT_TEST(FileSystem, ErrorAboutRootNamesRoot) {
 }
 
 UNIT_TEST(FileSystem, DisplayPathOfInaccessiblePath) {
-    // An inaccessible path displays as itself.
+    // An inaccessible path displays as itself in normal form.
     MemoryFileSystem fs("ram");
     SubFileSystem sub("a", &fs);
 
     EXPECT_EQ(sub.displayPath("/x"), "/x");
+    EXPECT_EQ(sub.displayPath("/a/../x"), "/x");
 }
 
 UNIT_TEST(FileSystem, ErrorAboutInaccessiblePathNamesRoot) {
