@@ -51,7 +51,7 @@ size_t ZlibInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         std::array<char, 16 * 1024> chunk;
         size_t bytesSkipped = 0;
         while (bytesSkipped < size && !_streamEnded)
-            bytesSkipped += inflateOnce(chunk.data(), std::min(size - bytesSkipped, chunk.size()));
+            bytesSkipped += inflateInto(chunk.data(), std::min(size - bytesSkipped, chunk.size()));
         return bytesSkipped;
     }
 
@@ -81,41 +81,40 @@ void ZlibInputStream::_close(bool canThrow) {
     if (static_cast<uLong>(position()) != _zstream->total_out)
         return; // Decompressed data is left unread in the buffer.
 
-    // Inflate on to the end of the zlib stream, which checks the checksum, unless a byte of data left comes out first.
     char scratch;
-    size_t bytesInflated = 0;
-    while (!_streamEnded && bytesInflated == 0)
-        bytesInflated = inflateOnce(&scratch, 1);
+    inflateInto(&scratch, 1); // Reaches the end of the zlib stream, which checks the checksum, unless data is left.
 }
 
 size_t ZlibInputStream::inflateInto(void *data, size_t size) {
-    size_t bytesRead = 0;
-    while (bytesRead < size && !_streamEnded)
-        bytesRead += inflateOnce(static_cast<char *>(data) + bytesRead, size - bytesRead);
-    return bytesRead;
-}
-
-size_t ZlibInputStream::inflateOnce(void *data, size_t size) {
     if (!_zstream)
         throw Exception("Cannot decompress '{}': the zlib stream broke on an earlier error", displayPath());
 
-    uInt outSize = static_cast<uInt>(std::min<size_t>(size, std::numeric_limits<uInt>::max()));
-    int res = Z_OK;
-    _source->readInPlace([&](const void *input, size_t inputSize) {
-        uInt inSize = static_cast<uInt>(std::min<size_t>(inputSize, std::numeric_limits<uInt>::max()));
-        _zstream->next_in = static_cast<Bytef *>(const_cast<void *>(input));
-        _zstream->avail_in = inSize;
-        _zstream->next_out = static_cast<Bytef *>(data);
-        _zstream->avail_out = outSize;
-        res = inflate(_zstream.get(), Z_NO_FLUSH);
-        return inSize - _zstream->avail_in;
-    });
+    size_t bytesRead = 0;
+    try {
+        while (bytesRead < size && !_streamEnded) {
+            int res = Z_OK;
+            _source->readInPlace([&](const void *input, size_t inputSize) {
+                uInt inSize = static_cast<uInt>(std::min<size_t>(inputSize, std::numeric_limits<uInt>::max()));
+                uInt outSize = static_cast<uInt>(std::min<size_t>(size - bytesRead, std::numeric_limits<uInt>::max()));
+                _zstream->next_in = static_cast<Bytef *>(const_cast<void *>(input));
+                _zstream->avail_in = inSize;
+                _zstream->next_out = static_cast<Bytef *>(data) + bytesRead;
+                _zstream->avail_out = outSize;
+                res = inflate(_zstream.get(), Z_NO_FLUSH);
+                bytesRead += outSize - _zstream->avail_out;
+                return inSize - _zstream->avail_in;
+            });
 
-    if (res == Z_STREAM_END) {
-        _streamEnded = true;
-    } else if (res != Z_OK) {
+            if (res == Z_STREAM_END) {
+                _streamEnded = true;
+            } else if (res != Z_OK) {
+                throw Exception("Cannot decompress '{}': the zlib stream is corrupt", displayPath());
+            }
+        }
+    } catch (...) {
+        // What was inflated before the error never reaches the caller, so a later read would leave a hole.
         _zstream.reset();
-        throw Exception("Cannot decompress '{}': the zlib stream is corrupt", displayPath());
+        throw;
     }
-    return outSize - _zstream->avail_out;
+    return bytesRead;
 }

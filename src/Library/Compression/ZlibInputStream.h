@@ -19,11 +19,11 @@ struct z_stream_s;
  * `readUntil` and `readInPlace` need a buffer to hand out, so on a stream without one they decompress into a 64K
  * buffer, and reads go straight into the caller's memory again once it's drained.
  *
- * Reading throws if the zlib stream is broken, cut short or fails its checksum, and every read after that throws too.
- * The checksum is checked at the end of the zlib stream, which a read that takes all the data can stop short of.
- * `close()` then reaches the end and checks the checksum, so a caller that reads exactly the size it expects should
- * close this stream rather than just destroy it. With data left unread, or after a read threw, `close()` doesn't check
- * the checksum.
+ * Reading throws if the source throws, or if the zlib stream is broken, cut short or fails its checksum. Every read
+ * after that throws too. The checksum is checked at the end of the zlib stream, which a read that takes all the data
+ * can stop short of. `close()` then reads on to the end and checks the checksum, so a caller that reads exactly the
+ * size it expects should close this stream rather than just destroy it. If data is left, `close()` stops at it, and
+ * throws only if the zlib stream breaks before it. After a read threw, `close()` checks nothing.
  */
 class ZlibInputStream : public InputStream {
     using base_type = InputStream;
@@ -52,25 +52,17 @@ class ZlibInputStream : public InputStream {
     virtual void _close(bool canThrow) override;
 
     /**
-     * Decompresses into the given memory, reading the source as needed.
+     * Decompresses into the given memory, reading the source as needed. An error, the source's included, breaks this
+     * stream.
      *
      * @param data                      Memory to decompress into.
      * @param size                      Number of bytes to decompress.
      * @return                          Number of bytes decompressed, less than `size` only at the end of the zlib
      *                                  stream.
-     * @throws Exception                If the zlib stream is broken, cut short or fails its checksum.
+     * @throws Exception                If the zlib stream is broken, cut short or fails its checksum, or this stream
+     *                                  broke on an earlier error.
      */
     size_t inflateInto(void *data, size_t size);
-
-    /**
-     * Calls inflate once on the compressed data the source has buffered, and consumes what inflate took from it.
-     *
-     * @param data                      Memory to decompress into.
-     * @param size                      Size of that memory, can be zero.
-     * @return                          Number of bytes decompressed.
-     * @throws Exception                If the zlib stream is broken, cut short or fails its checksum.
-     */
-    size_t inflateOnce(void *data, size_t size);
 
  private:
     InputStream *_source = nullptr;

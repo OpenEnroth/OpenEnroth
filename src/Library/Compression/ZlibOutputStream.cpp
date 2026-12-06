@@ -86,6 +86,7 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
     if (size == 0 && flushMode == Z_NO_FLUSH)
         return;
 
+    int res = Z_OK;
     auto deflateOnce = [&](void *buffer, size_t bufferSize) {
         uInt inSize = static_cast<uInt>(std::min<size_t>(size, std::numeric_limits<uInt>::max()));
         uInt outSize = static_cast<uInt>(std::min<size_t>(bufferSize, std::numeric_limits<uInt>::max()));
@@ -93,7 +94,7 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
         _zstream->avail_in = inSize;
         _zstream->next_out = static_cast<Bytef *>(buffer);
         _zstream->avail_out = outSize;
-        int res = deflate(_zstream.get(), inSize == size ? flushMode : Z_NO_FLUSH);
+        res = deflate(_zstream.get(), inSize == size ? flushMode : Z_NO_FLUSH);
         assert(res != Z_STREAM_ERROR);
         data = static_cast<const char *>(data) + (inSize - _zstream->avail_in);
         size -= inSize - _zstream->avail_in;
@@ -112,7 +113,7 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
                 std::array<char, 64> chunk;
                 _target->write(chunk.data(), deflateOnce(chunk.data(), chunk.size()));
             }
-        } while (size > 0 || _zstream->avail_out == 0);
+        } while (size > 0 || (_zstream->avail_out == 0 && res != Z_STREAM_END));
     } catch (...) {
         // What didn't make it through deflate into the target would be missing from a zlib stream finished later.
         _zstream.reset();
