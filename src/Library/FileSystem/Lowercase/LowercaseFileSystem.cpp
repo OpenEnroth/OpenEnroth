@@ -6,12 +6,12 @@
 #include <string>
 #include <utility>
 #include <ranges>
+#include <stdexcept>
 #include <tuple>
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
 
 #include "Utility/String/Ascii.h"
-#include "Utility/Exception.h"
 
 static bool hasUpper(std::string_view s) {
     return std::ranges::any_of(s, &ascii::isUpper);
@@ -138,8 +138,8 @@ void LowercaseFileSystem::cacheLs(Node *node, NormalPathView basePath) const {
     std::vector<DirectoryEntry> entries;
     try {
         entries = _base->ls(basePath);
-    } catch (const Exception &) {
-        // The directory is gone from the base since its parent was listed. It stays cached as empty until `refresh`.
+    } catch (const std::runtime_error &) {
+        // The directory was removed from the base, or replaced with a file, after it got into the cache.
     }
 
     for (DirectoryEntry &entry : entries) {

@@ -25,7 +25,7 @@ static Path fromStdPath(const std::filesystem::path &path) {
     return Path::fromNative(path.native());
 }
 
-bool fs::exists(PathView path) {
+bool fs::exists(PathView path) noexcept {
     if (path.isEmpty())
         return false;
 
@@ -33,7 +33,7 @@ bool fs::exists(PathView path) {
     return std::filesystem::exists(toStdPath(path), ec); // Returns false on error.
 }
 
-FileStat fs::stat(PathView path) {
+FileStat fs::stat(PathView path) noexcept {
     if (path.isEmpty())
         return {};
 

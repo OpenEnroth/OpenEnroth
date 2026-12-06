@@ -8,21 +8,21 @@
 namespace fs {
 
 /**
- * Checks whether `path` exists. Never throws, errors read as a missing path.
+ * Checks whether `path` exists. Errors read as a missing path.
  *
  * @param path                          Path to check.
  * @return                              Whether `path` exists. `false` for an empty path.
  */
-[[nodiscard]] bool exists(PathView path);
+[[nodiscard]] bool exists(PathView path) noexcept;
 
 /**
- * Looks up the type and size of `path`. Never throws.
+ * Looks up the type and size of `path`.
  *
  * @param path                          Path to stat.
  * @return                              Stats for `path`, or an empty `FileStat` on errors, for an empty path, or
  *                                      if `path` is neither a file nor a directory.
  */
-[[nodiscard]] FileStat stat(PathView path);
+[[nodiscard]] FileStat stat(PathView path) noexcept;
 
 /**
  * Splits `path` into its longest existing prefix and the rest. Prefixes are checked one segment at a time, so a file

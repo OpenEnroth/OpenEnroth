@@ -217,7 +217,7 @@ UNIT_TEST(LowercaseFileSystem, RemoveDeep) {
 }
 
 UNIT_TEST(LowercaseFileSystem, DirectoryRemovedFromBase) {
-    // A directory removed from the base after its parent was listed made every call under it throw a listing error.
+    // Calls under a directory removed from the base after its parent was listed should treat the directory as empty.
     MemoryFileSystem base("ram");
     base.write("A/b", Blob::fromString("b"));
     LowercaseFileSystem fs(&base);
