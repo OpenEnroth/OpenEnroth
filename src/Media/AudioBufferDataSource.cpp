@@ -10,7 +10,7 @@ extern "C" {
 
 #include "Library/Logger/Logger.h"
 
-AudioBufferDataSource::AudioBufferDataSource(Blob buffer) : _ioContext(std::move(buffer)) {}
+AudioBufferDataSource::AudioBufferDataSource(Blob buffer) : _blob(std::move(buffer)) {}
 
 bool AudioBufferDataSource::Open() {
     if (bOpened)
@@ -20,13 +20,15 @@ bool AudioBufferDataSource::Open() {
     if (pFormatContext == nullptr)
         return false;
 
-    // Seek to start if already played (e.g. looping music tracks).
-    avio_seek(_ioContext.avioContext(), 0, SEEK_SET);
+    // We need to keep the blob alive because every open builds a fresh AVIOContext from it. A context that went
+    // through avformat_open_input keeps state from that call, and with some mp3s that state makes the next open
+    // read freed memory.
+    _ioContext.reset(Blob::share(_blob));
 
     pFormatContext->pb = _ioContext.avioContext();
 
     // Open audio file
-    if (avformat_open_input(&pFormatContext, _ioContext.blob().displayPath().c_str(), nullptr, nullptr) < 0) {
+    if (avformat_open_input(&pFormatContext, _blob.displayPath().c_str(), nullptr, nullptr) < 0) {
         MM_WARNING("ffmpeg: Unable to open input buffer");
         return false;
     }
