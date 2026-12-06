@@ -1,7 +1,6 @@
 #include "TsvReader.h"
 
 #include <string>
-#include <utility>
 #include <string_view>
 
 #include "Utility/Memory/Blob.h"
@@ -25,7 +24,7 @@ bool TsvReader::readLine() {
     }
 
     size_t end = _data.find("\r\n", _pos);
-    _line = _data.substr(_pos, end == std::string_view::npos ? std::string_view::npos : end - _pos);
+    _line = _data.substr(_pos, end - _pos);
     _pos = end == std::string_view::npos ? _data.size() : end + 2;
     _lineNumber++;
 

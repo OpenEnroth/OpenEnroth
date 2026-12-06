@@ -61,22 +61,14 @@ void ItemTable::LoadSpecialEnchantments(const Blob &spcitems) {
         for (ItemType j : specialEnchantments[i].chanceByItemType.indices())
             specialEnchantments[i].chanceByItemType[j] = cells[k++].as<int>();
 
-        std::string_view token14 = cells[14];
-        int res;
-        bool isMul = !token14.empty() && (token14[0] == 'x' || token14[0] == 'X');
-        if (isMul) {
-            // "X 2" or "x2" — strip prefix, parse number.
-            token14.remove_prefix(1);
-            while (!token14.empty() && token14[0] == ' ')
-                token14.remove_prefix(1);
-            res = fromString<int>(token14);
+        TsvCell value = cells[14];
+        if (value.starts_with('x') || value.starts_with('X')) {
+            value = value.substr(1); // "X 2" or "x2".
+            while (value.starts_with(' '))
+                value = value.substr(1);
+            specialEnchantments[i].valueMul = value.as<int>();
         } else {
-            res = fromString<int>(token14);
-        }
-        if (isMul) {
-            specialEnchantments[i].valueMul = res;
-        } else {
-            specialEnchantments[i].valueAdd = res;
+            specialEnchantments[i].valueAdd = value.as<int>();
         }
         specialEnchantments[i].enchantmentLevel = !cells[15].empty() ? (tolower(cells[15][0]) - 'a') : 0;
     }

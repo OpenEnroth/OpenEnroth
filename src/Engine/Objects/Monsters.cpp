@@ -496,8 +496,8 @@ void MonsterStats::Initialize(const Blob &monsters) {
         }
     };
 
-    // HP and EXP cells are mostly plain numbers, but a couple of monsters use a thousand-separated format like
-    // `1,300` (English) or `1 300` (German). Strip the separators, then parse as int.
+    // HP and EXP cells are mostly plain numbers, but MM7's Mega-Dragon has `" 1,300 "` in English and `1 300` in
+    // German. The spaces inside the quotes survive unquoting, so strip spaces and commas, then parse as int.
     auto parseThousand = [](std::string_view s) {
         std::string buf(s);
         std::erase(buf, ',');

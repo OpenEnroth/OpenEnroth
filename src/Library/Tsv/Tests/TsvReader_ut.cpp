@@ -62,8 +62,7 @@ UNIT_TEST(TsvReader, HeaderLines) {
 }
 
 UNIT_TEST(TsvReader, DropCountsEmptyRows) {
-    // Header blocks do contain all-tabs rows, so dropping the header has to happen before the empty rows are
-    // filtered out - otherwise the drop eats the first data rows.
+    // Dropping a header should count its blank rows, and the headers of the game's tables have some.
     std::vector<std::string> lines;
     for (TsvLine cells : TsvReader("\t\t\r\nhead\r\n\t\t\r\ndata\r\n").drop(3).skip(&TsvLine::isBlank))
         lines.push_back(std::string(cells.str()));
@@ -105,7 +104,7 @@ UNIT_TEST(TsvReader, ReadingPastTheLastCell) {
 
     for (TsvLine cells : reader) {
         EXPECT_EQ(cells.size(), 2);
-        EXPECT_TRUE(cells[2].empty()); // Ragged tables need no resize() at the call site.
+        EXPECT_TRUE(cells[2].empty());
         EXPECT_TRUE(cells[100].empty());
         EXPECT_EQ(cells[100].empty() ? 7 : cells[100].as<int>(), 7); // How callers spell a default.
     }
@@ -166,7 +165,7 @@ UNIT_TEST(TsvReader, UnquotingUnterminatedQuote) {
 }
 
 UNIT_TEST(TsvReader, TwoUnquotedCellsCoexist) {
-    // A single shared scratch buffer would make the second cell overwrite the first one.
+    // Two cells of one line that needed un-doubling should both stay valid.
     TsvReader reader("\"a\"\"b\"\t\"c\"\"d\"\r\n");
 
     for (TsvLine cells : reader) {
@@ -215,7 +214,7 @@ UNIT_TEST(TsvCell, SubstrKeepsThePosition) {
 }
 
 UNIT_TEST(TsvLine, IsARangeOfCells) {
-    // HostilityTable and the npcdist parser walk all cells instead of indexing them.
+    // A line should iterate as its cells.
     TsvReader reader("skip\t10\t20\t30\r\n");
 
     for (TsvLine cells : reader) {
@@ -274,8 +273,7 @@ UNIT_TEST(TsvReader, BareNewlinesStayInsideCells) {
 }
 
 UNIT_TEST(TsvReader, ScratchGrowthKeepsEarlierCellsValid) {
-    // Growing the scratch buffer must not move the strings that the already-parsed cells of the line point into.
-    // That is why it is a deque, a vector would relocate its elements and dangle every earlier cell.
+    // Growing the scratch buffer should not move the strings that the earlier cells of the line point into.
     std::string data;
     for (int i = 0; i < 100; i++)
         data += "\"a\"\"" + std::to_string(i) + "\"\t";
