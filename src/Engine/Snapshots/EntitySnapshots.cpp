@@ -1586,7 +1586,6 @@ void reconstruct(const ODMFace_MM7 &src, BLVFace *dst, ContextTag<int> faceIndex
 
 void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
     dst->position = src.position.toFloat();
-    dst->radius = src.radius;
     dst->type = static_cast<ObjectType>(src.type);
     if (dst->type == OBJECT_Actor) {
         // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
@@ -1601,9 +1600,12 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
             if (index >= 3)
                 dst->fixedMonsterTier = static_cast<MonsterTier>(index / 3 - 1);
         }
-    } else {
-        assert(dst->type == OBJECT_Sprite);
+    } else if (dst->type == OBJECT_Sprite) {
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
+    } else {
+        MM_ERROR("Skipping spawn point at ({}, {}, {}), its type is {}, expected an item or an actor",
+                 src.position.x, src.position.y, src.position.z, src.type);
+        dst->type = OBJECT_None;
     }
     dst->spawnsOnAlert = src.attributes & 1;
     dst->group = src.group;

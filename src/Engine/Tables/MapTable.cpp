@@ -68,16 +68,16 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         MapEncounter result;
         std::string name = unquote(monsterName);
         if (name != "0") // mapstats.txt writes "0" for a missing encounter.
-            result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): Logs errors for MM8's rows without a map and MM6's DemonQueen.
+            result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): MM8's mapless rows 62 to 76 name monsters MM8 lacks, MM6's Hive names a DemonQueen it lacks.
         result.chance = fromString<int>(chance);
         result.difficulty = fromString<int>(difficulty);
         if (result.monsterType != MONSTER_TYPE_INVALID && (result.difficulty < 1 || result.difficulty > 5)) {
-            int difficulty = std::clamp(result.difficulty, 1, 5);
+            int clamped = std::clamp(result.difficulty, 1, 5);
             MM_WARNING("Encounter '{}' on map '{}' has difficulty {}, expected 1 to 5, using {}", name, mapFileName,
-                       result.difficulty, difficulty);
-            result.difficulty = difficulty;
+                       result.difficulty, clamped);
+            result.difficulty = clamped;
         }
-        parseRange(countRange, &result.minCount, &result.maxCount);
+        parseRange(countRange, &result.minCount, &result.maxCount); // TODO(captainurist): A max below the min asserts in SpawnEncounter's count roll.
         return result;
     };
 

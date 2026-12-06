@@ -1109,9 +1109,6 @@ void Game::processQueuedMessages() {
                         character.conditions.set(CONDITION_SLEEP, pParty->GetPlayingTime());
                     MapId mapIdx = engine->_currentLoadedMapId;
                     assert(mapIdx != MAP_INVALID);
-                    // Was this, which made exactly zero sense:
-                    // if (mapIdx == MAP_INVALID)
-                    //    mapIdx = static_cast<MAP_TYPE>(grng->random(pMapStats->uNumMaps + 1));
                     MapData *mapData = &pMapTable->pInfos[mapIdx];
 
                     // Encounters when resting

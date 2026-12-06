@@ -963,7 +963,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     arrangeSpriteObjects();
 
     // INDOOR initialize actors
-    alertStatus = false;
+    alertStatus = false; // TODO(captainurist): Vanilla MM7 keeps the alert status read above.
 
     for (Actor &actor : pActors) {
         if (actor.attributes & ACTOR_UNKNOW7) {
@@ -1621,7 +1621,7 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     enc_spawn_point.encounterIndex = encounterIndex;
     unsigned loop_cnt = 0;
 
-    // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor here can act, three peasant types excluded.
+    // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act, three peasant types excluded.
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         int dist_y;
