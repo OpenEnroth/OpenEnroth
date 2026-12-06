@@ -289,5 +289,5 @@ GAME_TEST(Prs, Pr3086) {
     int gotos = 0;
     for (size_t pos = scripts.find("goto _"); pos != std::string::npos; pos = scripts.find("goto _", pos + 1))
         gotos++;
-    EXPECT_EQ(gotos, 122);
+    EXPECT_EQ(gotos, 122); // Jumps into code that several jumps share, and that not all of them can fall into.
 }

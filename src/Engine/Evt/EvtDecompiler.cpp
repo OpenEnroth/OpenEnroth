@@ -156,32 +156,48 @@ static std::vector<EvtStatement> decompileFunction(std::span<const EvtInstructio
 
 /**
  * @param ir                            An `OnTimer` or an `OnLongTimer`.
- * @return                              What follows the handler in the call that sets the timer up, which is `Timer`
- *                                      for an `OnTimer` and `RefillTimer` for an `OnLongTimer`.
+ * @return                              MMExtension's function that sets the timer up.
+ */
+static std::string_view timerFunction(const EvtInstruction &ir) {
+    // MMExtension's decompiler makes a timer with an interval a `Timer`, whichever of the two commands it is.
+    return ir.opcode == EVENT_OnTimer || ir.timerType() == EVT_TIMER_INTERVAL ? "Timer" : "RefillTimer";
+}
+
+/**
+ * @param ir                            An `OnTimer` or an `OnLongTimer`.
+ * @return                              What follows the handler in the call that sets the timer up, as MMExtension's
+ *                                      decompiler prints it. A daily `RefillTimer` gets its time of day on top of
+ *                                      that, which that decompiler leaves out.
  */
 static std::string timerArguments(const EvtInstruction &ir) {
     const auto &timer = ir.data.timer_descr;
 
-    if (timer.alt_halfmin_interval == 2)
-        return "const.Minute";
-    if (timer.alt_halfmin_interval != 0)
+    switch (ir.timerType()) {
+    case EVT_TIMER_INTERVAL:
+        if (timer.alt_halfmin_interval % 120 == 0)
+            return fmt::format("{}*const.Hour", timer.alt_halfmin_interval / 120);
         return fmt::format("{}{}*const.Minute", timer.alt_halfmin_interval / 2, timer.alt_halfmin_interval % 2 ? ".5" : "");
-
-    std::string_view period = timer.is_yearly ? "const.Year" : timer.is_monthly ? "const.Month" : timer.is_weekly ? "const.Week" : "const.Day";
-
-    std::string start; // Time of day, which only a daily timer has.
-    if (period == "const.Day") {
-        std::pair<int, std::string_view> parts[] = {
-            {timer.daily_start_hour, "const.Hour"}, {timer.daily_start_minute, "const.Minute"}, {timer.daily_start_second, "const.Second"}
-        };
-        for (auto [count, unit] : parts)
-            if (count != 0)
-                start += fmt::format("{}{}*{}", start.empty() ? "" : " + ", count, unit);
+    case EVT_TIMER_YEARLY:
+        return "const.Year";
+    case EVT_TIMER_MONTHLY:
+        return "const.Month";
+    case EVT_TIMER_WEEKLY:
+        return "const.Week";
+    case EVT_TIMER_DAILY:
+        break;
     }
 
-    if (ir.opcode == EVENT_OnTimer) // Without a start time `Timer` would count the period from the moment the map loads.
-        return fmt::format("{}, {}, false", period, start.empty() ? "0" : start);
-    return start.empty() ? std::string(period) : fmt::format("{}, {}", period, start);
+    std::string start; // Time of day.
+    std::pair<int, std::string_view> parts[] = {
+        {timer.daily_start_hour, "const.Hour"}, {timer.daily_start_minute, "const.Minute"}, {timer.daily_start_second, "const.Second"}
+    };
+    for (auto [count, unit] : parts)
+        if (count != 0)
+            start += fmt::format("{}{}*{}", start.empty() ? "" : " + ", count, unit);
+
+    if (ir.opcode == EVENT_OnTimer)
+        return fmt::format("const.Day, {}, false", start.empty() ? "0" : start);
+    return start.empty() ? "const.Day" : fmt::format("const.Day, {}", start);
 }
 
 /**
@@ -203,19 +219,20 @@ static std::string decompileEvent(const EvtProgram &program, int eventId, EvtSou
         }
     }
 
-    bool isTopic = std::ranges::any_of(instructions, [](const EvtInstruction &ir) {
-        return ir.opcode == EVENT_OnCanShowDialogItemCmp || ir.opcode == EVENT_SetCanShowDialogItem;
-    });
-    if (source == EVT_SOURCE_GLOBAL && isTopic) {
+    if (source == EVT_SOURCE_GLOBAL) {
         std::vector<EvtStatement> body = decompileFunction(instructions, start, EVT_RUN_TOPIC_CHECK);
-        result += FunctionPrinter(instructions, EVT_RUN_TOPIC_CHECK).print(fmt::format("evt.CanShowTopic[{}] = function()", eventId), "end", body);
+        if (!body.empty())
+            result += FunctionPrinter(instructions, EVT_RUN_TOPIC_CHECK).print(fmt::format("evt.CanShowTopic[{}] = function()", eventId), "end", body);
     }
 
-    if (!program.isHintOnly(eventId)) {
+    if (!program.isHintOnly(eventId)) { // An event that does nothing gets a function too. The engine shows "Nothing here" only for an event that doesn't exist.
         std::vector<EvtStatement> body = decompileFunction(instructions, start, EVT_RUN_EVENT);
         std::string opening = fmt::format("evt.{}[{}] = function()", source == EVT_SOURCE_GLOBAL ? "global" : "map", eventId);
         result += FunctionPrinter(instructions, EVT_RUN_EVENT).print(opening, "end", body);
     }
+
+    if (source != EVT_SOURCE_MAP)
+        return result; // The engine looks for timers and map triggers in the events of a map only.
 
     for (const EvtInstruction &ir : instructions) {
         std::string opening;
@@ -228,20 +245,17 @@ static std::string decompileEvent(const EvtProgram &program, int eventId, EvtSou
             opening = "function events.LeaveMap()";
             break;
         case EVENT_OnTimer:
-            opening = "Timer(function()";
-            closing = fmt::format("end, {})", timerArguments(ir));
-            break;
         case EVENT_OnLongTimer:
-            opening = "RefillTimer(function()";
+            opening = fmt::format("{}(function()", timerFunction(ir));
             closing = fmt::format("end, {})", timerArguments(ir));
             break;
         default:
             continue;
         }
 
-        std::vector<EvtStatement> handler = decompileFunction(instructions, evtInstructionAt(instructions, ir.step + 1), EVT_RUN_EVENT);
-        if (!handler.empty())
-            result += FunctionPrinter(instructions, EVT_RUN_EVENT).print(opening, closing, handler);
+        std::vector<EvtStatement> body = decompileFunction(instructions, evtInstructionAt(instructions, ir.step + 1), EVT_RUN_EVENT);
+        if (!body.empty())
+            result += FunctionPrinter(instructions, EVT_RUN_EVENT).print(opening, closing, body);
     }
 
     return result;
