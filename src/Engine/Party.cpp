@@ -263,12 +263,6 @@ void Party::switchToNextActiveCharacter() {
     return;
 }
 
-void Party::setActiveCharacterOutOfTurn(int characterIndex) {
-    if (!bTurnBasedModeOn && hasActiveCharacter())
-        playerAlreadyPicked[_activeCharacterIndex] = false;
-    setActiveCharacterIndex(characterIndex);
-}
-
 bool Party::hasItem(ItemId uItemID) {
     for (Character &player : this->pCharacters)
         if (player.inventory.find(uItemID))
@@ -715,6 +709,7 @@ void Party::restAndHeal() {
         pPlayer->conditions.reset(CONDITION_WEAK);
 
         pPlayer->timeToRecovery = 0_ticks;
+        pPlayer->owedRecovery = 0_ticks;
         pPlayer->health = pPlayer->GetMaxHealth();
         pPlayer->mana = pPlayer->GetMaxMana();
         if (pPlayer->classType == CLASS_LICH) {

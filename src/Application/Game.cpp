@@ -544,7 +544,6 @@ void Game::processQueuedMessages() {
                                     continue;
                                 case SCREEN_CHEST:
                                     pGUIWindow_CurrentChest = nullptr;
-                                    pParty->switchToNextActiveCharacter();
                                     current_screen_type = SCREEN_GAME;
                                     gameTimer->setPaused(false);
                                     continue;
@@ -592,7 +591,6 @@ void Game::processQueuedMessages() {
                                         npcIdToDismissAfterDialogue = 0;
                                     }
                                     DialogueEnding();
-                                    pParty->switchToNextActiveCharacter();
                                     current_screen_type = SCREEN_GAME;
                                     continue;
                                 case SCREEN_NPC_DIALOGUE:  // click escape
@@ -1454,6 +1452,7 @@ void Game::processQueuedMessages() {
         }
     }
     CastSpellInfoHelpers::castSpell();
+    CastSpellInfoHelpers::chargeOwedRecovery();
 }
 
 //----- (0046A14B) --------------------------------------------------------
