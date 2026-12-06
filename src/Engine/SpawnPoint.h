@@ -10,7 +10,6 @@
 
 struct SpawnPoint {
     Vec3f position;
-    uint16_t radius = 32;
     ObjectType type = OBJECT_None;
     ItemTreasureLevel treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
     int encounterIndex = 0; // Index into `MapData::encounters`, the map encounter to spawn monsters from.

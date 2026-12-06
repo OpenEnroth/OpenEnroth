@@ -4243,7 +4243,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
 
         // TODO(pskelton): with above position should we either retry or fallback to spawn pos
         // Cant just remove actors as they appear killed see #2074
-        // Actor was spawned too far away, remove it.
+        // Actor was spawned too far away, remove it. Vanilla MM7 doesn't create the monster when this check fails.
         //pMonster->Remove();
     }
 }

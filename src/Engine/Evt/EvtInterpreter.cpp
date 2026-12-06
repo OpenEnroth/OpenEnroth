@@ -391,7 +391,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             if (summon.count > 0)
                 count = summon.count;
             spawnMonsters(summon.type - 1, tier, count, Vec3f(summon.x, summon.y, summon.z), summon.group,
-                          summon.name_id);
+                          summon.name_id); // TODO(captainurist): Unchecked, a name_id past MonsterStats::uniqueNames is read out of bounds.
             break;
         }
         case EVENT_CastSpell:
