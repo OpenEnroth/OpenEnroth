@@ -126,6 +126,16 @@ UNIT_TEST(TsvReader, Trimming) {
     }
 }
 
+UNIT_TEST(TsvReader, QuotedSpacesAreBlank) {
+    // A line whose cells hold nothing but spaces, quoted or not, should be blank in both modes.
+    for (TsvSpaces spaces : {TSV_SPACES_TRIMMED, TSV_SPACES_KEPT}) {
+        std::vector<std::string> lines;
+        for (TsvLine cells : TsvReader("\" \"\t  \r\nb\r\n", {}, spaces).skip(&TsvLine::isBlank))
+            lines.push_back(cells[0]);
+        EXPECT_EQ(lines, (std::vector<std::string>{"b"}));
+    }
+}
+
 UNIT_TEST(TsvReader, KeptSpacesStayAroundCells) {
     // A `TSV_SPACES_KEPT` reader should trim no cell, and should unquote only the cells that start with a quote.
     TsvReader reader(" a \t\" b \"\t 42\t \"c\"\r\n", {}, TSV_SPACES_KEPT);
