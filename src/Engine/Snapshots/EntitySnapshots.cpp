@@ -1604,7 +1604,7 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
         } else {
             dst->encounterIndex = index % 3;
             if (index >= 3)
-                dst->singleMonsterTier = static_cast<MonsterTier>(index / 3 - 1);
+                dst->fixedMonsterTier = static_cast<MonsterTier>(index / 3 - 1);
         }
     } else {
         assert(dst->type == OBJECT_Sprite);

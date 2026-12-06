@@ -70,7 +70,7 @@ static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER
     {2, {{MONSTER_TIER_A, 70}, {MONSTER_TIER_B, 20}, {MONSTER_TIER_C, 10}}},
     {3, {{MONSTER_TIER_A, 50}, {MONSTER_TIER_B, 30}, {MONSTER_TIER_C, 20}}},
     {4, {{MONSTER_TIER_A, 30}, {MONSTER_TIER_B, 40}, {MONSTER_TIER_C, 30}}},
-    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}},
+    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}}, // Vanilla MM7 clamps difficulty to 4 and never uses this row.
 };
 
 //----- (0042FB5C) --------------------------------------------------------
@@ -4178,7 +4178,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
 
     const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
     int NumToSpawn = 1;
-    if (!spawn.singleMonsterTier)
+    if (!spawn.fixedMonsterTier)
         NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // Vanilla MM7 rolls this for a missing encounter too.
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
@@ -4201,7 +4201,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, std::option
         if (!pMonster)
             continue;
 
-        MonsterTier tier = spawn.singleMonsterTier ? *spawn.singleMonsterTier : rollMonsterTier(encounter.difficulty);
+        MonsterTier tier = spawn.fixedMonsterTier ? *spawn.fixedMonsterTier : rollMonsterTier(encounter.difficulty);
         MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
         pMonster->hp = pMonsterStats->infos[monsterId].hp;
         pMonster->monsterInfo = pMonsterStats->infos[monsterId];

@@ -86,13 +86,13 @@ void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, std::opt
     spawn.group = group;
     spawn.type = OBJECT_Actor;
     spawn.encounterIndex = encounterIndex;
-    spawn.singleMonsterTier = tier;
+    spawn.fixedMonsterTier = tier;
 
     AIDirection direction;
     int oldNumActors = pActors.size();
     SpawnEncounter(pMapTable->pInfos[engine->_currentLoadedMapId], spawn, count);
     Actor::GetDirectionInfo(pos, pParty->pos + Vec3f(0, 0, pParty->eyeLevel), &direction);
-    for (int i = oldNumActors; i < pActors.size(); ++i) {
+    for (int i = oldNumActors; i < pActors.size(); ++i) { // TODO(captainurist): Misses the removed slots that AllocateActor reuses at the actor limit.
         pActors[i].yawAngle = direction.uYawAngle;
         pActors[i].uniqueNameIndex = uniqueNameIndex;
     }
