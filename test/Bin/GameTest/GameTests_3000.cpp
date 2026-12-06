@@ -332,7 +332,6 @@ GAME_TEST(Issues, Issue3088b) {
     game.pressButton(BUTTON_RIGHT, 62, 30); // On the ring.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
-    game.tick();
 
     EXPECT_EQ(activeTape, tape(0, -1));
     EXPECT_MISSES(textTape.flatten(), pItemTable->items[ITEM_BRASS_RING].unidentifiedName); // There's no pack to show.
@@ -360,12 +359,13 @@ GAME_TEST(Issues, Issue3088d) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the chest.
     game.tick();
     InventoryEntry entry = firstChestItem(1);
+    ASSERT_EQ(entry->itemId, ITEM_BLASTER);
     game.pressButton(BUTTON_RIGHT, chestCell(1, entry));
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
 
     EXPECT_EQ(activeTape, tape(0, -1));
-    EXPECT_CONTAINS(textTape.flatten(), entry->IsIdentified() ? entry->GetDisplayName() : pItemTable->items[entry->itemId].unidentifiedName);
+    EXPECT_CONTAINS(textTape.flatten(), "Ancient Weapon"); // The blaster, unidentified.
 }
 
 GAME_TEST(Issues, Issue3088e) {

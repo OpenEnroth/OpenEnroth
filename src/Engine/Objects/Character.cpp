@@ -2070,9 +2070,6 @@ bool Character::Recover(Duration dt) {
 
 //----- (0048E96A) --------------------------------------------------------
 void Character::SetRecoveryTime(Duration rec) {
-    if (!pParty->bTurnBasedModeOn) // Turn-based mode adds owed recovery in the turn queue, see stru262_TurnBased::_406457().
-        rec += debug_combat_recovery_mul * flt_debugrecmod3 * std::exchange(owedRecovery, 0_ticks);
-
     // to avoid switching characters if endurance eliminates hit recovery
     if (rec <= 0_ticks) return;
 
