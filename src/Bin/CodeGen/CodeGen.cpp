@@ -162,9 +162,17 @@ std::string mapIdEnumName(const MapData &mapData) {
     return result;
 }
 
+MapTable loadMapTable(ResourceManager *resourceManager) {
+    MonsterTable monsterTable;
+    deserialize(resourceManager->eventsData("dmonlist.bin"), &monsterTable);
+
+    MapTable result;
+    result.Initialize(resourceManager->eventsText("MapStats.txt"), monsterTable);
+    return result;
+}
+
 int runMapIdCodeGen(const CodeGenOptions &options, ResourceManager *resourceManager) {
-    MapTable mapTable;
-    mapTable.Initialize(resourceManager->eventsText("MapStats.txt"));
+    MapTable mapTable = loadMapTable(resourceManager);
 
     CodeGenMap map;
     map.insert(static_cast<MapId>(0), "INVALID", "");
@@ -186,8 +194,7 @@ const MapData &mapInfoByFileName(const MapTable &mapTable, std::string_view file
 }
 
 int runBeaconsCodeGen(const CodeGenOptions &options, ResourceManager *resourceManager) {
-    MapTable mapTable;
-    mapTable.Initialize(resourceManager->eventsText("MapStats.txt"));
+    MapTable mapTable = loadMapTable(resourceManager);
 
     LodReader gamesLod(dfs->read("data/games.lod"));
     std::vector<std::string> fileNames = gamesLod.ls();
@@ -204,8 +211,7 @@ int runBeaconsCodeGen(const CodeGenOptions &options, ResourceManager *resourceMa
 }
 
 int runHouseIdCodeGen(const CodeGenOptions &options, ResourceManager *resourceManager) {
-    MapTable mapTable;
-    mapTable.Initialize(resourceManager->eventsText("MapStats.txt"));
+    MapTable mapTable = loadMapTable(resourceManager);
 
     initializeHouses(resourceManager->eventsText("2dEvents.txt"));
 
@@ -404,8 +410,7 @@ int runBountyHuntCodeGen(const CodeGenOptions &options, ResourceManager *resourc
 }
 
 int runMusicCodeGen(const CodeGenOptions &options, ResourceManager *resourceManager) {
-    MapTable mapTable;
-    mapTable.Initialize(resourceManager->eventsText("MapStats.txt"));
+    MapTable mapTable = loadMapTable(resourceManager);
 
     std::map<MusicId, std::vector<std::string>> mapNamesByMusicId, mapEnumNamesByMusicId;
     for (const MapData &info : mapTable.pInfos) {

@@ -2,6 +2,7 @@
 
 #include <string>
 #include <algorithm>
+#include <cmath>
 #include <utility>
 #include <memory>
 #include <vector>
@@ -260,8 +261,8 @@ class GameConfig : public Config {
         Bool NoIndoorFallDamage = {this, "no_indoor_fall_damage", false,
             "Disable fall damage for indoor maps."};
 
-        Float SpawnCountMultiplier = {this, "spawn_count_multiplier", 1.0f,
-            "Multiplication factor for how many enemies are spawned over original."};
+        Float SpawnCountMultiplier = {this, "spawn_count_multiplier", 1.0f, &ValidateSpawnCountMultiplier,
+            "Multiplication factor for how many enemies are spawned over original, from 1 to 20."};
 
         Int MaxActors = {this, "max_actors", 500, &ValidateMaxActors,
             "Limit to how many total actors are possible on a map."};
@@ -327,6 +328,9 @@ class GameConfig : public Config {
         }
         static int ValidateQuickSaveCount(int num) {
             return std::clamp(num, 0, 4);
+        }
+        static float ValidateSpawnCountMultiplier(float multiplier) {
+            return std::fmin(std::fmax(multiplier, 1.0f), 20.0f); // Fewer monsters would shift the actor ids that map scripts use, huge counts hang map loading. fmax turns NaN into 1.
         }
         static int ValidateMaxActors(int num) {
             return std::clamp(num, 500, 5000);

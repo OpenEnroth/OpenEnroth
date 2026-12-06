@@ -62,7 +62,16 @@ static constexpr IndexedArray<int, HOSTILITY_FIRST, HOSTILITY_LAST> _4DF380_host
     {HOSTILITY_LONG, 10240}
 };
 
-std::array<int16_t, 18> word_4E8152 = {{0, 0, 0, 90, 8, 2, 70, 20, 10, 50, 30, 20, 30, 40, 30, 10, 50, 40}};  // level spawn monster levels ABC
+/**
+ * Chance in percent to spawn a monster of each tier, for each encounter difficulty in mapstats.txt.
+ */
+static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER_LAST>, 1, 5> monsterTierChances = {
+    {1, {{MONSTER_TIER_A, 90}, {MONSTER_TIER_B,  8}, {MONSTER_TIER_C,  2}}},
+    {2, {{MONSTER_TIER_A, 70}, {MONSTER_TIER_B, 20}, {MONSTER_TIER_C, 10}}},
+    {3, {{MONSTER_TIER_A, 50}, {MONSTER_TIER_B, 30}, {MONSTER_TIER_C, 20}}},
+    {4, {{MONSTER_TIER_A, 30}, {MONSTER_TIER_B, 40}, {MONSTER_TIER_C, 30}}},
+    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}}, // Vanilla MM7 clamps difficulty to 4 and never uses this row.
+};
 
 //----- (0042FB5C) --------------------------------------------------------
 // True if monster should play attack animation when casting this spell.
@@ -4144,160 +4153,128 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     }
 }
 
-//----- (0044F57C) --------------------------------------------------------
-void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int countOverride, int aggro) {
-    assert(spawn->type == OBJECT_Actor);
-
-    char v8;               // zf@5
-    if (GetAlertStatus()) {
-        v8 = (spawn->attributes & 1) == 0;
-    } else {
-        v8 = (spawn->attributes & 1) == 1;
+/**
+ * @param difficulty                    Encounter difficulty, in [1, 5].
+ * @return                              Randomly chosen monster tier.
+ */
+static MonsterTier rollMonsterTier(int difficulty) {
+    const auto &chances = monsterTierChances[difficulty];
+    int roll = grng->random(100);
+    for (MonsterTier tier : {MONSTER_TIER_A, MONSTER_TIER_B}) {
+        if (roll < chances[tier])
+            return tier;
+        roll -= chances[tier];
     }
-    if (v8) return;
+    return MONSTER_TIER_C;
+}
 
-    int NumToSpawn = 1;
-    std::string baseInternalName;
-    int monsterCategoryOddsSet = 0;
-    switch (spawn->monsterIndex - 1) {
-        case 0:
-            monsterCategoryOddsSet = mapData->Dif_M1;
-            NumToSpawn = mapData->encounter1MinCount + grng->random(mapData->encounter1MaxCount - mapData->encounter1MinCount + 1);
-            baseInternalName = mapData->encounter1MonsterInternalName;
-            break;
-        case 1:
-            monsterCategoryOddsSet = mapData->Dif_M2;
-            NumToSpawn = mapData->encounter2MinCount + grng->random(mapData->encounter2MaxCount - mapData->encounter2MinCount + 1);
-            baseInternalName = mapData->encounter2MonsterInternalName;
-            break;
-        case 2:
-            monsterCategoryOddsSet = mapData->Dif_M3;
-            NumToSpawn = mapData->encounter3MinCount + grng->random(mapData->encounter3MaxCount - mapData->encounter3MinCount + 1);
-            baseInternalName = mapData->encounter3MonsterInternalName;
-            break;
-        case 3:
-            baseInternalName = mapData->encounter1MonsterInternalName + " A";
-            break;
-        case 4:
-            baseInternalName = mapData->encounter2MonsterInternalName + " A";
-            break;
-        case 5:
-            baseInternalName = mapData->encounter3MonsterInternalName + " A";
-            break;
-        case 6:
-            baseInternalName = mapData->encounter1MonsterInternalName + " B";
-            break;
-        case 7:
-            baseInternalName = mapData->encounter2MonsterInternalName + " B";
-            break;
-        case 8:
-            baseInternalName = mapData->encounter3MonsterInternalName + " B";
-            break;
-        case 9:
-            baseInternalName = mapData->encounter1MonsterInternalName + " C";
-            break;
-        case 10:
-            baseInternalName = mapData->encounter2MonsterInternalName + " C";
-            break;
-        case 11:
-            baseInternalName = mapData->encounter3MonsterInternalName + " C";
-            break;
-        default:
-            return;
-    }
+/**
+ * A spawn point's encounter and its monster count. Monster tiers are picked as each monster spawns.
+ */
+struct RolledEncounter {
+    const SpawnPoint *spawn = nullptr;
+    const MapEncounter *encounter = nullptr;
+    int sectorId = 0;
+    int count = 0; // Before `spawn_count_multiplier` applies.
+};
 
-    if (baseInternalName[0] == '0') return;
+/**
+ * @param mapData                       Map whose encounters the spawn point refers to.
+ * @param spawn                         Actor spawn point.
+ * @param count                         Number of monsters before `spawn_count_multiplier` applies, -1 for one if
+ *                                      `spawn.fixedMonsterTier` is set, or a roll in the encounter's count range
+ *                                      if not.
+ * @return                              The spawn point's encounter with its monster count, or `std::nullopt` if it
+ *                                      spawns nothing.
+ */
+static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, const SpawnPoint &spawn, int count = -1) {
+    assert(spawn.type == OBJECT_Actor);
+    assert(spawn.encounterIndex >= 0 && spawn.encounterIndex < mapData.encounters.size());
 
-    monsterCategoryOddsSet += monsterCatMod;
-    if (monsterCategoryOddsSet > 5) monsterCategoryOddsSet = 5;
+    if (spawn.spawnsOnAlert != GetAlertStatus())
+        return std::nullopt;
 
-    if (countOverride) NumToSpawn = countOverride;
-    if (NumToSpawn <= 0) return;
+    const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
+    int monsterCount = 1;
+    if (!spawn.fixedMonsterTier)
+        monsterCount = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // Vanilla MM7 rolls this for a missing encounter too.
 
-    NumToSpawn = std::max(1, static_cast<int>(std::ceil(NumToSpawn * engine->config->gameplay.SpawnCountMultiplier.value())));
+    if (encounter.monsterType == MONSTER_TYPE_INVALID)
+        return std::nullopt;
 
-    int pSector = 0;
+    if (count != -1) monsterCount = count;
+    if (monsterCount <= 0) return std::nullopt;
+
+    int sectorId = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        pSector = pIndoor->GetSector(spawn->position);
-        if (pSector == 0)
-            return; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
+        sectorId = pIndoor->GetSector(spawn.position);
+        if (sectorId == 0)
+            return std::nullopt; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
     }
 
-    // spawning loop
-    std::string fullInternalName = baseInternalName;
-    for (int i = 0; i < NumToSpawn; ++i) {
+    return RolledEncounter{&spawn, &encounter, sectorId, monsterCount};
+}
+
+/**
+ * @param count                         Number of monsters before `spawn_count_multiplier` applies.
+ * @return                              `count` times the multiplier, rounded up.
+ */
+static int multipliedSpawnCount(int count) {
+    float multiplier = engine->config->gameplay.SpawnCountMultiplier.value();
+    assert(multiplier >= 1.0f);
+    return static_cast<int>(std::ceil(count * multiplier));
+}
+
+/**
+ * @param roll                          Encounter returned by `rollEncounter`.
+ * @param count                         Number of monsters to spawn.
+ * @param attributes                    Attributes to add to the monsters. Indoors, a monster gets them only if a
+ *                                      random spot next to it is over a floor in the same sector.
+ */
+static void spawnRolledEncounter(const RolledEncounter &roll, int count, ActorAttributes attributes = {}) {
+    const SpawnPoint &spawn = *roll.spawn;
+    const MapEncounter &encounter = *roll.encounter;
+
+    for (int i = 0; i < count; ++i) {
         Actor *pMonster = AllocateActor();
         if (!pMonster)
             continue;
 
-        // random monster levels ABC
-        if (monsterCategoryOddsSet) {
-            int catRandom = grng->random(100);
-            int finalCat = 3;  // 2 , 10 , 20 - C
-            int lowThresh = word_4E8152[3 * monsterCategoryOddsSet];
-            if (catRandom >= lowThresh) {
-                if (catRandom < lowThresh + word_4E8152[3 * monsterCategoryOddsSet + 1])
-                    finalCat = 2;  // 8 , 20 , 30 - B
-            } else {
-                finalCat = 1;  // 90 , 70 , 50 - A
-            }
-
-            if (finalCat == 1) {
-                fullInternalName = baseInternalName + " A";
-            } else if (finalCat == 2) {
-                fullInternalName = baseInternalName + " B";
-            } else {
-                fullInternalName = baseInternalName + " C";
-            }
-        }
-
-        MonsterId monsterDataId = pMonsterTable->GetMonsterIDByName(fullInternalName);
-        // TODO(captainurist): reads out of bounds if the name isn't in dmonlist.bin.
-        MonsterData *monsterData = &pMonsterTable->monsters[monsterDataId];
-        MonsterId monster = pMonsterStats->FindMonsterByInternalName(fullInternalName);
-
-        // TODO(captainurist): MONSTER_ANGEL_A is monster #1, why do we even need this check?
-        if (monster == MONSTER_INVALID) monster = MONSTER_ANGEL_A;
-
-        MonsterInfo* Src = &pMonsterStats->infos[monster];
-        pMonster->hp = Src->hp;
-        pMonster->monsterInfo = pMonsterStats->infos[monster];
-        pMonster->monsterId = monsterDataId;
-        pMonster->radius = monsterData->monsterRadius;
-        pMonster->height = monsterData->monsterHeight;
-        pMonster->moveSpeed = monsterData->movementSpeed;
-        pMonster->initialPosition = spawn->position;
-        pMonster->pos = spawn->position;
+        MonsterTier tier = spawn.fixedMonsterTier ? *spawn.fixedMonsterTier : rollMonsterTier(encounter.difficulty);
+        MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
+        pMonster->hp = pMonsterStats->infos[monsterId].hp;
+        pMonster->monsterInfo = pMonsterStats->infos[monsterId];
+        pMonster->monsterId = monsterId;
+        pMonster->initialPosition = spawn.position;
+        pMonster->pos = spawn.position;
         pMonster->tetherDistance = 256;
-        pMonster->sectorId = pSector;
-        pMonster->hostilityGroup = monsterTypeForMonsterId(pMonster->monsterInfo.id);
-        pMonster->group = spawn->group;
+        pMonster->sectorId = roll.sectorId;
+        pMonster->hostilityGroup = encounter.monsterType;
+        pMonster->group = spawn.group;
         pMonster->PrepareSprites(0);
         pMonster->monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
 
         // TODO(pskelton): We calculate a new position for the monster, but we never use it.
-        int randomAngle = grng->random(2048);
-        int distance = (((uCurrentlyLoadedLevelType != LEVEL_OUTDOOR) - 1) & 0x40) + 64; // 64 indoor or 128 outdoor
+        int randomAngle = grng->random(TrigLUT.uIntegerDoublePi);
+        int distance = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR ? 128 : 64;
 
         Vec3f newPos;
-        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn->position.x;
-        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn->position.y;
-        newPos.z = spawn->position.z;
+        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn.position.x;
+        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn.position.y;
+        newPos.z = spawn.position.z;
 
         if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-            if (aggro)
-                pMonster->attributes |= ACTOR_AGGRESSOR;
+            pMonster->attributes |= attributes;
             continue;
         }
 
         int newSector = pIndoor->GetSector(newPos);
-        if (newSector == pSector) {
+        if (newSector == roll.sectorId) {
             int newFloorLevel = BLV_GetFloorLevel(newPos, newSector);
             if (newFloorLevel != -30000) {
                 if (std::abs(newFloorLevel - newPos.z) <= 1024) {
                     newPos.z = newFloorLevel;
-                    if (aggro)
-                        pMonster->attributes |= ACTOR_AGGRESSOR;
+                    pMonster->attributes |= attributes;
                     continue;
                 }
             }
@@ -4305,9 +4282,33 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int monsterCatMod, int 
 
         // TODO(pskelton): with above position should we either retry or fallback to spawn pos
         // Cant just remove actors as they appear killed see #2074
-        // Actor was spawned too far away, remove it.
+        // Actor was spawned too far away, remove it. Vanilla MM7 doesn't create the monster when this check fails.
         //pMonster->Remove();
     }
+}
+
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, ActorAttributes attributes) {
+    if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn, count))
+        spawnRolledEncounter(*roll, multipliedSpawnCount(roll->count), attributes);
+}
+
+void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spawns) {
+    std::vector<std::pair<RolledEncounter, int>> extras;
+    for (const SpawnPoint &spawn : spawns) {
+        if (spawn.type == OBJECT_Sprite) {
+            SpawnRandomTreasure(mapData, spawn);
+        } else if (spawn.type == OBJECT_Actor) {
+            if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn)) {
+                int totalCount = multipliedSpawnCount(roll->count);
+                spawnRolledEncounter(*roll, roll->count);
+                if (totalCount > roll->count)
+                    extras.emplace_back(*roll, totalCount - roll->count);
+            }
+        }
+    }
+
+    for (const auto &[roll, extraCount] : extras)
+        spawnRolledEncounter(roll, extraCount);
 }
 
 void evaluateAoeDamage() {
