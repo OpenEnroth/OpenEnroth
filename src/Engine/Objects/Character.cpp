@@ -3100,8 +3100,8 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
 void Character::useItem(int targetCharacter, bool isPortraitClick) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT ||
-                                     pTurnEngine->pQueue[0].uPackedID != Pid::character(characterIndex())))
-        return; // A potion or a scroll spends the turn of whoever heads the queue.
+                                     pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character))
+        return; // A potion or a spell scroll spends the turn of whoever heads the queue.
     if (pParty->pPickedItem.isReagent()) {
         // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
         // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)

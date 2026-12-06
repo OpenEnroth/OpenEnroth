@@ -2115,7 +2115,9 @@ void CastSpellInfoHelpers::castSpell() {
 
                     int obj_id = spell_targeted_at.id();
                     int previousActiveIndex = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
-                    pParty->setActiveCharacterIndex(pCastSpell->casterCharacterIndex); // The recovery set in spellTargetPicked can have moved the slot on.
+                    // The recovery set in spellTargetPicked can have moved the slot on. Vanilla MM7 runs the effect for
+                    // whoever holds the slot then.
+                    pParty->setActiveCharacterIndex(pCastSpell->casterCharacterIndex);
                     if (spell_targeted_at.type() == OBJECT_Sprite) {
                         if (pSpriteObjects[obj_id].containing_item.isGold()) {
                             pParty->partyFindsGold(pSpriteObjects[obj_id].containing_item.goldAmount, GOLD_RECEIVE_SHARE);
@@ -2137,8 +2139,8 @@ void CastSpellInfoHelpers::castSpell() {
                         } else {
                             event = pOutdoor->face(spell_targeted_at).eventId;
                         }
-                        // TODO(captainurist): Telekinesis on an exit door leaves the dungeon from a distance. Decide whether
-                        //                     to keep that.
+                        // TODO(captainurist): Telekinesis on an exit door leaves the dungeon from a distance.
+                        //                     Decide whether to keep that.
                         runEvent(EvtContext(EVT_SOURCE_MAP, event, spell_targeted_at));
                     }
                     pParty->setActiveCharacterIndex(previousActiveIndex); // Keeps setSpellRecovery from moving the slot on again.
