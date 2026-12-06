@@ -7,11 +7,14 @@
 #include <thread>
 #include <string>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIButton.h"
+#include "GUI/UI/ItemGrid.h"
+#include "GUI/UI/UIChest.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -25,8 +28,10 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Chest.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Tables/ChestTable.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Tables/ObjectTable.h"
 #include "Engine/Tables/MonsterTable.h"
@@ -65,6 +70,28 @@ class ThrowingTicker {
     int _ticks = 0;
     int _maxTicks = 128;
 };
+
+GUIButton *findButton(const auto &predicate) {
+    for (GUIWindow *window : lWindowList)
+        for (GUIButton *button : window->vButtons)
+            if (predicate(button))
+                return button;
+    return nullptr;
+}
+
+void checkButtonIsOnTop(GUIButton *button) {
+    Pointi point = button->rect.center();
+
+    for (GUIWindow *window : lWindowList) {
+        for (GUIButton *otherButton : window->vButtons) {
+            if (otherButton->Contains(point)) {
+                if (button != otherButton)
+                    throw Exception("Coundn't press GUI button '{}' because it's overlapping with another GUI button", button->id);
+                return;
+            }
+        }
+    }
+}
 } // anonymous namespace
 
 EngineController::EngineController(EngineControlStateHandle state): _state(std::move(state)) {}
@@ -201,6 +228,14 @@ void EngineController::doubleClickGuiButton(std::string_view buttonId) {
 
 void EngineController::hoverGuiButton(std::string_view buttonId) {
     moveMouse(existingButton(buttonId)->rect.center());
+}
+
+void EngineController::pressGuiButtonWithLabel(std::string_view labelPrefix) {
+    GUIButton *button = findButton([labelPrefix](GUIButton *button) { return button->label.starts_with(labelPrefix); });
+    if (!button)
+        throw Exception("GUI button with a label starting with '{}' not found", labelPrefix);
+    checkButtonIsOnTop(button);
+    pressAndReleaseButton(BUTTON_LEFT, button->rect.center());
 }
 
 void EngineController::goToGame() {
@@ -446,6 +481,33 @@ void EngineController::pointMouseAtFace(int faceId) {
     pointMouseAt(Pid::face(faceId));
 }
 
+void EngineController::pointMouseAtInventoryItem(ItemId item) {
+    auto findCell = [item](const auto &inventory) -> std::optional<Pointi> {
+        for (InventoryConstEntry entry : inventory.entries())
+            if (entry->itemId == item && entry.zone() == INVENTORY_ZONE_GRID)
+                return entry.geometry().topLeft();
+        return std::nullopt;
+    };
+
+    std::optional<Pointi> cell;
+    Pointi gridOffset;
+    if (current_screen_type == SCREEN_CHEST) {
+        const Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+        cell = findCell(chest.inventory);
+        gridOffset = chestTable[chest.chestTypeId].inventoryOffset;
+    } else if (current_screen_type == SCREEN_CHARACTERS && current_character_screen_window == WINDOW_CHARACTER_INVENTORY) {
+        cell = findCell(pParty->activeCharacter().inventory);
+        gridOffset = Pointi(14, 17); // The backpack's corner on the inventory screen.
+    } else {
+        throw Exception("Can't point at an item, neither a chest nor an inventory screen is open");
+    }
+
+    if (!cell)
+        throw Exception("Can't point at item {}, it's not in the open inventory", std::to_underlying(item));
+    moveMouse(mapFromInventoryGrid(*cell, gridOffset) + Pointi(16, 16)); // The middle of the item's top left cell.
+    tick(1); // The mouse move is a queued event, a click sees the new position only once it's processed.
+}
+
 void EngineController::activateCharacter(int characterIndex) {
     assert(characterIndex >= 0 && characterIndex < std::ssize(pParty->pCharacters));
 
@@ -503,34 +565,10 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
 }
 
 GUIButton *EngineController::existingButton(std::string_view buttonId) {
-    auto findButton = [](std::string_view buttonId) -> GUIButton * {
-        for (GUIWindow *window : lWindowList)
-            for (GUIButton *button : window->vButtons)
-                if (button->id == buttonId)
-                    return button;
-        return nullptr;
-    };
-
-    GUIButton *result = findButton(buttonId);
+    GUIButton *result = findButton([buttonId](GUIButton *button) { return button->id == buttonId; });
     if (!result)
         throw Exception("GUI button '{}' not found", buttonId);
-
-    auto checkButton = [](GUIButton *button) {
-        Pointi point = button->rect.center();
-
-        for (GUIWindow *window : lWindowList) {
-            for (GUIButton *otherButton : window->vButtons) {
-                if (otherButton->Contains(point)) {
-                    if (button != otherButton)
-                        throw Exception("Coundn't press GUI button '{}' because it's overlapping with another GUI button", button->id);
-                    return;
-                }
-            }
-        }
-    };
-
-    checkButton(result);
-
+    checkButtonIsOnTop(result);
     return result;
 }
 
