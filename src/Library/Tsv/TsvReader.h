@@ -22,7 +22,8 @@ class Blob;
  * - Excel wraps a cell in double quotes if it contains a newline or a double quote, and the double quotes inside
  *   such a cell are then written out doubled.
  *
- * Cells come out trimmed and unquoted.
+ * Cells come out trimmed and unquoted. Trimming happens outside the quotes, so a quoted cell keeps the spaces inside
+ * them.
  *
  * Lines are read lazily and the buffers are reused between lines, so iterating a table doesn't allocate.
  *
