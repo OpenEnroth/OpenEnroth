@@ -5,12 +5,10 @@
 #include <string>
 
 #include "Library/Tsv/TsvReader.h"
-#include "Library/Serialization/Serialization.h"
 
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Transformations.h"
 
 MapTable *pMapTable;
 
@@ -46,15 +44,14 @@ void MapTable::Initialize(const Blob &mapStats) {
         {"PSYCHOTIC", 25},
     };
 
-    auto parseRange = [](std::string_view s, uint8_t *minOut, uint8_t *maxOut) {
-        // Range cells can have leading whitespace (e.g. " 2-5"), so trim before each fromString.
-        auto dash = s.find('-');
+    auto parseRange = [](TsvCell cell, uint8_t *minOut, uint8_t *maxOut) {
+        size_t dash = cell.find('-');
         if (dash == std::string_view::npos) {
-            *minOut = fromString<int>(trim(s));
+            *minOut = cell.as<int>();
             *maxOut = *minOut;
         } else {
-            *minOut = fromString<int>(trim(s.substr(0, dash)));
-            *maxOut = fromString<int>(trim(s.substr(dash + 1)));
+            *minOut = cell.substr(0, dash).as<int>();
+            *maxOut = cell.substr(dash + 1).as<int>();
         }
     };
 
@@ -86,7 +83,7 @@ void MapTable::Initialize(const Blob &mapStats) {
         info.Dif_M3 = cells[26].as<int>();
         parseRange(cells[27], &info.encounter3MinCount, &info.encounter3MaxCount);
         info.musicId = static_cast<MusicId>(cells[28].as<int>());
-        info.uEAXEnv = valueOr(eaxEnvMap, std::string(cells[29]), 26);
+        info.uEAXEnv = valueOr(eaxEnvMap, cells[29], 26);
     }
 }
 

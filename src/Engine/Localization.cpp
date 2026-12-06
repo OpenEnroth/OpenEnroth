@@ -45,10 +45,8 @@ bool Localization::initialize() {
     Blob globalBlob = engine->resources()->eventsText("global.txt");
 
     // global.txt table structure: index | text (localized).
-    for (TsvLine cells : TsvReader(globalBlob).drop(2).skip(&TsvLine::isBlank)) {
-        LstrId i = static_cast<LstrId>(cells[0].as<int>());
-        _localizationStrings[i] = cells[1];
-    }
+    for (TsvLine cells : TsvReader(globalBlob).drop(2).skip(&TsvLine::isBlank))
+        _localizationStrings[static_cast<LstrId>(cells[0].as<int>())] = cells[1];
 
     // Only the Russian (Buka) localization uses `^`-tokens, see `sprintfex` in `mm7text_ru.h`.
     _hasSprintfexTokens = std::ranges::any_of(_localizationStrings, [](const std::string &s) { return s.contains('^'); });
@@ -455,8 +453,8 @@ void Localization::initializeAttributeNames() {
     // stats.txt table structure: name | description (all fields localized).
     Blob statsBlob = engine->resources()->eventsText("stats.txt");
     std::array<std::string, 26> statsDescs;
-    for (auto [cells, i] : TsvReader(statsBlob).drop(1).skip(&TsvLine::isBlank).zip(Segment<size_t>(0, 25)))
-        statsDescs[i] = cells[1];
+    for (auto &&[cells, desc] : TsvReader(statsBlob).drop(1).skip(&TsvLine::isBlank).zip(statsDescs))
+        desc = cells[1];
     for (Attribute i : Segment(ATTRIBUTE_FIRST_STAT, ATTRIBUTE_LAST_STAT))
         _attributeDescriptions[i] = statsDescs[std::to_underlying(i)];
     _hpDescription = statsDescs[7];
