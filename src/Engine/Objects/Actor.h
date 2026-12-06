@@ -92,8 +92,8 @@ class Actor {
     bool CanBeDamaged() const;
 
     /**
-     * @return                          Whether the actor is alive, done being summoned, and neither paralyzed nor
-     *                                  stoned.
+     * @return                          Whether the actor is alive, done being summoned, not disabled, and neither
+     *                                  paralyzed nor stoned.
      */
     bool isUnimpaired() const;
     bool IsNotAlive();
