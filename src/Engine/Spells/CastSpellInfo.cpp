@@ -2125,8 +2125,6 @@ void CastSpellInfoHelpers::castSpell() {
                     }
                     if (spell_targeted_at.type() == OBJECT_Actor)
                         pActors[obj_id].LootActor();
-                    // The caster's recovery has already moved the active slot on. Vanilla MM6, MM7 and MM8 run these
-                    // events for the next active character.
                     if (spell_targeted_at.type() == OBJECT_Decoration) {
                         OpenedTelekinesis = true;
                         DecorationInteraction(obj_id, spell_targeted_at, pCastSpell->casterCharacterIndex);
@@ -2139,6 +2137,8 @@ void CastSpellInfoHelpers::castSpell() {
                         } else {
                             event = pOutdoor->face(spell_targeted_at).eventId;
                         }
+                        // Vanilla MM7 runs this event for the active character. In real time the caster's recovery has
+                        // already moved that slot on.
                         runEvent(EvtContext(EVT_SOURCE_MAP, event, spell_targeted_at, pCastSpell->casterCharacterIndex));
                     }
                     break;

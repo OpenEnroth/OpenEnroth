@@ -905,7 +905,6 @@ GAME_TEST(Issues, Issue2786a) {
     game.teleportTo(MAP_ERATHIA, cauldron.vPosition - Vec3f(1000, 0, 0), 0);
     test.startTaping();
     game.castSpell(0, SPELL_EARTH_TELEKINESIS);
-    game.tick();
     game.pointMouseAtDecoration(534);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
@@ -927,40 +926,37 @@ GAME_TEST(Issues, Issue2786b) {
     game.teleportTo(MAP_HARMONDALE, Vec3f(-6472, 13880, 32), 90); // Facing the Tempered Steel door.
     test.startTaping();
     game.castSpell(0, SPELL_EARTH_TELEKINESIS);
-    game.tick();
     game.pointMouseAtFace(198);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
 
     EXPECT_CONTAINS(statusTape, "This Door is Locked");
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID));
-    EXPECT_CONTAINS(soundNames(soundsTape), "GM228d"); // The caster's voice, the next character's is "hm428a".
+    EXPECT_CONTAINS(soundNames(soundsTape), "GM228d"); // The caster's voice.
     for (int i = 1; i < 4; i++)
-        EXPECT_MISSES(portraitTape.slice(i), PORTRAIT_NO); // The casting portrait hides the caster's in the same frame.
+        EXPECT_MISSES(portraitTape.slice(i), PORTRAIT_NO); // The caster's head shake is hidden by the casting portrait.
 }
 
 GAME_TEST(Issues, Issue2786c) {
-    // A chest opened with Telekinesis checked the next character's Disarm Trap, not the caster's.
+    // A chest opened with Telekinesis set off its trap when the caster could disarm it and the next character couldn't.
     auto activeTape = tapes.activeCharacterIndex();
     auto hpTape = tapes.totalHp();
     auto screenTape = tapes.screen();
     auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    prepareForBattleTest({{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_GOBLIN}});
     engine->config->debug.AllMagic.setValue(true);
     pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
     game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
     test.startTaping();
     game.castSpell(0, SPELL_EARTH_TELEKINESIS);
-    game.tick();
     game.pointMouseAtFace(3887);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
 
-    EXPECT_CONTAINS(activeTape, 1);
+    EXPECT_CONTAINS(activeTape, 1); // The cast moved the active slot on.
     ASSERT_EQ(trappedTape, tape(true, false));
-    EXPECT_EQ(hpTape.delta(), 0);
+    EXPECT_EQ(hpTape.delta(), 0); // The trap didn't go off.
     EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
 }
 
@@ -971,18 +967,18 @@ GAME_TEST(Issues, Issue2786d) {
     auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    prepareForBattleTest();
     engine->config->debug.AllMagic.setValue(true);
+    for (int i = 1; i < 4; i++)
+        pParty->pCharacters[i].SetCondDeadWithBlockCheck(false);
     pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
     game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
     test.startTaping();
     game.castSpell(0, SPELL_EARTH_TELEKINESIS);
-    game.tick();
     game.pointMouseAtFace(3887);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
 
-    EXPECT_CONTAINS(activeTape, -1);
+    EXPECT_CONTAINS(activeTape, -1); // The cast left nobody active.
     ASSERT_EQ(trappedTape, tape(true, false));
     EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
 }
