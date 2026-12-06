@@ -1414,7 +1414,8 @@ void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_CreateButtons() {
             ++buttons_count;
             ++first_rows;
             unsigned skill_id = std::to_underlying(skill);
-            pGUIWindow_CurrentMenu->CreateButton({24, current_Y}, {width, uCurrFontHeght - 3}, BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
+            pGUIWindow_CurrentMenu->CreateButton(fmt::format("CharacterSkills_Skill{}", skill_id), {24, current_Y}, {width, uCurrFontHeght - 3},
+                                                 BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
         }
     }
     if (!first_rows) current_Y += uCurrFontHeght - 3;
@@ -1424,7 +1425,8 @@ void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_CreateButtons() {
             current_Y += uCurrFontHeght - 3;
             ++buttons_count;
             unsigned skill_id = std::to_underlying(skill);
-            pGUIWindow_CurrentMenu->CreateButton({24, current_Y}, {width, uCurrFontHeght - 3}, BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
+            pGUIWindow_CurrentMenu->CreateButton(fmt::format("CharacterSkills_Skill{}", skill_id), {24, current_Y}, {width, uCurrFontHeght - 3},
+                                                 BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
         }
     }
     first_rows = 0;
@@ -1435,7 +1437,8 @@ void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_CreateButtons() {
             ++buttons_count;
             ++first_rows;
             unsigned skill_id = std::to_underlying(skill);
-            pGUIWindow_CurrentMenu->CreateButton({246, current_Y}, {width, uCurrFontHeght - 3}, BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
+            pGUIWindow_CurrentMenu->CreateButton(fmt::format("CharacterSkills_Skill{}", skill_id), {246, current_Y}, {width, uCurrFontHeght - 3},
+                                                 BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
         }
     }
     if (!first_rows) current_Y += uCurrFontHeght - 3;
@@ -1445,7 +1448,8 @@ void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_CreateButtons() {
             current_Y += uCurrFontHeght - 3;
             ++buttons_count;
             unsigned skill_id = std::to_underlying(skill);
-            pGUIWindow_CurrentMenu->CreateButton({246, current_Y}, {width, uCurrFontHeght - 3}, BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
+            pGUIWindow_CurrentMenu->CreateButton(fmt::format("CharacterSkills_Skill{}", skill_id), {246, current_Y}, {width, uCurrFontHeght - 3},
+                                                 BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
         }
     }
 }
