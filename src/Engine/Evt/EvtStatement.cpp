@@ -105,7 +105,7 @@ class Structurer {
             result.push_back({std::move(branch)});
             break;
         }
-        case EVT_NODE_RANDOM: {
+        case EVT_NODE_RANDOM_JUMP: {
             EvtRandom random = {source.instruction};
             std::vector<int> targets; // Node that each arm leads to.
             for (int successor : source.successors) {

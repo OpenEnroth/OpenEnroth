@@ -199,21 +199,6 @@ static std::string commandName(EvtOpcode opcode) {
     return result;
 }
 
-/**
- * @param opcode                        Opcode of an instruction.
- * @return                              Opcode of the command that a script calls for it.
- */
-static EvtOpcode scriptOpcode(EvtOpcode opcode) {
-    switch (opcode) {
-    case EVENT_OnCanShowDialogItemCmp: // MMExtension's decompiler prints the commands of a topic check under their plain names.
-        return EVENT_Compare;
-    case EVENT_CanShowTopic_IsActorKilled:
-        return EVENT_IsActorKilled;
-    default:
-        return opcode;
-    }
-}
-
 std::string EvtInstruction::toString(EvtSource source) const {
     std::string name = commandName(opcode);
 
@@ -232,6 +217,10 @@ std::string EvtInstruction::toString(EvtSource source) const {
 }
 
 std::string EvtInstruction::scriptCall() const {
+    return fmt::format("evt.{}{}", commandName(opcode), scriptArguments());
+}
+
+std::string EvtInstruction::scriptArguments() const {
     std::string positional;
     std::string named;
     int count = 0;
@@ -247,11 +236,11 @@ std::string EvtInstruction::scriptCall() const {
     });
     assert(isKnown);
 
-    // Scripts pass a single argument and the arguments of a command on a variable by position, and the rest by name.
-    std::string name = commandName(scriptOpcode(opcode));
+    // MMExtension's decompiler passes a single argument and the arguments of a command on a variable by position, and
+    // the rest by name.
     if (count <= 1 || takesVariable)
-        return fmt::format("evt.{}({})", name, positional);
-    return fmt::format("evt.{}{{{}}}", name, named);
+        return fmt::format("({})", positional);
+    return fmt::format("{{{}}}", named);
 }
 
 EvtTimerType EvtInstruction::timerType() const {

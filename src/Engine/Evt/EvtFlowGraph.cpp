@@ -119,7 +119,7 @@ EvtInstructionKind evtInstructionKind(const EvtInstruction &ir, EvtRunMode mode)
 
     switch (ir.opcode) {
     case EVENT_Exit:
-    case EVENT_OnTimer: // A trigger ends the event that runs into it. Its own handler starts at the step after it.
+    case EVENT_OnTimer: // The interpreter ends an event that runs into a trigger. The trigger's own handler starts at the step after it.
     case EVENT_OnLongTimer:
     case EVENT_OnMapReload:
     case EVENT_OnMapLeave:
@@ -190,7 +190,7 @@ EvtFlowGraph buildEvtFlowGraph(std::span<const EvtInstruction> instructions, int
             node.kind = EVT_NODE_CONDITION;
             break;
         case EVT_INSTRUCTION_RANDOM_JUMP:
-            node.kind = EVT_NODE_RANDOM;
+            node.kind = EVT_NODE_RANDOM_JUMP;
             break;
         case EVT_INSTRUCTION_NOP:
         case EVT_INSTRUCTION_EXIT:

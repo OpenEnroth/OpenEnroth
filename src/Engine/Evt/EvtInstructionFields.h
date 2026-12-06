@@ -103,7 +103,9 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u32, "Damage", &data.damage_descr.damage);
         return true;
     case EVENT_SetSnow: // TODO(yoctozepto): not present in used MM7 data, likely present in MM6
-        fld(u8, "EffectId", &data.snow_descr.is_nop); // TODO(captainurist): the two names disagree, find out which one is right.
+        fld(u8, "EffectId", &data.snow_descr.is_nop, std::identity(), [](bool isNop) {
+            return static_cast<int>(isNop); // A script passes a number.
+        }); // TODO(captainurist): the two names disagree, find out which one is right.
         fld(u8, "On", &data.snow_descr.is_enable);
         return true;
     case EVENT_SetTexture:
@@ -278,7 +280,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
     case EVENT_CanShowTopic_IsActorKilled: // TODO(yoctozepto): not present in used MM7 data
         fld(u8, "CheckType", &data.actor_descr.policy);
         fld(u32, "Id", &data.actor_descr.param, [&](uint32_t id) -> int {
-            return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id + 1 : id; // Evt scripts count monster ids from 0.
+            return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id + 1 : id; // Evt files count monster ids from 0.
         }, [&](int id) {
             return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id - 1 : id;
         });

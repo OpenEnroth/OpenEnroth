@@ -123,10 +123,16 @@ class FunctionPrinter {
      * @return                          The statement, or the condition if the instruction is one.
      */
     static std::string callText(const EvtInstruction &ir) {
-        if (ir.opcode == EVENT_SetCanShowDialogItem)
+        switch (ir.opcode) {
+        case EVENT_SetCanShowDialogItem:
             return fmt::format("visible = {}", ir.data.can_show_npc_dialogue ? "true" : "false");
-
-        return ir.scriptCall();
+        case EVENT_OnCanShowDialogItemCmp: // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
+            return fmt::format("evt.All.Cmp{}", ir.scriptArguments());
+        case EVENT_CanShowTopic_IsActorKilled:
+            return fmt::format("evt.CheckMonstersKilled{}", ir.scriptArguments());
+        default:
+            return ir.scriptCall();
+        }
     }
 
     std::string labelName(int instruction) const {
@@ -195,9 +201,9 @@ static std::string timerArguments(const EvtInstruction &ir) {
         if (count != 0)
             start += fmt::format("{}{}*{}", start.empty() ? "" : " + ", count, unit);
 
-    if (ir.opcode == EVENT_OnTimer)
-        return fmt::format("const.Day, {}, false", start.empty() ? "0" : start);
-    return start.empty() ? "const.Day" : fmt::format("const.Day, {}", start);
+    if (start.empty())
+        start = "0";
+    return ir.opcode == EVENT_OnTimer ? fmt::format("const.Day, {}, false", start) : fmt::format("const.Day, {}", start);
 }
 
 /**
@@ -225,10 +231,10 @@ static std::string decompileEvent(const EvtProgram &program, int eventId, EvtSou
             result += FunctionPrinter(instructions, EVT_RUN_TOPIC_CHECK).print(fmt::format("evt.CanShowTopic[{}] = function()", eventId), "end", body);
     }
 
-    if (!program.isHintOnly(eventId)) { // An event that does nothing gets a function too. The engine shows "Nothing here" only for an event that doesn't exist.
+    if (!program.isHintOnly(eventId)) {
         std::vector<EvtStatement> body = decompileFunction(instructions, start, EVT_RUN_EVENT);
         std::string opening = fmt::format("evt.{}[{}] = function()", source == EVT_SOURCE_GLOBAL ? "global" : "map", eventId);
-        result += FunctionPrinter(instructions, EVT_RUN_EVENT).print(opening, "end", body);
+        result += FunctionPrinter(instructions, EVT_RUN_EVENT).print(opening, "end", body); // Even with an empty body. The engine shows "Nothing here" only for an event that doesn't exist.
     }
 
     if (source != EVT_SOURCE_MAP)
