@@ -5,10 +5,13 @@
 #include <cassert>
 #include <algorithm>
 #include <array>
+#include <exception>
 #include <limits>
 #include <memory>
 
 #include "Utility/Exception.h"
+
+static constexpr size_t ON_DEMAND_BUFFER_SIZE = 64 * 1024;
 
 ZlibOutputStream::ZlibOutputStream() = default;
 
@@ -23,6 +26,8 @@ ZlibOutputStream::~ZlibOutputStream() {
 void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
     assert(target && target->isOpen());
 
+    destroy();
+
     _zstream = std::make_unique<z_stream>();
     int res = deflateInit(_zstream.get(), Z_DEFAULT_COMPRESSION);
     assert(res == Z_OK);
@@ -34,7 +39,7 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
 
 void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) {
     if (size == 0 && _bufSize == 0)
-        _bufSize = DEFAULT_BUFFER_SIZE; // writeInPlace needs a buffer to hand out.
+        _bufSize = ON_DEMAND_BUFFER_SIZE; // writeInPlace needs a buffer to hand out.
 
     if (size < _bufSize) {
         // Small write, or making room for writeInPlace: fill the buffer, compress it, and buffer the rest.
@@ -62,31 +67,34 @@ void ZlibOutputStream::_flush(Buffer *buffer) {
 void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
     assert(isOpen());
 
-    if (_zstream) {
-        try {
-            deflateToTarget(buffer->start(), buffer->used(), Z_FINISH);
-            deflateEnd(_zstream.get());
-            _zstream.reset();
-        } catch (...) {
-            if (canThrow)
-                throw;
-        }
+    std::exception_ptr error;
+    try {
+        deflateToTarget(buffer->start(), buffer->used(), Z_FINISH);
+    } catch (...) {
+        error = std::current_exception();
     }
 
+    if (_zstream) {
+        deflateEnd(_zstream.get());
+        _zstream.reset();
+    }
     _buf.reset();
     _bufSize = 0;
     _target = nullptr;
 
     base_type::_close(buffer, canThrow);
+
+    if (error && canThrow)
+        std::rethrow_exception(error);
 }
 
 void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushMode) {
     if (!_zstream)
-        throw Exception("Cannot write into '{}': an earlier write into it failed", displayPath());
+        throw Exception("Cannot write into '{}': the zlib stream broke on an earlier error", displayPath());
     if (size == 0 && flushMode == Z_NO_FLUSH)
         return;
 
-    auto deflateInto = [&](void *buffer, size_t bufferSize) {
+    auto deflateOnce = [&](void *buffer, size_t bufferSize) {
         uInt inSize = static_cast<uInt>(std::min<size_t>(size, std::numeric_limits<uInt>::max()));
         uInt outSize = static_cast<uInt>(std::min<size_t>(bufferSize, std::numeric_limits<uInt>::max()));
         _zstream->next_in = static_cast<Bytef *>(const_cast<void *>(data));
@@ -102,16 +110,19 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
 
     try {
         do {
-            if (flushMode == Z_SYNC_FLUSH) {
-                // Sync flushes need over six bytes of output per deflate call, which writeInPlace doesn't promise.
+            // Sync flushes need over six bytes of output per deflate call, so a smaller window goes through a chunk.
+            bool windowTooSmall = false;
+            _target->writeInPlace([&](void *buffer, size_t bufferSize) {
+                windowTooSmall = flushMode == Z_SYNC_FLUSH && bufferSize <= 6;
+                return windowTooSmall ? 0 : deflateOnce(buffer, bufferSize);
+            });
+            if (windowTooSmall) {
                 std::array<char, 64> chunk;
-                _target->write(chunk.data(), deflateInto(chunk.data(), chunk.size()));
-            } else {
-                _target->writeInPlace(deflateInto);
+                _target->write(chunk.data(), deflateOnce(chunk.data(), chunk.size()));
             }
         } while (size > 0 || _zstream->avail_out == 0);
     } catch (...) {
-        // deflate may hold input whose output never reached the target, so finishing the zlib stream would drop data.
+        // The rest of the data never reached deflate, so a zlib stream finished later would read back without it.
         deflateEnd(_zstream.get());
         _zstream.reset();
         throw;
