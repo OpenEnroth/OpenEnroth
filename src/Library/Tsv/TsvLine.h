@@ -12,8 +12,8 @@ class TsvReader;
 /**
  * A single line of a `TsvReader`, and a range of its cells.
  *
- * Cells are trimmed and unquoted, and reading past the last cell yields an empty cell instead of throwing, so
- * ragged tables need no special handling.
+ * Cells are unquoted, and trimmed unless the reader keeps spaces, see `TsvSpaces`. Reading past the last cell yields
+ * an empty cell instead of throwing, so ragged tables need no special handling.
  *
  * Positional access is the common case, and the range is there for the tables that walk all cells instead of
  * indexing them - naming the loop variable after what it holds keeps this readable:
@@ -82,8 +82,9 @@ class TsvLine : public ViewInterface<TsvLine> {
      * Note that this is not the same as having no cells - a line of nothing but tabs has plenty of cells, and all of
      * them are empty.
      *
-     * @return                          Whether all cells of this line are empty. Excel pads a table with runs of
-     *                                  tabs past the last data row, and `skip(&TsvLine::isBlank)` drops those.
+     * @return                          Whether all cells of this line are empty or hold only spaces. Excel pads a
+     *                                  table with runs of tabs past the last data row, and `skip(&TsvLine::isBlank)`
+     *                                  drops those.
      */
     [[nodiscard]] bool isBlank() const;
 
