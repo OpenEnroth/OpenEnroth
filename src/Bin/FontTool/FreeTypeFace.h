@@ -48,11 +48,11 @@ class FreeTypeFace {
  public:
     /**
      * @param library                   Library to open the face with. Faces of one library must stay on one thread.
-     * @param path                      Path to a font file.
+     * @param data                      Contents of a font file.
      * @param faceIndex                 Index of the face in the file, for collections like `.ttc` and `.fon`.
-     * @throws Exception                If the face can't be opened.
+     * @throws Exception                If the face can't be opened, or has no Unicode character map.
      */
-    FreeTypeFace(const FreeTypeLibrary &library, const std::string &path, int faceIndex);
+    FreeTypeFace(const FreeTypeLibrary &library, Blob data, int faceIndex);
     ~FreeTypeFace();
 
     FreeTypeFace(const FreeTypeFace &) = delete;

@@ -104,14 +104,16 @@ class GUIFont {
      */
     int GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth);
 
-    std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
+    std::u32string WrapText(std::u32string_view chars, int width, int uX, bool return_on_carriage = false);
+    void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string_view text, int maxY,
+                  Color shadowColor);
+
+    std::u32string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
     void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
 
     /**
      * @param c                         Character to look up.
-     * @return                          Glyph index for the character. An unsupported character falls back to the
-     *                                  glyph for U+FFFD, '?' or space, whichever the font has first, and to -1 if it
-     *                                  has none of them.
+     * @return                          Glyph index for the character, or for '?' if the font doesn't have it.
      */
     int glyphIndex(char32_t c) const;
 

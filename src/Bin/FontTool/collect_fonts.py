@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-from multiprocessing import Pool
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
 FONT_EXTENSIONS = {'ttf', 'otf', 'ttc', 'otc', 'tt', 'pfb', 'pfa', 'fon', 'fnt', 'dfont', 'woff'}
 ARCHIVE_EXTENSIONS = {'zip', 'rar', '7z'}
@@ -108,7 +108,8 @@ class Collector:
             result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                     stderr=subprocess.DEVNULL, timeout=4 * 3600)
             if result.returncode != 0:
-                self.errors.append(f'{origin}: {command[0]} exited with {result.returncode}, extraction may be partial\n')
+                self.errors.append(f'{origin}: {command[0]} exited with {result.returncode}, '
+                                   'extraction may be partial\n')
             for root, _, files in os.walk(target):
                 for name in files:
                     path = os.path.join(root, name)
@@ -146,9 +147,10 @@ def run_task(task):
         collector.errors.append(f'{path}: {e}\n')
 
     part = os.path.join(store, 'parts', f'{hashlib.sha1(os.fsencode(path)).hexdigest()}.{shard}')
-    with open(f'{part}.tsv', 'w') as f:
+    # Names that aren't valid UTF-8 come out of os.walk with lone surrogates, which only surrogateescape can write.
+    with open(f'{part}.tsv', 'w', errors='surrogateescape') as f:
         f.writelines(collector.lines)
-    with open(f'{part}.err', 'w') as f:
+    with open(f'{part}.err', 'w', errors='surrogateescape') as f:
         f.writelines(collector.errors)
     return path, shard, len(collector.lines), len(collector.errors)
 
@@ -159,6 +161,7 @@ def main():
     parser.add_argument('inputs', nargs='+')
     parser.add_argument('--jobs', type=int, default=os.cpu_count())
     args = parser.parse_args()
+    sys.stdout.reconfigure(errors='backslashreplace')
 
     for tool in ['7z', 'unar']:
         if not shutil.which(tool):
@@ -185,14 +188,17 @@ def main():
         shards = max(1, os.path.getsize(path) // shard_size) if extension(path) == 'zip' else 1
         tasks += [(store, path, shard, shards) for shard in range(shards)]
 
-    with Pool(args.jobs) as pool:
-        for done, (path, shard, count, errors) in enumerate(pool.imap_unordered(run_task, tasks), 1):
+    # A worker killed for running out of memory makes the executor raise BrokenProcessPool, a Pool would hang instead.
+    with ProcessPoolExecutor(args.jobs) as executor:
+        futures = [executor.submit(run_task, task) for task in tasks]
+        for done, future in enumerate(as_completed(futures), 1):
+            path, shard, count, errors = future.result()
             print(f'[{done}/{len(tasks)}] {path} #{shard}: {count} fonts, {errors} errors', flush=True)
 
-    with open(os.path.join(store, 'index.tsv'), 'w') as index:
+    with open(os.path.join(store, 'index.tsv'), 'wb') as index:
         for name in sorted(os.listdir(os.path.join(store, 'parts'))):
             if name.endswith('.tsv'):
-                with open(os.path.join(store, 'parts', name)) as part:
+                with open(os.path.join(store, 'parts', name), 'rb') as part:
                     shutil.copyfileobj(part, index)
 
 

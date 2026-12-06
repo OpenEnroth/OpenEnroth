@@ -113,8 +113,6 @@ struct EncodingMarker {
  * Every localization ships the same `items.txt`, and every one of them has swords in it. So the word for "sword",
  * in the localization's own encoding, identifies the encoding.
  *
- * English game data is 99.98% ASCII, so charset detection has nothing to go on.
- *
  * The English word can't be used as a marker, because the localized files keep an English "Skill Group" column and
  * have "sword" in them too. English is what we fall back to instead.
  */

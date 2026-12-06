@@ -606,3 +606,18 @@ UNIT_TEST(Encoding, SingleByteEncodingsDecodeEveryByte) {
 }
 
 
+
+UNIT_TEST(Encoding, TruncateUtf8) {
+    // Truncation should cut between characters, and count the size in the given encoding.
+    EXPECT_EQ(txt::truncateUtf8("abc", ENCODING_UTF8, 10), "abc");
+    EXPECT_EQ(txt::truncateUtf8("ЖЖЖ", ENCODING_UTF8, 5), "ЖЖ");
+    EXPECT_EQ(txt::truncateUtf8("ЖЖЖ", ENCODING_UTF8, 1), "");
+    EXPECT_EQ(txt::truncateUtf8("ЖЖЖ", ENCODING_WINDOWS_1251, 2), "ЖЖ");
+}
+
+UNIT_TEST(Encoding, FirstUtf8Character) {
+    // The first character should come back whole, or as U+FFFD if it can't be decoded.
+    EXPECT_EQ(txt::firstUtf8Character(""), U'\0');
+    EXPECT_EQ(txt::firstUtf8Character("Жук"), U'Ж');
+    EXPECT_EQ(txt::firstUtf8Character("\xFF" "abc"), U'\uFFFD');
+}

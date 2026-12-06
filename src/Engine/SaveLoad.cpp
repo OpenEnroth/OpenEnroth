@@ -13,6 +13,7 @@
 #include "Engine/PartyPlacement.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/LOD.h"
+#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/MapTable.h"
@@ -73,6 +74,8 @@ void loadGame(std::string_view fileName) {
     pNPCStats->pGroups = std::move(state.npcGroups);
     pMapDeltas = std::move(state.mapDeltas);
     currentSaveEncoding = state.extension.encoding;
+    if (currentSaveEncoding != engine->resources()->encoding())
+        currentSaveEncoding = ENCODING_UTF8; // Names from the game data might not fit the save's own encoding.
 
     // Patch up the game timer.
     gameTimer->setPaused(true); // We're loading the game now => game timer is paused.

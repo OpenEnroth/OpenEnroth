@@ -25,9 +25,11 @@ Font readFont(PathView path, TextEncoding encoding);
  */
 void writeFont(PathView path, const Font &font);
 
+void writeFile(PathView path, const Blob &data);
+
 /**
- * LOD fonts store text as color `1` and the shadow as color `2`, but a shadowless LOD font can store its letterforms
- * in the shadow color. MM7's `autonote` is such a font.
+ * Fonts converted from LOD keep text as color `1` and the shadow as color `2`, but a shadowless LOD font can store
+ * its letterforms in the shadow color. MM7's `autonote` is such a font.
  *
  * @param font                          Font to look at.
  * @return                              Color index that carries the letterforms.

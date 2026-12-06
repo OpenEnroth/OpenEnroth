@@ -43,10 +43,8 @@ struct SearchResult {
  *
  * Outline faces are rendered at the sizes around the one estimated from glyph heights, in mono plain and
  * emboldened, and in gray at several thresholds, optionally slanted too. Bitmap faces are rendered at each of their
- * strikes, in mono plain and emboldened. The rendered glyphs are aligned to the reference glyphs by their ink
- * centroids, the baseline once per font and the horizontal offset per glyph, and the alignment is then refined by a
- * pixel in each direction. The exhaustive search sweeps sizes, baselines and offsets instead. The score is the
- * number of pixels that differ.
+ * strikes, in mono plain and emboldened. The score of a render is the number of pixels that differ from the reference
+ * once the glyphs are aligned.
  *
  * @param references                    Fonts to look for.
  * @param paths                         Candidate font files.
@@ -54,5 +52,6 @@ struct SearchResult {
  * @param[out] failures                 Receives one line for every candidate that couldn't be read.
  * @return                              One result per reference.
  */
-std::vector<SearchResult> searchFonts(const std::vector<SearchReference> &references, const std::vector<std::string> &paths,
-                                      const SearchOptions &options, std::vector<std::string> *failures);
+std::vector<SearchResult> searchFonts(const std::vector<SearchReference> &references,
+                                      const std::vector<std::string> &paths, const SearchOptions &options,
+                                      std::vector<std::string> *failures);

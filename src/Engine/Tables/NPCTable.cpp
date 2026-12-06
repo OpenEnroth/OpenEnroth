@@ -294,24 +294,11 @@ static char32_t foldCase(char32_t c) {
     return c;
 }
 
-/**
- * @param name                          Name, UTF-8.
- * @return                              First character of `name`, `0` for an empty name, or U+FFFD if it can't be
- *                                      decoded.
- */
-static char32_t firstLetterOf(std::string_view name) {
-    if (name.empty())
-        return 0;
-
-    char32_t result = txt::encodedToUtf32(name.substr(0, 4), ENCODING_UTF8).front(); // UTF-8 takes up to 4 bytes.
-    if (result == U'\uFFFD')
-        MM_WARNING("Can't match \"{}\" to NPC names by its first letter, the letter can't be decoded", name);
-    return result;
-}
-
 //----- (00495366) --------------------------------------------------------
 const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, Sex gender) {
-    char32_t firstLetter = firstLetterOf(name);
+    char32_t firstLetter = txt::firstUtf8Character(name);
+    if (firstLetter == U'\uFFFD')
+        MM_WARNING("Can't match \"{}\" to NPC names by its first letter, the letter can't be decoded", name);
     int pickedName;
 
     // TODO(captainurist): Caching in kinda wrong? Revisit when working on #mm6.
@@ -325,7 +312,7 @@ const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, 
 
         std::vector<int> matches;
         for (int i = 0; i < static_cast<int>(names.size()); ++i)
-            if (!names[i].empty() && foldCase(firstLetterOf(names[i])) == foldCase(firstLetter))
+            if (!names[i].empty() && foldCase(txt::firstUtf8Character(names[i])) == foldCase(firstLetter))
                 matches.push_back(i);
 
         if (!matches.empty()) {

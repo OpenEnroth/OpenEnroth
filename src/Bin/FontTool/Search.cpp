@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cassert>
 #include <bit>
 #include <climits>
 #include <cmath>
@@ -19,10 +20,11 @@
 #include <vector>
 
 #include "Utility/Exception.h"
+#include "Utility/ScopeGuard.h"
 #include "Utility/String/Format.h"
 
 #include "FontFiles.h"
-#include "FreeType.h"
+#include "FreeTypeFace.h"
 
 static constexpr int MAX_GLYPH_WIDTH = 64; // Glyph rows are single `uint64_t`s.
 static constexpr int MAX_FACES_PER_FILE = 64; // Real collections have a handful of faces, more is a broken file.
@@ -49,6 +51,8 @@ struct Ink {
  */
 template<class Pixel>
 static Ink makeInk(int width, int rows, Pixel &&pixel) {
+    assert(width <= MAX_GLYPH_WIDTH);
+
     Ink result;
     result.rows.assign(rows, 0);
     int minX = INT_MAX, maxX = -1, minY = INT_MAX, maxY = -1;
@@ -201,6 +205,8 @@ struct CellScore {
  */
 static CellScore scoreCell(const Reference &reference, const std::vector<const CandidateGlyph *> &candidates,
                            bool exhaustive, int bound) {
+    assert(candidates.size() == reference.glyphs.size());
+
     std::vector<int> baselines;
     if (exhaustive) {
         for (int baseline = 0; baseline <= reference.height + 4; baseline++)
@@ -239,7 +245,8 @@ static CellScore scoreCell(const Reference &reference, const std::vector<const C
             int glyphDistance = referenceInk.pixels + candidate.ink.pixels;
             if (!candidate.tooWide && candidate.ink.pixels > 0) {
                 for (int dx = firstDx; dx <= lastDx; dx++)
-                    glyphDistance = std::min(glyphDistance, distance(referenceInk, candidate.ink, baselines[k] - candidate.top, dx));
+                    glyphDistance = std::min(glyphDistance,
+                                             distance(referenceInk, candidate.ink, baselines[k] - candidate.top, dx));
             }
             partial[k] += glyphDistance;
             best = std::min(best, partial[k]);
@@ -258,13 +265,15 @@ static CellScore scoreCell(const Reference &reference, const std::vector<const C
         const CandidateGlyph &candidate = *candidates[i];
         if (candidate.tooWide || candidate.ink.pixels == 0)
             continue;
-        result.exactWidths += candidate.ink.width == reference.glyphs[i].ink.width;
-        spacings[{reference.glyphs[i].inkStart - candidate.inkStart, reference.glyphs[i].advance - candidate.advance}]++;
+        const ReferenceGlyph &referenceGlyph = reference.glyphs[i];
+        result.exactWidths += candidate.ink.width == referenceGlyph.ink.width;
+        spacings[{referenceGlyph.inkStart - candidate.inkStart, referenceGlyph.advance - candidate.advance}]++;
     }
     if (spacings.empty())
         return result;
 
-    auto spacing = std::ranges::max_element(spacings, std::ranges::less(), [](const auto &pair) { return pair.second; });
+    auto spacing = std::ranges::max_element(spacings, std::ranges::less(),
+                                            [](const auto &pair) { return pair.second; });
     result.inkOffset = spacing->first.first;
     result.extraAdvance = spacing->first.second;
     result.exactSpacing = spacing->second;
@@ -333,11 +342,12 @@ class Searcher {
     }
 
     void searchFile(const FreeTypeLibrary &library, const std::string &path) {
-        FreeTypeFace first(library, path, 0);
+        Blob data = Blob::fromFile(path);
+        FreeTypeFace first(library, Blob::share(data), 0);
         int faceCount = std::min(first.faceCount(), MAX_FACES_PER_FILE);
         searchFace(first, path, 0);
         for (int faceIndex = 1; faceIndex < faceCount; faceIndex++) {
-            FreeTypeFace face(library, path, faceIndex);
+            FreeTypeFace face(library, Blob::share(data), faceIndex);
             searchFace(face, path, faceIndex);
         }
     }
@@ -377,8 +387,10 @@ class Searcher {
                 for (size_t r = 0; r < _references.size(); r++)
                     if (state.active[r])
                         all.push_back(r);
-                searchSize(face, strikes[strike], all, &state,
-                           {{.mode = RASTER_MONO, .threshold = 1}, {.mode = RASTER_MONO, .threshold = 1, .bold = true}});
+                searchSize(face, strikes[strike], all, &state, {
+                    {.mode = RASTER_MONO, .threshold = 1},
+                    {.mode = RASTER_MONO, .threshold = 1, .bold = true},
+                });
             }
         }
 
@@ -458,13 +470,19 @@ class Searcher {
         std::vector<CandidateGlyph> candidates(_characters.size());
 
         for (const Binarization &binarization : binarizations) {
-            std::vector<std::optional<RenderedGlyph>> &glyphs = rendered[static_cast<int>(binarization.mode)][binarization.oblique];
+            auto &glyphs = rendered[static_cast<int>(binarization.mode)][binarization.oblique];
             if (glyphs.empty())
                 for (char32_t c : _characters)
                     glyphs.push_back(face.render(c, binarization.mode, binarization.oblique));
 
-            for (size_t i = 0; i < _characters.size(); i++)
-                candidates[i] = glyphs[i] ? makeCandidateGlyph(makeInkMask(*glyphs[i], binarization.threshold, binarization.bold)) : CandidateGlyph();
+            for (size_t i = 0; i < _characters.size(); i++) {
+                if (glyphs[i]) {
+                    InkMask mask = makeInkMask(*glyphs[i], binarization.threshold, binarization.bold);
+                    candidates[i] = makeCandidateGlyph(mask);
+                } else {
+                    candidates[i] = CandidateGlyph();
+                }
+            }
 
             for (size_t r : references) {
                 const Reference &reference = _references[r];
@@ -505,8 +523,9 @@ class Searcher {
     std::vector<std::vector<size_t>> _characterIndices; // Reference index -> glyph index -> index in `_characters`.
 };
 
-std::vector<SearchResult> searchFonts(const std::vector<SearchReference> &references, const std::vector<std::string> &paths,
-                                      const SearchOptions &options, std::vector<std::string> *failures) {
+std::vector<SearchResult> searchFonts(const std::vector<SearchReference> &references,
+                                      const std::vector<std::string> &paths, const SearchOptions &options,
+                                      std::vector<std::string> *failures) {
     std::vector<Reference> prepared;
     for (const SearchReference &reference : references) {
         prepared.push_back(prepareReference(reference));
@@ -523,23 +542,24 @@ std::vector<SearchResult> searchFonts(const std::vector<SearchReference> &refere
     for (int t = 0; t < threadCount; t++)
         libraries.push_back(std::make_unique<FreeTypeLibrary>());
 
-    std::vector<std::thread> threads;
-    for (int t = 0; t < threadCount; t++) {
-        threads.emplace_back([&, &library = *libraries[t]] {
-            for (size_t i = next++; i < paths.size(); i = next++) {
-                if (i % 10000 == 0)
-                    fmt::println(stderr, "{}/{} fonts searched", i, paths.size());
-                try {
-                    searcher.searchFile(library, paths[i]);
-                } catch (const std::exception &e) {
-                    std::lock_guard lock(failuresMutex);
-                    failures->push_back(e.what());
+    {
+        std::vector<std::thread> threads;
+        MM_AT_SCOPE_EXIT(for (std::thread &thread : threads) thread.join());
+        for (int t = 0; t < threadCount; t++) {
+            threads.emplace_back([&, &library = *libraries[t]] {
+                for (size_t i = next++; i < paths.size(); i = next++) {
+                    try {
+                        if (i % 10000 == 0)
+                            fmt::println(stderr, "{}/{} fonts searched", i, paths.size());
+                        searcher.searchFile(library, paths[i]);
+                    } catch (const std::exception &e) {
+                        std::lock_guard lock(failuresMutex);
+                        failures->push_back(e.what());
+                    }
                 }
-            }
-        });
+            });
+        }
     }
-    for (std::thread &thread : threads)
-        thread.join();
 
     std::vector<SearchResult> result;
     for (size_t r = 0; r < prepared.size(); r++) {

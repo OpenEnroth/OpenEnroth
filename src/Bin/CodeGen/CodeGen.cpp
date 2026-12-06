@@ -35,6 +35,7 @@
 #include "Library/Serialization/EnumSerialization.h"
 
 #include "Utility/String/Ascii.h"
+#include "Utility/String/Encoding.h"
 #include "Utility/String/Format.h"
 #include "Utility/Exception.h"
 #include "Utility/UnicodeCrt.h"
@@ -549,17 +550,18 @@ int runLstrCodegen(const CodeGenOptions &options, ResourceManager *resourceManag
             enumName += std::isupper(text[0]) ? "_CAPITALIZED" : "_LOWERCASE";
         }
 
-        if (text.size() > 80) {
-            auto pos = text.find_last_of(",. ", 80);
-            if (pos != std::string_view::npos)
-                text = text.substr(0, pos) + "...";
+        std::u32string chars = txt::encodedToUtf32(text, ENCODING_UTF8);
+        if (chars.size() > 80) {
+            auto pos = chars.find_last_of(U",. ", 80);
+            if (pos != std::u32string::npos)
+                chars = chars.substr(0, pos) + U"...";
         }
 
-        for (char &c : text)
-            if (c < '\0' || c > '\x7f')
-                c = ' ';
+        for (char32_t &c : chars)
+            if (c > 0x7f)
+                c = U' ';
 
-        map.insert(id, enumName, "\"" + text + "\"");
+        map.insert(id, enumName, "\"" + txt::utf32ToEncoded(chars, ENCODING_UTF8) + "\"");
     }
 
     map.dump(stdout, "LSTR_");

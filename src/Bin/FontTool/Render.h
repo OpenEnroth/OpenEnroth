@@ -5,7 +5,7 @@
 
 #include "Library/Font/Font.h"
 
-#include "FreeType.h"
+#include "FreeTypeFace.h"
 
 /**
  * How to turn an outline font into a bitmap font.

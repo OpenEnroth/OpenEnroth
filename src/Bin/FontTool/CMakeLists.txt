@@ -5,7 +5,7 @@ set(BIN_FONTTOOL_SOURCES
         FontFiles.cpp
         FontTool.cpp
         FontToolOptions.cpp
-        FreeType.cpp
+        FreeTypeFace.cpp
         Generate.cpp
         Render.cpp
         Search.cpp
@@ -15,7 +15,7 @@ set(BIN_FONTTOOL_HEADERS
         Diff.h
         FontFiles.h
         FontToolOptions.h
-        FreeType.h
+        FreeTypeFace.h
         Generate.h
         Render.h
         Search.h

@@ -789,16 +789,16 @@ static std::string rawString(const std::array<char, N> &src) {
 /**
  * @param header                        Save header.
  * @param party                         Save party.
- * @return                              Names stored in the save, concatenated as raw bytes, for detecting the
+ * @return                              Names stored in the save, raw bytes separated by spaces, for detecting the
  *                                      encoding of a legacy save.
  */
 static std::string legacySaveNames(const SaveGameHeader_MM7 &header, const Party_MM7 &party) {
     // TODO(captainurist): Can also use actor names from level deltas.
     std::string result = rawString(header.name);
     for (int i = 0; i < 4; i++)
-        result += rawString(party.characters[i].name);
-    result += rawString(party.hireling1Name);
-    result += rawString(party.hireling2Name);
+        result += ' ' + rawString(party.characters[i].name);
+    result += ' ' + rawString(party.hireling1Name);
+    result += ' ' + rawString(party.hireling2Name);
     return result;
 }
 
@@ -818,7 +818,8 @@ static SaveGameExtension readSaveExtension(const Blob &extension, std::string_vi
 }
 
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst) {
-    dst->extension = readSaveExtension(src.extension, src.extension ? std::string() : legacySaveNames(src.header, src.party));
+    std::string legacyNames = src.extension ? std::string() : legacySaveNames(src.header, src.party);
+    dst->extension = readSaveExtension(src.extension, legacyNames);
     if (!src.extension)
         MM_INFO("Savegame encoding '{}' detected.", toString(dst->extension.encoding));
 

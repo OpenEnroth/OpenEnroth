@@ -113,7 +113,8 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
                 bool hasA = indexA != -1 && cx < widthA && y < a.height() && a.image(indexA)[y][cx] == inkA;
                 bool hasB = indexB != -1 && cx < widthB && y < b.height() && b.image(indexB)[y][cx] == inkB;
                 if (hasA || hasB)
-                    fill(image, x + cx, GAP + 2 * (height + GAP) + y, scale, hasA && hasB ? BOTH : hasA ? ONLY_A : ONLY_B);
+                    fill(image, x + cx, GAP + 2 * (height + GAP) + y, scale,
+                         hasA && hasB ? BOTH : hasA ? ONLY_A : ONLY_B);
             }
         }
 

@@ -169,4 +169,20 @@ std::string utf32ToEncoded(std::u32string_view str, TextEncoding encoding);
  */
 char32_t encodedToChar32(char c, TextEncoding encoding);
 
+/**
+ * @param utf8                          UTF-8 string.
+ * @param encoding                      Encoding to measure the string in.
+ * @param maxEncodedSize                Size limit, in bytes of `encoding`.
+ * @return                              Longest prefix of `utf8` that takes at most `maxEncodedSize` bytes in
+ *                                      `encoding`, cut between characters.
+ */
+std::string truncateUtf8(std::string_view utf8, TextEncoding encoding, size_t maxEncodedSize);
+
+/**
+ * @param utf8                          UTF-8 string.
+ * @return                              First character of `utf8`, U+FFFD if it can't be decoded, or zero if `utf8`
+ *                                      is empty.
+ */
+char32_t firstUtf8Character(std::string_view utf8);
+
 } // namespace txt

@@ -1,6 +1,5 @@
 #include "KeyboardInputHandler.h"
 
-#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -345,11 +344,13 @@ void Io::KeyboardInputHandler::GenerateInputActions() {
 }
 
 //----- (00459E5A) --------------------------------------------------------
-void Io::KeyboardInputHandler::StartTextInput(TextInputType type, int max_string_len, GUIWindow *window) {
+void Io::KeyboardInputHandler::StartTextInput(TextInputType type, int max_string_len, GUIWindow *window,
+                                              TextEncoding encoding) {
     pPressedKeysBuffer.clear();
     inputType = type;
 
     this->max_input_string_len = max_string_len;
+    this->inputEncoding = encoding;
     this->window = window;
 
     if (window != nullptr)
@@ -384,21 +385,25 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
         if (inputType != TEXT_INPUT_TEXT && inputType != TEXT_INPUT_NUMBER)
             return false;
 
+        auto hasRoom = [&] {
+            size_t size = txt::utf8ToEncoded(pPressedKeysBuffer, inputEncoding).size();
+            return size < static_cast<size_t>(max_input_string_len);
+        };
+
         if (key == PlatformKey::KEY_BACKSPACE) {
-            while (!pPressedKeysBuffer.empty()) { // Removes a whole UTF-8 character, continuation bytes first.
-                uint8_t last = pPressedKeysBuffer.back();
-                pPressedKeysBuffer.pop_back();
-                if ((last & 0xC0) != 0x80)
-                    break;
+            std::u32string text = txt::encodedToUtf32(pPressedKeysBuffer, ENCODING_UTF8);
+            if (!text.empty()) {
+                text.pop_back();
+                pPressedKeysBuffer = txt::utf32ToEncoded(text, ENCODING_UTF8);
             }
         } else if (key == PlatformKey::KEY_RETURN) {
             SetWindowInputStatus(WINDOW_INPUT_CONFIRMED);
         } else if (key == PlatformKey::KEY_ESCAPE) {
             SetWindowInputStatus(WINDOW_INPUT_NONE);
-        } else if (key == PlatformKey::KEY_SPACE && pPressedKeysBuffer.size() < this->max_input_string_len) {
+        } else if (key == PlatformKey::KEY_SPACE && hasRoom()) {
             if (inputType == TEXT_INPUT_TEXT)
                 pPressedKeysBuffer.push_back(' ');
-        } else if (key == PlatformKey::KEY_CHAR && pPressedKeysBuffer.size() < this->max_input_string_len) {
+        } else if (key == PlatformKey::KEY_CHAR && hasRoom()) {
             if (inputType == TEXT_INPUT_TEXT) {
                 pPressedKeysBuffer.push_back(c);
             } else if (inputType == TEXT_INPUT_NUMBER && isdigit(c)) {
@@ -423,7 +428,7 @@ const std::string &Io::KeyboardInputHandler::GetTextInput() const {
 }
 
 void Io::KeyboardInputHandler::SetTextInput(std::string_view text) {
-    pPressedKeysBuffer = text;
+    pPressedKeysBuffer = txt::truncateUtf8(text, inputEncoding, max_input_string_len);
 }
 
 bool Io::KeyboardInputHandler::IsRunKeyToggled() const {

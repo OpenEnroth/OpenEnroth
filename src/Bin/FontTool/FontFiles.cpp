@@ -33,7 +33,10 @@ void writeFont(PathView path, const Font &font) {
     if (extension != ".png" && extension != ".oef")
         throw Exception("Can't write a font to '{}', only .oef and .png are supported", path.displayString());
 
-    Blob data = extension == ".png" ? png::encode(renderFontSheet(font)) : oef::encode(font);
+    writeFile(path, extension == ".png" ? png::encode(renderFontSheet(font)) : oef::encode(font));
+}
+
+void writeFile(PathView path, const Blob &data) {
     FileOutputStream output(path);
     output.write(data);
     output.close();

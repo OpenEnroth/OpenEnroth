@@ -25,13 +25,15 @@
 
 #include "Diff.h"
 #include "FontFiles.h"
-#include "FreeType.h"
+#include "FreeTypeFace.h"
 #include "Generate.h"
 #include "Render.h"
 #include "Search.h"
 #include "Shadow.h"
 
-static constexpr std::string_view FONT_EXTENSIONS[] = {".ttf", ".otf", ".ttc", ".otc", ".tt", ".pfb", ".pfa", ".fon", ".fnt", ".dfont", ".woff"};
+static constexpr std::string_view FONT_EXTENSIONS[] = {
+    ".ttf", ".otf", ".ttc", ".otc", ".tt", ".pfb", ".pfa", ".fon", ".fnt", ".dfont", ".woff"
+};
 
 static std::u32string range(char32_t first, char32_t last) {
     std::u32string result;
@@ -58,10 +60,7 @@ static std::u32string textOr(const std::string &text, std::u32string fallback) {
 }
 
 static void writePng(PathView path, const RgbaImage &image) {
-    Blob data = png::encode(image);
-    FileOutputStream output(path);
-    output.write(data);
-    output.close();
+    writeFile(path, png::encode(image));
 }
 
 static int runConvert(const FontToolOptions &options) {
@@ -77,7 +76,8 @@ static int runMerge(const FontToolOptions &options) {
     FontBuilder builder(fonts[0].height());
     for (size_t i = 0; i < fonts.size(); i++) {
         if (fonts[i].height() != builder.height())
-            throw Exception("Can't merge '{}' of height {} into a font of height {}", options.inputs[i], fonts[i].height(), builder.height());
+            throw Exception("Can't merge '{}' of height {} into a font of height {}", options.inputs[i],
+                            fonts[i].height(), builder.height());
         for (int j = 0; j < fonts[i].size(); j++)
             if (!builder.supports(fonts[i].character(j)))
                 builder.add(fonts[i].character(j), fonts[i].metrics(j), fonts[i].image(j));
@@ -89,7 +89,7 @@ static int runMerge(const FontToolOptions &options) {
 
 static int runRender(const FontToolOptions &options) {
     FreeTypeLibrary library;
-    FreeTypeFace face(library, options.input, options.faceIndex);
+    FreeTypeFace face(library, Blob::fromFile(options.input), options.faceIndex);
 
     if (face.isScalable()) {
         if (!face.setPixelSize(options.render.ppem))
@@ -109,7 +109,8 @@ static int runRender(const FontToolOptions &options) {
         for (int i = 0; i < font.size(); i++) {
             const GlyphMetrics &old = font.metrics(i);
             auto [metrics, image] = reshadow(old, font.image(i), font.height(), options.shadow);
-            metrics.rightSpacing = old.leftSpacing + old.width + old.rightSpacing - metrics.leftSpacing - metrics.width; // The ink offset and extra advance already leave room for the shadow.
+            // The ink offset and extra advance already leave room for the shadow.
+            metrics.rightSpacing = old.leftSpacing + old.width + old.rightSpacing - metrics.leftSpacing - metrics.width;
             builder.add(font.character(i), metrics, image);
         }
         font = std::move(builder).build();
@@ -164,9 +165,12 @@ static int runSearch(const FontToolOptions &options) {
         collectFonts(Path(PathView(input)), &paths);
     if (!options.listPath.empty()) {
         Blob list = Blob::fromFile(options.listPath);
-        for (std::string_view line : split(list.str()).by('\n'))
+        for (std::string_view line : split(list.str()).by('\n')) {
+            if (line.ends_with('\r'))
+                line.remove_suffix(1); // Lists written on Windows end their lines with CRLF.
             if (std::string_view path = trim(line); !path.empty())
                 paths.emplace_back(path);
+        }
     }
     fmt::println(stderr, "Searching {} font files for {} reference fonts.", paths.size(), references.size());
 

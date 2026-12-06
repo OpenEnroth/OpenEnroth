@@ -10,7 +10,6 @@ set(RESOURCE_SOURCES
         fonts/comic.oef
         fonts/create.oef
         fonts/endgame.oef
-        fonts/legal.oef
         fonts/lucida.oef
         fonts/quick.oef
         fonts/smallnum.oef

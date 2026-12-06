@@ -78,13 +78,7 @@ void snapshot(const std::string &src, std::array<char, N> *dst, EncodingTag enco
         memset(dst->data(), 0, N);
         memcpy(dst->data(), src.data(), std::min(src.size(), N - 1));
     } else {
-        std::string encoded = txt::utf8ToEncoded(src, *encoding);
-        if (*encoding == ENCODING_UTF8 && encoded.size() > N - 1) {
-            size_t size = N - 1;
-            while (size > 0 && (static_cast<uint8_t>(encoded[size]) & 0xC0) == 0x80)
-                size--; // Cut before a character, not in the middle of one.
-            encoded.resize(size);
-        }
+        std::string encoded = txt::utf8ToEncoded(txt::truncateUtf8(src, *encoding, N - 1), *encoding);
         snapshot(encoded, dst, tags::encoding(ENCODING_BYTES));
     }
 }

@@ -1,7 +1,8 @@
-#include "FreeType.h"
+#include "FreeTypeFace.h"
 
 #include <cmath>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include FT_OUTLINE_H
@@ -24,12 +25,17 @@ FreeTypeLibrary::~FreeTypeLibrary() {
     FT_Done_FreeType(_library);
 }
 
-FreeTypeFace::FreeTypeFace(const FreeTypeLibrary &library, const std::string &path, int faceIndex) :
-    _data(Blob::fromFile(path)) {
-    // FT_New_Face opens paths in the ANSI code page on Windows, so the file is read here instead.
+FreeTypeFace::FreeTypeFace(const FreeTypeLibrary &library, Blob data, int faceIndex) : _data(std::move(data)) {
+    // FT_New_Face opens paths in the ANSI code page on Windows, so faces are opened from memory instead.
     if (FT_Error error = FT_New_Memory_Face(library.get(), static_cast<const FT_Byte *>(_data.data()), _data.size(),
                                             faceIndex, &_face))
-        throw Exception("Couldn't open font '{}': {}", path, errorString(error));
+        throw Exception("Couldn't open font '{}': {}", _data.displayPath(), errorString(error));
+
+    // FreeType only selects a Unicode character map by itself, and Windows bitmap fonts don't have one.
+    if (!_face->charmap) {
+        FT_Done_Face(_face);
+        throw Exception("Font '{}' has no Unicode character map", _data.displayPath());
+    }
 }
 
 FreeTypeFace::~FreeTypeFace() {
