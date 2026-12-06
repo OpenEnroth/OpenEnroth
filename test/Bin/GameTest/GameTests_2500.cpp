@@ -25,6 +25,7 @@
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Chest.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
@@ -936,6 +937,54 @@ GAME_TEST(Issues, Issue2786b) {
     EXPECT_CONTAINS(soundNames(soundsTape), "GM228d"); // The caster's voice, the next character's is "hm428a".
     for (int i = 1; i < 4; i++)
         EXPECT_MISSES(portraitTape.slice(i), PORTRAIT_NO); // The casting portrait hides the caster's in the same frame.
+}
+
+GAME_TEST(Issues, Issue2786c) {
+    // A chest opened with Telekinesis checked the next character's Disarm Trap, not the caster's.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto hpTape = tapes.totalHp();
+    auto screenTape = tapes.screen();
+    auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    prepareForBattleTest({{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_GOBLIN}});
+    engine->config->debug.AllMagic.setValue(true);
+    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
+    test.startTaping();
+    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+    game.tick();
+    game.pointMouseAtFace(3887);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_CONTAINS(activeTape, 1);
+    ASSERT_EQ(trappedTape, tape(true, false));
+    EXPECT_EQ(hpTape.delta(), 0);
+    EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
+}
+
+GAME_TEST(Issues, Issue2786d) {
+    // A chest opened with Telekinesis stayed shut when nobody but the caster could act.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto screenTape = tapes.screen();
+    auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    prepareForBattleTest();
+    engine->config->debug.AllMagic.setValue(true);
+    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
+    test.startTaping();
+    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+    game.tick();
+    game.pointMouseAtFace(3887);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_CONTAINS(activeTape, -1);
+    ASSERT_EQ(trappedTape, tape(true, false));
+    EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
 }
 
 GAME_TEST(Issues, Issue2789) {
