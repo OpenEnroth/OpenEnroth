@@ -88,7 +88,7 @@ class TsvReader : public ViewInterface<TsvReader> {
     size_t _pos = 0; // Offset of the next line in `_data`.
     size_t _lineNumber = 0; // 1-based number of the current line.
     std::string_view _line;
-    bool _blank = false; // Whether all cells of the current line are empty.
+    bool _blank = false; // Whether all cells of the current line are empty or hold only spaces.
     std::vector<std::string_view> _cells;
     /** Holds the unquoted text of the cells that needed un-doubling, which is a rarity. A deque because
      * references into it must survive the pushes that happen while the rest of the line is parsed. */
