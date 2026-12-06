@@ -151,6 +151,21 @@ GAME_TEST(Issues, Issue3015b) {
     }
 }
 
+GAME_TEST(Issues, Issue3015c) {
+    // A huge spawn_count_multiplier crashed the game on too many monsters in view, or hung map loading.
+    for (float multiplier : {20.0f, 100.0f}) {
+        SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
+        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        engine->config->gameplay.MaxActors.setValue(5000);
+        engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
+        auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        EXPECT_EQ(actorCountTape, tape(912));
+    }
+}
+
 GAME_TEST(Issues, Issue3038) {
     // A sparkle over a portrait kept playing after a new game was started.
     auto animTape = tapes.custom([] { return EngineIocContainer::ResolveSpellFxRenderer()->pCharacterBuffs[0].bRender != 0; });
