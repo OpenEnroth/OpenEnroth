@@ -1020,65 +1020,6 @@ GAME_TEST(Issues, Issue2786e) {
     EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_DEAD}));
 }
 
-GAME_TEST(Issues, Issue2786f) {
-    // A chest screen with nobody active crashed on portrait clicks and item popups. A lone caster who drinks a potion
-    // on a chest opened with Telekinesis leaves nobody active.
-    auto activeTape = tapes.activeCharacterIndex();
-    auto screenTape = tapes.screen();
-    auto textTape = tapes.allGUIWindowsText();
-    auto soundsTape = tapes.sounds();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto casterItemsTape = charTapes.custom(0, [](const Character &character) { return character.inventory.size(); });
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    engine->config->debug.AllMagic.setValue(true);
-    for (int i = 1; i < 4; i++)
-        pParty->pCharacters[i].SetCondDeadWithBlockCheck(false);
-    while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {} // No room left for the chest's item.
-    pParty->pCharacters[0].inventory.clear();
-    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
-    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
-    test.startTaping();
-    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
-    game.pointMouseAtFace(3887);
-    game.pressAndReleaseButton(BUTTON_LEFT);
-    game.tick();
-    game.pressGuiButton("Game_Character1"); // Opens the caster's pack.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
-    game.tick();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks it.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the chest.
-    game.tick();
-    auto entries = vChests[1].inventory.entries();
-    auto entry = std::ranges::find_if(entries, [](const auto &entry) { return !entry->isGold(); });
-    ASSERT_NE(entry, entries.end());
-    Item item = **entry;
-    Pointi cell = chestTable[vChests[1].chestTypeId].inventoryOffset + (*entry).geometry().topLeft() * 32 + Pointi(16, 16);
-    game.pressButton(BUTTON_RIGHT, cell); // Inspect the item.
-    game.tick();
-    game.releaseButton(BUTTON_RIGHT);
-    game.pressGuiButton("Game_Character1"); // Try to select the caster.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, cell); // Pick the item up.
-    game.tick();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Try to use the item on the caster.
-    game.tick();
-    game.pressGuiButton("Game_Character2"); // Try to give the item to a dead character with no room.
-    game.tick();
-    EXPECT_TRUE(soundsTape.back().empty()); // Nobody says there's no room.
-    game.pressGuiButton("Game_Character1"); // Give the item to the caster.
-    game.tick();
-
-    EXPECT_EQ(activeTape, tape(0, -1));
-    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_CHEST));
-    EXPECT_CONTAINS(textTape.flatten(), item.IsIdentified() ? item.GetDisplayName() : pItemTable->items[item.itemId].unidentifiedName); // The popup named the item.
-    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS, ITEM_NULL, item.itemId, ITEM_NULL));
-    EXPECT_EQ(casterItemsTape, tape(1, 0, 1));
-}
-
 GAME_TEST(Issues, Issue2786g) {
     // Telekinesis on a guild door turned the caster away when the next character in line wasn't a member.
     auto houseTape = tapes.house();

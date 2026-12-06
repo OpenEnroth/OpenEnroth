@@ -541,9 +541,9 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
             return;
         }
 
-        if (!player->CanAct() && pParty->hasActiveCharacter())
+        if (!player->CanAct())
             player = &pParty->activeCharacter();
-        if (player->CanAct())
+        if (player->CanAct() || !pParty->activeCharacter().CanAct())
             player->playReaction(SPEECH_NO_ROOM);
     }
 
@@ -566,8 +566,6 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         return;
 
     if (current_screen_type == SCREEN_CHEST) {
-        if (!pParty->hasActiveCharacter())
-            return;
         if (pParty->activeCharacterIndex() == uPlayerID) {
             current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
             current_screen_type = SCREEN_CHEST_INVENTORY;
