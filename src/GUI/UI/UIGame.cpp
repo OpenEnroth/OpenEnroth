@@ -541,10 +541,9 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
             return;
         }
 
-        if (!player->CanAct())
+        if (!player->CanAct() && pParty->hasActiveCharacter())
             player = &pParty->activeCharacter();
-        if (player->CanAct() || !pParty->activeCharacter().CanAct())
-            player->playReaction(SPEECH_NO_ROOM);
+        player->playReaction(SPEECH_NO_ROOM);
     }
 
     if (current_screen_type == SCREEN_GAME) {
@@ -566,6 +565,11 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         return;
 
     if (current_screen_type == SCREEN_CHEST) {
+        if (!pParty->hasActiveCharacter()) {
+            if (player->CanAct())
+                pParty->setActiveCharacterIndex(uPlayerID); // Recovering or not, as this screen pauses recovery.
+            return;
+        }
         if (pParty->activeCharacterIndex() == uPlayerID) {
             current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
             current_screen_type = SCREEN_CHEST_INVENTORY;
