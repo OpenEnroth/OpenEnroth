@@ -3,10 +3,16 @@
 #include <cassert>
 #include <vector>
 
+#include "Testing/Game/TestController.h"
+
+#include "Application/GameConfig.h"
+
+#include "Engine/Components/Control/EngineController.h"
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Party.h"
+#include "Engine/Random/RandomEnums.h"
 
 static int faceForRace(Race race) {
     switch (race) {
@@ -53,6 +59,17 @@ void prepareForBattleTest(const std::vector<CharacterPreset> &presets) {
         c.health = c.GetMaxHealth();
         c._stats[ATTRIBUTE_LUCK] = 0; // We don't want luck rolls that decrease damage dealt.
     }
+}
+
+void prepareForArmageddonTest(EngineController &game, TestController &test, const std::vector<CharacterPreset> &presets) {
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER);
+
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    prepareForBattleTest(presets);
+    engine->config->debug.NoActors.setValue(false);
 }
 
 float heightAboveFloor(const Actor &actor) {

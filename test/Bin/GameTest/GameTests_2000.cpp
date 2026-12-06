@@ -165,14 +165,7 @@ GAME_TEST(Issues, Issue2003c) {
     // In turn-based mode monsters that armageddon threw up got up in mid-air. Outside the turn queue they got up once their pain
     // ran out and fidgeted on the way down. In the queue they got up on their turn and at the end of every round, and stopped dead
     // in the air each time.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
-
-    engine->config->debug.NoActors.setValue(true);
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    prepareForBattleTest();
-    engine->config->debug.NoActors.setValue(false);
+    prepareForArmageddonTest(game, test);
 
     // One titan far enough from the party to stay out of the turn queue, one close enough to be in it. Armageddon
     // doesn't throw flying monsters, the angel out of the queue only gets hurt.
@@ -218,14 +211,7 @@ GAME_TEST(Issues, Issue2003c) {
 
 GAME_TEST(Issues, Issue2003d) {
     // A grandmaster mace should paralyze a monster that armageddon has thrown into the air.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
-
-    engine->config->debug.NoActors.setValue(true);
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    prepareForBattleTest({{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_HUMAN}});
-    engine->config->debug.NoActors.setValue(false);
+    prepareForArmageddonTest(game, test, {{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_HUMAN}});
 
     Character &maceman = pParty->pCharacters[1];
     maceman.inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_MACE));
@@ -244,14 +230,7 @@ GAME_TEST(Issues, Issue2003d) {
 
 GAME_TEST(Issues, Issue2003e) {
     // A monster that armageddon has thrown into the air should keep the party on alert.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
-
-    engine->config->debug.NoActors.setValue(true);
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    prepareForBattleTest();
-    engine->config->debug.NoActors.setValue(false);
+    prepareForArmageddonTest(game, test);
 
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
 
@@ -268,14 +247,7 @@ GAME_TEST(Issues, Issue2003e) {
 
 GAME_TEST(Issues, Issue2003f) {
     // Resting should put a monster that armageddon has thrown back where it stood.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
-
-    engine->config->debug.NoActors.setValue(true);
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    prepareForBattleTest();
-    engine->config->debug.NoActors.setValue(false);
+    prepareForArmageddonTest(game, test);
 
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Too far to keep the party from resting.
 
@@ -299,14 +271,7 @@ GAME_TEST(Issues, Issue2003f) {
 
 GAME_TEST(Issues, Issue2003g) {
     // Hitting a peasant should turn its fellow peasants against the party also while armageddon has them in the air.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Armageddon pushes by a fixed amount per frame, at 100ms frames gravity wins and nobody takes off.
-
-    engine->config->debug.NoActors.setValue(true);
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    prepareForBattleTest({{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_HUMAN}});
-    engine->config->debug.NoActors.setValue(false);
+    prepareForArmageddonTest(game, test, {{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_HUMAN}});
 
     int victimId = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
     int fellowId = game.spawnMonster(pParty->pos + Vec3f(600, 900, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
