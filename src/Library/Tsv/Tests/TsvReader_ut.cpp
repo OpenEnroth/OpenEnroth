@@ -121,6 +121,20 @@ UNIT_TEST(TsvReader, Trimming) {
     }
 }
 
+UNIT_TEST(TsvReader, KeptSpacesStayAroundCells) {
+    // A reader made with TSV_SPACES_KEPT should trim no cell, and should still unquote the quoted ones.
+    TsvReader reader(" a \t\" b \"\t 42\r\n", {}, TSV_SPACES_KEPT);
+
+    size_t count = 0;
+    for (TsvLine cells : reader) {
+        count++;
+        EXPECT_EQ(cells[0], " a ");
+        EXPECT_EQ(cells[1], " b ");
+        EXPECT_EQ(cells[2], " 42");
+    }
+    EXPECT_EQ(count, 1);
+}
+
 UNIT_TEST(TsvReader, QuotedCellsKeepTheirSpaces) {
     // A quoted cell should keep the spaces inside its quotes, and lose the ones outside them.
     TsvReader reader("\" a \"\t \" b\" \r\n");
