@@ -46,5 +46,6 @@ std::string FileSystemException::formatMessage(FileSystemError error, std::strin
 }
 
 [[noreturn]] void FileSystemException::raise(const FileSystem *fs, FileSystemError error, NormalPathView path) {
-    throw FileSystemException(error, fs->displayPath(path), fs->displayPath(NormalPathView()));
+    std::string rootDisplayPath = path.isAccessible() ? std::string() : fs->displayPath(NormalPathView());
+    throw FileSystemException(error, fs->displayPath(path), rootDisplayPath);
 }
