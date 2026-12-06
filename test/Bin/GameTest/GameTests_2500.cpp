@@ -370,13 +370,13 @@ GAME_TEST(Prs, Pr2610) {
     auto houseTape = tapes.house();
     auto dialogueTape = tapes.dialogueType();
     auto textTape = tapes.allGUIWindowsText();
-    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     test.startTaping();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // Facing the weapon shop door.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    pParty->standartItemsInShops[HOUSE_WEAPON_SHOP_EMERALD_ISLAND].fill({}); // The party bought everything.
+    // Shops start a new game empty, and Buy stocks one only once its restock time has passed.
     pParty->PartyTimes.shopNextRefreshTime[HOUSE_WEAPON_SHOP_EMERALD_ISLAND] = pParty->GetPlayingTime() + Duration::fromDays(3);
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
