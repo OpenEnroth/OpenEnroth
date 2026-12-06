@@ -159,10 +159,11 @@ class LayoutBox {
     virtual void layoutChildren() {}
 
     /**
-     * Lets a derived class drop what it stores for a child. `removeChild()` calls this while the child is still
-     * in `children()`.
+     * Lets a derived class drop what it stores for a child. `removeChild()` calls this once the child is out of
+     * `children()`. That can be from the destructor of the child, so a layout that owns children as members has to
+     * declare them after the data that this function touches.
      *
-     * @param index                     Index of the child in `children()`.
+     * @param index                     Index that the child had in `children()`.
      */
     virtual void childRemoved(size_t index) {}
 

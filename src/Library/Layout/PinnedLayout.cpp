@@ -11,6 +11,8 @@ void PinnedLayout::addChild(const Recti &geometry, LayoutBox *child) {
 }
 
 LayoutBox::Sizes PinnedLayout::calculateSizes() const {
+    assert(_geometries.size() == children().size());
+
     Sizei size;
     for (size_t i = 0; i < children().size(); i++) {
         if (!children()[i]->isVisible())
@@ -23,6 +25,8 @@ LayoutBox::Sizes PinnedLayout::calculateSizes() const {
 }
 
 void PinnedLayout::layoutChildren() {
+    assert(_geometries.size() == children().size());
+
     for (size_t i = 0; i < children().size(); i++)
         if (children()[i]->isVisible())
             children()[i]->layout(_geometries[i]);

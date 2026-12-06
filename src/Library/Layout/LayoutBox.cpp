@@ -14,9 +14,10 @@ void LayoutBox::removeChild(LayoutBox *child) {
     auto pos = std::ranges::find(_children, child);
     assert(pos != _children.end());
 
-    childRemoved(pos - _children.begin());
+    size_t index = pos - _children.begin();
     _children.erase(pos);
     child->_parent = nullptr;
+    childRemoved(index);
     invalidate();
 }
 
