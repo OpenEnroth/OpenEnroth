@@ -14,6 +14,7 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
     target_link_libraries(LodTool PUBLIC
             library_lod
             library_lod_formats
+            library_font
             library_image
             library_magic
             library_cli

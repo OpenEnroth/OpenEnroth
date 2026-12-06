@@ -5,6 +5,8 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Binary/CommonSerialization.h"
+#include "Library/Font/FontBuilder.h"
+#include "Library/Font/Oef.h"
 #include "Library/Magic/Magic.h"
 
 #include "Utility/Memory/Blob.h"
@@ -42,4 +44,9 @@ UNIT_TEST(Magic, Bink) {
     EXPECT_EQ(magic(header("BIGf", 92, 0, 100)), MAGIC_UNRECOGNIZED);
     EXPECT_EQ(magic(header("BIKf", 93, 0, 100)), MAGIC_UNRECOGNIZED);
     EXPECT_EQ(magic(header("BIKf", 35, 0, 43)), MAGIC_UNRECOGNIZED);
+}
+
+UNIT_TEST(Magic, OeFont) {
+    // OpenEnroth fonts are recognized by their header.
+    EXPECT_EQ(magic(oef::encode(FontBuilder(8).build())), MAGIC_OE_FONT);
 }
