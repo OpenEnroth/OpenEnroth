@@ -945,6 +945,7 @@ GAME_TEST(Issues, Issue2786c) {
     auto activeTape = tapes.activeCharacterIndex();
     auto hpTape = tapes.totalHp();
     auto screenTape = tapes.screen();
+    auto soundsTape = tapes.sounds();
     auto trappedTape = tapes.custom([] { return vChests[1].Trapped(); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
@@ -961,6 +962,7 @@ GAME_TEST(Issues, Issue2786c) {
     ASSERT_EQ(trappedTape, tape(true, false));
     EXPECT_EQ(hpTape.delta(), 0); // The trap didn't go off.
     EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
+    EXPECT_CONTAINS(soundNames(soundsTape), "GM201a"); // The caster's voice.
 }
 
 GAME_TEST(Issues, Issue2786d) {
@@ -1233,6 +1235,30 @@ GAME_TEST(Issues, Issue2786l) {
     EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY));
     EXPECT_EQ(queueHeadTape, tape(Pid::character(0), Pid(OBJECT_Actor, goblin->id))); // The goblin keeps its turn.
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS)); // The potion stays in hand.
+}
+
+GAME_TEST(Issues, Issue2786m) {
+    // The caster should react to a chest trap set off with Telekinesis.
+    auto hpTape = tapes.totalHp();
+    auto portraitTape = charTapes.portraits();
+    auto trappedTape = tapes.custom([] { return vChests[3].Trapped(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.AllMagic.setValue(true);
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-672, 2360, 0), 0, -20); // Facing chest 3, trapped.
+    test.startTaping();
+    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+    game.pointMouseAtFace(1953);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick(20); // The reaction comes two seconds after the blast.
+
+    ASSERT_EQ(trappedTape, tape(true, false));
+    EXPECT_LT(hpTape.delta(), 0); // The trap went off.
+    EXPECT_CONTAINS(portraitTape.slice(0), PORTRAIT_42);
+    for (int i = 1; i < 4; i++) {
+        EXPECT_MISSES(portraitTape.slice(i), PORTRAIT_41);
+        EXPECT_MISSES(portraitTape.slice(i), PORTRAIT_42);
+    }
 }
 
 GAME_TEST(Issues, Issue2789) {
