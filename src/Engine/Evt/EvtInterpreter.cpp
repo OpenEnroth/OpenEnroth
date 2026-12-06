@@ -271,7 +271,6 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                     engine->_messageQueue->clear();
                     current_screen_type = SCREEN_GAME;
                     pDialogueWindow = nullptr;
-                    pParty->switchToNextActiveCharacter();
                 }
                 return {EVT_FLOW_STOP};
             }

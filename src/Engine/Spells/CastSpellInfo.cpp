@@ -1,6 +1,7 @@
 #include "CastSpellInfo.h"
 
 #include <memory>
+#include <utility>
 #include <vector>
 #include <string>
 
@@ -83,6 +84,25 @@ static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
 }
 
 /**
+ * Starts a caster's recovery from a spell, and in turn-based mode ends their turn.
+ *
+ * @param caster                        Character who cast the spell.
+ * @param recoveryTime                  Recovery from the spell's table, before the real-time multipliers.
+ */
+static void chargeSpellRecovery(Character &caster, Duration recoveryTime) {
+    if (pParty->bTurnBasedModeOn) {
+        pParty->pTurnBasedCharacterRecoveryTimes[caster.characterIndex()] = recoveryTime;
+
+        caster.SetRecoveryTime(recoveryTime);
+
+        if (enchantingActiveCharacter == -1)
+            pTurnEngine->ApplyPlayerAction();
+    } else {
+        caster.SetRecoveryTime(debug_combat_recovery_mul * flt_debugrecmod3 * recoveryTime);
+    }
+}
+
+/**
  * Set recovery time for spell casting
  */
 static void setSpellRecovery(CastSpellInfo *pCastSpell,
@@ -94,17 +114,7 @@ static void setSpellRecovery(CastSpellInfo *pCastSpell,
         recoveryTime = 0_ticks;
 
     Character *pPlayer = &pParty->pCharacters[pCastSpell->casterCharacterIndex];
-
-    if (pParty->bTurnBasedModeOn) {
-        pParty->pTurnBasedCharacterRecoveryTimes[pCastSpell->casterCharacterIndex] = recoveryTime;
-
-        pPlayer->SetRecoveryTime(recoveryTime);
-
-        if (enchantingActiveCharacter == -1)
-            pTurnEngine->ApplyPlayerAction();
-    } else {
-        pPlayer->SetRecoveryTime(debug_combat_recovery_mul * flt_debugrecmod3 * recoveryTime);
-    }
+    chargeSpellRecovery(*pPlayer, recoveryTime);
 
     // It's here to set character portrain emotion on spell cast.
     // There's no actual spell speech.
@@ -123,7 +133,7 @@ void CastSpellInfoHelpers::castSpell() {
         int uRequiredMana = 0;
         Duration recoveryTime;
         Duration failureRecoveryTime;
-        bool keepCasterActive = false;
+        bool deferRecovery = false;
 
         if (pCastSpell->uSpellID == SPELL_NONE)
             continue;  // spell item blank skip to next
@@ -2114,10 +2124,7 @@ void CastSpellInfoHelpers::castSpell() {
                     }
 
                     int obj_id = spell_targeted_at.id();
-                    int previousActiveIndex = pParty->hasActiveCharacter() ? pParty->activeCharacterIndex() : -1;
-                    // The recovery set in spellTargetPicked can have moved the slot on. Vanilla MM7 runs the effect for
-                    // whoever holds the slot then.
-                    pParty->setActiveCharacterIndex(pCastSpell->casterCharacterIndex);
+                    pParty->setActiveCharacterIndex(pCastSpell->casterCharacterIndex); // A scroll is cast by whoever it was used on.
                     if (spell_targeted_at.type() == OBJECT_Sprite) {
                         if (pSpriteObjects[obj_id].containing_item.isGold()) {
                             pParty->partyFindsGold(pSpriteObjects[obj_id].containing_item.goldAmount, GOLD_RECEIVE_SHARE);
@@ -2143,8 +2150,7 @@ void CastSpellInfoHelpers::castSpell() {
                         //                     Decide whether to keep that.
                         runEvent(EvtContext(EVT_SOURCE_MAP, event, spell_targeted_at));
                     }
-                    pParty->setActiveCharacterIndex(previousActiveIndex); // Keeps setSpellRecovery from moving the slot on again.
-                    keepCasterActive = current_screen_type != SCREEN_GAME;
+                    deferRecovery = current_screen_type != SCREEN_GAME;
                     break;
                 }
 
@@ -2869,10 +2875,13 @@ void CastSpellInfoHelpers::castSpell() {
             }
 
             pPlayer->SpendMana(uRequiredMana);
-            setSpellRecovery(pCastSpell, recoveryTime);
+            if (deferRecovery) {
+                pPlayer->owedRecovery = recoveryTime; // The caster stays ready on the screen the effect opened.
+                pPlayer->playReaction(SPEECH_CAST_SPELL);
+            } else {
+                setSpellRecovery(pCastSpell, recoveryTime);
+            }
             pAudioPlayer->playSpellSound(pCastSpell->uSpellID, false, SOUND_MODE_EXCLUSIVE);
-            if (keepCasterActive)
-                pParty->setActiveCharacterOutOfTurn(pCastSpell->casterCharacterIndex); // The screen moves the slot on when it closes.
         }
 
         pCastSpell->uSpellID = SPELL_NONE;
@@ -3148,5 +3157,15 @@ void spellTargetPicked(Pid targetPid, int targetCharacterIndex) {
     // TODO(Nik-RE-dev): need to get rid of uPlayerID_2 and use pid with OBJECT_Character and something else for hirelings.
     pCastSpell->targetCharacterIndex = targetCharacterIndex;
     // TODO(Nik-RE-dev): why recovery time is set here?
-    pParty->pCharacters[pCastSpell->casterCharacterIndex].SetRecoveryTime(300_ticks);
+    if (pCastSpell->uSpellID != SPELL_EARTH_TELEKINESIS) // Telekinesis acts as the active caster and charges recovery after. Vanilla MM7 charges it here too.
+        pParty->pCharacters[pCastSpell->casterCharacterIndex].SetRecoveryTime(300_ticks);
+}
+
+void CastSpellInfoHelpers::chargeOwedRecovery() {
+    if (current_screen_type != SCREEN_GAME)
+        return;
+
+    for (Character &character : pParty->pCharacters)
+        if (character.owedRecovery)
+            chargeSpellRecovery(character, std::exchange(character.owedRecovery, 0_ticks));
 }
