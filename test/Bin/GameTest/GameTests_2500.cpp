@@ -933,8 +933,8 @@ GAME_TEST(Issues, Issue2786b) {
     EXPECT_CONTAINS(statusTape, "This Door is Locked");
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID));
     EXPECT_CONTAINS(soundNames(soundsTape), "GM228d"); // The caster's voice.
-    for (int i = 1; i < 4; i++)
-        EXPECT_MISSES(portraitTape.slice(i), PORTRAIT_NO); // The caster's head shake is hidden by the casting portrait.
+    for (int i = 1; i < 4; i++) // The caster's head shake is hidden by the casting portrait.
+        EXPECT_MISSES(portraitTape.slice(i), PORTRAIT_NO);
 }
 
 GAME_TEST(Issues, Issue2786c) {
@@ -954,7 +954,7 @@ GAME_TEST(Issues, Issue2786c) {
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
 
-    EXPECT_CONTAINS(activeTape, 1); // The cast moved the active slot on.
+    EXPECT_EQ(activeTape, tape(0, 1)); // The cast moved the active slot on.
     ASSERT_EQ(trappedTape, tape(true, false));
     EXPECT_EQ(hpTape.delta(), 0); // The trap didn't go off.
     EXPECT_CONTAINS(screenTape, SCREEN_CHEST);
@@ -1009,7 +1009,7 @@ GAME_TEST(Issues, Issue2786e) {
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
 
-    EXPECT_CONTAINS(activeTape, -1); // The cast left nobody active.
+    EXPECT_EQ(activeTape, tape(0, -1)); // The cast left nobody active.
     EXPECT_CONTAINS(statusTape, "Refreshing!");
     EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_DEAD, CONDITION_DEAD, CONDITION_DEAD}));
 }
