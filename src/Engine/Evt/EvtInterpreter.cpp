@@ -276,11 +276,12 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             }
             break;
         }
-        case EVENT_OpenChest:
-            for (Character &opener : iterateCharacters(resolveTarget(CHOOSE_ACTIVE), grng))
-                if (!Chest::open(ir.data.chest_id, _context.objectPid, opener))
-                    return {EVT_FLOW_STOP};
+        case EVENT_OpenChest: {
+            Character *opener = actingCharacter();
+            if (!opener || !Chest::open(ir.data.chest_id, _context.objectPid, *opener))
+                return {EVT_FLOW_STOP};
             break;
+        }
         case EVENT_ShowFace:
             for (Character &character : iterateCharacters(resolveTarget(ir.who), vrng))
                 character.playEmotion(ir.data.portrait_id, 0_ticks);
@@ -709,6 +710,12 @@ EvtTargetCharacter EvtInterpreter::resolveTarget(EvtTargetCharacter who) const {
     if (who == CHOOSE_ACTIVE && _context.actingCharacterIndex != -1)
         return targetForCharacterIndex(_context.actingCharacterIndex);
     return who;
+}
+
+Character *EvtInterpreter::actingCharacter() const {
+    if (_context.actingCharacterIndex != -1)
+        return &pParty->pCharacters[_context.actingCharacterIndex];
+    return pParty->hasActiveCharacter() ? &pParty->activeCharacter() : nullptr;
 }
 
 const EvtInstruction *EvtInterpreter::instructionAt(int step) const {
