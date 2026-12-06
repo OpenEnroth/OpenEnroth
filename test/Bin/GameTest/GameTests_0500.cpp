@@ -1182,8 +1182,8 @@ GAME_TEST(Issues, Issue906_773) {
 }
 
 GAME_TEST(Issues, Issue920a) {
-    // Background actors stay in pain after armageddon. The AI loop skipped actors in pain so that they wouldn't get up in
-    // mid-air, and as a result they never got up at all.
+    // Background actors stay in pain after armageddon. The AI loop skipped actors in pain so that they wouldn't get up
+    // in mid-air, and as a result they never got up at all.
     int titanId = spawnBackgroundTitan(game, test);
 
     auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
@@ -1191,7 +1191,6 @@ GAME_TEST(Issues, Issue920a) {
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(154); // Flies up, lands 3.8s in and gets up.
-    test.stopTaping();
 
     EXPECT_EQ(backgroundTape, tape(true)); // Never made it into full AI state.
     EXPECT_TRUE(flightTape.contains([] (const auto &p) { return p.first == Thrown; })); // Got thrown...
@@ -1204,8 +1203,6 @@ GAME_TEST(Issues, Issue920b) {
     // Background actors stay in pain after a hit. The AI loop skipped actors in pain so that they wouldn't get up in
     // mid-air, and a hit left them in pain for good. A hit should hold a monster in pain for the length of its pain
     // animation, with nothing else meanwhile, and it should get up right after.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
-
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -1213,10 +1210,10 @@ GAME_TEST(Issues, Issue920b) {
     prepareForBattleTest();
     engine->config->debug.NoActors.setValue(false);
 
-    // Only the nearest actors get full AI, and party attacks on far away background actors do nothing. A titan behind
-    // a crowd of nearer peasants is a background actor within reach.
+    // Only the nearest actors get full AI, and party attacks on far away background actors do nothing. With a crowd of
+    // peasants nearer to the party, a titan within reach is a background actor.
     for (int i = 0; i < engine->config->gameplay.MaxActiveAIActors.value(); i++)
-        game.spawnMonster(pParty->pos + Vec3f(-1000 + 70 * i, -800 - 100 * (i % 3), 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+        game.spawnMonster(pParty->pos + Vec3f(0, -800, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 2000, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
 
     auto hpTape = actorTapes.hp(titanId);
@@ -1226,7 +1223,6 @@ GAME_TEST(Issues, Issue920b) {
     game.pointMouseAtActor(titanId);
     game.castQuickSpell(0, SPELL_WATER_ICE_BOLT);
     game.tick(12); // The bolt flies over, the titan flinches and gets up.
-    test.stopTaping();
 
     EXPECT_EQ(backgroundTape, tape(true)); // Never made it into full AI state.
     EXPECT_LT(hpTape.delta(), 0); // The bolt hit.
@@ -1240,8 +1236,8 @@ GAME_TEST(Issues, Issue920b) {
 }
 
 GAME_TEST(Issues, Issue920c) {
-    // A monster that armageddon throws onto a hillside should get up there. It comes to rest a few units above the floor
-    // point under its center, where its collision sphere touches the slope.
+    // A monster that armageddon throws onto a hillside should get up there. It comes to rest a few units above the
+    // floor point under its center, where its collision sphere touches the slope.
     prepareForArmageddonTest(game, test);
     int titanId = game.spawnMonster(Vec3f(11078, 4598, 495), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // On the hillside past the bridge.
 
@@ -1249,11 +1245,11 @@ GAME_TEST(Issues, Issue920c) {
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(171); // Flies up and comes down on the hillside 4.3s in.
-    test.stopTaping();
 
     EXPECT_GT(flightTape.front().second, 1); // Stood on the slope, above the floor point under it...
     EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 500); // ...went flying...
     EXPECT_GT(flightTape.back().second, 1); // ...came down on the slope again...
+    EXPECT_LT(flightTape.back().second, 10); // ...rather than in mid-air...
     EXPECT_EQ(flightTape.back().first, Standing); // ...and got up.
 }
 

@@ -36,7 +36,7 @@ void prepareForArmageddonTest(EngineController &game, TestController &test, cons
 
 /**
  * @param actor                         Actor on an outdoor map.
- * @return                              How high the actor is above the terrain or model floor right under it, 0 when
- *                                      it stands on it.
+ * @return                              How high the actor is above the terrain or model floor right under its
+ *                                      center.
  */
 float heightAboveFloor(const Actor &actor);

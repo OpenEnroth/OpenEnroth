@@ -19,8 +19,6 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
-#include "Engine/Spells/SpellEnums.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
@@ -30,6 +28,7 @@
 #include "Engine/Resources/LOD.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
+#include "Engine/Spells/SpellEnums.h"
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
@@ -132,7 +131,8 @@ GAME_TEST(Issues, Issue2003a) {
 }
 
 GAME_TEST(Issues, Issue2003b) {
-    // In turn-based mode a far-off monster that armageddon hit while paralyzed never fidgeted again once the paralysis wore off.
+    // In turn-based mode a far-off monster that armageddon hit while paralyzed never fidgeted again once the paralysis
+    // wore off.
     engine->config->debug.NoActors.setValue(true);
     engine->config->gameplay.RangedAttackDepth.setValue(8192); // Paralyze reaches beyond full AI range.
     game.startNewGame();
@@ -159,7 +159,7 @@ GAME_TEST(Issues, Issue2003b) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    for (int i = 0; i < 39; i++) { // Armageddon throws the angel, it lands, and the paralysis wears off over the next turns.
+    for (int i = 0; i < 39; i++) { // Armageddon throws the angel, it lands, the paralysis wears off over the next turns, and the angel fidgets.
         game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
         game.tick();
     }
@@ -169,7 +169,7 @@ GAME_TEST(Issues, Issue2003b) {
     EXPECT_LT(hpTape.delta(), 0); // Armageddon hit it...
     EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Standing), std::pair(true, Standing), std::pair(true, Thrown), // ...threw it...
                                        std::pair(true, Standing), std::pair(false, Standing), // ...it landed...
-                                       std::pair(false, Fidgeting))); // ...and went back to fidgeting once the paralysis wore off.
+                                       std::pair(false, Fidgeting))); // ...and started fidgeting once the paralysis wore off.
 }
 
 GAME_TEST(Issues, Issue2003c) {
@@ -223,7 +223,6 @@ GAME_TEST(Issues, Issue2003d) {
     game.pointMouseAtActor(titanId);
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character swings the mace.
     game.tick(170); // The titan flies up and comes down.
-    test.stopTaping();
 
     EXPECT_EQ(stateTape, tape(std::pair(Standing, false), std::pair(Thrown, false), std::pair(Thrown, true), std::pair(Standing, true))); // Paralyzed in the air, landed paralyzed.
 }
@@ -238,7 +237,6 @@ GAME_TEST(Issues, Issue2003e) {
     auto stateTape = actorTapes.aiState(titanId);
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(167); // The titan flies up and comes down.
-    test.stopTaping();
 
     EXPECT_CONTAINS(stateTape, Thrown); // The titan was thrown...
     EXPECT_NE(stateTape.back(), Thrown); // ...and landed...
@@ -262,7 +260,6 @@ GAME_TEST(Issues, Issue2003f) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Cutting the rest short still rests the hours left, which resets the monsters around.
     game.tick();
-    test.stopTaping();
 
     EXPECT_CONTAINS(screenTape, SCREEN_REST);
     EXPECT_EQ(stateTape, tape(Standing, Thrown, Standing)); // Thrown, then stood up by the rest...
@@ -270,7 +267,7 @@ GAME_TEST(Issues, Issue2003f) {
 }
 
 GAME_TEST(Issues, Issue2003g) {
-    // Hitting a peasant should turn its fellow peasants against the party also while armageddon has them in the air.
+    // Hitting a peasant should turn its fellow peasants against the party even while armageddon has them in the air.
     prepareForArmageddonTest(game, test, {{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_HUMAN}});
 
     int victimId = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
@@ -282,14 +279,13 @@ GAME_TEST(Issues, Issue2003g) {
     game.pointMouseAtActor(victimId);
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character hits the peasant.
     game.tick();
-    test.stopTaping();
 
     EXPECT_EQ(victimTape, tape(false, true)); // The peasant was hit...
     EXPECT_EQ(fellowTape, tape(std::pair(Tethered, false), std::pair(Thrown, false), std::pair(Thrown, true))); // ...and the one in the air with it turned on the party.
 }
 
 GAME_TEST(Issues, Issue2003h) {
-    // In turn-based mode a monster in the turn queue that armageddon threw up got up in mid-air when the cast ended the round.
+    // In turn-based mode a queued monster that armageddon threw up got up in mid-air when the cast ended the round.
     int titanId = prepareForRoundEndingCast(game, test);
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
@@ -305,8 +301,8 @@ GAME_TEST(Issues, Issue2003h) {
 }
 
 GAME_TEST(Issues, Issue2003i) {
-    // In turn-based mode a monster in the turn queue that armageddon threw up got up in mid-air when the cast ended the round
-    // and the party cut the monsters' move short while it was in the air.
+    // In turn-based mode a queued monster that armageddon threw up got up in mid-air when the cast ended the round and
+    // the party cut the monsters' move short while it was in the air.
     int titanId = prepareForRoundEndingCast(game, test);
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
