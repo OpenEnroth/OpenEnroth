@@ -14,10 +14,7 @@ TsvReader::TsvReader(const Blob &data) : TsvReader(data.str(), data.displayPath(
 
 
 TsvReader::Iterator TsvReader::begin() {
-    Iterator result(this);
-    if (!readLine())
-        return Iterator();
-    return result;
+    return readLine() ? Iterator(this) : Iterator();
 }
 
 bool TsvReader::readLine() {
@@ -34,14 +31,11 @@ bool TsvReader::readLine() {
 
     _cells.clear();
     _scratchUsed = 0;
-    bool empty = true;
+    _blank = true;
     for (size_t cellStart = 0; ; ) {
         size_t cellEnd = _line.find('\t', cellStart);
-        std::string_view cell = trim(_line.substr(cellStart, cellEnd - cellStart));
-
-        cell = unquote(cell);
-
-        empty = empty && cell.empty();
+        std::string_view cell = unquote(trim(_line.substr(cellStart, cellEnd - cellStart)));
+        _blank = _blank && cell.empty();
         _cells.push_back(cell);
 
         if (cellEnd == std::string_view::npos)
@@ -49,7 +43,6 @@ bool TsvReader::readLine() {
         cellStart = cellEnd + 1;
     }
 
-    _empty = empty;
     return true;
 }
 
