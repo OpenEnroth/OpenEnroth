@@ -98,7 +98,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
     case EVENT_ShowMovie:
         pad(u8); // TODO(yoctozepto): always 1 in MM7 data, check MM6&8
         // TODO(captainurist): rename movie_unknown_field to exit_current_screen.
-        fld(u8, "ExitCurrentScreen", &data.movie_unknown_field); // NOTE(yoctozepto): seems to be a boolean as it takes either 0 or 1 in MM7 data
+        fld(u8, "ExitCurrentScreen", &data.movie_unknown_field);
         fld(str, "Name", &ir.str);
         return true;
     case EVENT_SetSprite:
