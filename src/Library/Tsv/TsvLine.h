@@ -12,8 +12,8 @@ class TsvReader;
 /**
  * A single line of a `TsvReader`, and a range of its cells.
  *
- * Cells are unquoted, and trimmed unless the reader keeps spaces, see `TsvSpaces`. Reading past the last cell yields
- * an empty cell instead of throwing, so ragged tables need no special handling.
+ * Cells are trimmed and unquoted as `TsvSpaces` describes. Reading past the last cell yields an empty cell instead
+ * of throwing, so ragged tables need no special handling.
  *
  * Positional access is the common case, and the range is there for the tables that walk all cells instead of
  * indexing them - naming the loop variable after what it holds keeps this readable:
