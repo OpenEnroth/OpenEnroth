@@ -83,6 +83,11 @@ UNIT_TEST(TsvReader, EmptyRowsAreReadUnlessSkipped) {
     for (TsvLine cells : TsvReader(data).skip(&TsvLine::isBlank))
         nonEmpty.push_back(std::string(cells[0]));
     EXPECT_EQ(nonEmpty, (std::vector<std::string>{"a", "b"}));
+
+    std::vector<std::string> nonEmptyKept;
+    for (TsvLine cells : TsvReader(data, {}, TSV_SPACES_KEPT).skip(&TsvLine::isBlank))
+        nonEmptyKept.push_back(std::string(cells[0]));
+    EXPECT_EQ(nonEmptyKept, (std::vector<std::string>{"a", "b"})); // A line of spaces is blank even when they're kept.
 }
 
 UNIT_TEST(TsvReader, LineWithEmptyFirstCellIsNotBlank) {
@@ -122,8 +127,9 @@ UNIT_TEST(TsvReader, Trimming) {
 }
 
 UNIT_TEST(TsvReader, KeptSpacesStayAroundCells) {
-    // A reader made with TSV_SPACES_KEPT should trim no cell, and should still unquote the quoted ones.
-    TsvReader reader(" a \t\" b \"\t 42\r\n", {}, TSV_SPACES_KEPT);
+    // A reader made with `TSV_SPACES_KEPT` should trim no cell, and should unquote only the cells that start with a
+    // quote.
+    TsvReader reader(" a \t\" b \"\t 42\t \"c\"\r\n", {}, TSV_SPACES_KEPT);
 
     size_t count = 0;
     for (TsvLine cells : reader) {
@@ -131,6 +137,7 @@ UNIT_TEST(TsvReader, KeptSpacesStayAroundCells) {
         EXPECT_EQ(cells[0], " a ");
         EXPECT_EQ(cells[1], " b ");
         EXPECT_EQ(cells[2], " 42");
+        EXPECT_EQ(cells[3], " \"c\"");
     }
     EXPECT_EQ(count, 1);
 }

@@ -35,7 +35,7 @@ bool TsvReader::readLine() {
         size_t cellEnd = _line.find('\t', cellStart);
         std::string_view cell = _line.substr(cellStart, cellEnd - cellStart);
         cell = unquote(_spaces == TSV_SPACES_TRIMMED ? trim(cell) : cell);
-        _blank = _blank && cell.empty();
+        _blank = _blank && trim(cell).empty();
         _cells.push_back(cell);
 
         if (cellEnd == std::string_view::npos)

@@ -46,9 +46,9 @@ bool Localization::initialize() {
     Blob globalBlob = engine->resources()->eventsText("global.txt");
 
     // global.txt table structure: index | text (localized).
-    for (TsvLine cells : TsvReader(globalBlob, TSV_SPACES_KEPT).drop(2).skip(&TsvLine::isBlank)) // Some strings carry their separators, e.g. Russian am and pm start with a space.
+    for (TsvLine cells : TsvReader(globalBlob, TSV_SPACES_KEPT).drop(2).skip(&TsvLine::isBlank)) // Some strings carry their separators, e.g. Russian MM7's am and pm start with a space.
         _localizationStrings[static_cast<LstrId>(cells[0].as<int>())] = cells[1];
-    _localizationStrings[LSTR_PLEASE_TRY_BACK_IN] = std::string(trim(_localizationStrings[LSTR_PLEASE_TRY_BACK_IN])); // French lacks the trailing space, and the restock message adds one itself.
+    _localizationStrings[LSTR_PLEASE_TRY_BACK_IN] = std::string(trim(_localizationStrings[LSTR_PLEASE_TRY_BACK_IN])); // Ends with a space except in French MM7, and the restock message adds its own.
 
     // Only the Russian (Buka) localization uses `^`-tokens, see `sprintfex` in `mm7text_ru.h`.
     _hasSprintfexTokens = std::ranges::any_of(_localizationStrings, [](const std::string &s) { return s.contains('^'); });
