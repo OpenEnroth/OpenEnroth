@@ -158,6 +158,12 @@ class EngineController {
     void restAndHeal();
 
     /**
+     * In turn-based mode, passes every character's turn with B until the round reaches the party's movement stage.
+     * The monsters take their turns in between.
+     */
+    void passTurnBasedAttackStage();
+
+    /**
      * Spawns a monster and ticks one frame, so the monster has been drawn and has run its AI once by the time
      * this returns.
      *
