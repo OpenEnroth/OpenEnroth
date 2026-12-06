@@ -50,12 +50,9 @@ struct EvtStatement {
 };
 
 /**
- * Turns a flow graph into statements. A block that only one other block leads to goes right where that block jumps
- * to it. A block that several lead to goes after the statement of its immediate dominator, where each of them can
- * either fall into it or reach it with a `goto`.
- *
  * @param graph                         Graph to turn into statements.
- * @return                              Statements that do what the graph does.
+ * @return                              Statements that do what the graph does. A jump is a `goto` in them only where
+ *                                      several nodes lead to one and control can't fall into it from all of them.
  */
 std::vector<EvtStatement> structureEvtFlowGraph(const EvtFlowGraph &graph);
 
@@ -66,5 +63,7 @@ std::vector<EvtStatement> structureEvtFlowGraph(const EvtFlowGraph &graph);
  * @param mode                          What the event is run for.
  * @return                              Whether the statements run the same instructions in the same order as the
  *                                      event does from the entry, whichever way its conditions and random jumps go.
+ *                                      Each `goto` in them must lead to a label that Lua lets it see, which is one in
+ *                                      its own list of statements or in a list around it, and no label can repeat.
  */
 bool runsLikeEvent(std::span<const EvtStatement> statements, std::span<const EvtInstruction> instructions, int entry, EvtRunMode mode);

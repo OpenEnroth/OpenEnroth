@@ -203,6 +203,25 @@ UNIT_TEST(EvtDecompiler, Loop) {
               "\n");
 }
 
+UNIT_TEST(EvtDecompiler, EmptyLoop) {
+    // A loop of nothing but jumps should become one label and a goto to it, whichever of its jumps it's entered at.
+    EvtProgram events = program(1, {
+        compare(0, 1, 2),
+        jump(1, 2),
+        jump(2, 1),
+    });
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
+              "Game.MapEvtLines.Count = 0\n"
+              "\n"
+              "evt.map[1] = function()\n"
+              "    evt.Cmp(\"QBits\", 1)\n"
+              "::_1::\n"
+              "    goto _1\n"
+              "end\n"
+              "\n");
+}
+
 UNIT_TEST(EvtDecompiler, RandomJump) {
     // A RandomGoTo should become a random number and an if for each of its targets.
     EvtProgram events = program(1, {

@@ -34,7 +34,8 @@ if(OE_BUILD_TESTS)
     set(TEST_ENGINE_EVENTS_SOURCES
             Tests/EvtDecompiler_ut.cpp
             Tests/EvtInstruction_ut.cpp
-            Tests/EvtProgram_ut.cpp)
+            Tests/EvtProgram_ut.cpp
+            Tests/EvtStatement_ut.cpp)
 
     add_library(test_engine_events OBJECT ${TEST_ENGINE_EVENTS_SOURCES})
     target_link_libraries(test_engine_events PUBLIC testing_unit engine_events)
