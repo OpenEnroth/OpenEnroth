@@ -11,7 +11,8 @@ void InteractWithActor(int id);
  *
  * @param id                            Decoration index in `pLevelDecorations`.
  * @param pid                           Decoration's pid.
- * @param actingCharacterIndex          Character the event acts on, or -1 for the party's active character.
+ * @param actingCharacterIndex          Index of the character that the event's `CHOOSE_ACTIVE` stands for, or -1 for
+ *                                      the party's active character.
  */
 void DecorationInteraction(int id, Pid pid, int actingCharacterIndex = -1);
 
