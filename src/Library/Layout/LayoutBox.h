@@ -63,8 +63,7 @@ class LayoutBox {
     }
 
     /**
-     * Shows or hides this box. A hidden box takes no space in its parent, and neither the box nor anything inside
-     * it is laid out.
+     * Shows or hides this box. A hidden box takes no space in its parent, and its parent doesn't lay it out.
      *
      * @param visible                   Whether the box should be visible.
      */
@@ -98,7 +97,7 @@ class LayoutBox {
 
     /**
      * @return                          Rectangle this box got in the last `layout()` call, in the coordinates of
-     *                                  its parent.
+     *                                  its parent. Empty before the first call.
      */
     [[nodiscard]] const Recti &geometry() const {
         return _geometry;
