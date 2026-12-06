@@ -18,7 +18,11 @@ LayoutBox *MarginsLayout::child() const {
 }
 
 void MarginsLayout::setChild(LayoutBox *child) {
-    if (LayoutBox *oldChild = this->child())
+    LayoutBox *oldChild = this->child();
+    if (oldChild == child)
+        return;
+
+    if (oldChild)
         removeChild(oldChild);
     if (child)
         appendChild(child);
@@ -34,7 +38,7 @@ LayoutBox::Sizes MarginsLayout::calculateSizes() const {
 
     LayoutBox *child = visibleChild();
     if (!child)
-        return {margins, {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE}};
+        return {margins, margins};
 
     Sizes result;
     result.min = {child->minSize().w + margins.w, child->minSize().h + margins.h};

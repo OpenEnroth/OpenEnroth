@@ -38,7 +38,7 @@ UNIT_TEST(MarginsLayout, ChildGeometry) {
 }
 
 UNIT_TEST(MarginsLayout, SetMargins) {
-    // New margins should move the child on the next polish.
+    // New margins should move the child on the next polish, and setting the same margins again should change nothing.
     LeafBox leaf;
     MarginsLayout layout;
     layout.setChild(&leaf);
@@ -49,10 +49,14 @@ UNIT_TEST(MarginsLayout, SetMargins) {
     EXPECT_EQ(layout.margins(), Marginsi(10, 20, 30, 40));
     layout.polish();
     EXPECT_EQ(leaf.geometry(), Recti(10, 20, 60, 40));
+
+    layout.setMargins({10, 20, 30, 40});
+    EXPECT_FALSE(layout.isDirty());
 }
 
 UNIT_TEST(MarginsLayout, SetChild) {
-    // Setting a child should release the one that was there before.
+    // Setting a child should release the one that was there before, and setting the same child again should change
+    // nothing.
     LeafBox first;
     LeafBox second;
     MarginsLayout layout;
@@ -66,9 +70,27 @@ UNIT_TEST(MarginsLayout, SetChild) {
     EXPECT_EQ(layout.child(), &second);
     EXPECT_EQ(first.parent(), nullptr);
 
+    layout.layout({0, 0, 100, 100});
+    layout.setChild(&second);
+    EXPECT_FALSE(layout.isDirty());
+
     layout.setChild(nullptr);
     EXPECT_EQ(layout.child(), nullptr);
     EXPECT_EQ(second.parent(), nullptr);
+}
+
+UNIT_TEST(MarginsLayout, NoChild) {
+    // Without a child a margins layout should be exactly as large as its margins, and should still lay out.
+    MarginsLayout layout;
+    layout.setMargins({1, 2, 3, 4});
+
+    EXPECT_EQ(layout.minSize(), Sizei(4, 6));
+    EXPECT_EQ(layout.maxSize(), Sizei(4, 6));
+    EXPECT_FALSE(layout.hasHeightForWidth());
+    EXPECT_EQ(layout.heightForWidth(100), 6);
+
+    layout.layout({0, 0, 100, 100});
+    EXPECT_FALSE(layout.isDirty());
 }
 
 UNIT_TEST(MarginsLayout, HeightForWidth) {
@@ -91,8 +113,8 @@ UNIT_TEST(MarginsLayout, HeightForWidth) {
 }
 
 UNIT_TEST(MarginsLayout, HiddenChild) {
-    // With its child hidden a margins layout should be as large as its margins, with no maximum and no height for
-    // width.
+    // With its child hidden a margins layout should be exactly as large as its margins, with no height for width, and
+    // should leave the child where it was.
     LeafBox leaf;
     leaf.setMinSize({10, 10});
     leaf.setMaxSize({30, 30});
@@ -103,7 +125,10 @@ UNIT_TEST(MarginsLayout, HiddenChild) {
 
     leaf.setVisible(false);
     EXPECT_EQ(layout.minSize(), Sizei(4, 6));
-    EXPECT_EQ(layout.maxSize(), Sizei(MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE));
+    EXPECT_EQ(layout.maxSize(), Sizei(4, 6));
     EXPECT_FALSE(layout.hasHeightForWidth());
     EXPECT_EQ(layout.heightForWidth(100), 6);
+
+    layout.layout({0, 0, 100, 100});
+    EXPECT_EQ(leaf.geometry(), Recti());
 }
