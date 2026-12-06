@@ -4,6 +4,10 @@
 
 #include "Engine/Objects/CharacterEnums.h"
 
+class Actor;
+class EngineController;
+class TestController;
+
 struct CharacterPreset {
     Class classType;
     Race race;
@@ -18,3 +22,20 @@ struct CharacterPreset {
  * - Zeroes out luck on each configured character so that luck rolls don't randomly bump damage dealt to them.
  */
 void prepareForBattleTest(const std::vector<CharacterPreset> &presets = {{CLASS_KNIGHT, RACE_GOBLIN}});
+
+/**
+ * Starts a new game at 25ms frames with all magic, sets the party up with `prepareForBattleTest` and starts taping. The
+ * map's monsters are cleared at load, but Emerald Island's script summons dragonflies far away a second later. Resets
+ * the config and the tapes, so it goes first in a test.
+ *
+ * @param game                          Engine controller.
+ * @param test                          Test controller.
+ * @param presets                       Characters to set up, see `prepareForBattleTest`.
+ */
+void prepareForArmageddonTest(EngineController &game, TestController &test, const std::vector<CharacterPreset> &presets = {{CLASS_KNIGHT, RACE_GOBLIN}});
+
+/**
+ * @param actor                         Actor on an outdoor map.
+ * @return                              How high the actor is above the terrain or model floor right under its center.
+ */
+float heightAboveFloor(const Actor &actor);

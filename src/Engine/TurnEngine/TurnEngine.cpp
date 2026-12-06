@@ -10,6 +10,7 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/ActorEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 
@@ -258,7 +259,7 @@ void stru262_TurnBased::AITurnBasedAction() {
                     curr_actor->currentActionLength = 0_ticks;
                     curr_actor->aiState = Dead;
                     curr_actor->UpdateAnimation();
-                } else if (curr_actor->aiState != Dead && curr_actor->aiState != Removed && curr_actor->aiState != Disabled) {
+                } else if (returnsToIdleOutsideTurnQueue(curr_actor->aiState)) {
                     Actor::AI_StandOrBored(i, target_pid, 32_ticks, &v14);
                 }
             }
@@ -839,7 +840,8 @@ bool stru262_TurnBased::ActorMove(signed int queue_position) {
         pActors[uActorID].aiState == Dying ||
         pActors[uActorID].aiState == Removed ||
         pActors[uActorID].aiState == Disabled ||
-        pActors[uActorID].aiState == Summoned)
+        pActors[uActorID].aiState == Summoned ||
+        pActors[uActorID].aiState == Thrown) // Can't act, but stays in the queue until the next sort.
         return 1;
     Actor::_SelectTarget(uActorID, &ai_near_actors_targets_pid[uActorID], true);
     if (pActors[uActorID].monsterInfo.hostilityType != HOSTILITY_FRIENDLY &&
@@ -984,7 +986,8 @@ void stru262_TurnBased::ActorAIChooseNewTargets() {
             if (!(curr_acror->aiState == Summoned ||
                   curr_acror->aiState == Dead ||
                   curr_acror->aiState == Removed ||
-                  curr_acror->aiState == Disabled)) {
+                  curr_acror->aiState == Disabled ||
+                  curr_acror->aiState == Thrown)) { // Can't act, but stays in the queue until the next sort.
                 target_pid = ai_near_actors_targets_pid[uActorID];
                 Actor::_SelectTarget(
                     uActorID, &ai_near_actors_targets_pid[uActorID], true);
