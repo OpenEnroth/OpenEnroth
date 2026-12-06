@@ -33,6 +33,7 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Vis.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "Io/Mouse.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
@@ -319,6 +320,16 @@ void EngineController::restAndHeal() {
     while (current_screen_type != SCREEN_GAME)
         ticker.tick();
     tick(); // This is when the characters actually wake up.
+}
+
+void EngineController::passTurnBasedAttackStage() {
+    ThrowingTicker ticker(this, "Couldn't reach the turn-based movement stage", 200);
+
+    while (pTurnEngine->turn_stage != TE_MOVEMENT) {
+        if (pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && !pParty->activeCharacter().timeToRecovery)
+            pressAndReleaseKey(PlatformKey::KEY_B);
+        ticker.tick();
+    }
 }
 
 Actor *EngineController::spawnMonster(Vec3f position, MonsterId id, SpawnFlags flags) {

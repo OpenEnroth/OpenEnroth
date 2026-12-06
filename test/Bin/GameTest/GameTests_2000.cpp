@@ -12,7 +12,6 @@
 #include "Engine/mm7_data.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Tables/MapTable.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Party.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Graphics/DecalBuilder.h"
@@ -974,26 +973,26 @@ GAME_TEST(Issues, Issue2279) {
 }
 
 GAME_TEST(Issues, Issue2289) {
-    // In turn-based mode, a monster whose turn came right after another monster's skipped it, so some of a group never attacked.
+    // In turn-based mode, some monsters in a group never attacked.
+    // A monster lost its turn when another monster's turn came right before it.
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5858, 10324, 0), 0); // In front of the J.V.C Corral.
     engine->config->debug.NoActors.setValue(false);
-    std::vector<TestTape<AIState>> goblinTapes;
-    for (int i = 0; i < 10; i++) // Starting turn order is random, with ten some goblins are sure to come up after others.
-        goblinTapes.push_back(actorTapes.aiState(game.spawnMonster(pParty->pos + Vec3f(-250, 0, 0), MONSTER_GOBLIN_A, SPAWN_STATIONARY)->id));
+    std::vector<TestTape<bool>> attackTapes;
+    for (int i = 0; i < 10; i++) { // Monsters start on one of three random initiatives, so out of ten some come up right after another.
+        Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(-250, 0, 0), MONSTER_GOBLIN_A, SPAWN_STATIONARY);
+        attackTapes.push_back(actorTapes.custom(goblin->id, [] (const Actor &actor) {
+            return actor.aiState == AttackingMelee || actor.aiState == AttackingRanged2;
+        }));
+    }
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    for (int i = 0; i < 200 && pTurnEngine->turn_stage != TE_MOVEMENT; ++i) {
-        if (pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && !pParty->activeCharacter().timeToRecovery)
-            game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
-        game.tick();
-    }
-    ASSERT_EQ(pTurnEngine->turn_stage, TE_MOVEMENT);
+    game.passTurnBasedAttackStage();
 
     for (int i = 0; i < 10; i++) {
         SCOPED_TRACE(fmt::format("goblin={}", i));
-        EXPECT_CONTAINS(goblinTapes[i], AttackingMelee);
+        EXPECT_EQ(attackTapes[i], tape(false, true, false));
     }
 }
 
