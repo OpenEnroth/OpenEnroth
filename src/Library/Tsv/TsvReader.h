@@ -25,7 +25,8 @@ class Blob;
  * Cells come out trimmed and unquoted. Trimming happens outside the quotes, so a quoted cell keeps the spaces inside
  * them.
  *
- * Lines are read lazily and the buffers are reused between lines, so iterating a table doesn't allocate.
+ * Lines are read lazily and the buffers are reused between lines, so iterating a table doesn't allocate. A reader
+ * makes a single pass, a second loop over the same reader continues where the first one stopped.
  *
  * Every row is read, including the empty ones - use `skip(&TsvLine::isBlank)` to drop those.
  *
@@ -33,8 +34,6 @@ class Blob;
  */
 class TsvReader : public ViewInterface<TsvReader> {
  public:
-    TsvReader() = default; // An empty table.
-
     /**
      * @param data                      Table contents, as written out by Excel. Not copied, so it must outlive the
      *                                  reader.

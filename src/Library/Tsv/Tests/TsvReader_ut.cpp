@@ -86,16 +86,16 @@ UNIT_TEST(TsvReader, EmptyRowsAreReadUnlessSkipped) {
     EXPECT_EQ(nonEmpty, (std::vector<std::string>{"a", "b"}));
 }
 
-UNIT_TEST(TsvReader, LineWithEmptyFirstCellIsNotEmpty) {
-    // Data rows whose first cell is empty are real, and must not be mistaken for padding.
-    TsvReader reader("\tA\t\t0\r\n");
+UNIT_TEST(TsvReader, LineWithEmptyFirstCellIsNotBlank) {
+    // A line with data only between an empty first and an empty last cell should not count as blank.
+    TsvReader reader("\tA\t\r\n");
 
     size_t count = 0;
-    for (TsvLine cells : reader) {
+    for (TsvLine cells : reader.skip(&TsvLine::isBlank)) {
         count++;
         EXPECT_TRUE(cells[0].empty());
         EXPECT_EQ(cells[1], "A");
-        EXPECT_EQ(cells[3], "0");
+        EXPECT_TRUE(cells[2].empty());
     }
     EXPECT_EQ(count, 1);
 }

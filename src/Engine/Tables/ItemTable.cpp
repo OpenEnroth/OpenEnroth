@@ -247,7 +247,7 @@ void ItemTable::LoadPotions(const Blob &potions) {
     // Matrix values: item ID of result, "no" for self-mixing, "E{n}" for damage level n on invalid mix.
     for (TsvLine cells : TsvReader(potions).drop(1).skip(&TsvLine::isBlank)) {
         if (cells[0].empty())
-            continue; // After the potions comes a block that lists them again by name, without item ids.
+            continue; // After the potions comes a block that lists the white and black ones again by name, without item ids.
 
         ItemId row = static_cast<ItemId>(cells[0].as<int>());
         if (row < ITEM_FIRST_REAL_POTION || row > ITEM_LAST_REAL_POTION)
@@ -273,7 +273,7 @@ void ItemTable::LoadPotionNotes(const Blob &notes) {
     // (for recipe discovery) instead of resulting item IDs.
     for (TsvLine cells : TsvReader(notes).drop(1).skip(&TsvLine::isBlank)) {
         if (cells[0].empty())
-            continue; // After the potions comes a block that lists them again by name, without item ids.
+            continue; // After the potions comes a block that lists the white and black ones again by name, without item ids.
 
         ItemId row = static_cast<ItemId>(cells[0].as<int>());
         if (row < ITEM_FIRST_REAL_POTION || row > ITEM_LAST_REAL_POTION)
