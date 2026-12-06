@@ -33,7 +33,7 @@ bool LayoutBox::hasHeightForWidth() const {
 }
 
 int LayoutBox::heightForWidth(int width) const {
-    return sizeHint().h;
+    return minSize().h;
 }
 
 void LayoutBox::layout(const Recti &geometry) {
@@ -75,8 +75,6 @@ const LayoutBox::Sizes &LayoutBox::sizes() const {
         _sizes = calculateSizes();
         _sizes.max.w = std::max(_sizes.max.w, _sizes.min.w);
         _sizes.max.h = std::max(_sizes.max.h, _sizes.min.h);
-        _sizes.hint.w = std::clamp(_sizes.hint.w, _sizes.min.w, _sizes.max.w);
-        _sizes.hint.h = std::clamp(_sizes.hint.h, _sizes.min.h, _sizes.max.h);
         _sizesValid = true;
     }
     return _sizes;

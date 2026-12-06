@@ -12,14 +12,12 @@ UNIT_TEST(MarginsLayout, Sizes) {
     // should stay that way.
     LeafBox leaf;
     leaf.setMinSize({10, 20});
-    leaf.setSizeHint({30, 40});
     leaf.setMaxSize({50, MAX_LAYOUT_SIZE});
     MarginsLayout layout;
     layout.setMargins({1, 2, 3, 4});
     layout.setChild(&leaf);
 
     EXPECT_EQ(layout.minSize(), Sizei(14, 26));
-    EXPECT_EQ(layout.sizeHint(), Sizei(34, 46));
     EXPECT_EQ(layout.maxSize(), Sizei(54, MAX_LAYOUT_SIZE));
 }
 
@@ -74,7 +72,7 @@ UNIT_TEST(MarginsLayout, SetChild) {
 UNIT_TEST(MarginsLayout, HeightForWidth) {
     // The height for a width should come from the child, asked at the width that's left inside the margins.
     LeafBox leaf;
-    leaf.setSizeHint({50, 20});
+    leaf.setMinSize({50, 20});
     MarginsLayout layout;
     layout.setMargins({5, 1, 5, 2});
     layout.setChild(&leaf);
@@ -93,7 +91,6 @@ UNIT_TEST(MarginsLayout, HiddenChild) {
     // width.
     LeafBox leaf;
     leaf.setMinSize({10, 10});
-    leaf.setSizeHint({20, 20});
     leaf.setMaxSize({30, 30});
     leaf.setHeightForWidth(&heightForArea1000);
     MarginsLayout layout;
@@ -102,7 +99,6 @@ UNIT_TEST(MarginsLayout, HiddenChild) {
 
     leaf.setVisible(false);
     EXPECT_EQ(layout.minSize(), Sizei(4, 6));
-    EXPECT_EQ(layout.sizeHint(), Sizei(4, 6));
     EXPECT_EQ(layout.maxSize(), Sizei(MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE));
     EXPECT_FALSE(layout.hasHeightForWidth());
     EXPECT_EQ(layout.heightForWidth(100), 6);

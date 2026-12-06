@@ -5,31 +5,28 @@
 #include "Library/Layout/PinnedLayout.h"
 
 UNIT_TEST(LayoutBox, LeafDefaults) {
-    // A new leaf box should have no minimum, an empty size hint and no maximum.
+    // A new leaf box should have no minimum and no maximum.
     LeafBox box;
 
     EXPECT_EQ(box.minSize(), Sizei(0, 0));
-    EXPECT_EQ(box.sizeHint(), Sizei(0, 0));
     EXPECT_EQ(box.maxSize(), Sizei(MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE));
     EXPECT_FALSE(box.hasHeightForWidth());
 }
 
 UNIT_TEST(LayoutBox, SizesAreConsistent) {
-    // The maximum should never be reported below the minimum, and the size hint should stay between the two.
+    // The maximum should never be reported below the minimum.
     LeafBox box;
     box.setMinSize({10, 20});
-    box.setSizeHint({5, 100});
     box.setMaxSize({50, 10});
 
     EXPECT_EQ(box.minSize(), Sizei(10, 20));
     EXPECT_EQ(box.maxSize(), Sizei(50, 20));
-    EXPECT_EQ(box.sizeHint(), Sizei(10, 20));
 }
 
 UNIT_TEST(LayoutBox, HeightForWidth) {
-    // A leaf box should report the height its function returns, and the height of its size hint without one.
+    // A leaf box should report the height its function returns, and its minimum height without one.
     LeafBox box;
-    box.setSizeHint({100, 30});
+    box.setMinSize({100, 30});
 
     EXPECT_FALSE(box.hasHeightForWidth());
     EXPECT_EQ(box.heightForWidth(50), 30);
@@ -50,11 +47,11 @@ UNIT_TEST(LayoutBox, SizesFollowChanges) {
     layout.setMargins({1, 2, 3, 4});
     layout.setChild(&leaf);
 
-    leaf.setSizeHint({10, 10});
-    EXPECT_EQ(layout.sizeHint(), Sizei(14, 16));
+    leaf.setMinSize({10, 10});
+    EXPECT_EQ(layout.minSize(), Sizei(14, 16));
 
-    leaf.setSizeHint({20, 30});
-    EXPECT_EQ(layout.sizeHint(), Sizei(24, 36));
+    leaf.setMinSize({20, 30});
+    EXPECT_EQ(layout.minSize(), Sizei(24, 36));
 }
 
 UNIT_TEST(LayoutBox, Invalidate) {
@@ -70,7 +67,7 @@ UNIT_TEST(LayoutBox, Invalidate) {
     EXPECT_FALSE(middle.isDirty());
     EXPECT_FALSE(leaf.isDirty());
 
-    leaf.setSizeHint({10, 10});
+    leaf.setMinSize({10, 10});
     EXPECT_TRUE(root.isDirty());
     EXPECT_TRUE(middle.isDirty());
     EXPECT_TRUE(leaf.isDirty());
@@ -84,13 +81,13 @@ UNIT_TEST(LayoutBox, Invalidate) {
 UNIT_TEST(LayoutBox, SettingTheSameValue) {
     // Setting a value that a box already has should not make it dirty.
     LeafBox leaf;
-    leaf.setSizeHint({10, 10});
+    leaf.setMinSize({10, 10});
     MarginsLayout layout;
     layout.setMargins({1, 2, 3, 4});
     layout.setChild(&leaf);
     layout.layout({0, 0, 100, 100});
 
-    leaf.setSizeHint({10, 10});
+    leaf.setMinSize({10, 10});
     leaf.setVisible(true);
     layout.setMargins({1, 2, 3, 4});
     EXPECT_FALSE(layout.isDirty());
@@ -120,12 +117,12 @@ UNIT_TEST(LayoutBox, DestroyedChild) {
         root.addChild({0, 0, 10, 10}, &leaf);
         root.layout({0, 0, 100, 100});
         EXPECT_EQ(root.children().size(), 1);
-        EXPECT_EQ(root.sizeHint(), Sizei(10, 10));
+        EXPECT_EQ(root.minSize(), Sizei(10, 10));
     }
 
     EXPECT_TRUE(root.children().empty());
     EXPECT_TRUE(root.isDirty());
-    EXPECT_EQ(root.sizeHint(), Sizei(0, 0));
+    EXPECT_EQ(root.minSize(), Sizei(0, 0));
 }
 
 UNIT_TEST(LayoutBox, DestroyedParent) {

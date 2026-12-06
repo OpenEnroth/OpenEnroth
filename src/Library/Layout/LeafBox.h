@@ -12,7 +12,6 @@ class LeafBox : public LayoutBox {
 
     void setMinSize(Sizei minSize);
     void setMaxSize(Sizei maxSize);
-    void setSizeHint(Sizei sizeHint);
 
     /**
      * @param function                  Function for `heightForWidth()` to call, or null for a box whose height
@@ -29,7 +28,6 @@ class LeafBox : public LayoutBox {
 
  private:
     Sizei _minSize;
-    Sizei _sizeHint;
     Sizei _maxSize = {MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE};
     HeightForWidthFunction _heightForWidth = nullptr;
 };

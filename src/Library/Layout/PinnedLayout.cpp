@@ -19,7 +19,7 @@ LayoutBox::Sizes PinnedLayout::calculateSizes() const {
         size.w = std::max(size.w, _geometries[i].x + _geometries[i].w);
         size.h = std::max(size.h, _geometries[i].y + _geometries[i].h);
     }
-    return {size, size, size};
+    return {size, size};
 }
 
 void PinnedLayout::layoutChildren() {

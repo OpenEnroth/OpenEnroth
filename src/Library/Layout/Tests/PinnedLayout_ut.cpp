@@ -19,21 +19,19 @@ UNIT_TEST(PinnedLayout, ChildGeometry) {
 }
 
 UNIT_TEST(PinnedLayout, Sizes) {
-    // All three sizes of a pinned layout should be the area that its visible children take up.
+    // Both sizes of a pinned layout should be the area that its visible children take up.
     LeafBox first;
     LeafBox second;
     PinnedLayout layout;
-    EXPECT_EQ(layout.sizeHint(), Sizei(0, 0));
+    EXPECT_EQ(layout.minSize(), Sizei(0, 0));
 
     layout.addChild({10, 20, 30, 40}, &first);
     layout.addChild({0, 100, 20, 20}, &second);
     EXPECT_EQ(layout.minSize(), Sizei(40, 120));
-    EXPECT_EQ(layout.sizeHint(), Sizei(40, 120));
     EXPECT_EQ(layout.maxSize(), Sizei(40, 120));
 
     second.setVisible(false);
     EXPECT_EQ(layout.minSize(), Sizei(40, 60));
-    EXPECT_EQ(layout.sizeHint(), Sizei(40, 60));
     EXPECT_EQ(layout.maxSize(), Sizei(40, 60));
 }
 
