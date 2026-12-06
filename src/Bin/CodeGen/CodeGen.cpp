@@ -266,7 +266,7 @@ int runHouseIdCodeGen(const CodeGenOptions &options, ResourceManager *resourceMa
             std::string houseName = toUpperCaseEnum(desc.name);
             map.insert(i, houseName.empty() ? mapName : fmt::format("{}_{}", mapName, houseName), "");
         } else {
-            map.insert(i, fmt::format("{}_{}", toString(desc.uType), mapName), fmt::format("\"{}\".", trim(desc.name)));
+            map.insert(i, fmt::format("{}_{}", toString(desc.uType), mapName), fmt::format("\"{}\".", desc.name));
         }
     }
 
@@ -316,7 +316,7 @@ int runMonsterIdCodeGen(const CodeGenOptions &options, ResourceManager *resource
         if (comment == "peasant")
             comment = "Peasant";
         if (!comment.empty())
-            comment = fmt::format("\"{}\".", trim(comment));
+            comment = fmt::format("\"{}\".", comment);
 
         map.insert(i, enumName, comment);
     }

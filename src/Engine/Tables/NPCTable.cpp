@@ -24,19 +24,15 @@ int NPCStats::dword_AE3370_LastMispronouncedNameResult = -1;
 //----- (00476977) --------------------------------------------------------
 void NPCStats::InitializeNPCText(const Blob &npcText) {
     // npctext.txt table structure: index | text (localized) | dev notes | npc name (localized, not used).
-    for (TsvLine cells : TsvReader(npcText).drop(1).skip(&TsvLine::isBlank)) {
-        int i = cells[0].as<int>() - 1; // File indices are 1-based, array is 0-based.
-        pNPCTopics[i].pText = cells[1];
-    }
+    for (TsvLine cells : TsvReader(npcText).drop(1).skip(&TsvLine::isBlank))
+        pNPCTopics[cells[0].as<int>() - 1].pText = cells[1]; // File indices are 1-based, array is 0-based.
 }
 
 void NPCStats::InitializeNPCTopics(const Blob &npcTopics) {
     // npctopic.txt table structure: index | topic (localized) | ??? (not used) | dev notes | text index (not used) |
     //                               npc name (not localized, not used) | npc index (not used).
-    for (TsvLine cells : TsvReader(npcTopics).drop(1).skip(&TsvLine::isBlank)) {
-        int i = cells[0].as<int>();
-        pNPCTopics[i].pTopic = cells[1];
-    }
+    for (TsvLine cells : TsvReader(npcTopics).drop(1).skip(&TsvLine::isBlank))
+        pNPCTopics[cells[0].as<int>()].pTopic = cells[1];
 }
 
 void NPCStats::InitializeNPCDist(const Blob &npcDist) {
@@ -89,18 +85,14 @@ void NPCStats::InitializeNPCGreets(const Blob &npcGreets) {
 
 void NPCStats::InitializeNPCGroups(const Blob &npcGroups) {
     // npcgroup.txt table structure: group index | news index | dev notes.
-    for (TsvLine cells : TsvReader(npcGroups).drop(1).skip(&TsvLine::isBlank)) {
-        int i = cells[0].as<int>(); // File indices are 0-based.
-        pOriginalGroups[i] = cells[1].as<int>();
-    }
+    for (TsvLine cells : TsvReader(npcGroups).drop(1).skip(&TsvLine::isBlank))
+        pOriginalGroups[cells[0].as<int>()] = cells[1].as<int>();
 }
 
 void NPCStats::InitializeNPCNews(const Blob &npcNews) {
     // npcnews.txt table structure: index | text (localized) | dev notes.
-    for (TsvLine cells : TsvReader(npcNews).drop(1).skip(&TsvLine::isBlank)) {
-        int i = cells[0].as<int>(); // File indices are 0-based.
-        pCatchPhrases[i] = cells[1];
-    }
+    for (TsvLine cells : TsvReader(npcNews).drop(1).skip(&TsvLine::isBlank))
+        pCatchPhrases[cells[0].as<int>()] = cells[1];
 }
 
 //----- (0047702F) --------------------------------------------------------
@@ -136,7 +128,7 @@ void NPCStats::InitializeNPCProfs(const Blob &npcProfs) {
     //                              join text (localized) | dismiss text (localized).
     for (TsvLine cells : TsvReader(npcProfs).drop(4).skip(&TsvLine::isBlank)) {
         if (cells[0].empty())
-            continue; // Trailing pure-tab orphan rows past the last entry.
+            continue; // MM6 ends the table with a "Random Total" row.
 
         NpcProfession prof = static_cast<NpcProfession>(cells[0].as<int>());
         pProfessions[prof].uHirePrice = cells[2].as<int>();

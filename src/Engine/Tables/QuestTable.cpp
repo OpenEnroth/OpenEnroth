@@ -13,8 +13,6 @@ void initializeQuests(const Blob &quests) {
     //                             quest giver name (not localized, not used).
     pQuestTable.fill({});
 
-    for (TsvLine cells : TsvReader(quests).drop(1).skip(&TsvLine::isBlank)) {
-        QuestBit qbit = static_cast<QuestBit>(cells[0].as<int>());
-        pQuestTable[qbit] = cells[1] == "0" ? std::string_view() : cells[1]; // Rows without a quest have "0" for text.
-    }
+    for (TsvLine cells : TsvReader(quests).drop(1).skip(&TsvLine::isBlank))
+        pQuestTable[static_cast<QuestBit>(cells[0].as<int>())] = cells[1] == "0" ? std::string() : cells[1]; // Rows without a quest have "0" for text.
 }

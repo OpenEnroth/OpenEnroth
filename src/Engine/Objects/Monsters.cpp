@@ -236,10 +236,8 @@ MonsterSpecialAttack ParseSpecialAttack(std::string_view spec_att_str) {
 //----- (00454F4E) --------------------------------------------------------
 void MonsterStats::InitializePlacements(const Blob &placements) {
     // placemon.txt table structure: index | name (localized).
-    for (TsvLine cells : TsvReader(placements).drop(1).skip(&TsvLine::isBlank)) {
-        int i = cells[0].as<int>();
-        uniqueNames[i] = cells[1];
-    }
+    for (TsvLine cells : TsvReader(placements).drop(1).skip(&TsvLine::isBlank))
+        uniqueNames[cells[0].as<int>()] = cells[1];
 }
 
 // TODO(captainurist): move to Engine/Tables?
