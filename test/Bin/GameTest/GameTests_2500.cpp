@@ -30,10 +30,8 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
-#include "Engine/Tables/ChestTable.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Tables/IconFrameTable.h"
-#include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
@@ -986,12 +984,16 @@ GAME_TEST(Issues, Issue2786d) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
+    game.pressGuiButton("Game_Character1"); // Opens the caster's pack.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
 
     EXPECT_EQ(activeTape, tape(0, -1));
     ASSERT_EQ(trappedTape, tape(true, false));
-    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME));
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_CHEST, SCREEN_GAME));
     EXPECT_EQ(chestItemsTape.delta(), -1);
     EXPECT_EQ(casterItemsTape.delta(), 1);
 }
@@ -1111,7 +1113,7 @@ GAME_TEST(Issues, Issue2786i) {
 }
 
 GAME_TEST(Issues, Issue2786j) {
-    // In turn-based mode, Space on a chest opened with Telekinesis put the items in the next character's pack, not in
+    // In turn-based mode, Space on a chest opened with Telekinesis put the item in the next character's pack, not in
     // the caster's.
     auto activeTape = tapes.activeCharacterIndex();
     auto screenTape = tapes.screen();
@@ -1125,7 +1127,7 @@ GAME_TEST(Issues, Issue2786j) {
     pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
     game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
+    game.tick(6); // Turn-based mode opens with the monsters' turn, even with none around, then it's the party's turn.
     test.startTaping();
     game.castSpell(0, SPELL_EARTH_TELEKINESIS);
     game.pointMouseAtFace(3887);
@@ -1137,7 +1139,7 @@ GAME_TEST(Issues, Issue2786j) {
     game.tick();
 
     EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_EQ(activeTape, tape(0, 1)); // The cast passed the turn, closing the chest makes the next character active.
+    EXPECT_EQ(activeTape, tape(0, 1)); // The cast passed the turn, and closing the chest makes the next character active.
     EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME));
     EXPECT_EQ(chestItemsTape.delta(), -1);
     EXPECT_EQ(casterItemsTape.delta(), 1);
@@ -1146,8 +1148,8 @@ GAME_TEST(Issues, Issue2786j) {
 
 GAME_TEST(Issues, Issue2786k) {
     // In turn-based mode, a caster kept active on a chest opened with Telekinesis should not drink a potion while a
-    // monster or another character heads the queue.
-    for (bool alone : {true, false}) {
+    // monster heads the queue. With a character at the head, the potion spends that character's turn.
+    for (bool monsterNext : {true, false}) {
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
         auto screenTape = tapes.screen();
@@ -1156,18 +1158,19 @@ GAME_TEST(Issues, Issue2786k) {
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         engine->config->debug.AllMagic.setValue(true);
-        if (alone)
+        if (monsterNext) {
             for (int i = 1; i < 4; i++)
                 pParty->pCharacters[i].SetCondDeadWithBlockCheck(false);
+        }
         pParty->pCharacters[0].inventory.clear();
         pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
         pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
         game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
         Pid next = Pid::character(1);
-        if (alone)
-            next = Pid(OBJECT_Actor, game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id);
+        if (monsterNext)
+            next = Pid::actor(game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id);
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
+        game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
         test.startTaping();
         game.castSpell(0, SPELL_EARTH_TELEKINESIS);
         game.pointMouseAtFace(3887);
@@ -1180,10 +1183,16 @@ GAME_TEST(Issues, Issue2786k) {
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to drink it.
         game.tick();
 
-        EXPECT_EQ(activeTape, tape(0));
         EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_CHEST_INVENTORY));
-        EXPECT_EQ(queueHeadTape, tape(Pid::character(0), next)); // The next in line keeps their turn.
-        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS)); // The potion stays in hand.
+        if (monsterNext) {
+            EXPECT_EQ(activeTape, tape(0));
+            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS)); // The potion stays in hand.
+            EXPECT_EQ(queueHeadTape, tape(Pid::character(0), next)); // The goblin keeps its turn.
+        } else {
+            EXPECT_EQ(activeTape, tape(0, 2));
+            EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
+            EXPECT_EQ(queueHeadTape, tape(Pid::character(0), next, Pid::character(2)));
+        }
     }
 }
 
@@ -1248,7 +1257,6 @@ GAME_TEST(Issues, Issue2786n) {
     game.pressGuiButton("House_Npc1");
     game.tick();
     game.pressGuiButton("HouseNpcDialogue_Option0"); // Enter Temple of Light.
-    game.tick();
     game.skipLoadingScreen();
 
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_TEMPLE_CELESTE, HOUSE_INVALID));
