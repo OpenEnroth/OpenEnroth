@@ -16,10 +16,10 @@ The checks, packaging and the Android build need more tools. Where CI pins a ver
 * Python, for the style checks and the `*_Parallel` test targets
 * lua-language-server 3.19.2, for the Lua style check
 * clang-tidy 23.1.6, for `check_tidy`
-* glslangValidator, for the shader check that CI runs through `scripts/check_shader.sh`
+* glslangValidator, `glslang-tools` on Ubuntu, for the shader check, which runs `scripts/check_shader.sh` on every shader in `resources/shaders` against GLSL `410 core` and `320 es`
 * doxygen 1.18.0, for the documentation check, which is `doxygen Doxyfile` run from the repository root
 * dmgbuild 2.0.0, for the macOS `OpenEnroth_Package` target
-* Android SDK with NDK 28.1.13356709, and JDK 17, for the Android build
+* Android SDK with NDK 28.1.13356709, and JDK 17, for the Android build. On Linux it also needs `gcc-multilib` and `g++-multilib`, for the 32-bit host tools luajit builds for the armeabi-v7a and x86 targets.
 
 
 ## Building on \*nix platforms
@@ -35,7 +35,7 @@ $ cmake --build build
 
 On Linux the configure also needs the OpenGL development files, `libglu1-mesa-dev` on Ubuntu.
 
-To cross-compile for 32-bit x86, you can pass `-m32` via compiler flags to cmake. In the snipped above that would mean running `export CFLAGS="-m32" CXXFLAGS="-m32"` first. On Linux this needs `gcc-multilib`, `g++-multilib` and the 32-bit development files, `libglu1-mesa-dev:i386` and `libc6-dev:i386` on Ubuntu.
+To cross-compile for 32-bit x86, you can pass `-m32` via compiler flags to cmake. In the snippet above that would mean running `export CFLAGS="-m32" CXXFLAGS="-m32"` first. On Linux this needs `gcc-multilib`, `g++-multilib` and the 32-bit development files, `libglu1-mesa-dev:i386` and `libc6-dev:i386` on Ubuntu, after `sudo dpkg --add-architecture i386` and `sudo apt update`.
 
 You can also select platform dependent [generator](https://cmake.org/cmake/help/latest/manual/cmake-generators.7.html) for your favorite IDE.
 
@@ -200,7 +200,7 @@ We're using Lua as the scripting language, and all our scripts are currently loc
 
 #### Lua Language Server
 Script files undergo a syntax checking process during the build generation. If you intend to work with scripts, it is recommended to install the [Lua Language Server](https://github.com/LuaLS/lua-language-server) to run the style checker locally. Follow these steps to setup `LuaLS` locally:
-- Install `LuaLS` 3.19.2, the version CI uses, through one of the [following methods](https://luals.github.io/#other-install). Ensure that the lua-language-server executable is available in the `PATH` environment variable.
+- Install `LuaLS` at the version listed under Dependencies, through one of the [following methods](https://luals.github.io/#other-install). Ensure that the lua-language-server executable is available in the `PATH` environment variable.
 - Generate the project.
 - The `check_style` target is now including scripting in its tests.
 
