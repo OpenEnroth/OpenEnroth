@@ -78,6 +78,7 @@ void ZlibInputStream::_close(bool canThrow) {
 
     if (!canThrow || !_zstream)
         return;
+
     if (static_cast<uLong>(position()) != _zstream->total_out)
         return; // Decompressed data is left unread in the buffer.
 
