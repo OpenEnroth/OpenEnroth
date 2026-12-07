@@ -17,6 +17,7 @@ BlobOutputStream::~BlobOutputStream() {
 
 void BlobOutputStream::open(Blob *target, std::string_view displayPath) {
     assert(target);
+    close();
     _target = target;
     _scratchpad.reset();
     base_type::open({}, displayPath);

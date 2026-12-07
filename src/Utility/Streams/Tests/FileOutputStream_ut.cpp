@@ -115,6 +115,25 @@ UNIT_TEST(FileOutputStream, ReopenAfterClose) {
     EXPECT_EQ(in.readAll(), "second"); // File is overwritten, not appended.
 }
 
+UNIT_TEST(FileOutputStream, ReopenWhileOpen) {
+    // Reopening an open stream should close it first, so that the first file gets everything written to it, and the
+    // second one is written through a buffer of the new size.
+    Path tmpfile1 = Path("tmp_reopen_open1_test.txt");
+    Path tmpfile2 = Path("tmp_reopen_open2_test.txt");
+    ScopedTestFileSlot tmp1(tmpfile1);
+    ScopedTestFileSlot tmp2(tmpfile2);
+    std::string data(100, 'x');
+
+    FileOutputStream out(tmpfile1, 4);
+    out.write("abc"); // Fits into the buffer, so nothing reaches the file before the reopen.
+    out.open(tmpfile2, 1024);
+    out.write(data);
+    out.close();
+
+    EXPECT_EQ(FileInputStream(tmpfile1).readAll(), "abc");
+    EXPECT_EQ(FileInputStream(tmpfile2).readAll(), data);
+}
+
 UNIT_TEST(FileOutputStream, PositionStartsAtZero) {
     Path tmpfile = Path("tmp_pos_start_test.txt");
     ScopedTestFileSlot tmp(tmpfile);

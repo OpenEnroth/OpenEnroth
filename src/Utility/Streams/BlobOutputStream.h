@@ -32,7 +32,7 @@ class BlobOutputStream : public OutputStream {
     virtual ~BlobOutputStream();
 
     /**
-     * Opens the stream for writing into the given blob.
+     * Opens the stream for writing into the given blob, closing it first if it's open.
      *
      * @param target                    Blob to write into. Must outlive this stream.
      * @param displayPath               Display path for error reporting.

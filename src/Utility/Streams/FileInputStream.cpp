@@ -25,6 +25,8 @@ FileInputStream::~FileInputStream() {
 void FileInputStream::open(PathView path, size_t bufferSize) {
     assert(bufferSize > 0);
 
+    close();
+
     std::string displayString = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
 
     // Wide fopen on Windows - the narrow one converts the path per the C locale.

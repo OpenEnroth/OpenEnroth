@@ -88,6 +88,19 @@ UNIT_TEST(BlobOutputStream, ReopenAfterClose) {
     EXPECT_EQ(blob.str(), "second");
 }
 
+UNIT_TEST(BlobOutputStream, ReopenWhileOpen) {
+    // Reopening an open stream should close it first, handing the first blob what was written into it.
+    Blob first;
+    Blob second;
+    BlobOutputStream output(&first);
+    output.write("first");
+    output.open(&second);
+    output.write("second");
+    output.close();
+    EXPECT_EQ(first.str(), "first");
+    EXPECT_EQ(second.str(), "second");
+}
+
 UNIT_TEST(BlobOutputStream, LargeWrite) {
     Blob blob;
     BlobOutputStream output(&blob);
