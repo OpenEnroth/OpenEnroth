@@ -28,6 +28,8 @@ class EmbeddedFileSystem : public ReadOnlyFileSystem {
     virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const override;
     virtual std::string _displayPath(NormalPathView path) const noexcept override;
 
+    cmrc::file fileForReading(NormalPathView path) const;
+
  private:
     cmrc::embedded_filesystem _base;
     std::string _displayName;
