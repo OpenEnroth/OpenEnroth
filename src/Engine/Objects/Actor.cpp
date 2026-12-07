@@ -52,7 +52,7 @@ static SpellFxRenderer *spell_fx_renderer = EngineIocContainer::ResolveSpellFxRe
 std::deque<Actor> pActors; // Using deque for pointer stability.
 size_t nextActorReuseScanStart = 0;
 
-stru319 stru_50C198;  // idb
+stru319 stru_50C198;
 
 static constexpr IndexedArray<int, HOSTILITY_FIRST, HOSTILITY_LAST> _4DF380_hostilityRanges = {
     {HOSTILITY_FRIENDLY, 0},

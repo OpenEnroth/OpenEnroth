@@ -11,7 +11,7 @@
 #include "Sprites.h"
 
 
-ActiveOverlayList *pActiveOverlayList = new ActiveOverlayList;  // idb
+ActiveOverlayList *pActiveOverlayList = new ActiveOverlayList;
 
 // inlined
 //----- (mm6c::0045BD50) --------------------------------------------------
