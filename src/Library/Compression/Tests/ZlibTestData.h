@@ -3,7 +3,7 @@
 #include <random>
 #include <string>
 
-inline std::string testData() {
+inline std::string zlibTestData() {
     std::mt19937 rng(0);
     std::string result;
     for (size_t i = 0; i < 100000; i++)

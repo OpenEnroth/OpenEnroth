@@ -30,7 +30,7 @@ class FailOnceOutputStream : public BlobOutputStream {
 
 UNIT_TEST(ZlibOutputStream, Write) {
     // Small and large writes should decompress back into the data written, whatever the buffer size.
-    std::string data = testData();
+    std::string data = zlibTestData();
     for (size_t bufferSize : {0, 100, 1000000}) {
         Blob compressed;
         BlobOutputStream target(&compressed);
@@ -50,7 +50,7 @@ UNIT_TEST(ZlibOutputStream, Write) {
 
 UNIT_TEST(ZlibOutputStream, WriteInPlace) {
     // writeInPlace mixed with plain writes should decompress back into the data written, whatever the buffer size.
-    std::string data = testData();
+    std::string data = zlibTestData();
     for (size_t bufferSize : {0, 100}) {
         Blob compressed;
         BlobOutputStream target(&compressed);
@@ -76,7 +76,7 @@ UNIT_TEST(ZlibOutputStream, Empty) {
 UNIT_TEST(ZlibOutputStream, Flush) {
     // Flushing should make everything written so far decompress from the target once that's flushed too, whatever
     // the buffer size.
-    std::string data = testData();
+    std::string data = zlibTestData();
     for (size_t bufferSize : {0, 1000000}) {
         Blob compressed;
         BlobOutputStream target(&compressed);
@@ -99,7 +99,7 @@ UNIT_TEST(ZlibOutputStream, Flush) {
 
 UNIT_TEST(ZlibOutputStream, FlushIntoSmallBuffer) {
     // Flushing into a target that only ever has a few bytes of room should finish, and make the data decompress.
-    std::string data = testData().substr(0, 4000); // Compressible, so deflate holds back its output until the flush.
+    std::string data = zlibTestData().substr(0, 4000); // Compressible, so deflate holds back its output until the flush.
     Path tmpfile = Path("tmp_zlib_flush_test.bin");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream target(tmpfile, 4);

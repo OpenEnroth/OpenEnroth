@@ -29,7 +29,7 @@ class FailOnceInputStream : public UnsizedInputStream {
 
 UNIT_TEST(ZlibInputStream, Read) {
     // Reads of any size should give back the original data, whatever the buffer size.
-    std::string data = testData();
+    std::string data = zlibTestData();
     Blob compressed = zlib::compress(Blob::fromString(data));
     for (size_t bufferSize : {0, 100, 1000000}) {
         for (size_t readSize : {1, 37, 5000}) {
@@ -47,7 +47,7 @@ UNIT_TEST(ZlibInputStream, Read) {
 
 UNIT_TEST(ZlibInputStream, ReadFromSmallSourceBuffer) {
     // Reading should give back the original data when the source hands out the compressed data a few bytes at a time.
-    std::string data = testData();
+    std::string data = zlibTestData();
     Blob compressed = zlib::compress(Blob::fromString(data));
     UnsizedInputStream source(compressed.data(), compressed.size(), 7);
     ZlibInputStream in(&source);
@@ -56,7 +56,7 @@ UNIT_TEST(ZlibInputStream, ReadFromSmallSourceBuffer) {
 
 UNIT_TEST(ZlibInputStream, ReadInPlace) {
     // readInPlace mixed with plain reads should give back the original data, whatever the buffer size.
-    std::string data = testData();
+    std::string data = zlibTestData();
     Blob compressed = zlib::compress(Blob::fromString(data));
     for (size_t bufferSize : {0, 100}) {
         BlobInputStream source(compressed);
@@ -67,7 +67,7 @@ UNIT_TEST(ZlibInputStream, ReadInPlace) {
 
 UNIT_TEST(ZlibInputStream, SkipAndReadUntil) {
     // Skips and reads up to a delimiter should land where they would in the original data, whatever the buffer size.
-    std::string data = testData();
+    std::string data = zlibTestData();
     Blob compressed = zlib::compress(Blob::fromString(data));
     for (size_t bufferSize : {0, 1, 100, 1000000}) {
         BlobInputStream source(compressed);
@@ -84,7 +84,7 @@ UNIT_TEST(ZlibInputStream, SkipAndReadUntil) {
 
 UNIT_TEST(ZlibInputStream, SkipPastEnd) {
     // A skip past the end of the stream should skip what's left and stop there, whatever the buffer size.
-    std::string data = testData();
+    std::string data = zlibTestData();
     Blob compressed = zlib::compress(Blob::fromString(data));
     for (size_t bufferSize : {0, 100, 1000000}) {
         BlobInputStream source(compressed);
@@ -115,7 +115,7 @@ UNIT_TEST(ZlibInputStream, TrailingData) {
 
 UNIT_TEST(ZlibInputStream, Broken) {
     // A broken header, a broken checksum or a stream cut short should make reading to the end throw.
-    std::string compressed(zlib::compress(Blob::fromString(testData())).str());
+    std::string compressed(zlib::compress(Blob::fromString(zlibTestData())).str());
     std::string brokenHeader = compressed;
     brokenHeader[0] ^= 0xFF;
     std::string brokenChecksum = compressed;
