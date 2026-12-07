@@ -83,7 +83,7 @@ void ZlibInputStream::_close(bool canThrow) {
         return; // Decompressed data is left unread in the buffer.
 
     char scratch;
-    inflateInto(&scratch, 1); // Reaches the end of the zlib stream, which checks the checksum, unless data is left.
+    inflateInto(&scratch, 1); // Reaches the end and checks the checksum, or stops at the first byte still compressed.
 }
 
 size_t ZlibInputStream::inflateInto(void *data, size_t size) {
