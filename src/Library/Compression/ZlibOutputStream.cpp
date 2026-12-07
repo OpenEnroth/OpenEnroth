@@ -117,7 +117,6 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
             }
         } while (size > 0 || (_zstream->avail_out == 0 && res != Z_STREAM_END));
     } catch (...) {
-        // What didn't make it through deflate into the target would be missing from a zlib stream finished later.
         _zstream.reset();
         throw;
     }
