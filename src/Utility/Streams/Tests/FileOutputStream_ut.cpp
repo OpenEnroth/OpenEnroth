@@ -144,16 +144,15 @@ UNIT_TEST(FileOutputStream, FailedReopen) {
     EXPECT_FALSE(out.isOpen());
 }
 
+#ifdef __linux__ // Only Linux has /dev/full, which fails every write.
 UNIT_TEST(FileOutputStream, FailedClose) {
     // A close that fails should still close the stream.
-    if (!fs::exists(Path("/dev/full")))
-        GTEST_SKIP() << "Needs /dev/full, which fails every write.";
-
     FileOutputStream out(Path("/dev/full"));
     out.write("abc"); // Fits into the buffer, so the write fails only at the close.
     EXPECT_THROW(out.close(), Exception);
     EXPECT_FALSE(out.isOpen());
 }
+#endif
 
 UNIT_TEST(FileOutputStream, PositionStartsAtZero) {
     Path tmpfile = Path("tmp_pos_start_test.txt");
