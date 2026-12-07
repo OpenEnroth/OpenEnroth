@@ -39,11 +39,11 @@ class ZlibInputStream : public InputStream {
     virtual ~ZlibInputStream();
 
     /**
-     * Opens the stream for reading from the given source. An open stream is closed first, the way the destructor closes
-     * it, without checking the checksum.
+     * Opens the stream for reading from the given source, closing it first if it's open.
      *
      * @param source                    Stream to read the compressed data from. Must stay open while this stream is.
      * @param bufferSize                Size of the internal buffer for the decompressed data, zero for none.
+     * @throws Exception                If closing the stream that was open fails.
      */
     void open(InputStream *source, size_t bufferSize = 0);
 

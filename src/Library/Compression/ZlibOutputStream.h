@@ -35,11 +35,11 @@ class ZlibOutputStream : public OutputStream {
     virtual ~ZlibOutputStream();
 
     /**
-     * Opens the stream for writing into the given target. An open stream is closed first, the way the destructor closes
-     * it, without throwing.
+     * Opens the stream for writing into the given target, closing it first if it's open.
      *
      * @param target                    Stream to write the compressed data into. Must stay open while this stream is.
      * @param bufferSize                Size of the internal write buffer, zero for none.
+     * @throws Exception                If closing the stream that was open fails.
      */
     void open(OutputStream *target, size_t bufferSize = 0);
 
@@ -48,13 +48,6 @@ class ZlibOutputStream : public OutputStream {
     virtual void _flush(Buffer *buffer) override;
     virtual void _close(Buffer *buffer, bool canThrow) override;
 
-    /**
-     * Compresses the data and writes zlib's output into the target. A failure in the target breaks this stream.
-     *
-     * @param data                      Data to compress.
-     * @param size                      Size of the data.
-     * @param flushMode                 zlib's flush mode for the data, `Z_NO_FLUSH`, `Z_SYNC_FLUSH` or `Z_FINISH`.
-     */
     void deflateToTarget(const void *data, size_t size, int flushMode);
 
  private:

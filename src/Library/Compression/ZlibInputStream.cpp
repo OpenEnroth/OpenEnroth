@@ -26,7 +26,7 @@ ZlibInputStream::~ZlibInputStream() {
 void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
     assert(source && source->isOpen());
 
-    destroy();
+    close();
 
     _zstream = {new z_stream(), [](z_stream *zstream) {
         inflateEnd(zstream);

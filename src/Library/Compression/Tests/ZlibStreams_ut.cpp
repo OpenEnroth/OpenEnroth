@@ -198,6 +198,18 @@ UNIT_TEST(ZlibOutputStream, TargetThrowsInDestructor) {
     out.write("hello");
 }
 
+UNIT_TEST(ZlibOutputStream, ReopenThrowsOnClose) {
+    // Opening a stream that's open should close it first, and throw if that close fails.
+    Blob failing;
+    FailOnceOutputStream failingTarget(&failing);
+    Blob blob;
+    BlobOutputStream target(&blob);
+    ZlibOutputStream out(&failingTarget, 100); // Buffered, so that the close is the first to reach the target.
+    out.write("hello");
+    EXPECT_THROW(out.open(&target), Exception);
+    EXPECT_FALSE(out.isOpen());
+}
+
 UNIT_TEST(ZlibOutputStream, ReopenAfterClose) {
     // A stream reopened after a close should write a new zlib stream into the new target.
     Blob first;

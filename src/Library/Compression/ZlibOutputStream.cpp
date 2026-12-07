@@ -26,7 +26,7 @@ ZlibOutputStream::~ZlibOutputStream() {
 void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
     assert(target && target->isOpen());
 
-    destroy();
+    close();
 
     _zstream = {new z_stream(), [](z_stream *zstream) {
         deflateEnd(zstream);
