@@ -54,7 +54,7 @@ void ZlibOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
         // Large write, or no buffer: compress what's buffered, then the data straight from the caller.
         deflateToTarget(buffer->start(), buffer->used(), Z_NO_FLUSH);
         deflateToTarget(data, size, Z_NO_FLUSH);
-        buffer->reset(nullptr, nullptr, nullptr); // A small write or writeInPlace brings the buffer back.
+        buffer->reset(nullptr, nullptr, nullptr); // A later small write or writeInPlace brings the buffer back.
     }
 }
 
