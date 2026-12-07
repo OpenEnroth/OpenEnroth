@@ -204,16 +204,8 @@ UNIT_TEST(FileInputStream, ReopenAfterClose) {
     ScopedTestFileSlot tmp1(tmpfile1);
     ScopedTestFileSlot tmp2(tmpfile2);
 
-    {
-        FileOutputStream out(tmpfile1);
-        out.write("first");
-        out.close();
-    }
-    {
-        FileOutputStream out(tmpfile2);
-        out.write("second");
-        out.close();
-    }
+    FileOutputStream(tmpfile1).write("first");
+    FileOutputStream(tmpfile2).write("second");
 
     FileInputStream in(tmpfile1);
     EXPECT_EQ(in.readAll(), "first");
