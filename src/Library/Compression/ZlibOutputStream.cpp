@@ -85,6 +85,7 @@ void ZlibOutputStream::_close(Buffer *buffer, bool canThrow) {
 void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushMode) {
     if (!_zstream)
         throw Exception("Cannot write into '{}': the zlib stream broke on an earlier error", displayPath());
+
     if (size == 0 && flushMode == Z_NO_FLUSH)
         return;
 
