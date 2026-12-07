@@ -202,7 +202,7 @@ UNIT_TEST(FileInputStream, ReopenAfterClose) {
 }
 
 UNIT_TEST(FileInputStream, ReopenWhileOpen) {
-    // Reopening an open stream with a bigger buffer should read the whole file.
+    // Reopening an open stream with a bigger buffer size should start over from the beginning of the file.
     Path tmpfile = Path("tmp_reopen_bigger_buffer_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
     std::string data(100000, 'x');
