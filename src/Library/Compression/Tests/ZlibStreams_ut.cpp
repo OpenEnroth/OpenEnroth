@@ -337,7 +337,8 @@ UNIT_TEST(ZlibInputStream, Broken) {
 UNIT_TEST(ZlibInputStream, SourceThrows) {
     // A read that the source fails partway should throw, and so should every read after it.
     Blob compressed = zlib::compress(Blob::fromString("hello"));
-    FailOnceInputStream source(compressed.data(), compressed.size(), 7); // The first refill holds "hell".
+    size_t refillSize = (compressed.size() + 1) / 2; // Two refills for the whole stream, and the second one throws.
+    FailOnceInputStream source(compressed.data(), compressed.size(), refillSize);
     ZlibInputStream in(&source);
     std::string read(5, '\0');
     EXPECT_THROW((void) in.read(read.data(), read.size()), Exception);
