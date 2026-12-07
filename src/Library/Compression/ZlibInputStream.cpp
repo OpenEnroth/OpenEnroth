@@ -29,10 +29,10 @@ void ZlibInputStream::open(InputStream *source, size_t bufferSize) {
     close();
 
     _zstream = {new z_stream(), [](z_stream *zstream) {
-        inflateEnd(zstream);
+        ::inflateEnd(zstream);
         delete zstream;
     }};
-    int res = inflateInit(_zstream.get());
+    int res = ::inflateInit(_zstream.get());
     assert(res == Z_OK);
 
     _source = source;
@@ -100,7 +100,7 @@ size_t ZlibInputStream::inflateInto(void *data, size_t size) {
                 _zstream->avail_in = inSize;
                 _zstream->next_out = static_cast<Bytef *>(data) + bytesRead;
                 _zstream->avail_out = outSize;
-                res = inflate(_zstream.get(), Z_NO_FLUSH);
+                res = ::inflate(_zstream.get(), Z_NO_FLUSH);
                 bytesRead += outSize - _zstream->avail_out;
                 return inSize - _zstream->avail_in;
             });

@@ -29,10 +29,10 @@ void ZlibOutputStream::open(OutputStream *target, size_t bufferSize) {
     close();
 
     _zstream = {new z_stream(), [](z_stream *zstream) {
-        deflateEnd(zstream);
+        ::deflateEnd(zstream);
         delete zstream;
     }};
-    int res = deflateInit(_zstream.get(), Z_DEFAULT_COMPRESSION);
+    int res = ::deflateInit(_zstream.get(), Z_DEFAULT_COMPRESSION);
     assert(res == Z_OK);
 
     _target = target;
@@ -96,7 +96,7 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
         _zstream->avail_in = inSize;
         _zstream->next_out = static_cast<Bytef *>(buffer);
         _zstream->avail_out = outSize;
-        res = deflate(_zstream.get(), inSize == size ? flushMode : Z_NO_FLUSH);
+        res = ::deflate(_zstream.get(), inSize == size ? flushMode : Z_NO_FLUSH);
         assert(res != Z_STREAM_ERROR);
         data = static_cast<const char *>(data) + (inSize - _zstream->avail_in);
         size -= inSize - _zstream->avail_in;
