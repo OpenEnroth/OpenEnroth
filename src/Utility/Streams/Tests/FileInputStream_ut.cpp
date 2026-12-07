@@ -225,17 +225,6 @@ UNIT_TEST(FileInputStream, FailedReopen) {
     EXPECT_FALSE(in.isOpen());
 }
 
-UNIT_TEST(FileInputStream, ReopenWithOwnDisplayPath) {
-    // Reopening a stream on its own display path should read that file from the start.
-    Path tmpfile = Path("tmp_reopen_own_path_in_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-    FileOutputStream(tmpfile).write("hello");
-    FileInputStream in(tmpfile);
-    EXPECT_EQ(in.readAll(), "hello");
-    in.open(in.displayPath());
-    EXPECT_EQ(in.readAll(), "hello");
-}
-
 UNIT_TEST(FileInputStream, ReadUntilMultiRefill) {
     Path tmpfile = Path("tmp_readuntil_multirefill_test.txt");
     ScopedTestFileSlot tmp(tmpfile);

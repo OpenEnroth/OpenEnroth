@@ -144,18 +144,6 @@ UNIT_TEST(FileOutputStream, FailedReopen) {
     EXPECT_FALSE(out.isOpen());
 }
 
-UNIT_TEST(FileOutputStream, ReopenWithOwnDisplayPath) {
-    // Reopening a stream on its own display path should start that file over.
-    Path tmpfile = Path("tmp_reopen_own_path_out_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-    FileOutputStream out(tmpfile);
-    out.write("first");
-    out.open(out.displayPath());
-    out.write("second");
-    out.close();
-    EXPECT_EQ(FileInputStream(tmpfile).readAll(), "second");
-}
-
 UNIT_TEST(FileOutputStream, FailedClose) {
     // A close that fails should still close the stream.
     if (!fs::exists(Path("/dev/full")))

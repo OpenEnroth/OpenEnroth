@@ -10,7 +10,6 @@
 #include "Utility/ScopeGuard.h"
 #include "Utility/Memory/FileDeleter.h"
 #include "Utility/System/Fs.h"
-#include "Utility/System/Path.h"
 
 #ifdef _WINDOWS
 #   define ftello _ftelli64
@@ -28,16 +27,15 @@ FileInputStream::~FileInputStream() {
 void FileInputStream::open(PathView path, size_t bufferSize) {
     assert(bufferSize > 0);
 
-    Path absolutePath = fs::absolute(path); // Before close(), which can clear what path points into.
     close();
 
-    std::string displayString = absolutePath.displayString(); // Absolute, so it's still meaningful in logs.
+    std::string displayString = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
 
     // Wide fopen on Windows - the narrow one converts the path per the C locale.
 #ifdef _WINDOWS
-    std::unique_ptr<FILE, FileDeleter> file(_wfopen(absolutePath.native().c_str(), L"rb"));
+    std::unique_ptr<FILE, FileDeleter> file(_wfopen(path.native().c_str(), L"rb"));
 #else
-    std::unique_ptr<FILE, FileDeleter> file(fopen(absolutePath.native().c_str(), "rb"));
+    std::unique_ptr<FILE, FileDeleter> file(fopen(path.native().c_str(), "rb"));
 #endif
     if (!file)
         Exception::throwFromErrno(displayString);
