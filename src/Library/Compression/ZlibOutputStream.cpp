@@ -105,7 +105,10 @@ void ZlibOutputStream::deflateToTarget(const void *data, size_t size, int flushM
 
     try {
         do {
-            // Sync flushes need over six bytes of output per deflate call, so less room than that goes through a chunk.
+            // zlib needs more than six bytes of room to write a sync flush's marker in one call. With less, deflate
+            // fills the room and returns with avail_out == 0, this loop calls it again, and zlib starts another marker,
+            // so the loop never ends. writeInPlace makes room only when the target has none, so it can't be asked for
+            // more, and a sync flush into that little room goes through a chunk instead.
             bool tooLittleRoom = false;
             _target->writeInPlace([&](void *buffer, size_t bufferSize) {
                 tooLittleRoom = flushMode == Z_SYNC_FLUSH && bufferSize <= 6;
