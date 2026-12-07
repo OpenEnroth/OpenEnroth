@@ -131,6 +131,16 @@ void fs::mkdirs(PathView path) {
         throwError("create", path, ec);
 }
 
+void fs::rename(PathView from, PathView to) {
+    std::error_code ec;
+    if (from.isEmpty() || to.isEmpty())
+        ec = std::make_error_code(std::errc::invalid_argument);
+    else
+        std::filesystem::rename(toStdPath(from), toStdPath(to), ec);
+    if (ec)
+        throw Exception("Couldn't rename '{}' to '{}': {}", from.displayString(), to.displayString(), ec.message());
+}
+
 Path fs::cwd() {
     std::error_code ec;
     std::filesystem::path result = std::filesystem::current_path(ec);
