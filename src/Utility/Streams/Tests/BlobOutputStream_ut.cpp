@@ -89,7 +89,7 @@ UNIT_TEST(BlobOutputStream, ReopenAfterClose) {
 }
 
 UNIT_TEST(BlobOutputStream, ReopenWhileOpen) {
-    // Reopening an open stream should close it first, handing the first blob what was written into it.
+    // Reopening an open stream should hand the first blob what was written into it.
     Blob first;
     Blob second;
     BlobOutputStream output(&first);
@@ -99,6 +99,15 @@ UNIT_TEST(BlobOutputStream, ReopenWhileOpen) {
     output.close();
     EXPECT_EQ(first.str(), "first");
     EXPECT_EQ(second.str(), "second");
+}
+
+UNIT_TEST(BlobOutputStream, ReopenWithOwnDisplayPath) {
+    // Reopening an open stream with its own display path should keep that path.
+    Blob first;
+    Blob second;
+    BlobOutputStream output(&first, "first.bin");
+    output.open(&second, output.displayPath());
+    EXPECT_EQ(output.displayPath(), "first.bin");
 }
 
 UNIT_TEST(BlobOutputStream, LargeWrite) {

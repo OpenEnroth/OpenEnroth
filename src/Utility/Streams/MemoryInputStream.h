@@ -26,14 +26,13 @@ class MemoryInputStream : public InputStream {
     }
 
     /**
-     * Opens the stream for reading from the given memory region, closing it first if it's open.
+     * Re-initializes the stream from a new memory region.
      *
      * @param data                      Pointer to the data to read from.
      * @param size                      Data size.
      * @param displayPath               Display path for error reporting.
      */
     void open(const void *data, size_t size, std::string_view displayPath = {}) {
-        close();
         const char *start = static_cast<const char *>(data);
         base_type::open(Buffer(start, start, start + size), size, displayPath);
     }

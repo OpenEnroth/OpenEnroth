@@ -7,6 +7,7 @@
 #include <string>
 
 #include "Utility/Exception.h"
+#include "Utility/ScopeGuard.h"
 #include "Utility/System/Fs.h"
 
 #ifdef _WINDOWS
@@ -31,26 +32,27 @@ void FileInputStream::open(PathView path, size_t bufferSize) {
 
     // Wide fopen on Windows - the narrow one converts the path per the C locale.
 #ifdef _WINDOWS
-    _file = _wfopen(path.native().c_str(), L"rb");
+    std::unique_ptr<FILE, decltype(&fclose)> file(_wfopen(path.native().c_str(), L"rb"), &fclose);
 #else
-    _file = fopen(path.native().c_str(), "rb");
+    std::unique_ptr<FILE, decltype(&fclose)> file(fopen(path.native().c_str(), "rb"), &fclose);
 #endif
-    if (!_file)
+    if (!file)
         Exception::throwFromErrno(displayString);
 
     // Disable libc buffering, we manage our own buffer.
-    if (setvbuf(_file, nullptr, _IONBF, 0) != 0)
+    if (setvbuf(file.get(), nullptr, _IONBF, 0) != 0)
         Exception::throwFromErrno(displayString);
 
     // Compute file size at open time.
-    if (fseeko(_file, 0, SEEK_END) != 0)
+    if (fseeko(file.get(), 0, SEEK_END) != 0)
         Exception::throwFromErrno(displayString);
-    int64_t fileEnd = ftello(_file);
+    int64_t fileEnd = ftello(file.get());
     if (fileEnd == -1)
         Exception::throwFromErrno(displayString);
-    if (fseeko(_file, 0, SEEK_SET) != 0)
+    if (fseeko(file.get(), 0, SEEK_SET) != 0)
         Exception::throwFromErrno(displayString);
 
+    _file = file.release();
     _bufSize = bufferSize;
     base_type::open({}, fileEnd, displayString);
 }
@@ -90,13 +92,13 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
 void FileInputStream::_close(bool canThrow) {
     assert(isOpen());
 
-    int status = fclose(_file);
-    _file = nullptr;
-    _buf.reset();
-    _bufSize = 0;
-    if (status != 0 && canThrow)
-        Exception::throwFromErrno(displayPath());
-    // TODO(captainurist): !canThrow => log OR attach
+    MM_AT_SCOPE_EXIT({
+        _file = nullptr;
+        _buf.reset();
+        _bufSize = 0;
+        base_type::_close(canThrow);
+    });
 
-    base_type::_close(canThrow);
+    if (fclose(_file) != 0 && canThrow) // TODO(captainurist): !canThrow => log OR attach
+        Exception::throwFromErrno(displayPath());
 }

@@ -13,7 +13,6 @@ BlobInputStream::BlobInputStream(const Blob &blob) {
 }
 
 void BlobInputStream::open(Blob &&blob) {
-    close();
     _blob = std::move(blob);
     const char *start = static_cast<const char *>(_blob.data());
     base_type::open(Buffer(start, start, start + _blob.size()), _blob.size(), _blob.displayPath());

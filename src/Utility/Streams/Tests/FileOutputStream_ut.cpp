@@ -3,8 +3,10 @@
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "Utility/Exception.h"
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/FileInputStream.h"
+#include "Utility/System/Fs.h"
 
 UNIT_TEST(FileOutputStream, Write) {
     Path tmpfile = Path("tmp_test.txt");
@@ -116,8 +118,7 @@ UNIT_TEST(FileOutputStream, ReopenAfterClose) {
 }
 
 UNIT_TEST(FileOutputStream, ReopenWhileOpen) {
-    // Reopening an open stream should close it first, so that the first file gets everything written to it, and the
-    // second one is written through a buffer of the new size.
+    // Reopening an open stream should flush the first file.
     Path tmpfile1 = Path("tmp_reopen_open1_test.txt");
     Path tmpfile2 = Path("tmp_reopen_open2_test.txt");
     ScopedTestFileSlot tmp1(tmpfile1);
@@ -132,6 +133,26 @@ UNIT_TEST(FileOutputStream, ReopenWhileOpen) {
 
     EXPECT_EQ(FileInputStream(tmpfile1).readAll(), "abc");
     EXPECT_EQ(FileInputStream(tmpfile2).readAll(), data);
+}
+
+UNIT_TEST(FileOutputStream, FailedReopen) {
+    // A reopen that fails should leave the stream closed.
+    Path tmpfile = Path("tmp_failed_reopen_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream out(tmpfile);
+    EXPECT_ANY_THROW(out.open(Path("no_such_dir/tmp_failed_reopen_test.txt")));
+    EXPECT_FALSE(out.isOpen());
+}
+
+UNIT_TEST(FileOutputStream, FailedClose) {
+    // A close that fails should still close the stream.
+    if (!fs::exists(Path("/dev/full")))
+        GTEST_SKIP() << "Needs /dev/full, which fails every write.";
+
+    FileOutputStream out(Path("/dev/full"));
+    out.write("abc"); // Fits into the buffer, so the write fails only at the close.
+    EXPECT_THROW(out.close(), Exception);
+    EXPECT_FALSE(out.isOpen());
 }
 
 UNIT_TEST(FileOutputStream, PositionStartsAtZero) {

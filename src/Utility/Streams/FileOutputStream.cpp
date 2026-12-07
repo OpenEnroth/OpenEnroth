@@ -6,6 +6,7 @@
 #include <string>
 
 #include "Utility/Exception.h"
+#include "Utility/ScopeGuard.h"
 #include "Utility/System/Fs.h"
 
 FileOutputStream::FileOutputStream(PathView path, size_t bufferSize) {
@@ -25,17 +26,18 @@ void FileOutputStream::open(PathView path, size_t bufferSize) {
 
     // Wide fopen on Windows - the narrow one converts the path per the C locale.
 #ifdef _WINDOWS
-    _file = _wfopen(path.native().c_str(), L"wb");
+    std::unique_ptr<FILE, decltype(&fclose)> file(_wfopen(path.native().c_str(), L"wb"), &fclose);
 #else
-    _file = fopen(path.native().c_str(), "wb");
+    std::unique_ptr<FILE, decltype(&fclose)> file(fopen(path.native().c_str(), "wb"), &fclose);
 #endif
-    if (!_file)
+    if (!file)
         Exception::throwFromErrno(displayString);
 
     // Disable libc buffering, we manage our own buffer.
-    if (setvbuf(_file, nullptr, _IONBF, 0) != 0)
+    if (setvbuf(file.get(), nullptr, _IONBF, 0) != 0)
         Exception::throwFromErrno(displayString);
 
+    _file = file.release();
     _bufSize = bufferSize;
     base_type::open({}, displayString);
 }
@@ -72,16 +74,22 @@ void FileOutputStream::_flush(Buffer *buffer) {
 void FileOutputStream::_close(Buffer *buffer, bool canThrow) {
     assert(isOpen());
 
-    writeBuffer(*buffer, canThrow);
+    MM_AT_SCOPE_EXIT({
+        _file = nullptr;
+        _buf.reset();
+        _bufSize = 0;
+        base_type::_close(buffer, canThrow);
+    });
 
-    int status = fclose(_file);
-    if (status != 0 && canThrow) // TODO(captainurist): !canThrow => log OR attach
+    try {
+        writeBuffer(*buffer, canThrow);
+    } catch (...) {
+        fclose(_file);
+        throw;
+    }
+
+    if (fclose(_file) != 0 && canThrow) // TODO(captainurist): !canThrow => log OR attach
         Exception::throwFromErrno(displayPath());
-    _file = nullptr;
-    _buf.reset();
-    _bufSize = 0;
-
-    base_type::_close(buffer, canThrow);
 }
 
 void FileOutputStream::writeBuffer(const Buffer &buffer, bool canThrow) {

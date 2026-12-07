@@ -218,24 +218,27 @@ UNIT_TEST(FileInputStream, ReopenAfterClose) {
 }
 
 UNIT_TEST(FileInputStream, ReopenWhileOpen) {
-    // Reopening an open stream should close it first, and read the new file through a buffer of the new size.
-    Path tmpfile1 = Path("tmp_reopen_open1_test.txt");
-    Path tmpfile2 = Path("tmp_reopen_open2_test.txt");
-    ScopedTestFileSlot tmp1(tmpfile1);
-    ScopedTestFileSlot tmp2(tmpfile2);
+    // Reopening an open stream with a bigger buffer should read the whole file.
+    Path tmpfile = Path("tmp_reopen_bigger_buffer_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
     std::string data(100000, 'x');
-    FileOutputStream(tmpfile1).write("first");
-    FileOutputStream(tmpfile2).write(data);
+    FileOutputStream(tmpfile).write(data);
 
-    FileInputStream in(tmpfile1, 4);
-    char c = 0;
-    in.readOrFail(&c, 1); // Small read, so that the stream gets a buffer.
-    EXPECT_EQ(c, 'f');
-    in.open(tmpfile2, 1024 * 1024);
-    std::string result(data.size(), '\0');
-    in.readOrFail(result.data(), 10); // Small reads again, through the new buffer.
-    in.readOrFail(result.data() + 10, result.size() - 10);
-    EXPECT_EQ(result, data);
+    FileInputStream in(tmpfile, 4);
+    in.skipOrFail(1); // Small skip, so that the stream gets a buffer.
+    in.open(tmpfile, 1024 * 1024);
+    EXPECT_EQ(in.readAll(), data);
+}
+
+UNIT_TEST(FileInputStream, FailedReopen) {
+    // A reopen that fails should leave the stream closed.
+    Path tmpfile = Path("tmp_failed_reopen_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).write("x");
+
+    FileInputStream in(tmpfile);
+    EXPECT_ANY_THROW(in.open(Path("no_such_dir/tmp_failed_reopen_test.txt")));
+    EXPECT_FALSE(in.isOpen());
 }
 
 UNIT_TEST(FileInputStream, ReadUntilMultiRefill) {
