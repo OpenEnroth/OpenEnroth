@@ -28,16 +28,16 @@ FileInputStream::~FileInputStream() {
 void FileInputStream::open(PathView path, size_t bufferSize) {
     assert(bufferSize > 0);
 
-    Path ownedPath(path); // close() can clear what path points into, e.g. this stream's own display path.
+    Path absolutePath = fs::absolute(path); // Before close(), which can clear what path points into.
     close();
 
-    std::string displayString = fs::absolute(ownedPath).displayString(); // Absolute, so it's still meaningful in logs.
+    std::string displayString = absolutePath.displayString(); // Absolute, so it's still meaningful in logs.
 
     // Wide fopen on Windows - the narrow one converts the path per the C locale.
 #ifdef _WINDOWS
-    std::unique_ptr<FILE, FileDeleter> file(_wfopen(ownedPath.native().c_str(), L"rb"));
+    std::unique_ptr<FILE, FileDeleter> file(_wfopen(absolutePath.native().c_str(), L"rb"));
 #else
-    std::unique_ptr<FILE, FileDeleter> file(fopen(ownedPath.native().c_str(), "rb"));
+    std::unique_ptr<FILE, FileDeleter> file(fopen(absolutePath.native().c_str(), "rb"));
 #endif
     if (!file)
         Exception::throwFromErrno(displayString);
