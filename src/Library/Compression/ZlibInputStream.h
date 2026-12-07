@@ -54,17 +54,6 @@ class ZlibInputStream : public InputStream {
     virtual size_t _underflow(void *data, size_t size, Buffer *buffer) override;
     virtual void _close(bool canThrow) override;
 
-    /**
-     * Decompresses into the given memory, reading the source as needed. An error, the source's included, breaks this
-     * stream.
-     *
-     * @param data                      Memory to decompress into.
-     * @param size                      Number of bytes to decompress.
-     * @return                          Number of bytes decompressed, less than `size` only at the end of the zlib
-     *                                  stream.
-     * @throws Exception                If the zlib stream is broken, cut short or fails its checksum, or this stream
-     *                                  broke on an earlier error.
-     */
     size_t inflateInto(void *data, size_t size);
 
  private:
