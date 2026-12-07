@@ -35,13 +35,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # This version is referenced in android/openenroth/build.gradle.
+  # This version is referenced in android/openenroth/build.gradle and HACKING.md.
   # When updating the version here you should also update it in the Dependencies repo!
   NDK_VERSION: '28.1.13356709'
   XCODE_VERSION: '26.0.1' # The minimum compiler in HACKING.md.
-  MSVC_TOOLSET: '14.52' # Visual Studio 2026 18.12, the minimum compiler in HACKING.md.
-  WINDOWS_SDK: '10.0.26100.0' # The minimum Windows SDK in HACKING.md.
-  JAVA_VERSION: '17'
+  JAVA_VERSION: '17' # Also pinned in HACKING.md.
   DMGBUILD_VERSION: '2.0.0'
   # This is required for ccache to work for android build, otherwise we get 100% cache misses.
   CCACHE_COMPILERCHECK: content
@@ -176,8 +174,6 @@ jobs:
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: ${{matrix.architecture}}
-          toolset: ${{env.MSVC_TOOLSET}}
-          sdk: ${{env.WINDOWS_SDK}}
 
       - name: '[darwin/windows/linux] Restore data cache'
         id: restore_data_cache

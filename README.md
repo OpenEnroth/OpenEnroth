@@ -9,7 +9,7 @@ original games on modern platforms. It uses the original game data, so you will 
 Currently only MM7 is playable. MM6 and MM8 support is planned — check the
 [milestones](https://github.com/OpenEnroth/OpenEnroth/milestones) to see where we're at.
 
-Supported platforms: **Windows**, **Linux**, **macOS**, and **Android** (experimental).
+Supported platforms: **Windows** 10 or later, **Linux**, **macOS**, and **Android** (experimental).
 
 ![screenshot_main](https://user-images.githubusercontent.com/24377109/79051217-491a7800-7c2f-11ea-85c7-f9120b7d79dd.png)
 

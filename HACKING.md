@@ -5,16 +5,19 @@ This document describes the development process we're following. It's required r
 
 ## Dependencies
 
-The project requires:
-* [CMake 3.31+](https://cmake.org/download/).
-* [Python 3.10+](https://www.python.org/downloads/) (optional, for style checks and the `*_Parallel` test targets).
+The build needs CMake and one of these compilers:
+* MSVC 14.52 (Visual Studio 2026 18.12)
+* GCC 15, with lld or mold as the linker
+* AppleClang 17 (Xcode 26.0.1)
 
 By default, we are using prebuilt dependencies, and they are resolved automatically during the cmake phase.
 
-Minimum required compiler versions are as follows:
-* MSVC 14.52 (Visual Studio 2026 18.12)
-* GCC 15
-* AppleClang 17 (Xcode 26.0.1)
+The checks and the Android build need more tools, at the versions CI uses:
+* Python 3.10+, for the style checks and the `*_Parallel` test targets
+* lua-language-server 3.19.2, for the Lua style check
+* clang-tidy 23.1.6, for `check_tidy`
+* doxygen 1.18.0, for the documentation check
+* Android NDK 28.1.13356709 and JDK 17, for the Android build
 
 
 ## Building on \*nix platforms
@@ -49,6 +52,8 @@ Make sure you have Xcode 26.0.1+ installed. Do this through the App Store or by 
 * Select build configuration (x32 or x64) and wait for CMake configuration to complete.
 * Select startup item as `OpenEnroth.exe`.
 * Run!
+
+To build from the command line instead, open the x64 Native Tools Command Prompt for Visual Studio, or the x86 one for a 32-bit build. Make sure `cmake` and `ninja` are on PATH, then run the commands from the \*nix section with `-G Ninja` added to the configure command. This is how CI builds Windows.
 
 If you wish you can also disable prebuilt dependencies by turning off `OE_USE_PREBUILT_DEPENDENCIES` cmake option and pass your own dependencies source, e.g. via [vcpkg](https://github.com/microsoft/vcpkg) integration.
 
@@ -191,7 +196,7 @@ We're using Lua as the scripting language, and all our scripts are currently loc
 
 #### Lua Language Server
 Script files undergo a syntax checking process during the build generation. If you intend to work with scripts, it is recommended to install the [Lua Language Server](https://github.com/LuaLS/lua-language-server) to run the style checker locally. Follow these steps to setup `LuaLS` locally:
-- Install `LuaLS` through one of the [following methods](https://luals.github.io/#other-install). Ensure that the lua-language-server executable is available in the `PATH` environment variable.
+- Install `LuaLS` 3.19.2, the version CI uses, through one of the [following methods](https://luals.github.io/#other-install). Ensure that the lua-language-server executable is available in the `PATH` environment variable.
 - Generate the project.
 - The `check_style` target is now including scripting in its tests.
 
