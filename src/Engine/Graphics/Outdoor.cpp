@@ -1640,11 +1640,12 @@ void UpdateActors_ODM() {
         // ARMAGEDDON PANIC
         // TODO(captainurist): the push is a fixed amount per frame for a fixed number of frames, so how far the actors
         // fly depends on the frame rate. Armageddon should give them an acceleration that's applied over frame time.
-        if (pParty->armageddon_timer && actor.CanBeDamaged() && pParty->armageddonForceCount > 0) {
+        bool pushed = pParty->armageddon_timer && actor.CanBeDamaged() && pParty->armageddonForceCount > 0;
+        if (pushed) {
             actor.velocity.x += grng->random(100) - 50;
             actor.velocity.y += grng->random(100) - 50;
             actor.velocity.z += grng->random(100) - 20;
-            actor.aiState = InPain;
+            actor.aiState = uIsFlying ? InPain : Thrown; // A flying monster stays in the air, there's no landing to wait for.
             actor.yawAngle += grng->random(32) - 16;
             actor.UpdateAnimation();
         }
@@ -1657,7 +1658,16 @@ void UpdateActors_ODM() {
         }
 
         // COLLISIONS
-        ProcessActorCollisionsODM(actor, uIsFlying);
+        float oldZ = actor.pos.z;
+        float fall = -actor.velocity.z * gameTimer->dt().realtimeMillisecondsFloat();
+        bool bumped = ProcessActorCollisionsODM(actor, uIsFlying);
+        bool caught = bumped && fall > 0 && oldZ - actor.pos.z < fall / 2; // Something under the actor took its fall.
+        if (actor.aiState == Thrown && !pushed && (!uIsAboveFloor || caught)) {
+            actor.aiState = Standing;
+            actor.currentActionTime = 0_ticks;
+            actor.currentActionLength = 0_ticks;
+            actor.UpdateAnimation();
+        }
 
         // WATER TILE CHECKING
         if (!Water_Walk) {
