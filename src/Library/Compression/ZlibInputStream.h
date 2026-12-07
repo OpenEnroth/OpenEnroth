@@ -68,6 +68,6 @@ class ZlibInputStream : public InputStream {
     InputStream *_source = nullptr;
     std::unique_ptr<z_stream_s, void(*)(z_stream_s *)> _zstream = {nullptr, nullptr}; // Null once broken or closed.
     std::unique_ptr<char[]> _buf;
-    size_t _requestedBufSize = 0;
+    size_t _requestedBufSize = 0; // As passed to open(). When zero, _buf is 64K once a refill needs it.
     bool _streamEnded = false;
 };
