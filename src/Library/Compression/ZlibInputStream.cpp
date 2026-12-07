@@ -112,7 +112,6 @@ size_t ZlibInputStream::inflateInto(void *data, size_t size) {
             }
         }
     } catch (...) {
-        // What was inflated before the error never reaches the caller, so a later read would leave a hole.
         _zstream.reset();
         throw;
     }
