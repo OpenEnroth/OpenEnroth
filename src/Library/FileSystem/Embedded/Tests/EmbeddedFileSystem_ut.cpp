@@ -4,6 +4,7 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/FileSystem/Embedded/EmbeddedFileSystem.h"
+#include "Library/FileSystem/Interface/FileSystemException.h"
 
 CMRC_DECLARE(testrc);
 
@@ -26,7 +27,8 @@ UNIT_TEST(EmbeddedFileSystem, Ls) {
     EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({{"Tests", FILE_DIRECTORY}}));
     EXPECT_EQ(fs.ls("Tests"), std::vector<DirectoryEntry>({{"EmbeddedFileSystem_ut.cpp", FILE_REGULAR}}));
 
-    EXPECT_ANY_THROW((void) fs.ls("DoesntExist"));
+    EXPECT_THROW((void) fs.ls("DoesntExist"), FileSystemException);
+    EXPECT_THROW((void) fs.ls("Tests/EmbeddedFileSystem_ut.cpp"), FileSystemException);
 }
 
 UNIT_TEST(EmbeddedFileSystem, Read) {
@@ -40,8 +42,10 @@ UNIT_TEST(EmbeddedFileSystem, Read) {
     std::unique_ptr<InputStream> input = fs.openForReading("Tests/EmbeddedFileSystem_ut.cpp");
     EXPECT_CONTAINS(input->readAll(), needle);
 
-    EXPECT_ANY_THROW((void) fs.read("DoesntExist"));
-    EXPECT_ANY_THROW((void) fs.openForReading("DoesntExist"));
+    EXPECT_THROW((void) fs.read("DoesntExist"), FileSystemException);
+    EXPECT_THROW((void) fs.openForReading("DoesntExist"), FileSystemException);
+    EXPECT_THROW((void) fs.read("Tests"), FileSystemException);
+    EXPECT_THROW((void) fs.openForReading("Tests"), FileSystemException);
 }
 
 UNIT_TEST(EmbeddedFileSystem, DisplayPath) {
