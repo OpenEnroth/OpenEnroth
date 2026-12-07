@@ -6,18 +6,20 @@ This document describes the development process we're following. It's required r
 ## Dependencies
 
 The build needs CMake and one of these compilers:
-* MSVC 14.52 (Visual Studio 2026 18.12)
-* GCC 15, with lld or mold as the linker
-* AppleClang 17 (Xcode 26.0.1)
+* MSVC 14.52+ (Visual Studio 2026 18.12+)
+* GCC 15+, with lld or mold as the linker
+* AppleClang 17+ (Xcode 26.0.1+)
 
 By default, we are using prebuilt dependencies, and they are resolved automatically during the cmake phase.
 
-The checks and the Android build need more tools, at the versions CI uses:
-* Python 3.10+, for the style checks and the `*_Parallel` test targets
+The checks, packaging and the Android build need more tools. Where CI pins a version, it is the one given here:
+* Python, for the style checks and the `*_Parallel` test targets
 * lua-language-server 3.19.2, for the Lua style check
 * clang-tidy 23.1.6, for `check_tidy`
-* doxygen 1.18.0, for the documentation check
-* Android NDK 28.1.13356709 and JDK 17, for the Android build
+* glslangValidator, for the shader check that CI runs through `scripts/check_shader.sh`
+* doxygen 1.18.0, for the documentation check, which is `doxygen Doxyfile` run from the repository root
+* dmgbuild 2.0.0, for the macOS `OpenEnroth_Package` target
+* Android SDK with NDK 28.1.13356709, and JDK 17, for the Android build
 
 
 ## Building on \*nix platforms
@@ -31,7 +33,9 @@ $ cmake -B build -S . -DCMAKE_BUILD_TYPE=Debug
 $ cmake --build build
 ```
 
-To cross-compile for 32-bit x86, you can pass `-m32` via compiler flags to cmake. In the snipped above that would mean running `export CFLAGS="-m32" CXXFLAGS="-m32"` first.
+On Linux the configure also needs the OpenGL development files, `libglu1-mesa-dev` on Ubuntu.
+
+To cross-compile for 32-bit x86, you can pass `-m32` via compiler flags to cmake. In the snipped above that would mean running `export CFLAGS="-m32" CXXFLAGS="-m32"` first. On Linux this needs `gcc-multilib`, `g++-multilib` and the 32-bit development files, `libglu1-mesa-dev:i386` and `libc6-dev:i386` on Ubuntu.
 
 You can also select platform dependent [generator](https://cmake.org/cmake/help/latest/manual/cmake-generators.7.html) for your favorite IDE.
 
@@ -66,7 +70,7 @@ For the C++ code we are following the [Google C++ Style Guide](http://google.git
 
 To perform a style check before pushing anything you can build `check_style` target, e.g. with `cmake --build build --target check_style`. In Visual Studio you can do that by going to ***Solution Explorer → Change Views → CMake targets***. Right click and build `check_style`, errors will be listed in output.
 
-CI also runs `clang-tidy` with the checks listed in `.clang-tidy`, and any finding fails the build. To run it locally you need clang-tidy 23, with `run-clang-tidy` alongside it on PATH. Distro packages are usually older than that. The PyPI `clang-tidy` package has both binaries and is the one CI installs. Install it with pipx or into a virtualenv, not into the system python. Reconfigure so that cmake finds it, then build the `check_tidy` target. Only the ninja and makefile generators offer that target, because they are the ones that write a compile commands database.
+CI also runs `clang-tidy` with the checks listed in `.clang-tidy`, and any finding fails the build. To run it locally you need the clang-tidy version listed above, with `run-clang-tidy` alongside it on PATH. Distro packages are usually older than that. The PyPI `clang-tidy` package has both binaries and is the one CI installs. Install it with pipx or into a virtualenv, not into the system python. Reconfigure so that cmake finds it, then build the `check_tidy` target. Only the ninja and makefile generators offer that target, because they are the ones that write a compile commands database.
 
 We also follow some additional style preferences, as listed below.
 
