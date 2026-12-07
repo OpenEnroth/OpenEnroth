@@ -27,8 +27,8 @@ UNIT_TEST(EmbeddedFileSystem, Ls) {
     EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({{"Tests", FILE_DIRECTORY}}));
     EXPECT_EQ(fs.ls("Tests"), std::vector<DirectoryEntry>({{"EmbeddedFileSystem_ut.cpp", FILE_REGULAR}}));
 
-    EXPECT_THROW((void) fs.ls("DoesntExist"), FileSystemException);
-    EXPECT_THROW((void) fs.ls("Tests/EmbeddedFileSystem_ut.cpp"), FileSystemException);
+    EXPECT_THAT([&] { (void) fs.ls("DoesntExist"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
+    EXPECT_THAT([&] { (void) fs.ls("Tests/EmbeddedFileSystem_ut.cpp"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("is not a directory")));
 }
 
 UNIT_TEST(EmbeddedFileSystem, Read) {
@@ -42,10 +42,10 @@ UNIT_TEST(EmbeddedFileSystem, Read) {
     std::unique_ptr<InputStream> input = fs.openForReading("Tests/EmbeddedFileSystem_ut.cpp");
     EXPECT_CONTAINS(input->readAll(), needle);
 
-    EXPECT_THROW((void) fs.read("DoesntExist"), FileSystemException);
-    EXPECT_THROW((void) fs.openForReading("DoesntExist"), FileSystemException);
-    EXPECT_THROW((void) fs.read("Tests"), FileSystemException);
-    EXPECT_THROW((void) fs.openForReading("Tests"), FileSystemException);
+    EXPECT_THAT([&] { (void) fs.read("DoesntExist"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
+    EXPECT_THAT([&] { (void) fs.openForReading("DoesntExist"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
+    EXPECT_THAT([&] { (void) fs.read("Tests"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("is a directory")));
+    EXPECT_THAT([&] { (void) fs.openForReading("Tests"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("is a directory")));
 }
 
 UNIT_TEST(EmbeddedFileSystem, DisplayPath) {
