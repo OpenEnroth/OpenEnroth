@@ -29,7 +29,8 @@ class ZlibOutputStream : public OutputStream {
 
     /**
      * @param target                    Stream to write the compressed data into. Must stay open while this stream is.
-     * @param bufferSize                Size of the internal write buffer, zero for none.
+     * @param bufferSize                Size of the internal write buffer, zero for none. Zero is a good default, since
+     *                                  a buffer only pays off with many small writes.
      */
     explicit ZlibOutputStream(OutputStream *target, size_t bufferSize = 0);
     virtual ~ZlibOutputStream();
@@ -38,7 +39,8 @@ class ZlibOutputStream : public OutputStream {
      * Opens the stream for writing into the given target, closing it first if it's open.
      *
      * @param target                    Stream to write the compressed data into. Must stay open while this stream is.
-     * @param bufferSize                Size of the internal write buffer, zero for none.
+     * @param bufferSize                Size of the internal write buffer, zero for none. Zero is a good default, since
+     *                                  a buffer only pays off with many small writes.
      * @throws Exception                If closing the stream that was open fails.
      */
     void open(OutputStream *target, size_t bufferSize = 0);

@@ -22,8 +22,9 @@ struct z_stream_s;
  * Reading throws if the source throws, or if the zlib stream is broken, cut short or fails its checksum. Every read
  * after that throws too. The checksum is checked at the end of the zlib stream, which a read that takes all the data
  * can stop short of. `close()` then reads on to the end and checks the checksum, so a caller that reads exactly the
- * size it expects should close this stream rather than just destroy it. If data is left, `close()` stops at it, and
- * throws only if the zlib stream breaks before it. After a read threw, `close()` checks nothing.
+ * size it expects should close this stream rather than just destroy it, because the destructor can't throw and
+ * doesn't check. If data is left, `close()` stops at it, and throws only if the zlib stream breaks before it. After a
+ * read threw, `close()` checks nothing.
  */
 class ZlibInputStream : public InputStream {
     using base_type = InputStream;
@@ -33,7 +34,8 @@ class ZlibInputStream : public InputStream {
 
     /**
      * @param source                    Stream to read the compressed data from. Must stay open while this stream is.
-     * @param bufferSize                Size of the internal buffer for the decompressed data, zero for none.
+     * @param bufferSize                Size of the internal buffer for the decompressed data, zero for none. Zero is a
+     *                                  good default, since a buffer only pays off with many small reads.
      */
     explicit ZlibInputStream(InputStream *source, size_t bufferSize = 0);
     virtual ~ZlibInputStream();
@@ -42,7 +44,8 @@ class ZlibInputStream : public InputStream {
      * Opens the stream for reading from the given source, closing it first if it's open.
      *
      * @param source                    Stream to read the compressed data from. Must stay open while this stream is.
-     * @param bufferSize                Size of the internal buffer for the decompressed data, zero for none.
+     * @param bufferSize                Size of the internal buffer for the decompressed data, zero for none. Zero is a
+     *                                  good default, since a buffer only pays off with many small reads.
      * @throws Exception                If closing the stream that was open fails.
      */
     void open(InputStream *source, size_t bufferSize = 0);
