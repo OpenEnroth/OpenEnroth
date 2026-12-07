@@ -232,14 +232,8 @@ UNIT_TEST(FileInputStream, ReopenWhileOpen) {
     ScopedTestFileSlot tmp1(tmpfile1);
     ScopedTestFileSlot tmp2(tmpfile2);
     std::string data(100000, 'x');
-    {
-        FileOutputStream out(tmpfile1);
-        out.write("first");
-    }
-    {
-        FileOutputStream out(tmpfile2);
-        out.write(data);
-    }
+    FileOutputStream(tmpfile1).write("first");
+    FileOutputStream(tmpfile2).write(data);
 
     FileInputStream in(tmpfile1, 4);
     char c = 0;
