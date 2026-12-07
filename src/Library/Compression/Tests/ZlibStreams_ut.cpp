@@ -1,7 +1,6 @@
 #include <random>
 #include <string>
 #include <string_view>
-#include <utility>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -46,13 +45,13 @@ class FailOnceOutputStream : public BlobOutputStream {
 
  protected:
     virtual void _overflow(Buffer *buffer, const void *data, size_t size) override {
-        if (!std::exchange(_failed, true))
+        if (++_calls == 1)
             throw Exception("Cannot write");
         BlobOutputStream::_overflow(buffer, data, size);
     }
 
  private:
-    bool _failed = false;
+    int _calls = 0;
 };
 
 UNIT_TEST(ZlibOutputStream, Write) {
