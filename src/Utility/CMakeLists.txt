@@ -33,6 +33,7 @@ set(UTILITY_HEADERS
         Math/Float.h
         Math/TrigLut.h
         Memory/Blob.h
+        Memory/FileDeleter.h
         Memory/FreeDeleter.h
         Memory/MemoryBuffer.h
         Memory/MemoryScratchpad.h

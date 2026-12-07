@@ -29,7 +29,7 @@ class FileOutputStream : public OutputStream {
     virtual ~FileOutputStream();
 
     /**
-     * Opens a file for writing.
+     * Opens a file for writing, closing this stream first if it's open.
      *
      * @param path                      Path to the file to open.
      * @param bufferSize                Size of the internal write buffer.

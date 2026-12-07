@@ -13,9 +13,7 @@ UNIT_TEST(FileInputStream, Skip) {
 
     ScopedTestFileSlot tmp(tmpfile);
 
-    FileOutputStream out(tmpfile);
-    out.write(data.data(), data.size());
-    out.close();
+    FileOutputStream(tmpfile).write(data.data(), data.size());
 
     FileInputStream in(tmpfile);
     size_t bytes = in.skip(50);
@@ -42,10 +40,8 @@ UNIT_TEST(FileInputStream, ReadUntil) {
     Path tmpfile = Path("tmp_readuntil_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    FileOutputStream out(tmpfile);
     const char data[] = "hello\0world\0!";
-    out.write(data, sizeof(data) - 1);
-    out.close();
+    FileOutputStream(tmpfile).write(data, sizeof(data) - 1);
 
     FileInputStream in(tmpfile);
     EXPECT_EQ(in.readUntil('\0'), "hello");
@@ -82,9 +78,7 @@ UNIT_TEST(FileInputStream, ReadSmallChunks) {
     for (size_t i = 0; i < data.size(); i++)
         data[i] = static_cast<char>('a' + (i % 26));
 
-    FileOutputStream out(tmpfile);
-    out.write(data.data(), data.size());
-    out.close();
+    FileOutputStream(tmpfile).write(data.data(), data.size());
 
     FileInputStream in(tmpfile);
     std::string result;
@@ -103,9 +97,7 @@ UNIT_TEST(FileInputStream, ReadAllLargeFile) {
     ScopedTestFileSlot tmp(tmpfile);
 
     std::string data(50000, 'z');
-    FileOutputStream out(tmpfile);
-    out.write(data.data(), data.size());
-    out.close();
+    FileOutputStream(tmpfile).write(data.data(), data.size());
 
     FileInputStream in(tmpfile);
     EXPECT_EQ(in.readAll(), data);
@@ -120,9 +112,7 @@ UNIT_TEST(FileInputStream, SkipAndRead) {
     for (size_t i = 0; i < data.size(); i++)
         data[i] = static_cast<char>('a' + (i % 26));
 
-    FileOutputStream out(tmpfile);
-    out.write(data.data(), data.size());
-    out.close();
+    FileOutputStream(tmpfile).write(data.data(), data.size());
 
     FileInputStream in(tmpfile);
 
@@ -145,9 +135,7 @@ UNIT_TEST(FileInputStream, LargeSkip) {
     for (size_t i = 0; i < data.size(); i++)
         data[i] = static_cast<char>('a' + (i % 26));
 
-    FileOutputStream out(tmpfile);
-    out.write(data.data(), data.size());
-    out.close();
+    FileOutputStream(tmpfile).write(data.data(), data.size());
 
     // Use a small buffer so that skip(200) exceeds buffer size and triggers the seek path.
     FileInputStream in(tmpfile, 128);
@@ -169,9 +157,7 @@ UNIT_TEST(FileInputStream, LargeSkipPastEnd) {
     Path tmpfile = Path("tmp_largeskip_end_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    FileOutputStream out(tmpfile);
-    out.write("hello");
-    out.close();
+    FileOutputStream(tmpfile).write("hello");
 
     FileInputStream in(tmpfile, 4);
 
@@ -187,9 +173,7 @@ UNIT_TEST(FileInputStream, CloseIdempotent) {
     Path tmpfile = Path("tmp_closeidem_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    FileOutputStream out(tmpfile);
-    out.write("hello");
-    out.close();
+    FileOutputStream(tmpfile).write("hello");
 
     FileInputStream in(tmpfile);
     in.close();
@@ -204,16 +188,8 @@ UNIT_TEST(FileInputStream, ReopenAfterClose) {
     ScopedTestFileSlot tmp1(tmpfile1);
     ScopedTestFileSlot tmp2(tmpfile2);
 
-    {
-        FileOutputStream out(tmpfile1);
-        out.write("first");
-        out.close();
-    }
-    {
-        FileOutputStream out(tmpfile2);
-        out.write("second");
-        out.close();
-    }
+    FileOutputStream(tmpfile1).write("first");
+    FileOutputStream(tmpfile2).write("second");
 
     FileInputStream in(tmpfile1);
     EXPECT_EQ(in.readAll(), "first");
@@ -223,6 +199,30 @@ UNIT_TEST(FileInputStream, ReopenAfterClose) {
     EXPECT_TRUE(in.isOpen());
     EXPECT_EQ(in.readAll(), "second");
     in.close();
+}
+
+UNIT_TEST(FileInputStream, ReopenWhileOpen) {
+    // Reopening an open stream with a bigger buffer size should work.
+    Path tmpfile = Path("tmp_reopen_bigger_buffer_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data(100000, 'x');
+    FileOutputStream(tmpfile).write(data);
+
+    FileInputStream in(tmpfile, 4);
+    in.skipOrFail(1); // Small skip, so that the stream gets a buffer.
+    in.open(tmpfile, 1024 * 1024);
+    EXPECT_EQ(in.readAll(), data);
+}
+
+UNIT_TEST(FileInputStream, FailedReopen) {
+    // A reopen that fails should leave the stream closed.
+    Path tmpfile = Path("tmp_failed_reopen_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).write("x");
+
+    FileInputStream in(tmpfile);
+    EXPECT_THROW_MESSAGE(in.open(Path("no_such_dir/tmp_failed_reopen_test.txt")), "no_such_dir");
+    EXPECT_FALSE(in.isOpen());
 }
 
 UNIT_TEST(FileInputStream, ReadUntilMultiRefill) {
@@ -254,9 +254,7 @@ UNIT_TEST(FileInputStream, ReadUntilNotFound) {
     // No delimiter in data — readUntil should return everything.
     std::string data(300, 'x');
 
-    FileOutputStream out(tmpfile);
-    out.write(data.data(), data.size());
-    out.close();
+    FileOutputStream(tmpfile).write(data.data(), data.size());
 
     FileInputStream in(tmpfile, 64);
     EXPECT_EQ(in.readUntil('\0'), data);
@@ -268,8 +266,7 @@ UNIT_TEST(FileInputStream, ReadAllEmpty) {
     Path tmpfile = Path("tmp_readall_empty_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    FileOutputStream out(tmpfile);
-    out.close(); // Empty file.
+    FileOutputStream(tmpfile).close(); // Empty file.
 
     FileInputStream in(tmpfile);
     EXPECT_EQ(in.readAll(), "");
@@ -280,9 +277,7 @@ UNIT_TEST(FileInputStream, SizeMatchesFileSize) {
     Path tmpfile = Path("tmp_size_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    FileOutputStream out(tmpfile);
-    out.write("hello world!");
-    out.close();
+    FileOutputStream(tmpfile).write("hello world!");
 
     FileInputStream in(tmpfile);
     EXPECT_EQ(in.size(), 12u);
@@ -293,9 +288,7 @@ UNIT_TEST(FileInputStream, PositionStartsAtZero) {
     Path tmpfile = Path("tmp_pos_start_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    FileOutputStream out(tmpfile);
-    out.write("hello");
-    out.close();
+    FileOutputStream(tmpfile).write("hello");
 
     FileInputStream in(tmpfile);
     EXPECT_EQ(in.position(), 0u);
@@ -306,9 +299,7 @@ UNIT_TEST(FileInputStream, PositionAdvancesOnRead) {
     Path tmpfile = Path("tmp_pos_read_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    FileOutputStream out(tmpfile);
-    out.write("hello world");
-    out.close();
+    FileOutputStream(tmpfile).write("hello world");
 
     FileInputStream in(tmpfile);
     char buf[5];
@@ -322,9 +313,7 @@ UNIT_TEST(FileInputStream, PositionAdvancesOnSkip) {
     ScopedTestFileSlot tmp(tmpfile);
 
     std::string data(2000, 'x');
-    FileOutputStream out(tmpfile);
-    out.write(data);
-    out.close();
+    FileOutputStream(tmpfile).write(data);
 
     // Use small buffer to test both buffered and seeked skips.
     FileInputStream in(tmpfile, 128);
@@ -344,9 +333,7 @@ UNIT_TEST(FileInputStream, PositionAfterReadAll) {
     Path tmpfile = Path("tmp_pos_readall_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    FileOutputStream out(tmpfile);
-    out.write("hello");
-    out.close();
+    FileOutputStream(tmpfile).write("hello");
 
     FileInputStream in(tmpfile);
     EXPECT_EQ(in.readAll(), "hello");

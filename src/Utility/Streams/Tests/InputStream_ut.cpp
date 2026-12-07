@@ -312,9 +312,7 @@ UNIT_TEST(InputStream, FileReadInPlace) {
     std::string data = testData();
     Path tmpfile = Path("tmp_readinplace_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
-    FileOutputStream out(tmpfile);
-    out.write(data);
-    out.close();
+    FileOutputStream(tmpfile).write(data);
 
     FileInputStream input(tmpfile, 64);
     testInPlaceMixed(&input, data);

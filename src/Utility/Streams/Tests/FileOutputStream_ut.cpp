@@ -3,8 +3,10 @@
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "Utility/Exception.h"
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/FileInputStream.h"
+#include "Utility/System/Fs.h"
 
 UNIT_TEST(FileOutputStream, Write) {
     Path tmpfile = Path("tmp_test.txt");
@@ -114,6 +116,43 @@ UNIT_TEST(FileOutputStream, ReopenAfterClose) {
     FileInputStream in(tmpfile);
     EXPECT_EQ(in.readAll(), "second"); // File is overwritten, not appended.
 }
+
+UNIT_TEST(FileOutputStream, ReopenWhileOpen) {
+    // Reopening an open stream should flush the first file, and write the second one with the new buffer size.
+    Path tmpfile1 = Path("tmp_reopen_open1_test.txt");
+    Path tmpfile2 = Path("tmp_reopen_open2_test.txt");
+    ScopedTestFileSlot tmp1(tmpfile1);
+    ScopedTestFileSlot tmp2(tmpfile2);
+    std::string data(100, 'x');
+
+    FileOutputStream out(tmpfile1, 4);
+    out.write("abc"); // Fits into the buffer, so nothing reaches the file before the reopen.
+    out.open(tmpfile2, 1024);
+    out.write(data);
+    out.close();
+
+    EXPECT_EQ(FileInputStream(tmpfile1).readAll(), "abc");
+    EXPECT_EQ(FileInputStream(tmpfile2).readAll(), data);
+}
+
+UNIT_TEST(FileOutputStream, FailedReopen) {
+    // A reopen that fails should leave the stream closed.
+    Path tmpfile = Path("tmp_failed_reopen_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream out(tmpfile);
+    EXPECT_THROW_MESSAGE(out.open(Path("no_such_dir/tmp_failed_reopen_test.txt")), "no_such_dir");
+    EXPECT_FALSE(out.isOpen());
+}
+
+#ifdef __linux__ // Only Linux has /dev/full, which fails every write.
+UNIT_TEST(FileOutputStream, FailedClose) {
+    // A close that fails should still close the stream.
+    FileOutputStream out(Path("/dev/full"));
+    out.write("abc"); // Fits into the buffer, so the write fails only at the close.
+    EXPECT_THROW(out.close(), Exception);
+    EXPECT_FALSE(out.isOpen());
+}
+#endif
 
 UNIT_TEST(FileOutputStream, PositionStartsAtZero) {
     Path tmpfile = Path("tmp_pos_start_test.txt");

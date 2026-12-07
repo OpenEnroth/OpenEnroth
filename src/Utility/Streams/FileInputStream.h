@@ -29,7 +29,7 @@ class FileInputStream : public InputStream {
     virtual ~FileInputStream();
 
     /**
-     * Opens a file for reading.
+     * Opens a file for reading, closing this stream first if it's open.
      *
      * @param path                      Path to the file to open.
      * @param bufferSize                Size of the internal read buffer.
