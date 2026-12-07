@@ -51,7 +51,7 @@ Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors) {
     z_stream stream = {};
     stream.next_in = const_cast<Bytef *>(static_cast<const Bytef *>(source.data())) + headerSize;
     stream.avail_in = static_cast<uInt>(source.size() - headerSize);
-    int res = inflateInit2(&stream, -MAX_WBITS); // 32K window, negative for raw deflate with no header or trailer.
+    int res = ::inflateInit2(&stream, -MAX_WBITS); // 32K window, negative for raw deflate with no header or trailer.
     assert(res == Z_OK);
 
     size_t allocatedSize = std::max<size_t>(sizeHint ? sizeHint : source.size() * 4, 1);
@@ -65,7 +65,7 @@ Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors) {
             stream.next_out = static_cast<Bytef *>(dest.get()) + stream.total_out;
             stream.avail_out = static_cast<uInt>(allocatedSize - stream.total_out);
         }
-        res = inflate(&stream, Z_NO_FLUSH);
+        res = ::inflate(&stream, Z_NO_FLUSH);
     } while (res == Z_OK);
     size_t size = stream.total_out;
 
@@ -79,7 +79,7 @@ Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors) {
         if (std::byteswap(readUnaligned<uint32_t>(stream.next_in)) != checksum)
             *errors |= ZLIB_CHECKSUM_ERROR;
     }
-    inflateEnd(&stream);
+    ::inflateEnd(&stream);
 
     if (size == 0)
         return Blob().withDisplayPath(source.displayPath());
