@@ -1,27 +1,24 @@
 #include "HouseTable.h"
 
-#include <array>
 #include <map>
 #include <string>
 
 #include "Engine/Data/HouseEnums.h"
 
-#include "Library/Serialization/Serialization.h"
+#include "Library/Tsv/TsvReader.h"
 
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Split.h"
-#include "Utility/String/Transformations.h"
 
 IndexedArray<HouseData, HOUSE_FIRST, HOUSE_LAST> houseTable;
 
-static int intOrZero(std::string_view token) {
-    return token.empty() ? 0 : fromString<int>(token);
+static int intOrZero(TsvCell cell) {
+    return cell.empty() ? 0 : cell.as<int>();
 }
 
-static float floatOrZero(std::string_view token) {
-    return token.empty() ? 0.0f : fromString<float>(token);
+static float floatOrZero(TsvCell cell) {
+    return cell.empty() ? 0.0f : cell.as<float>();
 }
 
 void initializeHouses(const Blob &houses) {
@@ -78,25 +75,23 @@ void initializeHouses(const Blob &houses) {
         {"Mercenary Guild", HOUSE_TYPE_TOWN_HALL}, // This is MM6 only. TODO(captainurist): Is this right and not Merc Guild (18)?
     };
 
-    for (std::string_view line : split(houses.str()).by("\r\n").drop(2).skip("")) {
-        std::array<std::string_view, 24> tokens = split(line).by('\t').resize(24, ""); // Some lines have only ~12 cols.
-
+    for (TsvLine cells : TsvReader(houses).drop(2).skip(&TsvLine::isBlank)) {
         // TODO(captainurist): We don't check if int is in range. A better way would be to deal away with enums
         //                     entirely, and just use typed ids. Do this once we iron out the details of how #mm6
         //                     enums will be handled by the engine. Also apply to other table parsers.
-        HouseId houseId = static_cast<HouseId>(fromString<int>(tokens[0]));
-        houseTable[houseId].uType = tokens[2].empty() ? HOUSE_TYPE_INVALID : valueOr(houseTypeMap, tokens[2], HOUSE_TYPE_MERCENARY_GUILD);
-        houseTable[houseId].uAnimationID = intOrZero(tokens[4]);
-        houseTable[houseId].name = unquote(tokens[5]);
-        houseTable[houseId].pProprieterName = unquote(tokens[6]);
-        houseTable[houseId].pProprieterTitle = unquote(tokens[7]);
-        houseTable[houseId].fPriceMultiplier = floatOrZero(tokens[12]);
-        houseTable[houseId].flt_24 = floatOrZero(tokens[13]);
-        houseTable[houseId].generation_interval_days = intOrZero(tokens[15]);
-        houseTable[houseId].uOpenTime = intOrZero(tokens[18]);
-        houseTable[houseId].uCloseTime = intOrZero(tokens[19]);
-        houseTable[houseId].uExitPicID = intOrZero(tokens[20]);
-        houseTable[houseId].uExitMapID = static_cast<MapId>(intOrZero(tokens[21]));
-        houseTable[houseId]._quest_bit = static_cast<QuestBit>(intOrZero(tokens[22]));
+        HouseId houseId = static_cast<HouseId>(cells[0].as<int>());
+        houseTable[houseId].uType = cells[2].empty() ? HOUSE_TYPE_INVALID : valueOr(houseTypeMap, cells[2], HOUSE_TYPE_MERCENARY_GUILD);
+        houseTable[houseId].uAnimationID = intOrZero(cells[4]);
+        houseTable[houseId].name = cells[5];
+        houseTable[houseId].pProprieterName = cells[6];
+        houseTable[houseId].pProprieterTitle = cells[7];
+        houseTable[houseId].fPriceMultiplier = floatOrZero(cells[12]);
+        houseTable[houseId].flt_24 = floatOrZero(cells[13]);
+        houseTable[houseId].generation_interval_days = intOrZero(cells[15]);
+        houseTable[houseId].uOpenTime = intOrZero(cells[18]);
+        houseTable[houseId].uCloseTime = intOrZero(cells[19]);
+        houseTable[houseId].uExitPicID = intOrZero(cells[20]);
+        houseTable[houseId].uExitMapID = static_cast<MapId>(intOrZero(cells[21]));
+        houseTable[houseId]._quest_bit = static_cast<QuestBit>(intOrZero(cells[22]));
     }
 }

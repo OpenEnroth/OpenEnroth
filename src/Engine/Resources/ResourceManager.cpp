@@ -127,7 +127,7 @@ Blob ResourceManager::eventsData(std::string_view filename) {
 
 Blob ResourceManager::eventsText(std::string_view filename) {
     Blob result = eventsData(filename);
-    return result.subBlob(0, result.str().find('\x1A')); // The Czech fan translation ends some of its text tables with a 0x1A.
+    return result.subBlob(0, result.str().find('\x1A')).withDisplayPath(result.displayPath()); // The Czech fan translation ends some of its text tables with a 0x1A.
 }
 
 RgbaImage ResourceManager::icon(std::string_view filename) {
