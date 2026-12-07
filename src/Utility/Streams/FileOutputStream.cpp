@@ -7,7 +7,9 @@
 
 #include "Utility/Exception.h"
 #include "Utility/ScopeGuard.h"
+#include "Utility/Memory/FileDeleter.h"
 #include "Utility/System/Fs.h"
+#include "Utility/System/Path.h"
 
 FileOutputStream::FileOutputStream(PathView path, size_t bufferSize) {
     open(path, bufferSize);
@@ -20,15 +22,16 @@ FileOutputStream::~FileOutputStream() {
 void FileOutputStream::open(PathView path, size_t bufferSize) {
     assert(bufferSize > 0);
 
+    Path ownedPath(path); // close() can clear what path points into, e.g. this stream's own display path.
     close();
 
-    std::string displayString = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
+    std::string displayString = fs::absolute(ownedPath).displayString(); // Absolute, so it's still meaningful in logs.
 
     // Wide fopen on Windows - the narrow one converts the path per the C locale.
 #ifdef _WINDOWS
-    std::unique_ptr<FILE, decltype(&fclose)> file(_wfopen(path.native().c_str(), L"wb"), &fclose);
+    std::unique_ptr<FILE, FileDeleter> file(_wfopen(ownedPath.native().c_str(), L"wb"));
 #else
-    std::unique_ptr<FILE, decltype(&fclose)> file(fopen(path.native().c_str(), "wb"), &fclose);
+    std::unique_ptr<FILE, FileDeleter> file(fopen(ownedPath.native().c_str(), "wb"));
 #endif
     if (!file)
         Exception::throwFromErrno(displayString);

@@ -118,7 +118,7 @@ UNIT_TEST(FileOutputStream, ReopenAfterClose) {
 }
 
 UNIT_TEST(FileOutputStream, ReopenWhileOpen) {
-    // Reopening an open stream should flush the first file.
+    // Reopening an open stream should flush the first file, and write the second one with the new buffer size.
     Path tmpfile1 = Path("tmp_reopen_open1_test.txt");
     Path tmpfile2 = Path("tmp_reopen_open2_test.txt");
     ScopedTestFileSlot tmp1(tmpfile1);
@@ -140,8 +140,20 @@ UNIT_TEST(FileOutputStream, FailedReopen) {
     Path tmpfile = Path("tmp_failed_reopen_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream out(tmpfile);
-    EXPECT_ANY_THROW(out.open(Path("no_such_dir/tmp_failed_reopen_test.txt")));
+    EXPECT_THROW_MESSAGE(out.open(Path("no_such_dir/tmp_failed_reopen_test.txt")), "no_such_dir");
     EXPECT_FALSE(out.isOpen());
+}
+
+UNIT_TEST(FileOutputStream, ReopenWithOwnDisplayPath) {
+    // Reopening a stream on its own display path should start that file over.
+    Path tmpfile = Path("tmp_reopen_own_path_out_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream out(tmpfile);
+    out.write("first");
+    out.open(out.displayPath());
+    out.write("second");
+    out.close();
+    EXPECT_EQ(FileInputStream(tmpfile).readAll(), "second");
 }
 
 UNIT_TEST(FileOutputStream, FailedClose) {

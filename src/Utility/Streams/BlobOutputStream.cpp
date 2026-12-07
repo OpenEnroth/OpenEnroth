@@ -21,7 +21,6 @@ void BlobOutputStream::open(Blob *target, std::string_view displayPath) {
     std::string path(displayPath); // close() can clear what displayPath points into, e.g. this stream's own path.
     close();
     _target = target;
-    _scratchpad.reset();
     base_type::open({}, path);
 }
 
