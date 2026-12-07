@@ -25,7 +25,7 @@ static Path fromStdPath(const std::filesystem::path &path) {
     return Path::fromNative(path.native());
 }
 
-bool fs::exists(PathView path) {
+bool fs::exists(PathView path) noexcept {
     if (path.isEmpty())
         return false;
 
@@ -33,7 +33,7 @@ bool fs::exists(PathView path) {
     return std::filesystem::exists(toStdPath(path), ec); // Returns false on error.
 }
 
-FileStat fs::stat(PathView path) {
+FileStat fs::stat(PathView path) noexcept {
     if (path.isEmpty())
         return {};
 
@@ -56,7 +56,7 @@ FileStat fs::stat(PathView path) {
     return FileStat(isRegular ? FILE_REGULAR : FILE_DIRECTORY, size);
 }
 
-PathView fs::walk(PathView path, PathView *tail) {
+PathView fs::walk(PathView path, PathView *tail) noexcept {
     std::string_view lastSegment;
     for (std::string_view segment : path.split()) {
         if (!exists(path.headAt(segment))) {

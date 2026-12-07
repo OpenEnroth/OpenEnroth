@@ -67,8 +67,8 @@ class FileSystemTrieNode {
 };
 
 /**
- * Trie map from an accessible `NormalPathView` to `T`. An empty path names `base`, or the root in the overloads that
- * take no `base`.
+ * Trie map from an accessible `NormalPathView` to `T`. An empty path names `base`, or the root when no `base` is
+ * given.
  * 
  * Each node can contain a value, even if it's not a leaf node. If the user needs a trie that only contains values in
  * the leaf nodes, then it's up to the user to maintain this invariant.

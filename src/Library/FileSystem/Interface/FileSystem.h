@@ -37,7 +37,7 @@
  * Unlike a real file system, this interface doesn't have a concept of a "current directory." All methods take paths
  * relative to the root. A path with a root of its own, like `"/foo/bar"` or `"C:/foo"` on Windows, is refused, and on
  * Windows so is one with a segment starting with a drive, like `"a/c:b"`. For such a path `exists` returns `false`,
- * `stat` returns `FILE_INVALID`, `displayPath` returns the path itself, and the other methods throw.
+ * `stat` returns `FILE_INVALID`, `displayPath` returns the path itself in normal form, and the other methods throw.
  *
  * The root folder is `""`, which `"."` and `".."` also name, and always exists. Thus, `exists("")` always returns
  * `true`, `stat("")` always returns `FILE_DIRECTORY`, `ls("")` never throws, and `remove("")` always throws.
@@ -51,18 +51,17 @@ class FileSystem {
 
     /**
      * @param path                      Path to check.
-     * @return                          Whether the given path exists.
-     * @throws std::runtime_error       If the underlying storage fails.
+     * @return                          Whether the given path exists, `false` if it can't be checked.
      */
-    [[nodiscard]] bool exists(PathView path) const;
+    [[nodiscard]] bool exists(PathView path) const noexcept;
 
     /**
      * @param path                      Path to a file or a folder to get information for.
      * @return                          Information for a file or directory at `path`. `FileStat::type` will be set to
-     *                                  `FILE_INVALID` if `path` doesn't exist.
-     * @throws std::runtime_error       If the underlying storage fails.
+     *                                  `FILE_INVALID` if `path` doesn't exist, can't be checked, or is neither a file
+     *                                  nor a directory.
      */
-    [[nodiscard]] FileStat stat(PathView path) const;
+    [[nodiscard]] FileStat stat(PathView path) const noexcept;
 
     /**
      * @param path                      Path to an existing directory to list.
@@ -117,20 +116,18 @@ class FileSystem {
     bool remove(PathView path);
 
     /**
-     * @param path                      Path to display. Any path is accepted, a missing or an inaccessible one
-     *                                  included.
+     * @param path                      Path to display. It can be missing or inaccessible.
      * @return                          A path string that's suitable to be displayed to the user. E.g. an absolute path
-     *                                  on the underlying OS file system. For an inaccessible path, the path itself,
-     *                                  since it doesn't name anything in this file system. Always valid UTF-8, with
-     *                                  everything that's not valid UTF-8 replaced with U+FFFD, so it might not map
-     *                                  back to a real path.
+     *                                  on the underlying OS file system. For an inaccessible path, the path itself in
+     *                                  normal form, since it doesn't name anything in this file system. Always valid
+     *                                  UTF-8, with everything that's not valid UTF-8 replaced with U+FFFD, so it might
+     *                                  not map back to a real path.
      */
-    [[nodiscard]] std::string displayPath(PathView path) const;
+    [[nodiscard]] std::string displayPath(PathView path) const noexcept;
 
-    // The same methods for a path that's already normal. They skip normalizing it, and an inaccessible path behaves as
-    // it does in the `PathView` overloads.
-    [[nodiscard]] bool exists(NormalPathView path) const;
-    [[nodiscard]] FileStat stat(NormalPathView path) const;
+    // The same methods for a path that's already normal. They skip normalizing it.
+    [[nodiscard]] bool exists(NormalPathView path) const noexcept;
+    [[nodiscard]] FileStat stat(NormalPathView path) const noexcept;
     [[nodiscard]] std::vector<DirectoryEntry> ls(NormalPathView path) const;
     void ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const;
     [[nodiscard]] Blob read(NormalPathView path) const;
@@ -138,7 +135,7 @@ class FileSystem {
     [[nodiscard]] std::unique_ptr<InputStream> openForReading(NormalPathView path) const;
     [[nodiscard]] std::unique_ptr<OutputStream> openForWriting(NormalPathView path);
     bool remove(NormalPathView path);
-    [[nodiscard]] std::string displayPath(NormalPathView path) const;
+    [[nodiscard]] std::string displayPath(NormalPathView path) const noexcept;
 
  protected:
     template<class T>
@@ -147,18 +144,17 @@ class FileSystem {
     using FileSystemTrie = detail::FileSystemTrie<T>;
 
  protected:
-    // What a subclass implements. The public methods pass a normal, accessible path. Only `_ls` and `_displayPath` can
-    // get the root. `_ls` gets an empty `entries`, and must succeed for the root even if the backing storage is
-    // missing.
-    [[nodiscard]] virtual bool _exists(NormalPathView path) const = 0;
-    [[nodiscard]] virtual FileStat _stat(NormalPathView path) const = 0;
+    // The public methods call these with an accessible path. Only `_ls` and `_displayPath` can get the root.
+    // `_ls` gets an empty `entries`, and must succeed for the root even if the backing storage is missing.
+    [[nodiscard]] virtual bool _exists(NormalPathView path) const noexcept = 0;
+    [[nodiscard]] virtual FileStat _stat(NormalPathView path) const noexcept = 0;
     virtual void _ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const = 0;
     [[nodiscard]] virtual Blob _read(NormalPathView path) const = 0;
     virtual void _write(NormalPathView path, const Blob &data) = 0;
     [[nodiscard]] virtual std::unique_ptr<InputStream> _openForReading(NormalPathView path) const = 0;
     [[nodiscard]] virtual std::unique_ptr<OutputStream> _openForWriting(NormalPathView path) = 0;
     virtual bool _remove(NormalPathView path) = 0;
-    [[nodiscard]] virtual std::string _displayPath(NormalPathView path) const = 0;
+    [[nodiscard]] virtual std::string _displayPath(NormalPathView path) const noexcept = 0;
 };
 
 

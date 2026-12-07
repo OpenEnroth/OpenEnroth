@@ -5,11 +5,8 @@
 
 #include "FileSystem.h"
 
-FileSystemException::FileSystemException(FileSystemError error, std::string_view displayPath, std::string_view rootDisplayPath) :
-    Exception("{}", formatMessage(error, displayPath, rootDisplayPath))
-{}
-
-std::string FileSystemException::formatMessage(FileSystemError error, std::string_view displayPath, std::string_view rootDisplayPath) {
+static std::string formatMessage(const FileSystem *fs, FileSystemError error, NormalPathView path) {
+    std::string displayPath = fs->displayPath(path);
     switch (error) {
     default: assert(false); [[fallthrough]];
 
@@ -18,7 +15,7 @@ std::string FileSystemException::formatMessage(FileSystemError error, std::strin
     case FS_LS_FAILED_PATH_IS_FILE:
         return fmt::format("Could not list '{}' because the provided path is not a directory.", displayPath);
     case FS_LS_FAILED_PATH_NOT_ACCESSIBLE:
-        return fmt::format("Could not list '{}' because the provided path is not accessible in '{}'.", displayPath, rootDisplayPath);
+        return fmt::format("Could not list '{}' because the provided path is not accessible in '{}'.", displayPath, fs->displayPath(NormalPathView()));
 
     case FS_READ_FAILED_PATH_NOT_READABLE:
         return fmt::format("Could not read '{}' because the provided path is not readable.", displayPath);
@@ -27,7 +24,7 @@ std::string FileSystemException::formatMessage(FileSystemError error, std::strin
     case FS_READ_FAILED_PATH_IS_DIR:
         return fmt::format("Could not read '{}' because the provided path is a directory.", displayPath);
     case FS_READ_FAILED_PATH_NOT_ACCESSIBLE:
-        return fmt::format("Could not read '{}' because the provided path is not accessible in '{}'.", displayPath, rootDisplayPath);
+        return fmt::format("Could not read '{}' because the provided path is not accessible in '{}'.", displayPath, fs->displayPath(NormalPathView()));
 
     case FS_WRITE_FAILED_PATH_NOT_WRITEABLE:
         return fmt::format("Could not write to '{}' because the provided path is not writeable.", displayPath);
@@ -36,15 +33,19 @@ std::string FileSystemException::formatMessage(FileSystemError error, std::strin
     case FS_WRITE_FAILED_PATH_IS_DIR:
         return fmt::format("Could not write to '{}' because the provided path is a directory.", displayPath);
     case FS_WRITE_FAILED_PATH_NOT_ACCESSIBLE:
-        return fmt::format("Could not write to '{}' because the provided path is not accessible in '{}'.", displayPath, rootDisplayPath);
+        return fmt::format("Could not write to '{}' because the provided path is not accessible in '{}'.", displayPath, fs->displayPath(NormalPathView()));
 
     case FS_REMOVE_FAILED_PATH_NOT_WRITEABLE:
         return fmt::format("Could not remove '{}' because the provided path is not writeable.", displayPath);
     case FS_REMOVE_FAILED_PATH_NOT_ACCESSIBLE:
-        return fmt::format("Could not remove '{}' because the provided path is not accessible in '{}'.", displayPath, rootDisplayPath);
+        return fmt::format("Could not remove '{}' because the provided path is not accessible in '{}'.", displayPath, fs->displayPath(NormalPathView()));
     }
 }
 
 [[noreturn]] void FileSystemException::raise(const FileSystem *fs, FileSystemError error, NormalPathView path) {
-    throw FileSystemException(error, fs->displayPath(path), fs->displayPath(NormalPathView()));
+    throw FileSystemException(fs, error, path);
 }
+
+FileSystemException::FileSystemException(const FileSystem *fs, FileSystemError error, NormalPathView path) :
+    Exception("{}", formatMessage(fs, error, path))
+{}
