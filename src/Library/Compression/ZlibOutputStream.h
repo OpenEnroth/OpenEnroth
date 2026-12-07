@@ -9,8 +9,7 @@ struct z_stream_s;
 
 /**
  * Output stream that compresses the data written into it, and writes a zlib stream (RFC 1950) into the target stream.
- * The result is the same format that `zlib::compress` produces. zlib's output goes straight into the target's buffer,
- * except when a flush finds six bytes of room or less there.
+ * The result is the same format that `zlib::compress` produces. zlib's output goes straight into the target's buffer.
  *
  * Without a write buffer, the default, writes go straight from the caller's memory into zlib, without a copy. With one,
  * writes smaller than the buffer are copied into it first, which saves zlib calls when there are many small writes.
