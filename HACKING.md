@@ -16,7 +16,7 @@ The checks, packaging and the Android build need more tools. Where CI pins a ver
 * Python, for the style checks and the `*_Parallel` test targets.
 * lua-language-server 3.19.2, for the Lua style check.
 * clang-tidy 23.1.6, for `check_tidy`.
-* glslangValidator, `glslang-tools` on Ubuntu, for the shader check, which runs `scripts/check_shader.sh` on every shader in `resources/shaders` against GLSL `410 core` and `320 es`.
+* glslangValidator, `glslang-tools` on Ubuntu, for the shader check.
 * doxygen 1.18.0, for the documentation check, which is `doxygen Doxyfile` run from the repository root.
 * dmgbuild 2.0.0, for the macOS `OpenEnroth_Package` target.
 * Android SDK with NDK 28.1.13356709, and JDK 17, for the Android build. On Linux it also needs `gcc-multilib` and `g++-multilib`, for the 32-bit host tools luajit builds for the armeabi-v7a and x86 targets.
