@@ -53,7 +53,7 @@ class UnicodeMap {
 
 // TODO(captainurist): Next steps:
 //                     - AssetsManager does all font loading. From resources.
-//                     - MM3 fonts are LOD fonts, so multi-color fonts should work out of the box.
+//                     - Read MM3 fonts, 4-color monospace pixel fonts, into a `Font`.
 
 struct GlyphMetrics {
     int leftSpacing = 0; // Spacing in pixels to the left of the glyph. Can be negative.

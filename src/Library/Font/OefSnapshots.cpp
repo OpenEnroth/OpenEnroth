@@ -89,15 +89,15 @@ void deserialize(const Blob &src, OefSnapshot *dst) {
 
     detail::UnicodeMap<bool> seen(false);
     for (const OefGlyph &glyph : dst->glyphs) {
-        if (glyph.codePoint == 0 || glyph.codePoint > unicode::MAX_CODE_POINT || seen.value(glyph.codePoint))
+        uint32_t codePoint = glyph.codePoint; // Glyph fields can be unaligned, and Exception takes references.
+        if (codePoint == 0 || codePoint > unicode::MAX_CODE_POINT || seen.value(codePoint))
             throw Exception("Cannot decode font '{}': invalid code point U+{:04X} in glyph table", src.displayPath(),
-                            glyph.codePoint);
+                            codePoint);
 
         size_t size = static_cast<size_t>(glyph.width) * header.height;
         if (glyph.pixelOffset > dst->pixels.size() || size > dst->pixels.size() - glyph.pixelOffset)
-            throw Exception("Cannot decode font '{}': invalid glyph data for U+{:04X}", src.displayPath(),
-                            glyph.codePoint);
+            throw Exception("Cannot decode font '{}': invalid glyph data for U+{:04X}", src.displayPath(), codePoint);
 
-        seen.insert(glyph.codePoint, true);
+        seen.insert(codePoint, true);
     }
 }
