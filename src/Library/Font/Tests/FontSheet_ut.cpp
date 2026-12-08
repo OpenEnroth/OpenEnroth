@@ -17,11 +17,11 @@ UNIT_TEST(FontSheet, TooBig) {
     std::vector<size_t> offsets;
     for (int i = 0; i < 33000; i++) {
         characters.push_back(U'A' + i);
-        metrics.push_back(GlyphMetrics(0, 256, 0));
+        metrics.push_back(GlyphMetrics(0, 255, 0));
         offsets.push_back(0); // All glyphs share one image.
     }
-    Font font = Font::fromData(256, std::move(characters), std::move(metrics), std::move(offsets),
-                               Blob::fromString(std::string(256 * 256, '\0')));
+    Font font = Font::fromData(255, std::move(characters), std::move(metrics), std::move(offsets),
+                               Blob::fromString(std::string(255 * 255, '\0')));
     EXPECT_THROW((void) renderFontSheet(font), Exception);
 }
 
