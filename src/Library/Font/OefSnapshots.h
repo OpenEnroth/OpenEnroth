@@ -37,7 +37,7 @@ MM_DECLARE_MEMCOPY_SERIALIZABLE(OefHeader)
 struct OefGlyph {
     uint32_t codePoint;
     int32_t leftSpacing; // Spacing in pixels to the left of the glyph, can be negative.
-    int32_t width; // Width of the glyph image.
+    uint32_t width; // Width of the glyph image.
     int32_t rightSpacing; // Spacing in pixels to the right of the glyph, can be negative.
     uint32_t pixelOffset; // Offset of the glyph image inside the pixel data that follows the glyph table.
 };
