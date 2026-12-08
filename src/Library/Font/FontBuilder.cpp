@@ -10,7 +10,7 @@
 #include "Utility/Memory/FreeDeleter.h"
 
 FontBuilder::FontBuilder(int height) : _height(height) {
-    assert(height > 0);
+    assert(height > 0 && height <= 255);
 }
 
 void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageView image) {

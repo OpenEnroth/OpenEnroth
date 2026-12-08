@@ -16,17 +16,15 @@
 #include "Utility/Streams/BlobInputStream.h"
 #include "Utility/String/Unicode.h"
 
-static constexpr uint32_t MAX_INT = std::numeric_limits<int>::max();
-
 void snapshot(const Font &src, OefSnapshot *dst) {
     dst->glyphs.clear();
     for (int i = 0; i < src.size(); i++) {
         const GlyphMetrics &metrics = src.metrics(i);
         OefGlyph &glyph = dst->glyphs.emplace_back();
         glyph.codePoint = src.character(i);
-        glyph.leftSpacing = metrics.leftSpacing;
-        glyph.width = metrics.width;
-        glyph.rightSpacing = metrics.rightSpacing;
+        glyph.leftSpacing = static_cast<int8_t>(metrics.leftSpacing);
+        glyph.width = static_cast<uint8_t>(metrics.width);
+        glyph.rightSpacing = static_cast<int8_t>(metrics.rightSpacing);
         glyph.pixelOffset = src._offsets[i];
     }
 
@@ -35,7 +33,7 @@ void snapshot(const Font &src, OefSnapshot *dst) {
 
     std::ranges::copy(OEF_SIGNATURE, dst->header.signature.begin());
     dst->header.version = OEF_VERSION;
-    dst->header.height = src.height();
+    dst->header.height = static_cast<uint8_t>(src.height());
     dst->header.glyphCount = src.size();
     dst->header.decompressedSize = payloadSize;
     dst->pixels = Blob::share(src._pixels);
@@ -74,7 +72,7 @@ void deserialize(const Blob &src, OefSnapshot *dst) {
     if (header.version != OEF_VERSION)
         throw Exception("Cannot decode font '{}': unsupported OpenEnroth font version {}", src.displayPath(),
                         header.version);
-    if (header.height > MAX_INT || (header.height == 0 && header.glyphCount != 0))
+    if (header.height == 0 && header.glyphCount != 0)
         throw Exception("Cannot decode font '{}': invalid font height {}", src.displayPath(), header.height);
 
     uint64_t compressedSize = src.size() - stream.position();
@@ -95,8 +93,8 @@ void deserialize(const Blob &src, OefSnapshot *dst) {
             throw Exception("Cannot decode font '{}': invalid code point U+{:04X} in glyph table", src.displayPath(),
                             glyph.codePoint);
 
-        uint64_t size = uint64_t(glyph.width) * header.height;
-        if (size > MAX_INT || glyph.pixelOffset > dst->pixels.size() || size > dst->pixels.size() - glyph.pixelOffset)
+        size_t size = static_cast<size_t>(glyph.width) * header.height;
+        if (glyph.pixelOffset > dst->pixels.size() || size > dst->pixels.size() - glyph.pixelOffset)
             throw Exception("Cannot decode font '{}': invalid glyph data for U+{:04X}", src.displayPath(),
                             glyph.codePoint);
 
