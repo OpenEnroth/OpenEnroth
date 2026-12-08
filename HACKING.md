@@ -62,7 +62,6 @@ Make sure you have Xcode 26.0.1+ installed. Do this through the App Store or by 
 ## Building on Windows
 
 * Get [git](https://git-scm.com/download/win) and [Visual Studio 2026 18.12+](https://visualstudio.microsoft.com/downloads/). Note that you will need the MSVC compiler, so while you can use Visual Studio Code, you will still need to download the plain old Visual Studio.
-* Make sure you have Windows SDK 10.0.26100.0+.
 * Clone, fork or download the repo `https://github.com/OpenEnroth/OpenEnroth`.
 * Open the folder in Visual Studio.
 * Select build configuration (x32 or x64) and wait for CMake configuration to complete.
