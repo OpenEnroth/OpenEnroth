@@ -27,7 +27,6 @@ Font decode(const Blob &blob);
  *
  * @param font                          Font to encode.
  * @return                              Encoded `Blob`.
- * @throw Exception                     If the font is outside the limits that `decode` accepts.
  */
 Blob encode(const Font &font);
 
