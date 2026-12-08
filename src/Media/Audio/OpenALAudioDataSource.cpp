@@ -16,7 +16,8 @@ bool OpenALAudioDataSource::Open() {
     if (_buffers.size())
         return true;
 
-    _baseDataSource->Open();
+    if (!_baseDataSource->Open())
+        return false;
 
     bool result = true;
     ALsizei al_sample_rate = GetSampleRate();

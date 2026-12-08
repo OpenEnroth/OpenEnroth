@@ -24,6 +24,15 @@ class AudioBaseDataSource : public IAudioDataSource {
 
     virtual float GetDuration() override;
 
+ private:
+    /**
+     * Reads the next packet and queues the audio it decodes to. A packet from another stream, or one the decoder
+     * rejects, queues nothing.
+     *
+     * @return                          Whether a packet was read, `false` at the end of the stream.
+     */
+    bool decodeNextPacket();
+
  protected:
     AVFormatContext *pFormatContext = nullptr;
     int iStreamIndex = 0;
