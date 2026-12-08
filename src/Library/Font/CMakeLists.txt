@@ -23,6 +23,7 @@ if(OE_BUILD_TESTS)
             Tests/Font_ut.cpp
             Tests/FontBuilder_ut.cpp
             Tests/FontSheet_ut.cpp
+            Tests/GlyphImages.h
             Tests/Oef_ut.cpp)
 
     add_library(test_library_font OBJECT ${TEST_LIBRARY_FONT_SOURCES})

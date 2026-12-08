@@ -14,23 +14,25 @@ FontBuilder::FontBuilder(int height) : _height(height) {
 }
 
 void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageView image) {
+    add(c, metrics, GrayscaleImage::copy(image.pixels().data(), image.width(), image.height()));
+}
+
+void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&image) {
     assert(c != 0);
     assert(metrics.width == image.width());
     assert(image.width() == 0 || image.height() == _height); // A zero-width image is 0x0.
 
-    GrayscaleImage copy = GrayscaleImage::copy(image.pixels().data(), image.width(), image.height());
-
     int index = _indexByCharacter.value(c);
     if (index != -1) {
         _metrics[index] = metrics;
-        _images[index] = std::move(copy);
+        _images[index] = std::move(image);
         return;
     }
 
     _indexByCharacter.insert(c, _characters.size());
     _characters.push_back(c);
     _metrics.push_back(metrics);
-    _images.push_back(std::move(copy));
+    _images.push_back(std::move(image));
 }
 
 Font FontBuilder::build() && {
