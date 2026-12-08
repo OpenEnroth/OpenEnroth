@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <limits>
-#include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -15,8 +14,8 @@
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobInputStream.h"
+#include "Utility/String/Unicode.h"
 
-static constexpr uint32_t MAX_CODE_POINT = 0x10FFFF;
 static constexpr uint32_t MAX_INT = std::numeric_limits<int>::max();
 
 void snapshot(const Font &src, OefSnapshot *dst) {
@@ -88,22 +87,16 @@ void deserialize(const Blob &src, OefSnapshot *dst) {
     ZlibInputStream payload(&stream);
     deserialize(payload, &dst->glyphs, tags::presized(header.glyphCount));
     dst->pixels = Blob::read(&payload, header.decompressedSize - glyphTableSize);
-    char extra = 0;
-    if (payload.read(&extra, 1) != 0) // A read that hits the end of the zlib stream also checks its checksum.
-        throw Exception("Cannot decode font '{}': more font data than its header says", src.displayPath());
-    if (stream.position() != src.size())
-        throw Exception("Cannot decode font '{}': unexpected data after the font data", src.displayPath());
+    payload.close(); // Checks the zlib checksum.
 
     detail::UnicodeMap<bool> seen(false);
     for (const OefGlyph &glyph : dst->glyphs) {
-        if (glyph.codePoint == 0 || glyph.codePoint > MAX_CODE_POINT || seen.value(glyph.codePoint))
+        if (glyph.codePoint == 0 || glyph.codePoint > unicode::MAX_CODE_POINT || seen.value(glyph.codePoint))
             throw Exception("Cannot decode font '{}': invalid code point U+{:04X} in glyph table", src.displayPath(),
                             glyph.codePoint);
 
         uint64_t size = uint64_t(glyph.width) * header.height;
-        if (size > MAX_INT || glyph.pixelOffset > dst->pixels.size() || size > dst->pixels.size() - glyph.pixelOffset ||
-            !std::ranges::all_of(std::span(static_cast<const uint8_t *>(dst->pixels.data()) + glyph.pixelOffset, size),
-                                 [](uint8_t pixel) { return pixel <= Font::MAX_COLOR; }))
+        if (size > MAX_INT || glyph.pixelOffset > dst->pixels.size() || size > dst->pixels.size() - glyph.pixelOffset)
             throw Exception("Cannot decode font '{}': invalid glyph data for U+{:04X}", src.displayPath(),
                             glyph.codePoint);
 
