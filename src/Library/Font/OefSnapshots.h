@@ -24,9 +24,9 @@ inline constexpr uint32_t OEF_VERSION = 1;
 struct OefHeader {
     std::array<char, 4> signature; // Always "OEFT".
     uint32_t version;
-    uint8_t height; // Font height in pixels. All glyph images are of this height.
     uint32_t glyphCount; // Number of `OefGlyph`s at the start of the payload.
     uint32_t decompressedSize;
+    uint8_t height; // Font height in pixels. All glyph images are of this height.
 };
 static_assert(sizeof(OefHeader) == 17);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(OefHeader)
