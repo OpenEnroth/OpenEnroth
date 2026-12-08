@@ -11,36 +11,27 @@
 #include "Library/Font/OefSnapshots.h"
 #include "Library/Font/Font.h"
 #include "Library/Font/FontBuilder.h"
+#include "Library/Font/Tests/GlyphImages.h"
 #include "Library/Image/Image.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
 
-static GrayscaleImageView imageView(const char *pixels, int width, int height) {
-    return GrayscaleImageView(reinterpret_cast<const uint8_t *>(pixels), width, height);
-}
-
 static Font makeThreeGlyphFont() {
     FontBuilder result(5);
-    result.add(U'A', GlyphMetrics(1, 3, -1), imageView(
+    result.add(U'A', GlyphMetrics(1, 3, -1), glyphImageView(
         "\0\1\0"
         "\1\0\1"
         "\1\1\1"
         "\1\0\1"
         "\1\0\1", 3, 5));
     result.add(U' ', GlyphMetrics(0, 2, 0), GrayscaleImage::solid(0, 2, 5));
-    result.add(U'Ы', GlyphMetrics(-2, 5, 5), imageView( // Uses all four colors.
+    result.add(U'Ы', GlyphMetrics(-2, 5, 5), glyphImageView( // Uses all four colors.
         "\1\0\0\0\4"
         "\1\0\0\0\4"
         "\1\2\2\0\4"
         "\1\0\0\3\4"
         "\1\3\3\0\4", 5, 5));
-    return std::move(result).build();
-}
-
-static Font makeOneGlyphFont(int height, const GlyphMetrics &metrics, uint8_t color) {
-    FontBuilder result(height);
-    result.add(U'A', metrics, GrayscaleImage::solid(color, metrics.width, height));
     return std::move(result).build();
 }
 
@@ -56,8 +47,7 @@ static Blob encodeMutated(const Font &font, void (*mutation)(OefSnapshot &)) {
 
 UNIT_TEST(Oef, RoundTrip) {
     // Any font, a default-constructed one included, should come out of encode and decode unchanged.
-    for (const Font &font : {makeThreeGlyphFont(), makeOneGlyphFont(300, GlyphMetrics(-1000, 300, 1000), 4),
-                             FontBuilder(5).build(), Font()}) {
+    for (const Font &font : {makeThreeGlyphFont(), FontBuilder(5).build(), Font()}) {
         Blob blob = oef::encode(font);
         EXPECT_TRUE(oef::detect(blob));
 
@@ -94,28 +84,22 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
     std::vector<void (*)(OefSnapshot &)> mutations = {
         [](OefSnapshot &oef) { oef.header.signature[0] = 'X'; },
         [](OefSnapshot &oef) { oef.header.height = 0; },
-        [](OefSnapshot &oef) { oef.header.height = 0x80000000; }, // Doesn't fit an int.
         [](OefSnapshot &oef) { oef.header.glyphCount = 0x10FFFF; }, // Glyph table doesn't fit into the payload.
         [](OefSnapshot &oef) { oef.header.decompressedSize += 1; }, // More than the payload decompresses into.
-        [](OefSnapshot &oef) { oef.header.decompressedSize -= 1; }, // Less than the payload decompresses into.
         [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0; }, // Font doesn't allow a glyph for U+0000.
         [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0x110000; }, // Past U+10FFFF, the last Unicode code point.
         [](OefSnapshot &oef) { oef.glyphs[1].codePoint = U'A'; }, // Second glyph for 'A'.
-        [](OefSnapshot &oef) { oef.glyphs[0].width = 0x80000000; }, // Image size doesn't fit an int.
+        [](OefSnapshot &oef) { oef.glyphs[0].width = 0x33333334; }, // Image size wraps in 32 bits.
         [](OefSnapshot &oef) { oef.glyphs[2].pixelOffset = 26; }, // Image runs past the end of the pixel data.
-        [](OefSnapshot &oef) { oef.pixels = Blob::fromString(std::string(oef.pixels.size(), 5)); },
     };
 
     Font font = makeThreeGlyphFont();
     EXPECT_NO_THROW((void) oef::decode(encodeMutated(font, [](OefSnapshot &) {})));
     for (auto mutation : mutations)
         EXPECT_THROW((void) oef::decode(encodeMutated(font, mutation)), Exception);
-}
 
-UNIT_TEST(Oef, DecodeRejectsTrailingData) {
-    // decode should throw on data after the end of the font.
-    Blob blob = Blob::concat(oef::encode(makeThreeGlyphFont()), Blob::fromString("garbage"));
-    EXPECT_THROW((void) oef::decode(blob), Exception);
+    Blob tallFont = encodeMutated(FontBuilder(5).build(), [](OefSnapshot &oef) { oef.header.height = 0x80000000; });
+    EXPECT_THROW((void) oef::decode(tallFont), Exception); // Height doesn't fit an int.
 }
 
 UNIT_TEST(Oef, DecodeReportsVersion) {

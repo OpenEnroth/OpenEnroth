@@ -11,6 +11,7 @@
 
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Encoding.h"
+#include "Utility/String/Unicode.h"
 
 class LodFont;
 struct OefSnapshot;
@@ -25,7 +26,7 @@ class UnicodeMap {
     explicit UnicodeMap(T defaultValue = T()) : _default(defaultValue) {}
 
     void insert(char32_t c, T value) {
-        assert(c <= 0x10FFFF);
+        assert(c <= unicode::MAX_CODE_POINT);
 
         size_t lo = static_cast<uint32_t>(c) & 0xFF;
         size_t hi = static_cast<uint32_t>(c) >> 8;
@@ -72,8 +73,6 @@ struct GlyphMetrics {
  */
 class Font {
  public:
-    static constexpr uint8_t MAX_COLOR = 4; // Highest color index a glyph pixel can hold.
-
     /**
      * Creates an invalid font that supports no characters.
      */
@@ -89,12 +88,12 @@ class Font {
      *                                  gives an invalid font, same as `Font()`.
      * @param characters                Glyph index -> character. Characters must be non-zero, unique and at most
      *                                  `U+10FFFF`.
-     * @param metrics                   Glyph index -> metrics, same size as `characters`.
+     * @param metrics                   Glyph index -> metrics, same size as `characters`. Widths must be non-negative,
+     *                                  with `width * height` fitting an `int`.
      * @param offsets                   Glyph index -> offset of the glyph image in `pixels`, same size as
      *                                  `characters`.
      * @param pixels                    Glyph images, byte per pixel, row-major, `metrics[i].width * height` bytes
-     *                                  each. Each pixel is a color index: `0` is the transparent background, and
-     *                                  `1`-`4` are the font colors.
+     *                                  each. Each pixel is a color index, `0` being the transparent background.
      * @return                          Font that takes ownership of the provided data.
      */
     [[nodiscard]] static Font fromData(int height, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
@@ -165,8 +164,8 @@ class Font {
 
     /**
      * @param index                     Glyph index, must be in `[0, size())`.
-     * @return                          Glyph image, byte per pixel. Each pixel is a color index: `0` is the
-     *                                  transparent background, and `1`-`4` are the font colors.
+     * @return                          Glyph image, byte per pixel. Each pixel is a color index, `0` being the
+     *                                  transparent background.
      */
     [[nodiscard]] GrayscaleImageView image(int index) const {
         assert(index >= 0 && index < size());

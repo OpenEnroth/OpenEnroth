@@ -32,6 +32,7 @@ class FontBuilder {
      * @param image                     Glyph image, byte per pixel, of the same height as the font.
      */
     void add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageView image);
+    void add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&image);
 
     /**
      * @return                          Assembled font, with glyph indices in the order the characters were first
