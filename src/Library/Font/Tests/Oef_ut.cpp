@@ -96,6 +96,7 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
         [](OefSnapshot &oef) { oef.header.height = 257; },
         [](OefSnapshot &oef) { oef.header.glyphCount = 0x10FFFF; }, // Glyph table doesn't fit into the payload.
         [](OefSnapshot &oef) { oef.header.decompressedSize += 1; }, // More than the payload decompresses into.
+        [](OefSnapshot &oef) { oef.header.decompressedSize -= 1; }, // Less than the payload decompresses into.
         [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0; }, // Font doesn't allow a glyph for U+0000.
         [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0x110000; }, // Past U+10FFFF, the last Unicode code point.
         [](OefSnapshot &oef) { oef.glyphs[1].codePoint = U'A'; }, // Second glyph for 'A'.
@@ -111,6 +112,12 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
     EXPECT_NO_THROW((void) oef::decode(encodeMutated(font, [](OefSnapshot &) {})));
     for (auto mutation : mutations)
         EXPECT_THROW((void) oef::decode(encodeMutated(font, mutation)), Exception);
+}
+
+UNIT_TEST(Oef, DecodeRejectsTrailingData) {
+    // decode should throw on data after the end of the font.
+    Blob blob = Blob::concat(oef::encode(makeThreeGlyphFont()), Blob::fromString("garbage"));
+    EXPECT_THROW((void) oef::decode(blob), Exception);
 }
 
 UNIT_TEST(Oef, DecodeReportsVersion) {

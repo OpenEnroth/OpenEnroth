@@ -8,12 +8,13 @@
 #include <vector>
 
 #include "Library/Binary/BinarySerialization.h"
-#include "Library/Compression/Compression.h"
+#include "Library/Compression/ZlibInputStream.h"
+#include "Library/Compression/ZlibOutputStream.h"
 #include "Library/Font/Font.h"
 
 #include "Utility/Exception.h"
+#include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobInputStream.h"
-#include "Utility/Streams/BlobOutputStream.h"
 
 static constexpr uint32_t MAX_CODE_POINT = 0x10FFFF;
 static constexpr uint8_t MAX_COLOR = 4;
@@ -95,12 +96,10 @@ void reconstruct(const OefSnapshot &src, Font *dst) {
 void serialize(const OefSnapshot &src, OutputStream *dst) {
     serialize(src.header, dst);
 
-    Blob payload;
-    BlobOutputStream payloadStream(&payload);
-    serialize(src.glyphs, &payloadStream, tags::unsized);
-    payloadStream.write(src.pixels);
-    payloadStream.close(); // Need to close before we can compress `payload`.
-    dst->write(zlib::compress(payload));
+    ZlibOutputStream payload(dst);
+    serialize(src.glyphs, &payload, tags::unsized);
+    payload.write(src.pixels);
+    payload.close();
 }
 
 void deserialize(const Blob &src, OefSnapshot *dst) {
@@ -116,22 +115,22 @@ void deserialize(const Blob &src, OefSnapshot *dst) {
     if (header.height > MAX_FONT_HEIGHT || (header.height == 0 && header.glyphCount != 0))
         throw Exception("Cannot decode font '{}': invalid font height {}", src.displayPath(), header.height);
 
-    Blob compressed = stream.readAllAsBlob().withDisplayPath(src.displayPath());
+    uint64_t compressedSize = src.size() - stream.position();
     uint64_t glyphTableSize = uint64_t(header.glyphCount) * sizeof(OefGlyph);
     uint64_t payloadSizeLimit = std::min<uint64_t>(maxPayloadSize(header.glyphCount, header.height),
-                                                   compressed.size() * uint64_t(1032)); // Deflate's maximum ratio.
+                                                   compressedSize * uint64_t(1032)); // Deflate's maximum ratio.
     if (header.decompressedSize < glyphTableSize || header.decompressedSize > payloadSizeLimit)
         throw Exception("Cannot decode font '{}': invalid font data size {}", src.displayPath(),
                         header.decompressedSize);
 
-    Blob payload = zlib::uncompress(compressed, header.decompressedSize);
-    if (payload.size() != header.decompressedSize)
-        throw Exception("Cannot decode font '{}': expected {} bytes of font data, got {}", src.displayPath(),
-                        header.decompressedSize, payload.size());
-
-    BlobInputStream payloadStream(payload);
-    deserialize(payloadStream, &dst->glyphs, tags::presized(header.glyphCount));
-    dst->pixels = payloadStream.readAllAsBlob();
+    ZlibInputStream payload(&stream);
+    deserialize(payload, &dst->glyphs, tags::presized(header.glyphCount));
+    dst->pixels = Blob::read(&payload, header.decompressedSize - glyphTableSize);
+    char extra = 0;
+    if (payload.read(&extra, 1) != 0) // A read that hits the end of the zlib stream also checks its checksum.
+        throw Exception("Cannot decode font '{}': more font data than its header says", src.displayPath());
+    if (stream.position() != src.size())
+        throw Exception("Cannot decode font '{}': unexpected data after the font data", src.displayPath());
 
     detail::UnicodeMap<bool> seen(false);
     for (const OefGlyph &glyph : dst->glyphs) {
