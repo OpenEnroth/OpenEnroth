@@ -102,6 +102,7 @@ void AudioBaseDataSource::Close() {
         pFormatContext = nullptr;
     }
 
+    queue = {};
     bOpened = false;
 }
 
@@ -113,10 +114,7 @@ size_t AudioBaseDataSource::GetSampleRate() {
 }
 
 size_t AudioBaseDataSource::GetChannelCount() {
-    if (pCodecContext == nullptr)
-        return 0;
-
-    return pCodecContext->ch_layout.nb_channels;
+    return _channelCount;
 }
 
 Blob AudioBaseDataSource::GetNextBuffer() {
@@ -160,7 +158,7 @@ bool AudioBaseDataSource::decodeNextPacket() {
         uint8_t *dst_channels[8] = { static_cast<uint8_t *>(tmp_buf.get()) };
         int got_samples = swr_convert(
             pConverter, dst_channels, frame->nb_samples,
-            (const uint8_t **)frame->data, frame->nb_samples);
+            (const uint8_t **)frame->extended_data, frame->nb_samples);
 
         if (got_samples > 0)
             queue.push(Blob::fromMalloc(std::move(tmp_buf), tmp_size));

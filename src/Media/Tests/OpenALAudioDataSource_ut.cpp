@@ -1,5 +1,3 @@
-#include <string>
-
 #include "Testing/Unit/UnitTest.h"
 
 #include "Media/AudioBufferDataSource.h"
@@ -8,7 +6,7 @@
 
 UNIT_TEST(OpenALAudioDataSource, Unopenable) {
     // A sound effect FFmpeg can't open should fail to open.
-    EXPECT_FALSE(PlatformDataSourceInitialize(CreateAudioBufferDataSource(Blob::fromString(std::string("not a sound"))))->Open());
+    EXPECT_FALSE(PlatformDataSourceInitialize(CreateAudioBufferDataSource(Blob::fromString("not a sound")))->Open());
 }
 
 UNIT_TEST(OpenALAudioDataSource, NoAudio) {
