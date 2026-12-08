@@ -18,8 +18,8 @@ concurrency:
 
 env:
   LLS_TAG: '3.19.2' # Also pinned in .devcontainer/Dockerfile and HACKING.md.
-  CLANG_TIDY_VERSION: '23.1.6' # Also pinned in HACKING.md.
-  DOXYGEN_VERSION: '1.18.0' # Also pinned in HACKING.md.
+  CLANG_TIDY_VERSION: '23.1.6' # Also pinned in .devcontainer/Dockerfile and HACKING.md.
+  DOXYGEN_VERSION: '1.18.0' # Also pinned in .devcontainer/Dockerfile and HACKING.md.
   MOLD_VERSION: '3.0.0'
 
 defaults:
