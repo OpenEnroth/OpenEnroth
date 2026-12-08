@@ -11,15 +11,17 @@
 
 Font Font::fromData(int height, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
                     std::vector<size_t> offsets, Blob pixels) {
-    assert(std::in_range<uint8_t>(height) && (height > 0 || characters.empty())); // OEF stores it in a byte.
+    assert(height >= 0 && height <= MAX_HEIGHT && (height > 0 || characters.empty()));
     assert(characters.size() == metrics.size() && characters.size() == offsets.size());
 
     Font result;
     result._height = height;
     for (size_t i = 0; i < characters.size(); i++) {
-        assert(characters[i] != 0 && result._indexByCharacter.value(characters[i]) == -1);
-        assert(std::in_range<uint8_t>(metrics[i].width) && std::in_range<int8_t>(metrics[i].leftSpacing) &&
-               std::in_range<int8_t>(metrics[i].rightSpacing)); // OEF stores these in bytes.
+        assert(characters[i] != 0 && characters[i] <= unicode::MAX_CODE_POINT);
+        assert(result._indexByCharacter.value(characters[i]) == -1);
+        assert(metrics[i].width >= 0 && metrics[i].width <= MAX_GLYPH_WIDTH);
+        assert(metrics[i].leftSpacing >= MIN_GLYPH_SPACING && metrics[i].leftSpacing <= MAX_GLYPH_SPACING);
+        assert(metrics[i].rightSpacing >= MIN_GLYPH_SPACING && metrics[i].rightSpacing <= MAX_GLYPH_SPACING);
         size_t size = static_cast<size_t>(metrics[i].width) * height;
         assert(offsets[i] <= pixels.size() && size <= pixels.size() - offsets[i]);
         result._indexByCharacter.insert(characters[i], static_cast<int>(i));

@@ -11,7 +11,7 @@
 class FontBuilder {
  public:
     /**
-     * @param height                    Font height in pixels, 1 to 255.
+     * @param height                    Font height in pixels, 1 to `Font::MAX_HEIGHT`.
      */
     explicit FontBuilder(int height);
 
