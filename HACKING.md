@@ -24,7 +24,13 @@ The checks, packaging and the Android build need more tools. Where CI pins a ver
 
 ## Building on \*nix platforms
 
-This project uses the [CMake](https://cmake.org) build system. Use the following commands to clone the repository and build OpenEnroth:
+This project uses the [CMake](https://cmake.org) build system. On Ubuntu, first install the linker and the OpenGL development files:
+
+```
+$ sudo apt install lld libglu1-mesa-dev
+```
+
+Then use the following commands to clone the repository and build OpenEnroth:
 
 ```
 $ git clone --recurse-submodules --shallow-submodules https://github.com/OpenEnroth/OpenEnroth.git
@@ -33,9 +39,15 @@ $ cmake -B build -S . -DCMAKE_BUILD_TYPE=Debug
 $ cmake --build build
 ```
 
-On Linux the configure also needs the OpenGL development files, `libglu1-mesa-dev` on Ubuntu.
+To build for 32-bit x86 on Ubuntu, run these from the cloned repository instead:
 
-To cross-compile for 32-bit x86, you can pass `-m32` via compiler flags to cmake. In the snippet above that would mean running `export CFLAGS="-m32" CXXFLAGS="-m32"` first. On Linux this needs `gcc-multilib`, `g++-multilib` and the 32-bit development files, `libglu1-mesa-dev:i386` and `libc6-dev:i386` on Ubuntu, after `sudo dpkg --add-architecture i386` and `sudo apt update`.
+```
+$ sudo dpkg --add-architecture i386
+$ sudo apt update
+$ sudo apt install lld gcc-multilib g++-multilib libglu1-mesa-dev:i386 libc6-dev:i386
+$ cmake -B build-x86 -S . -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32
+$ cmake --build build-x86
+```
 
 You can also select platform dependent [generator](https://cmake.org/cmake/help/latest/manual/cmake-generators.7.html) for your favorite IDE.
 
