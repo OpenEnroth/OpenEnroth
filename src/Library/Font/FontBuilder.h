@@ -11,7 +11,7 @@
 class FontBuilder {
  public:
     /**
-     * @param height                    Font height in pixels. Must be positive.
+     * @param height                    Font height in pixels, 1 to 255.
      */
     explicit FontBuilder(int height);
 

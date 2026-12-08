@@ -24,11 +24,11 @@ inline constexpr uint32_t OEF_VERSION = 1;
 struct OefHeader {
     std::array<char, 4> signature; // Always "OEFT".
     uint32_t version;
-    uint32_t height; // Font height in pixels. All glyph images are of this height.
+    uint8_t height; // Font height in pixels. All glyph images are of this height.
     uint32_t glyphCount; // Number of `OefGlyph`s at the start of the payload.
     uint32_t decompressedSize;
 };
-static_assert(sizeof(OefHeader) == 20);
+static_assert(sizeof(OefHeader) == 17);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(OefHeader)
 
 /**
@@ -36,12 +36,12 @@ MM_DECLARE_MEMCOPY_SERIALIZABLE(OefHeader)
  */
 struct OefGlyph {
     uint32_t codePoint;
-    int32_t leftSpacing; // Spacing in pixels to the left of the glyph, can be negative.
-    uint32_t width; // Width of the glyph image.
-    int32_t rightSpacing; // Spacing in pixels to the right of the glyph, can be negative.
+    int8_t leftSpacing; // Spacing in pixels to the left of the glyph, can be negative.
+    uint8_t width; // Width of the glyph image.
+    int8_t rightSpacing; // Spacing in pixels to the right of the glyph, can be negative.
     uint32_t pixelOffset; // Offset of the glyph image inside the pixel data that follows the glyph table.
 };
-static_assert(sizeof(OefGlyph) == 20);
+static_assert(sizeof(OefGlyph) == 11);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(OefGlyph)
 
 #pragma pack(pop)
