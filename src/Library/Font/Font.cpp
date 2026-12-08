@@ -1,6 +1,9 @@
 #include "Font.h"
 
 #include <cstdint>
+#include <algorithm>
+#include <limits>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -18,7 +21,11 @@ Font Font::fromData(int height, std::vector<char32_t> characters, std::vector<Gl
     result._height = height;
     for (size_t i = 0; i < characters.size(); i++) {
         assert(characters[i] != 0 && result._indexByCharacter.value(characters[i]) == -1);
-        assert(metrics[i].width >= 0 && offsets[i] + static_cast<size_t>(metrics[i].width) * height <= pixels.size());
+        uint64_t size = static_cast<uint64_t>(metrics[i].width) * height;
+        assert(metrics[i].width >= 0 && size <= std::numeric_limits<int>::max()); // Image sizes are ints.
+        assert(offsets[i] <= pixels.size() && size <= pixels.size() - offsets[i]);
+        assert(std::ranges::all_of(std::span(static_cast<const uint8_t *>(pixels.data()) + offsets[i], size),
+                                   [](uint8_t pixel) { return pixel <= MAX_COLOR; }));
         result._indexByCharacter.insert(characters[i], static_cast<int>(i));
     }
     result._characters = std::move(characters);

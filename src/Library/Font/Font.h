@@ -72,6 +72,8 @@ struct GlyphMetrics {
  */
 class Font {
  public:
+    static constexpr uint8_t MAX_COLOR = 4; // Highest color index a glyph pixel can hold.
+
     /**
      * Creates an invalid font that supports no characters.
      */

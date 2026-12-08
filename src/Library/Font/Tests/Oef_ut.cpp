@@ -56,7 +56,8 @@ static Blob encodeMutated(const Font &font, void (*mutation)(OefSnapshot &)) {
 
 UNIT_TEST(Oef, RoundTrip) {
     // Any font, a default-constructed one included, should come out of encode and decode unchanged.
-    for (const Font &font : {makeThreeGlyphFont(), FontBuilder(5).build(), Font()}) {
+    for (const Font &font : {makeThreeGlyphFont(), makeOneGlyphFont(300, GlyphMetrics(-1000, 300, 1000), 4),
+                             FontBuilder(5).build(), Font()}) {
         Blob blob = oef::encode(font);
         EXPECT_TRUE(oef::detect(blob));
 
@@ -93,17 +94,14 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
     std::vector<void (*)(OefSnapshot &)> mutations = {
         [](OefSnapshot &oef) { oef.header.signature[0] = 'X'; },
         [](OefSnapshot &oef) { oef.header.height = 0; },
-        [](OefSnapshot &oef) { oef.header.height = 257; },
+        [](OefSnapshot &oef) { oef.header.height = 0x80000000; }, // Doesn't fit an int.
         [](OefSnapshot &oef) { oef.header.glyphCount = 0x10FFFF; }, // Glyph table doesn't fit into the payload.
         [](OefSnapshot &oef) { oef.header.decompressedSize += 1; }, // More than the payload decompresses into.
         [](OefSnapshot &oef) { oef.header.decompressedSize -= 1; }, // Less than the payload decompresses into.
         [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0; }, // Font doesn't allow a glyph for U+0000.
         [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0x110000; }, // Past U+10FFFF, the last Unicode code point.
         [](OefSnapshot &oef) { oef.glyphs[1].codePoint = U'A'; }, // Second glyph for 'A'.
-        [](OefSnapshot &oef) { oef.glyphs[0].width = -1; },
-        [](OefSnapshot &oef) { oef.glyphs[0].width = 257; },
-        [](OefSnapshot &oef) { oef.glyphs[0].leftSpacing = -257; },
-        [](OefSnapshot &oef) { oef.glyphs[0].rightSpacing = 257; },
+        [](OefSnapshot &oef) { oef.glyphs[0].width = 0x80000000; }, // Image size doesn't fit an int.
         [](OefSnapshot &oef) { oef.glyphs[2].pixelOffset = 26; }, // Image runs past the end of the pixel data.
         [](OefSnapshot &oef) { oef.pixels = Blob::fromString(std::string(oef.pixels.size(), 5)); },
     };
@@ -133,14 +131,3 @@ UNIT_TEST(Oef, DecodeErrorNamesFile) {
     EXPECT_THROW_MESSAGE((void) oef::decode(Blob::fromString(data).withDisplayPath("font.oef")), "'font.oef'");
 }
 
-UNIT_TEST(Oef, EncodeRejectsWhatDecodeWouldReject) {
-    // encode should throw on a font that decode would reject, instead of writing a file that can't be read back.
-    EXPECT_NO_THROW((void) oef::encode(makeOneGlyphFont(256, GlyphMetrics(-256, 256, 256), 4)));
-    EXPECT_THROW((void) oef::encode(makeOneGlyphFont(257, GlyphMetrics(0, 1, 0), 1)), Exception);
-    EXPECT_THROW((void) oef::encode(makeOneGlyphFont(1, GlyphMetrics(0, 257, 0), 1)), Exception);
-    EXPECT_THROW((void) oef::encode(makeOneGlyphFont(1, GlyphMetrics(-257, 1, 0), 1)), Exception);
-    EXPECT_THROW((void) oef::encode(makeOneGlyphFont(1, GlyphMetrics(0, 1, 257), 1)), Exception);
-    EXPECT_THROW((void) oef::encode(makeOneGlyphFont(1, GlyphMetrics(0, 1, 0), 5)), Exception);
-    Font extraPixels = Font::fromData(1, {}, {}, {}, Blob::fromString("abc")); // Pixel data, but no glyphs.
-    EXPECT_THROW((void) oef::encode(extraPixels), Exception);
-}
