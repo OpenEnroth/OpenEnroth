@@ -84,12 +84,12 @@ class Font {
     Font &operator=(Font &&) = default;
 
     /**
-     * @param height                    Font height in pixels. Must be positive, or zero with no characters, which
-     *                                  gives an invalid font, same as `Font()`.
+     * @param height                    Font height in pixels, at most 255. Must be positive, or zero with no
+     *                                  characters, which gives an invalid font, same as `Font()`.
      * @param characters                Glyph index -> character. Characters must be non-zero, unique and at most
      *                                  `U+10FFFF`.
-     * @param metrics                   Glyph index -> metrics, same size as `characters`. Widths must be non-negative,
-     *                                  with `width * height` fitting an `int`.
+     * @param metrics                   Glyph index -> metrics, same size as `characters`. Widths must be 0 to 255,
+     *                                  and spacings -128 to 127.
      * @param offsets                   Glyph index -> offset of the glyph image in `pixels`, same size as
      *                                  `characters`.
      * @param pixels                    Glyph images, byte per pixel, row-major, `metrics[i].width * height` bytes

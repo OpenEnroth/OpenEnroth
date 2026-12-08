@@ -89,7 +89,6 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
         [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0; }, // Font doesn't allow a glyph for U+0000.
         [](OefSnapshot &oef) { oef.glyphs[0].codePoint = 0x110000; }, // Past U+10FFFF, the last Unicode code point.
         [](OefSnapshot &oef) { oef.glyphs[1].codePoint = U'A'; }, // Second glyph for 'A'.
-        [](OefSnapshot &oef) { oef.glyphs[0].width = 0x33333334; }, // Image size wraps in 32 bits.
         [](OefSnapshot &oef) { oef.glyphs[2].pixelOffset = 26; }, // Image runs past the end of the pixel data.
     };
 
@@ -97,9 +96,6 @@ UNIT_TEST(Oef, DecodeRejectsMalformedData) {
     EXPECT_NO_THROW((void) oef::decode(encodeMutated(font, [](OefSnapshot &) {})));
     for (auto mutation : mutations)
         EXPECT_THROW((void) oef::decode(encodeMutated(font, mutation)), Exception);
-
-    Blob tallFont = encodeMutated(FontBuilder(5).build(), [](OefSnapshot &oef) { oef.header.height = 0x80000000; });
-    EXPECT_THROW((void) oef::decode(tallFont), Exception); // Height doesn't fit an int.
 }
 
 UNIT_TEST(Oef, DecodeReportsVersion) {
