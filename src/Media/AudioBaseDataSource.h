@@ -26,8 +26,8 @@ class AudioBaseDataSource : public IAudioDataSource {
 
  private:
     /**
-     * Reads the next packet and queues the audio it decodes to. A packet from another stream, or one the decoder
-     * rejects, queues nothing.
+     * Reads the next packet and queues the audio it decodes to. A packet from another stream queues nothing, and a
+     * packet the decoder rejects queues only the audio decoded before the error.
      *
      * @return                          Whether a packet was read, `false` at the end of the stream.
      */
@@ -42,4 +42,7 @@ class AudioBaseDataSource : public IAudioDataSource {
     std::queue<Blob> queue;
 
     float _savedDuration = 0;
+
+ private:
+    int _channelCount = 0;
 };

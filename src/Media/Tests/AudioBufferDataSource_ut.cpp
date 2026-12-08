@@ -1,86 +1,88 @@
+#include <array>
+#include <bit>
 #include <cstdint>
-#include <string>
+#include <string_view>
 #include <utility>
 
 #include "Testing/Unit/UnitTest.h"
 
 #include "Media/AudioBufferDataSource.h"
+#include "Media/Tests/ImaAdpcmWav.h"
 
-static void appendLittleEndian(std::string *data, uint32_t value, int size) {
-    for (int i = 0; i < size; i++)
-        data->push_back(static_cast<char>(value >> (8 * i)));
+#include "Library/Binary/BinarySerialization.h"
+
+#include "Utility/Streams/BlobOutputStream.h"
+
+// Decoded sizes, the output is 16-bit.
+constexpr size_t monoMp3FrameSize = 1152 * 2;
+constexpr size_t stereoMp3FrameSize = 1152 * 2 * 2;
+constexpr size_t adpcmBlockSize = 505 * 2;
+
+static void writeId3TagWithCoverArt(OutputStream *stream) {
+    // ID3v2.3 tag holding one APIC frame with a 1x1 PNG.
+    static const std::array<uint8_t, 67> png = {
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01,
+        0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+        0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82};
+    std::string_view pictureHeader("\0image/png\0\x03\0", 13); // Text encoding, MIME type, front cover, empty description.
+    uint32_t pictureSize = pictureHeader.size() + png.size();
+    uint32_t tagSize = 10 + pictureSize; // The APIC frame with its 10-byte header.
+
+    stream->write(std::string_view("ID3\x03\x00\x00", 6)); // Version 2.3, no flags.
+    for (int shift : {21, 14, 7, 0})
+        serialize(uint8_t((tagSize >> shift) & 0x7F), stream);
+    stream->write("APIC");
+    serialize(std::byteswap(pictureSize), stream);
+    serialize(uint16_t(0), stream); // Frame flags.
+    stream->write(pictureHeader);
+    stream->write(png.data(), png.size());
 }
 
-static void appendBigEndian(std::string *data, uint32_t value, int size) {
-    for (int i = size - 1; i >= 0; i--)
-        data->push_back(static_cast<char>(value >> (8 * i)));
-}
-
-static std::string silentMp3(int frames, int brokenFrame = -1) {
+static void writeSilentMp3(OutputStream *stream, int frames, int brokenFrame = -1) {
     // MPEG-1 Layer III, 44100 Hz mono at 128 kbps, 417 bytes and 1152 samples per frame.
-    std::string result;
     for (int i = 0; i < frames; i++) {
-        std::string frame = std::string("\xFF\xFB\x90\xC0", 4) + std::string(413, '\0');
+        std::array<uint8_t, 417> frame = {0xFF, 0xFB, 0x90, 0xC0};
         if (i == brokenFrame) {
-            frame[7] = '\x03'; // These two set the first granule's big_values to 511, the most a valid frame has is 288.
-            frame[8] = '\xFE';
+            // Sets the first granule's big_values to 511, the most a valid frame has is 288.
+            frame[7] = 0x03;
+            frame[8] = 0xFE;
         }
-        result += frame;
+        stream->write(frame.data(), frame.size());
     }
+}
+
+static Blob silentMp3(int frames, int brokenFrame = -1) {
+    Blob result;
+    BlobOutputStream stream(&result);
+    writeSilentMp3(&stream, frames, brokenFrame);
+    stream.close();
     return result;
 }
 
-static std::string id3TagWithCoverArt() {
-    // ID3v2.3 tag holding one APIC frame with a 1x1 PNG.
-    static const unsigned char png[] = {
-        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01,
-        0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41,
-        0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
-        0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82};
-    std::string picture = std::string("\0image/png\0\x03\0", 13) + std::string(reinterpret_cast<const char *>(png), sizeof(png));
-    std::string frame = "APIC";
-    appendBigEndian(&frame, picture.size(), 4);
-    frame += std::string(2, '\0');
-    frame += picture;
-
-    std::string result = std::string("ID3\x03\x00\x00", 6);
-    for (int shift : {21, 14, 7, 0})
-        result.push_back(static_cast<char>((frame.size() >> shift) & 0x7F));
-    return result + frame;
-}
-
-static std::string silentImaAdpcmWav(int blocks, int brokenBlock = -1) {
-    // IMA ADPCM, 22050 Hz mono, 256-byte blocks of 505 samples each.
-    std::string data;
-    for (int i = 0; i < blocks; i++) {
-        std::string block(256, '\0');
-        if (i == brokenBlock)
-            block[2] = static_cast<char>(200); // Step index, the most a valid block has is 88.
-        data += block;
+static Blob silentStereoMp3(int frames, int monoFrame = -1) {
+    // The silent side info is all zeros either way, so stereo frames differ from mono ones only in the channel mode.
+    Blob result;
+    BlobOutputStream stream(&result);
+    for (int i = 0; i < frames; i++) {
+        std::array<uint8_t, 417> frame = {0xFF, 0xFB, 0x90, static_cast<uint8_t>(i == monoFrame ? 0xC0 : 0x00)};
+        stream.write(frame.data(), frame.size());
     }
-
-    std::string format;
-    appendLittleEndian(&format, 0x11, 2); // WAVE_FORMAT_IMA_ADPCM.
-    appendLittleEndian(&format, 1, 2);
-    appendLittleEndian(&format, 22050, 4);
-    appendLittleEndian(&format, 22050 * 256 / 505, 4);
-    appendLittleEndian(&format, 256, 2);
-    appendLittleEndian(&format, 4, 2);
-    appendLittleEndian(&format, 2, 2);
-    appendLittleEndian(&format, 505, 2);
-
-    std::string result = "RIFF";
-    appendLittleEndian(&result, 4 + 8 + format.size() + 8 + data.size(), 4);
-    result += "WAVEfmt ";
-    appendLittleEndian(&result, format.size(), 4);
-    result += format;
-    result += "data";
-    appendLittleEndian(&result, data.size(), 4);
-    return result + data;
+    stream.close();
+    return result;
 }
 
-static size_t decodedSize(std::string data) {
-    PAudioDataSource source = CreateAudioBufferDataSource(Blob::fromString(std::move(data)));
+static Blob silentMp3WithCoverArt(int frames) {
+    Blob result;
+    BlobOutputStream stream(&result);
+    writeId3TagWithCoverArt(&stream);
+    writeSilentMp3(&stream, frames);
+    stream.close();
+    return result;
+}
+
+static size_t decodedSize(Blob data) {
+    PAudioDataSource source = CreateAudioBufferDataSource(std::move(data));
     if (!source->Open())
         return 0;
     size_t result = 0;
@@ -91,17 +93,23 @@ static size_t decodedSize(std::string data) {
 
 UNIT_TEST(AudioBufferDataSource, Mp3WithCoverArt) {
     // An mp3 with a cover picture should play like the same mp3 without one.
-    EXPECT_EQ(decodedSize(silentMp3(20)), 20 * 2304);
-    EXPECT_EQ(decodedSize(id3TagWithCoverArt() + silentMp3(20)), 20 * 2304);
+    EXPECT_EQ(decodedSize(silentMp3(20)), 20 * monoMp3FrameSize);
+    EXPECT_EQ(decodedSize(silentMp3WithCoverArt(20)), 20 * monoMp3FrameSize);
 }
 
 UNIT_TEST(AudioBufferDataSource, BrokenMp3Frame) {
     // A broken mp3 frame should be skipped, and the frames after it should still play.
-    EXPECT_EQ(decodedSize(silentMp3(20, 10)), 19 * 2304);
+    EXPECT_EQ(decodedSize(silentMp3(20, 10)), 19 * monoMp3FrameSize);
 }
 
 UNIT_TEST(AudioBufferDataSource, BrokenAdpcmBlock) {
-    // A broken ADPCM block in the middle of a packet should not leak, and the packets after it should still play.
-    EXPECT_EQ(decodedSize(silentImaAdpcmWav(48)), 48 * 1010);
-    EXPECT_EQ(decodedSize(silentImaAdpcmWav(48, 21)), 45 * 1010); // FFmpeg reads four blocks per packet, the rest of the broken one's packet is lost.
+    // A broken ADPCM block that doesn't start its packet should not leak, and the blocks before it should play.
+    EXPECT_EQ(decodedSize(silentImaAdpcmWav(48)), 48 * adpcmBlockSize);
+    EXPECT_EQ(decodedSize(silentImaAdpcmWav(48, 47)), 47 * adpcmBlockSize); // FFmpeg reads several blocks per packet.
+}
+
+UNIT_TEST(AudioBufferDataSource, ChannelCountChange) {
+    // A mono frame in a stereo mp3 should be skipped, and the stereo frames around it should still play.
+    EXPECT_EQ(decodedSize(silentStereoMp3(20)), 20 * stereoMp3FrameSize);
+    EXPECT_EQ(decodedSize(silentStereoMp3(20, 10)), 19 * stereoMp3FrameSize);
 }

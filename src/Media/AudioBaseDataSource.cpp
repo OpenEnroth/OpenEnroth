@@ -79,6 +79,7 @@ bool AudioBaseDataSource::Open() {
 
     bOpened = true;
     _savedDuration = static_cast<float>(pFormatContext->duration) / AV_TIME_BASE;
+    _channelCount = pCodecContext->ch_layout.nb_channels;
 
     return true;
 }
@@ -129,6 +130,10 @@ Blob AudioBaseDataSource::GetNextBuffer() {
     return result;
 }
 
+float AudioBaseDataSource::GetDuration() {
+    return _savedDuration;
+}
+
 bool AudioBaseDataSource::decodeNextPacket() {
     AVPacket *packet = av_packet_alloc();
     AVFrame *frame = av_frame_alloc();
@@ -140,21 +145,17 @@ bool AudioBaseDataSource::decodeNextPacket() {
     if (packet->stream_index != iStreamIndex)
         return true; // E.g. an mp3's cover picture.
 
-    if (avcodec_send_packet(pCodecContext, packet) < 0) {
-        avcodec_flush_buffers(pCodecContext);
+    if (avcodec_send_packet(pCodecContext, packet) < 0)
         return true;
-    }
 
     while (true) {
         int status = avcodec_receive_frame(pCodecContext, frame);
-        if (status == AVERROR(EAGAIN) || status == AVERROR_EOF)
+        if (status < 0)
             break;
-        if (status < 0) {
-            avcodec_flush_buffers(pCodecContext); // Drops the rest of the broken packet.
-            break;
-        }
+        if (frame->ch_layout.nb_channels != _channelCount)
+            continue; // The converter only takes the channel count it was built for, and an mp3 can switch mid-stream.
 
-        size_t tmp_size = frame->nb_samples * pCodecContext->ch_layout.nb_channels * 2;
+        size_t tmp_size = frame->nb_samples * _channelCount * 2;
         std::unique_ptr<void, FreeDeleter> tmp_buf(malloc(tmp_size));
         uint8_t *dst_channels[8] = { static_cast<uint8_t *>(tmp_buf.get()) };
         int got_samples = swr_convert(
@@ -166,8 +167,4 @@ bool AudioBaseDataSource::decodeNextPacket() {
     }
 
     return true;
-}
-
-float AudioBaseDataSource::GetDuration() {
-    return _savedDuration;
 }
