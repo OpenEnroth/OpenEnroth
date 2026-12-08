@@ -2,6 +2,8 @@
 
 namespace unicode {
 
+inline constexpr char32_t MAX_CODE_POINT = U'\U0010FFFF';
+
 /**
  * Check if a Unicode code point is a whitespace character.
  *
