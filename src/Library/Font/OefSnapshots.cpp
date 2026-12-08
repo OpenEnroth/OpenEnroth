@@ -16,6 +16,11 @@
 #include "Utility/Streams/BlobInputStream.h"
 #include "Utility/String/Unicode.h"
 
+static_assert(Font::MAX_HEIGHT <= std::numeric_limits<decltype(OefHeader::height)>::max());
+static_assert(Font::MAX_GLYPH_WIDTH <= std::numeric_limits<decltype(OefGlyph::width)>::max());
+static_assert(Font::MIN_GLYPH_SPACING >= std::numeric_limits<decltype(OefGlyph::leftSpacing)>::min());
+static_assert(Font::MAX_GLYPH_SPACING <= std::numeric_limits<decltype(OefGlyph::leftSpacing)>::max());
+
 void snapshot(const Font &src, OefSnapshot *dst) {
     dst->glyphs.clear();
     for (int i = 0; i < src.size(); i++) {

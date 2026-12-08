@@ -8,9 +8,10 @@
 #include <vector>
 
 #include "Utility/Memory/FreeDeleter.h"
+#include "Utility/String/Unicode.h"
 
 FontBuilder::FontBuilder(int height) : _height(height) {
-    assert(height > 0 && height <= 255);
+    assert(height > 0 && height <= Font::MAX_HEIGHT);
 }
 
 void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageView image) {
@@ -18,7 +19,7 @@ void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageVie
 }
 
 void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&image) {
-    assert(c != 0);
+    assert(c != 0 && c <= unicode::MAX_CODE_POINT);
     assert(metrics.width == image.width());
     assert(image.width() == 0 || image.height() == _height); // A zero-width image is 0x0.
 
