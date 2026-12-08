@@ -113,6 +113,17 @@ RUN ARCH=$(dpkg --print-architecture) && \
   dpkg -i "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb" && \
   rm "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb"
 
+# Build doxygen from source for the documentation check, because its only Linux release binary is x86-64. The version
+# is also pinned in .github/workflows/lint.yml and HACKING.md.
+ARG DOXYGEN_VERSION=1.18.0
+RUN DOXYGEN_TAG=$(echo "$DOXYGEN_VERSION" | tr . _) && \
+  wget -qO /tmp/doxygen.tar.gz "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_TAG}/doxygen-${DOXYGEN_VERSION}.src.tar.gz" && \
+  tar xzf /tmp/doxygen.tar.gz -C /tmp && \
+  cmake -S "/tmp/doxygen-${DOXYGEN_VERSION}" -B /tmp/doxygen-build -G Ninja -DCMAKE_BUILD_TYPE=Release && \
+  cmake --build /tmp/doxygen-build && \
+  cmake --install /tmp/doxygen-build && \
+  rm -rf /tmp/doxygen.tar.gz "/tmp/doxygen-${DOXYGEN_VERSION}" /tmp/doxygen-build
+
 # Install lua-language-server, which the check_style target picks up from PATH. Without it the lua half of the target
 # silently checks nothing, so style breakages that CI rejects don't reproduce locally. Unpacked outside /workspace on
 # purpose, inside it the server lints its own lua sources. The version is also pinned in .github/workflows/lint.yml and
@@ -134,17 +145,6 @@ RUN ARCH=$(dpkg --print-architecture) && \
 # .github/workflows/lint.yml and HACKING.md.
 ARG CLANG_TIDY_VERSION=23.1.6
 RUN pip install --no-cache-dir --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
-
-# Build doxygen for the documentation check from source, because there is no arm64 release build. The version is also
-# pinned in .github/workflows/lint.yml and HACKING.md.
-ARG DOXYGEN_VERSION=1.18.0
-RUN DOXYGEN_TAG=$(echo "$DOXYGEN_VERSION" | tr . _) && \
-  wget -qO /tmp/doxygen.tar.gz "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_TAG}/doxygen-${DOXYGEN_VERSION}.src.tar.gz" && \
-  tar xzf /tmp/doxygen.tar.gz -C /tmp && \
-  cmake -S "/tmp/doxygen-${DOXYGEN_VERSION}" -B /tmp/doxygen-build -G Ninja -DCMAKE_BUILD_TYPE=Release && \
-  cmake --build /tmp/doxygen-build && \
-  cmake --install /tmp/doxygen-build && \
-  rm -rf /tmp/doxygen.tar.gz "/tmp/doxygen-${DOXYGEN_VERSION}" /tmp/doxygen-build
 
 # Set up non-root user
 USER $USERNAME
