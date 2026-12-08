@@ -5,89 +5,10 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Utility/Streams/FileInputStream.h"
-#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/InputStream.h"
 #include "Utility/Streams/MemoryInputStream.h"
-
-/**
- * An input stream that doesn't report its size, feeding data through `_underflow` in small chunks.
- * Used for testing the unsized `readAll` code path.
- */
-class UnsizedInputStream : public InputStream {
- public:
-    UnsizedInputStream(const void *data, size_t size, size_t chunkSize = 128) :
-        _data(static_cast<const char *>(data)), _dataSize(size), _chunkSize(chunkSize) {
-        open({}, static_cast<size_t>(-1), {});
-    }
-
- protected:
-    virtual size_t _underflow(void *data, size_t size, Buffer *buffer) override {
-        size_t bytesAvailable = _dataSize - _pos;
-        if (bytesAvailable == 0) {
-            buffer->reset(nullptr, nullptr, nullptr);
-            return 0;
-        }
-
-        if (data) {
-            // Read path.
-            size_t bytesRead = std::min(size, bytesAvailable);
-            memcpy(data, _data + _pos, bytesRead);
-            _pos += bytesRead;
-            buffer->reset(nullptr, nullptr, nullptr);
-            return bytesRead;
-        } else if (size > 0) {
-            // Skip path.
-            size_t bytesSkipped = std::min(size, bytesAvailable);
-            _pos += bytesSkipped;
-            buffer->reset(nullptr, nullptr, nullptr);
-            return bytesSkipped;
-        } else {
-            // Refill path.
-            size_t bufSize = std::min(bytesAvailable, _chunkSize);
-            const char *start = _data + _pos;
-            buffer->reset(start, start, start + bufSize);
-            _pos += bufSize;
-            return 0;
-        }
-    }
-
- private:
-    const char *_data;
-    size_t _dataSize;
-    size_t _chunkSize;
-    size_t _pos = 0;
-};
-
-static std::string testData() {
-    std::string result;
-    for (int i = 0; i < 1000; i++)
-        result += static_cast<char>('a' + i % 26);
-    return result;
-}
-
-static void testInPlaceMixed(InputStream *input, std::string_view data) {
-    std::string result;
-    auto consume = [&](size_t maxSize) {
-        return input->readInPlace([&](const void *buffer, size_t bufferSize) {
-            size_t bytes = std::min(bufferSize, maxSize);
-            result.append(static_cast<const char *>(buffer), bytes);
-            return bytes;
-        });
-    };
-
-    int rounds = 0;
-    while (consume(data.size()) > 0) { // Takes everything buffered, so that the next call has to refill.
-        consume(50);
-        char c;
-        result.append(&c, input->read(&c, 1));
-        rounds++;
-    }
-
-    EXPECT_EQ(result, data);
-    EXPECT_EQ(input->position(), data.size());
-    EXPECT_GE(rounds, 2); // The data didn't fit into one buffer, so readInPlace had to refill.
-}
+#include "Utility/Streams/Tests/InPlaceTests.h"
+#include "Utility/Streams/Tests/UnsizedInputStream.h"
 
 UNIT_TEST(InputStream, ReadAll) {
     std::string largeString(10000, 'a');
@@ -302,19 +223,8 @@ UNIT_TEST(InputStream, UnsizedReadAllEmpty) {
 
 UNIT_TEST(InputStream, UnsizedReadInPlace) {
     // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
-    std::string data = testData();
+    std::string data = inPlaceTestData(1000);
     UnsizedInputStream input(data.data(), data.size(), 128);
-    testInPlaceMixed(&input, data);
-}
-
-UNIT_TEST(InputStream, FileReadInPlace) {
-    // readInPlace should refill an empty file buffer, and hand out the whole file in order when mixed with plain reads.
-    std::string data = testData();
-    Path tmpfile = Path("tmp_readinplace_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-    FileOutputStream(tmpfile).write(data);
-
-    FileInputStream input(tmpfile, 64);
     testInPlaceMixed(&input, data);
 }
 

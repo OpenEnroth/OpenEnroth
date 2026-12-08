@@ -4,6 +4,7 @@
 
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobOutputStream.h"
+#include "Utility/Streams/Tests/InPlaceTests.h"
 
 UNIT_TEST(BlobOutputStream, DestructorFlushesData) {
     Blob blob;
@@ -193,4 +194,12 @@ UNIT_TEST(BlobOutputStream, PositionResetsOnReopen) {
     output.open(&blob);
     EXPECT_EQ(output.position(), 0u);
     output.close();
+}
+
+UNIT_TEST(BlobOutputStream, WriteInPlace) {
+    // writeInPlace mixed with plain writes should write the data unchanged.
+    std::string data = inPlaceTestData(10000);
+    Blob blob;
+    BlobOutputStream output(&blob);
+    testInPlaceMixed(&output, data, [&] { return blob.str(); });
 }
