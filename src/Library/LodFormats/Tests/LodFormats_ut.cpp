@@ -5,12 +5,14 @@
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "Library/Binary/BinarySerialization.h"
 #include "Library/Compression/Compression.h"
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/LodFormats/LodFormatSnapshots.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
+#include "Utility/Streams/BlobOutputStream.h"
 
 static const std::string testData = std::string(1000, 'x') + "map data";
 
@@ -59,6 +61,25 @@ static LodFont testFont(int leftSpacing, int rightSpacing, int trailingBytes = 0
     }
 
     return LodFont(header, atlas, Blob::fromString(std::string(offset + trailingBytes, '\xFF')));
+}
+
+static LodFontHeader_MM6 fontHeaderMm6(uint8_t firstChar, uint8_t lastChar) {
+    LodFontHeader_MM6 result = {};
+    result.firstChar = firstChar;
+    result.lastChar = lastChar;
+    result.field_3 = 8;
+    result.height = LodFont::MIN_HEIGHT;
+    return result;
+}
+
+static Blob fontEntryMm6(const LodFontHeader_MM6 &header, const LodFontAtlas_MM6 &atlas, const Blob &pixels = Blob()) {
+    Blob result;
+    BlobOutputStream stream(&result);
+    serialize(header, &stream);
+    serialize(atlas, &stream);
+    stream.write(pixels);
+    stream.close();
+    return result;
 }
 
 UNIT_TEST(LodFormats, CompressedDataMm6) {
@@ -223,6 +244,37 @@ UNIT_TEST(LodFormats, FontMm6AndMm6Compact) {
     EXPECT_TRUE(lod::detectFontMm6Compact(compact));
     EXPECT_EQ(lod::decodeFont(mm6), mm6Font);
     EXPECT_EQ(lod::decodeFont(compact), compactFont);
+}
+
+UNIT_TEST(LodFormats, FontMm6_NegativeSpacing) {
+    // Fonts with a glyph spacing below the minimum should not pass as LOD fonts.
+    LodFontHeader_MM6 header = fontHeaderMm6('A', 'A');
+    for (int32_t spacing : {LodFont::MIN_GLYPH_SPACING, LodFont::MIN_GLYPH_SPACING - 1}) {
+        for (LodFontMetrics_MM6 metrics : {LodFontMetrics_MM6{spacing, 1, 0}, LodFontMetrics_MM6{0, 1, spacing}}) {
+            LodFontAtlas_MM6 atlas = {};
+            atlas.metrics['A'] = metrics;
+            EXPECT_EQ(lod::detectFontMm6(fontEntryMm6(header, atlas)), spacing == LodFont::MIN_GLYPH_SPACING);
+        }
+    }
+}
+
+UNIT_TEST(LodFormats, FontMm6_InvalidMetricsPastDetection) {
+    // Fonts with invalid metrics in a glyph that detection doesn't look at should fail to decode.
+    LodFontHeader_MM6 header = fontHeaderMm6('A', 'Z');
+    for (int32_t spacing : {LodFont::MIN_GLYPH_SPACING, LodFont::MIN_GLYPH_SPACING - 1}) {
+        LodFontAtlas_MM6 atlas = {};
+        for (int c = 'A'; c <= 'Z'; c++)
+            atlas.metrics[c].width = 1; // All glyphs share one image at offset 0.
+        atlas.metrics['Z'].leftSpacing = spacing;
+        Blob entry = fontEntryMm6(header, atlas, Blob::fromString(std::string(header.height, '\0')));
+
+        EXPECT_TRUE(lod::detectFontMm6(entry));
+        if (spacing == LodFont::MIN_GLYPH_SPACING) {
+            EXPECT_NO_THROW((void) lod::decodeFont(entry));
+        } else {
+            EXPECT_THROW((void) lod::decodeFont(entry), Exception);
+        }
+    }
 }
 
 UNIT_TEST(LodFormats, FontMm6AndMm6Compact_SingleGlyph) {
