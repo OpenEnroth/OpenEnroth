@@ -4212,6 +4212,7 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int 
 
         MonsterTier tier = fixedTier ? *fixedTier : rollMonsterTier(encounter.difficulty);
         MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
+
         pMonster->hp = pMonsterStats->infos[monsterId].hp;
         pMonster->monsterInfo = pMonsterStats->infos[monsterId];
         pMonster->monsterId = monsterId;
