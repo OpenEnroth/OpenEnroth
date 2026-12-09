@@ -11,6 +11,8 @@ extern "C" {
 
 #include "Library/Logger/Logger.h"
 
+#include "Utility/ScopeGuard.h"
+
 AudioBaseDataSource::AudioBaseDataSource() {
     pFormatContext = nullptr;
     iStreamIndex = -1;
@@ -77,6 +79,7 @@ bool AudioBaseDataSource::Open() {
 
     bOpened = true;
     _savedDuration = static_cast<float>(pFormatContext->duration) / AV_TIME_BASE;
+    _channelCount = pCodecContext->ch_layout.nb_channels;
 
     return true;
 }
@@ -99,6 +102,7 @@ void AudioBaseDataSource::Close() {
         pFormatContext = nullptr;
     }
 
+    queue = {};
     bOpened = false;
 }
 
@@ -110,59 +114,55 @@ size_t AudioBaseDataSource::GetSampleRate() {
 }
 
 size_t AudioBaseDataSource::GetChannelCount() {
-    if (pCodecContext == nullptr)
-        return 0;
-
-    return pCodecContext->ch_layout.nb_channels;
+    return _channelCount;
 }
 
 Blob AudioBaseDataSource::GetNextBuffer() {
-    Blob buffer;
+    while (queue.empty() && decodeNextPacket()) {}
 
-    if (!queue.empty()) {
-        buffer = std::move(queue.front());
-        queue.pop();
-    }
+    if (queue.empty())
+        return Blob();
 
-    AVPacket *packet = av_packet_alloc();
-
-    if (av_read_frame(pFormatContext, packet) >= 0) {
-        if (avcodec_send_packet(pCodecContext, packet) >= 0) {
-            Blob result;
-            AVFrame *frame = av_frame_alloc();
-            int res = 0;
-            while (res >= 0) {
-                res = avcodec_receive_frame(pCodecContext, frame);
-                if (res == AVERROR(EAGAIN) || res == AVERROR_EOF)
-                    break;
-                if (res < 0)
-                    return buffer;
-                size_t tmp_size = frame->nb_samples * pCodecContext->ch_layout.nb_channels * 2;
-                std::unique_ptr<void, FreeDeleter> tmp_buf(malloc(tmp_size));
-                uint8_t *dst_channels[8] = { static_cast<uint8_t *>(tmp_buf.get()) };
-                int got_samples = swr_convert(
-                    pConverter, dst_channels, frame->nb_samples,
-                    (const uint8_t **)frame->data, frame->nb_samples);
-
-                Blob tmp_blob = Blob::fromMalloc(std::move(tmp_buf), tmp_size);
-
-                if (got_samples > 0) {
-                    if (!buffer) {
-                        buffer = std::move(tmp_blob);
-                    } else {
-                        queue.push(std::move(tmp_blob));
-                    }
-                }
-            }
-            av_frame_free(&frame);
-        }
-    }
-
-    av_packet_free(&packet);
-
-    return buffer;
+    Blob result = std::move(queue.front());
+    queue.pop();
+    return result;
 }
 
 float AudioBaseDataSource::GetDuration() {
     return _savedDuration;
+}
+
+bool AudioBaseDataSource::decodeNextPacket() {
+    AVPacket *packet = av_packet_alloc();
+    AVFrame *frame = av_frame_alloc();
+    MM_AT_SCOPE_EXIT(av_frame_free(&frame); av_packet_free(&packet));
+
+    if (av_read_frame(pFormatContext, packet) < 0)
+        return false;
+
+    if (packet->stream_index != iStreamIndex)
+        return true; // E.g. an mp3's cover picture.
+
+    if (avcodec_send_packet(pCodecContext, packet) < 0)
+        return true;
+
+    while (true) {
+        int status = avcodec_receive_frame(pCodecContext, frame);
+        if (status < 0)
+            break;
+        if (frame->ch_layout.nb_channels != _channelCount)
+            continue; // The converter only takes the channel count it was built for, and an mp3 can switch mid-stream.
+
+        size_t bufferSize = frame->nb_samples * _channelCount * 2;
+        std::unique_ptr<void, FreeDeleter> buffer(malloc(bufferSize));
+        uint8_t *outputPlanes[8] = { static_cast<uint8_t *>(buffer.get()) };
+        int convertedSamples = swr_convert(
+            pConverter, outputPlanes, frame->nb_samples,
+            (const uint8_t **)frame->extended_data, frame->nb_samples);
+
+        if (convertedSamples > 0)
+            queue.push(Blob::fromMalloc(std::move(buffer), bufferSize));
+    }
+
+    return true;
 }

@@ -24,6 +24,9 @@ class AudioBaseDataSource : public IAudioDataSource {
 
     virtual float GetDuration() override;
 
+ private:
+    bool decodeNextPacket();
+
  protected:
     AVFormatContext *pFormatContext = nullptr;
     int iStreamIndex = 0;
@@ -33,4 +36,7 @@ class AudioBaseDataSource : public IAudioDataSource {
     std::queue<Blob> queue;
 
     float _savedDuration = 0;
+
+ private:
+    int _channelCount = 0;
 };

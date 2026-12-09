@@ -205,11 +205,11 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
     } else if (mode == SOUND_MODE_NON_RESETTABLE) {
         result = _regularSoundPool.playUniqueSoundId(sample, si->dataSource, eSoundID);
     } else if (mode == SOUND_MODE_WALKING) {
-        if (_currentWalkingSample)
-            _currentWalkingSample->Stop();
-        _currentWalkingSample = sample;
-        _currentWalkingSample->Open(si->dataSource);
-        _currentWalkingSample->Play();
+        stopWalkingSounds();
+        if (sample->Open(si->dataSource)) {
+            _currentWalkingSample = sample;
+            _currentWalkingSample->Play();
+        }
     } else if (mode == SOUND_MODE_MUSIC) {
         sample->SetVolume(uMusicVolume);
         _regularSoundPool.stopSoundId(eSoundID);
