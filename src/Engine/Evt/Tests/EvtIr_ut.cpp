@@ -14,15 +14,19 @@ static EvtInstruction instruction(EvtOpcode opcode, int step, int target = 0) {
     return result;
 }
 
-static EvtIrNode call(int instruction) {
-    return {EVT_IR_CALL, instruction};
+static EvtIrNode block(std::vector<EvtIrNode> statements) {
+    EvtIrNode result;
+    result.children = std::move(statements);
+    return result;
 }
 
-static EvtIrNode branch(int condition, bool isNegated, std::vector<EvtIrNode> then, std::vector<EvtIrNode> otherwise = {}) {
-    EvtIrNode result = {EVT_IR_IF, condition, isNegated};
-    result.children.resize(2);
-    result.children[0].children = std::move(then);
-    result.children[1].children = std::move(otherwise);
+static EvtIrNode action(int instruction) {
+    return {EVT_IR_ACTION, instruction};
+}
+
+static EvtIrNode branch(int condition, std::vector<EvtIrNode> holds, std::vector<EvtIrNode> fails) {
+    EvtIrNode result = {EVT_IR_IF, condition};
+    result.children = {block(std::move(holds)), block(std::move(fails))};
     return result;
 }
 
@@ -35,32 +39,28 @@ static EvtIrNode go(int instruction) {
 }
 
 static bool runs(const std::vector<EvtInstruction> &event, std::vector<EvtIrNode> statements) {
-    EvtIrNode block;
-    block.children = std::move(statements);
-    return runsLikeEvent(block, event, 0, EVT_RUN_EVENT);
+    return runsLikeEvent(block(std::move(statements)), event, 0, EVT_RUN_EVENT);
 }
 
 UNIT_TEST(EvtIr, RunsLikeEvent) {
-    // Statements should run like an event only if they run its instructions in its order, whichever way its condition
-    // goes.
+    // A block should run like an event only if it runs the event's instructions in the event's order, whichever way
+    // its condition goes.
     std::vector<EvtInstruction> event = {
         instruction(EVENT_Compare, 0, 2),
         instruction(EVENT_Add, 1),
         instruction(EVENT_Subtract, 2),
     };
 
-    EXPECT_TRUE(runs(event, {branch(0, true, {call(1)}), call(2)}));
-    EXPECT_TRUE(runs(event, {branch(0, false, {}, {call(1)}), call(2)}));
-    EXPECT_FALSE(runs(event, {branch(0, false, {call(1)}), call(2)})); // The wrong way around.
-    EXPECT_FALSE(runs(event, {branch(0, true, {}), call(2)})); // A call is missing.
-    EXPECT_FALSE(runs(event, {branch(0, true, {call(1)}), call(2), call(2)})); // A call too many.
-    EXPECT_FALSE(runs(event, {call(2), branch(0, true, {call(1)})})); // The wrong order.
-    EXPECT_FALSE(runs(event, {branch(0, true, {call(1)})})); // Ends too early.
+    EXPECT_TRUE(runs(event, {branch(0, {}, {action(1)}), action(2)}));
+    EXPECT_FALSE(runs(event, {branch(0, {action(1)}, {}), action(2)})); // The wrong way around.
+    EXPECT_FALSE(runs(event, {branch(0, {}, {}), action(2)})); // An action is missing.
+    EXPECT_FALSE(runs(event, {branch(0, {}, {action(1)}), action(2), action(2)})); // An action too many.
+    EXPECT_FALSE(runs(event, {action(2), branch(0, {}, {action(1)})})); // The wrong order.
+    EXPECT_FALSE(runs(event, {branch(0, {}, {action(1)})})); // Ends too early.
 }
 
 UNIT_TEST(EvtIr, RunsLikeEventWithGotos) {
-    // Statements should run like an event only if every goto leads to a label that Lua lets it see, and no label
-    // repeats.
+    // A block should run like an event only if every goto leads to a label that Lua lets it see, and no label repeats.
     std::vector<EvtInstruction> event = {
         instruction(EVENT_Compare, 0, 3),
         instruction(EVENT_Add, 1),
@@ -69,10 +69,19 @@ UNIT_TEST(EvtIr, RunsLikeEventWithGotos) {
         instruction(EVENT_Set, 4),
     };
 
-    EXPECT_TRUE(runs(event, {branch(0, false, {call(3)}, {call(1), go(4)}), label(4), call(4)}));
-    EXPECT_FALSE(runs(event, {branch(0, false, {call(3)}, {call(1), go(3)}), label(4), call(4)})); // No such label.
-    EXPECT_FALSE(runs(event, {branch(0, false, {call(3), label(4)}, {call(1), go(4)}), call(4)})); // The label is inside the other branch.
-    EXPECT_FALSE(runs(event, {branch(0, false, {call(3)}, {call(1), go(4)}), label(4), label(4), call(4)})); // The label is there twice.
+    EXPECT_TRUE(runs(event, {branch(0, {action(3)}, {action(1), go(4)}), label(4), action(4)}));
+    EXPECT_FALSE(runs(event, {branch(0, {action(3)}, {action(1), go(3)}), label(4), action(4)})); // No such label.
+    EXPECT_FALSE(runs(event, {branch(0, {action(3), label(4)}, {action(1), go(4)}), action(4)})); // The label is inside the other branch.
+    EXPECT_FALSE(runs(event, {branch(0, {action(3)}, {action(1), go(4)}), label(4), label(4), action(4)})); // The label is there twice.
+
+    // A node should be of a kind that its instruction can turn into. An if can't check a random jump, even when it
+    // has as many ways out.
+    EvtInstruction roll = instruction(EVENT_RandomGoTo, 0);
+    roll.data.random_goto_descr = {{1, 2}, 2};
+    std::vector<EvtInstruction> gamble = {roll, instruction(EVENT_Add, 1), instruction(EVENT_Subtract, 2)};
+    EvtIrNode random = {EVT_IR_RANDOM, 0, {0, 1}, {block({action(1)}), block({})}};
+    EXPECT_TRUE(runs(gamble, {random, action(2)}));
+    EXPECT_FALSE(runs(gamble, {branch(0, {}, {action(1)}), action(2)}));
 
     // A loop that never runs an instruction is the same on both sides.
     std::vector<EvtInstruction> loop = {instruction(EVENT_Jmp, 0, 0)};

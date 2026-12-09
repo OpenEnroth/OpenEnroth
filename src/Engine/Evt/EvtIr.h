@@ -11,7 +11,7 @@
  */
 enum class EvtIrKind {
     EVT_IR_BLOCK,  // Its children, which are statements, run one after another.
-    EVT_IR_CALL,   // Runs its instruction. A condition can be run this way too, and what it finds is then dropped.
+    EVT_IR_ACTION, // Runs its instruction. A condition can be run this way too, and what it finds is then dropped.
     EVT_IR_IF,     // Checks its instruction and runs one of its two children, which are blocks. The first is for when the condition holds.
     EVT_IR_RANDOM, // Rolls a number for its instruction, a random jump, and runs one of its children, which are blocks.
     EVT_IR_LABEL,  // A place to go to. The step of its instruction names it.
@@ -21,13 +21,12 @@ enum class EvtIrKind {
 using enum EvtIrKind;
 
 /**
- * A node of the tree that an event is structured into, between its flow graph and its script. Instructions are
+ * A node of the tree that an event is structured into, between its flow graph and its Lua tree. Instructions are
  * indices into the instructions of the event.
  */
 struct EvtIrNode {
     EvtIrKind kind = EVT_IR_BLOCK;
     int instruction = -1;
-    bool isNegated = false; // For an if, whether its children are the other way around, so that the first is for when the condition fails.
     std::vector<int> armIndices; // For a random jump, the child that each number picks.
     std::vector<EvtIrNode> children;
 };

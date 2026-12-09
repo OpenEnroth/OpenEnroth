@@ -2,7 +2,6 @@
 
 #include <array>
 #include <string>
-#include <string_view>
 
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Evt/EvtEnums.h"
@@ -17,6 +16,7 @@
 
 class InputStream;
 class LuaIr;
+enum class LuaIrRef : int;
 
 class EvtInstruction {
  public:
@@ -27,35 +27,30 @@ class EvtInstruction {
     /**
      * @param source                    Evt file the instruction comes from, which picks the table its texts come from.
      * @return                          The instruction's step, command and fields, all fields by name and the steps
-     *                                  to jump to among them. It's for logging and looks like this:
-     *                                  `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`.
+     *                                  to jump to among them. A field has the value that a script passes for it,
+     *                                  which for a monster id is one less than the engine's. It's for logging and
+     *                                  looks like this: `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`.
      */
     std::string toString(EvtSource source) const;
 
     /**
      * @param[in,out] lua               Tree to add the call to.
      * @return                          The instruction as a call of its command in a script, with MMExtension's
-     *                                  names, e.g. `evt.Cmp("QBits", 240)`. The steps that the instruction can jump
-     *                                  to aren't a part of it.
+     *                                  names, e.g. `evt.Cmp("QBits", 240)`. The step that the instruction can jump to
+     *                                  isn't a part of it. A random jump is only steps to jump to and has no call.
      */
-    int scriptCall(LuaIr &lua) const;
+    LuaIrRef scriptCall(LuaIr &lua) const;
 
     /**
      * @param[in,out] lua               Tree that holds the call.
      * @param call                      Call to add the arguments of `scriptCall()` to.
      */
-    void addScriptArguments(LuaIr &lua, int call) const;
+    void addScriptArguments(LuaIr &lua, LuaIrRef call) const;
 
     /**
-     * @return                          When the timer fires. The instruction must be an `OnTimer` or an `OnLongTimer`.
+     * @return                          How the timer fires. The instruction must be an `OnTimer` or an `OnLongTimer`.
      */
     EvtTimerType timerType() const;
-
-    /**
-     * @param member                    Member of this instruction, or null.
-     * @return                          Whether the member holds a step that the instruction can jump to.
-     */
-    bool isJumpTarget(const void *member) const;
 
     /**
      * @param stream                    An evt record, from its step byte to its end.

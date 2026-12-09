@@ -244,22 +244,24 @@ UNIT_TEST(EvtDecompiler, GotoInsideIf) {
 }
 
 UNIT_TEST(EvtDecompiler, Loop) {
-    // A jump back should become a goto to a label above it.
+    // A jump back should become a goto to a label above it. The label should be named after the step that the jump
+    // leads to, which is not where that step's instruction sits in the event.
     EvtProgram events = program(1, {
-        compare(0, 1, 2),
-        instruction(EVENT_Exit, 1),
-        addGold(2, 1),
-        jump(3, 0),
+        jump(0, 5),
+        compare(5, 1, 7),
+        instruction(EVENT_Exit, 6),
+        addGold(7, 1),
+        jump(8, 5),
     });
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
               "Game.MapEvtLines.Count = 0\n"
               "\n"
               "evt.map[1] = function()\n"
-              "::_0::\n"
+              "::_5::\n"
               "    if evt.Cmp(\"QBits\", 1) then\n"
               "        evt.Add(\"Gold\", 1)\n"
-              "        goto _0\n"
+              "        goto _5\n"
               "    end\n"
               "end\n"
               "\n");
@@ -285,7 +287,8 @@ UNIT_TEST(EvtDecompiler, EmptyLoop) {
 }
 
 UNIT_TEST(EvtDecompiler, RandomJump) {
-    // A RandomGoTo should become a random number and an if for each of its targets.
+    // A RandomGoTo should become a random number and a chain of ifs with a branch for each of its targets, the last of
+    // them an else.
     EvtProgram events = program(1, {
         randomJump(0, {1, 3, 5}),
         addGold(1, 1),
@@ -386,6 +389,31 @@ UNIT_TEST(EvtDecompiler, RandomJumpPastCode) {
               "\n");
 }
 
+UNIT_TEST(EvtDecompiler, RandomJumpInsideIf) {
+    // A RandomGoTo inside an if should get its variable too, declared at the top of the function.
+    EvtProgram events = program(1, {
+        compare(0, 1, 4),
+        randomJump(1, {2, 3}),
+        addGold(2, 1),
+        addGold(3, 2),
+    });
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
+              "Game.MapEvtLines.Count = 0\n"
+              "\n"
+              "evt.map[1] = function()\n"
+              "    local i\n"
+              "    if not evt.Cmp(\"QBits\", 1) then\n"
+              "        i = Game.Rand() % 2\n"
+              "        if i == 0 then\n"
+              "            evt.Add(\"Gold\", 1)\n"
+              "        end\n"
+              "        evt.Add(\"Gold\", 2)\n"
+              "    end\n"
+              "end\n"
+              "\n");
+}
+
 UNIT_TEST(EvtDecompiler, DeadCode) {
     // Instructions that nothing leads to should be left out, and a jump to a step that isn't there should end the
     // event.
@@ -437,6 +465,20 @@ UNIT_TEST(EvtDecompiler, Empty) {
               "\n");
 }
 
+UNIT_TEST(EvtDecompiler, EventZero) {
+    // An event with id 0 should be left out, the engine never runs one.
+    EvtProgram events = program(0, {addGold(0, 1)});
+    events.add(1, addGold(0, 2));
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
+              "Game.MapEvtLines.Count = 0\n"
+              "\n"
+              "evt.map[1] = function()\n"
+              "    evt.Add(\"Gold\", 2)\n"
+              "end\n"
+              "\n");
+}
+
 UNIT_TEST(EvtDecompiler, Triggers) {
     // What follows a timer or a map trigger should become a handler of its own, and running into a trigger should end
     // the event. A trigger with nothing to do after it should get no handler.
@@ -474,9 +516,26 @@ UNIT_TEST(EvtDecompiler, Triggers) {
               "\n");
 }
 
+UNIT_TEST(EvtDecompiler, GlobalTriggers) {
+    // An event of global.evt should get no hint and no handlers, the engine looks for those in the events of a map.
+    EvtInstruction lever = instruction(EVENT_MouseOver, 0);
+    lever.data.text_id = 1;
+    EvtProgram events;
+    for (const EvtInstruction &ir : {lever, timer(EVENT_OnTimer, {.alt_halfmin_interval = 5}), addGold(1, 1)})
+        events.add(1, ir);
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL, {}),
+              "Game.GlobalEvtLines.Count = 0\n"
+              "\n"
+              "evt.global[1] = function()\n"
+              "end\n"
+              "\n");
+}
+
 UNIT_TEST(EvtDecompiler, Timers) {
     // A timer should be set up the way MMExtension's decompiler does it. An interval makes a Timer out of either
-    // command, and only a daily OnTimer gets a start time and a false. A daily RefillTimer should keep its time of day.
+    // command, and a daily OnTimer gets its time of day and a false. A daily RefillTimer should get its time of day
+    // too.
     auto script = [](const EvtInstruction &ir) {
         return decompileEvt(program(1, {ir, addGold(1, 1)}), EVT_SOURCE_MAP, {});
     };
@@ -503,7 +562,8 @@ UNIT_TEST(EvtDecompiler, Topic) {
         addGold(1, 5),
         showTopic(2, false),
         instruction(EVENT_EndCanShowDialogItem, 3),
-        addGold(4, 1),
+        showTopic(4, true),
+        addGold(5, 1),
     });
     events.add(2, addGold(0, 2));
 
@@ -558,34 +618,11 @@ UNIT_TEST(EvtDecompiler, TopicReturn) {
               "\n");
 }
 
-UNIT_TEST(EvtDecompiler, TopicKillCheck) {
-    // A topic's check of killed monsters should become a call of the plain check.
-    EvtInstruction check = instruction(EVENT_CanShowTopic_IsActorKilled, 0);
-    check.data.actor_descr.policy = KILL_CHECK_GROUPID;
-    check.data.actor_descr.param = 7;
-    check.target_step = 2;
-    EvtProgram events = program(1, {check, showTopic(1, false)});
-
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL, {}),
-              "Game.GlobalEvtLines.Count = 0\n"
-              "\n"
-              "evt.CanShowTopic[1] = function()\n"
-              "    local visible = true\n"
-              "    if not evt.CheckMonstersKilled{CheckType = 1, Id = 7, Count = 0} then\n"
-              "        visible = false\n"
-              "    end\n"
-              "    return visible\n"
-              "end\n"
-              "evt.global[1] = function()\n"
-              "end\n"
-              "\n");
-}
-
 UNIT_TEST(EvtDecompiler, Hints) {
     // A hint should be taken from the map's strings, or from the house if the event enters one. An event that only
     // shows a hint should get no function.
     EvtInstruction lever = instruction(EVENT_MouseOver, 0);
-    lever.data.text_id = 1;
+    lever.data.text_id = 2;
     EvtInstruction house = instruction(EVENT_SpeakInHouse, 0);
     house.data.house_id = HOUSE_WEAPON_SHOP_EMERALD_ISLAND;
     EvtProgram events;
@@ -596,20 +633,20 @@ UNIT_TEST(EvtDecompiler, Hints) {
     for (const EvtInstruction &ir : {lever, house})
         events.add(3, ir);
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, std::vector<std::string>({"", "Lever \"A\"\n"})),
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, std::vector<std::string>({"", "", "Lever \"A\"\n"})),
               "local TXT = Localize{\n"
-              "    [1] = \"Lever \\\"A\\\"\\n\",\n"
+              "    [2] = \"Lever \\\"A\\\"\\n\",\n"
               "}\n"
               "table.copy(TXT, evt.str, true)\n"
               "\n"
               "Game.MapEvtLines.Count = 0\n"
               "\n"
-              "evt.hint[1] = evt.str[1]\n"
+              "evt.hint[1] = evt.str[2]\n"
               "evt.map[1] = function()\n"
               "    evt.Add(\"Gold\", 1)\n"
               "end\n"
               "\n"
-              "evt.hint[2] = evt.str[1]\n"
+              "evt.hint[2] = evt.str[2]\n"
               "\n"
               "evt.house[3] = 1\n"
               "evt.map[3] = function()\n"

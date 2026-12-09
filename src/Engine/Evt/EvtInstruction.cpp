@@ -116,23 +116,23 @@ static constexpr const char *luaConstTable() {
  *                                      flags are a sum, and the flags without a name are one hex number at its end.
  */
 template<class T>
-static int luaFlags(LuaIr &lua, T value) {
-    int result = LuaIr::NONE;
-    auto add = [&](int flags) {
-        result = result == LuaIr::NONE ? flags : lua.binary(LUA_IR_ADD, result, flags);
+static LuaIrRef luaFlags(LuaIr &lua, T value) {
+    LuaIrRef result = LUA_IR_NONE;
+    auto add = [&](LuaIrRef flags) {
+        result = result == LUA_IR_NONE ? flags : lua.makeBinary(LUA_IR_ADD, result, flags);
     };
 
     auto bits = std::to_underlying(value);
     std::string name;
     for (auto bit = std::bit_floor(bits); bit != 0; bit >>= 1) { // From the highest flag down, like MMExtension's decompiler.
         if ((bits & bit) && trySerialize(static_cast<T>(bit), &name)) {
-            add(lua.path({"const", luaConstTable<T>(), name}));
+            add(lua.makePath({"const", luaConstTable<T>(), name}));
             bits &= ~bit;
         }
     }
     if (bits != 0)
-        add(lua.hexNumber(bits));
-    return result == LuaIr::NONE ? lua.number(0) : result;
+        add(lua.makeHexNumber(bits));
+    return result == LUA_IR_NONE ? lua.makeNumber(0) : result;
 }
 
 /**
@@ -141,34 +141,34 @@ static int luaFlags(LuaIr &lua, T value) {
  * @return                              The value as a script writes it.
  */
 template<class T>
-static int luaValue(LuaIr &lua, const T &value) {
+static LuaIrRef luaValue(LuaIr &lua, const T &value) {
     if constexpr (std::is_same_v<T, std::string>) {
-        return lua.string(value);
+        return lua.makeString(value);
     } else if constexpr (std::is_same_v<T, bool>) {
-        return lua.boolean(value);
+        return lua.makeBoolean(value);
     } else if constexpr (std::is_same_v<T, EvtVariable>) {
         // A script passes a variable by name, as a string: `evt.Cmp("QBits", 240)`.
         std::string name;
-        return trySerialize(value, &name) ? lua.string(name) : lua.number(std::to_underlying(value));
+        return trySerialize(value, &name) ? lua.makeString(name) : lua.makeNumber(std::to_underlying(value));
     } else if constexpr (std::is_same_v<T, EvtTargetCharacter>) {
         // A script passes a single player as a number, counted from 0, and the others by name, as a string:
         // `evt.ForPlayer(0)`, `evt.ForPlayer("All")`.
         std::string name;
         if (isSingleCharacter(value) || !trySerialize(value, &name))
-            return lua.number(std::to_underlying(value));
-        return lua.string(name);
+            return lua.makeNumber(std::to_underlying(value));
+        return lua.makeString(name);
     } else if constexpr (std::is_same_v<T, Mastery>) {
         // A script takes a mastery and a flag from MMExtension's constants: `const.Master`,
         // `const.FacetBits.Untouchable`.
         std::string name;
-        return trySerialize(value, &name) ? lua.path({"const", name}) : lua.number(std::to_underlying(value));
+        return trySerialize(value, &name) ? lua.makePath({"const", name}) : lua.makeNumber(std::to_underlying(value));
     } else if constexpr (luaConstTable<T>() != nullptr) {
         return luaFlags(lua, value);
     } else if constexpr (std::is_enum_v<T>) {
-        return lua.number(std::to_underlying(value));
+        return lua.makeNumber(std::to_underlying(value));
     } else {
         static_assert(std::is_arithmetic_v<T>);
-        return lua.number(value);
+        return lua.makeNumber(value);
     }
 }
 
@@ -196,10 +196,6 @@ static std::string referencedText(const EvtInstruction &ir, EvtSource source) {
     }
 }
 
-/**
- * @param opcode                        Opcode of an instruction.
- * @return                              MMExtension's name of the command.
- */
 static std::string commandName(EvtOpcode opcode) {
     std::string result;
     if (!trySerialize(opcode, &result))
@@ -212,43 +208,47 @@ static std::string commandName(EvtOpcode opcode) {
  * @param opcode                        Opcode of an instruction.
  * @return                              MMExtension's function for the command, e.g. `evt.Cmp`.
  */
-static int luaCommand(LuaIr &lua, EvtOpcode opcode) {
+static LuaIrRef luaCommand(LuaIr &lua, EvtOpcode opcode) {
     std::string name = commandName(opcode);
-    int result = lua.name("evt");
+    LuaIrRef result = lua.makeName("evt");
     for (auto part : std::views::split(name, '.')) // The commands of a topic check have a dot in their names.
-        result = lua.index(result, lua.string(std::string_view(part)));
+        result = lua.makeIndex(result, lua.makeString(std::string_view(part)));
     return result;
 }
 
 std::string EvtInstruction::toString(EvtSource source) const {
     LuaIr lua;
-    int fields = lua.table();
+    LuaIrRef fields = lua.makeTable();
     bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
         if constexpr (!std::is_void_v<Member>)
-            lua.append(fields, lua.field(lua.name(fieldName), luaValue(lua, toScript(*member))));
+            lua.append(fields, lua.makeField(lua.makeString(fieldName), luaValue(lua, toScript(*member))));
     });
     if (!isKnown)
         return fmt::format("{}: UNPROCESSED/{}", step, commandName(opcode));
 
-    std::string result = fmt::format("{}: ", step);
-    lua.print(lua.call(luaCommand(lua, opcode), {fields}), result);
+    LuaIrRef call = lua.makeCall(luaCommand(lua, opcode), {fields});
     if (std::string text = referencedText(*this, source); !text.empty())
-        result += fmt::format("  -- {}", luaString(text));
+        call = lua.makeCommented(call, lua.makeString(text));
+
+    std::string result = fmt::format("{}: ", step);
+    lua.print(call, result);
     return result;
 }
 
-int EvtInstruction::scriptCall(LuaIr &lua) const {
-    int result = lua.call(luaCommand(lua, opcode));
+LuaIrRef EvtInstruction::scriptCall(LuaIr &lua) const {
+    LuaIrRef result = lua.makeCall(luaCommand(lua, opcode));
     addScriptArguments(lua, result);
     return result;
 }
 
-void EvtInstruction::addScriptArguments(LuaIr &lua, int call) const {
+void EvtInstruction::addScriptArguments(LuaIr &lua, LuaIrRef call) const {
+    assert(opcode != EVENT_RandomGoTo); // All that it holds is steps to jump to, and it keeps them in other members.
+
     int count = 0;
     bool takesVariable = false;
     bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *, const Member *member, auto &&, auto &&) {
         if constexpr (!std::is_void_v<Member>) {
-            if (isJumpTarget(member))
+            if (static_cast<const void *>(member) == &target_step)
                 return;
 
             takesVariable = takesVariable || std::is_same_v<Member, EvtVariable>;
@@ -260,14 +260,14 @@ void EvtInstruction::addScriptArguments(LuaIr &lua, int call) const {
     // MMExtension's decompiler passes a single argument and the arguments of a command on a variable by position, and
     // the rest by name, in a table.
     bool isPositional = count <= 1 || takesVariable;
-    int arguments = isPositional ? call : lua.table();
+    LuaIrRef arguments = isPositional ? call : lua.makeTable();
     visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
         if constexpr (!std::is_void_v<Member>) {
-            if (isJumpTarget(member))
+            if (static_cast<const void *>(member) == &target_step)
                 return;
 
-            int value = luaValue(lua, toScript(*member));
-            lua.append(arguments, isPositional ? value : lua.field(lua.name(fieldName), value));
+            LuaIrRef value = luaValue(lua, toScript(*member));
+            lua.append(arguments, isPositional ? value : lua.makeField(lua.makeString(fieldName), value));
         }
     });
     if (!isPositional)
@@ -286,12 +286,6 @@ EvtTimerType EvtInstruction::timerType() const {
     if (data.timer_descr.is_weekly)
         return EVT_TIMER_WEEKLY;
     return EVT_TIMER_DAILY;
-}
-
-bool EvtInstruction::isJumpTarget(const void *member) const {
-    if (opcode == EVENT_RandomGoTo) // Its targets share their place in the union with the fields of other commands.
-        return std::ranges::contains(data.random_goto_descr.random_goto, member, [](const int &target) -> const void * { return &target; });
-    return member == &target_step;
 }
 
 EvtInstruction EvtInstruction::parse(InputStream &stream) {

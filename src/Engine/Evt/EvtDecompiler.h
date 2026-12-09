@@ -8,8 +8,8 @@
 class EvtProgram;
 
 /**
- * Turns an evt file into a Lua script for MMExtension's `evt` API that does what the file does. The script starts by
- * removing the file's events, so it takes their place when it's loaded.
+ * Turns an evt file into a Lua script for MMExtension's `evt` API that does what the file does. The script removes
+ * the file's events before it defines its own, so it takes their place when it's loaded.
  *
  * An event turns into a function for each way of entering it that does something. Running the event by its id is one
  * way. Each timer and each map trigger in an event of a map is another, and so is the check whether a topic is offered

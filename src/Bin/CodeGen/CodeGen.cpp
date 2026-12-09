@@ -569,7 +569,7 @@ int runLstrCodegen(const CodeGenOptions &options, ResourceManager *resourceManag
     return 0;
 }
 
-int runEvtCodegen(const CodeGenOptions &options, ResourceManager *resourceManager) {
+static int runEvtCodegen(const CodeGenOptions &options, ResourceManager *resourceManager) {
     std::string name = ascii::toLower(options.evtName);
     EvtSource source = name == "global" ? EVT_SOURCE_GLOBAL : EVT_SOURCE_MAP;
 

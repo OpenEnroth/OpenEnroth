@@ -272,7 +272,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u32, "Id", &data.actor_descr.param, [&](uint32_t id) -> int {
             return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id + 1 : id; // Evt files count monster ids from 0.
         }, [&](int id) {
-            return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id - 1 : id;
+            return data.actor_descr.policy == KILL_CHECK_MONSTERID ? static_cast<int>(static_cast<uint32_t>(id) - 1) : id;
         });
         fld(u8, "Count", &data.actor_descr.num);
         fld(u8, "jump", &ir.target_step);

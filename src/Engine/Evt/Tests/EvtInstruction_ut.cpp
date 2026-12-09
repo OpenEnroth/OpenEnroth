@@ -123,6 +123,7 @@ UNIT_TEST(EvtInstruction, ScriptCall) {
     // should go by position, and the rest by name.
     EXPECT_EQ(scriptCall(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7})), "evt.Cmp(\"QBits\", 240)");
     EXPECT_EQ(scriptCall(parse(EVENT_SpeakInHouse, {1, 0, 0, 0})), "evt.EnterHouse(1)");
+    EXPECT_EQ(scriptCall(parse(EVENT_PressAnyKey, {0})), "evt.SimpleMessage()");
     EXPECT_EQ(scriptCall(parse(EVENT_SetSnow, {0, 1})), "evt.SetSnow{EffectId = 0, On = true}");
     EXPECT_EQ(scriptCall(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1})), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}");
     EXPECT_EQ(scriptCall(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9})), "evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4}");

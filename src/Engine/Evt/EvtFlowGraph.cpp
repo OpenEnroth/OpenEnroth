@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cassert>
 #include <ranges>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -14,7 +13,7 @@ static constexpr int END = EvtFlowGraph::END;
 static bool hasJumpTarget(const EvtInstruction &ir) {
     bool result = false;
     visitEvtFields(ir, [&](auto, const char *, const auto *member, auto &&, auto &&) {
-        result = result || ir.isJumpTarget(member);
+        result = result || static_cast<const void *>(member) == &ir.target_step;
     });
     return result;
 }
