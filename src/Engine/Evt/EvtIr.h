@@ -45,7 +45,9 @@ EvtIrNode structureEvtFlowGraph(const EvtFlowGraph &graph);
  * @param mode                          What the event is run for.
  * @return                              Whether the block runs the same instructions in the same order as the event
  *                                      does from the entry, whichever way its conditions and random jumps go. Each
- *                                      goto in it must lead to a label that Lua lets it see, which is one in its own
- *                                      block or in a block around it, and no label can repeat.
+ *                                      node in it must be of a kind that its instruction can turn into, and hold what
+ *                                      its kind takes. Each goto must lead to a label that Lua lets it see, which is
+ *                                      one in its own block or in a block around it. No label can repeat, and the
+ *                                      instruction that names a label must be the first of its step.
  */
 bool runsLikeEvent(const EvtIrNode &block, std::span<const EvtInstruction> instructions, int entry, EvtRunMode mode);

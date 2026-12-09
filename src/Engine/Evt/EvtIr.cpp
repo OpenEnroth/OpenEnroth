@@ -13,8 +13,8 @@ static constexpr int END = EvtFlowGraph::END;
 /**
  * @param block                         Block to check, together with the blocks inside it.
  * @param[in,out] labels                Labels found so far, by the instruction that names each.
- * @param[in,out] visible               Labels that a goto in the block can lead to from outside of it. These are the
- *                                      labels of the blocks around it.
+ * @param[in,out] visible               Labels of the blocks around this one. A goto in the block can lead to them
+ *                                      too.
  * @return                              Whether each goto leads to a label that it can see, and no label repeats.
  */
 static bool hasValidLabels(const EvtIrNode &block, std::set<int> &labels, std::vector<int> &visible) {
@@ -144,32 +144,44 @@ class LockstepWalk {
     bool run(const EvtIrNode &block, int entry) {
         std::set<int> labels;
         std::vector<int> visible;
-        return fits(block) && hasValidLabels(block, labels, visible) && matches(flatten(block, END), entry);
+        return hasValidShape(block) && hasValidLabels(block, labels, visible) && matches(flatten(block, END), entry);
     }
 
  private:
-    /**
-     * @param node                      Node to check, together with the nodes inside it.
-     * @return                          Whether each node is of a kind that its instruction can turn into, and has the
-     *                                  children that its kind takes.
-     */
-    bool fits(const EvtIrNode &node) const {
-        if (!std::ranges::all_of(node.children, [&](const EvtIrNode &child) { return fits(child); }))
-            return false;
-        if (node.kind == EVT_IR_BLOCK || node.kind == EVT_IR_RETURN)
-            return true;
+    bool hasValidShape(const EvtIrNode &block) const {
+        return block.kind == EVT_IR_BLOCK && std::ranges::all_of(block.children, [&](const EvtIrNode &statement) { return isValidStatement(statement); });
+    }
 
-        const EvtInstruction &ir = _instructions[node.instruction];
+    /**
+     * @param statement                 Node to check, together with the nodes inside it.
+     * @return                          Whether it's a statement of a kind that its instruction can turn into, and
+     *                                  holds what its kind takes.
+     */
+    bool isValidStatement(const EvtIrNode &statement) const {
+        if (statement.kind == EVT_IR_RETURN)
+            return statement.children.empty();
+        if (static_cast<size_t>(statement.instruction) >= _instructions.size())
+            return false;
+        if (!std::ranges::all_of(statement.children, [&](const EvtIrNode &child) { return hasValidShape(child); }))
+            return false;
+
+        const EvtInstruction &ir = _instructions[statement.instruction];
         EvtInstructionKind kind = evtInstructionKind(ir, _mode);
-        switch (node.kind) {
+        switch (statement.kind) {
         case EVT_IR_ACTION:
-            return kind == EVT_INSTRUCTION_ACTION || kind == EVT_INSTRUCTION_CONDITION;
+            return statement.children.empty() && (kind == EVT_INSTRUCTION_ACTION || kind == EVT_INSTRUCTION_CONDITION);
         case EVT_IR_IF:
-            return kind == EVT_INSTRUCTION_CONDITION && node.children.size() == 2;
-        case EVT_IR_RANDOM:
-            return kind == EVT_INSTRUCTION_RANDOM_JUMP && std::ranges::all_of(node.armIndices, [&](int arm) { return arm >= 0 && arm < node.children.size(); });
+            return statement.children.size() == 2 && kind == EVT_INSTRUCTION_CONDITION;
+        case EVT_IR_RANDOM: {
+            std::set<int> picked(statement.armIndices.begin(), statement.armIndices.end());
+            bool isEachArmPicked = std::ranges::equal(picked, std::views::iota(0, static_cast<int>(statement.children.size())));
+            return isEachArmPicked && kind == EVT_INSTRUCTION_RANDOM_JUMP;
+        }
+        case EVT_IR_LABEL:
+        case EVT_IR_GOTO:
+            return statement.children.empty() && evtInstructionAt(_instructions, ir.step) == statement.instruction; // A step names a label, and only the first instruction of a step ever runs.
         default:
-            return evtInstructionAt(_instructions, ir.step) == node.instruction; // A step names a label, and only the first instruction of a step ever runs.
+            return false; // A block is what holds statements, and isn't one.
         }
     }
 

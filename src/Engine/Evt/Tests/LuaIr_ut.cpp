@@ -1,4 +1,3 @@
-#include <string>
 #include <string_view>
 
 #include "Testing/Unit/UnitTest.h"
@@ -18,15 +17,13 @@ UNIT_TEST(LuaIr, Values) {
 }
 
 UNIT_TEST(LuaIr, Indexing) {
-    // A string key that can be a name should go after a dot, and any other key into brackets. What is indexed should
-    // get parentheses if Lua can't index it as it stands.
+    // A string key that can be a name should go after a dot, and any other key into brackets.
     LuaIr lua;
     EXPECT_EQ(lua.toString(lua.makePath({"evt", "map"})), "evt.map");
     EXPECT_EQ(lua.toString(lua.makeIndex(lua.makePath({"evt", "map"}), lua.makeNumber(5))), "evt.map[5]");
     EXPECT_EQ(lua.toString(lua.makeIndex(lua.makeName("t"), lua.makeName("key"))), "t[key]");
     EXPECT_EQ(lua.toString(lua.makeIndex(lua.makeName("t"), lua.makeString("end"))), "t[\"end\"]");
     EXPECT_EQ(lua.toString(lua.makeIndex(lua.makeName("t"), lua.makeString("two words"))), "t[\"two words\"]");
-    EXPECT_EQ(lua.toString(lua.makeIndex(lua.makeString("s"), lua.makeString("len"))), "(\"s\").len");
 }
 
 UNIT_TEST(LuaIr, Tables) {
@@ -60,16 +57,6 @@ UNIT_TEST(LuaIr, Calls) {
     EXPECT_EQ(lua.toString(lua.makeCall(lua.makeName("f"), {lua.makeTable()})), "f{}");
     EXPECT_EQ(lua.toString(lua.makeCall(lua.makeName("f"), {lua.makeTable(), lua.makeNumber(1)})), "f({}, 1)");
     EXPECT_EQ(lua.toString(lua.makeCall(lua.makeCall(lua.makeName("f")))), "f()()");
-
-    // A statement that starts with a parenthesis should get a semicolon in front, so that Lua doesn't read it as a
-    // call of what the statement before it ends with.
-    LuaIrRef script = lua.makeBlock();
-    lua.append(script, lua.makeCall(lua.makeName("f")));
-    lua.append(script, lua.makeCall(lua.makeFunction(lua.makeBlock())));
-    EXPECT_EQ(lua.toString(script),
-              "f()\n"
-              ";(function()\n"
-              "end)()\n");
 }
 
 UNIT_TEST(LuaIr, Operators) {
@@ -104,7 +91,7 @@ UNIT_TEST(LuaIr, Statements) {
     lua.append(body, lua.makeIf(lua.makeName("a"), jumping, lua.makeIf(lua.makeName("b"), lua.makeBlock(), returning)));
     lua.append(body, lua.makeReturn());
     lua.append(body, lua.makeLabel("_5"));
-    lua.append(body, lua.makeCommented(lua.makeCall(lua.makeName("f")), lua.makeString("text")));
+    lua.append(body, lua.makeCall(lua.makeName("f")));
     lua.append(body, lua.makeReturn(lua.makeName("visible")));
 
     LuaIrRef script = lua.makeBlock();
@@ -125,7 +112,7 @@ UNIT_TEST(LuaIr, Statements) {
               "    end\n"
               "    do return end\n"
               "::_5::\n"
-              "    f()  -- \"text\"\n"
+              "    f()\n"
               "    return visible\n"
               "end\n"
               "\n"

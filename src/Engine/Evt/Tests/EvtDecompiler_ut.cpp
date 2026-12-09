@@ -533,9 +533,8 @@ UNIT_TEST(EvtDecompiler, GlobalTriggers) {
 }
 
 UNIT_TEST(EvtDecompiler, Timers) {
-    // A timer should be set up the way MMExtension's decompiler does it. An interval makes a Timer out of either
-    // command, and a daily OnTimer gets its time of day and a false. A daily RefillTimer should get its time of day
-    // too.
+    // An OnTimer should become a Timer and an OnLongTimer a RefillTimer, except that an interval should make a Timer
+    // out of either. A daily timer should get its time of day, and a daily Timer a false after it.
     auto script = [](const EvtInstruction &ir) {
         return decompileEvt(program(1, {ir, addGold(1, 1)}), EVT_SOURCE_MAP, {});
     };
@@ -584,6 +583,29 @@ UNIT_TEST(EvtDecompiler, Topic) {
               "\n"
               "evt.global[2] = function()\n"
               "    evt.Add(\"Gold\", 2)\n"
+              "end\n"
+              "\n");
+}
+
+UNIT_TEST(EvtDecompiler, TopicKillCheck) {
+    // A topic's check of killed monsters should become a call of the plain check.
+    EvtInstruction check = instruction(EVENT_CanShowTopic_IsActorKilled, 0);
+    check.data.actor_descr.policy = KILL_CHECK_GROUPID;
+    check.data.actor_descr.param = 7;
+    check.target_step = 2;
+    EvtProgram events = program(1, {check, showTopic(1, false)});
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL, {}),
+              "Game.GlobalEvtLines.Count = 0\n"
+              "\n"
+              "evt.CanShowTopic[1] = function()\n"
+              "    local visible = true\n"
+              "    if not evt.CheckMonstersKilled{CheckType = 1, Id = 7, Count = 0} then\n"
+              "        visible = false\n"
+              "    end\n"
+              "    return visible\n"
+              "end\n"
+              "evt.global[1] = function()\n"
               "end\n"
               "\n");
 }

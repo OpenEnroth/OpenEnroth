@@ -118,6 +118,11 @@ UNIT_TEST(EvtInstruction, ToString) {
               "0: evt.CheckMonstersKilled{CheckType = 2, Id = 10, Count = 2, jump = 5}"); // The monster id is counted from 0, as scripts do.
 }
 
+UNIT_TEST(EvtInstruction, ToStringReferencedText) {
+    // A text that an instruction refers to should follow it in a comment.
+    EXPECT_EQ(parse(EVENT_SpeakInHouse, {1, 0, 0, 0}).toString(EVT_SOURCE_MAP), "0: evt.EnterHouse{Id = 1}  -- \"The Knight's Blade\"");
+}
+
 UNIT_TEST(EvtInstruction, ScriptCall) {
     // A script call should have no steps to jump to. A single argument and the arguments of a command on a variable
     // should go by position, and the rest by name.

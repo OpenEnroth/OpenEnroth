@@ -117,9 +117,9 @@ static constexpr const char *luaConstTable() {
  */
 template<class T>
 static LuaIrRef luaFlags(LuaIr &lua, T value) {
-    LuaIrRef result = LUA_IR_NONE;
+    LuaIrRef result = LUA_IR_REF_NONE;
     auto add = [&](LuaIrRef flags) {
-        result = result == LUA_IR_NONE ? flags : lua.makeBinary(LUA_IR_ADD, result, flags);
+        result = result == LUA_IR_REF_NONE ? flags : lua.makeBinary(LUA_IR_ADD, result, flags);
     };
 
     auto bits = std::to_underlying(value);
@@ -132,7 +132,7 @@ static LuaIrRef luaFlags(LuaIr &lua, T value) {
     }
     if (bits != 0)
         add(lua.makeHexNumber(bits));
-    return result == LUA_IR_NONE ? lua.makeNumber(0) : result;
+    return result == LUA_IR_REF_NONE ? lua.makeNumber(0) : result;
 }
 
 /**
@@ -227,11 +227,15 @@ std::string EvtInstruction::toString(EvtSource source) const {
         return fmt::format("{}: UNPROCESSED/{}", step, commandName(opcode));
 
     LuaIrRef call = lua.makeCall(luaCommand(lua, opcode), {fields});
-    if (std::string text = referencedText(*this, source); !text.empty())
-        call = lua.makeCommented(call, lua.makeString(text));
+    std::string text = referencedText(*this, source);
+    LuaIrRef comment = text.empty() ? LUA_IR_REF_NONE : lua.makeString(text);
 
     std::string result = fmt::format("{}: ", step);
     lua.print(call, result);
+    if (comment != LUA_IR_REF_NONE) {
+        result += "  -- ";
+        lua.print(comment, result);
+    }
     return result;
 }
 

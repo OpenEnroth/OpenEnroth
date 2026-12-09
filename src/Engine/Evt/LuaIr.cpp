@@ -11,17 +11,21 @@
 
 #include "Utility/String/Format.h"
 
-static constexpr std::string_view INDENT = "    ";
-
-static constexpr std::array<std::string_view, 22> KEYWORDS = {
-    "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if",
-    "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while"
-};
+namespace {
 
 struct BinaryOperator {
     LuaIrKind kind;
     int precedence; // Higher holds its operands tighter. These are the precedences of Lua.
     std::string_view text;
+};
+
+} // namespace
+
+static constexpr std::string_view INDENT = "    ";
+
+static constexpr std::array<std::string_view, 22> KEYWORDS = {
+    "and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if",
+    "in", "local", "nil", "not", "or", "repeat", "return", "then", "true", "until", "while"
 };
 
 static constexpr std::array<BinaryOperator, 5> BINARY_OPERATORS = {{
@@ -68,7 +72,7 @@ class LuaIrPrinter {
      */
     void printBlock(LuaIrRef block, int depth) {
         assert(_lua.node(block).kind == LUA_IR_BLOCK);
-        for (LuaIrRef statement = _lua.node(block).firstChild; statement != LUA_IR_NONE; statement = _lua.node(statement).nextSibling)
+        for (LuaIrRef statement = _lua.node(block).firstChild; statement != LUA_IR_REF_NONE; statement = _lua.node(statement).nextSibling)
             printLines(statement, depth);
     }
 
@@ -92,7 +96,7 @@ class LuaIrPrinter {
             _result += _lua.text(expression);
             break;
         case LUA_IR_INDEX:
-            printPrefix(node.firstChild, depth);
+            printExpression(node.firstChild, depth);
             if (isNameKey(node.lastChild)) {
                 _result += '.';
                 _result += _lua.text(node.lastChild);
@@ -104,8 +108,8 @@ class LuaIrPrinter {
             break;
         case LUA_IR_CALL: {
             LuaIrRef argument = _lua.node(node.firstChild).nextSibling;
-            printPrefix(node.firstChild, depth);
-            if (argument != LUA_IR_NONE && argument == node.lastChild && _lua.node(argument).kind == LUA_IR_TABLE) {
+            printExpression(node.firstChild, depth);
+            if (argument != LUA_IR_REF_NONE && argument == node.lastChild && _lua.node(argument).kind == LUA_IR_TABLE) {
                 printExpression(argument, depth);
             } else {
                 _result += '(';
@@ -117,7 +121,7 @@ class LuaIrPrinter {
         case LUA_IR_TABLE:
             if (node.data.isMultiline) {
                 _result += "{\n";
-                for (LuaIrRef field = node.firstChild; field != LUA_IR_NONE; field = _lua.node(field).nextSibling) {
+                for (LuaIrRef field = node.firstChild; field != LUA_IR_REF_NONE; field = _lua.node(field).nextSibling) {
                     printIndent(depth + 1);
                     printExpression(field, depth + 1);
                     _result += ",\n";
@@ -150,10 +154,6 @@ class LuaIrPrinter {
         case LUA_IR_NOT:
             _result += "not ";
             printOperand(node.firstChild, NOT_PRECEDENCE, depth);
-            break;
-        case LUA_IR_COMMENTED:
-            printExpression(node.firstChild, depth);
-            printComment(node.lastChild, depth);
             break;
         default: {
             const BinaryOperator *op = binaryOperator(node.kind);
@@ -202,29 +202,13 @@ class LuaIrPrinter {
         _result += '"';
     }
 
-    void printComment(LuaIrRef value, int depth) {
-        _result += "  -- ";
-        printExpression(value, depth);
-    }
-
-    // Prints the expressions from `first` on, with commas between them.
     void printList(LuaIrRef first, int depth) {
-        for (LuaIrRef expression = first; expression != LUA_IR_NONE; expression = _lua.node(expression).nextSibling) {
+        // The expressions from `first` on, with commas between them.
+        for (LuaIrRef expression = first; expression != LUA_IR_REF_NONE; expression = _lua.node(expression).nextSibling) {
             if (expression != first)
                 _result += ", ";
             printExpression(expression, depth);
         }
-    }
-
-    // Prints an expression that is indexed or called.
-    void printPrefix(LuaIrRef expression, int depth) {
-        LuaIrKind kind = _lua.node(expression).kind;
-        bool isBare = kind == LUA_IR_NAME || kind == LUA_IR_INDEX || kind == LUA_IR_CALL; // Lua takes anything else only in parentheses.
-        if (!isBare)
-            _result += '(';
-        printExpression(expression, depth);
-        if (!isBare)
-            _result += ')';
     }
 
     /**
@@ -250,8 +234,8 @@ class LuaIrPrinter {
         return node.kind == LUA_IR_NAME || (node.kind == LUA_IR_INDEX && isNameKey(node.lastChild) && isNamePath(node.firstChild));
     }
 
-    // Prints a statement with its indent and its line ends.
     void printLines(LuaIrRef statement, int depth) {
+        // A statement with its indent and its line ends.
         const LuaIrNode &node = _lua.node(statement);
         switch (node.kind) {
         case LUA_IR_BLANK_LINE:
@@ -272,13 +256,11 @@ class LuaIrPrinter {
             break;
         default:
             printIndent(depth);
-            if (node.kind == LUA_IR_RETURN && node.nextSibling != LUA_IR_NONE) {
+            if (node.kind == LUA_IR_RETURN && node.nextSibling != LUA_IR_REF_NONE) {
                 _result += "do ";
                 printStatement(statement, depth);
                 _result += " end";
             } else {
-                if (startsWithParenthesis(statement))
-                    _result += ';'; // Without it Lua reads the line as a call of what the line before ends with.
                 printStatement(statement, depth);
             }
             _result += '\n';
@@ -286,29 +268,12 @@ class LuaIrPrinter {
         }
     }
 
-    bool startsWithParenthesis(LuaIrRef statement) const {
-        const LuaIrNode &node = _lua.node(statement);
-        if (node.kind == LUA_IR_COMMENTED || node.kind == LUA_IR_ASSIGNMENT)
-            return startsWithParenthesis(node.firstChild);
-        if (node.kind != LUA_IR_CALL && node.kind != LUA_IR_INDEX)
-            return false;
-
-        LuaIrKind prefix = _lua.node(node.firstChild).kind;
-        if (prefix == LUA_IR_CALL || prefix == LUA_IR_INDEX)
-            return startsWithParenthesis(node.firstChild);
-        return prefix != LUA_IR_NAME;
-    }
-
-    // Prints a statement other than an if, with no indent and no line end.
     void printStatement(LuaIrRef statement, int depth) {
+        // A call, a local, an assignment, a goto or a return, with no indent before it and no line end after it.
         const LuaIrNode &node = _lua.node(statement);
         switch (node.kind) {
         case LUA_IR_CALL:
             printExpression(statement, depth);
-            break;
-        case LUA_IR_COMMENTED:
-            printStatement(node.firstChild, depth);
-            printComment(node.lastChild, depth);
             break;
         case LUA_IR_LOCAL:
             _result += "local ";
@@ -338,7 +303,7 @@ class LuaIrPrinter {
             break;
         case LUA_IR_RETURN:
             _result += "return";
-            if (node.firstChild != LUA_IR_NONE) {
+            if (node.firstChild != LUA_IR_REF_NONE) {
                 _result += ' ';
                 printExpression(node.firstChild, depth);
             }
@@ -348,8 +313,8 @@ class LuaIrPrinter {
         }
     }
 
-    // Prints an if from its condition on, up to its `end`.
     void printBranches(LuaIrRef branch, int depth) {
+        // An if from its condition on, up to its `end`.
         LuaIrRef condition = _lua.node(branch).firstChild;
         LuaIrRef block = _lua.node(condition).nextSibling;
         LuaIrRef otherwise = _lua.node(block).nextSibling;
@@ -357,7 +322,7 @@ class LuaIrPrinter {
         printExpression(condition, depth);
         _result += " then\n";
         printBlock(block, depth + 1);
-        if (otherwise == LUA_IR_NONE)
+        if (otherwise == LUA_IR_REF_NONE)
             return;
 
         printIndent(depth);
@@ -390,6 +355,8 @@ LuaIrRef LuaIr::makeNumber(double value) {
 }
 
 LuaIrRef LuaIr::makeHexNumber(uint64_t value) {
+    assert(value <= (1ull << 53)); // A Lua number holds no more than that exactly.
+
     LuaIrRef result = add(LUA_IR_NUMBER);
     node(result).data.number = {static_cast<double>(value), true};
     return result;
@@ -405,22 +372,25 @@ LuaIrRef LuaIr::makeName(std::string_view name) {
 }
 
 LuaIrRef LuaIr::makeIndex(LuaIrRef object, LuaIrRef key) {
+    assert(node(object).kind == LUA_IR_NAME || node(object).kind == LUA_IR_INDEX || node(object).kind == LUA_IR_CALL);
     return add(LUA_IR_INDEX, {object, key});
 }
 
 LuaIrRef LuaIr::makePath(std::initializer_list<std::string_view> names) {
     assert(names.size() != 0);
 
-    LuaIrRef result = LUA_IR_NONE;
+    LuaIrRef result = LUA_IR_REF_NONE;
     for (std::string_view name : names)
-        result = result == LUA_IR_NONE ? makeName(name) : makeIndex(result, makeString(name));
+        result = result == LUA_IR_REF_NONE ? makeName(name) : makeIndex(result, makeString(name));
     return result;
 }
 
 LuaIrRef LuaIr::makeCall(LuaIrRef function, std::initializer_list<LuaIrRef> arguments) {
+    assert(node(function).kind == LUA_IR_NAME || node(function).kind == LUA_IR_INDEX || node(function).kind == LUA_IR_CALL);
+
     LuaIrRef result = add(LUA_IR_CALL, {function});
     for (LuaIrRef argument : arguments)
-        link(result, argument);
+        append(result, argument);
     return result;
 }
 
@@ -454,17 +424,13 @@ LuaIrRef LuaIr::makeBinary(LuaIrKind kind, LuaIrRef left, LuaIrRef right) {
     return add(kind, {left, right});
 }
 
-LuaIrRef LuaIr::makeCommented(LuaIrRef code, LuaIrRef comment) {
-    return add(LUA_IR_COMMENTED, {code, comment});
-}
-
 LuaIrRef LuaIr::makeBlock() {
     return add(LUA_IR_BLOCK);
 }
 
 LuaIrRef LuaIr::makeLocal(std::string_view name, LuaIrRef value) {
     LuaIrRef result = add(LUA_IR_LOCAL, {makeName(name)});
-    if (value != LUA_IR_NONE)
+    if (value != LUA_IR_REF_NONE)
         link(result, value);
     return result;
 }
@@ -478,7 +444,7 @@ LuaIrRef LuaIr::makeIf(LuaIrRef condition, LuaIrRef block, LuaIrRef otherwise) {
     assert(node(block).kind == LUA_IR_BLOCK);
 
     LuaIrRef result = add(LUA_IR_IF, {condition, block});
-    if (otherwise != LUA_IR_NONE) {
+    if (otherwise != LUA_IR_REF_NONE) {
         assert(node(otherwise).kind == LUA_IR_BLOCK || node(otherwise).kind == LUA_IR_IF);
         link(result, otherwise);
     }
@@ -497,7 +463,7 @@ LuaIrRef LuaIr::makeLabel(std::string_view label) {
 
 LuaIrRef LuaIr::makeReturn(LuaIrRef value) {
     LuaIrRef result = add(LUA_IR_RETURN);
-    if (value != LUA_IR_NONE)
+    if (value != LUA_IR_REF_NONE)
         link(result, value);
     return result;
 }
@@ -512,7 +478,11 @@ void LuaIr::append(LuaIrRef parent, LuaIrRef child) {
 }
 
 void LuaIr::print(LuaIrRef root, std::string &result) const {
-    result.reserve(result.size() + _text.size() + 8 * _nodes.size()); // A guess that is close enough to save most of the regrowth.
+    // A string that is smaller than a guess at all the code of the tree gets room for it. A tree that is printed in
+    // parts reserves once this way.
+    size_t guess = _text.size() + 8 * _nodes.size();
+    if (result.capacity() < guess)
+        result.reserve(result.size() + guess);
 
     LuaIrPrinter printer(*this, result);
     if (node(root).kind == LUA_IR_BLOCK) {
@@ -550,11 +520,13 @@ LuaIrRef LuaIr::addText(LuaIrKind kind, std::string_view text) {
 }
 
 void LuaIr::link(LuaIrRef parent, LuaIrRef child) {
-    assert(static_cast<size_t>(parent) < _nodes.size() && static_cast<size_t>(child) < _nodes.size());
-    assert(node(child).parent == LUA_IR_NONE && child != parent);
+    assert(node(child).parent == LUA_IR_REF_NONE);
+    assert((node(child).kind == LUA_IR_FIELD) == (node(parent).kind == LUA_IR_TABLE));
+    for (LuaIrRef ancestor = parent; ancestor != LUA_IR_REF_NONE; ancestor = node(ancestor).parent)
+        assert(ancestor != child);
 
     node(child).parent = parent;
-    if (node(parent).lastChild == LUA_IR_NONE) {
+    if (node(parent).lastChild == LUA_IR_REF_NONE) {
         node(parent).firstChild = child;
     } else {
         node(node(parent).lastChild).nextSibling = child;

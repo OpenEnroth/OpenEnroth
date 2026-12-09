@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cassert>
 #include <cstdint>
 #include <initializer_list>
 #include <string>
@@ -11,7 +12,7 @@
  * A node of a Lua tree, as its index in the tree that holds it.
  */
 enum class LuaIrRef : int {
-    LUA_IR_NONE = -1, // No node.
+    LUA_IR_REF_NONE = -1,
 };
 using enum LuaIrRef;
 
@@ -35,7 +36,6 @@ enum class LuaIrKind {
     LUA_IR_ADD,        // Two operands.
     LUA_IR_MULTIPLY,   // Two operands.
     LUA_IR_MODULO,     // Two operands.
-    LUA_IR_COMMENTED,  // A statement or an expression, and a value for a comment at the end of its line, `f()  -- "text"`.
 
     LUA_IR_BLOCK,      // Statements. A call is a statement too.
     LUA_IR_LOCAL,      // A name, and a value if the variable gets one.
@@ -48,15 +48,12 @@ enum class LuaIrKind {
 };
 using enum LuaIrKind;
 
-/**
- * A node of a Lua tree.
- */
 struct LuaIrNode {
     LuaIrKind kind = LUA_IR_BLOCK;
-    LuaIrRef parent = LUA_IR_NONE;
-    LuaIrRef firstChild = LUA_IR_NONE;
-    LuaIrRef lastChild = LUA_IR_NONE;
-    LuaIrRef nextSibling = LUA_IR_NONE;
+    LuaIrRef parent = LUA_IR_REF_NONE;
+    LuaIrRef firstChild = LUA_IR_REF_NONE;
+    LuaIrRef lastChild = LUA_IR_REF_NONE;
+    LuaIrRef nextSibling = LUA_IR_REF_NONE;
     union {
         bool boolean;
         struct {
@@ -85,6 +82,13 @@ class LuaIr {
     LuaIrRef makeHexNumber(uint64_t value);
     LuaIrRef makeString(std::string_view value);
     LuaIrRef makeName(std::string_view name);
+
+    /**
+     * @param object                    What is indexed. It must be a name, an index or a call, which Lua indexes
+     *                                  without parentheses.
+     * @param key                       Key to index it by.
+     * @return                          The index.
+     */
     LuaIrRef makeIndex(LuaIrRef object, LuaIrRef key);
 
     /**
@@ -93,7 +97,13 @@ class LuaIr {
      */
     LuaIrRef makePath(std::initializer_list<std::string_view> names);
 
+    /**
+     * @param function                  What is called. It must be a name, an index or a call, as in `makeIndex`.
+     * @param arguments                 Arguments of the call. More can be added with `append`.
+     * @return                          The call.
+     */
     LuaIrRef makeCall(LuaIrRef function, std::initializer_list<LuaIrRef> arguments = {});
+
     LuaIrRef makeTable();
     LuaIrRef makeMultilineTable();
     LuaIrRef makeField(LuaIrRef key, LuaIrRef value);
@@ -108,22 +118,21 @@ class LuaIr {
      */
     LuaIrRef makeBinary(LuaIrKind kind, LuaIrRef left, LuaIrRef right);
 
-    LuaIrRef makeCommented(LuaIrRef code, LuaIrRef comment);
     LuaIrRef makeBlock();
-    LuaIrRef makeLocal(std::string_view name, LuaIrRef value = LUA_IR_NONE);
+    LuaIrRef makeLocal(std::string_view name, LuaIrRef value = LUA_IR_REF_NONE);
     LuaIrRef makeAssignment(LuaIrRef target, LuaIrRef value);
 
     /**
      * @param condition                 Condition of the if.
      * @param block                     Block that runs if it holds.
-     * @param otherwise                 A block for an `else`, an if for an `elseif`, or `LUA_IR_NONE`.
+     * @param otherwise                 A block for an `else`, an if for an `elseif`, or `LUA_IR_REF_NONE`.
      * @return                          The if.
      */
-    LuaIrRef makeIf(LuaIrRef condition, LuaIrRef block, LuaIrRef otherwise = LUA_IR_NONE);
+    LuaIrRef makeIf(LuaIrRef condition, LuaIrRef block, LuaIrRef otherwise = LUA_IR_REF_NONE);
 
     LuaIrRef makeGoto(std::string_view label);
     LuaIrRef makeLabel(std::string_view label);
-    LuaIrRef makeReturn(LuaIrRef value = LUA_IR_NONE);
+    LuaIrRef makeReturn(LuaIrRef value = LUA_IR_REF_NONE);
     LuaIrRef makeBlankLine();
 
     /**
@@ -149,10 +158,12 @@ class LuaIr {
     friend class LuaIrPrinter;
 
     const LuaIrNode &node(LuaIrRef ref) const {
+        assert(static_cast<size_t>(ref) < _nodes.size());
         return _nodes[static_cast<int>(ref)];
     }
 
     LuaIrNode &node(LuaIrRef ref) {
+        assert(static_cast<size_t>(ref) < _nodes.size());
         return _nodes[static_cast<int>(ref)];
     }
 

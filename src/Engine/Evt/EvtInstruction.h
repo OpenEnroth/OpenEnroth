@@ -37,7 +37,8 @@ class EvtInstruction {
      * @param[in,out] lua               Tree to add the call to.
      * @return                          The instruction as a call of its command in a script, with MMExtension's
      *                                  names, e.g. `evt.Cmp("QBits", 240)`. The step that the instruction can jump to
-     *                                  isn't a part of it. A random jump is only steps to jump to and has no call.
+     *                                  isn't a part of it. The instruction must not be a random jump, which is only
+     *                                  steps to jump to.
      */
     LuaIrRef scriptCall(LuaIr &lua) const;
 

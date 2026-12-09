@@ -74,7 +74,7 @@ class FunctionLowering {
                 _lua.append(result, _lua.makeGoto(labelName(statement.instruction)));
                 break;
             case EVT_IR_RETURN:
-                _lua.append(result, _lua.makeReturn(_mode == EVT_RUN_TOPIC_CHECK ? _lua.makeName("visible") : LUA_IR_NONE));
+                _lua.append(result, _lua.makeReturn(_mode == EVT_RUN_TOPIC_CHECK ? _lua.makeName("visible") : LUA_IR_REF_NONE));
                 break;
             case EVT_IR_BLOCK:
                 assert(false);
@@ -90,7 +90,7 @@ class FunctionLowering {
 
         if (holds.children.empty()) // Then there's nothing for a `then`, and the if is written the other way around.
             return _lua.makeIf(_lua.makeNot(condition), lowerBlock(fails));
-        return _lua.makeIf(condition, lowerBlock(holds), fails.children.empty() ? LUA_IR_NONE : lowerBlock(fails));
+        return _lua.makeIf(condition, lowerBlock(holds), fails.children.empty() ? LUA_IR_REF_NONE : lowerBlock(fails));
     }
 
     /**
@@ -104,28 +104,28 @@ class FunctionLowering {
 
         // The arms become a chain of ifs, which is put together from its end.
         bool hasEmptyArm = std::ranges::any_of(random.children, [](const EvtIrNode &arm) { return arm.children.empty(); });
-        LuaIrRef chain = LUA_IR_NONE;
+        LuaIrRef chain = LUA_IR_REF_NONE;
         for (int arm = random.children.size() - 1; arm >= 0; arm--) {
             if (random.children[arm].children.empty())
                 continue;
 
             LuaIrRef block = lowerBlock(random.children[arm]);
-            if (chain == LUA_IR_NONE && arm != 0 && !hasEmptyArm) {
+            if (chain == LUA_IR_REF_NONE && arm != 0 && !hasEmptyArm) {
                 chain = block; // Every number that the arms before it leave picks the last arm, so it's an `else`.
                 continue;
             }
 
-            LuaIrRef condition = LUA_IR_NONE;
+            LuaIrRef condition = LUA_IR_REF_NONE;
             for (int number = 0; number < count; number++) {
                 if (random.armIndices[number] != arm)
                     continue;
 
                 LuaIrRef isPicked = _lua.makeBinary(LUA_IR_EQUAL, _lua.makeName("i"), _lua.makeNumber(number));
-                condition = condition == LUA_IR_NONE ? isPicked : _lua.makeBinary(LUA_IR_OR, condition, isPicked);
+                condition = condition == LUA_IR_REF_NONE ? isPicked : _lua.makeBinary(LUA_IR_OR, condition, isPicked);
             }
             chain = _lua.makeIf(condition, block, chain);
         }
-        if (chain != LUA_IR_NONE)
+        if (chain != LUA_IR_REF_NONE)
             _lua.append(result, chain);
     }
 
@@ -140,11 +140,17 @@ class FunctionLowering {
      * @return                          The call that does it.
      */
     LuaIrRef lowerCall(const EvtInstruction &ir) {
-        if (ir.opcode != EVENT_OnCanShowDialogItemCmp)
+        LuaIrRef result = LUA_IR_REF_NONE;
+        switch (ir.opcode) {
+        case EVENT_OnCanShowDialogItemCmp: // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
+            result = _lua.makeCall(_lua.makePath({"evt", "All", "Cmp"}));
+            break;
+        case EVENT_CanShowTopic_IsActorKilled: // MMExtension has no function for the kill check of a topic, its decompiler prints the plain one.
+            result = _lua.makeCall(_lua.makePath({"evt", "CheckMonstersKilled"}));
+            break;
+        default:
             return ir.scriptCall(_lua);
-
-        // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
-        LuaIrRef result = _lua.makeCall(_lua.makePath({"evt", "All", "Cmp"}));
+        }
         ir.addScriptArguments(_lua, result);
         return result;
     }
@@ -217,18 +223,18 @@ static void addTimerArguments(LuaIr &lua, LuaIrRef call, const EvtInstruction &i
         break;
     }
 
-    LuaIrRef start = LUA_IR_NONE; // Time of day.
+    LuaIrRef start = LUA_IR_REF_NONE; // Time of day.
     std::pair<int, std::string_view> parts[] = {{timer.daily_start_hour, "Hour"}, {timer.daily_start_minute, "Minute"}, {timer.daily_start_second, "Second"}};
     for (auto [count, unit] : parts) {
         if (count == 0)
             continue;
 
         LuaIrRef part = times(count, unit);
-        start = start == LUA_IR_NONE ? part : lua.makeBinary(LUA_IR_ADD, start, part);
+        start = start == LUA_IR_REF_NONE ? part : lua.makeBinary(LUA_IR_ADD, start, part);
     }
 
     lua.append(call, lua.makePath({"const", "Day"}));
-    lua.append(call, start == LUA_IR_NONE ? lua.makeNumber(0) : start);
+    lua.append(call, start == LUA_IR_REF_NONE ? lua.makeNumber(0) : start);
     if (ir.opcode == EVENT_OnTimer)
         lua.append(call, lua.makeBoolean(false));
 }
