@@ -4185,7 +4185,7 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int 
     std::optional<MonsterTier> fixedTier;
     int NumToSpawn = 1;
     if (index < 3) {
-        NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // Vanilla MM7 rolls this for a missing encounter too.
+        NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
     } else {
         fixedTier = static_cast<MonsterTier>(index / 3 - 1);
     }
