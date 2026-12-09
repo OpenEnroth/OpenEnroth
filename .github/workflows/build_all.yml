@@ -35,12 +35,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # This version is referenced in android/openenroth/build.gradle.
-  # When updating the version here you should also update it in the Dependencies repo!
-  NDK_VERSION: '28.1.13356709'
-  XCODE_VERSION: '26.0.1' # The minimum compiler in HACKING.md.
-  JAVA_VERSION: '17'
-  DMGBUILD_VERSION: '2.0.0'
+  NDK_VERSION: '28.1.13356709' # Also pinned in android/openenroth/build.gradle, HACKING.md and the Dependencies repo.
+  XCODE_VERSION: '26.0.1' # Also pinned in HACKING.md.
+  JAVA_VERSION: '17' # Also pinned in HACKING.md and the Dependencies repo.
+  DMGBUILD_VERSION: '2.0.0' # Also pinned in HACKING.md.
   # This is required for ccache to work for android build, otherwise we get 100% cache misses.
   CCACHE_COMPILERCHECK: content
 
@@ -70,8 +68,8 @@ jobs:
         include:
           - {configuration: Debug,          build_type: Debug,          gradle_build_type: Debug}
           - {configuration: RelWithDebInfo, build_type: RelWithDebInfo, gradle_build_type: Release}
-          - {target: windows_x86,       runner: windows-2022, platform: windows, architecture: x86,       ccache_size: 400M, release_os: Windows, release_extension: zip}
-          - {target: windows_x86_64,    runner: windows-2022, platform: windows, architecture: x86_64,    ccache_size: 400M, release_os: Windows, release_extension: zip}
+          - {target: windows_x86,       runner: windows-2025, platform: windows, architecture: x86,       ccache_size: 400M, release_os: Windows, release_extension: zip}
+          - {target: windows_x86_64,    runner: windows-2025, platform: windows, architecture: x86_64,    ccache_size: 400M, release_os: Windows, release_extension: zip}
           - {target: darwin_arm64,      runner: macos-26,     platform: darwin,  architecture: arm64,     ccache_size: 400M, release_os: macOS,   release_extension: dmg, cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11}
           - {target: darwin_x86_64,     runner: macos-26,     platform: darwin,  architecture: x86_64,    ccache_size: 400M, release_os: macOS,   release_extension: dmg, cmake_args: -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11}
           - {target: linux_x86,         runner: ubuntu-26.04, platform: linux,   architecture: x86,       ccache_size: 400M, release_os: Linux,   cmake_args: -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32}

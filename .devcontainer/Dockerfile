@@ -6,6 +6,9 @@ ENV TZ="$TZ"
 ARG CLAUDE_CODE_VERSION=latest
 
 # Install basic development tools, iptables/ipset, and C++ build toolchain.
+#
+# Inside the container perf also needs PERFMON from devcontainer.json, and a perf_event_paranoid of at most 2 on the
+# host. Docker Desktop on macOS has 2, Ubuntu and Debian hosts default to 4 and 3.
 RUN apt-get update && apt-get install -y --no-install-recommends \
   less \
   git \
@@ -43,6 +46,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   gcc \
   g++ \
   ninja-build \
+  flex \
+  bison \
   pkg-config \
   mold \
   libgl-dev \
@@ -60,20 +65,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   xvfb \
   mesa-utils \
   ccache \
-  linux-tools-generic \
+  linux-perf \
   valgrind \
   && apt-get clean && rm -rf /var/lib/apt/lists/*
-
-# Link the real perf binary that linux-tools-generic installs under /usr/lib into /usr/local/bin, which comes before
-# /usr/bin in PATH, and fail the build if there's no such binary. Ubuntu's /usr/bin/perf is a wrapper that only runs
-# the perf built for the running kernel. A container runs on the host's kernel, which is practically never the one
-# linux-tools-generic was built for, but perf itself works with any kernel version.
-#
-# Inside the container perf also needs PERFMON from devcontainer.json, and a perf_event_paranoid of at most 2 on the
-# host. Docker Desktop on macOS has 2, Ubuntu and Debian hosts default to 4 and 3.
-RUN PERF=$(find /usr/lib -path '*linux-tools*' -name perf -type f | head -n 1) && \
-  test -n "$PERF" && \
-  ln -s "$PERF" /usr/local/bin/perf
 
 # Install fresh CMake (ztd_text requires >= 3.31).
 RUN wget -qO /tmp/cmake.sh "https://github.com/Kitware/CMake/releases/download/v4.3.0/cmake-4.3.0-linux-$(uname -m).sh" && \
@@ -111,10 +105,21 @@ RUN ARCH=$(dpkg --print-architecture) && \
   dpkg -i "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb" && \
   rm "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb"
 
+# Build doxygen from source for the documentation check, because its only Linux release binary is x86-64. The version
+# is also pinned in .github/workflows/lint.yml and HACKING.md.
+ARG DOXYGEN_VERSION=1.18.0
+RUN DOXYGEN_TAG=$(echo "$DOXYGEN_VERSION" | tr . _) && \
+  wget -qO /tmp/doxygen.tar.gz "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_TAG}/doxygen-${DOXYGEN_VERSION}.src.tar.gz" && \
+  tar xzf /tmp/doxygen.tar.gz -C /tmp && \
+  cmake -S "/tmp/doxygen-${DOXYGEN_VERSION}" -B /tmp/doxygen-build -G Ninja -DCMAKE_BUILD_TYPE=Release && \
+  cmake --build /tmp/doxygen-build && \
+  cmake --install /tmp/doxygen-build && \
+  rm -rf /tmp/doxygen.tar.gz "/tmp/doxygen-${DOXYGEN_VERSION}" /tmp/doxygen-build
+
 # Install lua-language-server, which the check_style target picks up from PATH. Without it the lua half of the target
-# silently checks nothing, so style breakages that CI rejects don't reproduce locally. Keep the version in sync with
-# LLS_TAG in .github/workflows/lint.yml. Unpacked outside /workspace on purpose, inside it the server lints its own
-# lua sources.
+# silently checks nothing, so style breakages that CI rejects don't reproduce locally. Unpacked outside /workspace on
+# purpose, inside it the server lints its own lua sources. The version is also pinned in .github/workflows/lint.yml and
+# HACKING.md.
 ARG LLS_VERSION=3.19.2
 RUN ARCH=$(dpkg --print-architecture) && \
   case "$ARCH" in \
@@ -127,6 +132,11 @@ RUN ARCH=$(dpkg --print-architecture) && \
   tar xzf /tmp/lls.tar.gz -C /opt/lua-language-server && \
   rm /tmp/lls.tar.gz && \
   ln -s /opt/lua-language-server/bin/lua-language-server /usr/local/bin/lua-language-server
+
+# Install clang-tidy and run-clang-tidy for the check_tidy target. The version is also pinned in
+# .github/workflows/lint.yml and HACKING.md.
+ARG CLANG_TIDY_VERSION=23.1.6
+RUN pip install --no-cache-dir --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
 
 # Set up non-root user
 USER $USERNAME
