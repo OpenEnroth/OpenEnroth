@@ -4154,7 +4154,7 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
 }
 
 static MonsterTier rollMonsterTier(int difficulty) {
-    assert(difficulty >= 1 && difficulty <= 5);
+    assert(monsterTierChances.indices().contains(difficulty));
     const auto &chances = monsterTierChances[difficulty];
     int roll = grng->random(100);
     for (MonsterTier tier : {MONSTER_TIER_A, MONSTER_TIER_B}) {

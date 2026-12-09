@@ -68,7 +68,7 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         MapEncounter result;
         std::string name = unquote(monsterName);
         if (name != "0") // mapstats.txt writes "0" for a missing encounter.
-            result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): Logs errors for the monsters that MM8's mapless rows 62 to 76 and MM6's Hive name but these games lack.
+            result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): MM8's mapless rows 62 to 73 and 75 and MM6's Hive name monsters their dmonlist.bin lacks.
         result.chance = fromString<int>(chance);
         result.difficulty = fromString<int>(difficulty);
         if (result.monsterType != MONSTER_TYPE_INVALID && (result.difficulty < 1 || result.difficulty > 5)) {
