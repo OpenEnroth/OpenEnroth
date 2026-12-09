@@ -28,6 +28,10 @@ static bool isName(std::string_view text) {
     return std::ranges::all_of(text, [&](char c) { return isLetter(c) || isDigit(c); });
 }
 
+/**
+ * @param text                          Text to quote.
+ * @param[out] result                   String to add the text to, as a Lua string.
+ */
 static void appendString(std::string_view text, std::string &result) {
     result += '"';
     for (char c : text) {
@@ -90,6 +94,9 @@ static std::string_view operatorText(LuaIrKind kind) {
 
 namespace {
 
+/**
+ * Prints a Lua tree, see `LuaIr::toString`.
+ */
 class Printer {
  public:
     Printer(const LuaIr &lua, std::string &result) : _lua(lua), _result(result) {}
@@ -317,7 +324,8 @@ class Printer {
     }
 
     /**
-     * @param statement                 A statement that has no block of its own, to print with no indent and no line end.
+     * @param statement                 A statement that has no block of its own. It's printed with no indent and no
+     *                                  line end.
      * @param depth                     How far the line that it starts on is indented.
      */
     void printStatement(int statement, int depth) {

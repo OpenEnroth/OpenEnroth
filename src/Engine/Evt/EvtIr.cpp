@@ -1,4 +1,4 @@
-#include "EvtStatement.h"
+#include "EvtIr.h"
 
 #include <algorithm>
 #include <cassert>
@@ -8,52 +8,31 @@
 #include <utility>
 #include <vector>
 
-#include "Utility/Overload.h"
-
 static constexpr int END = EvtFlowGraph::END;
 
 /**
- * @param statement                     Statement to look into.
- * @param function                      Called as `function(body)` for each list of statements that sits right inside
- *                                      the statement.
- */
-template<class Statement, class Function>
-static void forEachBody(Statement &statement, Function &&function) {
-    if (auto *branch = std::get_if<EvtIf>(&statement.data)) {
-        function(branch->then);
-        function(branch->otherwise);
-    } else if (auto *random = std::get_if<EvtRandom>(&statement.data)) {
-        for (auto &arm : random->arms)
-            function(arm);
-    }
-}
-
-/**
- * @param statements                    Statements to check, together with the statements inside them.
+ * @param statements                    Statements of a block to check, together with the blocks inside them.
  * @param[in,out] labels                Labels found so far, by the instruction that names each.
- * @param[in,out] visible               Labels that a `goto` in the statements can lead to. These are the labels of
- *                                      the lists of statements around them.
- * @return                              Whether each `goto` leads to a label that it can see, and no label repeats.
+ * @param[in,out] visible               Labels that a goto in the statements can lead to. These are the labels of
+ *                                      the blocks around them.
+ * @return                              Whether each goto leads to a label that it can see, and no label repeats.
  */
-static bool hasValidLabels(std::span<const EvtStatement> statements, std::set<int> &labels, std::vector<int> &visible) {
+static bool hasValidLabels(std::span<const EvtIrNode> statements, std::set<int> &labels, std::vector<int> &visible) {
     size_t outerSize = visible.size();
-    for (const EvtStatement &statement : statements) {
-        if (const EvtLabel *label = std::get_if<EvtLabel>(&statement.data)) {
-            if (!labels.insert(label->instruction).second)
+    for (const EvtIrNode &statement : statements) {
+        if (statement.kind == EVT_IR_LABEL) {
+            if (!labels.insert(statement.instruction).second)
                 return false;
-            visible.push_back(label->instruction);
+            visible.push_back(statement.instruction);
         }
     }
 
-    for (const EvtStatement &statement : statements) {
-        const EvtGoto *jump = std::get_if<EvtGoto>(&statement.data);
-        if (jump && !std::ranges::contains(visible, jump->instruction))
+    for (const EvtIrNode &statement : statements) {
+        if (statement.kind == EVT_IR_GOTO && !std::ranges::contains(visible, statement.instruction))
             return false;
-
-        bool result = true;
-        forEachBody(statement, [&](const std::vector<EvtStatement> &body) { result = result && hasValidLabels(body, labels, visible); });
-        if (!result)
-            return false;
+        for (const EvtIrNode &block : statement.children)
+            if (!hasValidLabels(block.children, labels, visible))
+                return false;
     }
 
     visible.resize(outerSize);
@@ -65,7 +44,7 @@ namespace {
 /**
  * Turns the nodes of a graph into statements. A node that only one other node leads to goes right where that node
  * jumps to it. A node that several lead to is a join. It goes under a label, after the statement of its immediate
- * dominator, where each of them can either fall into it or reach it with a `goto`.
+ * dominator, where each of them can either fall into it or reach it with a goto.
  */
 class Structurer {
  public:
@@ -79,12 +58,12 @@ class Structurer {
     /**
      * @param node                      Node to turn into statements, together with every node that goes with it.
      * @param next                      Node that runs if control falls out of the new statements, or `END`.
-     * @param[out] result               Statements to add to.
+     * @param[out] result               Statements of a block to add to.
      */
-    void emit(int node, int next, std::vector<EvtStatement> &result) const {
+    void emit(int node, int next, std::vector<EvtIrNode> &result) const {
         const EvtFlowNode &source = _graph.nodes[node];
         if (isJoin(node))
-            result.push_back({EvtLabel{source.instruction}});
+            result.push_back({EVT_IR_LABEL, source.instruction});
 
         const std::vector<int> &joins = _joins[node];
         int inner = joins.empty() ? next : joins[0]; // What control falls into out of the statement of the node.
@@ -94,29 +73,30 @@ class Structurer {
             jump(source.successors[0], inner, result);
             break;
         case EVT_NODE_ACTION:
-            result.push_back({EvtCall{source.instruction}});
+            result.push_back({EVT_IR_CALL, source.instruction});
             jump(source.successors[0], inner, result);
             break;
         case EVT_NODE_CONDITION: {
             assert(source.successors[0] != source.successors[1]);
-            EvtIf branch = {source.instruction};
-            jump(source.successors[0], inner, branch.otherwise);
-            jump(source.successors[1], inner, branch.then);
-            result.push_back({std::move(branch)});
+            EvtIrNode branch = {EVT_IR_IF, source.instruction};
+            branch.children.resize(2);
+            jump(source.successors[1], inner, branch.children[0].children);
+            jump(source.successors[0], inner, branch.children[1].children);
+            result.push_back(std::move(branch));
             break;
         }
         case EVT_NODE_RANDOM_JUMP: {
-            EvtRandom random = {source.instruction};
+            EvtIrNode random = {EVT_IR_RANDOM, source.instruction};
             std::vector<int> targets; // Node that each arm leads to.
             for (int successor : source.successors) {
                 int arm = std::ranges::find(targets, successor) - targets.begin();
                 if (arm == targets.size()) {
                     targets.push_back(successor);
-                    jump(successor, inner, random.arms.emplace_back());
+                    jump(successor, inner, random.children.emplace_back().children);
                 }
                 random.armIndices.push_back(arm);
             }
-            result.push_back({std::move(random)});
+            result.push_back(std::move(random));
             break;
         }
         }
@@ -133,16 +113,16 @@ class Structurer {
     /**
      * @param target                    Node to pass control to, or `END`.
      * @param next                      Node that runs if control falls out of the new statements, or `END`.
-     * @param[out] result               Statements to add to.
+     * @param[out] result               Statements of a block to add to.
      */
-    void jump(int target, int next, std::vector<EvtStatement> &result) const {
+    void jump(int target, int next, std::vector<EvtIrNode> &result) const {
         if (target == next)
             return;
 
         if (target == END) {
-            result.push_back({EvtReturn()});
+            result.push_back({EVT_IR_RETURN});
         } else if (isJoin(target)) {
-            result.push_back({EvtGoto{_graph.nodes[target].instruction}});
+            result.push_back({EVT_IR_GOTO, _graph.nodes[target].instruction});
         } else {
             emit(target, next, result);
         }
@@ -155,38 +135,38 @@ class Structurer {
 };
 
 /**
- * Walks statements and the event that they come from side by side, see `runsLikeEvent`.
+ * Walks a block and the event that it comes from side by side, see `runsLikeEvent`.
  */
 class LockstepWalk {
  public:
     LockstepWalk(std::span<const EvtInstruction> instructions, EvtRunMode mode) : _instructions(instructions), _mode(mode) {}
 
-    bool run(std::span<const EvtStatement> statements, int entry) {
+    bool run(const EvtIrNode &block, int entry) {
         std::set<int> labels;
         std::vector<int> visible;
-        return hasValidLabels(statements, labels, visible) && matches(lowerAll(statements, END), entry);
+        return hasValidLabels(block.children, labels, visible) && matches(lowerAll(block.children, END), entry);
     }
 
  private:
     /**
-     * A place in the statements where an instruction runs, or where a `goto` is.
+     * A place in the statements where an instruction runs, or where a goto is.
      */
     struct Point {
-        int instruction = END; // Instruction that runs here, `END` for a `goto`.
-        int label = END; // Instruction that names the label of a `goto`.
+        int instruction = END; // Instruction that runs here, `END` for a goto.
+        int label = END; // Instruction that names the label of a goto.
         std::vector<int> next; // Points that control can go to from here, in the order of `evtSuccessors`. One can be `END`.
     };
 
     static constexpr int SPINS = -2; // Stands for a loop that never runs an instruction.
 
     /**
-     * @param statements                Statements to turn into points.
+     * @param statements                Statements of a block to turn into points.
      * @param after                     Point that control goes to once it falls out of the statements.
      * @return                          Point that the statements start with.
      */
-    int lowerAll(std::span<const EvtStatement> statements, int after) {
+    int lowerAll(std::span<const EvtIrNode> statements, int after) {
         int result = after;
-        for (const EvtStatement &statement : statements | std::views::reverse)
+        for (const EvtIrNode &statement : statements | std::views::reverse)
             result = lower(statement, result);
         return result;
     }
@@ -196,39 +176,41 @@ class LockstepWalk {
      * @param next                      Point that control goes to once it falls out of the statement.
      * @return                          Point that the statement starts with.
      */
-    int lower(const EvtStatement &statement, int next) {
-        return std::visit(overload(
-            [&](const EvtCall &call) {
-                // A condition that is run for nothing goes on the same way whether it holds or fails.
-                bool isCondition = evtInstructionKind(_instructions[call.instruction], _mode) == EVT_INSTRUCTION_CONDITION;
-                return add({call.instruction, END, std::vector<int>(isCondition ? 2 : 1, next)});
-            },
-            [&](const EvtIf &branch) {
-                int then = lowerAll(branch.then, next);
-                int otherwise = lowerAll(branch.otherwise, next);
-                return add({branch.condition, END, branch.isNegated ? std::vector<int>{then, otherwise} : std::vector<int>{otherwise, then}});
-            },
-            [&](const EvtRandom &random) {
-                std::vector<int> arms;
-                for (const std::vector<EvtStatement> &arm : random.arms)
-                    arms.push_back(lowerAll(arm, next));
+    int lower(const EvtIrNode &statement, int next) {
+        switch (statement.kind) {
+        case EVT_IR_CALL: {
+            // A condition that is run for nothing goes on the same way whether it holds or fails.
+            bool isCondition = evtInstructionKind(_instructions[statement.instruction], _mode) == EVT_INSTRUCTION_CONDITION;
+            return add({statement.instruction, END, std::vector<int>(isCondition ? 2 : 1, next)});
+        }
+        case EVT_IR_IF: {
+            int holds = lowerAll(statement.children[statement.isNegated ? 1 : 0].children, next);
+            int fails = lowerAll(statement.children[statement.isNegated ? 0 : 1].children, next);
+            return add({statement.instruction, END, {fails, holds}});
+        }
+        case EVT_IR_RANDOM: {
+            std::vector<int> arms;
+            for (const EvtIrNode &arm : statement.children)
+                arms.push_back(lowerAll(arm.children, next));
 
-                Point point = {random.instruction};
-                for (int arm : random.armIndices)
-                    point.next.push_back(arms[arm]);
-                return add(std::move(point));
-            },
-            [&](const EvtLabel &label) {
-                _labels[label.instruction] = next;
-                return next;
-            },
-            [&](const EvtGoto &jump) {
-                return add({END, jump.instruction});
-            },
-            [&](const EvtReturn &) {
-                return END;
-            }
-        ), statement.data);
+            Point point = {statement.instruction};
+            for (int arm : statement.armIndices)
+                point.next.push_back(arms[arm]);
+            return add(std::move(point));
+        }
+        case EVT_IR_LABEL:
+            _labels[statement.instruction] = next;
+            return next;
+        case EVT_IR_GOTO:
+            return add({END, statement.instruction});
+        case EVT_IR_RETURN:
+            return END;
+        case EVT_IR_BLOCK:
+            break; // A block is what holds statements, and isn't one.
+        }
+
+        assert(false);
+        return END;
     }
 
     int add(Point point) {
@@ -302,54 +284,55 @@ class LockstepWalk {
 
 } // namespace
 
-static void collectGotoTargets(const std::vector<EvtStatement> &statements, std::set<int> &targets) {
-    for (const EvtStatement &statement : statements) {
-        if (const EvtGoto *jump = std::get_if<EvtGoto>(&statement.data))
-            targets.insert(jump->instruction);
-        forEachBody(statement, [&](const std::vector<EvtStatement> &body) { collectGotoTargets(body, targets); });
+static void collectGotoTargets(const std::vector<EvtIrNode> &statements, std::set<int> &targets) {
+    for (const EvtIrNode &statement : statements) {
+        if (statement.kind == EVT_IR_GOTO)
+            targets.insert(statement.instruction);
+        for (const EvtIrNode &block : statement.children)
+            collectGotoTargets(block.children, targets);
     }
 }
 
-static void dropUnusedLabels(std::vector<EvtStatement> &statements, const std::set<int> &targets) {
-    std::erase_if(statements, [&](const EvtStatement &statement) {
-        const EvtLabel *label = std::get_if<EvtLabel>(&statement.data);
-        return label && !targets.contains(label->instruction);
+static void dropUnusedLabels(std::vector<EvtIrNode> &statements, const std::set<int> &targets) {
+    std::erase_if(statements, [&](const EvtIrNode &statement) {
+        return statement.kind == EVT_IR_LABEL && !targets.contains(statement.instruction);
     });
-    for (EvtStatement &statement : statements)
-        forEachBody(statement, [&](std::vector<EvtStatement> &body) { dropUnusedLabels(body, targets); });
+    for (EvtIrNode &statement : statements)
+        for (EvtIrNode &block : statement.children)
+            dropUnusedLabels(block.children, targets);
 }
 
 /**
- * Turns each `if` that has nothing under `then` around, so that it has.
+ * Turns each if that has nothing in its first block around, so that it has.
  *
- * @param[in,out] statements            Statements to change, together with the statements inside them.
+ * @param[in,out] statements            Statements of a block to change, together with the blocks inside them.
  */
-static void fillThenBranches(std::vector<EvtStatement> &statements) {
-    for (EvtStatement &statement : statements) {
-        forEachBody(statement, [](std::vector<EvtStatement> &body) { fillThenBranches(body); });
+static void fillFirstBlocks(std::vector<EvtIrNode> &statements) {
+    for (EvtIrNode &statement : statements) {
+        for (EvtIrNode &block : statement.children)
+            fillFirstBlocks(block.children);
 
-        EvtIf *branch = std::get_if<EvtIf>(&statement.data);
-        if (branch && branch->then.empty()) {
-            std::swap(branch->then, branch->otherwise);
-            branch->isNegated = !branch->isNegated;
+        if (statement.kind == EVT_IR_IF && statement.children[0].children.empty()) {
+            std::swap(statement.children[0], statement.children[1]);
+            statement.isNegated = !statement.isNegated;
         }
     }
 }
 
-std::vector<EvtStatement> structureEvtFlowGraph(const EvtFlowGraph &graph) {
-    std::vector<EvtStatement> result;
+EvtIrNode structureEvtFlowGraph(const EvtFlowGraph &graph) {
+    EvtIrNode result;
     if (graph.nodes.empty())
         return result;
 
-    Structurer(graph).emit(0, END, result);
+    Structurer(graph).emit(0, END, result.children);
 
     std::set<int> targets;
-    collectGotoTargets(result, targets);
-    dropUnusedLabels(result, targets);
-    fillThenBranches(result);
+    collectGotoTargets(result.children, targets);
+    dropUnusedLabels(result.children, targets);
+    fillFirstBlocks(result.children);
     return result;
 }
 
-bool runsLikeEvent(std::span<const EvtStatement> statements, std::span<const EvtInstruction> instructions, int entry, EvtRunMode mode) {
-    return LockstepWalk(instructions, mode).run(statements, entry);
+bool runsLikeEvent(const EvtIrNode &block, std::span<const EvtInstruction> instructions, int entry, EvtRunMode mode) {
+    return LockstepWalk(instructions, mode).run(block, entry);
 }

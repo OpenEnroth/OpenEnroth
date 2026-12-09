@@ -5,7 +5,7 @@
 
 #include "Engine/Evt/EvtEnums.h"
 #include "Engine/Evt/EvtInstruction.h"
-#include "Engine/Evt/EvtStatement.h"
+#include "Engine/Evt/EvtIr.h"
 
 static EvtInstruction instruction(EvtOpcode opcode, int step, int target = 0) {
     EvtInstruction result(opcode);
@@ -14,27 +14,33 @@ static EvtInstruction instruction(EvtOpcode opcode, int step, int target = 0) {
     return result;
 }
 
-static EvtStatement call(int instruction) {
-    return {EvtCall{instruction}};
+static EvtIrNode call(int instruction) {
+    return {EVT_IR_CALL, instruction};
 }
 
-static EvtStatement branch(int condition, bool isNegated, std::vector<EvtStatement> then, std::vector<EvtStatement> otherwise = {}) {
-    return {EvtIf{condition, isNegated, std::move(then), std::move(otherwise)}};
+static EvtIrNode branch(int condition, bool isNegated, std::vector<EvtIrNode> then, std::vector<EvtIrNode> otherwise = {}) {
+    EvtIrNode result = {EVT_IR_IF, condition, isNegated};
+    result.children.resize(2);
+    result.children[0].children = std::move(then);
+    result.children[1].children = std::move(otherwise);
+    return result;
 }
 
-static EvtStatement label(int instruction) {
-    return {EvtLabel{instruction}};
+static EvtIrNode label(int instruction) {
+    return {EVT_IR_LABEL, instruction};
 }
 
-static EvtStatement go(int instruction) {
-    return {EvtGoto{instruction}};
+static EvtIrNode go(int instruction) {
+    return {EVT_IR_GOTO, instruction};
 }
 
-static bool runs(const std::vector<EvtInstruction> &event, const std::vector<EvtStatement> &statements) {
-    return runsLikeEvent(statements, event, 0, EVT_RUN_EVENT);
+static bool runs(const std::vector<EvtInstruction> &event, std::vector<EvtIrNode> statements) {
+    EvtIrNode block;
+    block.children = std::move(statements);
+    return runsLikeEvent(block, event, 0, EVT_RUN_EVENT);
 }
 
-UNIT_TEST(EvtStatement, RunsLikeEvent) {
+UNIT_TEST(EvtIr, RunsLikeEvent) {
     // Statements should run like an event only if they run its instructions in its order, whichever way its condition
     // goes.
     std::vector<EvtInstruction> event = {
@@ -52,7 +58,7 @@ UNIT_TEST(EvtStatement, RunsLikeEvent) {
     EXPECT_FALSE(runs(event, {branch(0, true, {call(1)})})); // Ends too early.
 }
 
-UNIT_TEST(EvtStatement, RunsLikeEventWithGotos) {
+UNIT_TEST(EvtIr, RunsLikeEventWithGotos) {
     // Statements should run like an event only if every goto leads to a label that Lua lets it see, and no label
     // repeats.
     std::vector<EvtInstruction> event = {
