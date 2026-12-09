@@ -2,7 +2,6 @@
 
 #include <cassert>
 #include <cstdint>
-#include <optional>
 #include <span>
 #include <vector>
 #include <string>
@@ -26,14 +25,6 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/Exception.h"
 #include "Utility/Lambda.h"
-
-enum {
-    MIN_GLYPH_WIDTH = 1,
-    MAX_GLYPH_WIDTH = 63,
-    MIN_GLYPH_HEIGHT = 4,
-    MAX_GLYPH_HEIGHT = 63,
-    MAX_GLYPH_SPACING = 63,
-};
 
 static void deserialize(InputStream &src, Palette *dst) {
     std::array<std::uint8_t, 0x300> rawPalette;
@@ -79,45 +70,36 @@ static Blob uncompressEntryData(const Blob &blob, const Blob &compressed, size_t
     return result.withDisplayPath(blob.displayPath());
 }
 
-static bool isValidGlyphMetrics(const LodFontMetrics &metrics) {
-    return metrics.width >= MIN_GLYPH_WIDTH && metrics.width <= MAX_GLYPH_WIDTH &&
-        metrics.leftSpacing <= MAX_GLYPH_SPACING && metrics.rightSpacing <= MAX_GLYPH_SPACING;
-}
-
 /**
- * Reads the header and the atlas of a LOD font, checks the glyph metrics, and works out the size of the font entry.
- *
  * @tparam Atlas                        Atlas layout of the font, `LodFontAtlas_MM6` or `LodFontAtlas_MM6Compact`.
  * @param blob                          Font entry.
- * @return                              Size of the header, the atlas and the glyph pixels, or `std::nullopt` if the
- *                                      entry doesn't start with a valid font header and atlas, or if a glyph's
- *                                      metrics are invalid.
+ * @return                              Whether the entry starts with a LOD font header and an atlas in the given
+ *                                      layout.
  */
 template<class Atlas>
-static std::optional<size_t> expectedFontSizeWith(const Blob &blob) {
+static bool detectFontWith(const Blob &blob) {
     if (blob.size() < sizeof(LodFontHeader_MM6) + sizeof(Atlas))
-        return std::nullopt;
+        return false;
 
     MemoryInputStream stream(blob.data(), blob.size());
     LodFontHeader_MM6 header;
     deserialize(stream, &header);
     bool isValidHeader = header.firstChar <= header.lastChar && header.field_3 == 8 && header.field_4 == 0 && header.field_5 == 0 &&
-        header.height >= MIN_GLYPH_HEIGHT && header.height <= MAX_GLYPH_HEIGHT && header.field_7 == 0 &&
+        header.height >= LodFont::MIN_HEIGHT && header.height <= LodFont::MAX_HEIGHT && header.field_7 == 0 &&
         header.field_8 == 0 && header.paletteCount == 0 &&
         std::ranges::all_of(header.palettes, _1 == 0);
     if (!isValidHeader)
-        return std::nullopt;
+        return false;
 
+    // Both layouts start with the same header, so only the atlas tells them apart. In every font in MM6, MM7 and MM8,
+    // reading the atlas in the wrong layout makes the metrics of all glyphs invalid, so the first 16 are enough.
+    // Decoding checks the rest.
     LodFontAtlas atlas;
     deserialize(stream, &atlas, tags::via<Atlas>);
-
-    size_t pixelsSize = 0;
-    for (int c = header.firstChar; c <= header.lastChar; c++) {
-        if (!isValidGlyphMetrics(atlas.metrics[c]))
-            return std::nullopt;
-        pixelsSize += header.height * atlas.metrics[c].width;
-    }
-    return sizeof(LodFontHeader_MM6) + sizeof(Atlas) + pixelsSize;
+    for (int c = header.firstChar; c <= header.lastChar && c < header.firstChar + 16; c++)
+        if (!LodFont::isValidMetrics(atlas.metrics[c]))
+            return false;
+    return true;
 }
 
 /**
@@ -127,7 +109,7 @@ static std::optional<size_t> expectedFontSizeWith(const Blob &blob) {
  * @tparam Atlas                        Atlas layout of the font, `LodFontAtlas_MM6` or `LodFontAtlas_MM6Compact`.
  * @param blob                          Font entry.
  * @return                              Decoded `LodFont`.
- * @throw Exception                     If a glyph's pixel data is out of bounds.
+ * @throw Exception                     If a glyph's metrics are invalid, or its pixel data is out of bounds.
  */
 template<class Atlas>
 static LodFont decodeFontWith(const Blob &blob) {
@@ -148,11 +130,10 @@ static LodFont decodeFontWith(const Blob &blob) {
         }
 
         const LodFontMetrics &metrics = atlas.metrics[c];
-        assert(isValidGlyphMetrics(metrics)); // Detection checks the metrics.
-
         int offset = atlas.offsets[c];
-        size_t size = header.fontHeight * metrics.width;
-        if (offset < 0 || offset + size > pixels.size())
+        bool isValidGlyph = LodFont::isValidMetrics(metrics) && offset >= 0 &&
+            offset + static_cast<size_t>(header.fontHeight * metrics.width) <= pixels.size();
+        if (!isValidGlyph)
             throw Exception("Cannot decode LOD entry '{}': invalid glyph for character #{}", blob.displayPath(), c);
     }
 
@@ -313,11 +294,7 @@ static Sizei decodeSizeWith(const Blob &blob) {
 
 template<class Atlas>
 static Blob encodeFontWith(const LodFontHeader &header, const LodFontAtlas &atlas, const Blob &pixels) {
-    // Detection rejects fonts that don't pass these.
-    assert(header.firstChar <= header.lastChar);
-    assert(header.fontHeight >= MIN_GLYPH_HEIGHT && header.fontHeight <= MAX_GLYPH_HEIGHT);
-    for (int c = header.firstChar; c <= header.lastChar; c++)
-        assert(isValidGlyphMetrics(atlas.metrics[c]));
+    assert(header.fontHeight > 0); // A default-constructed LodFont has no glyphs, and LOD fonts can't be empty.
 
     Blob result;
     BlobOutputStream stream(&result);
@@ -538,8 +515,7 @@ Sizei lod::decodeSpriteSizeMm6(const Blob &blob) {
 }
 
 bool lod::detectFontMm6(const Blob &blob) {
-    std::optional<size_t> size = expectedFontSizeWith<LodFontAtlas_MM6>(blob);
-    return size && blob.size() >= *size; // Some Russian MM6 and MM7 fonts have a stray byte after the glyphs.
+    return detectFontWith<LodFontAtlas_MM6>(blob);
 }
 
 LodFont lod::decodeFontMm6(const Blob &blob) {
@@ -553,8 +529,7 @@ Blob lod::encodeFontMm6(const LodFont &font) {
 }
 
 bool lod::detectFontMm6Compact(const Blob &blob) {
-    std::optional<size_t> size = expectedFontSizeWith<LodFontAtlas_MM6Compact>(blob);
-    return size && blob.size() >= *size;
+    return detectFontWith<LodFontAtlas_MM6Compact>(blob);
 }
 
 LodFont lod::decodeFontMm6Compact(const Blob &blob) {

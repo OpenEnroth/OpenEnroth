@@ -39,12 +39,20 @@ struct LodFontAtlas {
 
 class LodFont {
  public:
+    static constexpr int MIN_HEIGHT = 4;
+    static constexpr int MAX_HEIGHT = 63;
+    static constexpr int MIN_GLYPH_WIDTH = 1;
+    static constexpr int MAX_GLYPH_WIDTH = 63;
+    static constexpr int MIN_GLYPH_SPACING = -63;
+    static constexpr int MAX_GLYPH_SPACING = 63;
+
     LodFont() = default;
 
     /**
-     * @param header                    Font header.
-     * @param atlas                     Glyph metrics and pixel offsets. Characters outside `[firstChar, lastChar]`
-     *                                  must have all zeros there, and every glyph must fit into `pixels`.
+     * @param header                    Font header. Height must be `MIN_HEIGHT` to `MAX_HEIGHT`.
+     * @param atlas                     Glyph metrics and pixel offsets. Characters in `[firstChar, lastChar]` must
+     *                                  have metrics that pass `isValidMetrics`, and glyphs that fit into `pixels`.
+     *                                  Characters outside that range must have zero metrics and a zero offset.
      * @param pixels                    Glyph pixel data.
      */
     LodFont(const LodFontHeader &header, const LodFontAtlas &atlas, Blob pixels) : _header(header), _atlas(atlas), _pixels(std::move(pixels)) {
@@ -87,13 +95,25 @@ class LodFont {
         return l._header == r._header && l._atlas == r._atlas && l._pixels.str() == r._pixels.str();
     }
 
+    /**
+     * @param metrics                   Glyph metrics.
+     * @return                          Whether the width is `MIN_GLYPH_WIDTH` to `MAX_GLYPH_WIDTH`, and both spacings
+     *                                  are `MIN_GLYPH_SPACING` to `MAX_GLYPH_SPACING`.
+     */
+    [[nodiscard]] static bool isValidMetrics(const LodFontMetrics &metrics) {
+        return metrics.width >= MIN_GLYPH_WIDTH && metrics.width <= MAX_GLYPH_WIDTH &&
+            metrics.leftSpacing >= MIN_GLYPH_SPACING && metrics.leftSpacing <= MAX_GLYPH_SPACING &&
+            metrics.rightSpacing >= MIN_GLYPH_SPACING && metrics.rightSpacing <= MAX_GLYPH_SPACING;
+    }
+
  private:
     /**
      * @param header                    Font header.
      * @param atlas                     Glyph metrics and pixel offsets.
      * @param pixels                    Glyph pixel data.
-     * @return                          Whether these make a font that's safe to read: a character range within
-     *                                  `[0, 255]`, zeros in the atlas outside it, and every glyph inside `pixels`.
+     * @return                          Whether these make a valid font: a character range within `[0, 255]`,
+     *                                  zero metrics and offsets for the characters outside it, a height and glyph
+     *                                  metrics within the limits above, and every glyph inside `pixels`.
      */
     [[nodiscard]] static bool isValid(const LodFontHeader &header, const LodFontAtlas &atlas, const Blob &pixels);
 
