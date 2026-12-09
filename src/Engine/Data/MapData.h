@@ -13,11 +13,11 @@
  * Monsters that a map's spawn points, rest encounters and evt summons spawn.
  */
 struct MapEncounter {
-    MonsterType monsterType = MONSTER_TYPE_INVALID; // `MONSTER_TYPE_INVALID` if the map has no such encounter.
+    MonsterType monsterType = MONSTER_TYPE_INVALID; // `MONSTER_TYPE_INVALID` if the map has no such encounter or dmonlist.bin lacks its monster.
     int chance = 0; // In [0, 100], chance that a rest encounter is this one.
-    int difficulty = 0; // In [1, 5], higher difficulties roll more tier B and C monsters.
-    int minCount = 0;
-    int maxCount = 0;
+    int difficulty = 0; // In [1, 5] if `monsterType` is set, higher difficulties roll more tier B and C monsters.
+    int minCount = 0; // Range of how many monsters a spawn point with random tiers spawns, and a rest encounter.
+    int maxCount = 0; //
 };
 
 struct MapData {

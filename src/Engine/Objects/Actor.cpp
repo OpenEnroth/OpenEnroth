@@ -70,7 +70,7 @@ static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER
     {2, {{MONSTER_TIER_A, 70}, {MONSTER_TIER_B, 20}, {MONSTER_TIER_C, 10}}},
     {3, {{MONSTER_TIER_A, 50}, {MONSTER_TIER_B, 30}, {MONSTER_TIER_C, 20}}},
     {4, {{MONSTER_TIER_A, 30}, {MONSTER_TIER_B, 40}, {MONSTER_TIER_C, 30}}},
-    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}}, // Vanilla MM7 clamps difficulty to 4 and never uses this row.
+    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}}, // TODO(captainurist): Vanilla MM7 clamps difficulty to 4, so its difficulty 5 encounters roll the row above.
 };
 
 //----- (0042FB5C) --------------------------------------------------------
@@ -4153,11 +4153,8 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     }
 }
 
-/**
- * @param difficulty                    Encounter difficulty, in [1, 5].
- * @return                              Randomly chosen monster tier.
- */
 static MonsterTier rollMonsterTier(int difficulty) {
+    assert(difficulty >= 1 && difficulty <= 5);
     const auto &chances = monsterTierChances[difficulty];
     int roll = grng->random(100);
     for (MonsterTier tier : {MONSTER_TIER_A, MONSTER_TIER_B}) {
