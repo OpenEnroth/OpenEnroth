@@ -63,7 +63,7 @@ static constexpr IndexedArray<int, HOSTILITY_FIRST, HOSTILITY_LAST> _4DF380_host
 };
 
 /**
- * Chance in percent to spawn a monster of each tier, for each encounter difficulty in mapstats.txt.
+ * Indexed by mapstats.txt encounter difficulty.
  */
 static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER_LAST>, 1, 5> monsterTierChances = {
     {1, {{MONSTER_TIER_A, 90}, {MONSTER_TIER_B,  8}, {MONSTER_TIER_C,  2}}},
