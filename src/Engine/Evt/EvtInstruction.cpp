@@ -12,6 +12,7 @@
 #include "Engine/Evt/EvtEnumFunctions.h"
 #include "Engine/Evt/EvtEnums.h"
 #include "Engine/Evt/EvtInstructionFields.h"
+#include "Engine/Evt/LuaIr.h"
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/Engine.h"
@@ -307,24 +308,4 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
         throwBinarySerializationLeftoverDataError(stream.position(), stream.size() - stream.position(), typeid(EvtInstruction).name());
 
     return ir;
-}
-
-std::string luaString(std::string_view text) {
-    std::string result = "\"";
-    for (char c : text) {
-        if (c == '"' || c == '\\') {
-            result += '\\';
-            result += c;
-        } else if (c == '\n') {
-            result += "\\n";
-        } else if (c == '\r') {
-            result += "\\r";
-        } else if (static_cast<unsigned char>(c) < 0x20) {
-            result += fmt::format("\\{:03}", static_cast<int>(c));
-        } else {
-            result += c;
-        }
-    }
-    result += '"';
-    return result;
 }

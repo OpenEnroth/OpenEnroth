@@ -11,6 +11,7 @@
 #include "Engine/Evt/EvtFlowGraph.h"
 #include "Engine/Evt/EvtProgram.h"
 #include "Engine/Evt/EvtStatement.h"
+#include "Engine/Evt/LuaIr.h"
 
 #include "Utility/String/Format.h"
 #include "Utility/Overload.h"

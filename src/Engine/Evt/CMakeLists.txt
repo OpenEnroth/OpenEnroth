@@ -8,6 +8,7 @@ set(ENGINE_EVENTS_SOURCES
         EvtProgram.cpp
         EvtStatement.cpp
         EvtVariables.cpp
+        LuaIr.cpp
         EvtInterpreter.cpp
         Processor.cpp)
 
@@ -19,6 +20,7 @@ set(ENGINE_EVENTS_HEADERS
         EvtProgram.h
         EvtStatement.h
         EvtVariables.h
+        LuaIr.h
         EvtInterpreter.h
         EvtContext.h
         EvtContinuation.h
@@ -35,7 +37,8 @@ if(OE_BUILD_TESTS)
             Tests/EvtDecompiler_ut.cpp
             Tests/EvtInstruction_ut.cpp
             Tests/EvtProgram_ut.cpp
-            Tests/EvtStatement_ut.cpp)
+            Tests/EvtStatement_ut.cpp
+            Tests/LuaIr_ut.cpp)
 
     add_library(test_engine_events OBJECT ${TEST_ENGINE_EVENTS_SOURCES})
     target_link_libraries(test_engine_events PUBLIC testing_unit engine_events)
