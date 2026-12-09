@@ -48,6 +48,8 @@ static SpellFxRenderer *spell_fx_renderer = EngineIocContainer::ResolveSpellFxRe
 static const size_t CAST_SPELL_QUEUE_SIZE = 10;
 static std::array<CastSpellInfo, CAST_SPELL_QUEUE_SIZE> pCastSpellInfo;
 
+static constexpr Duration TARGET_PICK_RECOVERY = 300_ticks; // Charged when a targeted spell's target is picked.
+
 // Recovery time when spell failed because of curse
 static constexpr Duration SPELL_FAILURE_RECOVERY_TIME_ON_CURSE = 100_ticks;
 
@@ -217,6 +219,8 @@ void CastSpellInfoHelpers::castSpell() {
         failureRecoveryTime = recoveryTime * engine->config->gameplay.SpellFailureRecoveryMod.value();
 
         if (isRegularSpell(pCastSpell->uSpellID) && !pPlayer->CanCastSpell(uRequiredMana)) {
+            if (pCastSpell->uSpellID == SPELL_EARTH_TELEKINESIS)
+                pPlayer->SetRecoveryTime(TARGET_PICK_RECOVERY); // spellTargetPicked skips it for Telekinesis.
             spellFailed(pCastSpell, LSTR_NOT_ENOUGH_SPELL_POINTS);
             continue;
         }
@@ -3175,5 +3179,5 @@ void spellTargetPicked(Pid targetPid, int targetCharacterIndex) {
     pCastSpell->targetCharacterIndex = targetCharacterIndex;
     // TODO(Nik-RE-dev): why recovery time is set here?
     if (pCastSpell->uSpellID != SPELL_EARTH_TELEKINESIS) // Telekinesis acts as the active caster and charges recovery after. Vanilla MM7 makes no exception.
-        pParty->pCharacters[pCastSpell->casterCharacterIndex].SetRecoveryTime(300_ticks);
+        pParty->pCharacters[pCastSpell->casterCharacterIndex].SetRecoveryTime(TARGET_PICK_RECOVERY);
 }

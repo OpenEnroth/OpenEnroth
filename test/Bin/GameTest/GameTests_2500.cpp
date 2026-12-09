@@ -1430,6 +1430,44 @@ GAME_TEST(Issues, Issue2786s) {
     EXPECT_EQ(queueHeadTape, tape(Pid::character(0), Pid::character(1)));
 }
 
+GAME_TEST(Issues, Issue2786t) {
+    // A Telekinesis that failed for lack of spell points should cost the same recovery as any targeted spell that fails
+    // that way.
+    std::array<Duration, 2> recoveries;
+    for (bool telekinesis : {false, true}) {
+        test.prepareForNextTest();
+        auto statusTape = tapes.statusBar();
+        auto recoveryTape = charTapes.custom(0, [](const Character &character) { return character.timeToRecovery; });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        Character &caster = pParty->pCharacters[0];
+        caster.setSkillValue(SKILL_EARTH, CombinedSkillValue(1, MASTERY_MASTER)); // Telekinesis needs Master.
+        caster.setSkillValue(SKILL_SPIRIT, CombinedSkillValue(1, MASTERY_NOVICE)); // Bless at Novice targets a character.
+        caster.bHaveSpell[SPELL_EARTH_TELEKINESIS] = true;
+        caster.bHaveSpell[SPELL_SPIRIT_BLESS] = true;
+        caster.mana = 0;
+        game.teleportTo(MAP_ERATHIA, Vec3f(0, 0, 0), 0); // Decorations belong to the loaded map.
+        const LevelDecoration &cauldron = pLevelDecorations[534];
+        game.teleportTo(MAP_ERATHIA, cauldron.vPosition - Vec3f(1000, 0, 0), 0);
+        test.startTaping();
+        if (telekinesis) {
+            game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+            game.pointMouseAtDecoration(534);
+            game.pressAndReleaseButton(BUTTON_LEFT);
+        } else {
+            game.castSpell(0, SPELL_SPIRIT_BLESS);
+            game.tick(); // The portraits become targets on the next frame.
+            game.pressGuiButton("CastSpell_Character2");
+        }
+        game.tick();
+
+        EXPECT_CONTAINS(statusTape, "Not enough spell points");
+        recoveries[telekinesis] = recoveryTape.back();
+    }
+    EXPECT_GT(recoveries[false], 0_ticks);
+    EXPECT_EQ(recoveries[true], recoveries[false]);
+}
+
 GAME_TEST(Issues, Issue2789) {
     // Quickloading while an enchantment spell waited for its target item crashed on the next click on an item.
     test.prepareForNextTest(10, RANDOM_ENGINE_SEQUENTIAL);
