@@ -1489,38 +1489,69 @@ GAME_TEST(Issues, Issue2786u) {
 }
 
 GAME_TEST(Issues, Issue2786v) {
-    // The map should open over a chest opened with Telekinesis, and the spell's recovery should start once it closes.
+    // The map should open over a chest opened with Telekinesis, and the spell's recovery should start once the map
+    // closes.
     std::array<Duration, 2> recoveries;
-    for (bool map : {false, true}) {
+    for (bool openMap : {false, true}) {
         test.prepareForNextTest();
-        auto screenTape = tapes.screen();
-        auto recoveryTape = charTapes.custom(0, [](const Character &character) { return character.timeToRecovery; });
+        auto screenRecoveryTape = tapes.custom([] { return std::pair(current_screen_type, pParty->pCharacters[0].timeToRecovery); });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
+        test.startTaping();
         engine->config->debug.AllMagic.setValue(true);
         pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
         game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
-        test.startTaping();
         game.castSpell(0, SPELL_EARTH_TELEKINESIS);
         game.pointMouseAtFace(3887);
         game.pressAndReleaseButton(BUTTON_LEFT);
         game.tick();
-        if (map) {
+        if (openMap) {
             game.pressAndReleaseKey(PlatformKey::KEY_M);
             game.tick();
         }
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
 
-        if (map) {
-            EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_BOOKS, SCREEN_GAME));
+        recoveries[openMap] = screenRecoveryTape.back().second;
+        if (openMap) {
+            EXPECT_EQ(screenRecoveryTape, tape(std::pair(SCREEN_GAME, 0_ticks), std::pair(SCREEN_SPELL_BOOK, 0_ticks), std::pair(SCREEN_GAME, 0_ticks),
+                                               std::pair(SCREEN_CHEST, 0_ticks), std::pair(SCREEN_BOOKS, 0_ticks), std::pair(SCREEN_GAME, recoveries[false])));
         } else {
-            EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME));
+            EXPECT_EQ(screenRecoveryTape, tape(std::pair(SCREEN_GAME, 0_ticks), std::pair(SCREEN_SPELL_BOOK, 0_ticks), std::pair(SCREEN_GAME, 0_ticks),
+                                               std::pair(SCREEN_CHEST, 0_ticks), std::pair(SCREEN_GAME, recoveries[false])));
+            EXPECT_NE(recoveries[false], 0_ticks);
         }
-        EXPECT_EQ(recoveryTape.size(), 2); // Nothing runs down until the game screen is back.
-        recoveries[map] = recoveryTape.back();
     }
-    EXPECT_EQ(recoveries[true], recoveries[false]);
+}
+
+GAME_TEST(Issues, Issue2786w) {
+    // On a chest opened with Telekinesis, the spellbook should stay shut whoever asks for it, the caster or a dead
+    // character picked on the chest, whose book would open for the caster.
+    for (bool caster : {true, false}) {
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto screenTape = tapes.screen();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        test.startTaping();
+        engine->config->debug.AllMagic.setValue(true);
+        pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
+        pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+        game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
+        game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+        game.pointMouseAtFace(3887);
+        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.tick();
+        if (!caster) {
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+            game.tick();
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_C);
+        game.tick();
+
+        EXPECT_EQ(activeTape, caster ? tape(0) : tape(0, 1));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST));
+    }
 }
 
 GAME_TEST(Issues, Issue2789) {
