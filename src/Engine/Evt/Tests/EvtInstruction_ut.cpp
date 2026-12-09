@@ -118,7 +118,7 @@ UNIT_TEST(EvtInstruction, ScriptCall) {
     EXPECT_EQ(parse(EVENT_SpeakInHouse, {1, 0, 0, 0}).scriptCall(), "evt.EnterHouse(1)");
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).scriptArguments(), "(\"QBits\", 240)");
     EXPECT_EQ(parse(EVENT_SetSnow, {0, 1}).scriptCall(), "evt.SetSnow{EffectId = 0, On = true}");
-    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1}).scriptCall(), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = 1}");
+    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1}).scriptCall(), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}");
     EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).scriptCall(), "evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4}");
 
     // A script should count monster ids from 0, the way an evt file does. Groups are kept as stored.
