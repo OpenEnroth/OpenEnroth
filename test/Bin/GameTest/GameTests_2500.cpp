@@ -1431,30 +1431,29 @@ GAME_TEST(Issues, Issue2786s) {
 }
 
 GAME_TEST(Issues, Issue2786t) {
-    // A Telekinesis that failed for lack of spell points should cost the same recovery as any targeted spell that fails
-    // that way.
-    std::array<Duration, 2> recoveries;
+    // A Telekinesis that fails for lack of spell points should cost the same recovery as any other targeted spell that
+    // fails that way.
     for (bool telekinesis : {false, true}) {
         test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
         auto statusTape = tapes.statusBar();
         auto recoveryTape = charTapes.custom(0, [](const Character &character) { return character.timeToRecovery; });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
-        Character &caster = pParty->pCharacters[0];
-        caster.setSkillValue(SKILL_EARTH, CombinedSkillValue(1, MASTERY_MASTER)); // Telekinesis needs Master.
-        caster.setSkillValue(SKILL_SPIRIT, CombinedSkillValue(1, MASTERY_NOVICE)); // Bless at Novice targets a character.
-        caster.bHaveSpell[SPELL_EARTH_TELEKINESIS] = true;
-        caster.bHaveSpell[SPELL_SPIRIT_BLESS] = true;
-        caster.mana = 0;
-        game.teleportTo(MAP_ERATHIA, Vec3f(0, 0, 0), 0); // Decorations belong to the loaded map.
-        const LevelDecoration &cauldron = pLevelDecorations[534];
-        game.teleportTo(MAP_ERATHIA, cauldron.vPosition - Vec3f(1000, 0, 0), 0);
-        test.startTaping();
+        pParty->pCharacters[0].mana = 0;
         if (telekinesis) {
+            pParty->pCharacters[0].setSkillValue(SKILL_EARTH, CombinedSkillValue(1, MASTERY_MASTER)); // Telekinesis needs Master.
+            pParty->pCharacters[0].bHaveSpell[SPELL_EARTH_TELEKINESIS] = true;
+            game.teleportTo(MAP_ERATHIA, Vec3f(0, 0, 0), 0); // Decorations belong to the loaded map.
+            game.teleportTo(MAP_ERATHIA, pLevelDecorations[534].vPosition - Vec3f(1000, 0, 0), 0); // Facing a cauldron.
+            test.startTaping();
             game.castSpell(0, SPELL_EARTH_TELEKINESIS);
             game.pointMouseAtDecoration(534);
             game.pressAndReleaseButton(BUTTON_LEFT);
         } else {
+            pParty->pCharacters[0].setSkillValue(SKILL_SPIRIT, CombinedSkillValue(1, MASTERY_NOVICE)); // Bless at Novice targets a character.
+            pParty->pCharacters[0].bHaveSpell[SPELL_SPIRIT_BLESS] = true;
+            test.startTaping();
             game.castSpell(0, SPELL_SPIRIT_BLESS);
             game.tick(); // The portraits become targets on the next frame.
             game.pressGuiButton("CastSpell_Character2");
@@ -1462,10 +1461,33 @@ GAME_TEST(Issues, Issue2786t) {
         game.tick();
 
         EXPECT_CONTAINS(statusTape, "Not enough spell points");
-        recoveries[telekinesis] = recoveryTape.back();
+        EXPECT_EQ(activeTape, tape(0, 1));
+        EXPECT_EQ(recoveryTape, tape(0_ticks, 300_ticks)); // What every targeted spell pays when its target is picked.
     }
-    EXPECT_GT(recoveries[false], 0_ticks);
-    EXPECT_EQ(recoveries[true], recoveries[false]);
+}
+
+GAME_TEST(Issues, Issue2786u) {
+    // A Telekinesis that fails to a curse should cost at least the recovery any targeted spell pays when its target is
+    // picked.
+    test.prepareForNextTest(100, RANDOM_ENGINE_SEQUENTIAL); // The curse roll fails.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto statusTape = tapes.statusBar();
+    auto recoveryTape = charTapes.custom(0, [](const Character &character) { return character.timeToRecovery; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.AllMagic.setValue(true);
+    pParty->pCharacters[0].conditions.set(CONDITION_CURSED, pParty->GetPlayingTime());
+    game.teleportTo(MAP_ERATHIA, Vec3f(0, 0, 0), 0); // Decorations belong to the loaded map.
+    game.teleportTo(MAP_ERATHIA, pLevelDecorations[534].vPosition - Vec3f(1000, 0, 0), 0); // Facing a cauldron.
+    test.startTaping();
+    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+    game.pointMouseAtDecoration(534);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_CONTAINS(statusTape, "Spell failed");
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(recoveryTape, tape(0_ticks, 300_ticks)); // What every targeted spell pays when its target is picked.
 }
 
 GAME_TEST(Issues, Issue2789) {

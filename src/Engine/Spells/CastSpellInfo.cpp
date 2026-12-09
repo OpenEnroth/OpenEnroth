@@ -48,7 +48,7 @@ static SpellFxRenderer *spell_fx_renderer = EngineIocContainer::ResolveSpellFxRe
 static const size_t CAST_SPELL_QUEUE_SIZE = 10;
 static std::array<CastSpellInfo, CAST_SPELL_QUEUE_SIZE> pCastSpellInfo;
 
-static constexpr Duration TARGET_PICK_RECOVERY = 300_ticks; // Charged when a targeted spell's target is picked.
+static constexpr Duration TARGET_PICK_RECOVERY = 300_ticks;
 
 // Recovery time when spell failed because of curse
 static constexpr Duration SPELL_FAILURE_RECOVERY_TIME_ON_CURSE = 100_ticks;
@@ -80,6 +80,8 @@ static void initSpellSprite(SpriteObject *spritePtr,
  * Notify that spell casting failed.
  */
 static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
+    if (pCastSpell->uSpellID == SPELL_EARTH_TELEKINESIS)
+        pParty->pCharacters[pCastSpell->casterCharacterIndex].SetRecoveryTime(TARGET_PICK_RECOVERY); // spellTargetPicked skips it for Telekinesis.
     engine->_statusBar->setEvent(error_str_id);
     pAudioPlayer->playUISound(SOUND_spellfail0201);
     pCastSpell->uSpellID = SPELL_NONE;
@@ -219,8 +221,6 @@ void CastSpellInfoHelpers::castSpell() {
         failureRecoveryTime = recoveryTime * engine->config->gameplay.SpellFailureRecoveryMod.value();
 
         if (isRegularSpell(pCastSpell->uSpellID) && !pPlayer->CanCastSpell(uRequiredMana)) {
-            if (pCastSpell->uSpellID == SPELL_EARTH_TELEKINESIS)
-                pPlayer->SetRecoveryTime(TARGET_PICK_RECOVERY); // spellTargetPicked skips it for Telekinesis.
             spellFailed(pCastSpell, LSTR_NOT_ENOUGH_SPELL_POINTS);
             continue;
         }
