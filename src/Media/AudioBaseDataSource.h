@@ -25,13 +25,6 @@ class AudioBaseDataSource : public IAudioDataSource {
     virtual float GetDuration() override;
 
  private:
-    /**
-     * Reads the next packet and queues the audio it decodes to. A packet from another stream queues nothing, a packet
-     * the decoder rejects queues only the audio decoded before the error, and frames with a channel count other than
-     * the one the source was opened with are dropped.
-     *
-     * @return                          Whether a packet was read, `false` at the end of the stream.
-     */
     bool decodeNextPacket();
 
  protected:
