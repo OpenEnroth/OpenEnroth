@@ -77,7 +77,11 @@ static void initSpellSprite(SpriteObject *spritePtr,
 }
 
 /**
- * Notify that spell casting failed.
+ * Reports a failed cast on the status bar and drops it from the queue. A failed Telekinesis also costs its caster the
+ * recovery that other targeted spells pay when their target is picked.
+ *
+ * @param pCastSpell                    Queued cast that failed.
+ * @param error_str_id                  Message to show on the status bar.
  */
 static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
     if (pCastSpell->uSpellID == SPELL_EARTH_TELEKINESIS)
