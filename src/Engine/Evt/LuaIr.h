@@ -3,7 +3,8 @@
 #include <initializer_list>
 #include <string>
 #include <string_view>
-#include <vector>
+
+#include "Utility/SmallVector.h"
 
 /**
  * What a node of a Lua tree is. The comments say what the children of a node are, in order.
@@ -62,19 +63,14 @@ struct LuaIrNode {
 };
 
 /**
- * Lua code as a tree. All nodes of a tree sit in one array and all their text in one string, so a tree takes a few
- * allocations however many nodes it has.
+ * Lua code as a tree. All nodes of a tree sit in one array and all their text in one buffer. Both have room for a
+ * small tree inside the object, so the call of one evt command takes no allocation, and a big tree takes a few.
  *
  * Every function that makes a node returns its index. A node goes into one parent and only once.
  */
 class LuaIr {
  public:
     static constexpr int NONE = -1;
-
-    LuaIr() {
-        _nodes.reserve(48); // Enough for a call with its arguments.
-        _text.reserve(128);
-    }
 
     int boolean(bool value);
     int number(double value);
@@ -141,8 +137,14 @@ class LuaIr {
 
     /**
      * @param root                      Node to print.
-     * @return                          Its code. A block comes out as its lines, and anything else as an expression,
-     *                                  with no line end after it.
+     * @param[out] result               String to add its code to. A block comes out as its lines, and anything else
+     *                                  as an expression, with no line end after it.
+     */
+    void print(int root, std::string &result) const;
+
+    /**
+     * @param root                      Node to print.
+     * @return                          Its code, see `print`.
      */
     std::string toString(int root) const;
 
@@ -151,8 +153,8 @@ class LuaIr {
     int addText(LuaIrKind kind, std::string_view text);
 
  private:
-    std::vector<LuaIrNode> _nodes;
-    std::string _text;
+    gch::small_vector<LuaIrNode, 48> _nodes; // 48 are enough for a call with nine arguments.
+    gch::small_vector<char, 128> _text;
 };
 
 /**

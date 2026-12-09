@@ -230,7 +230,8 @@ std::string EvtInstruction::toString(EvtSource source) const {
     if (!isKnown)
         return fmt::format("{}: UNPROCESSED/{}", step, commandName(opcode));
 
-    std::string result = fmt::format("{}: {}", step, lua.toString(lua.call(luaCommand(lua, opcode), {fields})));
+    std::string result = fmt::format("{}: ", step);
+    lua.print(lua.call(luaCommand(lua, opcode), {fields}), result);
     if (std::string text = referencedText(*this, source); !text.empty())
         result += fmt::format("  -- {}", luaString(text));
     return result;

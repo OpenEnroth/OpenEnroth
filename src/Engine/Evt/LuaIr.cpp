@@ -531,17 +531,23 @@ void LuaIr::append(int parent, int child) {
 std::string_view LuaIr::text(int index) const {
     const LuaIrNode &node = _nodes[index];
     assert(node.kind == LUA_IR_STRING || node.kind == LUA_IR_NAME || node.kind == LUA_IR_GOTO || node.kind == LUA_IR_LABEL);
-    return std::string_view(_text).substr(node.data.text.offset, node.data.text.size);
+    return std::string_view(_text.data() + node.data.text.offset, node.data.text.size);
 }
 
-std::string LuaIr::toString(int root) const {
-    std::string result;
+void LuaIr::print(int root, std::string &result) const {
+    result.reserve(result.size() + _text.size() + 8 * _nodes.size()); // A guess that is close enough to save most of the regrowth.
+
     Printer printer(*this, result);
     if (_nodes[root].kind == LUA_IR_BLOCK) {
         printer.printBlock(root, 0);
     } else {
         printer.printExpression(root, 0);
     }
+}
+
+std::string LuaIr::toString(int root) const {
+    std::string result;
+    print(root, result);
     return result;
 }
 
@@ -556,7 +562,7 @@ int LuaIr::add(LuaIrKind kind, std::initializer_list<int> children) {
 int LuaIr::addText(LuaIrKind kind, std::string_view text) {
     int result = add(kind);
     _nodes[result].data.text = {static_cast<int>(_text.size()), static_cast<int>(text.size())};
-    _text += text;
+    _text.insert(_text.end(), text.begin(), text.end());
     return result;
 }
 
