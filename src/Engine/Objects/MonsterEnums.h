@@ -421,7 +421,10 @@ using enum MonsterType;
 enum class MonsterTier {
     MONSTER_TIER_A,
     MONSTER_TIER_B,
-    MONSTER_TIER_C
+    MONSTER_TIER_C,
+
+    MONSTER_TIER_FIRST = MONSTER_TIER_A,
+    MONSTER_TIER_LAST = MONSTER_TIER_C
 };
 using enum MonsterTier;
 

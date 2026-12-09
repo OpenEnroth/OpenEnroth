@@ -1,10 +1,14 @@
 #include "MapTable.h"
 
+#include <algorithm>
 #include <cassert>
 #include <array>
 #include <map>
 #include <string>
 
+#include "Engine/Tables/MonsterTable.h"
+
+#include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/MapAccess.h"
@@ -15,7 +19,7 @@
 
 MapTable *pMapTable;
 
-void MapTable::Initialize(const Blob &mapStats) {
+void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable) {
     // mapstats.txt table structure: map id | name (localized) | file name | ... |
     //                               map designer (set only in mm6, not used) | dev notes | parent map (not used).
     static const std::map<std::string, uint8_t, ascii::NoCaseLess> eaxEnvMap = {
@@ -47,7 +51,7 @@ void MapTable::Initialize(const Blob &mapStats) {
         {"PSYCHOTIC", 25},
     };
 
-    auto parseRange = [](std::string_view s, uint8_t *minOut, uint8_t *maxOut) {
+    auto parseRange = [](std::string_view s, int *minOut, int *maxOut) {
         // Range cells can have leading whitespace (e.g. " 2-5"), so trim before each fromString.
         auto dash = s.find('-');
         if (dash == std::string_view::npos) {
@@ -57,6 +61,37 @@ void MapTable::Initialize(const Blob &mapStats) {
             *minOut = fromString<int>(trim(s.substr(0, dash)));
             *maxOut = fromString<int>(trim(s.substr(dash + 1)));
         }
+    };
+
+    auto parseEncounter = [&](std::string_view mapFileName, std::string_view chance, std::string_view monsterName,
+                              std::string_view difficulty, std::string_view countRange) {
+        MapEncounter result;
+
+        std::string name = unquote(monsterName);
+        if (name != "0") // mapstats.txt writes "0" for a missing encounter.
+            result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): MM8's mapless rows 62 to 73 and 75 and MM6's Hive name monsters their dmonlist.bin lacks.
+
+        result.chance = fromString<int>(chance);
+
+        result.difficulty = fromString<int>(difficulty);
+        if (result.monsterType != MONSTER_TYPE_INVALID && (result.difficulty < 1 || result.difficulty > 5)) {
+            int clamped = std::clamp(result.difficulty, 1, 5);
+            MM_WARNING("Encounter '{}' on map '{}' has difficulty {}, expected 1 to 5, using {}", name, mapFileName,
+                       result.difficulty, clamped);
+            result.difficulty = clamped;
+        }
+
+        parseRange(countRange, &result.minCount, &result.maxCount); // TODO(captainurist): A max below the min asserts when a spawn point rolls its count.
+        int minCount = std::clamp(result.minCount, 0, 255);
+        int maxCount = std::clamp(result.maxCount, 0, 255);
+        if (minCount != result.minCount || maxCount != result.maxCount) {
+            MM_WARNING("Encounter '{}' on map '{}' has count range {}-{}, expected 0 to 255, using {}-{}", name,
+                       mapFileName, result.minCount, result.maxCount, minCount, maxCount);
+            result.minCount = minCount;
+            result.maxCount = maxCount;
+        }
+
+        return result;
     };
 
     for (std::string_view line : split(mapStats.str()).by("\r\n").drop(3).skip("")) {
@@ -75,18 +110,9 @@ void MapTable::Initialize(const Blob &mapStats) {
         info.trapDamageD20DiceCount = fromString<int>(tokens[10]);
         info.mapTreasureLevel = static_cast<MapTreasureLevel>(fromString<int>(tokens[11]));
         info.encounterChance = fromString<int>(tokens[12]);
-        info.encounter1Chance = fromString<int>(tokens[13]);
-        info.encounter2Chance = fromString<int>(tokens[14]);
-        info.encounter3Chance = fromString<int>(tokens[15]);
-        info.encounter1MonsterInternalName = unquote(tokens[16]);
-        info.Dif_M1 = fromString<int>(tokens[18]);
-        parseRange(tokens[19], &info.encounter1MinCount, &info.encounter1MaxCount);
-        info.encounter2MonsterInternalName = unquote(tokens[20]);
-        info.Dif_M2 = fromString<int>(tokens[22]);
-        parseRange(tokens[23], &info.encounter2MinCount, &info.encounter2MaxCount);
-        info.encounter3MonsterInternalName = unquote(tokens[24]);
-        info.Dif_M3 = fromString<int>(tokens[26]);
-        parseRange(tokens[27], &info.encounter3MinCount, &info.encounter3MaxCount);
+        info.encounters[0] = parseEncounter(info.fileName, tokens[13], tokens[16], tokens[18], tokens[19]);
+        info.encounters[1] = parseEncounter(info.fileName, tokens[14], tokens[20], tokens[22], tokens[23]);
+        info.encounters[2] = parseEncounter(info.fileName, tokens[15], tokens[24], tokens[26], tokens[27]);
         info.musicId = static_cast<MusicId>(fromString<int>(tokens[28]));
         info.uEAXEnv = valueOr(eaxEnvMap, std::string(tokens[29]), 26);
     }
