@@ -59,17 +59,6 @@ class LodFont {
         assert(isValid(_header, _atlas, _pixels));
     }
 
-    /**
-     * @param metrics                   Glyph metrics.
-     * @return                          Whether the width is `MIN_GLYPH_WIDTH` to `MAX_GLYPH_WIDTH`, and both spacings
-     *                                  are `MIN_GLYPH_SPACING` to `MAX_GLYPH_SPACING`.
-     */
-    [[nodiscard]] static bool isValidMetrics(const LodFontMetrics &metrics) {
-        return metrics.width >= MIN_GLYPH_WIDTH && metrics.width <= MAX_GLYPH_WIDTH &&
-            metrics.leftSpacing >= MIN_GLYPH_SPACING && metrics.leftSpacing <= MAX_GLYPH_SPACING &&
-            metrics.rightSpacing >= MIN_GLYPH_SPACING && metrics.rightSpacing <= MAX_GLYPH_SPACING;
-    }
-
     [[nodiscard]] int height() const {
         return _header.fontHeight;
     }
@@ -104,6 +93,17 @@ class LodFont {
 
     [[nodiscard]] friend bool operator==(const LodFont &l, const LodFont &r) {
         return l._header == r._header && l._atlas == r._atlas && l._pixels.str() == r._pixels.str();
+    }
+
+    /**
+     * @param metrics                   Glyph metrics.
+     * @return                          Whether the width is `MIN_GLYPH_WIDTH` to `MAX_GLYPH_WIDTH`, and both spacings
+     *                                  are `MIN_GLYPH_SPACING` to `MAX_GLYPH_SPACING`.
+     */
+    [[nodiscard]] static bool isValidMetrics(const LodFontMetrics &metrics) {
+        return metrics.width >= MIN_GLYPH_WIDTH && metrics.width <= MAX_GLYPH_WIDTH &&
+            metrics.leftSpacing >= MIN_GLYPH_SPACING && metrics.leftSpacing <= MAX_GLYPH_SPACING &&
+            metrics.rightSpacing >= MIN_GLYPH_SPACING && metrics.rightSpacing <= MAX_GLYPH_SPACING;
     }
 
  private:
