@@ -205,9 +205,7 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
     } else if (mode == SOUND_MODE_NON_RESETTABLE) {
         result = _regularSoundPool.playUniqueSoundId(sample, si->dataSource, eSoundID);
     } else if (mode == SOUND_MODE_WALKING) {
-        if (_currentWalkingSample)
-            _currentWalkingSample->Stop();
-        _currentWalkingSample = nullptr;
+        stopWalkingSounds();
         if (sample->Open(si->dataSource)) {
             _currentWalkingSample = sample;
             _currentWalkingSample->Play();

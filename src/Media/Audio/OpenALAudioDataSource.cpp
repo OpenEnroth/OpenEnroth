@@ -74,10 +74,7 @@ bool OpenALAudioDataSource::Open() {
 
     _baseDataSource->Close();
 
-    if (_buffers.empty())
-        return false;
-
-    return result;
+    return result && !_buffers.empty();
 }
 
 void OpenALAudioDataSource::Close() {
