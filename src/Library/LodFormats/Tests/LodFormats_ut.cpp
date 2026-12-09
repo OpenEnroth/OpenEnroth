@@ -72,7 +72,8 @@ static LodFontHeader_MM6 fontHeaderMm6(uint8_t firstChar, uint8_t lastChar) {
     return result;
 }
 
-static Blob fontEntryMm6(const LodFontHeader_MM6 &header, const LodFontAtlas_MM6 &atlas, const Blob &pixels = Blob()) {
+static Blob serializeFontMm6(const LodFontHeader_MM6 &header, const LodFontAtlas_MM6 &atlas,
+                             const Blob &pixels = Blob()) {
     Blob result;
     BlobOutputStream stream(&result);
     serialize(header, &stream);
@@ -253,7 +254,7 @@ UNIT_TEST(LodFormats, FontMm6_NegativeSpacing) {
         for (LodFontMetrics_MM6 metrics : {LodFontMetrics_MM6{spacing, 1, 0}, LodFontMetrics_MM6{0, 1, spacing}}) {
             LodFontAtlas_MM6 atlas = {};
             atlas.metrics['A'] = metrics;
-            EXPECT_EQ(lod::detectFontMm6(fontEntryMm6(header, atlas)), spacing == LodFont::MIN_GLYPH_SPACING);
+            EXPECT_EQ(lod::detectFontMm6(serializeFontMm6(header, atlas)), spacing == LodFont::MIN_GLYPH_SPACING);
         }
     }
 }
@@ -266,7 +267,7 @@ UNIT_TEST(LodFormats, FontMm6_InvalidMetricsPastDetection) {
         for (int c = 'A'; c <= 'Z'; c++)
             atlas.metrics[c].width = 1; // All glyphs share one image at offset 0.
         atlas.metrics['Z'].leftSpacing = spacing;
-        Blob entry = fontEntryMm6(header, atlas, Blob::fromString(std::string(header.height, '\0')));
+        Blob entry = serializeFontMm6(header, atlas, Blob::fromString(std::string(header.height, '\0')));
 
         EXPECT_TRUE(lod::detectFontMm6(entry));
         if (spacing == LodFont::MIN_GLYPH_SPACING) {
