@@ -1440,20 +1440,19 @@ GAME_TEST(Issues, Issue2786t) {
         auto recoveryTape = charTapes.custom(0, [](const Character &character) { return character.timeToRecovery; });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
+        test.startTaping();
         pParty->pCharacters[0].mana = 0;
         if (telekinesis) {
             pParty->pCharacters[0].setSkillValue(SKILL_EARTH, CombinedSkillValue(1, MASTERY_MASTER)); // Telekinesis needs Master.
             pParty->pCharacters[0].bHaveSpell[SPELL_EARTH_TELEKINESIS] = true;
             game.teleportTo(MAP_ERATHIA, Vec3f(0, 0, 0), 0); // Decorations belong to the loaded map.
             game.teleportTo(MAP_ERATHIA, pLevelDecorations[534].vPosition - Vec3f(1000, 0, 0), 0); // Facing a cauldron.
-            test.startTaping();
             game.castSpell(0, SPELL_EARTH_TELEKINESIS);
             game.pointMouseAtDecoration(534);
             game.pressAndReleaseButton(BUTTON_LEFT);
         } else {
             pParty->pCharacters[0].setSkillValue(SKILL_SPIRIT, CombinedSkillValue(1, MASTERY_NOVICE)); // Bless at Novice targets a character.
             pParty->pCharacters[0].bHaveSpell[SPELL_SPIRIT_BLESS] = true;
-            test.startTaping();
             game.castSpell(0, SPELL_SPIRIT_BLESS);
             game.tick(); // The portraits become targets on the next frame.
             game.pressGuiButton("CastSpell_Character2");
@@ -1467,19 +1466,18 @@ GAME_TEST(Issues, Issue2786t) {
 }
 
 GAME_TEST(Issues, Issue2786u) {
-    // A Telekinesis that fails to a curse should cost at least the recovery any targeted spell pays when its target is
-    // picked.
+    // A Telekinesis that fails the curse roll should cost the same recovery as any other targeted spell that fails it.
     test.prepareForNextTest(100, RANDOM_ENGINE_SEQUENTIAL); // The curse roll fails.
     auto activeTape = tapes.activeCharacterIndex();
     auto statusTape = tapes.statusBar();
     auto recoveryTape = charTapes.custom(0, [](const Character &character) { return character.timeToRecovery; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
+    test.startTaping();
     engine->config->debug.AllMagic.setValue(true);
     pParty->pCharacters[0].conditions.set(CONDITION_CURSED, pParty->GetPlayingTime());
     game.teleportTo(MAP_ERATHIA, Vec3f(0, 0, 0), 0); // Decorations belong to the loaded map.
     game.teleportTo(MAP_ERATHIA, pLevelDecorations[534].vPosition - Vec3f(1000, 0, 0), 0); // Facing a cauldron.
-    test.startTaping();
     game.castSpell(0, SPELL_EARTH_TELEKINESIS);
     game.pointMouseAtDecoration(534);
     game.pressAndReleaseButton(BUTTON_LEFT);
