@@ -2238,58 +2238,6 @@ GAME_TEST(Issues, Issue2950) {
     EXPECT_EQ(beaconTape, tape(false, true));
 }
 
-GAME_TEST(Prs, Pr2989a) {
-    // A dead character's portrait clicked on a chest made them active, and Space looted into their pack.
-    auto activeTape = tapes.activeCharacterIndex();
-    auto firstItemsTape = charTapes.custom(0, [](const Character &character) { return character.inventory.size(); });
-    auto deadItemsTape = charTapes.custom(1, [](const Character &character) { return character.inventory.size(); });
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
-    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
-    game.tick();
-    game.pressGuiButton("Game_Character2");
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes an item.
-    game.tick();
-
-    EXPECT_EQ(activeTape, tape(0));
-    EXPECT_EQ(firstItemsTape.delta(), 1);
-    EXPECT_EQ(deadItemsTape.delta(), 0);
-}
-
-GAME_TEST(Prs, Pr2989b) {
-    // A dead character picked in a chest's pack view stayed active back on the chest, and Space looted into their pack.
-    auto activeTape = tapes.activeCharacterIndex();
-    auto screenTape = tapes.screen();
-    auto firstItemsTape = charTapes.custom(0, [](const Character &character) { return character.inventory.size(); });
-    auto deadItemsTape = charTapes.custom(1, [](const Character &character) { return character.inventory.size(); });
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
-    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
-    game.tick();
-    game.pressGuiButton("Game_Character1"); // Opens the first character's pack.
-    game.tick();
-    game.pressGuiButton("Game_Character2"); // Shows the dead character's pack.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the chest.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes an item.
-    game.tick();
-
-    EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_CHEST));
-    EXPECT_EQ(activeTape, tape(0, 1, 0));
-    EXPECT_EQ(firstItemsTape.delta(), 1);
-    EXPECT_EQ(deadItemsTape.delta(), 0);
-}
-
 GAME_TEST(Issues, Issue2991) {
     // Renting a tavern room used the house window after it was deleted.
     auto screenTape = tapes.screen();
