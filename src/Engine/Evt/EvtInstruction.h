@@ -16,6 +16,7 @@
 #include "Engine/Data/SoundEnums.h"
 
 class InputStream;
+class LuaIr;
 
 class EvtInstruction {
  public:
@@ -32,17 +33,18 @@ class EvtInstruction {
     std::string toString(EvtSource source) const;
 
     /**
+     * @param[in,out] lua               Tree to add the call to.
      * @return                          The instruction as a call of its command in a script, with MMExtension's
      *                                  names, e.g. `evt.Cmp("QBits", 240)`. The steps that the instruction can jump
      *                                  to aren't a part of it.
      */
-    std::string scriptCall() const;
+    int scriptCall(LuaIr &lua) const;
 
     /**
-     * @return                          The arguments of `scriptCall()` with their brackets, e.g. `("QBits", 240)` or
-     *                                  `{Id = 5, State = 2}`.
+     * @param[in,out] lua               Tree that holds the call.
+     * @param call                      Call to add the arguments of `scriptCall()` to.
      */
-    std::string scriptArguments() const;
+    void addScriptArguments(LuaIr &lua, int call) const;
 
     /**
      * @return                          When the timer fires. The instruction must be an `OnTimer` or an `OnLongTimer`.

@@ -71,6 +71,11 @@ class LuaIr {
  public:
     static constexpr int NONE = -1;
 
+    LuaIr() {
+        _nodes.reserve(48); // Enough for a call with its arguments.
+        _text.reserve(128);
+    }
+
     int boolean(bool value);
     int number(double value);
     int hexNumber(double value);

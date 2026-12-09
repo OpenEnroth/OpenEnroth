@@ -124,16 +124,21 @@ class FunctionPrinter {
      * @return                          The statement, or the condition if the instruction is one.
      */
     static std::string callText(const EvtInstruction &ir) {
-        switch (ir.opcode) {
-        case EVENT_SetCanShowDialogItem:
+        if (ir.opcode == EVENT_SetCanShowDialogItem)
             return fmt::format("visible = {}", ir.data.can_show_npc_dialogue ? "true" : "false");
-        case EVENT_OnCanShowDialogItemCmp: // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
-            return fmt::format("evt.All.Cmp{}", ir.scriptArguments());
-        case EVENT_CanShowTopic_IsActorKilled:
-            return fmt::format("evt.CheckMonstersKilled{}", ir.scriptArguments());
-        default:
-            return ir.scriptCall();
+
+        LuaIr lua;
+        int call = LuaIr::NONE;
+        if (ir.opcode == EVENT_OnCanShowDialogItemCmp) { // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
+            call = lua.call(lua.path({"evt", "All", "Cmp"}));
+            ir.addScriptArguments(lua, call);
+        } else if (ir.opcode == EVENT_CanShowTopic_IsActorKilled) {
+            call = lua.call(lua.path({"evt", "CheckMonstersKilled"}));
+            ir.addScriptArguments(lua, call);
+        } else {
+            call = ir.scriptCall(lua);
         }
+        return lua.toString(call);
     }
 
     std::string labelName(int instruction) const {
