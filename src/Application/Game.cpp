@@ -291,8 +291,6 @@ bool IsWindowSwitchable() {
         || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION) {
         return false;
     }
-    if (std::ranges::any_of(pParty->pCharacters, [](const Character &character) { return character.owedRecovery > 0_ticks; }))
-        return false; // A screen opened by Telekinesis closes back to the game screen, where its recovery starts.
     return true;
 }
 
@@ -1262,7 +1260,7 @@ void Game::processQueuedMessages() {
                 } else {
                     engine->_messageQueue->clear();
                     if (pParty->hasActiveCharacter()) {
-                        if (!pParty->activeCharacter().timeToRecovery) {
+                        if (!pParty->activeCharacter().timeToRecovery && !pParty->activeCharacter().owedRecovery) {
                             // toggle
                             if (current_screen_type == SCREEN_SPELL_BOOK) {
                                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
