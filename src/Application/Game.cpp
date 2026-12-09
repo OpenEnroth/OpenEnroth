@@ -1119,9 +1119,9 @@ void Game::processQueuedMessages() {
                         int encRand = grng->random(100) + 1;
                         int encIndex = 0; // 1-3 index for which monster to spawn
 
-                        if (encRand <= mapData->encounter1Chance) {
+                        if (encRand <= mapData->encounters[0].chance) {
                             encIndex = 1;
-                        } else if (encRand <= (mapData->encounter1Chance + mapData->encounter2Chance)) {
+                        } else if (encRand <= mapData->encounters[0].chance + mapData->encounters[1].chance) {
                             encIndex = 2;
                         } else {
                             encIndex = 3;

@@ -233,14 +233,6 @@ MonsterSpecialAttack ParseSpecialAttack(std::string_view spec_att_str) {
     return SPECIAL_ATTACK_NONE;
 }
 
-//----- (004563FF) --------------------------------------------------------
-MonsterId MonsterStats::FindMonsterByInternalName(std::string_view internalName) {
-    for (MonsterId i : infos.indices())
-        if (!infos[i].name.empty() && ascii::noCaseEquals(infos[i].internalName, internalName))
-            return i;
-    return MONSTER_INVALID;
-}
-
 //----- (00454F4E) --------------------------------------------------------
 void MonsterStats::InitializePlacements(const Blob &placements) {
     // placemon.txt table structure: index | name (localized).
