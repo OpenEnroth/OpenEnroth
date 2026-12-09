@@ -153,15 +153,15 @@ bool AudioBaseDataSource::decodeNextPacket() {
         if (frame->ch_layout.nb_channels != _channelCount)
             continue; // The converter only takes the channel count it was built for, and an mp3 can switch mid-stream.
 
-        size_t tmp_size = frame->nb_samples * _channelCount * 2;
-        std::unique_ptr<void, FreeDeleter> tmp_buf(malloc(tmp_size));
-        uint8_t *dst_channels[8] = { static_cast<uint8_t *>(tmp_buf.get()) };
-        int got_samples = swr_convert(
-            pConverter, dst_channels, frame->nb_samples,
+        size_t bufferSize = frame->nb_samples * _channelCount * 2;
+        std::unique_ptr<void, FreeDeleter> buffer(malloc(bufferSize));
+        uint8_t *outputPlanes[8] = { static_cast<uint8_t *>(buffer.get()) };
+        int convertedSamples = swr_convert(
+            pConverter, outputPlanes, frame->nb_samples,
             (const uint8_t **)frame->extended_data, frame->nb_samples);
 
-        if (got_samples > 0)
-            queue.push(Blob::fromMalloc(std::move(tmp_buf), tmp_size));
+        if (convertedSamples > 0)
+            queue.push(Blob::fromMalloc(std::move(buffer), bufferSize));
     }
 
     return true;
