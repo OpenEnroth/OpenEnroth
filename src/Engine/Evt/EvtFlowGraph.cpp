@@ -11,10 +11,10 @@
 
 static constexpr int END = EvtFlowGraph::END;
 
-static bool hasJumpStep(const EvtInstruction &ir) {
+static bool hasJumpTarget(const EvtInstruction &ir) {
     bool result = false;
-    visitEvtFields(ir, [&]<class Wire>(std::type_identity<Wire>, const char *, const auto *, auto &&, auto &&) {
-        result = result || std::is_same_v<Wire, EvtJumpStep>;
+    visitEvtFields(ir, [&](auto, const char *, const auto *member, auto &&, auto &&) {
+        result = result || ir.isJumpTarget(member);
     });
     return result;
 }
@@ -139,7 +139,7 @@ EvtInstructionKind evtInstructionKind(const EvtInstruction &ir, EvtRunMode mode)
     case EVENT_CanShowTopic_IsActorKilled:
         return EVT_INSTRUCTION_NOP;
     default:
-        assert(!hasJumpStep(ir));
+        assert(!hasJumpTarget(ir));
         return EVT_INSTRUCTION_ACTION;
     }
 }

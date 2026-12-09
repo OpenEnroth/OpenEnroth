@@ -7,21 +7,12 @@
 
 #include "Engine/Evt/EvtInstruction.h"
 
-#include "Library/Binary/BinaryFwd.h"
-
 #include "Utility/Overload.h"
-
-/**
- * A step that an instruction can jump to, as an evt record stores it.
- */
-enum class EvtJumpStep : uint8_t {};
-MM_DECLARE_MEMCOPY_SERIALIZABLE(EvtJumpStep)
 
 /**
  * Walks the fields of an instruction in the order that an evt record stores them, after the step and the opcode, and
  * calls `visitor(type, name, member, toMember, toScript)` for each field:
- * - `type` is a `std::type_identity` of what the record stores. A string ends with a zero there, and a step that the
- *   instruction can jump to is an `EvtJumpStep`.
+ * - `type` is a `std::type_identity` of what the record stores. A string ends with a zero there.
  * - `name` is MMExtension's name of the field, as a `const char *`.
  * - `member` is a pointer to the member that holds the field.
  * - `toMember` takes what the record stores and returns what goes into the member. It's `std::identity` for most
@@ -41,7 +32,6 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
     constexpr std::type_identity<uint16_t> u16;
     constexpr std::type_identity<uint32_t> u32;
     constexpr std::type_identity<std::string> str;
-    constexpr std::type_identity<EvtJumpStep> jmp;
 
     auto fld = overload(
         [&](auto type, const char *name, auto *member) {
@@ -127,7 +117,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
     case EVENT_OnCanShowDialogItemCmp:
         fld(u16, "VarNum", &data.variable_descr.type);
         fld(u32, "Value", &data.variable_descr.value);
-        fld(jmp, "jump", &ir.target_step);
+        fld(u8, "jump", &ir.target_step);
         return true;
     case EVENT_ChangeDoorState:
         fld(u8, "Id", &data.door_descr.door_id);
@@ -176,12 +166,12 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u8, "On", &data.actor_flag_descr.is_set);
         return true;
     case EVENT_RandomGoTo:
-        fld(jmp, "jumpA", &data.random_goto_descr.random_goto[0]);
-        fld(jmp, "jumpB", &data.random_goto_descr.random_goto[1]);
-        fld(jmp, "jumpC", &data.random_goto_descr.random_goto[2]);
-        fld(jmp, "jumpD", &data.random_goto_descr.random_goto[3]);
-        fld(jmp, "jumpE", &data.random_goto_descr.random_goto[4]);
-        fld(jmp, "jumpF", &data.random_goto_descr.random_goto[5]);
+        fld(u8, "jumpA", &data.random_goto_descr.random_goto[0]);
+        fld(u8, "jumpB", &data.random_goto_descr.random_goto[1]);
+        fld(u8, "jumpC", &data.random_goto_descr.random_goto[2]);
+        fld(u8, "jumpD", &data.random_goto_descr.random_goto[3]);
+        fld(u8, "jumpE", &data.random_goto_descr.random_goto[4]);
+        fld(u8, "jumpF", &data.random_goto_descr.random_goto[5]);
         return true;
     case EVENT_InputString: // TODO(yoctozepto): not present in used MM7 data, likely present in MM8 (e.g., Escaton's riddles)
         fld(u32, "Question", &data.text_id);
@@ -221,7 +211,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u8, "Player", &ir.who);
         return true;
     case EVENT_Jmp:
-        fld(jmp, "jump", &ir.target_step);
+        fld(u8, "jump", &ir.target_step);
         return true;
     case EVENT_OnMapReload:
     case EVENT_OnMapLeave:
@@ -253,7 +243,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
             return mastery == MASTERY_NONE ? MASTERY_NOVICE : mastery; // A script passes novice for any mastery.
         });
         fld(u32, "Level", &data.check_skill_descr.skill_level);
-        fld(jmp, "jump", &ir.target_step);
+        fld(u8, "jump", &ir.target_step);
         return true;
     case EVENT_SetCanShowDialogItem:
         fld(u8, "Visible", &data.can_show_npc_dialogue);
@@ -285,11 +275,11 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
             return data.actor_descr.policy == KILL_CHECK_MONSTERID ? id - 1 : id;
         });
         fld(u8, "Count", &data.actor_descr.num);
-        fld(jmp, "jump", &ir.target_step);
+        fld(u8, "jump", &ir.target_step);
         return true;
     case EVENT_CheckSeason:
         fld(u8, "Season", &data.season);
-        fld(jmp, "jump", &ir.target_step);
+        fld(u8, "jump", &ir.target_step);
         return true;
     case EVENT_ToggleActorGroupFlag:
         fld(u32, "NPCGroup", &data.actor_flag_descr.id);

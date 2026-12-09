@@ -226,7 +226,10 @@ std::string EvtInstruction::scriptArguments() const {
     int count = 0;
     bool takesVariable = false;
     bool isKnown = visitEvtFields(*this, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
-        if constexpr (!std::is_void_v<Member> && !std::is_same_v<Wire, EvtJumpStep>) {
+        if constexpr (!std::is_void_v<Member>) {
+            if (isJumpTarget(member))
+                return;
+
             std::string value = toLua(toScript(*member));
             positional += fmt::format("{}{}", count ? ", " : "", value);
             named += fmt::format("{}{} = {}", count ? ", " : "", fieldName, value);
@@ -255,6 +258,12 @@ EvtTimerType EvtInstruction::timerType() const {
     if (data.timer_descr.is_weekly)
         return EVT_TIMER_WEEKLY;
     return EVT_TIMER_DAILY;
+}
+
+bool EvtInstruction::isJumpTarget(const void *member) const {
+    if (opcode == EVENT_RandomGoTo) // Its targets share their place in the union with the fields of other commands.
+        return std::ranges::contains(data.random_goto_descr.random_goto, member, [](const int &target) -> const void * { return &target; });
+    return member == &target_step;
 }
 
 EvtInstruction EvtInstruction::parse(InputStream &stream) {

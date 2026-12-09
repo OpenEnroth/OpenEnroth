@@ -50,6 +50,12 @@ class EvtInstruction {
     EvtTimerType timerType() const;
 
     /**
+     * @param member                    Member of this instruction, or null.
+     * @return                          Whether the member holds a step that the instruction can jump to.
+     */
+    bool isJumpTarget(const void *member) const;
+
+    /**
      * @param stream                    An evt record, from its step byte to its end.
      * @return                          The instruction of the record.
      * @throws Exception                If the record is malformed.
