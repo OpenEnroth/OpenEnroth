@@ -52,7 +52,7 @@ class LodFont {
      * @param header                    Font header. Height must be `MIN_HEIGHT` to `MAX_HEIGHT`.
      * @param atlas                     Glyph metrics and pixel offsets. Characters in `[firstChar, lastChar]` must
      *                                  have metrics that pass `isValidMetrics`, and glyphs that fit into `pixels`.
-     *                                  Characters outside it must have all zeros there.
+     *                                  Characters outside that range must have zero metrics and a zero offset.
      * @param pixels                    Glyph pixel data.
      */
     LodFont(const LodFontHeader &header, const LodFontAtlas &atlas, Blob pixels) : _header(header), _atlas(atlas), _pixels(std::move(pixels)) {
@@ -112,8 +112,8 @@ class LodFont {
      * @param atlas                     Glyph metrics and pixel offsets.
      * @param pixels                    Glyph pixel data.
      * @return                          Whether these make a valid font: a character range within `[0, 255]`,
-     *                                  zeros in the atlas outside it, a height and glyph metrics within the limits
-     *                                  above, and every glyph inside `pixels`.
+     *                                  zero metrics and offsets for the characters outside it, a height and glyph
+     *                                  metrics within the limits above, and every glyph inside `pixels`.
      */
     [[nodiscard]] static bool isValid(const LodFontHeader &header, const LodFontAtlas &atlas, const Blob &pixels);
 
