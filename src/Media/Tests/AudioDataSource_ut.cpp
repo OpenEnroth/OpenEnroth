@@ -106,6 +106,6 @@ UNIT_TEST(OpenALAudioDataSource, Unopenable) {
 
 UNIT_TEST(OpenALAudioDataSource, NoAudio) {
     // A sound effect that decodes to no audio should fail to open.
-    Blob mp3 = Blob::concat(silentMp3(1, 0), silentMp3(1, 0)); // FFmpeg doesn't recognize a single frame as an mp3.
+    Blob mp3 = Blob::concat(silentMp3(1, 0), silentMp3(1, 0)); // FFmpeg's mp3 demuxer won't open without a second frame to sync on.
     EXPECT_FALSE(PlatformDataSourceInitialize(CreateAudioBufferDataSource(std::move(mp3)))->Open());
 }
