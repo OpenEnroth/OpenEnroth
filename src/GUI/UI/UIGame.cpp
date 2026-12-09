@@ -567,12 +567,12 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         return;
 
     if (current_screen_type == SCREEN_CHEST) {
-        if (pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == uPlayerID) {
+        if (pParty->activeCharacterIndex() == uPlayerID) {
             current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
             current_screen_type = SCREEN_CHEST_INVENTORY;
             return;
         }
-        if (player->timeToRecovery || !player->CanAct())
+        if (player->timeToRecovery)
             return;
         pParty->setActiveCharacterIndex(uPlayerID);
         return;
