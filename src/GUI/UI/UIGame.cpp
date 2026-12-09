@@ -543,7 +543,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
 
         if (player->CanAct()) {
             player->playReaction(SPEECH_NO_ROOM);
-        } else if (pParty->hasActiveCharacter()) {
+        } else if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct()) {
             pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
         }
     }
