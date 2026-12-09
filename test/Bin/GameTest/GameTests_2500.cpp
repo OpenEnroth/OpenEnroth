@@ -1488,6 +1488,41 @@ GAME_TEST(Issues, Issue2786u) {
     EXPECT_EQ(recoveryTape, tape(0_ticks, 300_ticks)); // What every targeted spell pays when its target is picked.
 }
 
+GAME_TEST(Issues, Issue2786v) {
+    // The map should open over a chest opened with Telekinesis, and the spell's recovery should start once it closes.
+    std::array<Duration, 2> recoveries;
+    for (bool map : {false, true}) {
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto recoveryTape = charTapes.custom(0, [](const Character &character) { return character.timeToRecovery; });
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        engine->config->debug.AllMagic.setValue(true);
+        pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
+        game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
+        test.startTaping();
+        game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+        game.pointMouseAtFace(3887);
+        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.tick();
+        if (map) {
+            game.pressAndReleaseKey(PlatformKey::KEY_M);
+            game.tick();
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+
+        if (map) {
+            EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_BOOKS, SCREEN_GAME));
+        } else {
+            EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST, SCREEN_GAME));
+        }
+        EXPECT_EQ(recoveryTape.size(), 2); // Nothing runs down until the game screen is back.
+        recoveries[map] = recoveryTape.back();
+    }
+    EXPECT_EQ(recoveries[true], recoveries[false]);
+}
+
 GAME_TEST(Issues, Issue2789) {
     // Quickloading while an enchantment spell waited for its target item crashed on the next click on an item.
     test.prepareForNextTest(10, RANDOM_ENGINE_SEQUENTIAL);
