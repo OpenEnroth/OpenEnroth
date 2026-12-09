@@ -209,8 +209,6 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
         if (sample->Open(si->dataSource)) {
             _currentWalkingSample = sample;
             _currentWalkingSample->Play();
-        } else {
-            result = SOUND_PLAYBACK_FAILED;
         }
     } else if (mode == SOUND_MODE_MUSIC) {
         sample->SetVolume(uMusicVolume);
