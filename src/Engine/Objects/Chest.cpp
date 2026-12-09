@@ -284,7 +284,8 @@ void Chest::GrabItem(bool all) {  // new function to grab items from chest using
             } else {  // no room so set as holding item
                 pParty->setHoldingItem(*entry);
                 chest->inventory.take(entry);
-                pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
+                if (pParty->activeCharacter().CanAct())
+                    pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
                 break;
             }
         }

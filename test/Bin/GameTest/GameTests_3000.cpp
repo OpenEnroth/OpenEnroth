@@ -51,8 +51,8 @@ static void drinkAloneOnChest(EngineController &game, TestController &test) {
 
 static InventoryEntry firstChestItem(int chestId) {
     auto entries = vChests[chestId].inventory.entries();
-    assert(entries.begin() != entries.end());
-    return *entries.begin();
+    assert(!entries.empty());
+    return entries.front();
 }
 
 static Pointi chestItemPoint(int chestId, InventoryEntry entry) {
@@ -367,12 +367,12 @@ GAME_TEST(Issues, Issue3088d) {
     game.releaseButton(BUTTON_RIGHT);
 
     EXPECT_EQ(activeTape, tape(0, -1));
-    EXPECT_CONTAINS(textTape.flatten(), pItemTable->items[ITEM_BLASTER].unidentifiedName);
+    EXPECT_CONTAINS(textTape.flatten(), localization->str(LSTR_NOT_IDENTIFIED)); // Only the item's popup says so.
 }
 
 GAME_TEST(Issues, Issue3088e) {
-    // Right-clicking a portrait on a chest with an item in hand crashed once a lone character's potion left nobody
-    // active.
+    // Right-clicking a portrait on a chest with an item in hand crashed
+    // once a lone character's potion left nobody active.
     auto activeTape = tapes.activeCharacterIndex();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto soundsTape = tapes.sounds();
@@ -456,32 +456,79 @@ GAME_TEST(Issues, Issue3088g) {
     }
 }
 
-GAME_TEST(Issues, Issue3088h) {
+GAME_TEST(Prs, Pr3103a) {
     // A dead character picked on a chest said there was no room when an item was dropped on another dead character with
-    // a full pack.
-    auto activeTape = tapes.activeCharacterIndex();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto soundsTape = tapes.sounds();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
-    pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
-    while (pParty->pCharacters[2].inventory.tryAdd(Item(ITEM_BRASS_RING))) {} // No room left.
-    pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the dead second character.
-    game.tick();
-    InventoryEntry entry = firstChestItem(1);
-    ASSERT_EQ(entry->itemId, ITEM_BLASTER);
-    game.pressAndReleaseButton(BUTTON_LEFT, chestItemPoint(1, entry)); // Picks the item up.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
-    game.tick();
+    // a full pack. A living character picked there should still say it.
+    for (bool deadActive : {true, false}) {
+        SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        auto expressionTape = charTapes.portrait(1);
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        if (deadActive)
+            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+        pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
+        while (pParty->pCharacters[2].inventory.tryAdd(Item(ITEM_BRASS_RING))) {} // No room left.
+        pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
+        game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+        game.tick();
+        InventoryEntry entry = firstChestItem(1);
+        ASSERT_EQ(entry->itemId, ITEM_BLASTER);
+        game.pressAndReleaseButton(BUTTON_LEFT, chestItemPoint(1, entry)); // Picks the item up.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
+        game.tick();
 
-    EXPECT_EQ(activeTape, tape(0, 1, 2));
-    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
-    EXPECT_TRUE(soundsTape.back().empty()); // Nobody says there's no room.
+        EXPECT_EQ(activeTape, tape(0, 1, 2));
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
+        EXPECT_EQ(soundsTape.back().empty(), deadActive); // The no room line.
+        if (deadActive) {
+            EXPECT_MISSES(expressionTape, PORTRAIT_NO);
+        } else {
+            EXPECT_CONTAINS(expressionTape, PORTRAIT_NO);
+        }
+    }
+}
+
+GAME_TEST(Prs, Pr3103b) {
+    // A dead character picked on a chest said there was no room when Space took an item their full pack couldn't hold.
+    // A living character picked there should still say it.
+    for (bool deadActive : {true, false}) {
+        SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        auto expressionTape = charTapes.portrait(1);
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        if (deadActive)
+            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+        while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {} // No room left.
+        pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER)); // Disarms any trap.
+        game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20); // Facing chest 1, trapped.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes an item.
+        game.tick();
+
+        EXPECT_EQ(activeTape, tape(0, 1));
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
+        EXPECT_EQ(soundsTape.back().empty(), deadActive); // The no room line.
+        if (deadActive) {
+            EXPECT_MISSES(expressionTape, PORTRAIT_NO);
+        } else {
+            EXPECT_CONTAINS(expressionTape, PORTRAIT_NO);
+        }
+    }
 }
