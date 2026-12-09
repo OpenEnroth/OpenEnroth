@@ -294,6 +294,8 @@ static Sizei decodeSizeWith(const Blob &blob) {
 
 template<class Atlas>
 static Blob encodeFontWith(const LodFontHeader &header, const LodFontAtlas &atlas, const Blob &pixels) {
+    assert(header.fontHeight > 0); // A default-constructed LodFont has no glyphs, and LOD fonts can't be empty.
+
     Blob result;
     BlobOutputStream stream(&result);
     serialize(header, &stream, tags::via<LodFontHeader_MM6>);
