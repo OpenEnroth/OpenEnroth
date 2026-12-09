@@ -14,6 +14,7 @@
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/LOD.h"
 #include "Engine/Localization.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Timer.h"
@@ -151,6 +152,8 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     state.header.locationName = currentMapName;
     state.header.playingTime = pParty->GetPlayingTime();
     state.party = *pParty;
+    for (Character &character : state.party.pCharacters)
+        character.timeToRecovery += debug_combat_recovery_mul * flt_debugrecmod3 * character.owedRecovery; // Saves reopen in realtime on the game screen.
     state.eventTimer = *gameTimer;
     state.overlays = *pActiveOverlayList;
     state.npcData = pNPCStats->pNPCData;

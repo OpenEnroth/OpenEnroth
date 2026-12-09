@@ -1258,6 +1258,10 @@ GAME_TEST(Issues, Issue2786n) {
     EXPECT_EQ(mapTape, tape(MAP_CELESTE, MAP_TEMPLE_OF_THE_LIGHT));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_GT(recoveryTape.back(), 0_ticks); // Recovering in the temple.
+
+    game.loadGame(ufs->read("saves/autosave.mm7"));
+    EXPECT_EQ(mapTape, tape(MAP_CELESTE, MAP_TEMPLE_OF_THE_LIGHT, MAP_CELESTE));
+    EXPECT_GT(recoveryTape.back(), 0_ticks);
 }
 
 GAME_TEST(Issues, Issue2786o) {
