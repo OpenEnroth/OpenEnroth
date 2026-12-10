@@ -1926,7 +1926,7 @@ void OnPaperdollLeftClick() {
                 return;
                 //-------------------------------------------------------------------------------
             default:
-                useHeldItem(pParty->activeCharacterIndex(), false);
+                useHeldItem(pParty->activeCharacterIndex());
                 return;
         }
         return;
