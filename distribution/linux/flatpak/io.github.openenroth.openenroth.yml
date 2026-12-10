@@ -46,7 +46,6 @@ modules:
         sha256: f29d00cbcee273c0a54f3f32f86bf5c595e8823a96b1d92a145aac40571ebfcc
     post-install:
       - install -Dm644 ../LICENSE.txt /app/share/licenses/${FLATPAK_ID}/sdl3/LICENSE.txt
-      - install -Dm644 ../src/hidapi/LICENSE.txt /app/share/licenses/${FLATPAK_ID}/sdl3/src/hidapi/LICENSE.txt
       - install -Dm644 ../src/hidapi/LICENSE-orig.txt /app/share/licenses/${FLATPAK_ID}/sdl3/src/hidapi/LICENSE-orig.txt
       - install -Dm644 ../src/video/yuv2rgb/LICENSE /app/share/licenses/${FLATPAK_ID}/sdl3/src/video/yuv2rgb/LICENSE
 

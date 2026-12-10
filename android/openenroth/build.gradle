@@ -78,7 +78,7 @@ android {
         versionName "1.0"
         externalNativeBuild {
             cmake {
-                arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_ASSETS_DIR=$licenseAssetsDir"
+                arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_LICENSE_ASSETS_DIR=$licenseAssetsDir"
                 abiFilters(*abis)
                 targets "main"
             }
