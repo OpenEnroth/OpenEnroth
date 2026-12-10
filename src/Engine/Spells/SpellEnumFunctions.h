@@ -20,13 +20,6 @@ inline Segment<SpellId> allRegularSpells() {
 /**
  * @returns                             Whether the spell is targeting an inventory item.
  */
-inline bool isSpellTargetsItem(SpellId uSpellID) {
-    return uSpellID == SPELL_WATER_ENCHANT_ITEM ||
-           uSpellID == SPELL_FIRE_FIRE_AURA ||
-           uSpellID == SPELL_DARK_VAMPIRIC_WEAPON ||
-           uSpellID == SPELL_WATER_RECHARGE_ITEM;
-}
-
 /**
  * Is spell ID references any regular spell?
  */

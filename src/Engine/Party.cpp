@@ -214,9 +214,11 @@ void Party::setActiveToFirstCanAct() {  // added to fix some nzi problems enteri
 
 Character *Party::readyCharacter() {
     if (bTurnBasedModeOn) {
+        if (pTurnEngine->turn_stage != TE_ATTACK)
+            return nullptr;
         // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
         Pid head = pTurnEngine->pQueue[0].uPackedID;
-        if (pTurnEngine->turn_stage != TE_ATTACK || head.type() != OBJECT_Character || !pCharacters[head.id()].CanAct())
+        if (head.type() != OBJECT_Character || !pCharacters[head.id()].CanAct())
             return nullptr;
         return &pCharacters[head.id()];
     }
@@ -229,15 +231,15 @@ Character *Party::readyCharacter() {
 
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
-    // avoid switching away from char that can act
-    if (hasActiveCharacter() && activeCharacter().isReady())
-        return;
-
     if (pParty->bTurnBasedModeOn) {
         Character *ready = readyCharacter();
         _activeCharacterIndex = ready ? ready->characterIndex() : -1;
         return;
     }
+
+    // avoid switching away from char that can act
+    if (hasActiveCharacter() && activeCharacter().isReady())
+        return;
 
     if (playerAlreadyPicked[0] && playerAlreadyPicked[1] &&
         playerAlreadyPicked[2] && playerAlreadyPicked[3])

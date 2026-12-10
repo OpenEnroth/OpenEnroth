@@ -13,7 +13,6 @@
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Spells/Spells.h"
-#include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
@@ -436,6 +435,10 @@ bool Character::CanAct() const {
     } else {
         return true;
     }
+}
+
+bool Character::isReady() const {
+    return CanAct() && timeToRecovery <= 0_ticks;
 }
 
 //----- (00492C40) --------------------------------------------------------
@@ -2080,10 +2083,6 @@ void Character::SetRecoveryTime(Duration rec) {
         pParty->switchToNextActiveCharacter();
 }
 
-bool Character::isReady() const {
-    return CanAct() && timeToRecovery <= 0_ticks;
-}
-
 //----- (0048E9B7) --------------------------------------------------------
 void Character::RandomizeName() {
     if (!portraitTimePassed)
@@ -3101,16 +3100,6 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-static void closeScreenAfterUse() {
-    if (current_screen_type == SCREEN_CHEST || current_screen_type == SCREEN_CHEST_INVENTORY) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseChest, 0, 0);
-    } else if (current_screen_type == SCREEN_HOUSE || current_screen_type == SCREEN_SHOP_INVENTORY) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LeaveHouse, 0, 0);
-    } else if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-    }
-}
-
 void useHeldItem(int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT)) {
@@ -3143,7 +3132,7 @@ void useHeldItem(int targetCharacter) {
         }
         pAudioPlayer->playUISound(SOUND_eat);
 
-        closeScreenAfterUse();
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         //if (v73) {
             if (pParty->bTurnBasedModeOn) {
                 pParty->pTurnBasedCharacterRecoveryTimes[giver->characterIndex()] = 100_ticks;
@@ -3387,7 +3376,7 @@ void useHeldItem(int targetCharacter) {
         if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
             playerAffected->playReaction(SPEECH_DRINK_POTION);
         pAudioPlayer->playUISound(SOUND_drink);
-        closeScreenAfterUse();
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         if (pParty->bTurnBasedModeOn) {
             pParty->pTurnBasedCharacterRecoveryTimes[giver->characterIndex()] = 100_ticks;
             giver->SetRecoveryTime(100_ticks);
@@ -3426,10 +3415,9 @@ void useHeldItem(int targetCharacter) {
         // TODO(Nik-RE-dev): spell scroll is removed before actual casting and will be consumed even if casting is canceled.
         SpellId scrollSpellId = spellForScroll(pParty->pPickedItem.itemId);
         pParty->takeHoldingItem();
-        // Process spell on next frame after game exits inventory window.
+        // Cast on the next frame, once the screen it was read on has closed.
         engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
-        if (current_screen_type != SCREEN_GAME)
-            closeScreenAfterUse();
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         return;
     }
 

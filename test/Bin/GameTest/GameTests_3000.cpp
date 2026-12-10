@@ -34,7 +34,7 @@ static void goToTrappedChest(EngineController &game) {
 }
 
 static void pickUpItem(EngineController &game, ItemId itemId) {
-    // Ends on the game screen with the item, put in the first character's pack, in hand.
+    // Puts the item in the first character's emptied pack and picks it up, ending on the game screen with it in hand.
     pParty->pCharacters[0].inventory.clear();
     pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(itemId));
     game.goToInventory(0);
@@ -429,13 +429,12 @@ GAME_TEST(Issues, Issue3088d) {
 }
 
 GAME_TEST(Issues, Issue3088e) {
-    // In turn-based mode, anyone should be picked on a chest, and closing it should hand the slot back to whoever the
-    // turn belongs to.
+    // In turn-based mode, a character waiting for their turn couldn't be picked on a chest. Closing the chest should
+    // hand the slot back to whoever the turn belongs to.
     auto activeTape = tapes.activeCharacterIndex();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     goToTrappedChest(game);
-    game.tick(); // The actor list still describes the previous map until a frame runs.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
     test.startTaping();
@@ -613,7 +612,6 @@ GAME_TEST(Prs, Pr3103d) {
         holder.inventory.clear();
         holder.inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
         goToTrappedChest(game);
-        game.tick(); // The actor list still describes the previous map until a frame runs.
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
         test.startTaping();

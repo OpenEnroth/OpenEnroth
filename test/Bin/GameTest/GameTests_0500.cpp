@@ -883,13 +883,14 @@ GAME_TEST(Issues, Issue784) {
                             ITEM_POTION_PRESERVATION, ITEM_POTION_SHIELD, ITEM_POTION_STONESKIN, ITEM_POTION_ACCURACY_BOOST,
                             ITEM_POTION_ENDURANCE_BOOST, ITEM_POTION_INTELLECT_BOOST, ITEM_POTION_LUCK_BOOST, ITEM_POTION_MIGHT_BOOST,
                             ITEM_POTION_PERSONALITY_BOOST, ITEM_POTION_SPEED_BOOST, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_WATER_BREATHING}) {
+        if (drunk > 0 && drunk % std::ssize(pParty->pCharacters) == 0)
+            game.tick(30); // Every character has handed a potion over, so the first of them has to recover.
         Item potion(potionId);
         potion.potionPower = 75;
         pParty->setHoldingItem(potion);
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character drinks it.
         game.tick();
-        if (++drunk % 4 == 0)
-            game.tick(30); // Each character has handed a potion over, and they all recover.
+        drunk++;
     }
     EXPECT_EQ(buffsTape.size(), std::ssize(allPotionBuffs())); // Every potion adds its own buff.
     EXPECT_EQ(buffsTape.back(), std::ssize(allPotionBuffs()));

@@ -219,8 +219,7 @@ enum UIMessageType : uint32_t {
     UIMSG_QuickLoad = 2001,
     UIMSG_CreditsFinished = 2002,
     UIMSG_CastQuickSpellAtActor = 2003, // Shift-click on an actor, param is its id. No picker opens.
-    UIMSG_CloseChest = 2004, // From either of its views, back to the game screen.
-    UIMSG_LeaveHouse = 2005, // From any of its screens, back to the game screen.
+    UIMSG_CloseScreenAfterUse = 2004, // An item was used up, back to the game screen.
 
     UIMSG_Invalid = 0xffffffff
 };
