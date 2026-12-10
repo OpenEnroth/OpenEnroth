@@ -4,7 +4,7 @@
 #include <bit>
 #include <cassert>
 #include <functional>
-#include <ranges>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -13,7 +13,6 @@
 #include "Engine/Evt/EvtEnumFunctions.h"
 #include "Engine/Evt/EvtEnums.h"
 #include "Engine/Evt/EvtInstructionFields.h"
-#include "Engine/Evt/LuaIr.h"
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/Engine.h"
@@ -24,6 +23,7 @@
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/Streams/InputStream.h"
+#include "Utility/String/Format.h"
 #include "Utility/Exception.h"
 #include "Utility/Lambda.h"
 
@@ -110,65 +110,94 @@ static constexpr const char *luaConstTable() {
 }
 
 /**
- * @param[in,out] lua                   Tree to add to.
- * @param value                         Flags that scripts have names for.
- * @return                              The flags as a script writes them, e.g. `const.FacetBits.Untouchable`. Several
- *                                      flags are a sum, and the flags without a name are one hex number at its end.
+ * @param text                          Text to quote.
+ * @param[out] dst                      Buffer to add the text to, as a Lua string.
  */
-template<class T>
-static LuaIrRef luaFlags(LuaIr &lua, T value) {
-    LuaIrRef result = LUA_IR_REF_NONE;
-    auto add = [&](LuaIrRef flags) {
-        result = result == LUA_IR_REF_NONE ? flags : lua.makeBinary(LUA_IR_ADD, result, flags);
-    };
-
-    auto bits = std::to_underlying(value);
-    std::string name;
-    for (auto bit = std::bit_floor(bits); bit != 0; bit >>= 1) { // From the highest flag down, like MMExtension's decompiler.
-        if ((bits & bit) && trySerialize(static_cast<T>(bit), &name)) {
-            add(lua.makePath({"const", luaConstTable<T>(), name}));
-            bits &= ~bit;
+static void printLuaString(std::string_view text, fmt::memory_buffer *dst) {
+    dst->push_back('"');
+    for (char c : text) {
+        if (c == '"' || c == '\\') {
+            dst->push_back('\\');
+            dst->push_back(c);
+        } else if (c == '\n') {
+            fmt::format_to(std::back_inserter(*dst), "\\n");
+        } else if (c == '\r') {
+            fmt::format_to(std::back_inserter(*dst), "\\r");
+        } else if (static_cast<unsigned char>(c) < 0x20) {
+            fmt::format_to(std::back_inserter(*dst), "\\{:03}", static_cast<int>(c));
+        } else {
+            dst->push_back(c);
         }
     }
-    if (bits != 0)
-        add(lua.makeHexNumber(bits));
-    return result == LUA_IR_REF_NONE ? lua.makeNumber(0) : result;
+    dst->push_back('"');
 }
 
 /**
- * @param[in,out] lua                   Tree to add to.
- * @param value                         What a script passes for a field of an instruction.
- * @return                              The value as a script writes it.
+ * @param value                         Flags that scripts have names for.
+ * @param[out] dst                      Buffer to add the flags to, as a script writes them, e.g.
+ *                                      `const.FacetBits.Untouchable`. Several flags are a sum, and the flags without
+ *                                      a name are one hex number at its end.
  */
 template<class T>
-static LuaIrRef luaValue(LuaIr &lua, const T &value) {
+static void printLuaFlags(T value, fmt::memory_buffer *dst) {
+    auto bits = std::to_underlying(value);
+    std::string_view separator;
+    std::string name;
+    for (auto bit = std::bit_floor(bits); bit != 0; bit >>= 1) { // From the highest flag down, like MMExtension's decompiler.
+        if ((bits & bit) && trySerialize(static_cast<T>(bit), &name)) {
+            fmt::format_to(std::back_inserter(*dst), "{}const.{}.{}", separator, luaConstTable<T>(), name);
+            separator = " + ";
+            bits &= ~bit;
+        }
+    }
+
+    if (bits != 0) {
+        fmt::format_to(std::back_inserter(*dst), "{}0x{:X}", separator, bits);
+    } else if (separator.empty()) {
+        dst->push_back('0');
+    }
+}
+
+/**
+ * @param value                         What a script passes for a field of an instruction.
+ * @param[out] dst                      Buffer to add the value to, as a script writes it.
+ */
+template<class T>
+static void printLuaValue(const T &value, fmt::memory_buffer *dst) {
     if constexpr (std::is_same_v<T, std::string>) {
-        return lua.makeString(value);
+        printLuaString(value, dst);
     } else if constexpr (std::is_same_v<T, bool>) {
-        return lua.makeBoolean(value);
+        fmt::format_to(std::back_inserter(*dst), "{}", value);
     } else if constexpr (std::is_same_v<T, EvtVariable>) {
         // A script passes a variable by name, as a string: `evt.Cmp("QBits", 240)`.
-        std::string name;
-        return trySerialize(value, &name) ? lua.makeString(name) : lua.makeNumber(std::to_underlying(value));
+        if (std::string name; trySerialize(value, &name)) {
+            printLuaString(name, dst);
+        } else {
+            fmt::format_to(std::back_inserter(*dst), "{}", std::to_underlying(value));
+        }
     } else if constexpr (std::is_same_v<T, EvtTargetCharacter>) {
         // A script passes a single player as a number, counted from 0, and the others by name, as a string:
         // `evt.ForPlayer(0)`, `evt.ForPlayer("All")`.
-        std::string name;
-        if (isSingleCharacter(value) || !trySerialize(value, &name))
-            return lua.makeNumber(std::to_underlying(value));
-        return lua.makeString(name);
+        if (std::string name; !isSingleCharacter(value) && trySerialize(value, &name)) {
+            printLuaString(name, dst);
+        } else {
+            fmt::format_to(std::back_inserter(*dst), "{}", std::to_underlying(value));
+        }
     } else if constexpr (std::is_same_v<T, Mastery>) {
         // A script takes a mastery and a flag from MMExtension's constants: `const.Master`,
         // `const.FacetBits.Untouchable`.
-        std::string name;
-        return trySerialize(value, &name) ? lua.makePath({"const", name}) : lua.makeNumber(std::to_underlying(value));
+        if (std::string name; trySerialize(value, &name)) {
+            fmt::format_to(std::back_inserter(*dst), "const.{}", name);
+        } else {
+            fmt::format_to(std::back_inserter(*dst), "{}", std::to_underlying(value));
+        }
     } else if constexpr (luaConstTable<T>() != nullptr) {
-        return luaFlags(lua, value);
+        printLuaFlags(value, dst);
     } else if constexpr (std::is_enum_v<T>) {
-        return lua.makeNumber(std::to_underlying(value));
+        fmt::format_to(std::back_inserter(*dst), "{}", std::to_underlying(value));
     } else {
         static_assert(std::is_arithmetic_v<T>);
-        return lua.makeNumber(value);
+        fmt::format_to(std::back_inserter(*dst), "{}", value);
     }
 }
 
@@ -203,49 +232,34 @@ static std::string commandName(EvtOpcode opcode) {
     return result;
 }
 
-/**
- * @param[in,out] lua                   Tree to add to.
- * @param opcode                        Opcode of an instruction.
- * @return                              MMExtension's function for the command, e.g. `evt.Cmp`.
- */
-static LuaIrRef luaCommand(LuaIr &lua, EvtOpcode opcode) {
-    std::string name = commandName(opcode);
-    LuaIrRef result = lua.makeName("evt");
-    for (auto part : std::views::split(name, '.')) // The commands of a topic check have a dot in their names.
-        result = lua.makeIndex(result, lua.makeString(std::string_view(part)));
-    return result;
-}
-
 std::string EvtInstruction::toString(EvtSource source) const {
-    LuaIr lua;
-    LuaIrRef fields = lua.makeTable();
+    fmt::memory_buffer result; // It keeps 500 bytes inline, so a line up to that long takes one allocation, for the string.
+    fmt::format_to(std::back_inserter(result), "{}: evt.{}{{", step, commandName(opcode));
+
+    std::string_view separator;
     bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
-        if constexpr (!std::is_void_v<Member>)
-            lua.append(fields, lua.makeField(lua.makeString(fieldName), luaValue(lua, toScript(*member))));
+        if constexpr (!std::is_void_v<Member>) {
+            fmt::format_to(std::back_inserter(result), "{}{} = ", separator, fieldName);
+            printLuaValue(toScript(*member), &result);
+            separator = ", ";
+        }
     });
     if (!isKnown)
         return fmt::format("{}: UNPROCESSED/{}", step, commandName(opcode));
 
-    LuaIrRef call = lua.makeCall(luaCommand(lua, opcode), {fields});
-    std::string text = referencedText(*this, source);
-    LuaIrRef comment = text.empty() ? LUA_IR_REF_NONE : lua.makeString(text);
-
-    std::string result = fmt::format("{}: ", step);
-    lua.print(call, result);
-    if (comment != LUA_IR_REF_NONE) {
-        result += "  -- ";
-        lua.print(comment, result);
+    result.push_back('}');
+    if (std::string text = referencedText(*this, source); !text.empty()) {
+        fmt::format_to(std::back_inserter(result), "  -- ");
+        printLuaString(text, &result);
     }
-    return result;
+    return fmt::to_string(result);
 }
 
-LuaIrRef EvtInstruction::scriptCall(LuaIr &lua) const {
-    LuaIrRef result = lua.makeCall(luaCommand(lua, opcode));
-    addScriptArguments(lua, result);
-    return result;
+std::string EvtInstruction::scriptCall() const {
+    return fmt::format("evt.{}{}", commandName(opcode), scriptArguments());
 }
 
-void EvtInstruction::addScriptArguments(LuaIr &lua, LuaIrRef call) const {
+std::string EvtInstruction::scriptArguments() const {
     assert(opcode != EVENT_RandomGoTo); // All that it holds is steps to jump to, and it keeps them in other members.
 
     int count = 0;
@@ -264,18 +278,23 @@ void EvtInstruction::addScriptArguments(LuaIr &lua, LuaIrRef call) const {
     // MMExtension's decompiler passes a single argument and the arguments of a command on a variable by position, and
     // the rest by name, in a table.
     bool isPositional = count <= 1 || takesVariable;
-    LuaIrRef arguments = isPositional ? call : lua.makeTable();
+    fmt::memory_buffer result;
+    result.push_back(isPositional ? '(' : '{');
+    std::string_view separator;
     visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
         if constexpr (!std::is_void_v<Member>) {
             if (static_cast<const void *>(member) == &target_step)
                 return;
 
-            LuaIrRef value = luaValue(lua, toScript(*member));
-            lua.append(arguments, isPositional ? value : lua.makeField(lua.makeString(fieldName), value));
+            fmt::format_to(std::back_inserter(result), "{}", separator);
+            if (!isPositional)
+                fmt::format_to(std::back_inserter(result), "{} = ", fieldName);
+            printLuaValue(toScript(*member), &result);
+            separator = ", ";
         }
     });
-    if (!isPositional)
-        lua.append(call, arguments);
+    result.push_back(isPositional ? ')' : '}');
+    return fmt::to_string(result);
 }
 
 EvtTimerType EvtInstruction::timerType() const {
@@ -333,4 +352,10 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
         throwBinarySerializationLeftoverDataError(stream.position(), stream.size() - stream.position(), typeid(EvtInstruction).name());
 
     return ir;
+}
+
+std::string luaString(std::string_view text) {
+    fmt::memory_buffer result;
+    printLuaString(text, &result);
+    return fmt::to_string(result);
 }

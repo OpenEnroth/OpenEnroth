@@ -31,7 +31,7 @@ static bool hasValidLabels(const EvtIrNode &block, std::set<int> &labels, std::v
         if (statement.kind == EVT_IR_GOTO && !std::ranges::contains(visible, statement.instruction))
             return false;
         for (const EvtIrNode &inner : statement.children)
-            if (!hasValidLabels(inner, labels, visible))
+            if (inner.kind == EVT_IR_BLOCK && !hasValidLabels(inner, labels, visible))
                 return false;
     }
 
@@ -78,10 +78,11 @@ class Structurer {
             break;
         case EVT_NODE_CONDITION: {
             assert(source.successors[0] != source.successors[1]);
-            EvtIrNode branch = {EVT_IR_IF, source.instruction};
-            branch.children.resize(2);
-            jump(source.successors[1], inner, branch.children[0]);
-            jump(source.successors[0], inner, branch.children[1]);
+            EvtIrNode branch = {EVT_IR_IF};
+            branch.children.resize(3);
+            branch.children[0] = {EVT_IR_CHECK, source.instruction};
+            jump(source.successors[1], inner, branch.children[1]);
+            jump(source.successors[0], inner, branch.children[2]);
             block.children.push_back(std::move(branch));
             break;
         }
@@ -152,36 +153,50 @@ class LockstepWalk {
         return block.kind == EVT_IR_BLOCK && std::ranges::all_of(block.children, [&](const EvtIrNode &statement) { return isValidStatement(statement); });
     }
 
+    bool hasInstruction(const EvtIrNode &node) const {
+        return static_cast<size_t>(node.instruction) < _instructions.size();
+    }
+
+    bool isMadeOf(const EvtIrNode &node, EvtInstructionKind kind) const {
+        return hasInstruction(node) && evtInstructionKind(_instructions[node.instruction], _mode) == kind;
+    }
+
+    bool isValidCondition(const EvtIrNode &condition) const {
+        if (condition.kind == EVT_IR_NOT)
+            return condition.children.size() == 1 && isValidCondition(condition.children[0]);
+        return condition.kind == EVT_IR_CHECK && condition.children.empty() && isMadeOf(condition, EVT_INSTRUCTION_CONDITION);
+    }
+
     /**
      * @param statement                 Node to check, together with the nodes inside it.
      * @return                          Whether it's a statement of a kind that its instruction can turn into, and
      *                                  holds what its kind takes.
      */
     bool isValidStatement(const EvtIrNode &statement) const {
-        if (statement.kind == EVT_IR_RETURN)
-            return statement.children.empty();
-        if (static_cast<size_t>(statement.instruction) >= _instructions.size())
-            return false;
-        if (!std::ranges::all_of(statement.children, [&](const EvtIrNode &child) { return hasValidShape(child); }))
-            return false;
+        std::span<const EvtIrNode> children = statement.children;
+        auto areBlocks = [&](std::span<const EvtIrNode> nodes) {
+            return std::ranges::all_of(nodes, [&](const EvtIrNode &node) { return hasValidShape(node); });
+        };
 
-        const EvtInstruction &ir = _instructions[statement.instruction];
-        EvtInstructionKind kind = evtInstructionKind(ir, _mode);
         switch (statement.kind) {
         case EVT_IR_ACTION:
-            return statement.children.empty() && (kind == EVT_INSTRUCTION_ACTION || kind == EVT_INSTRUCTION_CONDITION);
+            return children.empty() && (isMadeOf(statement, EVT_INSTRUCTION_ACTION) || isMadeOf(statement, EVT_INSTRUCTION_CONDITION));
         case EVT_IR_IF:
-            return statement.children.size() == 2 && kind == EVT_INSTRUCTION_CONDITION;
+            return (children.size() == 2 || children.size() == 3) && isValidCondition(children[0]) && areBlocks(children.subspan(1));
         case EVT_IR_RANDOM: {
             std::set<int> picked(statement.armIndices.begin(), statement.armIndices.end());
-            bool isEachArmPicked = std::ranges::equal(picked, std::views::iota(0, static_cast<int>(statement.children.size())));
-            return isEachArmPicked && kind == EVT_INSTRUCTION_RANDOM_JUMP;
+            bool hasIdleNumber = picked.erase(-1) != 0;
+            bool isEachArmPicked = std::ranges::equal(picked, std::views::iota(0, static_cast<int>(children.size())));
+            bool canHaveElse = children.size() > 1 && !hasIdleNumber; // An else also runs for a number that picks nothing.
+            return isMadeOf(statement, EVT_INSTRUCTION_RANDOM_JUMP) && areBlocks(children) && isEachArmPicked && (canHaveElse || !statement.isLastArmElse);
         }
         case EVT_IR_LABEL:
-        case EVT_IR_GOTO:
-            return statement.children.empty() && evtInstructionAt(_instructions, ir.step) == statement.instruction; // A step names a label, and only the first instruction of a step ever runs.
+        case EVT_IR_GOTO: // A step names a label, and only the first instruction of a step ever runs.
+            return children.empty() && hasInstruction(statement) && evtInstructionAt(_instructions, _instructions[statement.instruction].step) == statement.instruction;
+        case EVT_IR_RETURN:
+            return children.empty();
         default:
-            return false; // A block is what holds statements, and isn't one.
+            return false; // A block is what holds statements, and a condition is what an if checks.
         }
     }
 
@@ -216,9 +231,9 @@ class LockstepWalk {
             return add({statement.instruction, END, std::vector<int>(isCondition ? 2 : 1, next)});
         }
         case EVT_IR_IF: {
-            int holds = flatten(statement.children[0], next);
-            int fails = flatten(statement.children[1], next);
-            return add({statement.instruction, END, {fails, holds}});
+            int holds = flatten(statement.children[1], next);
+            int fails = statement.children.size() > 2 ? flatten(statement.children[2], next) : next;
+            return flattenCondition(statement.children[0], holds, fails);
         }
         case EVT_IR_RANDOM: {
             std::vector<int> arms;
@@ -227,7 +242,7 @@ class LockstepWalk {
 
             Point point = {statement.instruction};
             for (int arm : statement.armIndices)
-                point.next.push_back(arms[arm]);
+                point.next.push_back(arm == -1 ? next : arms[arm]);
             return add(std::move(point));
         }
         case EVT_IR_LABEL:
@@ -238,11 +253,25 @@ class LockstepWalk {
         case EVT_IR_RETURN:
             return END;
         case EVT_IR_BLOCK:
-            break; // A block is what holds statements, and isn't one.
+        case EVT_IR_CHECK:
+        case EVT_IR_NOT:
+            break; // These aren't statements.
         }
 
         assert(false);
         return END;
+    }
+
+    /**
+     * @param condition                 Condition to turn into points.
+     * @param holds                     Point that control goes to if the condition holds.
+     * @param fails                     Point that control goes to if it doesn't.
+     * @return                          Point that the condition starts with.
+     */
+    int flattenCondition(const EvtIrNode &condition, int holds, int fails) {
+        if (condition.kind == EVT_IR_NOT)
+            return flattenCondition(condition.children[0], fails, holds);
+        return add({condition.instruction, END, {fails, holds}});
     }
 
     int add(Point point) {
@@ -331,6 +360,39 @@ static void dropUnusedLabels(EvtIrNode &node, const std::set<int> &targets) {
         dropUnusedLabels(child, targets);
 }
 
+/**
+ * Brings ifs and random jumps to the form that a script is written in. An if with nothing to do when its condition
+ * holds is turned around, and an else that does nothing goes away. A random jump loses the children that do nothing,
+ * and if every number still picks a child, its last child becomes an else.
+ *
+ * @param[in,out] node                  Node to go over, together with the nodes inside it.
+ */
+static void tidyBranches(EvtIrNode &node) {
+    for (EvtIrNode &child : node.children)
+        tidyBranches(child);
+
+    if (node.kind == EVT_IR_IF) {
+        if (node.children[1].children.empty()) {
+            EvtIrNode negation = {EVT_IR_NOT};
+            negation.children.push_back(std::move(node.children[0]));
+            node.children[0] = std::move(negation);
+            std::swap(node.children[1], node.children[2]);
+        }
+        if (node.children[2].children.empty())
+            node.children.pop_back();
+    } else if (node.kind == EVT_IR_RANDOM) {
+        std::vector<int> newIndices; // Where each child ends up, -1 if it goes away.
+        int count = 0;
+        for (const EvtIrNode &arm : node.children)
+            newIndices.push_back(arm.children.empty() ? -1 : count++);
+
+        node.isLastArmElse = count > 1 && count == node.children.size();
+        std::erase_if(node.children, [](const EvtIrNode &arm) { return arm.children.empty(); });
+        for (int &arm : node.armIndices)
+            arm = newIndices[arm];
+    }
+}
+
 EvtIrNode structureEvtFlowGraph(const EvtFlowGraph &graph) {
     EvtIrNode result;
     if (graph.nodes.empty())
@@ -341,6 +403,7 @@ EvtIrNode structureEvtFlowGraph(const EvtFlowGraph &graph) {
     std::set<int> targets;
     collectGotoTargets(result, targets);
     dropUnusedLabels(result, targets);
+    tidyBranches(result);
     return result;
 }
 

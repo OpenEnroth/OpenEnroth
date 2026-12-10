@@ -24,9 +24,19 @@ static EvtIrNode action(int instruction) {
     return {EVT_IR_ACTION, instruction};
 }
 
-static EvtIrNode branch(int condition, std::vector<EvtIrNode> holds, std::vector<EvtIrNode> fails) {
-    EvtIrNode result = {EVT_IR_IF, condition};
-    result.children = {block(std::move(holds)), block(std::move(fails))};
+static EvtIrNode check(int instruction) {
+    return {EVT_IR_CHECK, instruction};
+}
+
+static EvtIrNode negation(EvtIrNode condition) {
+    EvtIrNode result = {EVT_IR_NOT};
+    result.children.push_back(std::move(condition));
+    return result;
+}
+
+static EvtIrNode branch(EvtIrNode condition, std::vector<EvtIrNode> holds, std::vector<EvtIrNode> fails) {
+    EvtIrNode result = {EVT_IR_IF};
+    result.children = {std::move(condition), block(std::move(holds)), block(std::move(fails))};
     return result;
 }
 
@@ -51,12 +61,19 @@ UNIT_TEST(EvtIr, RunsLikeEvent) {
         instruction(EVENT_Subtract, 2),
     };
 
-    EXPECT_TRUE(runs(event, {branch(0, {}, {action(1)}), action(2)}));
-    EXPECT_FALSE(runs(event, {branch(0, {action(1)}, {}), action(2)})); // The wrong way around.
-    EXPECT_FALSE(runs(event, {branch(0, {}, {}), action(2)})); // An action is missing.
-    EXPECT_FALSE(runs(event, {branch(0, {}, {action(1)}), action(2), action(2)})); // An action too many.
-    EXPECT_FALSE(runs(event, {action(2), branch(0, {}, {action(1)})})); // The wrong order.
-    EXPECT_FALSE(runs(event, {branch(0, {}, {action(1)})})); // Ends too early.
+    EXPECT_TRUE(runs(event, {branch(check(0), {}, {action(1)}), action(2)}));
+    EXPECT_FALSE(runs(event, {branch(check(0), {action(1)}, {}), action(2)})); // The wrong way around.
+    EXPECT_FALSE(runs(event, {branch(check(0), {}, {}), action(2)})); // An action is missing.
+    EXPECT_FALSE(runs(event, {branch(check(0), {}, {action(1)}), action(2), action(2)})); // An action too many.
+    EXPECT_FALSE(runs(event, {action(2), branch(check(0), {}, {action(1)})})); // The wrong order.
+    EXPECT_FALSE(runs(event, {branch(check(0), {}, {action(1)})})); // Ends too early.
+
+    // A negation should turn an if around, and an if should do without its second block.
+    EvtIrNode turned = branch(negation(check(0)), {action(1)}, {});
+    EXPECT_TRUE(runs(event, {turned, action(2)}));
+    turned.children.pop_back();
+    EXPECT_TRUE(runs(event, {turned, action(2)}));
+    EXPECT_FALSE(runs(event, {branch(negation(check(0)), {}, {action(1)}), action(2)}));
 }
 
 UNIT_TEST(EvtIr, RunsLikeEventWithGotos) {
@@ -69,15 +86,42 @@ UNIT_TEST(EvtIr, RunsLikeEventWithGotos) {
         instruction(EVENT_Set, 4),
     };
 
-    EXPECT_TRUE(runs(event, {branch(0, {action(3)}, {action(1), go(4)}), label(4), action(4)}));
-    EXPECT_FALSE(runs(event, {branch(0, {action(3)}, {action(1), go(3)}), label(4), action(4)})); // No such label.
-    EXPECT_FALSE(runs(event, {branch(0, {action(3), label(4)}, {action(1), go(4)}), action(4)})); // The label is inside the other branch.
-    EXPECT_FALSE(runs(event, {branch(0, {action(3)}, {action(1), go(4)}), label(4), label(4), action(4)})); // The label is there twice.
+    EXPECT_TRUE(runs(event, {branch(check(0), {action(3)}, {action(1), go(4)}), label(4), action(4)}));
+    EXPECT_FALSE(runs(event, {branch(check(0), {action(3)}, {action(1), go(3)}), label(4), action(4)})); // No such label.
+    EXPECT_FALSE(runs(event, {branch(check(0), {action(3), label(4)}, {action(1), go(4)}), action(4)})); // The label is inside the other branch.
+    EXPECT_FALSE(runs(event, {branch(check(0), {action(3)}, {action(1), go(4)}), label(4), label(4), action(4)})); // The label is there twice.
 
     // A loop that never runs an instruction is the same on both sides.
     std::vector<EvtInstruction> loop = {instruction(EVENT_Jmp, 0, 0)};
     EXPECT_TRUE(runs(loop, {label(0), go(0)}));
     EXPECT_FALSE(runs(loop, {}));
+}
+
+UNIT_TEST(EvtIr, RunsLikeEventWithRandomJump) {
+    // A number of a random jump should run the child that it picks, or nothing if it picks none. The last child can be
+    // an else only if every number picks a child.
+    EvtInstruction roll = instruction(EVENT_RandomGoTo, 0);
+    roll.data.random_goto_descr = {{1, 3, 5}, 3};
+    std::vector<EvtInstruction> event = {
+        roll,
+        instruction(EVENT_Add, 1),
+        instruction(EVENT_Exit, 2),
+        instruction(EVENT_Subtract, 3),
+        instruction(EVENT_Exit, 4),
+        instruction(EVENT_Set, 5),
+    };
+
+    EvtIrNode random = {EVT_IR_RANDOM, 0, {0, 1, 2}, {block({action(1)}), block({action(3)}), block({action(5)})}};
+    EXPECT_TRUE(runs(event, {random}));
+    random.isLastArmElse = true;
+    EXPECT_TRUE(runs(event, {random}));
+    random.armIndices = {1, 0, 2};
+    EXPECT_FALSE(runs(event, {random})); // The numbers pick the wrong children.
+
+    EvtIrNode partial = {EVT_IR_RANDOM, 0, {0, 1, -1}, {block({action(1), EvtIrNode{EVT_IR_RETURN}}), block({action(3), EvtIrNode{EVT_IR_RETURN}})}};
+    EXPECT_TRUE(runs(event, {partial, action(5)}));
+    partial.isLastArmElse = true;
+    EXPECT_FALSE(runs(event, {partial, action(5)})); // An else would run for the number that picks nothing too.
 }
 
 UNIT_TEST(EvtIr, RunsLikeEventShape) {
@@ -89,10 +133,11 @@ UNIT_TEST(EvtIr, RunsLikeEventShape) {
     EvtIrNode random = {EVT_IR_RANDOM, 0, {0, 1}, {block({action(1)}), block({})}};
 
     EXPECT_TRUE(runs(event, {random, action(2)}));
-    EXPECT_FALSE(runs(event, {branch(0, {}, {action(1)}), action(2)})); // An if can't check a random jump, even with as many ways out.
-    EXPECT_FALSE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 1}, {block({action(1)}), block({}), block({})}}, action(2)})); // No number picks the last arm.
+    EXPECT_FALSE(runs(event, {branch(check(0), {}, {action(1)}), action(2)})); // An if can't check a random jump, even with as many ways out.
+    EXPECT_FALSE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 1}, {block({action(1)}), block({}), block({})}}, action(2)})); // No number picks the last child.
     EXPECT_FALSE(runs(event, {random, EvtIrNode{EVT_IR_ACTION, 2, {}, {block({})}}})); // An action holds nothing.
     EXPECT_FALSE(runs(event, {random, block({action(2)})})); // A block isn't a statement.
+    EXPECT_FALSE(runs(event, {random, check(2)})); // Neither is a condition.
     EXPECT_FALSE(runs(event, {random, EvtIrNode{EVT_IR_ACTION}})); // No instruction.
     EXPECT_FALSE(runs(event, {random, label(3), action(2)})); // The label's step has an instruction before this one.
 }

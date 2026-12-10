@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -11,9 +13,10 @@
 #include "Engine/Evt/EvtFlowGraph.h"
 #include "Engine/Evt/EvtIr.h"
 #include "Engine/Evt/EvtProgram.h"
-#include "Engine/Evt/LuaIr.h"
 
 #include "Utility/String/Format.h"
+
+static constexpr std::string_view INDENT = "    ";
 
 static bool hasRandom(const EvtIrNode &node) {
     return node.kind == EVT_IR_RANDOM || std::ranges::any_of(node.children, hasRandom);
@@ -22,136 +25,123 @@ static bool hasRandom(const EvtIrNode &node) {
 namespace {
 
 /**
- * Lowers the evt tree of one function to a Lua tree.
+ * Prints the evt tree of one function as Lua. A node is written the one way that its kind has.
  */
-class FunctionLowering {
+class FunctionPrinter {
  public:
-    FunctionLowering(LuaIr &lua, std::span<const EvtInstruction> instructions, EvtRunMode mode) : _lua(lua), _instructions(instructions), _mode(mode) {}
+    FunctionPrinter(std::span<const EvtInstruction> instructions, EvtRunMode mode, std::string *dst) : _instructions(instructions), _mode(mode), _dst(dst) {}
 
     /**
+     * @param opening                   Line that opens the function.
+     * @param closing                   Line that closes it.
      * @param body                      Block that is the whole function.
-     * @return                          The block of the function in the Lua tree.
      */
-    LuaIrRef lower(const EvtIrNode &body) {
-        LuaIrRef result = _lua.makeBlock();
+    void print(std::string_view opening, std::string_view closing, const EvtIrNode &body) {
+        printLine(0, "{}", opening);
         if (_mode == EVT_RUN_TOPIC_CHECK) // The variables go first, because Lua has no goto into the scope of a variable.
-            _lua.append(result, _lua.makeLocal("visible", _lua.makeBoolean(true)));
+            printLine(1, "local visible = true");
         if (hasRandom(body))
-            _lua.append(result, _lua.makeLocal("i"));
-        lowerStatements(body, result);
-        if (_mode == EVT_RUN_TOPIC_CHECK)
-            _lua.append(result, _lua.makeReturn(_lua.makeName("visible")));
-        return result;
+            printLine(1, "local i");
+        printBlock(body, 1);
+        printLine(0, "{}", closing);
     }
 
  private:
-    LuaIrRef lowerBlock(const EvtIrNode &block) {
-        LuaIrRef result = _lua.makeBlock();
-        lowerStatements(block, result);
-        return result;
+    template<class... Args>
+    void printLine(int depth, fmt::format_string<Args...> format, Args &&... args) {
+        for (int i = 0; i < depth; i++)
+            *_dst += INDENT;
+        fmt::format_to(std::back_inserter(*_dst), format, std::forward<Args>(args)...);
+        *_dst += '\n';
     }
 
-    /**
-     * @param block                     Block to lower.
-     * @param result                    Block of the Lua tree to add its statements to.
-     */
-    void lowerStatements(const EvtIrNode &block, LuaIrRef result) {
+    void printBlock(const EvtIrNode &block, int depth) {
         for (const EvtIrNode &statement : block.children) {
             switch (statement.kind) {
             case EVT_IR_ACTION:
-                _lua.append(result, lowerAction(_instructions[statement.instruction]));
+                printLine(depth, "{}", instructionText(_instructions[statement.instruction]));
                 break;
             case EVT_IR_IF:
-                _lua.append(result, lowerIf(statement));
+                printLine(depth, "if {} then", conditionText(statement.children[0]));
+                printBlock(statement.children[1], depth + 1);
+                if (statement.children.size() > 2) {
+                    printLine(depth, "else");
+                    printBlock(statement.children[2], depth + 1);
+                }
+                printLine(depth, "end");
                 break;
             case EVT_IR_RANDOM:
-                lowerRandom(statement, result);
+                printLine(depth, "i = Game.Rand() % {}", statement.armIndices.size());
+                for (size_t arm = 0; arm < statement.children.size(); arm++) {
+                    if (statement.isLastArmElse && arm + 1 == statement.children.size()) {
+                        printLine(depth, "else");
+                    } else {
+                        printLine(depth, "{} {} then", arm == 0 ? "if" : "elseif", rollText(statement, arm));
+                    }
+                    printBlock(statement.children[arm], depth + 1);
+                }
+                if (!statement.children.empty())
+                    printLine(depth, "end");
                 break;
             case EVT_IR_LABEL:
-                _lua.append(result, _lua.makeLabel(labelName(statement.instruction)));
+                printLine(depth - 1, "::{}::", labelName(statement.instruction)); // One step out, to stand out from the code that it marks.
                 break;
             case EVT_IR_GOTO:
-                _lua.append(result, _lua.makeGoto(labelName(statement.instruction)));
+                printLine(depth, "goto {}", labelName(statement.instruction));
                 break;
-            case EVT_IR_RETURN:
-                _lua.append(result, _lua.makeReturn(_mode == EVT_RUN_TOPIC_CHECK ? _lua.makeName("visible") : LUA_IR_REF_NONE));
+            case EVT_IR_RETURN: {
+                std::string_view text = _mode == EVT_RUN_TOPIC_CHECK ? "return visible" : "return";
+                if (&statement == &block.children.back()) {
+                    printLine(depth, "{}", text);
+                } else {
+                    printLine(depth, "do {} end", text); // Lua takes a return only as the last statement of a block.
+                }
                 break;
+            }
             case EVT_IR_BLOCK:
+            case EVT_IR_CHECK:
+            case EVT_IR_NOT:
                 assert(false);
                 break;
             }
         }
     }
 
-    LuaIrRef lowerIf(const EvtIrNode &branch) {
-        const EvtIrNode &holds = branch.children[0];
-        const EvtIrNode &fails = branch.children[1];
-        LuaIrRef condition = lowerCall(_instructions[branch.instruction]);
+    std::string conditionText(const EvtIrNode &condition) const {
+        if (condition.kind == EVT_IR_NOT)
+            return "not " + conditionText(condition.children[0]);
 
-        if (holds.children.empty()) // Then there's nothing for a `then`, and the if is written the other way around.
-            return _lua.makeIf(_lua.makeNot(condition), lowerBlock(fails));
-        return _lua.makeIf(condition, lowerBlock(holds), fails.children.empty() ? LUA_IR_REF_NONE : lowerBlock(fails));
+        assert(condition.kind == EVT_IR_CHECK);
+        return instructionText(_instructions[condition.instruction]);
+    }
+
+    /**
+     * @param ir                        Instruction that a statement or a condition is made of.
+     * @return                          The statement, or the condition.
+     */
+    static std::string instructionText(const EvtInstruction &ir) {
+        switch (ir.opcode) {
+        case EVENT_SetCanShowDialogItem:
+            return ir.data.can_show_npc_dialogue ? "visible = true" : "visible = false";
+        case EVENT_OnCanShowDialogItemCmp: // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
+            return "evt.All.Cmp" + ir.scriptArguments();
+        case EVENT_CanShowTopic_IsActorKilled: // MMExtension has no function for the kill check of a topic, its decompiler prints the plain one.
+            return "evt.CheckMonstersKilled" + ir.scriptArguments();
+        default:
+            return ir.scriptCall();
+        }
     }
 
     /**
      * @param random                    A random jump.
-     * @param result                    Block of the Lua tree to add its statements to.
+     * @param arm                       One of its children.
+     * @return                          The condition that holds for the numbers that pick the arm, `i == 0 or i == 2`.
      */
-    void lowerRandom(const EvtIrNode &random, LuaIrRef result) {
-        int count = random.armIndices.size();
-        LuaIrRef roll = _lua.makeBinary(LUA_IR_MODULO, _lua.makeCall(_lua.makePath({"Game", "Rand"})), _lua.makeNumber(count));
-        _lua.append(result, _lua.makeAssignment(_lua.makeName("i"), roll));
-
-        // The arms become a chain of ifs, which is put together from its end.
-        bool hasEmptyArm = std::ranges::any_of(random.children, [](const EvtIrNode &arm) { return arm.children.empty(); });
-        LuaIrRef chain = LUA_IR_REF_NONE;
-        for (int arm = random.children.size() - 1; arm >= 0; arm--) {
-            if (random.children[arm].children.empty())
-                continue;
-
-            LuaIrRef block = lowerBlock(random.children[arm]);
-            if (chain == LUA_IR_REF_NONE && arm != 0 && !hasEmptyArm) {
-                chain = block; // Every number that the arms before it leave picks the last arm, so it's an `else`.
-                continue;
-            }
-
-            LuaIrRef condition = LUA_IR_REF_NONE;
-            for (int number = 0; number < count; number++) {
-                if (random.armIndices[number] != arm)
-                    continue;
-
-                LuaIrRef isPicked = _lua.makeBinary(LUA_IR_EQUAL, _lua.makeName("i"), _lua.makeNumber(number));
-                condition = condition == LUA_IR_REF_NONE ? isPicked : _lua.makeBinary(LUA_IR_OR, condition, isPicked);
-            }
-            chain = _lua.makeIf(condition, block, chain);
-        }
-        if (chain != LUA_IR_REF_NONE)
-            _lua.append(result, chain);
-    }
-
-    LuaIrRef lowerAction(const EvtInstruction &ir) {
-        if (ir.opcode == EVENT_SetCanShowDialogItem)
-            return _lua.makeAssignment(_lua.makeName("visible"), _lua.makeBoolean(ir.data.can_show_npc_dialogue));
-        return lowerCall(ir);
-    }
-
-    /**
-     * @param ir                        Instruction to run, or to check if it's a condition.
-     * @return                          The call that does it.
-     */
-    LuaIrRef lowerCall(const EvtInstruction &ir) {
-        LuaIrRef result = LUA_IR_REF_NONE;
-        switch (ir.opcode) {
-        case EVENT_OnCanShowDialogItemCmp: // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
-            result = _lua.makeCall(_lua.makePath({"evt", "All", "Cmp"}));
-            break;
-        case EVENT_CanShowTopic_IsActorKilled: // MMExtension has no function for the kill check of a topic, its decompiler prints the plain one.
-            result = _lua.makeCall(_lua.makePath({"evt", "CheckMonstersKilled"}));
-            break;
-        default:
-            return ir.scriptCall(_lua);
-        }
-        ir.addScriptArguments(_lua, result);
+    static std::string rollText(const EvtIrNode &random, int arm) {
+        std::string result;
+        for (size_t number = 0; number < random.armIndices.size(); number++)
+            if (random.armIndices[number] == arm)
+                result += fmt::format("{}i == {}", result.empty() ? "" : " or ", number);
         return result;
     }
 
@@ -160,9 +150,9 @@ class FunctionLowering {
     }
 
  private:
-    LuaIr &_lua;
     std::span<const EvtInstruction> _instructions;
     EvtRunMode _mode;
+    std::string *_dst;
 };
 
 } // namespace
@@ -189,143 +179,121 @@ static std::string_view timerFunction(const EvtInstruction &ir) {
 }
 
 /**
- * Adds what follows the handler in the call that sets a timer up, as MMExtension's decompiler prints it. A daily
- * `RefillTimer` gets its time of day on top of that, which that decompiler leaves out.
- *
- * @param[in,out] lua                   Tree that holds the call.
- * @param call                          Call to add the arguments to.
  * @param ir                            An `OnTimer` or an `OnLongTimer`.
+ * @return                              What follows the handler in the call that sets the timer up, as MMExtension's
+ *                                      decompiler prints it. A daily `RefillTimer` gets its time of day on top of
+ *                                      that, which that decompiler leaves out.
  */
-static void addTimerArguments(LuaIr &lua, LuaIrRef call, const EvtInstruction &ir) {
+static std::string timerArguments(const EvtInstruction &ir) {
     const auto &timer = ir.data.timer_descr;
-    auto times = [&](double count, std::string_view unit) {
-        return lua.makeBinary(LUA_IR_MULTIPLY, lua.makeNumber(count), lua.makePath({"const", unit}));
-    };
 
     switch (ir.timerType()) {
     case EVT_TIMER_INTERVAL:
-        if (timer.alt_halfmin_interval % 120 == 0) {
-            lua.append(call, times(timer.alt_halfmin_interval / 120, "Hour"));
-        } else {
-            lua.append(call, times(timer.alt_halfmin_interval / 2.0, "Minute"));
-        }
-        return;
+        if (timer.alt_halfmin_interval % 120 == 0)
+            return fmt::format("{}*const.Hour", timer.alt_halfmin_interval / 120);
+        return fmt::format("{}{}*const.Minute", timer.alt_halfmin_interval / 2, timer.alt_halfmin_interval % 2 ? ".5" : "");
     case EVT_TIMER_YEARLY:
-        lua.append(call, lua.makePath({"const", "Year"}));
-        return;
+        return "const.Year";
     case EVT_TIMER_MONTHLY:
-        lua.append(call, lua.makePath({"const", "Month"}));
-        return;
+        return "const.Month";
     case EVT_TIMER_WEEKLY:
-        lua.append(call, lua.makePath({"const", "Week"}));
-        return;
+        return "const.Week";
     case EVT_TIMER_DAILY:
         break;
     }
 
-    LuaIrRef start = LUA_IR_REF_NONE; // Time of day.
+    std::string start; // Time of day.
     std::pair<int, std::string_view> parts[] = {{timer.daily_start_hour, "Hour"}, {timer.daily_start_minute, "Minute"}, {timer.daily_start_second, "Second"}};
-    for (auto [count, unit] : parts) {
-        if (count == 0)
-            continue;
+    for (auto [count, unit] : parts)
+        if (count != 0)
+            start += fmt::format("{}{}*const.{}", start.empty() ? "" : " + ", count, unit);
+    if (start.empty())
+        start = "0";
 
-        LuaIrRef part = times(count, unit);
-        start = start == LUA_IR_REF_NONE ? part : lua.makeBinary(LUA_IR_ADD, start, part);
-    }
-
-    lua.append(call, lua.makePath({"const", "Day"}));
-    lua.append(call, start == LUA_IR_REF_NONE ? lua.makeNumber(0) : start);
-    if (ir.opcode == EVENT_OnTimer)
-        lua.append(call, lua.makeBoolean(false));
+    return fmt::format("const.Day, {}{}", start, ir.opcode == EVENT_OnTimer ? ", false" : "");
 }
 
 /**
- * @param[in,out] lua                   Tree that holds the script.
- * @param script                        Block to add the hint and the functions of an event to.
  * @param program                       The evt file.
  * @param eventId                       Event to decompile.
  * @param source                        Which evt file it is.
- * @return                              Whether anything was added.
+ * @return                              The hint and the functions of the event.
  */
-static bool decompileEvent(LuaIr &lua, LuaIrRef script, const EvtProgram &program, int eventId, EvtSource source) {
+static std::string decompileEvent(const EvtProgram &program, int eventId, EvtSource source) {
     const std::vector<EvtInstruction> &instructions = program.function(eventId);
     int start = evtInstructionAt(instructions, 0);
-    bool result = false;
-    auto add = [&](LuaIrRef statement) {
-        lua.append(script, statement);
-        result = true;
-    };
-    auto event = [&](std::string_view table) {
-        return lua.makeIndex(lua.makePath({"evt", table}), lua.makeNumber(eventId));
-    };
+    std::string result;
 
     if (source == EVT_SOURCE_MAP) {
         if (HouseId houseId = program.hintHouseId(eventId); houseId != HOUSE_INVALID) {
-            add(lua.makeAssignment(event("house"), lua.makeNumber(std::to_underlying(houseId))));
+            result += fmt::format("evt.house[{}] = {}\n", eventId, std::to_underlying(houseId));
         } else if (std::optional<int> textId = program.hintTextId(eventId)) {
-            add(lua.makeAssignment(event("hint"), lua.makeIndex(lua.makePath({"evt", "str"}), lua.makeNumber(*textId))));
+            result += fmt::format("evt.hint[{}] = evt.str[{}]\n", eventId, *textId);
         }
     }
 
     if (source == EVT_SOURCE_GLOBAL) {
         EvtIrNode body = structureFunction(instructions, start, EVT_RUN_TOPIC_CHECK);
-        if (!body.children.empty())
-            add(lua.makeAssignment(event("CanShowTopic"), lua.makeFunction(FunctionLowering(lua, instructions, EVT_RUN_TOPIC_CHECK).lower(body))));
+        if (!body.children.empty()) {
+            body.children.push_back({EVT_IR_RETURN}); // A check that runs to its end returns what it has decided too.
+            FunctionPrinter(instructions, EVT_RUN_TOPIC_CHECK, &result).print(fmt::format("evt.CanShowTopic[{}] = function()", eventId), "end", body);
+        }
     }
 
     if (!program.isHintOnly(eventId)) {
         EvtIrNode body = structureFunction(instructions, start, EVT_RUN_EVENT);
-        LuaIrRef function = lua.makeFunction(FunctionLowering(lua, instructions, EVT_RUN_EVENT).lower(body));
-        add(lua.makeAssignment(event(source == EVT_SOURCE_GLOBAL ? "global" : "map"), function)); // Even when it's empty. Only an event that doesn't exist shows "Nothing here".
+        std::string opening = fmt::format("evt.{}[{}] = function()", source == EVT_SOURCE_GLOBAL ? "global" : "map", eventId);
+        FunctionPrinter(instructions, EVT_RUN_EVENT, &result).print(opening, "end", body); // Even when it's empty. Only an event that doesn't exist shows "Nothing here".
     }
 
     if (source != EVT_SOURCE_MAP)
         return result; // The engine looks for timers and map triggers in the events of a map only.
 
     for (const EvtInstruction &ir : instructions) {
-        if (ir.opcode != EVENT_OnMapReload && ir.opcode != EVENT_OnMapLeave && ir.opcode != EVENT_OnTimer && ir.opcode != EVENT_OnLongTimer)
+        std::string opening;
+        std::string closing = "end";
+        switch (ir.opcode) {
+        case EVENT_OnMapReload:
+            opening = "function events.LoadMap()";
+            break;
+        case EVENT_OnMapLeave:
+            opening = "function events.LeaveMap()";
+            break;
+        case EVENT_OnTimer:
+        case EVENT_OnLongTimer:
+            opening = fmt::format("{}(function()", timerFunction(ir));
+            closing = fmt::format("end, {})", timerArguments(ir));
+            break;
+        default:
             continue;
+        }
 
         EvtIrNode body = structureFunction(instructions, evtInstructionAt(instructions, ir.step + 1), EVT_RUN_EVENT);
-        if (body.children.empty())
-            continue;
-
-        LuaIrRef handler = lua.makeFunction(FunctionLowering(lua, instructions, EVT_RUN_EVENT).lower(body));
-        if (ir.opcode == EVENT_OnMapReload) {
-            add(lua.makeAssignment(lua.makePath({"events", "LoadMap"}), handler));
-        } else if (ir.opcode == EVENT_OnMapLeave) {
-            add(lua.makeAssignment(lua.makePath({"events", "LeaveMap"}), handler));
-        } else {
-            LuaIrRef call = lua.makeCall(lua.makeName(timerFunction(ir)), {handler});
-            addTimerArguments(lua, call, ir);
-            add(call);
-        }
+        if (!body.children.empty())
+            FunctionPrinter(instructions, EVT_RUN_EVENT, &result).print(opening, closing, body);
     }
     return result;
 }
 
 std::string decompileEvt(const EvtProgram &program, EvtSource source, std::span<const std::string> strings) {
-    LuaIr lua;
-    LuaIrRef script = lua.makeBlock();
+    std::string result;
 
     if (!std::ranges::all_of(strings, [](const std::string &string) { return string.empty(); })) {
-        LuaIrRef texts = lua.makeMultilineTable();
+        result += "local TXT = Localize{\n";
         for (size_t i = 0; i < strings.size(); i++)
             if (!strings[i].empty())
-                lua.append(texts, lua.makeField(lua.makeNumber(i), lua.makeString(strings[i])));
-        lua.append(script, lua.makeLocal("TXT", lua.makeCall(lua.makeName("Localize"), {texts})));
-        lua.append(script, lua.makeCall(lua.makePath({"table", "copy"}), {lua.makeName("TXT"), lua.makePath({"evt", "str"}), lua.makeBoolean(true)}));
-        lua.append(script, lua.makeBlankLine());
+                result += fmt::format("{}[{}] = {},\n", INDENT, i, luaString(strings[i]));
+        result += "}\ntable.copy(TXT, evt.str, true)\n\n";
     }
-    lua.append(script, lua.makeAssignment(lua.makePath({"Game", source == EVT_SOURCE_GLOBAL ? "GlobalEvtLines" : "MapEvtLines", "Count"}), lua.makeNumber(0)));
-    lua.append(script, lua.makeBlankLine());
+    result += fmt::format("Game.{}EvtLines.Count = 0\n\n", source == EVT_SOURCE_GLOBAL ? "Global" : "Map");
 
     for (int eventId : program.eventIds()) {
         if (eventId == 0)
             continue; // The engine takes 0 for no event, and never runs what a file holds under it.
 
-        if (decompileEvent(lua, script, program, eventId, source))
-            lua.append(script, lua.makeBlankLine());
+        std::string code = decompileEvent(program, eventId, source);
+        if (!code.empty())
+            result += code + "\n";
     }
-    return lua.toString(script);
+    return result;
 }

@@ -5,7 +5,6 @@
 
 #include "Engine/Evt/EvtEnums.h"
 #include "Engine/Evt/EvtInstruction.h"
-#include "Engine/Evt/LuaIr.h"
 
 #include "Utility/Streams/MemoryInputStream.h"
 
@@ -14,11 +13,6 @@ static EvtInstruction parse(EvtOpcode opcode, std::vector<uint8_t> payload, uint
     payload.insert(payload.begin(), {step, std::to_underlying(opcode)});
     MemoryInputStream stream(payload.data(), payload.size());
     return EvtInstruction::parse(stream);
-}
-
-static std::string scriptCall(const EvtInstruction &ir) {
-    LuaIr lua;
-    return lua.toString(ir.scriptCall(lua));
 }
 
 UNIT_TEST(EvtInstruction, ParseFields) {
@@ -123,19 +117,24 @@ UNIT_TEST(EvtInstruction, ToStringReferencedText) {
     EXPECT_EQ(parse(EVENT_SpeakInHouse, {1, 0, 0, 0}).toString(EVT_SOURCE_MAP), "0: evt.EnterHouse{Id = 1}  -- \"The Knight's Blade\"");
 }
 
+UNIT_TEST(EvtInstruction, LuaString) {
+    // A Lua string should be in quotes, with its quotes, its backslashes and its control characters escaped.
+    EXPECT_EQ(luaString("a \"b\" c\\d\n\r\x01"), "\"a \\\"b\\\" c\\\\d\\n\\r\\001\"");
+}
+
 UNIT_TEST(EvtInstruction, ScriptCall) {
     // A script call should have no steps to jump to. A single argument and the arguments of a command on a variable
     // should go by position, and the rest by name.
-    EXPECT_EQ(scriptCall(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7})), "evt.Cmp(\"QBits\", 240)");
-    EXPECT_EQ(scriptCall(parse(EVENT_SpeakInHouse, {1, 0, 0, 0})), "evt.EnterHouse(1)");
-    EXPECT_EQ(scriptCall(parse(EVENT_PressAnyKey, {0})), "evt.SimpleMessage()");
-    EXPECT_EQ(scriptCall(parse(EVENT_SetSnow, {0, 1})), "evt.SetSnow{EffectId = 0, On = true}");
-    EXPECT_EQ(scriptCall(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1})), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}");
-    EXPECT_EQ(scriptCall(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9})), "evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4}");
+    EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).scriptCall(), "evt.Cmp(\"QBits\", 240)");
+    EXPECT_EQ(parse(EVENT_SpeakInHouse, {1, 0, 0, 0}).scriptCall(), "evt.EnterHouse(1)");
+    EXPECT_EQ(parse(EVENT_PressAnyKey, {0}).scriptCall(), "evt.SimpleMessage()");
+    EXPECT_EQ(parse(EVENT_SetSnow, {0, 1}).scriptCall(), "evt.SetSnow{EffectId = 0, On = true}");
+    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1}).scriptCall(), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}");
+    EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).scriptCall(), "evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4}");
 
     // A script should count monster ids from 0, the way an evt file does. Groups are kept as stored.
-    EXPECT_EQ(scriptCall(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_MONSTERID), 10, 0, 0, 0, 2, 5})),
+    EXPECT_EQ(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_MONSTERID), 10, 0, 0, 0, 2, 5}).scriptCall(),
               "evt.CheckMonstersKilled{CheckType = 2, Id = 10, Count = 2}");
-    EXPECT_EQ(scriptCall(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_GROUPID), 10, 0, 0, 0, 2, 5})),
+    EXPECT_EQ(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_GROUPID), 10, 0, 0, 0, 2, 5}).scriptCall(),
               "evt.CheckMonstersKilled{CheckType = 1, Id = 10, Count = 2}");
 }
