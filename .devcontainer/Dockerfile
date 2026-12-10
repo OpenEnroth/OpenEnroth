@@ -138,6 +138,47 @@ RUN ARCH=$(dpkg --print-architecture) && \
 ARG CLANG_TIDY_VERSION=23.1.6
 RUN pip install --no-cache-dir --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
 
+# Install the JDK and the host packages the Android build needs. Google ships the NDK, the SDK build tools and aapt2 for
+# x86-64 Linux only, so on arm64 they run under the host's x86-64 emulation, Rosetta on Docker Desktop for Mac, and need
+# the x86-64 glibc and zlib. The ubuntu-ports mirror has no amd64 packages, those come from the main archive. Luajit
+# configures its host tools with CMake's default generator, which runs make. It builds them for the 32-bit armeabi-v7a
+# and x86 targets with gcc -m32, which gcc-multilib provides on x86-64 and nothing provides on arm64, so an arm64
+# container builds only the 64-bit targets. The JDK version is also pinned in .github/workflows/build_all.yml,
+# HACKING.md and the Dependencies repo.
+RUN ARCH=$(dpkg --print-architecture) && \
+  case "$ARCH" in \
+    amd64) \
+      HOST_PACKAGES="gcc-multilib g++-multilib" ;; \
+    arm64) \
+      CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME") && \
+      sed -i '/^Types:/a Architectures: arm64' /etc/apt/sources.list.d/ubuntu.sources && \
+      printf 'Types: deb\nURIs: %s\nSuites: %s\nComponents: main\nArchitectures: amd64\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n\n' \
+        http://archive.ubuntu.com/ubuntu/ "$CODENAME $CODENAME-updates" \
+        http://security.ubuntu.com/ubuntu/ "$CODENAME-security" \
+        > /etc/apt/sources.list.d/ubuntu-amd64.sources && \
+      dpkg --add-architecture amd64 && \
+      HOST_PACKAGES="libc6:amd64 zlib1g:amd64" ;; \
+    *) echo "No Android build setup for $ARCH" >&2 && exit 1 ;; \
+  esac && \
+  apt-get update && apt-get install -y --no-install-recommends openjdk-17-jdk-headless make $HOST_PACKAGES && \
+  apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Install the Android SDK with what android/openenroth/build.gradle builds against: its compileSdkVersion, the build
+# tools that AGP 7.3.1 defaults to, and the NDK. The NDK version is also pinned in android/openenroth/build.gradle,
+# .github/workflows/build_all.yml, HACKING.md and the Dependencies repo. The command-line tools stay at 22.0, whose
+# sdkmanager runs on the JDK. In 24.0 it hands over to the bundled x86-64 android binary.
+ENV ANDROID_HOME=/opt/android-sdk
+ARG ANDROID_CMDLINE_TOOLS_BUILD=15859902
+ARG NDK_VERSION=28.1.13356709
+RUN wget -qO /tmp/cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS_BUILD}_latest.zip" && \
+  mkdir -p "$ANDROID_HOME/cmdline-tools" && \
+  unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools" && \
+  mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest" && \
+  rm /tmp/cmdline-tools.zip && \
+  yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null && \
+  "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-31" "build-tools;30.0.3" "ndk;$NDK_VERSION" && \
+  chown -R $USERNAME:$USERNAME "$ANDROID_HOME"
+
 # Set up non-root user
 USER $USERNAME
 

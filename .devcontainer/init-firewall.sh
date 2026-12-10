@@ -63,6 +63,9 @@ ALLOWED_DOMAINS=(
     mmmodding.miraheze.org  # Might & Magic modding wiki — evt format references.
     godbolt.org             # Compiler Explorer — checking codegen across compilers.
     learn.microsoft.com     # Microsoft docs — the Windows API and MSVC references.
+    dl.google.com           # Android SDK packages and Google's Maven repository, for the Android build.
+    repo.maven.apache.org   # Maven Central, for the Android build.
+    services.gradle.org     # Gradle wrapper downloads, which redirect to github.com.
 )
 
 # Build the dnsmasq --ipset directive: /domain1/domain2/.../ipset_name
