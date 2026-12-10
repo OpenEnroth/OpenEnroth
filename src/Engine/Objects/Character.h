@@ -186,6 +186,11 @@ class Character {
 
     bool HasSkill(Skill skill) const;
     bool CanAct() const;
+
+    /**
+     * @return                          Whether the character can act and has recovered.
+     */
+    bool isReady() const;
     bool CanSteal() const;
     bool CanEquip_RaceAndAlignmentCheck(ItemId uItemID) const;
 
@@ -415,8 +420,6 @@ int cycleCharacter(bool backwards);
  * so on. A potion is handed over by whoever can act right now, see `Party::readyCharacter()`.
  *
  * @param targetCharacter               Character the item is used on.
- * @param isPortraitClick               Whether the item was used on the character's portrait rather than on their
- *                                      doll in the inventory screen.
  * @offset 0x4680ED
  */
-void useHeldItem(int targetCharacter, bool isPortraitClick);
+void useHeldItem(int targetCharacter);

@@ -2080,6 +2080,10 @@ void Character::SetRecoveryTime(Duration rec) {
         pParty->switchToNextActiveCharacter();
 }
 
+bool Character::isReady() const {
+    return CanAct() && timeToRecovery <= 0_ticks;
+}
+
 //----- (0048E9B7) --------------------------------------------------------
 void Character::RandomizeName() {
     if (!portraitTimePassed)
@@ -3097,25 +3101,21 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-/**
- * Closes the screen an item was used up on, back to the game screen. A chest, which isn't kept in
- * `pGUIWindow_CurrentMenu`, closes from its pack view too, and a house is left from any of its screens.
- */
 static void closeScreenAfterUse() {
-    if (current_screen_type == SCREEN_HOUSE || current_screen_type == SCREEN_SHOP_INVENTORY) {
+    if (current_screen_type == SCREEN_CHEST || current_screen_type == SCREEN_CHEST_INVENTORY) {
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseChest, 0, 0);
+    } else if (current_screen_type == SCREEN_HOUSE || current_screen_type == SCREEN_SHOP_INVENTORY) {
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_LeaveHouse, 0, 0);
-        return;
-    }
-    if (current_screen_type == SCREEN_CHEST_INVENTORY)
-        current_screen_type = SCREEN_CHEST; // All the pack view's own Escape does, so the Escape below closes the chest.
-    if (current_screen_type == SCREEN_CHEST || (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
+    } else if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    }
 }
 
-void useHeldItem(int targetCharacter, bool isPortraitClick) {
+void useHeldItem(int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT)) {
-        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+        if (pTurnEngine->turn_stage == TE_WAIT)
+            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION); // The monsters' turn.
         return;
     }
     if (pParty->pPickedItem.isReagent()) {
@@ -3169,7 +3169,6 @@ void useHeldItem(int targetCharacter, bool isPortraitClick) {
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
-        // TODO(Nik-RE-dev): no CanAct check?
         int potionStrength = pParty->pPickedItem.potionPower;
         Duration buffDuration = Duration::fromMinutes(30 * potionStrength); // all buffs have same duration based on potion strength
         switch (pParty->pPickedItem.itemId) {
@@ -3426,18 +3425,11 @@ void useHeldItem(int targetCharacter, bool isPortraitClick) {
 
         // TODO(Nik-RE-dev): spell scroll is removed before actual casting and will be consumed even if casting is canceled.
         SpellId scrollSpellId = spellForScroll(pParty->pPickedItem.itemId);
-        if (isSpellTargetsItem(scrollSpellId)) {
-            pParty->takeHoldingItem();
-            pGUIWindow_CurrentMenu = nullptr;
-            current_screen_type = SCREEN_GAME;
-            pushScrollSpell(scrollSpellId, targetCharacter);
-        } else {
-            pParty->takeHoldingItem();
-            // Process spell on next frame after game exits inventory window.
-            engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
-            if (current_screen_type != SCREEN_GAME)
-                closeScreenAfterUse();
-        }
+        pParty->takeHoldingItem();
+        // Process spell on next frame after game exits inventory window.
+        engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
+        if (current_screen_type != SCREEN_GAME)
+            closeScreenAfterUse();
         return;
     }
 

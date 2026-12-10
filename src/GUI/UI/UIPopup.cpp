@@ -97,7 +97,7 @@ bool tryUseItemOnPortrait(Pointi mousePos) {
     for (int i = 0; i < pParty->pCharacters.size(); ++i) {
         if (mousePos.x > RightClickPortraitXmin[i] && mousePos.x < RightClickPortraitXmax[i] &&
             mousePos.y > 375 && mousePos.y < 466) {
-            useHeldItem(i, true);
+            useHeldItem(i);
             return true;
         }
     }
