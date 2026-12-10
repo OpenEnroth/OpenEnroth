@@ -12,7 +12,7 @@ struct MonsterTable {
 
     /**
      * @param name                      Monster name without the tier suffix, e.g. "Angel".
-     * @return                          Type of the monsters with this name, `MONSTER_TYPE_INVALID` if there are none.
+     * @return                          `MONSTER_TYPE_INVALID` if no monster has this name.
      */
     MonsterType monsterTypeByName(std::string_view name) const;
 

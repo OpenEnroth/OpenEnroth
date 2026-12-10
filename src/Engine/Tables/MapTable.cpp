@@ -66,10 +66,13 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
     auto parseEncounter = [&](std::string_view mapFileName, std::string_view chance, std::string_view monsterName,
                               std::string_view difficulty, std::string_view countRange) {
         MapEncounter result;
+
         std::string name = unquote(monsterName);
         if (name != "0") // mapstats.txt writes "0" for a missing encounter.
-            result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): MM8's mapless rows 62 to 76 name monsters MM8 lacks, MM6's Hive names a DemonQueen it lacks.
+            result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): MM8's mapless rows 62 to 73 and 75 and MM6's Hive name monsters their dmonlist.bin lacks.
+
         result.chance = fromString<int>(chance);
+
         result.difficulty = fromString<int>(difficulty);
         if (result.monsterType != MONSTER_TYPE_INVALID && (result.difficulty < 1 || result.difficulty > 5)) {
             int clamped = std::clamp(result.difficulty, 1, 5);
@@ -77,6 +80,7 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
                        result.difficulty, clamped);
             result.difficulty = clamped;
         }
+
         parseRange(countRange, &result.minCount, &result.maxCount); // TODO(captainurist): A max below the min asserts when a spawn point rolls its count.
         int minCount = std::clamp(result.minCount, 0, 255);
         int maxCount = std::clamp(result.maxCount, 0, 255);
@@ -86,6 +90,7 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
             result.minCount = minCount;
             result.maxCount = maxCount;
         }
+
         return result;
     };
 

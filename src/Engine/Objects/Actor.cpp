@@ -63,14 +63,14 @@ static constexpr IndexedArray<int, HOSTILITY_FIRST, HOSTILITY_LAST> _4DF380_host
 };
 
 /**
- * Chance in percent to spawn a monster of each tier, for each encounter difficulty in mapstats.txt.
+ * Indexed by mapstats.txt encounter difficulty.
  */
 static constexpr IndexedArray<IndexedArray<int, MONSTER_TIER_FIRST, MONSTER_TIER_LAST>, 1, 5> monsterTierChances = {
     {1, {{MONSTER_TIER_A, 90}, {MONSTER_TIER_B,  8}, {MONSTER_TIER_C,  2}}},
     {2, {{MONSTER_TIER_A, 70}, {MONSTER_TIER_B, 20}, {MONSTER_TIER_C, 10}}},
     {3, {{MONSTER_TIER_A, 50}, {MONSTER_TIER_B, 30}, {MONSTER_TIER_C, 20}}},
     {4, {{MONSTER_TIER_A, 30}, {MONSTER_TIER_B, 40}, {MONSTER_TIER_C, 30}}},
-    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}}, // Vanilla MM7 clamps difficulty to 4 and never uses this row.
+    {5, {{MONSTER_TIER_A, 10}, {MONSTER_TIER_B, 50}, {MONSTER_TIER_C, 40}}}, // TODO(captainurist): Vanilla MM7 clamps difficulty to 4, so its difficulty 5 encounters roll the row above.
 };
 
 //----- (0042FB5C) --------------------------------------------------------
@@ -4153,11 +4153,8 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     }
 }
 
-/**
- * @param difficulty                    Encounter difficulty, in [1, 5].
- * @return                              Randomly chosen monster tier.
- */
 static MonsterTier rollMonsterTier(int difficulty) {
+    assert(monsterTierChances.indices().contains(difficulty));
     const auto &chances = monsterTierChances[difficulty];
     int roll = grng->random(100);
     for (MonsterTier tier : {MONSTER_TIER_A, MONSTER_TIER_B}) {
@@ -4178,7 +4175,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, 
     const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
     int monsterCount = 1;
     if (!spawn.fixedMonsterTier)
-        monsterCount = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // Vanilla MM7 rolls this for a missing encounter too.
+        monsterCount = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return;
@@ -4202,6 +4199,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, 
 
         MonsterTier tier = spawn.fixedMonsterTier ? *spawn.fixedMonsterTier : rollMonsterTier(encounter.difficulty);
         MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
+
         pMonster->hp = pMonsterStats->infos[monsterId].hp;
         pMonster->monsterInfo = pMonsterStats->infos[monsterId];
         pMonster->monsterId = monsterId;
