@@ -17,12 +17,12 @@ elseif(APPLE)
             DEPENDS OpenEnroth
             VERBATIM)
 elseif(OE_BUILD_PLATFORM STREQUAL "android")
-    if(NOT OE_ANDROID_ASSETS_DIR)
-        message(FATAL_ERROR "OE_ANDROID_ASSETS_DIR is not set, the Gradle build passes it.")
+    if(NOT OE_ANDROID_LICENSE_ASSETS_DIR)
+        message(FATAL_ERROR "OE_ANDROID_LICENSE_ASSETS_DIR is not set, the Gradle build passes it.")
     endif()
-    add_custom_target(OpenEnroth_AndroidAssets
-            ${CMAKE_COMMAND} -E make_directory ${OE_ANDROID_ASSETS_DIR}
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PROJECT_SOURCE_DIR}/LICENSE ${PROJECT_BINARY_DIR}/NOTICE ${OE_ANDROID_ASSETS_DIR}
+    add_custom_target(OpenEnroth_AndroidLicenseAssets
+            ${CMAKE_COMMAND} -E make_directory ${OE_ANDROID_LICENSE_ASSETS_DIR}
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PROJECT_SOURCE_DIR}/LICENSE ${PROJECT_BINARY_DIR}/NOTICE ${OE_ANDROID_LICENSE_ASSETS_DIR}
             VERBATIM)
-    add_dependencies(main OpenEnroth_AndroidAssets) # Gradle builds only main, and packs the assets after that.
+    add_dependencies(main OpenEnroth_AndroidLicenseAssets) # Gradle builds only main, and packs the assets after that.
 endif()

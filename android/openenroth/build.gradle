@@ -70,13 +70,13 @@ android {
         externalNativeBuild {
             if ( System.env['GITHUBARCH'] == "universal" || System.env['GITHUBARCH'] == null) {
                 cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_ASSETS_DIR=$licenseAssetsDir"
+                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_LICENSE_ASSETS_DIR=$licenseAssetsDir"
                     abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
                     targets "main"
                 }
             } else {
                 cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_ASSETS_DIR=$licenseAssetsDir"
+                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_LICENSE_ASSETS_DIR=$licenseAssetsDir"
                     abiFilters System.env['GITHUBARCH']
                     targets "main"
                 }

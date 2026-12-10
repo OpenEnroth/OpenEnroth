@@ -13,7 +13,7 @@ include(Notice)
 add_subdirectory(cmrc EXCLUDE_FROM_ALL)
 add_notice(cmrc https://github.com/vector-of-bool/cmrc cmrc/LICENSE.txt)
 add_subdirectory(fast_float EXCLUDE_FROM_ALL)
-add_notice(fast_float https://github.com/fastfloat/fast_float fast_float/LICENSE-MIT) # MIT, Apache-2.0 or BSL-1.0, at our choice.
+add_notice(fast_float https://github.com/fastfloat/fast_float fast_float/LICENSE-MIT) # fast_float is Apache-2.0 or MIT, at the user's choice.
 add_subdirectory(glm EXCLUDE_FROM_ALL)
 add_notice(GLM https://github.com/g-truc/glm glm/copying.txt)
 add_subdirectory(magic_enum EXCLUDE_FROM_ALL)
@@ -21,7 +21,7 @@ add_notice(magic_enum https://github.com/Neargye/magic_enum magic_enum/LICENSE)
 add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 add_notice(CLI11 https://github.com/CLIUtils/CLI11 cli11/LICENSE)
 add_subdirectory(nlohmann_json EXCLUDE_FROM_ALL)
-add_notice("JSON for Modern C++" https://github.com/nlohmann/json nlohmann_json/LICENSE.MIT)
+add_notice("JSON for Modern C++" https://github.com/nlohmann/json nlohmann_json/LICENSE.MIT licenses/nlohmann_json-authors.txt)
 add_subdirectory(mio EXCLUDE_FROM_ALL)
 add_notice(mio https://github.com/mandreyel/mio mio/LICENSE)
 add_subdirectory(imgui EXCLUDE_FROM_ALL)
@@ -30,6 +30,7 @@ add_notice("Dear ImGui" https://github.com/ocornut/imgui imgui/imgui/LICENSE.txt
 # sol2
 add_subdirectory(sol2 EXCLUDE_FROM_ALL)
 add_notice(sol2 https://github.com/ThePhD/sol2 sol2/LICENSE.txt)
+add_notice(sol2_ImGui_Bindings https://github.com/MSeys/sol2_ImGui_Bindings licenses/sol2_ImGui_Bindings.txt) # Adapted in src/Scripting/ImGuiBindings.cpp.
 target_compile_definitions(sol2 INTERFACE SOL_EXCEPTIONS_ALWAYS_UNSAFE=1) # Make sure sol2 doesn't propagate C++ exceptions to luajit.
 
 # fmt
@@ -117,7 +118,10 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
 
     FetchContent_GetProperties(libdwarf)
     if(libdwarf_POPULATED) # Cpptrace symbolizes with dbghelp on Windows, and fetches no libdwarf there.
-        add_notice(libdwarf ${CPPTRACE_LIBDWARF_REPO} ${libdwarf_SOURCE_DIR}/COPYING licenses/LGPL-2.1.txt)
+        string(REGEX REPLACE "\\.git$" "" LIBDWARF_URL "${CPPTRACE_LIBDWARF_REPO}")
+        add_notice(libdwarf ${LIBDWARF_URL}/tree/${CPPTRACE_LIBDWARF_TAG}
+            ${libdwarf_SOURCE_DIR}/COPYING ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LIBDWARFCOPYRIGHT ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LGPL.txt
+            licenses/libdwarf-BSD-2-Clause.txt) # No libdwarf file carries the BSD text some of its sources are under.
     endif()
 endif()
 
@@ -146,4 +150,8 @@ add_notice(ztd.cuneicode https://github.com/soasis/cuneicode ${ztd.cuneicode_SOU
 FetchContent_GetProperties(ztd.platform)
 add_notice(ztd.platform https://github.com/soasis/platform ${ztd.platform_SOURCE_DIR}/LICENSE.md)
 
-check_notices(cpplint googletest gtest_parallel luajit-cmake) # Build and test tools, nothing of theirs ships.
+set(UNSHIPPED_SUBMODULES cpplint googletest gtest_parallel luajit-cmake) # Build and test tools, nothing of theirs ships.
+if(OE_BUILD_PLATFORM STREQUAL "android")
+    list(APPEND UNSHIPPED_SUBMODULES cpptrace)
+endif()
+check_submodule_notices(${UNSHIPPED_SUBMODULES})
