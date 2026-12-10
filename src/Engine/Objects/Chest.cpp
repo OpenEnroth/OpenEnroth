@@ -120,18 +120,16 @@ bool Chest::open(int uChestID, Pid objectPid) {
             pAudioPlayer->playSound(SOUND_fireBall, SOUND_MODE_UI);
             pSpellObject.explosionTraps();
             chest->flags &= ~CHEST_TRAPPED;
-            if (pParty->hasActiveCharacter() && !OpenedTelekinesis)
-                pParty->setDelayedReaction(SPEECH_TRAP_EXPLODED, pParty->activeCharacterIndex());
-            OpenedTelekinesis = false;
+            if (pParty->hasActiveCharacter())
+                pParty->setDelayedReaction(SPEECH_TRAP_EXPLODED, pParty->activeCharacterIndex()); // Vanilla MM7 mutes this for Telekinesis.
             return false;
         }
         chest->flags &= ~CHEST_TRAPPED;
         flag_shout = true;
     }
     pAudioPlayer->playUISound(SOUND_openchest0101);
-    if (flag_shout == true && !OpenedTelekinesis)
-        pParty->activeCharacter().playReaction(SPEECH_TRAP_DISARMED);
-    OpenedTelekinesis = false;
+    if (flag_shout == true)
+        pParty->activeCharacter().playReaction(SPEECH_TRAP_DISARMED); // Vanilla MM7 mutes this for Telekinesis.
 
     pGUIWindow_CurrentChest = std::make_unique<GUIWindow_Chest>(uChestID);
 
