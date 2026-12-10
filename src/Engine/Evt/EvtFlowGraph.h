@@ -31,10 +31,10 @@ using enum EvtInstructionKind;
  * What a node of a flow graph does with its instruction.
  */
 enum class EvtFlowNodeKind {
-    EVT_NODE_ACTION,      // Runs it. A condition can be run this way too, and what it finds is then dropped.
-    EVT_NODE_CONDITION,   // Checks it. The first successor runs next if the condition fails and the second if it holds, and the two differ.
-    EVT_NODE_RANDOM_JUMP, // Picks a successor at random. There's one for each target of the random jump, and those can repeat.
-    EVT_NODE_PASS,        // Nothing. A graph only keeps such a node for a loop that never runs an instruction, and the node then leads to itself.
+    EVT_FLOW_NODE_ACTION,      // Runs it. A condition can be run this way too, and what it finds is then dropped.
+    EVT_FLOW_NODE_CONDITION,   // Checks it. The first successor runs next if the condition fails and the second if it holds, and the two differ.
+    EVT_FLOW_NODE_RANDOM_JUMP, // Picks a successor at random. There's one for each target of the random jump, and those can repeat.
+    EVT_FLOW_NODE_PASS,        // Nothing. A graph only keeps such a node for a loop that never runs an instruction, and the node then leads to itself.
 };
 using enum EvtFlowNodeKind;
 
@@ -43,7 +43,7 @@ using enum EvtFlowNodeKind;
  */
 struct EvtFlowNode {
     int instruction = -1;
-    EvtFlowNodeKind kind = EVT_NODE_PASS;
+    EvtFlowNodeKind kind = EVT_FLOW_NODE_PASS;
     std::vector<int> successors; // Nodes that can run next. There's one, unless the kind says otherwise.
 };
 

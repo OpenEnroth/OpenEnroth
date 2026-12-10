@@ -233,7 +233,7 @@ static std::string commandName(EvtOpcode opcode) {
 }
 
 std::string EvtInstruction::toString(EvtSource source) const {
-    fmt::memory_buffer result; // It keeps 500 bytes inline, so a line up to that long takes one allocation, for the string.
+    fmt::memory_buffer result; // It keeps 500 bytes inline, so a line up to that long is put together without an allocation.
     fmt::format_to(std::back_inserter(result), "{}: evt.{}{{", step, commandName(opcode));
 
     std::string_view separator;
@@ -275,8 +275,8 @@ std::string EvtInstruction::scriptArguments() const {
     });
     assert(isKnown);
 
-    // MMExtension's decompiler passes a single argument and the arguments of a command on a variable by position, and
-    // the rest by name, in a table.
+    // A single argument and the arguments of a command on a variable go by position, as MMExtension's decompiler writes
+    // them. The rest go by name, in a table.
     bool isPositional = count <= 1 || takesVariable;
     fmt::memory_buffer result;
     result.push_back(isPositional ? '(' : '{');

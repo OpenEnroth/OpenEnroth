@@ -1,5 +1,6 @@
 #include "CodeGenOptions.h"
 
+#include <cstdio>
 #include <set>
 #include <unordered_map>
 #include <unordered_set>
@@ -577,8 +578,10 @@ static int runEvtCodegen(const CodeGenOptions &options, ResourceManager *resourc
     if (source == EVT_SOURCE_MAP)
         strings = parseLevelStrings(resourceManager->eventsData(name + ".str"));
 
-    fmt::print("{}", decompileEvt(EvtProgram::load(resourceManager->eventsData(name + ".evt")), source, strings));
-    return 0;
+    // The texts of the script are in the encoding of the game. They can't go through fmt, which takes what it prints
+    // to a Windows console for UTF-8 and throws if it isn't.
+    std::string script = decompileEvt(EvtProgram::load(resourceManager->eventsData(name + ".evt")), source, strings);
+    return fwrite(script.data(), script.size(), 1, stdout) == 1 ? 0 : 1;
 }
 
 // TODO(captainurist): run every subcommand in the integration tests and check that it exits with 0.

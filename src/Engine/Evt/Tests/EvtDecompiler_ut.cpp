@@ -389,6 +389,44 @@ UNIT_TEST(EvtDecompiler, RandomJumpPastCode) {
               "\n");
 }
 
+UNIT_TEST(EvtDecompiler, RandomJumpOneTarget) {
+    // A RandomGoTo with one target should get an if for its one number. An else can't stand alone.
+    EvtProgram events = program(1, {
+        randomJump(0, {2}),
+        addGold(1, 1),
+        addGold(2, 2),
+    });
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
+              "Game.MapEvtLines.Count = 0\n"
+              "\n"
+              "evt.map[1] = function()\n"
+              "    local i\n"
+              "    i = Game.Rand() % 1\n"
+              "    if i == 0 then\n"
+              "        evt.Add(\"Gold\", 2)\n"
+              "    end\n"
+              "end\n"
+              "\n");
+}
+
+UNIT_TEST(EvtDecompiler, RandomJumpNowhere) {
+    // A RandomGoTo whose targets all end the event should become a roll alone.
+    EvtProgram events = program(1, {
+        randomJump(0, {5, 6}),
+        addGold(1, 1),
+    });
+
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
+              "Game.MapEvtLines.Count = 0\n"
+              "\n"
+              "evt.map[1] = function()\n"
+              "    local i\n"
+              "    i = Game.Rand() % 2\n"
+              "end\n"
+              "\n");
+}
+
 UNIT_TEST(EvtDecompiler, RandomJumpInsideIf) {
     // A RandomGoTo inside an if should get its variable too, declared at the top of the function.
     EvtProgram events = program(1, {
@@ -517,17 +555,22 @@ UNIT_TEST(EvtDecompiler, Triggers) {
 }
 
 UNIT_TEST(EvtDecompiler, GlobalTriggers) {
-    // An event of global.evt should get no hint and no handlers, the engine looks for those in the events of a map.
+    // An event of global.evt should get no hint and no handlers, the engine looks for those in the events of a map. It
+    // should get its function even if a hint is all that it has.
     EvtInstruction lever = instruction(EVENT_MouseOver, 0);
     lever.data.text_id = 1;
     EvtProgram events;
     for (const EvtInstruction &ir : {lever, timer(EVENT_OnTimer, {.alt_halfmin_interval = 5}), addGold(1, 1)})
         events.add(1, ir);
+    events.add(2, lever);
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL, {}),
               "Game.GlobalEvtLines.Count = 0\n"
               "\n"
               "evt.global[1] = function()\n"
+              "end\n"
+              "\n"
+              "evt.global[2] = function()\n"
               "end\n"
               "\n");
 }

@@ -25,7 +25,7 @@ static bool hasRandom(const EvtIrNode &node) {
 namespace {
 
 /**
- * Prints the evt tree of one function as Lua. A node is written the one way that its kind has.
+ * Prints the evt tree of one function as Lua.
  */
 class FunctionPrinter {
  public:
@@ -73,10 +73,10 @@ class FunctionPrinter {
             case EVT_IR_RANDOM:
                 printLine(depth, "i = Game.Rand() % {}", statement.armIndices.size());
                 for (size_t arm = 0; arm < statement.children.size(); arm++) {
-                    if (statement.isLastArmElse && arm + 1 == statement.children.size()) {
-                        printLine(depth, "else");
+                    if (std::ranges::contains(statement.armIndices, static_cast<int>(arm))) {
+                        printLine(depth, "{} {} then", arm == 0 ? "if" : "elseif", armConditionText(statement, arm));
                     } else {
-                        printLine(depth, "{} {} then", arm == 0 ? "if" : "elseif", rollText(statement, arm));
+                        printLine(depth, "else"); // The block for the numbers that pick no arm.
                     }
                     printBlock(statement.children[arm], depth + 1);
                 }
@@ -132,12 +132,8 @@ class FunctionPrinter {
         }
     }
 
-    /**
-     * @param random                    A random jump.
-     * @param arm                       One of its children.
-     * @return                          The condition that holds for the numbers that pick the arm, `i == 0 or i == 2`.
-     */
-    static std::string rollText(const EvtIrNode &random, int arm) {
+    static std::string armConditionText(const EvtIrNode &random, int arm) {
+        // Holds for the numbers that pick the arm, `i == 0 or i == 2`.
         std::string result;
         for (size_t number = 0; number < random.armIndices.size(); number++)
             if (random.armIndices[number] == arm)
@@ -165,6 +161,8 @@ class FunctionPrinter {
  */
 static EvtIrNode structureFunction(std::span<const EvtInstruction> instructions, int entry, EvtRunMode mode) {
     EvtIrNode result = structureEvtFlowGraph(buildEvtFlowGraph(instructions, entry, mode));
+    if (mode == EVT_RUN_TOPIC_CHECK && !result.children.empty())
+        result.children.push_back({EVT_IR_RETURN}); // A topic check that runs to its end returns what it has decided too.
     assert(runsLikeEvent(result, instructions, entry, mode));
     return result;
 }
@@ -234,13 +232,11 @@ static std::string decompileEvent(const EvtProgram &program, int eventId, EvtSou
 
     if (source == EVT_SOURCE_GLOBAL) {
         EvtIrNode body = structureFunction(instructions, start, EVT_RUN_TOPIC_CHECK);
-        if (!body.children.empty()) {
-            body.children.push_back({EVT_IR_RETURN}); // A check that runs to its end returns what it has decided too.
+        if (!body.children.empty())
             FunctionPrinter(instructions, EVT_RUN_TOPIC_CHECK, &result).print(fmt::format("evt.CanShowTopic[{}] = function()", eventId), "end", body);
-        }
     }
 
-    if (!program.isHintOnly(eventId)) {
+    if (source != EVT_SOURCE_MAP || !program.isHintOnly(eventId)) {
         EvtIrNode body = structureFunction(instructions, start, EVT_RUN_EVENT);
         std::string opening = fmt::format("evt.{}[{}] = function()", source == EVT_SOURCE_GLOBAL ? "global" : "map", eventId);
         FunctionPrinter(instructions, EVT_RUN_EVENT, &result).print(opening, "end", body); // Even when it's empty. Only an event that doesn't exist shows "Nothing here".
@@ -278,7 +274,7 @@ static std::string decompileEvent(const EvtProgram &program, int eventId, EvtSou
 std::string decompileEvt(const EvtProgram &program, EvtSource source, std::span<const std::string> strings) {
     std::string result;
 
-    if (!std::ranges::all_of(strings, [](const std::string &string) { return string.empty(); })) {
+    if (!std::ranges::all_of(strings, &std::string::empty)) {
         result += "local TXT = Localize{\n";
         for (size_t i = 0; i < strings.size(); i++)
             if (!strings[i].empty())

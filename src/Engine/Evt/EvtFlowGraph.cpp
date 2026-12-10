@@ -27,11 +27,11 @@ static bool hasJumpTarget(const EvtInstruction &ir) {
 static void skipPassNodes(std::vector<EvtFlowNode> &nodes, int &entry) {
     auto destination = [&](int node) {
         std::vector<int> path;
-        while (node != END && nodes[node].kind == EVT_NODE_PASS && !std::ranges::contains(path, node)) {
+        while (node != END && nodes[node].kind == EVT_FLOW_NODE_PASS && !std::ranges::contains(path, node)) {
             path.push_back(node);
             node = nodes[node].successors[0];
         }
-        if (node == END || nodes[node].kind != EVT_NODE_PASS)
+        if (node == END || nodes[node].kind != EVT_FLOW_NODE_PASS)
             return node;
 
         // Nodes that do nothing form a loop here. Every way into the loop gets the same one of them.
@@ -55,10 +55,10 @@ static void skipPassNodes(std::vector<EvtFlowNode> &nodes, int &entry) {
  *
  * @param[in,out] nodes                 Nodes to change.
  */
-static void flattenConditions(std::vector<EvtFlowNode> &nodes) {
+static void demoteOneWayConditions(std::vector<EvtFlowNode> &nodes) {
     for (EvtFlowNode &node : nodes) {
-        if (node.kind == EVT_NODE_CONDITION && node.successors[0] == node.successors[1]) {
-            node.kind = EVT_NODE_ACTION;
+        if (node.kind == EVT_FLOW_NODE_CONDITION && node.successors[0] == node.successors[1]) {
+            node.kind = EVT_FLOW_NODE_ACTION;
             node.successors.pop_back();
         }
     }
@@ -183,24 +183,24 @@ EvtFlowGraph buildEvtFlowGraph(std::span<const EvtInstruction> instructions, int
 
         switch (evtInstructionKind(instructions[i], mode)) {
         case EVT_INSTRUCTION_ACTION:
-            node.kind = EVT_NODE_ACTION;
+            node.kind = EVT_FLOW_NODE_ACTION;
             break;
         case EVT_INSTRUCTION_CONDITION:
-            node.kind = EVT_NODE_CONDITION;
+            node.kind = EVT_FLOW_NODE_CONDITION;
             break;
         case EVT_INSTRUCTION_RANDOM_JUMP:
-            node.kind = EVT_NODE_RANDOM_JUMP;
+            node.kind = EVT_FLOW_NODE_RANDOM_JUMP;
             break;
         case EVT_INSTRUCTION_NOP:
         case EVT_INSTRUCTION_EXIT:
         case EVT_INSTRUCTION_JUMP:
-            node.kind = EVT_NODE_PASS;
+            node.kind = EVT_FLOW_NODE_PASS;
             break;
         }
     }
 
     skipPassNodes(result.nodes, entry);
-    flattenConditions(result.nodes);
+    demoteOneWayConditions(result.nodes);
     sortNodes(result.nodes, entry);
     return result;
 }
@@ -234,9 +234,9 @@ std::vector<int> immediateDominators(const EvtFlowGraph &graph) {
             if (successor != END)
                 predecessors[successor].push_back(node);
 
-    // In reverse postorder a dominator has a lower index than what it dominates, so two candidates meet by walking up
-    // from whichever is higher.
     auto meet = [&](int l, int r) {
+        // In reverse postorder a dominator has a lower index than what it dominates, so two candidates meet by walking
+        // up from whichever is higher.
         while (l != r) {
             if (l > r) {
                 l = result[l];

@@ -14,7 +14,7 @@ class EvtProgram;
  * An event turns into a function for each way of entering it that does something. Running the event by its id is one
  * way. Each timer and each map trigger in an event of a map is another, and so is the check whether a topic is offered
  * in an event of `global.evt`. The function for running an event by its id is there even if it does nothing, unless
- * all that the event has is a hint.
+ * the event is one of a map and all that it has is a hint.
  *
  * @param program                       The evt file.
  * @param source                        Which evt file it is.

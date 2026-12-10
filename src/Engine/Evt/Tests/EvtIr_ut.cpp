@@ -98,8 +98,8 @@ UNIT_TEST(EvtIr, RunsLikeEventWithGotos) {
 }
 
 UNIT_TEST(EvtIr, RunsLikeEventWithRandomJump) {
-    // A number of a random jump should run the child that it picks, or nothing if it picks none. The last child can be
-    // an else only if every number picks a child.
+    // A number of a random jump should run the arm that it picks. A number that picks none should run the block after
+    // the arms if there is one, and nothing if there isn't.
     EvtInstruction roll = instruction(EVENT_RandomGoTo, 0);
     roll.data.random_goto_descr = {{1, 3, 5}, 3};
     std::vector<EvtInstruction> event = {
@@ -111,17 +111,19 @@ UNIT_TEST(EvtIr, RunsLikeEventWithRandomJump) {
         instruction(EVENT_Set, 5),
     };
 
-    EvtIrNode random = {EVT_IR_RANDOM, 0, {0, 1, 2}, {block({action(1)}), block({action(3)}), block({action(5)})}};
-    EXPECT_TRUE(runs(event, {random}));
-    random.isLastArmElse = true;
-    EXPECT_TRUE(runs(event, {random}));
-    random.armIndices = {1, 0, 2};
-    EXPECT_FALSE(runs(event, {random})); // The numbers pick the wrong children.
+    std::vector<EvtIrNode> arms = {block({action(1)}), block({action(3)}), block({action(5)})};
+    EXPECT_TRUE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 1, 2}, arms}}));
+    EXPECT_TRUE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 1, -1}, arms}})); // The last block is for the number that picks no arm.
+    EXPECT_FALSE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {1, 0, -1}, arms}})); // The numbers pick the wrong arms.
 
-    EvtIrNode partial = {EVT_IR_RANDOM, 0, {0, 1, -1}, {block({action(1), EvtIrNode{EVT_IR_RETURN}}), block({action(3), EvtIrNode{EVT_IR_RETURN}})}};
-    EXPECT_TRUE(runs(event, {partial, action(5)}));
-    partial.isLastArmElse = true;
-    EXPECT_FALSE(runs(event, {partial, action(5)})); // An else would run for the number that picks nothing too.
+    std::vector<EvtIrNode> ending = {block({action(1), EvtIrNode{EVT_IR_RETURN}}), block({action(3), EvtIrNode{EVT_IR_RETURN}})};
+    EXPECT_TRUE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 1, -1}, ending}, action(5)}));
+
+    // The block for the numbers that pick no arm is written as an else, so there should be an arm before it.
+    roll.data.random_goto_descr = {{1, 1}, 2};
+    std::vector<EvtInstruction> same = {roll, instruction(EVENT_Add, 1)};
+    EXPECT_TRUE(runs(same, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 0}, {block({action(1)})}}}));
+    EXPECT_FALSE(runs(same, {EvtIrNode{EVT_IR_RANDOM, 0, {-1, -1}, {block({action(1)})}}}));
 }
 
 UNIT_TEST(EvtIr, RunsLikeEventShape) {
@@ -134,7 +136,7 @@ UNIT_TEST(EvtIr, RunsLikeEventShape) {
 
     EXPECT_TRUE(runs(event, {random, action(2)}));
     EXPECT_FALSE(runs(event, {branch(check(0), {}, {action(1)}), action(2)})); // An if can't check a random jump, even with as many ways out.
-    EXPECT_FALSE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 1}, {block({action(1)}), block({}), block({})}}, action(2)})); // No number picks the last child.
+    EXPECT_FALSE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 1}, {block({action(1)}), block({}), block({})}}, action(2)})); // No number runs the last block.
     EXPECT_FALSE(runs(event, {random, EvtIrNode{EVT_IR_ACTION, 2, {}, {block({})}}})); // An action holds nothing.
     EXPECT_FALSE(runs(event, {random, block({action(2)})})); // A block isn't a statement.
     EXPECT_FALSE(runs(event, {random, check(2)})); // Neither is a condition.
