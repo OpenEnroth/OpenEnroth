@@ -37,7 +37,7 @@ else()
         set(OpenEnroth_ASSETS_CAR ${CMAKE_CURRENT_SOURCE_DIR}/Assets.car)
         set_source_files_properties(${OpenEnroth_ASSETS_CAR} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 
-        set(OpenEnroth_LICENSE ${CMAKE_SOURCE_DIR}/LICENSE)
+        set(OpenEnroth_LICENSE ${PROJECT_SOURCE_DIR}/LICENSE)
         set_source_files_properties(${OpenEnroth_LICENSE} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 
         add_executable(OpenEnroth MACOSX_BUNDLE ${OpenEnroth_ICON} ${OpenEnroth_ASSETS_CAR} ${OpenEnroth_LICENSE} ${BIN_OPENENROTH_HEADERS} ${BIN_OPENENROTH_SOURCES})
