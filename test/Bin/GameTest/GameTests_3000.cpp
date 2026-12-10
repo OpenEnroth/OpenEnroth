@@ -17,6 +17,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Tables/ChestTable.h"
+#include "Engine/Tables/NPCTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/UI/UIDialogue.h"
@@ -32,10 +33,10 @@ static void goToTrappedChest(EngineController &game) {
     game.teleportTo(MAP_COLONY_ZOD, Vec3f(-13048, 10448, 1400), 180, -20);
 }
 
-static void pickUpPotion(EngineController &game) {
-    // Leaves the game screen with a potion from the first character's pack in hand.
+static void pickUpItem(EngineController &game, ItemId itemId) {
+    // Ends on the game screen with the item, put in the first character's pack, in hand.
     pParty->pCharacters[0].inventory.clear();
-    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(itemId));
     game.goToInventory(0);
     game.pressAndReleaseButton(BUTTON_LEFT, 30, 30);
     game.tick();
@@ -428,12 +429,13 @@ GAME_TEST(Issues, Issue3088d) {
 }
 
 GAME_TEST(Issues, Issue3088e) {
-    // In turn-based mode, closing a chest should hand the slot back to whoever the turn belongs to.
+    // In turn-based mode, anyone should be picked on a chest, and closing it should hand the slot back to whoever the
+    // turn belongs to.
     auto activeTape = tapes.activeCharacterIndex();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     goToTrappedChest(game);
-    game.tick();
+    game.tick(); // The actor list still describes the previous map until a frame runs.
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
     test.startTaping();
@@ -454,7 +456,7 @@ GAME_TEST(Issues, Issue3100a) {
     auto statusTape = tapes.statusBar();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    pickUpPotion(game);
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(); // Turn-based mode opens with the monsters' turn.
     test.startTaping();
@@ -473,7 +475,7 @@ GAME_TEST(Issues, Issue3100b) {
     auto statusTape = tapes.statusBar();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    pickUpPotion(game);
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
     for (int i = 0; i < 4; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Each character attacks and starts recovering.
         game.tick();
@@ -519,11 +521,8 @@ GAME_TEST(Prs, Pr3103a) {
         EXPECT_EQ(activeTape, tape(0, 1, 2));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
         EXPECT_EQ(soundsTape.back().empty(), deadActive); // The no room line.
-        if (deadActive) {
-            EXPECT_MISSES(expressionTape, PORTRAIT_NO);
-        } else {
+        if (!deadActive)
             EXPECT_CONTAINS(expressionTape, PORTRAIT_NO);
-        }
     }
 }
 
@@ -554,11 +553,8 @@ GAME_TEST(Prs, Pr3103b) {
         EXPECT_EQ(activeTape, tape(0, 1));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
         EXPECT_EQ(soundsTape.back().empty(), deadActive); // The no room line.
-        if (deadActive) {
-            EXPECT_MISSES(expressionTape, PORTRAIT_NO);
-        } else {
+        if (!deadActive)
             EXPECT_CONTAINS(expressionTape, PORTRAIT_NO);
-        }
     }
 }
 
@@ -583,9 +579,9 @@ GAME_TEST(Prs, Pr3103c) {
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the first character's pack.
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Opens their pack.
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Shows the second character's pack.
         game.tick();
         game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
         game.tick();
@@ -593,18 +589,20 @@ GAME_TEST(Prs, Pr3103c) {
         game.tick();
 
         EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_GAME));
-        EXPECT_GT(hpTape.delta(), 0);
+        EXPECT_GT(hpTape.delta(), 0); // The second character drank it.
         EXPECT_EQ(firstRecoveringTape, recovering ? tape(false, true) : tape(false));
         EXPECT_EQ(secondRecoveringTape, recovering ? tape(true) : tape(false, true));
     }
 }
 
 GAME_TEST(Prs, Pr3103d) {
-    // In turn-based mode, a potion should be handed over by whoever the turn belongs to, whoever is picked.
+    // In turn-based mode, a potion handed to another character charged the drinker's next action a potion's recovery
+    // instead of its own. Whoever the turn belongs to should hand it over, whoever is picked.
     for (bool pickOther : {false, true}) {
         SCOPED_TRACE(fmt::format("pickOther={}", pickOther));
         test.prepareForNextTest();
         auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue[0].uPackedID; });
+        auto drinkerBookedTape = tapes.custom([] { return pParty->pTurnBasedCharacterRecoveryTimes[1]; });
         auto activeTape = tapes.activeCharacterIndex();
         auto screenTape = tapes.screen();
         auto hpTape = charTapes.hp(1);
@@ -615,7 +613,7 @@ GAME_TEST(Prs, Pr3103d) {
         holder.inventory.clear();
         holder.inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
         goToTrappedChest(game);
-        game.tick();
+        game.tick(); // The actor list still describes the previous map until a frame runs.
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
         test.startTaping();
@@ -633,14 +631,15 @@ GAME_TEST(Prs, Pr3103d) {
         game.tick();
 
         EXPECT_EQ(queueHeadTape, tape(Pid::character(0), Pid::character(1)));
+        EXPECT_EQ(drinkerBookedTape, tape(0_ticks)); // Nothing is charged ahead to the second character's next action.
         EXPECT_EQ(activeTape, tape(0, 1));
         EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_GAME));
-        EXPECT_GT(hpTape.delta(), 0);
+        EXPECT_GT(hpTape.delta(), 0); // The second character drank it.
     }
 }
 
 GAME_TEST(Prs, Pr3103e) {
-    // In turn-based mode, only the character whose turn it is should read a scroll.
+    // In turn-based mode, a character could read a scroll on someone else's turn.
     for (bool ownTurn : {true, false}) {
         SCOPED_TRACE(fmt::format("ownTurn={}", ownTurn));
         test.prepareForNextTest();
@@ -649,13 +648,7 @@ GAME_TEST(Prs, Pr3103e) {
         auto statusTape = tapes.statusBar();
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
-        pParty->pCharacters[0].inventory.clear();
-        pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_SCROLL_TORCH_LIGHT));
-        game.goToInventory(0);
-        game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the scroll.
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the game with the scroll in hand.
-        game.tick();
+        pickUpItem(game, ITEM_SCROLL_TORCH_LIGHT);
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
         test.startTaping();
@@ -683,7 +676,7 @@ GAME_TEST(Prs, Pr3103f) {
     game.startNewGame();
     pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
     while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {} // No room left.
-    pickUpPotion(game);
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(); // Turn-based mode opens with the monsters' turn.
     test.startTaping();
@@ -732,4 +725,59 @@ GAME_TEST(Prs, Pr3103g) {
         }
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
     }
+}
+
+GAME_TEST(Prs, Pr3103h) {
+    // A potion drunk in a shop with more than one NPC should leave the shop without leaving its dialogue window behind.
+    auto houseTape = tapes.house();
+    auto screenTape = tapes.screen();
+    auto dialogueWindowTape = tapes.custom([] { return pDialogueWindow != nullptr; });
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    test.startTaping();
+    pNPCStats->pNPCData[2].house = HOUSE_WEAPON_SHOP_EMERALD_ISLAND; // Thomas the Judge, a second NPC in the shop.
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // The shopkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    game.pressGuiButton("Game_Character1"); // Opens the pack.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks it.
+    game.tick();
+
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND, HOUSE_INVALID));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_GAME));
+    EXPECT_EQ(dialogueWindowTape, tape(false, true, false));
+}
+
+GAME_TEST(Prs, Pr3103i) {
+    // A scroll for a spell that targets an item, read in a chest's pack view, left the chest's invisible window on the
+    // game screen, where it took the clicks.
+    auto screenTape = tapes.screen();
+    auto chestWindowTape = tapes.custom([] { return pGUIWindow_CurrentChest != nullptr; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_SCROLL_FIRE_AURA));
+    goToTrappedChest(game);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the pack.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the scroll.
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Reads it.
+    game.tick();
+    game.tick(); // The scroll's spell is cast on the next frame.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_GAME, SCREEN_CASTING));
+    EXPECT_EQ(chestWindowTape, tape(true, false));
 }

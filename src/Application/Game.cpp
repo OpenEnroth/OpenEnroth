@@ -294,10 +294,18 @@ bool IsWindowSwitchable() {
     return true;
 }
 
+void Game::closeChest() {
+    pGUIWindow_CurrentChest = nullptr;
+    pParty->switchToNextActiveCharacter(); // Anyone can be picked on a chest, a recovering character too.
+    current_screen_type = SCREEN_GAME;
+    gameTimer->setPaused(false);
+}
+
 void Game::leaveHouse() {
     window_SpeakInHouse->playHouseGoodbyeSpeech();
     pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
     pMediaPlayer->Unload();
+    pDialogueWindow = nullptr; // Each step back through the dialogues clears the queue, which can drop the message that closes it.
 
     onEscape();
 }
@@ -551,10 +559,7 @@ void Game::processQueuedMessages() {
                                     current_screen_type = SCREEN_CHEST;
                                     continue;
                                 case SCREEN_CHEST:
-                                    pGUIWindow_CurrentChest = nullptr;
-                                    pParty->switchToNextActiveCharacter(); // Anyone can be picked on a chest, a recovering character too.
-                                    current_screen_type = SCREEN_GAME;
-                                    gameTimer->setPaused(false);
+                                    closeChest();
                                     continue;
                                 case SCREEN_REST:  // close rest screen
                                     if (currentRestType != REST_NONE) {
@@ -709,6 +714,10 @@ void Game::processQueuedMessages() {
                     runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
                 continue;
             }
+            case UIMSG_CloseChest:
+                back_to_game();
+                closeChest();
+                continue;
             case UIMSG_LeaveHouse:
                 back_to_game();
                 if (current_screen_type == SCREEN_SHOP_INVENTORY) {

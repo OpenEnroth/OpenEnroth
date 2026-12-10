@@ -104,7 +104,8 @@ struct Party {
     /**
      * @return                          Character who can act right now, or `nullptr` if nobody can. In turn-based mode
      *                                  that's whoever the turn belongs to. In real time it's the active character if
-     *                                  they can act and have recovered, otherwise the first character who has.
+     *                                  they can act and have recovered, otherwise the first character who can act
+     *                                  and has recovered.
      */
     Character *readyCharacter();
 
