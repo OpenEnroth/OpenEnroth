@@ -1615,13 +1615,14 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     bool failed_point = false;
     float angle_from_party;
     int dist_from_party;
+    unsigned loop_cnt = 0;
+
     SpawnPoint enc_spawn_point;
     enc_spawn_point.type = OBJECT_Actor;
     enc_spawn_point.encounterIndex = encounterIndex;
-    unsigned loop_cnt = 0;
 
-    // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act. Dwarf female C, dwarf male
-    // A and elf female A peasants don't count.
+    // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act, not counting
+    // `MONSTER_TYPE_PEASANT_DWARF_FEMALE_C`, `MONSTER_TYPE_PEASANT_DWARF_MALE_A` and `MONSTER_TYPE_PEASANT_ELF_FEMALE_A`.
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         int dist_y;
@@ -1670,7 +1671,7 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
                 indoor_floor_level = BLV_GetFloorLevel(enc_spawn_point.position, mon_sectorID);
                 enc_spawn_point.position.z = indoor_floor_level;
                 if (indoor_floor_level != -30000 && std::abs(indoor_floor_level - pParty->pos.z) <= 1024)
-                    break; // Spawn point is okay.
+                    break;
             }
         }
         failed_point = loop_cnt == 100;

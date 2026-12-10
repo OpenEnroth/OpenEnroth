@@ -11,7 +11,8 @@ LevelType uCurrentlyLoadedLevelType = LEVEL_NULL;
 bool GetAlertStatus() {
     int result;
 
-    // Like vanilla MM7, reads the outdoor alert status indoors and the indoor one outdoors.
+    // TODO(captainurist): indoor & outdoor messed up, is this a bug? Vanilla MM7 does the same, while evt's
+    // VAR_AlertStatus reads the current location's.
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         result = pOutdoor->ddm.alertStatus;
     } else {
