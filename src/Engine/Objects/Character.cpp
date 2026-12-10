@@ -3097,11 +3097,33 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-void Character::useItem(int targetCharacter, bool isPortraitClick) {
-    Character *playerAffected = &pParty->pCharacters[targetCharacter];
-    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT))
+/**
+ * Closes the screen an item was used up on, back to the game screen. A chest, which isn't kept in
+ * `pGUIWindow_CurrentMenu`, closes from its pack view too, and a house is left from any of its screens.
+ */
+static void closeScreenAfterUse() {
+    if (current_screen_type == SCREEN_HOUSE || current_screen_type == SCREEN_SHOP_INVENTORY) {
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LeaveHouse, 0, 0);
         return;
+    }
+    if (current_screen_type == SCREEN_CHEST_INVENTORY)
+        current_screen_type = SCREEN_CHEST; // All the pack view's own Escape does, so the Escape below closes the chest.
+    if (current_screen_type == SCREEN_CHEST || (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+}
+
+void useHeldItem(int targetCharacter, bool isPortraitClick) {
+    Character *playerAffected = &pParty->pCharacters[targetCharacter];
+    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT)) {
+        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+        return;
+    }
     if (pParty->pPickedItem.isReagent()) {
+        Character *giver = pParty->readyCharacter();
+        if (!giver) {
+            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+            return;
+        }
         // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
         // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
         if (pParty->pPickedItem.itemId == ITEM_161) {
@@ -3121,15 +3143,14 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         }
         pAudioPlayer->playUISound(SOUND_eat);
 
-        if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+        closeScreenAfterUse();
         //if (v73) {
             if (pParty->bTurnBasedModeOn) {
-                pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-                this->SetRecoveryTime(100_ticks);
+                pParty->pTurnBasedCharacterRecoveryTimes[giver->characterIndex()] = 100_ticks;
+                giver->SetRecoveryTime(100_ticks);
                 pTurnEngine->ApplyPlayerAction();
             } else {
-                this->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+                giver->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
             }
         //}
         pParty->takeHoldingItem();
@@ -3137,6 +3158,11 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
     }
 
     if (pParty->pPickedItem.isPotion()) {
+        Character *giver = pParty->readyCharacter(); // Hands the potion over, the drinker may be anyone.
+        if (!giver) {
+            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+            return;
+        }
         // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
         if (engine->config->gameplay.NoPotionsForEradicated.value() && playerAffected->IsEradicated()) {
             engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
@@ -3362,14 +3388,13 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
             playerAffected->playReaction(SPEECH_DRINK_POTION);
         pAudioPlayer->playUISound(SOUND_drink);
-        if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+        closeScreenAfterUse();
         if (pParty->bTurnBasedModeOn) {
-            pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-            this->SetRecoveryTime(100_ticks);
+            pParty->pTurnBasedCharacterRecoveryTimes[giver->characterIndex()] = 100_ticks;
+            giver->SetRecoveryTime(100_ticks);
             pTurnEngine->ApplyPlayerAction();
         } else {
-            this->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+            giver->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
         }
         pParty->takeHoldingItem();
         return;
@@ -3388,8 +3413,13 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
+        if (pParty->bTurnBasedModeOn && pParty->readyCharacter() != playerAffected) {
+            engine->_statusBar->setEvent(LSTR_IT_ISNT_S_TURN, playerAffected->name);
+            pAudioPlayer->playUISound(SOUND_error);
+            return;
+        }
         if (playerAffected->timeToRecovery) {
-            engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
+            engine->_statusBar->setEvent(LSTR_S_IS_STILL_RECOVERING, playerAffected->name);
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
@@ -3405,8 +3435,8 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             pParty->takeHoldingItem();
             // Process spell on next frame after game exits inventory window.
             engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
-            if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu && (pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+            if (current_screen_type != SCREEN_GAME)
+                closeScreenAfterUse();
         }
         return;
     }

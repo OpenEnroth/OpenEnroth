@@ -67,11 +67,12 @@ bool Localization::initialize() {
     this->_localizationStrings[LSTR_ENERGY] = "Energy";
     this->_localizationStrings[LSTR_IMMOLATION_DAMAGE] = "Immolation deals %d damage to %d target(s)";
     this->_localizationStrings[LSTR_REMAINING_POWER] = "Remaining power: %d";
-    this->_localizationStrings[LSTR_PLAYER_IS_NOT_ACTIVE] = "That player is not active"; // TODO(captainurist): make it "%s is still recovering" with the character's name.
+    this->_localizationStrings[LSTR_S_IS_STILL_RECOVERING] = "%s is still recovering";
     this->_localizationStrings[LSTR_NEW_SAVE] = "[New Save]";
     this->_localizationStrings[LSTR_QUICKSAVE] = "Quicksave";
     this->_localizationStrings[LSTR_ARMOR_HALVED] = "Armor Halved";
     this->_localizationStrings[LSTR_S_HALVES_ARMOR_OF_S] = "%s halves armor of %s";
+    this->_localizationStrings[LSTR_IT_ISNT_S_TURN] = "It isn't %s's turn";
 
     this->_specialAttackNames[SPECIAL_ATTACK_CURSE] = "Curse";
     this->_specialAttackNames[SPECIAL_ATTACK_WEAK] = "Weaken";
