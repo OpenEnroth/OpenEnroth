@@ -42,18 +42,7 @@ def wireSdlJarForVariant = { variant ->
     }
 }
 
-def licenseFile = file('../../LICENSE')
-if (!licenseFile.exists()) {
-    throw new GradleException("License file '$licenseFile' not found") // A Copy task skips a missing source without an error.
-}
-def licenseAssetsDir = "$buildDir/generated/licenseAssets"
-def copyLicense = tasks.register('copyLicense', Copy) {
-    from licenseFile
-    into licenseAssetsDir
-}
-tasks.named('preBuild') {
-    dependsOn copyLicense
-}
+def licenseAssetsDir = "$buildDir/generated/licenseAssets" // The CMake build copies LICENSE and NOTICE here.
 
 android {
     def keyStorePath = System.getenv("SIGNING_KEYSTORE") ?: "keystore.jks"
@@ -89,7 +78,7 @@ android {
         versionName "1.0"
         externalNativeBuild {
             cmake {
-                arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
+                arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_ASSETS_DIR=$licenseAssetsDir"
                 abiFilters(*abis)
                 targets "main"
             }
