@@ -1612,7 +1612,6 @@ int CalcDistPointToLine(int x1, int y1, int x2, int y2, int x3, int y3) {
 }
 
 bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
-    // creates random spawn point for encounter
     bool failed_point = false;
     float angle_from_party;
     int dist_from_party;
@@ -1621,7 +1620,8 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     enc_spawn_point.encounterIndex = encounterIndex;
     unsigned loop_cnt = 0;
 
-    // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act, three peasant types excluded.
+    // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act. Dwarf female C, dwarf male
+    // A and elf female A peasants don't count.
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         int dist_y;
@@ -1630,16 +1630,13 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
         bool bInWater = false;
         int floorFaceId = -1;
 
-        // 100 attempts to make a usuable spawn point
         for (; loop_cnt < 100; ++loop_cnt) {
-            // random x,y at distance from party
             dist_from_party = grng->random(1024) + 512;
             angle_from_party = (grng->random(TrigLUT.uIntegerDoublePi) * 2 * M_PI) / TrigLUT.uIntegerDoublePi;
             enc_spawn_point.position.x = pParty->pos.x + std::cos(angle_from_party) * dist_from_party;
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
 
-            // get proposed floor level
             enc_spawn_point.position.z = ODM_GetFloorLevel(enc_spawn_point.position, &bInWater, &floorFaceId);
 
             // check spawn point is not in a model
@@ -1652,7 +1649,6 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
                 }
             }
 
-            // break loop if point sucessful
             if (not_in_model)
                 break;
         }
@@ -1662,19 +1658,15 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
         int mon_sectorID;
         int indoor_floor_level;
 
-        // 100 attempts to make a usuable spawn point
         for (loop_cnt = 0; loop_cnt < 100; ++loop_cnt) {
-            // random x,y at distance from party
             dist_from_party = grng->random(512) + 256;
             angle_from_party = (grng->random(TrigLUT.uIntegerDoublePi) * 2 * M_PI) / TrigLUT.uIntegerDoublePi;
             enc_spawn_point.position.x = pParty->pos.x + std::cos(angle_from_party) * dist_from_party;
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
 
-            // get proposed sector
             mon_sectorID = pIndoor->GetSector(enc_spawn_point.position);
             if (mon_sectorID == party_sectorID) {
-                // check proposed floor level
                 indoor_floor_level = BLV_GetFloorLevel(enc_spawn_point.position, mon_sectorID);
                 enc_spawn_point.position.z = indoor_floor_level;
                 if (indoor_floor_level != -30000 && std::abs(indoor_floor_level - pParty->pos.z) <= 1024)

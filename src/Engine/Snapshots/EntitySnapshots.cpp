@@ -1592,6 +1592,7 @@ void reconstruct(const ODMFace_MM7 &src, BLVFace *dst, ContextTag<int> faceIndex
 void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
     dst->position = src.position.toFloat();
     dst->type = static_cast<ObjectType>(src.type);
+
     if (dst->type == OBJECT_Actor) {
         // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
         int index = src.treasureLevelOrMonsterIndex - 1;
@@ -1612,6 +1613,7 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
                  src.position.x, src.position.y, src.position.z, src.type);
         dst->type = OBJECT_None;
     }
+
     dst->spawnsOnAlert = src.attributes & 1;
     dst->group = src.group;
 }

@@ -11,7 +11,7 @@ LevelType uCurrentlyLoadedLevelType = LEVEL_NULL;
 bool GetAlertStatus() {
     int result;
 
-    // TODO(captainurist): indoor & outdoor messed up, but vanilla MM7 does the same.
+    // Like vanilla MM7, reads the outdoor alert status indoors and the indoor one outdoors.
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         result = pOutdoor->ddm.alertStatus;
     } else {

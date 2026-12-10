@@ -90,9 +90,10 @@ void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, int coun
     spawn.encounterIndex = encounterIndex;
     spawn.fixedMonsterTier = tier;
 
-    AIDirection direction;
     int oldNumActors = pActors.size();
     SpawnEncounter(pMapTable->pInfos[engine->_currentLoadedMapId], spawn, count);
+
+    AIDirection direction;
     Actor::GetDirectionInfo(pos, pParty->pos + Vec3f(0, 0, pParty->eyeLevel), &direction);
     for (int i = oldNumActors; i < pActors.size(); ++i) { // TODO(captainurist): Misses the removed slots that AllocateActor reuses at the actor limit.
         pActors[i].yawAngle = direction.uYawAngle;
@@ -386,17 +387,21 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                          _context.eventId, summon.type);
                 break;
             }
+
             if (summon.level > 3) {
                 MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has level {}, expected 0 to 3", ir.step,
                          _context.eventId, summon.level);
                 break;
             }
+
             std::optional<MonsterTier> tier;
             if (summon.level > 0)
                 tier = static_cast<MonsterTier>(summon.level - 1);
+
             int count = tier ? 1 : -1;
             if (summon.count > 0)
                 count = summon.count;
+
             spawnMonsters(summon.type - 1, tier, count, Vec3f(summon.x, summon.y, summon.z), summon.group,
                           summon.name_id); // TODO(captainurist): Unchecked, a name_id past MonsterStats::uniqueNames is read out of bounds.
             break;
