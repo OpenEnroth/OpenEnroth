@@ -37,7 +37,10 @@ else()
         set(OpenEnroth_ASSETS_CAR ${CMAKE_CURRENT_SOURCE_DIR}/Assets.car)
         set_source_files_properties(${OpenEnroth_ASSETS_CAR} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 
-        add_executable(OpenEnroth MACOSX_BUNDLE ${OpenEnroth_ICON} ${OpenEnroth_ASSETS_CAR} ${BIN_OPENENROTH_HEADERS} ${BIN_OPENENROTH_SOURCES})
+        set(OpenEnroth_LICENSE ${CMAKE_SOURCE_DIR}/LICENSE)
+        set_source_files_properties(${OpenEnroth_LICENSE} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+
+        add_executable(OpenEnroth MACOSX_BUNDLE ${OpenEnroth_ICON} ${OpenEnroth_ASSETS_CAR} ${OpenEnroth_LICENSE} ${BIN_OPENENROTH_HEADERS} ${BIN_OPENENROTH_SOURCES})
         set_target_properties(OpenEnroth PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in)
 
         # Can't make install on OSX due to signing, dmg generation, etc
