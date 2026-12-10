@@ -32,7 +32,6 @@
 # Copyright (c) 2011, Michael Jansen, <kde@michael-jansen.biz>
 #
 # Redistribution and use is allowed according to the terms of the BSD license.
-# For details see the accompanying COPYING-CMAKE-SCRIPTS file.
 
 include(FindPackageHandleStandardArgs)
 
