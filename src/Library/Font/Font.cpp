@@ -9,6 +9,11 @@
 
 #include "Utility/String/Unicode.h"
 
+static_assert(LodFont::MAX_HEIGHT <= Font::MAX_HEIGHT);
+static_assert(LodFont::MAX_GLYPH_WIDTH <= Font::MAX_GLYPH_WIDTH);
+static_assert(LodFont::MIN_GLYPH_SPACING >= Font::MIN_GLYPH_SPACING);
+static_assert(LodFont::MAX_GLYPH_SPACING <= Font::MAX_GLYPH_SPACING);
+
 Font Font::fromData(int height, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
                     std::vector<size_t> offsets, Blob pixels) {
     assert(height >= 0 && height <= MAX_HEIGHT && (height > 0 || characters.empty()));
