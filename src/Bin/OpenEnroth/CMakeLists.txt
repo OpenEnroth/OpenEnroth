@@ -22,7 +22,7 @@ else()
         # Set apple plist items and icon
         set(MACOSX_BUNDLE_BUNDLE_NAME "OpenEnroth")
         set(MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
-        set(MACOSX_BUNDLE_COPYRIGHT "GPLv3")
+        set(MACOSX_BUNDLE_COPYRIGHT "Copyright (c) OpenEnroth contributors, MIT License")
         set(MACOSX_BUNDLE_GUI_IDENTIFIER "OpenEnroth")
         set(MACOSX_BUNDLE_ICON_FILE "OpenEnroth")  # Legacy .icns for pre-Tahoe macOS
         set(MACOSX_BUNDLE_INFO_STRING "Open reimplementation of Might and Magic 6 7 8 game engine.")
