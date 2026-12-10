@@ -1,16 +1,22 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(ENGINE_EVENTS_SOURCES
+        EvtDecompiler.cpp
         EvtEnums.cpp
+        EvtFlowGraph.cpp
         EvtInstruction.cpp
+        EvtIr.cpp
         EvtProgram.cpp
         EvtVariables.cpp
         EvtInterpreter.cpp
         Processor.cpp)
 
 set(ENGINE_EVENTS_HEADERS
+        EvtDecompiler.h
+        EvtFlowGraph.h
         EvtInstruction.h
         EvtInstructionFields.h
+        EvtIr.h
         EvtProgram.h
         EvtVariables.h
         EvtInterpreter.h
@@ -26,7 +32,9 @@ target_check_style(engine_events)
 
 if(OE_BUILD_TESTS)
     set(TEST_ENGINE_EVENTS_SOURCES
+            Tests/EvtDecompiler_ut.cpp
             Tests/EvtInstruction_ut.cpp
+            Tests/EvtIr_ut.cpp
             Tests/EvtProgram_ut.cpp)
 
     add_library(test_engine_events OBJECT ${TEST_ENGINE_EVENTS_SOURCES})

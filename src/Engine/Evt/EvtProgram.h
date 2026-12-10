@@ -32,6 +32,11 @@ class EvtProgram {
     }
 
     /**
+     * @return                          Ids of all events, in ascending order.
+     */
+    std::vector<int> eventIds() const;
+
+    /**
      * @param eventId                   Event id.
      * @param step                      Step in the script to get event for.
      * @return                          Reference to an instruction for the given `eventId` and `step`.
@@ -65,6 +70,20 @@ class EvtProgram {
      *                                  and its step 0 is neither `Exit` nor a trigger header like `OnTimer`.
      */
     bool isInteractive(int eventId) const;
+
+    /**
+     * @param eventId                   Event id to check.
+     * @return                          Index of the event's hint in the map's strings, if the event has a hint.
+     */
+    std::optional<int> hintTextId(int eventId) const;
+
+    /**
+     * @param eventId                   Event id to check.
+     * @return                          House whose name the event shows in place of its hint, `HOUSE_INVALID` if it
+     *                                  shows the hint itself or has none. An event with a hint that enters a house
+     *                                  shows the name of the house.
+     */
+    HouseId hintHouseId(int eventId) const;
 
     /**
      * @param eventId                   Event id to check.

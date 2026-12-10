@@ -61,6 +61,14 @@ void EvtProgram::clear() {
     _eventsById.clear();
 }
 
+std::vector<int> EvtProgram::eventIds() const {
+    std::vector<int> result;
+    for (const auto &[id, _] : _eventsById)
+        result.push_back(id);
+    std::ranges::sort(result);
+    return result;
+}
+
 const EvtInstruction &EvtProgram::instruction(int eventId, int step) const {
     for (const EvtInstruction &ir : function(eventId))
         if (ir.step == step)
@@ -124,17 +132,29 @@ bool EvtProgram::isInteractive(int eventId) const {
     }
 }
 
-std::string EvtProgram::hint(int eventId) const {
+std::optional<int> EvtProgram::hintTextId(int eventId) const {
+    const Event *event = valuePtr(_eventsById, eventId);
+    return event ? event->hintTextId : std::nullopt;
+}
+
+HouseId EvtProgram::hintHouseId(int eventId) const {
     const Event *event = valuePtr(_eventsById, eventId);
     if (!event || !event->hintTextId)
-        return {};
+        return HOUSE_INVALID;
 
-    // An event that enters a house shows the house's name in place of its own hint.
     auto speakInHouse = std::ranges::find(event->instructions, EVENT_SpeakInHouse, &EvtInstruction::opcode);
-    if (speakInHouse != event->instructions.end() && houseTable.indices().contains(speakInHouse->data.house_id))
-        return houseTable[speakInHouse->data.house_id].name;
+    if (speakInHouse == event->instructions.end() || !houseTable.indices().contains(speakInHouse->data.house_id))
+        return HOUSE_INVALID;
+    return speakInHouse->data.house_id;
+}
 
-    return levelString(*event->hintTextId);
+std::string EvtProgram::hint(int eventId) const {
+    HouseId houseId = hintHouseId(eventId);
+    if (houseId != HOUSE_INVALID)
+        return houseTable[houseId].name;
+
+    std::optional<int> textId = hintTextId(eventId);
+    return textId ? levelString(*textId) : std::string();
 }
 
 void EvtProgram::dump(int eventId, EvtSource source) const {

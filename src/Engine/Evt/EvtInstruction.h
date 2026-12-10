@@ -2,6 +2,7 @@
 
 #include <array>
 #include <string>
+#include <string_view>
 
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Evt/EvtEnums.h"
@@ -24,9 +25,31 @@ class EvtInstruction {
     // TODO(captainurist): drop the `source` parameter.
     /**
      * @param source                    Evt file the instruction comes from, which picks the table its texts come from.
-     * @return                          The instruction's step and the call that a script makes for it, for logging.
+     * @return                          The instruction's step, command and fields, all fields by name and the steps
+     *                                  to jump to among them. A field has the value that a script passes for it,
+     *                                  which for a monster id is one less than the engine's. It's for logging and
+     *                                  looks like this: `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`.
      */
     std::string toString(EvtSource source) const;
+
+    /**
+     * @return                          The instruction as a call of its command in a script, with MMExtension's
+     *                                  names, e.g. `evt.Cmp("QBits", 240)`. The step that the instruction can jump to
+     *                                  isn't a part of it. The instruction must not be a random jump, which is only
+     *                                  steps to jump to.
+     */
+    std::string scriptCall() const;
+
+    /**
+     * @return                          The arguments of `scriptCall()` with their brackets, e.g. `("QBits", 240)` or
+     *                                  `{Id = 5, State = 2}`.
+     */
+    std::string scriptArguments() const;
+
+    /**
+     * @return                          How the timer fires. The instruction must be an `OnTimer` or an `OnLongTimer`.
+     */
+    EvtTimerType timerType() const;
 
     /**
      * @param stream                    An evt record, from its step byte to its end.
@@ -187,3 +210,8 @@ class EvtInstruction {
     } data;
 };
 
+/**
+ * @param text                          Text to quote.
+ * @return                              The text as a Lua string.
+ */
+std::string luaString(std::string_view text);
