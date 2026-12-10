@@ -35,7 +35,7 @@ def wireSdlJarForVariant = { variant ->
 
 def licenseAssetsDir = "$buildDir/generated/licenseAssets"
 def copyLicense = tasks.register('copyLicense', Copy) {
-    from rootProject.file('../LICENSE')
+    from file('../../LICENSE')
     into licenseAssetsDir
 }
 tasks.named('preBuild') {
