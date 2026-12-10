@@ -120,7 +120,7 @@ jobs:
         run: |
           /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "ndk;$NDK_VERSION"
 
-      # We need gcc-multilib for host-side tools (luajit's buildvm) when building for armeabi-v7a. Why? No idea.
+      # Luajit builds its buildvm host tool with -m32 for the armeabi-v7a and x86 targets, which needs gcc-multilib.
       - name: '[android] Install dependencies'
         if: matrix.platform == 'android'
         uses: Wandalen/wretry.action@v3.8.0

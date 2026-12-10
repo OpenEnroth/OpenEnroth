@@ -19,7 +19,7 @@ The checks, packaging and the Android build need more tools. Where CI pins a ver
 * glslangValidator, `glslang-tools` on Ubuntu, for the shader check.
 * doxygen 1.18.0, for the documentation check.
 * dmgbuild 2.0.0, for the macOS `OpenEnroth_Package` target.
-* Android SDK with NDK 28.1.13356709, and JDK 17, for the Android build. On Linux it also needs `gcc-multilib` and `g++-multilib`, for the 32-bit host tools luajit builds for the armeabi-v7a and x86 targets.
+* Android SDK with NDK 28.1.13356709, JDK 17 and `make`, for the Android build. On x86-64 Linux it also needs `gcc-multilib` and `g++-multilib`, because luajit builds its buildvm host tool with `-m32` for the armeabi-v7a and x86 targets. An arm64 Linux host has no `-m32` and builds only the 64-bit targets.
 
 
 ## Building on \*nix platforms
