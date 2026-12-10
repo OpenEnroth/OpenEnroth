@@ -14,4 +14,4 @@ Building in the devcontainer
 ----------------------------
 The devcontainer has the JDK, the SDK and the NDK that the build needs. Run `./gradlew assembleDebug` in this folder, and the APK lands in `openenroth/build/outputs/apk/debug`. A debug build needs no keystore, so the "Keystore 'keystore.jks' not found" error is harmless.
 
-On an arm64 host the NDK needs x86-64 emulation, which Docker Desktop on Apple Silicon provides with Rosetta. Only the 64-bit targets build there, and a plain `./gradlew assembleDebug` fails because it builds all four. Pick one with `GITHUBARCH`, for example `GITHUBARCH=arm64-v8a ./gradlew assembleDebug`.
+On an arm64 host the NDK and the SDK build tools need x86-64 emulation, which Docker Desktop on Apple Silicon provides with Rosetta. Only the 64-bit targets build there, and a plain `./gradlew assembleDebug` fails because it builds all four. Pick one with `GITHUBARCH`, for example `GITHUBARCH=arm64-v8a ./gradlew assembleDebug`.

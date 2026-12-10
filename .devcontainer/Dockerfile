@@ -139,17 +139,17 @@ ARG CLANG_TIDY_VERSION=23.1.6
 RUN pip install --no-cache-dir --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
 
 # Install the JDK and the host packages the Android build needs. Google ships the NDK, the SDK build tools and aapt2 for
-# x86-64 Linux only, so on arm64 they run under x86-64 emulation (Rosetta on Docker Desktop for Mac) and need the x86-64
-# glibc and zlib. Older arm64 base images take their packages from ubuntu-ports, which has no amd64 ones, and the main
-# archive has both. Luajit configures its host tools with CMake's default generator, which runs make. For the 32-bit
-# armeabi-v7a and x86 targets it builds buildvm with gcc -m32, which needs gcc-multilib. gcc on arm64 has no -m32, so
-# an arm64 container builds only the 64-bit targets. The JDK version is also pinned in .github/workflows/build_all.yml,
-# HACKING.md and the Dependencies repo.
+# x86-64 Linux only, so on arm64 they need x86-64 emulation from the host (Rosetta on Docker Desktop for Mac) and the
+# x86-64 glibc and zlib. Older arm64 base images take their packages from ubuntu-ports, which has no amd64 packages. The
+# main archive has both architectures. Luajit configures its host tools with CMake's default generator, which runs make.
+# For the 32-bit armeabi-v7a and x86 targets it builds buildvm with gcc -m32, which needs gcc-multilib. gcc on arm64 has
+# no -m32, so an arm64 container builds only the 64-bit targets. The JDK version is also pinned in
+# .github/workflows/build_all.yml, HACKING.md and the Dependencies repo.
 ARG JAVA_VERSION=17
 RUN ARCH=$(dpkg --print-architecture) && \
   case "$ARCH" in \
     amd64) \
-      HOST_PACKAGES="gcc-multilib g++-multilib" ;; \
+      HOST_PACKAGES="gcc-multilib" ;; \
     arm64) \
       sed -i 's|http://ports.ubuntu.com/ubuntu-ports/|http://archive.ubuntu.com/ubuntu/|' /etc/apt/sources.list.d/ubuntu.sources && \
       dpkg --add-architecture amd64 && \
