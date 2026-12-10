@@ -33,18 +33,7 @@ def wireSdlJarForVariant = { variant ->
     }
 }
 
-def licenseFile = file('../../LICENSE')
-if (!licenseFile.exists()) {
-    throw new GradleException("License file '$licenseFile' not found") // A Copy task skips a missing source without an error.
-}
-def licenseAssetsDir = "$buildDir/generated/licenseAssets"
-def copyLicense = tasks.register('copyLicense', Copy) {
-    from licenseFile
-    into licenseAssetsDir
-}
-tasks.named('preBuild') {
-    dependsOn copyLicense
-}
+def licenseAssetsDir = "$buildDir/generated/licenseAssets" // The CMake build copies LICENSE and NOTICE here.
 
 android {
     def keyStorePath = System.getenv("SIGNING_KEYSTORE") ?: "keystore.jks"
@@ -81,13 +70,13 @@ android {
         externalNativeBuild {
             if ( System.env['GITHUBARCH'] == "universal" || System.env['GITHUBARCH'] == null) {
                 cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
+                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_ASSETS_DIR=$licenseAssetsDir"
                     abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
                     targets "main"
                 }
             } else {
                 cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
+                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_ASSETS_DIR=$licenseAssetsDir"
                     abiFilters System.env['GITHUBARCH']
                     targets "main"
                 }

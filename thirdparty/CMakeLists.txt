@@ -6,31 +6,46 @@ set(BUILD_TESTING OFF CACHE BOOL "Don't build tests for subprojects. Value is fo
 # Note that setting a CMAKE_POLICY_* variable is the intended way to pass this policy to a subproject.
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 
+include(FetchContent)
+include(Notice)
+
 # Using EXCLUDE_FROM_ALL when adding subdirectories so that we dont add the libs to install target.
 add_subdirectory(cmrc EXCLUDE_FROM_ALL)
+add_notice(cmrc https://github.com/vector-of-bool/cmrc cmrc/LICENSE.txt)
 add_subdirectory(fast_float EXCLUDE_FROM_ALL)
+add_notice(fast_float https://github.com/fastfloat/fast_float fast_float/LICENSE-MIT) # MIT, Apache-2.0 or BSL-1.0, at our choice.
 add_subdirectory(glm EXCLUDE_FROM_ALL)
+add_notice(GLM https://github.com/g-truc/glm glm/copying.txt)
 add_subdirectory(magic_enum EXCLUDE_FROM_ALL)
+add_notice(magic_enum https://github.com/Neargye/magic_enum magic_enum/LICENSE)
 add_subdirectory(cli11 EXCLUDE_FROM_ALL)
+add_notice(CLI11 https://github.com/CLIUtils/CLI11 cli11/LICENSE)
 add_subdirectory(nlohmann_json EXCLUDE_FROM_ALL)
+add_notice("JSON for Modern C++" https://github.com/nlohmann/json nlohmann_json/LICENSE.MIT)
 add_subdirectory(mio EXCLUDE_FROM_ALL)
+add_notice(mio https://github.com/mandreyel/mio mio/LICENSE)
 add_subdirectory(imgui EXCLUDE_FROM_ALL)
+add_notice("Dear ImGui" https://github.com/ocornut/imgui imgui/imgui/LICENSE.txt)
 
 # sol2
 add_subdirectory(sol2 EXCLUDE_FROM_ALL)
+add_notice(sol2 https://github.com/ThePhD/sol2 sol2/LICENSE.txt)
 target_compile_definitions(sol2 INTERFACE SOL_EXCEPTIONS_ALWAYS_UNSAFE=1) # Make sure sol2 doesn't propagate C++ exceptions to luajit.
 
 # fmt
 add_subdirectory(fmt EXCLUDE_FROM_ALL)
+add_notice(fmt https://github.com/fmtlib/fmt fmt/LICENSE)
 target_compile_definitions(fmt INTERFACE FMT_USE_NONTYPE_TEMPLATE_ARGS) # Enable _cf literals.
 
 # glad
 add_subdirectory(glad EXCLUDE_FROM_ALL)
+add_notice(glad https://github.com/Dav1dde/glad glad/LICENSE licenses/Apache-2.0.txt)
 target_include_directories(glad INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/glad/include)
 
 # luajit
 set(LUAJIT_DIR ${CMAKE_CURRENT_LIST_DIR}/luajit)
 include(${CMAKE_CURRENT_LIST_DIR}/luajit-cmake/LuaJIT.cmake)
+add_notice(LuaJIT https://github.com/LuaJIT/LuaJIT luajit/COPYRIGHT)
 target_include_directories(libluajit INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
 set_target_properties(libluajit PROPERTIES COMPILE_FLAGS "${CMAKE_C_FLAGS}" LINK_FLAGS "${CMAKE_MODULE_LINKER_FLAGS}") # Make it compile under x86.
 if(OE_USE_SANITIZERS)
@@ -50,19 +65,23 @@ endif()
 add_library(inicpp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/inifile_cpp/include/inicpp.h)
 target_include_directories(inicpp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/inifile_cpp/include)
 add_library(inicpp::inicpp ALIAS inicpp)
+add_notice(inifile-cpp https://github.com/Rookfighter/inifile-cpp inifile_cpp/LICENSE.txt)
 
 # tcpp (header-only C preprocessor)
 add_library(tcpp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tcpp/source/tcppLibrary.hpp)
 target_include_directories(tcpp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/tcpp/source)
 add_library(tcpp::tcpp ALIAS tcpp)
+add_notice(tcpp https://github.com/bnoazx005/tcpp tcpp/LICENSE)
 
 # subprocess.h
 add_library(subprocess INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/subprocess/subprocess.h)
 target_include_directories(subprocess INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/subprocess)
 add_library(subprocess::subprocess ALIAS subprocess)
+add_notice(subprocess.h https://github.com/sheredom/subprocess.h subprocess/LICENSE)
 
 # small_vector
 add_subdirectory(small_vector EXCLUDE_FROM_ALL)
+add_notice(small_vector https://github.com/gharveymn/small_vector small_vector/LICENSE)
 
 # spdlog
 set(SPDLOG_FMT_EXTERNAL ON)
@@ -71,6 +90,7 @@ if(OE_BUILD_PLATFORM STREQUAL "windows")
     set(SPDLOG_WCHAR_SUPPORT ON) # Use unicode APIs on Windows.
 endif()
 add_subdirectory(spdlog EXCLUDE_FROM_ALL)
+add_notice(spdlog https://github.com/gabime/spdlog spdlog/LICENSE)
 
 # googletest
 if(OE_BUILD_TESTS)
@@ -93,16 +113,37 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
     set(CPPTRACE_USE_EXTERNAL_ZSTD ON) # Only used for decompression, so this just stops cpptrace downloading it.
     set(CPPTRACE_DISABLE_CXX_20_MODULES ON) # Nothing imports cpptrace, and module scanning needs a ninja generator.
     add_subdirectory(cpptrace EXCLUDE_FROM_ALL)
+    add_notice(cpptrace https://github.com/jeremy-rifkin/cpptrace cpptrace/LICENSE)
+
+    FetchContent_GetProperties(libdwarf)
+    if(libdwarf_POPULATED) # Cpptrace symbolizes with dbghelp on Windows, and fetches no libdwarf there.
+        add_notice(libdwarf ${CPPTRACE_LIBDWARF_REPO} ${libdwarf_SOURCE_DIR}/COPYING licenses/LGPL-2.1.txt)
+    endif()
 endif()
 
 # generator
 set(GENERATOR_BUILD_PACKAGE OFF)
 set(GENERATOR_BUILD_TESTS OFF)
 add_subdirectory(generator EXCLUDE_FROM_ALL)
+add_notice(generator https://github.com/TartanLlama/generator generator/COPYING)
 
 # lambda2
 add_subdirectory(lambda2)
+add_notice(Boost.Lambda2 https://github.com/boostorg/lambda2 licenses/BSL-1.0.txt)
 
 # ztd.text
 set(ZTD_IDK_EXCLUDE_FROM_ALL ON)
 add_subdirectory(ztd_text EXCLUDE_FROM_ALL)
+add_notice(ztd.text https://github.com/OpenEnroth/ztd_text ztd_text/LICENSE.md ztd_text/NOTICE)
+FetchContent_GetProperties(ztd.idk)
+add_notice(ztd.idk https://github.com/soasis/idk ${ztd.idk_SOURCE_DIR}/LICENSE.md)
+FetchContent_GetProperties(ztd.inline_containers)
+add_notice(ztd.inline_containers https://github.com/soasis/inline_containers ${ztd.inline_containers_SOURCE_DIR}/LICENSE.md)
+FetchContent_GetProperties(ztd.encoding_tables)
+add_notice(ztd.encoding_tables https://github.com/OpenEnroth/ztd_encoding_tables ${ztd.encoding_tables_SOURCE_DIR}/LICENSE.md)
+FetchContent_GetProperties(ztd.cuneicode)
+add_notice(ztd.cuneicode https://github.com/soasis/cuneicode ${ztd.cuneicode_SOURCE_DIR}/LICENSE.md ${ztd.cuneicode_SOURCE_DIR}/NOTICE)
+FetchContent_GetProperties(ztd.platform)
+add_notice(ztd.platform https://github.com/soasis/platform ${ztd.platform_SOURCE_DIR}/LICENSE.md)
+
+check_notices(cpplint googletest gtest_parallel luajit-cmake) # Build and test tools, nothing of theirs ships.
