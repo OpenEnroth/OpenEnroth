@@ -33,9 +33,13 @@ def wireSdlJarForVariant = { variant ->
     }
 }
 
+def licenseFile = file('../../LICENSE')
+if (!licenseFile.exists()) {
+    throw new GradleException("License file '$licenseFile' not found") // A Copy task skips a missing source without an error.
+}
 def licenseAssetsDir = "$buildDir/generated/licenseAssets"
 def copyLicense = tasks.register('copyLicense', Copy) {
-    from file('../../LICENSE')
+    from licenseFile
     into licenseAssetsDir
 }
 tasks.named('preBuild') {
