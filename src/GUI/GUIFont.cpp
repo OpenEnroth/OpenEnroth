@@ -44,7 +44,10 @@ std::unique_ptr<GUIFont> GUIFont::LoadFont(std::string_view pFontFile) {
 void GUIFont::CreateFontTex() {
     ReleaseFontTex();
 
-    _layout = AtlasLayout({16, 16}, {32, 32});
+    int cellWidth = 0;
+    for (int c = 0; c <= 255; c++)
+        cellWidth = std::max(cellWidth, _font.metrics(static_cast<char>(c)).width);
+    _layout = AtlasLayout({16, 16}, {cellWidth, _font.height()});
 
     RgbaImage pixels = RgbaImage::solid(Color(), _layout.geometry().size());
 
