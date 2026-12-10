@@ -15,20 +15,14 @@ size_t InputStream::readAll(std::string *dst) {
     dst->clear();
 
     try {
-        // A file can be truncated or appended to after it's opened, so the size is only a hint.
-        if (_size != static_cast<size_t>(-1) && _size > position()) {
-            size_t sizeLeft = _size - position();
-            dst->resize_and_overwrite(sizeLeft, [](char *, size_t n) { return n; }); // Technically UB, but throwing from
-            size_t bytesRead = read(dst->data(), sizeLeft);                          // the callback is also UB, so...
-            dst->resize(bytesRead);
+        // The size is only a hint, so read one byte past it to see whether the stream goes on.
+        size_t sizeHint = _size != static_cast<size_t>(-1) && _size > position() ? _size - position() : 0;
+        dst->resize_and_overwrite(sizeHint + 1, [](char *, size_t n) { return n; }); // Technically UB, but throwing from
+        dst->resize(read(dst->data(), sizeHint + 1));                                // the callback is also UB, so...
+        if (dst->size() <= sizeHint)
+            return dst->size();
 
-            char next;
-            if (bytesRead < sizeLeft || read(&next, 1) == 0)
-                return dst->size();
-            dst->push_back(next);
-        }
-
-        // Unsized stream, or a sized one that holds more than its size: accumulate in chunks, materialize once.
+        // Unsized stream, or one that goes on past its size: accumulate the rest in chunks, materialize once.
         MemoryScratchpad scratchpad;
         size_t bytesTotal = 0;
         while (true) {

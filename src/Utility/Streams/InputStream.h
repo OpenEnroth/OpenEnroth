@@ -58,7 +58,8 @@ class InputStream {
     /**
      * Reads everything that's in this stream, writing into the provided string.
      *
-     * @param[out] dst                  String to write the data into. Previous contents are cleared.
+     * @param[out] dst                  String to write the data into. Previous contents are cleared, and it's left
+     *                                  empty if this function throws.
      * @return                          Number of bytes read from the stream.
      * @throws Exception                On error.
      */
@@ -184,7 +185,8 @@ class InputStream {
     [[nodiscard]] size_t position() const { return _bufferBase + _buffer.used(); }
 
     /**
-     * @return                          Total size of the stream in bytes, or `size_t(-1)` for unsized streams.
+     * @return                          Size of the stream in bytes when it was opened, or `size_t(-1)` for unsized
+     *                                  streams. A file can change after it's opened, so this is only a hint.
      */
     [[nodiscard]] size_t size() const { return _size; }
 
@@ -201,7 +203,7 @@ class InputStream {
      * Initializes the stream with the given buffer.
      *
      * @param buffer                    Initial buffer state.
-     * @param size                      Total stream size in bytes, or `size_t(-1)` if unknown.
+     * @param size                      Stream size in bytes, or `size_t(-1)` if unknown.
      * @param displayPath               Display path for error reporting.
      */
     void open(Buffer buffer, size_t size, std::string_view displayPath);

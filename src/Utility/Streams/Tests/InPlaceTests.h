@@ -12,7 +12,7 @@
 
 /**
  * @param size                          Length of the result.
- * @return                              The alphabet repeated over and over, for `testInPlaceMixed`.
+ * @return                              The alphabet repeated over and over.
  */
 inline std::string inPlaceTestData(size_t size) {
     std::string result;

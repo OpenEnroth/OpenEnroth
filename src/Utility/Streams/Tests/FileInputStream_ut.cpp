@@ -275,15 +275,31 @@ UNIT_TEST(FileInputStream, ReadAllEmpty) {
 }
 
 UNIT_TEST(FileInputStream, ReadAllAfterFileGrows) {
-    // readAll should also return what was written into the file after the stream was opened.
+    // readAll should return what was written into the file after the stream was opened, even if it was empty then.
     Path tmpfile = Path("tmp_readall_grows_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
+    std::string data = inPlaceTestData(5000);
+
+    for (size_t sizeAtOpen : {10, 0}) {
+        FileOutputStream(tmpfile).write(data.substr(0, sizeAtOpen));
+        FileInputStream in(tmpfile);
+        FileOutputStream(tmpfile).write(data);
+        EXPECT_EQ(in.readAll(), data);
+    }
+}
+
+UNIT_TEST(FileInputStream, ReadAllAfterReadPastSize) {
+    // readAll after a read past the size the file had when it was opened should return the rest of the file.
+    Path tmpfile = Path("tmp_readall_past_size_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
     std::string data = inPlaceTestData(100);
-    FileOutputStream(tmpfile).write(data.substr(0, 10));
+    FileOutputStream(tmpfile).write(data.substr(0, 5));
 
     FileInputStream in(tmpfile);
     FileOutputStream(tmpfile).write(data);
-    EXPECT_EQ(in.readAll(), data);
+    char buf[50];
+    ASSERT_EQ(in.read(buf, sizeof(buf)), 50u);
+    EXPECT_EQ(in.readAll(), data.substr(50));
 }
 
 UNIT_TEST(FileInputStream, ReadAllAfterFileShrinks) {

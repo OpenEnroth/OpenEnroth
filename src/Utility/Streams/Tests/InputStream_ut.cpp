@@ -11,16 +11,8 @@
 #include "Utility/Streams/Tests/InPlaceTests.h"
 #include "Utility/Streams/Tests/UnsizedInputStream.h"
 
-class MisreportedSizeInputStream : public UnsizedInputStream {
-    // Reports a size other than what it holds, like a file that changed after it was opened.
- public:
-    MisreportedSizeInputStream(const void *data, size_t size, size_t reportedSize) : UnsizedInputStream(data, size) {
-        open({}, reportedSize, {});
-    }
-};
-
 class ThrowingInputStream : public InputStream {
-    // Hands out the data it was opened with, then fails the next refill.
+    // Hands out the data it was opened with, then throws on any read past it.
  public:
     ThrowingInputStream(std::string_view data, size_t reportedSize) {
         open(Buffer(data.data(), data.data(), data.data() + data.size()), reportedSize, {});
@@ -64,39 +56,14 @@ UNIT_TEST(InputStream, ReadAllEmpty) {
     EXPECT_EQ(result, "");
 }
 
-UNIT_TEST(InputStream, ReadAllShorterThanSize) {
-    // readAll on a stream that ends before its size should return only what the stream holds.
-    std::string data = inPlaceTestData(10);
-    MisreportedSizeInputStream input(data.data(), data.size(), 100);
-    std::string result;
-    EXPECT_EQ(input.readAll(&result), 10u);
-    EXPECT_EQ(result, data);
-}
-
-UNIT_TEST(InputStream, ReadAllLongerThanSize) {
-    // readAll on a stream that holds more than its size should read all of it, also when the size is 0.
-    std::string data = inPlaceTestData(5000);
-    for (size_t reportedSize : {10, 0}) {
-        MisreportedSizeInputStream input(data.data(), data.size(), reportedSize);
-        EXPECT_EQ(input.readAll(), data);
+UNIT_TEST(InputStream, ReadAllClearsOnThrow) {
+    // readAll that throws should leave the string empty, whether it throws before or after reaching the size.
+    for (size_t reportedSize : {100, 3}) {
+        ThrowingInputStream input("hello", reportedSize);
+        std::string result;
+        EXPECT_THROW((void) input.readAll(&result), Exception);
+        EXPECT_EQ(result, "");
     }
-}
-
-UNIT_TEST(InputStream, ReadAllPastSize) {
-    // readAll after a read past the size should return the rest of the stream.
-    std::string data = inPlaceTestData(100);
-    MisreportedSizeInputStream input(data.data(), data.size(), 5);
-    char buf[50];
-    ASSERT_EQ(input.read(buf, sizeof(buf)), 50u);
-    EXPECT_EQ(input.readAll(), data.substr(50));
-}
-
-UNIT_TEST(InputStream, ReadAllThrows) {
-    // readAll that throws should leave the string empty.
-    ThrowingInputStream input("hello", 100);
-    std::string result;
-    EXPECT_THROW((void) input.readAll(&result), Exception);
-    EXPECT_EQ(result, "");
 }
 
 UNIT_TEST(InputStream, ReadOrFailThrowsOnShortRead) {
