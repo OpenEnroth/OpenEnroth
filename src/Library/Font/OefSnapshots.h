@@ -1,0 +1,62 @@
+#pragma once
+
+#include <cstdint>
+#include <array>
+#include <string_view>
+#include <vector>
+
+#include "Library/Binary/BinaryFwd.h"
+
+#include "Utility/Memory/Blob.h"
+
+class Font;
+class OutputStream;
+
+inline constexpr std::string_view OEF_SIGNATURE = "OEFT";
+inline constexpr uint32_t OEF_VERSION = 1;
+
+#pragma pack(push, 1)
+
+/**
+ * On-disk header of an OpenEnroth font file. Followed by the zlib-compressed payload, which is
+ * `OefHeader::glyphCount` `OefGlyph`s, then the glyph pixel data.
+ */
+struct OefHeader {
+    std::array<char, 4> signature; // Always "OEFT".
+    uint32_t version;
+    uint32_t glyphCount; // Number of `OefGlyph`s at the start of the payload.
+    uint32_t decompressedSize;
+    uint8_t height; // Font height in pixels. All glyph images are of this height.
+};
+static_assert(sizeof(OefHeader) == 17);
+MM_DECLARE_MEMCOPY_SERIALIZABLE(OefHeader)
+
+/**
+ * Glyph table entry of an OpenEnroth font file.
+ */
+struct OefGlyph {
+    uint32_t codePoint;
+    int8_t leftSpacing; // Spacing in pixels to the left of the glyph, can be negative.
+    uint8_t width; // Width of the glyph image.
+    int8_t rightSpacing; // Spacing in pixels to the right of the glyph, can be negative.
+    uint32_t pixelOffset; // Offset of the glyph image inside the pixel data that follows the glyph table.
+};
+static_assert(sizeof(OefGlyph) == 11);
+MM_DECLARE_MEMCOPY_SERIALIZABLE(OefGlyph)
+
+#pragma pack(pop)
+
+/**
+ * OpenEnroth font file with the payload decompressed.
+ */
+struct OefSnapshot {
+    OefHeader header = {};
+    std::vector<OefGlyph> glyphs;
+    Blob pixels;
+};
+
+void snapshot(const Font &src, OefSnapshot *dst);
+void reconstruct(const OefSnapshot &src, Font *dst);
+
+void serialize(const OefSnapshot &src, OutputStream *dst);
+void deserialize(const Blob &src, OefSnapshot *dst);
