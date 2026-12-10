@@ -212,6 +212,22 @@ void Party::setActiveToFirstCanAct() {  // added to fix some nzi problems enteri
     assert(false);  // should not get here
 }
 
+Character *Party::readyCharacter() {
+    if (bTurnBasedModeOn) {
+        // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
+        Pid head = pTurnEngine->pQueue[0].uPackedID;
+        if (pTurnEngine->turn_stage != TE_ATTACK || head.type() != OBJECT_Character || !pCharacters[head.id()].CanAct())
+            return nullptr;
+        return &pCharacters[head.id()];
+    }
+
+    auto isReady = [](const Character &character) { return character.CanAct() && character.timeToRecovery <= 0_ticks; };
+    if (hasActiveCharacter() && isReady(activeCharacter()))
+        return &activeCharacter();
+    auto ready = std::ranges::find_if(pCharacters, isReady);
+    return ready == pCharacters.end() ? nullptr : &*ready;
+}
+
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
     // avoid switching away from char that can act
@@ -220,13 +236,8 @@ void Party::switchToNextActiveCharacter() {
         return;
 
     if (pParty->bTurnBasedModeOn) {
-        // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
-        if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character ||
-            !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
-            _activeCharacterIndex = -1;
-        } else {
-            _activeCharacterIndex = pTurnEngine->pQueue[0].uPackedID.id();
-        }
+        Character *ready = readyCharacter();
+        _activeCharacterIndex = ready ? ready->characterIndex() : -1;
         return;
     }
 

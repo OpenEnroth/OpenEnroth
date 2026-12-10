@@ -566,34 +566,16 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
     if (current_screen_type == SCREEN_SPELL_BOOK)
         return;
 
-    if (current_screen_type == SCREEN_CHEST) {
-        if (pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == uPlayerID) {
+    if (current_screen_type == SCREEN_CHEST || current_screen_type == SCREEN_CHEST_INVENTORY) {
+        if (pParty->activeCharacterIndex() == uPlayerID) {
             current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
             current_screen_type = SCREEN_CHEST_INVENTORY;
             return;
         }
-        if (player->timeToRecovery)
-            return;
         pParty->setActiveCharacterIndex(uPlayerID);
         return;
     }
     if (current_screen_type != SCREEN_HOUSE) {
-        if (current_screen_type == SCREEN_SHOP_INVENTORY || current_screen_type == SCREEN_CHEST_INVENTORY) {
-            pParty->setActiveCharacterIndex(uPlayerID);
-            return;
-        }
-        if (current_screen_type != SCREEN_CHEST_INVENTORY) {
-            pParty->setActiveCharacterIndex(uPlayerID);
-            return;
-        }
-        if (pParty->activeCharacterIndex() == uPlayerID) {
-            current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
-            current_screen_type = SCREEN_CHEST_INVENTORY;
-            pParty->setActiveCharacterIndex(uPlayerID);
-            return;
-        }
-        if (player->timeToRecovery)
-            return;
         pParty->setActiveCharacterIndex(uPlayerID);
         return;
     }

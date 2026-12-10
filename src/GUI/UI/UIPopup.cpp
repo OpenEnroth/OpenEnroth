@@ -92,12 +92,12 @@ std::array<int16_t, 4> RightClickPortraitXmin = {{20, 131, 242, 357}};
 std::array<int16_t, 4> RightClickPortraitXmax = {{83, 198, 312, 423}};
 
 bool tryUseItemOnPortrait(Pointi mousePos) {
-    if (pParty->pPickedItem.itemId == ITEM_NULL || !pParty->hasActiveCharacter())
+    if (pParty->pPickedItem.itemId == ITEM_NULL)
         return false;
     for (int i = 0; i < pParty->pCharacters.size(); ++i) {
         if (mousePos.x > RightClickPortraitXmin[i] && mousePos.x < RightClickPortraitXmax[i] &&
             mousePos.y > 375 && mousePos.y < 466) {
-            pParty->activeCharacter().useItem(i, true);
+            useHeldItem(i, true);
             return true;
         }
     }
@@ -1743,7 +1743,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             break;
         }
         case SCREEN_CHEST: {
-            if (pParty->hasActiveCharacter() && !pParty->activeCharacter().CanAct()) {
+            if (!pParty->activeCharacter().CanAct()) {
                 Recti popup_window(0, 40, 384, 180);
                 if ((signed int)pX <= 320) {
                     popup_window.x = pX + 30;
@@ -1963,8 +1963,6 @@ void UI_OnMouseRightClick(Pointi mousePos) {
 void Inventory_ItemPopupAndAlchemy() {
     if (rightClickItemActionPerformed)
         return; // Forbid doing anything until the right click has been released.
-    if (!pParty->hasActiveCharacter())
-        return; // A chest's pack view stays open when its owner's recovery leaves nobody active.
 
     InventoryEntry entry;
 

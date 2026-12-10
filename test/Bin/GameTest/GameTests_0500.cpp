@@ -244,7 +244,7 @@ GAME_TEST(Issues, Issue587) {
 
         // Active character drags a Cure Wounds potion onto the eradicated character's portrait.
         pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
-        pParty->activeCharacter().useItem(0, true);
+        useHeldItem(0, true);
         game.tick();
 
         EXPECT_TRUE(drinker.conditions.has(CONDITION_ERADICATED)); // Still eradicated.
@@ -872,10 +872,23 @@ GAME_TEST(Issues, Issue783) {
 }
 
 GAME_TEST(Issues, Issue784) {
-    // Check that buff potions actually work.
-    test.playTraceFromTestData("issue_784.mm7", "issue_784.json", [] {
-        check783784Buffs(false);
-    });
+    // Buff potions had no effect.
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    check783784Buffs(false);
+    for (ItemId potionId : {ITEM_POTION_AIR_RESISTANCE, ITEM_POTION_BLESS, ITEM_POTION_BODY_RESISTANCE, ITEM_POTION_EARTH_RESISTANCE,
+                            ITEM_POTION_FIRE_RESISTANCE, ITEM_POTION_HASTE, ITEM_POTION_HEROISM, ITEM_POTION_MIND_RESISTANCE,
+                            ITEM_POTION_PRESERVATION, ITEM_POTION_SHIELD, ITEM_POTION_STONESKIN, ITEM_POTION_ACCURACY_BOOST,
+                            ITEM_POTION_ENDURANCE_BOOST, ITEM_POTION_INTELLECT_BOOST, ITEM_POTION_LUCK_BOOST, ITEM_POTION_MIGHT_BOOST,
+                            ITEM_POTION_PERSONALITY_BOOST, ITEM_POTION_SPEED_BOOST, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_WATER_BREATHING}) {
+        while (!pParty->readyCharacter())
+            game.tick(); // Someone has to recover to hand the next potion over.
+        Item potion(potionId);
+        potion.potionPower = 75;
+        pParty->setHoldingItem(potion);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character drinks it.
+        game.tick();
+    }
     check783784Buffs(true);
 
     // Check that buffs have effect.

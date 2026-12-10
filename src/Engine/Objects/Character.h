@@ -82,16 +82,6 @@ class Character {
      */
     void giveAutonote(int autonote);
 
-    /**
-     * Use item on character.
-     * This includes potion drinking, spell scroll/books usages and so on.
-     *
-     * @param targetCharacter     Character that uses the item.
-     * @param isPortraitClick     true if item used on character portrait, false if on character doll in inventory screen.
-     * @offset 0x4680ED
-     */
-    void useItem(int targetCharacter, bool isPortraitClick);
-
     int GetBaseMight() const;
     int GetBaseIntelligence() const;
     int GetBasePersonality() const;
@@ -419,3 +409,14 @@ int CharacterCreation_GetUnspentAttributePointCount();
  * @offset 0x49387A
  */
 int cycleCharacter(bool backwards);
+
+/**
+ * Uses the item the party holds on a character. This covers drinking potions, reading spell scrolls and books, and
+ * so on. A potion is handed over by whoever can act right now, see `Party::readyCharacter()`.
+ *
+ * @param targetCharacter               Character the item is used on.
+ * @param isPortraitClick               Whether the item was used on the character's portrait rather than on their
+ *                                      doll in the inventory screen.
+ * @offset 0x4680ED
+ */
+void useHeldItem(int targetCharacter, bool isPortraitClick);

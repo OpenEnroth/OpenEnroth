@@ -194,6 +194,7 @@ enum UIMessageType : uint32_t {
     UIMSG_ClickHouseNPCPortrait = 410,
     UIMSG_OnIndoorEntryExit = 411,
     UIMSG_CancelIndoorEntryExit = 412,
+    UIMSG_LeaveHouse = 413, // OE addition
 
     UIMSG_OpenKeyMappingOptions = 415,
     UIMSG_SelectKeyPage1 = 416,

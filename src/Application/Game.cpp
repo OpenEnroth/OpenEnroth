@@ -294,6 +294,14 @@ bool IsWindowSwitchable() {
     return true;
 }
 
+void Game::leaveHouse() {
+    window_SpeakInHouse->playHouseGoodbyeSpeech();
+    pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
+    pMediaPlayer->Unload();
+
+    onEscape();
+}
+
 void Game::processQueuedMessages() {
     bool playButtonSoundOnEscape = true;
 
@@ -540,12 +548,11 @@ void Game::processQueuedMessages() {
                                     onEscape();
                                     continue;
                                 case SCREEN_CHEST_INVENTORY:
-                                    if (pParty->hasActiveCharacter() && pParty->activeCharacter().timeToRecovery)
-                                        pParty->switchToNextActiveCharacter(); // The pack view lets a recovering character be picked.
                                     current_screen_type = SCREEN_CHEST;
                                     continue;
                                 case SCREEN_CHEST:
                                     pGUIWindow_CurrentChest = nullptr;
+                                    pParty->switchToNextActiveCharacter(); // Anyone can be picked on a chest, a recovering character too.
                                     current_screen_type = SCREEN_GAME;
                                     gameTimer->setPaused(false);
                                     continue;
@@ -576,11 +583,7 @@ void Game::processQueuedMessages() {
                                         if (houseDialogueGoBack())
                                             continue;
                                     }
-                                    window_SpeakInHouse->playHouseGoodbyeSpeech();
-                                    pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
-                                    pMediaPlayer->Unload();
-
-                                    onEscape();
+                                    leaveHouse();
                                     continue;
                                 case SCREEN_INPUT_BLV:  // click escape
                                     if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
@@ -706,6 +709,15 @@ void Game::processQueuedMessages() {
                     runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
                 continue;
             }
+            case UIMSG_LeaveHouse:
+                back_to_game();
+                if (current_screen_type == SCREEN_SHOP_INVENTORY) {
+                    pGUIWindow_CurrentMenu = nullptr;
+                    current_screen_type = SCREEN_HOUSE;
+                }
+                houseDialogueGoBackToTop();
+                leaveHouse();
+                continue;
             case UIMSG_CancelIndoorEntryExit:
                 PlayButtonClickSound();
                 pMediaPlayer->Unload();
@@ -1379,8 +1391,7 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_CHEST_ClickItem:
                 if (current_screen_type == SCREEN_CHEST_INVENTORY) {
-                    if (pParty->hasActiveCharacter())
-                        pParty->activeCharacter().OnInventoryLeftClick();
+                    pParty->activeCharacter().OnInventoryLeftClick();
                     continue;
                 }
                 Chest::OnChestLeftClick();

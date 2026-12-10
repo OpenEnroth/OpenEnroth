@@ -690,14 +690,15 @@ enum class LstrId {
     LSTR_ENERGY                         = 684,  // "Energy"
     LSTR_IMMOLATION_DAMAGE              = 685,  // "Immolation deals %d damage to %d target(s)
     LSTR_REMAINING_POWER                = 686,  // "Remaining power: %d"
-    LSTR_PLAYER_IS_NOT_ACTIVE           = 687,  // "That player is not active"
+    LSTR_S_IS_STILL_RECOVERING          = 687,  // "%s is still recovering"
     LSTR_NEW_SAVE                       = 688,  // "[New Save]"
     LSTR_QUICKSAVE                      = 689,  // "Quicksave"
     LSTR_ARMOR_HALVED                   = 690,  // "Armor Halved"
     LSTR_S_HALVES_ARMOR_OF_S            = 691,  // "%s halves armor of %s"
+    LSTR_IT_ISNT_S_TURN                 = 692,  // "It isn't %s's turn"
 
     LSTR_FIRST = LSTR_AC,
-    LSTR_LAST = LSTR_S_HALVES_ARMOR_OF_S,
+    LSTR_LAST = LSTR_IT_ISNT_S_TURN,
 
     LSTR_FIRST_MM7 = LSTR_AC,
     LSTR_LAST_MM7 = LSTR_EVIL_ENDING,
