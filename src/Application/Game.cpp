@@ -296,9 +296,7 @@ bool IsWindowSwitchable() {
 
 void Game::closeChest() {
     pGUIWindow_CurrentChest = nullptr;
-    pParty->switchToNextActiveCharacter(); // Anyone can be picked on a chest, a recovering character too.
-    current_screen_type = SCREEN_GAME;
-    gameTimer->setPaused(false);
+    onEscape();
 }
 
 void Game::leaveHouse() {
@@ -714,18 +712,19 @@ void Game::processQueuedMessages() {
                     runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
                 continue;
             }
-            case UIMSG_CloseChest:
+            case UIMSG_CloseScreenAfterUse:
                 back_to_game();
-                closeChest();
-                continue;
-            case UIMSG_LeaveHouse:
-                back_to_game();
-                if (current_screen_type == SCREEN_SHOP_INVENTORY) {
-                    pGUIWindow_CurrentMenu = nullptr;
+                if (current_screen_type == SCREEN_CHEST || current_screen_type == SCREEN_CHEST_INVENTORY) {
+                    engine->_messageQueue->clear();
+                    closeChest();
+                } else if (current_screen_type == SCREEN_HOUSE || current_screen_type == SCREEN_SHOP_INVENTORY) {
+                    pGUIWindow_CurrentMenu = nullptr; // The shop's pack view, if it's open.
                     current_screen_type = SCREEN_HOUSE;
+                    houseDialogueGoBackToTop();
+                    leaveHouse();
+                } else if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
+                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 }
-                houseDialogueGoBackToTop();
-                leaveHouse();
                 continue;
             case UIMSG_CancelIndoorEntryExit:
                 PlayButtonClickSound();

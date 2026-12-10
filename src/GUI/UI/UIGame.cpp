@@ -567,7 +567,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         return;
 
     if (current_screen_type == SCREEN_CHEST || current_screen_type == SCREEN_CHEST_INVENTORY) {
-        if (pParty->activeCharacterIndex() == uPlayerID) {
+        if (pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == uPlayerID) {
             current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
             current_screen_type = SCREEN_CHEST_INVENTORY;
             return;
