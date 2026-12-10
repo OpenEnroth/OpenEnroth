@@ -39,14 +39,6 @@ static bool hasValidLabels(const EvtIrNode &block, std::set<int> &labels, std::v
     return true;
 }
 
-/**
- * @param random                        A random jump.
- * @return                              Whether its last child is the block for the numbers that pick no arm.
- */
-static bool hasElse(const EvtIrNode &random) {
-    return !random.children.empty() && !std::ranges::contains(random.armIndices, static_cast<int>(random.children.size()) - 1);
-}
-
 namespace {
 
 /**
@@ -194,9 +186,10 @@ class LockstepWalk {
         case EVT_IR_RANDOM: {
             std::set<int> picked(statement.armIndices.begin(), statement.armIndices.end());
             bool hasIdleNumber = picked.erase(-1) != 0;
-            bool isEachArmPicked = std::ranges::equal(picked, std::views::iota(0, static_cast<int>(picked.size())));
-            bool hasValidElse = children.size() == picked.size() + 1 && hasIdleNumber && !picked.empty(); // An else needs a number to run for and an if before it.
-            return isMadeOf(statement, EVT_INSTRUCTION_RANDOM_JUMP) && areBlocks(children) && isEachArmPicked && (children.size() == picked.size() || hasValidElse);
+            int armCount = children.size() - hasElse(statement);
+            bool isEachArmPicked = std::ranges::equal(picked, std::views::iota(0, armCount));
+            bool hasValidElse = !hasElse(statement) || (hasIdleNumber && armCount > 0); // An else needs a number to run for and an if before it.
+            return isMadeOf(statement, EVT_INSTRUCTION_RANDOM_JUMP) && areBlocks(children) && isEachArmPicked && hasValidElse;
         }
         case EVT_IR_LABEL:
         case EVT_IR_GOTO: // A step names a label, and only the first instruction of a step ever runs.
@@ -369,35 +362,45 @@ static void dropUnusedLabels(EvtIrNode &node, const std::set<int> &targets) {
  * every number still picks an arm then, and there is more than one arm, the last arm becomes the block for the numbers
  * that pick none, which is an else.
  *
- * @param[in,out] node                  Node to go over, together with the nodes inside it.
+ * @param[in,out] node                  Node to go over, together with the nodes inside it. It must be as the
+ *                                      structurer makes it, with a check and two blocks in each if, and an arm for
+ *                                      each number of a random jump.
  */
 static void tidyBranches(EvtIrNode &node) {
     for (EvtIrNode &child : node.children)
         tidyBranches(child);
 
     if (node.kind == EVT_IR_IF) {
-        if (node.children.size() > 2 && node.children[1].children.empty()) {
+        assert(node.children.size() == 3 && node.children[0].kind == EVT_IR_CHECK);
+
+        if (node.children[1].children.empty()) {
             EvtIrNode negation = {EVT_IR_NOT};
             negation.children.push_back(std::move(node.children[0]));
             node.children[0] = std::move(negation);
             std::swap(node.children[1], node.children[2]);
         }
-        if (node.children.size() > 2 && node.children[2].children.empty())
+        if (node.children[2].children.empty())
             node.children.pop_back();
-    } else if (node.kind == EVT_IR_RANDOM && !hasElse(node)) {
+    } else if (node.kind == EVT_IR_RANDOM) {
+        assert(!std::ranges::contains(node.armIndices, -1));
+
         std::vector<int> newIndices; // Where each arm ends up, -1 if it goes away.
         int count = 0;
         for (const EvtIrNode &arm : node.children)
             newIndices.push_back(arm.children.empty() ? -1 : count++);
 
+        bool isEachArmKept = count == node.children.size();
         std::erase_if(node.children, [](const EvtIrNode &arm) { return arm.children.empty(); });
         for (int &arm : node.armIndices)
-            if (arm != -1)
-                arm = newIndices[arm];
+            arm = newIndices[arm];
 
-        if (count > 1 && !std::ranges::contains(node.armIndices, -1))
+        if (count > 1 && isEachArmKept)
             std::ranges::replace(node.armIndices, count - 1, -1);
     }
+}
+
+bool hasElse(const EvtIrNode &random) {
+    return !random.children.empty() && !std::ranges::contains(random.armIndices, static_cast<int>(random.children.size()) - 1);
 }
 
 EvtIrNode structureEvtFlowGraph(const EvtFlowGraph &graph) {

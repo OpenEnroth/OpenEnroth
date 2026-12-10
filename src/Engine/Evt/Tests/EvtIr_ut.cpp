@@ -137,6 +137,7 @@ UNIT_TEST(EvtIr, RunsLikeEventShape) {
     EXPECT_TRUE(runs(event, {random, action(2)}));
     EXPECT_FALSE(runs(event, {branch(check(0), {}, {action(1)}), action(2)})); // An if can't check a random jump, even with as many ways out.
     EXPECT_FALSE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 1}, {block({action(1)}), block({}), block({})}}, action(2)})); // No number runs the last block.
+    EXPECT_FALSE(runs(event, {EvtIrNode{EVT_IR_RANDOM, 0, {0, 2}, {block({action(1)}), block({action(3)}), block({})}}, action(2)})); // No number picks the middle arm.
     EXPECT_FALSE(runs(event, {random, EvtIrNode{EVT_IR_ACTION, 2, {}, {block({})}}})); // An action holds nothing.
     EXPECT_FALSE(runs(event, {random, block({action(2)})})); // A block isn't a statement.
     EXPECT_FALSE(runs(event, {random, check(2)})); // Neither is a condition.

@@ -72,13 +72,13 @@ class FunctionPrinter {
                 break;
             case EVT_IR_RANDOM:
                 printLine(depth, "i = Game.Rand() % {}", statement.armIndices.size());
-                for (size_t arm = 0; arm < statement.children.size(); arm++) {
-                    if (std::ranges::contains(statement.armIndices, static_cast<int>(arm))) {
-                        printLine(depth, "{} {} then", arm == 0 ? "if" : "elseif", armConditionText(statement, arm));
-                    } else {
-                        printLine(depth, "else"); // The block for the numbers that pick no arm.
-                    }
+                for (size_t arm = 0; arm < statement.children.size() - hasElse(statement); arm++) {
+                    printLine(depth, "{} {} then", arm == 0 ? "if" : "elseif", armConditionText(statement, arm));
                     printBlock(statement.children[arm], depth + 1);
+                }
+                if (hasElse(statement)) {
+                    printLine(depth, "else");
+                    printBlock(statement.children.back(), depth + 1);
                 }
                 if (!statement.children.empty())
                     printLine(depth, "end");
@@ -157,7 +157,8 @@ class FunctionPrinter {
  * @param instructions                  Instructions of an event.
  * @param entry                         Instruction that the event is entered at, or `EvtFlowGraph::END`.
  * @param mode                          What the event is run for.
- * @return                              A block that does what the event does from the entry.
+ * @return                              A block that does what the event does from the entry. A topic check ends in a
+ *                                      return, unless it does nothing.
  */
 static EvtIrNode structureFunction(std::span<const EvtInstruction> instructions, int entry, EvtRunMode mode) {
     EvtIrNode result = structureEvtFlowGraph(buildEvtFlowGraph(instructions, entry, mode));
@@ -167,10 +168,6 @@ static EvtIrNode structureFunction(std::span<const EvtInstruction> instructions,
     return result;
 }
 
-/**
- * @param ir                            An `OnTimer` or an `OnLongTimer`.
- * @return                              MMExtension's function that sets the timer up.
- */
 static std::string_view timerFunction(const EvtInstruction &ir) {
     // MMExtension's decompiler makes a timer with an interval a `Timer`, whichever of the two commands it is.
     return ir.opcode == EVENT_OnTimer || ir.timerType() == EVT_TIMER_INTERVAL ? "Timer" : "RefillTimer";
@@ -274,7 +271,7 @@ static std::string decompileEvent(const EvtProgram &program, int eventId, EvtSou
 std::string decompileEvt(const EvtProgram &program, EvtSource source, std::span<const std::string> strings) {
     std::string result;
 
-    if (!std::ranges::all_of(strings, &std::string::empty)) {
+    if (!std::ranges::all_of(strings, [](std::string_view string) { return string.empty(); })) {
         result += "local TXT = Localize{\n";
         for (size_t i = 0; i < strings.size(); i++)
             if (!strings[i].empty())

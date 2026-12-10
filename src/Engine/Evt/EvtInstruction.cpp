@@ -233,7 +233,7 @@ static std::string commandName(EvtOpcode opcode) {
 }
 
 std::string EvtInstruction::toString(EvtSource source) const {
-    fmt::memory_buffer result; // It keeps 500 bytes inline, so a line up to that long is put together without an allocation.
+    fmt::memory_buffer result; // It keeps 500 bytes inline, and doesn't allocate for a line up to that long.
     fmt::format_to(std::back_inserter(result), "{}: evt.{}{{", step, commandName(opcode));
 
     std::string_view separator;

@@ -29,7 +29,7 @@ using enum EvtIrKind;
 struct EvtIrNode {
     EvtIrKind kind = EVT_IR_BLOCK;
     int instruction = -1;
-    std::vector<int> armIndices; // For a random jump, the arm that each number picks, -1 if it picks none.
+    std::vector<int> armIndices; // For a random jump, the arm that each number picks. A number with -1 picks none, and runs the block after the arms if there is one.
     std::vector<EvtIrNode> children;
 };
 
@@ -41,6 +41,12 @@ struct EvtIrNode {
  *                                      no arms that do nothing.
  */
 EvtIrNode structureEvtFlowGraph(const EvtFlowGraph &graph);
+
+/**
+ * @param random                        A random jump.
+ * @return                              Whether its last child is the block for the numbers that pick no arm.
+ */
+bool hasElse(const EvtIrNode &random);
 
 /**
  * @param block                         Block to check.
