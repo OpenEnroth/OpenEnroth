@@ -14,15 +14,21 @@ size_t InputStream::readAll(std::string *dst) {
     assert(dst);
     dst->clear();
 
-    if (_size != static_cast<size_t>(-1)) {
-        // Sized stream: pre-allocate and read in one go.
-        size_t bytesTotal = _size - position();
-        if (bytesTotal == 0)
-            return 0;
-        dst->resize_and_overwrite(bytesTotal, [](char *, size_t n) { return n; }); // Technically UB, but throwing from
-        return read(dst->data(), bytesTotal);                                      // the callback is also UB, so...
-    } else {
-        // Unsized stream: accumulate in chunks, materialize once.
+    try {
+        // A file can be truncated or appended to after it's opened, so the size is only a hint.
+        if (_size != static_cast<size_t>(-1) && _size > position()) {
+            size_t sizeLeft = _size - position();
+            dst->resize_and_overwrite(sizeLeft, [](char *, size_t n) { return n; }); // Technically UB, but throwing from
+            size_t bytesRead = read(dst->data(), sizeLeft);                          // the callback is also UB, so...
+            dst->resize(bytesRead);
+
+            char next;
+            if (bytesRead < sizeLeft || read(&next, 1) == 0)
+                return dst->size();
+            dst->push_back(next);
+        }
+
+        // Unsized stream, or a sized one that holds more than its size: accumulate in chunks, materialize once.
         MemoryScratchpad scratchpad;
         size_t bytesTotal = 0;
         while (true) {
@@ -32,11 +38,15 @@ size_t InputStream::readAll(std::string *dst) {
             if (bytesRead < chunk.size())
                 break;
         }
-        dst->resize_and_overwrite(bytesTotal, [&scratchpad](char *buffer, size_t size) {
-            scratchpad.materialize(buffer, size);
+        size_t offset = dst->size();
+        dst->resize_and_overwrite(offset + bytesTotal, [&](char *buffer, size_t size) {
+            scratchpad.materialize(buffer + offset, bytesTotal);
             return size;
         });
-        return bytesTotal;
+        return dst->size();
+    } catch (...) {
+        dst->clear();
+        throw;
     }
 }
 
