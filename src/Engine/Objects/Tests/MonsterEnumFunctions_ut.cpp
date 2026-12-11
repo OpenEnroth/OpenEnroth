@@ -7,8 +7,11 @@ GAME_TEST(MonsterEnumFunctions, MonsterTypeForMonsterId) {
     EXPECT_EQ(monsterTypeForMonsterId(MONSTER_ANGEL_A), MONSTER_TYPE_ANGEL);
     EXPECT_EQ(monsterTypeForMonsterId(MONSTER_ANGEL_C), MONSTER_TYPE_ANGEL);
     EXPECT_EQ(monsterTypeForMonsterId(MONSTER_GHOST_B), MONSTER_TYPE_GHOST);
+    for (MonsterId id : allMonsters())
+        EXPECT_TRUE(monsterIdsForMonsterType(monsterTypeForMonsterId(id)).contains(id));
 
     EXPECT_EQ(monsterTypeForMonsterId(MONSTER_INVALID), MONSTER_TYPE_INVALID);
+    EXPECT_EQ(monsterIdsForMonsterType(MONSTER_TYPE_INVALID).size(), 0);
 }
 
 GAME_TEST(MonsterEnumFunctions, MonsterTierForMonsterId) {
