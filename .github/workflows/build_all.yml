@@ -120,7 +120,7 @@ jobs:
         run: |
           /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "ndk;$NDK_VERSION"
 
-      # Luajit builds its buildvm host tool with -m32 for the armeabi-v7a and x86 targets, which needs gcc-multilib.
+      # luajit-cmake builds buildvm with -m32 for the armeabi-v7a and x86 targets, which needs gcc-multilib.
       - name: '[android] Install dependencies'
         if: matrix.platform == 'android'
         uses: Wandalen/wretry.action@v3.8.0

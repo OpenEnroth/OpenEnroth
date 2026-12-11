@@ -1,9 +1,9 @@
 def allAbis = ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86']
 def abi = findProperty('abi')
 if (abi != 'universal' && !(abi in allAbis)) { // Checked before apply plugin, or AGP adds an unrelated compileSdkVersion error.
-    def got = abi == null ? '' : " Got '$abi'."
-    throw new GradleException("Set the ABI with -Pabi=<abi>, where <abi> is universal or one of ${allAbis.join(', ')}.$got " +
-                              "Android Studio reads abi=<abi> from ~/.gradle/gradle.properties.")
+    def problem = abi == null ? 'No ABI to build is set.' : "Unknown ABI '$abi'."
+    throw new GradleException("$problem Pass -Pabi=<abi>, where <abi> is universal or one of ${allAbis.join(', ')}. " +
+                              "In Android Studio, put abi=<abi> into ~/.gradle/gradle.properties.")
 }
 def abis = abi == 'universal' ? allAbis : [abi]
 
@@ -62,7 +62,7 @@ android {
             }
         }
     } else {
-        logger.warn("Keystore '$keyStorePath' not found, so release builds come out unsigned.")
+        logger.warn("Keystore '$keyStoreFile' not found, so release builds will be unsigned.")
     }
     compileSdkVersion 31
     ndkVersion "28.1.13356709"

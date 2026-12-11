@@ -46,6 +46,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   gcc \
   g++ \
   ninja-build \
+  # luajit-cmake configures its host tools with CMake's default generator, which needs make.
   make \
   flex \
   bison \
@@ -156,9 +157,9 @@ RUN ARCH=$(dpkg --print-architecture) && \
   apt-get update && apt-get install -y --no-install-recommends $PACKAGES && \
   apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# On arm64, install the x86-64 glibc and zlib for the NDK and the SDK build tools. Google ships those for x86-64 only,
-# so they run under the host's x86-64 emulation (Rosetta on Docker Desktop). Older base images point apt at
-# ubuntu-ports, which has no amd64 packages.
+# On arm64, install the x86-64 glibc and zlib. Google ships the NDK, the SDK build tools and aapt2 for x86-64 only, so
+# they run under the host's x86-64 emulation (Rosetta on Docker Desktop) and need these. Earlier pulls of ubuntu:26.04
+# point apt at ubuntu-ports, which has no amd64 packages.
 RUN if [ "$(dpkg --print-architecture)" = arm64 ]; then \
     sed -i 's|http://ports.ubuntu.com/ubuntu-ports/|http://archive.ubuntu.com/ubuntu/|' /etc/apt/sources.list.d/ubuntu.sources && \
     dpkg --add-architecture amd64 && \
