@@ -3100,8 +3100,28 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
+static bool canBeUsed(const Item &item) {
+    if (item.isPotion())
+        return isDrinkablePotion(item.itemId);
+    if (item.isReagent())
+        return item.itemId == ITEM_161 || item.itemId == ITEM_162;
+    if (item.isSpellScroll() || item.isBook() || item.isMessageScroll())
+        return true;
+    return item.itemId == ITEM_GENIE_LAMP || item.itemId == ITEM_RED_APPLE || item.itemId == ITEM_QUEST_LUTE ||
+           item.itemId == ITEM_QUEST_FAERIE_PIPES || item.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET ||
+           item.itemId == ITEM_HORSESHOE || item.itemId == ITEM_TEMPLE_IN_A_BOTTLE;
+}
+
 void useHeldItem(int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
+    // TODO(captainurist): refusing an unidentified potion leaks that it can't be drunk, so a refused White Potion
+    //                     gives away that it's a weapon coating before it's identified. An unidentified potion
+    //                     should be drinkable, with an effect still to be invented.
+    if (!canBeUsed(pParty->pPickedItem)) {
+        engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
     if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT)) {
         if (pTurnEngine->turn_stage == TE_WAIT)
             engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION); // The monsters' turn.
@@ -3110,11 +3130,6 @@ void useHeldItem(int targetCharacter) {
     if (pParty->pPickedItem.isReagent()) {
         // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
         // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
-        if (pParty->pPickedItem.itemId != ITEM_161 && pParty->pPickedItem.itemId != ITEM_162) {
-            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
         Character *giver = pParty->readyCharacter();
         if (!giver) {
             engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
@@ -3148,11 +3163,6 @@ void useHeldItem(int targetCharacter) {
     }
 
     if (pParty->pPickedItem.isPotion()) {
-        if (!isDrinkablePotion(pParty->pPickedItem.itemId)) {
-            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
         // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
         if (engine->config->gameplay.NoPotionsForEradicated.value() && playerAffected->IsEradicated()) {
             engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
@@ -3375,7 +3385,7 @@ void useHeldItem(int targetCharacter) {
                 break;
 
             default:
-                assert(false && "isDrinkablePotion let through a potion nobody drinks.");
+                assert(false && "canBeUsed let through a potion nobody drinks.");
                 return;
         }
         if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
@@ -3406,12 +3416,17 @@ void useHeldItem(int targetCharacter) {
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
-        if (pParty->bTurnBasedModeOn && pParty->readyCharacter() != playerAffected) {
-            engine->_statusBar->setEvent(LSTR_IT_ISNT_S_TURN, playerAffected->name);
+        Character *ready = pParty->readyCharacter();
+        if (pParty->bTurnBasedModeOn && ready != playerAffected) {
+            if (ready) {
+                engine->_statusBar->setEvent(LSTR_IT_ISNT_S_TURN, playerAffected->name);
+            } else {
+                engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+            }
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
-        if (playerAffected->timeToRecovery) {
+        if (!pParty->bTurnBasedModeOn && playerAffected->timeToRecovery) { // In turn-based mode the turn check above covers it.
             engine->_statusBar->setEvent(LSTR_S_IS_STILL_RECOVERING, playerAffected->name);
             pAudioPlayer->playUISound(SOUND_error);
             return;
@@ -3618,8 +3633,7 @@ void useHeldItem(int targetCharacter) {
             TeleportToNWCDungeon();
             return;
         } else {
-            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-            pAudioPlayer->playUISound(SOUND_error);
+            assert(false && "canBeUsed let through an item nothing uses.");
             return;
         }
 
