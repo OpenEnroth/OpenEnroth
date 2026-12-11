@@ -99,8 +99,8 @@ class EvtInstruction {
         } spell_descr;
         struct {
             int type; // Map encounter, 1 to 3.
-            int level; // 1 to 3 are tiers A to C, 0 rolls a tier for each monster.
-            int count; // 0 is one monster at a set level, or a roll in the encounter's count range at level 0.
+            EvtSummonLevel level;
+            int count; // 0 for the default count that `level` sets.
             int x;
             int y;
             int z;

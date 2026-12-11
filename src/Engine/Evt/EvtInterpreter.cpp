@@ -388,17 +388,15 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                 break;
             }
 
-            if (summon.level > 3) {
+            if (summon.level > EVT_SUMMON_LEVEL_C) {
                 MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has level {}, expected 0 to 3", ir.step,
-                         _context.eventId, summon.level);
+                         _context.eventId, std::to_underlying(summon.level));
                 break;
             }
 
-            std::optional<MonsterTier> tier;
-            if (summon.level > 0)
-                tier = static_cast<MonsterTier>(summon.level - 1);
+            std::optional<MonsterTier> tier = monsterTierForEvtSummonLevel(summon.level);
 
-            int count = tier ? 1 : -1;
+            int count = summon.level == EVT_SUMMON_LEVEL_ROLLED ? -1 : 1;
             if (summon.count > 0)
                 count = summon.count;
 
