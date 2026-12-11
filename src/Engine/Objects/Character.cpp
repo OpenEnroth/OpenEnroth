@@ -3108,13 +3108,18 @@ void useHeldItem(int targetCharacter) {
         return;
     }
     if (pParty->pPickedItem.isReagent()) {
+        // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
+        // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
+        if (pParty->pPickedItem.itemId != ITEM_161 && pParty->pPickedItem.itemId != ITEM_162) {
+            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
+            pAudioPlayer->playUISound(SOUND_error);
+            return;
+        }
         Character *giver = pParty->readyCharacter();
         if (!giver) {
             engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             return;
         }
-        // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
-        // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
         if (pParty->pPickedItem.itemId == ITEM_161) {
             playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
         } else if (pParty->pPickedItem.itemId == ITEM_161) {
@@ -3125,10 +3130,6 @@ void useHeldItem(int targetCharacter) {
         } else if (pParty->pPickedItem.itemId == ITEM_162) {
             playerAffected->Heal(2);
             playerAffected->playReaction(SPEECH_DRINK_POTION);
-        } else {
-            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
         }
         pAudioPlayer->playUISound(SOUND_eat);
 
@@ -3147,15 +3148,20 @@ void useHeldItem(int targetCharacter) {
     }
 
     if (pParty->pPickedItem.isPotion()) {
-        Character *giver = pParty->readyCharacter(); // Hands the potion over, the drinker may be anyone.
-        if (!giver) {
-            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+        if (!isDrinkablePotion(pParty->pPickedItem.itemId)) {
+            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
+            pAudioPlayer->playUISound(SOUND_error);
             return;
         }
         // Eradicated characters have no body left to drink with. Vanilla lets them, so this is behind a config option.
         if (engine->config->gameplay.NoPotionsForEradicated.value() && playerAffected->IsEradicated()) {
             engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
             pAudioPlayer->playUISound(SOUND_error);
+            return;
+        }
+        Character *giver = pParty->readyCharacter(); // Hands the potion over, the drinker may be anyone.
+        if (!giver) {
+            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             return;
         }
         int potionStrength = pParty->pPickedItem.potionPower;
@@ -3369,8 +3375,7 @@ void useHeldItem(int targetCharacter) {
                 break;
 
             default:
-                engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-                pAudioPlayer->playUISound(SOUND_error);
+                assert(false && "isDrinkablePotion let through a potion nobody drinks.");
                 return;
         }
         if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)

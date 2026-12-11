@@ -17,7 +17,6 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Tables/ChestTable.h"
-#include "Engine/Tables/NPCTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/UI/UIDialogue.h"
@@ -726,32 +725,23 @@ GAME_TEST(Prs, Pr3103g) {
 }
 
 GAME_TEST(Prs, Pr3103h) {
-    // A potion drunk in a shop with more than one NPC should leave the shop without leaving its dialogue window behind.
-    auto houseTape = tapes.house();
+    // A potion drunk in a house with more than one NPC should leave the house without leaving its dialogue window
+    // behind.
     auto screenTape = tapes.screen();
     auto dialogueWindowTape = tapes.custom([] { return pDialogueWindow != nullptr; });
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     test.startTaping();
-    pNPCStats->pNPCData[2].house = HOUSE_WEAPON_SHOP_EMERALD_ISLAND; // Thomas the Judge, a second NPC in the shop.
-    pParty->pCharacters[0].inventory.clear();
-    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(16154, 8560, 128), 180); // In front of Markham's Headquarters.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    game.pressGuiButton("House_Npc0"); // The shopkeeper.
-    game.tick();
-    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
-    game.tick();
-    game.pressGuiButton("Game_Character1"); // Opens the pack.
-    game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the potion.
+    game.pressGuiButton("House_Npc0"); // Lord Markham.
     game.tick();
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks it.
     game.tick();
 
-    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND, HOUSE_INVALID));
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_GAME));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
     EXPECT_EQ(dialogueWindowTape, tape(false, true, false));
 }
 
@@ -778,4 +768,76 @@ GAME_TEST(Prs, Pr3103i) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_GAME, SCREEN_CASTING));
     EXPECT_EQ(chestWindowTape, tape(true, false));
+}
+
+GAME_TEST(Prs, Pr3103j) {
+    // A scroll read in a shop should leave the shop, the same as a potion.
+    for (ItemId scrollId : {ITEM_SCROLL_TORCH_LIGHT, ITEM_SCROLL_FIRE_AURA}) {
+        SCOPED_TRACE(fmt::format("scrollId={}", std::to_underlying(scrollId)));
+        test.prepareForNextTest();
+        auto houseTape = tapes.house();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto houseWindowTape = tapes.custom([] { return window_SpeakInHouse != nullptr; });
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+        game.startNewGame();
+        test.startTaping();
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(scrollId));
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+        game.tick();
+        game.pressGuiButton("Game_Character1"); // Opens the pack.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the scroll.
+        game.tick();
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Reads it.
+        game.tick();
+
+        EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND, HOUSE_INVALID));
+        EXPECT_EQ(houseWindowTape, tape(false, true, false));
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, scrollId, ITEM_NULL));
+    }
+}
+
+GAME_TEST(Prs, Pr3103k) {
+    // A potion that can't be drunk at all should say so, also when nobody is able to act.
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pickUpItem(game, ITEM_POTION_FLAMING);
+    for (int i = 0; i < 4; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Each character attacks and starts recovering.
+        game.tick();
+    }
+    test.startTaping();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(heldTape, tape(ITEM_POTION_FLAMING));
+    EXPECT_CONTAINS(statusTape, "White Potion can not be used that way"); // An unidentified Flaming Potion.
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Prs, Pr3103l) {
+    // A potion drunk while talking to someone should end the conversation, the same as it closes other screens.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    Actor *npc = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+    npc->npcId = 19; // Margaret the Docent.
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
+    game.pointMouseAtActor(npc->id);
+    game.pressAndReleaseButton(BUTTON_LEFT); // Starts talking.
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks the potion.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_NPC_DIALOGUE, SCREEN_GAME));
+    EXPECT_EQ(heldTape.back(), ITEM_NULL);
 }
