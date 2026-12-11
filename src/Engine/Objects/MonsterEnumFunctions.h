@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cassert>
 #include <span>
 #include <utility>
 
@@ -79,6 +80,7 @@ inline MonsterTier monsterTierForMonsterId(MonsterId monsterId) {
 inline MonsterId monsterIdForMonsterTypeAndTier(MonsterType monsterType, MonsterTier tier) {
     if (monsterType == MONSTER_TYPE_INVALID || tier == MONSTER_TIER_INVALID)
         return MONSTER_INVALID;
+    assert(tier >= MONSTER_TIER_FIRST && tier <= MONSTER_TIER_LAST);
     return static_cast<MonsterId>((std::to_underlying(monsterType) - 1) * 3 + std::to_underlying(tier));
 }
 
