@@ -4181,13 +4181,10 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int 
     if (index < 0 || index >= 12)
         return;
     const MapEncounter &encounter = mapData->encounters[index % 3];
-    MonsterTier fixedTier = MONSTER_TIER_INVALID;
+    MonsterTier fixedTier = static_cast<MonsterTier>(index / 3);
     int NumToSpawn = 1;
-    if (index < 3) {
+    if (fixedTier == MONSTER_TIER_INVALID)
         NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
-    } else {
-        fixedTier = static_cast<MonsterTier>(index / 3);
-    }
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return;

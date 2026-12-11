@@ -73,7 +73,7 @@ ItemId itemDropForMonsterType(MonsterType monsterType);
 inline MonsterTier monsterTierForMonsterId(MonsterId monsterId) {
     if (monsterId == MONSTER_INVALID)
         return MONSTER_TIER_INVALID;
-    return static_cast<MonsterTier>((std::to_underlying(monsterId) - std::to_underlying(MONSTER_FIRST)) % 3 + 1);
+    return static_cast<MonsterTier>((std::to_underlying(monsterId) - 1) % 3 + 1);
 }
 
 inline MonsterId monsterIdForMonsterTypeAndTier(MonsterType monsterType, MonsterTier tier) {
