@@ -3101,6 +3101,10 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
 }
 
 static bool canBeUsed(const Item &item) {
+    // TODO(captainurist): refusing an unidentified potion narrows down which one it is. A refused White Potion can only
+    //                     be a weapon coating, a refused Layered Potion Recharge Item or Harden Item, and a refused
+    //                     Black Potion Slaying. An unidentified potion should be drinkable, with an effect still to be
+    //                     invented.
     if (item.isPotion())
         return isDrinkablePotion(item.itemId);
     if (item.isReagent())
@@ -3114,9 +3118,6 @@ static bool canBeUsed(const Item &item) {
 
 void useHeldItem(int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
-    // TODO(captainurist): refusing an unidentified potion leaks that it can't be drunk, so a refused White Potion
-    //                     gives away that it's a weapon coating before it's identified. An unidentified potion
-    //                     should be drinkable, with an effect still to be invented.
     if (!canBeUsed(pParty->pPickedItem)) {
         engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
         pAudioPlayer->playUISound(SOUND_error);
@@ -3417,16 +3418,16 @@ void useHeldItem(int targetCharacter) {
             return;
         }
         Character *ready = pParty->readyCharacter();
+        if (pParty->bTurnBasedModeOn && !ready) {
+            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+            return;
+        }
         if (pParty->bTurnBasedModeOn && ready != playerAffected) {
-            if (ready) {
-                engine->_statusBar->setEvent(LSTR_IT_ISNT_S_TURN, playerAffected->name);
-            } else {
-                engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-            }
+            engine->_statusBar->setEvent(LSTR_IT_ISNT_S_TURN, playerAffected->name);
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
-        if (!pParty->bTurnBasedModeOn && playerAffected->timeToRecovery) { // In turn-based mode the turn check above covers it.
+        if (playerAffected->timeToRecovery) {
             engine->_statusBar->setEvent(LSTR_S_IS_STILL_RECOVERING, playerAffected->name);
             pAudioPlayer->playUISound(SOUND_error);
             return;
