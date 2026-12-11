@@ -32,6 +32,7 @@ function(check_submodule_notices)
     set(URLS)
     foreach(NAME IN LISTS NAMES)
         get_property(URL GLOBAL PROPERTY "OE_NOTICE_URL_${NAME}")
+        string(REGEX REPLACE "\\.git$" "" URL "${URL}")
         list(APPEND URLS "${URL}")
     endforeach()
 

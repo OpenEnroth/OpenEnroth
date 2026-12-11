@@ -1,0 +1,4 @@
+Dear ImGui embeds two fonts by other authors, under the MIT license above:
+
+ProggyClean, Copyright (c) 2004, 2005 Tristan Grimmer
+ProggyForever, Copyright (c) 2026 Disco Hello, Copyright (c) 2019,2023 Tristan Grimmer

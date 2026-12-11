@@ -24,7 +24,7 @@ add_subdirectory(nlohmann_json EXCLUDE_FROM_ALL)
 add_notice("JSON for Modern C++" https://github.com/nlohmann/json
     nlohmann_json/LICENSE.MIT licenses/nlohmann_json-authors.txt licenses/Apache-2.0.txt)
 add_subdirectory(imgui EXCLUDE_FROM_ALL)
-add_notice("Dear ImGui" https://github.com/ocornut/imgui imgui/imgui/LICENSE.txt)
+add_notice("Dear ImGui" https://github.com/ocornut/imgui imgui/imgui/LICENSE.txt licenses/imgui-fonts.txt)
 
 # sol2
 add_subdirectory(sol2 EXCLUDE_FROM_ALL)
