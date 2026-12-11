@@ -3418,7 +3418,7 @@ void useHeldItem(int targetCharacter) {
             return;
         }
         Character *ready = pParty->readyCharacter();
-        if (pParty->bTurnBasedModeOn && !ready) {
+        if (!ready) {
             engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             return;
         }

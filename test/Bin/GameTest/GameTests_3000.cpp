@@ -889,26 +889,39 @@ GAME_TEST(Issues, Issue3111g) {
 }
 
 GAME_TEST(Issues, Issue3111h) {
-    // In turn-based mode, a scroll read while a monster takes its turn should say that nobody can act, as a potion does.
-    auto activeTape = tapes.activeCharacterIndex();
-    auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue[0].uPackedID; });
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto statusTape = tapes.statusBar();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    prepareForBattleTest();
-    pickUpItem(game, ITEM_SCROLL_TORCH_LIGHT);
-    Actor *dwarf = enterTurnBasedAgainstDwarf(game);
-    game.pressAndReleaseKey(PlatformKey::KEY_B); // Passes, the dwarf's turn.
-    game.tick();
-    test.startTaping();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to read the scroll.
-    game.tick();
+    // A scroll read while nobody can act should say so, as a potion does, both on a monster's turn and with everyone
+    // recovering.
+    for (bool turnBased : {true, false}) {
+        SCOPED_TRACE(fmt::format("turnBased={}", turnBased));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue.empty() ? Pid() : pTurnEngine->pQueue[0].uPackedID; });
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        prepareForBattleTest();
+        pickUpItem(game, ITEM_SCROLL_TORCH_LIGHT);
+        Pid dwarf;
+        if (turnBased) {
+            dwarf = Pid(OBJECT_Actor, enterTurnBasedAgainstDwarf(game)->id);
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // Passes, the dwarf's turn.
+            game.tick();
+        } else {
+            pParty->pCharacters[0].SetRecoveryTime(1000_ticks);
+        }
+        test.startTaping();
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to read the scroll.
+        game.tick();
 
-    EXPECT_EQ(activeTape, tape(-1));
-    EXPECT_EQ(queueHeadTape, tape(Pid(OBJECT_Actor, dwarf->id)));
-    EXPECT_EQ(heldTape, tape(ITEM_SCROLL_TORCH_LIGHT));
-    EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
+        EXPECT_EQ(activeTape, tape(-1));
+        if (turnBased)
+            EXPECT_EQ(queueHeadTape, tape(dwarf));
+        EXPECT_EQ(heldTape, tape(ITEM_SCROLL_TORCH_LIGHT));
+        EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
+        EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+    }
 }
 
 GAME_TEST(Issues, Issue3111i) {
@@ -940,5 +953,108 @@ GAME_TEST(Issues, Issue3111i) {
                 EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
             }
         }
+    }
+}
+
+GAME_TEST(Issues, Issue3111j) {
+    // A potion drunk with the game menu open should close the menu.
+    auto screenTape = tapes.screen();
+    auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto hpTape = charTapes.hp(1);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[1].health -= 10;
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the menu with the potion still in hand.
+    game.tick();
+    game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // Drinks it.
+    game.tick(2); // The menu handles its messages after the frame is drawn.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
+    EXPECT_EQ(pausedTape, tape(true, false));
+    EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
+    EXPECT_GT(hpTape.delta(), 0);
+}
+
+GAME_TEST(Issues, Issue3111k) {
+    // A potion drunk at the travel prompt, at a dungeon's exit prompt or while a passerby talks should close it and
+    // leave the party where it is.
+    for (ScreenType screen : {SCREEN_CHANGE_LOCATION, SCREEN_INPUT_BLV, SCREEN_BRANCHLESS_NPC_DIALOG}) {
+        SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto mapTape = tapes.map();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
+        if (screen == SCREEN_CHANGE_LOCATION) {
+            game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+            test.startTaping();
+            game.pressKey(PlatformKey::KEY_UP);
+            game.tick(6); // The party walks off the edge and the travel prompt opens.
+            game.releaseKey(PlatformKey::KEY_UP);
+        } else if (screen == SCREEN_INPUT_BLV) {
+            game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
+            test.startTaping();
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+        } else {
+            Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A,
+                                               SPAWN_FRIENDLY | SPAWN_STATIONARY);
+            peasant->group = 1; // Emerald Island's peasants, who wish the party luck in the contest.
+            test.startTaping();
+            game.pointMouseAtActor(peasant->id);
+            game.pressAndReleaseButton(BUTTON_LEFT);
+            game.tick();
+        }
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks the potion.
+        game.tick();
+
+        EXPECT_CONTAINS(screenTape, screen);
+        EXPECT_EQ(screenTape.back(), SCREEN_GAME);
+        EXPECT_EQ(mapTape.size(), 1);
+        EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
+        EXPECT_CONTAINS(soundsTape.back(), SOUND_drink);
+    }
+}
+
+GAME_TEST(Issues, Issue3111l) {
+    // Temple in a Bottle used from the character screen left a recovering character picked in the temple, and a chest
+    // can pick one too. Someone who can act should be picked once the party arrives.
+    for (bool chest : {false, true}) {
+        SCOPED_TRACE(fmt::format("chest={}", chest));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        auto activeTape = tapes.activeCharacterIndex();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pParty->pCharacters[1].inventory.clear();
+        pParty->pCharacters[1].inventory.add(Pointi(0, 0), Item(ITEM_TEMPLE_IN_A_BOTTLE));
+        pParty->pCharacters[1].SetRecoveryTime(1000_ticks);
+        if (chest)
+            goToTrappedChest(game);
+        test.startTaping();
+        if (chest) {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+            game.tick();
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_I);
+            game.tick();
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Shows the second character's pack.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the bottle.
+        game.tick();
+        game.pressGuiButton("Game_Character2", BUTTON_RIGHT); // Uses it.
+        game.skipLoadingScreen();
+
+        EXPECT_EQ(mapTape, tape(chest ? MAP_COLONY_ZOD : MAP_EMERALD_ISLAND, MAP_STRANGE_TEMPLE));
+        EXPECT_EQ(activeTape, tape(0, 1, 0));
     }
 }

@@ -1661,4 +1661,5 @@ void TeleportToNWCDungeon() {
     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
     startMapTransition(MapDestination(pMapTable->GetMapInfo("nwc.blv"), MAP_START_POINT_PARTY));
     current_screen_type = SCREEN_GAME;
+    pParty->switchToNextActiveCharacter(); // The screen is left without onEscape(), which hands the slot to a ready character.
 }
