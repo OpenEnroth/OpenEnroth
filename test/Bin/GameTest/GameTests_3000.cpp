@@ -17,6 +17,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Tables/ChestTable.h"
+#include "Engine/Tables/ItemTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/UI/UIDialogue.h"
@@ -725,9 +726,11 @@ GAME_TEST(Prs, Pr3103g) {
 }
 
 GAME_TEST(Prs, Pr3103h) {
-    // A potion drunk in a house with more than one NPC should leave the house without leaving its dialogue window
-    // behind.
+    // A potion drunk while talking to one of several NPCs in a house should leave the house without leaving its
+    // dialogue window behind.
+    auto houseTape = tapes.house();
     auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto dialogueWindowTape = tapes.custom([] { return pDialogueWindow != nullptr; });
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
@@ -741,7 +744,9 @@ GAME_TEST(Prs, Pr3103h) {
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks it.
     game.tick();
 
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_EMERALD_ISLAND_MARKHAMS_HEADQUARTERS, HOUSE_INVALID));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
     EXPECT_EQ(dialogueWindowTape, tape(false, true, false));
 }
 
@@ -776,8 +781,10 @@ GAME_TEST(Prs, Pr3103j) {
         SCOPED_TRACE(fmt::format("scrollId={}", std::to_underlying(scrollId)));
         test.prepareForNextTest();
         auto houseTape = tapes.house();
+        auto screenTape = tapes.screen();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
         auto houseWindowTape = tapes.custom([] { return window_SpeakInHouse != nullptr; });
+        auto torchlightTape = tapes.custom([] { return pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Active(); });
         engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
         game.startNewGame();
         test.startTaping();
@@ -794,38 +801,63 @@ GAME_TEST(Prs, Pr3103j) {
         game.tick();
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Reads it.
         game.tick();
+        game.tick(); // The scroll's spell is cast on the next frame.
 
         EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND, HOUSE_INVALID));
         EXPECT_EQ(houseWindowTape, tape(false, true, false));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, scrollId, ITEM_NULL));
+        if (scrollId == ITEM_SCROLL_TORCH_LIGHT) {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_GAME));
+            EXPECT_EQ(torchlightTape, tape(false, true));
+        } else {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_GAME, SCREEN_CASTING));
+            EXPECT_EQ(torchlightTape, tape(false));
+        }
     }
 }
 
 GAME_TEST(Prs, Pr3103k) {
-    // A potion that can't be drunk at all should say so, also when nobody is able to act.
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto statusTape = tapes.statusBar();
-    auto soundsTape = tapes.sounds();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    pickUpItem(game, ITEM_POTION_FLAMING);
-    for (int i = 0; i < 4; i++) {
-        game.pressAndReleaseKey(PlatformKey::KEY_A); // Each character attacks and starts recovering.
-        game.tick();
-    }
-    test.startTaping();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
-    game.tick();
+    // An item that can't be used at all should say so, also while nobody can act, with everyone recovering or on the
+    // monsters' turn.
+    for (bool turnBased : {false, true}) {
+        for (ItemId itemId : {ITEM_POTION_FLAMING, ITEM_REAGENT_WIDOWSWEEP_BERRIES, ITEM_CROSSBOW}) {
+            SCOPED_TRACE(fmt::format("turnBased={} itemId={}", turnBased, std::to_underlying(itemId)));
+            test.prepareForNextTest();
+            auto activeTape = tapes.activeCharacterIndex();
+            auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+            auto statusTape = tapes.statusBar();
+            auto soundsTape = tapes.sounds();
+            engine->config->debug.NoActors.setValue(true);
+            game.startNewGame();
+            pickUpItem(game, itemId);
+            pParty->pPickedItem.SetIdentified(); // So the refusal names it.
+            if (turnBased) {
+                game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+                game.tick(); // Turn-based mode opens with the monsters' turn.
+            } else {
+                for (int i = 0; i < 4; i++) {
+                    game.pressAndReleaseKey(PlatformKey::KEY_A); // Each character attacks and starts recovering.
+                    game.tick();
+                }
+            }
+            test.startTaping();
+            game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+            game.tick();
 
-    EXPECT_EQ(heldTape, tape(ITEM_POTION_FLAMING));
-    EXPECT_CONTAINS(statusTape, "White Potion can not be used that way"); // An unidentified Flaming Potion.
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+            EXPECT_EQ(activeTape, tape(-1));
+            EXPECT_EQ(heldTape, tape(itemId));
+            EXPECT_CONTAINS(statusTape, fmt::format("{} can not be used that way", pItemTable->items[itemId].name));
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        }
+    }
 }
 
 GAME_TEST(Prs, Pr3103l) {
     // A potion drunk while talking to someone should end the conversation, the same as it closes other screens.
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto dialogueWindowTape = tapes.custom([] { return pDialogueWindow != nullptr; });
+    auto soundsTape = tapes.sounds();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -839,5 +871,8 @@ GAME_TEST(Prs, Pr3103l) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_NPC_DIALOGUE, SCREEN_GAME));
-    EXPECT_EQ(heldTape.back(), ITEM_NULL);
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
+    EXPECT_EQ(dialogueWindowTape, tape(false, true, false));
+    EXPECT_CONTAINS(soundsTape.back(), SOUND_drink);
+    EXPECT_MISSES(soundsTape.back(), SOUND_StartMainChoice02); // No button click over the drink.
 }
