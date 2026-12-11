@@ -76,30 +76,28 @@ static bool checkSeason(Season season) {
     }
 }
 
-/**
- * @offset 0x448CF4
- */
-void spawnMonsters(int16_t typeindex, int16_t level, int count,
-                          Vec3f pos, int group, int uUniqueName) {
+void spawnMonsters(int encounterIndex, std::optional<MonsterTier> tier, int count, Vec3f pos, int group,
+                   int uniqueNameIndex) {
+    assert(!tier || count != -1);
+
     if (engine->_currentLoadedMapId == MAP_INVALID || engine->config->debug.NoActors.value())
         return;
 
-    SpawnPoint pSpawnPoint;
+    SpawnPoint spawn;
+    spawn.position = pos;
+    spawn.group = group;
+    spawn.type = OBJECT_Actor;
+    spawn.encounterIndex = encounterIndex;
+    spawn.fixedMonsterTier = tier;
 
-    pSpawnPoint.position = pos;
-    pSpawnPoint.group = group;
-    pSpawnPoint.radius = 32;
-    pSpawnPoint.type = OBJECT_Actor;
-    pSpawnPoint.monsterIndex = typeindex + 2 * level + level;
+    int oldNumActors = pActors.size();
+    SpawnEncounter(pMapTable->pInfos[engine->_currentLoadedMapId], spawn, count);
 
     AIDirection direction;
-    int oldNumActors = pActors.size();
-    SpawnEncounter(&pMapTable->pInfos[engine->_currentLoadedMapId], &pSpawnPoint, count, 0);
     Actor::GetDirectionInfo(pos, pParty->pos + Vec3f(0, 0, pParty->eyeLevel), &direction);
-    for (int i = oldNumActors; i < pActors.size(); ++i) {
-        pActors[i].PrepareSprites(0);
+    for (int i = oldNumActors; i < pActors.size(); ++i) { // TODO(captainurist): Misses the removed slots that AllocateActor reuses at the actor limit.
         pActors[i].yawAngle = direction.uYawAngle;
-        pActors[i].uniqueNameIndex = uUniqueName;
+        pActors[i].uniqueNameIndex = uniqueNameIndex;
     }
 }
 
@@ -382,11 +380,30 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             for (Character &character : iterateCharacters(_who, ir.data.variable_descr.type, grng))
                 setEvtVariable(character, ir.data.variable_descr.type, ir.data.variable_descr.value);
             break;
-        case EVENT_SummonMonsters:
-            spawnMonsters(ir.data.monster_descr.type, ir.data.monster_descr.level, ir.data.monster_descr.count,
-                          Vec3f(ir.data.monster_descr.x, ir.data.monster_descr.y, ir.data.monster_descr.z),
-                          ir.data.monster_descr.group, ir.data.monster_descr.name_id);
+        case EVENT_SummonMonsters: {
+            const auto &summon = ir.data.monster_descr;
+            if (summon.type < 1 || summon.type > 3) {
+                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has encounter {}, expected 1 to 3", ir.step,
+                         _context.eventId, summon.type);
+                break;
+            }
+
+            if (summon.level > EVT_SUMMON_LEVEL_C) {
+                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has level {}, expected 0 to 3", ir.step,
+                         _context.eventId, std::to_underlying(summon.level));
+                break;
+            }
+
+            std::optional<MonsterTier> tier = monsterTierForEvtSummonLevel(summon.level);
+
+            int count = summon.level == EVT_SUMMON_LEVEL_ROLLED ? -1 : 1;
+            if (summon.count > 0)
+                count = summon.count;
+
+            spawnMonsters(summon.type - 1, tier, count, Vec3f(summon.x, summon.y, summon.z), summon.group,
+                          summon.name_id); // TODO(captainurist): Unchecked, a name_id past MonsterStats::uniqueNames is read out of bounds.
             break;
+        }
         case EVENT_CastSpell:
             eventCastSpell(ir.data.spell_descr.spell_id, ir.data.spell_descr.spell_mastery, ir.data.spell_descr.spell_level,
                          Vec3f(ir.data.spell_descr.fromx, ir.data.spell_descr.fromy, ir.data.spell_descr.fromz),

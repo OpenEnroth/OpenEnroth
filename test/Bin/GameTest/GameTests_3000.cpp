@@ -1,7 +1,9 @@
+#include <algorithm>
 #include <set>
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -85,6 +87,83 @@ GAME_TEST(Issues, Issue3009) {
     EXPECT_EQ(weakTape, tape({true, true, true, false}, {false, true, true, false})); // Only the first character is cured.
     EXPECT_EQ(activeTape, tape(2, 0)); // The third character used the potion and went into recovery.
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL)); // The potion is gone in the frame it was picked up in.
+}
+
+GAME_TEST(Issues, Issue3015a) {
+    // With spawn_count_multiplier at 2, neither Tolberti carried the Control Cube.
+    auto mapTape = tapes.map();
+    auto tolbertiCountTape = tapes.custom([] {
+        return std::ranges::count(pActors, MONSTER_BLASTERGUY_A,
+                                  [](const Actor &actor) { return actor.monsterInfo.id; });
+    });
+    auto cubeCarriersTape = tapes.custom([] {
+        AccessibleVector<MonsterId> result;
+        for (const Actor &actor : pActors)
+            if (actor.carriedItemId == ITEM_QUEST_CONTROL_CUBE)
+                result.push_back(actor.monsterInfo.id);
+        return result;
+    });
+    auto cubeTape = tapes.hasItem(ITEM_QUEST_CONTROL_CUBE);
+    auto blasterTape = tapes.hasItem(ITEM_BLASTER);
+    engine->config->gameplay.SpawnCountMultiplier.setValue(2);
+    game.startNewGame();
+    test.startTaping();
+    pParty->_questBits.set(QBIT_TOLBERTI_ASSASSINATION_ACTIVE); // Without it the door opens the Hostel.
+    game.teleportTo(MAP_PIT, Vec3f(-7558, -6672, 59), 180); // In front of Tolberti's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_Yes");
+    game.skipLoadingScreen();
+    ASSERT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_PIT, MAP_SMALL_HOUSE));
+
+    std::vector<int> tolbertiIds;
+    for (const Actor &actor : pActors)
+        if (actor.monsterInfo.id == MONSTER_BLASTERGUY_A)
+            tolbertiIds.push_back(actor.id);
+    for (int id : tolbertiIds)
+        Actor::Die(id);
+    game.tick(6); // Both Tolbertis fall dead.
+    game.teleportTo(MAP_SMALL_HOUSE, Vec3f(-15616, 880, 0), 270); // Next to the bodies.
+    for (int id : tolbertiIds) {
+        game.pointMouseAtActor(id);
+        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.tick();
+    }
+
+    EXPECT_EQ(tolbertiCountTape, tape(0, 2));
+    EXPECT_EQ(cubeCarriersTape,
+              tape<MonsterId>({}, {MONSTER_BLASTERGUY_B, MONSTER_BLASTERGUY_A}, {MONSTER_BLASTERGUY_B}));
+    EXPECT_EQ(cubeTape, tape(false, true));
+    EXPECT_EQ(blasterTape, tape(false, true));
+}
+
+GAME_TEST(Issues, Issue3015b) {
+    // A spawn_count_multiplier below 1 spawned fewer monsters, which shifted the actor ids that map scripts use.
+    for (float multiplier : {1.0f, 0.5f}) {
+        SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
+        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
+        auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        EXPECT_EQ(actorCountTape, tape(76));
+    }
+}
+
+GAME_TEST(Issues, Issue3015c) {
+    // A spawn_count_multiplier of 100 spawned more monsters on the starting map than the renderer could draw.
+    for (float multiplier : {20.0f, 100.0f}) {
+        SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
+        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        engine->config->gameplay.MaxActors.setValue(5000);
+        engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
+        auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        EXPECT_EQ(actorCountTape, tape(912));
+    }
 }
 
 GAME_TEST(Issues, Issue3038) {
