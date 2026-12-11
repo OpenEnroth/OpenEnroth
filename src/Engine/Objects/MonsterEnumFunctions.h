@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cassert>
 #include <span>
 #include <utility>
 
@@ -71,11 +72,12 @@ ItemId itemDropForMonsterType(MonsterType monsterType);
 //
 
 inline MonsterTier monsterTierForMonsterId(MonsterId monsterId) {
-    return static_cast<MonsterTier>((std::to_underlying(monsterId) - std::to_underlying(MONSTER_FIRST)) % 3);
+    return static_cast<MonsterTier>((std::to_underlying(monsterId) - std::to_underlying(MONSTER_FIRST)) % 3 + 1);
 }
 
 inline MonsterId monsterIdForMonsterTypeAndTier(MonsterType monsterType, MonsterTier tier) {
-    return static_cast<MonsterId>((std::to_underlying(monsterType) - 1) * 3 + 1 + std::to_underlying(tier));
+    assert(tier >= MONSTER_TIER_FIRST && tier <= MONSTER_TIER_LAST);
+    return static_cast<MonsterId>((std::to_underlying(monsterType) - 1) * 3 + std::to_underlying(tier));
 }
 
 

@@ -419,9 +419,10 @@ using enum MonsterType;
  * `MonsterId` is basically `MonsterType` x `MonsterTier`.
  */
 enum class MonsterTier {
-    MONSTER_TIER_A,
-    MONSTER_TIER_B,
-    MONSTER_TIER_C,
+    MONSTER_TIER_INVALID = 0,
+    MONSTER_TIER_A = 1,
+    MONSTER_TIER_B = 2,
+    MONSTER_TIER_C = 3,
 
     MONSTER_TIER_FIRST = MONSTER_TIER_A,
     MONSTER_TIER_LAST = MONSTER_TIER_C
