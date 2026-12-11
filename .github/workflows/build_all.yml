@@ -217,7 +217,7 @@ jobs:
         with:
           build-root-directory: android
           job-id: android-${{matrix.gradle_build_type}}
-          arguments: assemble${{matrix.gradle_build_type}} --info -Pandroid.native.buildOutput=verbose
+          arguments: assemble${{matrix.gradle_build_type}} -Pabi=${{matrix.architecture}} --info -Pandroid.native.buildOutput=verbose
           read-only: ${{github.event_name == 'pull_request'}}
         env:
           SIGNING_KEYSTORE: ${{steps.decode_keystore.outputs.filePath}}
@@ -225,7 +225,6 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{secrets.SIGNING_KEY_PASSWORD}}
           SIGNING_STORE_PASSWORD: ${{secrets.SIGNING_STORE_PASSWORD}}
           CMAKE_BUILD_PARALLEL_LEVEL: 4
-          GITHUBARCH: ${{matrix.architecture}}
 
       - name: '[darwin/windows/linux] Run unit tests'
         if: matrix.platform != 'android'

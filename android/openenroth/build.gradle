@@ -1,3 +1,10 @@
+def allAbis = ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86']
+def abi = findProperty('abi')
+if (abi != 'universal' && !(abi in allAbis)) { // Before the plugin is applied, which would add an error of its own.
+    throw new GradleException("Pass the ABI to build as -Pabi=<abi>, where <abi> is universal or one of ${allAbis.join(', ')}.")
+}
+def abis = abi == 'universal' ? allAbis : [abi]
+
 def buildAsLibrary = project.hasProperty('BUILD_AS_LIBRARY');
 def buildAsApplication = !buildAsLibrary
 if (buildAsApplication) {
@@ -66,18 +73,10 @@ android {
         versionCode 1
         versionName "1.0"
         externalNativeBuild {
-            if ( System.env['GITHUBARCH'] == "universal" || System.env['GITHUBARCH'] == null) {
-                cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
-                    abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
-                    targets "main"
-                }
-            } else {
-                cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
-                    abiFilters System.env['GITHUBARCH']
-                    targets "main"
-                }
+            cmake {
+                arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
+                abiFilters(*abis)
+                targets "main"
             }
         }
         if ( keyStoreFile.exists() ) {
