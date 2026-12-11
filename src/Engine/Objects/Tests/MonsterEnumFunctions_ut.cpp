@@ -12,6 +12,9 @@ GAME_TEST(MonsterEnumFunctions, MonsterTierForMonsterId) {
     EXPECT_EQ(monsterTierForMonsterId(MONSTER_GHOST_A), MONSTER_TIER_A);
     EXPECT_EQ(monsterTierForMonsterId(MONSTER_GHOST_B), MONSTER_TIER_B);
     EXPECT_EQ(monsterTierForMonsterId(MONSTER_GHOST_C), MONSTER_TIER_C);
+
+    // An invalid monster has an invalid tier.
+    EXPECT_EQ(monsterTierForMonsterId(MONSTER_INVALID), MONSTER_TIER_INVALID);
 }
 
 GAME_TEST(MonsterEnumFunctions, MonsterIdForMonsterTypeAndTier) {
@@ -19,6 +22,10 @@ GAME_TEST(MonsterEnumFunctions, MonsterIdForMonsterTypeAndTier) {
     EXPECT_EQ(monsterIdForMonsterTypeAndTier(MONSTER_TYPE_ANGEL, MONSTER_TIER_A), MONSTER_ANGEL_A);
     EXPECT_EQ(monsterIdForMonsterTypeAndTier(MONSTER_TYPE_ANGEL, MONSTER_TIER_C), MONSTER_ANGEL_C);
     EXPECT_EQ(monsterIdForMonsterTypeAndTier(MONSTER_TYPE_GHOST, MONSTER_TIER_B), MONSTER_GHOST_B);
+
+    // An invalid type or tier gives an invalid monster.
+    EXPECT_EQ(monsterIdForMonsterTypeAndTier(MONSTER_TYPE_ANGEL, MONSTER_TIER_INVALID), MONSTER_INVALID);
+    EXPECT_EQ(monsterIdForMonsterTypeAndTier(MONSTER_TYPE_INVALID, MONSTER_TIER_A), MONSTER_INVALID);
 
     // Splitting any monster id into type and tier and reassembling must give the same id back.
     for (MonsterId id : allMonsters())
