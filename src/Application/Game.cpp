@@ -722,7 +722,9 @@ void Game::processQueuedMessages() {
                     current_screen_type = SCREEN_HOUSE;
                     houseDialogueGoBackToTop();
                     leaveHouse();
-                } else if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
+                } else if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ||
+                           current_screen_type == SCREEN_CHANGE_LOCATION || current_screen_type == SCREEN_INPUT_BLV ||
+                           (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)) {
                     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 }
                 continue;

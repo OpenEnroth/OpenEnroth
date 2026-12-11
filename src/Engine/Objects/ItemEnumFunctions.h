@@ -87,6 +87,11 @@ inline bool isEnchantingPotion(ItemId type) {
     return type >= ITEM_POTION_FLAMING && type <= ITEM_POTION_SWIFT || type == ITEM_POTION_SLAYING;
 }
 
+inline bool isDrinkablePotion(ItemId type) {
+    return type >= ITEM_FIRST_POTION && type <= ITEM_LAST_POTION && !isEnchantingPotion(type) &&
+           type != ITEM_POTION_RECHARGE_ITEM && type != ITEM_POTION_HARDEN_ITEM;
+}
+
 inline bool isMessageScroll(ItemId type) {
     return type >= ITEM_FIRST_MESSAGE_SCROLL && type <= ITEM_LAST_MESSAGE_SCROLL;
 }
