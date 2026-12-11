@@ -331,6 +331,7 @@ void Menu::EventLoop() {
                 current_screen_type = SCREEN_GAME;
                 continue;
 
+            case UIMSG_CloseScreenAfterUse:
             case UIMSG_Escape:
                 confirmationState = CONFIRM_NONE;
 

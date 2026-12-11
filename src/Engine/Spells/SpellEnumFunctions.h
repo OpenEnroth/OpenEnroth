@@ -18,9 +18,6 @@ inline Segment<SpellId> allRegularSpells() {
 }
 
 /**
- * @returns                             Whether the spell is targeting an inventory item.
- */
-/**
  * Is spell ID references any regular spell?
  */
 inline bool isRegularSpell(SpellId uSpellID) {
