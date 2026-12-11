@@ -216,9 +216,10 @@ Character *Party::readyCharacter() {
     if (bTurnBasedModeOn) {
         if (pTurnEngine->turn_stage != TE_ATTACK)
             return nullptr;
-        // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
+        // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down, or one
+        // still recovering for the last moments before its turn.
         Pid head = pTurnEngine->pQueue[0].uPackedID;
-        if (head.type() != OBJECT_Character || !pCharacters[head.id()].CanAct())
+        if (head.type() != OBJECT_Character || !pCharacters[head.id()].isReady())
             return nullptr;
         return &pCharacters[head.id()];
     }
