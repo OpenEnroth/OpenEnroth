@@ -3,7 +3,7 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 
 GAME_TEST(MonsterEnumFunctions, MonsterTypeForMonsterId) {
-    // Spot checks.
+    // Every monster id should map to its own type, and MONSTER_INVALID to MONSTER_TYPE_INVALID.
     EXPECT_EQ(monsterTypeForMonsterId(MONSTER_ANGEL_A), MONSTER_TYPE_ANGEL);
     EXPECT_EQ(monsterTypeForMonsterId(MONSTER_ANGEL_C), MONSTER_TYPE_ANGEL);
     EXPECT_EQ(monsterTypeForMonsterId(MONSTER_GHOST_B), MONSTER_TYPE_GHOST);

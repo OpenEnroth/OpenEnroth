@@ -137,10 +137,12 @@ std::span<const MonsterId> allArenaMonsters() {
 }
 
 Sex sexForMonsterType(MonsterType monsterType) {
+    assert(monsterType != MONSTER_TYPE_INVALID);
     return dataByMonsterType[monsterType].sex;
 }
 
 Race raceForMonsterType(MonsterType monsterType) {
+    assert(monsterType != MONSTER_TYPE_INVALID);
     return dataByMonsterType[monsterType].race;
 }
 
@@ -263,6 +265,7 @@ static constexpr IndexedArray<BountyHuntableMask, MONSTER_TYPE_FIRST, MONSTER_TY
 };
 
 bool isBountyHuntable(MonsterType monsterType, HouseId townHall) {
+    assert(monsterType != MONSTER_TYPE_INVALID);
     return bountyHuntableMaskByMonsterType[monsterType][townHall];
 }
 

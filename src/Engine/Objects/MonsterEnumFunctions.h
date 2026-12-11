@@ -43,6 +43,8 @@ inline MonsterType monsterTypeForMonsterId(MonsterId monsterId) {
 }
 
 inline Segment<MonsterId> monsterIdsForMonsterType(MonsterType monsterType) {
+    if (monsterType == MONSTER_TYPE_INVALID)
+        return {};
     MonsterId first = static_cast<MonsterId>((std::to_underlying(monsterType) - 1) * 3 + 1);
     MonsterId last = static_cast<MonsterId>(std::to_underlying(first) + 2);
     return {first, last};

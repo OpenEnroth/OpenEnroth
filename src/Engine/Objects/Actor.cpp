@@ -2406,6 +2406,9 @@ void Actor::SummonMinion(int summonerId) {
         }
     }
     summonMonsterId = monsterIdForMonsterTypeAndTier(monsterTypeForMonsterId(summonMonsterId), summonTier);
+    if (summonMonsterId == MONSTER_INVALID)
+        return;
+
     Actor *actor = AllocateActor();
     if (!actor)
         return;
