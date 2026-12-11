@@ -30,6 +30,12 @@ target_include_directories(glad INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/glad/inclu
 
 # luajit
 set(LUAJIT_DIR ${CMAKE_CURRENT_LIST_DIR}/luajit)
+if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_HOST_SYSTEM_PROCESSOR STREQUAL "aarch64")
+    # Luajit builds buildvm with -m32 for a 32-bit target, and gcc on arm64 has no -m32. The i686 cross compiler builds
+    # it instead, statically, because the host runs it through i386 emulation and has no i386 libraries.
+    find_program(LUAJIT_BUILDVM_C_COMPILER i686-linux-gnu-gcc REQUIRED NO_CMAKE_FIND_ROOT_PATH)
+    set(LUAJIT_BUILDVM_CMAKE_ARGS -DCMAKE_C_COMPILER=${LUAJIT_BUILDVM_C_COMPILER} -DCMAKE_EXE_LINKER_FLAGS=-static)
+endif()
 include(${CMAKE_CURRENT_LIST_DIR}/luajit-cmake/LuaJIT.cmake)
 target_include_directories(libluajit INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
 set_target_properties(libluajit PROPERTIES COMPILE_FLAGS "${CMAKE_C_FLAGS}" LINK_FLAGS "${CMAKE_MODULE_LINKER_FLAGS}") # Make it compile under x86.

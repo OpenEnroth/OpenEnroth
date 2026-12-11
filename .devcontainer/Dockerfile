@@ -153,7 +153,7 @@ RUN ARCH=$(dpkg --print-architecture) && \
     arm64) \
       sed -i 's|http://ports.ubuntu.com/ubuntu-ports/|http://archive.ubuntu.com/ubuntu/|' /etc/apt/sources.list.d/ubuntu.sources && \
       dpkg --add-architecture amd64 && \
-      HOST_PACKAGES="libc6:amd64 zlib1g:amd64" ;; \
+      HOST_PACKAGES="libc6:amd64 zlib1g:amd64 gcc-i686-linux-gnu libc6-dev-i386-cross" ;; \
     *) echo "No Android build setup for $ARCH" >&2 && exit 1 ;; \
   esac && \
   apt-get update && apt-get install -y --no-install-recommends "openjdk-${JAVA_VERSION}-jdk-headless" make $HOST_PACKAGES && \
