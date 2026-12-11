@@ -979,7 +979,9 @@ GAME_TEST(Issues, Issue2289) {
     game.startNewGame();
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5858, 10324, 0), 0); // In front of the J.V.C Corral.
     engine->config->debug.NoActors.setValue(false);
-    auto isAttacking = [] (const Actor &actor) { return actor.aiState == AttackingMelee || actor.aiState == AttackingRanged2; };
+    auto isAttacking = [] (const Actor &actor) {
+        return actor.aiState == AttackingMelee || actor.aiState == AttackingRanged2; // Vanilla MM7 goblins next to the party shoot on a ranged roll.
+    };
     std::vector<TestTape<bool>> attackTapes;
     for (int i = 0; i < 10; i++) { // Monsters start on one of three random initiatives.
         Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(-250, 0, 0), MONSTER_GOBLIN_A, SPAWN_STATIONARY);

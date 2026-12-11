@@ -58,7 +58,7 @@ GAME_TEST(Issues, Issue3000a) {
 }
 
 GAME_TEST(Issues, Issue3000b) {
-    // In turn-based mode, a monster that picked its first attack fired its second attack's missile.
+    // In turn-based mode, a monster out of melee range that picked its first attack fired its second attack's missile.
     // Its first attack is a missile, so it should have fired that one.
     for (int attack2Chance : {0, 100}) {
         SCOPED_TRACE(fmt::format("attack2Chance={}", attack2Chance));
@@ -67,7 +67,7 @@ GAME_TEST(Issues, Issue3000b) {
         game.startNewGame();
         engine->config->debug.NoActors.setValue(false);
         Actor *archer = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_ARCHER_A, SPAWN_STATIONARY);
-        archer->monsterInfo.attack2MissileType = MONSTER_PROJECTILE_FLAMING_ARROW; // Archers' second attack, which OE doesn't load yet.
+        archer->monsterInfo.attack2MissileType = MONSTER_PROJECTILE_FLAMING_ARROW; // MM7 lists FireAr here, which vanilla MM7 doesn't parse.
         archer->monsterInfo.attack2Chance = attack2Chance;
         archer->monsterInfo.spell2UseChance = 0; // Archers cast Shield half the time.
         auto archerTape = actorTapes.custom(archer->id, aiStateWithoutFidgets);
