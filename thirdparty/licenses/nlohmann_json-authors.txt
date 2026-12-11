@@ -1,6 +1,11 @@
-JSON for Modern C++ includes code by other authors, under the MIT license above:
+JSON for Modern C++ includes code by other authors.
 
+Under the MIT license above:
 Copyright (c) 2009 Florian Loitsch <https://florian.loitsch.com/>
 Copyright (c) 2008-2009 Björn Hoehrmann <bjoern@hoehrmann.de>
+
+Under the Apache License 2.0, which follows this text in NOTICE:
 Copyright (c) 2018 The Abseil Authors
-Copyright (c) 2016-2021 Evan Nemerson <evan@nemerson.com>
+
+Under CC0-1.0, which asks for no notice:
+Hedley, by Evan Nemerson <evan@nemerson.com>

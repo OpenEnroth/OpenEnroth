@@ -21,7 +21,8 @@ add_notice(magic_enum https://github.com/Neargye/magic_enum magic_enum/LICENSE)
 add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 add_notice(CLI11 https://github.com/CLIUtils/CLI11 cli11/LICENSE)
 add_subdirectory(nlohmann_json EXCLUDE_FROM_ALL)
-add_notice("JSON for Modern C++" https://github.com/nlohmann/json nlohmann_json/LICENSE.MIT licenses/nlohmann_json-authors.txt)
+add_notice("JSON for Modern C++" https://github.com/nlohmann/json
+    nlohmann_json/LICENSE.MIT licenses/nlohmann_json-authors.txt licenses/Apache-2.0.txt)
 add_subdirectory(mio EXCLUDE_FROM_ALL)
 add_notice(mio https://github.com/mandreyel/mio mio/LICENSE)
 add_subdirectory(imgui EXCLUDE_FROM_ALL)
@@ -121,7 +122,7 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
         string(REGEX REPLACE "\\.git$" "" LIBDWARF_URL "${CPPTRACE_LIBDWARF_REPO}")
         add_notice(libdwarf ${LIBDWARF_URL}/tree/${CPPTRACE_LIBDWARF_TAG}
             ${libdwarf_SOURCE_DIR}/COPYING ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LIBDWARFCOPYRIGHT ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LGPL.txt
-            licenses/libdwarf-BSD-2-Clause.txt) # No libdwarf file carries the BSD text some of its sources are under.
+            licenses/libdwarf-BSD-2-Clause.txt) # libdwarf has the BSD text some of its sources are under only in their headers.
     endif()
 endif()
 
