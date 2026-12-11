@@ -422,7 +422,7 @@ void MonsterStats::Initialize(const Blob &monsters) {
             info.field_3C_some_special_attack =
                 std::to_underlying(GetBaseMonsterId(pMonsterTable->GetMonsterIDByName(summonName)));
             info.specialAbilityDamageDiceSides = ascii::noCaseEquals(props[1], "ground") ? 1 : 0; // TODO(captainurist): do a honest parse of air/ground.
-            if (info.field_3C_some_special_attack == -1)
+            if (info.field_3C_some_special_attack == std::to_underlying(MONSTER_INVALID))
                 info.specialAbilityType = MONSTER_SPECIAL_ABILITY_NONE;
         } else if (ascii::noCaseEquals(props[0], "explode")) {
             info.specialAbilityType = MONSTER_SPECIAL_ABILITY_EXPLODE;

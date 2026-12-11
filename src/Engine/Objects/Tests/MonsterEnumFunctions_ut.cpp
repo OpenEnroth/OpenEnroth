@@ -2,6 +2,15 @@
 
 #include "Engine/Objects/MonsterEnumFunctions.h"
 
+GAME_TEST(MonsterEnumFunctions, MonsterTypeForMonsterId) {
+    // Spot checks.
+    EXPECT_EQ(monsterTypeForMonsterId(MONSTER_ANGEL_A), MONSTER_TYPE_ANGEL);
+    EXPECT_EQ(monsterTypeForMonsterId(MONSTER_ANGEL_C), MONSTER_TYPE_ANGEL);
+    EXPECT_EQ(monsterTypeForMonsterId(MONSTER_GHOST_B), MONSTER_TYPE_GHOST);
+
+    EXPECT_EQ(monsterTypeForMonsterId(MONSTER_INVALID), MONSTER_TYPE_INVALID);
+}
+
 GAME_TEST(MonsterEnumFunctions, MonsterTierForMonsterId) {
     // Angel A/B/C map to tiers A/B/C.
     EXPECT_EQ(monsterTierForMonsterId(MONSTER_ANGEL_A), MONSTER_TIER_A);

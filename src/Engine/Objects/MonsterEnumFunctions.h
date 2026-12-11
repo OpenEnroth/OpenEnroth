@@ -37,6 +37,8 @@ inline Segment<MonsterType> allMonsterTypes() {
 }
 
 inline MonsterType monsterTypeForMonsterId(MonsterId monsterId) {
+    if (monsterId == MONSTER_INVALID)
+        return MONSTER_TYPE_INVALID;
     return static_cast<MonsterType>((std::to_underlying(monsterId) - 1) / 3 + 1);
 }
 
@@ -80,7 +82,7 @@ inline MonsterTier monsterTierForMonsterId(MonsterId monsterId) {
 inline MonsterId monsterIdForMonsterTypeAndTier(MonsterType monsterType, MonsterTier tier) {
     if (monsterType == MONSTER_TYPE_INVALID || tier == MONSTER_TIER_INVALID)
         return MONSTER_INVALID;
-    assert(tier >= MONSTER_TIER_FIRST && tier <= MONSTER_TIER_LAST);
+    assert(tier >= MONSTER_TIER_FIRST && tier <= MONSTER_TIER_LAST); // Catches a bad static_cast to MonsterTier.
     return static_cast<MonsterId>((std::to_underlying(monsterType) - 1) * 3 + std::to_underlying(tier));
 }
 
