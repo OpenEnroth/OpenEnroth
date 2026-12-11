@@ -67,7 +67,7 @@ GAME_TEST(Issues, Issue3000b) {
         game.startNewGame();
         engine->config->debug.NoActors.setValue(false);
         Actor *archer = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_ARCHER_A, SPAWN_STATIONARY);
-        archer->monsterInfo.attack2MissileType = MONSTER_PROJECTILE_FLAMING_ARROW; // MM7 lists FireAr here, which vanilla MM7 doesn't parse.
+        archer->monsterInfo.attack2MissileType = MONSTER_PROJECTILE_FLAMING_ARROW; // MM7 lists FireAr here, which neither vanilla MM7 nor OE recognizes.
         archer->monsterInfo.attack2Chance = attack2Chance;
         archer->monsterInfo.spell2UseChance = 0; // Archers cast Shield half the time.
         auto archerTape = actorTapes.custom(archer->id, aiStateWithoutFidgets);
