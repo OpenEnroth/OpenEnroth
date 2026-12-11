@@ -1,7 +1,10 @@
 #include "EvtEnums.h"
 
 #include <cassert>
+#include <optional>
 #include <utility>
+
+#include "Engine/Objects/MonsterEnums.h"
 
 #include "Core/Time/Duration.h"
 
@@ -72,5 +75,19 @@ inline Duration periodForTimerType(EvtTimerType type) {
     default:
         assert(false);
         return Duration();
+    }
+}
+
+/**
+ * @param level                         Level of an evt `SummonMonsters`.
+ * @return                              Tier of all the summoned monsters, `std::nullopt` if each one's tier is rolled.
+ */
+inline std::optional<MonsterTier> monsterTierForEvtSummonLevel(EvtSummonLevel level) {
+    switch (level) {
+    default:                        assert(false); [[fallthrough]];
+    case EVT_SUMMON_LEVEL_ROLLED:   return std::nullopt;
+    case EVT_SUMMON_LEVEL_A:        return MONSTER_TIER_A;
+    case EVT_SUMMON_LEVEL_B:        return MONSTER_TIER_B;
+    case EVT_SUMMON_LEVEL_C:        return MONSTER_TIER_C;
     }
 }

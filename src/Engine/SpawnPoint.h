@@ -1,16 +1,19 @@
 #pragma once
 
+#include <optional>
+
 #include "Engine/Objects/ItemEnums.h"
+#include "Engine/Objects/MonsterEnums.h"
 #include "Engine/Pid.h"
 
 #include "Library/Geometry/Vec.h"
 
 struct SpawnPoint {
     Vec3f position;
-    uint16_t radius = 32;
-    ObjectType type = OBJECT_None;
+    ObjectType type = OBJECT_None; // `OBJECT_None` for a bad record in the level file, which spawns nothing.
     ItemTreasureLevel treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
-    uint16_t monsterIndex = 0;
-    uint16_t attributes = 0;
+    int encounterIndex = 0; // Index into `MapData::encounters`.
+    std::optional<MonsterTier> fixedMonsterTier; // A count of one instead of a rolled one, unless `SpawnEncounter` gets a count.
+    bool spawnsOnAlert = false; // Monsters spawn only while `GetAlertStatus()` matches this.
     unsigned int group = 0;
 };

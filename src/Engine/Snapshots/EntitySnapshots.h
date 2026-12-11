@@ -946,10 +946,10 @@ MM_DECLARE_MEMCOPY_SERIALIZABLE(SpawnPoint_MM6)
 
 struct SpawnPoint_MM7 {
     Vec3i position;
-    uint16_t radius;
+    uint16_t radius; // Unused in OE.
     uint16_t type; // Item or actor.
-    uint16_t treasureLevelOrMonsterIndex;
-    uint16_t attributes;
+    uint16_t treasureLevelOrMonsterIndex; // Item treasure level, or 1 to 12 for an actor's encounter and tier.
+    uint16_t attributes; // Bit 0 is `SpawnPoint::spawnsOnAlert`.
     uint32_t group;
 };
 static_assert(sizeof(SpawnPoint_MM7) == 24);

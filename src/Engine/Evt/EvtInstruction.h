@@ -98,14 +98,14 @@ class EvtInstruction {
             int toz;
         } spell_descr;
         struct {
-            int type;
-            int level;
-            int count;
+            int type; // Map encounter, 1 to 3.
+            EvtSummonLevel level;
+            int count; // 0 for the default count that `level` sets.
             int x;
             int y;
             int z;
             int group;
-            int name_id;
+            int name_id; // Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
         } monster_descr;
         struct {
             bool is_yearly;

@@ -452,3 +452,13 @@ enum class EvtTimerType {
 };
 using enum EvtTimerType;
 
+/**
+ * Tier of the monsters that an evt `SummonMonsters` spawns. It also decides what a count of 0 means.
+ */
+enum class EvtSummonLevel {
+    EVT_SUMMON_LEVEL_ROLLED = 0, // Each monster's tier is rolled. A count of 0 is rolled from the map encounter's range.
+    EVT_SUMMON_LEVEL_A = 1, // Tier A. A count of 0 is one monster.
+    EVT_SUMMON_LEVEL_B = 2, // Tier B. A count of 0 is one monster.
+    EVT_SUMMON_LEVEL_C = 3, // Tier C. A count of 0 is one monster.
+};
+using enum EvtSummonLevel;
