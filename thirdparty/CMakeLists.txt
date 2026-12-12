@@ -43,6 +43,7 @@ FetchContent_Declare(glad_license
     URL https://raw.githubusercontent.com/Dav1dde/glad/v2.0.2/LICENSE
     URL_HASH SHA256=cbb325cd4ac5bd06717ffa34a322b984f9d285e4c67c8ca1b7380d6ef08c2a77
     DOWNLOAD_NO_EXTRACT TRUE
+    TIMEOUT 60
     INACTIVITY_TIMEOUT 60)
 FetchContent_MakeAvailable(glad_license)
 add_notice(glad https://github.com/Dav1dde/glad/tree/v2.0.2 ${glad_license_SOURCE_DIR}/LICENSE)
