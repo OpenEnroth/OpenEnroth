@@ -97,7 +97,7 @@ bool tryUseItemOnPortrait(Pointi mousePos) {
     for (int i = 0; i < pParty->pCharacters.size(); ++i) {
         if (mousePos.x > RightClickPortraitXmin[i] && mousePos.x < RightClickPortraitXmax[i] &&
             mousePos.y > 375 && mousePos.y < 466) {
-            pParty->activeCharacter().useItem(i, true);
+            useHeldItem(i);
             return true;
         }
     }
@@ -1743,7 +1743,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             break;
         }
         case SCREEN_CHEST: {
-            if (!pParty->activeCharacter().CanAct()) {
+            if (pParty->hasActiveCharacter() && !pParty->activeCharacter().CanAct()) {
                 Recti popup_window(0, 40, 384, 180);
                 if ((signed int)pX <= 320) {
                     popup_window.x = pX + 30;

@@ -307,6 +307,11 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
     curr_key_map = keyboardActionMapping->currentKeybindings(KEYBINDINGS_CONFIGURABLE);
 }
 
+GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() {
+    keyboardInputHandler->EndTextInput(this); // A key slot can be waiting for a key.
+    currently_selected_action_for_binding = INPUT_ACTION_INVALID;
+}
+
 //----- (004142D3) --------------------------------------------------------
 void GUIWindow_GameKeyBindings::Update() {
     // int v4;  // ecx@7
@@ -533,6 +538,14 @@ void GUIWindow_GameOptions::Update() {
         {265 + 17 * engine->config->settings.VoiceLevel.value(), 270});
 }
 
+static bool canPickCharacter(int characterIndex) {
+    if (current_screen_type == SCREEN_GAME)
+        return pParty->pCharacters[characterIndex].isReady();
+    if (current_screen_type == SCREEN_HOUSE)
+        return window_SpeakInHouse->keyboard_input_status != WINDOW_INPUT_IN_PROGRESS;
+    return current_screen_type != SCREEN_SPELL_BOOK; // The open book is the active character's.
+}
+
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
     Character *player = &pParty->pCharacters[uPlayerID];
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
@@ -541,16 +554,17 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
             return;
         }
 
-        if (!player->CanAct())
-            player = &pParty->activeCharacter();
-        if (player->CanAct() || !pParty->activeCharacter().CanAct())
+        if (player->CanAct()) {
             player->playReaction(SPEECH_NO_ROOM);
+        } else if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct()) {
+            pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
+        }
     }
 
     if (current_screen_type == SCREEN_GAME) {
         if (pParty->hasActiveCharacter()) {
             if (pParty->activeCharacterIndex() != uPlayerID) {
-                if (player->timeToRecovery || !player->CanAct())
+                if (!canPickCharacter(uPlayerID))
                     return;
 
                 pParty->setActiveCharacterIndex(uPlayerID);
@@ -562,41 +576,21 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         return;
     }
 
-    if (current_screen_type == SCREEN_SPELL_BOOK)
-        return;
-
-    if (current_screen_type == SCREEN_CHEST) {
-        if (pParty->activeCharacterIndex() == uPlayerID) {
+    if (current_screen_type == SCREEN_CHEST || current_screen_type == SCREEN_CHEST_INVENTORY) {
+        if (pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == uPlayerID) {
             current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
             current_screen_type = SCREEN_CHEST_INVENTORY;
             return;
         }
-        if (player->timeToRecovery)
-            return;
         pParty->setActiveCharacterIndex(uPlayerID);
         return;
     }
     if (current_screen_type != SCREEN_HOUSE) {
-        if (current_screen_type == SCREEN_SHOP_INVENTORY || current_screen_type == SCREEN_CHEST_INVENTORY) {
+        if (canPickCharacter(uPlayerID))
             pParty->setActiveCharacterIndex(uPlayerID);
-            return;
-        }
-        if (current_screen_type != SCREEN_CHEST_INVENTORY) {
-            pParty->setActiveCharacterIndex(uPlayerID);
-            return;
-        }
-        if (pParty->activeCharacterIndex() == uPlayerID) {
-            current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
-            current_screen_type = SCREEN_CHEST_INVENTORY;
-            pParty->setActiveCharacterIndex(uPlayerID);
-            return;
-        }
-        if (player->timeToRecovery)
-            return;
-        pParty->setActiveCharacterIndex(uPlayerID);
         return;
     }
-    if (window_SpeakInHouse->keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
+    if (!canPickCharacter(uPlayerID))
         return;
 
     if (pParty->activeCharacterIndex() != uPlayerID) {
@@ -610,6 +604,24 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_SHOP_INVENTORY);
         return;
     }
+}
+
+int cycleCharacter(bool backwards) {
+    int currentId = pParty->activeCharacterIndex();
+
+    for (int i = 0; i < pParty->pCharacters.size(); i++) {
+        currentId += (backwards ? -1 : 1);
+
+        if (currentId < 0) {
+            currentId = pParty->pCharacters.size() - 1;
+        } else if (currentId >= pParty->pCharacters.size()) {
+            currentId = 0;
+        }
+        if (canPickCharacter(currentId))
+            return currentId;
+    }
+
+    return pParty->activeCharacterIndex();
 }
 
 std::string GameUI_GetMinimapHintText() {
@@ -1218,7 +1230,7 @@ void GameUI_DrawPortraits() {
         }
     } else {
         for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-            if (pParty->pCharacters[i].CanAct() && !pParty->pCharacters[i].timeToRecovery) {
+            if (pParty->pCharacters[i].isReady()) {
                 std::shared_ptr<GraphicsImage> alert_texture = game_ui_player_alert_green;
                 if (pParty->GetRedAlert()) {
                     alert_texture = game_ui_player_alert_red;

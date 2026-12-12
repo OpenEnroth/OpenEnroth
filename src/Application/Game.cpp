@@ -294,6 +294,20 @@ bool IsWindowSwitchable() {
     return true;
 }
 
+void Game::closeChest() {
+    pGUIWindow_CurrentChest = nullptr;
+    onEscape();
+}
+
+void Game::leaveHouse() {
+    window_SpeakInHouse->playHouseGoodbyeSpeech();
+    pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
+    pMediaPlayer->Unload();
+    pDialogueWindow = nullptr; // Each step back through the dialogues clears the queue, which can drop the message that closes it.
+
+    onEscape();
+}
+
 void Game::processQueuedMessages() {
     bool playButtonSoundOnEscape = true;
 
@@ -543,9 +557,7 @@ void Game::processQueuedMessages() {
                                     current_screen_type = SCREEN_CHEST;
                                     continue;
                                 case SCREEN_CHEST:
-                                    pGUIWindow_CurrentChest = nullptr;
-                                    current_screen_type = SCREEN_GAME;
-                                    gameTimer->setPaused(false);
+                                    closeChest();
                                     continue;
                                 case SCREEN_REST:  // close rest screen
                                     if (currentRestType != REST_NONE) {
@@ -574,11 +586,7 @@ void Game::processQueuedMessages() {
                                         if (houseDialogueGoBack())
                                             continue;
                                     }
-                                    window_SpeakInHouse->playHouseGoodbyeSpeech();
-                                    pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
-                                    pMediaPlayer->Unload();
-
-                                    onEscape();
+                                    leaveHouse();
                                     continue;
                                 case SCREEN_INPUT_BLV:  // click escape
                                     if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
@@ -704,6 +712,23 @@ void Game::processQueuedMessages() {
                     runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
                 continue;
             }
+            case UIMSG_CloseScreenAfterUse:
+                back_to_game();
+                if (current_screen_type == SCREEN_CHEST || current_screen_type == SCREEN_CHEST_INVENTORY) {
+                    engine->_messageQueue->clear();
+                    closeChest();
+                } else if (current_screen_type == SCREEN_HOUSE || current_screen_type == SCREEN_SHOP_INVENTORY) {
+                    pGUIWindow_CurrentMenu = nullptr; // The shop's pack view, if it's open.
+                    current_screen_type = SCREEN_HOUSE;
+                    houseDialogueGoBackToTop();
+                    leaveHouse();
+                } else if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ||
+                           current_screen_type == SCREEN_CHANGE_LOCATION || current_screen_type == SCREEN_INPUT_BLV ||
+                           (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)) {
+                    playButtonSoundOnEscape = false;
+                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+                }
+                continue;
             case UIMSG_CancelIndoorEntryExit:
                 PlayButtonClickSound();
                 pMediaPlayer->Unload();

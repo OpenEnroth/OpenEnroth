@@ -212,21 +212,38 @@ void Party::setActiveToFirstCanAct() {  // added to fix some nzi problems enteri
     assert(false);  // should not get here
 }
 
+Character *Party::readyCharacter() {
+    if (bTurnBasedModeOn) {
+        if (pTurnEngine->turn_stage != TE_ATTACK)
+            return nullptr;
+        // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down, or one
+        // still recovering for the last moments before its turn.
+        Pid head = pTurnEngine->pQueue[0].uPackedID;
+        if (head.type() != OBJECT_Character || !pCharacters[head.id()].isReady())
+            return nullptr;
+        return &pCharacters[head.id()];
+    }
+
+    if (hasActiveCharacter() && activeCharacter().isReady())
+        return &activeCharacter();
+    auto ready = std::ranges::find_if(pCharacters, &Character::isReady);
+    return ready == pCharacters.end() ? nullptr : &*ready;
+}
+
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
+    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_ATTACK) {
+        Character *ready = readyCharacter();
+        _activeCharacterIndex = ready ? ready->characterIndex() : -1;
+        return;
+    }
+
     // avoid switching away from char that can act
-    if (hasActiveCharacter() && this->pCharacters[_activeCharacterIndex].CanAct() &&
-        this->pCharacters[_activeCharacterIndex].timeToRecovery <= 0_ticks)
+    if (hasActiveCharacter() && activeCharacter().isReady())
         return;
 
     if (pParty->bTurnBasedModeOn) {
-        // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
-        if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character ||
-            !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
-            _activeCharacterIndex = -1;
-        } else {
-            _activeCharacterIndex = pTurnEngine->pQueue[0].uPackedID.id();
-        }
+        _activeCharacterIndex = -1;
         return;
     }
 
@@ -235,8 +252,7 @@ void Party::switchToNextActiveCharacter() {
         playerAlreadyPicked.fill(false);
 
     for (int i = 0; i < this->pCharacters.size(); i++) {
-        if (!this->pCharacters[i].CanAct() ||
-            this->pCharacters[i].timeToRecovery > 0_ticks) {
+        if (!this->pCharacters[i].isReady()) {
             playerAlreadyPicked[i] = true;
         } else if (!playerAlreadyPicked[i]) {
             playerAlreadyPicked[i] = true;
@@ -252,7 +268,7 @@ void Party::switchToNextActiveCharacter() {
     int selectedChar = -1;
     int highestSpeed = 0;
     for (int i = 0; i < this->pCharacters.size(); i++) {
-        if (this->pCharacters[i].CanAct() && !this->pCharacters[i].timeToRecovery) {
+        if (this->pCharacters[i].isReady()) {
             if (selectedChar == -1 || this->pCharacters[i]._statBonuses[ATTRIBUTE_SPEED] > highestSpeed) {
                 highestSpeed = this->pCharacters[i]._statBonuses[ATTRIBUTE_SPEED];
                 selectedChar = i;

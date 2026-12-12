@@ -13,7 +13,6 @@
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Spells/Spells.h"
-#include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
@@ -436,6 +435,10 @@ bool Character::CanAct() const {
     } else {
         return true;
     }
+}
+
+bool Character::isReady() const {
+    return CanAct() && timeToRecovery <= 0_ticks;
 }
 
 //----- (00492C40) --------------------------------------------------------
@@ -3097,13 +3100,51 @@ bool Character::DiscardConditionIfLastsLongerThan(Condition uCondition,
     }
 }
 
-void Character::useItem(int targetCharacter, bool isPortraitClick) {
+static bool canBeUsed(const Item &item) {
+    // TODO(captainurist): refusing an unidentified potion narrows down which one it is. A refused White Potion can only
+    //                     be a weapon coating, a refused Layered Potion Recharge Item or Harden Item, and a refused
+    //                     Black Potion Slaying. An unidentified potion should be drinkable, with an effect still to be
+    //                     invented.
+    if (item.isPotion())
+        return isDrinkablePotion(item.itemId);
+    if (item.isReagent())
+        return item.itemId == ITEM_161 || item.itemId == ITEM_162;
+    if (item.isSpellScroll() || item.isBook() || item.isMessageScroll())
+        return true;
+    return item.itemId == ITEM_GENIE_LAMP || item.itemId == ITEM_RED_APPLE || item.itemId == ITEM_QUEST_LUTE ||
+           item.itemId == ITEM_QUEST_FAERIE_PIPES || item.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET ||
+           item.itemId == ITEM_HORSESHOE || item.itemId == ITEM_TEMPLE_IN_A_BOTTLE;
+}
+
+static Character *readyCharacterOrRefuse() {
+    Character *ready = pParty->readyCharacter();
+    if (!ready)
+        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+    return ready;
+}
+
+void useHeldItem(int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
-    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT))
+    if (!canBeUsed(pParty->pPickedItem)) {
+        engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
+        pAudioPlayer->playUISound(SOUND_error);
         return;
+    }
+    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
+        engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_WAIT) {
+        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION); // The monsters' turn.
+        return;
+    }
     if (pParty->pPickedItem.isReagent()) {
         // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
         // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
+        Character *ready = readyCharacterOrRefuse();
+        if (!ready)
+            return;
         if (pParty->pPickedItem.itemId == ITEM_161) {
             playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
         } else if (pParty->pPickedItem.itemId == ITEM_161) {
@@ -3114,22 +3155,17 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         } else if (pParty->pPickedItem.itemId == ITEM_162) {
             playerAffected->Heal(2);
             playerAffected->playReaction(SPEECH_DRINK_POTION);
-        } else {
-            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-            pAudioPlayer->playUISound(SOUND_error);
-            return;
         }
         pAudioPlayer->playUISound(SOUND_eat);
 
-        if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         //if (v73) {
             if (pParty->bTurnBasedModeOn) {
-                pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-                this->SetRecoveryTime(100_ticks);
+                pParty->pTurnBasedCharacterRecoveryTimes[ready->characterIndex()] = 100_ticks;
+                ready->SetRecoveryTime(100_ticks);
                 pTurnEngine->ApplyPlayerAction();
             } else {
-                this->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+                ready->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
             }
         //}
         pParty->takeHoldingItem();
@@ -3143,7 +3179,9 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
-        // TODO(Nik-RE-dev): no CanAct check?
+        Character *ready = readyCharacterOrRefuse();
+        if (!ready)
+            return;
         int potionStrength = pParty->pPickedItem.potionPower;
         Duration buffDuration = Duration::fromMinutes(30 * potionStrength); // all buffs have same duration based on potion strength
         switch (pParty->pPickedItem.itemId) {
@@ -3355,21 +3393,19 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
                 break;
 
             default:
-                engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-                pAudioPlayer->playUISound(SOUND_error);
+                assert(false && "canBeUsed let through a potion nobody drinks.");
                 return;
         }
         if (pParty->pPickedItem.itemId != ITEM_POTION_CATALYST)
             playerAffected->playReaction(SPEECH_DRINK_POTION);
         pAudioPlayer->playUISound(SOUND_drink);
-        if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         if (pParty->bTurnBasedModeOn) {
-            pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
-            this->SetRecoveryTime(100_ticks);
+            pParty->pTurnBasedCharacterRecoveryTimes[ready->characterIndex()] = 100_ticks;
+            ready->SetRecoveryTime(100_ticks);
             pTurnEngine->ApplyPlayerAction();
         } else {
-            this->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+            ready->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
         }
         pParty->takeHoldingItem();
         return;
@@ -3388,26 +3424,26 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
+        Character *ready = readyCharacterOrRefuse();
+        if (!ready)
+            return;
+        if (pParty->bTurnBasedModeOn && ready != playerAffected) {
+            engine->_statusBar->setEvent(LSTR_IT_ISNT_S_TURN, playerAffected->name);
+            pAudioPlayer->playUISound(SOUND_error);
+            return;
+        }
         if (playerAffected->timeToRecovery) {
-            engine->_statusBar->setEvent(LSTR_PLAYER_IS_NOT_ACTIVE);
+            engine->_statusBar->setEvent(LSTR_S_IS_STILL_RECOVERING, playerAffected->name);
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
 
         // TODO(Nik-RE-dev): spell scroll is removed before actual casting and will be consumed even if casting is canceled.
         SpellId scrollSpellId = spellForScroll(pParty->pPickedItem.itemId);
-        if (isSpellTargetsItem(scrollSpellId)) {
-            pParty->takeHoldingItem();
-            pGUIWindow_CurrentMenu = nullptr;
-            current_screen_type = SCREEN_GAME;
-            pushScrollSpell(scrollSpellId, targetCharacter);
-        } else {
-            pParty->takeHoldingItem();
-            // Process spell on next frame after game exits inventory window.
-            engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
-            if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu && (pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        }
+        pParty->takeHoldingItem();
+        // Cast on the next frame, once the screen it was read on has closed.
+        engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         return;
     }
 
@@ -3433,29 +3469,12 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             playerAffected->playReaction(SPEECH_CANT_LEARN_SPELL);
             return;
         }
+        if (!readyCharacterOrRefuse())
+            return;
         playerAffected->bHaveSpell[bookSpellId] = true;
         playerAffected->playReaction(SPEECH_LEARN_SPELL);
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
 
-        // if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
-        //     if (!v73) { // v73 is always 0 at this point
-        //         mouse->RemoveHoldingItem();
-        //         return;
-        //     }
-        //     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        // }
-        //       if ( v73 ) // v73 is always 0 at this point
-        //       {
-        //         if ( pParty->bTurnBasedModeOn )
-        //         {
-        //           pParty->pTurnBasedCharacterRecoveryTimes[player_num-1] = 100;
-        //           thisb->SetRecoveryTime(100);
-        //           pTurnEngine->ApplyPlayerAction();
-        //         }
-        //         else
-        //         {
-        //           thisb->SetRecoveryTime(flt_6BE3A4_debug_recmod1 * 213.3333333333333);
-        //         }
-        //       }
         pParty->takeHoldingItem();
         return;
     }
@@ -3474,6 +3493,21 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
 
     // Everything else
     {
+        if (pParty->pPickedItem.itemId == ITEM_QUEST_LUTE) {
+            pAudioPlayer->playUISound(SOUND_luteguitar);
+            return;
+        }
+        if (pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES) {
+            pAudioPlayer->playUISound(SOUND_panflute);
+            return;
+        }
+        if (pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET) {
+            pAudioPlayer->playUISound(SOUND_trumpet);
+            return;
+        }
+        if (!readyCharacterOrRefuse())
+            return;
+
         if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
             int value = pParty->uCurrentMonthWeek + 1;
 
@@ -3583,15 +3617,6 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         } else if (pParty->pPickedItem.itemId == ITEM_RED_APPLE) {
             pParty->GiveFood(1);
             pAudioPlayer->playUISound(SOUND_eat);
-        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_LUTE) {
-            pAudioPlayer->playUISound(SOUND_luteguitar);
-            return;
-        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES) {
-            pAudioPlayer->playUISound(SOUND_panflute);
-            return;
-        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET) {
-            pAudioPlayer->playUISound(SOUND_trumpet);
-            return;
         } else if (pParty->pPickedItem.itemId == ITEM_HORSESHOE) {
             spell_fx_renderer->SetPlayerBuffAnim(SPELL_QUEST_COMPLETED, targetCharacter);
             //v5 = Pid(OBJECT_Character, player_num + 49);
@@ -3603,12 +3628,12 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             TeleportToNWCDungeon();
             return;
         } else {
-            engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
-            pAudioPlayer->playUISound(SOUND_error);
+            assert(false && "canBeUsed let through an item nothing uses.");
             return;
         }
 
         pParty->takeHoldingItem();
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         return;
     }
 }
@@ -3705,24 +3730,6 @@ void Character::SubtractSkillByEvent(Skill skill, int level) {
     pActiveSkills[skill] = CombinedSkillValue(newLevel, pActiveSkills[skill].mastery());
     // TODO(pskelton): check - should this be able to forget a skill '0' or min of '1'
     // TODO(pskelton): check - should this modify mastery as well
-}
-
-int cycleCharacter(bool backwards) {
-    int currentId = pParty->activeCharacterIndex();
-
-    for (int i = 0; i < pParty->pCharacters.size(); i++) {
-        currentId += (backwards ? -1 : 1);
-
-        if (currentId < 0) {
-            currentId = pParty->pCharacters.size() - 1;
-        } else if (currentId >= pParty->pCharacters.size()) {
-            currentId = 0;
-        }
-        if (!pParty->pCharacters[currentId].timeToRecovery)
-            return currentId;
-    }
-
-    return pParty->activeCharacterIndex();
 }
 
 bool Character::hasUnderwaterSuitEquipped() const {

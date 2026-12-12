@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <unordered_set>
 #include <string>
 #include <utility>
@@ -237,14 +238,12 @@ GAME_TEST(Issues, Issue587) {
         drinker.SetCondition(CONDITION_ERADICATED, 0);
         drinker.health = 5;
         ASSERT_LT(drinker.health, drinker.GetMaxHealth());
-        pParty->setActiveCharacterIndex(1); // Active "giver" must be a non-eradicated char.
 
         test.startTaping();
         game.tick(); // Baseline tick records health == 5.
 
-        // Active character drags a Cure Wounds potion onto the eradicated character's portrait.
         pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
-        pParty->activeCharacter().useItem(0, true);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The eradicated character is given the potion.
         game.tick();
 
         EXPECT_TRUE(drinker.conditions.has(CONDITION_ERADICATED)); // Still eradicated.
@@ -872,11 +871,29 @@ GAME_TEST(Issues, Issue783) {
 }
 
 GAME_TEST(Issues, Issue784) {
-    // Check that buff potions actually work.
-    test.playTraceFromTestData("issue_784.mm7", "issue_784.json", [] {
-        check783784Buffs(false);
+    // The Heroism potion applied Haste instead.
+    auto buffsTape = charTapes.custom(0, [](const Character &character) {
+        return std::ranges::count_if(allPotionBuffs(), [&](CharacterBuff buff) { return character.pCharacterBuffs[buff].Active(); });
     });
-    check783784Buffs(true);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    for (ItemId potionId : {ITEM_POTION_AIR_RESISTANCE, ITEM_POTION_BLESS, ITEM_POTION_BODY_RESISTANCE, ITEM_POTION_EARTH_RESISTANCE,
+                            ITEM_POTION_FIRE_RESISTANCE, ITEM_POTION_HASTE, ITEM_POTION_HEROISM, ITEM_POTION_MIND_RESISTANCE,
+                            ITEM_POTION_PRESERVATION, ITEM_POTION_SHIELD, ITEM_POTION_STONESKIN, ITEM_POTION_ACCURACY_BOOST,
+                            ITEM_POTION_ENDURANCE_BOOST, ITEM_POTION_INTELLECT_BOOST, ITEM_POTION_LUCK_BOOST, ITEM_POTION_MIGHT_BOOST,
+                            ITEM_POTION_PERSONALITY_BOOST, ITEM_POTION_SPEED_BOOST, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_WATER_BREATHING}) {
+        for (int i = 0; i < 100 && std::ranges::none_of(pParty->pCharacters, &Character::isReady); i++)
+            game.tick(); // A potion is handed over by someone who isn't recovering.
+        ASSERT_TRUE(std::ranges::any_of(pParty->pCharacters, &Character::isReady));
+        Item potion(potionId);
+        potion.potionPower = 75;
+        pParty->setHoldingItem(potion);
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // The first character drinks it.
+        game.tick();
+    }
+    EXPECT_EQ(buffsTape.size(), std::ssize(allPotionBuffs())); // Every potion adds its own buff.
+    EXPECT_EQ(buffsTape.back(), std::ssize(allPotionBuffs()));
 
     // Check that buffs have effect.
     // Potions were at power 75, that's 75*3=225 points for attribute bonuses.
