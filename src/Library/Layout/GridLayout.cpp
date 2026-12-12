@@ -1,0 +1,232 @@
+#include "GridLayout.h"
+
+#include <algorithm>
+#include <cassert>
+#include <cstdint>
+#include <functional>
+#include <numeric>
+#include <utility>
+#include <vector>
+
+struct GridLayout::Placement {
+    std::vector<int> positions;
+    std::vector<int> sizes;
+
+    [[nodiscard]] std::pair<int, int> extent(int start, int span) const {
+        int end = start + span - 1;
+        return {positions[start], positions[end] + sizes[end] - positions[start]};
+    }
+};
+
+static int clampedSum(int64_t sum) {
+    return static_cast<int>(std::min<int64_t>(sum, MAX_LAYOUT_SIZE));
+}
+
+static void setTrack(std::vector<LayoutTrack> *tracks, int index, const LayoutTrack &track) {
+    assert(index >= 0);
+    assert(track.minSize >= 0 && track.minSize <= MAX_LAYOUT_SIZE && track.maxSize >= 0 && track.stretch >= 0);
+
+    if (tracks->size() <= static_cast<size_t>(index))
+        tracks->resize(index + 1);
+    (*tracks)[index] = track;
+    (*tracks)[index].maxSize = std::min(track.maxSize, MAX_LAYOUT_SIZE);
+}
+
+void GridLayout::addChild(LayoutBox *child, int row, int column, int rowSpan, int columnSpan) {
+    assert(row >= 0 && column >= 0 && rowSpan >= 1 && columnSpan >= 1);
+
+    if (rowCount() < row + rowSpan)
+        _rows.resize(row + rowSpan);
+    if (columnCount() < column + columnSpan)
+        _columns.resize(column + columnSpan);
+
+    _cells.push_back({row, column, rowSpan, columnSpan});
+    appendChild(child);
+}
+
+void GridLayout::setRow(int row, const LayoutTrack &track) {
+    setTrack(&_rows, row, track);
+    invalidate();
+}
+
+void GridLayout::setColumn(int column, const LayoutTrack &track) {
+    setTrack(&_columns, column, track);
+    invalidate();
+}
+
+void GridLayout::setRowSpacing(int spacing) {
+    assert(spacing >= 0 && spacing <= MAX_LAYOUT_SIZE);
+
+    if (_rowSpacing == spacing)
+        return;
+
+    _rowSpacing = spacing;
+    invalidate();
+}
+
+void GridLayout::setColumnSpacing(int spacing) {
+    assert(spacing >= 0 && spacing <= MAX_LAYOUT_SIZE);
+
+    if (_columnSpacing == spacing)
+        return;
+
+    _columnSpacing = spacing;
+    invalidate();
+}
+
+bool GridLayout::hasHeightForWidth() const {
+    return std::ranges::any_of(children(), [](LayoutBox *child) {
+        return child->isVisible() && child->hasHeightForWidth();
+    });
+}
+
+LayoutBox::Sizes GridLayout::calculateSizes() const {
+    Tracks columns = tracks(AXIS_COLUMNS, nullptr);
+    Tracks rows = tracks(AXIS_ROWS, nullptr);
+
+    Sizes result;
+    result.min.w = clampedSum(columns.totalSpacing() + columns.sum(&LayoutTrack::minSize));
+    result.min.h = clampedSum(rows.totalSpacing() + rows.sum(&LayoutTrack::minSize));
+    result.max.w = clampedSum(columns.totalSpacing() + columns.sum(&LayoutTrack::maxSize));
+    result.max.h = clampedSum(rows.totalSpacing() + rows.sum(&LayoutTrack::maxSize));
+    return result;
+}
+
+int GridLayout::calculateHeightForWidth(int width) const {
+    Placement columns = place(tracks(AXIS_COLUMNS, nullptr), 0, width);
+    Tracks rows = tracks(AXIS_ROWS, &columns);
+    return clampedSum(rows.totalSpacing() + rows.sum(&LayoutTrack::minSize));
+}
+
+void GridLayout::layoutChildren() {
+    Recti rect = contentRect();
+    Placement columns = place(tracks(AXIS_COLUMNS, nullptr), rect.x, rect.w);
+    Placement rows = place(tracks(AXIS_ROWS, &columns), rect.y, rect.h);
+
+    for (size_t i = 0; i < children().size(); i++) {
+        LayoutBox *child = children()[i];
+        if (!child->isVisible())
+            continue;
+
+        const Cell &cell = _cells[i];
+        auto [x, w] = columns.extent(cell.column, cell.columnSpan);
+        auto [y, h] = rows.extent(cell.row, cell.rowSpan);
+        child->layout(Recti(x, y, w, h));
+    }
+}
+
+void GridLayout::childRemoved(size_t index) {
+    _cells.erase(_cells.begin() + index);
+}
+
+int64_t GridLayout::Tracks::totalSpacing() const {
+    int64_t count = std::ranges::count(collapsed, false);
+    return count == 0 ? 0 : (count - 1) * spacing;
+}
+
+int64_t GridLayout::Tracks::sum(int LayoutTrack::*member) const {
+    return std::accumulate(tracks.begin(), tracks.end(), int64_t(0), [member](int64_t sum, const LayoutTrack &track) {
+        return sum + track.*member;
+    });
+}
+
+GridLayout::Tracks GridLayout::tracks(Axis axis, const Placement *columns) const {
+    const std::vector<LayoutTrack> &settings = axis == AXIS_COLUMNS ? _columns : _rows;
+    size_t count = settings.size();
+
+    Tracks result;
+    result.tracks = settings;
+    result.collapsed.assign(count, true);
+    result.spacing = axis == AXIS_COLUMNS ? _columnSpacing : _rowSpacing;
+
+    struct Span {
+        int start = 0;
+        int size = 0;
+        int minSize = 0;
+    };
+    std::vector<Span> spans;
+    std::vector<int> childMax(count, MAX_LAYOUT_SIZE);
+    std::vector<bool> hasSingleChild(count, false);
+
+    for (size_t i = 0; i < children().size(); i++) {
+        LayoutBox *child = children()[i];
+        if (!child->isVisible())
+            continue;
+
+        const Cell &cell = _cells[i];
+        int start = axis == AXIS_COLUMNS ? cell.column : cell.row;
+        int size = axis == AXIS_COLUMNS ? cell.columnSpan : cell.rowSpan;
+        int minSize = axis == AXIS_COLUMNS ? child->minSize().w : child->minSize().h;
+        int maxSize = axis == AXIS_COLUMNS ? child->maxSize().w : child->maxSize().h;
+        if (axis == AXIS_ROWS && columns && child->hasHeightForWidth())
+            minSize = child->heightForWidth(columns->extent(cell.column, cell.columnSpan).second);
+
+        for (int t = start; t < start + size; t++)
+            result.collapsed[t] = false;
+
+        if (size == 1) {
+            result.tracks[start].minSize = std::max(result.tracks[start].minSize, minSize);
+            childMax[start] = std::min(childMax[start], maxSize);
+            hasSingleChild[start] = true;
+        } else {
+            spans.push_back({start, size, minSize});
+        }
+    }
+
+    for (size_t t = 0; t < count; t++) {
+        LayoutTrack &track = result.tracks[t];
+        if (hasSingleChild[t]) {
+            track.maxSize = std::min(track.maxSize, childMax[t]);
+        } else if (result.collapsed[t] && track.stretch == 0) {
+            track.maxSize = track.minSize; // A track with nothing in it doesn't grow unless it's asked to.
+        }
+        track.maxSize = std::max(track.maxSize, track.minSize);
+        if (track.minSize > 0 || track.stretch > 0)
+            result.collapsed[t] = false;
+    }
+
+    // Narrow spans first, so that a wide span sees the tracks the narrow ones have already grown.
+    std::ranges::stable_sort(spans, std::less(), &Span::size);
+    for (const Span &span : spans) {
+        std::span<LayoutTrack> tracks(result.tracks.begin() + span.start, span.size);
+        int64_t needed = int64_t(span.minSize) - int64_t(span.size - 1) * result.spacing;
+        int64_t have = std::accumulate(tracks.begin(), tracks.end(), int64_t(0), [](int64_t sum, const LayoutTrack &track) {
+            return sum + track.minSize;
+        });
+        if (needed <= have)
+            continue;
+
+        std::vector<int> sizes = distributeLayoutLength(tracks, static_cast<int>(needed));
+        int64_t given = 0;
+        for (size_t t = 0; t < tracks.size(); t++) {
+            tracks[t].minSize = sizes[t];
+            given += sizes[t];
+        }
+
+        // When the tracks can't grow that far the last one grows past its maximum.
+        LayoutTrack &last = tracks.back();
+        last.minSize = clampedSum(last.minSize + needed - given);
+        last.maxSize = std::max(last.maxSize, last.minSize);
+    }
+
+    return result;
+}
+
+GridLayout::Placement GridLayout::place(const Tracks &tracks, int start, int length) {
+    Placement result;
+    result.sizes = distributeLayoutLength(tracks.tracks, clampedSum(std::max<int64_t>(0, length - tracks.totalSpacing())));
+    result.positions.resize(tracks.tracks.size());
+
+    int64_t position = start;
+    bool first = true;
+    for (size_t t = 0; t < tracks.tracks.size(); t++) {
+        if (!tracks.collapsed[t]) {
+            if (!first)
+                position += tracks.spacing;
+            first = false;
+        }
+        result.positions[t] = static_cast<int>(position);
+        position += result.sizes[t];
+    }
+    return result;
+}

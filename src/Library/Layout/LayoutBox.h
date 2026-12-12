@@ -4,6 +4,7 @@
 #include <span>
 #include <vector>
 
+#include "Library/Geometry/Margins.h"
 #include "Library/Geometry/Rect.h"
 #include "Library/Geometry/Size.h"
 
@@ -68,6 +69,24 @@ class LayoutBox {
      * @param visible                   Whether the box should be visible.
      */
     void setVisible(bool visible);
+
+    [[nodiscard]] const Marginsi &margins() const {
+        return _margins;
+    }
+
+    /**
+     * Sets the space kept free along the edges of this box. The sizes of the box include it, and children are laid
+     * out in `contentRect()`.
+     *
+     * @param margins                   Margins, each of them from zero to `MAX_LAYOUT_SIZE`.
+     */
+    void setMargins(const Marginsi &margins);
+
+    /**
+     * @return                          `geometry()` without the margins, in the coordinates of this box's children,
+     *                                  that is relative to the top left corner of `geometry()`.
+     */
+    [[nodiscard]] Recti contentRect() const;
 
     [[nodiscard]] Sizei minSize() const {
         return sizes().min;
@@ -139,21 +158,21 @@ class LayoutBox {
     };
 
     /**
-     * @return                          Sizes of this box, as they follow from its settings and from its visible
-     *                                  children. Neither can be negative. `max` can be below `min`, and both can
-     *                                  be above `MAX_LAYOUT_SIZE`, the caller fixes that up.
+     * @return                          Sizes of what's inside the margins of this box, as they follow from its
+     *                                  settings and from its visible children. Neither can be negative. `max` can be
+     *                                  below `min`, and both can be above `MAX_LAYOUT_SIZE`, the caller fixes that up.
      */
     [[nodiscard]] virtual Sizes calculateSizes() const = 0;
 
     /**
-     * @param width                     Width to get the height for, zero or more.
-     * @return                          Height this box needs at the given width. It can be outside the heights of
-     *                                  `minSize()` and `maxSize()`, the caller fixes that up.
+     * @param width                     Width inside the margins to get the height for, zero or more.
+     * @return                          Height inside the margins that this box needs at the given width. It can be
+     *                                  outside what `minSize()` and `maxSize()` allow, the caller fixes that up.
      */
     [[nodiscard]] virtual int calculateHeightForWidth(int width) const;
 
     /**
-     * Gives every visible child its rectangle inside `geometry()` by calling `layout()` on it.
+     * Gives every visible child its rectangle inside `contentRect()` by calling `layout()` on it.
      */
     virtual void layoutChildren() {}
 
@@ -181,6 +200,7 @@ class LayoutBox {
     LayoutBox *_parent = nullptr;
     std::vector<LayoutBox *> _children;
     void *_data = nullptr;
+    Marginsi _margins;
     bool _visible = true;
     bool _dirty = true;
     Recti _geometry;

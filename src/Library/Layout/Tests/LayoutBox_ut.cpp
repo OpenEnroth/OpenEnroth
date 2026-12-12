@@ -2,9 +2,12 @@
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "Library/Layout/GridLayout.h"
 #include "Library/Layout/LeafBox.h"
-#include "Library/Layout/MarginsLayout.h"
-#include "Library/Layout/PinnedLayout.h"
+
+static int wrappedTextHeight(const LeafBox *box, int width) {
+    return width < 50 ? 40 : 20;
+}
 
 class RecordingLayout : public LayoutBox {
  public:
@@ -18,7 +21,7 @@ class RecordingLayout : public LayoutBox {
 
  protected:
     [[nodiscard]] virtual Sizes calculateSizes() const override {
-        return {};
+        return {{10, 10}, {10, 10}};
     }
 
     virtual void layoutChildren() override {
@@ -54,9 +57,9 @@ UNIT_TEST(LayoutBox, SizesAreConsistent) {
 UNIT_TEST(LayoutBox, SizesFollowChanges) {
     // The sizes of a box should follow a change in a box below it right away, with no layout in between.
     LeafBox leaf;
-    MarginsLayout layout;
+    GridLayout layout;
     layout.setMargins({1, 2, 3, 4});
-    layout.setChild(&leaf);
+    layout.addChild(&leaf, 0, 0);
 
     leaf.setMinSize({10, 10});
     EXPECT_EQ(layout.minSize(), Sizei(14, 16));
@@ -72,10 +75,10 @@ UNIT_TEST(LayoutBox, SizesFollowChanges) {
 UNIT_TEST(LayoutBox, Invalidate) {
     // A change in a box should mark it and every box above it dirty, and laying out the root should clean them all.
     LeafBox leaf;
-    MarginsLayout middle;
-    middle.setChild(&leaf);
-    PinnedLayout root;
-    root.addChild({0, 0, 100, 100}, &middle);
+    GridLayout middle;
+    middle.addChild(&leaf, 0, 0);
+    GridLayout root;
+    root.addChild(&middle, 0, 0);
 
     root.layout({0, 0, 640, 480});
     EXPECT_FALSE(root.isDirty());
@@ -97,9 +100,9 @@ UNIT_TEST(LayoutBox, CleanBoxIsSkipped) {
     // Laying out a tree should place the children of a box only when the box is dirty or got a new size.
     RecordingLayout recording;
     LeafBox sibling;
-    PinnedLayout root;
-    root.addChild({0, 0, 10, 10}, &recording);
-    root.addChild({10, 0, 10, 10}, &sibling);
+    GridLayout root;
+    root.addChild(&recording, 0, 0);
+    root.addChild(&sibling, 1, 1);
 
     root.layout({0, 0, 100, 100});
     EXPECT_EQ(recording.layoutChildrenCount, 1);
@@ -136,8 +139,9 @@ UNIT_TEST(LayoutBox, HiddenChild) {
     // A parent should not lay out a hidden child, and should place it once it's shown again. Showing a box that is
     // already visible should change nothing.
     LeafBox leaf;
-    PinnedLayout root;
-    root.addChild({10, 20, 30, 40}, &leaf);
+    GridLayout root;
+    root.setMargins({10, 20, 60, 40});
+    root.addChild(&leaf, 0, 0);
 
     leaf.setVisible(false);
     root.layout({0, 0, 100, 100});
@@ -154,10 +158,11 @@ UNIT_TEST(LayoutBox, HiddenChild) {
 
 UNIT_TEST(LayoutBox, DestroyedChild) {
     // A destroyed box should be gone from its parent, and the parent should be dirty.
-    PinnedLayout root;
+    GridLayout root;
     {
         LeafBox leaf;
-        root.addChild({0, 0, 10, 10}, &leaf);
+        leaf.setMinSize({10, 10});
+        root.addChild(&leaf, 0, 0);
         root.layout({0, 0, 100, 100});
         EXPECT_EQ(root.children().size(), 1);
         EXPECT_EQ(root.minSize(), Sizei(10, 10));
@@ -186,10 +191,77 @@ UNIT_TEST(LayoutBox, DestroyedParent) {
     // A box whose parent was destroyed should have no parent.
     LeafBox leaf;
     {
-        PinnedLayout root;
-        root.addChild({0, 0, 10, 10}, &leaf);
+        GridLayout root;
+        root.addChild(&leaf, 0, 0);
         EXPECT_EQ(leaf.parent(), &root);
     }
 
     EXPECT_EQ(leaf.parent(), nullptr);
+}
+
+UNIT_TEST(LayoutBox, MarginSizes) {
+    // The sizes of a box should include its margins, and a maximum with no limit should stay that way.
+    LeafBox leaf;
+    leaf.setMinSize({10, 20});
+    leaf.setMaxSize({50, INT_MAX});
+    leaf.setMargins({1, 2, 3, 4});
+
+    EXPECT_EQ(leaf.margins(), Marginsi(1, 2, 3, 4));
+    EXPECT_EQ(leaf.minSize(), Sizei(14, 26));
+    EXPECT_EQ(leaf.maxSize(), Sizei(54, MAX_LAYOUT_SIZE));
+}
+
+UNIT_TEST(LayoutBox, ContentRect) {
+    // The content rectangle should be the geometry without the margins, relative to the geometry, and empty when the
+    // margins don't fit.
+    LeafBox leaf;
+    leaf.setMargins({1, 2, 3, 4});
+
+    leaf.layout({100, 200, 50, 60});
+    EXPECT_EQ(leaf.contentRect(), Recti(1, 2, 46, 54));
+
+    leaf.layout({100, 200, 3, 5});
+    EXPECT_EQ(leaf.contentRect(), Recti(1, 2, 0, 0));
+}
+
+UNIT_TEST(LayoutBox, SetMargins) {
+    // New margins should move the children on the next polish, and setting the same margins again should change
+    // nothing.
+    LeafBox leaf;
+    GridLayout layout;
+    layout.addChild(&leaf, 0, 0);
+    layout.layout({0, 0, 100, 100});
+    EXPECT_EQ(leaf.geometry(), Recti(0, 0, 100, 100));
+
+    layout.setMargins({10, 20, 30, 40});
+    layout.polish();
+    EXPECT_EQ(leaf.geometry(), Recti(10, 20, 60, 40));
+
+    layout.setMargins({10, 20, 30, 40});
+    EXPECT_FALSE(layout.isDirty());
+}
+
+UNIT_TEST(LayoutBox, MarginsOnly) {
+    // A layout with nothing in it should be exactly as large as its margins.
+    GridLayout layout;
+    layout.setMargins({1, 2, 3, 4});
+
+    EXPECT_EQ(layout.minSize(), Sizei(4, 6));
+    EXPECT_EQ(layout.maxSize(), Sizei(4, 6));
+    EXPECT_FALSE(layout.hasHeightForWidth());
+    EXPECT_EQ(layout.heightForWidth(100), 6);
+}
+
+UNIT_TEST(LayoutBox, MarginsHeightForWidth) {
+    // The height for a width should be asked at the width that's left inside the margins, at zero when the margins
+    // leave none, and should include the margins.
+    LeafBox leaf;
+    leaf.setMinSize({10, 10});
+    leaf.setMargins({5, 1, 5, 2});
+    EXPECT_EQ(leaf.heightForWidth(60), 13);
+
+    leaf.setHeightForWidth(&wrappedTextHeight);
+    EXPECT_EQ(leaf.heightForWidth(60), 23);
+    EXPECT_EQ(leaf.heightForWidth(59), 43);
+    EXPECT_EQ(leaf.heightForWidth(4), 43);
 }
