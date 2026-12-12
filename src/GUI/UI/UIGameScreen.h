@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <unordered_map>
+#include <vector>
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/ComposedPicture.h"
@@ -49,6 +50,35 @@ class GameScreenGui : public Gui {
     void drawFoodAndGold();
 
     /**
+     * @return                          Whether the screen shows the character's stats page instead of the game. The
+     *                                  page is drawn at its own size centered over the dimmed world, and the
+     *                                  paperdoll takes the right column.
+     */
+    [[nodiscard]] bool isStatsPage() const {
+        return _statsPage;
+    }
+
+    /**
+     * @return                          Whether the world shows around the stats page, which happens when the 3D view
+     *                                  is larger than the page.
+     */
+    [[nodiscard]] bool showsWorldAroundSheet() const;
+
+    /**
+     * Runs vanilla drawing code of the stats page's sheet in its place.
+     *
+     * @param draw                      Draws the sheet in vanilla coordinates.
+     */
+    void drawSheet(const LegacyBlock::DrawFunction &draw) const;
+
+    /**
+     * Runs vanilla drawing code of the paperdoll in its place.
+     *
+     * @param draw                      Draws the paperdoll in vanilla coordinates.
+     */
+    void drawPaperdoll(const LegacyBlock::DrawFunction &draw);
+
+    /**
      * @param point                     Point in interface units.
      * @return                          The point of the vanilla 640x480 layout that shows the same part of a block,
      *                                  for code that hit-tests against literal coordinates. A point outside every block
@@ -76,6 +106,13 @@ class GameScreenGui : public Gui {
 
     [[nodiscard]] bool isOverGameScreen(GUIWindow *window) const;
 
+    /**
+     * @return                          The blocks that are shown, the ones of the game or the ones of the stats page.
+     */
+    [[nodiscard]] std::vector<const LegacyBlock *> visibleBlocks() const;
+
+    void drawStatsPage();
+
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
     [[nodiscard]] RgbaImage composeRightColumn(Sizei size) const;
     [[nodiscard]] RgbaImage composeMinimapFrame() const;
@@ -83,12 +120,14 @@ class GameScreenGui : public Gui {
  private:
     GUIWindow *_primaryWindow = nullptr;
     int _courses = 0; // Extra courses of stones in the minimap frame, 55 units each.
+    bool _statsPage = false;
     GraphicsImage *_skin = nullptr; // Right panel image the frame art was composed from.
     std::unique_ptr<GraphicsImage> _minimapFrame;
     std::unordered_map<GUIButton *, PlacedButton> _buttons;
 
     GridLayout _bandGrid;
     GridLayout _rightGrid;
+    GridLayout _sheetGrid;
     ComposedPicture _topStrip;
     ComposedPicture _leftStrip;
     ComposedPicture _band;
@@ -98,6 +137,9 @@ class GameScreenGui : public Gui {
     LegacyBlock _info; // Compass row, hirelings, buff icons.
     LegacyBlock _lower; // Food and gold, the bookshelf, the four buttons.
     LegacyBlock _portraits; // Status bar text and the four portraits.
+    LegacyBlock _sheet; // The stats page, centered over the 3D view.
+    LegacyBlock _paperdoll; // The paperdoll in the right column.
+    LegacyBlock _paperdollBottom; // Food and gold under the paperdoll.
 };
 
 /**

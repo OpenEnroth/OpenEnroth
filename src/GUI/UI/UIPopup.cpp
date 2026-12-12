@@ -1095,7 +1095,7 @@ void CharacterUI_StatsTab_ShowHint() {
     std::string pHourWord;  // ecx@17
     std::string pDayWord;   // eax@20
 
-    Pointi pt = mouse->position();
+    Pointi pt = GameUI_LegacyPoint(mouse->position());
     for (pStringNum = 0; pStringNum < stat_string_coord.size(); ++pStringNum) {
         if (pt.x >= stat_string_coord[pStringNum].x &&
             pt.x <= stat_string_coord[pStringNum].x +
@@ -1832,6 +1832,9 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         case SCREEN_CHARACTERS:
         case SCREEN_SHOP_INVENTORY:
         case SCREEN_CHEST_INVENTORY: {
+            Pointi legacy = GameUI_LegacyPoint(Pointi(pX, pY));
+            pX = std::max(0, legacy.x);
+            pY = std::max(0, legacy.y);
             if ((signed int)pX > 467 && current_screen_type != SCREEN_SHOP_INVENTORY) {
                 Inventory_ItemPopupAndAlchemy();
             } else if ((signed int)pY >= 345) {
@@ -1991,7 +1994,7 @@ void Inventory_ItemPopupAndAlchemy() {
         static const int slotSize = 32;
 
         if (!ringscreenactive()) { // rings not displayed
-            int item_pid = equipmentHitMap.query({pX, pY}, -1);
+            int item_pid = equipmentHitMap.query(GameUI_LegacyPoint({pX, pY}), -1);
             entry = pParty->activeCharacter().inventory.entry(item_pid);
         } else {  // rings displayed
             ItemSlot pos = ITEM_SLOT_INVALID;

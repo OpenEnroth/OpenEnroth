@@ -33,6 +33,8 @@
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UIInventory.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/Mouse.h"
 
@@ -616,16 +618,30 @@ void GUIWindow_CharacterRecord::createAwardsScrollBar() {
     }
 }
 
+Gui *GUIWindow_CharacterRecord::gui() {
+    if (current_character_screen_window != WINDOW_CHARACTER_STATS || !pPrimaryWindow)
+        return nullptr;
+    return pPrimaryWindow->gui();
+}
+
 void GUIWindow_CharacterRecord::Update() {
     if (!pParty->hasActiveCharacter())
         return;
     auto player = &pParty->activeCharacter();
 
+    auto *screen = dynamic_cast<GameScreenGui *>(Gui::active());
+    if (screen && !screen->isStatsPage())
+        screen = nullptr;
+
     switch (current_character_screen_window) {
         case WINDOW_CHARACTER_STATS: {
             CharacterUI_ReleaseButtons();
             releaseAwardsScrollBar();
-            CharacterUI_StatsTab_Draw(player);
+            if (screen) {
+                screen->drawSheet([&] { CharacterUI_StatsTab_Draw(player); });
+            } else {
+                CharacterUI_StatsTab_Draw(player);
+            }
             render->DrawQuad2D(assets->getIcon("ib-cd1-d"), pCharacterScreen_StatsBtn->rect.topLeft());
             break;
         }
@@ -658,10 +674,17 @@ void GUIWindow_CharacterRecord::Update() {
             break;
     }
 
-    if (bRingsShownInCharScreen) {
-        CharacterUI_DrawPaperdollWithRingOverlay(player);
+    auto drawPaperdoll = [&] {
+        if (bRingsShownInCharScreen) {
+            CharacterUI_DrawPaperdollWithRingOverlay(player);
+        } else {
+            CharacterUI_DrawPaperdoll(player);
+        }
+    };
+    if (screen) {
+        screen->drawPaperdoll(drawPaperdoll);
     } else {
-        CharacterUI_DrawPaperdoll(player);
+        drawPaperdoll();
     }
 }
 
@@ -2003,7 +2026,7 @@ void OnPaperdollLeftClick() {
         // player->pEquipment.uGlove);
 
     } else {  // z picking as before
-        int v34 = equipmentHitMap.query(mouse->position(), -1);
+        int v34 = equipmentHitMap.query(GameUI_LegacyPoint(mouse->position()), -1);
         InventoryEntry entry = pParty->activeCharacter().inventory.entry(v34);
 
         if (entry) {

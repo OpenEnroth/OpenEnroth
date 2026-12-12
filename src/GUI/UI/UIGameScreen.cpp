@@ -6,6 +6,7 @@
 #include <memory>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 #include <utility>
 
 #include "Engine/AssetsManager.h"
@@ -110,6 +111,9 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _info.setLegacyRect({468, 130, 172, 184});
     _lower.setLegacyRect({468, 314, 172, 166});
     _portraits.setLegacyRect({0, 352, 468, 128});
+    _sheet.setLegacyRect({8, 8, 460, 344});
+    _paperdoll.setLegacyRect({468, 0, 172, 352});
+    _paperdollBottom.setLegacyRect({468, 352, 172, 128});
 
     _topStrip.setComposer([](Sizei size) { return mirrorTile(game_ui_topframe->rgba(), size); });
     _topStrip.box().setMinSize({468, 8});
@@ -132,28 +136,54 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _bandGrid.setColumn(2, {.stretch = 1});
 
     // The minimap at the top, the bookshelf at the bottom, a plaque between the info block and the bookshelf.
-    _rightGrid.addChild(&_rightColumn.box(), 0, 0, 4, 1);
+    // On the stats page the paperdoll takes the top and the food and gold the bottom, with courses between them.
+    _rightGrid.addChild(&_rightColumn.box(), 0, 0, 6, 1);
     _rightGrid.addChild(&_minimap.box(), 0, 0);
     _rightGrid.addChild(&_info.box(), 1, 0);
-    _rightGrid.setRow(2, {.stretch = 1});
-    _rightGrid.addChild(&_lower.box(), 3, 0);
+    _rightGrid.addChild(&_paperdoll.box(), 2, 0);
+    _rightGrid.setRow(3, {.stretch = 1});
+    _rightGrid.addChild(&_lower.box(), 4, 0);
+    _rightGrid.addChild(&_paperdollBottom.box(), 5, 0);
+
+    // The stats page keeps its size and stays in the middle of the 3D view.
+    _sheetGrid.addChild(&_sheet.box(), 1, 1);
+    _sheetGrid.setRow(0, {.stretch = 1});
+    _sheetGrid.setRow(2, {.stretch = 1});
+    _sheetGrid.setColumn(0, {.stretch = 1});
+    _sheetGrid.setColumn(2, {.stretch = 1});
 
     root().addChild(&_topStrip.box(), 0, 0, 1, 2);
     root().addChild(&_leftStrip.box(), 1, 0);
     root().addChild(&_viewport.box(), 1, 1);
+    root().addChild(&_sheetGrid, 1, 1);
     root().addChild(&_bandGrid, 2, 0, 1, 2);
     root().addChild(&_rightGrid, 0, 2, 3, 1);
     root().setColumn(1, {.stretch = 1});
     root().setRow(1, {.stretch = 1});
 
-    for (Widget *widget : std::initializer_list<Widget *>{&_topStrip, &_leftStrip, &_rightColumn, &_band, &_viewport,
-                                                         &_minimap, &_info, &_lower, &_portraits})
+    // The right column isn't painted with the others, on the stats page it goes over the paperdoll.
+    for (Widget *widget : std::initializer_list<Widget *>{&_topStrip, &_leftStrip, &_band, &_viewport,
+                                                         &_minimap, &_info, &_lower, &_portraits, &_sheet, &_paperdoll,
+                                                         &_paperdollBottom})
         addWidget(widget);
+
+    for (LegacyBlock *block : {&_sheet, &_paperdoll, &_paperdollBottom})
+        block->setVisible(false);
 }
 
 GameScreenGui::~GameScreenGui() = default;
 
 void GameScreenGui::prepareLayout(Sizei size) {
+    bool statsPage = current_screen_type == SCREEN_CHARACTERS;
+    if (statsPage != _statsPage) {
+        _statsPage = statsPage;
+        _rightColumn.recompose();
+        for (LegacyBlock *block : {&_minimap, &_info, &_lower})
+            block->setVisible(!statsPage);
+        for (LegacyBlock *block : {&_sheet, &_paperdoll, &_paperdollBottom})
+            block->setVisible(statsPage);
+    }
+
     float scale = render->uiTransform().scale;
     _courses = std::max(0, size.h - 480) / COURSE_HEIGHT;
 
@@ -209,8 +239,14 @@ void GameScreenGui::unplace() {
     _buttons.clear();
 }
 
+std::vector<const LegacyBlock *> GameScreenGui::visibleBlocks() const {
+    if (_statsPage)
+        return {&_sheet, &_paperdoll, &_paperdollBottom, &_portraits};
+    return {&_minimap, &_info, &_lower, &_portraits};
+}
+
 Pointi GameScreenGui::blockOffset(Pointi legacyPoint) const {
-    for (const LegacyBlock *block : {&_minimap, &_info, &_lower, &_portraits})
+    for (const LegacyBlock *block : visibleBlocks())
         if (block->legacyRect().contains(legacyPoint))
             return block->offset();
     return Pointi(0, 0);
@@ -223,7 +259,7 @@ bool GameScreenGui::isOverGameScreen(GUIWindow *window) const {
 Pointi GameScreenGui::legacyPoint(Pointi point) const {
     if (_minimap.isVisible() && _minimap.rect().contains(point))
         return point - _minimap.offset() - Pointi(0, COURSE_HEIGHT * _courses / 2); // Keeps the map's center in place.
-    for (const LegacyBlock *block : {&_info, &_lower, &_portraits})
+    for (const LegacyBlock *block : visibleBlocks())
         if (block->rect().contains(point))
             return point - block->offset();
     return point;
@@ -243,7 +279,14 @@ void GameScreenGui::draw() {
     if (!_minimapFrame)
         _minimapFrame = GraphicsImage::Create(composeMinimapFrame());
 
+    if (!_statsPage)
+        _rightColumn.paint();
     paint();
+
+    if (_statsPage) {
+        drawStatsPage();
+        return;
+    }
 
     Recti viewport = _viewport.rect();
     Pointi viewportGrowth(viewport.w - VANILLA_VIEWPORT_SIZE.w, viewport.h - VANILLA_VIEWPORT_SIZE.h);
@@ -280,8 +323,38 @@ void GameScreenGui::draw() {
     }
 }
 
+bool GameScreenGui::showsWorldAroundSheet() const {
+    return _statsPage && _viewport.rect().size() != VANILLA_VIEWPORT_SIZE;
+}
+
+void GameScreenGui::drawStatsPage() {
+    render->FillRect(_viewport.rect(), Color(0, 0, 0, 166)); // The world behind the page, dimmed.
+
+    _portraits.withOffset([] {
+        engine->_statusBar->drawText();
+        GameUI_DrawCharacterBuffIcons();
+        GameUI_DrawPortraits();
+        GameUI_DrawLifeManaBars();
+        GameUI_DrawCharacterSelectionFrame();
+    });
+
+    if (!pMovie_Track) {
+        _portraits.withOffset([] { engine->spell_fx_renedrer->DrawPlayerBuffAnims(); });
+        _paperdoll.withOffset(GameUI_DrawTorchlightAndWizardEye);
+    }
+}
+
 void GameScreenGui::drawFoodAndGold() {
-    _lower.withOffset(GameUI_DrawFoodAndGold);
+    (_statsPage ? _paperdollBottom : _lower).withOffset(GameUI_DrawFoodAndGold);
+}
+
+void GameScreenGui::drawSheet(const LegacyBlock::DrawFunction &draw) const {
+    _sheet.withOffset(draw);
+}
+
+void GameScreenGui::drawPaperdoll(const LegacyBlock::DrawFunction &draw) {
+    _paperdoll.withOffset(draw);
+    _rightColumn.paint(); // The paperdoll frame over the paperdoll, its window is transparent.
 }
 
 RgbaImage GameScreenGui::composeBand(Sizei size) const {
@@ -321,6 +394,18 @@ RgbaImage GameScreenGui::composeBand(Sizei size) const {
 }
 
 RgbaImage GameScreenGui::composeRightColumn(Sizei size) const {
+    if (_statsPage) {
+        // The paperdoll frame, grown by the plain courses of stones under the paperdoll.
+        RgbaImageView frame = game_ui_right_panel_frame->rgba();
+        RgbaImage result = RgbaImage::solid(Color(), size);
+        pasteImage(&result, cropImage(frame, {0, 0, 172, 352}), {0, 0});
+        std::array courses = {cropImage(frame, {0, 352, 172, 21}), cropImage(frame, {0, 402, 172, 21}), cropImage(frame, {0, 423, 172, 21})};
+        for (int y = 352, i = 0; y < size.h - 128; y += 21, i++)
+            pasteImage(&result, courses[i % courses.size()], {0, y});
+        pasteImage(&result, cropImage(frame, {0, 352, 172, 128}), {0, size.h - 128});
+        return result;
+    }
+
     RgbaImageView panel = GameUI_RightPanelImage()->rgba();
     int gap = size.h - 480 - COURSE_HEIGHT * _courses;
     if (_courses == 0 && gap == 0)
