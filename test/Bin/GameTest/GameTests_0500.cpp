@@ -883,7 +883,7 @@ GAME_TEST(Issues, Issue784) {
                             ITEM_POTION_PRESERVATION, ITEM_POTION_SHIELD, ITEM_POTION_STONESKIN, ITEM_POTION_ACCURACY_BOOST,
                             ITEM_POTION_ENDURANCE_BOOST, ITEM_POTION_INTELLECT_BOOST, ITEM_POTION_LUCK_BOOST, ITEM_POTION_MIGHT_BOOST,
                             ITEM_POTION_PERSONALITY_BOOST, ITEM_POTION_SPEED_BOOST, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_WATER_BREATHING}) {
-        while (std::ranges::none_of(pParty->pCharacters, &Character::isReady))
+        for (int i = 0; i < 100 && std::ranges::none_of(pParty->pCharacters, &Character::isReady); i++)
             game.tick(); // A potion is handed over by someone who isn't recovering.
         Item potion(potionId);
         potion.potionPower = 75;

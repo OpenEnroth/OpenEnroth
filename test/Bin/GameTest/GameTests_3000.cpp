@@ -19,8 +19,11 @@
 #include "Engine/Tables/ChestTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
+#include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
+
+#include "Io/KeyboardActionMapping.h"
 
 #include "Library/Serialization/Serialization.h"
 
@@ -58,13 +61,29 @@ static Pointi chestItemPoint(int chestId, InventoryEntry entry) {
     return chestTable[vChests[chestId].chestTypeId].inventoryOffset + entry.geometry().topLeft() * 32 + Pointi(16, 16);
 }
 
+static void waitForPartyTurn(EngineController &game) {
+    // Ticks until a character's turn comes up in turn-based mode and they can act.
+    for (int i = 0; i < 100 && !(pTurnEngine->turn_stage == TE_ATTACK && pParty->readyCharacter()); i++)
+        game.tick();
+}
+
+static void passToMovementStage(EngineController &game) {
+    // Enters turn-based mode and passes every character's turn, ending in the party's movement stage.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    for (int i = 0; i < 200 && pTurnEngine->turn_stage != TE_MOVEMENT; ++i) {
+        if (pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && !pParty->activeCharacter().timeToRecovery)
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+}
+
 static Actor *enterTurnBasedAgainstDwarf(EngineController &game) {
-    // Ends on a lone knight's first turn in turn-based mode, with a dwarf next in the queue.
+    // Ends on a lone knight's turn in turn-based mode, with a dwarf in the queue.
     engine->config->debug.NoActors.setValue(false);
     Actor *dwarf = game.spawnMonster(pParty->pos + Vec3f(0, 300, 0), MONSTER_DWARF_A, SPAWN_STATIONARY);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6);
+    waitForPartyTurn(game);
     return dwarf;
 }
 
@@ -449,7 +468,7 @@ GAME_TEST(Issues, Issue3088e) {
     game.startNewGame();
     goToTrappedChest(game);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
+    waitForPartyTurn(game);
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
     game.tick();
@@ -669,12 +688,7 @@ GAME_TEST(Issues, Issue3088m) {
     auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    for (int i = 0; i < 200 && pTurnEngine->turn_stage != TE_MOVEMENT; ++i) {
-        if (pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && !pParty->activeCharacter().timeToRecovery)
-            game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
-        game.tick();
-    }
+    passToMovementStage(game);
     ASSERT_EQ(pTurnEngine->turn_stage, TE_MOVEMENT);
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_I);
@@ -804,7 +818,7 @@ GAME_TEST(Issues, Issue3111a) {
         holder.inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
         goToTrappedChest(game);
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
+        waitForPartyTurn(game);
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
         game.tick();
@@ -839,7 +853,7 @@ GAME_TEST(Issues, Issue3111b) {
         game.startNewGame();
         pickUpItem(game, ITEM_SCROLL_TORCH_LIGHT);
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick(6); // Turn-based mode opens with the monsters' turn, then it's the party's turn.
+        waitForPartyTurn(game);
         test.startTaping();
         game.pressGuiButton(ownTurn ? "Game_Character1" : "Game_Character2", BUTTON_RIGHT); // Reads it.
         game.tick();
@@ -1063,8 +1077,12 @@ GAME_TEST(Issues, Issue3111i) {
             pickUpItem(game, itemId);
             enterTurnBasedAgainstDwarf(game);
             game.pressAndReleaseKey(PlatformKey::KEY_B); // Passes.
-            game.tick(22); // The dwarf takes its turn, and the knight's comes back with a moment of recovery left.
-            if (recovered)
+            for (int i = 0; i < 100 && pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character; i++)
+                game.tick();
+            for (int i = 0; i < 100 && pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character; i++)
+                game.tick(); // The dwarf takes its turn.
+            ASSERT_GT(pParty->pCharacters[0].timeToRecovery, 0_ticks); // The knight's turn comes with recovery left.
+            for (int i = 0; recovered && i < 100 && pParty->pCharacters[0].timeToRecovery > 0_ticks; i++)
                 game.tick();
             test.startTaping();
             game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Uses the item.
@@ -1081,8 +1099,8 @@ GAME_TEST(Issues, Issue3111i) {
 }
 
 GAME_TEST(Issues, Issue3111j) {
-    // A potion drunk on the game menu's save screen went back to the menu. From the menu and its screens alike it should
-    // go back to the game.
+    // A potion drunk on the game menu's save screen went back to the menu. It should go back to the game, as from the
+    // menu itself.
     for (ScreenType screen : {SCREEN_SAVEGAME, SCREEN_MENU}) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
@@ -1132,7 +1150,8 @@ GAME_TEST(Issues, Issue3111k) {
             game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
             test.startTaping();
             game.pressKey(PlatformKey::KEY_UP);
-            game.tick(6); // The party walks off the edge and the travel prompt opens.
+            for (int i = 0; i < 100 && current_screen_type != SCREEN_CHANGE_LOCATION; i++)
+                game.tick(); // The party walks off the edge and the travel prompt opens.
             game.releaseKey(PlatformKey::KEY_UP);
         } else if (screen == SCREEN_INPUT_BLV) {
             game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
@@ -1197,17 +1216,18 @@ GAME_TEST(Issues, Issue3111l) {
 }
 
 GAME_TEST(Issues, Issue3111m) {
-    // With nobody able to act, a spell book, the Genie Lamp, the Red Apple, the Horseshoe and Temple in a Bottle could
-    // still be used. They should be refused like a potion.
-    for (ItemId itemId : {ITEM_SPELLBOOK_TORCH_LIGHT, ITEM_GENIE_LAMP, ITEM_RED_APPLE, ITEM_HORSESHOE, ITEM_TEMPLE_IN_A_BOTTLE}) {
+    // With nobody able to act, any item but a potion, a reagent or a spell scroll could still be used. It should be
+    // refused like a potion.
+    for (ItemId itemId : {ITEM_SPELLBOOK_TORCH_LIGHT, ITEM_MESSAGE_FROM_ERATHIA, ITEM_GENIE_LAMP, ITEM_RED_APPLE, ITEM_QUEST_LUTE,
+                          ITEM_HORSESHOE, ITEM_TEMPLE_IN_A_BOTTLE}) {
         SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
         test.prepareForNextTest();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-        auto mapTape = tapes.map();
+        auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
+        auto soundsTape = tapes.sounds();
         auto statusTape = tapes.statusBar();
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
-        pParty->pCharacters[0].setSkillValue(SKILL_FIRE, CombinedSkillValue(1, MASTERY_NOVICE)); // Could learn Torch Light.
         pickUpItem(game, itemId);
         for (Character &character : pParty->pCharacters)
             character.SetRecoveryTime(1000_ticks);
@@ -1216,7 +1236,8 @@ GAME_TEST(Issues, Issue3111m) {
         game.tick();
 
         EXPECT_EQ(heldTape, tape(itemId));
-        EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND));
+        EXPECT_EQ(loadingTape, tape(false)); // Temple in a Bottle didn't take the party away.
+        EXPECT_MISSES(soundsTape.flatten(), SOUND_luteguitar);
         EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
     }
 }
@@ -1260,12 +1281,7 @@ GAME_TEST(Issues, Issue3111o) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    for (int i = 0; i < 200 && pTurnEngine->turn_stage != TE_MOVEMENT; ++i) {
-        if (pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && !pParty->activeCharacter().timeToRecovery)
-            game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
-        game.tick();
-    }
+    passToMovementStage(game);
     ASSERT_EQ(pTurnEngine->turn_stage, TE_MOVEMENT);
     test.startTaping();
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to drink it.
@@ -1275,4 +1291,54 @@ GAME_TEST(Issues, Issue3111o) {
     EXPECT_EQ(stageTape, tape(TE_MOVEMENT));
     EXPECT_CONTAINS(statusTape, "You can only move now");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+}
+
+GAME_TEST(Issues, Issue3111p) {
+    // A potion drunk on the key bindings screen while a key slot waited for a key left the keyboard bound to the closed
+    // screen, so Escape on the game screen no longer opened the menu.
+    auto screenTape = tapes.screen();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the menu with the potion still in hand.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 348, 175); // Sound, keyboard and game options.
+    game.tick(2); // The menu handles its messages after the frame is drawn.
+    game.pressAndReleaseButton(BUTTON_LEFT, 126, 160); // Keyboard.
+    game.tick(2);
+    game.pressAndReleaseButton(BUTTON_LEFT, 164, 157); // The first key slot waits for a key.
+    game.tick(2);
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks the potion.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_GAME, SCREEN_MENU));
+}
+
+GAME_TEST(Issues, Issue3111q) {
+    // A potion drunk on the key bindings screen with conflicting keys kept the screen open. It should go back to the
+    // game and drop the unsaved edits.
+    auto screenTape = tapes.screen();
+    auto forwardTape = tapes.custom([] { return keyboardActionMapping->keyFor(INPUT_ACTION_MOVE_FORWARD); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Opens the menu with the potion still in hand.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 348, 175); // Sound, keyboard and game options.
+    game.tick(2); // The menu handles its messages after the frame is drawn.
+    game.pressAndReleaseButton(BUTTON_LEFT, 126, 160); // Keyboard.
+    game.tick(2);
+    game.pressAndReleaseButton(BUTTON_LEFT, 164, 157); // The first key slot, moving forward.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Already moves backwards.
+    game.tick(2);
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks the potion.
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS, SCREEN_GAME));
+    EXPECT_EQ(forwardTape, tape(PlatformKey::KEY_UP));
 }

@@ -332,6 +332,12 @@ void Menu::EventLoop() {
                 continue;
 
             case UIMSG_CloseScreenAfterUse:
+                if (current_screen_type == SCREEN_KEYBOARD_OPTIONS && key_map_conflicted.empty())
+                    keyboardActionMapping->applyKeybindings(curr_key_map); // Edits with conflicting keys are dropped.
+                confirmationState = CONFIRM_NONE;
+                gameTimer->setPaused(false);
+                current_screen_type = SCREEN_GAME;
+                continue;
             case UIMSG_Escape:
                 confirmationState = CONFIRM_NONE;
 
@@ -360,10 +366,6 @@ void Menu::EventLoop() {
 
                     current_screen_type = SCREEN_MENU;
                     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
-                }
-                if (msg == UIMSG_CloseScreenAfterUse && current_screen_type == SCREEN_MENU) { // An item used on any of the menu's screens goes back to the game.
-                    gameTimer->setPaused(false);
-                    current_screen_type = SCREEN_GAME;
                 }
                 continue;
             case UIMSG_QuickLoad:

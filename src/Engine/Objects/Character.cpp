@@ -3123,23 +3123,19 @@ void useHeldItem(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_WAIT) {
-        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION); // The monsters' turn.
-        return;
-    }
     if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
         engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
+    Character *ready = pParty->readyCharacter(); // Nobody on the monsters' turn.
+    if (!ready) {
+        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+        return;
+    }
     if (pParty->pPickedItem.isReagent()) {
         // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
         // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
-        Character *giver = pParty->readyCharacter();
-        if (!giver) {
-            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-            return;
-        }
         if (pParty->pPickedItem.itemId == ITEM_161) {
             playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
         } else if (pParty->pPickedItem.itemId == ITEM_161) {
@@ -3156,11 +3152,11 @@ void useHeldItem(int targetCharacter) {
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         //if (v73) {
             if (pParty->bTurnBasedModeOn) {
-                pParty->pTurnBasedCharacterRecoveryTimes[giver->characterIndex()] = 100_ticks;
-                giver->SetRecoveryTime(100_ticks);
+                pParty->pTurnBasedCharacterRecoveryTimes[ready->characterIndex()] = 100_ticks;
+                ready->SetRecoveryTime(100_ticks);
                 pTurnEngine->ApplyPlayerAction();
             } else {
-                giver->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+                ready->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
             }
         //}
         pParty->takeHoldingItem();
@@ -3172,11 +3168,6 @@ void useHeldItem(int targetCharacter) {
         if (engine->config->gameplay.NoPotionsForEradicated.value() && playerAffected->IsEradicated()) {
             engine->_statusBar->setEvent(LSTR_THAT_PLAYER_IS_S, localization->characterConditionName(playerAffected->GetMajorConditionIdx()));
             pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
-        Character *giver = pParty->readyCharacter(); // Hands the potion over, the drinker may be anyone.
-        if (!giver) {
-            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             return;
         }
         int potionStrength = pParty->pPickedItem.potionPower;
@@ -3398,11 +3389,11 @@ void useHeldItem(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_drink);
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         if (pParty->bTurnBasedModeOn) {
-            pParty->pTurnBasedCharacterRecoveryTimes[giver->characterIndex()] = 100_ticks;
-            giver->SetRecoveryTime(100_ticks);
+            pParty->pTurnBasedCharacterRecoveryTimes[ready->characterIndex()] = 100_ticks;
+            ready->SetRecoveryTime(100_ticks);
             pTurnEngine->ApplyPlayerAction();
         } else {
-            giver->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+            ready->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
         }
         pParty->takeHoldingItem();
         return;
@@ -3419,11 +3410,6 @@ void useHeldItem(int targetCharacter) {
         if (engine->IsUnderwater()) {
             engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
             pAudioPlayer->playUISound(SOUND_error);
-            return;
-        }
-        Character *ready = pParty->readyCharacter();
-        if (!ready) {
-            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             return;
         }
         if (pParty->bTurnBasedModeOn && ready != playerAffected) {
@@ -3447,10 +3433,6 @@ void useHeldItem(int targetCharacter) {
     }
 
     if (pParty->pPickedItem.isBook()) {
-        if (!pParty->readyCharacter()) {
-            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-            return;
-        }
         SpellId bookSpellId = spellForSpellbook(pParty->pPickedItem.itemId);
         if (playerAffected->bHaveSpell[bookSpellId]) {
             engine->_statusBar->setEvent(LSTR_YOU_ALREADY_KNOW_THE_S_SPELL, pParty->pPickedItem.GetDisplayName());
@@ -3476,26 +3458,6 @@ void useHeldItem(int targetCharacter) {
         playerAffected->playReaction(SPEECH_LEARN_SPELL);
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
 
-        // if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
-        //     if (!v73) { // v73 is always 0 at this point
-        //         mouse->RemoveHoldingItem();
-        //         return;
-        //     }
-        //     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        // }
-        //       if ( v73 ) // v73 is always 0 at this point
-        //       {
-        //         if ( pParty->bTurnBasedModeOn )
-        //         {
-        //           pParty->pTurnBasedCharacterRecoveryTimes[player_num-1] = 100;
-        //           thisb->SetRecoveryTime(100);
-        //           pTurnEngine->ApplyPlayerAction();
-        //         }
-        //         else
-        //         {
-        //           thisb->SetRecoveryTime(flt_6BE3A4_debug_recmod1 * 213.3333333333333);
-        //         }
-        //       }
         pParty->takeHoldingItem();
         return;
     }
@@ -3514,13 +3476,6 @@ void useHeldItem(int targetCharacter) {
 
     // Everything else
     {
-        bool instrument = pParty->pPickedItem.itemId == ITEM_QUEST_LUTE || pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES ||
-                          pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET;
-        if (!instrument && !pParty->readyCharacter()) {
-            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-            return;
-        }
-
         if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
             int value = pParty->uCurrentMonthWeek + 1;
 

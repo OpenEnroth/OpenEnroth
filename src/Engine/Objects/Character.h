@@ -412,7 +412,8 @@ int CharacterCreation_GetUnspentAttributePointCount();
 
 /**
  * Uses the item the party holds on a character. This covers drinking potions, reading spell scrolls and books, and
- * so on. A potion is handed over by whoever can act right now, see `Party::readyCharacter()`.
+ * so on. Any item needs someone who can act right now, see `Party::readyCharacter()`, and a potion is handed over by
+ * them.
  *
  * @param targetCharacter               Character the item is used on.
  * @offset 0x4680ED
