@@ -41,6 +41,7 @@
 
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/Houses/Shops.h"
@@ -94,6 +95,8 @@ std::array<int16_t, 4> RightClickPortraitXmax = {{83, 198, 312, 423}};
 bool tryUseItemOnPortrait(Pointi mousePos) {
     if (pParty->pPickedItem.itemId == ITEM_NULL)
         return false;
+
+    mousePos = GameUI_LegacyPoint(mousePos);
     for (int i = 0; i < pParty->pCharacters.size(); ++i) {
         if (mousePos.x > RightClickPortraitXmin[i] && mousePos.x < RightClickPortraitXmax[i] &&
             mousePos.y > 375 && mousePos.y < 466) {
@@ -1770,11 +1773,14 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         case SCREEN_GAME: {
             if (GetCurrentMenuID() > MENU_MAIN) break;
 
+            Pointi legacy = GameUI_LegacyPoint(Pointi(pX, pY));
             if ((signed int)pY > pViewport.y + pViewport.h - 1) {
-                int characterIndex = pX / 118;
-                if (characterIndex < 4) // portaits zone
+                int characterIndex = legacy.x / 118;
+                if (characterIndex >= 0 && characterIndex < 4) // portaits zone
                     GameUI_CharacterQuickRecord_Draw(Recti(38, 60, 400, 200), characterIndex);
             } else if ((int)pX > pViewport.x + pViewport.w - 1) {
+                pX = std::max(0, legacy.x); // Above the tall minimap is still the minimap.
+                pY = std::max(0, legacy.y);
                 if (pY >= 130) {
                     if (pX >= 476 && pX <= 636 && pY >= 240 && pY <= 300) {  // buff_tooltip zone
                         drawBuffPopupWindow();

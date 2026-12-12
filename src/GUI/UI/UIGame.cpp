@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 #include <memory>
+#include <optional>
 
 #include "GUI/UI/UIGame.h"
 
@@ -49,6 +50,7 @@
 #include "GUI/UI/BuffIconRedraw.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpellbook.h"
@@ -625,7 +627,7 @@ std::string GameUI_GetMinimapHintText() {
     int pX;      // [sp+28h] [bp-4h]@1
 
     std::string result;
-    Pointi mousePos = mouse->position();
+    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
     pX = mousePos.x;
     pY = mousePos.y;
     v3 = 1.0 / (float)((signed int)viewparams->uMinimapZoom * 0.000015258789);
@@ -877,8 +879,7 @@ void GameUI_WritePointedObjectStatusString() {
     };
 
     if (current_screen_type == SCREEN_GAME) {
-        if (pX <= (renDims.w - 1) * 0.73125 &&
-            pY <= (renDims.h - 1) * 0.73125) {
+        if (pX <= pViewport.x + pViewport.w - 2 && pY <= pViewport.y + pViewport.h - 3) {
             if (!pViewport.contains(Pointi(pX, pY))) {
                 if (uLastPointedObjectID)
                     engine->_statusBar->clearPermanent();
@@ -1167,7 +1168,7 @@ void GameUI_DrawCharacterSelectionFrame() {
 }
 
 //----- (0044162D) --------------------------------------------------------
-void GameUI_DrawPartySpells() {
+void GameUI_DrawPartyBuffIcons() {
     if (RedrawnBuffIcons *redrawn = redrawnBuffIcons()) {
         for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
             if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
@@ -1179,9 +1180,10 @@ void GameUI_DrawPartySpells() {
                 render->DrawQuad2DScaled(redrawn->offImages[i], all, {468, 0}, redrawn->rects[i].topLeft());
             }
         }
+        return;
     }
 
-    for (int i = 0; i < spellBuffsAtRightPanel.size() && !redrawnBuffIcons(); ++i) {
+    for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
         if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
             std::shared_ptr<GraphicsImage> icon = party_buff_icons[i];
             AtlasLayout layout({16, 8}, {icon->width() / 16, icon->height() / 8});
@@ -1189,32 +1191,37 @@ void GameUI_DrawPartySpells() {
             render->DrawQuad2D(icon, layout[frame], pPartySpellbuffsUI_XYs[i]);
         }
     }
+}
 
-    if (current_screen_type == SCREEN_GAME || current_screen_type == SCREEN_NPC_DIALOGUE) {
-        // Flight / water walk animation is purposefully slowed down compared to what's in the data files.
-        Duration frameTime = animTimer->time() * 50 / 128;
+/**
+ * @return                              Time of the Fly and Water Walk animations, or nothing on screens that don't
+ *                                      show them.
+ */
+static std::optional<Duration> flyAndWaterWalkFrameTime() {
+    if (current_screen_type != SCREEN_GAME && current_screen_type != SCREEN_NPC_DIALOGUE)
+        return std::nullopt;
+    return animTimer->time() * 50 / 128; // Purposefully slower than what's in the data files.
+}
 
-        std::shared_ptr<GraphicsImage> spell_texture;  // [sp-4h] [bp-1Ch]@12
+void GameUI_DrawFlyIcon() {
+    std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
+    if (!frameTime || !pParty->FlyActive())
+        return;
 
-        if (pParty->FlyActive()) {
-            if (pParty->bFlying) {
-                spell_texture = pIconsFrameTable->animationFrame(uIconIdx_FlySpell, frameTime);
-            } else {
-                spell_texture = pIconsFrameTable->animationFrame(uIconIdx_FlySpell, 0_ticks);
-            }
-            render->DrawQuad2D(spell_texture, {8, 8});
-        }
+    Duration time = pParty->bFlying ? *frameTime : 0_ticks;
+    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_FlySpell, time), {8, 8});
+}
 
-        if (pParty->WaterWalkActive()) {
-            if (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER) {
-                spell_texture = pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, frameTime);
-            } else {
-                spell_texture = pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, 0_ticks);
-            }
-            render->DrawQuad2D(spell_texture, {396, 8});
-        }
-    }
+void GameUI_DrawWaterWalkIcon() {
+    std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
+    if (!frameTime || !pParty->WaterWalkActive())
+        return;
 
+    Duration time = (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER) ? *frameTime : 0_ticks;
+    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, time), {396, 8});
+}
+
+void GameUI_DrawCharacterBuffIcons() {
     for (int i = 0; i < pParty->pCharacters.size(); ++i) {
         if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_HAMMERHANDS].Active())
             render->DrawQuad2D(game_ui_playerbuff_hammerhands, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 427});
@@ -1225,6 +1232,13 @@ void GameUI_DrawPartySpells() {
         if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_PAIN_REFLECTION].Active())
             render->DrawQuad2D(game_ui_playerbuff_pain_reflection, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 444});
     }
+}
+
+void GameUI_DrawPartySpells() {
+    GameUI_DrawPartyBuffIcons();
+    GameUI_DrawFlyIcon();
+    GameUI_DrawWaterWalkIcon();
+    GameUI_DrawCharacterBuffIcons();
 }
 
 //----- (004921C1) --------------------------------------------------------
@@ -1361,8 +1375,6 @@ void GameUI_DrawMinimap(const Recti &rect, int zoom) {
             int starty16 = partyy16 - (rect.h << 16) / (2 * zoom) * imageWidth;
 
             // TODO(pskelton): could stretch texture rather than rescale
-            assert(rect.w == 137 && rect.h == 117);
-
             RgbaImage minimapImage = RgbaImage::solid(Color(), rect.size());
             int step16 = (1 << 16) * imageWidth / zoom;
             for (int dstY = 0, srcY16 = starty16; dstY < rect.h; ++dstY, srcY16 += step16) {
@@ -1548,11 +1560,12 @@ void GameUI_DrawMinimap(const Recti &rect, int zoom) {
     if (rotate <= 384) arrow_idx = 0;
     if (rotate < 128 || rotate > 1920) arrow_idx = 7;
     render->DrawQuad2D(game_ui_minimap_dirs[arrow_idx], {center.x - 3, center.y - 3});
+}
 
+void GameUI_DrawMinimapCompass() {
     render->SetUIClipRect(Recti(541, 0, 26, 480));
     render->DrawQuad2D(game_ui_minimap_compass, {static_cast<int>(floorf((pParty->_viewYaw * 0.1171875) + 0.5f) + 285), 136});
     render->ResetUIClipRect();
-    render->DrawQuad2D(game_ui_minimap_frame, {468, 0});
 }
 
 //----- (00441498) --------------------------------------------------------

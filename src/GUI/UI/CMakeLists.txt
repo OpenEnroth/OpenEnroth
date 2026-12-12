@@ -12,6 +12,7 @@ set(GUI_UI_SOURCES
         UIDialogue.cpp
         UIBranchlessDialogue.cpp
         UIGame.cpp
+        UIGameScreen.cpp
         UIGameOver.cpp
         UIHouses.cpp
         UIInventory.cpp
@@ -38,6 +39,7 @@ set(GUI_UI_HEADERS
         UIDialogue.h
         UIBranchlessDialogue.h
         UIGame.h
+        UIGameScreen.h
         UIGameOver.h
         UIHouseEnums.h
         UIHouses.h

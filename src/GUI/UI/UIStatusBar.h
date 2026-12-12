@@ -14,6 +14,11 @@ class StatusBar {
 
     const std::string &get();
     void draw();
+
+    /**
+     * Draws only the status text, for a layout that draws the bar under it as part of a larger frame.
+     */
+    void drawText();
     void drawForced(std::string_view str, Color color);
     void update();
     void clearAll();

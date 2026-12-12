@@ -113,6 +113,11 @@ class Engine {
     void drawHUD();
     void drawOverlay();
     void DrawGUI();
+
+    /**
+     * Draws the HUD of the game screen in the vanilla 640x480 layout.
+     */
+    void drawVanillaHud();
     void ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
     void SecondaryInitialization();
     void _461103_load_level_sub();

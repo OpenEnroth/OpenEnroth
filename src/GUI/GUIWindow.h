@@ -238,7 +238,9 @@ void GameUI_DrawHiredNPCs();
 void GameUI_DrawPortraits();
 
 /**
- * @param rect                          Screen rect to draw the minimap at.
+ * Draws the map, its lines and the party's arrow. The compass and the frame are drawn separately.
+ *
+ * @param rect                          Screen rect to draw the minimap at, 137x117 in the vanilla layout.
  * @param zoom                          The number of screen pixels a location map should take. Default outdoor zoom
  *                                      level is 512, so that means that an outdoor location map would take 512x512
  *                                      pixels on screen if not cropped. For indoor locations, this is the number of
@@ -246,8 +248,13 @@ void GameUI_DrawPortraits();
  *                                      take. Note that outdoor location size is 2^16x2^16 in in-game coordinates.
  */
 void GameUI_DrawMinimap(const Recti &rect, int zoom);
+void GameUI_DrawMinimapCompass();
 std::string GameUI_GetMinimapHintText();
 void GameUI_DrawPartySpells();
+void GameUI_DrawPartyBuffIcons();
+void GameUI_DrawFlyIcon();
+void GameUI_DrawWaterWalkIcon();
+void GameUI_DrawCharacterBuffIcons();
 void GameUI_DrawTorchlightAndWizardEye();
 void GameUI_DrawCharacterSelectionFrame();
 

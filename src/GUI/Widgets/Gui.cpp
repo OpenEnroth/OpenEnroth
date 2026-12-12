@@ -30,6 +30,7 @@ void Gui::layout(Sizei size) {
     _root.layout(Recti(Pointi(0, 0), size));
     for (Widget *widget : _widgets)
         widget->placed();
+    finishLayout();
 }
 
 void Gui::unplace() {

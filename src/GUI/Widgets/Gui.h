@@ -53,7 +53,7 @@ class Gui {
     /**
      * Lets every widget know that the screen falls back to the vanilla layout.
      */
-    void unplace();
+    virtual void unplace();
 
     void paint();
 
@@ -70,6 +70,11 @@ class Gui {
      * @param size                      Size of the interface in units.
      */
     virtual void prepareLayout(Sizei size) {}
+
+    /**
+     * Lets a screen move what isn't a widget after the tree is laid out and the widgets are placed.
+     */
+    virtual void finishLayout() {}
 
  private:
     std::vector<Widget *> _widgets;

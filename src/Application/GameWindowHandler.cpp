@@ -216,7 +216,9 @@ void GameWindowHandler::OnMouseRightClick(Pointi position) {
     if (current_screen_type == SCREEN_VIDEO || GetCurrentMenuID() == MENU_MAIN)
         return; // No popup mode on these screens.
 
-    if (position.x < 1 || position.y < 1 || position.x > 638 || position.y > 478) {
+    Sizei window = render->GetPresentDimensions();
+    Pointi pixel = render->MapToPresent(position);
+    if (pixel.x < 1 || pixel.y < 1 || pixel.x > window.w - 2 || pixel.y > window.h - 2) {
         back_to_game(); // Explicit cancel via edge of screen.
         return;
     }

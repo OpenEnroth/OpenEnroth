@@ -11,6 +11,10 @@
 #include "UIStatusBar.h"
 #include "Engine/Graphics/Viewport.h"
 
+Gui *TargetedSpellUI::gui() {
+    return pPrimaryWindow ? pPrimaryWindow->gui() : nullptr;
+}
+
 TargetedSpellUI::TargetedSpellUI(WindowType windowType, Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint)
     : GUIWindow(windowType, position, dimensions, hint), _spellInfo(spellInfo) {
     assert(spellInfo);

@@ -23,7 +23,10 @@ const std::string &StatusBar::get() {
 
 void StatusBar::draw() {
     render->DrawQuad2D(game_ui_statusbar, {0, 352});
+    drawText();
+}
 
+void StatusBar::drawText() {
     const std::string &status = get();
     if (status.length() > 0)
         GUIWindow::DrawText(assets->pFontLucida.get(), { assets->pFontLucida->AlignText_Center(450, status) + 11, 357}, uGameUIFontMain, status, pPrimaryWindow->frameRect, 0, uGameUIFontShadow);

@@ -41,6 +41,7 @@
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/UI/UIChest.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Io/InputEnums.h"
@@ -523,8 +524,13 @@ void GUI_UpdateWindows() {
     for (GUIWindow *pWindow : tmpWindowList)
         pWindow->Update();
 
-    if (GetCurrentMenuID() == MENU_NONE)
-        GameUI_DrawFoodAndGold();
+    if (GetCurrentMenuID() == MENU_NONE) {
+        if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active())) {
+            screen->drawFoodAndGold();
+        } else {
+            GameUI_DrawFoodAndGold();
+        }
+    }
 
     if (isHoldingMouseRightButton()) {
         std::shared_ptr<Io::Mouse> mouse = EngineIocContainer::ResolveMouse();
@@ -1036,7 +1042,9 @@ void UI_Create() {
     dialogue_ui_x_ok_u = assets->getIcon("x_ok_u");
     ui_buttyes2 = assets->getIcon("BUTTYES2");
 
-    pPrimaryWindow = std::make_unique<GUIWindow>(WINDOW_GAME_UI, Pointi{0, 0}, render->GetRenderDimensions());
+    auto primaryWindow = std::make_unique<GUIWindow_GameUi>();
+    GUIWindow_GameUi *gameUi = primaryWindow.get();
+    pPrimaryWindow = std::move(primaryWindow);
     pPrimaryWindow->CreateButton("Game_Viewport", {7, 8}, {460, 343}, BUTTON_TYPE_NORMAL, 0, UIMSG_MouseLeftClickInGame, 0);
 
     pPrimaryWindow->CreateCharacterButtons();
@@ -1104,5 +1112,6 @@ void UI_Create() {
                                                  UIMSG_ScrollNPCPanel, 1, INPUT_ACTION_INVALID, "", {ui_btn_npc_right });
 
     LoadPartyBuffIcons();
+    gameUi->createGui();
 }
 

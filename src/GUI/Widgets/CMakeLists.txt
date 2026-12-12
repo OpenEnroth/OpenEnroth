@@ -5,6 +5,7 @@ set(GUI_WIDGETS_SOURCES
         ComposedPicture.cpp
         FrameArt.cpp
         Gui.cpp
+        LegacyBlock.cpp
         Picture.cpp
         Widget.cpp)
 
@@ -13,6 +14,7 @@ set(GUI_WIDGETS_HEADERS
         ComposedPicture.h
         FrameArt.h
         Gui.h
+        LegacyBlock.h
         Picture.h
         Widget.h)
 
