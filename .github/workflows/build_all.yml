@@ -35,9 +35,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NDK_VERSION: '28.1.13356709' # Also pinned in android/openenroth/build.gradle, HACKING.md and the Dependencies repo.
+  NDK_VERSION: '28.1.13356709' # Also pinned in .devcontainer/Dockerfile, android/openenroth/build.gradle, HACKING.md and the Dependencies repo.
   XCODE_VERSION: '26.0.1' # Also pinned in HACKING.md.
-  JAVA_VERSION: '17' # Also pinned in HACKING.md and the Dependencies repo.
+  JAVA_VERSION: '17' # Also pinned in .devcontainer/Dockerfile, HACKING.md and the Dependencies repo.
   DMGBUILD_VERSION: '2.0.0' # Also pinned in HACKING.md.
   # This is required for ccache to work for android build, otherwise we get 100% cache misses.
   CCACHE_COMPILERCHECK: content
@@ -120,7 +120,7 @@ jobs:
         run: |
           /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "ndk;$NDK_VERSION"
 
-      # We need gcc-multilib for host-side tools (luajit's buildvm) when building for armeabi-v7a. Why? No idea.
+      # luajit-cmake builds buildvm with -m32 for the armeabi-v7a and x86 targets, which needs gcc-multilib.
       - name: '[android] Install dependencies'
         if: matrix.platform == 'android'
         uses: Wandalen/wretry.action@v3.8.0
@@ -129,7 +129,7 @@ jobs:
           attempt_delay: 5000
           command: |
             sudo apt-get update
-            sudo apt-get install -y gcc-multilib g++-multilib
+            sudo apt-get install -y gcc-multilib
 
       - name: '[android] Set up Java'
         if: matrix.platform == 'android'
@@ -217,7 +217,7 @@ jobs:
         with:
           build-root-directory: android
           job-id: android-${{matrix.gradle_build_type}}
-          arguments: assemble${{matrix.gradle_build_type}} --info -Pandroid.native.buildOutput=verbose
+          arguments: assemble${{matrix.gradle_build_type}} -Pabi=${{matrix.architecture}} --info -Pandroid.native.buildOutput=verbose
           read-only: ${{github.event_name == 'pull_request'}}
         env:
           SIGNING_KEYSTORE: ${{steps.decode_keystore.outputs.filePath}}
@@ -225,7 +225,6 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{secrets.SIGNING_KEY_PASSWORD}}
           SIGNING_STORE_PASSWORD: ${{secrets.SIGNING_STORE_PASSWORD}}
           CMAKE_BUILD_PARALLEL_LEVEL: 4
-          GITHUBARCH: ${{matrix.architecture}}
 
       - name: '[darwin/windows/linux] Run unit tests'
         if: matrix.platform != 'android'

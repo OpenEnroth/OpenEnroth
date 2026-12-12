@@ -1,3 +1,12 @@
+def allAbis = ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86']
+def abi = findProperty('abi')
+if (abi != 'universal' && !(abi in allAbis)) { // Checked before apply plugin, or AGP adds an unrelated compileSdkVersion error.
+    def problem = abi == null ? 'No ABI to build is set.' : "Unknown ABI '$abi'."
+    throw new GradleException("$problem Pass -Pabi=<abi>, where <abi> is universal or one of ${allAbis.join(', ')}. " +
+                              "In Android Studio, put abi=<abi> into ~/.gradle/gradle.properties.")
+}
+def abis = abi == 'universal' ? allAbis : [abi]
+
 def buildAsLibrary = project.hasProperty('BUILD_AS_LIBRARY');
 def buildAsApplication = !buildAsLibrary
 if (buildAsApplication) {
@@ -53,7 +62,7 @@ android {
             }
         }
     } else {
-        logger.error("Keystore '$keyStorePath' not found")
+        logger.warn("Keystore '$keyStoreFile' not found, so release builds will be unsigned.")
     }
     compileSdkVersion 31
     ndkVersion "28.1.13356709"
@@ -66,18 +75,10 @@ android {
         versionCode 1
         versionName "1.0"
         externalNativeBuild {
-            if ( System.env['GITHUBARCH'] == "universal" || System.env['GITHUBARCH'] == null) {
-                cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
-                    abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
-                    targets "main"
-                }
-            } else {
-                cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
-                    abiFilters System.env['GITHUBARCH']
-                    targets "main"
-                }
+            cmake {
+                arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
+                abiFilters(*abis)
+                targets "main"
             }
         }
         if ( keyStoreFile.exists() ) {
