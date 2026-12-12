@@ -44,6 +44,10 @@ modules:
         mirror-urls:
           - https://libsdl.org/release/SDL3-3.2.22.tar.gz
         sha256: f29d00cbcee273c0a54f3f32f86bf5c595e8823a96b1d92a145aac40571ebfcc
+    post-install:
+      - install -Dm644 ../LICENSE.txt /app/share/licenses/${FLATPAK_ID}/sdl3/LICENSE.txt
+      - install -Dm644 ../src/hidapi/LICENSE-orig.txt /app/share/licenses/${FLATPAK_ID}/sdl3/src/hidapi/LICENSE-orig.txt
+      - install -Dm644 ../src/video/yuv2rgb/LICENSE /app/share/licenses/${FLATPAK_ID}/sdl3/src/video/yuv2rgb/LICENSE
 
   - name: openenroth
     buildsystem: cmake-ninja
@@ -93,6 +97,9 @@ modules:
       # metainfo
       - install -Dm644 ../distribution/linux/${FLATPAK_ID}.metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml
       - install -Dm644 ../distribution/linux/${FLATPAK_ID}.releases.xml /app/share/releases/${FLATPAK_ID}.releases.xml
+      # license
+      - install -Dm644 ../LICENSE /app/share/licenses/${FLATPAK_ID}/openenroth/LICENSE # Named after the module, where flatpak-builder 1.4.5+ installs it too.
+      - install -Dm644 NOTICE /app/share/licenses/${FLATPAK_ID}/openenroth/NOTICE
       # desktop file
       - install -Dm644 ../distribution/linux/${FLATPAK_ID}.desktop /app/share/applications/${FLATPAK_ID}.desktop
       - desktop-file-edit --set-key=Exec --set-value="${FLATPAK_ID}.sh" /app/share/applications/${FLATPAK_ID}.desktop

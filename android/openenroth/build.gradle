@@ -33,6 +33,8 @@ def wireSdlJarForVariant = { variant ->
     }
 }
 
+def licenseAssetsDir = "$buildDir/generated/licenseAssets" // The CMake build copies LICENSE and NOTICE here.
+
 android {
     def keyStorePath = System.getenv("SIGNING_KEYSTORE") ?: "keystore.jks"
     def keyStoreFile = file(keyStorePath)
@@ -68,13 +70,13 @@ android {
         externalNativeBuild {
             if ( System.env['GITHUBARCH'] == "universal" || System.env['GITHUBARCH'] == null) {
                 cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
+                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_LICENSE_ASSETS_DIR=$licenseAssetsDir"
                     abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
                     targets "main"
                 }
             } else {
                 cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
+                    arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_LICENSE_ASSETS_DIR=$licenseAssetsDir"
                     abiFilters System.env['GITHUBARCH']
                     targets "main"
                 }
@@ -94,6 +96,7 @@ android {
         abortOnError false
     }
     namespace 'org.openenroth.game'
+    sourceSets.main.assets.srcDir licenseAssetsDir
     applicationVariants.all { variant ->
         tasks["merge${variant.name.capitalize()}Assets"]
             .dependsOn("externalNativeBuild${variant.name.capitalize()}")
