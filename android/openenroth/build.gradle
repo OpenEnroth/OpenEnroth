@@ -33,6 +33,19 @@ def wireSdlJarForVariant = { variant ->
     }
 }
 
+def licenseFile = file('../../LICENSE')
+if (!licenseFile.exists()) {
+    throw new GradleException("License file '$licenseFile' not found") // A Copy task skips a missing source without an error.
+}
+def licenseAssetsDir = "$buildDir/generated/licenseAssets"
+def copyLicense = tasks.register('copyLicense', Copy) {
+    from licenseFile
+    into licenseAssetsDir
+}
+tasks.named('preBuild') {
+    dependsOn copyLicense
+}
+
 android {
     def keyStorePath = System.getenv("SIGNING_KEYSTORE") ?: "keystore.jks"
     def keyStoreFile = file(keyStorePath)
@@ -94,6 +107,7 @@ android {
         abortOnError false
     }
     namespace 'org.openenroth.game'
+    sourceSets.main.assets.srcDir licenseAssetsDir
     applicationVariants.all { variant ->
         tasks["merge${variant.name.capitalize()}Assets"]
             .dependsOn("externalNativeBuild${variant.name.capitalize()}")
