@@ -157,11 +157,8 @@ RUN ARCH=$(dpkg --print-architecture) && \
   apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # On arm64, install the x86-64 glibc and zlib. Google ships the NDK, the SDK build tools and aapt2 for x86-64 only, so
-# they run under the host's x86-64 emulation (Rosetta on Docker Desktop) and need these. Older ubuntu:26.04 images
-# fetch arm64 packages from ports.ubuntu.com, which has no amd64 ones. The sed points them at archive.ubuntu.com, which
-# has both.
+# they run under the host's x86-64 emulation (Rosetta on Docker Desktop) and need these.
 RUN if [ "$(dpkg --print-architecture)" = arm64 ]; then \
-    sed -i 's|http://ports.ubuntu.com/ubuntu-ports/|http://archive.ubuntu.com/ubuntu/|' /etc/apt/sources.list.d/ubuntu.sources && \
     dpkg --add-architecture amd64 && \
     apt-get update && apt-get install -y --no-install-recommends libc6:amd64 zlib1g:amd64 && \
     apt-get clean && rm -rf /var/lib/apt/lists/*; \
