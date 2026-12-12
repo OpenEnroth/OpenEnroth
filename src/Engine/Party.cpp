@@ -232,7 +232,7 @@ Character *Party::readyCharacter() {
 
 //----- (0049370F) --------------------------------------------------------
 void Party::switchToNextActiveCharacter() {
-    if (pParty->bTurnBasedModeOn) {
+    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_ATTACK) {
         Character *ready = readyCharacter();
         _activeCharacterIndex = ready ? ready->characterIndex() : -1;
         return;
@@ -241,6 +241,11 @@ void Party::switchToNextActiveCharacter() {
     // avoid switching away from char that can act
     if (hasActiveCharacter() && activeCharacter().isReady())
         return;
+
+    if (pParty->bTurnBasedModeOn) {
+        _activeCharacterIndex = -1;
+        return;
+    }
 
     if (playerAlreadyPicked[0] && playerAlreadyPicked[1] &&
         playerAlreadyPicked[2] && playerAlreadyPicked[3])
