@@ -26,7 +26,8 @@ endfunction()
 
 # Fails the configuration if a submodule under thirdparty has no notice registered with its URL.
 #
-# The arguments are the paths, relative to thirdparty, of the submodules that never end up in a shipped binary.
+# The arguments are the paths, relative to thirdparty, of the submodules that need no notice, either because nothing
+# of theirs ships or because their license asks for none.
 function(check_submodule_notices)
     get_property(NAMES GLOBAL PROPERTY OE_NOTICE_NAMES)
     set(URLS)
