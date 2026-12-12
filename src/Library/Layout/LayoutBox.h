@@ -1,0 +1,189 @@
+#pragma once
+
+#include <cstddef>
+#include <span>
+#include <vector>
+
+#include "Library/Geometry/Rect.h"
+#include "Library/Geometry/Size.h"
+
+/**
+ * Width or height that a box reports as its maximum when it can grow without limit. No box reports a size above it.
+ * It's far enough below the largest `int` that a hundred of them add up without overflowing.
+ */
+inline constexpr int MAX_LAYOUT_SIZE = 1 << 24;
+
+/**
+ * Node of a layout tree. A box reports how small and how large it can be. A parent box reads that from its children
+ * and gives each of them a rectangle inside itself.
+ *
+ * Boxes don't own each other. Whoever creates a box owns it, and a box takes itself out of the tree when it's
+ * destroyed.
+ */
+class LayoutBox {
+ public:
+    LayoutBox() = default;
+    virtual ~LayoutBox();
+
+    LayoutBox(const LayoutBox &) = delete;
+    LayoutBox &operator=(const LayoutBox &) = delete;
+
+    [[nodiscard]] LayoutBox *parent() const {
+        return _parent;
+    }
+
+    /**
+     * @return                          Child boxes, in the order they were added.
+     */
+    [[nodiscard]] std::span<LayoutBox *const> children() const {
+        return _children;
+    }
+
+    /**
+     * Takes a child out of this box, without destroying it.
+     *
+     * @param child                     Child to remove. Must be one of `children()`.
+     */
+    void removeChild(LayoutBox *child);
+
+    /**
+     * @return                          Pointer set with `setData()`, null by default. Layout code never reads it,
+     *                                  it leads from a box back to the object that uses the box.
+     */
+    [[nodiscard]] void *data() const {
+        return _data;
+    }
+
+    void setData(void *data) {
+        _data = data;
+    }
+
+    [[nodiscard]] bool isVisible() const {
+        return _visible;
+    }
+
+    /**
+     * Shows or hides this box. A hidden box takes no space in its parent, and its parent doesn't lay it out.
+     *
+     * @param visible                   Whether the box should be visible.
+     */
+    void setVisible(bool visible);
+
+    [[nodiscard]] Sizei minSize() const {
+        return sizes().min;
+    }
+
+    /**
+     * @return                          Largest size this box can take, never below `minSize()`. A component is
+     *                                  `MAX_LAYOUT_SIZE` when there's no limit.
+     */
+    [[nodiscard]] Sizei maxSize() const {
+        return sizes().max;
+    }
+
+    /**
+     * @return                          Whether the height this box needs depends on its width, as it does for
+     *                                  wrapped text.
+     */
+    [[nodiscard]] virtual bool hasHeightForWidth() const;
+
+    /**
+     * @param width                     Width to get the height for, zero or more.
+     * @return                          Height this box needs at the given width, never outside the heights of
+     *                                  `minSize()` and `maxSize()`. For a box without height for width that's the
+     *                                  height of `minSize()`.
+     */
+    [[nodiscard]] int heightForWidth(int width) const;
+
+    /**
+     * @return                          Rectangle this box got in the last `layout()` call, in the coordinates of
+     *                                  its parent. Empty before the first call.
+     */
+    [[nodiscard]] const Recti &geometry() const {
+        return _geometry;
+    }
+
+    /**
+     * Places this box, and then its visible children inside it. A parent box calls this for its children, so
+     * outside code only calls it for the root of a tree.
+     *
+     * @param geometry                  Rectangle for this box, in the coordinates of its parent. It's taken as
+     *                                  is, even when `minSize()` and `maxSize()` don't allow it.
+     */
+    void layout(const Recti &geometry);
+
+    /**
+     * @return                          Whether this box or a box inside it has changed since it was last laid
+     *                                  out.
+     */
+    [[nodiscard]] bool isDirty() const {
+        return _dirty;
+    }
+
+    /**
+     * Marks this box and every box above it as changed. The setters of the box classes call this themselves.
+     * Outside code needs it when what a box reports changes in another way, like the result of a height for width
+     * function.
+     */
+    void invalidate();
+
+    /**
+     * Lays this box out again in its current geometry if it's dirty. This is for the root of a tree.
+     */
+    void polish();
+
+ protected:
+    struct Sizes {
+        Sizei min;
+        Sizei max;
+    };
+
+    /**
+     * @return                          Sizes of this box, as they follow from its settings and from its visible
+     *                                  children. Neither can be negative. `max` can be below `min`, and both can
+     *                                  be above `MAX_LAYOUT_SIZE`, the caller fixes that up.
+     */
+    [[nodiscard]] virtual Sizes calculateSizes() const = 0;
+
+    /**
+     * @param width                     Width to get the height for, zero or more.
+     * @return                          Height this box needs at the given width. It can be outside the heights of
+     *                                  `minSize()` and `maxSize()`, the caller fixes that up.
+     */
+    [[nodiscard]] virtual int calculateHeightForWidth(int width) const;
+
+    /**
+     * Gives every visible child its rectangle inside `geometry()` by calling `layout()` on it.
+     */
+    virtual void layoutChildren() {}
+
+    /**
+     * Lets a derived class drop what it stores for a child. `removeChild()` calls this once the child is out of
+     * `children()`. That can be from the destructor of the child, so a layout that owns children as members has to
+     * declare them after the data that this function touches.
+     *
+     * @param index                     Index that the child had in `children()`.
+     */
+    virtual void childRemoved(size_t index) {}
+
+    /**
+     * Adds a box at the end of `children()`.
+     *
+     * @param child                     Box to add. Must have no parent, and must not be this box or a box above
+     *                                  it.
+     */
+    void appendChild(LayoutBox *child);
+
+ private:
+    [[nodiscard]] const Sizes &sizes() const;
+
+ private:
+    LayoutBox *_parent = nullptr;
+    std::vector<LayoutBox *> _children;
+    void *_data = nullptr;
+    bool _visible = true;
+    bool _dirty = true;
+    Recti _geometry;
+    mutable Sizes _sizes;
+    mutable bool _sizesValid = false;
+};
