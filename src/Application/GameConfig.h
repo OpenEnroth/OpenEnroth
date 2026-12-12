@@ -470,6 +470,10 @@ class GameConfig : public Config {
 
         Bool VSync = {this, "vsync", false, "Enable synchronization of framerate with monitor vertical refresh rate."};
 
+        Bool NewUi = {this, "new_ui", false,
+            "Draw the screens that have been ported to the resizable interface with it. The other screens are always "
+            "drawn at 640x480 scaled up to fit the window."};
+
         Float Saturation = {this, "saturation", 0.65f, "Colour saturation multiplier for textures and palettes"};
         Float Lightness = {this, "lightness", 1.1f, "Colour lightness multiplier for textures and palettes"};
 

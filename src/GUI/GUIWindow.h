@@ -35,6 +35,7 @@ class Mouse;
 
 class GUIFont;
 class GUIButton;
+class Gui;
 class GUIWindow_House;
 class GUIWindow_Chest;
 class GUIWindow_MessageScroll;
@@ -72,6 +73,14 @@ class GUIWindow {
                             std::vector<std::shared_ptr<GraphicsImage>> textures = {});
 
     void CreateCharacterButtons();
+
+    /**
+     * @return                          Widget tree of this window in the resizable interface, or null for a window
+     *                                  that only has the vanilla layout.
+     */
+    virtual Gui *gui() {
+        return nullptr;
+    }
 
     bool Contains(unsigned int x, unsigned int y);
 

@@ -41,6 +41,7 @@
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/UI/UIChest.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
@@ -401,6 +402,8 @@ void GUIWindow::CreateCharacterButtons() {
 }
 
 bool GUIWindow::Contains(unsigned int x, unsigned int y) {
+    if (Gui *gui = this->gui(); gui && gui == Gui::active())
+        return gui->root().geometry().contains(Pointi(x, y)); // The tree fills the interface.
     return frameRect.contains(Pointi(x, y));
 }
 

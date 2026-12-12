@@ -1,0 +1,39 @@
+#pragma once
+
+#include <functional>
+#include <memory>
+
+#include "Library/Image/Image.h"
+
+#include "Widget.h"
+
+class GraphicsImage;
+
+/**
+ * Image made for the size the widget gets, for frame art that has to grow. The image is made again only when the size
+ * changes. The limits of the box are left to the owner.
+ */
+class ComposedPicture : public Widget {
+ public:
+    using Composer = std::function<RgbaImage(Sizei size)>;
+
+    ComposedPicture();
+    explicit ComposedPicture(Composer composer);
+    virtual ~ComposedPicture() override;
+
+    /**
+     * @param composer                  Function that makes the image for a size. Its result must have that size.
+     */
+    void setComposer(Composer composer);
+
+    /**
+     * Drops the cached image, for when what the composer draws from has changed.
+     */
+    void recompose();
+
+    virtual void paint() override;
+
+ private:
+    Composer _composer;
+    std::unique_ptr<GraphicsImage> _image;
+};

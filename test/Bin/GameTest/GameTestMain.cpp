@@ -1,8 +1,10 @@
 #include <gtest/gtest.h>
 
+#include "Application/GameConfig.h"
 #include "Application/Startup/GameStarter.h"
 
 #include "Engine/Components/Control/EngineController.h"
+#include "Engine/Engine.h"
 
 #include "Testing/Extensions/GoogleTestHelp.h"
 #include "Testing/Game/GameTest.h"
@@ -35,6 +37,9 @@ int platformMain(int argc, char **argv) {
 
         int exitCode = 0;
         starter.runInstrumented([&] (EngineController *game) {
+            if (opts.newUi)
+                engine->config->graphics.NewUi.setValue(true);
+
             NativeFileSystem tfs(opts.testPath);
             TestController test(game, &tfs, opts.speed);
             GameTest::init(game, &test);

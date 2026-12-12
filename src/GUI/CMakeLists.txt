@@ -6,7 +6,8 @@ set(GUI_SOURCES
         GUIFont.cpp
         GUIProgressBar.cpp
         GUIMessageQueue.cpp
-        GUIWindow.cpp)
+        GUIWindow.cpp
+        UiPresentation.cpp)
 
 set(GUI_HEADERS
         GUIButton.h
@@ -15,12 +16,14 @@ set(GUI_HEADERS
         GUIFont.h
         GUIProgressBar.h
         GUIMessageQueue.h
-        GUIWindow.h)
+        GUIWindow.h
+        UiPresentation.h)
 
 add_library(gui STATIC ${GUI_SOURCES} ${GUI_HEADERS})
 target_check_style(gui)
 
-target_link_libraries(gui PUBLIC gui_ui engine utility)
+target_link_libraries(gui PUBLIC gui_ui gui_widgets engine utility)
 
 add_subdirectory(UI)
+add_subdirectory(Widgets)
 add_subdirectory(Overlay)

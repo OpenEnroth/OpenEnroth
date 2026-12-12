@@ -80,6 +80,7 @@
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIPopup.h"
 #include "GUI/UI/UIMessageScroll.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/Overlay/OverlaySystem.h"
 
@@ -191,6 +192,7 @@ void Engine::drawHUD() {
 
 //----- (0044103C) --------------------------------------------------------
 void Engine::Draw() {
+    updateUiPresentation();
     drawWorld();
     drawHUD();
     render->flushAndScale();
