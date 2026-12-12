@@ -411,11 +411,6 @@ bool isBodyTypeInParty(BodyType bodyType);
 int CharacterCreation_GetUnspentAttributePointCount();
 
 /**
- * @offset 0x49387A
- */
-int cycleCharacter(bool backwards);
-
-/**
  * Uses the item the party holds on a character. This covers drinking potions, reading spell scrolls and books, and
  * so on. A potion is handed over by whoever can act right now, see `Party::readyCharacter()`.
  *
