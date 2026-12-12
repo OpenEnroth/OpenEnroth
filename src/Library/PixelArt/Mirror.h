@@ -25,12 +25,12 @@ struct MirrorSymmetry {
 /**
  * Finds the mirror line a drawing is drawn around. For a `w` by `h` image, vertical lines with `k` in `[w / 2, 2w)`,
  * horizontal ones with `k` in `[h / 2, 2h)`, rising diagonals with `k` in `[0, w + h)` and falling ones with `k` in
- * `[-h, w)` are tried. The one whose mirror images miss the fewest pixels wins, the first one in that order on a tie.
+ * `[-h, w)` are tried. The one with the lowest `MirrorSymmetry::mismatch` wins, the first one in that order on a tie.
  *
- * @param shape                     The drawing's filled shape.
- * @param lines                     The drawing's lines, same size as `shape`.
- * @param tolerance                 Largest mismatch the result may have.
- * @return                          The mirror line, or `std::nullopt` if the best one misses more than `tolerance`.
+ * @param shape                         The drawing's filled shape.
+ * @param lines                         The drawing's lines, same size as `shape`.
+ * @param tolerance                     Largest mismatch the result may have.
+ * @return                              The mirror line, or `std::nullopt` if the best one misses more than `tolerance`.
  */
 std::optional<MirrorSymmetry> findMirrorSymmetry(ImageView<bool> shape, ImageView<bool> lines, double tolerance = 0.1);
 
@@ -40,9 +40,9 @@ std::optional<MirrorSymmetry> findMirrorSymmetry(ImageView<bool> shape, ImageVie
  * for a vertical line, the top one for a horizontal line, the top left one for a rising diagonal and the top right
  * one for a falling diagonal.
  *
- * @param mask                      Mask to mirror.
- * @param axis                      Kind of mirror line.
- * @param k                         Position of the mirror line, see `MirrorAxis`.
- * @return                          Mirrored mask.
+ * @param mask                          Mask to mirror.
+ * @param axis                          Kind of mirror line.
+ * @param k                             Position of the mirror line, see `MirrorAxis`.
+ * @return                              Mirrored mask.
  */
 Image<bool> mirrorMask(ImageView<bool> mask, MirrorAxis axis, int k);

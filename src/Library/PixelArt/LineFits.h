@@ -23,11 +23,11 @@ struct PixelLineFit {
  * it inside the square window around it. The collection doesn't pass through junctions, and leaves them out of the
  * fit when the branch has three pixels without them, as a junction off the line would tilt the fit.
  *
- * @param line                      One pixel line drawing.
- * @param radius                    Half the window's side, the window being `2 * radius + 1` pixels wide.
- * @param tolerance                 Largest distance a pixel center may have from the line.
- * @return                          The fits of the pixels whose window holds three pixels or more within tolerance
- *                                  of one line.
+ * @param line                          One pixel line drawing.
+ * @param radius                        Half the window's side, the window being `2 * radius + 1` pixels wide.
+ * @param tolerance                     Largest distance a pixel center may have from the line.
+ * @return                              The fits of the pixels whose window holds three pixels or more within tolerance
+ *                                      of one line.
  */
 std::vector<PixelLineFit> localLineFits(ImageView<bool> line, int radius, double tolerance);
 
@@ -36,9 +36,9 @@ std::vector<PixelLineFit> localLineFits(ImageView<bool> line, int radius, double
  * each pixel a run is grown one pixel at a time, first to one side and then to the other, while its pixel centers
  * stay within tolerance of a line. Both orders are tried, so a pixel at a corner gets the line on each side of it.
  *
- * @param line                      One pixel line drawing.
- * @param maxLength                 Longest run, in pixels.
- * @param tolerance                 Largest distance a pixel center may have from the line.
- * @return                          The fits of the runs three pixels long or longer, one per distinct run and pixel.
+ * @param line                          One pixel line drawing.
+ * @param maxLength                     Longest run, in pixels.
+ * @param tolerance                     Largest distance a pixel center may have from the line.
+ * @return                              The fits of the runs of three pixels or more, one per distinct run and pixel.
  */
 std::vector<PixelLineFit> runLineFits(ImageView<bool> line, int maxLength, double tolerance);

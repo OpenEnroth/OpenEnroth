@@ -19,16 +19,16 @@ struct CircleFit {
 /**
  * Least squares line through points, the principal axis of their covariance.
  *
- * @param points                    Points to fit, at least two.
- * @return                          The fitted line.
+ * @param points                        Points to fit, at least two.
+ * @return                              The fitted line.
  */
 LineFit fitLine(std::span<const Vec2d> points);
 
 /**
- * Least squares circle through points, the one minimizing the algebraic distance
- * `(x - cx)^2 + (y - cy)^2 - r^2` summed over the points.
+ * Least squares circle through points, the one minimizing the algebraic distance `(x - cx)^2 + (y - cy)^2 - r^2`
+ * squared and summed over the points.
  *
- * @param points                    Points to fit, at least three and not all on one line.
- * @return                          The fitted circle.
+ * @param points                        Points to fit, at least three and not all on one line.
+ * @return                              The fitted circle.
  */
 CircleFit fitCircle(std::span<const Vec2d> points);

@@ -11,18 +11,18 @@ UNIT_TEST(Mirror, Vertical) {
     Image<bool> mask = maskFromArt({
         "#....##",
         ".#..#..",
-        "..#....",
+        "..##...",
     });
 
     EXPECT_EQ(artFromMask(mirrorMask(mask, MIRROR_AXIS_VERTICAL, 6)), art({
         "#.....#",
         ".#...#.",
-        "..#.#..",
+        "..###..",
     }));
 }
 
 UNIT_TEST(Mirror, BetweenColumns) {
-    // An odd k puts the mirror line between two columns.
+    // An odd k should put the mirror line between two columns.
     Image<bool> mask = maskFromArt({
         "##..",
         ".#..",
@@ -35,7 +35,7 @@ UNIT_TEST(Mirror, BetweenColumns) {
 }
 
 UNIT_TEST(Mirror, Diagonals) {
-    // A rising diagonal keeps the top left side, a falling one the top right side.
+    // A rising diagonal should keep the top left side, a falling one the top right side.
     Image<bool> mask = maskFromArt({
         "##.",
         "#..",

@@ -47,17 +47,17 @@ UNIT_TEST(Slopes, PlacementClosesWithExactSlopes) {
 }
 
 UNIT_TEST(Slopes, PlacementOfAnEdgeOffSlope) {
-    // An edge that isn't snapped should run straight to the pixel nearest its ideal end.
-    std::vector<Vec2d> ideal = {{0, 0}, {5, 0}, {1.9, 3.1}};
-    std::vector<SlopeSnap> edges = {{{1, 0}, true}, {{-1, 1}, false}, {{-2, -3}, true}};
+    // An edge that isn't snapped should run straight to the pixel nearest its ideal end, off its slope.
+    std::vector<Vec2d> ideal = {{0, 0}, {5, 0}, {1.9, 2.1}};
+    std::vector<SlopeSnap> edges = {{{1, 0}, true}, {{-1, 1}, false}, {{-1, -1}, true}};
 
     std::optional<std::vector<Pointi>> placed = placeOnSlopes(ideal, edges);
     ASSERT_TRUE(placed);
-    EXPECT_EQ(*placed, std::vector<Pointi>({{0, 0}, {5, 0}, {2, 3}}));
+    EXPECT_EQ(*placed, std::vector<Pointi>({{0, 0}, {5, 0}, {2, 2}}));
 }
 
 UNIT_TEST(Slopes, PlacementThatCantClose) {
-    // Edges that all run the same way can't close a polygon.
+    // Placement should fail for edges that all run the same way, as they can't close a polygon.
     std::vector<Vec2d> ideal = {{0, 0}, {3, 0}, {3, 3}, {0, 3}};
     std::vector<SlopeSnap> edges = {{{1, 0}, true}, {{1, 0}, true}, {{1, 0}, true}, {{1, 0}, true}};
 

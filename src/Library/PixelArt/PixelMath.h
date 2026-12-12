@@ -4,9 +4,9 @@
 #include <numbers>
 
 /**
- * @param value                     Value to round.
- * @return                          `value` rounded to the nearest integer, halves to the even one, so that `2.5`
- *                                  rounds to `2` and `3.5` to `4`.
+ * @param value                         Value to round.
+ * @return                              `value` rounded to the nearest integer, halves to the even one, so that `2.5`
+ *                                      rounds to `2` and `3.5` to `4`.
  */
 [[nodiscard]] inline int roundHalfEven(double value) {
     return static_cast<int>(std::nearbyint(value));
@@ -21,9 +21,9 @@
 }
 
 /**
- * @param value                     Dividend.
- * @param divisor                   Divisor.
- * @return                          Remainder of floored division, with the sign of `divisor`.
+ * @param value                         Dividend.
+ * @param divisor                       Divisor.
+ * @return                              Remainder of floored division, with the sign of `divisor`.
  */
 [[nodiscard]] inline double floorMod(double value, double divisor) {
     double result = std::fmod(value, divisor);

@@ -85,7 +85,7 @@ static int componentCount(const std::array<bool, 9> &cells) {
     return groups;
 }
 
-static bool isEnd(const std::array<bool, 9> &cells) {
+static bool hasOneNeighborRun(const std::array<bool, 9> &cells) {
     static constexpr std::array<int, 8> ring = {1, 2, 5, 8, 7, 6, 3, 0}; // Clockwise from north.
     int runs = 0;
     for (int k = 0; k < 8; k++)
@@ -101,12 +101,11 @@ enum class LineEnds {
 using enum LineEnds;
 
 static bool isRemovable(const std::array<bool, 9> &cells, LineEnds ends) {
+    assert(!(cells[1] && cells[3] && cells[5] && cells[7]));
     int count = static_cast<int>(std::ranges::count(cells, true));
     if (count < 2 || componentCount(cells) != 1)
         return false;
-    if (cells[1] && cells[3] && cells[5] && cells[7])
-        return false; // An inner pixel, removing it would make a hole.
-    if (ends == LINE_ENDS_KEPT && count <= 3 && isEnd(cells))
+    if (ends == LINE_ENDS_KEPT && count <= 3 && hasOneNeighborRun(cells))
         return false;
     return true;
 }

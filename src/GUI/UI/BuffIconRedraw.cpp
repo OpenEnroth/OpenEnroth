@@ -308,10 +308,10 @@ static Drawing withEnclosedInterior(Image<bool> outline, Vec2d offset) {
  * straight lines fitted to the 1x art around each pixel: the box fit in a 5x5 window where it holds, and the straight
  * runs along the line where it doesn't, at corners and zigzags.
  *
- * @param art                       The icon.
- * @param canvas                    The output canvas.
- * @param options                   Whether the art is thinned first, and the part made symmetric.
- * @return                          The drawing.
+ * @param art                           The icon.
+ * @param canvas                        The output canvas.
+ * @param options                       Whether the art is thinned first, and the part made symmetric.
+ * @return                              The drawing.
  */
 static Drawing drawLocalFit(const IconArt &art, const Canvas &canvas, const LocalFitOptions &options) {
     static constexpr int boxRadius = 2;
@@ -436,18 +436,11 @@ static Drawing drawLocalFit(const IconArt &art, const Canvas &canvas, const Loca
 }
 
 /**
- * The outline of a lightning bolt as horizontal lines and slants in the bolt's direction, from lower left to upper
- * right. The loop of pixel edges goes down one side of the bolt and up the other. A slant steps left while going down
- * and right while going up, so a horizontal step the other way is a zig: each run of those is a horizontal line at
- * the row of its longest run of horizontal steps, and the one pixel turn at the zig's point goes with it. Each
- * stretch between zigs, or between a zig and the place where the loop turns from going down to going up, is a slant
- * on the nearest regular slope that runs the bolt's way. Two slants that only meet far past a flat end get a
- * horizontal line across the end.
+ * The outline of a lightning bolt as horizontal lines and slants that run the bolt's way, lower left to upper right.
  *
- * @param shape                     The bolt's shape.
- * @param[out] slopes               The slope of each edge.
- * @return                          The vertices, through the centers of the outline pixels, where neighboring lines
- *                                  meet.
+ * @param shape                         The bolt's shape.
+ * @param[out] slopes                   The slope of each edge.
+ * @return                              The vertices where neighboring lines through the outline pixel centers meet.
  */
 static std::vector<Vec2d> boltOutline(ImageView<bool> shape, std::vector<SlopeSnap> *slopes) {
     enum class LineKind { LINE_KIND_SLANT, LINE_KIND_ZIG, LINE_KIND_END };
@@ -481,7 +474,7 @@ static std::vector<Vec2d> boltOutline(ImageView<bool> shape, std::vector<SlopeSn
         context[k] = last;
     }
 
-    // Start where the loop turns from going down to going up, or back.
+    // The loop goes down one side of the bolt and up the other. Start where it turns from one to the other.
     int start = 0;
     while (start < n && context[start] == context[(start + n - 1) % n])
         start++;
@@ -495,7 +488,7 @@ static std::vector<Vec2d> boltOutline(ImageView<bool> shape, std::vector<SlopeSn
         int k = (start + i) % n;
         std::optional<LineKind> kind;
         if (!vertical[k])
-            kind = sign(steps[k].x) * context[k] < 0 ? LINE_KIND_SLANT : LINE_KIND_ZIG;
+            kind = sign(steps[k].x) * context[k] < 0 ? LINE_KIND_SLANT : LINE_KIND_ZIG; // A slant steps left going down and right going up.
         bool turned = !groups.empty() && context[k] != context[groups.back().steps.back()];
         if (groups.empty() || turned || (kind && *kind != groups.back().kind)) {
             groups.push_back({kind.value_or(LINE_KIND_SLANT), {k}});
@@ -513,7 +506,7 @@ static std::vector<Vec2d> boltOutline(ImageView<bool> shape, std::vector<SlopeSn
 
     std::vector<Pointi> allowed;
     for (Pointi slope : regularSlopes())
-        if (slope.y != 0 && slope.x * slope.y < 0)
+        if (slope.y != 0 && slope.x * slope.y < 0) // From lower left to upper right, the bolt's way.
             allowed.push_back(slope);
 
     std::vector<Line> lines;
@@ -561,7 +554,7 @@ static std::vector<Vec2d> boltOutline(ImageView<bool> shape, std::vector<SlopeSn
         if (a.kind == LINE_KIND_SLANT && b.kind == LINE_KIND_SLANT) {
             std::optional<Vec2d> x = intersectLines(a.point, a.point + a.direction, b.point, b.point + b.direction);
             double endY = a.direction.y > 0 ? maxY : minY;
-            if (!x || std::abs(x->y - endY) > 2.5)
+            if (!x || std::abs(x->y - endY) > 2.5) // The slants only meet far past a flat end, a horizontal line goes across it.
                 full.push_back({Vec2d(0.0, endY), Vec2d(-sign(a.direction.y), 0.0), LINE_KIND_END});
         }
         full.push_back(b);
@@ -593,9 +586,9 @@ static Drawing drawPolygon(const Canvas &canvas, std::span<const Pointi> vertice
 }
 
 /**
- * @param canvas                    The output canvas.
- * @param vertices                  Points in icon pixels.
- * @return                          The points on the canvas, in units where a whole number is a pixel center.
+ * @param canvas                        The output canvas.
+ * @param vertices                      Points in icon pixels.
+ * @return                              The points on the canvas, in units where a whole number is a pixel center.
  */
 static std::vector<Vec2d> idealVertices(const Canvas &canvas, std::span<const Vec2d> vertices) {
     std::vector<Vec2d> result;
@@ -617,9 +610,9 @@ static Drawing drawBolt(const IconArt &art, const Canvas &canvas) {
  * snapped to a regular slope with its corners on whole pixels, and the lines inside as straight segments between the
  * corners of their own traces.
  *
- * @param art                       The icon.
- * @param canvas                    The output canvas.
- * @return                          The drawing.
+ * @param art                           The icon.
+ * @param canvas                        The output canvas.
+ * @return                              The drawing.
  */
 static Drawing drawStraight(const IconArt &art, const Canvas &canvas) {
     static constexpr double outlineEpsilon = 1.0;
@@ -690,9 +683,9 @@ static Drawing drawStraight(const IconArt &art, const Canvas &canvas) {
  * A drop: a circle fitted to the lower part of the outline, a point on the axis at the top, and the two lines from
  * the point that touch the circle.
  *
- * @param art                       The icon.
- * @param canvas                    The output canvas.
- * @return                          The drawing.
+ * @param art                           The icon.
+ * @param canvas                        The output canvas.
+ * @return                              The drawing.
  */
 static Drawing drawDrop(const IconArt &art, const Canvas &canvas) {
     static constexpr double lowerShare = 0.45;
@@ -729,9 +722,9 @@ static Drawing drawDrop(const IconArt &art, const Canvas &canvas) {
  * A sun: a disc with five rays, each ray a triangle standing on the disc, the first one straight up. The disc is
  * fitted to the outline pixels around the middle, the rays reach as far as the icon does.
  *
- * @param art                       The icon.
- * @param canvas                    The output canvas.
- * @return                          The drawing.
+ * @param art                           The icon.
+ * @param canvas                        The output canvas.
+ * @return                              The drawing.
  */
 static Drawing drawSun(const IconArt &art, const Canvas &canvas) {
     static constexpr double discInner = 3.0;
@@ -791,9 +784,9 @@ static Drawing drawSun(const IconArt &art, const Canvas &canvas) {
 /**
  * A pentagram in a circle: the circle fitted to the outline, and the star's points on the circle.
  *
- * @param art                       The icon.
- * @param canvas                    The output canvas.
- * @return                          The drawing.
+ * @param art                           The icon.
+ * @param canvas                        The output canvas.
+ * @return                              The drawing.
  */
 static Drawing drawPentagram(const IconArt &art, const Canvas &canvas) {
     CircleFit fit = fitCircle(rimCenters(art.shape()));
@@ -816,11 +809,12 @@ static Drawing drawPentagram(const IconArt &art, const Canvas &canvas) {
 
 /**
  * A Greek cross: the bounding box and the arm thickness are measured on the icon, then rounded at the output scale
- * to sizes of one parity, so that the cross is centered on a pixel and mirrors exactly about both axes.
+ * to a width of the vertical arm's parity and a height of the horizontal arm's parity, so that the cross mirrors
+ * exactly about both axes.
  *
- * @param art                       The icon.
- * @param canvas                    The output canvas.
- * @return                          The drawing.
+ * @param art                           The icon.
+ * @param canvas                        The output canvas.
+ * @return                              The drawing.
  */
 static Drawing drawCross(const IconArt &art, const Canvas &canvas) {
     Image<bool> shape = art.shape();
@@ -897,9 +891,9 @@ static Drawing drawCross(const IconArt &art, const Canvas &canvas) {
  * the icon, and the output pixels inside are those whose distance from the axis is within the scaled half-width,
  * which makes every edge an exact 45 degree line.
  *
- * @param art                       The icon.
- * @param canvas                    The output canvas.
- * @return                          The drawing.
+ * @param art                           The icon.
+ * @param canvas                        The output canvas.
+ * @return                              The drawing.
  */
 static Drawing drawSword(const IconArt &art, const Canvas &canvas) {
     Image<bool> shape = art.shape();
@@ -954,9 +948,9 @@ static Drawing drawSword(const IconArt &art, const Canvas &canvas) {
  * bottom, and the band as two 45 degree lines with the art's gap between them. The sizes are measured on the icon
  * and rounded so that the outline mirrors exactly.
  *
- * @param art                       The icon.
- * @param canvas                    The output canvas.
- * @return                          The drawing.
+ * @param art                           The icon.
+ * @param canvas                        The output canvas.
+ * @return                              The drawing.
  */
 static Drawing drawShield(const IconArt &art, const Canvas &canvas) {
     Image<bool> shape = art.shape();
@@ -1022,10 +1016,10 @@ static Drawing drawShield(const IconArt &art, const Canvas &canvas) {
  * Resamples the icon's gradient onto the canvas. The fill's indices are extended over the outline and the outside
  * first, so the gradient runs on smoothly up to wherever the redrawn outline lands.
  *
- * @param art                       The icon.
- * @param canvas                    The output canvas.
- * @param offset                    Shift of the drawing against the canvas grid, in output pixels.
- * @return                          The gradient index of every canvas pixel.
+ * @param art                           The icon.
+ * @param canvas                        The output canvas.
+ * @param offset                        Shift of the drawing against the canvas grid, in output pixels.
+ * @return                              The gradient index of every canvas pixel.
  */
 static GrayscaleImage sampleIndex(const IconArt &art, const Canvas &canvas, Vec2d offset) {
     Image<double> field = Image<double>::uninitialized(art.pixels.size());
@@ -1056,7 +1050,7 @@ RedrawnBuffIcon redrawBuffIcon(int iconIndex, const BuffIconSource &source, Rgba
     Drawing drawing;
     switch (redrawMethods[iconIndex]) {
     case REDRAW_METHOD_LOCAL_FIT: drawing = drawLocalFit(art, canvas, {}); break;
-    // The skull's teeth are drawn two pixels wide, thinning would merge them. The skull is symmetric, its flames aren't.
+    // The skull's teeth are two pixels wide, thinning would merge them. The skull is symmetric, its flames aren't.
     case REDRAW_METHOD_SKULL: drawing = drawLocalFit(art, canvas, {.thinSource = false, .mirror = MirrorBox(21, Recti(5, 7, 12, 14))}); break;
     case REDRAW_METHOD_BOLT: drawing = drawBolt(art, canvas); break;
     case REDRAW_METHOD_STRAIGHT: drawing = drawStraight(art, canvas); break;

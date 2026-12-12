@@ -5,17 +5,24 @@
 #include "MaskArt.h"
 
 UNIT_TEST(Field, ExtendRingByRing) {
-    // Each ring should take the mean of its known neighbors, the next ring building on it.
-    Image<double> field = Image<double>::solid(0.0, 4, 1);
-    field[0][0] = 10;
-    field[0][1] = 20;
-    Image<bool> known = maskFromArt({"##.."});
+    // Each ring should average the neighbors known before it, not its own cells, and the next ring builds on it.
+    Image<double> field = Image<double>::solid(0.0, 3, 3);
+    field[0][0] = 0;
+    field[0][2] = 12;
+    Image<bool> known = maskFromArt({
+        "#.#",
+        "...",
+        "...",
+    });
 
     Image<double> extended = extendField(field, known);
-    EXPECT_EQ(extended[0][0], 10);
-    EXPECT_EQ(extended[0][1], 20);
-    EXPECT_EQ(extended[0][2], 20);
-    EXPECT_EQ(extended[0][3], 20);
+    EXPECT_EQ(extended[0][1], 6);
+    EXPECT_EQ(extended[1][0], 0);
+    EXPECT_EQ(extended[1][1], 6);
+    EXPECT_EQ(extended[1][2], 12);
+    EXPECT_EQ(extended[2][0], 3);
+    EXPECT_EQ(extended[2][1], 6);
+    EXPECT_EQ(extended[2][2], 9);
 }
 
 UNIT_TEST(Field, ExtendMean) {
@@ -37,7 +44,7 @@ UNIT_TEST(Field, ExtendMean) {
 }
 
 UNIT_TEST(Field, ExtendNothingKnown) {
-    // With nothing known there is nothing to extend, and the field is zero.
+    // With nothing known the extended field should be zero.
     Image<double> field = Image<double>::solid(5.0, 2, 2);
     Image<bool> known = maskFromArt({"..", ".."});
 

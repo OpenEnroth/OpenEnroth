@@ -22,8 +22,8 @@ UNIT_TEST(Raster, LineAlongAnAxis) {
 }
 
 UNIT_TEST(Raster, DiagonalHasNoLCorners) {
-    // A 45 degree line should step diagonally, one pixel per row.
-    EXPECT_EQ(linePixels({0.5, 0.5}, {4.5, 4.5}), std::vector<Pointi>({{0, 0}, {1, 1}, {2, 2}, {3, 3}, {4, 4}}));
+    // A 45 degree line that misses the pixel corners should still step diagonally, one pixel per row.
+    EXPECT_EQ(linePixels({0.2, 0.7}, {4.2, 4.7}), std::vector<Pointi>({{0, 0}, {1, 1}, {2, 2}, {3, 3}, {4, 4}}));
 }
 
 UNIT_TEST(Raster, SlopeTwoToOne) {
