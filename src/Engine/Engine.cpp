@@ -1335,6 +1335,8 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
     maybeWakeSoloSurvivor();
     updatePartyDeathState();
     dropFocusFromIncapacitatedCharacter();
+    if (current_screen_type == SCREEN_GAME && pParty->hasActiveCharacter() && !pParty->activeCharacter().isReady())
+        pParty->switchToNextActiveCharacter(); // Other screens can pick a recovering character, and not every way back hands the slot over.
 }
 
 void maybeWakeSoloSurvivor() {
@@ -1661,5 +1663,4 @@ void TeleportToNWCDungeon() {
     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
     startMapTransition(MapDestination(pMapTable->GetMapInfo("nwc.blv"), MAP_START_POINT_PARTY));
     current_screen_type = SCREEN_GAME;
-    pParty->switchToNextActiveCharacter(); // The screen is left without onEscape(), which hands the slot to a ready character.
 }

@@ -565,15 +565,18 @@ GAME_TEST(Issues, Issue3088h) {
 
 GAME_TEST(Issues, Issue3088i) {
     // Tab skipped a recovering character on a chest and on the character screen, where the portraits pick anyone. On
-    // the game screen it should still skip one, as the portraits do.
-    for (ScreenType screen : {SCREEN_CHEST, SCREEN_CHARACTERS, SCREEN_GAME}) {
+    // the game screen it should still skip one, and one who can't act, and with the spell book open it should pick
+    // nobody, as the portraits do.
+    for (ScreenType screen : {SCREEN_CHEST, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_SPELL_BOOK}) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto activeTape = tapes.activeCharacterIndex();
+        auto recoveringTape = charTapes.custom(1, [](const Character &character) { return character.timeToRecovery > 0_ticks; });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         pParty->pCharacters[1].SetRecoveryTime(1000_ticks);
+        pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
         if (screen == SCREEN_CHEST)
             goToTrappedChest(game);
         test.startTaping();
@@ -582,14 +585,48 @@ GAME_TEST(Issues, Issue3088i) {
             game.tick();
         } else if (screen == SCREEN_CHARACTERS) {
             game.pressAndReleaseKey(PlatformKey::KEY_I);
-            game.tick();
+            game.tick(2); // The character screen opens on the next frame.
+        } else if (screen == SCREEN_SPELL_BOOK) {
+            game.pressAndReleaseKey(PlatformKey::KEY_C); // Opens the spell book in the same frame as the Tab below.
         }
         game.pressAndReleaseKey(PlatformKey::KEY_TAB);
         game.tick(2); // Tab's message is handled on the next frame.
 
-        EXPECT_EQ(screenTape.back(), screen);
-        EXPECT_EQ(activeTape, tape(0, screen == SCREEN_GAME ? 2 : 1));
+        if (screen == SCREEN_CHARACTERS) {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS));
+        } else {
+            EXPECT_EQ(screenTape, tape(screen));
+        }
+        if (screen == SCREEN_SPELL_BOOK) {
+            EXPECT_EQ(activeTape, tape(0));
+        } else {
+            EXPECT_EQ(activeTape, tape(0, screen == SCREEN_GAME ? 3 : 1));
+        }
+        EXPECT_EQ(recoveringTape, tape(true));
     }
+}
+
+GAME_TEST(Issues, Issue3088j) {
+    // A recovering character picked at a dungeon's exit prompt stayed active once Escape closed it, and could attack
+    // again. Someone who can act should take the slot.
+    auto screenTape = tapes.screen();
+    auto activeTape = tapes.activeCharacterIndex();
+    auto recoveringTape = charTapes.custom(1, [](const Character &character) { return character.timeToRecovery > 0_ticks; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
+    pParty->pCharacters[1].SetRecoveryTime(1000_ticks);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the exit prompt.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Picks the second character.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
+    EXPECT_EQ(activeTape, tape(0, 1, 0));
+    EXPECT_EQ(recoveringTape, tape(true));
 }
 
 GAME_TEST(Issues, Issue3100a) {
@@ -1074,7 +1111,7 @@ GAME_TEST(Issues, Issue3111l) {
             game.tick();
         } else {
             game.pressAndReleaseKey(PlatformKey::KEY_I);
-            game.tick();
+            game.tick(2); // The character screen opens on the next frame.
         }
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Shows the second character's pack.
         game.tick();
