@@ -67,8 +67,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   mesa-utils \
   ccache \
   linux-perf \
-  valgrind \
-  && apt-get clean && rm -rf /var/lib/apt/lists/*
+  valgrind
 
 # Install fresh CMake (ztd_text requires >= 3.31).
 RUN wget -qO /tmp/cmake.sh "https://github.com/Kitware/CMake/releases/download/v4.3.0/cmake-4.3.0-linux-$(uname -m).sh" && \
@@ -77,8 +76,7 @@ RUN wget -qO /tmp/cmake.sh "https://github.com/Kitware/CMake/releases/download/v
 
 # Install Node.js 22.
 RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
-  apt-get install -y --no-install-recommends nodejs && \
-  apt-get clean && rm -rf /var/lib/apt/lists/*
+  apt-get install -y --no-install-recommends nodejs
 
 ARG USERNAME=ubuntu
 
@@ -142,8 +140,7 @@ RUN pip install --no-cache-dir --break-system-packages "clang-tidy==${CLANG_TIDY
 # Install the JDK for the Android build. The version is also pinned in .github/workflows/build_all.yml, HACKING.md and
 # the Dependencies repo.
 ARG JAVA_VERSION=17
-RUN apt-get update && apt-get install -y --no-install-recommends "openjdk-${JAVA_VERSION}-jdk-headless" && \
-  apt-get clean && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends "openjdk-${JAVA_VERSION}-jdk-headless"
 
 # Install a 32-bit C compiler for luajit's buildvm, which the Android build needs for the armeabi-v7a and x86 targets.
 # On amd64 that's gcc -m32. gcc on arm64 has no -m32, so thirdparty/CMakeLists.txt uses the i686 cross compiler there.
@@ -153,15 +150,13 @@ RUN ARCH=$(dpkg --print-architecture) && \
     arm64) PACKAGES="gcc-i686-linux-gnu libc6-dev-i386-cross" ;; \
     *) echo "No 32-bit C compiler for $ARCH" >&2 && exit 1 ;; \
   esac && \
-  apt-get update && apt-get install -y --no-install-recommends $PACKAGES && \
-  apt-get clean && rm -rf /var/lib/apt/lists/*
+  apt-get update && apt-get install -y --no-install-recommends $PACKAGES
 
 # On arm64, install the x86-64 glibc and zlib. Google ships the NDK, the SDK build tools and aapt2 for x86-64 only, so
 # they run under the host's x86-64 emulation (Rosetta on Docker Desktop) and need these.
 RUN if [ "$(dpkg --print-architecture)" = arm64 ]; then \
     dpkg --add-architecture amd64 && \
-    apt-get update && apt-get install -y --no-install-recommends libc6:amd64 zlib1g:amd64 && \
-    apt-get clean && rm -rf /var/lib/apt/lists/*; \
+    apt-get update && apt-get install -y --no-install-recommends libc6:amd64 zlib1g:amd64; \
   fi
 
 # Install the Android SDK and the NDK. The platform matches compileSdkVersion in android/openenroth/build.gradle, and
