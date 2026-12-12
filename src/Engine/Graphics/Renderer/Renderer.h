@@ -101,6 +101,15 @@ class Renderer {
 
     void FillRect(const Recti &rect, Color color);
 
+    /**
+     * Draws an image smoothly scaled into a rectangle of the window, for a painting that fills the window at whatever
+     * factor fits. Unlike the other 2D calls this one takes window pixels and is drawn right away.
+     *
+     * @param image                     Image to draw.
+     * @param pixelRect                 Rectangle in window pixels.
+     */
+    virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) = 0;
+
     // TODO(captainurist): DrawImage uses palette, should be refactored to use a separate palette shader.
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask32 = colorTable.White) = 0;
 
@@ -158,12 +167,12 @@ class Renderer {
 
     /**
      * @param position                  Window pixel.
-     * @return                          Point in interface units.
+     * @return                          Point in interface units of the frame on screen.
      */
     virtual Pointi MapToRender(Pointi position) = 0;
 
     /**
-     * @param position                  Point in interface units.
+     * @param position                  Point in interface units of the frame on screen.
      * @return                          Window pixel inside that unit.
      */
     virtual Pointi MapToPresent(Pointi position) = 0;
@@ -175,8 +184,9 @@ class Renderer {
     virtual const UiTransform &uiTransform() const = 0;
 
     /**
-     * Sets where the interface goes in the window. It's reset to `legacyUiTransform()` when the window changes size,
-     * and takes effect at the next `BeginScene2D()` or `BeginScene3D()`.
+     * Sets where the interface goes in the window for the frame being drawn. Every frame starts with
+     * `legacyUiTransform()`, so a frame that uses another transform sets it before `BeginScene2D()` and
+     * `BeginScene3D()`.
      *
      * @param transform                 New transform.
      */

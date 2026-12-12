@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <map>
+#include <tuple>
 #include <vector>
 
 #include <glad/gl.h> // NOLINT: this is not a C system include.
@@ -60,6 +61,7 @@ class OpenGLRenderer : public BaseRenderer {
 
     virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) override;
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask = colorTable.White) override;
+    virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) override;
 
     virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                int start_opacity, int end_opacity) override;
@@ -121,6 +123,28 @@ class OpenGLRenderer : public BaseRenderer {
     void _set_3d_modelview_matrix();
     void _set_ortho_projection(bool gameviewport = false);
     void clearWindow();
+
+    struct UpscaledTexture {
+        GLuint id = 0;
+        Sizei size;
+    };
+
+    void drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color);
+
+    /**
+     * @param texture                   Texture to upscale.
+     * @param parity                    Parity of the unit position of the texture's top left corner, per axis.
+     * @return                          The texture upscaled 1.5x with xBR for the given parity, made on first use. Its
+     *                                  pixel X has its center at `(X + 0.75 - 0.5 * parity.x) / 1.5` in the source.
+     *                                  Every interface pixel samples the same global grid that way, so pieces of a
+     *                                  frame meet without seams wherever they are.
+     */
+    UpscaledTexture upscaledTexture(Ptr<GraphicsImage> texture, Pointi parity);
+
+    /**
+     * Draws a single triangle that covers the viewport, for shaders that do all their work per fragment.
+     */
+    void drawViewportTriangle();
     void _set_ortho_modelview();
 
     Recti clipRect;
@@ -134,6 +158,12 @@ class OpenGLRenderer : public BaseRenderer {
     OpenGLShader billbshader;
     OpenGLShader decalshader;
     OpenGLShader forcepershader;
+    OpenGLShader xbrshader;
+    OpenGLShader paintingshader;
+
+    GLuint _emptyVertexArray = 0;
+    GLuint _upscaleFramebuffer = 0;
+    std::map<std::tuple<GLuint, int, int>, UpscaledTexture> _upscaledTextures; // By source texture and parity.
 
     // terrain shader
     OpenGLVertexBuffer<ShaderVertex> _terrainBuffer;

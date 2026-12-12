@@ -46,6 +46,12 @@ class BaseRenderer : public Renderer {
     virtual void setUiTransform(const UiTransform &transform) override;
 
  protected:
+    /**
+     * Called once a frame is on screen. Mouse positions are mapped with the transform of that frame from now on, and
+     * the next frame starts with the vanilla layout.
+     */
+    void framePresented();
+
     unsigned int NextBillboardIndex();
     void SortBillboards();
     void TransformBillboard(const RenderBillboard *pBillboard, int parent);
@@ -53,6 +59,7 @@ class BaseRenderer : public Renderer {
  protected:
     Sizei outputPresent = {0, 0}; // Window size in pixels.
     UiTransform _uiTransform;
+    UiTransform _presentedUiTransform; // Transform of the frame on screen.
 
  private:
     void updateRenderDimensions();

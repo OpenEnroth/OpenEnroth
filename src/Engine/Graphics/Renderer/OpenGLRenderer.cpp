@@ -898,6 +898,15 @@ void OpenGLRenderer::DeleteTexture(TextureRenderId id) {
     // Texture ids will be released after swapBuffers(). We might have the passed id saved in the render lists, so
     // can't release it yet.
     _texturesForDeletion.push_back(id.value());
+
+    for (auto it = _upscaledTextures.begin(); it != _upscaledTextures.end();) {
+        if (std::get<0>(it->first) == id.value()) {
+            _texturesForDeletion.push_back(it->second.id);
+            it = _upscaledTextures.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 // TODO(pskelton): to camera?
@@ -1928,6 +1937,11 @@ void OpenGLRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_2D_TEXTURE, texture->name());
 
+    if (_uiTransform.scale == 1.5f && srcRect.size() == dstRect.size()) {
+        drawQuad2DUpscaled(texture, srcRect, dstRect, color);
+        return;
+    }
+
     // Early out if destination is completely outside render area.
     if (dstRect.x >= _uiTransform.size.w || dstRect.y >= _uiTransform.size.h)
         return;
@@ -2008,6 +2022,145 @@ void OpenGLRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect
     vert5.color = cf;
     vert5.texid = gltexid;
     vert5.paletteid = 0;
+}
+
+static int floorDiv(int a, int b) {
+    return a / b - (a % b != 0 && (a < 0) != (b < 0));
+}
+
+static int ceilDiv(int a, int b) {
+    return -floorDiv(-a, b);
+}
+
+/**
+ * @param unit                          Unit edge, relative to the interface origin.
+ * @return                              First pixel at 1.5x whose center is at or past the edge on the shifted grid, so
+ *                                      `ceil(1.5 * unit - 0.75)`.
+ */
+static int firstUpscaledPixel(int unit) {
+    return ceilDiv(6 * unit - 3, 4);
+}
+
+void OpenGLRenderer::drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) {
+    Pointi textureOrigin = dstRect.topLeft() - srcRect.topLeft(); // Where the whole texture would go, in units.
+    UpscaledTexture upscaled = upscaledTexture(texture, Pointi(textureOrigin.x & 1, textureOrigin.y & 1));
+    Pointi upscaledOrigin(floorDiv(3 * textureOrigin.x, 2), floorDiv(3 * textureOrigin.y, 2));
+
+    Recti clipped = dstRect & this->clipRect;
+    if (clipped.isEmpty())
+        return;
+    int x0 = firstUpscaledPixel(clipped.x);
+    int y0 = firstUpscaledPixel(clipped.y);
+    int x1 = firstUpscaledPixel(clipped.x + clipped.w);
+    int y1 = firstUpscaledPixel(clipped.y + clipped.h);
+    if (x0 >= x1 || y0 >= y1)
+        return;
+
+    // Pixel i of the interface is at unit i / 1.5, which the projection maps back onto that exact pixel.
+    float drawx = x0 / 1.5f;
+    float drawy = y0 / 1.5f;
+    float drawz = x1 / 1.5f;
+    float draww = y1 / 1.5f;
+    float u1 = static_cast<float>(x0 - upscaledOrigin.x) / upscaled.size.w;
+    float v1 = static_cast<float>(y0 - upscaledOrigin.y) / upscaled.size.h;
+    float u2 = static_cast<float>(x1 - upscaledOrigin.x) / upscaled.size.w;
+    float v2 = static_cast<float>(y1 - upscaledOrigin.y) / upscaled.size.h;
+
+    Colorf cf = color.toColorf();
+    auto vertex = [&](float x, float y, float u, float v) {
+        TwoDVertex &result = _twodVertices.emplace_back();
+        result.pos = {x, y, 0};
+        result.texuv = {u, v};
+        result.color = cf;
+        result.texid = upscaled.id;
+        result.paletteid = 0;
+    };
+    vertex(drawx, drawy, u1, v1);
+    vertex(drawz, drawy, u2, v1);
+    vertex(drawz, draww, u2, v2);
+    vertex(drawx, drawy, u1, v1);
+    vertex(drawz, draww, u2, v2);
+    vertex(drawx, draww, u1, v2);
+}
+
+OpenGLRenderer::UpscaledTexture OpenGLRenderer::upscaledTexture(Ptr<GraphicsImage> texture, Pointi parity) {
+    GLuint source = texture->renderId().value();
+    auto key = std::make_tuple(source, parity.x, parity.y);
+    if (auto it = _upscaledTextures.find(key); it != _upscaledTextures.end())
+        return it->second;
+
+    Sizei sourceSize = texture->size();
+    UpscaledTexture result;
+    result.size.w = ceilDiv(6 * sourceSize.w - 3 + 2 * parity.x, 4);
+    result.size.h = ceilDiv(6 * sourceSize.h - 3 + 2 * parity.y, 4);
+
+    glGenTextures(1, &result.id);
+    glBindTexture(GL_TEXTURE_2D, result.id);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, result.size.w, result.size.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+    if (!_upscaleFramebuffer)
+        glGenFramebuffers(1, &_upscaleFramebuffer);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _upscaleFramebuffer);
+    glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, result.id, 0);
+    GL_Check_Framebuffer(__FUNCTION__);
+
+    glViewport(0, 0, result.size.w, result.size.h);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_BLEND);
+
+    xbrshader.use();
+    glUniform1i(xbrshader.uniformLocation("source"), 0);
+    glUniform2i(xbrshader.uniformLocation("sourceSize"), sourceSize.w, sourceSize.h);
+    glUniform1f(xbrshader.uniformLocation("scale"), 1.5f);
+    glUniform2f(xbrshader.uniformLocation("offset"), 0.25f - 0.5f * parity.x, 0.25f - 0.5f * parity.y);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, source);
+    drawViewportTriangle();
+    xbrshader.unuse();
+
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glEnable(GL_SCISSOR_TEST);
+    glViewport(0, 0, outputPresent.w, outputPresent.h);
+
+    _upscaledTextures.emplace(key, result);
+    return result;
+}
+
+void OpenGLRenderer::drawViewportTriangle() {
+    if (!_emptyVertexArray)
+        glGenVertexArrays(1, &_emptyVertexArray);
+    glBindVertexArray(_emptyVertexArray);
+    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glBindVertexArray(0);
+    drawcalls++;
+}
+
+void OpenGLRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) {
+    DrawTwodVerts();
+    EndTextNew();
+
+    int bottom = outputPresent.h - pixelRect.y - pixelRect.h;
+    glViewport(pixelRect.x, bottom, pixelRect.w, pixelRect.h);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_BLEND);
+
+    paintingshader.use();
+    glUniform1i(paintingshader.uniformLocation("source"), 0);
+    glUniform2i(paintingshader.uniformLocation("sourceSize"), image->width(), image->height());
+    glUniform4f(paintingshader.uniformLocation("rect"), pixelRect.x, bottom, pixelRect.w, pixelRect.h);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, image->renderId().value());
+    drawViewportTriangle();
+    paintingshader.unuse();
+
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glEnable(GL_SCISSOR_TEST);
+    glViewport(0, 0, outputPresent.w, outputPresent.h);
 }
 
 void OpenGLRenderer::BeginTextNew(Ptr<GraphicsImage> texture) {
@@ -2138,6 +2291,7 @@ void OpenGLRenderer::flushAndScale() {
 }
 
 void OpenGLRenderer::swapBuffers() {
+    framePresented(); // Before the swap, test code runs inside it and maps the mouse.
     openGLContext->swapBuffers();
 
     if (!_texturesForDeletion.empty()) {
@@ -3405,7 +3559,9 @@ bool OpenGLRenderer::ReloadShaders() {
         {&twodshader,       "gltwodshader",     "2D"},
         {&billbshader,      "glbillbshader",    "Billboards"},
         {&decalshader,      "gldecalshader",    "Decals"},
-        {&forcepershader,   "glforcepershader", "Forced perspective"}
+        {&forcepershader,   "glforcepershader", "Forced perspective"},
+        {&xbrshader,        "glxbrshader",      "Upscaling"},
+        {&paintingshader,   "glpaintingshader", "Painting"}
     };
 
     SubFileSystem shadersFs("shaders", dfs);

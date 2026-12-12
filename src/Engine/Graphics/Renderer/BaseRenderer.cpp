@@ -540,16 +540,22 @@ void BaseRenderer::setUiTransform(const UiTransform &transform) {
     _uiTransform = transform;
 }
 
+void BaseRenderer::framePresented() {
+    _presentedUiTransform = _uiTransform;
+    _uiTransform = legacyUiTransform(outputPresent);
+}
+
 void BaseRenderer::updateRenderDimensions() {
     outputPresent = window->size();
     _uiTransform = legacyUiTransform(outputPresent);
+    _presentedUiTransform = _uiTransform;
     pViewport = LEGACY_VIEWPORT;
 }
 
 Pointi BaseRenderer::MapToRender(Pointi position) {
-    return _uiTransform.toUnits(position);
+    return _presentedUiTransform.toUnits(position);
 }
 
 Pointi BaseRenderer::MapToPresent(Pointi position) {
-    return _uiTransform.toPixel(position);
+    return _presentedUiTransform.toPixel(position);
 }

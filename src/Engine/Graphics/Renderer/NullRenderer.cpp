@@ -61,6 +61,8 @@ void NullRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, 
 
 void NullRenderer::DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid, Color colourmask) {}
 
+void NullRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) {}
+
 void NullRenderer::BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                  int start_opacity, int end_opacity) {}
 
@@ -102,5 +104,6 @@ void NullRenderer::beginOverlays() {}
 void NullRenderer::endOverlays() {}
 void NullRenderer::flushAndScale() {}
 void NullRenderer::swapBuffers() {
+    framePresented(); // Before the swap, test code runs inside it and maps the mouse.
     openGLContext->swapBuffers();
 }
