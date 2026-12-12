@@ -767,12 +767,12 @@ void GUIWindow_House::drawNpcHouseDialogueResponse() {
 void GUIWindow_House::reinitDialogueWindow() {
     if (pDialogueWindow) {
         // reset dialogue window to default state, so it can be reused for different NPCs dialogues without creating new one
-        pDialogueWindow->frameRect = { 0, 0, render->GetPresentDimensions().w, 345 };
+        pDialogueWindow->frameRect = { 0, 0, render->GetRenderDimensions().w, 345 };
         pDialogueWindow->sHint = "";
         pDialogueWindow->receives_keyboard_input = false;
         pDialogueWindow->DeleteButtons();
     } else {
-        pDialogueWindow = std::make_unique<GUIWindow>(WINDOW_DIALOGUE, Pointi(0, 0), Sizei(render->GetPresentDimensions().w, 345));
+        pDialogueWindow = std::make_unique<GUIWindow>(WINDOW_DIALOGUE, Pointi(0, 0), Sizei(render->GetRenderDimensions().w, 345));
     }
 
     pBtn_ExitCancel = pDialogueWindow->CreateButton({471, 445}, {169, 35}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID,

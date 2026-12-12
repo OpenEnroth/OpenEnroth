@@ -12,6 +12,7 @@
 #include "Utility/Ptr.h"
 
 #include "TextureRenderId.h"
+#include "UiTransform.h"
 #include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/RenderEntities.h"
 
@@ -145,10 +146,41 @@ class Renderer {
 
     virtual void DrawTwodVerts() = 0;
 
+    /**
+     * @return                          Size of the interface in units, see `uiTransform()`.
+     */
     virtual Sizei GetRenderDimensions() = 0;
+
+    /**
+     * @return                          Window size in pixels.
+     */
     virtual Sizei GetPresentDimensions() = 0;
+
+    /**
+     * @param position                  Window pixel.
+     * @return                          Point in interface units.
+     */
     virtual Pointi MapToRender(Pointi position) = 0;
+
+    /**
+     * @param position                  Point in interface units.
+     * @return                          Window pixel inside that unit.
+     */
     virtual Pointi MapToPresent(Pointi position) = 0;
+
+    /**
+     * @return                          Where the interface goes in the window. Every 2D call takes interface
+     *                                  units, and so does `pViewport`.
+     */
+    virtual const UiTransform &uiTransform() const = 0;
+
+    /**
+     * Sets where the interface goes in the window. It's reset to `legacyUiTransform()` when the window changes size,
+     * and takes effect at the next `BeginScene2D()` or `BeginScene3D()`.
+     *
+     * @param transform                 New transform.
+     */
+    virtual void setUiTransform(const UiTransform &transform) = 0;
 
     virtual bool Reinitialize(bool firstInit = false) = 0;
     virtual bool ReloadShaders() = 0;

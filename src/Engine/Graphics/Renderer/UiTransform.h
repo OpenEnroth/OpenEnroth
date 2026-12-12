@@ -1,0 +1,69 @@
+#pragma once
+
+#include <array>
+
+#include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
+#include "Library/Geometry/Size.h"
+
+/**
+ * Size in units of the interface that vanilla screens are drawn in.
+ */
+inline constexpr Sizei LEGACY_UI_SIZE = {640, 480};
+
+/**
+ * Scales the interface can be drawn at. Whole steps are drawn with nearest neighbor scaling, 1.5 has dedicated
+ * resources.
+ */
+inline constexpr std::array<float, 5> UI_SCALE_STEPS = {1.0f, 1.5f, 2.0f, 3.0f, 4.0f};
+
+/**
+ * Where the interface goes in the window. The interface is laid out in units, and a unit takes `scale` pixels.
+ */
+struct UiTransform {
+    float scale = 1.0f;
+    Pointi origin; // Window pixel at the top left corner of the interface.
+    Sizei size; // Size of the interface in units.
+
+    /**
+     * @param rect                      Rectangle in units.
+     * @return                          The pixels the rectangle covers, its edges rounded to the nearest pixel.
+     */
+    [[nodiscard]] Recti toPixels(const Recti &rect) const;
+
+    /**
+     * @param pixel                     Window pixel.
+     * @return                          Unit the pixel is in.
+     */
+    [[nodiscard]] Pointi toUnits(Pointi pixel) const;
+
+    /**
+     * @param unit                      Point in units.
+     * @return                          A window pixel inside the unit, so that `toUnits()` leads back to `unit`.
+     */
+    [[nodiscard]] Pointi toPixel(Pointi unit) const;
+
+    [[nodiscard]] friend bool operator==(const UiTransform &l, const UiTransform &r) = default;
+};
+
+/**
+ * @param window                        Window size in pixels.
+ * @param minSize                       Smallest size in units the interface needs.
+ * @return                              Largest of `UI_SCALE_STEPS` that leaves at least `minSize` units in the window,
+ *                                      or the smallest step if none does.
+ */
+[[nodiscard]] float uiScaleForWindow(Sizei window, Sizei minSize = LEGACY_UI_SIZE);
+
+/**
+ * @param window                        Window size in pixels.
+ * @return                              Transform for the vanilla interface, `LEGACY_UI_SIZE` units centered in the
+ *                                      window at the scale `uiScaleForWindow()` picks.
+ */
+[[nodiscard]] UiTransform legacyUiTransform(Sizei window);
+
+/**
+ * @param window                        Window size in pixels.
+ * @return                              Transform for an interface that takes the whole window, at the scale
+ *                                      `uiScaleForWindow()` picks.
+ */
+[[nodiscard]] UiTransform fullUiTransform(Sizei window);

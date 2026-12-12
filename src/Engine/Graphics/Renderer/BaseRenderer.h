@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "Renderer.h"
+#include "UiTransform.h"
 
 #include "Utility/Ptr.h"
 
@@ -41,14 +42,17 @@ class BaseRenderer : public Renderer {
     virtual Pointi MapToRender(Pointi position) override;
     virtual Pointi MapToPresent(Pointi position) override;
 
+    virtual const UiTransform &uiTransform() const override;
+    virtual void setUiTransform(const UiTransform &transform) override;
+
  protected:
     unsigned int NextBillboardIndex();
     void SortBillboards();
     void TransformBillboard(const RenderBillboard *pBillboard, int parent);
 
  protected:
-    Sizei outputRender = {0, 0};
-    Sizei outputPresent = {0, 0};
+    Sizei outputPresent = {0, 0}; // Window size in pixels.
+    UiTransform _uiTransform;
 
  private:
     void updateRenderDimensions();

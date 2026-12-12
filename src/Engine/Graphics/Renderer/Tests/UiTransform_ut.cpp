@@ -1,0 +1,45 @@
+#include "Testing/Unit/UnitTest.h"
+
+#include "Engine/Graphics/Renderer/UiTransform.h"
+
+UNIT_TEST(UiTransform, ScaleForWindow) {
+    // The scale should be the largest step that leaves at least 640x480 units, and 1 when even that doesn't fit.
+    EXPECT_EQ(uiScaleForWindow({640, 480}), 1.0f);
+    EXPECT_EQ(uiScaleForWindow({1366, 768}), 1.5f);
+    EXPECT_EQ(uiScaleForWindow({1600, 900}), 1.5f);
+    EXPECT_EQ(uiScaleForWindow({1920, 1080}), 2.0f);
+    EXPECT_EQ(uiScaleForWindow({2560, 1440}), 3.0f);
+    EXPECT_EQ(uiScaleForWindow({3840, 2160}), 4.0f);
+    EXPECT_EQ(uiScaleForWindow({7680, 4320}), 4.0f);
+    EXPECT_EQ(uiScaleForWindow({320, 200}), 1.0f);
+}
+
+UNIT_TEST(UiTransform, Legacy) {
+    // The vanilla interface should be 640x480 units centered in the window.
+    UiTransform transform = legacyUiTransform({1600, 900});
+    EXPECT_EQ(transform.scale, 1.5f);
+    EXPECT_EQ(transform.size, Sizei(640, 480));
+    EXPECT_EQ(transform.origin, Pointi(320, 90));
+
+    EXPECT_EQ(legacyUiTransform({640, 480}).origin, Pointi(0, 0));
+}
+
+UNIT_TEST(UiTransform, Full) {
+    // The full interface should take as many whole units as fit into the window.
+    UiTransform transform = fullUiTransform({1600, 900});
+    EXPECT_EQ(transform.scale, 1.5f);
+    EXPECT_EQ(transform.size, Sizei(1066, 600));
+    EXPECT_EQ(transform.origin, Pointi(0, 0));
+}
+
+UNIT_TEST(UiTransform, Mapping) {
+    // A pixel should map to the unit that covers it, and the pixel picked for a unit should map back to that unit.
+    UiTransform transform = legacyUiTransform({1600, 900});
+    EXPECT_EQ(transform.toPixels(Recti(0, 0, 640, 480)), Recti(320, 90, 960, 720));
+    EXPECT_EQ(transform.toPixels(Recti(1, 1, 1, 1)), Recti(322, 92, 1, 1));
+    EXPECT_EQ(transform.toUnits({320, 90}), Pointi(0, 0));
+    EXPECT_EQ(transform.toUnits({319, 89}), Pointi(-1, -1));
+
+    for (int unit = -3; unit < 700; unit++)
+        EXPECT_EQ(transform.toUnits(transform.toPixel({unit, unit})), Pointi(unit, unit));
+}

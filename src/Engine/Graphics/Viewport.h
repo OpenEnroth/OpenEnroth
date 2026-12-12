@@ -9,6 +9,11 @@
 
 class GraphicsImage;
 
+/**
+ * Rectangle of the 3D view in the vanilla interface, in interface units.
+ */
+inline constexpr Recti LEGACY_VIEWPORT = {8, 8, 461, 345};
+
 extern Recti pViewport;
 
 struct ViewingParams {
