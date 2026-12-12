@@ -21,17 +21,15 @@ add_notice(magic_enum https://github.com/Neargye/magic_enum magic_enum/LICENSE)
 add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 add_notice(CLI11 https://github.com/CLIUtils/CLI11 cli11/LICENSE)
 add_subdirectory(nlohmann_json EXCLUDE_FROM_ALL)
-add_notice("JSON for Modern C++" https://github.com/nlohmann/json
-    nlohmann_json/LICENSE.MIT licenses/nlohmann_json-authors.txt licenses/Apache-2.0.txt)
+add_notice("JSON for Modern C++" https://github.com/nlohmann/json nlohmann_json/LICENSE.MIT nlohmann_json/LICENSES/Apache-2.0.txt) # Parts come from Google Abseil.
 add_subdirectory(mio EXCLUDE_FROM_ALL)
 add_notice(mio https://github.com/mandreyel/mio mio/LICENSE)
 add_subdirectory(imgui EXCLUDE_FROM_ALL)
-add_notice("Dear ImGui" https://github.com/ocornut/imgui imgui/imgui/LICENSE.txt licenses/imgui-fonts.txt)
+add_notice("Dear ImGui" https://github.com/ocornut/imgui imgui/imgui/LICENSE.txt)
 
 # sol2
 add_subdirectory(sol2 EXCLUDE_FROM_ALL)
 add_notice(sol2 https://github.com/ThePhD/sol2 sol2/LICENSE.txt)
-add_notice(sol2_ImGui_Bindings https://github.com/MSeys/sol2_ImGui_Bindings licenses/sol2_ImGui_Bindings.txt) # Adapted in src/Scripting/ImGuiBindings.cpp.
 target_compile_definitions(sol2 INTERFACE SOL_EXCEPTIONS_ALWAYS_UNSAFE=1) # Make sure sol2 doesn't propagate C++ exceptions to luajit.
 
 # fmt
@@ -41,7 +39,7 @@ target_compile_definitions(fmt INTERFACE FMT_USE_NONTYPE_TEMPLATE_ARGS) # Enable
 
 # glad
 add_subdirectory(glad EXCLUDE_FROM_ALL)
-add_notice(glad https://github.com/Dav1dde/glad glad/LICENSE licenses/Apache-2.0.txt)
+add_notice(glad https://github.com/Dav1dde/glad glad/LICENSE glad/LICENSE-APACHE)
 target_include_directories(glad INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/glad/include)
 
 # luajit
@@ -121,8 +119,7 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
     if(libdwarf_POPULATED) # Cpptrace symbolizes with dbghelp on Windows, and fetches no libdwarf there.
         string(REGEX REPLACE "\\.git$" "" LIBDWARF_URL "${CPPTRACE_LIBDWARF_REPO}")
         add_notice(libdwarf ${LIBDWARF_URL}/tree/${CPPTRACE_LIBDWARF_TAG}
-            ${libdwarf_SOURCE_DIR}/COPYING ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LIBDWARFCOPYRIGHT ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LGPL.txt
-            licenses/libdwarf-BSD-2-Clause.txt) # libdwarf has the BSD text some of its sources are under only in their headers.
+            ${libdwarf_SOURCE_DIR}/COPYING ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LIBDWARFCOPYRIGHT ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LGPL.txt)
     endif()
 endif()
 
@@ -134,7 +131,6 @@ add_notice(generator https://github.com/TartanLlama/generator generator/COPYING)
 
 # lambda2
 add_subdirectory(lambda2)
-add_notice(Boost.Lambda2 https://github.com/boostorg/lambda2 licenses/BSL-1.0.txt)
 
 # ztd.text
 set(ZTD_IDK_EXCLUDE_FROM_ALL ON)
@@ -151,8 +147,9 @@ add_notice(ztd.cuneicode https://github.com/soasis/cuneicode ${ztd.cuneicode_SOU
 FetchContent_GetProperties(ztd.platform)
 add_notice(ztd.platform https://github.com/soasis/platform ${ztd.platform_SOURCE_DIR}/LICENSE.md)
 
-set(UNSHIPPED_SUBMODULES cpplint googletest gtest_parallel luajit-cmake) # Build and test tools, nothing of theirs ships.
+set(NOTICELESS_SUBMODULES cpplint googletest gtest_parallel luajit-cmake) # Build and test tools, nothing of theirs ships.
+list(APPEND NOTICELESS_SUBMODULES lambda2) # The Boost license asks for no notice in compiled code.
 if(OE_BUILD_PLATFORM STREQUAL "android")
-    list(APPEND UNSHIPPED_SUBMODULES cpptrace)
+    list(APPEND NOTICELESS_SUBMODULES cpptrace)
 endif()
-check_submodule_notices(${UNSHIPPED_SUBMODULES})
+check_submodule_notices(${NOTICELESS_SUBMODULES})
