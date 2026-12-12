@@ -6,7 +6,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include <optional>
 
 #include "Engine/Engine.h"
 #include "Engine/Data/AwardEnums.h"
@@ -2397,7 +2396,7 @@ void Actor::SummonMinion(int summonerId) {
     MonsterTier summonTier = MONSTER_TIER_A;
     if (extraSummonLevel) {
         if (extraSummonLevel >= 1 && extraSummonLevel <= 3)
-            summonTier = static_cast<MonsterTier>(extraSummonLevel - 1);
+            summonTier = static_cast<MonsterTier>(extraSummonLevel);
     } else {
         v5 = grng->random(100);
         if (v5 >= 90) {
@@ -2407,6 +2406,9 @@ void Actor::SummonMinion(int summonerId) {
         }
     }
     summonMonsterId = monsterIdForMonsterTypeAndTier(monsterTypeForMonsterId(summonMonsterId), summonTier);
+    if (summonMonsterId == MONSTER_INVALID)
+        return;
+
     Actor *actor = AllocateActor();
     if (!actor)
         return;
@@ -4182,13 +4184,10 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int 
     if (index < 0 || index >= 12)
         return;
     const MapEncounter &encounter = mapData->encounters[index % 3];
-    std::optional<MonsterTier> fixedTier;
+    MonsterTier fixedTier = static_cast<MonsterTier>(index / 3);
     int NumToSpawn = 1;
-    if (index < 3) {
+    if (fixedTier == MONSTER_TIER_INVALID)
         NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
-    } else {
-        fixedTier = static_cast<MonsterTier>(index / 3 - 1);
-    }
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return;
@@ -4210,7 +4209,7 @@ void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int 
         if (!pMonster)
             continue;
 
-        MonsterTier tier = fixedTier ? *fixedTier : rollMonsterTier(encounter.difficulty);
+        MonsterTier tier = fixedTier != MONSTER_TIER_INVALID ? fixedTier : rollMonsterTier(encounter.difficulty);
         MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
 
         pMonster->hp = pMonsterStats->infos[monsterId].hp;

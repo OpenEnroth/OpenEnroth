@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cassert>
 #include <span>
 #include <utility>
 
@@ -36,10 +37,14 @@ inline Segment<MonsterType> allMonsterTypes() {
 }
 
 inline MonsterType monsterTypeForMonsterId(MonsterId monsterId) {
+    if (monsterId == MONSTER_INVALID)
+        return MONSTER_TYPE_INVALID;
     return static_cast<MonsterType>((std::to_underlying(monsterId) - 1) / 3 + 1);
 }
 
 inline Segment<MonsterId> monsterIdsForMonsterType(MonsterType monsterType) {
+    if (monsterType == MONSTER_TYPE_INVALID)
+        return {};
     MonsterId first = static_cast<MonsterId>((std::to_underlying(monsterType) - 1) * 3 + 1);
     MonsterId last = static_cast<MonsterId>(std::to_underlying(first) + 2);
     return {first, last};
@@ -71,11 +76,16 @@ ItemId itemDropForMonsterType(MonsterType monsterType);
 //
 
 inline MonsterTier monsterTierForMonsterId(MonsterId monsterId) {
-    return static_cast<MonsterTier>((std::to_underlying(monsterId) - std::to_underlying(MONSTER_FIRST)) % 3);
+    if (monsterId == MONSTER_INVALID)
+        return MONSTER_TIER_INVALID;
+    return static_cast<MonsterTier>((std::to_underlying(monsterId) - 1) % 3 + 1);
 }
 
 inline MonsterId monsterIdForMonsterTypeAndTier(MonsterType monsterType, MonsterTier tier) {
-    return static_cast<MonsterId>((std::to_underlying(monsterType) - 1) * 3 + 1 + std::to_underlying(tier));
+    if (monsterType == MONSTER_TYPE_INVALID || tier == MONSTER_TIER_INVALID)
+        return MONSTER_INVALID;
+    assert(tier >= MONSTER_TIER_FIRST && tier <= MONSTER_TIER_LAST); // Catches a bad static_cast to MonsterTier.
+    return static_cast<MonsterId>((std::to_underlying(monsterType) - 1) * 3 + std::to_underlying(tier));
 }
 
 
