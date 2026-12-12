@@ -150,6 +150,6 @@ add_notice(ztd.platform https://github.com/soasis/platform ${ztd.platform_SOURCE
 set(NOTICELESS_SUBMODULES cpplint googletest gtest_parallel luajit-cmake) # Build and test tools, nothing of theirs ships.
 list(APPEND NOTICELESS_SUBMODULES lambda2) # The Boost license asks for no notice in compiled code.
 if(OE_BUILD_PLATFORM STREQUAL "android")
-    list(APPEND NOTICELESS_SUBMODULES cpptrace)
+    list(APPEND NOTICELESS_SUBMODULES cpptrace) # Not built on Android.
 endif()
 check_submodule_notices(${NOTICELESS_SUBMODULES})
