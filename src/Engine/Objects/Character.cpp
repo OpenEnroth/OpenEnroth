@@ -3737,24 +3737,6 @@ void Character::SubtractSkillByEvent(Skill skill, int level) {
     // TODO(pskelton): check - should this modify mastery as well
 }
 
-int cycleCharacter(bool backwards) {
-    int currentId = pParty->activeCharacterIndex();
-
-    for (int i = 0; i < pParty->pCharacters.size(); i++) {
-        currentId += (backwards ? -1 : 1);
-
-        if (currentId < 0) {
-            currentId = pParty->pCharacters.size() - 1;
-        } else if (currentId >= pParty->pCharacters.size()) {
-            currentId = 0;
-        }
-        if (current_screen_type != SCREEN_GAME || pParty->pCharacters[currentId].isReady()) // Same as the portraits.
-            return currentId;
-    }
-
-    return pParty->activeCharacterIndex();
-}
-
 bool Character::hasUnderwaterSuitEquipped() const {
     InventoryConstEntry armor = inventory.entry(ITEM_SLOT_ARMOUR);
     return armor && armor->itemId == ITEM_QUEST_WETSUIT;

@@ -9,6 +9,16 @@ void GameUI_LoadPlayerPortraitsAndVoices();
 void GameUI_ReloadPlayerPortraits(int player_id, int face_id);
 void GameUI_WritePointedObjectStatusString();
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID);
+
+/**
+ * @offset 0x49387A
+ *
+ * @param backwards                     Whether to go to the previous character instead of the next one.
+ * @return                              The next character after the active one that a portrait click could pick on the
+ *                                      current screen, or the active one if there is none.
+ */
+int cycleCharacter(bool backwards);
+
 void buttonbox(int x, int y, std::string_view text, int col);
 void GameUI_handleHintMessage(UIMessageType type, int param);
 
