@@ -46,7 +46,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   gcc \
   g++ \
   ninja-build \
-  # luajit-cmake configures its host tools with CMake's default generator, which needs make.
   make \
   flex \
   bison \
