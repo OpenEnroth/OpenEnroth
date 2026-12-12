@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
+        BuffIconRedraw.cpp
         ItemGrid.cpp
         NPCTopics.cpp
         UISpellbook.cpp
@@ -26,6 +27,7 @@ set(GUI_UI_SOURCES
         UIMessageScroll.cpp)
 
 set(GUI_UI_HEADERS
+        BuffIconRedraw.h
         ItemGrid.h
         NPCTopics.h
         UISpellbook.h
@@ -62,6 +64,7 @@ target_link_libraries(gui_ui
         arcomage
         core_serialization
         engine_spells
+        library_pixel_art
         utility)
 
 add_subdirectory(Books)

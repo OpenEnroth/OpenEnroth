@@ -78,6 +78,7 @@ struct Vec2 {
 
 using Vec2i = Vec2<int32_t>;
 using Vec2f = Vec2<float>;
+using Vec2d = Vec2<double>;
 
 static_assert(sizeof(Vec2i) == 8);
 static_assert(sizeof(Vec2f) == 8);
