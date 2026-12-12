@@ -137,10 +137,10 @@ RUN ARCH=$(dpkg --print-architecture) && \
 ARG CLANG_TIDY_VERSION=23.1.6
 RUN pip install --no-cache-dir --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
 
-# Install the JDK for the Android build. The version is also pinned in .github/workflows/build_all.yml, HACKING.md and
-# the Dependencies repo.
+# Install the JDK and sdkmanager for the Android build. The JDK version is also pinned in
+# .github/workflows/build_all.yml, HACKING.md and the Dependencies repo.
 ARG JAVA_VERSION=17
-RUN apt-get update && apt-get install -y --no-install-recommends "openjdk-${JAVA_VERSION}-jdk-headless"
+RUN apt-get update && apt-get install -y --no-install-recommends "openjdk-${JAVA_VERSION}-jdk-headless" sdkmanager
 
 # Install a 32-bit C compiler for luajit's buildvm, which the Android build needs for the armeabi-v7a and x86 targets.
 # On amd64 that's gcc -m32. gcc on arm64 has no -m32, so thirdparty/CMakeLists.txt uses the i686 cross compiler there.
@@ -163,19 +163,12 @@ RUN if [ "$(dpkg --print-architecture)" = arm64 ]; then \
 # the build tools and platform tools are the ones AGP asks for. AGP downloads anything else at build time, so $USERNAME
 # owns the SDK.
 ENV ANDROID_HOME=/opt/android-sdk
-# Build 15859902 is command-line tools 22.0, the last release whose sdkmanager runs on the JDK alone. Later ones start
-# an x86-64 binary, which an arm64 image build would have to emulate.
-ARG ANDROID_CMDLINE_TOOLS_BUILD=15859902
 # The NDK version is also pinned in android/openenroth/build.gradle, .github/workflows/build_all.yml, HACKING.md and
 # the Dependencies repo.
 ARG NDK_VERSION=28.1.13356709
-RUN wget -qO /tmp/cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_CMDLINE_TOOLS_BUILD}_latest.zip" && \
-  mkdir -p "$ANDROID_HOME/cmdline-tools" && \
-  unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools" && \
-  mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest" && \
-  rm /tmp/cmdline-tools.zip && \
-  yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null && \
-  "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-31" "platform-tools" "build-tools;30.0.3" "ndk;$NDK_VERSION" && \
+RUN mkdir -p "$ANDROID_HOME" && \
+  yes | sdkmanager --licenses && \
+  sdkmanager "platforms;android-31" "platform-tools" "build-tools;30.0.3" "ndk;$NDK_VERSION" && \
   chown -R $USERNAME:$USERNAME "$ANDROID_HOME"
 
 # Set up non-root user
