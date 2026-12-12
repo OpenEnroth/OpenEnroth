@@ -115,3 +115,12 @@ add_subdirectory(lambda2)
 # ztd.text
 set(ZTD_IDK_EXCLUDE_FROM_ALL ON)
 add_subdirectory(ztd_text EXCLUDE_FROM_ALL)
+
+# freetype
+# zlib and png are left enabled - we already depend on both, and FT_DISABLE_ZLIB doesn't drop gzip support, it
+# makes freetype bundle a second copy of zlib instead of using ours. The rest need libraries we don't link: bzip2
+# is for `.pcf.bz2` fonts, brotli for `.woff2` ones, and harfbuzz widens what the autohinter covers.
+set(FT_DISABLE_BZIP2 ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
+set(FT_DISABLE_BROTLI ON CACHE BOOL "" FORCE)
+add_subdirectory(freetype EXCLUDE_FROM_ALL)
