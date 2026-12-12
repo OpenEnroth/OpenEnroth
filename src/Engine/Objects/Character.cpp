@@ -3748,7 +3748,7 @@ int cycleCharacter(bool backwards) {
         } else if (currentId >= pParty->pCharacters.size()) {
             currentId = 0;
         }
-        if (!pParty->pCharacters[currentId].timeToRecovery)
+        if (current_screen_type != SCREEN_GAME || pParty->pCharacters[currentId].isReady()) // Same as the portraits.
             return currentId;
     }
 
