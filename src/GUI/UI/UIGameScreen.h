@@ -88,8 +88,8 @@ class GameScreenGui : public Gui {
 
     /**
      * @param point                     Point in interface units.
-     * @return                          The point relative to the vanilla minimap that is as far from the map's center
-     *                                  as `point` is from the center of the tall map, for the map's own coordinates.
+     * @return                          The vanilla 640x480 point that is as far from the vanilla map's center as
+     *                                  `point` is from the center of the tall map, for the map's own coordinates.
      */
     [[nodiscard]] Pointi minimapPoint(Pointi point) const;
 
@@ -171,13 +171,14 @@ class GUIWindow_GameUi : public GUIWindow {
 /**
  * @param point                         Mouse position in interface units.
  * @return                              The point of the vanilla game screen it is over when the game screen is in the
- *                                      resizable layout, or `point` otherwise.
+ *                                      resizable layout, see `GameScreenGui::legacyPoint()`, or `point` otherwise.
  */
 [[nodiscard]] Pointi GameUI_LegacyPoint(Pointi point);
 
 /**
  * @param point                         Mouse position in interface units.
- * @return                              The point relative to the vanilla minimap, see `GameScreenGui::minimapPoint()`,
- *                                      or `point` when the game screen isn't in the resizable layout.
+ * @return                              The vanilla point for the map's own coordinates, see
+ *                                      `GameScreenGui::minimapPoint()`, or `point` when the game screen isn't in the
+ *                                      resizable layout.
  */
 [[nodiscard]] Pointi GameUI_MinimapPoint(Pointi point);

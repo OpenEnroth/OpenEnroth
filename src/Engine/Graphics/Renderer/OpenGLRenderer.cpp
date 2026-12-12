@@ -225,13 +225,12 @@ void OpenGLRenderer::clearWindow() {
     glClearDepthf(1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_SCISSOR_TEST);
-    _frameStarted = true;
 }
 
-void OpenGLRenderer::startFrame() {
-    if (_frameStarted)
+void OpenGLRenderer::clearBarsOnce() {
+    if (_barsCleared)
         return;
-    _frameStarted = true;
+    _barsCleared = true;
 
     Recti ui = _uiTransform.toPixels(Recti(Pointi(0, 0), _uiTransform.size));
     int right = ui.x + ui.w;
@@ -286,14 +285,18 @@ void OpenGLRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor
     b += _uiOffset;
 
     if (_uiTransform.scale != 1.0f) {
-        // A line is one unit wide, as it is at 1x, which GL lines can't be at other scales.
+        // GL lines are a pixel wide at any scale. A quad gives the line the width of a 1x line scaled to whole
+        // pixels, a pixel at 1.5x and below 1x.
         Vec2f from = a.toFloat() + Vec2f(0.5f, 0.5f);
         Vec2f to = b.toFloat() + Vec2f(0.5f, 0.5f);
         Vec2f direction = to - from;
         float length = direction.length();
-        direction = length > 0 ? direction / length : Vec2f(1, 0);
-        Vec2f along = direction * 0.5f;
-        Vec2f across(-along.y, along.x);
+        if (length == 0)
+            return; // GL lines leave out the last pixel, so a line of no length draws nothing at 1x.
+        direction = direction / length;
+        Vec2f back = direction * 0.5f; // Both ends half a unit back cover the pixels a 1x line covers.
+        float width = std::max(1.0f, std::floor(_uiTransform.scale)) / _uiTransform.scale;
+        Vec2f across = Vec2f(-direction.y, direction.x) * (width / 2);
         Colorf fromColor = acolor.toColorf();
         Colorf toColor = bcolor.toColorf();
         auto vertex = [&](Vec2f pos, Colorf color) {
@@ -301,12 +304,12 @@ void OpenGLRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor
             result.pos = pos;
             result.color = color;
         };
-        vertex(from - along + across, fromColor);
-        vertex(from - along - across, fromColor);
-        vertex(to + along - across, toColor);
-        vertex(from - along + across, fromColor);
-        vertex(to + along - across, toColor);
-        vertex(to + along + across, toColor);
+        vertex(from - back + across, fromColor);
+        vertex(from - back - across, fromColor);
+        vertex(to - back - across, toColor);
+        vertex(from - back + across, fromColor);
+        vertex(to - back - across, toColor);
+        vertex(to - back + across, toColor);
         return;
     }
 
@@ -1985,7 +1988,7 @@ void OpenGLRenderer::BeginScene2D() {
     // Setup for 2D
 
     ResetUIClipRect();
-    startFrame();
+    clearBarsOnce();
     glDepthMask(GL_FALSE);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
@@ -2107,10 +2110,6 @@ static int firstUpscaledPixel(int unit) {
 }
 
 void OpenGLRenderer::drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) {
-    Pointi textureOrigin = dstRect.topLeft(); // Where the upscaled part goes, in units.
-    UpscaledTexture upscaled = upscaledTexture(texture, srcRect, Pointi(textureOrigin.x & 1, textureOrigin.y & 1));
-    Pointi upscaledOrigin(floorDiv(3 * textureOrigin.x, 2), floorDiv(3 * textureOrigin.y, 2));
-
     Recti clipped = dstRect & this->clipRect;
     if (clipped.isEmpty())
         return;
@@ -2120,6 +2119,10 @@ void OpenGLRenderer::drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti 
     int y1 = firstUpscaledPixel(clipped.y + clipped.h);
     if (x0 >= x1 || y0 >= y1)
         return;
+
+    Pointi partOrigin = dstRect.topLeft();
+    UpscaledTexture upscaled = upscaledTexture(texture, srcRect, Pointi(partOrigin.x & 1, partOrigin.y & 1));
+    Pointi upscaledOrigin(floorDiv(3 * partOrigin.x, 2), floorDiv(3 * partOrigin.y, 2));
 
     // Pixel i of the interface is at unit i / 1.5, which the projection maps back onto that exact pixel.
     float drawx = x0 / 1.5f;
@@ -2182,11 +2185,15 @@ void OpenGLRenderer::DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &s
 OpenGLRenderer::UpscaledTexture OpenGLRenderer::upscaledTexture(Ptr<GraphicsImage> texture, const Recti &sourceRect, Pointi parity) {
     GLuint source = texture->renderId().value();
     auto key = std::make_tuple(source, sourceRect.x, sourceRect.y, sourceRect.w, sourceRect.h, parity.x, parity.y);
-    if (auto it = _upscaledTextures.find(key); it != _upscaledTextures.end())
+    if (auto it = _upscaledTextures.find(key); it != _upscaledTextures.end()) {
+        it->second.lastUsedFrame = _frameNumber;
         return it->second;
+    }
 
     Sizei sourceSize = sourceRect.size();
     UpscaledTexture result;
+    result.part = sourceRect != Recti(Pointi(0, 0), texture->size());
+    result.lastUsedFrame = _frameNumber;
     result.size.w = ceilDiv(6 * sourceSize.w - 3 + 2 * parity.x, 4);
     result.size.h = ceilDiv(6 * sourceSize.h - 3 + 2 * parity.y, 4);
 
@@ -2305,7 +2312,7 @@ void OpenGLRenderer::EndTextNew() {
     // set texture
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, _textTexture);
-    GLint filter = _uiTransform.scale == 1.0f ? GL_LINEAR : GL_NEAREST;
+    GLint filter = _uiTransform.scale <= 1.0f ? GL_LINEAR : GL_NEAREST;
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
 
@@ -2430,7 +2437,8 @@ void OpenGLRenderer::flush2D() {
 
 void OpenGLRenderer::swapBuffers() {
     finishFrame(); // Before the swap, test code runs inside it and maps the mouse.
-    _frameStarted = false;
+    _barsCleared = false;
+    freeUnusedUpscaledParts();
     openGLContext->swapBuffers();
 
     if (!_texturesForDeletion.empty()) {
@@ -2440,6 +2448,18 @@ void OpenGLRenderer::swapBuffers() {
 
     if (config->graphics.FPSLimit.value() > 0)
         _frameLimiter.tick(config->graphics.FPSLimit.value());
+}
+
+void OpenGLRenderer::freeUnusedUpscaledParts() {
+    for (auto it = _upscaledTextures.begin(); it != _upscaledTextures.end();) {
+        if (it->second.part && _frameNumber - it->second.lastUsedFrame > UNUSED_PART_FRAMES) {
+            _texturesForDeletion.push_back(it->second.id);
+            it = _upscaledTextures.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    _frameNumber++;
 }
 
 void OpenGLRenderer::Present() {
@@ -3832,7 +3852,7 @@ void OpenGLRenderer::DrawTwodVerts() {
         // set texture
         GLfloat thistex = _twodVertices[offset].texid;
         glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(_twodVertices[offset].texid));
-        if (_twodVertices[offset].paletteid || _uiTransform.scale != 1.0f) { // Scaled interface art is pixel art.
+        if (_twodVertices[offset].paletteid || _uiTransform.scale > 1.0f) { // Upscaled interface art is pixel art.
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         } else {

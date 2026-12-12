@@ -17,8 +17,8 @@ class GUIWindow_CharacterRecord : public GUIWindow {
     virtual void Update() override;
 
     /**
-     * @return                          The game screen's widget tree on the stats page, which it shows. The other
-     *                                  pages have only the vanilla layout.
+     * @return                          The game screen's widget tree on the stats page of the character screen,
+     *                                  which it shows. The other pages have only the vanilla layout.
      */
     virtual Gui *gui() override;
 

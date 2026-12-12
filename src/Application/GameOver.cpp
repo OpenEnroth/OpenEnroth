@@ -37,7 +37,8 @@ void GameOver_Setup() {
 }
 
 /**
- * @return                              What the interface shows, one pixel per interface unit, whatever the window size.
+ * @return                              What the interface shows, one pixel per interface unit, whatever the window
+ *                                      size.
  */
 static RgbaImage interfaceScreenshot() {
     RgbaImage window = render->MakeFullScreenshot();

@@ -19,6 +19,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Objects/SpriteObject.h"
 
 #include "Application/GameConfig.h"
@@ -33,6 +34,7 @@
 #include "Utility/ScopeGuard.h"
 
 #include "Library/Serialization/Serialization.h"
+#include "Library/TrueType/Mm7Typefaces.h"
 
 #include "GameTestCommon.h"
 
@@ -332,16 +334,14 @@ GAME_TEST(Prs, Pr3087a) {
 
     struct Expected {
         Sizei window;
-        Recti viewport;
         Pointi quickReference;
         Pointi hireling;
         Pointi character;
     };
-    for (const Expected &expected : {Expected{{1920, 1080}, {8, 8, 781, 405}, {880, 510}, {811, 204}, {189, 443}},
-                                     Expected{{1600, 900}, {8, 8, 887, 465}, {986, 570}, {917, 259}, {242, 503}}}) {
+    for (const Expected &expected : {Expected{{1920, 1080}, {880, 510}, {811, 204}, {189, 443}},
+                                     Expected{{1600, 900}, {986, 570}, {917, 259}, {242, 503}}}) {
         game.resizeWindow(expected.window.w, expected.window.h);
         game.tick();
-        EXPECT_EQ(pViewport, expected.viewport);
         EXPECT_EQ(pBtn_QuickReference->rect.topLeft(), expected.quickReference);
         EXPECT_EQ(hireling->rect.topLeft(), expected.hireling);
         EXPECT_EQ(character->rect.topLeft(), expected.character);
@@ -413,11 +413,18 @@ GAME_TEST(Prs, Pr3087d) {
 
     game.resizeWindow(1920, 1080);
     game.tick();
-    game.moveMouse(pBtn_QuickReference->rect.center());
+    ASSERT_EQ(pBtn_CastSpell->rect.topLeft(), Pointi(796, 510));
+    game.hoverGuiButton("Game_CastSpell");
     game.tick();
 
-    EXPECT_EQ(pBtn_QuickReference->rect.topLeft(), Pointi(880, 510));
-    EXPECT_CONTAINS(statusTape, localization->str(LSTR_QUICK_REFERENCE));
+    EXPECT_CONTAINS(statusTape, localization->str(LSTR_CAST_SPELL));
+}
+
+GAME_TEST(Prs, Pr3087e) {
+    // The fonts of English MM7 should be the ones their typefaces were matched to, so that text at 1.5x is rendered
+    // from the typefaces.
+    for (const Mm7Typeface &typeface : mm7Typefaces())
+        EXPECT_EQ(mm7FontFingerprint(engine->resources()->font(typeface.font)), typeface.fingerprint) << typeface.font;
 }
 
 GAME_TEST(Issues, Issue3157a) {

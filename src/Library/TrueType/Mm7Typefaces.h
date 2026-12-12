@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <span>
 #include <string_view>
 
@@ -16,6 +17,7 @@ struct Mm7Typeface {
     std::string_view font; // Name of the font in `icons.lod`, e.g. `"arrus.fnt"`.
     std::string_view file; // Name of the typeface file.
     TrueTypeFontSettings settings; // Settings that reproduce the font at 1x.
+    uint64_t fingerprint = 0; // `mm7FontFingerprint()` of the English font. Other localizations ship other fonts under the name.
 };
 
 /**
@@ -42,3 +44,9 @@ const Mm7Typeface *findMm7Typeface(std::string_view font);
  *                                      doesn't fit the limits of a LOD font at this scale.
  */
 LodFont renderMm7Font(std::string_view font, float scale, PathView typefacePath);
+
+/**
+ * @param font                          Font to fingerprint.
+ * @return                              FNV-1a hash of the font's height, glyph metrics and glyph pixels.
+ */
+[[nodiscard]] uint64_t mm7FontFingerprint(const LodFont &font);

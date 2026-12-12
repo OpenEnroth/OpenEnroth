@@ -12,6 +12,7 @@ UNIT_TEST(UiTransform, ScaleForWindow) {
     EXPECT_EQ(uiScaleForWindow({3840, 2160}), 4.0f);
     EXPECT_EQ(uiScaleForWindow({7680, 4320}), 4.0f);
     EXPECT_EQ(uiScaleForWindow({320, 240}), 0.5f);
+    EXPECT_EQ(uiScaleForWindow({0, 0}), 1.0f);
 }
 
 UNIT_TEST(UiTransform, Legacy) {
@@ -30,16 +31,24 @@ UNIT_TEST(UiTransform, Full) {
     EXPECT_EQ(transform.scale, 1.5f);
     EXPECT_EQ(transform.size, Sizei(1066, 600));
     EXPECT_EQ(transform.origin, Pointi(0, 0));
+
+    EXPECT_EQ(fullUiTransform({404, 303}).size, Sizei(640, 480));
 }
 
 UNIT_TEST(UiTransform, Mapping) {
-    // A pixel should map to the unit that covers it, and the pixel picked for a unit should map back to that unit.
+    // A pixel should map to the unit drawn on it, and the pixel picked for a unit should map back to that unit.
     UiTransform transform = legacyUiTransform({1600, 900});
     EXPECT_EQ(transform.toPixels(Recti(0, 0, 640, 480)), Recti(320, 90, 960, 720));
     EXPECT_EQ(transform.toPixels(Recti(1, 1, 1, 1)), Recti(321, 91, 2, 2));
     EXPECT_EQ(transform.toUnits({320, 90}), Pointi(0, 0));
+    EXPECT_EQ(transform.toUnits({321, 91}), Pointi(1, 1));
     EXPECT_EQ(transform.toUnits({319, 89}), Pointi(-1, -1));
 
-    for (int unit = -3; unit < 700; unit++)
+    for (int unit = -3; unit < 700; unit++) {
         EXPECT_EQ(transform.toUnits(transform.toPixel({unit, unit})), Pointi(unit, unit));
+        Recti pixels = transform.toPixels(Recti(unit, unit, 1, 1));
+        for (int x = pixels.x; x < pixels.x + pixels.w; x++)
+            for (int y = pixels.y; y < pixels.y + pixels.h; y++)
+                EXPECT_EQ(transform.toUnits({x, y}), Pointi(unit, unit));
+    }
 }

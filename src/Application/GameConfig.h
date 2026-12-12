@@ -469,8 +469,9 @@ class GameConfig : public Config {
                                  "Torchlight lighting flicker effect distance. Use 0 to disable flicker."};
 
         String TrueTypeFontPath = {this, "truetype_font_path", "",
-                                   "Folder with the typefaces that MM7's fonts were rendered from. When set, text at 1.5x is rendered "
-                                   "from these instead of scaling the game's fonts. Leave empty to scale the game's fonts."};
+                                   "Folder with the typefaces that MM7's English fonts were rendered from. When set, text at 1.5x is "
+                                   "rendered from these instead of scaling the game's fonts, if the game's fonts are the English "
+                                   "ones. Leave empty to scale the game's fonts."};
 
         Bool VSync = {this, "vsync", false, "Enable synchronization of framerate with monitor vertical refresh rate."};
 

@@ -4,6 +4,7 @@
 #include <cmath>
 
 /**
+ * @param value                         Edge position in pixels, relative to the origin.
  * @return                              First pixel whose center is at or past `value`, which is the pixel a quad edge
  *                                      at `value` starts on.
  */
@@ -20,8 +21,8 @@ Recti UiTransform::toPixels(const Recti &rect) const {
 }
 
 Pointi UiTransform::toUnits(Pointi pixel) const {
-    return Pointi(static_cast<int>(std::floor((pixel.x - origin.x) / scale)),
-                  static_cast<int>(std::floor((pixel.y - origin.y) / scale)));
+    return Pointi(static_cast<int>(std::floor((pixel.x + 0.5f - origin.x) / scale)),
+                  static_cast<int>(std::floor((pixel.y + 0.5f - origin.y) / scale)));
 }
 
 Pointi UiTransform::toPixel(Pointi unit) const {
@@ -30,6 +31,8 @@ Pointi UiTransform::toPixel(Pointi unit) const {
 }
 
 float uiScaleForWindow(Sizei window, Sizei minSize) {
+    if (window.w <= 0 || window.h <= 0)
+        return UI_SCALE_STEPS.front(); // An empty window has nothing to fit.
     float result = std::min(static_cast<float>(window.w) / minSize.w, static_cast<float>(window.h) / minSize.h);
     if (result < UI_SCALE_STEPS.front())
         return result; // A window too small even for 1x is fitted.
@@ -43,15 +46,15 @@ UiTransform legacyUiTransform(Sizei window) {
     UiTransform result;
     result.scale = uiScaleForWindow(window);
     result.size = LEGACY_UI_SIZE;
-    result.origin.x = static_cast<int>(std::floor((window.w - LEGACY_UI_SIZE.w * result.scale) / 2));
-    result.origin.y = static_cast<int>(std::floor((window.h - LEGACY_UI_SIZE.h * result.scale) / 2));
+    result.origin.x = std::max(0, static_cast<int>(std::floor((window.w - LEGACY_UI_SIZE.w * result.scale) / 2)));
+    result.origin.y = std::max(0, static_cast<int>(std::floor((window.h - LEGACY_UI_SIZE.h * result.scale) / 2)));
     return result;
 }
 
 UiTransform fullUiTransform(Sizei window) {
     UiTransform result;
     result.scale = uiScaleForWindow(window);
-    result.size.w = static_cast<int>(window.w / result.scale);
-    result.size.h = static_cast<int>(window.h / result.scale);
+    result.size.w = std::max(LEGACY_UI_SIZE.w, static_cast<int>(window.w / result.scale));
+    result.size.h = std::max(LEGACY_UI_SIZE.h, static_cast<int>(window.h / result.scale));
     return result;
 }

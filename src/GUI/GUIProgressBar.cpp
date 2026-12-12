@@ -9,6 +9,7 @@
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Viewport.h"
 #include "Engine/Tables/IconFrameTable.h"
 #include "Engine/Random/Random.h"
 
@@ -89,9 +90,11 @@ void GUIProgressBar::Draw() {
         GUI_UpdateWindows();
         pParty->updateCharactersAndHirelingsEmotions();
 
+        render->setUiOffset({(pViewport.w - LEGACY_VIEWPORT.w) / 2, (pViewport.h - LEGACY_VIEWPORT.h) / 2}); // Centered in the 3D view.
         render->DrawQuad2D(progressbar_dungeon, {80, 122});
         render->DrawQuad2D(pIconsFrameTable->animationFrame(turnHourIconId, 0_ticks), {100, 146});
         render->FillRect(Recti(174, 164, floorf((double)(113 * uProgressCurrent) / (double)uProgressMax + 0.5f), 16), colorTable.Red);
+        render->setUiOffset({0, 0});
     } else {
         if (loading_bg)
             render->DrawQuad2D(loading_bg, {0, 0});

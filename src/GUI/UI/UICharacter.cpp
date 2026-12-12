@@ -1326,7 +1326,7 @@ void CharacterUI_DrawPaperdollWithRingOverlay(Character *player) {
 
     render->DrawQuad2D(ui_character_inventory_paperdoll_rings_background, {473, 0});
     render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
-    render->DrawQuad2D(ui_exit_cancel_button_background, pCharacterScreen_DetalizBtn->rect.topLeft() - render->uiOffset()); // The button has moved already.
+    render->DrawQuad2D(ui_exit_cancel_button_background, pCharacterScreen_DetalizBtn->rect.topLeft() - render->uiOffset()); // The button's rect already carries the block's offset.
 
     for (unsigned i = 0; i < 6; ++i) {
         InventoryEntry entry = player->inventory.entry(ringSlot(i));

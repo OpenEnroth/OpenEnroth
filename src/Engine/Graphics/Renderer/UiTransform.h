@@ -12,8 +12,8 @@
 inline constexpr Sizei LEGACY_UI_SIZE = {640, 480};
 
 /**
- * Scales the interface can be drawn at. Whole steps are drawn with nearest neighbor scaling, 1.5 has dedicated
- * resources.
+ * Scales the interface is drawn at in windows of at least 640x480 pixels. Whole steps are drawn with nearest neighbor
+ * scaling, 1.5 has dedicated resources.
  */
 inline constexpr std::array<float, 5> UI_SCALE_STEPS = {1.0f, 1.5f, 2.0f, 3.0f, 4.0f};
 
@@ -33,13 +33,14 @@ struct UiTransform {
 
     /**
      * @param pixel                     Window pixel.
-     * @return                          Unit the pixel is in.
+     * @return                          Unit the pixel's center is in, the unit drawn on the pixel.
      */
     [[nodiscard]] Pointi toUnits(Pointi pixel) const;
 
     /**
      * @param unit                      Point in units.
-     * @return                          A window pixel inside the unit, so that `toUnits()` leads back to `unit`.
+     * @return                          A window pixel inside the unit, so that `toUnits()` leads back to `unit` at
+     *                                  scales of 1 and up.
      */
     [[nodiscard]] Pointi toPixel(Pointi unit) const;
 

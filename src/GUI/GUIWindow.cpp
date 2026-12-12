@@ -450,10 +450,15 @@ void OnButtonClick::Update() {
     delete this;
 }
 
+OnButtonClick3::OnButtonClick3(WindowType windowType, Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint) :
+    GUIWindow(windowType, position, dimensions, hint),
+    _button(button),
+    _offset(position - button->rect.topLeft()) {}
+
 void OnButtonClick3::Update() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
+    render->DrawQuad2D(_button->vTextures[1], _button->rect.topLeft() + _offset); // The layout can move the button after the click.
     if (!sHint.empty())
         _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
 

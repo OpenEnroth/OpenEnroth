@@ -77,6 +77,10 @@ class GUIWindow_BooksButtonOverlay : public GUIWindow {
 
     virtual void Update() override;
 
+    [[nodiscard]] virtual bool isPressedButton() const override {
+        return true;
+    }
+
  private:
     GUIButton *_button = nullptr;
 };

@@ -93,21 +93,16 @@ const GUIFont::ScaledFont *GUIFont::scaledFont() {
     _scaledTried = true;
 
     std::string typefacePath = engine->config->graphics.TrueTypeFontPath.value();
-    if (typefacePath.empty() || !findMm7Typeface(_name))
+    const Mm7Typeface *typeface = findMm7Typeface(_name);
+    if (typefacePath.empty() || !typeface)
         return nullptr;
 
-    try {
-        // The table holds the English fonts, other localizations ship fonts of the same names in other code pages,
-        // which differ in the upper half.
-        LodFont reference = renderMm7Font(_name, 1.0f, Path(typefacePath));
-        int mismatches = 0;
-        for (int c = 0xC0; c <= 0xFF; c++)
-            mismatches += reference.metrics(static_cast<char>(c)).width != _font.metrics(static_cast<char>(c)).width;
-        if (mismatches > 32) {
-            MM_INFO("Font '{}' isn't the one its typeface was matched to, it will be scaled at 1.5x", _name);
-            return nullptr;
-        }
+    if (mm7FontFingerprint(_font) != typeface->fingerprint) {
+        MM_INFO("Font '{}' isn't the English font its typeface was matched to, it will be scaled at 1.5x", _name);
+        return nullptr;
+    }
 
+    try {
         auto result = std::make_unique<ScaledFont>();
         result->font = renderMm7Font(_name, 1.5f, Path(typefacePath));
         result->texture = buildAtlas(result->font, &result->layout);

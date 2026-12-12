@@ -158,10 +158,7 @@ class OnButtonClick : public GUIWindow {
 
 class OnButtonClick3 : public GUIWindow {
  public:
-    OnButtonClick3(WindowType windowType, Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(windowType, position, dimensions, hint),
-        _button(button)
-    {}
+    OnButtonClick3(WindowType windowType, Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {});
 
     virtual void Update() override;
 
@@ -171,6 +168,7 @@ class OnButtonClick3 : public GUIWindow {
 
  private:
     GUIButton *_button = nullptr;
+    Pointi _offset; // Of the pressed image from the button.
 };
 
 class OnSaveLoad : public GUIWindow {

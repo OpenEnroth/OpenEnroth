@@ -651,14 +651,15 @@ void Game::processQueuedMessages() {
 
             case UIMSG_ScrollNPCPanel:  // Right and Left button for NPCPanel
                 if (uMessageParam) {
-                    new OnButtonClick(pBtn_NPCRight->rect.topLeft() + Pointi(0, 1 + 2 * (pParty->alignment == PartyAlignment::PartyAlignment_Evil)), {0, 0}, pBtn_NPCRight);
+                    Pointi pressedOffset(0, pParty->alignment == PartyAlignment::PartyAlignment_Evil ? 3 : 1); // The pressed image sits lower than the button.
+                    new OnButtonClick(pBtn_NPCRight->rect.topLeft() + pressedOffset, {0, 0}, pBtn_NPCRight);
                     int maxScrollPosition = (!pParty->pHirelings[0].name.empty()) +
                                             (!pParty->pHirelings[1].name.empty()) +
                                             (uint8_t)pParty->cNonHireFollowers - 2;
                     if (pParty->hirelingScrollPosition < maxScrollPosition)
                         ++pParty->hirelingScrollPosition;
                 } else {
-                    new OnButtonClick(pBtn_NPCLeft->rect.topLeft() + Pointi(0, 1), {0, 0}, pBtn_NPCLeft);
+                    new OnButtonClick(pBtn_NPCLeft->rect.topLeft() + Pointi(0, 1), {0, 0}, pBtn_NPCLeft); // The pressed image sits a unit lower than the button.
                     if (pParty->hirelingScrollPosition > 0)
                         --pParty->hirelingScrollPosition;
                 }

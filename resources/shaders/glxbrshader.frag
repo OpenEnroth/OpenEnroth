@@ -30,7 +30,7 @@
 #include "precision.glsl"
 
 uniform sampler2D source;
-uniform ivec2 sourceOrigin; // The part of the texture to upscale, nothing outside it is fetched.
+uniform ivec2 sourceOrigin; // Top left corner of the part to upscale, nothing outside the part is fetched.
 uniform ivec2 sourceSize;
 uniform float scale;
 uniform vec2 offset; // Output pixel X samples the source at (X + 0.5 + offset) / scale.

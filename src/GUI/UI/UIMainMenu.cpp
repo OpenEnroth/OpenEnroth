@@ -160,7 +160,7 @@ std::pair<Recti, float> MainMenuGui::paintingRect() const {
     Sizei title = _title->size();
     float factor = std::min(static_cast<float>(window.w) / title.w, static_cast<float>(window.h) / title.h);
 
-    if (factor == transform.scale) {
+    if (factor == 1.0f && transform.scale == 1.0f) {
         Pointi position((transform.size.w - title.w) / 2, (transform.size.h - title.h) / 2);
         return {transform.toPixels(Recti(position, title)), factor};
     }
@@ -184,7 +184,7 @@ void MainMenuGui::prepareLayout(Sizei size) {
 void MainMenuGui::draw() {
     const UiTransform &transform = render->uiTransform();
     auto [rect, factor] = paintingRect();
-    if (factor == transform.scale) {
+    if (factor == 1.0f && transform.scale == 1.0f) {
         Pointi position((transform.size.w - _title->width()) / 2, (transform.size.h - _title->height()) / 2);
         render->DrawQuad2D(_title, position);
     } else {

@@ -127,10 +127,15 @@ class OpenGLRenderer : public BaseRenderer {
     void clearWindow();
 
     /**
-     * Clears the window around the interface on the first 2D or 3D scene of a frame. The interface itself isn't
-     * cleared, vanilla screens that draw over what the last frame left there keep working.
+     * Clears the window around the interface once a frame. The interface isn't cleared, as vanilla screens draw over
+     * what the last frame left there.
      */
-    void startFrame();
+    void clearBarsOnce();
+
+    /**
+     * Frees the upscaled parts of textures that weren't drawn for `UNUSED_PART_FRAMES` frames, and counts the frame.
+     */
+    void freeUnusedUpscaledParts();
 
     /**
      * @param rect                      Clip rectangle with the 2D offset already applied.
@@ -140,20 +145,24 @@ class OpenGLRenderer : public BaseRenderer {
     struct UpscaledTexture {
         GLuint id = 0;
         Sizei size;
+        bool part = false; // Whether it's a part of its texture. Parts come and go with what's drawn.
+        int lastUsedFrame = 0;
     };
+
+    static constexpr int UNUSED_PART_FRAMES = 60; // Upscaled parts not drawn for longer are freed.
 
     void drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color);
 
     /**
      * @param texture                   Texture to upscale.
-     * @param source                    Part of the texture to upscale, xBR doesn't look outside it.
+     * @param sourceRect                Part of the texture to upscale, xBR doesn't look outside it.
      * @param parity                    Parity of the unit position of the part's top left corner, per axis.
      * @return                          The part upscaled 1.5x with xBR for the given parity, made on first use. Its
      *                                  pixel X has its center at `(X + 0.75 - 0.5 * parity.x) / 1.5` in the part.
      *                                  Every interface pixel samples the same global grid that way, so pieces of a
      *                                  frame meet without seams wherever they are.
      */
-    UpscaledTexture upscaledTexture(Ptr<GraphicsImage> texture, const Recti &source, Pointi parity);
+    UpscaledTexture upscaledTexture(Ptr<GraphicsImage> texture, const Recti &sourceRect, Pointi parity);
 
     /**
      * Draws a single triangle that covers the viewport, for shaders that do all their work per fragment.
@@ -179,7 +188,8 @@ class OpenGLRenderer : public BaseRenderer {
     GLuint _upscaleFramebuffer = 0;
     std::map<std::tuple<GLuint, int, int, int, int, int, int>, UpscaledTexture> _upscaledTextures; // By source texture, rectangle and parity.
     std::vector<LineVertex> _lineQuadVertices; // 2D lines drawn as quads, at scales other than 1x.
-    bool _frameStarted = false; // Whether the bars around the interface were cleared for this frame.
+    bool _barsCleared = false; // Whether the window around the interface was cleared this frame.
+    int _frameNumber = 0;
 
     // terrain shader
     OpenGLVertexBuffer<ShaderVertex> _terrainBuffer;

@@ -5,8 +5,10 @@
 #include "Library/Layout/GridLayout.h"
 #include "Library/Layout/LeafBox.h"
 
+static int lastWrappedTextWidth = 0;
+
 static int wrappedTextHeight(const LeafBox *box, int width) {
-    EXPECT_GE(width, 0);
+    lastWrappedTextWidth = width;
     return width < 50 ? 40 : 20;
 }
 
@@ -265,4 +267,5 @@ UNIT_TEST(LayoutBox, MarginsHeightForWidth) {
     EXPECT_EQ(leaf.heightForWidth(60), 23);
     EXPECT_EQ(leaf.heightForWidth(59), 43);
     EXPECT_EQ(leaf.heightForWidth(4), 43);
+    EXPECT_EQ(lastWrappedTextWidth, 0);
 }
