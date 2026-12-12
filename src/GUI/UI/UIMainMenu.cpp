@@ -22,27 +22,35 @@
 #include "Io/Mouse.h"
 
 /**
- * Grows or shrinks a mask by one pixel in the four directions.
+ * Sets every pixel of a mask that touches a pixel with the given value, in the four directions, to that value. Pixels
+ * outside the image don't count.
  *
  * @param mask                          Mask to change, `width` pixels per row.
  * @param width                         Width of the mask.
- * @param grow                          Whether to grow the set pixels, or else to shrink them. Outside the image
- *                                      counts as unset when growing and as set when shrinking.
+ * @param value                         Value that spreads.
  */
-static void growMask(std::vector<bool> *mask, int width, bool grow) {
+static void spreadMask(std::vector<bool> *mask, int width, bool value) {
     int height = mask->size() / width;
     std::vector<bool> source = *mask;
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x++) {
             auto at = [&](int nx, int ny) {
-                return source[ny * width + nx] == grow;
+                return source[ny * width + nx] == value;
             };
             bool touches = (x > 0 && at(x - 1, y)) || (x + 1 < width && at(x + 1, y)) ||
                            (y > 0 && at(x, y - 1)) || (y + 1 < height && at(x, y + 1));
             if (touches)
-                (*mask)[y * width + x] = grow;
+                (*mask)[y * width + x] = value;
         }
     }
+}
+
+static void dilateMask(std::vector<bool> *mask, int width) {
+    spreadMask(mask, width, true);
+}
+
+static void erodeMask(std::vector<bool> *mask, int width) {
+    spreadMask(mask, width, false);
 }
 
 /**
@@ -74,9 +82,9 @@ static RgbaImage cutOutSword(RgbaImageView title, RgbaImageView painting) {
 
     // Closes the gaps in the opaque part, so that its thin lines don't come out as shadow.
     for (int i = 0; i < 3; i++)
-        growMask(&core, width, true);
+        dilateMask(&core, width);
     for (int i = 0; i < 3; i++)
-        growMask(&core, width, false);
+        erodeMask(&core, width);
 
     RgbaImage result = RgbaImage::solid(Color(0, 0, 0, 0), width, height);
     for (int y = 0; y < height; y++) {

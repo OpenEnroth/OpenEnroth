@@ -30,6 +30,7 @@
 #include "precision.glsl"
 
 uniform sampler2D source;
+uniform ivec2 sourceOrigin; // The part of the texture to upscale, nothing outside it is fetched.
 uniform ivec2 sourceSize;
 uniform float scale;
 uniform vec2 offset; // Output pixel X samples the source at (X + 0.5 + offset) / scale.
@@ -40,7 +41,7 @@ const float XBR_LV2_COEFFICIENT = 2.0;
 const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
 
 vec4 fetch(ivec2 position) {
-    return texelFetch(source, clamp(position, ivec2(0), sourceSize - 1), 0);
+    return texelFetch(source, sourceOrigin + clamp(position, ivec2(0), sourceSize - 1), 0);
 }
 
 // Transparent pixels get a luma no opaque pixel has, so that an edge against transparency is always an edge.

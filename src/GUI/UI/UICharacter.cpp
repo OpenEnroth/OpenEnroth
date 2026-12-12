@@ -619,8 +619,8 @@ void GUIWindow_CharacterRecord::createAwardsScrollBar() {
 }
 
 Gui *GUIWindow_CharacterRecord::gui() {
-    if (current_character_screen_window != WINDOW_CHARACTER_STATS || !pPrimaryWindow)
-        return nullptr;
+    if (current_screen_type != SCREEN_CHARACTERS || current_character_screen_window != WINDOW_CHARACTER_STATS || !pPrimaryWindow)
+        return nullptr; // The record window also opens over shops, which have no widget tree.
     return pPrimaryWindow->gui();
 }
 
@@ -1326,7 +1326,7 @@ void CharacterUI_DrawPaperdollWithRingOverlay(Character *player) {
 
     render->DrawQuad2D(ui_character_inventory_paperdoll_rings_background, {473, 0});
     render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
-    render->DrawQuad2D(ui_exit_cancel_button_background, pCharacterScreen_DetalizBtn->rect.topLeft());
+    render->DrawQuad2D(ui_exit_cancel_button_background, pCharacterScreen_DetalizBtn->rect.topLeft() - render->uiOffset()); // The button has moved already.
 
     for (unsigned i = 0; i < 6; ++i) {
         InventoryEntry entry = player->inventory.entry(ringSlot(i));
@@ -1672,8 +1672,9 @@ void WetsuitOff(int characterIndex) {
 
 //----- (00468F8A) --------------------------------------------------------
 void OnPaperdollLeftClick() {
-    int mousex = mouse->position().x;
-    int mousey = mouse->position().y;
+    Pointi legacyMouse = GameUI_LegacyPoint(mouse->position());
+    int mousex = legacyMouse.x;
+    int mousey = legacyMouse.y;
 
     static constexpr int RingsX[6] = {0x1EA, 0x21A, 0x248, 0x1EA, 0x21A, 0x248};
     static constexpr int RingsY[6] = {0x0CA, 0x0CA, 0x0CA, 0x0FA, 0x0FA, 0x0FA};
@@ -1884,7 +1885,7 @@ void OnPaperdollLeftClick() {
                 // dagger at expert or sword at master in left hand
                 if (pSkillType == SKILL_DAGGER && (pParty->activeCharacter().getActualSkillValue(SKILL_DAGGER).mastery() >= MASTERY_EXPERT)
                     || pSkillType == SKILL_SWORD && (pParty->activeCharacter().getActualSkillValue(SKILL_SWORD).mastery() >= MASTERY_MASTER)) {
-                    if (mouse->position().x >= 560) {
+                    if (mousex >= 560) {
                         if (!twohandedequip) {
                             if (shieldequip) {
                                 Item tmp = pParty->activeCharacter().inventory.take(shieldequip);

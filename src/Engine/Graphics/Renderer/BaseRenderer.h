@@ -43,16 +43,17 @@ class BaseRenderer : public Renderer {
     virtual Pointi MapToPresent(Pointi position) override;
 
     virtual const UiTransform &uiTransform() const override;
+    virtual const UiTransform &presentedUiTransform() const override;
     virtual void setUiTransform(const UiTransform &transform) override;
     virtual void setUiOffset(Pointi offset) override;
     [[nodiscard]] virtual Pointi uiOffset() const override;
 
  protected:
     /**
-     * Called once a frame is on screen. Mouse positions are mapped with the transform of that frame from now on, and
-     * the next frame starts with the vanilla layout.
+     * Called when a frame is complete, right before it's swapped onto the screen. Mouse positions are mapped with the
+     * transform of that frame from then on, and the next frame starts with the vanilla layout.
      */
-    void framePresented();
+    void finishFrame();
 
     unsigned int NextBillboardIndex();
     void SortBillboards();

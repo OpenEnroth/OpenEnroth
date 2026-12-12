@@ -145,7 +145,7 @@ int Game::run() {
                 // This method should be interpreted as a future RetainedUISystem::update()
                 // It does update all the GUIWindow alive + it does various hacks
                 GUI_UpdateWindows();
-                render->flushAndScale();
+                render->flush2D();
                 engine->drawOverlay();
                 render->swapBuffers();
 
@@ -651,14 +651,14 @@ void Game::processQueuedMessages() {
 
             case UIMSG_ScrollNPCPanel:  // Right and Left button for NPCPanel
                 if (uMessageParam) {
-                    new OnButtonClick({626, 179 + 2 * (pParty->alignment == PartyAlignment::PartyAlignment_Evil) }, {0, 0}, pBtn_NPCRight);
+                    new OnButtonClick(pBtn_NPCRight->rect.topLeft() + Pointi(0, 1 + 2 * (pParty->alignment == PartyAlignment::PartyAlignment_Evil)), {0, 0}, pBtn_NPCRight);
                     int maxScrollPosition = (!pParty->pHirelings[0].name.empty()) +
                                             (!pParty->pHirelings[1].name.empty()) +
                                             (uint8_t)pParty->cNonHireFollowers - 2;
                     if (pParty->hirelingScrollPosition < maxScrollPosition)
                         ++pParty->hirelingScrollPosition;
                 } else {
-                    new OnButtonClick({469, 179}, {0, 0}, pBtn_NPCLeft);
+                    new OnButtonClick(pBtn_NPCLeft->rect.topLeft() + Pointi(0, 1), {0, 0}, pBtn_NPCLeft);
                     if (pParty->hirelingScrollPosition > 0)
                         --pParty->hirelingScrollPosition;
                 }
@@ -1399,14 +1399,14 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_ClickZoomInBtn:
                 if (!(current_screen_type == SCREEN_GAME)) continue;
-                new OnButtonClick({519, 136}, {0, 0}, pBtn_ZoomIn);
+                new OnButtonClick(pBtn_ZoomIn->rect.topLeft(), {0, 0}, pBtn_ZoomIn);
 
                 setMinimapZoom(viewparams->uMinimapZoom * 2);
 
                 break;
             case UIMSG_ClickZoomOutBtn:
                 if (!(current_screen_type == SCREEN_GAME)) continue;
-                new OnButtonClick({574, 136}, {0, 0}, pBtn_ZoomOut);
+                new OnButtonClick(pBtn_ZoomOut->rect.topLeft(), {0, 0}, pBtn_ZoomOut);
 
                 setMinimapZoom(viewparams->uMinimapZoom / 2);
 

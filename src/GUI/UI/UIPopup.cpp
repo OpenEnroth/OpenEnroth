@@ -1776,11 +1776,13 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             Pointi legacy = GameUI_LegacyPoint(Pointi(pX, pY));
             if ((signed int)pY > pViewport.y + pViewport.h - 1) {
                 int characterIndex = legacy.x / 118;
-                if (characterIndex >= 0 && characterIndex < 4) // portaits zone
+                if (legacy.x >= 0 && characterIndex < 4) // portaits zone
                     GameUI_CharacterQuickRecord_Draw(Recti(38, 60, 400, 200), characterIndex);
             } else if ((int)pX > pViewport.x + pViewport.w - 1) {
-                pX = std::max(0, legacy.x); // Above the tall minimap is still the minimap.
-                pY = std::max(0, legacy.y);
+                if (legacy.x < 0)
+                    break;
+                pX = legacy.x;
+                pY = legacy.y;
                 if (pY >= 130) {
                     if (pX >= 476 && pX <= 636 && pY >= 240 && pY <= 300) {  // buff_tooltip zone
                         drawBuffPopupWindow();
@@ -1833,8 +1835,10 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         case SCREEN_SHOP_INVENTORY:
         case SCREEN_CHEST_INVENTORY: {
             Pointi legacy = GameUI_LegacyPoint(Pointi(pX, pY));
-            pX = std::max(0, legacy.x);
-            pY = std::max(0, legacy.y);
+            if (legacy.x < 0)
+                break;
+            pX = legacy.x;
+            pY = legacy.y;
             if ((signed int)pX > 467 && current_screen_type != SCREEN_SHOP_INVENTORY) {
                 Inventory_ItemPopupAndAlchemy();
             } else if ((signed int)pY >= 345) {
@@ -1998,26 +2002,27 @@ void Inventory_ItemPopupAndAlchemy() {
             entry = pParty->activeCharacter().inventory.entry(item_pid);
         } else {  // rings displayed
             ItemSlot pos = ITEM_SLOT_INVALID;
+            Pointi legacyMouse = GameUI_LegacyPoint(mouse->position());
 
-            if (mouse->position().x < 490 || mouse->position().x > 618)
+            if (legacyMouse.x < 490 || legacyMouse.x > 618)
                 return;
 
-            if (mouse->position().y < 88 || mouse->position().y > 282)
+            if (legacyMouse.y < 88 || legacyMouse.y > 282)
                 return;
 
-            if (mouse->position().x >= amuletx && mouse->position().x <= (amuletx + slotSize) &&
-                mouse->position().y >= amulety && mouse->position().y <= (amulety + 2 * slotSize)) {
+            if (legacyMouse.x >= amuletx && legacyMouse.x <= (amuletx + slotSize) &&
+                legacyMouse.y >= amulety && legacyMouse.y <= (amulety + 2 * slotSize)) {
                 pos = ITEM_SLOT_AMULET;
             }
 
-            if (mouse->position().x >= glovex && mouse->position().x <= (glovex + slotSize) &&
-                mouse->position().y >= glovey && mouse->position().y <= (glovey + 2 * slotSize)) {
+            if (legacyMouse.x >= glovex && legacyMouse.x <= (glovex + slotSize) &&
+                legacyMouse.y >= glovey && legacyMouse.y <= (glovey + 2 * slotSize)) {
                 pos = ITEM_SLOT_GAUNTLETS;
             }
 
             for (int i = 0; i < 6; ++i) {
-                if (mouse->position().x >= ringsX[i] && mouse->position().x <= (ringsX[i] + slotSize) &&
-                    mouse->position().y >= ringsY[i] && mouse->position().y <= (ringsY[i] + slotSize)) {
+                if (legacyMouse.x >= ringsX[i] && legacyMouse.x <= (ringsX[i] + slotSize) &&
+                    legacyMouse.y >= ringsY[i] && legacyMouse.y <= (ringsY[i] + slotSize)) {
                     pos = ringSlot(i);
                 }
             }

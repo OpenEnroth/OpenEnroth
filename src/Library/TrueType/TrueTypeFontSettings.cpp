@@ -14,8 +14,8 @@ TrueTypeFontSettings TrueTypeFontSettings::scaled(float scale) const {
     TrueTypeFontSettings result = *this;
     result.ppem = scaleValue(ppem, scale);
     result.baseline = scaleValue(baseline, scale);
-    result.height = scaleValue(height, scale);
     result.effectSize = std::max(1, scaleValue(1, scale));
+    result.height = scaleValue(height, scale) + result.effectSize - effectSize;
     result.inkOffset = inkOffset * result.effectSize;
     result.extraAdvance = extraAdvance * result.effectSize;
     return result;

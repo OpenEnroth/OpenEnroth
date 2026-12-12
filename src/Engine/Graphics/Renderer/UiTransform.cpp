@@ -1,12 +1,21 @@
 #include "UiTransform.h"
 
+#include <algorithm>
 #include <cmath>
 
+/**
+ * @return                              First pixel whose center is at or past `value`, which is the pixel a quad edge
+ *                                      at `value` starts on.
+ */
+static int firstPixelAt(float value) {
+    return static_cast<int>(std::ceil(value - 0.5f));
+}
+
 Recti UiTransform::toPixels(const Recti &rect) const {
-    int x1 = origin.x + static_cast<int>(std::lround(rect.x * scale));
-    int y1 = origin.y + static_cast<int>(std::lround(rect.y * scale));
-    int x2 = origin.x + static_cast<int>(std::lround((rect.x + rect.w) * scale));
-    int y2 = origin.y + static_cast<int>(std::lround((rect.y + rect.h) * scale));
+    int x1 = origin.x + firstPixelAt(rect.x * scale);
+    int y1 = origin.y + firstPixelAt(rect.y * scale);
+    int x2 = origin.x + firstPixelAt((rect.x + rect.w) * scale);
+    int y2 = origin.y + firstPixelAt((rect.y + rect.h) * scale);
     return Recti(x1, y1, x2 - x1, y2 - y1);
 }
 
@@ -21,7 +30,9 @@ Pointi UiTransform::toPixel(Pointi unit) const {
 }
 
 float uiScaleForWindow(Sizei window, Sizei minSize) {
-    float result = UI_SCALE_STEPS.front();
+    float result = std::min(static_cast<float>(window.w) / minSize.w, static_cast<float>(window.h) / minSize.h);
+    if (result < UI_SCALE_STEPS.front())
+        return result; // A window too small even for 1x is fitted.
     for (float step : UI_SCALE_STEPS)
         if (window.w >= minSize.w * step && window.h >= minSize.h * step)
             result = step;

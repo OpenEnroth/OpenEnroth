@@ -198,7 +198,7 @@ void Engine::Draw() {
     updateUiPresentation();
     drawWorld();
     drawHUD();
-    render->flushAndScale();
+    render->flush2D();
     drawOverlay();
     render->swapBuffers();
 }

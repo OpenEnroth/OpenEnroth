@@ -6,6 +6,7 @@
 #include "Library/Layout/LeafBox.h"
 
 static int wrappedTextHeight(const LeafBox *box, int width) {
+    EXPECT_GE(width, 0);
     return width < 50 ? 40 : 20;
 }
 

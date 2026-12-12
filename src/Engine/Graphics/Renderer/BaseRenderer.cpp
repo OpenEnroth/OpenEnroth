@@ -548,7 +548,11 @@ Pointi BaseRenderer::uiOffset() const {
     return _uiOffset;
 }
 
-void BaseRenderer::framePresented() {
+const UiTransform &BaseRenderer::presentedUiTransform() const {
+    return _presentedUiTransform;
+}
+
+void BaseRenderer::finishFrame() {
     _presentedUiTransform = _uiTransform;
     _uiTransform = legacyUiTransform(outputPresent);
     _uiOffset = Pointi();

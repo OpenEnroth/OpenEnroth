@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Renderer/UiTransform.h"
 
 UNIT_TEST(UiTransform, ScaleForWindow) {
-    // The scale should be the largest step that leaves at least 640x480 units, and 1 when even that doesn't fit.
+    // The scale should be the largest step that leaves at least 640x480 units, and fit 640x480 into a smaller window.
     EXPECT_EQ(uiScaleForWindow({640, 480}), 1.0f);
     EXPECT_EQ(uiScaleForWindow({1366, 768}), 1.5f);
     EXPECT_EQ(uiScaleForWindow({1600, 900}), 1.5f);
@@ -11,7 +11,7 @@ UNIT_TEST(UiTransform, ScaleForWindow) {
     EXPECT_EQ(uiScaleForWindow({2560, 1440}), 3.0f);
     EXPECT_EQ(uiScaleForWindow({3840, 2160}), 4.0f);
     EXPECT_EQ(uiScaleForWindow({7680, 4320}), 4.0f);
-    EXPECT_EQ(uiScaleForWindow({320, 200}), 1.0f);
+    EXPECT_EQ(uiScaleForWindow({320, 240}), 0.5f);
 }
 
 UNIT_TEST(UiTransform, Legacy) {
@@ -36,7 +36,7 @@ UNIT_TEST(UiTransform, Mapping) {
     // A pixel should map to the unit that covers it, and the pixel picked for a unit should map back to that unit.
     UiTransform transform = legacyUiTransform({1600, 900});
     EXPECT_EQ(transform.toPixels(Recti(0, 0, 640, 480)), Recti(320, 90, 960, 720));
-    EXPECT_EQ(transform.toPixels(Recti(1, 1, 1, 1)), Recti(322, 92, 1, 1));
+    EXPECT_EQ(transform.toPixels(Recti(1, 1, 1, 1)), Recti(321, 91, 2, 2));
     EXPECT_EQ(transform.toUnits({320, 90}), Pointi(0, 0));
     EXPECT_EQ(transform.toUnits({319, 89}), Pointi(-1, -1));
 

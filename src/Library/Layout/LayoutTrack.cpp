@@ -48,10 +48,12 @@ static int64_t fill(std::span<const LayoutTrack> tracks, std::vector<int> &sizes
             given += share;
         }
 
-        // What rounding left over goes one by one to the tracks in order. None of them is full here.
+        // What rounding left over goes one by one to the tracks in order.
         int64_t rest = extra - given;
-        for (size_t k = 0; k < open.size() && rest > 0; k++, rest--)
+        for (size_t k = 0; k < open.size() && rest > 0; k++, rest--) {
+            assert(sizes[open[k]] < tracks[open[k]].maxSize);
             sizes[open[k]]++;
+        }
         extra = 0;
     }
     return extra;

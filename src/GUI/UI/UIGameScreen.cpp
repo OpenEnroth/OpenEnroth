@@ -26,7 +26,8 @@
 #include "Media/MediaPlayer.h"
 
 static constexpr int COURSE_HEIGHT = 55; // Height of one course of stones in the minimap frame.
-static constexpr Sizei VANILLA_VIEWPORT_SIZE = {460, 344}; // Opening of the frame around the 3D view.
+static constexpr int MAX_COURSES = 4; // The plaque takes the rest, a taller map would dwarf the column.
+static constexpr Sizei VIEW_OPENING_SIZE = {460, 344}; // Opening of the vanilla frame around the 3D view.
 
 static int floorDiv(int a, int b) {
     return a / b - (a % b != 0 && (a < 0) != (b < 0));
@@ -127,7 +128,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _rightColumn.setComposer([this](Sizei size) { return composeRightColumn(size); });
     _rightColumn.box().setMinSize({172, 480});
     _rightColumn.box().setMaxSize({172, MAX_LAYOUT_SIZE});
-    _viewport.box().setMinSize(VANILLA_VIEWPORT_SIZE);
+    _viewport.box().setMinSize(VIEW_OPENING_SIZE);
 
     // The portraits stay centered on the band.
     _bandGrid.addChild(&_band.box(), 0, 0, 1, 3);
@@ -185,7 +186,7 @@ void GameScreenGui::prepareLayout(Sizei size) {
     }
 
     float scale = render->uiTransform().scale;
-    _courses = std::max(0, size.h - 480) / COURSE_HEIGHT;
+    _courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
 
     // The redrawn buff icons are made for a right panel that starts on an even unit, see `BuffIconRedraw.h`. The info
     // block moves down by the courses, so at 1.5x they come in pairs, and the column is kept off odd columns.
@@ -200,15 +201,14 @@ void GameScreenGui::prepareLayout(Sizei size) {
 }
 
 void GameScreenGui::finishLayout() {
-    Pointi viewportCenter = pViewport.center();
     std::unordered_map<GUIButton *, PlacedButton> buttons;
     for (GUIWindow *window : lWindowList) {
         if (!isOverGameScreen(window))
             continue;
 
         for (GUIButton *button : window->vButtons) {
-            if (button->rect.contains(viewportCenter))
-                continue; // Buttons over the 3D view are placed by the view, or made to fit it.
+            if (button->rect.w >= VIEW_OPENING_SIZE.w && button->rect.h >= VIEW_OPENING_SIZE.h)
+                continue; // Buttons over the whole 3D view are placed by the view, or made to fit it.
 
             // A button whose rectangle isn't where we put it is new, or was moved by vanilla code.
             PlacedButton placed;
@@ -257,12 +257,20 @@ bool GameScreenGui::isOverGameScreen(GUIWindow *window) const {
 }
 
 Pointi GameScreenGui::legacyPoint(Pointi point) const {
-    if (_minimap.isVisible() && _minimap.rect().contains(point))
-        return point - _minimap.offset() - Pointi(0, COURSE_HEIGHT * _courses / 2); // Keeps the map's center in place.
+    if (_minimap.isVisible() && _minimap.rect().contains(point)) {
+        Pointi result = minimapPoint(point);
+        result.y = std::clamp(result.y, 0, _minimap.legacyRect().h - 1); // The whole tall map is the vanilla map.
+        return result;
+    }
     for (const LegacyBlock *block : visibleBlocks())
         if (block->rect().contains(point))
             return point - block->offset();
-    return point;
+    return Pointi(-1, -1);
+}
+
+Pointi GameScreenGui::minimapPoint(Pointi point) const {
+    int centerShift = (117 + COURSE_HEIGHT * _courses) / 2 - 117 / 2; // How far the tall map's center moved down.
+    return point - _minimap.offset() - Pointi(0, centerShift);
 }
 
 void GameScreenGui::draw() {
@@ -289,7 +297,7 @@ void GameScreenGui::draw() {
     }
 
     Recti viewport = _viewport.rect();
-    Pointi viewportGrowth(viewport.w - VANILLA_VIEWPORT_SIZE.w, viewport.h - VANILLA_VIEWPORT_SIZE.h);
+    Pointi viewportGrowth(viewport.w - VIEW_OPENING_SIZE.w, viewport.h - VIEW_OPENING_SIZE.h);
 
     _lower.withOffset(GameUI_DrawRightPanelItems);
     _portraits.withOffset([] { engine->_statusBar->drawText(); });
@@ -324,7 +332,7 @@ void GameScreenGui::draw() {
 }
 
 bool GameScreenGui::showsWorldAroundSheet() const {
-    return _statsPage && _viewport.rect().size() != VANILLA_VIEWPORT_SIZE;
+    return _statsPage && _viewport.rect().size() != VIEW_OPENING_SIZE;
 }
 
 void GameScreenGui::drawStatsPage() {
@@ -382,7 +390,7 @@ RgbaImage GameScreenGui::composeBand(Sizei size) const {
 
     // The status bar ledge stays where the portraits are and is mirrored outwards from both of its ends.
     RgbaImage ledge = cropImage(base, {10, 0, 448, 23});
-    RgbaImage mirrored = mirrorImage(ledge, true);
+    RgbaImage mirrored = mirrorLeftRight(ledge);
     int x0 = dx + 10;
     for (int x = x0, i = 0; x < size.w; x += ledge.width(), i++)
         pasteImage(&result, i % 2 ? mirrored : ledge, {x, 0});
@@ -439,5 +447,11 @@ void GUIWindow_GameUi::createGui() {
 Pointi GameUI_LegacyPoint(Pointi point) {
     if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
         return screen->legacyPoint(point);
+    return point;
+}
+
+Pointi GameUI_MinimapPoint(Pointi point) {
+    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
+        return screen->minimapPoint(point);
     return point;
 }

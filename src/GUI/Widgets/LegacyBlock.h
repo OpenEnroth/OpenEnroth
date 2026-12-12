@@ -7,8 +7,8 @@
 
 /**
  * Rigid block of a vanilla screen whose drawing code works in 640x480 coordinates. The layout puts the block anywhere,
- * and the block runs its code under a renderer offset, and maps points back to vanilla coordinates for code that
- * hit-tests against literals.
+ * and the block runs its code under a renderer offset. `offset()` also leads from a point of the block back to the
+ * vanilla point, for code that hit-tests against literals.
  *
  * The box starts at the size of the vanilla rectangle. A block whose content grows sets its box limits itself.
  */

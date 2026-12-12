@@ -19,10 +19,15 @@
 
 /**
  * @param image                         Image to mirror.
- * @param horizontally                  Whether to mirror left to right, or else top to bottom.
- * @return                              Mirrored copy.
+ * @return                              Copy mirrored left to right.
  */
-[[nodiscard]] RgbaImage mirrorImage(RgbaImageView image, bool horizontally);
+[[nodiscard]] RgbaImage mirrorLeftRight(RgbaImageView image);
+
+/**
+ * @param image                         Image to mirror.
+ * @return                              Copy mirrored top to bottom.
+ */
+[[nodiscard]] RgbaImage mirrorTopBottom(RgbaImageView image);
 
 /**
  * Copies an image over another, replacing what is there. The parts that fall outside `target` are dropped.
@@ -35,11 +40,20 @@ void pasteImage(RgbaImage *target, RgbaImageView image, Pointi position);
 
 /**
  * Same as `pasteImage()`, but blends by the alpha of `image`.
+ *
+ * @param target                        Image to blend into.
+ * @param image                         Image to blend.
+ * @param position                      Where its top left corner goes in `target`.
  */
 void blendImage(RgbaImage *target, RgbaImageView image, Pointi position);
 
 /**
- * Pastes an image whose left and right `fade` columns fade into what is already there.
+ * Pastes an image whose left and right columns fade into what is already there.
+ *
+ * @param target                        Image to paste into.
+ * @param image                         Image to paste.
+ * @param position                      Where its top left corner goes in `target`.
+ * @param fade                          Columns at each side that fade.
  */
 void featherPaste(RgbaImage *target, RgbaImageView image, Pointi position, int fade);
 

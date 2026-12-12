@@ -218,12 +218,33 @@ void OpenGLRenderer::ClearTarget() {
     clearWindow();
 }
 
+
 void OpenGLRenderer::clearWindow() {
     glDisable(GL_SCISSOR_TEST); // The scissor would limit the clear to the interface.
     glClearColor(0, 0, 0, 0);
     glClearDepthf(1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glEnable(GL_SCISSOR_TEST);
+    _frameStarted = true;
+}
+
+void OpenGLRenderer::startFrame() {
+    if (_frameStarted)
+        return;
+    _frameStarted = true;
+
+    Recti ui = _uiTransform.toPixels(Recti(Pointi(0, 0), _uiTransform.size));
+    int right = ui.x + ui.w;
+    int bottom = ui.y + ui.h;
+    glClearColor(0, 0, 0, 0);
+    for (Recti bar : {Recti(0, 0, outputPresent.w, ui.y), Recti(0, bottom, outputPresent.w, outputPresent.h - bottom),
+                      Recti(0, ui.y, ui.x, ui.h), Recti(right, ui.y, outputPresent.w - right, ui.h)}) {
+        if (bar.w <= 0 || bar.h <= 0)
+            continue;
+        glScissor(bar.x, outputPresent.h - bar.y - bar.h, bar.w, bar.h);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+    setClipRect(clipRect);
 }
 
 void OpenGLRenderer::BeginLines2D() {
@@ -237,10 +258,7 @@ void OpenGLRenderer::BeginLines2D() {
 }
 
 void OpenGLRenderer::EndLines2D() {
-    if (_lineVertices.empty()) return;
-
-    _lineBuffer.update(_lineVertices);
-    _lineBuffer.bind();
+    if (_lineVertices.empty() && _lineQuadVertices.empty()) return;
 
     lineshader.use();
 
@@ -249,18 +267,48 @@ void OpenGLRenderer::EndLines2D() {
     uniforms.view = viewmat;
     uniforms.submit(lineshader);
 
-    glDrawArrays(GL_LINES, 0, _lineVertices.size());
-    drawcalls++;
+    for (auto [vertices, mode] : {std::pair(&_lineVertices, GL_LINES), std::pair(&_lineQuadVertices, GL_TRIANGLES)}) {
+        if (vertices->empty())
+            continue;
+        _lineBuffer.update(*vertices);
+        _lineBuffer.bind();
+        glDrawArrays(mode, 0, vertices->size());
+        drawcalls++;
+        _lineBuffer.unbind();
+        vertices->clear();
+    }
 
     lineshader.unuse();
-    _lineBuffer.unbind();
-
-    _lineVertices.clear();
 }
 
 void OpenGLRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) {
     a += _uiOffset;
     b += _uiOffset;
+
+    if (_uiTransform.scale != 1.0f) {
+        // A line is one unit wide, as it is at 1x, which GL lines can't be at other scales.
+        Vec2f from = a.toFloat() + Vec2f(0.5f, 0.5f);
+        Vec2f to = b.toFloat() + Vec2f(0.5f, 0.5f);
+        Vec2f direction = to - from;
+        float length = direction.length();
+        direction = length > 0 ? direction / length : Vec2f(1, 0);
+        Vec2f along = direction * 0.5f;
+        Vec2f across(-along.y, along.x);
+        Colorf fromColor = acolor.toColorf();
+        Colorf toColor = bcolor.toColorf();
+        auto vertex = [&](Vec2f pos, Colorf color) {
+            LineVertex &result = _lineQuadVertices.emplace_back();
+            result.pos = pos;
+            result.color = color;
+        };
+        vertex(from - along + across, fromColor);
+        vertex(from - along - across, fromColor);
+        vertex(to + along - across, toColor);
+        vertex(from - along + across, fromColor);
+        vertex(to + along - across, toColor);
+        vertex(to + along + across, toColor);
+        return;
+    }
 
     LineVertex &v1 = _lineVertices.emplace_back();
     v1.pos = a.toFloat();
@@ -739,6 +787,9 @@ void OpenGLRenderer::DrawIndoorSkyPolygon(int uNumVertices, Ptr<GraphicsImage> t
 RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int height) {
     // TODO(pskelton): should this call drawworld instead??
 
+    UiTransform savedTransform = _uiTransform;
+    _uiTransform = _presentedUiTransform; // Called between frames, pViewport is in the units of the frame on screen.
+
     pCamera3D->_viewPitch = pParty->_viewPitch;
     pCamera3D->_viewYaw = pParty->_viewYaw;
     pCamera3D->vCameraPos.x = pParty->pos.x - pParty->_yawGranularity * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
@@ -767,9 +818,11 @@ RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int heig
     if (uCurrentlyLoadedLevelType != LEVEL_NULL) {
         for (int y = 0; y < height; ++y)
             for (int x = 0; x < width; ++x)
-                pPixels[y][x] = sPixels[outputPresent.h - (y + 1) * interval_y - viewport.y][x * interval_x + viewport.x];
+                pPixels[y][x] = sPixels[std::clamp<int>(outputPresent.h - (y + 1) * interval_y - viewport.y, 0, sPixels.height() - 1)]
+                                       [std::clamp<int>(x * interval_x + viewport.x, 0, sPixels.width() - 1)];
     }
 
+    _uiTransform = savedTransform;
     return pPixels;
 }
 
@@ -1932,6 +1985,7 @@ void OpenGLRenderer::BeginScene2D() {
     // Setup for 2D
 
     ResetUIClipRect();
+    startFrame();
     glDepthMask(GL_FALSE);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
@@ -2053,8 +2107,8 @@ static int firstUpscaledPixel(int unit) {
 }
 
 void OpenGLRenderer::drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) {
-    Pointi textureOrigin = dstRect.topLeft() - srcRect.topLeft(); // Where the whole texture would go, in units.
-    UpscaledTexture upscaled = upscaledTexture(texture, Pointi(textureOrigin.x & 1, textureOrigin.y & 1));
+    Pointi textureOrigin = dstRect.topLeft(); // Where the upscaled part goes, in units.
+    UpscaledTexture upscaled = upscaledTexture(texture, srcRect, Pointi(textureOrigin.x & 1, textureOrigin.y & 1));
     Pointi upscaledOrigin(floorDiv(3 * textureOrigin.x, 2), floorDiv(3 * textureOrigin.y, 2));
 
     Recti clipped = dstRect & this->clipRect;
@@ -2125,13 +2179,13 @@ void OpenGLRenderer::DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &s
     vertex(x0, y1, u1, v2);
 }
 
-OpenGLRenderer::UpscaledTexture OpenGLRenderer::upscaledTexture(Ptr<GraphicsImage> texture, Pointi parity) {
+OpenGLRenderer::UpscaledTexture OpenGLRenderer::upscaledTexture(Ptr<GraphicsImage> texture, const Recti &sourceRect, Pointi parity) {
     GLuint source = texture->renderId().value();
-    auto key = std::make_tuple(source, parity.x, parity.y);
+    auto key = std::make_tuple(source, sourceRect.x, sourceRect.y, sourceRect.w, sourceRect.h, parity.x, parity.y);
     if (auto it = _upscaledTextures.find(key); it != _upscaledTextures.end())
         return it->second;
 
-    Sizei sourceSize = texture->size();
+    Sizei sourceSize = sourceRect.size();
     UpscaledTexture result;
     result.size.w = ceilDiv(6 * sourceSize.w - 3 + 2 * parity.x, 4);
     result.size.h = ceilDiv(6 * sourceSize.h - 3 + 2 * parity.y, 4);
@@ -2156,6 +2210,7 @@ OpenGLRenderer::UpscaledTexture OpenGLRenderer::upscaledTexture(Ptr<GraphicsImag
 
     xbrshader.use();
     glUniform1i(xbrshader.uniformLocation("source"), 0);
+    glUniform2i(xbrshader.uniformLocation("sourceOrigin"), sourceRect.x, sourceRect.y);
     glUniform2i(xbrshader.uniformLocation("sourceSize"), sourceSize.w, sourceSize.h);
     glUniform1f(xbrshader.uniformLocation("scale"), 1.5f);
     glUniform2f(xbrshader.uniformLocation("offset"), 0.25f - 0.5f * parity.x, 0.25f - 0.5f * parity.y);
@@ -2366,7 +2421,7 @@ void OpenGLRenderer::DrawTextScaled(const Recti &srcRect, Pointi position, const
     vertex(x0, y1, texx, texw);
 }
 
-void OpenGLRenderer::flushAndScale() {
+void OpenGLRenderer::flush2D() {
     // flush any undrawn items
     DrawTwodVerts();
     EndLines2D();
@@ -2374,7 +2429,8 @@ void OpenGLRenderer::flushAndScale() {
 }
 
 void OpenGLRenderer::swapBuffers() {
-    framePresented(); // Before the swap, test code runs inside it and maps the mouse.
+    finishFrame(); // Before the swap, test code runs inside it and maps the mouse.
+    _frameStarted = false;
     openGLContext->swapBuffers();
 
     if (!_texturesForDeletion.empty()) {
@@ -2387,7 +2443,7 @@ void OpenGLRenderer::swapBuffers() {
 }
 
 void OpenGLRenderer::Present() {
-    flushAndScale();
+    flush2D();
     swapBuffers();
 }
 

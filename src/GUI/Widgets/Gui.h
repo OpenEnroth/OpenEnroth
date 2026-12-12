@@ -57,12 +57,6 @@ class Gui {
 
     void paint();
 
-    /**
-     * @param point                     Point in interface units.
-     * @return                          The last painted visible widget whose rectangle holds the point, or null.
-     */
-    [[nodiscard]] Widget *widgetAt(Pointi point) const;
-
  protected:
     /**
      * Lets a screen adjust its tree for a new size before it's laid out.

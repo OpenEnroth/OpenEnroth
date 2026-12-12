@@ -33,7 +33,7 @@ void updateUiPresentation() {
     Gui *gui = nullptr;
     if (engine->config->graphics.NewUi.value()) {
         for (GUIWindow *window : lWindowList) { // Topmost first.
-            if (isPressedButtonWindow(window->eWindowType))
+            if (window->isPressedButton() || isPressedButtonWindow(window->eWindowType))
                 continue;
             gui = window->gui();
             break;

@@ -1,7 +1,5 @@
 #include "Gui.h"
 
-#include <ranges>
-
 #include "Widget.h"
 
 static Gui *activeGui = nullptr;
@@ -42,11 +40,4 @@ void Gui::paint() {
     for (Widget *widget : _widgets)
         if (widget->isVisible())
             widget->paint();
-}
-
-Widget *Gui::widgetAt(Pointi point) const {
-    for (Widget *widget : std::views::reverse(_widgets))
-        if (widget->isVisible() && widget->rect().contains(point))
-            return widget;
-    return nullptr;
 }

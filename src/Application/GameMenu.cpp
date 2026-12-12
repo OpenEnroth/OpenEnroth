@@ -27,6 +27,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/UiPresentation.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Utility/MapAccess.h"
@@ -391,6 +392,7 @@ void Menu::MenuLoop() {
         MessageLoopWithWait();
 
         GameUI_WritePointedObjectStatusString();
+        updateUiPresentation();
         render->BeginScene2D();
         engine->DrawGUI();
         GUI_UpdateWindows();

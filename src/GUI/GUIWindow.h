@@ -82,6 +82,14 @@ class GUIWindow {
         return nullptr;
     }
 
+    /**
+     * @return                          Whether this window only shows a pressed button for a moment, over whatever
+     *                                  screen is under it.
+     */
+    [[nodiscard]] virtual bool isPressedButton() const {
+        return false;
+    }
+
     bool Contains(unsigned int x, unsigned int y);
 
     int DrawTextInRect(GUIFont *font, Pointi position, Color color, std::string_view text, int rect_width, int reverse_text);
@@ -139,6 +147,10 @@ class OnButtonClick : public GUIWindow {
 
     virtual void Update() override;
 
+    [[nodiscard]] virtual bool isPressedButton() const override {
+        return true;
+    }
+
  private:
     bool _playSound = false;
     GUIButton *_button = nullptr;
@@ -153,6 +165,10 @@ class OnButtonClick3 : public GUIWindow {
 
     virtual void Update() override;
 
+    [[nodiscard]] virtual bool isPressedButton() const override {
+        return true;
+    }
+
  private:
     GUIButton *_button = nullptr;
 };
@@ -165,6 +181,10 @@ class OnSaveLoad : public GUIWindow {
     {}
 
     virtual void Update() override;
+
+    [[nodiscard]] virtual bool isPressedButton() const override {
+        return true;
+    }
 
  private:
     GUIButton *_button = nullptr;
@@ -179,6 +199,10 @@ class OnCancel : public GUIWindow {
 
     virtual void Update() override;
 
+    [[nodiscard]] virtual bool isPressedButton() const override {
+        return true;
+    }
+
  private:
     GUIButton *_button = nullptr;
 };
@@ -192,6 +216,10 @@ class OnCancel2 : public GUIWindow {
 
     virtual void Update() override;
 
+    [[nodiscard]] virtual bool isPressedButton() const override {
+        return true;
+    }
+
  private:
     GUIButton *_button = nullptr;
 };
@@ -204,6 +232,10 @@ class OnCancel3 : public GUIWindow {
     {}
 
     virtual void Update() override;
+
+    [[nodiscard]] virtual bool isPressedButton() const override {
+        return true;
+    }
 
  private:
     GUIButton *_button = nullptr;

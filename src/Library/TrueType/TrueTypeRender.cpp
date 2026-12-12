@@ -97,9 +97,10 @@ LodFont renderLodFont(FreeTypeFace &face, const TrueTypeFontSettings &settings, 
             glyph = simulateBold(*glyph, settings.effectSize);
 
         auto [metrics, image] = makeLodGlyph(*glyph, settings);
-        if (!LodFont::isValidMetrics(metrics))
+        if (!LodFont::isValidMetrics(metrics)) {
             throw Exception("Glyph for U+{:04X} doesn't fit a LOD font, it's {} pixels wide with spacings of {} and {}",
                             static_cast<uint32_t>(unicode), metrics.width, metrics.leftSpacing, metrics.rightSpacing);
+        }
 
         atlas.metrics[c] = metrics;
         atlas.offsets[c] = pixels.size();

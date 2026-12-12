@@ -17,7 +17,7 @@ class TargetedSpellUI : public GUIWindow {
     void CreateButtonsTargetCharacters();
 
     /**
-     * @return                          The game screen's widget tree, targeting happens over the game screen.
+     * @return                          The game screen's widget tree when targeting happens over the game screen.
      */
     virtual Gui *gui() override;
 

@@ -28,9 +28,9 @@ struct TrueTypeFontSettings {
      * Scales the settings of a font that has its effects one pixel wide, as MM7's fonts have them.
      *
      * Ppem, baseline and height are multiplied by `scale` and rounded to the nearest pixel. The shadow and the fake
-     * bold become `scale` rounded pixels wide, but at least one. Ink offset and extra advance are the room the font
-     * leaves for its shadow, so they are multiplied by that width rather than by `scale`, to keep it in step with
-     * the shadow.
+     * bold become `scale` rounded pixels wide, but at least one, and the height grows by the rows the wider shadow
+     * takes. Ink offset and extra advance are the room the font leaves for its shadow, so they are multiplied by that
+     * width rather than by `scale`, to keep it in step with the shadow.
      *
      * @param scale                     Scale factor, 1 keeps the settings as they are.
      * @return                          Settings that render the font `scale` times larger.

@@ -72,7 +72,7 @@ class NullRenderer : public BaseRenderer {
 
     virtual void DoRenderBillboards_D3D() override;
 
-    virtual void flushAndScale() override;
+    virtual void flush2D() override;
     virtual void swapBuffers() override;
 
     virtual void beginOverlays() override;

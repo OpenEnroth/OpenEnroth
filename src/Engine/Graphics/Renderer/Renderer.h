@@ -204,6 +204,12 @@ class Renderer {
     virtual const UiTransform &uiTransform() const = 0;
 
     /**
+     * @return                          Transform of the frame on screen, the one mouse positions are mapped with.
+     *                                  Between frames it's the transform code that hit-tests the mouse has to use.
+     */
+    virtual const UiTransform &presentedUiTransform() const = 0;
+
+    /**
      * Sets where the interface goes in the window for the frame being drawn. Every frame starts with
      * `legacyUiTransform()`, so a frame that uses another transform sets it before `BeginScene2D()` and
      * `BeginScene3D()`.
@@ -226,7 +232,7 @@ class Renderer {
     virtual bool ReloadShaders() = 0;
     virtual void DoRenderBillboards_D3D() = 0;
 
-    virtual void flushAndScale() = 0;
+    virtual void flush2D() = 0;
     virtual void swapBuffers() = 0;
     virtual void beginOverlays() = 0;
     virtual void endOverlays() = 0;

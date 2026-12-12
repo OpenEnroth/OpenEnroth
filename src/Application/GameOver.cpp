@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <string>
 #include <memory>
 #include <utility>
@@ -33,6 +34,22 @@ void GameOver_Setup() {
     // break out of house and dialogue
     window_SpeakInHouse = nullptr;
     pDialogueWindow = nullptr;
+}
+
+/**
+ * @return                              What the interface shows, one pixel per interface unit, whatever the window size.
+ */
+static RgbaImage interfaceScreenshot() {
+    RgbaImage window = render->MakeFullScreenshot();
+    const UiTransform &transform = render->uiTransform();
+    RgbaImage result = RgbaImage::uninitialized(transform.size);
+    for (int y = 0; y < result.height(); y++) {
+        for (int x = 0; x < result.width(); x++) {
+            Pointi pixel = transform.toPixel({x, y});
+            result[y][x] = window[std::clamp(pixel.y, 0, window.height() - 1)][std::clamp(pixel.x, 0, window.width() - 1)];
+        }
+    }
+    return result;
 }
 
 std::unique_ptr<GraphicsImage> CreateWinnerCertificate() {
@@ -108,7 +125,7 @@ std::unique_ptr<GraphicsImage> CreateWinnerCertificate() {
     render->EndLines2D();
     render->EndTextNew();
 
-    RgbaImage pixels = render->MakeFullScreenshot();
+    RgbaImage pixels = interfaceScreenshot();
     ufs->write("MM7_Win.Pcx", pcx::encode(pixels));
     std::unique_ptr<GraphicsImage> result = GraphicsImage::Create(std::move(pixels));
 

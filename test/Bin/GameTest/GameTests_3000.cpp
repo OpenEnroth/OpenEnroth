@@ -319,10 +319,15 @@ GAME_TEST(Prs, Pr3087a) {
     // should put the HUD back where vanilla has it.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow({640, 480}));
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
     game.startNewGame();
     test.startTaping();
     auto screenTape = tapes.screen();
+    auto viewportTape = tapes.custom([] { return pViewport; });
+    GUIButton *hireling = buttonById("Game_Hireling1");
+    GUIButton *character = buttonById("Game_Character1");
+    ASSERT_NE(hireling, nullptr);
+    ASSERT_NE(character, nullptr);
 
     struct Expected {
         Sizei window;
@@ -333,12 +338,12 @@ GAME_TEST(Prs, Pr3087a) {
     };
     for (const Expected &expected : {Expected{{1920, 1080}, {8, 8, 781, 405}, {880, 510}, {811, 204}, {189, 443}},
                                      Expected{{1600, 900}, {8, 8, 887, 465}, {986, 570}, {917, 259}, {242, 503}}}) {
-        game.resizeWindow(expected.window);
+        game.resizeWindow(expected.window.w, expected.window.h);
         game.tick();
         EXPECT_EQ(pViewport, expected.viewport);
         EXPECT_EQ(pBtn_QuickReference->rect.topLeft(), expected.quickReference);
-        EXPECT_EQ(buttonById("Game_Hireling1")->rect.topLeft(), expected.hireling);
-        EXPECT_EQ(buttonById("Game_Character1")->rect.topLeft(), expected.character);
+        EXPECT_EQ(hireling->rect.topLeft(), expected.hireling);
+        EXPECT_EQ(character->rect.topLeft(), expected.character);
 
         game.pressAndReleaseButton(BUTTON_LEFT, pBtn_QuickReference->rect.center());
         game.tick();
@@ -348,6 +353,8 @@ GAME_TEST(Prs, Pr3087a) {
     }
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME));
+    EXPECT_EQ(viewportTape, tape(Recti(8, 8, 781, 405), LEGACY_VIEWPORT, Recti(8, 8, 781, 405), Recti(8, 8, 887, 465),
+                                 LEGACY_VIEWPORT, Recti(8, 8, 887, 465)));
 }
 
 GAME_TEST(Prs, Pr3087b) {
@@ -355,14 +362,16 @@ GAME_TEST(Prs, Pr3087b) {
     // window has it, and New Game should still open the party creation.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow({640, 480}));
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
     game.goToMainMenu();
     test.startTaping();
     auto screenTape = tapes.screen();
 
-    game.resizeWindow({1366, 768});
+    game.resizeWindow(1366, 768);
     game.tick();
-    EXPECT_EQ(buttonById("MainMenu_NewGame")->rect, Recti(645, 188, 86, 31));
+    GUIButton *newGame = buttonById("MainMenu_NewGame");
+    ASSERT_NE(newGame, nullptr);
+    EXPECT_EQ(newGame->rect, Recti(645, 188, 86, 31));
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
 
@@ -374,12 +383,12 @@ GAME_TEST(Prs, Pr3087c) {
     // should work.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow({640, 480}));
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
     game.startNewGame();
     test.startTaping();
     auto screenTape = tapes.screen();
 
-    game.resizeWindow({1920, 1080});
+    game.resizeWindow(1920, 1080);
     game.tick();
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_C);

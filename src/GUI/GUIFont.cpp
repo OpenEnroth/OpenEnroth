@@ -49,7 +49,7 @@ std::unique_ptr<GUIFont> GUIFont::LoadFont(std::string_view pFontFile) {
 // TODO(pskelton): Save built atlas so it doesnt get recalcualted on reload?
 /**
  * @param font                          Font to put into an atlas.
- * @param layout[out]                   Layout of the atlas, 16 by 16 cells as wide as the widest glyph and as
+ * @param[out] layout                   Layout of the atlas, 16 by 16 cells as wide as the widest glyph and as
  *                                      high as the font.
  * @return                              The atlas texture.
  */
@@ -97,6 +97,17 @@ const GUIFont::ScaledFont *GUIFont::scaledFont() {
         return nullptr;
 
     try {
+        // The table holds the English fonts, other localizations ship fonts of the same names in other code pages,
+        // which differ in the upper half.
+        LodFont reference = renderMm7Font(_name, 1.0f, Path(typefacePath));
+        int mismatches = 0;
+        for (int c = 0xC0; c <= 0xFF; c++)
+            mismatches += reference.metrics(static_cast<char>(c)).width != _font.metrics(static_cast<char>(c)).width;
+        if (mismatches > 32) {
+            MM_INFO("Font '{}' isn't the one its typeface was matched to, it will be scaled at 1.5x", _name);
+            return nullptr;
+        }
+
         auto result = std::make_unique<ScaledFont>();
         result->font = renderMm7Font(_name, 1.5f, Path(typefacePath));
         result->texture = buildAtlas(result->font, &result->layout);

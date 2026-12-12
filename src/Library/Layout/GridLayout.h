@@ -44,8 +44,8 @@ class GridLayout : public LayoutBox {
      * limits and no stretch.
      *
      * @param row                       Row to set, zero or more.
-     * @param track                     Settings for the row. Its sizes are added to the limits that come from the
-     *                                  children, the minimum as a lower bound and the maximum as an upper one.
+     * @param track                     Settings for the row. Its minimum raises the minimum that comes from the
+     *                                  children, its maximum lowers their maximum.
      */
     void setRow(int row, const LayoutTrack &track);
     void setColumn(int column, const LayoutTrack &track);

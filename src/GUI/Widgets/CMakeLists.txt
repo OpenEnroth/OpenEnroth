@@ -6,7 +6,6 @@ set(GUI_WIDGETS_SOURCES
         FrameArt.cpp
         Gui.cpp
         LegacyBlock.cpp
-        Picture.cpp
         Widget.cpp)
 
 set(GUI_WIDGETS_HEADERS
@@ -15,7 +14,6 @@ set(GUI_WIDGETS_HEADERS
         FrameArt.h
         Gui.h
         LegacyBlock.h
-        Picture.h
         Widget.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})

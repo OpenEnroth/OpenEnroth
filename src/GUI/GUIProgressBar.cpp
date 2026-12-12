@@ -13,6 +13,7 @@
 #include "Engine/Random/Random.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UiPresentation.h"
 
 #include "Utility/IndexedArray.h"
 
@@ -77,6 +78,9 @@ void GUIProgressBar::Release() {
 }
 
 void GUIProgressBar::Draw() {
+    if (uType != TYPE_Fullscreen)
+        updateUiPresentation(); // The HUD is drawn under the bar.
+
     // render->BeginScene3D();
     render->BeginScene2D();
 

@@ -27,7 +27,7 @@ struct UiTransform {
 
     /**
      * @param rect                      Rectangle in units.
-     * @return                          The pixels the rectangle covers, its edges rounded to the nearest pixel.
+     * @return                          The pixels whose centers the rectangle covers.
      */
     [[nodiscard]] Recti toPixels(const Recti &rect) const;
 
@@ -49,8 +49,8 @@ struct UiTransform {
 /**
  * @param window                        Window size in pixels.
  * @param minSize                       Smallest size in units the interface needs.
- * @return                              Largest of `UI_SCALE_STEPS` that leaves at least `minSize` units in the window,
- *                                      or the smallest step if none does.
+ * @return                              Largest of `UI_SCALE_STEPS` that leaves at least `minSize` units in the window.
+ *                                      A window too small for any step gets the scale that fits `minSize` into it.
  */
 [[nodiscard]] float uiScaleForWindow(Sizei window, Sizei minSize = LEGACY_UI_SIZE);
 

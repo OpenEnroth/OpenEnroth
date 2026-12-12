@@ -105,8 +105,8 @@ void NullRenderer::DoRenderBillboards_D3D() {
 
 void NullRenderer::beginOverlays() {}
 void NullRenderer::endOverlays() {}
-void NullRenderer::flushAndScale() {}
+void NullRenderer::flush2D() {}
 void NullRenderer::swapBuffers() {
-    framePresented(); // Before the swap, test code runs inside it and maps the mouse.
+    finishFrame(); // Before the swap, test code runs inside it and maps the mouse.
     openGLContext->swapBuffers();
 }

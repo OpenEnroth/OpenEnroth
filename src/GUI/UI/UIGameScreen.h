@@ -14,7 +14,7 @@
 class GraphicsImage;
 
 /**
- * The 3D view of the game screen. Its rectangle becomes `pViewport`, and the viewport's click button follows it.
+ * The 3D view of the game screen. `pViewport` and the viewport's click button follow its rectangle.
  */
 class GameViewport : public Widget {
  public:
@@ -81,10 +81,17 @@ class GameScreenGui : public Gui {
     /**
      * @param point                     Point in interface units.
      * @return                          The point of the vanilla 640x480 layout that shows the same part of a block,
-     *                                  for code that hit-tests against literal coordinates. A point outside every block
-     *                                  is returned as it is.
+     *                                  for code that hit-tests against literal coordinates. A point over the tall
+     *                                  minimap lands on the vanilla map, a point outside every block is `(-1, -1)`.
      */
     [[nodiscard]] Pointi legacyPoint(Pointi point) const;
+
+    /**
+     * @param point                     Point in interface units.
+     * @return                          The point relative to the vanilla minimap that is as far from the map's center
+     *                                  as `point` is from the center of the tall map, for the map's own coordinates.
+     */
+    [[nodiscard]] Pointi minimapPoint(Pointi point) const;
 
     virtual void unplace() override;
 
@@ -167,3 +174,10 @@ class GUIWindow_GameUi : public GUIWindow {
  *                                      resizable layout, or `point` otherwise.
  */
 [[nodiscard]] Pointi GameUI_LegacyPoint(Pointi point);
+
+/**
+ * @param point                         Mouse position in interface units.
+ * @return                              The point relative to the vanilla minimap, see `GameScreenGui::minimapPoint()`,
+ *                                      or `point` when the game screen isn't in the resizable layout.
+ */
+[[nodiscard]] Pointi GameUI_MinimapPoint(Pointi point);

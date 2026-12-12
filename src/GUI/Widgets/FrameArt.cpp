@@ -20,14 +20,19 @@ RgbaImage cropImage(RgbaImageView image, const Recti &rect) {
     return result;
 }
 
-RgbaImage mirrorImage(RgbaImageView image, bool horizontally) {
+RgbaImage mirrorLeftRight(RgbaImageView image) {
     RgbaImage result = RgbaImage::uninitialized(image.width(), image.height());
-    for (int y = 0; y < image.height(); y++) {
-        for (int x = 0; x < image.width(); x++) {
-            Pointi from = horizontally ? Pointi(image.width() - 1 - x, y) : Pointi(x, image.height() - 1 - y);
-            result[y][x] = image[from];
-        }
-    }
+    for (int y = 0; y < image.height(); y++)
+        for (int x = 0; x < image.width(); x++)
+            result[y][x] = image[y][image.width() - 1 - x];
+    return result;
+}
+
+RgbaImage mirrorTopBottom(RgbaImageView image) {
+    RgbaImage result = RgbaImage::uninitialized(image.width(), image.height());
+    for (int y = 0; y < image.height(); y++)
+        for (int x = 0; x < image.width(); x++)
+            result[y][x] = image[image.height() - 1 - y][x];
     return result;
 }
 
@@ -59,9 +64,9 @@ void featherPaste(RgbaImage *target, RgbaImageView image, Pointi position, int f
 }
 
 RgbaImage mirrorTile(RgbaImageView tile, Sizei size) {
-    RgbaImage flippedX = mirrorImage(tile, true);
-    RgbaImage flippedY = mirrorImage(tile, false);
-    RgbaImage flippedXY = mirrorImage(flippedX, false);
+    RgbaImage flippedX = mirrorLeftRight(tile);
+    RgbaImage flippedY = mirrorTopBottom(tile);
+    RgbaImage flippedXY = mirrorTopBottom(flippedX);
 
     RgbaImage result = RgbaImage::uninitialized(size);
     for (int j = 0, y = 0; y < size.h; j++, y += tile.height()) {
@@ -83,7 +88,7 @@ RgbaImage crossfadeTile(std::span<const RgbaImageView> slices, int width, int fa
         RgbaImageView slice = slices[i % slices.size()];
         RgbaImage mirrored;
         if ((i / slices.size()) % 2) {
-            mirrored = mirrorImage(slice, true);
+            mirrored = mirrorLeftRight(slice);
             slice = mirrored;
         }
         for (int y = 0; y < height; y++) {

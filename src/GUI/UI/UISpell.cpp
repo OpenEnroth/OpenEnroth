@@ -12,7 +12,9 @@
 #include "Engine/Graphics/Viewport.h"
 
 Gui *TargetedSpellUI::gui() {
-    return pPrimaryWindow ? pPrimaryWindow->gui() : nullptr;
+    if (current_screen_type != SCREEN_GAME || !pPrimaryWindow)
+        return nullptr;
+    return pPrimaryWindow->gui();
 }
 
 TargetedSpellUI::TargetedSpellUI(WindowType windowType, Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint)

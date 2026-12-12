@@ -13,8 +13,9 @@ UNIT_TEST(TrueTypeFontSettings, ScaledByOne) {
 }
 
 UNIT_TEST(TrueTypeFontSettings, ScaledByOneAndHalf) {
-    // At 1.5x the sizes should round to the nearest pixel, halves up, and the shadow should take two pixels.
-    TrueTypeFontSettings expected = {.ppem = 24, .bold = true, .baseline = 21, .height = 29, .inkOffset = 0, .extraAdvance = 2,
+    // At 1.5x the sizes should round to the nearest pixel, halves up, and the shadow should take two pixels, with a
+    // row more of height for the wider shadow.
+    TrueTypeFontSettings expected = {.ppem = 24, .bold = true, .baseline = 21, .height = 30, .inkOffset = 0, .extraAdvance = 2,
                                      .shadow = FONT_SHADOW_DROP, .effectSize = 2};
     EXPECT_EQ(testSettings(FONT_SHADOW_DROP, 0, 1).scaled(1.5f), expected);
 }

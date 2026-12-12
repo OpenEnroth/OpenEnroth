@@ -49,7 +49,7 @@ UNIT_TEST(GridLayout, MinimumWins) {
 }
 
 UNIT_TEST(GridLayout, TrackSettings) {
-    // The settings of a track should add to the limits that come from its children.
+    // The settings of a track should narrow the limits that come from its children.
     LeafBox a;
     setSizes(&a, {10, 10}, {100, 100});
     GridLayout grid;

@@ -627,7 +627,7 @@ std::string GameUI_GetMinimapHintText() {
     int pX;      // [sp+28h] [bp-4h]@1
 
     std::string result;
-    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
+    Pointi mousePos = GameUI_MinimapPoint(mouse->position());
     pX = mousePos.x;
     pY = mousePos.y;
     v3 = 1.0 / (float)((signed int)viewparams->uMinimapZoom * 0.000015258789);
@@ -774,7 +774,6 @@ void GameUI_DrawRightPanel() {
     render->DrawQuad2D(game_ui_right_panel_frame, {pViewport.x + pViewport.w - 1, 0});
 }
 
-//----- (0041B3E2) --------------------------------------------------------
 /**
  * Buff icons of the right panel redrawn at 1.5x for the current skin, see `BuffIconRedraw.h`.
  */
@@ -833,6 +832,7 @@ GraphicsImage *GameUI_RightPanelImage() {
     return game_ui_rightframe.get();
 }
 
+//----- (0041B3E2) --------------------------------------------------------
 void GameUI_DrawRightPanelFrames() {
     render->DrawQuad2D(game_ui_topframe, {0, 0});
     render->DrawQuad2D(game_ui_leftframe, {0, 8});
@@ -864,7 +864,7 @@ void GameUI_WritePointedObjectStatusString() {
     Pointi mousePos = mouse->position();
     pX = mousePos.x;
     pY = mousePos.y;
-    Sizei renDims = render->GetRenderDimensions();
+    Sizei renDims = render->presentedUiTransform().size;
     if (pX < 0 || pX > renDims.w - 1 || pY < 0 || pY > renDims.h - 1)
         return;
 
@@ -1376,12 +1376,15 @@ void GameUI_DrawMinimap(const Recti &rect, int zoom) {
 
             // TODO(pskelton): could stretch texture rather than rescale
             RgbaImage minimapImage = RgbaImage::solid(Color(), rect.size());
+            const RgbaImage &source = viewparams->location_minimap->rgba();
             int step16 = (1 << 16) * imageWidth / zoom;
             for (int dstY = 0, srcY16 = starty16; dstY < rect.h; ++dstY, srcY16 += step16) {
                 std::span<Color> dstLine = minimapImage[dstY];
-                std::span<const Color> srcLine = viewparams->location_minimap->rgba()[srcY16 >> 16];
+                // A map taller than vanilla's reaches past the edge of the image near the map's edge, where the edge
+                // row is repeated.
+                std::span<const Color> srcLine = source[std::clamp(srcY16 >> 16, 0, source.height() - 1)];
                 for (int dstX = 0, srcX16 = startx16; dstX < rect.w; ++dstX, srcX16 += step16)
-                    dstLine[dstX] = srcLine[srcX16 >> 16];
+                    dstLine[dstX] = srcLine[std::clamp(srcX16 >> 16, 0, source.width() - 1)];
             }
 
             // draw image
