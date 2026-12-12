@@ -24,6 +24,7 @@
 #include "Application/GameConfig.h"
 
 #include "Engine/Graphics/Viewport.h"
+#include "Engine/Localization.h"
 
 #include "GUI/GUIButton.h"
 #include "GUI/UI/UIDialogue.h"
@@ -398,6 +399,25 @@ GAME_TEST(Prs, Pr3087c) {
     game.tick(2); // The pressed button shows for a frame, the window closes on the next one.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087d) {
+    // In the resizable interface a button that moved past the vanilla 640x480 area should still show its hint when
+    // hovered.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    test.startTaping();
+    auto statusTape = tapes.statusBar();
+
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    game.moveMouse(pBtn_QuickReference->rect.center());
+    game.tick();
+
+    EXPECT_EQ(pBtn_QuickReference->rect.topLeft(), Pointi(880, 510));
+    EXPECT_CONTAINS(statusTape, localization->str(LSTR_QUICK_REFERENCE));
 }
 
 GAME_TEST(Issues, Issue3157a) {
