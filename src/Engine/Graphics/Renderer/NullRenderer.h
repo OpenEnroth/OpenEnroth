@@ -46,6 +46,7 @@ class NullRenderer : public BaseRenderer {
     virtual void BeginTextNew(Ptr<GraphicsImage> texture) override;
     virtual void EndTextNew() override;
     virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) override;
+    virtual void DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors) override;
 
     virtual void DrawOutdoorBuildings() override;
 

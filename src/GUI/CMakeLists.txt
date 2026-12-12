@@ -22,7 +22,7 @@ set(GUI_HEADERS
 add_library(gui STATIC ${GUI_SOURCES} ${GUI_HEADERS})
 target_check_style(gui)
 
-target_link_libraries(gui PUBLIC gui_ui gui_widgets engine utility)
+target_link_libraries(gui PUBLIC gui_ui gui_widgets engine library_truetype utility)
 
 add_subdirectory(UI)
 add_subdirectory(Widgets)

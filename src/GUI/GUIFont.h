@@ -9,6 +9,8 @@
 #include "Library/Geometry/Point.h"
 #include "Library/LodFormats/LodFont.h"
 
+#include "Engine/Graphics/Renderer/Renderer.h"
+
 class GraphicsImage;
 
 /**
@@ -105,9 +107,37 @@ class GUIFont {
     std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
     void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
 
+    /**
+     * The font drawn again from its typeface at 1.5x, for an interface at 1.5x, where scaling the bitmap would make
+     * every other pixel column twice as wide.
+     */
+    struct ScaledFont {
+        LodFont font;
+        AtlasLayout layout;
+        std::unique_ptr<GraphicsImage> texture;
+    };
+
+    /**
+     * @return                          This font at 1.5x, made on first use, or null when it can't be made because no
+     *                                  typeface path is set or the typeface isn't there.
+     */
+    [[nodiscard]] const ScaledFont *scaledFont();
+
+    /**
+     * Draws a glyph, from the 1.5x font when the interface is at 1.5x and the font can be made.
+     *
+     * @param c                         Character to draw.
+     * @param position                  Top left corner of the glyph in vanilla metrics, in interface units.
+     * @param colors                    Colors of the text and of its shadow.
+     */
+    void drawGlyph(char c, Pointi position, const TextColors &colors);
+
  private:
+    std::string _name;
     LodFont _font;
     AtlasLayout _layout;
     std::unique_ptr<GraphicsImage> _texture;
+    std::unique_ptr<ScaledFont> _scaled;
+    bool _scaledTried = false;
 };
 

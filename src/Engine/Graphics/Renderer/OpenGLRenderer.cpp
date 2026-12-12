@@ -259,6 +259,9 @@ void OpenGLRenderer::EndLines2D() {
 }
 
 void OpenGLRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) {
+    a += _uiOffset;
+    b += _uiOffset;
+
     LineVertex &v1 = _lineVertices.emplace_back();
     v1.pos = a.toFloat();
     v1.color = acolor.toColorf();
@@ -450,7 +453,9 @@ void OpenGLRenderer::ScreenFade(Color color, float t) {
 }
 
 
-void OpenGLRenderer::DrawImage(Ptr<GraphicsImage> img, const Recti &rect, int paletteid, Color uColor32) {
+void OpenGLRenderer::DrawImage(Ptr<GraphicsImage> img, const Recti &rectIn, int paletteid, Color uColor32) {
+    Recti rect(rectIn.topLeft() + _uiOffset, rectIn.size());
+
     if (!img) {
         MM_TRACE("Null img passed to DrawImage");
         return;
@@ -1910,13 +1915,13 @@ void OpenGLRenderer::DrawBillboards() {
 }
 
 void OpenGLRenderer::SetUIClipRect(const Recti &rect) {
-    this->clipRect = rect;
+    this->clipRect = Recti(rect.topLeft() + _uiOffset, rect.size());
     Recti pixels = _uiTransform.toPixels(rect);
     glScissor(pixels.x, outputPresent.h - pixels.y - pixels.h, pixels.w, pixels.h);  // invert glscissor co-ords 0,0 is BL
 }
 
 void OpenGLRenderer::ResetUIClipRect() {
-    this->SetUIClipRect(Recti(Pointi(0, 0), _uiTransform.size));
+    this->SetUIClipRect(Recti(-_uiOffset, _uiTransform.size));
 }
 
 void OpenGLRenderer::BeginScene2D() {
@@ -1931,8 +1936,10 @@ void OpenGLRenderer::BeginScene2D() {
     _set_ortho_modelview();
 }
 
-void OpenGLRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) {
+void OpenGLRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRectIn, Color color) {
     assert(texture);
+
+    Recti dstRect(dstRectIn.topLeft() + _uiOffset, dstRectIn.size());
 
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_2D_TEXTURE, texture->name());
@@ -2223,7 +2230,9 @@ void OpenGLRenderer::EndTextNew() {
     _textVertices.clear();
 }
 
-void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) {
+void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRectIn, const TextColors &colors) {
+    Recti dstRect(dstRectIn.topLeft() + _uiOffset, dstRectIn.size());
+
     std::array<Colorf, 4> cf;
     for (size_t i = 0; i < cf.size(); i++) {
         cf[i] = colors[i].toColorf();
@@ -2281,6 +2290,45 @@ void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, con
     vert5.pos = Vec3f(drawx, draww, 0);
     vert5.texuv = Vec2f(texx, texw);
     vert5.colors = cf;
+}
+
+void OpenGLRenderer::DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors) {
+    float scale = _uiTransform.scale;
+    Pointi unit = position + _uiOffset;
+    Recti glyph(unit, Sizei(static_cast<int>(srcRect.w / scale) + 1, static_cast<int>(srcRect.h / scale) + 1));
+    if (!glyph.intersects(this->clipRect))
+        return;
+
+    // Snapped to the pixel the point is in, so that every atlas pixel lands on one window pixel.
+    float x0 = std::floor(unit.x * scale) / scale;
+    float y0 = std::floor(unit.y * scale) / scale;
+    float x1 = x0 + srcRect.w / scale;
+    float y1 = y0 + srcRect.h / scale;
+
+    float texx = static_cast<float>(srcRect.x) / _textAtlasSize.w;
+    float texy = static_cast<float>(srcRect.y) / _textAtlasSize.h;
+    float texz = static_cast<float>(srcRect.x + srcRect.w) / _textAtlasSize.w;
+    float texw = static_cast<float>(srcRect.y + srcRect.h) / _textAtlasSize.h;
+
+    std::array<Colorf, 4> cf;
+    for (size_t i = 0; i < cf.size(); i++) {
+        cf[i] = colors[i].toColorf();
+        if (cf[i].r == 0.0f)
+            cf[i].r = 0.00392f; // Same as in DrawTextNew().
+    }
+
+    auto vertex = [&](float x, float y, float u, float v) {
+        TextVertex &result = _textVertices.emplace_back();
+        result.pos = Vec3f(x, y, 0);
+        result.texuv = Vec2f(u, v);
+        result.colors = cf;
+    };
+    vertex(x0, y0, texx, texy);
+    vertex(x1, y0, texz, texy);
+    vertex(x1, y1, texz, texw);
+    vertex(x0, y0, texx, texy);
+    vertex(x1, y1, texz, texw);
+    vertex(x0, y1, texx, texw);
 }
 
 void OpenGLRenderer::flushAndScale() {

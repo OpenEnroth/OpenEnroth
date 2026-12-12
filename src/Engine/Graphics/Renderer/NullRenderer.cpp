@@ -69,6 +69,7 @@ void NullRenderer::BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<Grap
 void NullRenderer::BeginTextNew(Ptr<GraphicsImage> texture) {}
 void NullRenderer::EndTextNew() {}
 void NullRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) {}
+void NullRenderer::DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors) {}
 
 void NullRenderer::DrawOutdoorBuildings() {}
 

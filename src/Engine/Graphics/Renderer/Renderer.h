@@ -120,6 +120,15 @@ class Renderer {
     virtual void EndTextNew() = 0;
     virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) = 0;
 
+    /**
+     * Draws a glyph from a font atlas made at the interface scale, so that every atlas pixel takes one window pixel.
+     *
+     * @param srcRect                   Glyph in the atlas passed to `BeginTextNew()`, in atlas pixels.
+     * @param position                  Interface point whose pixel gets the glyph's top left corner.
+     * @param colors                    Colors of the text and of its shadow.
+     */
+    virtual void DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors) = 0;
+
     virtual void DrawOutdoorBuildings() = 0;
 
     virtual void DrawOutdoorSky() = 0;
@@ -191,6 +200,16 @@ class Renderer {
      * @param transform                 New transform.
      */
     virtual void setUiTransform(const UiTransform &transform) = 0;
+
+    /**
+     * Moves everything drawn in 2D after this call by an offset, clip rectangles included. This lets vanilla drawing
+     * code made for 640x480 draw a block of the interface wherever the layout puts it. Every frame starts with no
+     * offset.
+     *
+     * @param offset                    Offset in interface units.
+     */
+    virtual void setUiOffset(Pointi offset) = 0;
+    [[nodiscard]] virtual Pointi uiOffset() const = 0;
 
     virtual bool Reinitialize(bool firstInit = false) = 0;
     virtual bool ReloadShaders() = 0;

@@ -540,9 +540,18 @@ void BaseRenderer::setUiTransform(const UiTransform &transform) {
     _uiTransform = transform;
 }
 
+void BaseRenderer::setUiOffset(Pointi offset) {
+    _uiOffset = offset;
+}
+
+Pointi BaseRenderer::uiOffset() const {
+    return _uiOffset;
+}
+
 void BaseRenderer::framePresented() {
     _presentedUiTransform = _uiTransform;
     _uiTransform = legacyUiTransform(outputPresent);
+    _uiOffset = Pointi();
 }
 
 void BaseRenderer::updateRenderDimensions() {
