@@ -885,6 +885,7 @@ GAME_TEST(Issues, Issue784) {
                             ITEM_POTION_PERSONALITY_BOOST, ITEM_POTION_SPEED_BOOST, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_WATER_BREATHING}) {
         for (int i = 0; i < 100 && std::ranges::none_of(pParty->pCharacters, &Character::isReady); i++)
             game.tick(); // A potion is handed over by someone who isn't recovering.
+        ASSERT_TRUE(std::ranges::any_of(pParty->pCharacters, &Character::isReady));
         Item potion(potionId);
         potion.potionPower = 75;
         pParty->setHoldingItem(potion);

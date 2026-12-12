@@ -3116,6 +3116,13 @@ static bool canBeUsed(const Item &item) {
            item.itemId == ITEM_HORSESHOE || item.itemId == ITEM_TEMPLE_IN_A_BOTTLE;
 }
 
+static Character *readyCharacterOrRefuse() {
+    Character *ready = pParty->readyCharacter();
+    if (!ready)
+        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+    return ready;
+}
+
 void useHeldItem(int targetCharacter) {
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     if (!canBeUsed(pParty->pPickedItem)) {
@@ -3128,14 +3135,16 @@ void useHeldItem(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    Character *ready = pParty->readyCharacter(); // Nobody on the monsters' turn.
-    if (!ready) {
-        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_WAIT) {
+        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION); // The monsters' turn.
         return;
     }
     if (pParty->pPickedItem.isReagent()) {
         // TODO(Nik-RE-dev): this looks like some artifact from MM6 (where you can eat reagents)
         // In MM7 these item IDs are invalid (plus index 161 used twice which is wrong)
+        Character *ready = readyCharacterOrRefuse();
+        if (!ready)
+            return;
         if (pParty->pPickedItem.itemId == ITEM_161) {
             playerAffected->SetCondition(CONDITION_POISON_WEAK, 1);
         } else if (pParty->pPickedItem.itemId == ITEM_161) {
@@ -3170,6 +3179,9 @@ void useHeldItem(int targetCharacter) {
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
+        Character *ready = readyCharacterOrRefuse();
+        if (!ready)
+            return;
         int potionStrength = pParty->pPickedItem.potionPower;
         Duration buffDuration = Duration::fromMinutes(30 * potionStrength); // all buffs have same duration based on potion strength
         switch (pParty->pPickedItem.itemId) {
@@ -3412,6 +3424,9 @@ void useHeldItem(int targetCharacter) {
             pAudioPlayer->playUISound(SOUND_error);
             return;
         }
+        Character *ready = readyCharacterOrRefuse();
+        if (!ready)
+            return;
         if (pParty->bTurnBasedModeOn && ready != playerAffected) {
             engine->_statusBar->setEvent(LSTR_IT_ISNT_S_TURN, playerAffected->name);
             pAudioPlayer->playUISound(SOUND_error);
@@ -3454,6 +3469,8 @@ void useHeldItem(int targetCharacter) {
             playerAffected->playReaction(SPEECH_CANT_LEARN_SPELL);
             return;
         }
+        if (!readyCharacterOrRefuse())
+            return;
         playerAffected->bHaveSpell[bookSpellId] = true;
         playerAffected->playReaction(SPEECH_LEARN_SPELL);
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
@@ -3476,6 +3493,21 @@ void useHeldItem(int targetCharacter) {
 
     // Everything else
     {
+        if (pParty->pPickedItem.itemId == ITEM_QUEST_LUTE) {
+            pAudioPlayer->playUISound(SOUND_luteguitar);
+            return;
+        }
+        if (pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES) {
+            pAudioPlayer->playUISound(SOUND_panflute);
+            return;
+        }
+        if (pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET) {
+            pAudioPlayer->playUISound(SOUND_trumpet);
+            return;
+        }
+        if (!readyCharacterOrRefuse())
+            return;
+
         if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
             int value = pParty->uCurrentMonthWeek + 1;
 
@@ -3585,15 +3617,6 @@ void useHeldItem(int targetCharacter) {
         } else if (pParty->pPickedItem.itemId == ITEM_RED_APPLE) {
             pParty->GiveFood(1);
             pAudioPlayer->playUISound(SOUND_eat);
-        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_LUTE) {
-            pAudioPlayer->playUISound(SOUND_luteguitar);
-            return;
-        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES) {
-            pAudioPlayer->playUISound(SOUND_panflute);
-            return;
-        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET) {
-            pAudioPlayer->playUISound(SOUND_trumpet);
-            return;
         } else if (pParty->pPickedItem.itemId == ITEM_HORSESHOE) {
             spell_fx_renderer->SetPlayerBuffAnim(SPELL_QUEST_COMPLETED, targetCharacter);
             //v5 = Pid(OBJECT_Character, player_num + 49);
