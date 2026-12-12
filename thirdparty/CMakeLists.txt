@@ -39,7 +39,7 @@ target_compile_definitions(fmt INTERFACE FMT_USE_NONTYPE_TEMPLATE_ARGS) # Enable
 
 # glad
 add_subdirectory(glad EXCLUDE_FROM_ALL)
-add_notice(glad https://github.com/Dav1dde/glad glad/LICENSE glad/LICENSE-APACHE)
+add_notice(glad https://github.com/Dav1dde/glad glad/LICENSE)
 target_include_directories(glad INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/glad/include)
 
 # luajit
