@@ -96,6 +96,17 @@ class Renderer {
      *                                  tinting. RGB components scale the texture colors, alpha controls transparency.
      */
     virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color = colorTable.White) = 0;
+
+    /**
+     * Draws part of a texture made at the interface scale, so that every texel takes one window pixel.
+     *
+     * @param texture                   Texture to draw from.
+     * @param srcRect                   Part of the texture, in texels.
+     * @param position                  Interface point whose pixel is the origin of `pixelOffset`.
+     * @param pixelOffset               Where the top left corner of `srcRect` goes relative to that pixel, in window
+     *                                  pixels.
+     */
+    virtual void DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) = 0;
     void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi dstPoint, Color color = colorTable.White);
     void DrawQuad2D(Ptr<GraphicsImage> texture, Pointi dstPoint, Color color = colorTable.White);
 

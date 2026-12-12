@@ -59,6 +59,8 @@ void NullRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, 
         engine->callObserver->notify(CALL_DRAW_2D_TEXTURE, texture->name());
 }
 
+void NullRenderer::DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) {}
+
 void NullRenderer::DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid, Color colourmask) {}
 
 void NullRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) {}

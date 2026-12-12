@@ -37,6 +37,7 @@ class NullRenderer : public BaseRenderer {
     virtual void ResetUIClipRect() override;
 
     virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) override;
+    virtual void DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) override;
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask = colorTable.White) override;
     virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) override;
 

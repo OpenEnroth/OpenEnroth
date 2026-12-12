@@ -60,6 +60,12 @@ extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_background;
 extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_left;
 extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_right;
 
+/**
+ * @return                              Image of the right panel to draw. At 1.5x the buff icon outlines painted into it
+ *                                      are taken out, they are redrawn at window resolution.
+ */
+GraphicsImage *GameUI_RightPanelImage();
+
 extern std::shared_ptr<GraphicsImage> game_ui_minimap_frame;    // 5079D8
 extern std::shared_ptr<GraphicsImage> game_ui_minimap_compass;  // 5079B4
 extern std::array<std::shared_ptr<GraphicsImage>, 8> game_ui_minimap_dirs;

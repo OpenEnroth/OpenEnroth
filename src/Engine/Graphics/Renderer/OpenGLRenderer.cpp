@@ -2090,6 +2090,37 @@ void OpenGLRenderer::drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti 
     vertex(drawx, draww, u1, v2);
 }
 
+void OpenGLRenderer::DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) {
+    float scale = _uiTransform.scale;
+    Pointi unit = position + _uiOffset;
+    float x0 = (std::floor(unit.x * scale) + pixelOffset.x) / scale;
+    float y0 = (std::floor(unit.y * scale) + pixelOffset.y) / scale;
+    float x1 = x0 + srcRect.w / scale;
+    float y1 = y0 + srcRect.h / scale;
+
+    float u1 = static_cast<float>(srcRect.x) / texture->width();
+    float v1 = static_cast<float>(srcRect.y) / texture->height();
+    float u2 = static_cast<float>(srcRect.x + srcRect.w) / texture->width();
+    float v2 = static_cast<float>(srcRect.y + srcRect.h) / texture->height();
+
+    GLuint id = texture->renderId().value();
+    Colorf cf = colorTable.White.toColorf();
+    auto vertex = [&](float x, float y, float u, float v) {
+        TwoDVertex &result = _twodVertices.emplace_back();
+        result.pos = {x, y, 0};
+        result.texuv = {u, v};
+        result.color = cf;
+        result.texid = id;
+        result.paletteid = 0;
+    };
+    vertex(x0, y0, u1, v1);
+    vertex(x1, y0, u2, v1);
+    vertex(x1, y1, u2, v2);
+    vertex(x0, y0, u1, v1);
+    vertex(x1, y1, u2, v2);
+    vertex(x0, y1, u1, v2);
+}
+
 OpenGLRenderer::UpscaledTexture OpenGLRenderer::upscaledTexture(Ptr<GraphicsImage> texture, Pointi parity) {
     GLuint source = texture->renderId().value();
     auto key = std::make_tuple(source, parity.x, parity.y);
