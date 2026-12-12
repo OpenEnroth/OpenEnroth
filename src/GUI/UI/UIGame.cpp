@@ -537,7 +537,7 @@ static bool canPickCharacter(int characterIndex) {
     if (current_screen_type == SCREEN_GAME)
         return pParty->pCharacters[characterIndex].isReady();
     if (current_screen_type == SCREEN_HOUSE)
-        return window_SpeakInHouse->keyboard_input_status != WINDOW_INPUT_IN_PROGRESS; // The number keys type an amount.
+        return window_SpeakInHouse->keyboard_input_status != WINDOW_INPUT_IN_PROGRESS;
     return current_screen_type != SCREEN_SPELL_BOOK; // The open book is the active character's.
 }
 

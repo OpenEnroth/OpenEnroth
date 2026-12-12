@@ -26,6 +26,10 @@
 
 #include "GameTestCommon.h"
 
+static bool isRecovering(const Character &character) {
+    return character.timeToRecovery > 0_ticks;
+}
+
 static void goToTrappedChest(EngineController &game) {
     // Stands the party in front of chest 1 in Colony Zod, which is trapped, with the first character able to disarm it.
     pParty->pCharacters[0].setSkillValue(SKILL_TRAP_DISARM, CombinedSkillValue(1, MASTERY_GRANDMASTER));
@@ -534,8 +538,8 @@ GAME_TEST(Issues, Issue3088h) {
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto hpTape = charTapes.hp(1);
-        auto firstRecoveringTape = charTapes.custom(0, [](const Character &character) { return character.timeToRecovery > 0_ticks; });
-        auto secondRecoveringTape = charTapes.custom(1, [](const Character &character) { return character.timeToRecovery > 0_ticks; });
+        auto firstRecoveringTape = charTapes.custom(0, isRecovering);
+        auto secondRecoveringTape = charTapes.custom(1, isRecovering);
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         pParty->pCharacters[1].health -= 10;
@@ -564,19 +568,19 @@ GAME_TEST(Issues, Issue3088h) {
 }
 
 GAME_TEST(Issues, Issue3088i) {
-    // Tab skipped a recovering character on a chest and on the character screen, where the portraits pick anyone. On
-    // the game screen it should still skip one, and one who can't act, and with the spell book open it should pick
-    // nobody, as the portraits do.
-    for (ScreenType screen : {SCREEN_CHEST, SCREEN_CHARACTERS, SCREEN_GAME, SCREEN_SPELL_BOOK}) {
+    // Tab skipped a recovering character on the character screen, where the portraits pick anyone, and on the game
+    // screen it stopped on a dead character, which the portraits never pick. On a chest it should pick anyone too.
+    for (ScreenType screen : {SCREEN_CHEST, SCREEN_CHARACTERS, SCREEN_GAME}) {
         SCOPED_TRACE(fmt::format("screen={}", std::to_underlying(screen)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto activeTape = tapes.activeCharacterIndex();
-        auto recoveringTape = charTapes.custom(1, [](const Character &character) { return character.timeToRecovery > 0_ticks; });
+        auto recoveringTape = charTapes.custom(1, isRecovering);
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         pParty->pCharacters[1].SetRecoveryTime(1000_ticks);
-        pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
+        if (screen == SCREEN_GAME)
+            pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
         if (screen == SCREEN_CHEST)
             goToTrappedChest(game);
         test.startTaping();
@@ -585,9 +589,7 @@ GAME_TEST(Issues, Issue3088i) {
             game.tick();
         } else if (screen == SCREEN_CHARACTERS) {
             game.pressAndReleaseKey(PlatformKey::KEY_I);
-            game.tick(2); // The character screen opens on the next frame.
-        } else if (screen == SCREEN_SPELL_BOOK) {
-            game.pressAndReleaseKey(PlatformKey::KEY_C); // Opens the spell book in the same frame as the Tab below.
+            game.tick();
         }
         game.pressAndReleaseKey(PlatformKey::KEY_TAB);
         game.tick(2); // Tab's message is handled on the next frame.
@@ -597,11 +599,7 @@ GAME_TEST(Issues, Issue3088i) {
         } else {
             EXPECT_EQ(screenTape, tape(screen));
         }
-        if (screen == SCREEN_SPELL_BOOK) {
-            EXPECT_EQ(activeTape, tape(0));
-        } else {
-            EXPECT_EQ(activeTape, tape(0, screen == SCREEN_GAME ? 3 : 1));
-        }
+        EXPECT_EQ(activeTape, tape(0, screen == SCREEN_GAME ? 3 : 1));
         EXPECT_EQ(recoveringTape, tape(true));
     }
 }
@@ -611,7 +609,7 @@ GAME_TEST(Issues, Issue3088j) {
     // again. Someone who can act should take the slot.
     auto screenTape = tapes.screen();
     auto activeTape = tapes.activeCharacterIndex();
-    auto recoveringTape = charTapes.custom(1, [](const Character &character) { return character.timeToRecovery > 0_ticks; });
+    auto recoveringTape = charTapes.custom(1, isRecovering);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     game.teleportTo(MAP_ARENA, Vec3f(2656, 2810, 0), 270); // In front of the exit.
@@ -627,6 +625,66 @@ GAME_TEST(Issues, Issue3088j) {
     EXPECT_EQ(screenTape, tape(SCREEN_INPUT_BLV, SCREEN_GAME));
     EXPECT_EQ(activeTape, tape(0, 1, 0));
     EXPECT_EQ(recoveringTape, tape(true));
+}
+
+GAME_TEST(Issues, Issue3088k) {
+    // Tab pressed in the frame the spell book opened switched characters with the book open, where the portraits pick
+    // nobody.
+    auto screenTape = tapes.screen();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // Opens the spell book.
+    game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+    game.tick(2); // Tab's message is handled on the next frame.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK));
+    EXPECT_EQ(activeTape, tape(0));
+}
+
+GAME_TEST(Issues, Issue3088l) {
+    // Tab switched characters while a bank took a typed amount, where the portraits pick nobody.
+    auto dialogueTape = tapes.dialogueType();
+    auto activeTape = tapes.activeCharacterIndex();
+    game.startNewGame();
+    game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-11514, -10816, 1344), 0); // In front of Nature's Stockpile.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Deposit.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+    game.tick(2); // Tab's message is handled on the next frame.
+
+    EXPECT_EQ(dialogueTape.back(), DIALOGUE_BANK_PUT_GOLD);
+    EXPECT_EQ(activeTape, tape(0));
+}
+
+GAME_TEST(Issues, Issue3088m) {
+    // Closing a screen in turn-based mode's movement stage should keep the picked character, since nobody's turn has
+    // come up yet.
+    auto screenTape = tapes.screen();
+    auto activeTape = tapes.activeCharacterIndex();
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    for (int i = 0; i < 200 && pTurnEngine->turn_stage != TE_MOVEMENT; ++i) {
+        if (pTurnEngine->turn_stage == TE_ATTACK && pParty->hasActiveCharacter() && !pParty->activeCharacter().timeToRecovery)
+            game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
+        game.tick();
+    }
+    ASSERT_EQ(pTurnEngine->turn_stage, TE_MOVEMENT);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick(2); // The character screen opens on the next frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
+    EXPECT_EQ(activeTape, tape(1));
+    EXPECT_EQ(stageTape, tape(TE_MOVEMENT));
 }
 
 GAME_TEST(Issues, Issue3100a) {
@@ -1111,7 +1169,7 @@ GAME_TEST(Issues, Issue3111l) {
             game.tick();
         } else {
             game.pressAndReleaseKey(PlatformKey::KEY_I);
-            game.tick(2); // The character screen opens on the next frame.
+            game.tick();
         }
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Shows the second character's pack.
         game.tick();

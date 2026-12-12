@@ -14,8 +14,9 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID);
  * @offset 0x49387A
  *
  * @param backwards                     Whether to go to the previous character instead of the next one.
- * @return                              The next character after the active one that a portrait click could pick on the
- *                                      current screen, or the active one if there is none.
+ * @return                              Index of the next character, or the previous one with `backwards`, that a
+ *                                      portrait click could pick on the current screen, or the active character's
+ *                                      index if there is none.
  */
 int cycleCharacter(bool backwards);
 

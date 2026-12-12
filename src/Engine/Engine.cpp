@@ -1335,7 +1335,8 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
     maybeWakeSoloSurvivor();
     updatePartyDeathState();
     dropFocusFromIncapacitatedCharacter();
-    if (current_screen_type == SCREEN_GAME && pParty->hasActiveCharacter() && !pParty->activeCharacter().isReady())
+    if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME && pParty->hasActiveCharacter() &&
+        !pParty->activeCharacter().isReady())
         pParty->switchToNextActiveCharacter(); // Other screens can pick a recovering character, and not every way back hands the slot over.
 }
 
