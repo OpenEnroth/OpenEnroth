@@ -100,6 +100,14 @@ class EngineController {
     void hoverGuiButton(std::string_view buttonId);
 
     /**
+     * Resizes the game window the way a player dragging its border would, the game sees the resize event on the next
+     * tick.
+     *
+     * @param size                      New window size in pixels.
+     */
+    void resizeWindow(Sizei size);
+
+    /**
      * Closes all menus and goes to the game screen. Will fail if main menu is currently open.
      */
     void goToGame();

@@ -42,6 +42,7 @@
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Platform/Interface/PlatformEnumFunctions.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
+#include "Library/Platform/Interface/PlatformWindow.h"
 
 #include "Utility/Exception.h"
 #include "Utility/ScopedRollback.h"
@@ -201,6 +202,16 @@ void EngineController::doubleClickGuiButton(std::string_view buttonId) {
 
 void EngineController::hoverGuiButton(std::string_view buttonId) {
     moveMouse(existingButton(buttonId)->rect.center());
+}
+
+void EngineController::resizeWindow(Sizei size) {
+    runGameRoutine([size] { ::application->window()->resize(size); });
+
+    std::unique_ptr<PlatformResizeEvent> event = std::make_unique<PlatformResizeEvent>();
+    event->type = EVENT_WINDOW_RESIZE;
+    event->window = ::application->window();
+    event->size = size;
+    postEvent(std::move(event));
 }
 
 void EngineController::goToGame() {

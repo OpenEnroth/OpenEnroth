@@ -21,12 +21,27 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 
+#include "Application/GameConfig.h"
+
+#include "Engine/Graphics/Viewport.h"
+
+#include "GUI/GUIButton.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
+
+#include "Utility/ScopeGuard.h"
 
 #include "Library/Serialization/Serialization.h"
 
 #include "GameTestCommon.h"
+
+static GUIButton *buttonById(std::string_view id) {
+    for (GUIWindow *window : lWindowList)
+        for (GUIButton *button : window->vButtons)
+            if (button->id == id)
+                return button;
+    return nullptr;
+}
 
 static int droppedSwordCount() {
     return static_cast<int>(std::ranges::count_if(pSpriteObjects, [](const SpriteObject &sprite) {
@@ -296,6 +311,84 @@ GAME_TEST(Issues, Issue3073b) {
 
     EXPECT_EQ(hammerhandsTape, tape({true, true, true, true}, {false, false, false, false}));
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+GAME_TEST(Prs, Pr3087a) {
+    // In the resizable interface the game screen should give the 3D view the room a larger window brings, grow the
+    // minimap, keep the portraits centered, and its moved buttons should work. A screen with only the vanilla layout
+    // should put the HUD back where vanilla has it.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow({640, 480}));
+    game.startNewGame();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+
+    struct Expected {
+        Sizei window;
+        Recti viewport;
+        Pointi quickReference;
+        Pointi hireling;
+        Pointi character;
+    };
+    for (const Expected &expected : {Expected{{1920, 1080}, {8, 8, 781, 405}, {880, 510}, {811, 204}, {189, 443}},
+                                     Expected{{1600, 900}, {8, 8, 887, 465}, {986, 570}, {917, 259}, {242, 503}}}) {
+        game.resizeWindow(expected.window);
+        game.tick();
+        EXPECT_EQ(pViewport, expected.viewport);
+        EXPECT_EQ(pBtn_QuickReference->rect.topLeft(), expected.quickReference);
+        EXPECT_EQ(buttonById("Game_Hireling1")->rect.topLeft(), expected.hireling);
+        EXPECT_EQ(buttonById("Game_Character1")->rect.topLeft(), expected.character);
+
+        game.pressAndReleaseButton(BUTTON_LEFT, pBtn_QuickReference->rect.center());
+        game.tick();
+        EXPECT_EQ(pBtn_QuickReference->rect.topLeft(), Pointi(560, 450));
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+    }
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087b) {
+    // In the resizable interface the main menu should keep its buttons on the sword, where the painting scaled to the
+    // window has it, and New Game should still open the party creation.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow({640, 480}));
+    game.goToMainMenu();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+
+    game.resizeWindow({1366, 768});
+    game.tick();
+    EXPECT_EQ(buttonById("MainMenu_NewGame")->rect, Recti(645, 188, 86, 31));
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_PARTY_CREATION));
+}
+
+GAME_TEST(Prs, Pr3087c) {
+    // In the resizable interface the stats page should keep its size in the middle of the 3D view, and its buttons
+    // should work.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow({640, 480}));
+    game.startNewGame();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+
+    game.resizeWindow({1920, 1080});
+    game.tick();
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick(2); // The page switches on the first tick and is laid out at the start of the second.
+    EXPECT_EQ(pCharacterScreen_ExitBtn->rect.topLeft(), Pointi(539, 346));
+    game.pressAndReleaseButton(BUTTON_LEFT, pCharacterScreen_ExitBtn->rect.center());
+    game.tick(2); // The pressed button shows for a frame, the window closes on the next one.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
 }
 
 GAME_TEST(Issues, Issue3157a) {
