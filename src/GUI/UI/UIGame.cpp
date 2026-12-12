@@ -269,6 +269,11 @@ static Color GameMenuUI_GetKeyBindingColor(InputAction action) {
     return ui_gamemenu_keys_key_default_color;
 }
 
+GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() {
+    keyboardInputHandler->EndTextInput(this); // A key slot can be waiting for a key.
+    currently_selected_action_for_binding = INPUT_ACTION_INVALID;
+}
+
 GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
     : GUIWindow(WINDOW_KEY_MAPPING_OPTIONS, {0, 0}, render->GetPresentDimensions()) {
     game_ui_options_controls[0] = assets->getIcon("optkb");
