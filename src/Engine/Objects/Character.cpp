@@ -3123,9 +3123,13 @@ void useHeldItem(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (pParty->bTurnBasedModeOn && (pTurnEngine->turn_stage == TE_WAIT || pTurnEngine->turn_stage == TE_MOVEMENT)) {
-        if (pTurnEngine->turn_stage == TE_WAIT)
-            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION); // The monsters' turn.
+    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_WAIT) {
+        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION); // The monsters' turn.
+        return;
+    }
+    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
+        engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
+        pAudioPlayer->playUISound(SOUND_error);
         return;
     }
     if (pParty->pPickedItem.isReagent()) {
@@ -3443,6 +3447,10 @@ void useHeldItem(int targetCharacter) {
     }
 
     if (pParty->pPickedItem.isBook()) {
+        if (!pParty->readyCharacter()) {
+            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+            return;
+        }
         SpellId bookSpellId = spellForSpellbook(pParty->pPickedItem.itemId);
         if (playerAffected->bHaveSpell[bookSpellId]) {
             engine->_statusBar->setEvent(LSTR_YOU_ALREADY_KNOW_THE_S_SPELL, pParty->pPickedItem.GetDisplayName());
@@ -3466,6 +3474,7 @@ void useHeldItem(int targetCharacter) {
         }
         playerAffected->bHaveSpell[bookSpellId] = true;
         playerAffected->playReaction(SPEECH_LEARN_SPELL);
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
 
         // if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL) {
         //     if (!v73) { // v73 is always 0 at this point
@@ -3505,6 +3514,13 @@ void useHeldItem(int targetCharacter) {
 
     // Everything else
     {
+        bool instrument = pParty->pPickedItem.itemId == ITEM_QUEST_LUTE || pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES ||
+                          pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET;
+        if (!instrument && !pParty->readyCharacter()) {
+            engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
+            return;
+        }
+
         if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
             int value = pParty->uCurrentMonthWeek + 1;
 
@@ -3639,6 +3655,7 @@ void useHeldItem(int targetCharacter) {
         }
 
         pParty->takeHoldingItem();
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         return;
     }
 }

@@ -696,9 +696,10 @@ enum class LstrId {
     LSTR_ARMOR_HALVED                   = 690,  // "Armor Halved"
     LSTR_S_HALVES_ARMOR_OF_S            = 691,  // "%s halves armor of %s"
     LSTR_IT_ISNT_S_TURN                 = 692,  // "It isn't %s's turn"
+    LSTR_YOU_CAN_ONLY_MOVE_NOW          = 693,  // "You can only move now"
 
     LSTR_FIRST = LSTR_AC,
-    LSTR_LAST = LSTR_IT_ISNT_S_TURN,
+    LSTR_LAST = LSTR_YOU_CAN_ONLY_MOVE_NOW,
 
     LSTR_FIRST_MM7 = LSTR_AC,
     LSTR_LAST_MM7 = LSTR_EVIL_ENDING,

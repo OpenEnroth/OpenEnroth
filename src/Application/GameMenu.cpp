@@ -361,6 +361,10 @@ void Menu::EventLoop() {
                     current_screen_type = SCREEN_MENU;
                     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
                 }
+                if (msg == UIMSG_CloseScreenAfterUse && current_screen_type == SCREEN_MENU) { // An item used on any of the menu's screens goes back to the game.
+                    gameTimer->setPaused(false);
+                    current_screen_type = SCREEN_GAME;
+                }
                 continue;
             case UIMSG_QuickLoad:
                 quickLoadGame();
