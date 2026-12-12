@@ -5,10 +5,24 @@
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "Utility/Exception.h"
 #include "Utility/Streams/InputStream.h"
 #include "Utility/Streams/MemoryInputStream.h"
 #include "Utility/Streams/Tests/InPlaceTests.h"
 #include "Utility/Streams/Tests/UnsizedInputStream.h"
+
+class ThrowingInputStream : public InputStream {
+    // Hands out the data it was opened with, then throws on any read past it.
+ public:
+    ThrowingInputStream(std::string_view data, size_t reportedSize) {
+        open(Buffer(data.data(), data.data(), data.data() + data.size()), reportedSize, {});
+    }
+
+ protected:
+    virtual size_t _underflow(void *, size_t, Buffer *) override {
+        throw Exception("refill failed");
+    }
+};
 
 UNIT_TEST(InputStream, ReadAll) {
     std::string largeString(10000, 'a');
@@ -40,6 +54,16 @@ UNIT_TEST(InputStream, ReadAllEmpty) {
     size_t bytes = input.readAll(&result);
     EXPECT_EQ(bytes, 0);
     EXPECT_EQ(result, "");
+}
+
+UNIT_TEST(InputStream, ReadAllClearsOnThrow) {
+    // readAll that throws should leave the string empty, whether it throws before or after reaching the size.
+    for (size_t reportedSize : {100, 3}) {
+        ThrowingInputStream input("hello", reportedSize);
+        std::string result;
+        EXPECT_THROW((void) input.readAll(&result), Exception);
+        EXPECT_EQ(result, "");
+    }
 }
 
 UNIT_TEST(InputStream, ReadOrFailThrowsOnShortRead) {

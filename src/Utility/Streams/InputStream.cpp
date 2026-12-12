@@ -14,15 +14,15 @@ size_t InputStream::readAll(std::string *dst) {
     assert(dst);
     dst->clear();
 
-    if (_size != static_cast<size_t>(-1)) {
-        // Sized stream: pre-allocate and read in one go.
-        size_t bytesTotal = _size - position();
-        if (bytesTotal == 0)
-            return 0;
-        dst->resize_and_overwrite(bytesTotal, [](char *, size_t n) { return n; }); // Technically UB, but throwing from
-        return read(dst->data(), bytesTotal);                                      // the callback is also UB, so...
-    } else {
-        // Unsized stream: accumulate in chunks, materialize once.
+    try {
+        // The size is only a hint, so read one byte past it to see whether the stream goes on.
+        size_t sizeHint = _size != static_cast<size_t>(-1) && _size > position() ? _size - position() : 0;
+        dst->resize_and_overwrite(sizeHint + 1, [](char *, size_t n) { return n; }); // Technically UB, but throwing from
+        dst->resize(read(dst->data(), sizeHint + 1));                                // the callback is also UB, so...
+        if (dst->size() <= sizeHint)
+            return dst->size();
+
+        // Unsized stream, or one that goes on past its size: accumulate the rest in chunks, materialize once.
         MemoryScratchpad scratchpad;
         size_t bytesTotal = 0;
         while (true) {
@@ -32,11 +32,15 @@ size_t InputStream::readAll(std::string *dst) {
             if (bytesRead < chunk.size())
                 break;
         }
-        dst->resize_and_overwrite(bytesTotal, [&scratchpad](char *buffer, size_t size) {
-            scratchpad.materialize(buffer, size);
+        size_t offset = dst->size();
+        dst->resize_and_overwrite(offset + bytesTotal, [&](char *buffer, size_t size) {
+            scratchpad.materialize(buffer + offset, bytesTotal);
             return size;
         });
-        return bytesTotal;
+        return dst->size();
+    } catch (...) {
+        dst->clear();
+        throw;
     }
 }
 

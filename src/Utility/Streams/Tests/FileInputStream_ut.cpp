@@ -274,6 +274,48 @@ UNIT_TEST(FileInputStream, ReadAllEmpty) {
     in.close();
 }
 
+UNIT_TEST(FileInputStream, ReadAllAfterFileGrows) {
+    // readAll should return what was written into the file after the stream was opened, however short it was then.
+    Path tmpfile = Path("tmp_readall_grows_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = inPlaceTestData(5000);
+
+    for (size_t sizeAtOpen : {0, 10, 4999}) {
+        FileOutputStream(tmpfile).write(data.substr(0, sizeAtOpen));
+        FileInputStream in(tmpfile, 4); // Small, so that readAll reads straight into its string, not through the buffer.
+        FileOutputStream(tmpfile).write(data);
+        EXPECT_EQ(in.readAll(), data);
+    }
+}
+
+UNIT_TEST(FileInputStream, ReadAllAfterReadPastSize) {
+    // readAll after a read past the size the file had when it was opened should return the rest of the file.
+    Path tmpfile = Path("tmp_readall_past_size_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = inPlaceTestData(100);
+    FileOutputStream(tmpfile).write(data.substr(0, 5));
+
+    FileInputStream in(tmpfile);
+    FileOutputStream(tmpfile).write(data);
+    char buf[50];
+    ASSERT_EQ(in.read(buf, sizeof(buf)), 50u);
+    EXPECT_EQ(in.readAll(), data.substr(50));
+}
+
+UNIT_TEST(FileInputStream, ReadAllAfterFileShrinks) {
+    // readAll should return only what's left of a file that was truncated after the stream was opened.
+    Path tmpfile = Path("tmp_readall_shrinks_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = inPlaceTestData(100);
+    FileOutputStream(tmpfile).write(data);
+
+    FileInputStream in(tmpfile);
+    FileOutputStream(tmpfile).write(data.substr(0, 10));
+    std::string result;
+    EXPECT_EQ(in.readAll(&result), 10u);
+    EXPECT_EQ(result, data.substr(0, 10));
+}
+
 UNIT_TEST(FileInputStream, SizeMatchesFileSize) {
     Path tmpfile = Path("tmp_size_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
