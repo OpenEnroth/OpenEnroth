@@ -12,7 +12,6 @@ class NullRenderer : public BaseRenderer {
     virtual ~NullRenderer();
 
     virtual void Initialize() override;
-    virtual bool Reinitialize(bool firstInit) override;
 
     virtual RgbaImage ReadScreenPixels() override;
     virtual void ClearTarget() override;

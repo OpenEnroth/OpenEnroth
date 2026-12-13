@@ -18,10 +18,6 @@ void NullRenderer::Initialize() {
     BaseRenderer::Initialize();
 }
 
-bool NullRenderer::Reinitialize(bool firstInit) {
-    return BaseRenderer::Reinitialize(firstInit);
-}
-
 RgbaImage NullRenderer::ReadScreenPixels() {
     return RgbaImage::solid(Color(), 640, 480);
 }

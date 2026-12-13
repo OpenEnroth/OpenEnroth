@@ -264,8 +264,6 @@ struct BLVRenderParams {
     int uPartySectorID = 0;
     int uPartyEyeSectorID = 0;
 
-    unsigned int uTargetWidth = 0;
-    unsigned int uTargetHeight = 0;
     Recti viewportRect;
     unsigned int uNumFacesRenderedThisFrame = 0;
 };

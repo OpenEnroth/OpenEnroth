@@ -176,8 +176,6 @@ void BLVRenderParams::Reset() {
 
     this->viewportRect = pViewport;
 
-    this->uTargetWidth = render->GetRenderDimensions().w;
-    this->uTargetHeight = render->GetRenderDimensions().h;
     this->uNumFacesRenderedThisFrame = 0;
 }
 

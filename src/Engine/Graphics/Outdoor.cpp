@@ -153,7 +153,7 @@ static constexpr std::array<int, 9> skyTexturesIds1 = {{3, 3, 3, 3, 3, 3, 3, 3, 
 static constexpr std::array<int, 7> skyTexturesIds2 = {{3, 3, 3, 3, 3, 3, 3}};
 
 //----- (0047A59E) --------------------------------------------------------
-void OutdoorLocation::ExecDraw(unsigned int bRedraw) {
+void OutdoorLocation::ExecDraw() {
     /*pCamera3D->debug_flags = 0;
     if (viewparams->draw_d3d_outlines)
         pCamera3D->debug_flags |= ODM_RENDER_DRAW_D3D_OUTLINES;*/
@@ -201,7 +201,7 @@ void OutdoorLocation::ExecDraw(unsigned int bRedraw) {
 
 //----- (00441CFF) --------------------------------------------------------
 void OutdoorLocation::Draw() {
-    pOutdoor->ExecDraw(true);
+    pOutdoor->ExecDraw();
 
     engine->DrawParticles();
     // pWeather->Draw(); // Engine::DrawGUI already calls this once a frame, a second call doubles the snow speed.

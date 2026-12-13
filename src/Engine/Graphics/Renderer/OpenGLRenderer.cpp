@@ -3425,9 +3425,9 @@ bool OpenGLRenderer::Reinitialize(bool firstInit) {
     GLint maxTextureUnits = 0;
     glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxTextureUnits);
     assert(maxTextureUnits >= 16);
-    GLint maxUniformComponents = 0;
-    glGetIntegerv(GL_MAX_FRAGMENT_UNIFORM_COMPONENTS, &maxUniformComponents);
-    assert(maxUniformComponents >= 1024);
+    GLint maxFragmentUniformComponents = 0;
+    glGetIntegerv(GL_MAX_FRAGMENT_UNIFORM_COMPONENTS, &maxFragmentUniformComponents);
+    assert(maxFragmentUniformComponents >= 1024);
     GLint maxCombinedTextureUnits = 0;
     glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &maxCombinedTextureUnits);
     assert(maxCombinedTextureUnits >= 80);
