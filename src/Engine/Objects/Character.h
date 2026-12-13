@@ -436,10 +436,17 @@ int CharacterCreation_GetUnspentAttributePointCount();
 
 /**
  * Uses the item the party holds on a character. This covers drinking potions, reading spell scrolls and books, and
- * so on. An item that gets used up needs someone who can act right now, see `Party::readyCharacter()`, and a potion
- * is handed over by them.
+ * so on. A potion, a reagent or a spell scroll costs recovery, so it needs someone who can act right now, see
+ * `Party::readyCharacter()`, and a potion is handed over by them.
  *
  * @param targetCharacter               Character the item is used on.
  * @offset 0x4680ED
  */
 void useHeldItem(int targetCharacter);
+
+/**
+ * Charges a character the recovery of handing over a potion. In turn-based mode this ends their turn if it's theirs.
+ *
+ * @param character                     Character who acted.
+ */
+void chargePotionRecovery(Character &character);
