@@ -103,6 +103,7 @@ if(OE_BUILD_TESTS)
             Streams/Tests/InPlaceTests.h
             Streams/Tests/InputStream_ut.cpp
             Streams/Tests/UnsizedInputStream.h
+            Tests/Exception_ut.cpp
             Tests/IndexedArray_ut.cpp
             Tests/IndexedBitset_ut.cpp
             Tests/View_ut.cpp
