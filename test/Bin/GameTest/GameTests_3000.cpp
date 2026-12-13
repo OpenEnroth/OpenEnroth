@@ -1290,6 +1290,7 @@ GAME_TEST(Issues, Issue3111m) {
         auto foodTape = tapes.food();
         auto skillPointsTape = charTapes.custom(0, [](const Character &character) { return character.uSkillPoints; });
         auto torchLightTape = charTapes.custom(0, [](const Character &character) { return character.bHaveSpell[SPELL_FIRE_TORCH_LIGHT]; });
+        auto statsTape = charTapes.custom(0, [](const Character &character) { return std::ranges::fold_left(character._stats, 0, std::plus()); });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         test.startTaping();
@@ -1306,13 +1307,13 @@ GAME_TEST(Issues, Issue3111m) {
         }
 
         if (itemId == ITEM_POTION_CURE_WOUNDS) {
-            EXPECT_EQ(heldTape.back(), itemId);
             EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
         } else {
             EXPECT_MISSES(statusTape, "Nobody is in a condition to do anything!");
         }
         bool usedUp = itemId != ITEM_POTION_CURE_WOUNDS && itemId != ITEM_QUEST_LUTE && itemId != ITEM_TEMPLE_IN_A_BOTTLE;
-        EXPECT_EQ(heldTape.back(), usedUp ? ITEM_NULL : itemId);
+        EXPECT_EQ(heldTape, usedUp ? tape(ITEM_NULL, itemId, ITEM_NULL) : tape(ITEM_NULL, itemId));
+        EXPECT_EQ(statsTape.delta() > 0, itemId == ITEM_GENIE_LAMP);
         EXPECT_EQ(torchLightTape, itemId == ITEM_SPELLBOOK_TORCH_LIGHT ? tape(false, true) : tape(false));
         EXPECT_EQ(foodTape.delta(), itemId == ITEM_RED_APPLE ? 1 : 0);
         EXPECT_EQ(skillPointsTape.delta(), itemId == ITEM_HORSESHOE ? 2 : 0);
@@ -1358,8 +1359,8 @@ GAME_TEST(Issues, Issue3111n) {
 }
 
 GAME_TEST(Issues, Issue3111o) {
-    // A potion or a spell book used in turn-based mode's movement stage did nothing and said nothing. The potion should
-    // say that only moving is possible, while the book and the lute cost no recovery and should work.
+    // A potion, a spell book or the lute used in turn-based mode's movement stage did nothing and said nothing. The
+    // potion should say that only moving is possible, while the book and the lute cost no recovery and should work.
     for (ItemId itemId : {ITEM_POTION_CURE_WOUNDS, ITEM_SPELLBOOK_TORCH_LIGHT, ITEM_QUEST_LUTE}) {
         SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
         test.prepareForNextTest();
@@ -1582,13 +1583,14 @@ GAME_TEST(Issues, Issue3111v) {
 }
 
 GAME_TEST(Issues, Issue3111w) {
-    // In turn-based mode, a potion mix that exploded on the mixer's own turn should end it, and one made in another
-    // character's pack shouldn't touch the turn.
+    // In turn-based mode, a potion mix that exploded cost nothing. On the mixer's own turn it should end the turn, and
+    // in another character's pack it shouldn't touch anyone's turn or recovery.
     for (bool ownTurn : {true, false}) {
         SCOPED_TRACE(fmt::format("ownTurn={}", ownTurn));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue.empty() ? Pid() : pTurnEngine->pQueue[0].uPackedID; });
+        auto bookingsTape = tapes.custom([] { return pParty->pTurnBasedCharacterRecoveryTimes; });
         auto statusTape = tapes.statusBar();
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
@@ -1612,20 +1614,24 @@ GAME_TEST(Issues, Issue3111w) {
         game.releaseButton(BUTTON_RIGHT, 30 + 4 * 32, 30);
         game.tick();
 
-        EXPECT_EQ(screenTape.back(), SCREEN_GAME);
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
         EXPECT_CONTAINS(statusTape, "Ooops!");
         EXPECT_EQ(queueHeadTape.size(), ownTurn ? 2 : 1); // The turn passes only after an explosion on one's own turn.
+        if (!ownTurn)
+            EXPECT_EQ(bookingsTape.size(), 1);
     }
 }
 
 GAME_TEST(Issues, Issue3111x) {
-    // On the monsters' turn, a potion should be refused, while a spell book costs no recovery and should be learned.
+    // Using a potion or a spell book on the monsters' turn crashed. The potion should be refused, while the book costs
+    // no recovery and should be learned.
     for (ItemId itemId : {ITEM_POTION_CURE_WOUNDS, ITEM_SPELLBOOK_TORCH_LIGHT}) {
         SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
         test.prepareForNextTest();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
         auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue[0].uPackedID; });
         auto statusTape = tapes.statusBar();
+        auto torchLightTape = charTapes.custom(0, [](const Character &character) { return character.bHaveSpell[SPELL_FIRE_TORCH_LIGHT]; });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
         prepareForBattleTest();
@@ -1640,6 +1646,7 @@ GAME_TEST(Issues, Issue3111x) {
         game.tick();
 
         EXPECT_EQ(queueHeadTape, tape(Pid(OBJECT_Actor, dwarf->id)));
+        EXPECT_EQ(torchLightTape, tape(itemId == ITEM_SPELLBOOK_TORCH_LIGHT));
         if (itemId == ITEM_POTION_CURE_WOUNDS) {
             EXPECT_EQ(heldTape, tape(itemId));
             EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
@@ -1648,6 +1655,32 @@ GAME_TEST(Issues, Issue3111x) {
             EXPECT_MISSES(statusTape, "Nobody is in a condition to do anything!");
         }
     }
+}
+
+GAME_TEST(Issues, Issue3111y) {
+    // In turn-based mode, a potion mix that knocks out the only character in the turn queue on their own turn should
+    // end like any other blow to the last one standing, in the party's death.
+    auto deathsTape = tapes.deaths();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    for (int i = 1; i < 4; i++)
+        pParty->pCharacters[i].SetCondDeadWithBlockCheck(false);
+    pParty->pCharacters[0].health = 1;
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
+    pParty->pCharacters[0].inventory.add(Pointi(4, 0), Item(ITEM_POTION_MAGIC)); // Without alchemy these explode.
+    enterTurnBasedMode(game);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick(2); // The character screen opens on the next frame.
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the red potion.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, 30 + 4 * 32, 30); // Mixes it into the blue one, on the frame drawn while held.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, 30 + 4 * 32, 30);
+    game.tick(2); // The party dies on the next frame.
+
+    EXPECT_EQ(deathsTape.delta(), +1);
 }
 
 GAME_TEST(Issues, Issue3157a) {
