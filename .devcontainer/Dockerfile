@@ -4,6 +4,25 @@ ARG TZ
 ENV TZ="$TZ"
 
 ARG CLAUDE_CODE_VERSION=latest
+ARG CMAKE_VERSION=4.3.0
+ARG NODE_VERSION=22
+ARG GIT_DELTA_VERSION=0.18.2
+ARG ZSH_IN_DOCKER_VERSION=1.2.0
+# Also pinned in .github/workflows/lint.yml and HACKING.md.
+ARG DOXYGEN_VERSION=1.18.0
+# Also pinned in .github/workflows/lint.yml and HACKING.md.
+ARG LLS_VERSION=3.19.2
+# Also pinned in .github/workflows/lint.yml and HACKING.md.
+ARG CLANG_TIDY_VERSION=23.1.6
+# Also pinned in .github/workflows/build_all.yml, HACKING.md and the Dependencies repo.
+ARG JAVA_VERSION=17
+# Also pinned in android/openenroth/build.gradle, .github/workflows/build_all.yml, HACKING.md and the Dependencies repo.
+ARG NDK_VERSION=28.1.13356709
+# Matches compileSdkVersion in android/openenroth/build.gradle.
+ARG ANDROID_PLATFORM=31
+# Matches the default of AGP 7.3.1, which android/build.gradle pins.
+ARG ANDROID_BUILD_TOOLS_VERSION=30.0.3
+ARG ANDROID_PLATFORM_TOOLS_VERSION=37.0.1
 
 # Install basic development tools, iptables/ipset, and C++ build toolchain.
 #
@@ -70,12 +89,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   valgrind
 
 # Install fresh CMake (ztd_text requires >= 3.31).
-RUN wget -qO /tmp/cmake.sh "https://github.com/Kitware/CMake/releases/download/v4.3.0/cmake-4.3.0-linux-$(uname -m).sh" && \
+RUN wget -qO /tmp/cmake.sh "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-$(uname -m).sh" && \
   sh /tmp/cmake.sh --skip-license --prefix=/usr/local && \
   rm /tmp/cmake.sh
 
-# Install Node.js 22.
-RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && \
+# Install Node.js.
+RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_VERSION}.x" | bash - && \
   apt-get install -y --no-install-recommends nodejs
 
 ARG USERNAME=ubuntu
@@ -98,15 +117,12 @@ RUN mkdir -p /workspace /home/$USERNAME/.claude && \
 
 WORKDIR /workspace
 
-ARG GIT_DELTA_VERSION=0.18.2
 RUN ARCH=$(dpkg --print-architecture) && \
   wget "https://github.com/dandavison/delta/releases/download/${GIT_DELTA_VERSION}/git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb" && \
   dpkg -i "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb" && \
   rm "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb"
 
-# Build doxygen from source for the documentation check, because its only Linux release binary is x86-64. The version
-# is also pinned in .github/workflows/lint.yml and HACKING.md.
-ARG DOXYGEN_VERSION=1.18.0
+# Build doxygen from source for the documentation check, because its only Linux release binary is x86-64.
 RUN DOXYGEN_TAG=$(echo "$DOXYGEN_VERSION" | tr . _) && \
   wget -qO /tmp/doxygen.tar.gz "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_TAG}/doxygen-${DOXYGEN_VERSION}.src.tar.gz" && \
   tar xzf /tmp/doxygen.tar.gz -C /tmp && \
@@ -117,9 +133,7 @@ RUN DOXYGEN_TAG=$(echo "$DOXYGEN_VERSION" | tr . _) && \
 
 # Install lua-language-server, which the check_style target picks up from PATH. Without it the lua half of the target
 # silently checks nothing, so style breakages that CI rejects don't reproduce locally. Unpacked outside /workspace on
-# purpose, inside it the server lints its own lua sources. The version is also pinned in .github/workflows/lint.yml and
-# HACKING.md.
-ARG LLS_VERSION=3.19.2
+# purpose, inside it the server lints its own lua sources.
 RUN ARCH=$(dpkg --print-architecture) && \
   case "$ARCH" in \
     amd64) LLS_ARCH=x64 ;; \
@@ -132,14 +146,10 @@ RUN ARCH=$(dpkg --print-architecture) && \
   rm /tmp/lls.tar.gz && \
   ln -s /opt/lua-language-server/bin/lua-language-server /usr/local/bin/lua-language-server
 
-# Install clang-tidy and run-clang-tidy for the check_tidy target. The version is also pinned in
-# .github/workflows/lint.yml and HACKING.md.
-ARG CLANG_TIDY_VERSION=23.1.6
+# Install clang-tidy and run-clang-tidy for the check_tidy target.
 RUN pip install --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
 
-# Install the JDK and sdkmanager for the Android build. The JDK version is also pinned in
-# .github/workflows/build_all.yml, HACKING.md and the Dependencies repo.
-ARG JAVA_VERSION=17
+# Install the JDK and sdkmanager for the Android build.
 RUN apt-get update && apt-get install -y --no-install-recommends "openjdk-${JAVA_VERSION}-jdk-headless" sdkmanager
 
 # Install a 32-bit C compiler for luajit's buildvm, which the Android build needs for the armeabi-v7a and x86 targets.
@@ -159,15 +169,10 @@ RUN if [ "$(dpkg --print-architecture)" = arm64 ]; then \
     apt-get update && apt-get install -y --no-install-recommends libc6:amd64 zlib1g:amd64; \
   fi
 
-# Install the Android SDK and the NDK. The platform matches compileSdkVersion in android/openenroth/build.gradle, and
-# the build tools and platform tools are the ones AGP asks for. AGP downloads anything else at build time, so $USERNAME
-# owns the SDK.
+# Install the Android SDK and the NDK. AGP downloads anything else it needs at build time, so $USERNAME owns the SDK.
 ENV ANDROID_HOME=/opt/android-sdk
-# The NDK version is also pinned in android/openenroth/build.gradle, .github/workflows/build_all.yml, HACKING.md and
-# the Dependencies repo.
-ARG NDK_VERSION=28.1.13356709
 RUN yes | sdkmanager --licenses && \
-  sdkmanager "platforms;android-31" "platform-tools" "build-tools;30.0.3" "ndk;$NDK_VERSION" && \
+  sdkmanager "platforms;android-${ANDROID_PLATFORM}" "platform-tools;${ANDROID_PLATFORM_TOOLS_VERSION}" "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" "ndk;${NDK_VERSION}" && \
   chown -R $USERNAME:$USERNAME "$ANDROID_HOME"
 
 # Set up non-root user
@@ -185,7 +190,6 @@ ENV EDITOR=nano
 ENV VISUAL=nano
 
 # Default powerline10k theme
-ARG ZSH_IN_DOCKER_VERSION=1.2.0
 RUN sh -c "$(wget -O- https://github.com/deluan/zsh-in-docker/releases/download/v${ZSH_IN_DOCKER_VERSION}/zsh-in-docker.sh)" -- \
   -p git \
   -p fzf \
