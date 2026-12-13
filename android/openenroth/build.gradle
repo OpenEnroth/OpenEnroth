@@ -64,8 +64,8 @@ android {
     } else {
         logger.warn("Keystore '$keyStoreFile' not found, so release builds will be unsigned.")
     }
-    compileSdkVersion 31
-    ndkVersion "28.1.13356709"
+    compileSdkVersion 31 // Also pinned in .devcontainer/Dockerfile.
+    ndkVersion "28.1.13356709" // Also pinned in .devcontainer/Dockerfile, .github/workflows/build_all.yml, HACKING.md and the Dependencies repo.
     defaultConfig {
         if (buildAsApplication) {
             applicationId "org.openenroth.game"

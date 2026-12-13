@@ -93,8 +93,9 @@ RUN wget -qO /tmp/cmake.sh "https://github.com/Kitware/CMake/releases/download/v
   sh /tmp/cmake.sh --skip-license --prefix=/usr/local && \
   rm /tmp/cmake.sh
 
-# Install Node.js.
-RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_VERSION}.x" | bash - && \
+RUN curl -fsSLo /tmp/nodesource_setup.sh "https://deb.nodesource.com/setup_${NODE_VERSION}.x" && \
+  bash /tmp/nodesource_setup.sh && \
+  rm /tmp/nodesource_setup.sh && \
   apt-get install -y --no-install-recommends nodejs
 
 ARG USERNAME=ubuntu
@@ -190,13 +191,15 @@ ENV EDITOR=nano
 ENV VISUAL=nano
 
 # Default powerline10k theme
-RUN sh -c "$(wget -O- https://github.com/deluan/zsh-in-docker/releases/download/v${ZSH_IN_DOCKER_VERSION}/zsh-in-docker.sh)" -- \
+RUN wget -qO /tmp/zsh-in-docker.sh "https://github.com/deluan/zsh-in-docker/releases/download/v${ZSH_IN_DOCKER_VERSION}/zsh-in-docker.sh" && \
+  sh /tmp/zsh-in-docker.sh \
   -p git \
   -p fzf \
   -a "source /usr/share/doc/fzf/examples/key-bindings.zsh" \
   -a "source /usr/share/doc/fzf/examples/completion.zsh" \
   -a "export PROMPT_COMMAND='history -a' && export HISTFILE=/commandhistory/.bash_history" \
-  -x
+  -x && \
+  rm /tmp/zsh-in-docker.sh
 
 # Install Claude
 RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
