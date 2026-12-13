@@ -1,7 +1,6 @@
 #include "Media/MediaPlayer.h"
 
 #include <algorithm>
-#include <cassert>
 #include <chrono>
 #include <cmath>
 #include <deque>
@@ -89,7 +88,6 @@ class AVStreamWrapper {
         stream_idx = av_find_best_stream(format_ctx, type_, -1, -1, &dec, 0);
         if (stream_idx < 0) {
             close();
-            MM_WARNING("ffmpeg: unable to find audio stream");
             return false;
         }
 
@@ -148,14 +146,12 @@ class AVAudioStream : public AVStreamWrapper {
             dec_ctx->sample_rate, 0, nullptr);
         if (status < 0) {
             MM_WARNING("ffmpeg: swr_alloc_set_opts2 failed");
-            swr_free(&converter);
-            converter = nullptr;
+            close();
             return false;
         }
         if (swr_init(converter) < 0) {
             MM_WARNING("ffmpeg: swr_init failed");
-            swr_free(&converter);
-            converter = nullptr;
+            close();
             return false;
         }
 
@@ -233,6 +229,10 @@ class AVVideoStream : public AVStreamWrapper {
         converter = sws_getContext(
             dec_ctx->width, dec_ctx->height, dec_ctx->pix_fmt, width, height,
             AV_PIX_FMT_BGR32, SWS_BICUBIC, nullptr, nullptr, nullptr);
+        if (converter == nullptr) {
+            close();
+            return false;
+        }
 
         return true;
     }
@@ -258,13 +258,13 @@ class AVVideoStream : public AVStreamWrapper {
                 }
                 int linesizes[4] = { 0, 0, 0, 0 };
                 if (av_image_fill_linesizes(linesizes, AV_PIX_FMT_RGB32, width) < 0)
-                    assert(false);
+                    continue;
                 size_t tmp_size = frame->height * linesizes[0] * 2;
                 std::unique_ptr<void, FreeDeleter> tmp_buf(malloc(tmp_size));
                 uint8_t *data[4] = { static_cast<uint8_t *>(tmp_buf.get()), nullptr, nullptr, nullptr };
 
                 if (sws_scale(converter, frame->data, frame->linesize, 0, frame->height, data, linesizes) < 0)
-                    assert(false);
+                    continue;
 
                 Blob tmp_blob = Blob::fromMalloc(std::move(tmp_buf), tmp_size);
 
@@ -278,7 +278,8 @@ class AVVideoStream : public AVStreamWrapper {
 
         av_frame_free(&frame);
 
-        last_frame = Blob::share(result);
+        if (result)
+            last_frame = Blob::share(result);
 
         return result;
     }
@@ -419,10 +420,9 @@ class Movie : public IMovie {
                 audio.reset();
                 int err = av_seek_frame(format_ctx, -1, 0,
                                         AVSEEK_FLAG_BACKWARD | AVSEEK_FLAG_ANY);
-                char err_buf[2048];
-                av_strerror(err, err_buf, 2048);
                 if (err < 0) {
                     Close();
+                    playing = false;
                     return Blob();
                 }
                 last_resampled_frame_num = 0;
@@ -537,14 +537,16 @@ class Movie : public IMovie {
                 lastvideopts = packet.pts;
                 video.decode_frame(&packet);
 
-                render->BeginScene2D();
-                // create texture from buffer
-                // TODO(captainurist): no need to copy here.
-                RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(video.last_frame.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
-                tex = GraphicsImage::Create(std::move(frameImage));
+                if (video.last_frame) {
+                    render->BeginScene2D();
+                    // create texture from buffer
+                    // TODO(captainurist): no need to copy here.
+                    RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(video.last_frame.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
+                    tex = GraphicsImage::Create(std::move(frameImage));
 
-                render->DrawImage(tex, calculateVideoRectangle(*pMovie_Track));
-                render->Present();
+                    render->DrawImage(tex, calculateVideoRectangle(*pMovie_Track));
+                    render->Present();
+                }
             }
 
             MessageLoopWithWait();
@@ -628,8 +630,8 @@ class Movie : public IMovie {
                     std::this_thread::sleep_for(5ms);
                 } while (_lastVideoPts == desired_frame_number);
 
-                // ignore audio packets
-                if (_binkPacket.stream_index == audio.stream_idx) {
+                // ignore all but video packets
+                if (_binkPacket.stream_index != video.stream_idx) {
                     // but still render the last frame
                     if (video.last_frame)
                         _renderTexture(video.last_frame);
@@ -657,7 +659,8 @@ class Movie : public IMovie {
                     // Decode video frame and show
                     _lastVideoPts = _binkPacket.pts;
                     video.decode_frame(&_binkPacket);
-                    _renderTexture(video.last_frame);
+                    if (video.last_frame)
+                        _renderTexture(video.last_frame);
                 }
 
                 av_packet_unref(&_binkPacket);
@@ -743,7 +746,8 @@ void MPlayer::OpenHouseMovie(std::string_view pMovieName, bool bLoop) {
         return;
 
     std::shared_ptr<Movie> pMovie = std::make_shared<Movie>();
-    pMovie->LoadFromLOD(blob);
+    if (!pMovie->LoadFromLOD(blob))
+        return;
     pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
     sInHouseMovie = pMovieName;
 }
@@ -761,6 +765,17 @@ void MPlayer::HouseMovieLoop() {
     static std::unique_ptr<GraphicsImage> tex;
 
     Blob buffer = pMovie_Track->GetFrame();
+    if (!buffer) {
+        pMovie_Track = nullptr;
+        Blob blob = LoadMovie(sInHouseMovie);
+        std::shared_ptr<Movie> pMovie = std::make_shared<Movie>();
+        if (!blob || !pMovie->LoadFromLOD(blob))
+            return;
+        pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
+        pMovie_Track->Play();
+        buffer = pMovie_Track->GetFrame();
+    }
+
     if (buffer) {
         Recti rect;
         Sizei wsize = render->GetRenderDimensions();
@@ -775,18 +790,6 @@ void MPlayer::HouseMovieLoop() {
         tex = GraphicsImage::Create(std::move(frameImage));
 
         render->DrawImage(tex, rect);
-
-    } else {
-        pMovie_Track = nullptr;
-        Blob blob = LoadMovie(sInHouseMovie);
-        if (blob) {
-            std::shared_ptr<Movie> pMovie = std::make_shared<Movie>();
-            pMovie->LoadFromLOD(blob);
-            pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
-            pMovie_Track->Play();
-        }
-        // callback to prevent skipped frame draw
-        HouseMovieLoop();
     }
 }
 
