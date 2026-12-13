@@ -4144,13 +4144,12 @@ struct RolledEncounter {
 /**
  * @param mapData                       Map whose encounters the spawn point refers to.
  * @param spawn                         Actor spawn point.
- * @param count                         Number of monsters before `spawn_count_multiplier` applies, -1 for one if
- *                                      `spawn.fixedMonsterTier` isn't `MONSTER_TIER_INVALID`, or a roll in the
- *                                      encounter's count range if it is.
+ * @param countOverride                 Number of monsters before `spawn_count_multiplier` applies, -1 for no
+ *                                      override.
  * @return                              The spawn point's encounter with its monster count, or `std::nullopt` if it
  *                                      spawns nothing.
  */
-static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, const SpawnPoint &spawn, int count = -1) {
+static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride = -1) {
     assert(spawn.type == OBJECT_Actor);
     assert(spawn.encounterIndex >= 0 && spawn.encounterIndex < mapData.encounters.size());
 
@@ -4165,8 +4164,11 @@ static std::optional<RolledEncounter> rollEncounter(const MapData &mapData, cons
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return std::nullopt;
 
-    if (count != -1) monsterCount = count;
-    if (monsterCount <= 0) return std::nullopt;
+    if (countOverride != -1)
+        monsterCount = countOverride;
+
+    if (monsterCount <= 0)
+        return std::nullopt;
 
     int sectorId = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
@@ -4256,8 +4258,8 @@ static void spawnRolledEncounter(const RolledEncounter &roll, int count, ActorAt
     }
 }
 
-void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int count, ActorAttributes attributes) {
-    if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn, count))
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, ActorAttributes attributes) {
+    if (std::optional<RolledEncounter> roll = rollEncounter(mapData, spawn, countOverride))
         spawnRolledEncounter(*roll, multipliedSpawnCount(roll->count), attributes);
 }
 
