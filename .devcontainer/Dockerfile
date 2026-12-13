@@ -135,7 +135,7 @@ RUN ARCH=$(dpkg --print-architecture) && \
 # Install clang-tidy and run-clang-tidy for the check_tidy target. The version is also pinned in
 # .github/workflows/lint.yml and HACKING.md.
 ARG CLANG_TIDY_VERSION=23.1.6
-RUN pip install --no-cache-dir --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
+RUN pip install --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
 
 # Install the JDK and sdkmanager for the Android build. The JDK version is also pinned in
 # .github/workflows/build_all.yml, HACKING.md and the Dependencies repo.
