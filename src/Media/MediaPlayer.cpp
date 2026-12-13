@@ -1,7 +1,6 @@
 #include "Media/MediaPlayer.h"
 
 #include <algorithm>
-#include <cassert>
 #include <chrono>
 #include <cmath>
 #include <deque>
@@ -226,6 +225,7 @@ class AVVideoStream : public AVStreamWrapper {
 
         width = dec_ctx->width;
         height = dec_ctx->height;
+        format = dec_ctx->pix_fmt;
 
         frame_len = av_q2d(stream->time_base) * 1000.;
         frames_per_second = 1. / av_q2d(stream->time_base);
@@ -233,7 +233,7 @@ class AVVideoStream : public AVStreamWrapper {
         converter = sws_getContext(
             dec_ctx->width, dec_ctx->height, dec_ctx->pix_fmt, width, height,
             AV_PIX_FMT_BGR32, SWS_BICUBIC, nullptr, nullptr, nullptr);
-        if (converter == nullptr) {
+        if (converter == nullptr || av_image_fill_linesizes(linesizes, AV_PIX_FMT_RGB32, width) < 0) {
             close();
             return false;
         }
@@ -260,14 +260,7 @@ class AVVideoStream : public AVStreamWrapper {
                     av_frame_free(&frame);
                     return result;
                 }
-                int linesizes[4] = { 0, 0, 0, 0 };
-                if (av_image_fill_linesizes(linesizes, AV_PIX_FMT_RGB32, width) < 0)
-                    assert(false);
-
-                converter = sws_getCachedContext(
-                    converter, frame->width, frame->height, static_cast<AVPixelFormat>(frame->format), width, height,
-                    AV_PIX_FMT_BGR32, SWS_BICUBIC, nullptr, nullptr, nullptr);
-                if (converter == nullptr)
+                if (frame->width != width || frame->height != height || frame->format != format)
                     continue;
 
                 size_t tmp_size = height * linesizes[0] * 2;
@@ -301,6 +294,8 @@ class AVVideoStream : public AVStreamWrapper {
     SwsContext *converter = nullptr;
     int width = 0;
     int height = 0;
+    AVPixelFormat format = AV_PIX_FMT_NONE;
+    int linesizes[4] = { 0, 0, 0, 0 };
 };
 
 static Recti calculateVideoRectangle(const IMovie &movie) {
@@ -641,8 +636,7 @@ class Movie : public IMovie {
                     std::this_thread::sleep_for(5ms);
                 } while (_lastVideoPts == desired_frame_number);
 
-                // prepare() has queued all the audio already.
-                if (_binkPacket.stream_index != video.stream_idx) {
+                if (_binkPacket.stream_index != video.stream_idx) { // prepare() has decoded every audio packet.
                     if (video.last_frame)
                         _renderTexture(video.last_frame);
                     av_packet_unref(&_binkPacket);
@@ -783,6 +777,10 @@ void MPlayer::HouseMovieLoop() {
         pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
         pMovie_Track->Play();
         buffer = pMovie_Track->GetFrame();
+        if (!pMovie_Track->IsPlaying()) {
+            pMovie_Track = nullptr; // A movie that ends right after a restart would be reloaded on every frame.
+            return;
+        }
     }
 
     if (buffer) {
