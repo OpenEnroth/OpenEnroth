@@ -75,9 +75,7 @@ UNIT_TEST(FileInputStream, ReadSmallChunks) {
     Path tmpfile = Path("tmp_readchunks_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    std::string data(20000, 'x');
-    for (size_t i = 0; i < data.size(); i++)
-        data[i] = static_cast<char>('a' + (i % 26));
+    std::string data = alphabetTestData(20000);
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
@@ -109,9 +107,7 @@ UNIT_TEST(FileInputStream, SkipAndRead) {
     Path tmpfile = Path("tmp_skipread_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    std::string data(20000, 'a');
-    for (size_t i = 0; i < data.size(); i++)
-        data[i] = static_cast<char>('a' + (i % 26));
+    std::string data = alphabetTestData(20000);
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
@@ -132,9 +128,7 @@ UNIT_TEST(FileInputStream, LargeSkip) {
     Path tmpfile = Path("tmp_largeskip_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    std::string data(2000, 'a');
-    for (size_t i = 0; i < data.size(); i++)
-        data[i] = static_cast<char>('a' + (i % 26));
+    std::string data = alphabetTestData(2000);
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
