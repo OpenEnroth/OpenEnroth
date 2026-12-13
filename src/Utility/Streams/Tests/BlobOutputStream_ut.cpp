@@ -198,7 +198,7 @@ UNIT_TEST(BlobOutputStream, PositionResetsOnReopen) {
 
 UNIT_TEST(BlobOutputStream, WriteInPlace) {
     // writeInPlace mixed with plain writes should write the data unchanged.
-    std::string data = inPlaceTestData(10000);
+    std::string data = alphabetTestData(10000);
     Blob blob;
     BlobOutputStream output(&blob);
     testInPlaceMixed(&output, data, [&] { return blob.str(); });

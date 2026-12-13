@@ -230,7 +230,7 @@ UNIT_TEST(FileOutputStream, PositionResetsOnReopen) {
 
 UNIT_TEST(FileOutputStream, WriteInPlace) {
     // writeInPlace mixed with plain writes should write the data into the file unchanged.
-    std::string data = inPlaceTestData(10000);
+    std::string data = alphabetTestData(10000);
     Path tmpfile = Path("tmp_writeinplace_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream output(tmpfile, 64);
