@@ -75,9 +75,7 @@ UNIT_TEST(FileInputStream, ReadSmallChunks) {
     Path tmpfile = Path("tmp_readchunks_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    std::string data(20000, 'x');
-    for (size_t i = 0; i < data.size(); i++)
-        data[i] = static_cast<char>('a' + (i % 26));
+    std::string data = alphabetTestData(20000);
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
@@ -109,9 +107,7 @@ UNIT_TEST(FileInputStream, SkipAndRead) {
     Path tmpfile = Path("tmp_skipread_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    std::string data(20000, 'a');
-    for (size_t i = 0; i < data.size(); i++)
-        data[i] = static_cast<char>('a' + (i % 26));
+    std::string data = alphabetTestData(20000);
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
@@ -132,9 +128,7 @@ UNIT_TEST(FileInputStream, LargeSkip) {
     Path tmpfile = Path("tmp_largeskip_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
 
-    std::string data(2000, 'a');
-    for (size_t i = 0; i < data.size(); i++)
-        data[i] = static_cast<char>('a' + (i % 26));
+    std::string data = alphabetTestData(2000);
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
@@ -278,7 +272,7 @@ UNIT_TEST(FileInputStream, ReadAllAfterFileGrows) {
     // readAll should return what was written into the file after the stream was opened, however short it was then.
     Path tmpfile = Path("tmp_readall_grows_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
-    std::string data = inPlaceTestData(5000);
+    std::string data = alphabetTestData(5000);
 
     for (size_t sizeAtOpen : {0, 10, 4999}) {
         FileOutputStream(tmpfile).write(data.substr(0, sizeAtOpen));
@@ -292,7 +286,7 @@ UNIT_TEST(FileInputStream, ReadAllAfterReadPastSize) {
     // readAll after a read past the size the file had when it was opened should return the rest of the file.
     Path tmpfile = Path("tmp_readall_past_size_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
-    std::string data = inPlaceTestData(100);
+    std::string data = alphabetTestData(100);
     FileOutputStream(tmpfile).write(data.substr(0, 5));
 
     FileInputStream in(tmpfile);
@@ -306,7 +300,7 @@ UNIT_TEST(FileInputStream, ReadAllAfterFileShrinks) {
     // readAll should return only what's left of a file that was truncated after the stream was opened.
     Path tmpfile = Path("tmp_readall_shrinks_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
-    std::string data = inPlaceTestData(100);
+    std::string data = alphabetTestData(100);
     FileOutputStream(tmpfile).write(data);
 
     FileInputStream in(tmpfile);
@@ -412,7 +406,7 @@ UNIT_TEST(FileInputStream, PositionResetsOnReopen) {
 
 UNIT_TEST(FileInputStream, ReadInPlace) {
     // readInPlace should refill an empty file buffer, and hand out the whole file in order when mixed with plain reads.
-    std::string data = inPlaceTestData(1000);
+    std::string data = alphabetTestData(1000);
     Path tmpfile = Path("tmp_readinplace_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream(tmpfile).write(data);

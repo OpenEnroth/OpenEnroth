@@ -14,7 +14,7 @@
  * @param size                          Length of the result.
  * @return                              The alphabet repeated over and over.
  */
-inline std::string inPlaceTestData(size_t size) {
+inline std::string alphabetTestData(size_t size) {
     std::string result;
     for (size_t i = 0; i < size; i++)
         result += static_cast<char>('a' + i % 26);

@@ -247,7 +247,7 @@ UNIT_TEST(InputStream, UnsizedReadAllEmpty) {
 
 UNIT_TEST(InputStream, UnsizedReadInPlace) {
     // readInPlace should refill an empty buffer, and hand out the whole stream in order when mixed with plain reads.
-    std::string data = inPlaceTestData(1000);
+    std::string data = alphabetTestData(1000);
     UnsizedInputStream input(data.data(), data.size(), 128);
     testInPlaceMixed(&input, data);
 }
