@@ -49,15 +49,15 @@ std::unique_ptr<GUIFont> GUIFont::LoadFont(std::string_view pFontFile) {
 // TODO(pskelton): Save built atlas so it doesnt get recalcualted on reload?
 /**
  * @param font                          Font to put into an atlas.
- * @param[out] layout                   Layout of the atlas, 16 by 16 cells as wide as the widest glyph and as
- *                                      high as the font.
+ * @param[out] layout                   Layout of the atlas, 16 by 16 cells a pixel wider than the widest glyph and
+ *                                      a pixel higher than the font.
  * @return                              The atlas texture.
  */
 static std::unique_ptr<GraphicsImage> buildAtlas(const LodFont &font, AtlasLayout *layout) {
     int fontWidth = 0;
     for (int c = 0; c <= 255; c++)
         fontWidth = std::max(fontWidth, font.metrics(static_cast<char>(c)).width);
-    *layout = AtlasLayout({16, 16}, {fontWidth, font.height()});
+    *layout = AtlasLayout({16, 16}, {fontWidth + 1, font.height() + 1}); // The gutter keeps scaled glyphs from sampling their neighbors.
 
     RgbaImage pixels = RgbaImage::solid(Color(), layout->geometry().size());
 
