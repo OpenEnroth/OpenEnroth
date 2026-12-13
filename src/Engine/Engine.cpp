@@ -164,7 +164,6 @@ void Engine::drawWorld() {
                 pIndoor->Draw();
             } else {
                 assert(uCurrentlyLoadedLevelType == LEVEL_OUTDOOR);
-                render->uFogColor = GetLevelFogColor();
                 pOutdoor->Draw();
             }
 
@@ -986,29 +985,6 @@ void Engine::Initialize() {
 void MM6_Initialize() {
     viewparams = std::make_unique<ViewingParams>();
     pAudioPlayer = std::make_unique<AudioPlayer>();
-
-    pODMRenderParams = new ODMRenderParams;
-    pODMRenderParams->outdoor_no_mist = 0;
-    pODMRenderParams->bNoSky = 0;
-    pODMRenderParams->bDoNotRenderDecorations = 0;
-    pODMRenderParams->outdoor_no_wavy_water = 0;
-    pODMRenderParams->terrain_gamma = 0;
-    pODMRenderParams->building_gamme = 0;
-    pODMRenderParams->shading_dist_shade = 2048;
-    pODMRenderParams->shading_dist_shademist = 4096;
-
-    MM7Initialization();
-}
-
-//----- (004666D5) --------------------------------------------------------
-void MM7Initialization() {
-    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-        pODMRenderParams->shading_dist_shade = 2048;
-        pODMRenderParams->terrain_gamma = 0;
-        pODMRenderParams->building_gamme = 0;
-        pODMRenderParams->shading_dist_shademist = 4096;
-        pODMRenderParams->outdoor_no_wavy_water = 0;
-    }
 }
 
 //----- (00464479) --------------------------------------------------------

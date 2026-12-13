@@ -180,7 +180,6 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box);
 void FinalInitialization();
 
 void MM6_Initialize();
-void MM7Initialization();
 
 void InitializeTurnBasedAnimations(void *);
 int GetGravityStrength();

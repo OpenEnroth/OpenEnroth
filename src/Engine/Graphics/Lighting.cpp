@@ -11,6 +11,8 @@
 
 #include "Library/Color/ColorTable.h"
 
+static constexpr int SHADING_DISTANCE = 2048;
+
 LightsStack_StationaryLight_ *pStationaryLightsStack = nullptr;
 LightsStack_MobileLight_ *pMobileLightsStack = nullptr;
 
@@ -71,7 +73,7 @@ Color GetActorTintColor(int max_dimm, int min_dimm, float distance, int bNoLight
 
     float fog_density_mult = 216.0f;
     if (bNoLight)
-        fog_density_mult += distance / pODMRenderParams->shading_dist_shade * 32.0f;
+        fog_density_mult += distance / SHADING_DISTANCE * 32.0f;
 
     dimminglevel = static_cast<int>(rangewidth + floorf(pOutdoor->fFogDensity * fog_density_mult + 0.5f));
 

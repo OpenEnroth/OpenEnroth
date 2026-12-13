@@ -13,26 +13,6 @@
 class SpriteFrame;
 class GraphicsImage;
 
-struct ODMRenderParams {
-    int shading_dist_shade = 0x800;
-    int shading_dist_shademist = 0x1000;
-    int uNumPolygons = 0;
-    unsigned int _unused_uNumEdges = 0;
-    unsigned int _unused_uNumSurfs = 0;
-    unsigned int _unused_uNumSpans = 0;
-    unsigned int uNumBillboards = 0;
-    float field_40 = 0;
-    unsigned int bNoSky = 0;
-    unsigned int bDoNotRenderDecorations = 0;
-    int field_5C = 0;
-    int field_60 = 0;
-    int outdoor_no_wavy_water = 0;
-    int outdoor_no_mist = 0;
-    int building_gamme = 0;
-    int terrain_gamma = 0;
-};
-extern ODMRenderParams *pODMRenderParams;
-
 struct RenderVertexSoft {
     Vec3f vWorldPosition;
     Vec3f vWorldViewPosition;

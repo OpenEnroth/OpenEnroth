@@ -20,7 +20,6 @@ class GraphicsImage;
 class GameConfig;
 class SpriteFrame;
 struct DecalBuilder;
-class ParticleEngine;
 struct SpellFxRenderer;
 struct SpellFX_Billboard;
 class Vis;
@@ -46,7 +45,6 @@ class Renderer {
         std::shared_ptr<GameConfig> config,
         DecalBuilder *decal_builder,
         SpellFxRenderer *spellfx,
-        std::shared_ptr<ParticleEngine> particle_engine,
         Vis *vis
     );
     virtual ~Renderer();
@@ -54,7 +52,7 @@ class Renderer {
     virtual void Initialize() = 0;
 
     virtual RgbaImage ReadScreenPixels() = 0;
-    virtual void ClearTarget(Color uColor) = 0;
+    virtual void ClearTarget() = 0;
     virtual void Present() = 0;
 
     virtual void BeginLines2D() = 0;
@@ -68,7 +66,6 @@ class Renderer {
     virtual void BeginScene3D() = 0;
 
     virtual void MakeParticleBillboardAndPush(const Particle& p) = 0;
-    virtual float GetGamma() = 0;
 
     virtual void DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() = 0;
     virtual void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) = 0;
@@ -115,7 +112,6 @@ class Renderer {
 
     virtual void DrawOutdoorBuildings() = 0;
 
-    virtual void DrawIndoorSky(int uNumVertices, int uFaceID = 0) = 0;
     virtual void DrawOutdoorSky() = 0;
 
     virtual void PrepareDecorationsRenderList_ODM() = 0;
@@ -165,8 +161,6 @@ class Renderer {
 
     std::shared_ptr<GameConfig> config = nullptr;
 
-    Color uFogColor;
-
     static const int MAX_BILLBOARDS_D3D = 5000;
     RenderBillboardD3D pBillboardRenderListD3D[MAX_BILLBOARDS_D3D];
     std::array<RenderBillboardD3D*, MAX_BILLBOARDS_D3D> pSortedBillboardRenderListD3D;
@@ -185,7 +179,6 @@ class Renderer {
 
     DecalBuilder *decal_builder = nullptr;
     SpellFxRenderer *spell_fx_renderer = nullptr;
-    std::shared_ptr<ParticleEngine> particle_engine = nullptr;
     Vis *vis = nullptr;
 
  private:
@@ -196,8 +189,6 @@ extern Renderer *render;
 
 extern RenderBillboard pBillboardRenderList[500];
 extern int uNumBillboardsToDraw;
-extern int uNumDecorationsDrawnThisFrame;
-extern int uNumSpritesDrawnThisFrame;
 
 extern RenderVertexSoft VertexRenderList[50];
 extern RenderVertexSoft array_73D150[20];

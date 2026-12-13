@@ -142,8 +142,6 @@ static constexpr IndexedArray<SoundId, MAP_FIRST, MAP_LAST> pDoorSoundIDsByLocat
 //----- (0043F39E) --------------------------------------------------------
 void PrepareDrawLists_BLV() {
     pBLVRenderParams->Reset();
-    uNumDecorationsDrawnThisFrame = 0;
-    uNumSpritesDrawnThisFrame = 0;
     uNumBillboardsToDraw = 0;
 
     pMobileLightsStack->uNumLightsActive = 0;
@@ -1139,8 +1137,7 @@ void IndoorLocation::PrepareDecorationsRenderList_BLV(unsigned int uDecorationID
 
     v30 = billboardFlagsForSprite(v11->flags, v9);
 
-    if (render->AddBillboardIfVisible(v11->sprites[v9], v11->paletteId, pLevelDecorations[uDecorationID].vPosition, {v11->scale, v11->scale}, v30, Pid(OBJECT_Decoration, uDecorationID), uSectorID))
-        ++uNumDecorationsDrawnThisFrame;
+    render->AddBillboardIfVisible(v11->sprites[v9], v11->paletteId, pLevelDecorations[uDecorationID].vPosition, {v11->scale, v11->scale}, v30, Pid(OBJECT_Decoration, uDecorationID), uSectorID);
 }
 
 //----- (00407A1C) --------------------------------------------------------

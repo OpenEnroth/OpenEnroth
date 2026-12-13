@@ -14,9 +14,8 @@ class BaseRenderer : public Renderer {
         std::shared_ptr<GameConfig> config,
         DecalBuilder *decal_builder,
         SpellFxRenderer *spellfx,
-        std::shared_ptr<ParticleEngine> particle_engine,
         Vis *vis
-    ) : Renderer(config, decal_builder, spellfx, particle_engine, vis) {
+    ) : Renderer(config, decal_builder, spellfx, vis) {
     }
 
     virtual void Initialize() override;
@@ -27,7 +26,6 @@ class BaseRenderer : public Renderer {
     virtual void DrawSpriteObjects() override;
     virtual void PrepareDecorationsRenderList_ODM() override;
     virtual void MakeParticleBillboardAndPush(const Particle& p) override;
-    virtual float GetGamma() override;
 
     virtual void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) override;
     virtual void DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait_Sprite, int Y_Offset) override;

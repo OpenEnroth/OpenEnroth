@@ -71,8 +71,6 @@ static constexpr int DEFAULT_AMBIENT_LIGHT_LEVEL = 0;
 //TODO(pskelton): Combine and contain
 RenderBillboard pBillboardRenderList[500];
 int uNumBillboardsToDraw;
-int uNumDecorationsDrawnThisFrame;
-int uNumSpritesDrawnThisFrame;
 RenderVertexSoft array_73D150[20];
 RenderVertexSoft VertexRenderList[50];
 
@@ -202,9 +200,8 @@ OpenGLRenderer::OpenGLRenderer(
     std::shared_ptr<GameConfig> config,
     DecalBuilder *decal_builder,
     SpellFxRenderer *spellfx,
-    std::shared_ptr<ParticleEngine> particle_engine,
     Vis *vis
-) : BaseRenderer(config, decal_builder, spellfx, particle_engine, vis) {}
+) : BaseRenderer(config, decal_builder, spellfx, vis) {}
 
 OpenGLRenderer::~OpenGLRenderer() {
     MM_INFO("RenderGl - Destructor");
@@ -222,7 +219,7 @@ RgbaImage OpenGLRenderer::ReadScreenPixels() {
     return result;
 }
 
-void OpenGLRenderer::ClearTarget(Color uColor) {
+void OpenGLRenderer::ClearTarget() {
     /* TODO(Gerark) Should we bind to the framebuffer before clearing?
     if (outputRender != outputPresent) {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
@@ -299,7 +296,7 @@ void OpenGLRenderer::BeginScene3D() {
     render->uNumBillboardsToDraw = 0;  // moved from drawbillboards - cant reset this until mouse picking finished
 
     SetFogParametersGL();
-    gamma = GetGamma();
+    gamma = 0.6f + 0.1f * config->graphics.Gamma.value();
 }
 
 void OpenGLRenderer::DrawProjectile(float srcX, float srcY, float srcworldview, float srcfovoworldview,
@@ -625,7 +622,7 @@ void OpenGLRenderer::BlendTextures(int x, int y, Ptr<GraphicsImage> imgin, Ptr<G
 }
 
 // TODO(pskelton): renderbase
-void OpenGLRenderer::DrawIndoorSky(int /*uNumVertices*/, int uFaceID) {
+void OpenGLRenderer::DrawIndoorSky(int uFaceID) {
     BLVFace *pFace = &pIndoor->faces[uFaceID];
     if (pFace->vertexIds.empty()) return;
 
@@ -765,7 +762,6 @@ RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int heig
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Draw();
     } else if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-        render->uFogColor = GetLevelFogColor();
         pOutdoor->Draw();
     }
     DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
@@ -1719,8 +1715,6 @@ void OpenGLRenderer::DoRenderBillboards_D3D() {
 
     // track loaded tex
     float gltexid = 0;
-    // track blend mode
-    //RenderBillboardD3D::OpacityType blendtrack{ RenderBillboardD3D::NoBlend };
 
     float oneon = 1.0f / (pCamera3D->GetNearClip() * 2.0f);
     float oneof = 1.0f / (pCamera3D->GetFarClip());
@@ -1728,13 +1722,6 @@ void OpenGLRenderer::DoRenderBillboards_D3D() {
     SortBillboards();
 
     for (int i = uNumBillboardsToDraw - 1; i >= 0; --i) {
-        //if (pBillboardRenderListD3D[i].opacity != RenderBillboardD3D::NoBlend) {
-        //    if (blendtrack != pBillboardRenderListD3D[i].opacity) {
-        //        blendtrack = pBillboardRenderListD3D[i].opacity;
-        //        SetBillboardBlendOptions(blendtrack);
-        //    }
-        //}
-
         RenderBillboardD3D* billboard = pSortedBillboardRenderListD3D[i];
 
         //int palette{ pBillboardRenderListD3D[i].PaletteID};
@@ -1924,11 +1911,6 @@ void OpenGLRenderer::DrawBillboards() {
     billbshader.unuse();
     _billboardBuffer.unbind();
     _billboardVertices.clear();
-}
-
-//----- (004A1DA8) --------------------------------------------------------
-void OpenGLRenderer::SetBillboardBlendOptions(RenderBillboardD3D::OpacityType a1) {
-    return;
 }
 
 void OpenGLRenderer::SetUIClipRect(const Recti &rect) {
@@ -2926,7 +2908,7 @@ void OpenGLRenderer::DrawIndoorFaces() {
                 if (face->Indoor_sky()) {
                     if (face->polygonType != POLYGON_InBetweenFloorAndWall && face->polygonType != POLYGON_Floor) {
                         // draw forced perspective sky
-                        DrawIndoorSky(face->vertexIds.size(), uFaceID);
+                        DrawIndoorSky(uFaceID);
                         continue;
                     } else {
                         // TODO(pskelton): check tickcount usage here
@@ -3434,16 +3416,21 @@ bool OpenGLRenderer::Reinitialize(bool firstInit) {
     // PostInitialization();
 
     // check gpu gl capability params
-    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &GPU_MAX_TEX_SIZE);
-    assert(GPU_MAX_TEX_SIZE >= 512);
-    glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &GPU_MAX_TEX_LAYERS);
-    assert(GPU_MAX_TEX_LAYERS >= 256);
-    glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &GPU_MAX_TEX_UNITS);
-    assert(GPU_MAX_TEX_UNITS >= 16);
-    glGetIntegerv(GL_MAX_FRAGMENT_UNIFORM_COMPONENTS, &GPU_MAX_UNIFORM_COMP);
-    assert(GPU_MAX_UNIFORM_COMP >= 1024);
-    glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &GPU_MAX_TOTAL_TEXTURES);
-    assert(GPU_MAX_TOTAL_TEXTURES >= 80);
+    GLint maxTextureSize = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
+    assert(maxTextureSize >= 512);
+    GLint maxTextureLayers = 0;
+    glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &maxTextureLayers);
+    assert(maxTextureLayers >= 256);
+    GLint maxTextureUnits = 0;
+    glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxTextureUnits);
+    assert(maxTextureUnits >= 16);
+    GLint maxUniformComponents = 0;
+    glGetIntegerv(GL_MAX_FRAGMENT_UNIFORM_COMPONENTS, &maxUniformComponents);
+    assert(maxUniformComponents >= 1024);
+    GLint maxCombinedTextureUnits = 0;
+    glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &maxCombinedTextureUnits);
+    assert(maxCombinedTextureUnits >= 80);
 
     if (firstInit && !ReloadShaders())
         return false;

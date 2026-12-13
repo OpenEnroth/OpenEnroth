@@ -15,7 +15,7 @@ class NullRenderer : public BaseRenderer {
     virtual bool Reinitialize(bool firstInit) override;
 
     virtual RgbaImage ReadScreenPixels() override;
-    virtual void ClearTarget(Color uColor) override;
+    virtual void ClearTarget() override;
     virtual void Present() override;
 
     virtual void BeginLines2D() override;
@@ -49,7 +49,6 @@ class NullRenderer : public BaseRenderer {
 
     virtual void DrawOutdoorBuildings() override;
 
-    virtual void DrawIndoorSky(int uNumVertices, int uFaceID) override;
     virtual void DrawOutdoorSky() override;
     virtual void DrawOutdoorTerrain() override;
 

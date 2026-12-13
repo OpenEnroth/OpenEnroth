@@ -63,7 +63,6 @@
 #include "Utility/Exception.h"
 
 OutdoorLocation *pOutdoor = nullptr;
-ODMRenderParams *pODMRenderParams = nullptr;
 
 SkyBillboardStruct SkyBillboard;  // skybox planes
 
@@ -159,24 +158,6 @@ void OutdoorLocation::ExecDraw(unsigned int bRedraw) {
     if (viewparams->draw_d3d_outlines)
         pCamera3D->debug_flags |= ODM_RENDER_DRAW_D3D_OUTLINES;*/
 
-    // if (bRedraw || true /*render->pRenderD3D*/) {
-        // pODMRenderParams->RotationToInts();
-        // sub_481ED9_MessWithODMRenderParams();
-
-        // inlined
-
-        //----- (00481ED9) --------------------------------------------------------
-        // void sub_481ED9_MessWithODMRenderParams() {
-            pODMRenderParams->uNumPolygons = 0;
-            // pODMRenderParams->uNumEdges = 0;
-            // pODMRenderParams->uNumSpans = 0;
-            // pODMRenderParams->uNumSurfs = 0;
-            pODMRenderParams->uNumBillboards = 0;
-            // pODMRenderParams->field_44 = 0;
-        //}
-
-    //}
-
     if (pParty->uCurrentMinute != pOutdoor->uLastSunlightUpdateMinute)
         pOutdoor->UpdateSunlightVectors();
 
@@ -196,14 +177,11 @@ void OutdoorLocation::ExecDraw(unsigned int bRedraw) {
     // engine->PrepareBloodsplats(); // not used?
     UpdateDiscoveredArea(worldToGrid(pParty->pos));
 
-    uNumDecorationsDrawnThisFrame = 0;
-    uNumSpritesDrawnThisFrame = 0;
     uNumBillboardsToDraw = 0;
 
     PrepareActorsDrawList();
 
-    if (!pODMRenderParams->bDoNotRenderDecorations)
-        render->PrepareDecorationsRenderList_ODM();
+    render->PrepareDecorationsRenderList_ODM();
 
     render->DrawSpriteObjects();
     render->TransformBillboards();
@@ -766,7 +744,6 @@ void OutdoorLocation::PrepareActorsDrawList() {
         }
 
         if (render->AddBillboardIfVisible(frame->sprites[Sprite_Octant], frame->paletteId, posMod, billScale, flags, Pid(OBJECT_Actor, i), pActors[i].sectorId)) {
-            ++uNumSpritesDrawnThisFrame;
             pActors[i].attributes |= ACTOR_VISIBLE;
             // TODO(pskelton): drop tint color anyway?
             pBillboardRenderList[uNumBillboardsToDraw - 1].sTintColor = pMonsterTable->monsters[pActors[i].monsterInfo.id].tintColor;
@@ -1720,7 +1697,6 @@ static void loadAndPrepareODMInternal(MapId mapid) {
 
     // thisa->AllocSoftwareDrawBuffers();
     pWeather->bRenderSnow = false;
-    // thisa = (ODMRenderParams *)1;
     GetAlertStatus(); // Result unused.
     pParty->_delayedReactionTimer = 0_ticks;
     mapFilename = pMapTable->pInfos[mapid].fileName;
@@ -1755,10 +1731,7 @@ static void loadAndPrepareODMInternal(MapId mapid) {
     pWeather->Initialize();
     pCamera3D->_viewYaw = pParty->_viewYaw;
     pCamera3D->_viewPitch = pParty->_viewPitch;
-    // pODMRenderParams->RotationToInts();
     pOutdoor->UpdateSunlightVectors();
-
-    MM7Initialization();
 }
 
 void loadAndPrepareODM(MapId mapid, bool bLoading) {
