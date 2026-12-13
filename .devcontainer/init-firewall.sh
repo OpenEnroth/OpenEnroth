@@ -66,6 +66,7 @@ ALLOWED_DOMAINS=(
     dl.google.com           # Android SDK packages and Google's Maven repository, for the Android build.
     repo.maven.apache.org   # Maven Central, for the Android build.
     services.gradle.org     # Gradle wrapper downloads, which redirect to github.com.
+    fdroid.gitlab.io        # One of the mirrors sdkmanager picks its package index from at random.
 )
 
 # Build the dnsmasq --ipset directive: /domain1/domain2/.../ipset_name

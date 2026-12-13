@@ -166,8 +166,7 @@ ENV ANDROID_HOME=/opt/android-sdk
 # The NDK version is also pinned in android/openenroth/build.gradle, .github/workflows/build_all.yml, HACKING.md and
 # the Dependencies repo.
 ARG NDK_VERSION=28.1.13356709
-RUN mkdir -p "$ANDROID_HOME" && \
-  yes | sdkmanager --licenses && \
+RUN yes | sdkmanager --licenses && \
   sdkmanager "platforms;android-31" "platform-tools" "build-tools;30.0.3" "ndk;$NDK_VERSION" && \
   chown -R $USERNAME:$USERNAME "$ANDROID_HOME"
 
