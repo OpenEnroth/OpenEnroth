@@ -1,3 +1,5 @@
+#pragma once
+
 #include "AwardEnums.h"
 
 #include "Utility/Segment.h"

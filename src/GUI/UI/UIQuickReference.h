@@ -1,3 +1,5 @@
+#pragma once
+
 #include "GUI/GUIWindow.h"
 
 class GUIWindow_QuickReference : public GUIWindow {
