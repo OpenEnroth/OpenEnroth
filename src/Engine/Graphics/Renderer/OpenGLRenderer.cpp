@@ -3443,7 +3443,7 @@ bool OpenGLRenderer::Reinitialize(bool firstInit) {
         ReleaseBSP();
     }
 
-    return BaseRenderer::Reinitialize(firstInit);
+    return true;
 }
 
 bool OpenGLRenderer::ReloadShaders() {

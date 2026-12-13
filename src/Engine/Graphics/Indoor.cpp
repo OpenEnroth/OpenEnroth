@@ -181,7 +181,7 @@ void BLVRenderParams::Reset() {
 
 
 //----- (00440B44) --------------------------------------------------------
-void IndoorLocation::DrawIndoorFaces(bool bD3D) {
+void IndoorLocation::DrawIndoorFaces() {
     render->DrawIndoorFaces();
 }
 
@@ -191,7 +191,7 @@ void IndoorLocation::DrawIndoorFaces(bool bD3D) {
 void IndoorLocation::Draw() {
     PrepareDrawLists_BLV();
     if (pBLVRenderParams->uPartySectorID)
-        DrawIndoorFaces(true);
+        DrawIndoorFaces();
     render->TransformBillboards();
     engine->DrawParticles();
     trail_particle_generator.UpdateParticles();

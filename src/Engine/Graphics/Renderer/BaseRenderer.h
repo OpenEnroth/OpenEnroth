@@ -34,7 +34,7 @@ class BaseRenderer : public Renderer {
 
     virtual std::vector<Actor*> getActorsInViewport(int pDepth) override;
 
-    bool Reinitialize(bool firstInit) override;
+    virtual bool Reinitialize(bool firstInit) override;
 
     virtual Sizei GetRenderDimensions() override;
     virtual Sizei GetPresentDimensions() override;

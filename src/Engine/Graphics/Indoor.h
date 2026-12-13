@@ -206,7 +206,6 @@ struct IndoorLocation {
     inline IndoorLocation() {
         this->decal_builder = EngineIocContainer::ResolveDecalBuilder();
         this->spell_fx_renderer = EngineIocContainer::ResolveSpellFxRenderer();
-        this->particle_engine = EngineIocContainer::ResolveParticleEngine();
     }
 
     /**
@@ -229,7 +228,7 @@ struct IndoorLocation {
      */
     void toggleLight(signed int uLightID, unsigned int bToggle);
 
-    void DrawIndoorFaces(bool bD3D);
+    void DrawIndoorFaces();
     void PrepareDecorationsRenderList_BLV(unsigned int uDecorationID, int uSectorID);
 
     std::string filename;
@@ -252,7 +251,6 @@ struct IndoorLocation {
 
     DecalBuilder *decal_builder = nullptr;
     SpellFxRenderer *spell_fx_renderer = nullptr;
-    std::shared_ptr<ParticleEngine> particle_engine = nullptr;
 };
 
 extern IndoorLocation *pIndoor;
