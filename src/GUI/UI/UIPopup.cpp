@@ -2087,29 +2087,30 @@ void Inventory_ItemPopupAndAlchemy() {
         }
 
         if (damage_level > 0) {
-            pParty->activeCharacter().inventory.take(entry);
+            Character &mixer = pParty->activeCharacter();
+            mixer.inventory.take(entry);
 
             if (damage_level == 1) {
-                pParty->activeCharacter().receiveDamage(grng->random(11) + 10, DAMAGE_FIRE);
+                mixer.receiveDamage(grng->random(11) + 10, DAMAGE_FIRE);
             } else if (damage_level == 2) {
-                pParty->activeCharacter().receiveDamage(grng->random(71) + 30, DAMAGE_FIRE);
-                pParty->activeCharacter().ItemsPotionDmgBreak(1);  // break 1
+                mixer.receiveDamage(grng->random(71) + 30, DAMAGE_FIRE);
+                mixer.ItemsPotionDmgBreak(1);  // break 1
             } else if (damage_level == 3) {
-                pParty->activeCharacter().receiveDamage(grng->random(201) + 50, DAMAGE_FIRE);
-                pParty->activeCharacter().ItemsPotionDmgBreak(5);  // break 5
+                mixer.receiveDamage(grng->random(201) + 50, DAMAGE_FIRE);
+                mixer.ItemsPotionDmgBreak(5);  // break 5
             } else if (damage_level >= 4) {
-                pParty->activeCharacter().SetCondition(CONDITION_ERADICATED, 0);
-                pParty->activeCharacter().ItemsPotionDmgBreak(0);  // break everything
+                mixer.SetCondition(CONDITION_ERADICATED, 0);
+                mixer.ItemsPotionDmgBreak(0);  // break everything
             }
 
             pAudioPlayer->playUISound(SOUND_fireBall);
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
-            chargePotionRecovery(pParty->activeCharacter());
+            chargePotionRecovery(mixer);
 
             Vec3f pos = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) + Vec3f::fromPolar(64, pParty->_viewYaw, pParty->_viewPitch);
             SpriteObject::dropItemAt(SPRITE_SPELL_FIRE_FIREBALL_IMPACT, pos, 0);
-            if (pParty->activeCharacter().CanAct())
-                pParty->activeCharacter().playReaction(SPEECH_POTION_EXPLODE);
+            if (mixer.CanAct())
+                mixer.playReaction(SPEECH_POTION_EXPLODE);
             engine->_statusBar->setEvent(LSTR_OOOPS);
             pParty->takeHoldingItem();
             rightClickItemActionPerformed = true;

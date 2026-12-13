@@ -697,8 +697,8 @@ enum class LstrId {
     LSTR_S_HALVES_ARMOR_OF_S            = 691,  // "%s halves armor of %s"
     LSTR_IT_ISNT_S_TURN                 = 692,  // "It isn't %s's turn"
     LSTR_YOU_CAN_ONLY_MOVE_NOW          = 693,  // "You can only move now"
-    LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE = 694, // "You are already inside the bottle!"
-    LSTR_YOU_CANT_DO_THAT_WHILE_SLEEPING = 695, // "You can't do that while sleeping!"
+    LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE = 694,  // "You are already inside the bottle!"
+    LSTR_YOU_CANT_DO_THAT_WHILE_SLEEPING = 695,  // "You can't do that while sleeping!"
 
     LSTR_FIRST = LSTR_AC,
     LSTR_LAST = LSTR_YOU_CANT_DO_THAT_WHILE_SLEEPING,

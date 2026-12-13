@@ -3129,18 +3129,6 @@ static Character *readyCharacterOrRefuse() {
     return ready;
 }
 
-void chargePotionRecovery(Character &character) {
-    if (!pParty->bTurnBasedModeOn) {
-        character.SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
-        return;
-    }
-    bool theirTurn = pParty->readyCharacter() == &character;
-    pParty->pTurnBasedCharacterRecoveryTimes[character.characterIndex()] = 100_ticks;
-    character.SetRecoveryTime(100_ticks);
-    if (theirTurn)
-        pTurnEngine->ApplyPlayerAction();
-}
-
 void useHeldItem(int targetCharacter) {
     // TODO(captainurist): vanilla MM8 (mm8.exe 0x467ace) refuses any item use on the chest screen, in its pack view and
     //                     on the Adventurer's Inn roster, which MM7 doesn't have. Do the same for MM8.
@@ -3633,6 +3621,18 @@ void useHeldItem(int targetCharacter) {
         pParty->takeHoldingItem();
         return;
     }
+}
+
+void chargePotionRecovery(Character &character) {
+    if (!pParty->bTurnBasedModeOn) {
+        character.SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+        return;
+    }
+    if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue[0].uPackedID != Pid::character(character.characterIndex()))
+        return; // The turn queue only books recovery for the character whose turn it is.
+    pParty->pTurnBasedCharacterRecoveryTimes[character.characterIndex()] = 100_ticks;
+    character.SetRecoveryTime(100_ticks);
+    pTurnEngine->ApplyPlayerAction();
 }
 
 void Character::giveAward(AwardId award) {
