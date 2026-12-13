@@ -507,13 +507,15 @@ GAME_TEST(Issues, Issue3088e) {
 
 GAME_TEST(Issues, Issue3088f) {
     // A dead character picked on a chest said there was no room when an item was dropped on another dead character with
-    // a full pack. A living character picked there should still say it.
+    // a full pack. A living character picked there should still say it, and with nobody to say it the status bar
+    // should.
     for (bool deadActive : {true, false}) {
         SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
         auto soundsTape = tapes.sounds();
+        auto statusTape = tapes.statusBar();
         auto expressionTape = charTapes.portrait(1);
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
@@ -536,21 +538,27 @@ GAME_TEST(Issues, Issue3088f) {
 
         EXPECT_EQ(activeTape, tape(0, 1, 2));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
-        EXPECT_EQ(soundsTape.back().empty(), deadActive); // The no room line.
-        if (!deadActive)
-            EXPECT_CONTAINS(expressionTape, PORTRAIT_NO);
+        if (deadActive) {
+            EXPECT_CONTAINS(soundsTape.back(), SOUND_error);
+            EXPECT_CONTAINS(statusTape, "Pack is Full!");
+        } else {
+            EXPECT_MISSES(soundsTape.back(), SOUND_error);
+            EXPECT_CONTAINS(expressionTape, PORTRAIT_NO); // The no room line.
+        }
     }
 }
 
 GAME_TEST(Issues, Issue3088g) {
-    // A dead character picked on a chest said there was no room when Space took an item their full pack couldn't hold.
-    // A living character picked there should still say it.
+    // A dead character picked on a chest said there was no room when Space took an item their full pack couldn't hold,
+    // and the status bar said there was nothing in the chest. A living character picked there should still say it, and
+    // with nobody to say it the status bar should.
     for (bool deadActive : {true, false}) {
         SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
         auto soundsTape = tapes.sounds();
+        auto statusTape = tapes.statusBar();
         auto expressionTape = charTapes.portrait(1);
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
@@ -568,9 +576,14 @@ GAME_TEST(Issues, Issue3088g) {
 
         EXPECT_EQ(activeTape, tape(0, 1));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
-        EXPECT_EQ(soundsTape.back().empty(), deadActive); // The no room line.
-        if (!deadActive)
-            EXPECT_CONTAINS(expressionTape, PORTRAIT_NO);
+        if (deadActive) {
+            EXPECT_CONTAINS(soundsTape.back(), SOUND_error);
+            EXPECT_CONTAINS(statusTape, "Pack is Full!");
+        } else {
+            EXPECT_MISSES(soundsTape.back(), SOUND_error);
+            EXPECT_CONTAINS(expressionTape, PORTRAIT_NO); // The no room line.
+        }
+        EXPECT_MISSES(statusTape, "Nothing here");
     }
 }
 
@@ -772,6 +785,7 @@ GAME_TEST(Issues, Issue3100c) {
     auto activeTape = tapes.activeCharacterIndex();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto soundsTape = tapes.sounds();
+    auto statusTape = tapes.statusBar();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
@@ -785,7 +799,8 @@ GAME_TEST(Issues, Issue3100c) {
 
     EXPECT_EQ(activeTape, tape(-1));
     EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
-    EXPECT_TRUE(soundsTape.flatten().empty()); // Nobody says there's no room.
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Nobody can say there's no room.
+    EXPECT_CONTAINS(statusTape, "Pack is Full!");
 }
 
 GAME_TEST(Issues, Issue3100d) {
@@ -1243,15 +1258,12 @@ GAME_TEST(Issues, Issue3111l) {
 }
 
 GAME_TEST(Issues, Issue3111m) {
-    // With nobody able to act, a spell book, the Genie Lamp, the Red Apple, the Horseshoe and Temple in a Bottle should
-    // be refused like a potion. The lute uses nothing up and should still play.
-    for (ItemId itemId : {ITEM_SPELLBOOK_TORCH_LIGHT, ITEM_GENIE_LAMP, ITEM_RED_APPLE, ITEM_HORSESHOE, ITEM_TEMPLE_IN_A_BOTTLE,
-                          ITEM_QUEST_LUTE}) {
+    // With nobody able to act, a potion should be refused, but a spell book, the Genie Lamp, the Red Apple and the
+    // Horseshoe cost no recovery and should still be used.
+    for (ItemId itemId : {ITEM_POTION_CURE_WOUNDS, ITEM_SPELLBOOK_TORCH_LIGHT, ITEM_GENIE_LAMP, ITEM_RED_APPLE, ITEM_HORSESHOE}) {
         SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
         test.prepareForNextTest();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-        auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
-        auto soundsTape = tapes.sounds();
         auto statusTape = tapes.statusBar();
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
@@ -1260,68 +1272,82 @@ GAME_TEST(Issues, Issue3111m) {
         for (Character &character : pParty->pCharacters)
             character.SetRecoveryTime(1000_ticks);
         test.startTaping();
-        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to use it.
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Uses it.
         game.tick();
 
-        EXPECT_EQ(heldTape, tape(itemId));
-        EXPECT_EQ(loadingTape, tape(false)); // Temple in a Bottle didn't take the party away.
-        if (itemId == ITEM_QUEST_LUTE) {
-            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_luteguitar);
-            EXPECT_MISSES(statusTape, "Nobody is in a condition to do anything!");
-        } else {
+        if (itemId == ITEM_POTION_CURE_WOUNDS) {
+            EXPECT_EQ(heldTape, tape(itemId));
             EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
+        } else {
+            EXPECT_EQ(heldTape, tape(ITEM_NULL));
+            EXPECT_MISSES(statusTape, "Nobody is in a condition to do anything!");
         }
     }
 }
 
 GAME_TEST(Issues, Issue3111n) {
-    // A spell book, the Genie Lamp, the Red Apple or the Horseshoe used up in a chest's pack view left the chest open,
-    // where a potion closes it.
-    for (ItemId itemId : {ITEM_SPELLBOOK_TORCH_LIGHT, ITEM_GENIE_LAMP, ITEM_RED_APPLE, ITEM_HORSESHOE}) {
+    // A spell book, the Genie Lamp, the Red Apple and the Horseshoe cost no recovery, so using one in a shop's pack
+    // view should leave the shop open. A potion should still leave the shop.
+    for (ItemId itemId : {ITEM_SPELLBOOK_TORCH_LIGHT, ITEM_GENIE_LAMP, ITEM_RED_APPLE, ITEM_HORSESHOE, ITEM_POTION_CURE_WOUNDS}) {
         SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-        engine->config->debug.NoActors.setValue(true);
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
         game.startNewGame();
-        pParty->pCharacters[0].setSkillValue(SKILL_FIRE, CombinedSkillValue(1, MASTERY_NOVICE)); // Can learn Torch Light.
+        test.startTaping();
+        pParty->pCharacters[0].setSkillValue(SKILL_FIRE, CombinedSkillValue(1, MASTERY_NOVICE)); // The book's school.
         pParty->pCharacters[0].inventory.clear();
         pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(itemId));
-        goToTrappedChest(game);
-        test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the pack.
+        game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+        game.tick();
+        game.pressGuiButton("Game_Character1"); // Opens the pack.
         game.tick();
         game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the item.
         game.tick();
         game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Uses it.
         game.tick();
 
-        EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_GAME));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, itemId, ITEM_NULL));
+        if (itemId == ITEM_POTION_CURE_WOUNDS) {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY, SCREEN_GAME));
+        } else {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY));
+        }
     }
 }
 
 GAME_TEST(Issues, Issue3111o) {
-    // A potion used in turn-based mode's movement stage did nothing and said nothing. It should say that only moving
-    // is possible.
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
-    auto statusTape = tapes.statusBar();
-    auto soundsTape = tapes.sounds();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
-    enterTurnBasedMovementStage(game);
-    test.startTaping();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to drink it.
-    game.tick();
+    // A potion used in turn-based mode's movement stage did nothing and said nothing. It should say that only moving is
+    // possible, while a spell book costs no recovery and should still be learned.
+    for (ItemId itemId : {ITEM_POTION_CURE_WOUNDS, ITEM_SPELLBOOK_TORCH_LIGHT}) {
+        SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
+        test.prepareForNextTest();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        pParty->pCharacters[0].setSkillValue(SKILL_FIRE, CombinedSkillValue(1, MASTERY_NOVICE)); // The book's school.
+        pickUpItem(game, itemId);
+        enterTurnBasedMovementStage(game);
+        test.startTaping();
+        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Uses it.
+        game.tick();
 
-    EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
-    EXPECT_EQ(stageTape, tape(TE_MOVEMENT));
-    EXPECT_CONTAINS(statusTape, "You can only move now");
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        EXPECT_EQ(stageTape, tape(TE_MOVEMENT));
+        if (itemId == ITEM_POTION_CURE_WOUNDS) {
+            EXPECT_EQ(heldTape, tape(itemId));
+            EXPECT_CONTAINS(statusTape, "You can only move now");
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+        } else {
+            EXPECT_EQ(heldTape, tape(ITEM_NULL));
+        }
+    }
 }
 
 GAME_TEST(Issues, Issue3111p) {
@@ -1378,9 +1404,9 @@ GAME_TEST(Issues, Issue3111q) {
 }
 
 GAME_TEST(Issues, Issue3111r) {
-    // A refusal that holds whoever acts, a potion for an eradicated character or a book its reader already knows,
-    // should come before saying that nobody can act.
-    for (ItemId itemId : {ITEM_POTION_CURE_WOUNDS, ITEM_SPELLBOOK_TORCH_LIGHT}) {
+    // A refusal that holds whoever acts, a potion for an eradicated character or a scroll for a dead reader, should
+    // come before saying that nobody can act.
+    for (ItemId itemId : {ITEM_POTION_CURE_WOUNDS, ITEM_SCROLL_TORCH_LIGHT}) {
         SCOPED_TRACE(fmt::format("itemId={}", std::to_underlying(itemId)));
         test.prepareForNextTest();
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
@@ -1391,7 +1417,7 @@ GAME_TEST(Issues, Issue3111r) {
         if (itemId == ITEM_POTION_CURE_WOUNDS) {
             pParty->pCharacters[1].SetCondition(CONDITION_ERADICATED, 1);
         } else {
-            pParty->pCharacters[1].bHaveSpell[SPELL_FIRE_TORCH_LIGHT] = true;
+            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
         }
         for (Character &character : pParty->pCharacters)
             character.SetRecoveryTime(1000_ticks);
@@ -1401,12 +1427,98 @@ GAME_TEST(Issues, Issue3111r) {
 
         EXPECT_EQ(heldTape, tape(itemId));
         EXPECT_MISSES(statusTape, "Nobody is in a condition to do anything!");
-        if (itemId == ITEM_POTION_CURE_WOUNDS) {
-            EXPECT_CONTAINS(statusTape, "That player is Eradicated");
-        } else {
-            EXPECT_CONTAINS(statusTape, "You already know the Book of Learning spell"); // The book's unidentified name.
-        }
+        EXPECT_CONTAINS(statusTape, itemId == ITEM_POTION_CURE_WOUNDS ? "That player is Eradicated" : "That player is Dead");
     }
+}
+
+GAME_TEST(Issues, Issue3111s) {
+    // A potion could be drunk while the party slept.
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressGuiButton("Rest_RestAndHeal");
+    game.tick();
+    test.startTaping();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries to drink it.
+    game.tick();
+
+    EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
+    EXPECT_EQ(screenTape, tape(SCREEN_REST));
+    EXPECT_CONTAINS(statusTape, "You can't do that while sleeping!");
+}
+
+GAME_TEST(Issues, Issue3111t) {
+    // A potion drunk while waiting until dawn skipped the rest of the wait. It should stop the wait where it is.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto timeTape = tapes.custom([] { return pParty->GetPlayingTime(); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    test.startTaping();
+    game.pressGuiButton("Rest_WaitTillDawn");
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drinks the potion.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_REST, SCREEN_GAME));
+    EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
+    EXPECT_LT(timeTape.delta(), Duration::fromHours(2)); // A frame or two of waiting, not the night.
+}
+
+GAME_TEST(Issues, Issue3111u) {
+    // Temple in a Bottle used inside the Strange Temple did nothing and said nothing.
+    auto mapTape = tapes.map();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pickUpItem(game, ITEM_TEMPLE_IN_A_BOTTLE);
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Takes the party to the temple.
+    game.skipLoadingScreen();
+    test.startTaping();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries it again inside.
+    game.tick();
+
+    EXPECT_EQ(mapTape, tape(MAP_STRANGE_TEMPLE));
+    EXPECT_EQ(heldTape, tape(ITEM_TEMPLE_IN_A_BOTTLE));
+    EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
+}
+
+GAME_TEST(Issues, Issue3111v) {
+    // A potion mix that exploded in a chest's pack view went back to the chest and cost nothing. It should go back to
+    // the game screen and cost the mixer a potion's recovery.
+    auto screenTape = tapes.screen();
+    auto recoveringTape = charTapes.custom(0, isRecovering);
+    auto statusTape = tapes.statusBar();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
+    pParty->pCharacters[0].inventory.add(Pointi(4, 0), Item(ITEM_POTION_MAGIC)); // No alchemy, red and blue explode.
+    goToTrappedChest(game);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the pack.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 30, 30); // Picks up the red potion.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, 30 + 4 * 32, 30); // Mixes it into the blue one, on the frame drawn while held.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, 30 + 4 * 32, 30);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_GAME));
+    EXPECT_EQ(recoveringTape, tape(false, true));
+    EXPECT_CONTAINS(statusTape, "Ooops!");
 }
 
 GAME_TEST(Issues, Issue3157a) {

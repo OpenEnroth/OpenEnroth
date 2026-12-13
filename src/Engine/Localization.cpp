@@ -74,6 +74,8 @@ bool Localization::initialize() {
     this->_localizationStrings[LSTR_S_HALVES_ARMOR_OF_S] = "%s halves armor of %s";
     this->_localizationStrings[LSTR_IT_ISNT_S_TURN] = "It isn't %s's turn";
     this->_localizationStrings[LSTR_YOU_CAN_ONLY_MOVE_NOW] = "You can only move now";
+    this->_localizationStrings[LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE] = "You are already inside the bottle!";
+    this->_localizationStrings[LSTR_YOU_CANT_DO_THAT_WHILE_SLEEPING] = "You can't do that while sleeping!";
 
     this->_specialAttackNames[SPECIAL_ATTACK_CURSE] = "Curse";
     this->_specialAttackNames[SPECIAL_ATTACK_WEAK] = "Weaken";

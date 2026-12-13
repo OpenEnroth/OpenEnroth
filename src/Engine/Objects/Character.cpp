@@ -46,6 +46,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
+#include "GUI/UI/UIRest.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/UI/UISpell.h"
@@ -3117,10 +3118,27 @@ static bool canBeUsed(const Item &item) {
 }
 
 static Character *readyCharacterOrRefuse() {
+    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
+        engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
+        pAudioPlayer->playUISound(SOUND_error);
+        return nullptr;
+    }
     Character *ready = pParty->readyCharacter();
     if (!ready)
         engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
     return ready;
+}
+
+void chargePotionRecovery(Character &character) {
+    if (!pParty->bTurnBasedModeOn) {
+        character.SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
+        return;
+    }
+    bool theirTurn = pParty->readyCharacter() == &character;
+    pParty->pTurnBasedCharacterRecoveryTimes[character.characterIndex()] = 100_ticks;
+    character.SetRecoveryTime(100_ticks);
+    if (theirTurn)
+        pTurnEngine->ApplyPlayerAction();
 }
 
 void useHeldItem(int targetCharacter) {
@@ -3132,13 +3150,9 @@ void useHeldItem(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-        engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
+    if (current_screen_type == SCREEN_REST && currentRestType == REST_HEAL) {
+        engine->_statusBar->setEvent(LSTR_YOU_CANT_DO_THAT_WHILE_SLEEPING);
         pAudioPlayer->playUISound(SOUND_error);
-        return;
-    }
-    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_WAIT) {
-        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION); // The monsters' turn.
         return;
     }
     if (pParty->pPickedItem.isReagent()) {
@@ -3161,15 +3175,7 @@ void useHeldItem(int targetCharacter) {
         pAudioPlayer->playUISound(SOUND_eat);
 
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
-        //if (v73) {
-            if (pParty->bTurnBasedModeOn) {
-                pParty->pTurnBasedCharacterRecoveryTimes[ready->characterIndex()] = 100_ticks;
-                ready->SetRecoveryTime(100_ticks);
-                pTurnEngine->ApplyPlayerAction();
-            } else {
-                ready->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
-            }
-        //}
+        chargePotionRecovery(*ready);
         pParty->takeHoldingItem();
         return;
     }
@@ -3402,13 +3408,7 @@ void useHeldItem(int targetCharacter) {
             playerAffected->playReaction(SPEECH_DRINK_POTION);
         pAudioPlayer->playUISound(SOUND_drink);
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
-        if (pParty->bTurnBasedModeOn) {
-            pParty->pTurnBasedCharacterRecoveryTimes[ready->characterIndex()] = 100_ticks;
-            ready->SetRecoveryTime(100_ticks);
-            pTurnEngine->ApplyPlayerAction();
-        } else {
-            ready->SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
-        }
+        chargePotionRecovery(*ready);
         pParty->takeHoldingItem();
         return;
     }
@@ -3471,11 +3471,8 @@ void useHeldItem(int targetCharacter) {
             playerAffected->playReaction(SPEECH_CANT_LEARN_SPELL);
             return;
         }
-        if (!readyCharacterOrRefuse())
-            return;
         playerAffected->bHaveSpell[bookSpellId] = true;
         playerAffected->playReaction(SPEECH_LEARN_SPELL);
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
 
         pParty->takeHoldingItem();
         return;
@@ -3495,21 +3492,6 @@ void useHeldItem(int targetCharacter) {
 
     // Everything else
     {
-        if (pParty->pPickedItem.itemId == ITEM_QUEST_LUTE) {
-            pAudioPlayer->playUISound(SOUND_luteguitar);
-            return;
-        }
-        if (pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES) {
-            pAudioPlayer->playUISound(SOUND_panflute);
-            return;
-        }
-        if (pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET) {
-            pAudioPlayer->playUISound(SOUND_trumpet);
-            return;
-        }
-        if (!readyCharacterOrRefuse())
-            return;
-
         if (pParty->pPickedItem.itemId == ITEM_GENIE_LAMP) {
             int value = pParty->uCurrentMonthWeek + 1;
 
@@ -3619,6 +3601,15 @@ void useHeldItem(int targetCharacter) {
         } else if (pParty->pPickedItem.itemId == ITEM_RED_APPLE) {
             pParty->GiveFood(1);
             pAudioPlayer->playUISound(SOUND_eat);
+        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_LUTE) {
+            pAudioPlayer->playUISound(SOUND_luteguitar);
+            return;
+        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_FAERIE_PIPES) {
+            pAudioPlayer->playUISound(SOUND_panflute);
+            return;
+        } else if (pParty->pPickedItem.itemId == ITEM_QUEST_GRYPHONHEARTS_TRUMPET) {
+            pAudioPlayer->playUISound(SOUND_trumpet);
+            return;
         } else if (pParty->pPickedItem.itemId == ITEM_HORSESHOE) {
             spell_fx_renderer->SetPlayerBuffAnim(SPELL_QUEST_COMPLETED, targetCharacter);
             //v5 = Pid(OBJECT_Character, player_num + 49);
@@ -3627,6 +3618,11 @@ void useHeldItem(int targetCharacter) {
             engine->_statusBar->setEvent(LSTR_2_SKILL_POINTS);
             playerAffected->uSkillPoints += 2;
         } else if (pParty->pPickedItem.itemId == ITEM_TEMPLE_IN_A_BOTTLE) {
+            if (engine->_currentLoadedMapId == MAP_STRANGE_TEMPLE) {
+                engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE);
+                pAudioPlayer->playUISound(SOUND_error);
+                return;
+            }
             TeleportToNWCDungeon();
             return;
         } else {
@@ -3635,7 +3631,6 @@ void useHeldItem(int targetCharacter) {
         }
 
         pParty->takeHoldingItem();
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CloseScreenAfterUse, 0, 0);
         return;
     }
 }
