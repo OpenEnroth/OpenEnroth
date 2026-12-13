@@ -3124,6 +3124,8 @@ static Character *readyCharacterOrRefuse() {
 }
 
 void useHeldItem(int targetCharacter) {
+    // TODO(captainurist): vanilla MM8 refuses to use any item on a chest, in its pack view and on screen 29, which MM7
+    //                     doesn't have (mm8.exe 0x467ace). Do the same for MM8.
     Character *playerAffected = &pParty->pCharacters[targetCharacter];
     if (!canBeUsed(pParty->pPickedItem)) {
         engine->_statusBar->setEvent(LSTR_S_CAN_NOT_BE_USED_THAT_WAY, pParty->pPickedItem.GetDisplayName());
