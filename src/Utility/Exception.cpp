@@ -7,7 +7,7 @@
 void Exception::throwFromErrno(std::string_view arg) {
     assert(errno != 0);
 
-    throw Exception("{}: {}", arg, std::system_category().message(errno));
+    throw Exception("{}: {}", arg, std::generic_category().message(errno)); // On Windows system_category is for GetLastError() codes.
 }
 
 void Exception::throwFromErrc(std::errc error, std::string_view arg) {
