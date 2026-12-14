@@ -242,7 +242,7 @@ UNIT_TEST(FileInputStream, Pipe) {
 
 #ifdef __linux__
 UNIT_TEST(FileInputStream, ProcFile) {
-    // A /proc file should open as an unsized stream, as it reports a size of 0 whatever it holds.
+    // /proc/self/status should open as an unsized stream, as it reports a size of 0 whatever it holds.
     FileInputStream in(Path("/proc/self/status"));
     EXPECT_EQ(in.size(), static_cast<size_t>(-1));
     EXPECT_TRUE(in.readAll().starts_with("Name:"));
