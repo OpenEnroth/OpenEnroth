@@ -1595,7 +1595,7 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
 
     if (dst->type == OBJECT_Actor) {
         dst->treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
-        dst->monsterIndex = src.treasureLevelOrMonsterIndex;
+        dst->monsterIndex = src.treasureLevelOrMonsterIndex; // TODO(captainurist): Unchecked, an index outside 1 to 12 silently spawns nothing.
     } else {
         assert(dst->type == OBJECT_Sprite);
         // TODO(captainurist): Unchecked. The cast keeps the low 8 bits, so 257 to 263 become 1 to 7. Then

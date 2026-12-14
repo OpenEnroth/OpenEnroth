@@ -84,7 +84,7 @@ void spawnMonsters(int encounterIndex, MonsterTier tier, int countOverride, Vec3
     spawn.position = pos;
     spawn.group = group;
     spawn.type = OBJECT_Actor;
-    spawn.monsterIndex = 1 + encounterIndex + 3 * std::to_underlying(tier);
+    spawn.monsterIndex = 1 + encounterIndex + 3 * std::to_underlying(tier); // TODO(captainurist): Unchecked, a bad encounter or tier spawns another encounter or tier, or nothing.
 
     int oldNumActors = pActors.size();
     SpawnEncounter(pMapTable->pInfos[engine->_currentLoadedMapId], spawn, countOverride);
