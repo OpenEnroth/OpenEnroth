@@ -10,11 +10,11 @@ UNIT_TEST(Image, MoveConstructToConst) {
     const Color *pixels = image.pixels().data();
 
     Image<const Color> constImage = std::move(image);
-    EXPECT_EQ(constImage.size(), Sizei(2, 3));
+    ASSERT_EQ(constImage.size(), Sizei(2, 3));
     EXPECT_EQ(constImage.pixels().data(), pixels);
     EXPECT_EQ(constImage[Pointi(1, 2)], Color(1, 2, 3, 4));
     EXPECT_FALSE(image); // NOLINT(bugprone-use-after-move)
-    EXPECT_EQ(image.size(), Sizei(0, 0)); // NOLINT(bugprone-use-after-move)
+    EXPECT_EQ(image.size(), Sizei(0, 0));
 }
 
 UNIT_TEST(Image, MoveAssignToConst) {
@@ -24,9 +24,9 @@ UNIT_TEST(Image, MoveAssignToConst) {
     const Color *pixels = image.pixels().data();
 
     constImage = std::move(image);
-    EXPECT_EQ(constImage.size(), Sizei(1, 1));
+    ASSERT_EQ(constImage.size(), Sizei(1, 1));
     EXPECT_EQ(constImage.pixels().data(), pixels);
     EXPECT_EQ(constImage[Pointi(0, 0)], Color(5, 6, 7, 8));
     EXPECT_FALSE(image); // NOLINT(bugprone-use-after-move)
-    EXPECT_EQ(image.size(), Sizei(0, 0)); // NOLINT(bugprone-use-after-move)
+    EXPECT_EQ(image.size(), Sizei(0, 0));
 }

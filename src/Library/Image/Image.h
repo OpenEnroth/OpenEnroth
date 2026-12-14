@@ -121,21 +121,10 @@ class Image : public detail::ImageBase<T, std::unique_ptr<T, FreeDeleter>> {
      *
      * @param other                     Image to take the pixels from.
      */
-    Image(Image<std::remove_const_t<T>> &&other) noexcept requires std::is_const_v<T> {
-        *this = std::move(other);
-    }
-
-    /**
-     * Same as the constructor above, for an image that already exists. Its old pixels are freed.
-     *
-     * @param other                     Image to take the pixels from.
-     * @return                          This image.
-     */
-    Image &operator=(Image<std::remove_const_t<T>> &&other) noexcept requires std::is_const_v<T> {
+    Image(Image<std::remove_const_t<T>> &&other) noexcept requires std::is_const_v<T> { // NOLINT: intentionally implicit.
         this->_width = std::exchange(other._width, 0);
         this->_height = std::exchange(other._height, 0);
         this->_pixels = std::move(other._pixels);
-        return *this;
     }
 
     /**
