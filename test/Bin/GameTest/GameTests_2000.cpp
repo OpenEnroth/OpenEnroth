@@ -367,6 +367,34 @@ GAME_TEST(Issues, Issue2003k) {
     EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...and never stood up on the way down.
 }
 
+GAME_TEST(Issues, Issue2003l) {
+    // In real time a monster that armageddon threw while it was paralyzed should land in its pain pose and get up once
+    // the paralysis wears off.
+    prepareForArmageddonTest(game, test, {{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_CLERIC, RACE_HUMAN}});
+    engine->config->gameplay.RangedAttackDepth.setValue(8192); // Paralyze reaches beyond the range that keeps the party from resting.
+    teachParalyze(pParty->pCharacters[1]);
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 5400, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Too far to keep the party from resting.
+
+    auto screenTape = tapes.screen();
+    auto paralyzedStateTape = actorTapes.custom(titanId, [] (const Actor &actor) {
+        return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState == Fidgeting ? Standing : actor.aiState); // Getting up picks standing or fidgeting at random.
+    });
+    game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, titanId);
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(197); // The titan flies up and lands.
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressGuiButton("Rest_Wait1Hour"); // The paralysis wears off.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    EXPECT_CONTAINS(screenTape, SCREEN_REST); // The party waited.
+    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Standing), std::pair(true, Standing), std::pair(true, Thrown), // Paralyzed, then thrown...
+                                       std::pair(true, InPain), // ...landed in its pain pose...
+                                       std::pair(false, Standing))); // ...and got up once the paralysis wore off.
+}
+
 GAME_TEST(Issues, Issue2003m) {
     // A monster that armageddon threw should show on the minimap once the party comes close, even before it lands.
     prepareForArmageddonTest(game, test);
@@ -381,6 +409,21 @@ GAME_TEST(Issues, Issue2003m) {
     game.releaseKey(PlatformKey::KEY_UP);
 
     EXPECT_EQ(minimapTape, tape(std::pair(Standing, false), std::pair(Thrown, false), std::pair(Thrown, true))); // Shown on the minimap while still in the air.
+}
+
+GAME_TEST(Issues, Issue2003n) {
+    // A monster that armageddon threw should stay thrown when it flies into other monsters.
+    prepareForArmageddonTest(game, test);
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 1500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
+    for (int i = 0; i < 3; i++) // Angels hover right above the titan, and armageddon puts them in pain, which doesn't stop them from acting.
+        game.spawnMonster(pParty->pos + Vec3f(20 * i, 1500, 250 + 120 * i), MONSTER_ANGEL_A, SPAWN_DUMMY);
+
+    auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(67); // The titan flies into the angels and comes down.
+
+    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // Thrown all the way up and down...
+    EXPECT_EQ(flightTape.back().first, Standing); // ...and got up once it landed.
 }
 
 GAME_TEST(Issues, Issue2017) {
