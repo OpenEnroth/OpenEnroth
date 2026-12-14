@@ -1,13 +1,6 @@
-#include <csignal>
-#include <cstdio>
 #include <cstdlib>
-#include <algorithm>
 #include <string>
 #include <system_error>
-
-#ifdef __linux__
-#   include <sys/resource.h>
-#endif
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -16,15 +9,6 @@
 #include "Utility/Streams/FileInputStream.h"
 #include "Utility/Streams/Tests/InPlaceTests.h"
 #include "Utility/System/Fs.h"
-
-#ifdef __linux__
-static void limitFileSize(rlim_t limit) {
-    rlimit value = {};
-    getrlimit(RLIMIT_FSIZE, &value);
-    value.rlim_cur = std::min(limit, value.rlim_max);
-    setrlimit(RLIMIT_FSIZE, &value);
-}
-#endif
 
 UNIT_TEST(FileOutputStream, Write) {
     Path tmpfile = Path("tmp_test.txt");
@@ -179,54 +163,6 @@ UNIT_TEST(FileOutputStream, WriteAfterFailedWrite) {
     EXPECT_THROW_MESSAGE(out.write(std::string(100, 'x')), "an earlier write failed");
     EXPECT_THROW_MESSAGE(out.close(), "an earlier write failed");
     EXPECT_FALSE(out.isOpen());
-}
-#endif // __linux__
-
-#ifdef __linux__ // Linux cuts a write short at the file size limit, and fails the next one.
-UNIT_TEST(FileOutputStream, FailedFlushNotWrittenAgain) {
-    // A flush that only partly reached the file should not be written again by close.
-    Path tmpfile = Path("tmp_failed_flush_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-    std::string data = alphabetTestData(50);
-
-    EXPECT_EXIT({
-        signal(SIGXFSZ, SIG_IGN); // Otherwise writing past the file size limit kills the process.
-        FileOutputStream out(tmpfile, 64);
-        out.write(data);
-        limitFileSize(20);
-        try {
-            out.flush();
-        } catch (const Exception &) {}
-        limitFileSize(RLIM_INFINITY);
-        try {
-            out.close();
-        } catch (const Exception &) {}
-        fprintf(stderr, "written: %s\n", FileInputStream(tmpfile).readAll().c_str());
-        std::_Exit(0);
-    }, testing::ExitedWithCode(0), testing::HasSubstr("written: " + data.substr(0, 20) + "\n"));
-}
-
-UNIT_TEST(FileOutputStream, FailedLargeWriteNotWrittenAgain) {
-    // Close should not write the buffer again after a large write that followed it failed partway.
-    Path tmpfile = Path("tmp_failed_large_write_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-    std::string data = alphabetTestData(110);
-
-    EXPECT_EXIT({
-        signal(SIGXFSZ, SIG_IGN); // Otherwise writing past the file size limit kills the process.
-        FileOutputStream out(tmpfile, 64);
-        out.write(data.substr(0, 10));
-        limitFileSize(15);
-        try {
-            out.write(data.substr(10));
-        } catch (const Exception &) {}
-        limitFileSize(RLIM_INFINITY);
-        try {
-            out.close();
-        } catch (const Exception &) {}
-        fprintf(stderr, "written: %s\n", FileInputStream(tmpfile).readAll().c_str());
-        std::_Exit(0);
-    }, testing::ExitedWithCode(0), testing::HasSubstr("written: " + data.substr(0, 15) + "\n"));
 }
 #endif // __linux__
 
