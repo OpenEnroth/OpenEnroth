@@ -38,22 +38,6 @@ static bool isCompressed(MagicFileFormat format) {
            format == MAGIC_LOD_COMPRESSED_PSEUDO_IMAGE_MM6 || format == MAGIC_LOD_COMPRESSED_PSEUDO_IMAGE_MM8;
 }
 
-static Blob readFile(PathView path) {
-    PathView tail;
-    PathView prefix = fs::walk(path, &tail);
-
-    FileStat stat = fs::stat(prefix);
-    if (tail.isEmpty()) {
-        if (stat.type != FILE_REGULAR)
-            throw Exception("'{}' is not a file", path.displayString());
-        return Blob::fromFile(prefix);
-    }
-
-    if (stat.type != FILE_REGULAR)
-        throw Exception("'{}' doesn't exist", path.displayString());
-    return ArchiveReader::createArchiveReader(Blob::fromFile(prefix))->read(tail.str());
-}
-
 static void writeFile(PathView path, const Blob &data) {
     Blob copy = Blob::copy(data); // `data` can be a mapping of the file at `path`, which opening it for writing truncates.
     FileOutputStream output(path);
@@ -101,7 +85,7 @@ static int runLs(const LodToolOptions &options) {
     PathView prefix = fs::walk(options.path, &tail);
 
     if (!tail.isEmpty()) {
-        (void) readFile(options.path); // Throws if there is no such entry.
+        (void) ArchiveReader::readFile(options.path); // Throws if there is no such entry.
         fmt::println("{}", tail);
         return 0;
     }
@@ -126,7 +110,7 @@ static int runLs(const LodToolOptions &options) {
 }
 
 static int runCat(const LodToolOptions &options) {
-    Blob data = readFile(options.path);
+    Blob data = ArchiveReader::readFile(options.path);
     if (!options.raw)
         data = lod::decodeMaybeCompressed(data);
 
@@ -140,7 +124,7 @@ static int runCat(const LodToolOptions &options) {
 }
 
 static int runExtract(const LodToolOptions &options) {
-    Blob data = readFile(options.path);
+    Blob data = ArchiveReader::readFile(options.path);
     if (!isArchive(magic(data)))
         throw Exception("'{}' is not a LOD, VID or SND archive, use cat to decompress a single file", options.path);
 
@@ -162,12 +146,12 @@ static int runConvert(const LodToolOptions &options) {
     if (ascii::toLower(options.output.extension()) != ".png")
         throw Exception("Can't convert to '{}', only png output is supported", options.output);
 
-    writeFile(options.output, convertToPng(lod::decodeMaybeCompressed(readFile(options.path)), options.palettesLodPath));
+    writeFile(options.output, convertToPng(lod::decodeMaybeCompressed(ArchiveReader::readFile(options.path)), options.palettesLodPath));
     return 0;
 }
 
 static int runMagic(const LodToolOptions &options) {
-    Blob data = readFile(options.path);
+    Blob data = ArchiveReader::readFile(options.path);
     MagicFileFormat format = magic(data);
     if (!isCompressed(format)) {
         fmt::println("{}", formatDescription(format));

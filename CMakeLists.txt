@@ -30,7 +30,7 @@ endif()
 
 # User-settable options.
 set(OE_BUILD_TESTS ON CACHE BOOL "Build OpenEnroth tests.")
-set(OE_BUILD_TOOLS ON CACHE BOOL "Build OpenEnroth tools - LodTool and CodeGen.")
+set(OE_BUILD_TOOLS ON CACHE BOOL "Build OpenEnroth tools - LodTool, CodeGen and FontTool.")
 set(OE_CHECK_STYLE ON CACHE BOOL "Enable style checks.")
 set(OE_CHECK_LUA_STYLE ON CACHE BOOL "Enable lua style checks.")
 set(OE_CHECK_TIDY ON CACHE BOOL "Enable clang-tidy checks.")
