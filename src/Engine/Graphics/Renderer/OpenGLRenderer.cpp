@@ -2447,7 +2447,7 @@ void OpenGLRenderer::DrawOutdoorBuildings() {
                                     texunit = face.texunit;
                                 }
 
-                                if (texlayer == -1) { // texture has been reset - see if its in the map
+                                if (texlayer == -1) { // Animated, retextured since the arrays were built, or hidden when they were.
                                     const std::shared_ptr<GraphicsImage> &tex = face.GetTexture();
                                     std::string texname = tex->name();
                                     auto mapiter = outbuildtexmap.find(texname);
@@ -2459,8 +2459,8 @@ void OpenGLRenderer::DrawOutdoorBuildings() {
                                     } else {
                                         MM_WARNING("Texture not found in map!");
                                         // TODO(pskelton): set to water for now - fountains in walls of mist
-                                        texunit = face.texlayer = 0;
-                                        texlayer = face.texunit = 0;
+                                        texlayer = face.texlayer = 0;
+                                        texunit = face.texunit = 0;
                                     }
                                 }
 
