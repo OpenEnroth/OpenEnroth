@@ -2447,12 +2447,11 @@ void OpenGLRenderer::DrawOutdoorBuildings() {
                                     texunit = face.texunit;
                                 }
 
-                                if (texlayer == -1) { // Animated, retextured since the arrays were built, or hidden when they were.
+                                if (texlayer == -1) { // Animated, retextured since the texture arrays were built, or hidden when they were.
                                     const std::shared_ptr<GraphicsImage> &tex = face.GetTexture();
                                     std::string texname = tex->name();
                                     auto mapiter = outbuildtexmap.find(texname);
                                     if (mapiter != outbuildtexmap.end()) {
-                                        // if so, extract unit and layer
                                         int unitlayer = mapiter->second;
                                         face.texlayer = texlayer = unitlayer & 0xFF;
                                         face.texunit = texunit = (unitlayer & 0xFF00) >> 8;
@@ -2948,12 +2947,11 @@ void OpenGLRenderer::DrawIndoorFaces() {
                     texunit = face->texunit;
                 }
 
-                if (texlayer == -1) { // texture has been reset - see if its in the map
+                if (texlayer == -1) { // Animated, or retextured since the texture arrays were built.
                     const std::shared_ptr<GraphicsImage> &tex = face->GetTexture();
                     std::string texname = tex->name();
                     auto mapiter = bsptexmap.find(texname);
                     if (mapiter != bsptexmap.end()) {
-                        // if so, extract unit and layer
                         int unitlayer = mapiter->second;
                         face->texlayer = texlayer = unitlayer & 0xFF;
                         face->texunit = texunit = (unitlayer & 0xFF00) >> 8;
