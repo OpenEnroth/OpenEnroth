@@ -116,11 +116,17 @@ class Image : public detail::ImageBase<T, std::unique_ptr<T, FreeDeleter>> {
     Image &operator=(const Image &) = delete; // Non-copyable.
     Image &operator=(Image &&) = default; // Movable.
 
-    Image &operator=(const Image<std::remove_const_t<T>> &&other) requires std::is_const_v<T> {
-        using std::swap;
-        swap(this->_width, other._width);
-        swap(this->_height, other._height);
-        swap(this->_pixels, other._pixels);
+    /**
+     * Takes over the pixels of an image whose pixels aren't const, leaving that image empty.
+     *
+     * @param other                     Image to take the pixels from.
+     * @return                          This image.
+     */
+    Image &operator=(Image<std::remove_const_t<T>> &&other) requires std::is_const_v<T> {
+        this->_width = std::exchange(other._width, 0);
+        this->_height = std::exchange(other._height, 0);
+        this->_pixels = std::move(other._pixels);
+        return *this;
     }
 
     /**
@@ -195,6 +201,9 @@ class Image : public detail::ImageBase<T, std::unique_ptr<T, FreeDeleter>> {
     }
 
     // The rest is inherited from ImageBase.
+
+ private:
+    template<class> friend class Image;
 };
 
 
