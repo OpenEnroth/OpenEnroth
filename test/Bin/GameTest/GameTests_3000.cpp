@@ -777,6 +777,8 @@ GAME_TEST(Issues, Issue3100a) {
     auto activeTape = tapes.activeCharacterIndex();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
@@ -788,7 +790,9 @@ GAME_TEST(Issues, Issue3100a) {
 
     EXPECT_EQ(activeTape, tape(-1));
     EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
+    EXPECT_EQ(stageTape, tape(TE_WAIT));
     EXPECT_CONTAINS(statusTape, "You can only move now");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
 
 GAME_TEST(Issues, Issue3100b) {
@@ -796,6 +800,7 @@ GAME_TEST(Issues, Issue3100b) {
     auto activeTape = tapes.activeCharacterIndex();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto statusTape = tapes.statusBar();
+    auto soundsTape = tapes.sounds();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
@@ -810,6 +815,7 @@ GAME_TEST(Issues, Issue3100b) {
     EXPECT_EQ(activeTape, tape(-1));
     EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
     EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
 
 GAME_TEST(Issues, Issue3100c) {
@@ -1099,8 +1105,8 @@ GAME_TEST(Issues, Issue3111g) {
 }
 
 GAME_TEST(Issues, Issue3111h) {
-    // A scroll read on a monster's turn should say that only moving is possible, and with everyone recovering that nobody
-    // can act, with the error sound, as a potion does.
+    // A scroll read on a monster's turn should say that only moving is possible, and with everyone recovering that
+    // nobody can act, with the error sound, as a potion does.
     for (bool turnBased : {true, false}) {
         SCOPED_TRACE(fmt::format("turnBased={}", turnBased));
         test.prepareForNextTest();
@@ -1143,6 +1149,7 @@ GAME_TEST(Issues, Issue3111i) {
             test.prepareForNextTest();
             auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
             auto statusTape = tapes.statusBar();
+            auto soundsTape = tapes.sounds();
             engine->config->debug.NoActors.setValue(true);
             game.startNewGame();
             prepareForBattleTest();
@@ -1167,6 +1174,7 @@ GAME_TEST(Issues, Issue3111i) {
             } else {
                 EXPECT_EQ(heldTape, tape(itemId));
                 EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
+                EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
             }
         }
     }
@@ -1645,6 +1653,7 @@ GAME_TEST(Issues, Issue3111x) {
         auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
         auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue[0].uPackedID; });
         auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
         auto torchLightTape = charTapes.custom(0, [](const Character &character) { return character.bHaveSpell[SPELL_FIRE_TORCH_LIGHT]; });
         engine->config->debug.NoActors.setValue(true);
         game.startNewGame();
@@ -1664,6 +1673,7 @@ GAME_TEST(Issues, Issue3111x) {
         if (itemId == ITEM_POTION_CURE_WOUNDS) {
             EXPECT_EQ(heldTape, tape(itemId));
             EXPECT_CONTAINS(statusTape, "You can only move now");
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
         } else {
             EXPECT_EQ(heldTape, tape(ITEM_NULL));
             EXPECT_MISSES(statusTape, "You can only move now");
