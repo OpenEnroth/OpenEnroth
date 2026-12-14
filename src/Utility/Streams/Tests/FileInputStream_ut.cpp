@@ -353,6 +353,14 @@ UNIT_TEST(FileInputStream, ReadAllEmpty) {
     in.close();
 }
 
+UNIT_TEST(FileInputStream, EmptyFileSize) {
+    // An empty file should open with a size of 0.
+    Path tmpfile = Path("tmp_empty_size_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).close();
+    EXPECT_EQ(FileInputStream(tmpfile).size(), 0u);
+}
+
 UNIT_TEST(FileInputStream, ReadAllAfterFileGrows) {
     // readAll should return what was written into the file after the stream was opened, however short it was then.
     Path tmpfile = Path("tmp_readall_grows_test.txt");

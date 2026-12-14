@@ -1,5 +1,10 @@
 #include "FileInputStream.h"
 
+#ifdef __linux__
+#   include <linux/magic.h>
+#   include <sys/vfs.h>
+#endif
+
 #include <cassert>
 #include <cstdio>
 #include <algorithm>
@@ -11,6 +16,15 @@
 #include "Utility/ScopeGuard.h"
 #include "Utility/Memory/FileDeleter.h"
 #include "Utility/System/Fs.h"
+
+static bool isProcFile(FILE *file) {
+#ifdef __linux__
+    struct statfs info = {};
+    return fstatfs(fileno(file), &info) == 0 && info.f_type == PROC_SUPER_MAGIC;
+#else
+    return false;
+#endif
+}
 
 FileInputStream::FileInputStream(PathView path, size_t bufferSize) {
     open(path, bufferSize);
@@ -44,7 +58,7 @@ void FileInputStream::open(PathView path, size_t bufferSize) {
     if (stat.type == FILE_DIRECTORY) // POSIX fopen opens a directory, and only the first read fails.
         Exception::throwFromErrc(std::errc::is_a_directory, displayString);
 
-    bool sized = stat.type == FILE_REGULAR && stat.size > 0; // Files in /proc are regular, but report a size of 0 whatever they hold.
+    bool sized = stat.type == FILE_REGULAR && !isProcFile(file.get()); // Files in /proc are regular, but report a size of 0 whatever they hold.
 
     _file = file.release();
     _bufSize = bufferSize;
