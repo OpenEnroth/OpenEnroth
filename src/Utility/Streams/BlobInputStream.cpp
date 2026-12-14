@@ -44,3 +44,8 @@ Blob BlobInputStream::readAllAsBlob() {
     size_t bytes = skip(size());
     return _blob.subBlob(position() - bytes);
 }
+
+void BlobInputStream::_close(bool canThrow) {
+    _blob = Blob();
+    base_type::_close(canThrow);
+}

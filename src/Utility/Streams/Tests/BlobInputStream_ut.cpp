@@ -1,3 +1,4 @@
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -83,6 +84,18 @@ UNIT_TEST(BlobInputStream, CloseIdempotent) {
     EXPECT_FALSE(stream.isOpen());
     EXPECT_NO_THROW(stream.close()); // Double close is fine.
     EXPECT_FALSE(stream.isOpen());
+}
+
+UNIT_TEST(BlobInputStream, CloseReleasesBlob) {
+    // Closing the stream should release its blob.
+    std::string data = "hello";
+    std::shared_ptr<void> state = std::make_shared<int>(0);
+    std::weak_ptr<void> watch = state;
+    BlobInputStream stream(Blob::custom(data.data(), data.size(), std::move(state)));
+    ASSERT_FALSE(watch.expired());
+
+    stream.close();
+    EXPECT_TRUE(watch.expired());
 }
 
 UNIT_TEST(BlobInputStream, ReopenAfterClose) {
