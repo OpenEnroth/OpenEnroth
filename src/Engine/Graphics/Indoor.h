@@ -337,7 +337,7 @@ int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f p
 /**
  * @offset 0x44FFD8
  *
- * Spawns gold, an item, an empty object that looks like an artifact, or nothing at an item spawn point.
+ * Spawns gold, an item, an artifact or nothing at an item spawn point.
  *
  * @param mapData                       Map whose treasure level remaps the spawn point's treasure level.
  * @param spawn                         Item spawn point.

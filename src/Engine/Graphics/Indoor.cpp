@@ -1726,7 +1726,7 @@ void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
             return;
         spawnedObject.spriteId = pItemTable->items[spawnedObject.containing_item.itemId].spriteId;
         spawnedObject.uObjectDescID = pObjectTable->ObjectIDByItemID(spawnedObject.spriteId);
-        spawnedObject.containing_item.Reset();  // TODO(captainurist): this needs checking
+        spawnedObject.containing_item.Reset(); // TODO(captainurist): Leaves an object that looks like the artifact but holds no item. Vanilla MM7 does the same.
     }
 
     spawnedObject.uAttributes = 0;
