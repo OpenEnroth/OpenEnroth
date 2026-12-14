@@ -18,7 +18,7 @@ UNIT_TEST(Duration, GameUnits) {
 }
 
 UNIT_TEST(Duration, Accessors) {
-    // Accessors should return whole units, rounded down.
+    // Accessors should return whole units, dropping the remainder.
     Duration duration(15, 4, 3, 2, 0, 0, 0);
     EXPECT_EQ(duration.days(), 2);
     EXPECT_EQ(duration.hours(), 2 * 24 + 3);
@@ -93,7 +93,7 @@ UNIT_TEST(Duration, Arithmetic) {
 }
 
 UNIT_TEST(Duration, Realtime) {
-    // A realtime second should be 128 ticks.
+    // Realtime conversions should run at 128 ticks a second, and the integer accessors should round down.
     EXPECT_EQ(Duration::fromRealtimeSeconds(1), 128_ticks);
     EXPECT_EQ(Duration::fromRealtimeMilliseconds(125), 16_ticks);
     EXPECT_EQ((16_ticks).realtimeMilliseconds(), 125);
@@ -101,8 +101,16 @@ UNIT_TEST(Duration, Realtime) {
     EXPECT_EQ((64_ticks).realtimeSecondsFloat(), 0.5f);
 }
 
+UNIT_TEST(Duration, BetweenTicks) {
+    // A duration that falls between ticks should round down to whole ticks.
+    EXPECT_EQ(Duration::fromRealtimeMilliseconds(100).ticks(), 12);
+    EXPECT_EQ(Duration::fromSeconds(1).ticks(), 4);
+    EXPECT_EQ((7_ticks / 2).ticks(), 3);
+    EXPECT_EQ((3_ticks * 0.5f).ticks(), 1);
+}
+
 UNIT_TEST(Duration, Random) {
-    // Random durations should be whole ticks in [lo, hi).
+    // Random durations should hit every whole tick in [lo, hi).
     SequentialRandomEngine rng;
 
     std::set<Duration> secondDraws;
@@ -118,4 +126,10 @@ UNIT_TEST(Duration, Random) {
     EXPECT_EQ(millisecondDraws.size(), 64);
     EXPECT_EQ(*millisecondDraws.begin(), Duration());
     EXPECT_EQ(*millisecondDraws.rbegin(), Duration::fromRealtimeMilliseconds(500) - 1_ticks);
+
+    std::set<Duration> betweenTicksDraws;
+    for (int i = 0; i < 12; i++)
+        betweenTicksDraws.insert(Duration::randomRealtimeMilliseconds(&rng, 100));
+    EXPECT_EQ(betweenTicksDraws.size(), 12);
+    EXPECT_EQ(*betweenTicksDraws.rbegin(), 11_ticks);
 }

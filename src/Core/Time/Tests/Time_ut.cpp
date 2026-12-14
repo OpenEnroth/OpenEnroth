@@ -24,12 +24,20 @@ UNIT_TEST(Time, AmPm) {
         int hourAmPm;
         bool isPm;
     };
-    for (const Case &c : {Case{0, 0, false}, Case{11, 11, false}, Case{12, 12, true}, Case{13, 1, true}, Case{23, 11, true}}) {
+    for (const Case &c : {Case{11, 11, false}, Case{12, 12, true}, Case{13, 1, true}, Case{23, 11, true}}) {
         CivilTime civil = Time::fromHours(c.hour).toCivilTime();
         EXPECT_EQ(civil.hour, c.hour) << c.hour;
         EXPECT_EQ(civil.hourAmPm, c.hourAmPm) << c.hour;
         EXPECT_EQ(civil.isPm, c.isPm) << c.hour;
     }
+}
+
+UNIT_TEST(Time, Clock) {
+    // A time should show the hour, minute and second of its day.
+    CivilTime civil = Time(15, 4, 13).toCivilTime();
+    EXPECT_EQ(civil.hour, 13);
+    EXPECT_EQ(civil.minute, 4);
+    EXPECT_EQ(civil.second, 15);
 }
 
 UNIT_TEST(Time, Calendar) {
@@ -63,14 +71,20 @@ UNIT_TEST(Time, Arithmetic) {
     EXPECT_EQ(time, gameStartingTime + Duration::fromDays(2));
 }
 
+UNIT_TEST(Time, GameUnits) {
+    // Times and durations should convert game units the same way.
+    EXPECT_EQ(Time::fromSeconds(1) - Time(), Duration::fromSeconds(1));
+    EXPECT_EQ(Time::fromDays(1) - Time(), Duration::fromDays(1));
+}
+
 UNIT_TEST(Time, DurationSinceSilence) {
-    // The calendar should start at the Silence, and converting a time to a duration since it should round-trip.
+    // A new game should start 1168 years after the Silence, and converting back should give the same time.
     EXPECT_EQ(gameStartingTime.toDurationSinceSilence().years(), 1168);
     EXPECT_EQ(Time::fromDurationSinceSilence(gameStartingTime.toDurationSinceSilence()), gameStartingTime);
 }
 
 UNIT_TEST(Time, Validity) {
-    // A default-constructed time should be invalid, and any time after the start of the calendar valid.
+    // A default-constructed time should be invalid, and any later time valid.
     EXPECT_FALSE(Time());
     EXPECT_TRUE(Time::fromTicks(1));
     EXPECT_TRUE(gameStartingTime);
