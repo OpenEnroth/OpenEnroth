@@ -74,17 +74,17 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         // Large read: direct fread.
         return readFile(data, size);
     } else {
-        // Large skip: seek over what the size says is there, then read and drop the rest, as a seek can't tell how
-        // much of it the file holds.
-        // TODO(captainurist): the size can be larger than what the file holds, as with a file that shrank since it
-        // was opened or one in /sys, and then the seek reports bytes that aren't there.
+        // Large skip: seek over what the size says is there, then read and drop the rest.
         size_t bytesSkipped = 0;
+        // TODO(captainurist): stop the seek at the end of what the file holds. A file that shrank since it was opened,
+        // a sysfs attribute, or a file renamed over the path after fopen can report a larger size, and then the skip
+        // counts bytes that aren't there.
         if (this->size() != static_cast<size_t>(-1) && this->size() > position()) {
             bytesSkipped = std::min(size, this->size() - position());
             if (fseeko(_file, bytesSkipped, SEEK_CUR) != 0)
                 Exception::throwFromErrno(displayPath());
         }
-        while (bytesSkipped < size) {
+        while (bytesSkipped < size) { // A seek past the end of a file succeeds, so only a read finds where it ends.
             size_t chunkSize = std::min(size - bytesSkipped, _bufSize);
             size_t bytesRead = readFile(_buf.get(), chunkSize);
             bytesSkipped += bytesRead;
