@@ -87,7 +87,7 @@ UNIT_TEST(BlobInputStream, CloseIdempotent) {
 }
 
 UNIT_TEST(BlobInputStream, CloseReleasesBlob) {
-    // Closing the stream should release its blob.
+    // Closing the stream should drop its blob right away, not when the stream is destroyed.
     std::string data = "hello";
     std::shared_ptr<void> state = std::make_shared<int>(0);
     std::weak_ptr<void> watch = state;
