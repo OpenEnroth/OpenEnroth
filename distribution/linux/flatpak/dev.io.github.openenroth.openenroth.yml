@@ -72,8 +72,6 @@ modules:
     sources:
       - type: dir
         path: ../../../
-        skip:
-          - .ccache  # CI keeps its ccache in the repository root.
     # The unit tests run on a binary stripped like the shipped OpenEnroth, so if stripping removes function names,
     # the stack trace tests fail. flatpak-builder runs post-install, then the tests, then cleanup:
     # * post-install copies OpenEnroth_UnitTest next to OpenEnroth and strips both with one command.
