@@ -10,8 +10,8 @@
 #include "Utility/Memory/FreeDeleter.h"
 #include "Utility/String/Unicode.h"
 
-FontBuilder::FontBuilder(int height) : _height(height) {
-    assert(height > 0);
+FontBuilder::FontBuilder(int height, int baseline) : _height(height), _baseline(baseline) {
+    assert(height > 0 && baseline >= 0 && baseline <= height);
 }
 
 void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageView image) {
@@ -48,8 +48,8 @@ Font FontBuilder::build() && {
     for (size_t i = 0; i < _images.size(); i++)
         std::ranges::copy(_images[i].pixels(), pixels.get() + offsets[i]);
 
-    Font result = Font::fromData(_height, std::move(_characters), std::move(_metrics), std::move(offsets),
+    Font result = Font::fromData(_height, _baseline, std::move(_characters), std::move(_metrics), std::move(offsets),
                                  Blob::fromMalloc(std::move(pixels), size));
-    *this = FontBuilder(_height);
+    *this = FontBuilder(_height, _baseline);
     return result;
 }

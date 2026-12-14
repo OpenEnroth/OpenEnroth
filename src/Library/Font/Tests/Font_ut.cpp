@@ -14,6 +14,7 @@ UNIT_TEST(Font, Invalid) {
     EXPECT_FALSE(static_cast<bool>(font));
     EXPECT_TRUE(!font);
     EXPECT_EQ(font.height(), 0);
+    EXPECT_EQ(font.baseline(), 0);
     EXPECT_EQ(font.size(), 0);
     EXPECT_FALSE(font.supports(U'A'));
     EXPECT_EQ(font.index(U'A'), -1);
