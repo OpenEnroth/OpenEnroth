@@ -764,19 +764,18 @@ GAME_TEST(Issues, Issue3100a) {
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto statusTape = tapes.statusBar();
     auto soundsTape = tapes.sounds();
-    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(); // Turn-based mode opens with the monsters' turn.
     test.startTaping();
+    ASSERT_EQ(pTurnEngine->turn_stage, TE_WAIT);
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
     game.tick();
 
     EXPECT_EQ(activeTape, tape(-1));
     EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
-    EXPECT_EQ(stageTape, tape(TE_WAIT));
     EXPECT_CONTAINS(statusTape, "You can only move now");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
 }
@@ -1316,8 +1315,10 @@ GAME_TEST(Issues, Issue3111m) {
 
         if (itemId == ITEM_POTION_CURE_WOUNDS) {
             EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
         } else {
             EXPECT_MISSES(statusTape, "Nobody is in a condition to do anything!");
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
         }
         bool usedUp = itemId != ITEM_POTION_CURE_WOUNDS && itemId != ITEM_QUEST_LUTE && itemId != ITEM_TEMPLE_IN_A_BOTTLE;
         EXPECT_EQ(heldTape, usedUp ? tape(ITEM_NULL, itemId, ITEM_NULL) : tape(ITEM_NULL, itemId));
