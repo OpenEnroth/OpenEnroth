@@ -10,8 +10,11 @@
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Evt/EvtInstruction.h"
+#include "Engine/Evt/EvtProgram.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Indoor.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
@@ -228,6 +231,38 @@ GAME_TEST(Issues, Issue3068) {
     ASSERT_EQ(turnBasedTape, tape(false, true));
     EXPECT_EQ(summonedTape, tape(0, 1, 0));
     EXPECT_EQ(removedTape, tape(0, 1));
+}
+
+GAME_TEST(Prs, Pr3069) {
+    // An evt summon of encounter 4 spawned the map's encounter 1 at tier A.
+    auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    test.startTaping();
+    game.tick();
+    for (int encounter : {1, 4}) {
+        EvtInstruction summon(EVENT_SummonMonsters);
+        summon.data.monster_descr.encounter = encounter;
+        summon.data.monster_descr.count = 2;
+        summon.data.monster_descr.x = -300; // To the side, clear of the exit.
+        summon.data.monster_descr.y = 464;
+        summon.data.monster_descr.z = 1;
+
+        EvtInstruction add(EVENT_Add);
+        add.data.variable_descr.type = VAR_FixedGold;
+        add.data.variable_descr.value = 100;
+        add.step = 1;
+
+        int eventId = 9000 + encounter;
+        for (const EvtInstruction &ir : {summon, add})
+            engine->_localEventMap.add(eventId, ir);
+        pIndoor->faces[85].eventId = eventId; // The exit.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+    }
+    EXPECT_EQ(goldTape, tape(200, 300, 400));
+    EXPECT_EQ(actorCountTape.adjacentDeltas(), tape(2));
 }
 
 GAME_TEST(Issues, Issue3073a) {
