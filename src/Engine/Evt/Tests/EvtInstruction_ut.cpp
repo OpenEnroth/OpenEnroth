@@ -91,6 +91,7 @@ UNIT_TEST(EvtInstruction, ParseErrors) {
 
 UNIT_TEST(EvtInstruction, ToString) {
     // An instruction should be logged as its step, its command and all of its fields by name, with MMExtension's names.
+    // A string should be quoted, with its quotes, its backslashes and its control characters escaped.
     EXPECT_EQ(parse(EVENT_SetSprite, {20, 0, 0, 0, 1, 'd', 'e', 'c', '0', '5', 0}, 3).toString(EVT_SOURCE_MAP),
               "3: evt.SetSprite{SpriteId = 20, Visible = true, Name = \"dec05\"}");
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).toString(EVT_SOURCE_MAP), "0: evt.Cmp{VarNum = \"QBits\", Value = 240, jump = 7}");

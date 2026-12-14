@@ -23,7 +23,7 @@ class InputStream;
  */
 struct EvtTimerSchedule {
     EvtTimerType type = EVT_TIMER_INTERVAL;
-    Duration duration;
+    Duration duration; // The period of an interval timer, the time of day of a daily one, nothing for the rest.
 };
 
 class EvtInstruction {
