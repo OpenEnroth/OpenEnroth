@@ -173,9 +173,8 @@ GAME_TEST(Issues, Issue2003b) {
 }
 
 GAME_TEST(Issues, Issue2003c) {
-    // In turn-based mode monsters that armageddon threw up got up in mid-air. Outside the turn queue they got up once
-    // their pain ran out and fidgeted on the way down. In the queue they got up on their turn and at the end of every
-    // round, and stopped dead in the air each time.
+    // In turn-based mode a monster outside the turn queue that armageddon threw up got up in mid-air once its pain ran
+    // out. A thrown monster in the queue should leave it while it's in the air and rejoin it once it has landed.
     prepareForArmageddonTest(game, test);
 
     // One titan far enough from the party to stay out of the turn queue, one close enough to be in it.
