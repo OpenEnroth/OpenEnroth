@@ -132,8 +132,7 @@ GAME_TEST(Issues, Issue2003a) {
 }
 
 GAME_TEST(Issues, Issue2003b) {
-    // In turn-based mode a far-off monster that armageddon hit while paralyzed never started fidgeting once the
-    // paralysis wore off.
+    // In turn-based mode a far-off monster that armageddon hit while paralyzed never got up once the paralysis wore off.
     engine->config->debug.NoActors.setValue(true);
     engine->config->gameplay.RangedAttackDepth.setValue(8192); // Paralyze reaches beyond full AI range.
     game.startNewGame();
@@ -160,7 +159,7 @@ GAME_TEST(Issues, Issue2003b) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    for (int i = 0; i < 39; i++) { // Armageddon throws the angel, it lands, the paralysis wears off over the next turns, and the angel fidgets.
+    for (int i = 0; i < 39; i++) { // Armageddon throws the angel, it lands in pain, the paralysis wears off over the next turns, and the angel gets up.
         game.pressAndReleaseKey(PlatformKey::KEY_B); // Pass.
         game.tick();
     }
@@ -169,8 +168,8 @@ GAME_TEST(Issues, Issue2003b) {
     ASSERT_EQ(queuedTape, tape(false)); // The angel stayed out of the turn queue.
     EXPECT_LT(hpTape.delta(), 0); // Armageddon hit it...
     EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Standing), std::pair(true, Standing), std::pair(true, Thrown), // ...threw it...
-                                       std::pair(true, Standing), std::pair(false, Standing), // ...it landed...
-                                       std::pair(false, Fidgeting))); // ...and started fidgeting once the paralysis wore off.
+                                       std::pair(true, InPain), // ...it landed in its pain pose...
+                                       std::pair(false, Standing), std::pair(false, Fidgeting))); // ...and got up once the paralysis wore off.
 }
 
 GAME_TEST(Issues, Issue2003c) {
@@ -226,7 +225,7 @@ GAME_TEST(Issues, Issue2003d) {
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character swings the mace.
     game.tick(170); // The titan flies up and comes down.
 
-    EXPECT_EQ(stateTape, tape(std::pair(Standing, false), std::pair(Thrown, false), std::pair(Thrown, true), std::pair(Standing, true))); // Paralyzed in the air, landed paralyzed.
+    EXPECT_EQ(stateTape, tape(std::pair(Standing, false), std::pair(Thrown, false), std::pair(Thrown, true), std::pair(InPain, true))); // Paralyzed in the air, landed in its pain pose.
 }
 
 GAME_TEST(Issues, Issue2003e) {
