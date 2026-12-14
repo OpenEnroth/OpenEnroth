@@ -3733,10 +3733,10 @@ void Actor::MakeActorAIList_ODM() {
 
     for (Actor &actor : pActors) {
         actor.ResetFullAiState();
+        if (actor.CanBeDamaged() && !actor.CanAct()) // Paralyzed, or thrown by armageddon.
+            markNearbyIfDetected(actor);
         if (!actor.isUnimpaired()) {
             actor.ResetActive();
-            if (actor.CanBeDamaged()) // Paralyzed.
-                markNearbyIfDetected(actor);
             continue;
         }
 
@@ -3759,7 +3759,6 @@ void Actor::MakeActorAIList_ODM() {
             }
             if (!actor.CanAct()) {
                 actor.ResetActive();
-                markNearbyIfDetected(actor);
                 continue; // Thrown by armageddon, keeps the party on alert but gets no AI until it lands.
             }
             actor.attributes |= ACTOR_ACTIVE;
@@ -3794,10 +3793,10 @@ int Actor::MakeActorAIList_BLV() {
     // find actors that are in range and can act
     for (Actor &actor : pActors) {
         actor.ResetFullAiState();
+        if (actor.CanBeDamaged() && !actor.CanAct()) // Paralyzed.
+            markNearbyIfDetected(actor);
         if (!actor.CanAct()) {
             actor.ResetActive();
-            if (actor.CanBeDamaged()) // Paralyzed.
-                markNearbyIfDetected(actor);
             continue;
         }
 
