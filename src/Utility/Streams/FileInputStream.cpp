@@ -71,10 +71,11 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         // Large skip: read and drop, so that it goes as far as a read would, whatever the file did since it was opened.
         size_t bytesSkipped = 0;
         while (bytesSkipped < size) {
-            size_t bytesRead = readFile(_buf.get(), std::min(size - bytesSkipped, _bufSize));
-            if (bytesRead == 0)
-                break;
+            size_t chunkSize = std::min(size - bytesSkipped, _bufSize);
+            size_t bytesRead = readFile(_buf.get(), chunkSize);
             bytesSkipped += bytesRead;
+            if (bytesRead < chunkSize)
+                break;
         }
         return bytesSkipped;
     }

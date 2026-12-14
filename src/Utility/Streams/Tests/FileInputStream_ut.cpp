@@ -145,7 +145,6 @@ UNIT_TEST(FileInputStream, LargeSkip) {
     size_t skipped = in.skip(50);
     EXPECT_EQ(skipped, 50);
 
-    // Skip more than the buffer holds.
     skipped = in.skip(200);
     EXPECT_EQ(skipped, 200);
 
@@ -434,7 +433,7 @@ UNIT_TEST(FileInputStream, PositionAdvancesOnSkip) {
     (void) in.skip(50);
     EXPECT_EQ(in.position(), 50u);
 
-    (void) in.skip(200); // Past the buffer.
+    (void) in.skip(200);
     EXPECT_EQ(in.position(), 250u);
 
     EXPECT_EQ(in.readAll(), data.substr(250));

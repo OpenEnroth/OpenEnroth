@@ -6,7 +6,7 @@
 #include <utility>
 
 enum class FileType {
-    FILE_INVALID, // Returned by `stat` calls if file doesn't exist.
+    FILE_INVALID, // Returned by `stat` calls if the file doesn't exist, isn't a file or a directory, or can't be stat'ed.
     FILE_REGULAR,
     FILE_DIRECTORY,
 };
@@ -16,7 +16,7 @@ struct FileStat {
     FileStat() = default;
     FileStat(FileType type, std::int64_t size) : type(type), size(size) {}
 
-    FileType type = FILE_INVALID; // Invalid means file doesn't exist.
+    FileType type = FILE_INVALID;
     std::int64_t size = 0; // Always zero for directories.
 
     explicit operator bool() const {

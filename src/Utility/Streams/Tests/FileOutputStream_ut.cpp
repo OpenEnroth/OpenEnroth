@@ -207,7 +207,7 @@ UNIT_TEST(FileOutputStream, FailedFlushNotWrittenAgain) {
 }
 
 UNIT_TEST(FileOutputStream, FailedLargeWriteNotWrittenAgain) {
-    // A large write that only partly reached the file should not have the buffer before it written again by close.
+    // Close should not write the buffer again after a large write that followed it failed partway.
     Path tmpfile = Path("tmp_failed_large_write_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
     std::string data = alphabetTestData(110);
