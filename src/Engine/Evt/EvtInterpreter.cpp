@@ -380,14 +380,14 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
         case EVENT_SummonMonsters: {
             const auto &summon = ir.data.monster_descr;
             if (summon.encounter < 1 || summon.encounter > 3) { // TODO(captainurist): Move to the evt parser.
-                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has encounter {}, expected 1 to 3", ir.step,
-                         _context.eventId, summon.encounter);
+                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has encounter {}, expected 1 to 3",
+                         ir.step, _context.eventId, summon.encounter);
                 break;
             }
 
             if (summon.tier > MONSTER_TIER_LAST) { // TODO(captainurist): Move to the evt parser once it verifies enum ranges.
-                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has level {}, expected 0 to 3", ir.step,
-                         _context.eventId, std::to_underlying(summon.tier));
+                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has tier {}, expected 0 to 3",
+                         ir.step, _context.eventId, std::to_underlying(summon.tier));
                 break;
             }
 
