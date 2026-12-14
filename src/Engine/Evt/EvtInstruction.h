@@ -99,7 +99,7 @@ class EvtInstruction {
             int toz;
         } spell_descr;
         struct {
-            int encounterIndex; // 1-based index into the map's `MapData::encounters`, so 1 to 3.
+            int encounter; // 1-based index into the map's `MapData::encounters`, so 1 to 3.
             MonsterTier tier; // `MONSTER_TIER_INVALID` rolls a tier for each monster.
             int count; // 0 is the default. With a set tier, the default is one. With `MONSTER_TIER_INVALID`, it's a roll in the map encounter's count range.
             int x;

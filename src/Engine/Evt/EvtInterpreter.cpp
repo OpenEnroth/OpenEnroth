@@ -379,7 +379,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
         case EVENT_SummonMonsters: {
             const auto &summon = ir.data.monster_descr;
             int countOverride = summon.count > 0 ? summon.count : -1;
-            spawnMonsters(summon.encounterIndex - 1, summon.tier, countOverride, Vec3f(summon.x, summon.y, summon.z),
+            spawnMonsters(summon.encounter - 1, summon.tier, countOverride, Vec3f(summon.x, summon.y, summon.z),
                           summon.group, summon.uniqueNameIndex);
             break;
         }
