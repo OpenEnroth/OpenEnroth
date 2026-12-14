@@ -93,6 +93,7 @@
 #include "Library/BuildInfo/BuildInfo.h"
 
 #include "Utility/String/Ascii.h"
+#include "Utility/String/Encoding.h"
 #include "Utility/String/Transformations.h"
 
 /*
@@ -876,7 +877,8 @@ void Engine::MM7_Initialize() {
     deserialize(engine->resources()->eventsData("dift.bin"), pIconsFrameTable);
 
     pDecorationTable = new DecorationTable;
-    deserialize(engine->resources()->eventsData("ddeclist.bin"), pDecorationTable);
+    deserialize(engine->resources()->eventsData("ddeclist.bin"), pDecorationTable,
+                tags::encoding(engine->resources()->encoding()));
 
     pObjectTable = new ObjectTable;
     deserialize(engine->resources()->eventsData("dobjlist.bin"), pObjectTable);
@@ -1593,7 +1595,9 @@ void loadMapEventsAndStrings(MapId mapid) {
     std::string mapName = pMapTable->pInfos[mapid].fileName;
     std::string mapNameWithoutExt = mapName.substr(0, mapName.rfind('.'));
 
-    initLevelStrings(engine->resources()->eventsData(fmt::format("{}.str", mapNameWithoutExt)));
+    // 0x1A in a .str is data, eventsText would stop at it.
+    Blob strings = engine->resources()->eventsData(fmt::format("{}.str", mapNameWithoutExt));
+    initLevelStrings(Blob::fromString(txt::encodedToUtf8(strings.str(), engine->resources()->encoding())));
 
     engine->_localEventMap = EvtProgram::load(engine->resources()->eventsData(fmt::format("{}.evt", mapNameWithoutExt)));
 }
