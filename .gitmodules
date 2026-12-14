@@ -56,7 +56,7 @@
 	url = https://github.com/TartanLlama/generator.git
 [submodule "thirdparty/luajit-cmake"]
 	path = thirdparty/luajit-cmake
-	url = https://github.com/zhaozg/luajit-cmake.git
+	url = https://github.com/OpenEnroth/luajit-cmake.git
 [submodule "thirdparty/lambda2"]
 	path = thirdparty/lambda2
 	url = https://github.com/boostorg/lambda2.git
