@@ -1592,6 +1592,7 @@ void reconstruct(const ODMFace_MM7 &src, BLVFace *dst, ContextTag<int> faceIndex
 void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
     dst->position = src.position.toFloat();
     dst->type = static_cast<ObjectType>(src.type);
+
     if (dst->type == OBJECT_Actor) {
         dst->treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
         dst->monsterIndex = src.treasureLevelOrMonsterIndex;
@@ -1600,6 +1601,7 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex); // TODO(captainurist): A bad level asserts or overreads in RemapTreasureLevel, or wraps into 1 to 7.
         dst->monsterIndex = 0;
     }
+
     dst->spawnsOnAlert = src.attributes & 1;
     dst->group = src.group;
 }

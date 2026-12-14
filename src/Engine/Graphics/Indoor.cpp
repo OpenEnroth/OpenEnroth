@@ -912,12 +912,11 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     engineFlags &= ~ENGINE_LOADING_SAVEGAME;
 
     if (indoor_was_respawned) {
-        for (unsigned i = 0; i < pIndoor->pSpawnPoints.size(); ++i) {
-            auto spawn = &pIndoor->pSpawnPoints[i];
-            if (spawn->type == OBJECT_Actor) {
-                SpawnEncounter(*mapData, *spawn);
+        for (const SpawnPoint &spawn : pIndoor->pSpawnPoints) {
+            if (spawn.type == OBJECT_Actor) {
+                SpawnEncounter(*mapData, spawn);
             } else {
-                SpawnRandomTreasure(*mapData, *spawn);
+                SpawnRandomTreasure(*mapData, spawn);
             }
         }
         RespawnGlobalDecorations();
@@ -1622,12 +1621,13 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     enc_spawn_point.monsterIndex = encounterIndex + 1;
 
     // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act, not counting
-    // `MONSTER_TYPE_PEASANT_DWARF_FEMALE_C`, `MONSTER_TYPE_PEASANT_DWARF_MALE_A` and `MONSTER_TYPE_PEASANT_ELF_FEMALE_A`.
+    // `MONSTER_TYPE_PEASANT_DWARF_FEMALE_C`, `MONSTER_TYPE_PEASANT_DWARF_MALE_A` and
+    // `MONSTER_TYPE_PEASANT_ELF_FEMALE_A`.
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         int dist_y;
         int dist_x;
-        bool not_in_model = false;
+        bool nearModel = false;
         bool bInWater = false;
         int floorFaceId = -1;
 
@@ -1640,17 +1640,16 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
 
             enc_spawn_point.position.z = ODM_GetFloorLevel(enc_spawn_point.position, &bInWater, &floorFaceId);
 
-            // check spawn point is not in a model
             for (BSPModel &model : pOutdoor->pBModels) {
                 dist_y = enc_spawn_point.position.y - model.boundingCenter.y;
                 dist_x = enc_spawn_point.position.x - model.boundingCenter.x;
-                if (Vec2i(dist_x, dist_y).length() < model.boundingRadius + 256) {
-                    not_in_model = 1;
+                if (Vec2i(dist_x, dist_y).length() < model.boundingRadius + 256) { // Vanilla MM7 also keeps only a spot near a model.
+                    nearModel = true;
                     break;
                 }
             }
 
-            if (not_in_model)
+            if (nearModel)
                 break;
         }
         failed_point = loop_cnt == 100;

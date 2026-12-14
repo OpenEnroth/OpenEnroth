@@ -1109,21 +1109,21 @@ void Game::processQueuedMessages() {
                         character.conditions.set(CONDITION_SLEEP, pParty->GetPlayingTime());
                     MapId mapIdx = engine->_currentLoadedMapId;
                     assert(mapIdx != MAP_INVALID);
-                    MapData *mapData = &pMapTable->pInfos[mapIdx];
+                    const MapData &mapData = pMapTable->pInfos[mapIdx];
 
                     // Encounters when resting
-                    if ((grng->random(100) + 1) <= mapData->encounterChance && !engine->config->debug.NoActors.value()) {
+                    if ((grng->random(100) + 1) <= mapData.encounterChance && !engine->config->debug.NoActors.value()) {
                         int encRand = grng->random(100) + 1;
                         int encounterIndex;
-                        if (encRand <= mapData->encounters[0].chance) {
+                        if (encRand <= mapData.encounters[0].chance) {
                             encounterIndex = 0;
-                        } else if (encRand <= mapData->encounters[0].chance + mapData->encounters[1].chance) {
+                        } else if (encRand <= mapData.encounters[0].chance + mapData.encounters[1].chance) {
                             encounterIndex = 1;
                         } else {
                             encounterIndex = 2;
                         }
 
-                        if (SpawnEncounterMonsters(*mapData, encounterIndex)) {
+                        if (SpawnEncounterMonsters(mapData, encounterIndex)) {
                             pParty->pCharacters[grng->random(pParty->pCharacters.size())].conditions.reset(CONDITION_SLEEP);
                             Rest(Duration::fromHours(1) + Duration::fromMinutes(grng->random(6)));
                             remainingRestTime = Duration();

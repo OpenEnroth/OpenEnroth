@@ -288,12 +288,15 @@ void npcSetItem(int npc, ItemId item, int a3);
  */
 void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag, bool bValue);
 bool Detect_Between_Objects(Pid uObjID, Pid uObj2ID);
+
 // TODO(captainurist): Rename to spawnLightElemental.
 void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Duration duration);
 
 // TODO(captainurist): Rename to spawnEncounterAt.
 /**
  * @offset 0x44F57C
+ *
+ * Spawns a spawn point's encounter. Spawns nothing unless `GetAlertStatus()` matches `spawn.spawnsOnAlert`.
  *
  * @param mapData                       Map whose encounters the spawn point refers to.
  * @param spawn                         Actor spawn point.

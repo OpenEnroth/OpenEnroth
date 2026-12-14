@@ -107,14 +107,15 @@ class EvtInterpreter {
      EvtTargetCharacter _who = CHOOSE_PARTY;
 };
 
-// TODO(captainurist): Rename to summonMonsters.
 /**
  * @offset 0x448CF4
  *
+ * Spawns monsters of one of the current map's encounters at `pos`, turned to face the party. Spawns nothing while
+ * `GetAlertStatus()` is true.
+ *
  * @param encounterIndex                Index into the current map's `MapData::encounters`.
  * @param tier                          Tier of the monsters, `MONSTER_TIER_INVALID` to roll a tier for each monster.
- * @param countOverride                 Number of monsters before `spawn_count_multiplier` applies, -1 for no
- *                                      override.
+ * @param countOverride                 Number of monsters before `spawn_count_multiplier` applies, -1 for no override.
  * @param pos                           Where to spawn the monsters.
  * @param group                         Actor group of the monsters.
  * @param uniqueNameIndex               Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.

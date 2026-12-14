@@ -4249,10 +4249,10 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
             }
         }
 
-        // TODO(pskelton): with above position should we either retry or fallback to spawn pos
-        // Cant just remove actors as they appear killed see #2074
         // TODO(captainurist): Vanilla MM7 doesn't create the monster when this check fails. OE keeps it, without the
         // attributes.
+        // TODO(pskelton): with above position should we either retry or fallback to spawn pos
+        // Cant just remove actors as they appear killed see #2074
         // Actor was spawned too far away, remove it.
         //pMonster->Remove();
     }

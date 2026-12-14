@@ -380,7 +380,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             const auto &summon = ir.data.monster_descr;
             int countOverride = summon.count > 0 ? summon.count : -1;
             spawnMonsters(summon.encounterIndex - 1, summon.tier, countOverride, Vec3f(summon.x, summon.y, summon.z),
-                          summon.group, summon.name_id); // TODO(captainurist): Unchecked, a name_id past MonsterStats::uniqueNames is read out of bounds.
+                          summon.group, summon.name_id); // TODO(captainurist): Check in the evt parser, a name_id outside MonsterStats::uniqueNames is read out of bounds.
             break;
         }
         case EVENT_CastSpell:
