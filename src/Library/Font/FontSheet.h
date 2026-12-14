@@ -9,7 +9,7 @@ class Font;
  * gray, and colors `3` and `4` dark gray, on a black background.
  *
  * @param font                          Font to render.
- * @return                              Rendered glyph sheet.
+ * @return                              Rendered glyph sheet, or an empty image if the font has no glyphs.
  * @throw Exception                     If the sheet is too big for an image.
  */
 RgbaImage renderFontSheet(const Font &font);
