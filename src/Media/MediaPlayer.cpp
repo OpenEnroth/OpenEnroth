@@ -636,7 +636,7 @@ class Movie : public IMovie {
                     std::this_thread::sleep_for(5ms);
                 } while (_lastVideoPts == desired_frame_number);
 
-                if (_binkPacket.stream_index != video.stream_idx) { // prepare() has decoded every audio packet.
+                if (_binkPacket.stream_index != video.stream_idx) { // prepare() decoded all the audio up front, and no other stream plays.
                     if (video.last_frame)
                         _renderTexture(video.last_frame);
                     av_packet_unref(&_binkPacket);
@@ -778,7 +778,7 @@ void MPlayer::HouseMovieLoop() {
         pMovie_Track->Play();
         buffer = pMovie_Track->GetFrame();
         if (!pMovie_Track->IsPlaying()) {
-            pMovie_Track = nullptr; // A movie that ends right after a restart would be reloaded on every frame.
+            pMovie_Track = nullptr;
             return;
         }
     }
