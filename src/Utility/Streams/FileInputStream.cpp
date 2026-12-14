@@ -58,7 +58,7 @@ void FileInputStream::open(PathView path, size_t bufferSize) {
     if (stat.type == FILE_DIRECTORY) // POSIX fopen opens a directory, and only the first read fails.
         Exception::throwFromErrc(std::errc::is_a_directory, displayString);
 
-    bool sized = stat.type == FILE_REGULAR && !isProcFile(file.get()); // Files in /proc are regular, but report a size of 0 whatever they hold.
+    bool sized = stat.type == FILE_REGULAR && !isProcFile(file.get()); // Files in /proc are regular, but their size doesn't match what they hold.
 
     _file = file.release();
     _bufSize = bufferSize;
@@ -114,7 +114,7 @@ void FileInputStream::_close(bool canThrow) {
 
 size_t FileInputStream::readFile(void *data, size_t size) {
     size_t bytesRead = fread(data, 1, size, _file);
-    if (bytesRead == 0 && !feof(_file))
+    if (bytesRead < size && ferror(_file)) // A failed fread still returns what it read before the error.
         Exception::throwFromErrno(displayPath());
     return bytesRead;
 }
