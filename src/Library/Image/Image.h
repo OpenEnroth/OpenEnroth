@@ -4,8 +4,6 @@
 #include <span>
 #include <memory>
 #include <algorithm>
-#include <type_traits>
-#include <utility>
 
 #include "Library/Color/Color.h"
 #include "Library/Geometry/Point.h"
@@ -117,17 +115,6 @@ class Image : public detail::ImageBase<T, std::unique_ptr<T, FreeDeleter>> {
     Image &operator=(Image &&) = default; // Movable.
 
     /**
-     * Takes over the pixels of an image whose pixels aren't const, leaving that image empty.
-     *
-     * @param other                     Image to take the pixels from.
-     */
-    Image(Image<std::remove_const_t<T>> &&other) noexcept requires std::is_const_v<T> { // NOLINT: intentionally implicit.
-        this->_width = std::exchange(other._width, 0);
-        this->_height = std::exchange(other._height, 0);
-        this->_pixels = std::move(other._pixels);
-    }
-
-    /**
      * Constructs an uninitialized image of given size.
      *
      * @param width                     Required image width.
@@ -199,9 +186,6 @@ class Image : public detail::ImageBase<T, std::unique_ptr<T, FreeDeleter>> {
     }
 
     // The rest is inherited from ImageBase.
-
- private:
-    template<class> friend class Image;
 };
 
 
