@@ -4180,8 +4180,7 @@ struct RolledEncounter {
 /**
  * @param mapData                       Map whose encounters the spawn point refers to.
  * @param spawn                         Actor spawn point.
- * @param countOverride                 Number of monsters before `spawn_count_multiplier` applies, -1 for no
- *                                      override.
+ * @param countOverride                 Number of monsters before `spawn_count_multiplier` applies, -1 for no override.
  * @return                              The spawn point's encounter with its monster count, or `std::nullopt` if it
  *                                      spawns nothing.
  */
