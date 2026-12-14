@@ -2522,7 +2522,7 @@ void Actor::UpdateActorAI() {
             continue;
 
         if (pActor->aiState == Thrown)
-            continue; // UpdateActors_ODM stands it up once it lands.
+            continue; // UpdateActors_ODM ends the throw once it lands.
 
         if (pActor->aiState == Dying) {
             pActor->aiState = Dead;

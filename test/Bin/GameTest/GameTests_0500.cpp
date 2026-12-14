@@ -179,7 +179,7 @@ GAME_TEST(Issues, Issue518) {
         auto flight = flightTape.slice(i);
         float groundZ = flight.front().second;
         EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), groundZ + 500); // Went flying...
-        // ...thrown or dying all the way, the stops were actors standing up in mid-air once the pain animation ran out.
+        // ...thrown or dying all the way, the stops were actors standing up in mid-air once their action ran out.
         EXPECT_FALSE(flight.contains([=] (const auto &p) { return p.second > groundZ + 100 && p.first != Thrown && p.first != Dying && p.first != Dead; }));
     }
 
@@ -975,7 +975,7 @@ GAME_TEST(Issues, Issue760) {
 }
 
 GAME_TEST(Issues, Issue774) {
-    // Background actors in pain do idle motions. Armageddon throws them up in pain, and they got up in mid-air to fidget.
+    // Background actors in pain did idle motions. Armageddon threw them into the air, and they got up to fidget there.
     int titanId = prepareForBackgroundTitanTest(game, test);
 
     // Armageddon pushes sideways too, so the titan comes down on terrain of a different height than where it took off.
