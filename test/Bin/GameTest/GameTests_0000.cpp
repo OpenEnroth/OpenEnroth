@@ -61,10 +61,28 @@ GAME_TEST(Issues, Issue125) {
 }
 
 GAME_TEST(Issues, Issue159) {
-    // Exception when entering Tidewater Caverns
+    // Entering Tidewater Caverns with a Lloyd's Beacon loaded from a save threw an exception.
     auto mapTape = tapes.map();
-    test.playTraceFromTestData("issue_159.mm7", "issue_159.json");
-    EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_TIDEWATER_CAVERNS, MAP_TATALIA));
+    auto beaconTape = charTapes.hasBeacon(3, 0);
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_TATALIA, Vec3f(-19334, 2306, 1), 16); // At the cave entrance.
+
+    pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT);
+    game.tick(3);
+    game.pressGuiButton("LloydsBook_Slot0");
+    game.tick();
+    game.loadGame(game.saveGame());
+    test.startTaping();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_Yes");
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_TIDEWATER_CAVERNS));
+    EXPECT_EQ(beaconTape, tape(true));
 }
 
 GAME_TEST(Issues, Issue163) {
