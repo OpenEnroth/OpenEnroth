@@ -19,8 +19,10 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Tables/ChestTable.h"
 #include "Engine/Objects/SpriteObject.h"
 
+#include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
 
@@ -296,6 +298,55 @@ GAME_TEST(Issues, Issue3073b) {
 
     EXPECT_EQ(hammerhandsTape, tape({true, true, true, true}, {false, false, false, false}));
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+// 3100
+
+GAME_TEST(Issues, Issue3128) {
+    // Dropping an item into a full chest did nothing and said nothing. The picked character should say there's no room,
+    // and with nobody to say it the status bar should.
+    for (bool deadActive : {true, false}) {
+        SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto screenTape = tapes.screen();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        auto statusTape = tapes.statusBar();
+        auto expressionTape = charTapes.portrait(deadActive ? 1 : 0);
+        game.startNewGame();
+        test.startTaping();
+        if (deadActive)
+            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+        pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
+        game.tick();
+        ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+        Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+        while (chest.inventory.tryAdd(Item(ITEM_LEATHER_ARMOR))) {} // No room left.
+        if (deadActive) {
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+            game.tick();
+        }
+        pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
+        game.pressAndReleaseButton(BUTTON_LEFT, chestTable[chest.chestTypeId].inventoryOffset + Pointi(16, 16));
+        game.tick();
+
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
+        EXPECT_EQ(activeTape, deadActive ? tape(0, 1) : tape(0));
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
+        if (deadActive) {
+            EXPECT_EQ(soundsTape.back().size(), 1); // Only the error sound, nobody says there's no room.
+            EXPECT_CONTAINS(soundsTape.back(), SOUND_error);
+            EXPECT_CONTAINS(statusTape, "The chest is full!");
+            EXPECT_MISSES(expressionTape, PORTRAIT_NO);
+        } else {
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+            EXPECT_MISSES(statusTape, "The chest is full!");
+            EXPECT_CONTAINS(expressionTape, PORTRAIT_NO); // The no room line.
+        }
+    }
 }
 
 GAME_TEST(Issues, Issue3157a) {
