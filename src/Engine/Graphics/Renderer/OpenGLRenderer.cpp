@@ -1176,9 +1176,7 @@ void OpenGLRenderer::DrawOutdoorTerrain() {
     TerrainUniforms uniforms;
     uniforms.projection = projmat;
     uniforms.view = viewmat;
-    uniforms.cameraPos.x = pParty->pos.x - pParty->_yawGranularity * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
-    uniforms.cameraPos.y = pParty->pos.y - pParty->_yawGranularity * sinf(2 * M_PI * pParty->_viewYaw / 2048.0);
-    uniforms.cameraPos.z = pParty->pos.z + pParty->eyeLevel;
+    uniforms.cameraPos = Vec3f(pCamera3D->vCameraPos.x, pCamera3D->vCameraPos.y, pCamera3D->vCameraPos.z);
     uniforms.fog = fog;
     uniforms.gamma = gamma;
     uniforms.waterframe = waterAnimationFrame();
@@ -2538,9 +2536,7 @@ void OpenGLRenderer::DrawOutdoorBuildings() {
     OutBuildUniforms uniforms;
     uniforms.projection = projmat;
     uniforms.view = viewmat;
-    uniforms.cameraPos.x = pParty->pos.x - pParty->_yawGranularity * cosf(2 * M_PI * pParty->_viewYaw / 2048.0f);
-    uniforms.cameraPos.y = pParty->pos.y - pParty->_yawGranularity * sinf(2 * M_PI * pParty->_viewYaw / 2048.0f);
-    uniforms.cameraPos.z = pParty->pos.z + pParty->eyeLevel;
+    uniforms.cameraPos = Vec3f(pCamera3D->vCameraPos.x, pCamera3D->vCameraPos.y, pCamera3D->vCameraPos.z);
     uniforms.fog = fog;
     uniforms.gamma = gamma;
     uniforms.waterframe = waterAnimationFrame();
@@ -3037,9 +3033,7 @@ void OpenGLRenderer::DrawIndoorFaces() {
         BSPUniforms uniforms;
         uniforms.projection = projmat;
         uniforms.view = viewmat;
-        uniforms.cameraPos.x = pParty->pos.x - pParty->_yawGranularity * cosf(2 * M_PI * pParty->_viewYaw / 2048.0f);
-        uniforms.cameraPos.y = pParty->pos.y - pParty->_yawGranularity * sinf(2 * M_PI * pParty->_viewYaw / 2048.0f);
-        uniforms.cameraPos.z = pParty->pos.z + pParty->eyeLevel;
+        uniforms.cameraPos = Vec3f(pCamera3D->vCameraPos.x, pCamera3D->vCameraPos.y, pCamera3D->vCameraPos.z);
         uniforms.gamma = gamma;
         uniforms.waterframe = waterAnimationFrame();
         uniforms.flowtimer = animTimer->time().realtimeMilliseconds() >> 4;
