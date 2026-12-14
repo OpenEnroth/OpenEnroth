@@ -258,8 +258,8 @@ void GUIWindow_Shop::mainDialogue() {
 }
 
 void GUIWindow_Shop::displayEquipmentDialogue() {
-    draw_leather();
-    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true);
+    draw_leather({0, 0});
+    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true, {0, 0});
 
     std::vector<std::string> optionsText = {localization->str(LSTR_SELL), localization->str(LSTR_IDENTIFY)};
 
@@ -275,8 +275,8 @@ void GUIWindow_Shop::sellDialogue() {
     dialogwin.x = SIDE_TEXT_BOX_POS_X;
     dialogwin.w = SIDE_TEXT_BOX_WIDTH;
 
-    draw_leather();
-    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true);
+    draw_leather({0, 0});
+    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true, {0, 0});
 
     if (checkIfPlayerCanInteract()) {
         engine->_statusBar->drawForced(localization->str(LSTR_SELECT_THE_ITEM_TO_SELL), colorTable.White);
@@ -301,8 +301,8 @@ void GUIWindow_Shop::identifyDialogue() {
     Recti dialogwin = this->frameRect;
     dialogwin.x = SIDE_TEXT_BOX_POS_X;
     dialogwin.w = SIDE_TEXT_BOX_WIDTH;
-    draw_leather();
-    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true);
+    draw_leather({0, 0});
+    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true, {0, 0});
 
     if (checkIfPlayerCanInteract()) {
         engine->_statusBar->drawForced(localization->str(LSTR_SELECT_THE_ITEM_TO_IDENTIFY), colorTable.White);
@@ -336,8 +336,8 @@ void GUIWindow_Shop::repairDialogue() {
     dialogwin.x = SIDE_TEXT_BOX_POS_X;
     dialogwin.w = SIDE_TEXT_BOX_WIDTH;
 
-    draw_leather();
-    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true);
+    draw_leather({0, 0});
+    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true, {0, 0});
 
     if (checkIfPlayerCanInteract()) {
         engine->_statusBar->drawForced(localization->str(LSTR_SELECT_THE_ITEM_TO_REPAIR), colorTable.White);

@@ -43,6 +43,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UISpellbook.h"
+#include "GUI/Widgets/Button.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/Houses/Shops.h"
@@ -1071,14 +1072,14 @@ std::string CharacterUI_GetSkillDescText(int uPlayerID, Skill uPlayerSkillType) 
 }
 
 void CharacterUI_SkillsTab_ShowHint() {
-    Pointi mousePos = mouse->position();
+    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
     int pX = mousePos.x;
     int pY = mousePos.y;
 
     if (pX < 24 || pX > 455 || pY < 18 || pY > 36) {
-        for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons) {
-            if (pButton->msg == UIMSG_SkillUp && pButton->Contains(pX, pY)) {
-                Skill skill = static_cast<Skill>(pButton->msg_param);
+        for (Button *button : pGUIWindow_CurrentMenu->widgetButtons()) {
+            if (button->message() == UIMSG_SkillUp && button->hitRect().contains(mouse->position())) {
+                Skill skill = static_cast<Skill>(button->param());
                 std::string pSkillDescText = CharacterUI_GetSkillDescText(pParty->activeCharacterIndex(), skill);
                 CharacterUI_DrawTooltip(localization->skillName(skill), pSkillDescText);
                 return;

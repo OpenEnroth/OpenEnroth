@@ -620,8 +620,6 @@ void Game::processQueuedMessages() {
                                     pMediaPlayer->Unload();
                                     continue;
                                 case SCREEN_CHARACTERS:
-                                    CharacterUI_ReleaseButtons();
-                                    (dynamic_cast<GUIWindow_CharacterRecord*>(pGUIWindow_CurrentMenu.get()))->releaseAwardsScrollBar();
                                     onEscape();
                                     continue;
                                 case SCREEN_SPELL_BOOK:
@@ -638,8 +636,6 @@ void Game::processQueuedMessages() {
                             continue;
                         }
                         assert(false);  // which GAME_MENU is this?
-                        CharacterUI_ReleaseButtons();
-                        //ReleaseAwardsScrollBar();
                     }
                     // assert(false);  // which GAME_MENU is this? debug / fallback
                     onEscape();
@@ -1310,15 +1306,15 @@ void Game::processQueuedMessages() {
                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 continue;
             case UIMSG_ClickAwardScrollBar:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsScroll(mouse->position().y);
+                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsScroll(uMessageParam2);
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 continue;
             case UIMSG_ClickAwardsUpBtn:
-                new OnButtonClick3(WINDOW_CHARACTER_AWARDS, pBtn_Up->rect.topLeft(), {0, 0}, pBtn_Up);
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsUp();
                 continue;
             case UIMSG_ClickAwardsDownBtn:
-                new OnButtonClick3(WINDOW_CHARACTER_AWARDS, pBtn_Down->rect.topLeft(), {0, 0}, pBtn_Down);
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsDown();
                 continue;
             case UIMSG_ChangeDetaliz:
@@ -1359,7 +1355,11 @@ void Game::processQueuedMessages() {
                 ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowAwardsTab();
                 continue;
             case UIMSG_ClickExitCharacterWindowBtn:
-                new OnCancel2(pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
+                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get())) {
+                    record->exitButtonPressed();
+                } else {
+                    new OnCancel2(pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
+                }
                 continue;
             case UIMSG_ClickBooksBtn:
                 assert(uMessageParam >= std::to_underlying(BOOK_BUTTON_FIRST) && uMessageParam <= std::to_underlying(BOOK_BUTTON_LAST) && "Invalid book button action");

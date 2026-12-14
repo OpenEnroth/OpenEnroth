@@ -66,7 +66,6 @@ extern Pid uLastPointedObjectID;
 extern int KeyboardPageNum;
 extern Color uGameUIFontShadow;
 extern Color uGameUIFontMain;
-extern int dword_507CC0_activ_ch;
 extern bool OpenedTelekinesis;
 extern int enchantingActiveCharacter;
 extern int uSpriteID_Spell11;

@@ -30,6 +30,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIButton.h"
+#include "GUI/Widgets/Button.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UIInventory.h"
@@ -45,7 +46,7 @@
 
 void CharacterUI_LoadPaperdollTextures();
 
-static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, bool doZDraw = false);
+static void CharacterUI_DrawItem(Pointi offset, int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, bool doZDraw = false);
 
 /**
  * Prepare textures of character doll with wetsuit on.
@@ -535,47 +536,74 @@ std::shared_ptr<GraphicsImage> ui_character_inventory_magnification_glass;
 std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
 std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background;
 
-static std::shared_ptr<GraphicsImage> scrollstop;
 
 std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
-Recti savedInventoryLeftClickButtonRect;
-
-GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen)
-    : GUIWindow(WINDOW_CHARACTER_RECORD, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameScreenOverlay(WINDOW_CHARACTER_RECORD, CHARACTERS_ACTIVE) {
     gameTimer->setPaused(true);
     bRingsShownInCharScreen = false;
     CharacterUI_LoadPaperdollTextures();
     current_screen_type = screen;
 
-    pCharacterScreen_StatsBtn = CreateButton(pViewport.topLeft() + Pointi(12, 308),
-                                             paperdoll_dbrds[9]->size(), BUTTON_TYPE_NORMAL, 0,
-                                             UIMSG_ClickStatsBtn, 0, INPUT_ACTION_OPEN_STATS, localization->str(LSTR_STATS),
-                                             {{paperdoll_dbrds[10], paperdoll_dbrds[9]}});
-    pCharacterScreen_SkillsBtn = CreateButton(pViewport.topLeft() + Pointi(102, 308),
-                                              paperdoll_dbrds[7]->size(), BUTTON_TYPE_NORMAL, 0,
-                                              UIMSG_ClickSkillsBtn, 0, INPUT_ACTION_OPEN_SKILLS, localization->str(LSTR_SKILLS),
-                                              {{paperdoll_dbrds[8], paperdoll_dbrds[7]}});
-    pCharacterScreen_InventoryBtn = CreateButton(pViewport.topLeft() + Pointi(192, 308),
-                                                 paperdoll_dbrds[5]->size(), BUTTON_TYPE_NORMAL, 0,
-                                                 UIMSG_ClickInventoryBtn, 0, INPUT_ACTION_OPEN_INVENTORY,
-                                                 localization->str(LSTR_INVENTORY),
-                                                 {{paperdoll_dbrds[6], paperdoll_dbrds[5]}});
-    pCharacterScreen_AwardsBtn = CreateButton(pViewport.topLeft() + Pointi(282, 308),
-                                              paperdoll_dbrds[3]->size(), BUTTON_TYPE_NORMAL, 0,
-                                              UIMSG_ClickAwardsBtn, 0, INPUT_ACTION_OPEN_AWARDS, localization->str(LSTR_AWARDS),
-                                              {{paperdoll_dbrds[4], paperdoll_dbrds[3]}});
-    pCharacterScreen_ExitBtn = CreateButton(pViewport.topLeft() + Pointi(371, 308),
-                                            paperdoll_dbrds[1]->size(), BUTTON_TYPE_NORMAL, 0,
-                                            UIMSG_ClickExitCharacterWindowBtn, 0, INPUT_ACTION_INVALID,
-                                            localization->str(LSTR_EXIT_DIALOGUE),
-                                            {{paperdoll_dbrds[2], paperdoll_dbrds[1]}});
-    CreateButton({0, 0}, {476, 345}, BUTTON_TYPE_NORMAL, 122, UIMSG_InventoryLeftClick, 0);
-    pCharacterScreen_DetalizBtn = CreateButton({600, 300}, {30, 30}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ChangeDetaliz, 0, INPUT_ACTION_INVALID, localization->str(LSTR_DETAIL_TOGGLE));
-    pCharacterScreen_DollBtn = CreateButton({476, 0}, {164, 345}, BUTTON_TYPE_NORMAL, 0, UIMSG_ClickPaperdoll, 0);
+    _around.setMessage(UIMSG_InventoryLeftClick);
+    viewArea().addChild(&_around, 0, 0);
 
-    CreateCharacterButtons();
+    view().setSize({460, 344});
+    _page.setMessage(UIMSG_InventoryLeftClick);
+    _page.setSize({460, 344});
+    view().addChild(&_page, {0, 0});
+
+    struct Tab {
+        Button *button;
+        std::string_view id;
+        int x;
+        UIMessageType message;
+        InputAction action;
+        LstrId hint;
+        int image;
+    };
+    for (const Tab &tab : {Tab{&_statsTab, "CharacterScreen_Stats", 12, UIMSG_ClickStatsBtn, INPUT_ACTION_OPEN_STATS, LSTR_STATS, 9},
+                           Tab{&_skillsTab, "CharacterScreen_Skills", 102, UIMSG_ClickSkillsBtn, INPUT_ACTION_OPEN_SKILLS, LSTR_SKILLS, 7},
+                           Tab{&_inventoryTab, "CharacterScreen_Inventory", 192, UIMSG_ClickInventoryBtn, INPUT_ACTION_OPEN_INVENTORY, LSTR_INVENTORY, 5},
+                           Tab{&_awardsTab, "CharacterScreen_Awards", 282, UIMSG_ClickAwardsBtn, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, 3},
+                           Tab{&_exit, "CharacterScreen_Exit", 371, UIMSG_ClickExitCharacterWindowBtn, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, 1}}) {
+        tab.button->setId(std::string(tab.id));
+        tab.button->setMessage(tab.message);
+        tab.button->setAction(tab.action);
+        tab.button->setHint(localization->str(tab.hint));
+        tab.button->setPressedImage(paperdoll_dbrds[tab.image]);
+        view().addChild(tab.button, {tab.x, 308});
+        addWidgetButton(tab.button);
+    }
+
+    _awardsUp.setMessage(UIMSG_ClickAwardsUpBtn);
+    _awardsUp.setSize(ui_ar_up_up->size());
+    _awardsUp.setPressedImage(ui_ar_up_dn);
+    view().addChild(&_awardsUp, {430, 38});
+    _awardsDown.setMessage(UIMSG_ClickAwardsDownBtn);
+    _awardsDown.setSize(ui_ar_dn_up->size());
+    _awardsDown.setPressedImage(ui_ar_dn_dn);
+    view().addChild(&_awardsDown, {430, 284});
+    _awardsScroll.setMessage(UIMSG_ClickAwardScrollBar);
+    _awardsScroll.setSize({16, 232});
+    _awardsScroll.setOrientation(SLIDER_VERTICAL);
+    _awardsScroll.setKnob(assets->getIcon("con_x"), {-1, 3});
+    view().addChild(&_awardsScroll, {432, 54});
+    for (Button *button : std::initializer_list<Button *>{&_page, &_around, &_awardsUp, &_awardsDown, &_awardsScroll})
+        addWidgetButton(button);
+    showAwardsScrollBar(false);
+
+    // The right column is at (468, 0) in vanilla coordinates.
+    _doll.setId("CharacterScreen_Paperdoll");
+    _doll.setMessage(UIMSG_ClickPaperdoll);
+    _doll.setSize({164, 345});
+    columnTop().addChild(&_doll, {8, 0});
+    _detail.setMessage(UIMSG_ChangeDetaliz);
+    _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
+    placeDetailButton();
+    columnBottom();
+    addWidgetButton(&_doll);
+    addWidgetButton(&_detail);
 
     fillAwardsData();
 
@@ -583,45 +611,29 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen)
     ui_character_awards_background = assets->getIcon("fr_award");
     ui_character_stats_background = assets->getIcon("fr_stats");
     ui_character_inventory_background_strip = assets->getIcon("fr_strip");
-
-    scrollstop = assets->getIcon("con_x");
 }
 
-void GUIWindow_CharacterRecord::releaseAwardsScrollBar() {
-    if (_awardsScrollBarCreated) {
-        _awardsScrollBarCreated = false;
-        pBtn_Scroll->Release();
-        pBtn_Up->Release();
-        pBtn_Down->Release();
-        pBtn_Down = 0;
-        pBtn_Up = 0;
-        for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons)
-            if (pButton->msg == UIMSG_InventoryLeftClick)
-                pButton->rect = savedInventoryLeftClickButtonRect;
+GUIWindow_CharacterRecord::~GUIWindow_CharacterRecord() = default;
+
+void GUIWindow_CharacterRecord::showAwardsScrollBar(bool shown) {
+    for (Widget *widget : std::initializer_list<Widget *>{&_awardsUp, &_awardsDown, &_awardsScroll})
+        widget->setVisible(shown);
+}
+
+void GUIWindow_CharacterRecord::placeDetailButton() {
+    if (_detail.parent())
+        _detail.parent()->removeChild(&_detail);
+    if (bRingsShownInCharScreen) {
+        _detail.setSize(ui_exit_cancel_button_background->size());
+        columnBottom().addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
+    } else {
+        _detail.setSize({30, 30});
+        columnTop().addChild(&_detail, {132, 300});
     }
 }
 
-void GUIWindow_CharacterRecord::createAwardsScrollBar() {
-    if (!_awardsScrollBarCreated) {
-        _awardsScrollBarCreated = true;
-        for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons) {
-            if (pButton->msg == UIMSG_InventoryLeftClick) {
-                savedInventoryLeftClickButtonRect = pButton->rect;
-                pButton->rect = {};
-            }
-        }
-        pBtn_Up = pGUIWindow_CurrentMenu->CreateButton({438, 46}, ui_ar_up_up->size(), BUTTON_TYPE_NORMAL, 0,
-                                                       UIMSG_ClickAwardsUpBtn, 0, INPUT_ACTION_INVALID, "", {{ui_ar_up_up, ui_ar_up_dn}});
-        pBtn_Down = pGUIWindow_CurrentMenu->CreateButton({438, 292}, ui_ar_dn_up->size(), BUTTON_TYPE_NORMAL, 0,
-                                                         UIMSG_ClickAwardsDownBtn, 0, INPUT_ACTION_INVALID, "", {{ui_ar_dn_up, ui_ar_dn_dn}});
-        pBtn_Scroll = pGUIWindow_CurrentMenu->CreateButton({440, 62}, {16, 232}, BUTTON_TYPE_NORMAL, 0, UIMSG_ClickAwardScrollBar, 0, INPUT_ACTION_INVALID, "");
-    }
-}
-
-Gui *GUIWindow_CharacterRecord::gui() {
-    if (current_screen_type != SCREEN_CHARACTERS || current_character_screen_window != WINDOW_CHARACTER_STATS || !pPrimaryWindow)
-        return nullptr; // The record window also opens over shops, which have no widget tree.
-    return pPrimaryWindow->gui();
+Pointi GUIWindow_CharacterRecord::paperdollOffset() {
+    return columnTop().rect().topLeft() - Pointi(468, 0);
 }
 
 void GUIWindow_CharacterRecord::Update() {
@@ -629,120 +641,110 @@ void GUIWindow_CharacterRecord::Update() {
         return;
     auto player = &pParty->activeCharacter();
 
-    auto *screen = dynamic_cast<GameScreenGui *>(Gui::active());
-    if (screen && !screen->isStatsPage())
-        screen = nullptr;
+    // The stats and inventory pages take the clicks on the page, the others have buttons there.
+    for (Button *page : {&_page, &_around})
+        page->setEnabled(current_character_screen_window == WINDOW_CHARACTER_STATS ||
+                         current_character_screen_window == WINDOW_CHARACTER_INVENTORY);
 
+    Button *tab = nullptr;
+    std::string_view tabImage;
     switch (current_character_screen_window) {
         case WINDOW_CHARACTER_STATS: {
-            CharacterUI_ReleaseButtons();
-            releaseAwardsScrollBar();
-            if (screen) {
-                screen->drawSheet([&] { CharacterUI_StatsTab_Draw(player); });
-            } else {
-                CharacterUI_StatsTab_Draw(player);
-            }
-            render->DrawQuad2D(assets->getIcon("ib-cd1-d"), pCharacterScreen_StatsBtn->rect.topLeft());
+            releaseSkillButtons();
+            showAwardsScrollBar(false);
+            CharacterUI_StatsTab_Draw(player);
+            tab = &_statsTab;
+            tabImage = "ib-cd1-d";
             break;
         }
         case WINDOW_CHARACTER_SKILLS: {
-            if (dword_507CC0_activ_ch != pParty->activeCharacterIndex()) {
-                CharacterUI_ReleaseButtons();
+            if (_skillsCharacterId != pParty->activeCharacterIndex()) {
+                releaseSkillButtons();
                 CharacterUI_SkillsTab_CreateButtons();
             }
-            releaseAwardsScrollBar();
+            showAwardsScrollBar(false);
             CharacterUI_SkillsTab_Draw(player);
-            render->DrawQuad2D(assets->getIcon("ib-cd2-d"), pCharacterScreen_SkillsBtn->rect.topLeft());
+            tab = &_skillsTab;
+            tabImage = "ib-cd2-d";
             break;
         }
         case WINDOW_CHARACTER_AWARDS: {
-            CharacterUI_ReleaseButtons();
-            createAwardsScrollBar();
+            releaseSkillButtons();
+            showAwardsScrollBar(true);
             CharacterUI_AwardsTab_Draw(player);
-            render->DrawQuad2D(assets->getIcon("ib-cd4-d"), pCharacterScreen_AwardsBtn->rect.topLeft());
+            tab = &_awardsTab;
+            tabImage = "ib-cd4-d";
             break;
         }
         case WINDOW_CHARACTER_INVENTORY: {
-            CharacterUI_ReleaseButtons();
-            releaseAwardsScrollBar();
-            CharacterUI_InventoryTab_Draw(player, false);
-            render->DrawQuad2D(assets->getIcon("ib-cd3-d"), pCharacterScreen_InventoryBtn->rect.topLeft());
+            releaseSkillButtons();
+            showAwardsScrollBar(false);
+            CharacterUI_InventoryTab_Draw(player, false, frameRect.topLeft());
+            tab = &_inventoryTab;
+            tabImage = "ib-cd3-d";
             break;
         }
         default:
             assert(false);
             break;
     }
+    render->DrawQuad2D(assets->getIcon(tabImage), tab->rect().topLeft());
 
-    auto drawPaperdoll = [&] {
-        if (bRingsShownInCharScreen) {
-            CharacterUI_DrawPaperdollWithRingOverlay(player);
-        } else {
-            CharacterUI_DrawPaperdoll(player);
-        }
-    };
-    if (screen) {
-        screen->drawPaperdoll(drawPaperdoll);
+    if (bRingsShownInCharScreen) {
+        CharacterUI_DrawPaperdollWithRingOverlay(player, paperdollOffset(), _detail.rect().topLeft());
     } else {
-        drawPaperdoll();
+        CharacterUI_DrawPaperdoll(player, paperdollOffset());
     }
+    gameScreen()->paintColumnFrame(); // The paperdoll shows through the window of the frame.
+
+    GameScreenOverlay::Update();
+
+    if (_pendingMessage != UIMSG_0)
+        engine->_messageQueue->addMessageCurrentFrame(std::exchange(_pendingMessage, UIMSG_0), 0, 0);
 }
 
 void GUIWindow_CharacterRecord::ShowStatsTab() {
     current_character_screen_window = WINDOW_CHARACTER_STATS;
-    CharacterUI_ReleaseButtons();
-    releaseAwardsScrollBar();
-    new OnButtonClick3(WINDOW_CHARACTER_STATS,
-        pCharacterScreen_StatsBtn->rect.topLeft(), {0, 0}, pCharacterScreen_StatsBtn);
+    releaseSkillButtons();
+    showAwardsScrollBar(false);
+    _statsTab.showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
 void GUIWindow_CharacterRecord::ShowSkillsTab() {
     current_character_screen_window = WINDOW_CHARACTER_SKILLS;
-    CharacterUI_ReleaseButtons();
-    releaseAwardsScrollBar();
+    releaseSkillButtons();
+    showAwardsScrollBar(false);
     CharacterUI_SkillsTab_CreateButtons();
-    new OnButtonClick3(WINDOW_CHARACTER_SKILLS,
-        pCharacterScreen_SkillsBtn->rect.topLeft(), {0, 0}, pCharacterScreen_SkillsBtn);
+    _skillsTab.showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
 void GUIWindow_CharacterRecord::ShowInventoryTab() {
     current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
-    releaseAwardsScrollBar();
-    CharacterUI_ReleaseButtons();
-    new OnButtonClick3(WINDOW_CHARACTER_INVENTORY,
-        pCharacterScreen_InventoryBtn->rect.topLeft(), {0, 0}, pCharacterScreen_InventoryBtn);
+    showAwardsScrollBar(false);
+    releaseSkillButtons();
+    _inventoryTab.showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
 void GUIWindow_CharacterRecord::ShowAwardsTab() {
-    releaseAwardsScrollBar();
-    CharacterUI_ReleaseButtons();
-    createAwardsScrollBar();
+    releaseSkillButtons();
+    showAwardsScrollBar(true);
     current_character_screen_window = WINDOW_CHARACTER_AWARDS;
-    new OnButtonClick3(WINDOW_CHARACTER_AWARDS,
-        pCharacterScreen_AwardsBtn->rect.topLeft(), {0, 0}, pCharacterScreen_AwardsBtn);
+    _awardsTab.showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     fillAwardsData();
 }
 
-void GUIWindow_CharacterRecord::ToggleRingsOverlay() {
-    int x, y, w, h;
+void GUIWindow_CharacterRecord::exitButtonPressed() {
+    _exit.showPressed();
+    _pendingMessage = UIMSG_Escape;
+}
 
+void GUIWindow_CharacterRecord::ToggleRingsOverlay() {
     bRingsShownInCharScreen ^= 1;
-    pCharacterScreen_DetalizBtn->Release();
-    pCharacterScreen_DollBtn->Release();
-    if (bRingsShownInCharScreen) {
-        h = ui_exit_cancel_button_background->height();
-        w = ui_exit_cancel_button_background->width();
-        y = 445;
-        x = 471;
-    } else {
-        h = 30;
-        w = 30;
-        y = 300;
-        x = 600;
-    }
-    pCharacterScreen_DetalizBtn = pGUIWindow_CurrentMenu->CreateButton({x, y}, {w, h}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ChangeDetaliz, 0, INPUT_ACTION_INVALID, localization->str(LSTR_DETAIL_TOGGLE));
-    pCharacterScreen_DollBtn = pGUIWindow_CurrentMenu->CreateButton({476, 0}, {164, 345}, BUTTON_TYPE_NORMAL, 0, UIMSG_ClickPaperdoll, 0);
+    placeDetailButton();
 }
 
 std::unique_ptr<TargetedSpellUI> CastSpellInfo::GetCastSpellInInventoryWindow() {
@@ -762,26 +764,21 @@ std::unique_ptr<TargetedSpellUI> CastSpellInfo::GetCastSpellInInventoryWindow() 
     return CS_inventory_window;
 }
 
-static int drawSkillTable(Character *player, int x, int y, const std::initializer_list<Skill> skill_list,
-                          int right_margin, std::string_view skill_group_name) {
+int GUIWindow_CharacterRecord::drawSkillTable(Character *player, int x, int y, const std::initializer_list<Skill> skills, int rightMargin,
+                                              std::string_view groupName) {
     int y_offset = y;
-    Pointi pt = mouse->position();
 
-    auto str = fmt::format("{}\r{:03}{}", skill_group_name, right_margin, localization->str(LSTR_LEVEL));
-    GUIWindow::DrawText(assets->pFontArrus.get(), {x, y}, ui_character_header_text_color, str, pGUIWindow_CurrentMenu->frameRect);
+    auto str = fmt::format("{}\r{:03}{}", groupName, rightMargin, localization->str(LSTR_LEVEL));
+    GUIWindow::DrawText(assets->pFontArrus.get(), {x, y}, ui_character_header_text_color, str, frameRect);
 
     int num_skills_drawn = 0;
-    for (Skill skill : skill_list) {
-        for (size_t j = 0; j < pGUIWindow_CurrentMenu->vButtons.size(); ++j) {
-            GUIButton *button = pGUIWindow_CurrentMenu->GetControl(j);
-            if ((short)(button->uData) >= 0)
-                continue;  // skips an of the stats skills innv awards buttons
-
-            if (static_cast<Skill>(button->uData & 0x7FFF) != skill)
-                continue;  // skips buttons that dont match skill
+    for (Skill skill : skills) {
+        for (const SkillButton &skillButton : _skills) {
+            if (skillButton.skill != skill)
+                continue;
 
             ++num_skills_drawn;
-            y_offset = button->rect.y;
+            y_offset = skillButton.y;
 
             int skill_level = player->getSkillValue(skill).level();
 
@@ -790,7 +787,7 @@ static int drawSkillTable(Character *player, int x, int y, const std::initialize
             if (player->uSkillPoints > skill_level && skills_max_level[skill] != 1)
                 skill_color = ui_character_skill_upgradeable_color;
 
-            if (button->Contains(pt)) {
+            if (skillButton.button->isHovered()) {
                 if (player->uSkillPoints > skill_level && skills_max_level[skill] > skill_level && skills_max_level[skill] != 1) {
                     skill_mastery_color = ui_character_bonus_text_color;
                 } else {
@@ -803,11 +800,11 @@ static int drawSkillTable(Character *player, int x, int y, const std::initialize
             if (skill_mastery == MASTERY_NOVICE) {
                 std::string Strsk;
                 if (skills_max_level[skill] == 1) { // Non-investable skill
-                    Strsk = fmt::format("{}\r{:03}-", localization->skillName(skill), right_margin);
+                    Strsk = fmt::format("{}\r{:03}-", localization->skillName(skill), rightMargin);
                 } else {
-                    Strsk = fmt::format("{}\r{:03}{}", localization->skillName(skill), right_margin, skill_level);
+                    Strsk = fmt::format("{}\r{:03}{}", localization->skillName(skill), rightMargin, skill_level);
                 }
-                GUIWindow::DrawText(assets->pFontLucida.get(), {x, button->rect.y}, skill_color, Strsk, pGUIWindow_CurrentMenu->frameRect);
+                GUIWindow::DrawText(assets->pFontLucida.get(), {x, skillButton.y}, skill_color, Strsk, frameRect);
             } else {
                 std::string skill_level_str = skill_mastery == MASTERY_NOVICE ? "" : localization->masteryName(skill_mastery);
 
@@ -815,15 +812,15 @@ static int drawSkillTable(Character *player, int x, int y, const std::initialize
                     skill_mastery_color = ui_character_header_text_color;
 
                 auto Strsk = fmt::format("{} {::}{}{::}\r{:03}{}",
-                        localization->skillName(skill), skill_mastery_color.tag(), skill_level_str, skill_color.tag(), right_margin, skill_level);
-                GUIWindow::DrawText(assets->pFontLucida.get(), {x, button->rect.y}, skill_color, Strsk, pGUIWindow_CurrentMenu->frameRect);
+                        localization->skillName(skill), skill_mastery_color.tag(), skill_level_str, skill_color.tag(), rightMargin, skill_level);
+                GUIWindow::DrawText(assets->pFontLucida.get(), {x, skillButton.y}, skill_color, Strsk, frameRect);
             }
         }
     }
 
     if (!num_skills_drawn) {
         y_offset += assets->pFontLucida->GetHeight() - 3;
-        GUIWindow::DrawText(assets->pFontLucida.get(), {x, y_offset}, colorTable.White, localization->str(LSTR_NONE), pGUIWindow_CurrentMenu->frameRect);
+        GUIWindow::DrawText(assets->pFontLucida.get(), {x, y_offset}, colorTable.White, localization->str(LSTR_NONE), frameRect);
     }
 
     return y_offset;
@@ -831,7 +828,7 @@ static int drawSkillTable(Character *player, int x, int y, const std::initialize
 
 //----- (00419719) --------------------------------------------------------
 void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_Draw(Character *player) {
-    render->DrawQuad2D(ui_character_skills_background, {8, 8});
+    render->DrawQuad2D(ui_character_skills_background, frameRect.topLeft() + Pointi(8, 8));
 
     auto str = fmt::format(
         "{} {::}{}\f00000\r177{}: {::}{}\f00000",  // ^Pv[]
@@ -841,7 +838,7 @@ void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_Draw(Character *player) {
                      player->uSkillPoints ? ui_character_bonus_text_color.tag()
                                           : ui_character_default_text_color.tag(),
                      player->uSkillPoints);
-    GUIWindow::DrawText(assets->pFontArrus.get(), {24, 18}, colorTable.White, str, pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {24, 18}, colorTable.White, str, frameRect);
 
     int y = 2 * assets->pFontLucida->GetHeight() + 13;
     y = drawSkillTable(player, 24, y, allWeaponSkills(), 400, localization->str(LSTR_WEAPONS));
@@ -911,25 +908,25 @@ void GUIWindow_CharacterRecord::clickAwardsDown() {
         _startAwardElem++;
 }
 
-void GUIWindow_CharacterRecord::clickAwardsScroll(int yPos) {
+void GUIWindow_CharacterRecord::clickAwardsScroll(int offset) {
     if (!_scrollableAwardSteps)
         return;
 
-    int segmentHeight = pBtn_Scroll->rect.h / _scrollableAwardSteps;
+    int segmentHeight = 233 / _scrollableAwardSteps; // The scroll bar's height, it was a closed interval in vanilla.
 
-    _startAwardElem = std::clamp((int)std::round((float)(yPos - pBtn_Scroll->rect.y) / segmentHeight), 0, _scrollableAwardSteps);
+    _startAwardElem = std::clamp((int)std::round((float)offset / segmentHeight), 0, _scrollableAwardSteps);
 }
 
 void GUIWindow_CharacterRecord::CharacterUI_AwardsTab_Draw(Character *player) {
     Recti window(12, 48, 424, 290);
     int stopPos = 0;
 
-    render->DrawQuad2D(ui_character_awards_background, {8, 8});
+    render->DrawQuad2D(ui_character_awards_background, frameRect.topLeft() + Pointi(8, 8));
 
     std::string str = fmt::format("{} {::}{}\f00000", localization->str(LSTR_AWARDS_FOR),
                                   ui_character_header_text_color.tag(), NameAndTitle(player->name, player->classType));
 
-    GUIWindow::DrawText(assets->pFontArrus.get(), {24, 18}, colorTable.White, str, pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {24, 18}, colorTable.White, str, frameRect);
 
 
     if (_awardsCharacterId != pParty->activeCharacterIndex())
@@ -939,7 +936,8 @@ void GUIWindow_CharacterRecord::CharacterUI_AwardsTab_Draw(Character *player) {
     for (int i = _startAwardElem; i < _achievedAwardsList.size(); ++i) {
         std::string str = getAchievedAwardsString(i);
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), {0, 0}, ui_character_award_color[pAwards[_achievedAwardsList[i]].uPriority % 6], str, window);
+        GUIWindow::DrawText(assets->pFontArrus.get(), {0, 0}, ui_character_award_color[pAwards[_achievedAwardsList[i]].uPriority % 6], str,
+                            Recti(frameRect.topLeft() + window.topLeft(), window.size()));
         window.y = assets->pFontArrus->CalcTextHeight(str, window.w, 0) + window.y + 8;
         currentlyDisplayedElems++;
         if (window.y > window.h)
@@ -955,7 +953,7 @@ void GUIWindow_CharacterRecord::CharacterUI_AwardsTab_Draw(Character *player) {
             stopPos = 211;
         }
     }
-    render->DrawQuad2D(scrollstop, {439, 65 + stopPos});
+    _awardsScroll.setStep(stopPos);
 }
 
 //----- (0041A2C1) --------------------------------------------------------
@@ -967,12 +965,12 @@ int GetSizeInInventorySlots(int uNumPixels) {
 }
 
 //----- (0041A556) --------------------------------------------------------
-void draw_leather() {
-    render->DrawQuad2D(ui_leather_mm7, {8, 8});
+void draw_leather(Pointi offset) {
+    render->DrawQuad2D(ui_leather_mm7, offset + Pointi(8, 8));
 }
 
 //----- (0043CC7C) --------------------------------------------------------
-void CharacterUI_DrawPaperdoll(Character *player) {
+void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
     int index;
     int item_X;
     int item_Y;
@@ -984,7 +982,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
 
     equipmentHitMap.clear();
     render->ResetUIClipRect();
-    render->DrawQuad2D(ui_character_inventory_paperdoll_background, {467, 0});
+    render->DrawQuad2D(ui_character_inventory_paperdoll_background, offset + Pointi(467, 0));
 
     InventoryEntry itemMainHand = player->inventory.entry(ITEM_SLOT_MAIN_HAND);
     InventoryEntry itemOffHand = player->inventory.entry(ITEM_SLOT_OFF_HAND);
@@ -993,7 +991,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
     // Aqua-Lung
     if (player->hasUnderwaterSuitEquipped()) {
         // TODO(captainurist): need to also z-draw arms and wrists.
-        render->DrawQuad2D(paperdoll_dbods[uPlayerID], {pPaperdoll_BodyX, pPaperdoll_BodyY});
+        render->DrawQuad2D(paperdoll_dbods[uPlayerID], offset + Pointi(pPaperdoll_BodyX, pPaperdoll_BodyY));
         if (!bRingsShownInCharScreen)
             equipmentHitMap.add({pPaperdoll_BodyX, pPaperdoll_BodyY}, paperdoll_dbods[uPlayerID], player->inventory.entry(ITEM_SLOT_ARMOUR).index());
 
@@ -1002,7 +1000,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
             item_X = pPaperdoll_BodyX + pPaperdoll_LeftHand[bodyType][0];
             item_Y = pPaperdoll_BodyY + pPaperdoll_LeftHand[bodyType][1];
 
-            render->DrawQuad2D(paperdoll_dlads[uPlayerID], {item_X, item_Y});
+            render->DrawQuad2D(paperdoll_dlads[uPlayerID], offset + Pointi(item_X, item_Y));
         }
 
         // main hand's item
@@ -1014,7 +1012,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
             if (itemMainHand->itemId == ITEM_BLASTER)
                 texture = assets->getIcon("item64v1");
 
-            CharacterUI_DrawItem(item_X, item_Y, itemMainHand.get(), itemMainHand.index(), texture, !bRingsShownInCharScreen);
+            CharacterUI_DrawItem(offset, item_X, item_Y, itemMainHand.get(), itemMainHand.index(), texture, !bRingsShownInCharScreen);
         }
     } else {
         // bow
@@ -1022,7 +1020,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
             item_X = pPaperdoll_BodyX + paperdoll_Weapon[bodyType][2][0] - pItemTable->items[bow->itemId].paperdollAnchorOffset.x;
             item_Y = pPaperdoll_BodyY + paperdoll_Weapon[bodyType][2][1] - pItemTable->items[bow->itemId].paperdollAnchorOffset.y;
 
-            CharacterUI_DrawItem(item_X, item_Y, bow.get(), bow.index(), nullptr, !bRingsShownInCharScreen);
+            CharacterUI_DrawItem(offset, item_X, item_Y, bow.get(), bow.index(), nullptr, !bRingsShownInCharScreen);
         }
 
         // cloak
@@ -1033,12 +1031,12 @@ void CharacterUI_DrawPaperdoll(Character *player) {
                 item_Y = pPaperdoll_BodyY + paperdoll_Cloak[bodyType][index][1];
 
                 std::shared_ptr<GraphicsImage> texture = paperdoll_cloak_texture[bodyType][index];
-                CharacterUI_DrawItem(item_X, item_Y, cloak.get(), cloak.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(offset, item_X, item_Y, cloak.get(), cloak.index(), texture, !bRingsShownInCharScreen);
             }
         }
 
         // paperdoll
-        render->DrawQuad2D(paperdoll_dbods[uPlayerID], {pPaperdoll_BodyX, pPaperdoll_BodyY});
+        render->DrawQuad2D(paperdoll_dbods[uPlayerID], offset + Pointi(pPaperdoll_BodyX, pPaperdoll_BodyY));
 
         // armor
         if (InventoryEntry armor = player->inventory.entry(ITEM_SLOT_ARMOUR)) {
@@ -1048,7 +1046,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
                 item_Y = pPaperdoll_BodyY + paperdoll_Armor_Coord[bodyType][index][1];
 
                 std::shared_ptr<GraphicsImage> texture = paperdoll_armor_texture[bodyType][index][0];
-                CharacterUI_DrawItem(item_X, item_Y, armor.get(), armor.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(offset, item_X, item_Y, armor.get(), armor.index(), texture, !bRingsShownInCharScreen);
             }
         }
 
@@ -1066,7 +1064,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
                     texture = paperdoll_boots_texture[bodyType][index];
                 }
 
-                CharacterUI_DrawItem(item_X, item_Y, boots.get(), boots.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(offset, item_X, item_Y, boots.get(), boots.index(), texture, !bRingsShownInCharScreen);
             }
         }
 
@@ -1074,11 +1072,11 @@ void CharacterUI_DrawPaperdoll(Character *player) {
         if (!bTwoHandedGrip) {
             item_X = pPaperdoll_BodyX + pPaperdoll_LeftHand[bodyType][0];
             item_Y = pPaperdoll_BodyY + pPaperdoll_LeftHand[bodyType][1];
-            render->DrawQuad2D(paperdoll_dlads[uPlayerID], {item_X, item_Y});
+            render->DrawQuad2D(paperdoll_dlads[uPlayerID], offset + Pointi(item_X, item_Y));
         } else {
             item_X = pPaperdoll_BodyX + pPaperdoll_SecondLeftHand[bodyType][0];
             item_Y = pPaperdoll_BodyY + pPaperdoll_SecondLeftHand[bodyType][1];
-            render->DrawQuad2D(paperdoll_dlaus[uPlayerID], {item_X, item_Y});
+            render->DrawQuad2D(paperdoll_dlaus[uPlayerID], offset + Pointi(item_X, item_Y));
         }
 
         // belt
@@ -1094,7 +1092,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
                     texture = paperdoll_belt_texture[humanBodyType(bodyType)][index];
                 }
 
-                CharacterUI_DrawItem(item_X, item_Y, belt.get(), belt.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(offset, item_X, item_Y, belt.get(), belt.index(), texture, !bRingsShownInCharScreen);
             }
         }
 
@@ -1117,7 +1115,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
                 }
 
                 if (texture)
-                    CharacterUI_DrawItem(item_X, item_Y, armor.get(), armor.index(), texture, !bRingsShownInCharScreen);
+                    CharacterUI_DrawItem(offset, item_X, item_Y, armor.get(), armor.index(), texture, !bRingsShownInCharScreen);
             }
         }
 
@@ -1131,7 +1129,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
                     item_Y = pPaperdoll_BodyY + paperdoll_CloakCollar[bodyType][index][1];
 
                     std::shared_ptr<GraphicsImage> texture = paperdoll_cloak_collar_texture[bodyType][index];
-                    CharacterUI_DrawItem(item_X, item_Y, cloak.get(), cloak.index(), texture, !bRingsShownInCharScreen);
+                    CharacterUI_DrawItem(offset, item_X, item_Y, cloak.get(), cloak.index(), texture, !bRingsShownInCharScreen);
                 }
             }
         }
@@ -1141,7 +1139,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
             item_X = pPaperdoll_BodyX + pPaperdoll_Beards[2 * player->uCurrentFace - 24];
             item_Y = pPaperdoll_BodyY + pPaperdoll_Beards[2 * player->uCurrentFace - 23];
 
-            render->DrawQuad2D(paperdoll_dbrds[player->uCurrentFace], {item_X, item_Y});
+            render->DrawQuad2D(paperdoll_dbrds[player->uCurrentFace], offset + Pointi(item_X, item_Y));
         }
 
         // helm
@@ -1158,7 +1156,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
                     texture = paperdoll_dbrds[11];
                 }
 
-                CharacterUI_DrawItem(item_X, item_Y, helm.get(), helm.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(offset, item_X, item_Y, helm.get(), helm.index(), texture, !bRingsShownInCharScreen);
             }
         }
 
@@ -1171,7 +1169,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
             if (itemMainHand->itemId == ITEM_BLASTER)
                 texture = assets->getIcon("item64v1");
 
-            CharacterUI_DrawItem(item_X, item_Y, itemMainHand.get(), itemMainHand.index(), texture, !bRingsShownInCharScreen);
+            CharacterUI_DrawItem(offset, item_X, item_Y, itemMainHand.get(), itemMainHand.index(), texture, !bRingsShownInCharScreen);
         }
 
         // offhand's item
@@ -1206,7 +1204,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
                 }
             }
 
-            CharacterUI_DrawItem(item_X, item_Y, itemOffHand.get(), itemOffHand.index(), nullptr, !bRingsShownInCharScreen);
+            CharacterUI_DrawItem(offset, item_X, item_Y, itemOffHand.get(), itemOffHand.index(), nullptr, !bRingsShownInCharScreen);
         }
     }
 
@@ -1215,7 +1213,7 @@ void CharacterUI_DrawPaperdoll(Character *player) {
         item_X = pPaperdoll_BodyX + pPaperdoll_RightHand[bodyType][0];
         item_Y = pPaperdoll_BodyY + pPaperdoll_RightHand[bodyType][1];
 
-        render->DrawQuad2D(paperdoll_drhs[uPlayerID], {item_X, item_Y});
+        render->DrawQuad2D(paperdoll_drhs[uPlayerID], offset + Pointi(item_X, item_Y));
     }
 
     // offhand's wrist
@@ -1223,31 +1221,31 @@ void CharacterUI_DrawPaperdoll(Character *player) {
         item_X = pPaperdoll_BodyX + pPaperdoll_SecondLeftHand[bodyType][0];
         item_Y = pPaperdoll_BodyY + pPaperdoll_SecondLeftHand[bodyType][1];
 
-        render->DrawQuad2D(paperdoll_dlhus[uPlayerID], {item_X, item_Y});
+        render->DrawQuad2D(paperdoll_dlhus[uPlayerID], offset + Pointi(item_X, item_Y));
     } else if (!itemOffHand || itemOffHand && !itemOffHand->isShield()) {
         item_X = pPaperdoll_BodyX + pPaperdollLeftEmptyHand[bodyType][0];
         item_Y = pPaperdoll_BodyY + pPaperdollLeftEmptyHand[bodyType][1];
-        render->DrawQuad2D(paperdoll_dlhs[uPlayerID], {item_X, item_Y});
+        render->DrawQuad2D(paperdoll_dlhs[uPlayerID], offset + Pointi(item_X, item_Y));
     }
 
     // magnifying glass
     if (!bRingsShownInCharScreen)
-        render->DrawQuad2D(ui_character_inventory_magnification_glass, {603, 299});
+        render->DrawQuad2D(ui_character_inventory_magnification_glass, offset + Pointi(603, 299));
 
-    render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
+    render->DrawQuad2D(game_ui_right_panel_frame, offset + Pointi(468, 0));
 }
 
 //----- (0041A2D1) --------------------------------------------------------
-void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip) {
-    render->DrawQuad2D(ui_character_inventory_background, {8, 8});
+void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip, Pointi offset) {
+    render->DrawQuad2D(ui_character_inventory_background, offset + Pointi(8, 8));
 
     if (Cover_Strip) {
         ui_character_inventory_background_strip = assets->getIcon("fr_strip");
-        render->DrawQuad2D(ui_character_inventory_background_strip, {8, 305});
+        render->DrawQuad2D(ui_character_inventory_background_strip, offset + Pointi(8, 305));
     }
 
-    render->SetUIClipRect({ 14, 17, 32 * 14, 32 * 9 });
-    CharacterUI_DrawPickedItemUnderlay({ 14, 17 });
+    render->SetUIClipRect(Recti(offset + Pointi(14, 17), Sizei(32 * 14, 32 * 9)));
+    CharacterUI_DrawPickedItemUnderlay({14, 17}, offset);
     render->ResetUIClipRect();
 
     for (InventoryEntry entry : player->inventory.entries()) {
@@ -1260,14 +1258,14 @@ void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip) {
 
         signed int X_offset = itemOffset(pTexture->width());
         signed int Y_offset = itemOffset(pTexture->height());
-        CharacterUI_DrawItem(cellPos.x + X_offset, cellPos.y + Y_offset, entry.get(), Cover_Strip);
+        CharacterUI_DrawItem(offset, cellPos.x + X_offset, cellPos.y + Y_offset, entry.get(), Cover_Strip);
     }
 }
 
-void CharacterUI_DrawPickedItemUnderlay(Vec2i gridOffset) {
+void CharacterUI_DrawPickedItemUnderlay(Vec2i gridOffset, Pointi offset) {
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
         // draw shadow of position
-        Pointi mousePos = mouse->position();
+        Pointi mousePos = GameUI_LegacyPoint(mouse->position());
         Pointi mouseOffset = mouse->pickedItemOffset;
 
         // this is a correction so that the shadow is drawn in the same place as the item
@@ -1278,11 +1276,11 @@ void CharacterUI_DrawPickedItemUnderlay(Vec2i gridOffset) {
         );
         Sizei itemSize = pParty->pPickedItem.inventorySize();
 
-        render->FillRect(Recti(inventoryPos.x * 32 + gridOffset.x, inventoryPos.y * 32 + gridOffset.y, itemSize.w * 32, itemSize.h * 32), Color(96, 96, 96, 128));
+        render->FillRect(Recti(offset.x + inventoryPos.x * 32 + gridOffset.x, offset.y + inventoryPos.y * 32 + gridOffset.y, itemSize.w * 32, itemSize.h * 32), Color(96, 96, 96, 128));
     }
 }
 
-static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture, bool doZDraw) {
+static void CharacterUI_DrawItem(Pointi offset, int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture, bool doZDraw) {
     if (!item_texture)
         item_texture = assets->getIcon(item->GetIconName());
 
@@ -1307,13 +1305,13 @@ static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsI
         }
 
         // TODO(pskelton): #time check tickcount usage here
-        render->BlendTextures(x, y, item_texture, enchantment_texture, platform->tickCount() / 10, 0, 255);
+        render->BlendTextures(offset.x + x, offset.y + y, item_texture, enchantment_texture, platform->tickCount() / 10, 0, 255);
     } else if (item->IsBroken()) {
-        render->DrawQuad2D(item_texture, {x, y}, colorTable.Red);
+        render->DrawQuad2D(item_texture, offset + Pointi(x, y), colorTable.Red);
     } else if (!item->IsIdentified() && (engine->config->gameplay.ShowUndentifiedItem.value() || id)) { // TODO(captainurist): after my changes id==0 is a valid item id
-        render->DrawQuad2D(item_texture, {x, y}, colorTable.Green);
+        render->DrawQuad2D(item_texture, offset + Pointi(x, y), colorTable.Green);
     } else {
-        render->DrawQuad2D(item_texture, {x, y});
+        render->DrawQuad2D(item_texture, offset + Pointi(x, y));
     }
 
     if (doZDraw)
@@ -1321,12 +1319,12 @@ static void CharacterUI_DrawItem(int x, int y, Item *item, int id, Ptr<GraphicsI
 }
 
 //----- (0043E825) --------------------------------------------------------
-void CharacterUI_DrawPaperdollWithRingOverlay(Character *player) {
-    CharacterUI_DrawPaperdoll(player);
+void CharacterUI_DrawPaperdollWithRingOverlay(Character *player, Pointi offset, Pointi detailButton) {
+    CharacterUI_DrawPaperdoll(player, offset);
 
-    render->DrawQuad2D(ui_character_inventory_paperdoll_rings_background, {473, 0});
-    render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
-    render->DrawQuad2D(ui_exit_cancel_button_background, pCharacterScreen_DetalizBtn->rect.topLeft() - render->uiOffset()); // The button's rect already carries the block's offset.
+    render->DrawQuad2D(ui_character_inventory_paperdoll_rings_background, offset + Pointi(473, 0));
+    render->DrawQuad2D(game_ui_right_panel_frame, offset + Pointi(468, 0));
+    render->DrawQuad2D(ui_exit_cancel_button_background, detailButton);
 
     for (unsigned i = 0; i < 6; ++i) {
         InventoryEntry entry = player->inventory.entry(ringSlot(i));
@@ -1337,14 +1335,14 @@ void CharacterUI_DrawPaperdollWithRingOverlay(Character *player) {
         static constexpr int pPaperdollRingsY[6] = {0x0CA, 0x0CA, 0x0CA, 0x0FA, 0x0FA, 0x0FA};
 
         CharacterUI_DrawItem(
-            pPaperdollRingsX[i], pPaperdollRingsY[i],
+            offset, pPaperdollRingsX[i], pPaperdollRingsY[i],
             entry.get(),
             entry.index());
     }
     if (InventoryEntry entry = player->inventory.entry(ITEM_SLOT_AMULET))
-        CharacterUI_DrawItem(493, 91, entry.get(), entry.index());
+        CharacterUI_DrawItem(offset, 493, 91, entry.get(), entry.index());
     if (InventoryEntry entry = player->inventory.entry(ITEM_SLOT_GAUNTLETS))
-        CharacterUI_DrawItem(586, 88, entry.get(), entry.index());
+        CharacterUI_DrawItem(offset, 586, 88, entry.get(), entry.index());
 }
 
 //----- (0043BCA7) --------------------------------------------------------
@@ -1413,68 +1411,79 @@ void CharacterUI_LoadPaperdollTextures() {
 }
 
 void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_CreateButtons() {
-    Skill skill;
-
-    int buttons_count = 0;
-    if (dword_507CC0_activ_ch != -1) CharacterUI_ReleaseButtons();
-    dword_507CC0_activ_ch = pParty->activeCharacterIndex();
-    for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons) {
-        if (pButton->msg == UIMSG_InventoryLeftClick) {
-            savedInventoryLeftClickButtonRect = pButton->rect;
-            pButton->rect = {};
-        }
-        buttons_count++;
-    }
-    int first_rows = 0;
+    releaseSkillButtons();
+    _skillsCharacterId = pParty->activeCharacterIndex();
     Character *curr_player = &pParty->activeCharacter();
 
     int uCurrFontHeght = assets->pFontLucida->GetHeight();
-    int current_Y = 2 * uCurrFontHeght + 13;
     int width = 204;
+    auto addButton = [&](Skill skill, int x, int y) {
+        SkillButton &skillButton = _skills.emplace_back(skill, y, std::make_unique<Button>());
+        Button &button = *skillButton.button;
+        button.setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
+        button.setMessage(UIMSG_SkillUp, std::to_underlying(skill));
+        button.setSize({width, uCurrFontHeght - 3});
+        view().addChild(&button, Pointi(x, y) - LEGACY_VIEWPORT.topLeft());
+        addWidgetButton(&button);
+    };
+
+    // Rows on the left, then on the right, on the pitch of the font. The text is drawn on the same rows.
+    int first_rows = 0;
+    int current_Y = 2 * uCurrFontHeght + 13;
     for (Skill skill : allWeaponSkills()) {
         if (curr_player->getSkillValue(skill).level()) {
             current_Y += uCurrFontHeght - 3;
-            ++buttons_count;
             ++first_rows;
-            unsigned skill_id = std::to_underlying(skill);
-            pGUIWindow_CurrentMenu->CreateButton({24, current_Y}, {width, uCurrFontHeght - 3}, BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
+            addButton(skill, 24, current_Y);
         }
     }
-    if (!first_rows) current_Y += uCurrFontHeght - 3;
+    if (!first_rows)
+        current_Y += uCurrFontHeght - 3;
     current_Y += 2 * uCurrFontHeght - 6;
     for (Skill skill : allMagicSkills()) {
-        if (curr_player->getSkillValue(skill).level() /*&& buttons_count < 15*/) {
+        if (curr_player->getSkillValue(skill).level()) {
             current_Y += uCurrFontHeght - 3;
-            ++buttons_count;
-            unsigned skill_id = std::to_underlying(skill);
-            pGUIWindow_CurrentMenu->CreateButton({24, current_Y}, {width, uCurrFontHeght - 3}, BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
+            addButton(skill, 24, current_Y);
         }
     }
+
     first_rows = 0;
     current_Y = 2 * uCurrFontHeght + 13;
     for (Skill skill : allArmorSkills()) {
         if (curr_player->getSkillValue(skill).level()) {
             current_Y += uCurrFontHeght - 3;
-            ++buttons_count;
             ++first_rows;
-            unsigned skill_id = std::to_underlying(skill);
-            pGUIWindow_CurrentMenu->CreateButton({246, current_Y}, {width, uCurrFontHeght - 3}, BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
+            addButton(skill, 246, current_Y);
         }
     }
-    if (!first_rows) current_Y += uCurrFontHeght - 3;
+    if (!first_rows)
+        current_Y += uCurrFontHeght - 3;
     current_Y += 2 * uCurrFontHeght - 6;
     for (Skill skill : allMiscSkills()) {
         if (curr_player->getSkillValue(skill).level()) {
             current_Y += uCurrFontHeght - 3;
-            ++buttons_count;
-            unsigned skill_id = std::to_underlying(skill);
-            pGUIWindow_CurrentMenu->CreateButton({246, current_Y}, {width, uCurrFontHeght - 3}, BUTTON_TYPE_SKILLS, skill_id | 0x8000, UIMSG_SkillUp, skill_id);
+            addButton(skill, 246, current_Y);
         }
     }
 }
 
+void GUIWindow_CharacterRecord::releaseSkillButtons() {
+    if (_skillsCharacterId == -1)
+        return;
+    _skillsCharacterId = -1;
+
+    std::vector<Button *> keep;
+    for (Button *button : widgetButtons())
+        if (button->message() != UIMSG_SkillUp)
+            keep.push_back(button);
+    removeWidgetButtons();
+    for (Button *button : keep)
+        addWidgetButton(button);
+    _skills.clear();
+}
+
 void GUIWindow_CharacterRecord::CharacterUI_StatsTab_Draw(Character *player) {
-    render->DrawQuad2D(ui_character_stats_background, {8, 8});
+    render->DrawQuad2D(ui_character_stats_background, frameRect.topLeft() + Pointi(8, 8));
 
     auto str1 =
         fmt::format("{::}{}\f00000\r180{}: {::}{}\f00000\n\n\n",
@@ -1483,7 +1492,7 @@ void GUIWindow_CharacterRecord::CharacterUI_StatsTab_Draw(Character *player) {
                     localization->str(LSTR_SKILL_POINTS),
                     player->uSkillPoints ? ui_character_bonus_text_color.tag() : ui_character_default_text_color.tag(),
                     player->uSkillPoints);
-    GUIWindow::DrawText(assets->pFontArrus.get(), {26, 18}, colorTable.White, str1, pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {26, 18}, colorTable.White, str1, frameRect);
 
     // Left column
     auto formatLeftCol = [] (LstrId lstr, int current, int max) {
@@ -1497,53 +1506,53 @@ void GUIWindow_CharacterRecord::CharacterUI_StatsTab_Draw(Character *player) {
 
     int pY = 53;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_MIGHT, player->GetActualMight(), player->GetBaseMight()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_MIGHT, player->GetActualMight(), player->GetBaseMight()), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_INTELLECT, player->GetActualIntelligence(), player->GetBaseIntelligence()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_INTELLECT, player->GetActualIntelligence(), player->GetBaseIntelligence()), frameRect);
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_PERSONALITY, player->GetActualPersonality(), player->GetBasePersonality()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_PERSONALITY, player->GetActualPersonality(), player->GetBasePersonality()), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_ENDURANCE, player->GetActualEndurance(), player->GetBaseEndurance()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_ENDURANCE, player->GetActualEndurance(), player->GetBaseEndurance()), frameRect);
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_ACCURACY, player->GetActualAccuracy(), player->GetBaseAccuracy()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_ACCURACY, player->GetActualAccuracy(), player->GetBaseAccuracy()), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_SPEED, player->GetActualSpeed(), player->GetBaseSpeed()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_SPEED, player->GetActualSpeed(), player->GetBaseSpeed()), frameRect);
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_LUCK, player->GetActualLuck(), player->GetBaseLuck()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_LUCK, player->GetActualLuck(), player->GetBaseLuck()), frameRect);
 
     pY += 2 * assets->pFontArrus->GetHeight() + 5;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_HIT_POINTS, player->health, player->GetMaxHealth()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_HIT_POINTS, player->health, player->GetMaxHealth()), frameRect);
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_SPELL_POINTS, player->mana, player->GetMaxMana()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_SPELL_POINTS, player->mana, player->GetMaxMana()), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {26, pY}, colorTable.White,
-                                     formatLeftCol(LSTR_ARMOR_CLASS, player->GetActualAC(), player->GetBaseAC()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatLeftCol(LSTR_ARMOR_CLASS, player->GetActualAC(), player->GetBaseAC()), frameRect);
     pY += 2 * assets->pFontArrus->GetHeight() - 2;
     auto str12 =
         fmt::format("{}: {::}{}\n",
                      localization->str(LSTR_CONDITION),
                      GetConditionDrawColor(player->GetMajorConditionIdx()).tag(),
                      localization->characterConditionName(player->GetMajorConditionIdx()));
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {26, pY}, colorTable.White, str12, 226, 0);
+    DrawTextInRect(assets->pFontArrus.get(), {26, pY}, colorTable.White, str12, 226, 0);
 
     pY += assets->pFontArrus->GetHeight() + -1;
     std::string spellName = localization->str(LSTR_NONE);
     if (player->uQuickSpell != SPELL_NONE)
         spellName = pSpellStats->pInfos[player->uQuickSpell].pShortName;
     auto str13 = fmt::format("{}: {}", localization->str(LSTR_QUICK_SPELL), spellName);
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {26, pY}, colorTable.White, str13, 226, 0);
+    DrawTextInRect(assets->pFontArrus.get(), {26, pY}, colorTable.White, str13, 226, 0);
 
     // Right column
     auto formatRightCol = [] (LstrId lstr, int current, int max, bool immune = false) {
@@ -1559,32 +1568,32 @@ void GUIWindow_CharacterRecord::CharacterUI_StatsTab_Draw(Character *player) {
 
     pY = 50;
     GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     formatRightCol(LSTR_AGE, player->GetActualAge(), player->GetBaseAge()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatRightCol(LSTR_AGE, player->GetActualAge(), player->GetBaseAge()), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     formatRightCol(LSTR_LEVEL, player->GetActualLevel(), player->GetBaseLevel()), pGUIWindow_CurrentMenu->frameRect);
+                                     formatRightCol(LSTR_LEVEL, player->GetActualLevel(), player->GetBaseLevel()), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
     auto str16 =
         fmt::format("{}\r180{::}{}\f00000\n\n",
                     localization->str(player->experience <= 9999999 ? LSTR_EXPERIENCE : LSTR_EXP),
                     player->GetExperienceDisplayColor().tag(), player->experience);
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, str16, pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, str16, frameRect);
 
     pY += 2 * assets->pFontArrus->GetHeight();
     GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     fmt::format("{}\t100{:+}\n", localization->str(LSTR_ATTACK), player->GetActualAttack(false)), pGUIWindow_CurrentMenu->frameRect);
+                                     fmt::format("{}\t100{:+}\n", localization->str(LSTR_ATTACK), player->GetActualAttack(false)), frameRect);
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     fmt::format("{}\t100 {}\n", localization->str(LSTR_DAMAGE), player->GetMeleeDamageString()), pGUIWindow_CurrentMenu->frameRect);
+                                     fmt::format("{}\t100 {}\n", localization->str(LSTR_DAMAGE), player->GetMeleeDamageString()), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     fmt::format("{}\t100{:+}\n", localization->str(LSTR_SHOOT), player->GetRangedAttack()), pGUIWindow_CurrentMenu->frameRect);
+                                     fmt::format("{}\t100{:+}\n", localization->str(LSTR_SHOOT), player->GetRangedAttack()), frameRect);
     pY += assets->pFontArrus->GetHeight() - 2;
     GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White,
-                                     fmt::format("{}\t100 {}\n\n", localization->str(LSTR_DAMAGE), player->GetRangedDamageString()), pGUIWindow_CurrentMenu->frameRect);
+                                     fmt::format("{}\t100 {}\n\n", localization->str(LSTR_DAMAGE), player->GetRangedDamageString()), frameRect);
 
     auto formatResistance = [&] (LstrId lstr, DamageType damageType) {
         Attribute resistance = *resistanceForDamageType(damageType);
@@ -1592,22 +1601,22 @@ void GUIWindow_CharacterRecord::CharacterUI_StatsTab_Draw(Character *player) {
     };
 
     pY += 2 * assets->pFontArrus->GetHeight() - 4;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_FIRE, DAMAGE_FIRE), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_FIRE, DAMAGE_FIRE), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_AIR, DAMAGE_AIR), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_AIR, DAMAGE_AIR), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_WATER, DAMAGE_WATER), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_WATER, DAMAGE_WATER), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_EARTH, DAMAGE_EARTH), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_EARTH, DAMAGE_EARTH), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_MIND, DAMAGE_MIND), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_MIND, DAMAGE_MIND), frameRect);
 
     pY += assets->pFontArrus->GetHeight() - 2;
-    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_BODY, DAMAGE_BODY), pGUIWindow_CurrentMenu->frameRect);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {266, pY}, colorTable.White, formatResistance(LSTR_BODY, DAMAGE_BODY), frameRect);
 }
 
 void GUIWindow_CharacterRecord::fillAwardsData() {
@@ -2063,19 +2072,5 @@ void OnPaperdollLeftClick() {
     }
 }
 
-void CharacterUI_ReleaseButtons() {
-    if (dword_507CC0_activ_ch != -1) {
-        dword_507CC0_activ_ch = -1;
-        std::vector<GUIButton*> to_delete;
-        for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons)
-            if (pButton->uData & 0x8000)
-                to_delete.push_back(pButton);
-        for (GUIButton *pButton : to_delete)
-            pButton->Release();
-        for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons)
-            if (pButton->msg == UIMSG_InventoryLeftClick)
-                pButton->rect = savedInventoryLeftClickButtonRect;
-    }
-}
 
 bool ringscreenactive() { return bRingsShownInCharScreen; }

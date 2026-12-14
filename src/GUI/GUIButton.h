@@ -53,12 +53,7 @@ extern GUIButton *pBtn_YES;
 
 
 extern GUIButton *pCharacterScreen_ExitBtn;
-extern GUIButton *pCharacterScreen_AwardsBtn;
-extern GUIButton *pCharacterScreen_InventoryBtn;
-extern GUIButton *pCharacterScreen_SkillsBtn;
-extern GUIButton *pCharacterScreen_StatsBtn;
 extern GUIButton *pCharacterScreen_DollBtn;
-extern GUIButton *pCharacterScreen_DetalizBtn;
 
 
 
@@ -70,9 +65,6 @@ extern GUIButton *pMMT_MainMenu_BtnContinue;
 extern GUIButton *pMMT_MainMenu_BtnExit;
 
 
-extern GUIButton *pBtn_Up;
-extern GUIButton *pBtn_Down;
-extern GUIButton *pBtn_Scroll;
 
 
 

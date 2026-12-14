@@ -289,7 +289,10 @@ class WindowManager {
 
 extern WindowManager windowManager;
 
-void draw_leather();
+/**
+ * @param offset                        Of the leather from its vanilla place.
+ */
+void draw_leather(Pointi offset);
 
 // main menu ui
 void MainMenuUI_LoadFontsAndSomeStuff();
@@ -369,11 +372,30 @@ void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin);
 [[nodiscard]] std::string GameUI_FundsText();
 
 // character ui
-void CharacterUI_InventoryTab_Draw(Character *player, bool a2);
-void CharacterUI_DrawPaperdoll(Character *player);
-void CharacterUI_DrawPaperdollWithRingOverlay(Character *player);
-void CharacterUI_ReleaseButtons();
-void CharacterUI_DrawPickedItemUnderlay(Vec2i offset);
+/**
+ * @param player                        Character whose inventory it is.
+ * @param a2                            Whether the strip of the inventory that's under the four buttons is covered.
+ * @param offset                        Of the inventory from its vanilla place.
+ */
+void CharacterUI_InventoryTab_Draw(Character *player, bool a2, Pointi offset);
+/**
+ * Draws the paperdoll and fills `equipmentHitMap` in vanilla coordinates.
+ *
+ * @param player                        Character whose paperdoll it is.
+ * @param offset                        Of the paperdoll from its vanilla place.
+ */
+void CharacterUI_DrawPaperdoll(Character *player, Pointi offset);
+/**
+ * @param player                        Character whose paperdoll it is.
+ * @param offset                        Of the paperdoll from its vanilla place.
+ * @param detailButton                  Top left corner of the button that hides the rings.
+ */
+void CharacterUI_DrawPaperdollWithRingOverlay(Character *player, Pointi offset, Pointi detailButton);
+/**
+ * @param gridOffset                    Top left corner of the grid in vanilla coordinates.
+ * @param offset                        Of the grid from its vanilla place.
+ */
+void CharacterUI_DrawPickedItemUnderlay(Vec2i gridOffset, Pointi offset);
 
 /**
  * @offset 0x417AD4

@@ -388,8 +388,8 @@ GAME_TEST(Prs, Pr3087c) {
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_C);
     game.tick(2); // The page switches on the first tick and is laid out at the start of the second.
-    EXPECT_EQ(pCharacterScreen_ExitBtn->rect.topLeft(), Pointi(539, 346));
-    game.pressAndReleaseButton(BUTTON_LEFT, pCharacterScreen_ExitBtn->rect.center());
+    EXPECT_EQ(game.guiButtonRect("CharacterScreen_Exit").topLeft(), Pointi(539, 346));
+    game.pressGuiButton("CharacterScreen_Exit");
     game.tick(2); // The pressed button shows for a frame, the window closes on the next one.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
@@ -503,6 +503,35 @@ GAME_TEST(Prs, Pr3087g) {
 
     EXPECT_EQ(xTape, tape(start.x, start.x + 500, start.x));
     EXPECT_EQ(screenTape.back(), SCREEN_GAME);
+}
+
+GAME_TEST(Prs, Pr3087h) {
+    // In the resizable interface the inventory page should keep its size in the middle of the 3D view, and its grid
+    // should take clicks where it's shown.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_LEATHER_ARMOR));
+    game.goToInventory(0);
+    test.startTaping();
+    auto columnTape = tapes.custom([] {
+        for (auto entry : pParty->pCharacters[0].inventory.entries())
+            if (entry->itemId == ITEM_LEATHER_ARMOR)
+                return entry.geometry().x;
+        return -1;
+    });
+
+    // The grid's first cell is at (174, 47), the page is at (168, 38).
+    game.pressAndReleaseButton(BUTTON_LEFT, 190, 63); // Pick up the armor.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 350, 63); // Put it down five cells to the right.
+    game.tick();
+
+    EXPECT_EQ(columnTape, tape(-1, 5));
 }
 
 GAME_TEST(Issues, Issue3157a) {

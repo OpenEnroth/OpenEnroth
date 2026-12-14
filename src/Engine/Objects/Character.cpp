@@ -53,6 +53,7 @@
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/Books/AutonotesBook.h"
 #include "GUI/UI/ItemGrid.h"
+#include "GUI/UI/UIGameScreen.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -4070,7 +4071,7 @@ void Character::OnInventoryLeftClick() {
     if (current_character_screen_window != WINDOW_CHARACTER_INVENTORY)
         return;
 
-    Pointi mousePos = mouse->position();
+    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
     Pointi mouseOffset = mouse->pickedItemOffset;
 
     Pointi inventoryPos = mapToInventoryGrid(mousePos + mouseOffset, Pointi(14, 17), &(pParty->pPickedItem));

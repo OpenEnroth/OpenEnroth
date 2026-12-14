@@ -13,7 +13,6 @@
 #include "GUI/Widgets/ComposedPicture.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/LegacyBlock.h"
 #include "GUI/Widgets/Panel.h"
 
 class GameScreenOverlay;
@@ -25,6 +24,9 @@ class GraphicsImage;
 enum class GameScreenPlace {
     GAME_SCREEN_VIEW, // In the middle of the 3D view at the panel's size, over the dimmed world.
     GAME_SCREEN_LOWER, // Over the panel with food, gold, the bookshelf and the four buttons.
+    GAME_SCREEN_COLUMN_TOP, // At the top of the right column, which then shows the paperdoll's frame instead of the minimap and the panels.
+    GAME_SCREEN_COLUMN_BOTTOM, // At the bottom of that column, where food and gold are.
+    GAME_SCREEN_VIEW_AREA, // Over the 3D view and the strips of the frame above and left of it.
 };
 using enum GameScreenPlace;
 
@@ -164,17 +166,8 @@ class GameScreenGui : public Gui {
     void drawFoodAndGold();
 
     /**
-     * @return                          Whether the screen shows the character's stats page instead of the game. The
-     *                                  page is drawn at its own size centered over the dimmed world, and the
-     *                                  paperdoll takes the right column.
-     */
-    [[nodiscard]] bool isStatsPage() const {
-        return _statsPage;
-    }
-
-    /**
-     * @return                          Whether the world shows around what covers the 3D view, the stats page or a
-     *                                  window's widget, which happens when the 3D view is larger than it.
+     * @return                          Whether the world shows around a window's panel that covers the 3D view, which
+     *                                  happens when the 3D view is larger than it.
      */
     [[nodiscard]] bool showsWorldAroundView() const;
 
@@ -187,7 +180,7 @@ class GameScreenGui : public Gui {
      *                                  gets that panel's size.
      * @param place                     Where it goes.
      */
-    void addPart(GameScreenOverlay *window, CanvasPanel *panel, GameScreenPlace place);
+    void addPart(GameScreenOverlay *window, Panel *panel, GameScreenPlace place);
 
     /**
      * Takes the panels of a window off the screen.
@@ -197,18 +190,10 @@ class GameScreenGui : public Gui {
     void removeParts(GameScreenOverlay *window);
 
     /**
-     * Runs vanilla drawing code of the stats page's sheet in its place.
-     *
-     * @param draw                      Draws the sheet in vanilla coordinates.
+     * Paints the frame of the right column over what a window drew in its column places, for a window that shows
+     * through the frame like the paperdoll.
      */
-    void drawSheet(const LegacyBlock::DrawFunction &draw) const;
-
-    /**
-     * Runs vanilla drawing code of the paperdoll in its place.
-     *
-     * @param draw                      Draws the paperdoll in vanilla coordinates.
-     */
-    void drawPaperdoll(const LegacyBlock::DrawFunction &draw);
+    void paintColumnFrame();
 
     /**
      * @param point                     Point in interface units.
@@ -271,7 +256,7 @@ class GameScreenGui : public Gui {
  private:
     struct Part {
         GameScreenOverlay *window = nullptr;
-        CanvasPanel *panel = nullptr;
+        Panel *panel = nullptr;
         GameScreenPlace place = GAME_SCREEN_VIEW;
     };
 
@@ -304,8 +289,13 @@ class GameScreenGui : public Gui {
     [[nodiscard]] GameScreenOverlay *topOverlay() const;
 
     [[nodiscard]] bool coversView() const;
+    [[nodiscard]] bool coversColumn() const;
 
-    void drawStatsPage();
+    /**
+     * @param place                     A place of the right column.
+     * @return                          The panel a window has there, or null.
+     */
+    [[nodiscard]] const Panel *partAt(GameScreenPlace place) const;
 
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
     [[nodiscard]] RgbaImage composeRightColumn(Sizei size) const;
@@ -314,7 +304,7 @@ class GameScreenGui : public Gui {
  private:
     GUIWindow *_primaryWindow = nullptr;
     int _courses = 0; // Extra courses of stones in the minimap frame, 55 units each.
-    bool _statsPage = false;
+    bool _columnCovered = false;
     GraphicsImage *_skin = nullptr; // Right panel image the frame art was composed from.
     std::unique_ptr<GraphicsImage> _minimapFrame;
     std::unordered_map<GUIButton *, PlacedButton> _buttons;
@@ -322,7 +312,7 @@ class GameScreenGui : public Gui {
 
     GridLayout _bandGrid;
     GridLayout _rightGrid;
-    GridLayout _viewGrid; // Centers the stats page and windows' widgets in the 3D view.
+    GridLayout _viewGrid; // Centers windows' panels in the 3D view.
     ComposedPicture _topStrip;
     ComposedPicture _leftStrip;
     ComposedPicture _band;
@@ -352,10 +342,6 @@ class GameScreenGui : public Gui {
     HudPanel _bandPanel; // Status bar text and the four characters.
     Label _status;
     std::array<CharacterSlot, 4> _characters = {CharacterSlot(0), CharacterSlot(1), CharacterSlot(2), CharacterSlot(3)};
-
-    LegacyBlock _sheet; // The stats page, centered over the 3D view.
-    LegacyBlock _paperdoll; // The paperdoll in the right column.
-    LegacyBlock _paperdollBottom; // Food and gold under the paperdoll.
 };
 
 /**
@@ -371,6 +357,9 @@ using enum CharacterInput;
  * Window over the game screen whose widgets are in the game screen's tree, on panels that it owns. It paints them when
  * it's updated, in its place among the windows. While it's the topmost such window, the game screen's own controls
  * don't take the mouse, like under vanilla's windows, which cover the whole screen.
+ *
+ * The window's `frameRect` is the vanilla 640x480 screen placed so that the view panel is where vanilla has the 3D
+ * view, so text that vanilla code draws in the frame lands on the panel.
  */
 class GameScreenOverlay : public GUIWindow {
  public:
@@ -398,23 +387,46 @@ class GameScreenOverlay : public GUIWindow {
      *                                  with the first call. The window gives it a background or a size, and children.
      *                                  It takes every click on it.
      */
-    [[nodiscard]] CanvasPanel &view();
+    CanvasPanel &view();
 
     /**
      * @return                          Panel over the one with food, gold, the bookshelf and the four buttons, at
      *                                  its size and with points of its art. It goes on the screen with the first
      *                                  call, and only its children take the mouse.
      */
-    [[nodiscard]] CanvasPanel &lower();
+    CanvasPanel &lower();
+
+    /**
+     * @return                          Panel at the top of the right column, 172 by 352 units, which goes on the
+     *                                  screen with the first call. Only its children take the mouse.
+     */
+    CanvasPanel &columnTop();
+
+    /**
+     * @return                          Panel at the bottom of the right column, 172 by 128 units, which goes on the
+     *                                  screen with the first call. Only its children take the mouse.
+     */
+    CanvasPanel &columnBottom();
+
+    /**
+     * @return                          Panel over the 3D view and the strips of the frame above and left of it, with
+     *                                  a grid of one cell that fills it. It goes on the screen with the first call,
+     *                                  which has to come before the call to `view()`, so that the view panel is over
+     *                                  it. Only its children take the mouse.
+     */
+    GridPanel &viewArea();
 
  private:
-    [[nodiscard]] CanvasPanel &part(CanvasPanel *panel, GameScreenPlace place);
+    void addPart(Panel *panel, GameScreenPlace place);
 
  private:
     CharacterInput _characters = CHARACTERS_INACTIVE;
     CanvasPanel _view;
     CanvasPanel _lower;
-    std::vector<CanvasPanel *> _parts; // The panels on the screen, in the order they are painted.
+    CanvasPanel _columnTop;
+    CanvasPanel _columnBottom;
+    GridPanel _viewArea;
+    std::vector<Panel *> _parts; // The panels on the screen, in the order they are painted.
 };
 
 /**

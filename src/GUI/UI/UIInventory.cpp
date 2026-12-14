@@ -17,8 +17,8 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(Pointi position, Si
 }
 
 void GUIWindow_Inventory_CastSpell::Update() {
-    draw_leather();
-    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true);
-    CharacterUI_DrawPaperdoll(&pParty->activeCharacter());
+    draw_leather({0, 0});
+    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true, {0, 0});
+    CharacterUI_DrawPaperdoll(&pParty->activeCharacter(), {0, 0});
     render->DrawQuad2D(dialogue_ui_x_x_u, pBtn_ExitCancel->rect.topLeft());
 }

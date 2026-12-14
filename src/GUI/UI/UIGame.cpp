@@ -879,6 +879,13 @@ void GameUI_WritePointedObjectStatusString() {
         }
     }
 
+    if (current_screen_type != SCREEN_GAME) {
+        Pointi legacyMouse = GameUI_LegacyPoint(mousePos); // The vanilla code below works in vanilla coordinates.
+        pX = legacyMouse.x;
+        pY = legacyMouse.y;
+        renDims = LEGACY_UI_SIZE;
+    }
+
     auto shouldMirror = [&](GUIWindow *pWindow) -> bool {
         if (pWindow->eWindowType != WINDOW_DIALOGUE)
             return true;

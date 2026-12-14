@@ -26,6 +26,7 @@
 #include "Engine/Tables/ChestTable.h"
 
 #include "GUI/UI/UIChest.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/ItemGrid.h"
 
@@ -141,7 +142,7 @@ bool Chest::open(int uChestID, Pid objectPid) {
 bool Chest::ChestUI_WritePointedObjectStatusString() {
     Chest *chest = &vChests[pGUIWindow_CurrentChest->chestId()];
 
-    Pointi mousePos = mouse->position();
+    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
     // TODO(captainurist): need to use mouse->pickedItemOffset here?
     Pointi inventoryPos = mapToInventoryGrid(mousePos, chestTable[chest->chestTypeId].inventoryOffset);
 
@@ -221,7 +222,7 @@ void Chest::OnChestLeftClick() {
     int uChestID = pGUIWindow_CurrentChest->chestId();
     Chest *chest = &vChests[uChestID];
 
-    Pointi mousePos = mouse->position();
+    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
     Pointi inventoryPos = mapToInventoryGrid(mousePos + mouse->pickedItemOffset, chestTable[chest->chestTypeId].inventoryOffset, &pParty->pPickedItem);
 
     if (pParty->pPickedItem.itemId != ITEM_NULL) {  // item held

@@ -1,9 +1,11 @@
 #include "UIGameScreen.h"
 
 #include <algorithm>
+#include <cassert>
 #include <array>
 #include <initializer_list>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -216,10 +218,6 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _foodHint({78, 18}, GameUI_FoodText),
     _goldHint({78, 18}, GameUI_FundsText),
     _bandPanel({0, 352, 468, 128}) {
-    _sheet.setLegacyRect({8, 8, 460, 344});
-    _paperdoll.setLegacyRect({468, 0, 172, 352});
-    _paperdollBottom.setLegacyRect({468, 352, 172, 128});
-
     _topStrip.setComposer([](Sizei size) { return mirrorTile(game_ui_topframe->rgba(), size); });
     _topStrip.box().setMinSize({468, 8});
     _topStrip.box().setMaxSize({MAX_LAYOUT_SIZE, 8});
@@ -317,18 +315,15 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _bandGrid.setColumn(0, {.stretch = 1});
     _bandGrid.setColumn(2, {.stretch = 1});
 
-    // The minimap at the top, the bookshelf at the bottom, a plaque between the info panel and the bookshelf.
-    // On the stats page the paperdoll takes the top and the food and gold the bottom, with courses between them.
+    // The minimap at the top, the bookshelf at the bottom, a plaque between the info panel and the bookshelf. Windows
+    // that cover the column put their panels in rows 2 and 5, with courses between them.
     _rightGrid.addChild(&_rightColumn.box(), 0, 0, 6, 1);
     _rightGrid.addChild(&_minimap.layoutBox(), 0, 0);
     _rightGrid.addChild(&_info.layoutBox(), 1, 0);
-    _rightGrid.addChild(&_paperdoll.box(), 2, 0);
     _rightGrid.setRow(3, {.stretch = 1});
     _rightGrid.addChild(&_lower.layoutBox(), 4, 0);
-    _rightGrid.addChild(&_paperdollBottom.box(), 5, 0);
 
-    // The stats page and windows' widgets keep their size and stay in the middle of the 3D view.
-    _viewGrid.addChild(&_sheet.box(), 1, 1);
+    // Windows' panels keep their size and stay in the middle of the 3D view.
     _viewGrid.setRow(0, {.stretch = 1});
     _viewGrid.setRow(2, {.stretch = 1});
     _viewGrid.setColumn(0, {.stretch = 1});
@@ -344,14 +339,10 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     root().setColumn(1, {.stretch = 1});
     root().setRow(1, {.stretch = 1});
 
-    // The right column isn't painted with the others, on the stats page it goes over the paperdoll.
+    // The right column isn't painted with the others, a window can show through it.
     for (Widget *widget : std::initializer_list<Widget *>{&_topStrip, &_leftStrip, &_band, &_viewport, &_viewportIcons,
-                                                         &_minimap, &_info, &_lower, &_bandPanel, &_sheet, &_paperdoll,
-                                                         &_paperdollBottom})
+                                                         &_minimap, &_info, &_lower, &_bandPanel})
         addWidget(widget);
-
-    for (LegacyBlock *block : {&_sheet, &_paperdoll, &_paperdollBottom})
-        block->setVisible(false);
 }
 
 GameScreenGui::~GameScreenGui() = default;
@@ -372,14 +363,12 @@ void GameScreenGui::prepareLayout(Sizei size) {
         widget->setEnabled(!overlay);
     _bandPanel.setEnabled(!overlay || overlay->characterInput() == CHARACTERS_ACTIVE);
 
-    bool statsPage = current_screen_type == SCREEN_CHARACTERS;
-    if (statsPage != _statsPage) {
-        _statsPage = statsPage;
+    bool columnCovered = coversColumn();
+    if (columnCovered != _columnCovered) {
+        _columnCovered = columnCovered;
         _rightColumn.recompose();
         for (Widget *panel : std::initializer_list<Widget *>{&_minimap, &_info, &_lower})
-            panel->setVisible(!statsPage);
-        for (LegacyBlock *block : {&_sheet, &_paperdoll, &_paperdollBottom})
-            block->setVisible(statsPage);
+            panel->setVisible(!columnCovered);
     }
 
     float scale = render->uiTransform().scale;
@@ -402,12 +391,16 @@ std::vector<GameScreenGui::LegacyRegion> GameScreenGui::legacyRegions() const {
     for (const HudPanel *panel : {&_minimap, &_info, &_lower, &_bandPanel})
         if (panel->isVisible())
             result.push_back({panel->legacyRect(), panel});
-    for (const LegacyBlock *block : {&_sheet, &_paperdoll, &_paperdollBottom})
-        if (block->isVisible())
-            result.push_back({block->legacyRect(), block});
-    for (const Part &part : _parts)
-        if (part.place == GAME_SCREEN_VIEW && part.panel->isVisible())
+    for (const Part &part : _parts) {
+        if (!part.panel->isVisible())
+            continue;
+        if (part.place == GAME_SCREEN_VIEW)
             result.push_back({Recti(LEGACY_VIEWPORT.topLeft(), part.panel->rect().size()), part.panel});
+        if (part.place == GAME_SCREEN_COLUMN_TOP)
+            result.push_back({Recti(468, 0, 172, 352), part.panel});
+        if (part.place == GAME_SCREEN_COLUMN_BOTTOM)
+            result.push_back({Recti(468, 352, 172, 128), part.panel});
+    }
     return result;
 }
 
@@ -419,6 +412,10 @@ Pointi GameScreenGui::regionOffset(Pointi legacyPoint) const {
 }
 
 void GameScreenGui::finishLayout() {
+    for (const Part &part : _parts)
+        if (part.place == GAME_SCREEN_VIEW)
+            part.window->frameRect = Recti(part.panel->rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE);
+
     // Buttons of the windows over the game screen, like the stats page's, follow the part of the screen they are in.
     std::unordered_map<GUIButton *, PlacedButton> buttons;
     for (GUIWindow *window : lWindowList) {
@@ -443,6 +440,8 @@ void GameScreenGui::finishLayout() {
 
 void GameScreenGui::unplace() {
     Gui::unplace();
+    for (const Part &part : _parts)
+        part.window->frameRect = Recti(Pointi(0, 0), LEGACY_UI_SIZE);
     for (GUIWindow *window : lWindowList) {
         for (GUIButton *button : window->vButtons) {
             auto it = _buttons.find(button);
@@ -466,17 +465,41 @@ GameScreenOverlay *GameScreenGui::topOverlay() const {
 }
 
 bool GameScreenGui::coversView() const {
-    return _statsPage || std::ranges::any_of(_parts, [](const Part &part) { return part.place == GAME_SCREEN_VIEW; });
+    return std::ranges::any_of(_parts, [](const Part &part) { return part.place == GAME_SCREEN_VIEW; });
 }
 
-void GameScreenGui::addPart(GameScreenOverlay *window, CanvasPanel *panel, GameScreenPlace place) {
+bool GameScreenGui::coversColumn() const {
+    return std::ranges::any_of(_parts, [](const Part &part) {
+        return part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_BOTTOM;
+    });
+}
+
+const Panel *GameScreenGui::partAt(GameScreenPlace place) const {
+    for (const Part &part : std::views::reverse(_parts))
+        if (part.place == place)
+            return part.panel;
+    return nullptr;
+}
+
+void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenPlace place) {
     switch (place) {
     case GAME_SCREEN_VIEW:
         _viewGrid.addChild(&panel->layoutBox(), 1, 1);
         break;
     case GAME_SCREEN_LOWER:
-        panel->setSize(_lower.legacyRect().size());
+        static_cast<CanvasPanel *>(panel)->setSize(_lower.legacyRect().size());
         _lower.canvas().addChild(&panel->layoutBox(), {0, 0});
+        break;
+    case GAME_SCREEN_COLUMN_TOP:
+        static_cast<CanvasPanel *>(panel)->setSize({172, 352});
+        _rightGrid.addChild(&panel->layoutBox(), 2, 0);
+        break;
+    case GAME_SCREEN_COLUMN_BOTTOM:
+        static_cast<CanvasPanel *>(panel)->setSize({172, 128});
+        _rightGrid.addChild(&panel->layoutBox(), 5, 0);
+        break;
+    case GAME_SCREEN_VIEW_AREA:
+        root().addChild(&panel->layoutBox(), 0, 0, 2, 2);
         break;
     }
     addOverlay(panel);
@@ -534,48 +557,38 @@ void GameScreenGui::draw() {
     _status.setColor(uGameUIFontMain, uGameUIFontShadow);
     _npcRight.setPressedImage(ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
 
-    if (!_statsPage)
+    if (!_columnCovered)
         _rightColumn.paint();
     paint();
-
-    if (_statsPage) {
-        drawStatsPage();
-        return;
-    }
 
     if (coversView())
         render->FillRect(_viewport.rect(), Color(0, 0, 0, 166)); // The world behind the window, dimmed.
 
-    if (_44100D_should_alter_right_panel())
+    if (_columnCovered) {
+        if (!pMovie_Track)
+            GameUI_DrawTorchlightAndWizardEye(partAt(GAME_SCREEN_COLUMN_TOP)->rect().topLeft());
+    } else if (_44100D_should_alter_right_panel()) {
         render->DrawQuad2D(game_ui_right_panel_frame, _rightColumn.rect().topLeft()); // Houses and dialogues put their own panel over the column.
+    }
 }
 
 bool GameScreenGui::showsWorldAroundView() const {
     return coversView() && _viewport.rect().size() != VIEW_OPENING_SIZE;
 }
 
-void GameScreenGui::drawStatsPage() {
-    render->FillRect(_viewport.rect(), Color(0, 0, 0, 166)); // The world behind the page, dimmed.
-    if (pMovie_Track)
-        return;
-    _paperdoll.withOffset([] { GameUI_DrawTorchlightAndWizardEye({468, 0}); });
-}
 
 void GameScreenGui::drawFoodAndGold() {
-    if (_statsPage) {
-        _paperdollBottom.withOffset([] { GameUI_DrawFoodAndGold({468, 0}); });
+    if (_columnCovered) {
+        if (const Panel *bottom = partAt(GAME_SCREEN_COLUMN_BOTTOM))
+            GameUI_DrawFoodAndGold(bottom->rect().topLeft() - Pointi(0, 352));
     } else if (_44100D_should_alter_right_panel()) {
         GameUI_DrawFoodAndGold(_rightColumn.rect().topLeft());
     }
 }
 
-void GameScreenGui::drawSheet(const LegacyBlock::DrawFunction &draw) const {
-    _sheet.withOffset(draw);
-}
 
-void GameScreenGui::drawPaperdoll(const LegacyBlock::DrawFunction &draw) {
-    _paperdoll.withOffset(draw);
-    _rightColumn.paint(); // The paperdoll frame over the paperdoll, its window is transparent.
+void GameScreenGui::paintColumnFrame() {
+    _rightColumn.paint();
 }
 
 RgbaImage GameScreenGui::composeBand(Sizei size) const {
@@ -615,7 +628,7 @@ RgbaImage GameScreenGui::composeBand(Sizei size) const {
 }
 
 RgbaImage GameScreenGui::composeRightColumn(Sizei size) const {
-    if (_statsPage) {
+    if (_columnCovered) {
         // The paperdoll frame, grown by the plain courses of stones under the paperdoll.
         RgbaImageView frame = game_ui_right_panel_frame->rgba();
         RgbaImage result = RgbaImage::solid(Color(), size);
@@ -659,27 +672,49 @@ Gui *GameScreenOverlay::gui() {
 }
 
 void GameScreenOverlay::Update() {
-    for (CanvasPanel *part : _parts)
+    for (Panel *part : _parts)
         if (part->isVisible())
             part->paint();
 }
 
 CanvasPanel &GameScreenOverlay::view() {
     _view.setAbsorbsInput(true);
-    return part(&_view, GAME_SCREEN_VIEW);
+    addPart(&_view, GAME_SCREEN_VIEW);
+    return _view;
 }
 
 CanvasPanel &GameScreenOverlay::lower() {
     _lower.setMouseTransparent(true);
-    return part(&_lower, GAME_SCREEN_LOWER);
+    addPart(&_lower, GAME_SCREEN_LOWER);
+    return _lower;
 }
 
-CanvasPanel &GameScreenOverlay::part(CanvasPanel *panel, GameScreenPlace place) {
+CanvasPanel &GameScreenOverlay::columnTop() {
+    _columnTop.setMouseTransparent(true);
+    addPart(&_columnTop, GAME_SCREEN_COLUMN_TOP);
+    return _columnTop;
+}
+
+CanvasPanel &GameScreenOverlay::columnBottom() {
+    _columnBottom.setMouseTransparent(true);
+    addPart(&_columnBottom, GAME_SCREEN_COLUMN_BOTTOM);
+    return _columnBottom;
+}
+
+GridPanel &GameScreenOverlay::viewArea() {
+    assert(!std::ranges::contains(_parts, &_view));
+    _viewArea.setMouseTransparent(true);
+    _viewArea.grid().setRow(0, {.stretch = 1});
+    _viewArea.grid().setColumn(0, {.stretch = 1});
+    addPart(&_viewArea, GAME_SCREEN_VIEW_AREA);
+    return _viewArea;
+}
+
+void GameScreenOverlay::addPart(Panel *panel, GameScreenPlace place) {
     if (!std::ranges::contains(_parts, panel)) {
         gameScreen()->addPart(this, panel, place);
         _parts.push_back(panel);
     }
-    return *panel;
 }
 
 GUIWindow_GameUi::GUIWindow_GameUi() : GUIWindow(WINDOW_GAME_UI, {0, 0}, render->GetRenderDimensions()) {}

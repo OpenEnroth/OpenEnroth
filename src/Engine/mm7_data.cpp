@@ -2254,7 +2254,6 @@ int KeyboardPageNum;
 //int dword_506F1C;
 Color uGameUIFontShadow;
 Color uGameUIFontMain;
-int dword_507CC0_activ_ch = -1;
 bool OpenedTelekinesis;
 int enchantingActiveCharacter = -1;
 int uSpriteID_Spell11;

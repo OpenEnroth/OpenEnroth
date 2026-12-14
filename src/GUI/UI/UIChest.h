@@ -1,11 +1,16 @@
 #pragma once
 
-#include "GUI/GUIWindow.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
 
-class GUIWindow_Chest : public GUIWindow {
+/**
+ * A chest over the 3D view, or the active character's inventory next to it, with the exit button over the four buttons
+ * of the right column.
+ */
+class GUIWindow_Chest : public GameScreenOverlay {
  public:
     explicit GUIWindow_Chest(int chestId);
-    virtual ~GUIWindow_Chest() {}
+    virtual ~GUIWindow_Chest() override;
 
     virtual void Update() override;
 
@@ -15,4 +20,6 @@ class GUIWindow_Chest : public GUIWindow {
 
  private:
     int _chestId = 0;
+    Button _items;
+    Button _exit;
 };

@@ -915,7 +915,7 @@ void GUIWindow_House::houseDialogManager() {
     render->DrawQuad2D(game_ui_evtnpc, {pNPCPortraits_x[0][0] - 4, pNPCPortraits_y[0][0] - 4});
     render->DrawQuad2D(houseNpcs[currentHouseNpc].icon, {pNPCPortraits_x[0][0], pNPCPortraits_y[0][0]});
     if (current_screen_type == SCREEN_SHOP_INVENTORY) {
-        CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true);
+        CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true, {0, 0});
         render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
         return;
     }

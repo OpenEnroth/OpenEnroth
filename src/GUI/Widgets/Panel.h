@@ -25,7 +25,7 @@ class Panel : public Widget {
     }
 
     /**
-     * Takes a child out of the panel, without destroying it.
+     * Takes a child out of the panel and its layout, without destroying it.
      *
      * @param child                     One of `children()`.
      */

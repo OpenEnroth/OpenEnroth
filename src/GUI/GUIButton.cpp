@@ -14,12 +14,7 @@ GUIButton *pBtn_YES;
 
 
 GUIButton *pCharacterScreen_ExitBtn;
-GUIButton *pCharacterScreen_AwardsBtn;
-GUIButton *pCharacterScreen_InventoryBtn;
-GUIButton *pCharacterScreen_SkillsBtn;
-GUIButton *pCharacterScreen_StatsBtn;
 GUIButton *pCharacterScreen_DollBtn;
-GUIButton *pCharacterScreen_DetalizBtn;
 
 
 GUIButton *pMMT_MainMenu_BtnMM6;
@@ -28,9 +23,6 @@ GUIButton *pMMT_MainMenu_BtnMM8;
 GUIButton *pMMT_MainMenu_BtnContinue;
 GUIButton *pMMT_MainMenu_BtnExit;
 
-GUIButton *pBtn_Up;
-GUIButton *pBtn_Down;
-GUIButton *pBtn_Scroll;
 
 
 

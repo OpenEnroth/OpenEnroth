@@ -6,7 +6,6 @@ set(GUI_WIDGETS_SOURCES
         FrameArt.cpp
         Gui.cpp
         Label.cpp
-        LegacyBlock.cpp
         Panel.cpp
         Picture.cpp
         Slider.cpp
@@ -18,7 +17,6 @@ set(GUI_WIDGETS_HEADERS
         FrameArt.h
         Gui.h
         Label.h
-        LegacyBlock.h
         Panel.h
         Picture.h
         Slider.h
