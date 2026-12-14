@@ -435,7 +435,7 @@ void OutdoorLocation::Load(std::string_view filename, int days_played, int respa
 
     OutdoorLocation_MM7 location;
     deserialize(lod::decodeMaybeCompressed(pGames_LOD->read(odm_filename)), &location); // read throws.
-    reconstruct(location, this);
+    reconstruct(location, this, tags::context<std::string_view>(odm_filename));
 
     // ****************.ddm file*********************//
 
