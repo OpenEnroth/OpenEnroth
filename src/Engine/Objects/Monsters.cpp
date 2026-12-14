@@ -405,7 +405,7 @@ void MonsterStats::Initialize(const Blob &monsters) {
         info.specialAbilityType = MONSTER_SPECIAL_ABILITY_NONE;
         info.specialAbilityDamageDiceBonus = 0;
         std::vector<TsvCell> props = splitCell(cell, " ,");
-        if (props.empty() || props.size() >= 10)
+        if (props.empty() || props.size() >= 10) // TODO(captainurist): throw through the cell when "Shot" or "Explode" has no value, props[1] is read unchecked.
             return;
 
         if (ascii::noCaseEquals(props[0], "shot")) {
