@@ -91,7 +91,7 @@ void spawnMonsters(int encounterIndex, MonsterTier tier, int countOverride, Vec3
 
     AIDirection direction;
     Actor::GetDirectionInfo(pos, pParty->pos + Vec3f(0, 0, pParty->eyeLevel), &direction);
-    for (int i = oldNumActors; i < pActors.size(); ++i) { // TODO(captainurist): Misses the removed slots that AllocateActor reuses at the actor limit.
+    for (int i = oldNumActors; i < pActors.size(); ++i) { // TODO(captainurist): Monsters that AllocateActor puts into removed slots at the actor limit don't get the yaw or the name.
         pActors[i].yawAngle = direction.uYawAngle;
         pActors[i].uniqueNameIndex = uniqueNameIndex;
     }
@@ -380,7 +380,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             const auto &summon = ir.data.monster_descr;
             int countOverride = summon.count > 0 ? summon.count : -1;
             spawnMonsters(summon.encounterIndex - 1, summon.tier, countOverride, Vec3f(summon.x, summon.y, summon.z),
-                          summon.group, summon.name_id); // TODO(captainurist): Check in the evt parser, a name_id outside MonsterStats::uniqueNames is read out of bounds.
+                          summon.group, summon.uniqueNameIndex);
             break;
         }
         case EVENT_CastSpell:

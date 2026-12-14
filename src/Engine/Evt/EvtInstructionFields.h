@@ -130,7 +130,7 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u32, "Y", &data.monster_descr.y);
         fld(u32, "Z", &data.monster_descr.z);
         fld(u32, "NPCGroup", &data.monster_descr.group);
-        fld(u32, "unk", &data.monster_descr.name_id);
+        fld(u32, "unk", &data.monster_descr.uniqueNameIndex); // TODO(captainurist): Unchecked, an index outside `MonsterStats::uniqueNames` is read out of bounds.
         return true;
     case EVENT_CastSpell:
         fld(u8, "Spell", &data.spell_descr.spell_id);

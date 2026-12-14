@@ -881,7 +881,6 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     assert(isMapIndoor(mapid));
 
     unsigned int respawn_interval;  // ebx@1
-    MapData *mapData;              // edi@9
     bool v28;                       // zf@81
     bool alertStatus;                        // [sp+404h] [bp-10h]@1
     bool indoor_was_respawned = true;                      // [sp+40Ch] [bp-8h]@1
@@ -898,7 +897,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     pParty->_delayedReactionTimer = 0_ticks;
 
     mapFilename = pMapTable->pInfos[mapid].fileName;
-    mapData = &pMapTable->pInfos[mapid];
+    const MapData &mapData = pMapTable->pInfos[mapid];
     respawn_interval = pMapTable->pInfos[mapid].respawnIntervalDays;
     alertStatus = GetAlertStatus();
 
@@ -914,9 +913,9 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     if (indoor_was_respawned) {
         for (const SpawnPoint &spawn : pIndoor->pSpawnPoints) {
             if (spawn.type == OBJECT_Actor) {
-                SpawnEncounter(*mapData, spawn);
+                SpawnEncounter(mapData, spawn);
             } else {
-                SpawnRandomTreasure(*mapData, spawn);
+                SpawnRandomTreasure(mapData, spawn);
             }
         }
         RespawnGlobalDecorations();
@@ -1643,7 +1642,7 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
             for (BSPModel &model : pOutdoor->pBModels) {
                 dist_y = enc_spawn_point.position.y - model.boundingCenter.y;
                 dist_x = enc_spawn_point.position.x - model.boundingCenter.x;
-                if (Vec2i(dist_x, dist_y).length() < model.boundingRadius + 256) { // Vanilla MM7 also keeps only a spot near a model.
+                if (Vec2i(dist_x, dist_y).length() < model.boundingRadius + 256) { // TODO(captainurist): Outdoors, rest encounters spawn only near a model, is this a bug? Vanilla MM7 does the same.
                     nearModel = true;
                     break;
                 }
@@ -1670,7 +1669,7 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
                 indoor_floor_level = BLV_GetFloorLevel(enc_spawn_point.position, mon_sectorID);
                 enc_spawn_point.position.z = indoor_floor_level;
                 if (indoor_floor_level != -30000 && std::abs(indoor_floor_level - pParty->pos.z) <= 1024)
-                    break;
+                    break; // Spawn point is okay.
             }
         }
         failed_point = loop_cnt == 100;

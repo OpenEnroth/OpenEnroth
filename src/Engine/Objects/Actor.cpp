@@ -4177,6 +4177,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
     int index = spawn.monsterIndex - 1;
     if (index < 0 || index >= 12)
         return;
+
     const MapEncounter &encounter = mapData.encounters[index % 3];
     MonsterTier fixedTier = static_cast<MonsterTier>(index / 3);
     int monsterCount = 1;
@@ -4209,6 +4210,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
         MonsterTier tier = fixedTier;
         if (tier == MONSTER_TIER_INVALID)
             tier = rollMonsterTier(encounter.difficulty);
+
         MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
 
         pMonster->hp = pMonsterStats->infos[monsterId].hp;

@@ -1598,7 +1598,9 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
         dst->monsterIndex = src.treasureLevelOrMonsterIndex;
     } else {
         assert(dst->type == OBJECT_Sprite);
-        dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex); // TODO(captainurist): A bad level asserts or overreads in RemapTreasureLevel, or wraps into 1 to 7.
+        // TODO(captainurist): Unchecked. The cast keeps the low 8 bits, so 257 to 263 become 1 to 7. Then
+        // RemapTreasureLevel asserts on 0 and below, and reads past its table from 8 up.
+        dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
         dst->monsterIndex = 0;
     }
 

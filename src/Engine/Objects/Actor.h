@@ -296,7 +296,7 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
 /**
  * @offset 0x44F57C
  *
- * Spawns a spawn point's encounter. Spawns nothing unless `GetAlertStatus()` matches `spawn.spawnsOnAlert`.
+ * Spawns nothing when `GetAlertStatus()` doesn't match `spawn.spawnsOnAlert`.
  *
  * @param mapData                       Map whose encounters the spawn point refers to.
  * @param spawn                         Actor spawn point.

@@ -106,7 +106,7 @@ class EvtInstruction {
             int y;
             int z;
             int group;
-            int name_id; // Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
+            int uniqueNameIndex; // Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
         } monster_descr;
         struct {
             bool is_yearly;
