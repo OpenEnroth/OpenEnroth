@@ -181,7 +181,7 @@ static std::string_view timerFunction(const EvtInstruction &ir) {
  *                                      that, which that decompiler leaves out.
  */
 static std::string timerArguments(const EvtInstruction &ir) {
-    const auto &timer = ir.data.timer_descr; // A `Duration` drops the seconds of a daily timer at 0:00:01, these fields keep them.
+    const auto &timer = ir.data.timer_descr; // A `Duration` can't hold a game second exactly, it reads 0:00:01 back as 0:00:00.
 
     switch (ir.timerSchedule().type) {
     case EVT_TIMER_INTERVAL:

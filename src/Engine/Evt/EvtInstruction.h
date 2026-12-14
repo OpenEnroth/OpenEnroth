@@ -19,11 +19,11 @@
 class InputStream;
 
 /**
- * When a timer fires.
+ * When a timer fires. `EvtTimerType` says what `duration` is for each type.
  */
 struct EvtTimerSchedule {
     EvtTimerType type = EVT_TIMER_INTERVAL;
-    Duration duration; // The period of an interval timer, the time of day of a daily one, nothing for the rest.
+    Duration duration;
 };
 
 class EvtInstruction {
