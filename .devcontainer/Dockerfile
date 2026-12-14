@@ -195,8 +195,6 @@ RUN wget -qO /tmp/zsh-in-docker.sh "https://github.com/deluan/zsh-in-docker/rele
   sh /tmp/zsh-in-docker.sh \
   -p git \
   -p fzf \
-  -a "source /usr/share/doc/fzf/examples/key-bindings.zsh" \
-  -a "source /usr/share/doc/fzf/examples/completion.zsh" \
   -a "export PROMPT_COMMAND='history -a' && export HISTFILE=/commandhistory/.bash_history" \
   -x && \
   rm /tmp/zsh-in-docker.sh
