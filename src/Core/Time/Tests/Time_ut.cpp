@@ -1,0 +1,77 @@
+#include "Testing/Unit/UnitTest.h"
+
+#include "Core/Time/Time.h"
+
+UNIT_TEST(Time, GameStart) {
+    // A new game should start at 9am on the first day of 1168.
+    CivilTime civil = gameStartingTime.toCivilTime();
+    EXPECT_EQ(civil.year, 1168);
+    EXPECT_EQ(civil.month, 1);
+    EXPECT_EQ(civil.week, 1);
+    EXPECT_EQ(civil.day, 1);
+    EXPECT_EQ(civil.dayOfWeek, 1);
+    EXPECT_EQ(civil.hour, 9);
+    EXPECT_EQ(civil.hourAmPm, 9);
+    EXPECT_FALSE(civil.isPm);
+    EXPECT_EQ(civil.minute, 0);
+    EXPECT_EQ(civil.second, 0);
+}
+
+UNIT_TEST(Time, AmPm) {
+    // Noon should be 12pm, and the afternoon hours should count from 1pm.
+    struct Case {
+        int hour;
+        int hourAmPm;
+        bool isPm;
+    };
+    for (const Case &c : {Case{0, 0, false}, Case{11, 11, false}, Case{12, 12, true}, Case{13, 1, true}, Case{23, 11, true}}) {
+        CivilTime civil = Time::fromHours(c.hour).toCivilTime();
+        EXPECT_EQ(civil.hour, c.hour) << c.hour;
+        EXPECT_EQ(civil.hourAmPm, c.hourAmPm) << c.hour;
+        EXPECT_EQ(civil.isPm, c.isPm) << c.hour;
+    }
+}
+
+UNIT_TEST(Time, Calendar) {
+    // Days should roll into seven-day weeks, four-week months and twelve-month years.
+    CivilTime secondWeek = Time::fromDays(7).toCivilTime();
+    EXPECT_EQ(secondWeek.week, 2);
+    EXPECT_EQ(secondWeek.day, 8);
+    EXPECT_EQ(secondWeek.dayOfWeek, 1);
+
+    CivilTime secondMonth = Time::fromDays(28).toCivilTime();
+    EXPECT_EQ(secondMonth.month, 2);
+    EXPECT_EQ(secondMonth.week, 1);
+    EXPECT_EQ(secondMonth.day, 1);
+
+    CivilTime secondYear = Time::fromYears(1).toCivilTime();
+    EXPECT_EQ(secondYear.year, 1169);
+    EXPECT_EQ(secondYear.month, 1);
+    EXPECT_EQ(secondYear.day, 1);
+}
+
+UNIT_TEST(Time, Arithmetic) {
+    // Adding a duration to a time and subtracting the two times should give the duration back.
+    Time later = gameStartingTime + Duration::fromHours(2);
+    EXPECT_EQ(later - gameStartingTime, Duration::fromHours(2));
+    EXPECT_EQ(later - Duration::fromHours(2), gameStartingTime);
+    EXPECT_GT(later, gameStartingTime);
+
+    Time time = gameStartingTime;
+    time += Duration::fromDays(3);
+    time -= Duration::fromDays(1);
+    EXPECT_EQ(time, gameStartingTime + Duration::fromDays(2));
+}
+
+UNIT_TEST(Time, DurationSinceSilence) {
+    // The calendar should start at the Silence, and converting a time to a duration since it should round-trip.
+    EXPECT_EQ(gameStartingTime.toDurationSinceSilence().years(), 1168);
+    EXPECT_EQ(Time::fromDurationSinceSilence(gameStartingTime.toDurationSinceSilence()), gameStartingTime);
+}
+
+UNIT_TEST(Time, Validity) {
+    // A default-constructed time should be invalid, and any time after the start of the calendar valid.
+    EXPECT_FALSE(Time());
+    EXPECT_TRUE(Time::fromTicks(1));
+    EXPECT_TRUE(gameStartingTime);
+}

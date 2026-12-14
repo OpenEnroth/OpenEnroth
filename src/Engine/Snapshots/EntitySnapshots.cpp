@@ -336,7 +336,7 @@ void snapshot(const Timer &src, Timer_MM7 *dst) {
     dst->pauseTime = 0;
     dst->turnBasedTime = 0;
     dst->timeElapsed = src._dt.ticks();
-    dst->dtFixpoint = src._dt.realtimeMillisecondsFloat() * 65536.0f;
+    dst->dtFixpoint = src._dt.realtimeSecondsFloat() * 65536.0f;
     dst->totalGameTimeElapsed = src._time.ticks();
 }
 

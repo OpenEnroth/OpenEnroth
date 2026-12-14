@@ -61,7 +61,7 @@ class Duration {
 
     [[nodiscard]] constexpr int64_t realtimeSeconds() const { return ticks() / TICKS_PER_REALTIME_SECOND; }
     [[nodiscard]] constexpr int64_t realtimeMilliseconds() const { return ticks() * 1000 / TICKS_PER_REALTIME_SECOND; }
-    [[nodiscard]] constexpr float realtimeMillisecondsFloat() const { return ticks() / static_cast<float>(TICKS_PER_REALTIME_SECOND); }
+    [[nodiscard]] constexpr float realtimeSecondsFloat() const { return ticks() / static_cast<float>(TICKS_PER_REALTIME_SECOND); }
 
     // Unlike with RandomEngine::randomInSegment, two-arg functions below generate a duration in [lo, hi) open interval,
     // not in [lo, hi] segment.
@@ -91,8 +91,6 @@ class Duration {
         result.seconds = seconds() % 60;
         return result;
     }
-
-    // TODO(captainurist): #time add unit tests.
 
     [[nodiscard]] constexpr Duration roundedUp(Duration period) const {
         assert(period.ticks() > 0);

@@ -297,7 +297,7 @@ void GUIWindow_PartyCreation::Update() {
     // move sky
     render->BeginScene2D();
     render->DrawQuad2D(main_menu_background, {0, 0});
-    int sky_slider_anim_timer = static_cast<int>(std::fmod(animTimer->time().realtimeMillisecondsFloat() * 640.0 / 20, 640.0));
+    int sky_slider_anim_timer = static_cast<int>(std::fmod(animTimer->time().realtimeSecondsFloat() * 640.0 / 20, 640.0));
     render->DrawQuad2D(ui_partycreation_sky_scroller, {sky_slider_anim_timer, 2});
     render->DrawQuad2D(ui_partycreation_sky_scroller, {sky_slider_anim_timer - 640, 2});
     render->DrawQuad2D(ui_partycreation_top, {0, 0});
