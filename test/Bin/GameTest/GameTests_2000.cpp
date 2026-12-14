@@ -51,6 +51,13 @@ static void readScroll(EngineController &game, int characterIndex, ItemId scroll
     game.pressGuiButton(fmt::format("Game_Character{}", characterIndex + 1), BUTTON_RIGHT);
 }
 
+static void teachParalyze(Character &character) {
+    // Expert light magic, so Paralyze lasts three minutes.
+    character.setSkillValue(SKILL_LIGHT, CombinedSkillValue(1, MASTERY_EXPERT));
+    character.bHaveSpell[SPELL_LIGHT_PARALYZE] = true;
+    character.mana = 1000;
+}
+
 static int prepareForRoundEndingCast(EngineController &game, TestController &test) {
     // Turn-based mode with a titan in the turn queue, and the knight's last turn of the round coming up.
     prepareForArmageddonTest(game, test);
@@ -144,10 +151,7 @@ GAME_TEST(Issues, Issue2003b) {
     sorcerer.setSkillValue(SKILL_DARK, CombinedSkillValue(10, MASTERY_GRANDMASTER));
     sorcerer.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
     sorcerer.mana = 1000;
-    Character &cleric = pParty->pCharacters[1];
-    cleric.setSkillValue(SKILL_LIGHT, CombinedSkillValue(1, MASTERY_EXPERT)); // Paralyze lasts three minutes.
-    cleric.bHaveSpell[SPELL_LIGHT_PARALYZE] = true;
-    cleric.mana = 1000;
+    teachParalyze(pParty->pCharacters[1]);
     // Too far away for full AI and the turn queue. Up in the air, where the hills don't hide it.
     int angelId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 1600), MONSTER_ANGEL_A, SPAWN_DUMMY)->id;
 
@@ -343,6 +347,24 @@ GAME_TEST(Issues, Issue2003j) {
     ASSERT_EQ(turnBasedTape, tape(true)); // Never left turn-based mode.
     EXPECT_EQ(queuedTape, tape(false)); // The angel was never in the turn queue...
     EXPECT_EQ(stateTape, tape(Standing, InPain, Standing)); // ...armageddon put it in pain rather than throwing it, since it flies, and it got over it.
+}
+
+GAME_TEST(Issues, Issue2003k) {
+    // A monster that armageddon threw stood up in mid-air when the Paralyze spell hit it, and fell standing.
+    prepareForArmageddonTest(game, test, {{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_CLERIC, RACE_HUMAN}});
+    teachParalyze(pParty->pCharacters[1]);
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 3000, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Far enough to stay on screen in the air.
+
+    auto paralyzedStateTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState); });
+    auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(60); // Armageddon's push is over, the titan is still flying up.
+    game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, titanId);
+    game.tick(139); // The titan comes down.
+
+    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Pursuing), std::pair(false, Thrown), std::pair(true, Thrown), // Paralyzed in the air...
+                                       std::pair(true, InPain))); // ...landed in its pain pose...
+    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...and never stood up on the way down.
 }
 
 GAME_TEST(Issues, Issue2017) {
