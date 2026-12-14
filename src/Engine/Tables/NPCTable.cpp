@@ -11,8 +11,10 @@
 #include "Engine/Resources/ResourceManager.h"
 #include "Engine/Random/Random.h"
 
+#include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
+#include "Utility/String/Encoding.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Split.h"
 #include "Utility/String/Transformations.h"
@@ -280,14 +282,29 @@ void NPCStats::InitializeAdditionalNPCs(NPCData *pNPCDataBuff, MonsterId npc_uid
     pNPCDataBuff->dialogue_6_evt_id = 0;
 }
 
+/**
+ * @param c                             Character to fold.
+ * @return                              `c` lowercased if it's an ASCII, Latin-1 or Cyrillic capital, `c` otherwise.
+ */
+static char32_t foldCase(char32_t c) {
+    if ((c >= U'A' && c <= U'Z') || (c >= U'À' && c <= U'Þ' && c != U'×') || (c >= U'А' && c <= U'Я'))
+        return c + 0x20;
+    if (c >= U'Ѐ' && c <= U'Џ')
+        return c + 0x50;
+    return c;
+}
+
 //----- (00495366) --------------------------------------------------------
-const std::string &NPCStats::sub_495366_MispronounceName(char firstLetter, Sex gender) {
+const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, Sex gender) {
+    char32_t firstLetter = txt::firstUtf8Character(name);
+    if (firstLetter == U'\uFFFD')
+        MM_WARNING("Can't match \"{}\" to NPC names by its first letter, the letter can't be decoded", name);
     int pickedName;
 
     // TODO(captainurist): Caching in kinda wrong? Revisit when working on #mm6.
     //                     See "O Ho! %13! Er, %13. I think. Whatever..."
 
-    if (firstLetter == dword_AE336C_LastMispronouncedNameFirstLetter) {
+    if (static_cast<int>(firstLetter) == dword_AE336C_LastMispronouncedNameFirstLetter) {
         pickedName = dword_AE3370_LastMispronouncedNameResult;
     } else {
         dword_AE336C_LastMispronouncedNameFirstLetter = firstLetter;
@@ -295,7 +312,7 @@ const std::string &NPCStats::sub_495366_MispronounceName(char firstLetter, Sex g
 
         std::vector<int> matches;
         for (int i = 0; i < static_cast<int>(names.size()); ++i)
-            if (tolower(names[i][0]) == tolower(firstLetter))
+            if (!names[i].empty() && foldCase(txt::firstUtf8Character(names[i])) == foldCase(firstLetter))
                 matches.push_back(i);
 
         if (!matches.empty()) {

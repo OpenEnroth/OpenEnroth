@@ -6,8 +6,8 @@
 #include "Engine/Graphics/AtlasLayout.h"
 
 #include "Library/Color/Color.h"
+#include "Library/Font/Font.h"
 #include "Library/Geometry/Point.h"
-#include "Library/LodFormats/LodFont.h"
 
 class GraphicsImage;
 
@@ -28,6 +28,11 @@ class GUIFont {
     GUIFont();
     ~GUIFont();
 
+    /**
+     * @param pFontFile                 Name of a font in `icons.lod`. Its glyphs are taken to be in the game data's
+     *                                  encoding.
+     * @return                          Loaded font.
+     */
     static std::unique_ptr<GUIFont> LoadFont(std::string_view pFontFile);
 
     void CreateFontTex();
@@ -49,14 +54,6 @@ class GUIFont {
      *                                  break as it essentially starts a new table column.
      */
     int GetLineWidth(std::string_view str);
-
-    /**
-     * @param str                       Text to check. Should be a single line without tabs or right-justify.
-     * @param maxWidth                  Width of the window that the text should fit into.
-     * @param resultWidth               Width of the substring (in pixels) that fits into maxWidth.
-     * @return                          Length of substring that fits into maxWidth.
-     */
-    int GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int &resultWidth);
 
     /**
      * @param str                       Text to check.
@@ -102,11 +99,31 @@ class GUIFont {
     int GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view text_str, int width, int x);
 
  private:
-    std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
+    int GetLineWidth(std::u32string_view str);
+
+    /**
+     * @param str                       Text to check. Should be a single line without tabs or right-justify.
+     * @param maxWidth                  Width of the window that the text should fit into.
+     * @param[out] resultWidth          Width of the substring (in pixels) that fits into maxWidth.
+     * @return                          Number of characters that fit into maxWidth.
+     */
+    int GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth);
+
+    std::u32string WrapText(std::u32string_view chars, int width, int uX, bool return_on_carriage = false);
+    void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string_view text, int maxY,
+                  Color shadowColor);
+
+    std::u32string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
     void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
 
+    /**
+     * @param c                         Character to look up.
+     * @return                          Glyph index for the character, or for '?' if the font doesn't have it.
+     */
+    int glyphIndex(char32_t c) const;
+
  private:
-    LodFont _font;
+    Font _font;
     AtlasLayout _layout;
     std::unique_ptr<GraphicsImage> _texture;
 };
