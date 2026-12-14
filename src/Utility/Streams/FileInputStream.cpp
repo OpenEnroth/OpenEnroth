@@ -73,17 +73,17 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
     } else if (data) {
         // Large read: direct fread.
         return readFile(data, size);
-    } else if (this->size() != static_cast<size_t>(-1)) {
-        // Large skip in a sized file: seek.
-        // TODO(captainurist): the size is from when the file was opened, so in a file that grew since then this stops at
-        // the old end, and in one that shrank it reports bytes that are no longer there.
-        size_t bytesToSkip = std::min(size, this->size() > position() ? this->size() - position() : 0);
-        if (bytesToSkip > 0 && fseeko(_file, bytesToSkip, SEEK_CUR) != 0)
-            Exception::throwFromErrno(displayPath());
-        return bytesToSkip;
     } else {
-        // Large skip in a file with no size: read and drop, there's no end to seek to.
+        // Large skip: seek over what the size says is there, then read and drop the rest, as a seek can't tell how
+        // much of it the file holds.
+        // TODO(captainurist): the size can be larger than what the file holds, as with a file that shrank since it
+        // was opened or one in /sys, and then the seek reports bytes that aren't there.
         size_t bytesSkipped = 0;
+        if (this->size() != static_cast<size_t>(-1) && this->size() > position()) {
+            bytesSkipped = std::min(size, this->size() - position());
+            if (fseeko(_file, bytesSkipped, SEEK_CUR) != 0)
+                Exception::throwFromErrno(displayPath());
+        }
         while (bytesSkipped < size) {
             size_t chunkSize = std::min(size - bytesSkipped, _bufSize);
             size_t bytesRead = readFile(_buf.get(), chunkSize);

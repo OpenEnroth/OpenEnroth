@@ -11,6 +11,9 @@
 
 /**
  * Input stream that reads from a file.
+ *
+ * A directory fails to open. Devices, pipes and files that report a size of 0, like those in /proc, open as unsized
+ * streams.
  */
 class FileInputStream : public InputStream {
     using base_type = InputStream;
