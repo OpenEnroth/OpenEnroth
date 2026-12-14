@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <set>
 #include <string>
 #include <tuple>
@@ -12,9 +13,12 @@
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Viewport.h"
+#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Objects/SpriteObject.h"
 
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -271,4 +275,25 @@ GAME_TEST(Issues, Issue3073b) {
 
     EXPECT_EQ(hammerhandsTape, tape({true, true, true, true}, {false, false, false, false}));
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+GAME_TEST(Prs, Pr3137) {
+    // The game aborted when the items dropped in front of the party took the last free slot in the billboard list.
+    auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
+    auto itemsTape = tapes.custom([] {
+        return static_cast<int>(std::ranges::count_if(pSpriteObjects, [](const SpriteObject &sprite) {
+            return sprite.uObjectDescID != 0 && sprite.containing_item.itemId == ITEM_CRUDE_LONGSWORD;
+        }));
+    });
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, pParty->pos, 90); // On the pier, facing the village.
+    test.startTaping();
+    for (int i = 0; i < 600; i++) {
+        pParty->setHoldingItem(Item(ITEM_CRUDE_LONGSWORD));
+        game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center()); // A click on the far village drops the held item.
+        game.tick();
+    }
+
+    EXPECT_EQ(itemsTape.back(), 600);
+    EXPECT_EQ(billboardsTape.back(), 500); // The list is full, the items that don't fit aren't drawn.
 }

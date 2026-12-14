@@ -61,7 +61,7 @@ void BaseRenderer::SortBillboards() {
 void BaseRenderer::DrawSpriteObjects() {
     for (unsigned int i = 0; i < pSpriteObjects.size(); ++i) {
         // exit if we are at max sprites
-        if (::uNumBillboardsToDraw >= 500) {
+        if (::uNumBillboardsToDraw >= std::ssize(pBillboardRenderList)) {
             MM_WARNING("Billboards Full");
             break;
         }
@@ -141,7 +141,7 @@ void BaseRenderer::PrepareDecorationsRenderList_ODM() {
     BillboardFlags v38;                // [sp+88h] [bp-1Ch]@9
 
     for (unsigned int i = 0; i < pLevelDecorations.size(); ++i) {
-        if (::uNumBillboardsToDraw >= 500) {
+        if (::uNumBillboardsToDraw >= std::ssize(pBillboardRenderList)) {
             MM_WARNING("Billboards Full");
             return;
         }
@@ -328,12 +328,11 @@ void BaseRenderer::TransformBillboard(const RenderBillboard *pBillboard, int par
 }
 
 bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette, const Vec3f& pos, const Vec2f& scale, BillboardFlags flags, Pid id, int sector) {
+    // TODO(pskelton): replace the assert with a warning and return false
     assert(sprite != nullptr);
 
-    if (::uNumBillboardsToDraw >= std::ssize(pBillboardRenderList)) {
-        MM_WARNING("Billboards Full");
+    if (::uNumBillboardsToDraw >= std::ssize(pBillboardRenderList))
         return false;
-    }
 
     Vec3f viewspace;
     if (pCamera3D->ViewClip(pos, &viewspace)) {

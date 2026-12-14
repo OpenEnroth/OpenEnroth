@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <algorithm>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -660,7 +661,7 @@ void OutdoorLocation::PrepareActorsDrawList() {
         if (pActors[i].aiState == Removed || pActors[i].aiState == Disabled)
             continue;
 
-        if (uNumBillboardsToDraw >= 500) return;
+        if (uNumBillboardsToDraw >= std::ssize(pBillboardRenderList)) return;
 
         // view culling
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
