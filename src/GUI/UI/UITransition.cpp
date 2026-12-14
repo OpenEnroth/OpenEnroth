@@ -137,7 +137,7 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
     if (transitionHouse != HOUSE_INVALID || getSpecialTransferMessageIndex(locationName)) {
         // TODO(Nik-RE-dev): if message is special then no video when entering indoor?
         if (!getSpecialTransferMessageIndex(locationName))
-            pMediaPlayer->OpenHouseMovie(pAnimatedRooms[houseTable[transitionHouse].uAnimationID].video_name, 1);
+            pMediaPlayer->OpenHouseMovie(pAnimatedRooms[houseTable[transitionHouse].uAnimationID].video_name);
 
         std::string destMap = std::string(locationName);
         if (locationName[0] == '0')
