@@ -184,6 +184,20 @@ UNIT_TEST(FileInputStream, LargeSkipAfterFileGrows) {
     EXPECT_EQ(in.readAll(), data.substr(70));
 }
 
+UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinks) {
+    // A large skip should stop at the end of a file that was truncated after the stream was opened.
+    Path tmpfile = Path("tmp_largeskip_shrinks_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = alphabetTestData(100);
+    FileOutputStream(tmpfile).write(data);
+
+    FileInputStream in(tmpfile, 4);
+    FileOutputStream(tmpfile).write(data.substr(0, 10));
+    EXPECT_EQ(in.skip(50), 10u);
+    EXPECT_EQ(in.position(), 10u);
+    EXPECT_EQ(in.readAll(), "");
+}
+
 UNIT_TEST(FileInputStream, OpenDirectory) {
     // Opening a directory should fail.
 #ifdef _WINDOWS

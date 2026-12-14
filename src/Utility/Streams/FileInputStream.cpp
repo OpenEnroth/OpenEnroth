@@ -12,10 +12,6 @@
 #include "Utility/Memory/FileDeleter.h"
 #include "Utility/System/Fs.h"
 
-#ifdef _WINDOWS
-#   define fseeko _fseeki64
-#endif
-
 FileInputStream::FileInputStream(PathView path, size_t bufferSize) {
     open(path, bufferSize);
 }
@@ -74,17 +70,10 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         // Large read: direct fread.
         return readFile(data, size);
     } else {
-        // Large skip: seek over what the size says is there, then read and drop the rest.
+        // Large skip: read and drop, so that it goes exactly as far as a read would.
+        // TODO(captainurist): seek in a regular file instead of reading through it.
         size_t bytesSkipped = 0;
-        // TODO(captainurist): stop the seek at the end of what the file holds. A file that shrank since it was opened,
-        // a sysfs attribute, or a file renamed over the path after fopen can report a larger size, and then the skip
-        // counts bytes that aren't there.
-        if (this->size() != static_cast<size_t>(-1) && this->size() > position()) {
-            bytesSkipped = std::min(size, this->size() - position());
-            if (fseeko(_file, bytesSkipped, SEEK_CUR) != 0)
-                Exception::throwFromErrno(displayPath());
-        }
-        while (bytesSkipped < size) { // A seek past the end of a file succeeds, so only a read finds where it ends.
+        while (bytesSkipped < size) {
             size_t chunkSize = std::min(size - bytesSkipped, _bufSize);
             size_t bytesRead = readFile(_buf.get(), chunkSize);
             bytesSkipped += bytesRead;
