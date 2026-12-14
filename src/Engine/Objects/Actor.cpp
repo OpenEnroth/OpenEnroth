@@ -3797,6 +3797,11 @@ void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
     }
 }
 
+static void markNearbyIfDetected(Actor &actor) {
+    if (!actor.ActorNearby() && Detect_Between_Objects(Pid(OBJECT_Actor, actor.id), Pid(OBJECT_Character, 0)))
+        actor.attributes |= ACTOR_NEARBY; // Shown on the minimap from now on.
+}
+
 //----- (004014E6) --------------------------------------------------------
 void Actor::MakeActorAIList_ODM() {
     std::vector<std::pair<int, int>> activeActorsDistances; // pair<id, distance>
@@ -3807,6 +3812,8 @@ void Actor::MakeActorAIList_ODM() {
         actor.ResetFullAiState();
         if (!actor.isUnimpaired()) {
             actor.ResetActive();
+            if (actor.CanBeDamaged()) // Paralyzed.
+                markNearbyIfDetected(actor);
             continue;
         }
 
@@ -3829,6 +3836,7 @@ void Actor::MakeActorAIList_ODM() {
             }
             if (!actor.CanAct()) {
                 actor.ResetActive();
+                markNearbyIfDetected(actor);
                 continue; // Thrown by armageddon, keeps the party on alert but gets no AI until it lands.
             }
             actor.attributes |= ACTOR_ACTIVE;
@@ -3865,6 +3873,8 @@ int Actor::MakeActorAIList_BLV() {
         actor.ResetFullAiState();
         if (!actor.CanAct()) {
             actor.ResetActive();
+            if (actor.CanBeDamaged()) // Paralyzed.
+                markNearbyIfDetected(actor);
             continue;
         }
 

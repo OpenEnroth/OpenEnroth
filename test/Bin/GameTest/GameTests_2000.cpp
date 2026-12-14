@@ -367,6 +367,22 @@ GAME_TEST(Issues, Issue2003k) {
     EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...and never stood up on the way down.
 }
 
+GAME_TEST(Issues, Issue2003m) {
+    // A monster that armageddon threw should show on the minimap once the party comes close, even before it lands.
+    prepareForArmageddonTest(game, test);
+    for (int i = 0; i < 30; i++) // The nearest monsters get full AI, which shows them on the minimap, and these keep the titan out of it.
+        game.spawnMonster(pParty->pos + Vec3f(0, -800, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 5300, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Just beyond the range the party notices monsters at.
+
+    auto minimapTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, actor.ActorNearby()); });
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.pressKey(PlatformKey::KEY_UP); // Walk toward the titan while it's in the air.
+    game.tick(12);
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    EXPECT_EQ(minimapTape, tape(std::pair(Standing, false), std::pair(Thrown, false), std::pair(Thrown, true))); // Shown on the minimap while still in the air.
+}
+
 GAME_TEST(Issues, Issue2017) {
     // Bats move through closed doors in Barrow XII
     test.playTraceFromTestData("issue_2017.mm7", "issue_2017.json");
