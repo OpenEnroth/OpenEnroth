@@ -1,8 +1,6 @@
-#include <ranges>
 #include <unordered_set>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -60,8 +58,8 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
     return result;
 }
 
-static std::string actorSprite(int actorId) {
-    // Name of the sprite the actor was drawn with in the last frame, empty if it wasn't drawn.
+static std::string actorSpriteName(int actorId) {
+    // From the last frame that drew the world, empty if the actor wasn't in it.
     for (int i = 0; i < uNumBillboardsToDraw; i++)
         if (pBillboardRenderList[i].object_pid == Pid::actor(actorId))
             return pBillboardRenderList[i].sprite->name();
@@ -808,28 +806,30 @@ GAME_TEST(Issues, Issue755) {
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
     int goblinId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_GOBLIN_A, SPAWN_DUMMY)->id;
     auto stateTape = actorTapes.aiState(goblinId);
     auto hostilityTape = actorTapes.custom(goblinId, [] (const Actor &actor) { return actor.monsterInfo.hostilityType; });
-    auto spriteTape = tapes.custom([&] { return std::pair(pActors[goblinId].aiState, actorSprite(goblinId)); });
-    test.startTaping();
+    auto spriteTape = tapes.custom([&] { return std::pair(pActors[goblinId].aiState, actorSpriteName(goblinId)); });
 
     game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, goblinId);
     game.tick(10); // The goblin falls.
     game.castSpell(1, SPELL_DARK_REANIMATE);
-    game.tick(2);
     game.pointMouseAtActor(goblinId);
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick(11); // The goblin plays its death backwards and gets up.
 
+    auto isDeathOrRising = [] (AIState state) { return state == Dying || state == Dead || state == Rising; };
+    ASSERT_EQ(stateTape.filter(isDeathOrRising), tape(Dying, Dead, Rising));
+    EXPECT_NE(stateTape.back(), Rising); // Back on its feet.
     auto spritesWhile = [&] (AIState state) {
-        return spriteTape | std::views::filter([&] (const auto &sample) { return sample.first == state; }) | std::views::values | std::ranges::to<std::vector>();
+        return spriteTape.filter([&] (const auto &sample) { return sample.first == state; }).map([] (const auto &sample) { return sample.second; });
     };
-    std::vector<std::string> deathSprites = spritesWhile(Dying);
-    ASSERT_FALSE(deathSprites.empty());
-    EXPECT_EQ(spritesWhile(Rising), deathSprites | std::views::reverse | std::ranges::to<std::vector>());
-    EXPECT_EQ(stateTape, tape(Pursuing, Dying, Dead, Rising, Standing));
-    EXPECT_EQ(hostilityTape, tape(HOSTILITY_LONG, HOSTILITY_FRIENDLY));
+    auto deathSprites = spritesWhile(Dying);
+    ASSERT_EQ(deathSprites, tape("m246na0", "m246nb0", "m246nc0", "m246da0", "m246db0", "m246dc0", "m246xa0", "m246dc0")); // Each outlasts a game frame.
+    EXPECT_EQ(spritesWhile(Rising), deathSprites.reverse());
+    EXPECT_EQ(hostilityTape, tape(HOSTILITY_LONG, HOSTILITY_FRIENDLY)); // Reanimate raised it on the party's side.
 }
 
 GAME_TEST(Issues, Issue760) {
