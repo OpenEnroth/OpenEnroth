@@ -1715,7 +1715,7 @@ static void loadAndPrepareODMInternal(MapId mapid) {
         for (const SpawnPoint &spawn : pOutdoor->pSpawnPoints) {
             if (spawn.type == OBJECT_Actor) {
                 SpawnEncounter(mapData, spawn);
-            } else {
+            } else if (spawn.type == OBJECT_Sprite) {
                 SpawnRandomTreasure(mapData, spawn);
             }
         }

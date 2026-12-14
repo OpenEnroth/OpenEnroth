@@ -84,7 +84,8 @@ void spawnMonsters(int encounterIndex, MonsterTier tier, int countOverride, Vec3
     spawn.position = pos;
     spawn.group = group;
     spawn.type = OBJECT_Actor;
-    spawn.monsterIndex = 1 + encounterIndex + 3 * std::to_underlying(tier); // TODO(captainurist): Unchecked, a bad encounter or tier spawns another encounter or tier, or nothing.
+    spawn.encounterIndex = encounterIndex;
+    spawn.fixedMonsterTier = tier;
 
     int oldNumActors = pActors.size();
     SpawnEncounter(pMapTable->pInfos[engine->_currentLoadedMapId], spawn, countOverride);
@@ -378,6 +379,18 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             break;
         case EVENT_SummonMonsters: {
             const auto &summon = ir.data.monster_descr;
+            if (summon.encounter < 1 || summon.encounter > 3) { // TODO(captainurist): Move to the evt parser.
+                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has encounter {}, expected 1 to 3", ir.step,
+                         _context.eventId, summon.encounter);
+                break;
+            }
+
+            if (summon.tier > MONSTER_TIER_LAST) { // TODO(captainurist): Move to the evt parser once it verifies enum ranges.
+                MM_ERROR("Skipping step {} of evt event {}, SummonMonsters has level {}, expected 0 to 3", ir.step,
+                         _context.eventId, std::to_underlying(summon.tier));
+                break;
+            }
+
             int countOverride = summon.count > 0 ? summon.count : -1;
             spawnMonsters(summon.encounter - 1, summon.tier, countOverride, Vec3f(summon.x, summon.y, summon.z),
                           summon.group, summon.uniqueNameIndex);

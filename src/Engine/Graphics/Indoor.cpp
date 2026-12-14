@@ -910,7 +910,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
         for (const SpawnPoint &spawn : pIndoor->pSpawnPoints) {
             if (spawn.type == OBJECT_Actor) {
                 SpawnEncounter(mapData, spawn);
-            } else {
+            } else if (spawn.type == OBJECT_Sprite) {
                 SpawnRandomTreasure(mapData, spawn);
             }
         }
@@ -1612,7 +1612,7 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
 
     SpawnPoint enc_spawn_point;
     enc_spawn_point.type = OBJECT_Actor;
-    enc_spawn_point.monsterIndex = encounterIndex + 1;
+    enc_spawn_point.encounterIndex = encounterIndex;
 
     // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act, not counting
     // `MONSTER_TYPE_PEASANT_DWARF_FEMALE_C`, `MONSTER_TYPE_PEASANT_DWARF_MALE_A` and

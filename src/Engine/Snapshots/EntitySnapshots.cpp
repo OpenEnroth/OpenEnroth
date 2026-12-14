@@ -1595,13 +1595,25 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
 
     if (dst->type == OBJECT_Actor) {
         dst->treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
-        dst->monsterIndex = src.treasureLevelOrMonsterIndex; // TODO(captainurist): Unchecked, an index outside 1 to 12 silently spawns nothing.
-    } else {
-        assert(dst->type == OBJECT_Sprite);
+
+        // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
+        int monsterIndex = src.treasureLevelOrMonsterIndex;
+        if (monsterIndex < 1 || monsterIndex > 12) {
+            MM_ERROR("Skipping actor spawn point at ({}, {}, {}), its monster index is {}, expected 1 to 12",
+                     src.position.x, src.position.y, src.position.z, monsterIndex);
+            dst->type = OBJECT_None;
+        } else {
+            dst->encounterIndex = (monsterIndex - 1) % 3;
+            dst->fixedMonsterTier = static_cast<MonsterTier>((monsterIndex - 1) / 3);
+        }
+    } else if (dst->type == OBJECT_Sprite) {
         // TODO(captainurist): Unchecked. The cast keeps the low 8 bits, so 257 to 263 become 1 to 7. Then
         // RemapTreasureLevel asserts on 0 and below, and reads past its table from 8 up.
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
-        dst->monsterIndex = 0;
+    } else {
+        MM_ERROR("Skipping spawn point at ({}, {}, {}), its type is {}, expected an item or an actor",
+                 src.position.x, src.position.y, src.position.z, src.type);
+        dst->type = OBJECT_None;
     }
 
     dst->spawnsOnAlert = src.attributes & 1;
