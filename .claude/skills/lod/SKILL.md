@@ -39,7 +39,7 @@ entries are written under the names `ls` prints. To save a single entry, redirec
 first. A sprite only stores palette indices and the id of its default palette. Without `--palettes-lod-path` pointing at
 the game's bitmaps archive it comes out grayscale, with indices as gray levels. With it, it's drawn in the default
 palette. For monsters that palette has cyan as the transparent background and magenta in the recolored parts, so it's
-not what the game shows. Read the resulting PNG to see the image.
+not what the game shows.
 
 `magic` prints one line, naming the format inside compressed data too. Formats are named after the game that
 introduced them, so an MM7 map shows up as `LOD compressed data (MM7 format) containing raw data`, an MM7 icon as
