@@ -1253,10 +1253,6 @@ GAME_TEST(Issues, Issue2786n) {
     EXPECT_EQ(mapTape, tape(MAP_CELESTE, MAP_TEMPLE_OF_THE_LIGHT));
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_GT(recoveryTape.back(), 0_ticks); // Recovering in the temple.
-
-    game.loadGame(ufs->read("saves/autosave.mm7"));
-    EXPECT_EQ(mapTape, tape(MAP_CELESTE, MAP_TEMPLE_OF_THE_LIGHT, MAP_CELESTE));
-    EXPECT_GT(recoveryTape.back(), 0_ticks);
 }
 
 GAME_TEST(Issues, Issue2786o) {
@@ -1551,6 +1547,31 @@ GAME_TEST(Issues, Issue2786w) {
         EXPECT_EQ(activeTape, caster ? tape(0) : tape(0, 1));
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHEST));
     }
+}
+
+GAME_TEST(Issues, Issue2786x) {
+    // The autosave taken when a house opened with Telekinesis moves the party to another map should keep the recovery
+    // the caster owes for the spell.
+    auto recoveryTape = tapes.custom([] { return std::pair(engine->_currentLoadedMapId, pParty->pCharacters[0].timeToRecovery); });
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.AllMagic.setValue(true);
+    game.teleportTo(MAP_CELESTE, Vec3f(-5776, 14700, 225), 90); // Facing the Temple of Light's door.
+    test.startTaping();
+    game.castSpell(0, SPELL_EARTH_TELEKINESIS);
+    game.pointMouseAtFace(2988);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+    game.pressGuiButton("House_Npc1");
+    game.tick();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Enter Temple of Light, which autosaves in Celeste.
+    game.skipLoadingScreen();
+    game.loadGame(ufs->read("saves/autosave.mm7"));
+
+    Duration spellRecovery = pSpellDatas[SPELL_EARTH_TELEKINESIS].recovery_per_skill[MASTERY_GRANDMASTER];
+    Duration recovery = debug_combat_recovery_mul * flt_debugrecmod3 * spellRecovery;
+    EXPECT_CONTAINS(recoveryTape, std::pair(MAP_TEMPLE_OF_THE_LIGHT, recovery));
+    EXPECT_CONTAINS(recoveryTape, std::pair(MAP_CELESTE, recovery)); // Loaded back in front of the temple.
 }
 
 GAME_TEST(Issues, Issue2789) {
