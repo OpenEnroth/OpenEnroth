@@ -51,6 +51,7 @@
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Gui.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpellbook.h"
@@ -867,6 +868,14 @@ void GameUI_WritePointedObjectStatusString() {
     Sizei renDims = render->presentedUiTransform().size;
     if (pX < 0 || pX > renDims.w - 1 || pY < 0 || pY > renDims.h - 1)
         return;
+
+    if (Gui *gui = Gui::active()) {
+        if (std::string hint = gui->hint(mousePos); !hint.empty()) {
+            engine->_statusBar->setPermanent(hint);
+            uLastPointedObjectID = Pid::dummy();
+            return;
+        }
+    }
 
     auto shouldMirror = [&](GUIWindow *pWindow) -> bool {
         if (pWindow->eWindowType != WINDOW_DIALOGUE)

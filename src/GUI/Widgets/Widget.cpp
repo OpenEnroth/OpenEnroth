@@ -1,18 +1,45 @@
 #include "Widget.h"
 
+#include "Panel.h"
+
 Widget::Widget() {
     _box.setData(this);
 }
 
+Widget::~Widget() {
+    if (_parent)
+        _parent->removeChild(this);
+}
+
+void Widget::setLayoutBox(LayoutBox *layoutBox) {
+    _layoutBox = layoutBox;
+    _layoutBox->setData(this);
+}
+
 Recti Widget::rect() const {
-    return rootGeometry(&_box);
+    return rootGeometry(_layoutBox);
 }
 
 bool Widget::isVisible() const {
-    for (const LayoutBox *box = &_box; box; box = box->parent())
+    for (const LayoutBox *box = _layoutBox; box; box = box->parent())
         if (!box->isVisible())
             return false;
     return true;
+}
+
+bool Widget::isEnabled() const {
+    for (const Widget *widget = this; widget; widget = widget->parent())
+        if (!widget->_enabled)
+            return false;
+    return true;
+}
+
+Widget *Widget::widgetAt(Pointi point) {
+    return isVisible() && _enabled && hitRect().contains(point) ? this : nullptr;
+}
+
+bool Widget::mousePressEvent(const WidgetMouseEvent &event) {
+    return false;
 }
 
 Recti rootGeometry(const LayoutBox *box) {

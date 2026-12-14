@@ -2,13 +2,14 @@
 
 #include <array>
 #include <memory>
+#include <span>
 #include <utility>
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Panel.h"
 
-#include "Library/Layout/LeafBox.h"
 
 /**
  * Main menu in the resizable interface. The painting fills the window at whatever factor fits, and the sword with its
@@ -16,12 +17,15 @@
  */
 class MainMenuGui : public Gui {
  public:
-    /**
-     * @param buttons                   The menu's buttons, top to bottom, at their vanilla places.
-     * @param hoverImages               Image of each button with the mouse over it.
-     */
-    MainMenuGui(std::array<GUIButton *, 4> buttons, std::array<std::shared_ptr<GraphicsImage>, 4> hoverImages);
+    MainMenuGui();
     virtual ~MainMenuGui() override;
+
+    /**
+     * @return                          The menu's buttons, top to bottom.
+     */
+    [[nodiscard]] std::span<Button> buttons() {
+        return _buttons;
+    }
 
     /**
      * Draws the screen. The painting is drawn in window pixels, which no widget does.
@@ -43,34 +47,24 @@ class MainMenuGui : public Gui {
     std::shared_ptr<GraphicsImage> _painting; // The same painting without them.
     std::unique_ptr<GraphicsImage> _sword; // The difference of the two, cropped to `_swordRect`.
     Recti _swordRect; // Where the sword is in the title, in title pixels.
-    GridLayout _swordGrid;
-    LeafBox _swordBox;
+    CanvasPanel _swordPanel; // The sword, with the buttons where they are painted on it.
     std::array<Button, 4> _buttons;
 };
 
 class GUIWindow_MainMenu : public GUIWindow {
  public:
     GUIWindow_MainMenu();
-    virtual ~GUIWindow_MainMenu();
+    virtual ~GUIWindow_MainMenu() override;
 
     virtual void Update() override;
-
     virtual Gui *gui() override;
 
+    /**
+     * Plays the click sound of a menu button.
+     *
+     * @param messageType               Message being handled.
+     */
     void processMessage(UIMessageType messageType);
-
- protected:
-    GUIButton *pBtnExit = nullptr;
-    GUIButton *pBtnCredits = nullptr;
-    GUIButton *pBtnLoad = nullptr;
-    GUIButton *pBtnNew = nullptr;
-
-    std::shared_ptr<GraphicsImage> main_menu_background;
-
-    std::shared_ptr<GraphicsImage> ui_mainmenu_new;
-    std::shared_ptr<GraphicsImage> ui_mainmenu_load;
-    std::shared_ptr<GraphicsImage> ui_mainmenu_credits;
-    std::shared_ptr<GraphicsImage> ui_mainmenu_exit;
 
  private:
     std::unique_ptr<MainMenuGui> _gui;

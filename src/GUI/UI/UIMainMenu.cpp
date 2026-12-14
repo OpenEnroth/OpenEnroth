@@ -21,6 +21,8 @@
 
 #include "Io/Mouse.h"
 
+#include "Media/Audio/AudioPlayer.h"
+
 /**
  * Sets every pixel of a mask that touches a pixel with the given value, in the four directions, to that value. Pixels
  * outside the image don't count.
@@ -118,7 +120,7 @@ static Recti opaqueBounds(RgbaImageView image) {
     return x0 < x1 ? Recti(x0, y0, x1 - x0, y1 - y0) : Recti();
 }
 
-MainMenuGui::MainMenuGui(std::array<GUIButton *, 4> buttons, std::array<std::shared_ptr<GraphicsImage>, 4> hoverImages) {
+MainMenuGui::MainMenuGui() {
     _title = assets->getIcon("title.pcx");
     _painting = assets->getIcon("mm6title.pcx");
 
@@ -126,39 +128,45 @@ MainMenuGui::MainMenuGui(std::array<GUIButton *, 4> buttons, std::array<std::sha
     _swordRect = opaqueBounds(sword);
     _sword = GraphicsImage::Create(cropImage(sword, _swordRect));
 
-    _swordBox.setMinSize(_swordRect.size());
-    _swordBox.setMaxSize(_swordRect.size());
+    _swordPanel.setSize(_swordRect.size());
 
-    // The buttons keep their vanilla places on the sword. The rows and columns around them are fixed spacers.
-    _swordGrid.addChild(&_swordBox, 0, 0, 2 * buttons.size() + 1, 3);
-    int left = buttons[0]->rect.x - _swordRect.x;
-    _swordGrid.setColumn(0, {.minSize = left, .maxSize = left});
-    _swordGrid.setColumn(2, {.minSize = 0, .maxSize = 0, .stretch = 1});
-    int y = _swordRect.y;
-    for (size_t i = 0; i < buttons.size(); i++) {
-        int gap = buttons[i]->rect.y - y;
-        _swordGrid.setRow(2 * i, {.minSize = gap, .maxSize = gap});
-        y = buttons[i]->rect.y + buttons[i]->rect.h;
+    struct ButtonSpec {
+        std::string_view id;
+        std::string_view image;
+        Pointi position; // On the title.
+        UIMessageType message;
+        InputAction action;
+    };
+    static constexpr std::array<ButtonSpec, 4> specs = {{
+        {"MainMenu_NewGame", "title_new", {495, 172}, UIMSG_MainMenu_ShowPartyCreationWnd, INPUT_ACTION_NEW_GAME},
+        {"MainMenu_LoadGame", "title_load", {495, 227}, UIMSG_MainMenu_ShowLoadWindow, INPUT_ACTION_LOAD_GAME},
+        {"MainMenu_Credits", "title_cred", {495, 282}, UIMSG_ShowCredits, INPUT_ACTION_SHOW_CREDITS},
+        {"MainMenu_ExitGame", "title_exit", {495, 337}, UIMSG_ExitToWindows, INPUT_ACTION_EXIT_GAME},
+    }};
 
-        _buttons[i].setButton(buttons[i]);
-        _buttons[i].setHoverImage(hoverImages[i]);
-        _swordGrid.addChild(&_buttons[i].box(), 2 * i + 1, 1);
-        addWidget(&_buttons[i]);
+    for (size_t i = 0; i < specs.size(); i++) {
+        std::shared_ptr<GraphicsImage> image = assets->getIcon(specs[i].image);
+        _buttons[i].setId(std::string(specs[i].id));
+        _buttons[i].setMessage(specs[i].message, static_cast<int>(i));
+        _buttons[i].setAction(specs[i].action);
+        _buttons[i].setHoverImage(image);
+        _buttons[i].setPressedImage(image);
+        _swordPanel.addChild(&_buttons[i], specs[i].position - _swordRect.topLeft());
     }
-    _swordGrid.setRow(2 * buttons.size(), {.stretch = 1});
 
-    root().addChild(&_swordGrid, 1, 1);
+    root().addChild(&_swordPanel.layoutBox(), 1, 1);
     root().setColumn(2, {.stretch = 1});
     root().setRow(2, {.stretch = 1});
+    addWidget(&_swordPanel);
 }
 
 MainMenuGui::~MainMenuGui() = default;
 
 std::pair<Recti, float> MainMenuGui::paintingRect() const {
     const UiTransform &transform = render->uiTransform();
-    Sizei window = render->GetPresentDimensions();
+    Recti area = transform.toPixels(Recti(Pointi(0, 0), transform.size));
     Sizei title = _title->size();
-    float factor = std::min(static_cast<float>(window.w) / title.w, static_cast<float>(window.h) / title.h);
+    float factor = std::min(static_cast<float>(area.w) / title.w, static_cast<float>(area.h) / title.h);
 
     if (factor == 1.0f && transform.scale == 1.0f) {
         Pointi position((transform.size.w - title.w) / 2, (transform.size.h - title.h) / 2);
@@ -167,7 +175,7 @@ std::pair<Recti, float> MainMenuGui::paintingRect() const {
 
     int w = static_cast<int>(std::lround(title.w * factor));
     int h = static_cast<int>(std::lround(title.h * factor));
-    return {Recti((window.w - w) / 2, (window.h - h) / 2, w, h), factor};
+    return {Recti(area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h), factor};
 }
 
 void MainMenuGui::prepareLayout(Sizei size) {
@@ -189,93 +197,35 @@ void MainMenuGui::draw() {
         render->DrawQuad2D(_title, position);
     } else {
         render->DrawPainting(_painting, rect);
-        render->DrawQuad2D(_sword, rootGeometry(&_swordBox).topLeft());
+        render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
     }
     paint();
 }
 
 GUIWindow_MainMenu::GUIWindow_MainMenu() :
     GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
-    main_menu_background = assets->getIcon("title.pcx");
-
-    ui_mainmenu_new = assets->getIcon("title_new");
-    ui_mainmenu_load = assets->getIcon("title_load");
-    ui_mainmenu_credits = assets->getIcon("title_cred");
-    ui_mainmenu_exit = assets->getIcon("title_exit");
-
-    pBtnNew = CreateButton("MainMenu_NewGame", {495, 172}, ui_mainmenu_new->size(), BUTTON_TYPE_NORMAL, 0,
-                           UIMSG_MainMenu_ShowPartyCreationWnd, 0, INPUT_ACTION_NEW_GAME, "", {ui_mainmenu_new});
-    pBtnLoad = CreateButton("MainMenu_LoadGame", {495, 227}, ui_mainmenu_load->size(), BUTTON_TYPE_NORMAL, 0,
-                            UIMSG_MainMenu_ShowLoadWindow, 1, INPUT_ACTION_LOAD_GAME, "", {ui_mainmenu_load});
-    pBtnCredits = CreateButton("MainMenu_Credits", {495, 282}, ui_mainmenu_credits->size(), BUTTON_TYPE_NORMAL, 0,
-                               UIMSG_ShowCredits, 2, INPUT_ACTION_SHOW_CREDITS, "", {ui_mainmenu_credits});
-    pBtnExit = CreateButton("MainMenu_ExitGame", {495, 337}, ui_mainmenu_exit->size(), BUTTON_TYPE_NORMAL, 0,
-                            UIMSG_ExitToWindows, 3, INPUT_ACTION_EXIT_GAME, "", {ui_mainmenu_exit});
-
-    _gui = std::make_unique<MainMenuGui>(std::array{pBtnNew, pBtnLoad, pBtnCredits, pBtnExit},
-                                         std::array{ui_mainmenu_new, ui_mainmenu_load, ui_mainmenu_credits, ui_mainmenu_exit});
+    _gui = std::make_unique<MainMenuGui>();
+    for (Button &button : _gui->buttons())
+        addWidgetButton(&button);
 }
 
-GUIWindow_MainMenu::~GUIWindow_MainMenu() {
-    assets->evict(std::move(main_menu_background));
-}
+GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
 
 Gui *GUIWindow_MainMenu::gui() {
     return _gui.get();
 }
 
 void GUIWindow_MainMenu::Update() {
-    if (Gui::active() == _gui.get()) {
-        _gui->draw();
-        return;
-    }
-
-    render->DrawQuad2D(main_menu_background, {0, 0});
-
-    Pointi pt = mouse->position();
-
-    std::shared_ptr<GraphicsImage> pTexture;
-    for (GUIButton *pButton : vButtons) {
-        if (pButton->Contains(pt.x, pt.y)) {
-            auto pControlParam = pButton->msg_param;
-            int pY = 0;
-            switch (pControlParam) {  // backlight for buttons
-                case 0:
-                    pTexture = assets->getIcon("title_new");
-                    pY = 172;
-                    break;
-                case 1:
-                    pTexture = assets->getIcon("title_load");
-                    pY = 227;
-                    break;
-                case 2:
-                    pTexture = assets->getIcon("title_cred");
-                    pY = 282;
-                    break;
-                case 3:
-                    pTexture = assets->getIcon("title_exit");
-                    pY = 337;
-                    break;
-            }
-            render->DrawQuad2D(pTexture, {495, pY});
-        }
-    }
+    _gui->draw();
 }
 
 void GUIWindow_MainMenu::processMessage(UIMessageType message) {
-    // Play the sound and change visual connected to the related button
     switch (message) {
     case UIMSG_MainMenu_ShowPartyCreationWnd:
-        new OnButtonClick(pBtnNew->rect.topLeft(), { 0, 0 }, pBtnNew);
-        break;
     case UIMSG_MainMenu_ShowLoadWindow:
-        new OnButtonClick(pBtnLoad->rect.topLeft(), { 0, 0 }, pBtnLoad);
-        break;
     case UIMSG_ShowCredits:
-        new OnButtonClick(pBtnCredits->rect.topLeft(), { 0, 0 }, pBtnCredits);
-        break;
     case UIMSG_ExitToWindows:
-        new OnButtonClick(pBtnExit->rect.topLeft(), { 0, 0 }, pBtnExit);
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
         break;
     default:
         break;

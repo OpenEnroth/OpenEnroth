@@ -327,10 +327,6 @@ GAME_TEST(Prs, Pr3087a) {
     test.startTaping();
     auto screenTape = tapes.screen();
     auto viewportTape = tapes.custom([] { return pViewport; });
-    GUIButton *hireling = buttonById("Game_Hireling1");
-    GUIButton *character = buttonById("Game_Character1");
-    ASSERT_NE(hireling, nullptr);
-    ASSERT_NE(character, nullptr);
 
     struct Expected {
         Sizei window;
@@ -343,8 +339,8 @@ GAME_TEST(Prs, Pr3087a) {
         game.resizeWindow(expected.window.w, expected.window.h);
         game.tick();
         EXPECT_EQ(pBtn_QuickReference->rect.topLeft(), expected.quickReference);
-        EXPECT_EQ(hireling->rect.topLeft(), expected.hireling);
-        EXPECT_EQ(character->rect.topLeft(), expected.character);
+        EXPECT_EQ(game.guiButtonRect("Game_Hireling1").topLeft(), expected.hireling);
+        EXPECT_EQ(game.guiButtonRect("Game_Character1").topLeft(), expected.character);
 
         game.pressAndReleaseButton(BUTTON_LEFT, pBtn_QuickReference->rect.center());
         game.tick();
@@ -370,9 +366,7 @@ GAME_TEST(Prs, Pr3087b) {
 
     game.resizeWindow(1366, 768);
     game.tick();
-    GUIButton *newGame = buttonById("MainMenu_NewGame");
-    ASSERT_NE(newGame, nullptr);
-    EXPECT_EQ(newGame->rect, Recti(645, 188, 86, 31));
+    EXPECT_EQ(game.guiButtonRect("MainMenu_NewGame"), Recti(644, 188, 85, 30));
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
 

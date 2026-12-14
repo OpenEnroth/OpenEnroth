@@ -1,0 +1,73 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "Library/Color/Color.h"
+
+#include "Widget.h"
+
+class GUIFont;
+
+enum class LabelAlignment {
+    LABEL_ALIGN_LEFT,
+    LABEL_ALIGN_CENTER,
+    LABEL_ALIGN_RIGHT,
+};
+using enum LabelAlignment;
+
+/**
+ * Text in one font. Lines break at line feeds, and with word wrap also where the label's width ends, in which case the
+ * label's height follows its width. Each line is aligned on its own, and the lines are centered vertically in the
+ * label's rectangle.
+ */
+class Label : public Widget {
+ public:
+    Label();
+    virtual ~Label() override;
+
+    void setText(std::string text);
+
+    [[nodiscard]] const std::string &text() const {
+        return _text;
+    }
+
+    void setFont(GUIFont *font);
+
+    /**
+     * @param color                     Color of the text, the one color tags in it switch back to.
+     * @param shadowColor               Color of the shadow.
+     */
+    void setColor(Color color, Color shadowColor = Color(0, 0, 0));
+
+    void setAlignment(LabelAlignment alignment) {
+        _alignment = alignment;
+    }
+
+    /**
+     * @param wordWrap                  Whether lines break where the label's width ends. A label with word wrap takes
+     *                                  any width and reports the height of its text at that width, one without
+     *                                  reports the size of its text as its minimum.
+     */
+    void setWordWrap(bool wordWrap);
+
+    virtual void paint() override;
+
+    /**
+     * @param width                     Width to break lines at, or 0 to break only at line feeds.
+     * @return                          Height of the label's text with lines broken at that width.
+     */
+    [[nodiscard]] int textHeight(int width) const;
+
+ private:
+    void updateSize();
+    [[nodiscard]] std::vector<std::string> lines(int width) const;
+
+ private:
+    std::string _text;
+    GUIFont *_font = nullptr;
+    Color _color = Color(255, 255, 255);
+    Color _shadowColor = Color(0, 0, 0);
+    LabelAlignment _alignment = LABEL_ALIGN_LEFT;
+    bool _wordWrap = false;
+};

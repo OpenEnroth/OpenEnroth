@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "Library/Geometry/Point.h"
@@ -7,6 +8,7 @@
 #include "Library/Layout/GridLayout.h"
 
 class Widget;
+struct WidgetMouseEvent;
 
 /**
  * Widget tree of one screen of the resizable interface: a root grid that fills the interface, and the widgets in it in
@@ -38,10 +40,49 @@ class Gui {
     }
 
     /**
-     * @param widget                    Widget to paint after the ones added before it. Its box has to be put into
-     *                                  the tree under `root()` separately.
+     * @param widget                    Widget to paint after the ones added before it, and to give input to before
+     *                                  them. Its box has to be put into the tree under `root()` separately.
      */
     void addWidget(Widget *widget);
+
+    /**
+     * @param widget                    Widget added with `addWidget()`, to take out of the tree's painting and input.
+     */
+    void removeWidget(Widget *widget);
+
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Widget that takes input at the point, or null.
+     */
+    [[nodiscard]] Widget *widgetAt(Pointi point) const;
+
+    /**
+     * Gives a press to the widget under it, and then to the panels above that widget until one takes it. The widget
+     * that takes it gets the release too.
+     *
+     * @param event                     Press of a mouse button.
+     * @return                          Whether a widget took the press.
+     */
+    bool mousePress(const WidgetMouseEvent &event);
+
+    /**
+     * @param event                     Release of a mouse button.
+     */
+    void mouseRelease(const WidgetMouseEvent &event);
+
+    /**
+     * Lets the widgets know where the mouse is.
+     *
+     * @param point                     Mouse position in interface units.
+     */
+    void updateHover(Pointi point);
+
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Status bar text of the widget under the point or of the first panel above it
+     *                                  that has one, or empty.
+     */
+    [[nodiscard]] std::string hint(Pointi point) const;
 
     /**
      * Lays the tree out at the given size when the size or the tree has changed, then lets every widget know.
@@ -72,5 +113,7 @@ class Gui {
 
  private:
     std::vector<Widget *> _widgets;
+    Widget *_grabber = nullptr;
+    Widget *_hovered = nullptr;
     GridLayout _root;
 };

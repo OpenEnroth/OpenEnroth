@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(LIBRARY_LAYOUT_SOURCES
+        CanvasLayout.cpp
         GridLayout.cpp
         LayoutBox.cpp
         LayoutTrack.cpp
@@ -8,6 +9,7 @@ set(LIBRARY_LAYOUT_SOURCES
         LinearLayout.cpp)
 
 set(LIBRARY_LAYOUT_HEADERS
+        CanvasLayout.h
         GridLayout.h
         LayoutBox.h
         LayoutTrack.h
@@ -20,6 +22,7 @@ target_check_style(library_layout)
 
 if(OE_BUILD_TESTS)
     set(TEST_LIBRARY_LAYOUT_SOURCES
+            Tests/CanvasLayout_ut.cpp
             Tests/GridLayout_ut.cpp
             Tests/LayoutBox_ut.cpp
             Tests/LayoutTrack_ut.cpp

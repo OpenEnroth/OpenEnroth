@@ -230,6 +230,10 @@ std::string GUIFont::GetPageText(std::string_view str, Sizei pageSize, int x, in
 }
 
 Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defaultColor, Pointi position) {
+    return drawLine(text, position, startColor, defaultColor, colorTable.Black);
+}
+
+Color GUIFont::drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor) {
     assert(startColor.a > 0);
 
     if (text.empty())
@@ -259,7 +263,7 @@ Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defau
             if (i > 0)
                 x += _font.metrics(c).leftSpacing;
 
-            drawGlyph(c, {x, position.y}, {color, colorTable.Black});
+            drawGlyph(c, {x, position.y}, {color, shadowColor});
 
             x += charWidth;
             if (i < len - 1)

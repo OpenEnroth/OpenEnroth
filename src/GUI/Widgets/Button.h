@@ -1,44 +1,138 @@
 #pragma once
 
 #include <memory>
+#include <string>
+#include <utility>
+
+#include "GUI/GUIEnums.h"
+
+#include "Io/InputEnums.h"
 
 #include "Widget.h"
 
-class GUIButton;
 class GraphicsImage;
 
 /**
- * Button of the resizable interface. Input goes through a legacy `GUIButton` that this widget moves to its own
- * rectangle, so clicks, hotkeys, hover text and tests that press buttons by id work as they do in vanilla screens.
+ * Button that posts a `UIMSG_*` message when it's pressed with the left mouse button or by its hotkey. It draws an
+ * image over its art while the mouse is over it, and another one in the frame after a press.
  */
 class Button : public Widget {
  public:
-    Button() = default;
-    explicit Button(GUIButton *button);
+    Button();
+    virtual ~Button() override;
 
-    [[nodiscard]] GUIButton *button() const {
-        return _button;
+    /**
+     * @param id                        Name that tests find the button by.
+     */
+    void setId(std::string id) {
+        _id = std::move(id);
+    }
+
+    [[nodiscard]] const std::string &id() const {
+        return _id;
     }
 
     /**
-     * @param button                    Legacy button to drive. Its rectangle at this point is the one it gets back
-     *                                  in `unplaced()`, and its size becomes the size of this widget.
+     * @param message                   Message to post when the button is pressed.
+     * @param param                     First parameter of the message. The second one says whether the press was a
+     *                                  double click.
      */
-    void setButton(GUIButton *button);
+    void setMessage(UIMessageType message, int param = 0) {
+        _message = message;
+        _param = param;
+    }
+
+    [[nodiscard]] UIMessageType message() const {
+        return _message;
+    }
+
+    [[nodiscard]] int param() const {
+        return _param;
+    }
 
     /**
-     * @param image                     Image drawn over the button while the mouse is over it, or null for none.
+     * @param action                    Action whose key presses the button, or `INPUT_ACTION_INVALID` for none.
+     */
+    void setAction(InputAction action) {
+        _action = action;
+    }
+
+    [[nodiscard]] InputAction action() const {
+        return _action;
+    }
+
+    /**
+     * @param hint                      Text for the status bar while the mouse is over the button.
+     */
+    void setHint(std::string hint) {
+        _hint = std::move(hint);
+    }
+
+    /**
+     * @param size                      Size of the button. An image set later doesn't change it.
+     */
+    void setSize(Sizei size);
+
+    /**
+     * @param image                     Image drawn while the button is shown, or null. Sets the button's size.
+     */
+    void setImage(std::shared_ptr<GraphicsImage> image);
+
+    /**
+     * @param image                     Image drawn while the mouse is over the button, or null.
      */
     void setHoverImage(std::shared_ptr<GraphicsImage> image);
 
+    /**
+     * @param image                     Image drawn in the frame after a press, or null. Sets the button's size if it
+     *                                  has none yet.
+     */
+    void setPressedImage(std::shared_ptr<GraphicsImage> image);
+
+    /**
+     * @param selected                  Whether keyboard navigation is on the button, which draws it hovered.
+     */
+    void setSelected(bool selected) {
+        _selected = selected;
+    }
+
+    [[nodiscard]] bool isSelected() const {
+        return _selected;
+    }
+
+    /**
+     * @return                          Whether the mouse is over the button.
+     */
     [[nodiscard]] bool isHovered() const;
 
+    /**
+     * Presses the button: posts the button's message and shows the pressed image in the next frame. A press with the
+     * mouse clears the message queue first, as vanilla clicks do.
+     *
+     * @param isDoubleClick             Whether the press is the second click of a double click.
+     */
+    void press(bool isDoubleClick = false);
+
+    /**
+     * @return                          `rect()` and the column and row after it. Vanilla buttons take the mouse there
+     *                                  too, their rectangles were closed intervals.
+     */
+    [[nodiscard]] virtual Recti hitRect() const override;
+
     virtual void paint() override;
-    virtual void placed() override;
-    virtual void unplaced() override;
+    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+    [[nodiscard]] virtual std::string hint() const override;
 
  private:
-    GUIButton *_button = nullptr;
-    Recti _legacyRect;
+    std::string _id;
+    UIMessageType _message = UIMSG_0;
+    int _param = 0;
+    InputAction _action = INPUT_ACTION_INVALID;
+    std::string _hint;
+    std::shared_ptr<GraphicsImage> _image;
     std::shared_ptr<GraphicsImage> _hoverImage;
+    std::shared_ptr<GraphicsImage> _pressedImage;
+    bool _sized = false;
+    bool _selected = false;
+    bool _showPressed = false;
 };

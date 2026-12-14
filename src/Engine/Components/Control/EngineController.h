@@ -9,6 +9,7 @@
 #include "Engine/Pid.h"
 
 #include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 
@@ -17,7 +18,7 @@
 
 #include "EngineControlStateHandle.h"
 
-class GUIButton;
+
 class PlatformEvent;
 class Actor;
 
@@ -98,6 +99,14 @@ class EngineController {
      * @throws Exception                If the button with the provided id doesn't exist.
      */
     void hoverGuiButton(std::string_view buttonId);
+
+    /**
+     * @param buttonId                  Id of a button of one of the open windows.
+     * @return                          Rectangle of the button in interface units.
+     * @throws Exception                If there's no such button, or if something else would get a click at its
+     *                                  center.
+     */
+    Recti guiButtonRect(std::string_view buttonId);
 
     /**
      * Closes all menus and goes to the game screen. Will fail if main menu is currently open.
@@ -239,8 +248,6 @@ class EngineController {
     void activateCharacter(int characterIndex);
 
     void pressOrReleaseButton(PlatformEventType type, PlatformMouseButton button, int x, int y, bool isDoubleClick);
-
-    GUIButton *existingButton(std::string_view buttonId);
 
     void pointMouseAt(Pid target);
 

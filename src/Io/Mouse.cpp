@@ -23,6 +23,8 @@
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIGameOver.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Widget.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -228,6 +230,11 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
 
     if (GetCurrentMenuID() != MENU_NONE || current_screen_type != SCREEN_GAME ||
         !keyboardInputHandler->IsStealingToggled() || !pViewport.contains(Pointi(x, y))) {
+        if (Gui *gui = Gui::active(); gui && !pGUIWindow_CastTargetedSpell &&
+            gui->mousePress({.button = BUTTON_LEFT, .position = mousePos, .isDoubleClick = isDoubleClick})) {
+            return;
+        }
+
         std::list<GUIWindow*> targetedSpellUI = {pGUIWindow_CastTargetedSpell.get()};
         std::list<GUIWindow*> *checkWindowList = &lWindowList;
         if (pGUIWindow_CastTargetedSpell)

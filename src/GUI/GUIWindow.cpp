@@ -42,6 +42,7 @@
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 
 #include "Io/InputEnums.h"
@@ -148,12 +149,19 @@ bool PauseGameDrawing() {
     return false;
 }
 
-GUIButton *GUI_HandleHotkey(PlatformKey hotkey) {
+bool GUI_HandleHotkey(PlatformKey hotkey) {
     for (GUIWindow *pWindow : lWindowList) {
         for (GUIButton *result : pWindow->vButtons) {
             if (result->action != INPUT_ACTION_INVALID && keyboardActionMapping->isBound(result->action, hotkey)) {
                 engine->_messageQueue->addMessageCurrentFrame(result->msg, result->msg_param, 0);
-                return result;
+                return true;
+            }
+        }
+        for (Button *button : pWindow->widgetButtons()) {
+            if (button->action() != INPUT_ACTION_INVALID && button->isVisible() &&
+                keyboardActionMapping->isBound(button->action(), hotkey)) {
+                button->press();
+                return true;
             }
         }
 
@@ -164,7 +172,11 @@ GUIButton *GUI_HandleHotkey(PlatformKey hotkey) {
             break;
         }
     }
-    return 0;
+    return false;
+}
+
+void GUIWindow::addWidgetButton(Button *button) {
+    _widgetButtons.push_back(button);
 }
 
 void GUIWindow::setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition) {

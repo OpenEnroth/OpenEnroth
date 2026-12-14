@@ -90,6 +90,19 @@ class GUIFont {
      */
     Color DrawTextLine(std::string_view text, Color startColor, Color defaultColor, Pointi position);
 
+    /**
+     * Draws one line of text. Color tags are followed, tabs and right-justify markers are skipped, and the line ends at
+     * a line feed.
+     *
+     * @param text                      Line of text.
+     * @param position                  Top left corner of the line, in interface units.
+     * @param startColor                Color of the text up to the first color tag.
+     * @param defaultColor              Color a default color tag switches to.
+     * @param shadowColor               Color of the shadow.
+     * @return                          Color of the text at the end of the line.
+     */
+    Color drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor);
+
     void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor);
     int DrawTextInRect(const Recti &rect, Pointi position,
                        Color color, std::string_view text, int rect_width,

@@ -12,6 +12,8 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIButton.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -187,12 +189,11 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Platfor
 }
 
 void EngineController::pressGuiButton(std::string_view buttonId, PlatformMouseButton button) {
-    pressAndReleaseButton(button, existingButton(buttonId)->rect.center());
+    pressAndReleaseButton(button, guiButtonRect(buttonId).center());
 }
 
 void EngineController::doubleClickGuiButton(std::string_view buttonId) {
-    GUIButton *button = existingButton(buttonId);
-    Pointi center = button->rect.center();
+    Pointi center = guiButtonRect(buttonId).center();
     pressAndReleaseButton(BUTTON_LEFT, center.x, center.y);
     tick(1);
     pressButton(BUTTON_LEFT, center.x, center.y, true);
@@ -200,7 +201,7 @@ void EngineController::doubleClickGuiButton(std::string_view buttonId) {
 }
 
 void EngineController::hoverGuiButton(std::string_view buttonId) {
-    moveMouse(existingButton(buttonId)->rect.center());
+    moveMouse(guiButtonRect(buttonId).center());
 }
 
 void EngineController::goToGame() {
@@ -502,7 +503,18 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
     postEvent(std::move(event));
 }
 
-GUIButton *EngineController::existingButton(std::string_view buttonId) {
+Recti EngineController::guiButtonRect(std::string_view buttonId) {
+    for (GUIWindow *window : lWindowList) {
+        for (Button *button : window->widgetButtons()) {
+            if (button->id() != buttonId || !button->isVisible())
+                continue;
+            Gui *gui = Gui::active();
+            if (!gui || gui->widgetAt(button->rect().center()) != button)
+                throw Exception("Couldn't press GUI button '{}' because it's covered or not in the shown screen", buttonId);
+            return button->rect();
+        }
+    }
+
     auto findButton = [](std::string_view buttonId) -> GUIButton * {
         for (GUIWindow *window : lWindowList)
             for (GUIButton *button : window->vButtons)
@@ -531,7 +543,7 @@ GUIButton *EngineController::existingButton(std::string_view buttonId) {
 
     checkButton(result);
 
-    return result;
+    return result->rect;
 }
 
 void EngineController::pointMouseAt(Pid target) {

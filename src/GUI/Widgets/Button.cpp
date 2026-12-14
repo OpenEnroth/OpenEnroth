@@ -2,43 +2,75 @@
 
 #include <utility>
 
+#include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-#include "GUI/GUIButton.h"
+#include "GUI/GUIMessageQueue.h"
 
 #include "Io/Mouse.h"
 
-Button::Button(GUIButton *button) {
-    setButton(button);
+Button::Button() = default;
+
+Button::~Button() = default;
+
+void Button::setSize(Sizei size) {
+    box().setMinSize(size);
+    box().setMaxSize(size);
+    _sized = true;
 }
 
-void Button::setButton(GUIButton *button) {
-    _button = button;
-    _legacyRect = button ? button->rect : Recti();
-    box().setMinSize(_legacyRect.size());
-    box().setMaxSize(_legacyRect.size());
+void Button::setImage(std::shared_ptr<GraphicsImage> image) {
+    _image = std::move(image);
+    if (_image)
+        setSize(_image->size());
 }
 
 void Button::setHoverImage(std::shared_ptr<GraphicsImage> image) {
     _hoverImage = std::move(image);
 }
 
+void Button::setPressedImage(std::shared_ptr<GraphicsImage> image) {
+    _pressedImage = std::move(image);
+    if (_pressedImage && !_sized)
+        setSize(_pressedImage->size());
+}
+
 bool Button::isHovered() const {
-    return isVisible() && rect().contains(mouse->position());
+    return isVisible() && hitRect().contains(mouse->position());
+}
+
+Recti Button::hitRect() const {
+    Recti result = rect();
+    result.w++;
+    result.h++;
+    return result;
+}
+
+void Button::press(bool isDoubleClick) {
+    engine->_messageQueue->addMessageCurrentFrame(_message, _param, isDoubleClick);
+    _showPressed = true;
 }
 
 void Button::paint() {
-    if (_hoverImage && isHovered())
-        render->DrawQuad2D(_hoverImage, rect().topLeft());
+    Pointi position = rect().topLeft();
+    if (_image)
+        render->DrawQuad2D(_image, position);
+    if (_hoverImage && (_selected || isHovered()))
+        render->DrawQuad2D(_hoverImage, position);
+    if (_pressedImage && _showPressed)
+        render->DrawQuad2D(_pressedImage, position);
+    _showPressed = false;
 }
 
-void Button::placed() {
-    if (_button)
-        _button->rect = rect();
+bool Button::mousePressEvent(const WidgetMouseEvent &event) {
+    if (event.button != BUTTON_LEFT)
+        return false;
+    engine->_messageQueue->clear();
+    press(event.isDoubleClick);
+    return true;
 }
 
-void Button::unplaced() {
-    if (_button)
-        _button->rect = _legacyRect;
+std::string Button::hint() const {
+    return _hint;
 }

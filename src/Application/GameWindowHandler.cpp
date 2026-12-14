@@ -23,6 +23,8 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Widget.h"
 
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
@@ -238,9 +240,13 @@ void GameWindowHandler::OnMouseRightClick(Pointi position) {
 void GameWindowHandler::OnMouseLeftUp() {
     if (pArcomageGame->_gameInProgress) {
         ArcomageGame::OnMouseClick(0, 0);
-    } else if (!isHoldingMouseRightButton()) {
-        back_to_game();
+        return;
     }
+
+    if (Gui *gui = Gui::active())
+        gui->mouseRelease({.button = BUTTON_LEFT, .position = mouse->position()});
+    if (!isHoldingMouseRightButton())
+        back_to_game();
 }
 
 void GameWindowHandler::OnMouseRightUp() {

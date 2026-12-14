@@ -9,15 +9,15 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Gui.h"
 
+#include "Io/Mouse.h"
+
 void updateUiPresentation() {
     Gui *gui = nullptr;
-    if (engine->config->graphics.NewUi.value()) {
-        for (GUIWindow *window : lWindowList) { // Topmost first.
-            if (window->isPressedButton())
-                continue;
-            gui = window->gui();
-            break;
-        }
+    for (GUIWindow *window : lWindowList) { // Topmost first.
+        if (window->isPressedButton())
+            continue;
+        gui = window->gui();
+        break;
     }
     Gui::setActive(gui);
 
@@ -26,7 +26,9 @@ void updateUiPresentation() {
         return;
     }
 
-    UiTransform transform = fullUiTransform(render->GetPresentDimensions());
+    Sizei window = render->GetPresentDimensions();
+    UiTransform transform = engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
     render->setUiTransform(transform);
     gui->layout(transform.size);
+    gui->updateHover(mouse->position());
 }

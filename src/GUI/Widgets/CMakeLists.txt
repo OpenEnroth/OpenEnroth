@@ -5,7 +5,10 @@ set(GUI_WIDGETS_SOURCES
         ComposedPicture.cpp
         FrameArt.cpp
         Gui.cpp
+        Label.cpp
         LegacyBlock.cpp
+        Panel.cpp
+        Picture.cpp
         Widget.cpp)
 
 set(GUI_WIDGETS_HEADERS
@@ -13,7 +16,10 @@ set(GUI_WIDGETS_HEADERS
         ComposedPicture.h
         FrameArt.h
         Gui.h
+        Label.h
         LegacyBlock.h
+        Panel.h
+        Picture.h
         Widget.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})

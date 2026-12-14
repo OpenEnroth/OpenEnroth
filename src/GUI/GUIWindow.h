@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <list>
 #include <memory>
+#include <span>
 #include <vector>
 #include <string>
 
@@ -36,6 +37,7 @@ class Mouse;
 class GUIFont;
 class GUIButton;
 class Gui;
+class Button;
 class GUIWindow_House;
 class GUIWindow_Chest;
 class GUIWindow_MessageScroll;
@@ -90,6 +92,16 @@ class GUIWindow {
         return false;
     }
 
+    /**
+     * @param button                    Widget button of this window. Its hotkey works while the window is open, and
+     *                                  tests find it by id. It has to live as long as the window.
+     */
+    void addWidgetButton(Button *button);
+
+    [[nodiscard]] std::span<Button *const> widgetButtons() const {
+        return _widgetButtons;
+    }
+
     bool Contains(unsigned int x, unsigned int y);
 
     int DrawTextInRect(GUIFont *font, Pointi position, Color color, std::string_view text, int rect_width, int reverse_text);
@@ -135,6 +147,9 @@ class GUIWindow {
     std::vector<GUIButton*> vButtons;
 
     std::shared_ptr<Io::Mouse> mouse = nullptr;
+
+ private:
+    std::vector<Button *> _widgetButtons;
 };
 
 class OnButtonClick : public GUIWindow {
@@ -304,7 +319,13 @@ void GUI_UpdateWindows();
 Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
-GUIButton *GUI_HandleHotkey(PlatformKey hotkey);
+/**
+ * Presses the button of the topmost window whose hotkey the key is.
+ *
+ * @param hotkey                        Key that was pressed.
+ * @return                              Whether a button was pressed.
+ */
+bool GUI_HandleHotkey(PlatformKey hotkey);
 void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
 void DrawBuff_remaining_time_string(int uY, Recti window,
                                     Duration remaining_time, GUIFont *Font);
