@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <memory>
+#include <utility>
 
 #include "Engine/Localization.h"
 #include "Engine/AssetsManager.h"
@@ -46,11 +47,11 @@ void GUIWindow_Book::bookButtonClicked(BookButtonAction action) {
     _bookButtonAction = action;
 }
 
-GUIWindow_BooksButtonOverlay::GUIWindow_BooksButtonOverlay(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint) :
-    GUIWindow(WINDOW_BOOKS_BUTTON_OVERLAY, position, dimensions, hint),
-    _button(button)
+GUIWindow_BooksButtonOverlay::GUIWindow_BooksButtonOverlay(Pointi position, std::shared_ptr<GraphicsImage> tome) :
+    GUIWindow(WINDOW_BOOKS_BUTTON_OVERLAY, position, {0, 0}),
+    _tome(std::move(tome))
 {}
 
 void GUIWindow_BooksButtonOverlay::Update() {
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
+    render->DrawQuad2D(_tome, frameRect.topLeft());
 }

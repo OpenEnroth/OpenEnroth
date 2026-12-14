@@ -14,6 +14,7 @@
 #include "Engine/Graphics/Viewport.h"
 
 #include "GUI/GUIButton.h"
+#include "GUI/UI/UIGame.h"
 
 std::shared_ptr<GraphicsImage> ui_book_calendar_background;
 
@@ -39,7 +40,7 @@ static std::array<int, 28> pDayMoonPhase = {
 GUIWindow_CalendarBook::GUIWindow_CalendarBook() : GUIWindow_Book() {
     this->eWindowType = WINDOW_CALENDAR_BOOK;
 
-    pChildBooksOverlay = std::make_unique<GUIWindow_BooksButtonOverlay>(Pointi{570, 354}, Sizei{0, 0}, pBtn_Calendar);
+    pChildBooksOverlay = std::make_unique<GUIWindow_BooksButtonOverlay>(Pointi{570, 354}, game_ui_tome_calendar);
 
     ui_book_calendar_background = assets->getIcon("sbdate-time");
     ui_book_calendar_moon_new = assets->getIcon("moon_new");

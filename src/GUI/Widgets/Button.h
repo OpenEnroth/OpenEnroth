@@ -62,13 +62,6 @@ class Button : public Widget {
     }
 
     /**
-     * @param hint                      Text for the status bar while the mouse is over the button.
-     */
-    void setHint(std::string hint) {
-        _hint = std::move(hint);
-    }
-
-    /**
      * @param size                      Size of the button. An image set later doesn't change it.
      */
     void setSize(Sizei size);
@@ -86,8 +79,13 @@ class Button : public Widget {
     /**
      * @param image                     Image drawn in the frame after a press, or null. Sets the button's size if it
      *                                  has none yet.
+     * @param offset                    Where the image goes from the button's top left corner.
      */
-    void setPressedImage(std::shared_ptr<GraphicsImage> image);
+    void setPressedImage(std::shared_ptr<GraphicsImage> image, Pointi offset = {});
+
+    [[nodiscard]] const std::shared_ptr<GraphicsImage> &pressedImage() const {
+        return _pressedImage;
+    }
 
     /**
      * @param selected                  Whether keyboard navigation is on the button, which draws it hovered.
@@ -114,6 +112,13 @@ class Button : public Widget {
     void press(bool isDoubleClick = false);
 
     /**
+     * Shows the pressed image in the next frame without posting anything, for a key that acts like the button.
+     */
+    void showPressed() {
+        _showPressed = true;
+    }
+
+    /**
      * @return                          `rect()` and the column and row after it. Vanilla buttons take the mouse there
      *                                  too, their rectangles were closed intervals.
      */
@@ -121,17 +126,16 @@ class Button : public Widget {
 
     virtual void paint() override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
-    [[nodiscard]] virtual std::string hint() const override;
 
  private:
     std::string _id;
     UIMessageType _message = UIMSG_0;
     int _param = 0;
     InputAction _action = INPUT_ACTION_INVALID;
-    std::string _hint;
     std::shared_ptr<GraphicsImage> _image;
     std::shared_ptr<GraphicsImage> _hoverImage;
     std::shared_ptr<GraphicsImage> _pressedImage;
+    Pointi _pressedOffset;
     bool _sized = false;
     bool _selected = false;
     bool _showPressed = false;

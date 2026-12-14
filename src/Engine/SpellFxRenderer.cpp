@@ -1300,20 +1300,19 @@ void SpellFxRenderer::resetPlayerBuffAnims() {
 }
 
 //----- (004A902A) --------------------------------------------------------
-void SpellFxRenderer::DrawPlayerBuffAnims() {
-    for (unsigned i = 0; i < 4; ++i) {
-        PlayerBuffAnim *buff = &pCharacterBuffs[i];
-        if (!buff->bRender) continue;
+void SpellFxRenderer::drawCharacterBuffAnim(int characterIndex, Pointi position) {
+    PlayerBuffAnim *buff = &pCharacterBuffs[characterIndex];
+    if (!buff->bRender)
+        return;
 
-        buff->uSpellAnimTimeElapsed += gameTimer->dt();
-        if (buff->uSpellAnimTimeElapsed >= buff->uSpellAnimTime) {
-            buff->bRender = false;
-            continue;
-        }
-
-        std::shared_ptr<GraphicsImage> icon = pIconsFrameTable->animationFrame(buff->uSpellIconID, buff->uSpellAnimTimeElapsed);
-        render->DrawQuad2D(icon, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 385});
+    buff->uSpellAnimTimeElapsed += gameTimer->dt();
+    if (buff->uSpellAnimTimeElapsed >= buff->uSpellAnimTime) {
+        buff->bRender = false;
+        return;
     }
+
+    std::shared_ptr<GraphicsImage> icon = pIconsFrameTable->animationFrame(buff->uSpellIconID, buff->uSpellAnimTimeElapsed);
+    render->DrawQuad2D(icon, position);
 }
 
 //----- (004A90A0) --------------------------------------------------------

@@ -30,8 +30,9 @@ void Button::setHoverImage(std::shared_ptr<GraphicsImage> image) {
     _hoverImage = std::move(image);
 }
 
-void Button::setPressedImage(std::shared_ptr<GraphicsImage> image) {
+void Button::setPressedImage(std::shared_ptr<GraphicsImage> image, Pointi offset) {
     _pressedImage = std::move(image);
+    _pressedOffset = offset;
     if (_pressedImage && !_sized)
         setSize(_pressedImage->size());
 }
@@ -59,7 +60,7 @@ void Button::paint() {
     if (_hoverImage && (_selected || isHovered()))
         render->DrawQuad2D(_hoverImage, position);
     if (_pressedImage && _showPressed)
-        render->DrawQuad2D(_pressedImage, position);
+        render->DrawQuad2D(_pressedImage, position + _pressedOffset);
     _showPressed = false;
 }
 
@@ -69,8 +70,4 @@ bool Button::mousePressEvent(const WidgetMouseEvent &event) {
     engine->_messageQueue->clear();
     press(event.isDoubleClick);
     return true;
-}
-
-std::string Button::hint() const {
-    return _hint;
 }

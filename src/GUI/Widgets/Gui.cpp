@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <ranges>
+#include <string>
 #include <utility>
 
 #include "Panel.h"

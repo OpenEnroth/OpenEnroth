@@ -9,6 +9,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Library/Color/ColorTable.h"
+#include "Library/Geometry/Point.h"
 
 #include "Library/Geometry/Vec.h"
 
@@ -137,7 +138,13 @@ struct SpellFxRenderer {
     void FadeScreen__like_Turn_Undead_and_mb_Armageddon(Color uDiffuseColor, Duration uFadeTime);
     void _4A8BFC_prismatic_light();
     void RenderSpecialEffects();
-    void DrawPlayerBuffAnims();
+    /**
+     * Advances the buff animation over a character's portrait and draws it.
+     *
+     * @param characterIndex            Index of the character.
+     * @param position                  Top left corner of the animation, in interface units.
+     */
+    void drawCharacterBuffAnim(int characterIndex, Pointi position);
     void loadEffectBitmaps();
 
     int field_0 = 0;  // count of have many stored in array_4

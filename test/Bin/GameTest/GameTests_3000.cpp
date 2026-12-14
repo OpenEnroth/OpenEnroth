@@ -338,13 +338,13 @@ GAME_TEST(Prs, Pr3087a) {
                                      Expected{{1600, 900}, {986, 570}, {917, 259}, {242, 503}}}) {
         game.resizeWindow(expected.window.w, expected.window.h);
         game.tick();
-        EXPECT_EQ(pBtn_QuickReference->rect.topLeft(), expected.quickReference);
+        EXPECT_EQ(game.guiButtonRect("Game_QuickReference").topLeft(), expected.quickReference);
         EXPECT_EQ(game.guiButtonRect("Game_Hireling1").topLeft(), expected.hireling);
         EXPECT_EQ(game.guiButtonRect("Game_Character1").topLeft(), expected.character);
 
-        game.pressAndReleaseButton(BUTTON_LEFT, pBtn_QuickReference->rect.center());
+        game.pressAndReleaseButton(BUTTON_LEFT, game.guiButtonRect("Game_QuickReference").center());
         game.tick();
-        EXPECT_EQ(pBtn_QuickReference->rect.topLeft(), Pointi(560, 450));
+        EXPECT_EQ(game.guiButtonRect("Game_QuickReference").topLeft(), Pointi(560, 450));
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
     }
@@ -407,7 +407,7 @@ GAME_TEST(Prs, Pr3087d) {
 
     game.resizeWindow(1920, 1080);
     game.tick();
-    ASSERT_EQ(pBtn_CastSpell->rect.topLeft(), Pointi(796, 510));
+    ASSERT_EQ(game.guiButtonRect("Game_CastSpell").topLeft(), Pointi(796, 510));
     game.hoverGuiButton("Game_CastSpell");
     game.tick();
 

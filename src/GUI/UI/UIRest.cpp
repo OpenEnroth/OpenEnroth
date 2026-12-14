@@ -13,7 +13,10 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIButton.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIRest.h"
+
+#include "Media/Audio/AudioPlayer.h"
 
 std::shared_ptr<GraphicsImage> rest_ui_btn_4;
 std::shared_ptr<GraphicsImage> rest_ui_btn_exit;
@@ -34,8 +37,10 @@ static void prepareToLoadRestUI() {
         current_screen_type = SCREEN_GAME;
     }
     gameTimer->setPaused(true);
-    if (currentRestType != REST_HEAL)
-        new OnButtonClick({518, 450}, {0, 0}, pBtn_Rest);
+    if (currentRestType != REST_HEAL) {
+        gameScreen()->restButton().showPressed();
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    }
     remainingRestTime = Duration();
     currentRestType = REST_NONE;
 }

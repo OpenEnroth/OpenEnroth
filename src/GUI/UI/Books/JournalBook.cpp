@@ -22,7 +22,7 @@ std::shared_ptr<GraphicsImage> ui_book_journal_background;
 GUIWindow_JournalBook::GUIWindow_JournalBook() {
     eWindowType = WINDOW_JOURNAL_BOOK;
 
-    pChildBooksOverlay = std::make_unique<GUIWindow_BooksButtonOverlay>(Pointi{600, 361}, Sizei{0, 0}, pBtn_History);
+    pChildBooksOverlay = std::make_unique<GUIWindow_BooksButtonOverlay>(Pointi{600, 361}, game_ui_tome_storyline);
     bFlashHistoryBook = false;
 
 

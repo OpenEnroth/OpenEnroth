@@ -1,5 +1,7 @@
 #include "Widget.h"
 
+#include <string>
+
 #include "Panel.h"
 
 Widget::Widget() {
@@ -35,11 +37,15 @@ bool Widget::isEnabled() const {
 }
 
 Widget *Widget::widgetAt(Pointi point) {
-    return isVisible() && _enabled && hitRect().contains(point) ? this : nullptr;
+    return isVisible() && _enabled && !_mouseTransparent && hitRect().contains(point) ? this : nullptr;
 }
 
 bool Widget::mousePressEvent(const WidgetMouseEvent &event) {
     return false;
+}
+
+std::string Widget::hint() const {
+    return _hintFunction ? _hintFunction() : _hint;
 }
 
 Recti rootGeometry(const LayoutBox *box) {

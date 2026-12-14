@@ -578,16 +578,14 @@ void EngineController::pointMouseAt(Pid target) {
 
     // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside the
     // viewport button are skipped, because a pick still works there but a click doesn't reach the game.
-    auto viewport = std::ranges::find(pPrimaryWindow->vButtons, "Game_Viewport", &GUIButton::id);
-    if (viewport == pPrimaryWindow->vButtons.end())
-        throw Exception("GUI button 'Game_Viewport' not found");
+    Recti viewport = guiButtonRect("Game_Viewport");
     auto pickAt = [](Pointi point) {
         return engine->PickMouse(engine->config->gameplay.RangedAttackDepth.value(), point.x, point.y, &vis_anything_filter, &vis_face_filter).pid;
     };
     std::vector<Pointi> points = {screenPos};
     for (int distance = 5; distance <= 50; distance += 5)
         points.insert(points.end(), {screenPos - Pointi(0, distance), screenPos + Pointi(0, distance), screenPos - Pointi(distance, 0), screenPos + Pointi(distance, 0)});
-    auto point = std::ranges::find_if(points, [&](Pointi point) { return (*viewport)->Contains(point) && pickAt(point) == target; });
+    auto point = std::ranges::find_if(points, [&](Pointi point) { return viewport.contains(point) && pickAt(point) == target; });
     if (point == points.end())
         throw Exception("Failed to point mouse at {}", targetName);
 

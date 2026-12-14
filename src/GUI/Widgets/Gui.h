@@ -39,6 +39,10 @@ class Gui {
         return _root;
     }
 
+    [[nodiscard]] const GridLayout &root() const {
+        return _root;
+    }
+
     /**
      * @param widget                    Widget to paint after the ones added before it, and to give input to before
      *                                  them. Its box has to be put into the tree under `root()` separately.

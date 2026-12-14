@@ -230,16 +230,17 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
 
     if (GetCurrentMenuID() != MENU_NONE || current_screen_type != SCREEN_GAME ||
         !keyboardInputHandler->IsStealingToggled() || !pViewport.contains(Pointi(x, y))) {
-        if (Gui *gui = Gui::active(); gui && !pGUIWindow_CastTargetedSpell &&
-            gui->mousePress({.button = BUTTON_LEFT, .position = mousePos, .isDoubleClick = isDoubleClick})) {
-            return;
-        }
-
         std::list<GUIWindow*> targetedSpellUI = {pGUIWindow_CastTargetedSpell.get()};
         std::list<GUIWindow*> *checkWindowList = &lWindowList;
         if (pGUIWindow_CastTargetedSpell)
             checkWindowList = &targetedSpellUI; // Block regular UI if targeted spell casting is active.
         for (GUIWindow *win : *checkWindowList) {
+            // A window shown through the active widget tree gets the press at its place among the windows.
+            if (Gui *gui = win->gui(); gui && gui == Gui::active() && !pGUIWindow_CastTargetedSpell &&
+                gui->mousePress({.button = BUTTON_LEFT, .position = mousePos, .isDoubleClick = isDoubleClick})) {
+                return;
+            }
+
             if (win->Contains(x, y)) {
                 for (GUIButton *control : win->vButtons) {
                     if (control->uButtonType == BUTTON_TYPE_NORMAL) {

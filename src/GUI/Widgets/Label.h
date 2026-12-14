@@ -51,6 +51,12 @@ class Label : public Widget {
      */
     void setWordWrap(bool wordWrap);
 
+    /**
+     * @param width                     Width the label always has, for text aligned in a fixed place, or -1 for the
+     *                                  width of the text.
+     */
+    void setFixedWidth(int width);
+
     virtual void paint() override;
 
     /**
@@ -70,4 +76,5 @@ class Label : public Widget {
     Color _shadowColor = Color(0, 0, 0);
     LabelAlignment _alignment = LABEL_ALIGN_LEFT;
     bool _wordWrap = false;
+    int _fixedWidth = -1;
 };

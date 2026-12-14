@@ -65,6 +65,7 @@
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIBooks.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UIGame.h"
@@ -485,7 +486,7 @@ void Game::processQueuedMessages() {
 
                 if (current_screen_type == SCREEN_GAME) {
                     if (!pGUIWindow_CastTargetedSpell) {  // Draw Menu
-                        new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings, std::string(), false);
+                        gameScreen()->gameSettingsButton().showPressed();
 
                         engine->_messageQueue->clear();
                         _menu->MenuLoop();
@@ -651,19 +652,19 @@ void Game::processQueuedMessages() {
 
             case UIMSG_ScrollNPCPanel:  // Right and Left button for NPCPanel
                 if (uMessageParam) {
-                    Pointi pressedOffset(0, pParty->alignment == PartyAlignment::PartyAlignment_Evil ? 3 : 1); // The pressed image sits lower than the button.
-                    new OnButtonClick(pBtn_NPCRight->rect.topLeft() + pressedOffset, {0, 0}, pBtn_NPCRight);
+                    gameScreen()->npcRightButton().showPressed();
+                    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                     int maxScrollPosition = (!pParty->pHirelings[0].name.empty()) +
                                             (!pParty->pHirelings[1].name.empty()) +
                                             (uint8_t)pParty->cNonHireFollowers - 2;
                     if (pParty->hirelingScrollPosition < maxScrollPosition)
                         ++pParty->hirelingScrollPosition;
                 } else {
-                    new OnButtonClick(pBtn_NPCLeft->rect.topLeft() + Pointi(0, 1), {0, 0}, pBtn_NPCLeft); // The pressed image sits a unit lower than the button.
+                    gameScreen()->npcLeftButton().showPressed();
+                    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                     if (pParty->hirelingScrollPosition > 0)
                         --pParty->hirelingScrollPosition;
                 }
-                GameUI_DrawHiredNPCs();
                 continue;
 
             case UIMSG_OnIndoorEntryExit: {
@@ -1272,7 +1273,8 @@ void Game::processQueuedMessages() {
                                 engine->_statusBar->clearAll();
                             }
                             // open window
-                            new OnButtonClick({ 476, 450 }, { 0, 0 }, pBtn_CastSpell);
+                            gameScreen()->castSpellButton().showPressed();
+                            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                             pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Spellbook>();
                             continue;
                         }
@@ -1296,7 +1298,8 @@ void Game::processQueuedMessages() {
                     engine->_statusBar->clearAll();
                 }
                 // open window
-                new OnButtonClick({560, 450}, {0, 0}, pBtn_QuickReference);
+                gameScreen()->quickReferenceButton().showPressed();
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_QuickReference>();
                 continue;
             case UIMSG_GameMenuButton:
@@ -1308,7 +1311,8 @@ void Game::processQueuedMessages() {
 
                 gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 
-                new OnButtonClick({602, 450}, {0, 0}, pBtn_GameSettings);
+                gameScreen()->gameSettingsButton().showPressed();
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 continue;
             case UIMSG_ClickAwardScrollBar:
@@ -1400,14 +1404,16 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_ClickZoomInBtn:
                 if (!(current_screen_type == SCREEN_GAME)) continue;
-                new OnButtonClick(pBtn_ZoomIn->rect.topLeft(), {0, 0}, pBtn_ZoomIn);
+                gameScreen()->zoomInButton().showPressed();
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
                 setMinimapZoom(viewparams->uMinimapZoom * 2);
 
                 break;
             case UIMSG_ClickZoomOutBtn:
                 if (!(current_screen_type == SCREEN_GAME)) continue;
-                new OnButtonClick(pBtn_ZoomOut->rect.topLeft(), {0, 0}, pBtn_ZoomOut);
+                gameScreen()->zoomOutButton().showPressed();
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
                 setMinimapZoom(viewparams->uMinimapZoom / 2);
 

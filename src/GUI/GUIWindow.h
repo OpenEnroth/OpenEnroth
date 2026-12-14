@@ -275,12 +275,37 @@ void UI_Create();
 
 // game ui
 void GameUI_DrawRightPanel();
-void GameUI_DrawRightPanelFrames();
-void GameUI_DrawRightPanelItems();
-void GameUI_DrawFoodAndGold();
-void GameUI_DrawLifeManaBars();
-void GameUI_DrawHiredNPCs();
-void GameUI_DrawPortraits();
+
+/**
+ * Draws the flashing tomes of the bookshelf, and the tome of the open book.
+ *
+ * @param panelOrigin                   Where the top left corner of the vanilla right panel is, at (468, 0) in the
+ *                                      vanilla layout.
+ */
+void GameUI_DrawBookshelf(Pointi panelOrigin);
+
+/**
+ * Draws the food and gold counters, lower where the right panel art of houses and dialogues covers the column.
+ *
+ * @param panelOrigin                   Where the top left corner of the vanilla right panel is.
+ */
+void GameUI_DrawFoodAndGold(Pointi panelOrigin);
+
+/**
+ * Draws a character's place on the band: the buff icons, the portrait, the alert, the health and mana bars and the
+ * selection frame.
+ *
+ * @param index                         Index of the character.
+ * @param origin                        Top left corner of the place. In the vanilla layout it's 11 units left of the
+ *                                      portrait and at y 380.
+ */
+void GameUI_DrawCharacterSlot(int index, Pointi origin);
+
+/**
+ * @param slot                          0 or 1, counted from the hireling scroll position.
+ * @param position                      Top left corner of the portrait.
+ */
+void GameUI_DrawHireling(int slot, Pointi position);
 
 /**
  * Draws the map, its lines and the party's arrow. The compass and the frame are drawn separately.
@@ -293,15 +318,33 @@ void GameUI_DrawPortraits();
  *                                      take. Note that outdoor location size is 2^16x2^16 in in-game coordinates.
  */
 void GameUI_DrawMinimap(const Recti &rect, int zoom);
-void GameUI_DrawMinimapCompass();
+
+/**
+ * @param panelOrigin                   Where the top left corner of the vanilla right panel is.
+ */
+void GameUI_DrawMinimapCompass(Pointi panelOrigin);
+
 std::string GameUI_GetMinimapHintText();
-void GameUI_DrawPartySpells();
-void GameUI_DrawPartyBuffIcons();
-void GameUI_DrawFlyIcon();
-void GameUI_DrawWaterWalkIcon();
-void GameUI_DrawCharacterBuffIcons();
-void GameUI_DrawTorchlightAndWizardEye();
-void GameUI_DrawCharacterSelectionFrame();
+
+/**
+ * @param panelOrigin                   Where the top left corner of the vanilla right panel is.
+ */
+void GameUI_DrawPartyBuffIcons(Pointi panelOrigin);
+
+void GameUI_DrawFlyIcon(Pointi position);
+void GameUI_DrawWaterWalkIcon(Pointi position);
+
+/**
+ * @param panelOrigin                   Where the top left corner of the vanilla right panel is. Torchlight is drawn
+ *                                      there and wizard eye 138 units to the right.
+ */
+void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin);
+
+[[nodiscard]] std::string GameUI_DateTimeText();
+[[nodiscard]] std::string GameUI_HealthManaText(int characterIndex);
+[[nodiscard]] std::string GameUI_CharacterStatusText(int characterIndex);
+[[nodiscard]] std::string GameUI_FoodText();
+[[nodiscard]] std::string GameUI_FundsText();
 
 // character ui
 void CharacterUI_InventoryTab_Draw(Character *player, bool a2);

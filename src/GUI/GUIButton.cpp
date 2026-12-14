@@ -36,17 +36,6 @@ GUIButton *pCharacterScreen_StatsBtn;
 GUIButton *pCharacterScreen_DollBtn;
 GUIButton *pCharacterScreen_DetalizBtn;
 
-GUIButton *pBtn_NPCRight;
-GUIButton *pBtn_NPCLeft;
-GUIButton *pBtn_GameSettings;
-GUIButton *pBtn_QuickReference;
-GUIButton *pBtn_CastSpell;
-GUIButton *pBtn_Rest;
-GUIButton *pBtn_History;
-GUIButton *pBtn_Calendar;
-GUIButton *pBtn_Maps;
-GUIButton *pBtn_Autonotes;
-GUIButton *pBtn_Quests;
 
 GUIButton *pMMT_MainMenu_BtnMM6;
 GUIButton *pMMT_MainMenu_BtnMM7;
@@ -68,8 +57,6 @@ GUIButton *pBtn_NewGame;
 GUIButton *pBtn_SliderRight;
 GUIButton *pBtn_SliderLeft;
 
-GUIButton *pBtn_ZoomOut;
-GUIButton *pBtn_ZoomIn;
 
 GUIButton *pBtnDownArrow;
 GUIButton *pBtnArrowUp;

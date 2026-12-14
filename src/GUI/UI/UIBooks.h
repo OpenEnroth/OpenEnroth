@@ -73,7 +73,11 @@ class GUIWindow_Book : public GUIWindow {
 
 class GUIWindow_BooksButtonOverlay : public GUIWindow {
  public:
-    GUIWindow_BooksButtonOverlay(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {});
+    /**
+     * @param position                  Where the tome goes.
+     * @param tome                      Image of the open book's tome on the shelf.
+     */
+    GUIWindow_BooksButtonOverlay(Pointi position, std::shared_ptr<GraphicsImage> tome);
 
     virtual void Update() override;
 
@@ -82,5 +86,5 @@ class GUIWindow_BooksButtonOverlay : public GUIWindow {
     }
 
  private:
-    GUIButton *_button = nullptr;
+    std::shared_ptr<GraphicsImage> _tome;
 };

@@ -76,17 +76,6 @@ extern GUIButton *pCharacterScreen_DollBtn;
 extern GUIButton *pCharacterScreen_DetalizBtn;
 
 
-extern GUIButton *pBtn_NPCRight;
-extern GUIButton *pBtn_NPCLeft;
-extern GUIButton *pBtn_GameSettings;
-extern GUIButton *pBtn_QuickReference;
-extern GUIButton *pBtn_CastSpell;
-extern GUIButton *pBtn_Rest;
-extern GUIButton *pBtn_History;
-extern GUIButton *pBtn_Calendar;
-extern GUIButton *pBtn_Maps;
-extern GUIButton *pBtn_Autonotes;
-extern GUIButton *pBtn_Quests;
 
 
 extern GUIButton *pMMT_MainMenu_BtnMM6;
@@ -115,5 +104,3 @@ extern GUIButton *pBtnArrowUp;
 extern GUIButton *pBtnCancel;
 extern GUIButton *pBtnLoadSlot;
 
-extern GUIButton *pBtn_ZoomOut;
-extern GUIButton *pBtn_ZoomIn;

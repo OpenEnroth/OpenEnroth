@@ -1,7 +1,12 @@
 #include "Label.h"
 
 #include <algorithm>
+#include <string>
 #include <utility>
+#include <vector>
+
+#include "Engine/Engine.h"
+#include "Engine/EngineCallObserver.h"
 
 #include "GUI/GUIFont.h"
 
@@ -19,6 +24,8 @@ void Label::setText(std::string text) {
 }
 
 void Label::setFont(GUIFont *font) {
+    if (_font == font)
+        return;
     _font = font;
     updateSize();
 }
@@ -30,6 +37,11 @@ void Label::setColor(Color color, Color shadowColor) {
 
 void Label::setWordWrap(bool wordWrap) {
     _wordWrap = wordWrap;
+    updateSize();
+}
+
+void Label::setFixedWidth(int width) {
+    _fixedWidth = width;
     updateSize();
 }
 
@@ -53,8 +65,8 @@ int Label::textHeight(int width) const {
 }
 
 void Label::updateSize() {
-    box().invalidate();
     if (_wordWrap) {
+        box().invalidate(); // The height for width changes with the text.
         box().setMinSize({0, 0});
         box().setHeightForWidth([](const LeafBox *box, int width) {
             return static_cast<const Label *>(static_cast<const Widget *>(box->data()))->textHeight(std::max(width, 1));
@@ -63,10 +75,16 @@ void Label::updateSize() {
     }
 
     box().setHeightForWidth(nullptr);
-    int width = 0;
-    for (const std::string &line : lines(0))
-        width = std::max(width, _font->GetLineWidth(line));
-    box().setMinSize({width, textHeight(0)});
+    int width = _fixedWidth;
+    if (width < 0) {
+        width = 0;
+        for (const std::string &line : lines(0))
+            width = std::max(width, _font->GetLineWidth(line));
+    }
+    int height = _font ? std::max(textHeight(0), _font->GetHeight()) : 0;
+    box().setMinSize({width, height});
+    if (_fixedWidth >= 0)
+        box().setMaxSize({width, height});
 }
 
 void Label::paint() {
@@ -74,6 +92,9 @@ void Label::paint() {
     std::vector<std::string> textLines = lines(_wordWrap ? std::max(area.w, 1) : 0);
     if (textLines.empty())
         return;
+
+    if (engine->callObserver)
+        engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, _text);
 
     int lineHeight = _font->GetHeight() - 3;
     int y = area.y + (area.h - textHeight(_wordWrap ? std::max(area.w, 1) : 0)) / 2;

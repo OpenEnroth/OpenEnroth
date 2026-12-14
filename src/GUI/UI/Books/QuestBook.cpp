@@ -22,7 +22,7 @@ std::shared_ptr<GraphicsImage> ui_book_quests_background;
 GUIWindow_QuestBook::GUIWindow_QuestBook() {
     this->eWindowType = WINDOW_QUEST_BOOK;
 
-    pChildBooksOverlay = std::make_unique<GUIWindow_BooksButtonOverlay>(Pointi{493, 355}, Sizei{0, 0}, pBtn_Quests);
+    pChildBooksOverlay = std::make_unique<GUIWindow_BooksButtonOverlay>(Pointi{493, 355}, game_ui_tome_quests);
     bFlashQuestBook = false;
 
     ui_book_quests_background = assets->getIcon("sbquiknot");

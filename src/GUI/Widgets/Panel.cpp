@@ -38,14 +38,13 @@ void Panel::unplaced() {
 }
 
 Widget *Panel::widgetAt(Pointi point) {
-    Widget *self = Widget::widgetAt(point);
-    if (!self)
+    if (!isVisible() || !isEnabled() || !rect().contains(point))
         return nullptr;
 
     for (Widget *child : std::views::reverse(_children))
         if (Widget *result = child->widgetAt(point))
             return result;
-    return self;
+    return Widget::widgetAt(point);
 }
 
 bool Panel::mousePressEvent(const WidgetMouseEvent &event) {

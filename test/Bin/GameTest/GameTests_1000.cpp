@@ -9,6 +9,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIButton.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIRest.h"
@@ -1332,10 +1333,8 @@ GAME_TEST(Issues, Issue1478) {
     game.tick();
     EXPECT_EQ(pParty->alignment, PartyAlignment_Evil);
     // Check buttons have correct texture set.
-    const auto quickRefButton = std::ranges::find_if(pPrimaryWindow->vButtons, [](const GUIButton* but) { return but->msg == UIMSG_QuickReference; });
-    EXPECT_EQ((*quickRefButton)->vTextures[0]->name(), "ib-m3d-c");
-    const auto npcLeftButton = std::ranges::find_if(pPrimaryWindow->vButtons, [](const GUIButton* but) { return but->msg == UIMSG_ScrollNPCPanel && but->msg_param == 0; });
-    EXPECT_EQ((*npcLeftButton)->vTextures[0]->name(), "ib-npcld-c");
+    EXPECT_EQ(gameScreen()->quickReferenceButton().pressedImage()->name(), "ib-m3d-c");
+    EXPECT_EQ(gameScreen()->npcLeftButton().pressedImage()->name(), "ib-npcld-c");
 }
 
 GAME_TEST(Issues, Issue1479) {

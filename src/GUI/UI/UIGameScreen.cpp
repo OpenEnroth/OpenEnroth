@@ -4,10 +4,11 @@
 #include <array>
 #include <initializer_list>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <unordered_map>
-#include <vector>
 #include <utility>
+#include <vector>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
@@ -16,9 +17,12 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/TurnBasedOverlay.h"
 #include "Engine/Graphics/Viewport.h"
+#include "Engine/Localization.h"
+#include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
 
 #include "GUI/GUIButton.h"
+#include "GUI/GUIFont.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/FrameArt.h"
@@ -80,38 +84,138 @@ static RgbaImage panelGap(RgbaImageView panel, int height) {
     return result;
 }
 
-static GUIButton *findButton(GUIWindow *window, std::string_view id) {
-    for (GUIButton *button : window->vButtons)
-        if (button->id == id)
-            return button;
-    return nullptr;
+HudPanel::HudPanel(const Recti &legacyRect) : _legacyRect(legacyRect) {
+    setSize(legacyRect.size());
 }
 
-GameViewport::GameViewport(GUIButton *button) : _button(button) {
-    if (_button)
-        _legacyButtonRect = _button->rect;
+Pointi HudPanel::offset() const {
+    return rect().topLeft() - _legacyRect.topLeft();
+}
+
+void HudPanel::paintBackground() {
+    if (_painter)
+        _painter(rect().topLeft());
+}
+
+HintArea::HintArea(Sizei size, std::function<std::string()> hintFunction) {
+    setSize(size);
+    setHintFunction(std::move(hintFunction));
+}
+
+void HintArea::setSize(Sizei size) {
+    box().setMinSize(size);
+    box().setMaxSize(size);
+}
+
+Widget *OvalButton::widgetAt(Pointi point) {
+    if (!Button::widgetAt(point))
+        return nullptr;
+
+    Recti area = hitRect();
+    Pointi center = area.center();
+    int dx = point.x - center.x;
+    int dy = point.y - center.y;
+    int semiW = area.w / 2;
+    int semiH = area.h / 2;
+    return 1.0 * dx * dx / (semiW * semiW) + 1.0 * dy * dy / (semiH * semiH) < 1.0 ? this : nullptr;
+}
+
+CharacterSlot::CharacterSlot(int index) :
+    _index(index),
+    _health({6, 50}, [index] { return GameUI_HealthManaText(index); }),
+    _mana({6, 50}, [index] { return GameUI_HealthManaText(index); }) {
+    static constexpr std::array<InputAction, 4> actions = {
+        INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2, INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4
+    };
+
+    setSize({96, 85});
+    _portrait.setId(fmt::format("Game_Character{}", index + 1));
+    _portrait.setMessage(UIMSG_SelectCharacter, index);
+    _portrait.setAction(actions[index]);
+    _portrait.setSize({63, 81});
+    _portrait.setHintFunction([index] { return GameUI_CharacterStatusText(index); });
+    addChild(&_portrait, {6, 3});
+    addChild(&_health, {0, 22});
+    addChild(&_mana, {79, 22});
+}
+
+void CharacterSlot::paintBackground() {
+    Pointi origin = rect().topLeft();
+    GameUI_DrawCharacterSlot(_index, origin);
+    if (!pMovie_Track)
+        engine->spell_fx_renedrer->drawCharacterBuffAnim(_index, origin + Pointi(11, 5));
+}
+
+HirelingButton::HirelingButton(int slot) : _slot(slot) {
+    setId(fmt::format("Game_Hireling{}", slot + 1));
+    setMessage(slot == 0 ? UIMSG_StartHireling1Dialogue : UIMSG_StartHireling2Dialogue);
+    setAction(slot == 0 ? INPUT_ACTION_SELECT_NPC_1 : INPUT_ACTION_SELECT_NPC_2);
+    setSize({64, 74});
+}
+
+void HirelingButton::paint() {
+    GameUI_DrawHireling(_slot, rect().topLeft() + Pointi(-2, 3)); // The portraits sit a little off their buttons.
+    Button::paint();
+}
+
+GameViewport::GameViewport() {
+    setId("Game_Viewport");
+    setMessage(UIMSG_MouseLeftClickInGame);
+    box().setMinSize(VIEW_OPENING_SIZE);
+}
+
+Recti GameViewport::hitRect() const {
+    Recti result = rect();
+    return Recti(result.x - 1, result.y, result.w + 1, result.h); // Vanilla's click area starts a unit left of the opening.
 }
 
 void GameViewport::placed() {
     Recti rect = this->rect();
     pViewport = Recti(rect.x, rect.y, rect.w + 1, rect.h + 1); // Vanilla's viewport is one unit larger than the opening.
-    if (_button)
-        _button->rect = Recti(rect.x - 1, rect.y, rect.w + 1, rect.h);
 }
 
 void GameViewport::unplaced() {
     pViewport = LEGACY_VIEWPORT;
-    if (_button)
-        _button->rect = _legacyButtonRect;
+}
+
+ViewportIcons::ViewportIcons() {
+    setMouseTransparent(true);
+}
+
+void ViewportIcons::paint() {
+    Recti view = rect();
+    GameUI_DrawFlyIcon(view.topLeft());
+    GameUI_DrawWaterWalkIcon(Pointi(view.x + view.w - 72, view.y));
+    if (!pMovie_Track)
+        turnBasedOverlay.draw(Pointi(view.x + view.w - 74, view.y + view.h - 64));
+}
+
+/**
+ * @param button                        Button to set up.
+ * @param id                            Id for tests, or empty.
+ * @param message                       Message the button posts.
+ * @param action                        Hotkey action.
+ * @param hint                          Status bar text.
+ * @param pressedImage                  Image shown after a press. The button takes its size.
+ */
+static void setUpButton(Button *button, std::string_view id, UIMessageType message, InputAction action, std::string_view hint,
+                        std::shared_ptr<GraphicsImage> pressedImage) {
+    button->setId(std::string(id));
+    button->setMessage(message);
+    button->setAction(action);
+    button->setHint(std::string(hint));
+    button->setPressedImage(std::move(pressedImage));
 }
 
 GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _primaryWindow(primaryWindow),
-    _viewport(findButton(primaryWindow, "Game_Viewport")) {
-    _minimap.setLegacyRect({468, 0, 172, 130});
-    _info.setLegacyRect({468, 130, 172, 184});
-    _lower.setLegacyRect({468, 314, 172, 166});
-    _portraits.setLegacyRect({0, 352, 468, 128});
+    _minimap({468, 0, 172, 130}),
+    _dateTime({139, 117}, GameUI_DateTimeText),
+    _info({468, 130, 172, 184}),
+    _lower({468, 314, 172, 166}),
+    _foodHint({78, 18}, GameUI_FoodText),
+    _goldHint({78, 18}, GameUI_FundsText),
+    _bandPanel({0, 352, 468, 128}) {
     _sheet.setLegacyRect({8, 8, 460, 344});
     _paperdoll.setLegacyRect({468, 0, 172, 352});
     _paperdollBottom.setLegacyRect({468, 352, 172, 128});
@@ -128,22 +232,99 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _rightColumn.setComposer([this](Sizei size) { return composeRightColumn(size); });
     _rightColumn.box().setMinSize({172, 480});
     _rightColumn.box().setMaxSize({172, MAX_LAYOUT_SIZE});
-    _viewport.box().setMinSize(VIEW_OPENING_SIZE);
+
+    // The minimap and the compass under the frame, which reaches into the info panel, with torchlight and wizard eye
+    // in the frame's top corners.
+    _minimap.setPainter([this](Pointi origin) {
+        if (pMovie_Track)
+            return;
+        if (uGameState != GAME_STATE_CHANGE_LOCATION) {
+            GameUI_DrawMinimap(Recti(origin + Pointi(20, 16), Sizei(137, 117 + COURSE_HEIGHT * _courses)), viewparams->uMinimapZoom);
+            GameUI_DrawMinimapCompass(origin + Pointi(0, COURSE_HEIGHT * _courses));
+            render->DrawQuad2D(_minimapFrame, origin);
+        }
+        GameUI_DrawTorchlightAndWizardEye(origin);
+    });
+    _minimap.addChild(&_dateTime, {16, 15});
+
+    // The party buff icons, with the zoom buttons and the hirelings.
+    _info.setPainter([](Pointi origin) { GameUI_DrawPartyBuffIcons(origin - Pointi(0, 130)); });
+    setUpButton(&_zoomIn, "Game_ZoomIn", UIMSG_ClickZoomInBtn, INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN), game_ui_btn_zoomin);
+    setUpButton(&_zoomOut, "Game_ZoomOut", UIMSG_ClickZoomOutBtn, INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT), game_ui_btn_zoomout);
+    setUpButton(&_npcLeft, "Game_HirelingsLeft", UIMSG_ScrollNPCPanel, INPUT_ACTION_INVALID, "", ui_btn_npc_left);
+    setUpButton(&_npcRight, "Game_HirelingsRight", UIMSG_ScrollNPCPanel, INPUT_ACTION_INVALID, "", ui_btn_npc_right);
+    _npcLeft.setPressedImage(ui_btn_npc_left, {0, 1}); // The pressed arrows sit lower than the buttons.
+    _npcRight.setMessage(UIMSG_ScrollNPCPanel, 1);
+    _info.addChild(&_zoomIn, {51, 6});
+    _info.addChild(&_zoomOut, {106, 6});
+    _info.addChild(&_hirelings[0], {23, 19});
+    _info.addChild(&_hirelings[1], {93, 19});
+    _info.addChild(&_npcLeft, {1, 48});
+    _info.addChild(&_npcRight, {158, 48});
+
+    // Food and gold, the bookshelf and the four buttons.
+    _lower.setPainter([](Pointi origin) {
+        Pointi panelOrigin = origin - Pointi(0, 314);
+        GameUI_DrawBookshelf(panelOrigin);
+        if (!_44100D_should_alter_right_panel())
+            GameUI_DrawFoodAndGold(panelOrigin);
+    });
+    _lower.addChild(&_foodHint, {8, 8});
+    _lower.addChild(&_goldHint, {87, 8});
+
+    struct TomeSpec {
+        std::string_view id;
+        std::shared_ptr<GraphicsImage> image;
+        Pointi position;
+        UIMessageType message;
+        InputAction action;
+        LstrId hint;
+    };
+    std::array<TomeSpec, 5> tomes = {{
+        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, UIMSG_OpenQuestBook, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
+        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, UIMSG_OpenAutonotes, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
+        {"Game_MapBook", game_ui_tome_maps, {78, 39}, UIMSG_OpenMapBook, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
+        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, UIMSG_OpenCalendar, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
+        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, UIMSG_OpenHistoryBook, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
+    }};
+    for (size_t i = 0; i < tomes.size(); i++) {
+        setUpButton(&_tomes[i], tomes[i].id, tomes[i].message, tomes[i].action, localization->str(tomes[i].hint), nullptr);
+        _tomes[i].setSize(tomes[i].image->size());
+        _lower.addChild(&_tomes[i], tomes[i].position);
+    }
+
+    setUpButton(&_castSpell, "Game_CastSpell", UIMSG_SpellBookWindow, INPUT_ACTION_OPEN_SPELLBOOK, localization->str(LSTR_CAST_SPELL), game_ui_btn_cast);
+    setUpButton(&_rest, "Game_Rest", UIMSG_RestWindow, INPUT_ACTION_REST, localization->str(LSTR_REST), game_ui_btn_rest);
+    setUpButton(&_quickReference, "Game_QuickReference", UIMSG_QuickReference, INPUT_ACTION_OPEN_QUICK_REFERENCE,
+                localization->str(LSTR_QUICK_REFERENCE), game_ui_btn_quickref);
+    setUpButton(&_gameSettings, "Game_GameSettings", UIMSG_GameMenuButton, INPUT_ACTION_INVALID, localization->str(LSTR_GAME_OPTIONS),
+                game_ui_btn_settings);
+    _lower.addChild(&_castSpell, {8, 136});
+    _lower.addChild(&_rest, {50, 136});
+    _lower.addChild(&_quickReference, {92, 136});
+    _lower.addChild(&_gameSettings, {134, 136});
+
+    // The status bar text and the four characters.
+    _status.setAlignment(LABEL_ALIGN_CENTER);
+    _status.setFixedWidth(450);
+    _bandPanel.addChild(&_status, {11, 5});
+    for (int i = 0; i < _characters.size(); i++)
+        _bandPanel.addChild(&_characters[i], {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 11, 28});
 
     // The portraits stay centered on the band.
     _bandGrid.addChild(&_band.box(), 0, 0, 1, 3);
-    _bandGrid.addChild(&_portraits.box(), 0, 1);
+    _bandGrid.addChild(&_bandPanel.layoutBox(), 0, 1);
     _bandGrid.setColumn(0, {.stretch = 1});
     _bandGrid.setColumn(2, {.stretch = 1});
 
-    // The minimap at the top, the bookshelf at the bottom, a plaque between the info block and the bookshelf.
+    // The minimap at the top, the bookshelf at the bottom, a plaque between the info panel and the bookshelf.
     // On the stats page the paperdoll takes the top and the food and gold the bottom, with courses between them.
     _rightGrid.addChild(&_rightColumn.box(), 0, 0, 6, 1);
-    _rightGrid.addChild(&_minimap.box(), 0, 0);
-    _rightGrid.addChild(&_info.box(), 1, 0);
+    _rightGrid.addChild(&_minimap.layoutBox(), 0, 0);
+    _rightGrid.addChild(&_info.layoutBox(), 1, 0);
     _rightGrid.addChild(&_paperdoll.box(), 2, 0);
     _rightGrid.setRow(3, {.stretch = 1});
-    _rightGrid.addChild(&_lower.box(), 4, 0);
+    _rightGrid.addChild(&_lower.layoutBox(), 4, 0);
     _rightGrid.addChild(&_paperdollBottom.box(), 5, 0);
 
     // The stats page keeps its size and stays in the middle of the 3D view.
@@ -156,6 +337,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     root().addChild(&_topStrip.box(), 0, 0, 1, 2);
     root().addChild(&_leftStrip.box(), 1, 0);
     root().addChild(&_viewport.box(), 1, 1);
+    root().addChild(&_viewportIcons.box(), 1, 1);
     root().addChild(&_sheetGrid, 1, 1);
     root().addChild(&_bandGrid, 2, 0, 1, 2);
     root().addChild(&_rightGrid, 0, 2, 3, 1);
@@ -163,8 +345,8 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     root().setRow(1, {.stretch = 1});
 
     // The right column isn't painted with the others, on the stats page it goes over the paperdoll.
-    for (Widget *widget : std::initializer_list<Widget *>{&_topStrip, &_leftStrip, &_band, &_viewport,
-                                                         &_minimap, &_info, &_lower, &_portraits, &_sheet, &_paperdoll,
+    for (Widget *widget : std::initializer_list<Widget *>{&_topStrip, &_leftStrip, &_band, &_viewport, &_viewportIcons,
+                                                         &_minimap, &_info, &_lower, &_bandPanel, &_sheet, &_paperdoll,
                                                          &_paperdollBottom})
         addWidget(widget);
 
@@ -174,13 +356,23 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
 
 GameScreenGui::~GameScreenGui() = default;
 
+std::vector<Button *> GameScreenGui::buttons() {
+    std::vector<Button *> result = {&_viewport, &_zoomIn, &_zoomOut, &_hirelings[0], &_hirelings[1], &_npcLeft, &_npcRight,
+                                    &_castSpell, &_rest, &_quickReference, &_gameSettings};
+    for (Button &tome : _tomes)
+        result.push_back(&tome);
+    for (CharacterSlot &character : _characters)
+        result.push_back(&character.portrait());
+    return result;
+}
+
 void GameScreenGui::prepareLayout(Sizei size) {
     bool statsPage = current_screen_type == SCREEN_CHARACTERS;
     if (statsPage != _statsPage) {
         _statsPage = statsPage;
         _rightColumn.recompose();
-        for (LegacyBlock *block : {&_minimap, &_info, &_lower})
-            block->setVisible(!statsPage);
+        for (Widget *panel : std::initializer_list<Widget *>{&_minimap, &_info, &_lower})
+            panel->setVisible(!statsPage);
         for (LegacyBlock *block : {&_sheet, &_paperdoll, &_paperdollBottom})
             block->setVisible(statsPage);
     }
@@ -189,18 +381,37 @@ void GameScreenGui::prepareLayout(Sizei size) {
     _courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
 
     // The redrawn buff icons are made for a right panel that starts on an even unit, see `BuffIconRedraw.h`. The info
-    // block moves down by the courses, so at 1.5x they come in pairs, and the column is kept off odd columns.
+    // panel moves down by the courses, so at 1.5x they come in pairs, and the column is kept off odd columns.
     bool redrawnIcons = scale == 1.5f;
     if (redrawnIcons)
         _courses -= _courses % 2;
     int margin = redrawnIcons && size.w % 2 ? 1 : 0;
     root().setColumn(3, {.minSize = margin, .maxSize = margin});
 
-    _minimap.box().setMinSize({172, 130 + COURSE_HEIGHT * _courses});
-    _minimap.box().setMaxSize({172, 130 + COURSE_HEIGHT * _courses});
+    _minimap.setSize({172, 130 + COURSE_HEIGHT * _courses});
+    _dateTime.setSize({139, 117 + COURSE_HEIGHT * _courses});
+}
+
+std::vector<GameScreenGui::LegacyRegion> GameScreenGui::legacyRegions() const {
+    std::vector<LegacyRegion> result;
+    for (const HudPanel *panel : {&_minimap, &_info, &_lower, &_bandPanel})
+        if (panel->isVisible())
+            result.push_back({panel->legacyRect(), panel});
+    for (const LegacyBlock *block : {&_sheet, &_paperdoll, &_paperdollBottom})
+        if (block->isVisible())
+            result.push_back({block->legacyRect(), block});
+    return result;
+}
+
+Pointi GameScreenGui::regionOffset(Pointi legacyPoint) const {
+    for (const LegacyRegion &region : legacyRegions())
+        if (region.legacyRect.contains(legacyPoint))
+            return region.widget->rect().topLeft() - region.legacyRect.topLeft();
+    return Pointi(0, 0);
 }
 
 void GameScreenGui::finishLayout() {
+    // Buttons of the windows over the game screen, like the stats page's, follow the part of the screen they are in.
     std::unordered_map<GUIButton *, PlacedButton> buttons;
     for (GUIWindow *window : lWindowList) {
         if (!isOverGameScreen(window))
@@ -214,12 +425,7 @@ void GameScreenGui::finishLayout() {
             PlacedButton placed;
             auto it = _buttons.find(button);
             placed.legacyRect = it != _buttons.end() && it->second.placedRect == button->rect ? it->second.legacyRect : button->rect;
-
-            Pointi offset = blockOffset(placed.legacyRect.center());
-            placed.placedRect = Recti(placed.legacyRect.topLeft() + offset, placed.legacyRect.size());
-            if (placed.legacyRect.topLeft() == Pointi(484, 15))
-                placed.placedRect.h += COURSE_HEIGHT * _courses; // The date and time hover button covers the map.
-
+            placed.placedRect = Recti(placed.legacyRect.topLeft() + regionOffset(placed.legacyRect.center()), placed.legacyRect.size());
             button->rect = placed.placedRect;
             buttons.emplace(button, placed);
         }
@@ -239,32 +445,22 @@ void GameScreenGui::unplace() {
     _buttons.clear();
 }
 
-std::vector<const LegacyBlock *> GameScreenGui::visibleBlocks() const {
-    if (_statsPage)
-        return {&_sheet, &_paperdoll, &_paperdollBottom, &_portraits};
-    return {&_minimap, &_info, &_lower, &_portraits};
-}
-
-Pointi GameScreenGui::blockOffset(Pointi legacyPoint) const {
-    for (const LegacyBlock *block : visibleBlocks())
-        if (block->legacyRect().contains(legacyPoint))
-            return block->offset();
-    return Pointi(0, 0);
-}
-
 bool GameScreenGui::isOverGameScreen(GUIWindow *window) const {
     return window == _primaryWindow || window->gui() == this;
 }
 
 Pointi GameScreenGui::legacyPoint(Pointi point) const {
+    if (root().geometry().size() == LEGACY_UI_SIZE)
+        return point; // Everything is where vanilla has it.
+
     if (_minimap.isVisible() && _minimap.rect().contains(point)) {
         Pointi result = minimapPoint(point);
         result.y = std::clamp(result.y, 0, _minimap.legacyRect().h - 1); // The whole tall map is the vanilla map.
         return result;
     }
-    for (const LegacyBlock *block : visibleBlocks())
-        if (block->rect().contains(point))
-            return point - block->offset();
+    for (const LegacyRegion &region : legacyRegions())
+        if (region.widget->rect().contains(point))
+            return point - region.widget->rect().topLeft() + region.legacyRect.topLeft();
     return Pointi(-1, -1);
 }
 
@@ -287,6 +483,12 @@ void GameScreenGui::draw() {
     if (!_minimapFrame)
         _minimapFrame = GraphicsImage::Create(composeMinimapFrame());
 
+    pParty->updateDelayedReaction();
+    _status.setFont(assets->pFontLucida.get()); // The game screen is made before the fonts are loaded.
+    _status.setText(engine->_statusBar->get());
+    _status.setColor(uGameUIFontMain, uGameUIFontShadow);
+    _npcRight.setPressedImage(ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
+
     if (!_statsPage)
         _rightColumn.paint();
     paint();
@@ -296,39 +498,8 @@ void GameScreenGui::draw() {
         return;
     }
 
-    Recti viewport = _viewport.rect();
-    Pointi viewportGrowth(viewport.w - VIEW_OPENING_SIZE.w, viewport.h - VIEW_OPENING_SIZE.h);
-
-    _lower.withOffset(GameUI_DrawRightPanelItems);
-    _portraits.withOffset([] { engine->_statusBar->drawText(); });
-
-    if (!pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION) {
-        _minimap.withOffset([this] { GameUI_DrawMinimap(Recti(488, 16, 137, 117 + COURSE_HEIGHT * _courses), viewparams->uMinimapZoom); });
-        _info.withOffset(GameUI_DrawMinimapCompass);
-        _minimap.withOffset([this] { render->DrawQuad2D(_minimapFrame, {468, 0}); });
-    }
-
-    _info.withOffset(GameUI_DrawPartyBuffIcons);
-    GameUI_DrawFlyIcon();
-    render->setUiOffset({viewportGrowth.x, 0});
-    GameUI_DrawWaterWalkIcon();
-    render->setUiOffset({0, 0});
-    _portraits.withOffset(GameUI_DrawCharacterBuffIcons);
-    _info.withOffset(GameUI_DrawHiredNPCs);
-
-    _portraits.withOffset([] {
-        GameUI_DrawPortraits();
-        GameUI_DrawLifeManaBars();
-        GameUI_DrawCharacterSelectionFrame();
-    });
-
-    if (!pMovie_Track) {
-        _portraits.withOffset([] { engine->spell_fx_renedrer->DrawPlayerBuffAnims(); });
-        render->setUiOffset({viewportGrowth.x, viewportGrowth.y});
-        turnBasedOverlay.draw();
-        render->setUiOffset({0, 0});
-        _minimap.withOffset(GameUI_DrawTorchlightAndWizardEye);
-    }
+    if (_44100D_should_alter_right_panel())
+        render->DrawQuad2D(game_ui_right_panel_frame, _rightColumn.rect().topLeft()); // Houses and dialogues put their own panel over the column.
 }
 
 bool GameScreenGui::showsWorldAroundSheet() const {
@@ -337,23 +508,17 @@ bool GameScreenGui::showsWorldAroundSheet() const {
 
 void GameScreenGui::drawStatsPage() {
     render->FillRect(_viewport.rect(), Color(0, 0, 0, 166)); // The world behind the page, dimmed.
-
-    _portraits.withOffset([] {
-        engine->_statusBar->drawText();
-        GameUI_DrawCharacterBuffIcons();
-        GameUI_DrawPortraits();
-        GameUI_DrawLifeManaBars();
-        GameUI_DrawCharacterSelectionFrame();
-    });
-
-    if (!pMovie_Track) {
-        _portraits.withOffset([] { engine->spell_fx_renedrer->DrawPlayerBuffAnims(); });
-        _paperdoll.withOffset(GameUI_DrawTorchlightAndWizardEye);
-    }
+    if (pMovie_Track)
+        return;
+    _paperdoll.withOffset([] { GameUI_DrawTorchlightAndWizardEye({468, 0}); });
 }
 
 void GameScreenGui::drawFoodAndGold() {
-    (_statsPage ? _paperdollBottom : _lower).withOffset(GameUI_DrawFoodAndGold);
+    if (_statsPage) {
+        _paperdollBottom.withOffset([] { GameUI_DrawFoodAndGold({468, 0}); });
+    } else if (_44100D_should_alter_right_panel()) {
+        GameUI_DrawFoodAndGold(_rightColumn.rect().topLeft());
+    }
 }
 
 void GameScreenGui::drawSheet(const LegacyBlock::DrawFunction &draw) const {
@@ -371,7 +536,7 @@ RgbaImage GameScreenGui::composeBand(Sizei size) const {
     if (size.w == base.width())
         return base;
 
-    int dx = _portraits.offset().x;
+    int dx = _bandPanel.offset().x;
 
     // Plain slab from the clean columns between the portraits, then bays where more portraits would be on the
     // 115 unit pitch, then the portraits themselves.
@@ -442,6 +607,13 @@ Gui *GUIWindow_GameUi::gui() {
 
 void GUIWindow_GameUi::createGui() {
     _gui = std::make_unique<GameScreenGui>(this);
+    for (Button *button : _gui->buttons())
+        addWidgetButton(button);
+}
+
+GameScreenGui *gameScreen() {
+    auto *window = dynamic_cast<GUIWindow_GameUi *>(pPrimaryWindow.get());
+    return window ? window->gameScreen() : nullptr;
 }
 
 Pointi GameUI_LegacyPoint(Pointi point) {

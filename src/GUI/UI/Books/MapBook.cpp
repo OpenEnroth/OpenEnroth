@@ -34,7 +34,7 @@ GUIWindow_MapBook::GUIWindow_MapBook() {
     viewparams->sViewCenterX = pParty->pos.x;
     viewparams->sViewCenterY = pParty->pos.y;
     viewparams->ClampMapViewPosition();
-    pChildBooksOverlay = std::make_unique<GUIWindow_BooksButtonOverlay>(Pointi{546, 353}, Sizei{0, 0}, pBtn_Maps);
+    pChildBooksOverlay = std::make_unique<GUIWindow_BooksButtonOverlay>(Pointi{546, 353}, game_ui_tome_maps);
 
     ui_book_map_background = assets->getIcon("sbmap");
     ui_book_button1_on = assets->getIcon("zoom-on");

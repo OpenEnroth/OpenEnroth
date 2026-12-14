@@ -204,39 +204,11 @@ void Engine::Draw() {
 }
 
 
-void Engine::drawVanillaHud() {
-    GameUI_DrawRightPanelFrames();
-    _statusBar->draw();
-
-    if (!pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION) { // ! pVideoPlayer->pSmackerMovie)
-        GameUI_DrawMinimap(Recti(488, 16, 137, 117), viewparams->uMinimapZoom);
-        GameUI_DrawMinimapCompass();
-        render->DrawQuad2D(game_ui_minimap_frame, {468, 0});
-    }
-
-    GameUI_DrawPartySpells();
-    GameUI_DrawHiredNPCs();
-
-    GameUI_DrawPortraits();
-    GameUI_DrawLifeManaBars();
-    GameUI_DrawCharacterSelectionFrame();
-    if (_44100D_should_alter_right_panel()) GameUI_DrawRightPanel();
-
-    if (!pMovie_Track) {
-        spell_fx_renedrer->DrawPlayerBuffAnims();
-        turnBasedOverlay.draw();
-        GameUI_DrawTorchlightAndWizardEye();
-    }
-}
-
 void Engine::DrawGUI() {
     render->ResetUIClipRect();
 
-    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active())) {
+    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
         screen->draw();
-    } else {
-        drawVanillaHud();
-    }
 
     // TODO(captainurist): function-local statics, move the FPS counter state into Engine.
     static bool render_framerate = false;

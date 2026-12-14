@@ -544,13 +544,9 @@ void GUI_UpdateWindows() {
     for (GUIWindow *pWindow : tmpWindowList)
         pWindow->Update();
 
-    if (GetCurrentMenuID() == MENU_NONE) {
-        if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active())) {
+    if (GetCurrentMenuID() == MENU_NONE)
+        if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
             screen->drawFoodAndGold();
-        } else {
-            GameUI_DrawFoodAndGold();
-        }
-    }
 
     if (isHoldingMouseRightButton()) {
         std::shared_ptr<Io::Mouse> mouse = EngineIocContainer::ResolveMouse();
@@ -1065,71 +1061,15 @@ void UI_Create() {
     auto primaryWindow = std::make_unique<GUIWindow_GameUi>();
     GUIWindow_GameUi *gameUi = primaryWindow.get();
     pPrimaryWindow = std::move(primaryWindow);
-    pPrimaryWindow->CreateButton("Game_Viewport", {7, 8}, {460, 343}, BUTTON_TYPE_NORMAL, 0, UIMSG_MouseLeftClickInGame, 0);
-
-    pPrimaryWindow->CreateCharacterButtons();
-
     game_ui_tome_quests = assets->getIcon("ib-td1-A");
-    pBtn_Quests = pPrimaryWindow->CreateButton({491, 353}, game_ui_tome_quests->size(), BUTTON_TYPE_NORMAL, 0,
-                                               UIMSG_OpenQuestBook, 0, INPUT_ACTION_OPEN_QUESTS,
-                                               localization->str(LSTR_CURRENT_QUESTS), { game_ui_tome_quests });
-
     game_ui_tome_autonotes = assets->getIcon("ib-td2-A");
-    pBtn_Autonotes = pPrimaryWindow->CreateButton({527, 353}, game_ui_tome_autonotes->size(), BUTTON_TYPE_NORMAL, 0,
-                                                  UIMSG_OpenAutonotes, 0, INPUT_ACTION_OPEN_AUTONOTES,
-                                                  localization->str(LSTR_AUTO_NOTES), { game_ui_tome_autonotes });
-
     game_ui_tome_maps = assets->getIcon("ib-td3-A");
-    pBtn_Maps = pPrimaryWindow->CreateButton({546, 353}, game_ui_tome_maps->size(), BUTTON_TYPE_NORMAL, 0,
-                                             UIMSG_OpenMapBook, 0, INPUT_ACTION_OPEN_MAP,
-                                             localization->str(LSTR_MAPS), { game_ui_tome_maps });
-
     game_ui_tome_calendar = assets->getIcon("ib-td4-A");
-    pBtn_Calendar = pPrimaryWindow->CreateButton({570, 353}, game_ui_tome_calendar->size(), BUTTON_TYPE_NORMAL, 0,
-                                                 UIMSG_OpenCalendar, 0, INPUT_ACTION_OPEN_CALENDAR,
-                                                 localization->str(LSTR_CALENDAR), { game_ui_tome_calendar });
-
     game_ui_tome_storyline = assets->getIcon("ib-td5-A");
-    pBtn_History = pPrimaryWindow->CreateButton({600, 361}, game_ui_tome_storyline->size(), BUTTON_TYPE_NORMAL, 0,
-                                                UIMSG_OpenHistoryBook, 0, INPUT_ACTION_OPEN_HISTORY,
-                                                localization->str(LSTR_HISTORY), { game_ui_tome_storyline }
-    );
 
     bFlashAutonotesBook = false;
     bFlashQuestBook = false;
     bFlashHistoryBook = false;
-
-    pBtn_ZoomIn = pPrimaryWindow->CreateButton({519, 136}, game_ui_btn_zoomin->size(), BUTTON_TYPE_NORMAL, 0,
-                                               UIMSG_ClickZoomInBtn, 0, INPUT_ACTION_ZOOM_IN,
-                                               localization->str(LSTR_ZOOM_IN), { game_ui_btn_zoomin }
-    );
-
-    pBtn_ZoomOut = pPrimaryWindow->CreateButton({574, 136}, game_ui_btn_zoomout->size(), BUTTON_TYPE_NORMAL, 0,
-                                                UIMSG_ClickZoomOutBtn, 0, INPUT_ACTION_ZOOM_OUT,
-                                                localization->str(LSTR_ZOOM_OUT), { game_ui_btn_zoomout });
-
-    pPrimaryWindow->CreateButton({484, 15}, {138, 116}, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_DateTime, UIMSG_0, 0);
-    pPrimaryWindow->CreateButton("Game_Hireling1", {491, 149}, {64, 74}, BUTTON_TYPE_NORMAL, 0, UIMSG_StartHireling1Dialogue, 0, INPUT_ACTION_SELECT_NPC_1);
-    pPrimaryWindow->CreateButton("Game_Hireling2", {561, 149}, {64, 74}, BUTTON_TYPE_NORMAL, 0, UIMSG_StartHireling2Dialogue, 0, INPUT_ACTION_SELECT_NPC_2);
-    pPrimaryWindow->CreateButton({476, 322}, {77, 17}, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_Food, UIMSG_0, 0);
-    pPrimaryWindow->CreateButton({555, 322}, {77, 17}, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_Funds, UIMSG_0, 0);
-
-    pBtn_CastSpell = pPrimaryWindow->CreateButton("Game_CastSpell", {476, 450}, game_ui_btn_cast->size(), BUTTON_TYPE_NORMAL, 0,
-                                                  UIMSG_SpellBookWindow, 0, INPUT_ACTION_OPEN_SPELLBOOK,
-                                                  localization->str(LSTR_CAST_SPELL), { game_ui_btn_cast });
-    pBtn_Rest = pPrimaryWindow->CreateButton("Game_Rest", {518, 450}, game_ui_btn_rest->size(), BUTTON_TYPE_NORMAL, 0,
-                                             UIMSG_RestWindow, 0, INPUT_ACTION_REST,
-                                             localization->str(LSTR_REST), { game_ui_btn_rest });
-    pBtn_QuickReference = pPrimaryWindow->CreateButton({560, 450}, game_ui_btn_quickref->size(), BUTTON_TYPE_NORMAL, 0,
-                                                       UIMSG_QuickReference, 0, INPUT_ACTION_OPEN_QUICK_REFERENCE,
-                                                       localization->str(LSTR_QUICK_REFERENCE), { game_ui_btn_quickref });
-    pBtn_GameSettings = pPrimaryWindow->CreateButton({602, 450}, game_ui_btn_settings->size(), BUTTON_TYPE_NORMAL, 0,
-                                                     UIMSG_GameMenuButton, 0, INPUT_ACTION_INVALID,
-                                                     localization->str(LSTR_GAME_OPTIONS), { game_ui_btn_settings });
-    pBtn_NPCLeft = pPrimaryWindow->CreateButton({469, 178}, ui_btn_npc_left->size(), BUTTON_TYPE_NORMAL, 0,
-                                                UIMSG_ScrollNPCPanel, 0, INPUT_ACTION_INVALID, "", {ui_btn_npc_left });
-    pBtn_NPCRight = pPrimaryWindow->CreateButton({626, 178}, ui_btn_npc_right->size(), BUTTON_TYPE_NORMAL, 0,
-                                                 UIMSG_ScrollNPCPanel, 1, INPUT_ACTION_INVALID, "", {ui_btn_npc_right });
 
     LoadPartyBuffIcons();
     gameUi->createGui();

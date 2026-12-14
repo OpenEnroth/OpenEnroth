@@ -1,6 +1,8 @@
 #pragma once
 
+#include <functional>
 #include <string>
+#include <utility>
 
 #include "Library/Geometry/Rect.h"
 #include "Library/Layout/LeafBox.h"
@@ -83,6 +85,28 @@ class Widget {
     }
 
     /**
+     * @param transparent               Whether the mouse goes through the widget to what's under it, for a widget that
+     *                                  only shows something.
+     */
+    void setMouseTransparent(bool transparent) {
+        _mouseTransparent = transparent;
+    }
+
+    /**
+     * @param hint                      Text for the status bar while the mouse is over the widget.
+     */
+    void setHint(std::string hint) {
+        _hint = std::move(hint);
+    }
+
+    /**
+     * @param hintFunction              Function that makes the status bar text while the mouse is over the widget.
+     */
+    void setHintFunction(std::function<std::string()> hintFunction) {
+        _hintFunction = std::move(hintFunction);
+    }
+
+    /**
      * Draws the widget at `rect()`.
      */
     virtual void paint() {}
@@ -131,9 +155,7 @@ class Widget {
      * @return                          Text for the status bar while the mouse is over the widget, or empty to look at
      *                                  the panel's.
      */
-    [[nodiscard]] virtual std::string hint() const {
-        return {};
-    }
+    [[nodiscard]] virtual std::string hint() const;
 
  protected:
     /**
@@ -151,6 +173,9 @@ class Widget {
     LayoutBox *_layoutBox = &_box;
     Panel *_parent = nullptr;
     bool _enabled = true;
+    bool _mouseTransparent = false;
+    std::string _hint;
+    std::function<std::string()> _hintFunction;
 };
 
 /**

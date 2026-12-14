@@ -673,7 +673,7 @@ std::string GameUI_GetMinimapHintText() {
 }
 
 //----- (0041AD6E) --------------------------------------------------------
-void GameUI_DrawRightPanelItems() {
+void GameUI_DrawBookshelf(Pointi panelOrigin) {
     if (bookFlashTimer > pParty->GetPlayingTime())
         bookFlashTimer = {};
 
@@ -682,26 +682,27 @@ void GameUI_DrawRightPanelItems() {
         bookFlashState = !bookFlashState;
     }
 
+    Pointi offset = panelOrigin - Pointi(468, 0);
     if (bookFlashState && current_screen_type != SCREEN_REST) {
         if (bFlashQuestBook)
-            render->DrawQuad2D(game_ui_tome_quests, {493, 355});
+            render->DrawQuad2D(game_ui_tome_quests, offset + Pointi(493, 355));
         if (bFlashAutonotesBook)
-            render->DrawQuad2D(game_ui_tome_autonotes, {527, 353});
+            render->DrawQuad2D(game_ui_tome_autonotes, offset + Pointi(527, 353));
         if (bFlashHistoryBook)
-            render->DrawQuad2D(game_ui_tome_storyline, {600, 361});
+            render->DrawQuad2D(game_ui_tome_storyline, offset + Pointi(600, 361));
     }
 
-    if (current_screen_type ==  SCREEN_BOOKS) {
+    if (current_screen_type == SCREEN_BOOKS) {
         if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_QUEST_BOOK)
-            render->DrawQuad2D(game_ui_tome_quests, {493, 355});
+            render->DrawQuad2D(game_ui_tome_quests, offset + Pointi(493, 355));
         if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_AUTONOTES_BOOK)
-            render->DrawQuad2D(game_ui_tome_autonotes, {527, 353});
+            render->DrawQuad2D(game_ui_tome_autonotes, offset + Pointi(527, 353));
         if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_JOURNAL_BOOK)
-            render->DrawQuad2D(game_ui_tome_storyline, {600, 361});
+            render->DrawQuad2D(game_ui_tome_storyline, offset + Pointi(600, 361));
         if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_MAPS_BOOK)
-            render->DrawQuad2D(game_ui_tome_maps, {546, 353});
+            render->DrawQuad2D(game_ui_tome_maps, offset + Pointi(546, 353));
         if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_CALENDAR_BOOK)
-            render->DrawQuad2D(game_ui_tome_calendar, {570, 353});
+            render->DrawQuad2D(game_ui_tome_calendar, offset + Pointi(570, 353));
     }
 }
 
@@ -712,62 +713,16 @@ static std::string toCompactString(int value) {
 }
 
 //----- (0041AEBB) --------------------------------------------------------
-void GameUI_DrawFoodAndGold() {
-    int text_y;  // esi@2
+void GameUI_DrawFoodAndGold(Pointi panelOrigin) {
+    if (uGameState == GAME_STATE_FINAL_WINDOW)
+        return;
 
-    if (uGameState != GAME_STATE_FINAL_WINDOW) {
-        text_y = _44100D_should_alter_right_panel() != 0 ? 381 : 322;
-
-        GUIWindow::DrawText(assets->pFontSmallnum.get(), {0, text_y}, uGameUIFontMain, fmt::format("\r087{}", toCompactString(pParty->GetFood())), pPrimaryWindow->frameRect, 0, uGameUIFontShadow);
-        GUIWindow::DrawText(assets->pFontSmallnum.get(), {0, text_y}, uGameUIFontMain, fmt::format("\r028{}", toCompactString(pParty->GetGold())), pPrimaryWindow->frameRect, 0, uGameUIFontShadow);
-        // force to render all queued text now so it wont be delayed and drawn over things it isn't supposed to, like item in hand or nuklear
-        render->EndTextNew();
-    }
-}
-
-//----- (0041B0C9) --------------------------------------------------------
-void GameUI_DrawLifeManaBars() {
-    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-        if (pParty->pCharacters[i].health > 0) {
-            int v17 = 0;
-            if (i == 2 || i == 3) v17 = 2;
-            double hpFillRatio = (double)pParty->pCharacters[i].health / (double)pParty->pCharacters[i].GetMaxHealth();
-
-            std::shared_ptr<GraphicsImage> pTextureHealth = game_ui_bar_green;
-            if (hpFillRatio > 0.5) {
-                if (hpFillRatio > 1.0)
-                    hpFillRatio = 1.0;
-            } else if (hpFillRatio > 0.25) {
-                pTextureHealth = game_ui_bar_yellow;
-            } else if (hpFillRatio > 0.0) {
-                pTextureHealth = game_ui_bar_red;
-            }
-            if (hpFillRatio > 0.0) {
-                int height = pTextureHealth->height() * hpFillRatio;
-                render->SetUIClipRect(Recti(
-                    v17 + pHealthBarPos[i],
-                    pTextureHealth->height() - height + pHealthManaBarYPos,
-                    pTextureHealth->width(),
-                    height));
-                render->DrawQuad2D(pTextureHealth, {v17 + pHealthBarPos[i], pHealthManaBarYPos});
-                render->ResetUIClipRect();
-            }
-        }
-        if (pParty->pCharacters[i].mana > 0) {
-            double mpFillRatio = (double)pParty->pCharacters[i].mana / (double)pParty->pCharacters[i].GetMaxMana();
-            if (mpFillRatio > 1.0)
-                mpFillRatio = 1.0;
-            int v17 = 0;
-            if (i == 2) v17 = 1;
-            int height = mpFillRatio * game_ui_bar_blue->height();
-            render->SetUIClipRect(Recti(
-                v17 + pManaBarPos[i],
-                game_ui_bar_blue->height() - height + pHealthManaBarYPos,
-                game_ui_bar_blue->width(), height));
-            render->DrawQuad2D(game_ui_bar_blue, {v17 + pManaBarPos[i], pHealthManaBarYPos});
-            render->ResetUIClipRect();
-        }
-    }
+    int y = _44100D_should_alter_right_panel() ? 381 : 322;
+    Recti frame(panelOrigin.x - 468, panelOrigin.y, 640, 480); // The counters are right-justified against the vanilla screen's edge.
+    GUIWindow::DrawText(assets->pFontSmallnum.get(), {0, y}, uGameUIFontMain, fmt::format("\r087{}", toCompactString(pParty->GetFood())), frame, 0, uGameUIFontShadow);
+    GUIWindow::DrawText(assets->pFontSmallnum.get(), {0, y}, uGameUIFontMain, fmt::format("\r028{}", toCompactString(pParty->GetGold())), frame, 0, uGameUIFontShadow);
+    // force to render all queued text now so it wont be delayed and drawn over things it isn't supposed to, like item in hand or nuklear
+    render->EndTextNew();
 }
 
 //----- (0041B3B6) --------------------------------------------------------
@@ -833,18 +788,6 @@ GraphicsImage *GameUI_RightPanelImage() {
     return game_ui_rightframe.get();
 }
 
-//----- (0041B3E2) --------------------------------------------------------
-void GameUI_DrawRightPanelFrames() {
-    render->DrawQuad2D(game_ui_topframe, {0, 0});
-    render->DrawQuad2D(game_ui_leftframe, {0, 8});
-    render->DrawQuad2D(GameUI_RightPanelImage(), {468, 0});
-    render->DrawQuad2D(game_ui_bottomframe, {0, 352});
-    GameUI_DrawRightPanelItems();
-
-    // render->EndScene();
-    // render->Present();
-}
-
 void GameUI_WritePointedObjectStatusString() {
     // GUIWindow *pWindow;                // edi@7
     // GUIButton *pButton;                // ecx@11
@@ -870,10 +813,13 @@ void GameUI_WritePointedObjectStatusString() {
         return;
 
     if (Gui *gui = Gui::active()) {
-        if (std::string hint = gui->hint(mousePos); !hint.empty()) {
-            engine->_statusBar->setPermanent(hint);
-            uLastPointedObjectID = Pid::dummy();
-            return;
+        auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return !window->isPressedButton(); });
+        if (top != lWindowList.end() && (*top)->gui() == gui) {
+            if (std::string hint = gui->hint(mousePos); !hint.empty()) {
+                engine->_statusBar->setPermanent(hint);
+                uLastPointedObjectID = Pid::dummy();
+                return;
+            }
         }
     }
 
@@ -1169,24 +1115,17 @@ void GameUI_WritePointedObjectStatusString() {
     uLastPointedObjectID = Pid();
 }
 
-//----- (0044158F) --------------------------------------------------------
-void GameUI_DrawCharacterSelectionFrame() {
-    if (pParty->hasActiveCharacter())
-        render->DrawQuad2D(game_ui_player_selection_frame,
-            {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pParty->activeCharacterIndex()] - 9, 380});
-}
-
 //----- (0044162D) --------------------------------------------------------
-void GameUI_DrawPartyBuffIcons() {
+void GameUI_DrawPartyBuffIcons(Pointi panelOrigin) {
     if (RedrawnBuffIcons *redrawn = redrawnBuffIcons()) {
         for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
             if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
                 AtlasLayout layout({16, 8}, redrawn->rects[i].size());
                 int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-                render->DrawQuad2DScaled(redrawn->atlases[i], layout[frame], {468, 0}, redrawn->rects[i].topLeft());
+                render->DrawQuad2DScaled(redrawn->atlases[i], layout[frame], panelOrigin, redrawn->rects[i].topLeft());
             } else {
                 Recti all(Pointi(0, 0), redrawn->offImages[i]->size());
-                render->DrawQuad2DScaled(redrawn->offImages[i], all, {468, 0}, redrawn->rects[i].topLeft());
+                render->DrawQuad2DScaled(redrawn->offImages[i], all, panelOrigin, redrawn->rects[i].topLeft());
             }
         }
         return;
@@ -1197,7 +1136,7 @@ void GameUI_DrawPartyBuffIcons() {
             std::shared_ptr<GraphicsImage> icon = party_buff_icons[i];
             AtlasLayout layout({16, 8}, {icon->width() / 16, icon->height() / 8});
             int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-            render->DrawQuad2D(icon, layout[frame], pPartySpellbuffsUI_XYs[i]);
+            render->DrawQuad2D(icon, layout[frame], panelOrigin + pPartySpellbuffsUI_XYs[i] - Pointi(468, 0));
         }
     }
 }
@@ -1212,122 +1151,109 @@ static std::optional<Duration> flyAndWaterWalkFrameTime() {
     return animTimer->time() * 50 / 128; // Purposefully slower than what's in the data files.
 }
 
-void GameUI_DrawFlyIcon() {
+void GameUI_DrawFlyIcon(Pointi position) {
     std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
     if (!frameTime || !pParty->FlyActive())
         return;
 
     Duration time = pParty->bFlying ? *frameTime : 0_ticks;
-    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_FlySpell, time), {8, 8});
+    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_FlySpell, time), position);
 }
 
-void GameUI_DrawWaterWalkIcon() {
+void GameUI_DrawWaterWalkIcon(Pointi position) {
     std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
     if (!frameTime || !pParty->WaterWalkActive())
         return;
 
     Duration time = (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER) ? *frameTime : 0_ticks;
-    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, time), {396, 8});
+    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, time), position);
 }
 
-void GameUI_DrawCharacterBuffIcons() {
-    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-        if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_HAMMERHANDS].Active())
-            render->DrawQuad2D(game_ui_playerbuff_hammerhands, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 427});
-        if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_BLESS].Active())
-            render->DrawQuad2D(game_ui_playerbuff_bless, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 393});
-        if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active())
-            render->DrawQuad2D(game_ui_playerbuff_preservation, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 410});
-        if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_PAIN_REFLECTION].Active())
-            render->DrawQuad2D(game_ui_playerbuff_pain_reflection, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 444});
-    }
-}
+void GameUI_DrawCharacterSlot(int index, Pointi origin) {
+    Character &character = pParty->pCharacters[index];
+    bool invisible = pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active();
 
-void GameUI_DrawPartySpells() {
-    GameUI_DrawPartyBuffIcons();
-    GameUI_DrawFlyIcon();
-    GameUI_DrawWaterWalkIcon();
-    GameUI_DrawCharacterBuffIcons();
-}
+    if (character.pCharacterBuffs[CHARACTER_BUFF_BLESS].Active())
+        render->DrawQuad2D(game_ui_playerbuff_bless, origin + Pointi(83, 13));
+    if (character.pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active())
+        render->DrawQuad2D(game_ui_playerbuff_preservation, origin + Pointi(83, 30));
+    if (character.pCharacterBuffs[CHARACTER_BUFF_HAMMERHANDS].Active())
+        render->DrawQuad2D(game_ui_playerbuff_hammerhands, origin + Pointi(83, 47));
+    if (character.pCharacterBuffs[CHARACTER_BUFF_PAIN_REFLECTION].Active())
+        render->DrawQuad2D(game_ui_playerbuff_pain_reflection, origin + Pointi(83, 64));
 
-//----- (004921C1) --------------------------------------------------------
-void GameUI_DrawPortraits() {
-    std::shared_ptr<GraphicsImage> pPortrait;                 // [sp-4h] [bp-1Ch]@27
-
-    pParty->updateDelayedReaction();
-
-    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-        Character *pPlayer = &pParty->pCharacters[i];
-        if (pPlayer->IsEradicated()) {
-            pPortrait = game_ui_player_face_eradicated;
-            if (pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active()) {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 387}, colorTable.MediumGrey); // was 388
-            } else {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 1, 387}); // was 388
-            }
-            continue;
-        }
-        if (pPlayer->IsDead()) {
-            pPortrait = game_ui_player_face_dead;
-            if (pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active()) {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 388}, colorTable.MediumGrey);
-            } else {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 1, 388});
-            }
-            continue;
-        }
-
+    // An invisible party's faces are grey and a unit to the left.
+    Pointi facePosition = origin + Pointi(invisible ? 11 : 12, 8);
+    std::shared_ptr<GraphicsImage> face;
+    if (character.IsEradicated()) {
+        face = game_ui_player_face_eradicated;
+        facePosition.y--;
+    } else if (character.IsDead()) {
+        face = game_ui_player_face_dead;
+    } else {
         int faceTextureIndex = 1;
-        if (pPlayer->portrait == PORTRAIT_TALK) {
-            faceTextureIndex = pPlayer->talkAnimation.currentFrameIndex();
+        if (character.portrait == PORTRAIT_TALK) {
+            faceTextureIndex = character.talkAnimation.currentFrameIndex();
         } else {
-            faceTextureIndex = pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(pPlayer->portrait),
-                                                                        pPlayer->portraitTimePassed);
+            faceTextureIndex = pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(character.portrait),
+                                                                        character.portraitTimePassed);
         }
-        if (true /* || pPlayer->uExpressionImageIndex != pFrame->uTextureID - 1*/) {
-            pPlayer->portraitImageIndex = faceTextureIndex - 1;
-            pPortrait = game_ui_player_faces[i][pPlayer->portraitImageIndex];  // pFace = (Texture_MM7*)game_ui_player_faces[i][pFrame->uTextureID];
-            if (pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active()) {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 388}, colorTable.MediumGrey);
-            } else {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 1, 388});
-            }
-            continue;
-        }
+        character.portraitImageIndex = faceTextureIndex - 1;
+        face = game_ui_player_faces[index][character.portraitImageIndex];
     }
+    if (invisible) {
+        render->DrawQuad2D(face, facePosition, colorTable.MediumGrey);
+    } else {
+        render->DrawQuad2D(face, facePosition);
+    }
+
+    bool alert = false;
     if (pParty->bTurnBasedModeOn) {
-        if (pTurnEngine->turn_stage != TE_WAIT) {
-            if (pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
-                for (unsigned i = 0; i < pTurnEngine->pQueue.size(); ++i) {
-                    if (pTurnEngine->pQueue[i].uPackedID.type() != OBJECT_Character)
-                        break;
-
-                    std::shared_ptr<GraphicsImage> alert_texture = game_ui_player_alert_green;
-                    if (pParty->GetRedAlert()) {
-                        alert_texture = game_ui_player_alert_red;
-                    } else if (pParty->GetYellowAlert()) {
-                        alert_texture = game_ui_player_alert_yellow;
-                    }
-
-                    render->DrawQuad2D(alert_texture,
-                        {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pTurnEngine->pQueue[i].uPackedID.id()] - 4, 384}); // was 385
-                }
+        if (pTurnEngine->turn_stage != TE_WAIT && pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
+            for (const TurnBased_QueueElem &element : pTurnEngine->pQueue) {
+                if (element.uPackedID.type() != OBJECT_Character)
+                    break;
+                alert |= element.uPackedID.id() == index;
             }
         }
     } else {
-        for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-            if (pParty->pCharacters[i].CanAct() && !pParty->pCharacters[i].timeToRecovery) {
-                std::shared_ptr<GraphicsImage> alert_texture = game_ui_player_alert_green;
-                if (pParty->GetRedAlert()) {
-                    alert_texture = game_ui_player_alert_red;
-                } else if (pParty->GetYellowAlert()) {
-                    alert_texture = game_ui_player_alert_yellow;
-                }
-
-                render->DrawQuad2D(alert_texture, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 4, 384}); // was 385
-            }
-        }
+        alert = character.CanAct() && !character.timeToRecovery;
     }
+    if (alert) {
+        std::shared_ptr<GraphicsImage> alertTexture = game_ui_player_alert_green;
+        if (pParty->GetRedAlert()) {
+            alertTexture = game_ui_player_alert_red;
+        } else if (pParty->GetYellowAlert()) {
+            alertTexture = game_ui_player_alert_yellow;
+        }
+        render->DrawQuad2D(alertTexture, origin + Pointi(7, 4));
+    }
+
+    if (character.health > 0) {
+        double hpFillRatio = std::min(1.0, static_cast<double>(character.health) / character.GetMaxHealth());
+        std::shared_ptr<GraphicsImage> healthBar = game_ui_bar_green;
+        if (hpFillRatio <= 0.25) {
+            healthBar = game_ui_bar_red;
+        } else if (hpFillRatio <= 0.5) {
+            healthBar = game_ui_bar_yellow;
+        }
+        int height = healthBar->height() * hpFillRatio;
+        Pointi position = origin + Pointi(0, 22);
+        render->SetUIClipRect(Recti(position.x, position.y + healthBar->height() - height, healthBar->width(), height));
+        render->DrawQuad2D(healthBar, position);
+        render->ResetUIClipRect();
+    }
+    if (character.mana > 0) {
+        double mpFillRatio = std::min(1.0, static_cast<double>(character.mana) / character.GetMaxMana());
+        int height = mpFillRatio * game_ui_bar_blue->height();
+        Pointi position = origin + Pointi(79, 22);
+        render->SetUIClipRect(Recti(position.x, position.y + game_ui_bar_blue->height() - height, game_ui_bar_blue->width(), height));
+        render->DrawQuad2D(game_ui_bar_blue, position);
+        render->ResetUIClipRect();
+    }
+
+    if (pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == index)
+        render->DrawQuad2D(game_ui_player_selection_frame, origin + Pointi(2, 0));
 }
 
 //----- (00441D38) --------------------------------------------------------
@@ -1572,16 +1498,18 @@ void GameUI_DrawMinimap(const Recti &rect, int zoom) {
     if (rotate <= 384) arrow_idx = 0;
     if (rotate < 128 || rotate > 1920) arrow_idx = 7;
     render->DrawQuad2D(game_ui_minimap_dirs[arrow_idx], {center.x - 3, center.y - 3});
+    render->ResetUIClipRect();
 }
 
-void GameUI_DrawMinimapCompass() {
-    render->SetUIClipRect(Recti(541, 0, 26, 480));
-    render->DrawQuad2D(game_ui_minimap_compass, {static_cast<int>(floorf((pParty->_viewYaw * 0.1171875) + 0.5f) + 285), 136});
+void GameUI_DrawMinimapCompass(Pointi panelOrigin) {
+    Pointi window = panelOrigin + Pointi(73, 136); // The opening of the compass in the panel.
+    render->SetUIClipRect(Recti(window, Sizei(26, game_ui_minimap_compass->height())));
+    render->DrawQuad2D(game_ui_minimap_compass, {window.x + static_cast<int>(floorf((pParty->_viewYaw * 0.1171875) + 0.5f)) - 256, window.y});
     render->ResetUIClipRect();
 }
 
 //----- (00441498) --------------------------------------------------------
-void GameUI_DrawTorchlightAndWizardEye() {
+void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin) {
     if (current_screen_type == SCREEN_GAME ||
         current_screen_type == SCREEN_MENU ||
         current_screen_type == SCREEN_OPTIONS ||
@@ -1595,33 +1523,30 @@ void GameUI_DrawTorchlightAndWizardEye() {
         current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ||
         current_screen_type == SCREEN_QUICK_REFERENCE) {
         if (pParty->TorchlightActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_torchLight, animTimer->time()), {468, 0});
+            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_torchLight, animTimer->time()), panelOrigin);
         if (pParty->wizardEyeActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), {606, 0});
+            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), panelOrigin + Pointi(138, 0));
     }
 }
 
 //----- (00491F87) --------------------------------------------------------
-void GameUI_DrawHiredNPCs() {
-    signed int uFrameID;            // [sp+24h] [bp-18h]@19
+void GameUI_DrawHireling(int slot, Pointi position) {
+    if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId))
+        return;
 
-    if (!isHirelingsBlockedOnMap(engine->_currentLoadedMapId)) {
-        FlatHirelings buf;
-        buf.Prepare();
+    FlatHirelings buf;
+    buf.Prepare();
+    int i = pParty->hirelingScrollPosition + slot;
+    if (i >= buf.Size())
+        return;
 
-        for (int i = pParty->hirelingScrollPosition, count = 0; i < buf.Size() && count < 2; i++, count++) {
-            std::string pContainer = fmt::format("NPC{:03}", buf.Get(i)->portraitId);
-            int npcX = pHiredNPCsIconsOffsetsX[count];
-            int npcY = pHiredNPCsIconsOffsetsY[count];
-            render->DrawQuad2D(assets->getIcon(pContainer), {npcX, npcY});
+    render->DrawQuad2D(assets->getIcon(fmt::format("NPC{:03}", buf.Get(i)->portraitId)), position);
 
-            // Dark sacrifice animation.
-            if (!buf.IsFollower(i) && buf.GetSacrificeStatus(i)->inProgress) {
-                render->DrawQuad2D(
-                    pIconsFrameTable->animationFrame(pIconsFrameTable->animationId("spell96"), buf.GetSacrificeStatus(i)->elapsedTime),
-                    {npcX, npcY});
-            }
-        }
+    // Dark sacrifice animation.
+    if (!buf.IsFollower(i) && buf.GetSacrificeStatus(i)->inProgress) {
+        render->DrawQuad2D(
+            pIconsFrameTable->animationFrame(pIconsFrameTable->animationId("spell96"), buf.GetSacrificeStatus(i)->elapsedTime),
+            position);
     }
 }
 
@@ -1696,6 +1621,40 @@ std::string GetReputationString(int reputation) {
     }
 }
 
+std::string GameUI_DateTimeText() {
+    CivilTime time = pParty->GetPlayingTime().toCivilTime();
+    return fmt::format(
+        "{}:{:02}{} {} {} {} {}",
+        time.hourAmPm,
+        time.minute,
+        localization->amPm(time.isPm),
+        localization->dayName(time.dayOfWeek - 1),
+        time.day,
+        localization->monthName(time.month - 1),
+        time.year);
+}
+
+std::string GameUI_HealthManaText(int characterIndex) {
+    Character *character = &pParty->pCharacters[characterIndex];
+    return fmt::format("{} / {} {}    {} / {} {}",
+        character->GetHealth(), character->GetMaxHealth(), localization->str(LSTR_HIT_POINTS),
+        character->GetMana(), character->GetMaxMana(), localization->str(LSTR_SPELL_POINTS));
+}
+
+std::string GameUI_CharacterStatusText(int characterIndex) {
+    Character *character = &pParty->pCharacters[characterIndex];
+    return fmt::format("{}: {}", NameAndTitle(character->name, character->classType),
+        localization->characterConditionName(character->GetMajorConditionIdx()));
+}
+
+std::string GameUI_FoodText() {
+    return localization->format(LSTR_YOU_HAVE_LU_FOOD, pParty->GetFood());
+}
+
+std::string GameUI_FundsText() {
+    return localization->format(LSTR_YOU_HAVE_D_TOTAL_GOLD_D_IN_THE_BANK, pParty->GetGold() + pParty->uNumGoldInBank, pParty->uNumGoldInBank);
+}
+
 void GameUI_handleHintMessage(UIMessageType type, int param) {
     switch (type) {
         case UIMSG_HintSelectRemoveQuickSpellBtn: {
@@ -1723,45 +1682,25 @@ void GameUI_handleHintMessage(UIMessageType type, int param) {
             break;
         }
 
-        case UIMSG_ShowStatus_DateTime: {
-            CivilTime time = pParty->GetPlayingTime().toCivilTime();
-            std::string status = fmt::format(
-                "{}:{:02}{} {} {} {} {}",
-                time.hourAmPm,
-                time.minute,
-                localization->amPm(time.isPm),
-                localization->dayName(time.dayOfWeek - 1),
-                time.day,
-                localization->monthName(time.month - 1),
-                time.year);
-            engine->_statusBar->setPermanent(status);
+        case UIMSG_ShowStatus_DateTime:
+            engine->_statusBar->setPermanent(GameUI_DateTimeText());
             break;
-        }
 
-        case UIMSG_ShowStatus_ManaHP: {
-            Character* character = &pParty->pCharacters[param - 1];
-            engine->_statusBar->setPermanent(fmt::format("{} / {} {}    {} / {} {}",
-                character->GetHealth(), character->GetMaxHealth(), localization->str(LSTR_HIT_POINTS),
-                character->GetMana(), character->GetMaxMana(), localization->str(LSTR_SPELL_POINTS)));
+        case UIMSG_ShowStatus_ManaHP:
+            engine->_statusBar->setPermanent(GameUI_HealthManaText(param - 1));
             break;
-        }
 
-        case UIMSG_ShowStatus_Player: {
-            Character* character = &pParty->pCharacters[param];
-            engine->_statusBar->setPermanent(fmt::format("{}: {}", NameAndTitle(character->name, character->classType),
-                localization->characterConditionName(character->GetMajorConditionIdx())));
+        case UIMSG_ShowStatus_Player:
+            engine->_statusBar->setPermanent(GameUI_CharacterStatusText(param));
             break;
-        }
 
-        case UIMSG_ShowStatus_Food: {
-            engine->_statusBar->setPermanent(LSTR_YOU_HAVE_LU_FOOD, pParty->GetFood());
+        case UIMSG_ShowStatus_Food:
+            engine->_statusBar->setPermanent(GameUI_FoodText());
             break;
-        }
 
-        case UIMSG_ShowStatus_Funds: {
-            engine->_statusBar->setPermanent(LSTR_YOU_HAVE_D_TOTAL_GOLD_D_IN_THE_BANK, pParty->GetGold() + pParty->uNumGoldInBank, pParty->uNumGoldInBank);
+        case UIMSG_ShowStatus_Funds:
+            engine->_statusBar->setPermanent(GameUI_FundsText());
             break;
-        }
 
         case UIMSG_HintBeaconSlot: {
             if (pGUIWindow_CurrentMenu)
