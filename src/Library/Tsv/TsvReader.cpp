@@ -11,7 +11,6 @@ TsvReader::TsvReader(std::string_view data, std::string_view displayPath, TsvSpa
 
 TsvReader::TsvReader(const Blob &data, TsvSpaces spaces) : TsvReader(data.str(), data.displayPath(), spaces) {}
 
-
 TsvReader::Iterator TsvReader::begin() {
     return readLine() ? Iterator(this) : Iterator();
 }
@@ -45,7 +44,6 @@ bool TsvReader::readLine() {
 
     return true;
 }
-
 
 std::string_view TsvReader::unquote(std::string_view str) {
     if (!str.starts_with('"'))

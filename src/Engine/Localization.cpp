@@ -510,9 +510,11 @@ enum GLOBAL_LOCALIZ_INDEX
 
     LOCSTR_AVARDS_FOR = 23, //"Awards for"
 
+
     LOCSTR_RANGER = 31, //"Ranger"
 
     LOCSTR_CANCEL = 34, //"Cancel"
+
 
     LOCSTR_SELECT_TGT = 39,	 ///"Select Target"
 
@@ -666,6 +668,7 @@ unsigned char *
 
 +		[17]	0x04102e66 "Exp."	unsigned char *
 
+
 +		[20]	0x04102e88 "Available Skills"	unsigned char *
 
 +		[22]	0x04102ea6 "Awards"	unsigned char *
@@ -702,6 +705,8 @@ unsigned char * +		[38]	0x04102f8b "Cast Spell"	unsigned char *
 +		[53]	0x04103061 "Damage"	unsigned char *
 +		[0x36]	0x0410306c "Dark"	unsigned char *
 
+
+
 +		[58]	0x0410308f "Dead"	unsigned char *
 +		[59]	0x04103098 "Internal Error"	unsigned char *
 +		[60]	0x041030ab "Deposit"	unsigned char *
@@ -709,6 +714,7 @@ unsigned char * +		[38]	0x04102f8b "Cast Spell"	unsigned char *
 +		[62]	0x041030c8 "Might and Magic VII requires your desktop to
 be in 16bit (32k or 65k) Color mode in order to operate in a window." unsigned
 char *
+
 
 +		[65]	0x041031e6 "Diseased"	unsigned char *
 
@@ -741,6 +747,8 @@ unsigned char * +		[92]	0x0410338c "Full"	unsigned char *
 +		[93]	0x04103395 "Game Options"	unsigned char *
 +		[94]	0x041033a6 "Your score: %lu"	unsigned char *
 +		[95]	0x041033ba "Alchemy"	unsigned char *
+
+
 
 +		[97]	0x041033d0 "Gold"	unsigned char *
 +		[98]	0x041033d9 "Good"	unsigned char *
@@ -905,6 +913,7 @@ unsigned char * +		[240]	0x0410403f "Water"	unsigned char *
 +		[250]	0x041040d8 "You need %s"	unsigned char *
 +		[251]	0x041040e9 "Zoom In"	unsigned char *
 +		[252]	0x041040f6 "Zoom Out"	unsigned char *
+
 
 +		[258]	0x04104144 "Temp Speed"	unsigned char *
 
@@ -1083,6 +1092,7 @@ unsigned char * +		[419]	0x04104b3e "May"	unsigned char *
 +		[430]	0x04104be1 "%s is now Level %lu and has earned %lu Skill
 Points!"	unsigned char *
 
+
 +		[435]	0x04104c4a "Converse with %s"	unsigned char *
 +		[436]	0x04104c60 "Minutes"	unsigned char *
 +		[437]	0x04104c6d "Minute"	unsigned char *
@@ -1171,6 +1181,8 @@ char * +		[500]	0x0410523c "You have %lu gold"	unsigned char *
 +		[518]	0x04105359 "Despicable"	unsigned char *
 +		[519]	0x04105369 "Monstrous"	unsigned char *
 +		[520]	0x04105378 "Notorious"	unsigned char *
+
+
 
 +		[524]	0x041053b9 "Once again you've cheated death! …" unsigned
 char * +		[525]	0x041053e1 "Apothecary"	unsigned char *
@@ -1349,6 +1361,7 @@ std::string NameAndTitle(std::string_view name, std::string_view title) {
     return localization->format(LSTR_S_THE_S, name, title);
 }
 
+
 std::string NameAndTitle(std::string_view name, Class class_type) {
     return NameAndTitle(
         name,
@@ -1356,12 +1369,14 @@ std::string NameAndTitle(std::string_view name, Class class_type) {
     );
 }
 
+
 std::string NameAndTitle(std::string_view name, NpcProfession profession) {
     return NameAndTitle(
         name,
         localization->npcProfessionName(profession)
     );
 }
+
 
 std::string NameAndTitle(NPCData *npc) {
     if (!npc->name.empty()) {

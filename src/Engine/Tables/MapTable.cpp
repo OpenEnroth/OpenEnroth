@@ -59,11 +59,10 @@ void MapTable::Initialize(const Blob &mapStats, const MonsterTable &monsterTable
         }
     };
 
-    auto parseEncounter = [&](std::string_view mapFileName, TsvCell chance, std::string_view monsterName,
+    auto parseEncounter = [&](std::string_view mapFileName, TsvCell chance, std::string_view name,
                               TsvCell difficulty, TsvCell countRange) {
         MapEncounter result;
 
-        std::string name(monsterName);
         if (name != "0") // mapstats.txt writes "0" for a missing encounter.
             result.monsterType = monsterTable.monsterTypeByName(name); // TODO(captainurist): MM8's mapless rows 62 to 73 and 75 and MM6's Hive name monsters their dmonlist.bin lacks.
 

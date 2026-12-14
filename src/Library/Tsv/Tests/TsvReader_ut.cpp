@@ -111,7 +111,6 @@ UNIT_TEST(TsvReader, ReadingPastTheLastCell) {
         EXPECT_EQ(cells.size(), 2);
         EXPECT_TRUE(cells[2].empty());
         EXPECT_TRUE(cells[100].empty());
-        EXPECT_EQ(cells[100].empty() ? 7 : cells[100].as<int>(), 7); // How callers spell a default.
     }
 }
 

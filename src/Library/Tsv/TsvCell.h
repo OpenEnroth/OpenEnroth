@@ -55,6 +55,12 @@ class TsvCell : public std::string_view {
         return TsvCell(std::string_view::substr(pos, count), _reader, _column);
     }
 
+    /**
+     * @param message                   What is wrong with this cell.
+     * @throws Exception                Always, with the message prefixed by the file, line and column of this cell.
+     */
+    [[noreturn]] void throwParseError(std::string_view message) const;
+
  private:
     friend class TsvLine;
 
@@ -66,8 +72,6 @@ class TsvCell : public std::string_view {
 
     TsvCell(std::string_view value, const TsvReader *reader, size_t column) :
         std::string_view(value), _reader(reader), _column(column) {}
-
-    [[noreturn]] void throwParseError(std::string_view message) const;
 
  private:
     const TsvReader *_reader = nullptr;

@@ -1,7 +1,6 @@
 #include "Monsters.h"
 
 #include <algorithm>
-#include <array>
 #include <map>
 #include <string>
 #include <utility>
@@ -16,11 +15,17 @@
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Split.h"
 #include "Utility/Exception.h"
 
 MonsterStats *pMonsterStats;
 
+/**
+ * Splits a cell at every character of `separators`, dropping the empty pieces.
+ *
+ * @param cell                          Cell to split.
+ * @param separators                    Characters to split at.
+ * @return                              Pieces of `cell`, each reporting the cell's position in the file.
+ */
 static std::vector<TsvCell> splitCell(TsvCell cell, std::string_view separators) {
     std::vector<TsvCell> result;
     for (size_t pos = 0; pos < cell.size(); ) {
@@ -79,7 +84,7 @@ SpellId ParseSpellType(std::string_view name) {
     return SPELL_NONE;
 }
 
-CombinedSkillValue ParseSkillValue(std::string_view skillString, std::string_view masteryString) {
+CombinedSkillValue ParseSkillValue(std::string_view skillString, TsvCell masteryString) {
     int skill;
     if (!tryDeserialize(skillString, &skill))
         return CombinedSkillValue::none(); // TODO(captainurist): this does happen, investigate.
@@ -94,7 +99,7 @@ CombinedSkillValue ParseSkillValue(std::string_view skillString, std::string_vie
     } else if (masteryString == "G") {
         mastery = MASTERY_GRANDMASTER;
     } else {
-        throw Exception("Invalid character skill mastery string '{}'", masteryString);
+        masteryString.throwParseError(fmt::format("Invalid character skill mastery string '{}'", std::string_view(masteryString)));
     }
 
     return CombinedSkillValue(skill, mastery);
@@ -331,12 +336,12 @@ void MonsterStats::Initialize(const Blob &monsters) {
         return ascii::noCaseEquals(s, "Imm") ? 200 : s.as<int>();
     };
 
-    auto parseYesNo = [](std::string_view s) -> bool {
+    auto parseYesNo = [](TsvCell s) -> bool {
         if (ascii::noCaseEquals(s, "Y"))
             return true;
         if (ascii::noCaseEquals(s, "N"))
             return false;
-        throw Exception("Expected 'Y' or 'N', got '{}'", s);
+        s.throwParseError(fmt::format("Expected 'Y' or 'N', got '{}'", std::string_view(s)));
     };
 
     // Parse a string of single-char flags. Letters set ATTACK_PREFERENCE_* class flags, digits 2-4 set
@@ -355,12 +360,11 @@ void MonsterStats::Initialize(const Blob &monsters) {
     };
 
     // Special-attack cell: "<name>[x<level>]", default level 1, e.g. "BrkArmor", "Diseasex2".
-    auto parseSpecialAttack = [](TsvCell cell, MonsterInfo &info) {
+    auto parseSpecialAttack = [](TsvCell name, MonsterInfo &info) {
         info.specialAttackLevel = 1;
         info.specialAttackType = SPECIAL_ATTACK_NONE;
-        if (cell.size() <= 1)
+        if (name.size() <= 1)
             return;
-        TsvCell name = cell;
         size_t x = 0;
         while (x < name.size() && ascii::toLower(name[x]) != 'x') x++;
         if (x < name.size()) {
@@ -372,17 +376,19 @@ void MonsterStats::Initialize(const Blob &monsters) {
 
     // Spell cells. Format: "<spell name>,<mastery>[,]<skill>".
     // Spell names may contain spaces. Efreet's spell cell is "Lightning Bolt,M10", so the second comma is optional.
-    auto parseSpellEntry = [](std::string_view cell, SpellId &outSpellId, CombinedSkillValue &outMastery) {
+    auto parseSpellEntry = [](TsvCell cell, SpellId &outSpellId, CombinedSkillValue &outMastery) {
         outSpellId = SPELL_NONE;
         outMastery = CombinedSkillValue::none();
         if (cell.size() < 2)
             return;
-        std::array<std::string_view, 3> parts = split(cell).by(',');
-        if (parts[0].empty())
+        size_t nameEnd = cell.find(',');
+        if (nameEnd == 0)
             return;
-        outSpellId = ParseSpellType(parts[0]);
-        std::string_view mastery = parts[1];
-        std::string_view skill = parts[2];
+        outSpellId = ParseSpellType(cell.substr(0, nameEnd));
+        TsvCell mastery = cell.substr(nameEnd == std::string_view::npos ? cell.size() : nameEnd + 1);
+        size_t masteryEnd = mastery.find(',');
+        TsvCell skill = mastery.substr(masteryEnd == std::string_view::npos ? mastery.size() : masteryEnd + 1);
+        mastery = mastery.substr(0, masteryEnd);
         if (skill.empty() && mastery.size() > 1) {
             skill = mastery.substr(1);
             mastery = mastery.substr(0, 1);
@@ -398,7 +404,7 @@ void MonsterStats::Initialize(const Blob &monsters) {
     auto parseSpecialAbility = [](TsvCell cell, MonsterInfo &info) {
         info.specialAbilityType = MONSTER_SPECIAL_ABILITY_NONE;
         info.specialAbilityDamageDiceBonus = 0;
-        std::vector<TsvCell> props = splitCell(cell, " ,\t");
+        std::vector<TsvCell> props = splitCell(cell, " ,");
         if (props.empty() || props.size() >= 10)
             return;
 
@@ -490,15 +496,16 @@ void MonsterStats::Initialize(const Blob &monsters) {
 
     // Some HP and EXP cells have a thousands separator. MM6 writes every value of 1000 and up that way, MM8 some of
     // them, and MM7 only the Mega-Dragon's, `" 1,300 "` in English and `1 300` in German. The spaces inside the quotes
-    // survive unquoting, so read the digit groups between them.
+    // survive unquoting, so strip them along with the commas.
     auto parseThousand = [](TsvCell cell) {
-        std::vector<TsvCell> groups = splitCell(cell, ", ");
-        if (groups.empty())
-            return cell.as<int>(); // Throws, an empty cell isn't a number.
-        int result = 0;
-        for (TsvCell group : groups)
-            result = result * 1000 + group.as<int>();
-        return result;
+        std::string digits(cell);
+        std::erase(digits, ',');
+        std::erase(digits, ' ');
+        try {
+            return fromString<int>(digits);
+        } catch (const std::exception &e) {
+            cell.throwParseError(e.what());
+        }
     };
 
     for (TsvLine cells : TsvReader(monsters).drop(4).skip(&TsvLine::isBlank)) {
