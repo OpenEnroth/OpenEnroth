@@ -4133,19 +4133,14 @@ static MonsterTier rollMonsterTier(int difficulty) {
 
 void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, ActorAttributes attributes) {
     assert(spawn.type == OBJECT_Actor);
+    assert(spawn.encounterIndex >= 0 && spawn.encounterIndex < mapData.encounters.size());
 
     if (spawn.spawnsOnAlert != GetAlertStatus())
         return;
 
-    // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
-    int index = spawn.monsterIndex - 1;
-    if (index < 0 || index >= 12)
-        return;
-
-    const MapEncounter &encounter = mapData.encounters[index % 3];
-    MonsterTier fixedTier = static_cast<MonsterTier>(index / 3);
+    const MapEncounter &encounter = mapData.encounters[spawn.encounterIndex];
     int monsterCount = 1;
-    if (fixedTier == MONSTER_TIER_INVALID)
+    if (spawn.fixedMonsterTier == MONSTER_TIER_INVALID)
         monsterCount = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
@@ -4171,7 +4166,7 @@ void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOv
         if (!pMonster)
             continue;
 
-        MonsterTier tier = fixedTier;
+        MonsterTier tier = spawn.fixedMonsterTier;
         if (tier == MONSTER_TIER_INVALID)
             tier = rollMonsterTier(encounter.difficulty);
 
