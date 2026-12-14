@@ -32,7 +32,7 @@
 #include "GameTestCommon.h"
 
 static Chest &openFullChest(EngineController &game) {
-    // Opens the chest next to the starting position on Emerald Island and fills it with brass rings.
+    // Opens a chest on Emerald Island with no room left in it.
     pParty->pos = Vec3f(8600, 5200, 1);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -43,7 +43,8 @@ static Chest &openFullChest(EngineController &game) {
     return chest;
 }
 
-static Pointi chestTopLeftCell(const Chest &chest) {
+static Pointi chestTopLeftCellPoint(const Chest &chest) {
+    // The middle of the chest's top left cell on screen.
     return chestTable[chest.chestTypeId].inventoryOffset + Pointi(16, 16);
 }
 
@@ -330,7 +331,7 @@ GAME_TEST(Issues, Issue3128a) {
     test.startTaping();
     Chest &chest = openFullChest(game);
     pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
-    game.pressAndReleaseButton(BUTTON_LEFT, chestTopLeftCell(chest));
+    game.pressAndReleaseButton(BUTTON_LEFT, chestTopLeftCellPoint(chest));
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
@@ -359,14 +360,13 @@ GAME_TEST(Issues, Issue3128b) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick();
     pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
-    game.pressAndReleaseButton(BUTTON_LEFT, chestTopLeftCell(chest));
+    game.pressAndReleaseButton(BUTTON_LEFT, chestTopLeftCellPoint(chest));
     game.tick();
 
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
-    EXPECT_EQ(soundsTape.back().size(), 1); // Only the error sound, nobody says there's no room.
-    EXPECT_CONTAINS(soundsTape.back(), SOUND_error);
+    EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
     EXPECT_CONTAINS(statusTape, "The chest is full!");
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }
