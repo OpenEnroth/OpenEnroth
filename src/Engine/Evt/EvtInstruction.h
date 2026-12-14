@@ -2,7 +2,6 @@
 
 #include <array>
 #include <string>
-#include <string_view>
 
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Evt/EvtEnums.h"
@@ -209,9 +208,3 @@ class EvtInstruction {
         } check_skill_descr;
     } data;
 };
-
-/**
- * @param text                          Text to quote.
- * @return                              The text as a Lua string.
- */
-std::string luaString(std::string_view text);

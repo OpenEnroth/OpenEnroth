@@ -268,18 +268,8 @@ static std::string decompileEvent(const EvtProgram &program, int eventId, EvtSou
     return result;
 }
 
-std::string decompileEvt(const EvtProgram &program, EvtSource source, std::span<const std::string> strings) {
+std::string decompileEvt(const EvtProgram &program, EvtSource source) {
     std::string result;
-
-    if (!std::ranges::all_of(strings, [](std::string_view string) { return string.empty(); })) {
-        result += "local TXT = Localize{\n";
-        for (size_t i = 0; i < strings.size(); i++)
-            if (!strings[i].empty())
-                result += fmt::format("{}[{}] = {},\n", INDENT, i, luaString(strings[i]));
-        result += "}\ntable.copy(TXT, evt.str, true)\n\n";
-    }
-    result += fmt::format("Game.{}EvtLines.Count = 0\n\n", source == EVT_SOURCE_GLOBAL ? "Global" : "Map");
-
     for (int eventId : program.eventIds()) {
         if (eventId == 0)
             continue; // The engine takes 0 for no event, and never runs what a file holds under it.

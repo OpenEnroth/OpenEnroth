@@ -70,9 +70,7 @@ static EvtProgram program(int eventId, std::initializer_list<EvtInstruction> ins
 }
 
 static std::string timerScript(std::string_view function, std::string_view arguments) {
-    return fmt::format("Game.MapEvtLines.Count = 0\n"
-                       "\n"
-                       "evt.map[1] = function()\n"
+    return fmt::format("evt.map[1] = function()\n"
                        "end\n"
                        "{}(function()\n"
                        "    evt.Add(\"Gold\", 1)\n"
@@ -89,9 +87,7 @@ UNIT_TEST(EvtDecompiler, If) {
         instruction(EVENT_Exit, 3),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    if not evt.Cmp(\"QBits\", 1) then\n"
               "        evt.Add(\"Gold\", 1)\n"
@@ -108,9 +104,7 @@ UNIT_TEST(EvtDecompiler, ConditionWithOneWay) {
         addGold(1, 1),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    evt.Cmp(\"QBits\", 1)\n"
               "    evt.Add(\"Gold\", 1)\n"
@@ -131,9 +125,7 @@ UNIT_TEST(EvtDecompiler, IfElse) {
         instruction(EVENT_Exit, 5),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    if evt.Cmp(\"QBits\", 1) then\n"
               "        evt.Add(\"Gold\", 2)\n"
@@ -155,9 +147,7 @@ UNIT_TEST(EvtDecompiler, Return) {
         addGold(4, 2),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    if not evt.Cmp(\"QBits\", 1) then\n"
               "        if evt.Cmp(\"QBits\", 2) then\n"
@@ -185,9 +175,7 @@ UNIT_TEST(EvtDecompiler, Goto) {
         addGold(7, 2),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    if evt.Cmp(\"QBits\", 1) then\n"
               "        if evt.Cmp(\"QBits\", 3) then\n"
@@ -220,9 +208,7 @@ UNIT_TEST(EvtDecompiler, GotoInsideIf) {
         addGold(8, 2),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    if not evt.Cmp(\"QBits\", 9) then\n"
               "        if evt.Cmp(\"QBits\", 1) then\n"
@@ -254,9 +240,7 @@ UNIT_TEST(EvtDecompiler, Loop) {
         jump(8, 5),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "::_5::\n"
               "    if evt.Cmp(\"QBits\", 1) then\n"
@@ -275,9 +259,7 @@ UNIT_TEST(EvtDecompiler, EmptyLoop) {
         jump(2, 1),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    evt.Cmp(\"QBits\", 1)\n"
               "::_1::\n"
@@ -298,9 +280,7 @@ UNIT_TEST(EvtDecompiler, RandomJump) {
         addGold(5, 3),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    local i\n"
               "    i = Game.Rand() % 3\n"
@@ -324,9 +304,7 @@ UNIT_TEST(EvtDecompiler, RandomJumpRepeatedTarget) {
         addGold(3, 2),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    local i\n"
               "    i = Game.Rand() % 3\n"
@@ -347,9 +325,7 @@ UNIT_TEST(EvtDecompiler, RandomJumpIntoSharedCode) {
         addGold(2, 2),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    local i\n"
               "    i = Game.Rand() % 2\n"
@@ -373,9 +349,7 @@ UNIT_TEST(EvtDecompiler, RandomJumpPastCode) {
         addGold(5, 3),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    local i\n"
               "    i = Game.Rand() % 3\n"
@@ -397,9 +371,7 @@ UNIT_TEST(EvtDecompiler, RandomJumpOneTarget) {
         addGold(2, 2),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    local i\n"
               "    i = Game.Rand() % 1\n"
@@ -417,9 +389,7 @@ UNIT_TEST(EvtDecompiler, RandomJumpNowhere) {
         addGold(1, 1),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    local i\n"
               "    i = Game.Rand() % 2\n"
@@ -436,9 +406,7 @@ UNIT_TEST(EvtDecompiler, RandomJumpInsideIf) {
         addGold(3, 2),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    local i\n"
               "    if not evt.Cmp(\"QBits\", 1) then\n"
@@ -462,9 +430,7 @@ UNIT_TEST(EvtDecompiler, DeadCode) {
         addGold(3, 2),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    if not evt.Cmp(\"QBits\", 1) then\n"
               "        evt.Add(\"Gold\", 1)\n"
@@ -481,9 +447,7 @@ UNIT_TEST(EvtDecompiler, RepeatedStep) {
         addGold(1, 3),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    evt.Add(\"Gold\", 1)\n"
               "    evt.Add(\"Gold\", 3)\n"
@@ -495,9 +459,7 @@ UNIT_TEST(EvtDecompiler, Empty) {
     // An event that does nothing should still get a function.
     EvtProgram events = program(1, {instruction(EVENT_Exit, 0)});
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "end\n"
               "\n");
@@ -508,9 +470,7 @@ UNIT_TEST(EvtDecompiler, EventZero) {
     EvtProgram events = program(0, {addGold(0, 1)});
     events.add(1, addGold(0, 2));
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    evt.Add(\"Gold\", 2)\n"
               "end\n"
@@ -530,9 +490,7 @@ UNIT_TEST(EvtDecompiler, Triggers) {
     for (const EvtInstruction &ir : {instruction(EVENT_OnMapReload, 0), instruction(EVENT_Exit, 1)})
         events.add(3, ir);
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, {}),
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "end\n"
               "function events.LoadMap()\n"
@@ -564,9 +522,7 @@ UNIT_TEST(EvtDecompiler, GlobalTriggers) {
         events.add(1, ir);
     events.add(2, lever);
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL, {}),
-              "Game.GlobalEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL),
               "evt.global[1] = function()\n"
               "end\n"
               "\n"
@@ -579,7 +535,7 @@ UNIT_TEST(EvtDecompiler, Timers) {
     // An OnTimer should become a Timer and an OnLongTimer a RefillTimer, except that an interval should make a Timer
     // out of either. A daily timer should get its time of day, and a daily Timer a false after it.
     auto script = [](const EvtInstruction &ir) {
-        return decompileEvt(program(1, {ir, addGold(1, 1)}), EVT_SOURCE_MAP, {});
+        return decompileEvt(program(1, {ir, addGold(1, 1)}), EVT_SOURCE_MAP);
     };
 
     EXPECT_EQ(script(timer(EVENT_OnTimer, {.alt_halfmin_interval = 2})), timerScript("Timer", "1*const.Minute"));
@@ -609,9 +565,7 @@ UNIT_TEST(EvtDecompiler, Topic) {
     });
     events.add(2, addGold(0, 2));
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL, {}),
-              "Game.GlobalEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL),
               "evt.CanShowTopic[1] = function()\n"
               "    local visible = true\n"
               "    if not evt.All.Cmp(\"QBits\", 1) then\n"
@@ -638,9 +592,7 @@ UNIT_TEST(EvtDecompiler, TopicKillCheck) {
     check.target_step = 2;
     EvtProgram events = program(1, {check, showTopic(1, false)});
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL, {}),
-              "Game.GlobalEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL),
               "evt.CanShowTopic[1] = function()\n"
               "    local visible = true\n"
               "    if not evt.CheckMonstersKilled{CheckType = 1, Id = 7, Count = 0} then\n"
@@ -663,9 +615,7 @@ UNIT_TEST(EvtDecompiler, TopicReturn) {
         showTopic(4, true),
     });
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL, {}),
-              "Game.GlobalEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL),
               "evt.CanShowTopic[1] = function()\n"
               "    local visible = true\n"
               "    if not evt.All.Cmp(\"QBits\", 1) then\n"
@@ -698,14 +648,7 @@ UNIT_TEST(EvtDecompiler, Hints) {
     for (const EvtInstruction &ir : {lever, house})
         events.add(3, ir);
 
-    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP, std::vector<std::string>({"", "", "Lever \"A\"\n"})),
-              "local TXT = Localize{\n"
-              "    [2] = \"Lever \\\"A\\\"\\n\",\n"
-              "}\n"
-              "table.copy(TXT, evt.str, true)\n"
-              "\n"
-              "Game.MapEvtLines.Count = 0\n"
-              "\n"
+    EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.hint[1] = evt.str[2]\n"
               "evt.map[1] = function()\n"
               "    evt.Add(\"Gold\", 1)\n"

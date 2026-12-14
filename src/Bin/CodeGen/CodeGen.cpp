@@ -1,11 +1,5 @@
 #include "CodeGenOptions.h"
 
-#ifdef _WINDOWS
-#   include <fcntl.h>
-#   include <io.h>
-#endif
-
-#include <cstdio>
 #include <set>
 #include <unordered_map>
 #include <unordered_set>
@@ -18,7 +12,6 @@
 #include "Application/Startup/GameStarter.h"
 
 #include "Engine/Data/HouseEnumFunctions.h"
-#include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Components/Random/EngineRandomComponent.h"
 #include "Engine/Tables/ItemTable.h"
@@ -578,20 +571,7 @@ int runLstrCodegen(const CodeGenOptions &options, ResourceManager *resourceManag
 static int runEvtCodegen(const CodeGenOptions &options, ResourceManager *resourceManager) {
     std::string name = ascii::toLower(options.evtName);
     EvtSource source = name == "global" ? EVT_SOURCE_GLOBAL : EVT_SOURCE_MAP;
-
-    std::vector<std::string> strings;
-    if (source == EVT_SOURCE_MAP)
-        strings = parseLevelStrings(resourceManager->eventsData(name + ".str"));
-
-    std::string script = decompileEvt(EvtProgram::load(resourceManager->eventsData(name + ".evt")), source, strings);
-
-    // The script goes out as bytes. Its texts are in the encoding of the game, and `fmt::print` throws on text that
-    // isn't UTF-8 when it writes to a Windows console.
-#ifdef _WINDOWS
-    _setmode(_fileno(stdout), _O_BINARY);
-#endif
-    if (fwrite(script.data(), 1, script.size(), stdout) != script.size())
-        throw Exception("Can't write the script to stdout");
+    fmt::print("{}", decompileEvt(EvtProgram::load(resourceManager->eventsData(name + ".evt")), source));
     return 0;
 }
 

@@ -96,6 +96,7 @@ UNIT_TEST(EvtInstruction, ToString) {
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).toString(EVT_SOURCE_MAP), "0: evt.Cmp{VarNum = \"QBits\", Value = 240, jump = 7}");
     EXPECT_EQ(parse(EVENT_Exit, {0}, 9).toString(EVT_SOURCE_MAP), "9: evt.Exit{}");
     EXPECT_EQ(parse(EVENT_SetTexture, {5, 0, 0, 0, '"', 'a', '"', 0}).toString(EVT_SOURCE_MAP), "0: evt.SetTexture{Facet = 5, Name = \"\\\"a\\\"\"}");
+    EXPECT_EQ(parse(EVENT_SetTexture, {5, 0, 0, 0, '\\', '\n', '\r', 1, 0}).toString(EVT_SOURCE_MAP), "0: evt.SetTexture{Facet = 5, Name = \"\\\\\\n\\r\\001\"}");
     EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 0}).toString(EVT_SOURCE_MAP), "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = false}");
     EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0x20, 0, 0x20, 1}).toString(EVT_SOURCE_MAP),
               "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable + const.FacetBits.Invisible, On = true}");
@@ -114,11 +115,6 @@ UNIT_TEST(EvtInstruction, ToString) {
 UNIT_TEST(EvtInstruction, ToStringReferencedText) {
     // A text that an instruction refers to should follow it in a comment.
     EXPECT_EQ(parse(EVENT_SpeakInHouse, {1, 0, 0, 0}).toString(EVT_SOURCE_MAP), "0: evt.EnterHouse{Id = 1}  -- \"The Knight's Blade\"");
-}
-
-UNIT_TEST(EvtInstruction, LuaString) {
-    // A Lua string should be in quotes, with its quotes, its backslashes and its control characters escaped.
-    EXPECT_EQ(luaString("a \"b\" c\\d\n\r\x01"), "\"a \\\"b\\\" c\\\\d\\n\\r\\001\"");
 }
 
 UNIT_TEST(EvtInstruction, ScriptCall) {

@@ -353,9 +353,3 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
 
     return ir;
 }
-
-std::string luaString(std::string_view text) {
-    fmt::memory_buffer result;
-    printLuaString(text, &result);
-    return fmt::to_string(result);
-}

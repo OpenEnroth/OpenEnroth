@@ -279,11 +279,11 @@ GAME_TEST(Issues, Issue3073b) {
 
 GAME_TEST(Prs, Pr3086) {
     // Every MM7 evt file should decompile. The decompiler asserts that each function it makes runs like the event.
-    std::string scripts = decompileEvt(engine->_globalEventMap, EVT_SOURCE_GLOBAL, {});
+    std::string scripts = decompileEvt(engine->_globalEventMap, EVT_SOURCE_GLOBAL);
     for (const MapData &map : pMapTable->pInfos) {
         std::string name = map.fileName.substr(0, map.fileName.rfind('.'));
         EvtProgram events = EvtProgram::load(engine->resources()->eventsData(name + ".evt"));
-        scripts += decompileEvt(events, EVT_SOURCE_MAP, parseLevelStrings(engine->resources()->eventsData(name + ".str")));
+        scripts += decompileEvt(events, EVT_SOURCE_MAP);
     }
 
     int gotos = 0;
