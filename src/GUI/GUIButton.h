@@ -46,8 +46,6 @@ class GUIButton {
     std::string field_75 = "";
 };
 
-extern GUIButton *pBtn_CloseBook;
-extern GUIButton *pBtn_InstallRemoveSpell;
 
 extern GUIButton *pBtn_ExitCancel;
 extern GUIButton *pBtn_YES;

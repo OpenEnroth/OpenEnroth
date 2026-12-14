@@ -1713,31 +1713,6 @@ std::string GameUI_FundsText() {
 
 void GameUI_handleHintMessage(UIMessageType type, int param) {
     switch (type) {
-        case UIMSG_HintSelectRemoveQuickSpellBtn: {
-            if (spellbookSelectedSpell != SPELL_NONE && spellbookSelectedSpell != pParty->activeCharacter().uQuickSpell) {
-                engine->_statusBar->setPermanent(LSTR_SET_S_AS_THE_READY_SPELL, pSpellStats->pInfos[spellbookSelectedSpell].name);
-            } else if (pParty->activeCharacter().uQuickSpell != SPELL_NONE) {
-                engine->_statusBar->setPermanent(LSTR_CLICK_HERE_TO_REMOVE_YOUR_QUICK_SPELL);
-            } else {
-                engine->_statusBar->setPermanent(LSTR_SELECT_A_SPELL_THEN_CLICK_HERE_TO_SET_A);
-            }
-            break;
-        }
-
-        case UIMSG_Spellbook_ShowHightlightedSpellInfo: {
-            if (!pParty->hasActiveCharacter())
-                break;
-            SpellId selectedSpell = static_cast<SpellId>(param);
-            if (isHoldingMouseRightButton())
-                dword_507B00_spell_info_to_draw_in_popup = selectedSpell;
-            if (spellbookSelectedSpell == selectedSpell) {
-                engine->_statusBar->setPermanent(LSTR_CAST_S, pSpellStats->pInfos[selectedSpell].name);
-            } else {
-                engine->_statusBar->setPermanent(LSTR_SELECT_S, pSpellStats->pInfos[selectedSpell].name);
-            }
-            break;
-        }
-
         case UIMSG_ShowStatus_DateTime:
             engine->_statusBar->setPermanent(GameUI_DateTimeText());
             break;

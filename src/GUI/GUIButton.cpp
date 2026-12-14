@@ -8,8 +8,6 @@
 #include "GUI/GUIFont.h"
 
 
-GUIButton *pBtn_CloseBook;
-GUIButton *pBtn_InstallRemoveSpell;
 
 GUIButton *pBtn_ExitCancel;
 GUIButton *pBtn_YES;

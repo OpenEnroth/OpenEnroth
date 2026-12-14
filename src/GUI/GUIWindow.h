@@ -102,6 +102,13 @@ class GUIWindow {
         return _widgetButtons;
     }
 
+    /**
+     * Forgets the window's widget buttons, for a window that makes new ones.
+     */
+    void removeWidgetButtons() {
+        _widgetButtons.clear();
+    }
+
     bool Contains(unsigned int x, unsigned int y);
 
     int DrawTextInRect(GUIFont *font, Pointi position, Color color, std::string_view text, int rect_width, int reverse_text);

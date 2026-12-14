@@ -42,6 +42,7 @@
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/Houses/Shops.h"
@@ -1325,7 +1326,6 @@ void DrawSpellDescriptionPopup(SpellId spell_id) {
         assets->pFontComic.get(), 12,
         frameRect.h - assets->pFontComic->GetHeight() - 16, colorTable.White, str2,
         3, frameRect);
-    dword_507B00_spell_info_to_draw_in_popup = SPELL_NONE;
 }
 
 /**
@@ -1860,8 +1860,10 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             break;
         }
         case SCREEN_SPELL_BOOK: {
-            if (dword_507B00_spell_info_to_draw_in_popup != SPELL_NONE)
-                DrawSpellDescriptionPopup(dword_507B00_spell_info_to_draw_in_popup);
+            auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
+            SpellId spell = book && pParty->hasActiveCharacter() ? book->hoveredSpell() : SPELL_NONE;
+            if (spell != SPELL_NONE)
+                DrawSpellDescriptionPopup(spell);
             break;
         }
         case SCREEN_HOUSE: {

@@ -1159,7 +1159,7 @@ void Game::processQueuedMessages() {
                 continue;
 
             case UIMSG_ClickInstallRemoveQuickSpellBtn: {
-                new OnButtonClick(pBtn_InstallRemoveSpell->rect.topLeft(), {0, 0}, pBtn_InstallRemoveSpell);
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 if (!pParty->hasActiveCharacter())
                     continue;
                 Character *character = &pParty->activeCharacter();

@@ -16,9 +16,7 @@
 #include "Engine/Party.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIButton.h"
 
-#include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -84,13 +82,28 @@ static constexpr IndexedArray<std::array<int, 2>, MAGIC_SCHOOL_FIRST, MAGIC_SCHO
 
 SpellId spellbookSelectedSpell;
 
-GUIWindow_Spellbook::GUIWindow_Spellbook() : GUIWindow(WINDOW_SPELL_BOOK, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK, CHARACTERS_INACTIVE) {
     current_screen_type = SCREEN_SPELL_BOOK;
     gameTimer->setPaused(true);
-
     initializeTextures();
-    openSpellbook();
 
+    _nextPage.setMessage(UIMSG_SpellBook_PressTab);
+    _nextPage.setAction(INPUT_ACTION_NEXT_CHAR);
+    view().addChild(&_nextPage, {0, 0});
+
+    // The panel of the four buttons is at (468, 314) in vanilla coordinates.
+    _quickSpell.setMessage(UIMSG_ClickInstallRemoveQuickSpellBtn);
+    _quickSpell.setHintFunction(&quickSpellHint);
+    _quickSpell.setImage(ui_spellbook_btn_quckspell);
+    _quickSpell.setPressedImage(ui_spellbook_btn_quckspell_click);
+    lower().addChild(&_quickSpell, {8, 136});
+    _close.setMessage(UIMSG_Escape);
+    _close.setHint(localization->str(LSTR_EXIT_DIALOGUE));
+    _close.setImage(ui_spellbook_btn_close);
+    _close.setPressedImage(ui_spellbook_btn_close_click);
+    lower().addChild(&_close, {93, 136});
+
+    openSpellbook();
     // Sound 48 is absent in MM7
     pAudioPlayer->playUISound(SOUND_48);
 }
@@ -103,102 +116,101 @@ void GUIWindow_Spellbook::openSpellbookPage(MagicSchool page) {
 }
 
 void GUIWindow_Spellbook::openSpellbook() {
-    int pageSpells = 0;
     const Character &player = pParty->activeCharacter();
-
     loadSpellbook();
 
     MagicSchool chapter = player.lastOpenedSpellbookPage;
+    view().setBackground(ui_spellbook_school_backgrounds[chapter]);
     for (SpellId spell : spellsForMagicSchool(chapter)) {
         if (!player.bHaveSpell[spell] && !engine->config->debug.AllMagic.value())
             continue;
 
         int index = spellIndexInMagicSchool(spell);
-        CreateButton(fmt::format("SpellBook_Spell{}", index),
-                     {pViewport.x + pIconPos[chapter][pSpellbookSpellIndices[chapter][index + 1]].Xpos,
-                     pViewport.y + pIconPos[chapter][pSpellbookSpellIndices[chapter][index + 1]].Ypos},
-                     SBPageSSpellsTextureList[index + 1]->size(), BUTTON_TYPE_NORMAL, UIMSG_Spellbook_ShowHightlightedSpellInfo,
-                     UIMSG_SelectSpell, std::to_underlying(spell));
-        pageSpells++;
+        SpellBookIconPos &iconPos = pIconPos[chapter][pSpellbookSpellIndices[chapter][index + 1]];
+        Button &button = *_spells.emplace_back(std::make_unique<Button>());
+        button.setId(fmt::format("SpellBook_Spell{}", index));
+        button.setMessage(UIMSG_SelectSpell, std::to_underlying(spell));
+        button.setHintFunction([spell] {
+            if (!pParty->hasActiveCharacter())
+                return std::string();
+            return localization->format(spellbookSelectedSpell == spell ? LSTR_CAST_S : LSTR_SELECT_S, pSpellStats->pInfos[spell].name);
+        });
+        button.setSize(SBPageSSpellsTextureList[index + 1]->size());
+        button.setHoverImage(SBPageCSpellsTextureList[index + 1]);
+        view().addChild(&button, {iconPos.Xpos, iconPos.Ypos});
+        addWidgetButton(&button);
     }
 
-    CreateButton({0, 0}, {0, 0}, BUTTON_TYPE_NORMAL, 0, UIMSG_SpellBook_PressTab, 0, INPUT_ACTION_NEXT_CHAR);
-    if (pageSpells)
-        setKeyboardControlGroup(pageSpells, true, 0, 0);
+    addWidgetButton(&_nextPage);
+    if (!_spells.empty())
+        setKeyboardControlGroup(_spells.size(), true, 0, 0);
 
     static constexpr IndexedArray<Pointi, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> buttonPositions = {
-        {MAGIC_SCHOOL_FIRE,     {399, 10}},
-        {MAGIC_SCHOOL_AIR,      {399, 46}},
-        {MAGIC_SCHOOL_WATER,    {399, 83}},
-        {MAGIC_SCHOOL_EARTH,    {399, 121}},
-        {MAGIC_SCHOOL_SPIRIT,   {399, 158}},
-        {MAGIC_SCHOOL_MIND,     {400, 196}},
-        {MAGIC_SCHOOL_BODY,     {400, 234}},
-        {MAGIC_SCHOOL_LIGHT,    {400, 271}},
-        {MAGIC_SCHOOL_DARK,     {400, 307}},
+        {MAGIC_SCHOOL_FIRE,     {391, 2}},
+        {MAGIC_SCHOOL_AIR,      {391, 38}},
+        {MAGIC_SCHOOL_WATER,    {391, 75}},
+        {MAGIC_SCHOOL_EARTH,    {391, 113}},
+        {MAGIC_SCHOOL_SPIRIT,   {391, 150}},
+        {MAGIC_SCHOOL_MIND,     {392, 188}},
+        {MAGIC_SCHOOL_BODY,     {392, 226}},
+        {MAGIC_SCHOOL_LIGHT,    {392, 263}},
+        {MAGIC_SCHOOL_DARK,     {392, 299}},
     };
+    for (MagicSchool school : allMagicSchools()) {
+        if (!player.pActiveSkills[skillForMagicSchool(school)] && !engine->config->debug.AllMagic.value())
+            continue;
+        Button &button = *_schools.emplace_back(std::make_unique<Button>());
+        button.setId(fmt::format("SpellBook_School{}", std::to_underlying(school)));
+        button.setMessage(UIMSG_OpenSpellbookPage, std::to_underlying(school));
+        button.setHint(localization->spellSchoolName(school));
+        button.setSize({50, 36});
+        view().addChild(&button, buttonPositions[school]);
+        addWidgetButton(&button);
+    }
 
-    for (MagicSchool school : allMagicSchools())
-        if (player.pActiveSkills[skillForMagicSchool(school)] || engine->config->debug.AllMagic.value())
-            CreateButton(fmt::format("SpellBook_School{}", std::to_underlying(school)), buttonPositions[school],
-                         {50, 36}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenSpellbookPage, std::to_underlying(school), INPUT_ACTION_INVALID,
-                         localization->spellSchoolName(school));
-
-    pBtn_InstallRemoveSpell = CreateButton({476, 450}, ui_spellbook_btn_quckspell->size(), BUTTON_TYPE_NORMAL, UIMSG_HintSelectRemoveQuickSpellBtn,
-                                           UIMSG_ClickInstallRemoveQuickSpellBtn, 0, INPUT_ACTION_INVALID, "", {ui_spellbook_btn_quckspell_click});
-    pBtn_CloseBook = CreateButton({561, 450}, ui_spellbook_btn_close->size(), BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID,
-                                  localization->str(LSTR_EXIT_DIALOGUE), {ui_spellbook_btn_close_click});
+    addWidgetButton(&_quickSpell);
+    addWidgetButton(&_close);
 }
 
 void GUIWindow_Spellbook::Update() {
     const Character &player = pParty->activeCharacter();
-    int pX_coord, pY_coord;
 
-    drawCurrentSchoolBackground();
+    MagicSchool page = MAGIC_SCHOOL_FIRE;
+    if (pParty->hasActiveCharacter())
+        page = player.lastOpenedSpellbookPage;
+    view().setBackground(ui_spellbook_school_backgrounds[page]);
 
-    for (MagicSchool page : allMagicSchools()) {
-        Skill skill = skillForMagicSchool(page);
-
-        if (player.pActiveSkills[skill] || engine->config->debug.AllMagic.value()) {
-            std::shared_ptr<GraphicsImage> pPageTexture = ui_spellbook_school_tabs[page][0];
-            if (player.lastOpenedSpellbookPage == page) {
-                pPageTexture = ui_spellbook_school_tabs[page][1];
-                pX_coord = texture_tab_coord1[page][0];
-                pY_coord = texture_tab_coord1[page][1];
-            } else {
-                pPageTexture = ui_spellbook_school_tabs[page][0];
-                pX_coord = texture_tab_coord0[page][0];
-                pY_coord = texture_tab_coord0[page][1];
-            }
-            render->DrawQuad2D(pPageTexture, {pX_coord, pY_coord});
-
-            Pointi mousePos = mouse->position();
-
-            for (SpellId spell : spellsForMagicSchool(player.lastOpenedSpellbookPage)) {
-                int index = spellIndexInMagicSchool(spell);
-                if (player.bHaveSpell[spell] || engine->config->debug.AllMagic.value()) {
-                    // this should check if player knows spell
-                    if (SBPageSSpellsTextureList[index + 1]) {
-                        std::shared_ptr<GraphicsImage> pTexture = spellbookSelectedSpell == spell ? SBPageCSpellsTextureList[index + 1] : SBPageSSpellsTextureList[index + 1];
-                        if (pTexture) {
-                            SpellBookIconPos &iconPos = pIconPos[player.lastOpenedSpellbookPage][pSpellbookSpellIndices[player.lastOpenedSpellbookPage][index + 1]];
-
-                            pX_coord = pViewport.x + iconPos.Xpos;
-                            pY_coord = pViewport.y + iconPos.Ypos;
-
-                            Recti iconRect = Recti(pX_coord, pY_coord, pTexture->width(), pTexture->height());
-                            if (iconRect.contains(mousePos)) { // mouseover highlight
-                                if (SBPageCSpellsTextureList[index + 1])
-                                    render->DrawQuad2D(SBPageCSpellsTextureList[index + 1], {pX_coord, pY_coord});
-                            } else {
-                                render->DrawQuad2D(pTexture, {pX_coord, pY_coord});
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    for (const std::unique_ptr<Button> &button : _spells) {
+        SpellId spell = static_cast<SpellId>(button->param());
+        int index = spellIndexInMagicSchool(spell);
+        button->setImage(spellbookSelectedSpell == spell ? SBPageCSpellsTextureList[index + 1] : SBPageSSpellsTextureList[index + 1]);
     }
+
+    GameScreenOverlay::Update();
+
+    Pointi offset = view().rect().topLeft() - LEGACY_VIEWPORT.topLeft(); // The tabs' positions are in vanilla coordinates.
+    for (MagicSchool school : allMagicSchools()) {
+        if (!player.pActiveSkills[skillForMagicSchool(school)] && !engine->config->debug.AllMagic.value())
+            continue;
+        bool open = player.lastOpenedSpellbookPage == school;
+        const std::array<int, 2> &position = open ? texture_tab_coord1[school] : texture_tab_coord0[school];
+        render->DrawQuad2D(ui_spellbook_school_tabs[school][open ? 1 : 0], offset + Pointi(position[0], position[1]));
+    }
+}
+
+SpellId GUIWindow_Spellbook::hoveredSpell() const {
+    for (const std::unique_ptr<Button> &button : _spells)
+        if (button->isHovered())
+            return static_cast<SpellId>(button->param());
+    return SPELL_NONE;
+}
+
+std::string GUIWindow_Spellbook::quickSpellHint() {
+    if (spellbookSelectedSpell != SPELL_NONE && spellbookSelectedSpell != pParty->activeCharacter().uQuickSpell)
+        return localization->format(LSTR_SET_S_AS_THE_READY_SPELL, pSpellStats->pInfos[spellbookSelectedSpell].name);
+    if (pParty->activeCharacter().uQuickSpell != SPELL_NONE)
+        return localization->str(LSTR_CLICK_HERE_TO_REMOVE_YOUR_QUICK_SPELL);
+    return localization->str(LSTR_SELECT_A_SPELL_THEN_CLICK_HERE_TO_SET_A);
 }
 
 GUIWindow_Spellbook::~GUIWindow_Spellbook() {
@@ -228,15 +240,6 @@ void GUIWindow_Spellbook::loadSpellbook() {
     }
 }
 
-void GUIWindow_Spellbook::drawCurrentSchoolBackground() {
-    MagicSchool page = MAGIC_SCHOOL_FIRE;
-    if (pParty->hasActiveCharacter())
-        page = pParty->activeCharacter().lastOpenedSpellbookPage;
-    render->DrawQuad2D(ui_spellbook_school_backgrounds[page], {8, 8});
-
-    render->DrawQuad2D(ui_spellbook_btn_quckspell, {476, 450});
-    render->DrawQuad2D(ui_spellbook_btn_close, {561, 450});
-}
 
 void GUIWindow_Spellbook::initializeTextures() {
     pAudioPlayer->playUISound(SOUND_openbook);
@@ -260,6 +263,7 @@ void GUIWindow_Spellbook::onCloseSpellBook() {
 void GUIWindow_Spellbook::onCloseSpellBookPage() {
     SBPageCSpellsTextureList.fill(nullptr);
     SBPageSSpellsTextureList.fill(nullptr);
-
-    DeleteButtons();
+    removeWidgetButtons();
+    _spells.clear();
+    _schools.clear();
 }
