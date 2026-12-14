@@ -774,7 +774,7 @@ GAME_TEST(Issues, Issue3100a) {
 
     EXPECT_EQ(activeTape, tape(-1));
     EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
-    EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
+    EXPECT_CONTAINS(statusTape, "You can only move now");
 }
 
 GAME_TEST(Issues, Issue3100b) {
@@ -1085,8 +1085,8 @@ GAME_TEST(Issues, Issue3111g) {
 }
 
 GAME_TEST(Issues, Issue3111h) {
-    // A scroll read while nobody can act should say so, as a potion does, both on a monster's turn and with everyone
-    // recovering.
+    // A scroll read on a monster's turn should say that only moving is possible, and with everyone recovering that nobody
+    // can act, with the error sound, as a potion does.
     for (bool turnBased : {true, false}) {
         SCOPED_TRACE(fmt::format("turnBased={}", turnBased));
         test.prepareForNextTest();
@@ -1115,8 +1115,8 @@ GAME_TEST(Issues, Issue3111h) {
         if (turnBased)
             EXPECT_EQ(queueHeadTape, tape(dwarf));
         EXPECT_EQ(heldTape, tape(ITEM_SCROLL_TORCH_LIGHT));
-        EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
-        EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+        EXPECT_CONTAINS(statusTape, turnBased ? "You can only move now" : "Nobody is in a condition to do anything!");
+        EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
     }
 }
 
@@ -1649,10 +1649,10 @@ GAME_TEST(Issues, Issue3111x) {
         EXPECT_EQ(torchLightTape, tape(itemId == ITEM_SPELLBOOK_TORCH_LIGHT));
         if (itemId == ITEM_POTION_CURE_WOUNDS) {
             EXPECT_EQ(heldTape, tape(itemId));
-            EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
+            EXPECT_CONTAINS(statusTape, "You can only move now");
         } else {
             EXPECT_EQ(heldTape, tape(ITEM_NULL));
-            EXPECT_MISSES(statusTape, "Nobody is in a condition to do anything!");
+            EXPECT_MISSES(statusTape, "You can only move now");
         }
     }
 }
