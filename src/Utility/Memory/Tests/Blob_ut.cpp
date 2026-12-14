@@ -1,4 +1,6 @@
+#include <memory>
 #include <string>
+#include <utility>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -99,4 +101,18 @@ UNIT_TEST(Blob, ExceptionMessages) {
 
     EXPECT_FALSE(fs::exists(fileName));
     EXPECT_THROW_MESSAGE((void) Blob::fromFile(fileName), fileName.str());
+}
+
+UNIT_TEST(Blob, MoveAssignmentFreesOldData) {
+    // Move-assigning over a blob should free its old data right away, not hand it to the moved-from blob.
+    std::string data = "hello";
+    std::shared_ptr<void> state = std::make_shared<int>(0);
+    std::weak_ptr<void> watch = state;
+    Blob blob = Blob::custom(data.data(), data.size(), std::move(state));
+    Blob other = Blob::fromString("world");
+    ASSERT_FALSE(watch.expired());
+
+    blob = std::move(other);
+    EXPECT_TRUE(watch.expired());
+    EXPECT_EQ(blob.str(), "world");
 }
