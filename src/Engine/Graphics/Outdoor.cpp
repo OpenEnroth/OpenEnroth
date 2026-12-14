@@ -1706,7 +1706,7 @@ void UpdateActors_ODM() {
         bool bumped = ProcessActorCollisionsODM(actor, uIsFlying);
         bool caught = bumped && fall > 0 && oldZ - actor.pos.z < fall / 2; // Something under the actor took its fall.
         if (actor.aiState == Thrown && !pushed && (!uIsAboveFloor || caught)) {
-            actor.aiState = Standing;
+            actor.aiState = actor.buffs[ACTOR_BUFF_PARALYZED].Active() ? InPain : Standing; // A paralyzed monster keeps its pain pose until the paralysis wears off.
             actor.currentActionTime = 0_ticks;
             actor.currentActionLength = 0_ticks;
             actor.UpdateAnimation();
