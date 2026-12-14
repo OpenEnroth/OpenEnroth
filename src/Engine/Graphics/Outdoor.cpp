@@ -661,7 +661,10 @@ void OutdoorLocation::PrepareActorsDrawList() {
         if (pActors[i].aiState == Removed || pActors[i].aiState == Disabled)
             continue;
 
-        if (uNumBillboardsToDraw >= std::ssize(pBillboardRenderList)) return;
+        if (uNumBillboardsToDraw >= std::ssize(pBillboardRenderList)) {
+            MM_WARNING("Billboards Full");
+            return;
+        }
 
         // view culling
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
