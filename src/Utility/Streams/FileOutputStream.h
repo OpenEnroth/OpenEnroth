@@ -42,7 +42,7 @@ class FileOutputStream : public OutputStream {
     virtual void _flush(Buffer *buffer) override;
     virtual void _close(Buffer *buffer, bool canThrow) override;
 
-    void writeOut(const void *data, size_t size);
+    void writeFile(const void *data, size_t size);
 
  private:
     FILE *_file = nullptr;

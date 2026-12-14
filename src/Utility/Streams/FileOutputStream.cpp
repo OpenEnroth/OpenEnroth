@@ -48,7 +48,7 @@ void FileOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
         // Small write, or making room for writeInPlace: fill current buffer, write it all out, put the tail into a fresh
         // buffer.
         size_t head = buffer->write(data, buffer->remaining());
-        writeOut(buffer->start(), buffer->used());
+        writeFile(buffer->start(), buffer->used());
         data = static_cast<const char *>(data) + head;
         size -= head;
         if (!_buf)
@@ -57,15 +57,15 @@ void FileOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
         buffer->write(data, size);
     } else {
         // Large write: write out current buffer, then write data directly.
-        writeOut(buffer->start(), buffer->used());
-        writeOut(data, size);
+        writeFile(buffer->start(), buffer->used());
+        writeFile(data, size);
         if (_buf)
             buffer->reset(_buf.get(), _buf.get(), _buf.get() + _bufSize);
     }
 }
 
 void FileOutputStream::_flush(Buffer *buffer) {
-    writeOut(buffer->start(), buffer->used());
+    writeFile(buffer->start(), buffer->used());
     buffer->commit();
     if (fflush(_file) != 0)
         Exception::throwFromErrno(displayPath());
@@ -83,7 +83,7 @@ void FileOutputStream::_close(Buffer *buffer, bool canThrow) {
     });
 
     try {
-        writeOut(buffer->start(), buffer->used());
+        writeFile(buffer->start(), buffer->used());
     } catch (...) {
         fclose(_file);
         if (canThrow)
@@ -95,7 +95,7 @@ void FileOutputStream::_close(Buffer *buffer, bool canThrow) {
         Exception::throwFromErrno(displayPath());
 }
 
-void FileOutputStream::writeOut(const void *data, size_t size) {
+void FileOutputStream::writeFile(const void *data, size_t size) {
     if (_writeFailed)
         throw Exception("Cannot write into '{}': an earlier write failed", displayPath());
 
