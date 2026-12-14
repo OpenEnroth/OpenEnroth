@@ -547,6 +547,32 @@ GAME_TEST(Issues, Issue2636) {
 
 // 2700
 
+GAME_TEST(Prs, Pr2694) {
+    // A paralyzed monster should show on the minimap once the party comes close.
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->gameplay.RangedAttackDepth.setValue(8192); // Paralyze reaches beyond the range the party notices monsters at.
+    game.startNewGame();
+    test.startTaping();
+    prepareForBattleTest({{CLASS_CLERIC, RACE_HUMAN}});
+    engine->config->debug.NoActors.setValue(false);
+
+    Character &cleric = pParty->pCharacters[0];
+    cleric.setSkillValue(SKILL_LIGHT, CombinedSkillValue(1, MASTERY_EXPERT));
+    cleric.bHaveSpell[SPELL_LIGHT_PARALYZE] = true;
+    cleric.mana = 1000;
+    for (int i = 0; i < 30; i++) // The nearest monsters get full AI, which shows them on the minimap, and these keep the titan out of it.
+        game.spawnMonster(pParty->pos + Vec3f(0, -800, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 5400, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Beyond the range the party notices monsters at.
+
+    auto minimapTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.ActorNearby()); });
+    game.castQuickSpellAtActor(0, SPELL_LIGHT_PARALYZE, titanId);
+    game.pressKey(PlatformKey::KEY_UP); // Walk toward the paralyzed titan.
+    game.tick(5);
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    EXPECT_EQ(minimapTape, tape(std::pair(false, false), std::pair(true, false), std::pair(true, true))); // Shown on the minimap while still paralyzed.
+}
+
 GAME_TEST(Prs, Pr2723) {
     // Clicking the top or the bottom of a party portrait did nothing. The portrait is an oval with semi-axes 32
     // and 41, and the click test used the circle of radius 32 inscribed in it.
