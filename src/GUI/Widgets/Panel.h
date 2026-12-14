@@ -115,6 +115,13 @@ class CanvasPanel : public Panel {
      */
     void moveChild(Widget *child, Pointi position);
 
+    /**
+     * @return                          Layout of the panel, for a box placed on the picture that isn't a child.
+     */
+    [[nodiscard]] CanvasLayout &canvas() {
+        return _canvas;
+    }
+
  protected:
     virtual void paintBackground() override;
 

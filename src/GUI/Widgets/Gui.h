@@ -55,6 +55,18 @@ class Gui {
     void removeWidget(Widget *widget);
 
     /**
+     * @param widget                    Widget that takes input before the ones added with `addWidget()`, and that
+     *                                  whoever added it paints. Its box has to be put into the tree under `root()`
+     *                                  separately.
+     */
+    void addOverlay(Widget *widget);
+
+    /**
+     * @param widget                    Widget added with `addOverlay()`.
+     */
+    void removeOverlay(Widget *widget);
+
+    /**
      * @param point                     Point in interface units.
      * @return                          Widget that takes input at the point, or null.
      */
@@ -116,7 +128,14 @@ class Gui {
     virtual void finishLayout() {}
 
  private:
+    /**
+     * Drops the grab and the hover of a widget that leaves the tree.
+     */
+    void forget(Widget *widget);
+
+ private:
     std::vector<Widget *> _widgets;
+    std::vector<Widget *> _overlays;
     Widget *_grabber = nullptr;
     Widget *_hovered = nullptr;
     GridLayout _root;

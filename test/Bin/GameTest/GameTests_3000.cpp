@@ -318,8 +318,8 @@ GAME_TEST(Issues, Issue3073b) {
 
 GAME_TEST(Prs, Pr3087a) {
     // In the resizable interface the game screen should give the 3D view the room a larger window brings, grow the
-    // minimap, keep the portraits centered, and its moved buttons should work. A screen with only the vanilla layout
-    // should put the HUD back where vanilla has it.
+    // minimap, keep the portraits centered, and its moved buttons should work. A window over the game screen should
+    // open at its own size in the middle of the 3D view and leave the game screen as it is.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
@@ -333,25 +333,24 @@ GAME_TEST(Prs, Pr3087a) {
         Pointi quickReference;
         Pointi hireling;
         Pointi character;
+        Pointi exit;
     };
-    for (const Expected &expected : {Expected{{1920, 1080}, {880, 510}, {811, 204}, {189, 443}},
-                                     Expected{{1600, 900}, {986, 570}, {917, 259}, {242, 503}}}) {
+    for (const Expected &expected : {Expected{{1920, 1080}, {880, 510}, {811, 204}, {189, 443}, {551, 346}},
+                                     Expected{{1600, 900}, {986, 570}, {917, 259}, {242, 503}, {604, 376}}}) {
         game.resizeWindow(expected.window.w, expected.window.h);
         game.tick();
         EXPECT_EQ(game.guiButtonRect("Game_QuickReference").topLeft(), expected.quickReference);
         EXPECT_EQ(game.guiButtonRect("Game_Hireling1").topLeft(), expected.hireling);
         EXPECT_EQ(game.guiButtonRect("Game_Character1").topLeft(), expected.character);
-
         game.pressAndReleaseButton(BUTTON_LEFT, game.guiButtonRect("Game_QuickReference").center());
         game.tick();
-        EXPECT_EQ(game.guiButtonRect("Game_QuickReference").topLeft(), Pointi(560, 450));
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        EXPECT_EQ(game.guiButtonRect("QuickReference_Exit").topLeft(), expected.exit);
+        game.pressGuiButton("QuickReference_Exit");
         game.tick();
     }
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME));
-    EXPECT_EQ(viewportTape, tape(Recti(8, 8, 781, 405), LEGACY_VIEWPORT, Recti(8, 8, 781, 405), Recti(8, 8, 887, 465),
-                                 LEGACY_VIEWPORT, Recti(8, 8, 887, 465)));
+    EXPECT_EQ(viewportTape, tape(Recti(8, 8, 781, 405), Recti(8, 8, 887, 465)));
 }
 
 GAME_TEST(Prs, Pr3087b) {

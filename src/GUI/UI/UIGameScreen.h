@@ -16,7 +16,17 @@
 #include "GUI/Widgets/LegacyBlock.h"
 #include "GUI/Widgets/Panel.h"
 
+class GameScreenOverlay;
 class GraphicsImage;
+
+/**
+ * Where a window over the game screen puts a panel.
+ */
+enum class GameScreenPlace {
+    GAME_SCREEN_VIEW, // In the middle of the 3D view at the panel's size, over the dimmed world.
+    GAME_SCREEN_LOWER, // Over the panel with food, gold, the bookshelf and the four buttons.
+};
+using enum GameScreenPlace;
 
 /**
  * Panel of the game screen made from a piece of the vanilla frame, with its controls where the art has them. It knows
@@ -163,10 +173,28 @@ class GameScreenGui : public Gui {
     }
 
     /**
-     * @return                          Whether the world shows around the stats page, which happens when the 3D view
-     *                                  is larger than the page.
+     * @return                          Whether the world shows around what covers the 3D view, the stats page or a
+     *                                  window's widget, which happens when the 3D view is larger than it.
      */
-    [[nodiscard]] bool showsWorldAroundSheet() const;
+    [[nodiscard]] bool showsWorldAroundView() const;
+
+    /**
+     * Puts a panel of a window over the game screen on it. The window paints the panel, and the panel takes the
+     * mouse before the game screen's own controls.
+     *
+     * @param window                    Window the panel belongs to.
+     * @param panel                     Panel to put on the screen. A panel that goes over a panel of the game screen
+     *                                  gets that panel's size.
+     * @param place                     Where it goes.
+     */
+    void addPart(GameScreenOverlay *window, CanvasPanel *panel, GameScreenPlace place);
+
+    /**
+     * Takes the panels of a window off the screen.
+     *
+     * @param window                    Window that added them with `addPart()`.
+     */
+    void removeParts(GameScreenOverlay *window);
 
     /**
      * Runs vanilla drawing code of the stats page's sheet in its place.
@@ -241,6 +269,12 @@ class GameScreenGui : public Gui {
     virtual void finishLayout() override;
 
  private:
+    struct Part {
+        GameScreenOverlay *window = nullptr;
+        CanvasPanel *panel = nullptr;
+        GameScreenPlace place = GAME_SCREEN_VIEW;
+    };
+
     struct PlacedButton {
         Recti legacyRect;
         Recti placedRect;
@@ -264,6 +298,13 @@ class GameScreenGui : public Gui {
 
     [[nodiscard]] bool isOverGameScreen(GUIWindow *window) const;
 
+    /**
+     * @return                          The topmost window that has widgets on the screen, or null.
+     */
+    [[nodiscard]] GameScreenOverlay *topOverlay() const;
+
+    [[nodiscard]] bool coversView() const;
+
     void drawStatsPage();
 
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
@@ -277,10 +318,11 @@ class GameScreenGui : public Gui {
     GraphicsImage *_skin = nullptr; // Right panel image the frame art was composed from.
     std::unique_ptr<GraphicsImage> _minimapFrame;
     std::unordered_map<GUIButton *, PlacedButton> _buttons;
+    std::vector<Part> _parts;
 
     GridLayout _bandGrid;
     GridLayout _rightGrid;
-    GridLayout _sheetGrid;
+    GridLayout _viewGrid; // Centers the stats page and windows' widgets in the 3D view.
     ComposedPicture _topStrip;
     ComposedPicture _leftStrip;
     ComposedPicture _band;
@@ -314,6 +356,65 @@ class GameScreenGui : public Gui {
     LegacyBlock _sheet; // The stats page, centered over the 3D view.
     LegacyBlock _paperdoll; // The paperdoll in the right column.
     LegacyBlock _paperdollBottom; // Food and gold under the paperdoll.
+};
+
+/**
+ * Whether the portraits and the bars of the characters take the mouse while a window over the game screen is open.
+ */
+enum class CharacterInput {
+    CHARACTERS_INACTIVE,
+    CHARACTERS_ACTIVE, // Like under vanilla's windows that make buttons for them.
+};
+using enum CharacterInput;
+
+/**
+ * Window over the game screen whose widgets are in the game screen's tree, on panels that it owns. It paints them when
+ * it's updated, in its place among the windows. While it's the topmost such window, the game screen's own controls
+ * don't take the mouse, like under vanilla's windows, which cover the whole screen.
+ */
+class GameScreenOverlay : public GUIWindow {
+ public:
+    /**
+     * @param type                      Type of the window.
+     * @param characters                Whether the characters on the band take the mouse while the window is open.
+     */
+    GameScreenOverlay(WindowType type, CharacterInput characters);
+    virtual ~GameScreenOverlay() override;
+
+    virtual Gui *gui() override;
+
+    /**
+     * Paints the window's panels. A derived window brings their widgets up to date before.
+     */
+    virtual void Update() override;
+
+    [[nodiscard]] CharacterInput characterInput() const {
+        return _characters;
+    }
+
+ protected:
+    /**
+     * @return                          Panel of the window in the middle of the 3D view, which goes on the screen
+     *                                  with the first call. The window gives it a background or a size, and children.
+     *                                  It takes every click on it.
+     */
+    [[nodiscard]] CanvasPanel &view();
+
+    /**
+     * @return                          Panel over the one with food, gold, the bookshelf and the four buttons, at
+     *                                  its size and with points of its art. It goes on the screen with the first
+     *                                  call, and only its children take the mouse.
+     */
+    [[nodiscard]] CanvasPanel &lower();
+
+ private:
+    [[nodiscard]] CanvasPanel &part(CanvasPanel *panel, GameScreenPlace place);
+
+ private:
+    CharacterInput _characters = CHARACTERS_INACTIVE;
+    CanvasPanel _view;
+    CanvasPanel _lower;
+    std::vector<CanvasPanel *> _parts; // The panels on the screen, in the order they are painted.
 };
 
 /**

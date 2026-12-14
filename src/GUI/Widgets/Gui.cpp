@@ -5,6 +5,7 @@
 #include <ranges>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Panel.h"
 #include "Widget.h"
@@ -44,7 +45,21 @@ void Gui::removeWidget(Widget *widget) {
     auto pos = std::ranges::find(_widgets, widget);
     assert(pos != _widgets.end());
     _widgets.erase(pos);
+    forget(widget);
+}
 
+void Gui::addOverlay(Widget *widget) {
+    _overlays.push_back(widget);
+}
+
+void Gui::removeOverlay(Widget *widget) {
+    auto pos = std::ranges::find(_overlays, widget);
+    assert(pos != _overlays.end());
+    _overlays.erase(pos);
+    forget(widget);
+}
+
+void Gui::forget(Widget *widget) {
     if (isInside(_grabber, widget))
         _grabber = nullptr;
     if (isInside(_hovered, widget))
@@ -52,9 +67,10 @@ void Gui::removeWidget(Widget *widget) {
 }
 
 Widget *Gui::widgetAt(Pointi point) const {
-    for (Widget *widget : std::views::reverse(_widgets))
-        if (Widget *result = widget->widgetAt(point))
-            return result;
+    for (const std::vector<Widget *> *widgets : {&_overlays, &_widgets})
+        for (Widget *widget : std::views::reverse(*widgets))
+            if (Widget *result = widget->widgetAt(point))
+                return result;
     return nullptr;
 }
 
@@ -94,14 +110,16 @@ std::string Gui::hint(Pointi point) const {
 void Gui::layout(Sizei size) {
     prepareLayout(size);
     _root.layout(Recti(Pointi(0, 0), size));
-    for (Widget *widget : _widgets)
-        widget->placed();
+    for (const std::vector<Widget *> *widgets : {&_widgets, &_overlays})
+        for (Widget *widget : *widgets)
+            widget->placed();
     finishLayout();
 }
 
 void Gui::unplace() {
-    for (Widget *widget : _widgets)
-        widget->unplaced();
+    for (const std::vector<Widget *> *widgets : {&_widgets, &_overlays})
+        for (Widget *widget : *widgets)
+            widget->unplaced();
 }
 
 void Gui::paint() {

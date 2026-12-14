@@ -45,14 +45,23 @@ void Label::setFixedWidth(int width) {
     updateSize();
 }
 
+void Label::setTruncated(bool truncated) {
+    _truncated = truncated;
+}
+
 std::vector<std::string> Label::lines(int width) const {
     std::vector<std::string> result;
     if (!_font || _text.empty())
         return result;
 
     std::string text = width > 0 ? _font->WrapText(_text, width, 0) : _text;
-    for (std::string_view line : split(std::string_view(text)).by('\n'))
+    for (std::string_view line : split(std::string_view(text)).by('\n')) {
+        if (_truncated && _fixedWidth >= 0) {
+            int lineWidth = 0;
+            line = line.substr(0, _font->GetTextLenLimitedByWidth(line, _fixedWidth, lineWidth));
+        }
         result.emplace_back(line);
+    }
     return result;
 }
 

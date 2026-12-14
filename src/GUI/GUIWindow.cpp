@@ -137,7 +137,7 @@ MenuType GetCurrentMenuID() {
 }
 
 bool PauseGameDrawing() {
-    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()); screen && screen->showsWorldAroundSheet())
+    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()); screen && screen->showsWorldAroundView())
         return false;
 
     if (current_screen_type != SCREEN_GAME &&

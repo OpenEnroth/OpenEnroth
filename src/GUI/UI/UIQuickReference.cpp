@@ -1,5 +1,6 @@
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
@@ -18,122 +19,94 @@
 
 std::shared_ptr<GraphicsImage> ui_game_quickref_background;
 
-GUIWindow_QuickReference::GUIWindow_QuickReference() : GUIWindow(WINDOW_QUICK_REFERENCE, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_QUICK_REFERENCE, CHARACTERS_INACTIVE) {
     // 004304E7 Game_EventLoop --- part
     gameTimer->setPaused(true);
     current_screen_type = SCREEN_QUICK_REFERENCE;
 
-    // paperdoll_dbrds[2] = assets->GetImage_16BitAlpha(L"BUTTEXI1");
-
     if (!ui_game_quickref_background)
         ui_game_quickref_background = assets->getIcon("quikref");
+    view().setBackground(ui_game_quickref_background);
 
-    pBtn_ExitCancel = CreateButton({0x187u, 0x13Cu}, {0x4Bu, 0x21u}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0,
-                                   INPUT_ACTION_INVALID, localization->str(LSTR_EXIT_DIALOGUE), {ui_buttdesc2});
+    // The names are on the top line of the art, the other rows start under it and follow the font.
+    int rowHeight = assets->pFontArrus->GetHeight() + 1;
+    auto rowY = [rowHeight](int row) { return row == 0 ? 10 : 39 + (row - 1) * rowHeight; };
+
+    std::array<LstrId, ROW_COUNT> headings = {
+        LSTR_NAME, LSTR_LEVEL, LSTR_CLASS, LSTR_HP, LSTR_SP, LSTR_AC, LSTR_ATTACK, LSTR_DMG, LSTR_SHOOT, LSTR_DMG,
+        LSTR_SKILLS, LSTR_POINTS, LSTR_COND, LSTR_QSPELL
+    };
+    for (int row = 0; row < ROW_COUNT; row++) {
+        Label &heading = _headings[row];
+        heading.setFont(assets->pFontArrus.get());
+        heading.setFixedWidth(60);
+        heading.setTruncated(true);
+        heading.setText(localization->str(headings[row]));
+        view().addChild(&heading, {14, rowY(row)});
+    }
+
+    for (int i = 0; i < _cells.size(); i++) {
+        for (int row = 0; row < ROW_COUNT; row++) {
+            Label &cell = _cells[i][row];
+            cell.setFont(assets->pFontArrus.get());
+            cell.setFixedWidth(84);
+            cell.setTruncated(true);
+            view().addChild(&cell, {81 + 94 * i, rowY(row)});
+        }
+    }
+
+    _reputation.setFont(assets->pFontArrus.get());
+    _reputation.setFixedWidth(200);
+    view().addChild(&_reputation, {14, 315});
+    _fame.setFont(assets->pFontArrus.get());
+    _fame.setFixedWidth(150);
+    _fame.setAlignment(LABEL_ALIGN_RIGHT);
+    view().addChild(&_fame, {220, 315}); // Right-justified at the end of the reputation line in the art.
+
+    _exit.setId("QuickReference_Exit");
+    _exit.setMessage(UIMSG_Escape);
+    _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
+    _exit.setSize({75, 33});
+    view().addChild(&_exit, {383, 308});
+    addWidgetButton(&_exit);
 }
 
+GUIWindow_QuickReference::~GUIWindow_QuickReference() = default;
+
 void GUIWindow_QuickReference::Update() {
-    // -----------------------------------
-    // 004156F0 GUI_UpdateWindows --- part
-    // {
-    //     GameUI_QuickRef_Draw();
-    // }
+    for (int i = 0; i < _cells.size(); i++) {
+        Character &character = pParty->pCharacters[i];
+        std::array<Label, ROW_COUNT> &cells = _cells[i];
+        auto set = [&cells](int row, std::string text, Color color) {
+            cells[row].setText(std::move(text));
+            cells[row].setColor(color);
+        };
 
-    //----- (0041A57E) --------------------------------------------------------
-    // void GameUI_QuickRef_Draw()
+        Color levelColor = character.GetActualLevel() <= character.GetBaseLevel() ? character.GetExperienceDisplayColor() : ui_character_bonus_text_color;
+        std::string quickSpell = character.uQuickSpell != SPELL_NONE ? pSpellStats->pInfos[character.uQuickSpell].pShortName : localization->str(LSTR_NONE);
 
-    Color pTextColor;
-    int pFontHeight = assets->pFontArrus->GetHeight() + 1;
-
-    render->DrawQuad2D(ui_game_quickref_background, {8, 8});
-
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, 18}, colorTable.White, localization->str(LSTR_NAME), 60, 0);
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, 47}, colorTable.White, localization->str(LSTR_LEVEL), 60, 0);
-    int pY = pFontHeight + 47;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_CLASS), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_HP), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_SP), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_AC), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_ATTACK), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_DMG), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_SHOOT), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_DMG), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_SKILLS), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_POINTS), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_COND), 60, 0);
-    pY += pFontHeight;
-    pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {22, pY}, colorTable.White, localization->str(LSTR_QSPELL), 60, 0);
-
-    int pX = 89;
-    for (Character &player : pParty->pCharacters) {
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, 18}, ui_character_header_text_color, player.name, 84, 0);
-
-        pTextColor = (player.GetActualLevel() <= player.GetBaseLevel()) ? player.GetExperienceDisplayColor() : ui_character_bonus_text_color;
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, 47}, pTextColor, fmt::format("{}", player.GetActualLevel()), 84, 0);
-
-        pY = pFontHeight + 47;
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, colorTable.White, localization->expand(localization->className(player.classType)), 84, 0);
-        pY += pFontHeight;
-
-        pTextColor = UI_GetHealthManaAndOtherQualitiesStringColor(player.health, player.GetMaxHealth());
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, pTextColor, fmt::format("{}", player.health), 84, 0);
-        pY += pFontHeight;
-
-        pTextColor = UI_GetHealthManaAndOtherQualitiesStringColor(player.mana, player.GetMaxMana());
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, pTextColor, fmt::format("{}", player.mana), 84, 0);
-        pY += pFontHeight;
-
-        pTextColor = UI_GetHealthManaAndOtherQualitiesStringColor(player.GetActualAC(), player.GetBaseAC());
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, pTextColor, fmt::format("{}", player.GetActualAC()), 84, 0);
-        pY += pFontHeight;
-
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, colorTable.White, fmt::format("{:+}", player.GetActualAttack(false)), 84, 0);
-        pY += pFontHeight;
-
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, colorTable.White, player.GetMeleeDamageString(), 84, 0);
-        pY += pFontHeight;
-
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, colorTable.White, fmt::format("{:+}", player.GetRangedAttack()), 84, 0);
-        pY += pFontHeight;
-
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, colorTable.White, player.GetRangedDamageString(), 84, 0);
-        pY += pFontHeight;
-
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, colorTable.White, fmt::format("{}", player.visibleSkillCount()), 84, 0);
-        pY += pFontHeight;
-
-        pTextColor = player.uSkillPoints ? ui_character_bonus_text_color : ui_character_default_text_color;
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, pTextColor, fmt::format("{}", player.uSkillPoints), 84, 0);
-        pY += pFontHeight;
-
-        pTextColor = GetConditionDrawColor(player.GetMajorConditionIdx());
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, pTextColor, localization->characterConditionName(player.GetMajorConditionIdx()), 84, 0);
-        pY += pFontHeight;
-
-        std::string pText = (player.uQuickSpell != SPELL_NONE) ? pSpellStats->pInfos[player.uQuickSpell].pShortName : localization->str(LSTR_NONE);
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontArrus.get(), {pX, pY}, colorTable.White, pText, 84, 0);
-
-        pX += 94;
+        set(0, character.name, ui_character_header_text_color);
+        set(1, fmt::format("{}", character.GetActualLevel()), levelColor);
+        set(2, localization->expand(localization->className(character.classType)), colorTable.White);
+        set(3, fmt::format("{}", character.health), UI_GetHealthManaAndOtherQualitiesStringColor(character.health, character.GetMaxHealth()));
+        set(4, fmt::format("{}", character.mana), UI_GetHealthManaAndOtherQualitiesStringColor(character.mana, character.GetMaxMana()));
+        set(5, fmt::format("{}", character.GetActualAC()), UI_GetHealthManaAndOtherQualitiesStringColor(character.GetActualAC(), character.GetBaseAC()));
+        set(6, fmt::format("{:+}", character.GetActualAttack(false)), colorTable.White);
+        set(7, character.GetMeleeDamageString(), colorTable.White);
+        set(8, fmt::format("{:+}", character.GetRangedAttack()), colorTable.White);
+        set(9, character.GetRangedDamageString(), colorTable.White);
+        set(10, fmt::format("{}", character.visibleSkillCount()), colorTable.White);
+        set(11, fmt::format("{}", character.uSkillPoints), character.uSkillPoints ? ui_character_bonus_text_color : ui_character_default_text_color);
+        set(12, localization->characterConditionName(character.GetMajorConditionIdx()), GetConditionDrawColor(character.GetMajorConditionIdx()));
+        set(13, quickSpell, colorTable.White);
     }
 
-    if (pParty->GetPartyReputation() >= 0) {
-        pTextColor = (pParty->GetPartyReputation() <= 5) ? ui_character_default_text_color : ui_character_bonus_text_color_neg;
-    } else {
-        pTextColor = ui_character_bonus_text_color;
-    }
+    Color reputationColor = ui_character_bonus_text_color;
+    if (pParty->GetPartyReputation() >= 0)
+        reputationColor = pParty->GetPartyReputation() <= 5 ? ui_character_default_text_color : ui_character_bonus_text_color_neg;
+    _reputation.setText(fmt::format("{}: {::}{}\f00000", localization->str(LSTR_REPUTATION), reputationColor.tag(),
+                                    GetReputationString(pParty->GetPartyReputation())));
+    _fame.setText(fmt::format("{}: {}", localization->str(LSTR_FAME), pParty->fame()));
 
-    std::string rep = fmt::format("{}: {::}{}\f00000", localization->str(LSTR_REPUTATION), pTextColor.tag(), GetReputationString(pParty->GetPartyReputation()));
-    GUIWindow::DrawText(assets->pFontArrus.get(), {22, 323}, colorTable.White, rep, pGUIWindow_CurrentMenu->frameRect);
-    std::string fame = fmt::format("\r261{}: {}", localization->str(LSTR_FAME), pParty->fame());
-    GUIWindow::DrawText(assets->pFontArrus.get(), {0, 323}, colorTable.White, fame, pGUIWindow_CurrentMenu->frameRect);
+    GameScreenOverlay::Update();
 }
