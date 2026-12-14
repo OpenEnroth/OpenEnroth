@@ -71,7 +71,7 @@ UNIT_TEST(BlobOutputStream, FlushAfterEveryWrite) {
     }
 
     EXPECT_EQ(blob.str(), expected);
-    EXPECT_EQ(bufferChanges, 7);
+    EXPECT_EQ(bufferChanges, 7); // The first 1KB chunk, then a merge each time the data outgrows its chunk.
 
     output.close();
     EXPECT_EQ(blob.str(), expected);
@@ -87,8 +87,21 @@ UNIT_TEST(BlobOutputStream, FlushedBlobOutlivesLaterFlushes) {
 
     output.write(std::string(10000, 'x'));
     output.flush();
-    EXPECT_NE(blob.data(), kept.data());
+    ASSERT_NE(blob.data(), kept.data());
     EXPECT_EQ(kept.str(), "hello");
+}
+
+UNIT_TEST(BlobOutputStream, FlushBeforeAnyData) {
+    // A flush before anything is written should leave the allocated chunk for the writes that follow.
+    Blob blob;
+    BlobOutputStream output(&blob);
+    output.writeInPlace([](void *, size_t) { return static_cast<size_t>(0); });
+    output.flush();
+    EXPECT_TRUE(blob.empty());
+
+    output.write("abc");
+    output.close();
+    EXPECT_EQ(blob.str(), "abc");
 }
 
 UNIT_TEST(BlobOutputStream, DisplayPath) {

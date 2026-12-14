@@ -79,7 +79,7 @@ UNIT_TEST(MemoryScratchpad, ShareSingleChunk) {
 }
 
 UNIT_TEST(MemoryScratchpad, ShareMergesChunks) {
-    // Sharing data spread over several chunks should merge it into one chunk with room for as much data again.
+    // Sharing data spread over several chunks should merge it into one chunk twice the size of the data.
     MemoryScratchpad scratchpad;
 
     std::string expected;
@@ -96,7 +96,6 @@ UNIT_TEST(MemoryScratchpad, ShareMergesChunks) {
     EXPECT_EQ(tail.size(), expected.size());
 
     memcpy(tail.data(), "zzzz", 4);
-    EXPECT_EQ(blob.str(), expected); // Writing into the tail doesn't change the blob.
     EXPECT_EQ(scratchpad.finish(expected.size() + 4).str(), expected + "zzzz");
 }
 

@@ -32,7 +32,8 @@ class MemoryScratchpad {
      *
      * @param minSize                   Minimal size of the chunk to allocate.
      * @return                          Newly allocated chunk of at least `minSize` bytes. The returned span is
-     *                                  invalidated by the calls to `share`, `finish` and `reset`.
+     *                                  invalidated by the calls to `finish`, `reset` and a `share` that merges
+     *                                  chunks.
      */
     [[nodiscard]] std::span<char> next(size_t minSize = 0) {
         size_t size = std::max(minSize, std::min(_chunks.empty() ? 1024 : _chunks.back().size * 2, _maxChunkSize));
@@ -70,19 +71,19 @@ class MemoryScratchpad {
     }
 
     /**
-     * Merges the accumulated data into a single chunk with room for as much data again, and shares that chunk with
-     * the returned `Blob`. Copies nothing when the data is already in one chunk.
+     * Merges the accumulated data into a single chunk twice the size of the data, and shares that chunk with the
+     * returned `Blob`. Copies nothing when the data is already in one chunk.
      *
      * @param size                      Total number of bytes written into the chunks, in allocation order.
      * @param[out] tail                 Set to the free space after the shared data, where writing continues. It has
-     *                                  to be filled before the next call to `next`. Empty if `size` is zero.
+     *                                  to be filled before the next call to `next`.
      * @return                          `Blob` containing the first `size` bytes of the accumulated data.
      */
     [[nodiscard]] Blob share(size_t size, std::span<char> *tail) {
         assert(size <= _capacity);
         assert(tail);
 
-        if (size == 0) {
+        if (_chunks.empty()) {
             *tail = {};
             return Blob();
         }
@@ -98,7 +99,7 @@ class MemoryScratchpad {
 
         const Chunk &only = _chunks.front();
         *tail = {only.data.get() + size, only.size - size};
-        return Blob::custom(only.data.get(), size, only.data);
+        return size == 0 ? Blob() : Blob::custom(only.data.get(), size, only.data);
     }
 
     /**
