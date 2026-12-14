@@ -74,7 +74,11 @@ UNIT_TEST(Time, Arithmetic) {
 UNIT_TEST(Time, GameUnits) {
     // Times and durations should convert game units the same way.
     EXPECT_EQ(Time::fromSeconds(1) - Time(), Duration::fromSeconds(1));
+    EXPECT_EQ(Time::fromMinutes(1) - Time(), Duration::fromMinutes(1));
+    EXPECT_EQ(Time::fromHours(1) - Time(), Duration::fromHours(1));
     EXPECT_EQ(Time::fromDays(1) - Time(), Duration::fromDays(1));
+    EXPECT_EQ(Time::fromMonths(1) - Time(), Duration::fromMonths(1));
+    EXPECT_EQ(Time::fromYears(1) - Time(), Duration::fromYears(1));
 }
 
 UNIT_TEST(Time, DurationSinceSilence) {

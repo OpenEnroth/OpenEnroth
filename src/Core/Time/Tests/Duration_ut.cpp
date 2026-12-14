@@ -93,20 +93,28 @@ UNIT_TEST(Duration, Arithmetic) {
 }
 
 UNIT_TEST(Duration, Realtime) {
-    // Realtime conversions should run at 128 ticks a second, and the integer accessors should round down.
+    // Realtime conversions should run at 128 ticks a second, and the integer accessors should drop the remainder.
     EXPECT_EQ(Duration::fromRealtimeSeconds(1), 128_ticks);
     EXPECT_EQ(Duration::fromRealtimeMilliseconds(125), 16_ticks);
     EXPECT_EQ((16_ticks).realtimeMilliseconds(), 125);
+    EXPECT_EQ((1_ticks).realtimeMilliseconds(), 7);
     EXPECT_EQ((255_ticks).realtimeSeconds(), 1);
     EXPECT_EQ((64_ticks).realtimeSecondsFloat(), 0.5f);
 }
 
 UNIT_TEST(Duration, BetweenTicks) {
-    // A duration that falls between ticks should round down to whole ticks.
+    // Conversions and arithmetic that land between two ticks should drop the fraction of a tick.
     EXPECT_EQ(Duration::fromRealtimeMilliseconds(100).ticks(), 12);
-    EXPECT_EQ(Duration::fromSeconds(1).ticks(), 4);
+    EXPECT_EQ(Duration::fromSeconds(2).ticks(), 8);
     EXPECT_EQ((7_ticks / 2).ticks(), 3);
     EXPECT_EQ((3_ticks * 0.5f).ticks(), 1);
+
+    SequentialRandomEngine rng;
+    std::set<Duration> draws;
+    for (int i = 0; i < 12; i++)
+        draws.insert(Duration::randomRealtimeMilliseconds(&rng, 100));
+    EXPECT_EQ(draws.size(), 12);
+    EXPECT_EQ(*draws.rbegin(), 11_ticks);
 }
 
 UNIT_TEST(Duration, Random) {
@@ -126,10 +134,4 @@ UNIT_TEST(Duration, Random) {
     EXPECT_EQ(millisecondDraws.size(), 64);
     EXPECT_EQ(*millisecondDraws.begin(), Duration());
     EXPECT_EQ(*millisecondDraws.rbegin(), Duration::fromRealtimeMilliseconds(500) - 1_ticks);
-
-    std::set<Duration> betweenTicksDraws;
-    for (int i = 0; i < 12; i++)
-        betweenTicksDraws.insert(Duration::randomRealtimeMilliseconds(&rng, 100));
-    EXPECT_EQ(betweenTicksDraws.size(), 12);
-    EXPECT_EQ(*betweenTicksDraws.rbegin(), 11_ticks);
 }
