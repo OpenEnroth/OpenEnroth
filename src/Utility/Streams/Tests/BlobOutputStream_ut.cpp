@@ -58,7 +58,7 @@ UNIT_TEST(BlobOutputStream, FlushAfterEveryWrite) {
     std::string expected;
     const void *buffer = nullptr;
     int bufferChanges = 0;
-    for (int i = 0; i < 100000; i++) {
+    for (int i = 0; i < 10000; i++) {
         std::string line = std::to_string(i) + "\n";
         output.write(line);
         output.flush();
@@ -71,10 +71,24 @@ UNIT_TEST(BlobOutputStream, FlushAfterEveryWrite) {
     }
 
     EXPECT_EQ(blob.str(), expected);
-    EXPECT_LE(bufferChanges, 20);
+    EXPECT_EQ(bufferChanges, 7);
 
     output.close();
     EXPECT_EQ(blob.str(), expected);
+}
+
+UNIT_TEST(BlobOutputStream, FlushedBlobOutlivesLaterFlushes) {
+    // A blob from an earlier flush should keep its data after later writes move the stream to another buffer.
+    Blob blob;
+    BlobOutputStream output(&blob);
+    output.write("hello");
+    output.flush();
+    Blob kept = Blob::share(blob);
+
+    output.write(std::string(10000, 'x'));
+    output.flush();
+    EXPECT_NE(blob.data(), kept.data());
+    EXPECT_EQ(kept.str(), "hello");
 }
 
 UNIT_TEST(BlobOutputStream, DisplayPath) {

@@ -70,12 +70,12 @@ UNIT_TEST(MemoryScratchpad, ShareSingleChunk) {
     std::span<char> chunk = scratchpad.next();
     memcpy(chunk.data(), "abcd", 4);
 
-    std::span<char> shared;
-    Blob blob = scratchpad.share(4, &shared);
+    std::span<char> tail;
+    Blob blob = scratchpad.share(4, &tail);
     EXPECT_EQ(blob.str(), "abcd");
     EXPECT_EQ(blob.data(), chunk.data());
-    EXPECT_EQ(shared.data(), chunk.data());
-    EXPECT_EQ(shared.size(), chunk.size());
+    EXPECT_EQ(tail.data(), chunk.data() + 4);
+    EXPECT_EQ(tail.size(), chunk.size() - 4);
 }
 
 UNIT_TEST(MemoryScratchpad, ShareMergesChunks) {
@@ -89,21 +89,22 @@ UNIT_TEST(MemoryScratchpad, ShareMergesChunks) {
         expected += std::string(chunk.size(), 'a' + i);
     }
 
-    std::span<char> shared;
-    Blob blob = scratchpad.share(expected.size(), &shared);
+    std::span<char> tail;
+    Blob blob = scratchpad.share(expected.size(), &tail);
     EXPECT_EQ(blob.str(), expected);
-    EXPECT_EQ(blob.data(), shared.data());
-    EXPECT_EQ(shared.size(), expected.size() * 2);
+    EXPECT_EQ(tail.data(), static_cast<const char *>(blob.data()) + expected.size());
+    EXPECT_EQ(tail.size(), expected.size());
 
-    memcpy(shared.data() + expected.size(), "zzzz", 4);
-    EXPECT_EQ(blob.str(), expected); // Writing past the shared bytes doesn't change the blob.
+    memcpy(tail.data(), "zzzz", 4);
+    EXPECT_EQ(blob.str(), expected); // Writing into the tail doesn't change the blob.
     EXPECT_EQ(scratchpad.finish(expected.size() + 4).str(), expected + "zzzz");
 }
 
 UNIT_TEST(MemoryScratchpad, ShareEmpty) {
+    // Sharing nothing should give an empty blob and an empty tail.
     MemoryScratchpad scratchpad;
 
-    std::span<char> shared;
-    EXPECT_TRUE(scratchpad.share(0, &shared).empty());
-    EXPECT_TRUE(shared.empty());
+    std::span<char> tail;
+    EXPECT_TRUE(scratchpad.share(0, &tail).empty());
+    EXPECT_TRUE(tail.empty());
 }

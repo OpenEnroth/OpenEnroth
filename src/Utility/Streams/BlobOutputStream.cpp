@@ -29,11 +29,10 @@ void BlobOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
 }
 
 void BlobOutputStream::_flush(Buffer *buffer) {
-    size_t size = position();
-    std::span<char> chunk;
-    *_target = _scratchpad.share(size, &chunk).withDisplayPath(displayPath());
-    if (!chunk.empty())
-        *buffer = Buffer(chunk.data(), chunk.data() + size, chunk.data() + chunk.size());
+    std::span<char> tail;
+    *_target = _scratchpad.share(position(), &tail).withDisplayPath(displayPath());
+    if (!tail.empty())
+        *buffer = tail;
 }
 
 void BlobOutputStream::_close(Buffer *buffer, bool canThrow) {
