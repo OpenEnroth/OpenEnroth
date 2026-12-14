@@ -1,4 +1,6 @@
+#include <array>
 #include <memory>
+#include <string>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Localization.h"
@@ -9,7 +11,6 @@
 #include "Engine/Tables/AutonoteTable.h"
 #include "Engine/mm7_data.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/Books/AutonotesBook.h"
 
@@ -29,13 +30,10 @@ void GUIWindow_AutonotesBook::recalculateCurrentNotesTypePages() {
             _activeNotesIdx.push_back(i);
 }
 
-GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() : GUIWindow_Book() {
-    this->eWindowType = WINDOW_AUTONOTES_BOOK;
-
-    pChildBooksOverlay = std::make_unique<GUIWindow_BooksButtonOverlay>(Pointi{527, 353}, game_ui_tome_autonotes);
+GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
+    GUIWindow_Book(WINDOW_AUTONOTES_BOOK, assets->getIcon("sbautnot"), game_ui_tome_autonotes, {527, 353}) {
     bFlashAutonotesBook = false;
 
-    ui_book_autonotes_background = assets->getIcon("sbautnot");
     ui_book_quest_div_bar = assets->getIcon("divbar");
 
     ui_book_button1_on = assets->getIcon("tab-an-6b");
@@ -46,6 +44,7 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() : GUIWindow_Book() {
     ui_book_button6_on = assets->getIcon("tab-an-5b");
     ui_book_button7_on = assets->getIcon("tab-an-4b");
     ui_book_button8_on = assets->getIcon("tab-an-8b");
+
     ui_book_button1_off = assets->getIcon("tab-an-6a");
     ui_book_button2_off = assets->getIcon("tab-an-7a");
     ui_book_button3_off = assets->getIcon("tab-an-1a");
@@ -55,152 +54,44 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() : GUIWindow_Book() {
     ui_book_button7_off = assets->getIcon("tab-an-4a");
     ui_book_button8_off = assets->getIcon("tab-an-8a");
 
-    pBtn_Book_1 = CreateButton(pViewport.topLeft() + Pointi(398, 1), {50, 34}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ClickBooksBtn, std::to_underlying(BOOK_PREV_PAGE), INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_DOWN), {ui_book_button1_on});
-    pBtn_Book_2 = CreateButton(pViewport.topLeft() + Pointi(398, 38), {50, 34}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ClickBooksBtn, std::to_underlying(BOOK_NEXT_PAGE), INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_UP), {ui_book_button2_on});
-    pBtn_Book_3 = CreateButton(pViewport.topLeft() + Pointi(398, 113), {50, 34}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ClickBooksBtn, std::to_underlying(BOOK_NOTES_POTION), INPUT_ACTION_INVALID, localization->str(LSTR_POTION_NOTES), {ui_book_button3_on});
-    pBtn_Book_4 = CreateButton(pViewport.topLeft() + Pointi(399, 150), {50, 34}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ClickBooksBtn, std::to_underlying(BOOK_NOTES_FOUNTAIN), INPUT_ACTION_INVALID, localization->str(LSTR_FOUNTAIN_NOTES), {ui_book_button4_on});
-    pBtn_Book_5 = CreateButton(pViewport.topLeft() + Pointi(397, 188), {50, 34}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ClickBooksBtn, std::to_underlying(BOOK_NOTES_OBELISK), INPUT_ACTION_INVALID, localization->str(LSTR_OBELISK_NOTES), {ui_book_button5_on});
-    pBtn_Book_6 = CreateButton(pViewport.topLeft() + Pointi(397, 226), {50, 34}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ClickBooksBtn, std::to_underlying(BOOK_NOTES_SEER), INPUT_ACTION_INVALID, localization->str(LSTR_SEER_NOTES), {ui_book_button6_on});
-    pBtn_Autonotes_Misc = CreateButton(pViewport.topLeft() + Pointi(397, 264), {50, 34}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ClickBooksBtn, std::to_underlying(BOOK_NOTES_MISC), INPUT_ACTION_INVALID, localization->str(LSTR_MISCELLANEOUS_NOTES), {ui_book_button7_on});
-    pBtn_Autonotes_Instructors = CreateButton(pViewport.topLeft() + Pointi(397, 302), {50, 34}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ClickBooksBtn, std::to_underlying(BOOK_NOTES_INSTRUCTORS), INPUT_ACTION_INVALID, localization->str(LSTR_INSTRUCTORS), {ui_book_button8_on});
+    addButton({398, 1}, {50, 34}, BOOK_PREV_PAGE, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_DOWN));
+    addButton({398, 38}, {50, 34}, BOOK_NEXT_PAGE, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_UP));
+    addButton({398, 113}, {50, 34}, BOOK_NOTES_POTION, INPUT_ACTION_INVALID, localization->str(LSTR_POTION_NOTES));
+    addButton({399, 150}, {50, 34}, BOOK_NOTES_FOUNTAIN, INPUT_ACTION_INVALID, localization->str(LSTR_FOUNTAIN_NOTES));
+    addButton({397, 188}, {50, 34}, BOOK_NOTES_OBELISK, INPUT_ACTION_INVALID, localization->str(LSTR_OBELISK_NOTES));
+    addButton({397, 226}, {50, 34}, BOOK_NOTES_SEER, INPUT_ACTION_INVALID, localization->str(LSTR_SEER_NOTES));
+    addButton({397, 264}, {50, 34}, BOOK_NOTES_MISC, INPUT_ACTION_INVALID, localization->str(LSTR_MISCELLANEOUS_NOTES));
+    addButton({397, 302}, {50, 34}, BOOK_NOTES_INSTRUCTORS, INPUT_ACTION_INVALID, localization->str(LSTR_INSTRUCTORS));
 
     recalculateCurrentNotesTypePages();
 }
 
 void GUIWindow_AutonotesBook::Update() {
-    render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
+    struct NoteTab {
+        BookButtonAction action;
+        AutonoteType type;
+        std::shared_ptr<GraphicsImage> on;
+        Pointi onPosition;
+        std::shared_ptr<GraphicsImage> off;
+        Pointi offPosition;
+    };
+    std::array<NoteTab, 6> noteTabs = {{
+        {BOOK_NOTES_POTION, AUTONOTE_POTION_RECIPE, ui_book_button3_on, {398, 113}, ui_book_button3_off, {408, 113}},
+        {BOOK_NOTES_FOUNTAIN, AUTONOTE_STAT_HINT, ui_book_button4_on, {399, 150}, ui_book_button4_off, {408, 150}},
+        {BOOK_NOTES_OBELISK, AUTONOTE_OBELISK, ui_book_button5_on, {397, 188}, ui_book_button5_off, {408, 188}},
+        {BOOK_NOTES_SEER, AUTONOTE_SEER, ui_book_button6_on, {397, 226}, ui_book_button6_off, {408, 226}},
+        {BOOK_NOTES_MISC, AUTONOTE_MISC, ui_book_button7_on, {397, 264}, ui_book_button7_off, {408, 263}},
+        {BOOK_NOTES_INSTRUCTORS, AUTONOTE_TEACHER, ui_book_button8_on, {397, 302}, ui_book_button8_off, {408, 302}},
+    }};
 
-    int pTextHeight;
     bool noteTypeChanged = false;
-
-    render->DrawQuad2D(ui_book_autonotes_background, pViewport.topLeft());
-    if ((_bookButtonClicked && _bookButtonAction == BOOK_PREV_PAGE) || !_startingNotesIdx) {
-        render->DrawQuad2D(ui_book_button1_off, pViewport.topLeft() + Pointi(407, 2));
-    } else {
-        render->DrawQuad2D(ui_book_button1_on, pViewport.topLeft() + Pointi(398, 1));
-    }
-
-    if ((_bookButtonClicked && _bookButtonAction == BOOK_NEXT_PAGE) || (_startingNotesIdx + _currentPageNotes) >= _activeNotesIdx.size()) {
-        render->DrawQuad2D(ui_book_button2_off, pViewport.topLeft() + Pointi(407, 38));
-    } else {
-        render->DrawQuad2D(ui_book_button2_on, pViewport.topLeft() + Pointi(398, 38));
-    }
-
-    if (_bookButtonClicked && _bookButtonAction == BOOK_NOTES_POTION) {
-        if (autonoteBookDisplayType == AUTONOTE_POTION_RECIPE) {
-            render->DrawQuad2D(ui_book_button3_on, pViewport.topLeft() + Pointi(398, 113));
-        } else {
+    for (const NoteTab &tab : noteTabs) {
+        if (_bookButtonClicked && _bookButtonAction == tab.action && autonoteBookDisplayType != tab.type) {
             pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            autonoteBookDisplayType = AUTONOTE_POTION_RECIPE;
+            autonoteBookDisplayType = tab.type;
             noteTypeChanged = true;
-            render->DrawQuad2D(ui_book_button3_on, pViewport.topLeft() + Pointi(398, 113));
-        }
-    } else {
-        if (autonoteBookDisplayType == AUTONOTE_POTION_RECIPE) {
-            render->DrawQuad2D(ui_book_button3_on, pViewport.topLeft() + Pointi(398, 113));
-        } else {
-            render->DrawQuad2D(ui_book_button3_off, pViewport.topLeft() + Pointi(408, 113));
         }
     }
-
-    if (_bookButtonClicked && _bookButtonAction == BOOK_NOTES_FOUNTAIN) {
-        if (autonoteBookDisplayType == AUTONOTE_STAT_HINT) {
-            render->DrawQuad2D(ui_book_button4_on, pViewport.topLeft() + Pointi(399, 150));
-        } else {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            autonoteBookDisplayType = AUTONOTE_STAT_HINT;
-            noteTypeChanged = true;
-            render->DrawQuad2D(ui_book_button4_on, pViewport.topLeft() + Pointi(399, 150));
-        }
-    } else {
-        if (autonoteBookDisplayType == AUTONOTE_STAT_HINT) {
-            render->DrawQuad2D(ui_book_button4_on, pViewport.topLeft() + Pointi(399, 150));
-        } else {
-            render->DrawQuad2D(ui_book_button4_off, pViewport.topLeft() + Pointi(408, 150));
-        }
-    }
-
-    if (_bookButtonClicked && _bookButtonAction == BOOK_NOTES_OBELISK) {
-        if (autonoteBookDisplayType == AUTONOTE_OBELISK) {
-            render->DrawQuad2D(ui_book_button5_on, pViewport.topLeft() + Pointi(397, 188));
-        } else {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            autonoteBookDisplayType = AUTONOTE_OBELISK;
-            noteTypeChanged = true;
-            render->DrawQuad2D(ui_book_button5_on, pViewport.topLeft() + Pointi(397, 188));
-        }
-    } else {
-        if (autonoteBookDisplayType == AUTONOTE_OBELISK) {
-            render->DrawQuad2D(ui_book_button5_on, pViewport.topLeft() + Pointi(397, 188));
-        } else {
-            render->DrawQuad2D(ui_book_button5_off, pViewport.topLeft() + Pointi(408, 188));
-        }
-    }
-
-    if (_bookButtonClicked && _bookButtonAction == BOOK_NOTES_SEER) {
-        if (autonoteBookDisplayType == AUTONOTE_SEER) {
-            render->DrawQuad2D(ui_book_button6_on, pViewport.topLeft() + Pointi(397, 226));
-        } else {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            autonoteBookDisplayType = AUTONOTE_SEER;
-            noteTypeChanged = true;
-            render->DrawQuad2D(ui_book_button6_on, pViewport.topLeft() + Pointi(397, 226));
-        }
-    } else {
-        if (autonoteBookDisplayType == AUTONOTE_SEER) {
-            render->DrawQuad2D(ui_book_button6_on, pViewport.topLeft() + Pointi(397, 226));
-        } else {
-            render->DrawQuad2D(ui_book_button6_off, pViewport.topLeft() + Pointi(408, 226));
-        }
-    }
-
-    if (_bookButtonClicked && _bookButtonAction == BOOK_NOTES_MISC) {
-        if (autonoteBookDisplayType == AUTONOTE_MISC) {
-            render->DrawQuad2D(ui_book_button7_on, pViewport.topLeft() + Pointi(397, 264));
-        } else {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            autonoteBookDisplayType = AUTONOTE_MISC;
-            noteTypeChanged = true;
-            render->DrawQuad2D(ui_book_button7_on, pViewport.topLeft() + Pointi(397, 264));
-        }
-    } else {
-        if (autonoteBookDisplayType == AUTONOTE_MISC) {
-            render->DrawQuad2D(ui_book_button7_on, pViewport.topLeft() + Pointi(397, 264));
-        } else {
-            render->DrawQuad2D(ui_book_button7_off, pViewport.topLeft() + Pointi(408, 263));
-        }
-    }
-
-    if (_bookButtonClicked && _bookButtonAction == BOOK_NOTES_INSTRUCTORS) {
-        if (autonoteBookDisplayType == AUTONOTE_TEACHER) {
-            render->DrawQuad2D(ui_book_button8_on, pViewport.topLeft() + Pointi(397, 302));
-        } else {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            autonoteBookDisplayType = AUTONOTE_TEACHER;
-            noteTypeChanged = true;
-            render->DrawQuad2D(ui_book_button8_on, pViewport.topLeft() + Pointi(397, 302));
-        }
-    } else {
-        if (autonoteBookDisplayType == AUTONOTE_TEACHER) {
-            render->DrawQuad2D(ui_book_button8_on, pViewport.topLeft() + Pointi(397, 302));
-        } else {
-            render->DrawQuad2D(ui_book_button8_off, pViewport.topLeft() + Pointi(408, 302));
-        }
-    }
-
-    // for title
-    DrawTitleText(assets->pFontBookTitle.get(), 0, 22, ui_book_autonotes_title_color, localization->str(LSTR_AUTO_NOTES), 3, pViewport);
-
-    // for other text
-    Recti autonotes_frameRect(48, 70, 360, 264);
 
     if (_bookButtonClicked == BOOK_BUTTON_PRESSED_FRAMES) {
         if (_bookButtonAction >= BOOK_NOTES_POTION && _bookButtonAction <= BOOK_NOTES_INSTRUCTORS) {
@@ -221,20 +112,47 @@ void GUIWindow_AutonotesBook::Update() {
         }
     }
 
+    GUIWindow_Book::Update();
+    Pointi origin = this->origin();
+
+    if ((_bookButtonClicked && _bookButtonAction == BOOK_PREV_PAGE) || !_startingNotesIdx) {
+        render->DrawQuad2D(ui_book_button1_off, origin + Pointi(407, 2));
+    } else {
+        render->DrawQuad2D(ui_book_button1_on, origin + Pointi(398, 1));
+    }
+
+    if ((_bookButtonClicked && _bookButtonAction == BOOK_NEXT_PAGE) || (_startingNotesIdx + _currentPageNotes) >= _activeNotesIdx.size()) {
+        render->DrawQuad2D(ui_book_button2_off, origin + Pointi(407, 38));
+    } else {
+        render->DrawQuad2D(ui_book_button2_on, origin + Pointi(398, 38));
+    }
+
+    for (const NoteTab &tab : noteTabs) {
+        if (autonoteBookDisplayType == tab.type) {
+            render->DrawQuad2D(tab.on, origin + tab.onPosition);
+        } else {
+            render->DrawQuad2D(tab.off, origin + tab.offPosition);
+        }
+    }
+
     if (_bookButtonClicked)
         _bookButtonClicked--;
 
-    _currentPageNotes = 0;
+    DrawTitleText(assets->pFontBookTitle.get(), 0, 22, ui_book_autonotes_title_color, localization->str(LSTR_AUTO_NOTES), 3, viewRect());
 
+    _currentPageNotes = 0;
+    int y = 62;
     for (int i = _startingNotesIdx; i < _activeNotesIdx.size(); ++i) {
         _currentPageNotes++;
 
-        DrawText(assets->pFontBookOnlyShadow.get(), {1, 0}, ui_book_autonotes_text_color, pAutonoteTxt[_activeNotesIdx[i]].pText, autonotes_frameRect);
-        pTextHeight = assets->pFontBookOnlyShadow->CalcTextHeight(pAutonoteTxt[_activeNotesIdx[i]].pText, autonotes_frameRect.w, 1);
-        if ((autonotes_frameRect.y + pTextHeight) > autonotes_frameRect.h)
+        const std::string &note = pAutonoteTxt[_activeNotesIdx[i]].pText;
+        Recti textRect(origin + Pointi(40, y), Sizei(360, 264));
+        DrawText(assets->pFontBookOnlyShadow.get(), {1, 0}, ui_book_autonotes_text_color, note, textRect);
+        int textHeight = assets->pFontBookOnlyShadow->CalcTextHeight(note, textRect.w, 1);
+        if (y + textHeight > 256) // Vanilla ends the page well above the bottom of the text area.
             break;
 
-        render->DrawQuad2D(ui_book_quest_div_bar, {100, autonotes_frameRect.y + pTextHeight + 12});
-        autonotes_frameRect.y = (autonotes_frameRect.y + pTextHeight) + 24;
+        render->DrawQuad2D(ui_book_quest_div_bar, origin + Pointi(92, y + textHeight + 12));
+        y += textHeight + 24;
     }
 }

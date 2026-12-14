@@ -48,14 +48,6 @@ class GUIButton {
 
 extern GUIButton *pBtn_CloseBook;
 extern GUIButton *pBtn_InstallRemoveSpell;
-extern GUIButton *pBtn_Autonotes_Instructors;
-extern GUIButton *pBtn_Autonotes_Misc;
-extern GUIButton *pBtn_Book_6;
-extern GUIButton *pBtn_Book_5;
-extern GUIButton *pBtn_Book_4;
-extern GUIButton *pBtn_Book_3;
-extern GUIButton *pBtn_Book_2;
-extern GUIButton *pBtn_Book_1;
 
 extern GUIButton *pBtn_ExitCancel;
 extern GUIButton *pBtn_YES;

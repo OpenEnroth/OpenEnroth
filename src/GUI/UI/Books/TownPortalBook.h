@@ -1,5 +1,9 @@
 #pragma once
 
+#include <memory>
+#include <string>
+#include <vector>
+
 #include "Engine/Pid.h"
 #include "Engine/Spells/CastSpellInfo.h"
 
@@ -13,9 +17,16 @@ class GUIWindow_TownPortalBook : public GUIWindow_Book {
     virtual void Update() override;
 
     void clickTown(int townId);
-    void hintTown(int townId);
+
+ private:
+    /**
+     * @param townId                    Index of the town.
+     * @return                          Status bar text for the town's marker, or empty for a town that isn't open.
+     */
+    [[nodiscard]] std::string townHint(int townId) const;
 
  private:
     const Pid _casterPid;
     const SpellCastFlags _castFlags;
+    std::vector<std::unique_ptr<Button>> _markers;
 };

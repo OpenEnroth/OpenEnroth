@@ -405,6 +405,9 @@ std::vector<GameScreenGui::LegacyRegion> GameScreenGui::legacyRegions() const {
     for (const LegacyBlock *block : {&_sheet, &_paperdoll, &_paperdollBottom})
         if (block->isVisible())
             result.push_back({block->legacyRect(), block});
+    for (const Part &part : _parts)
+        if (part.place == GAME_SCREEN_VIEW && part.panel->isVisible())
+            result.push_back({Recti(LEGACY_VIEWPORT.topLeft(), part.panel->rect().size()), part.panel});
     return result;
 }
 

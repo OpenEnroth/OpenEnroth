@@ -1,6 +1,7 @@
 #include "TownPortalBook.h"
 
 #include <memory>
+#include <string>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
@@ -24,7 +25,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "Io/Mouse.h"
 
 #include "Library/Geometry/Rect.h"
 
@@ -91,15 +91,10 @@ static std::array<Recti, TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS> townPortalBu
 
 static std::array<std::shared_ptr<GraphicsImage>, TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS> ui_book_townportal_icons;
 
-std::shared_ptr<GraphicsImage> ui_book_townportal_background;
 std::shared_ptr<GraphicsImage> ui_townportal_cheat_destination_icon;
 
-GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags castFlags)
-        : _casterPid(casterPid), _castFlags(castFlags) {
-    this->eWindowType = WINDOW_TOWN_PORTAL;
-
-    ui_book_townportal_background = assets->getIcon("townport");
-
+GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags castFlags) :
+    GUIWindow_Book(WINDOW_TOWN_PORTAL, assets->getIcon("townport")), _casterPid(casterPid), _castFlags(castFlags) {
     ui_book_townportal_icons[0] = assets->getIcon("tpharmndy");
     ui_book_townportal_icons[1] = assets->getIcon("tpelf");
     ui_book_townportal_icons[2] = assets->getIcon("tpwarlock");
@@ -115,33 +110,36 @@ GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags
     int count = TOWN_PORTAL_DESTINATION_COUNT;
     if (engine->config->debug.TownPortal.value())
         count = TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS;
-    for (int i = 0; i < count; ++i)
-        CreateButton(fmt::format("TownPortalBook_Marker{}", i), townPortalButtonsPos[i].topLeft(), townPortalButtonsPos[i].size(), BUTTON_TYPE_NORMAL, UIMSG_HintTownPortal, UIMSG_ClickTownInTP, i);
+
+    for (int i = 0; i < count; ++i) {
+        std::unique_ptr<Button> &marker = _markers.emplace_back(std::make_unique<Button>());
+        marker->setId(fmt::format("TownPortalBook_Marker{}", i));
+        marker->setMessage(UIMSG_ClickTownInTP, i);
+        marker->setHintFunction([this, i] { return townHint(i); });
+        marker->setSize(townPortalButtonsPos[i].size());
+        view().addChild(marker.get(), townPortalButtonsPos[i].topLeft() - LEGACY_VIEWPORT.topLeft());
+        addWidgetButton(marker.get());
+    }
 }
 
 void GUIWindow_TownPortalBook::Update() {
-    render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
+    GUIWindow_Book::Update();
+    Pointi offset = origin() - LEGACY_VIEWPORT.topLeft(); // The markers' positions are in vanilla coordinates.
 
-    Pointi cursorPos = mouse->position();
     bool townPortalCheats = engine->config->debug.TownPortal.value();
-    int count = townPortalCheats ? TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS : TOWN_PORTAL_DESTINATION_COUNT;
-
-    render->DrawQuad2D(ui_book_townportal_background, {8, 8});
-    render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
-
     if (townPortalCheats) {
         // draw grey icons for cheat locations
         // ordinary locations are in the background image already
         for (int i = TOWN_PORTAL_DESTINATION_COUNT; i < TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS; ++i)
-            render->DrawQuad2D(ui_townportal_cheat_destination_icon, townPortalButtonsPos[i].topLeft());
+            render->DrawQuad2D(ui_townportal_cheat_destination_icon, offset + townPortalButtonsPos[i].topLeft());
     }
 
     // highlight the covered location
-    for (int i = 0; i < count; ++i)
-        if ((townPortalCheats || pParty->_questBits[townPortalList[i].qBit]) && townPortalButtonsPos[i].contains(cursorPos))
-            render->DrawQuad2D(ui_book_townportal_icons[i], townPortalButtonsPos[i].topLeft());
+    for (int i = 0; i < _markers.size(); ++i)
+        if ((townPortalCheats || pParty->_questBits[townPortalList[i].qBit]) && _markers[i]->isHovered())
+            render->DrawQuad2D(ui_book_townportal_icons[i], offset + townPortalButtonsPos[i].topLeft());
 
-    DrawTitleText(assets->pFontBookTitle.get(), 0, 22, colorTable.White, localization->str(LSTR_TOWN_PORTAL), 3, pViewport);
+    DrawTitleText(assets->pFontBookTitle.get(), 0, 22, colorTable.White, localization->str(LSTR_TOWN_PORTAL), 3, viewRect());
 }
 
 void GUIWindow_TownPortalBook::clickTown(int townId) {
@@ -200,11 +198,8 @@ void GUIWindow_TownPortalBook::clickTown(int townId) {
     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
 }
 
-void GUIWindow_TownPortalBook::hintTown(int townId) {
-    if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalList[townId].qBit]) {
-        render->DrawQuad2D(game_ui_statusbar, {0, 352}); // TODO(captainurist): engine->_statusBar->smthSmth()???
-        return;
-    }
-
-    engine->_statusBar->setPermanent(LSTR_TOWN_PORTAL_TO_S, pMapTable->pInfos[townPortalList[townId].mapInfoID].name);
+std::string GUIWindow_TownPortalBook::townHint(int townId) const {
+    if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalList[townId].qBit])
+        return {};
+    return localization->format(LSTR_TOWN_PORTAL_TO_S, pMapTable->pInfos[townPortalList[townId].mapInfoID].name);
 }

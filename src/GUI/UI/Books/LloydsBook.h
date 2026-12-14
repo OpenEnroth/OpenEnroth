@@ -1,5 +1,8 @@
 #pragma once
 
+#include <array>
+#include <string>
+
 #include "Engine/Pid.h"
 #include "Engine/Objects/CharacterEnums.h"
 #include "Engine/Spells/CastSpellInfo.h"
@@ -14,8 +17,14 @@ class GUIWindow_LloydsBook : public GUIWindow_Book {
     virtual void Update() override;
 
     void flipButtonClicked(bool isRecalling);
-    void hintBeaconSlot(int beaconId);
     void installOrRecallBeacon(int beaconId);
+
+ private:
+    /**
+     * @param beaconId                  Slot of the beacon.
+     * @return                          Status bar text for the slot, or empty for none.
+     */
+    [[nodiscard]] std::string beaconSlotHint(int beaconId) const;
 
  private:
     const Pid _casterPid;
@@ -24,4 +33,7 @@ class GUIWindow_LloydsBook : public GUIWindow_Book {
     bool _recallingBeacon = false;
     int _spellLevel = 0;
     Mastery _waterMastery;
+    Button _setBeacon;
+    Button _recallBeacon;
+    std::array<Button, 5> _slots;
 };

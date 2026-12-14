@@ -10,14 +10,6 @@
 
 GUIButton *pBtn_CloseBook;
 GUIButton *pBtn_InstallRemoveSpell;
-GUIButton *pBtn_Autonotes_Instructors;
-GUIButton *pBtn_Autonotes_Misc;
-GUIButton *pBtn_Book_6;
-GUIButton *pBtn_Book_5;
-GUIButton *pBtn_Book_4;
-GUIButton *pBtn_Book_3;
-GUIButton *pBtn_Book_2;
-GUIButton *pBtn_Book_1;
 
 GUIButton *pBtn_ExitCancel;
 GUIButton *pBtn_YES;

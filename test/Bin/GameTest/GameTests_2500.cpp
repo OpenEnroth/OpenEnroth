@@ -40,6 +40,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UISaveLoad.h"
+#include "GUI/Widgets/Button.h"
 
 #include "Library/Platform/Interface/Platform.h"
 
@@ -78,7 +79,7 @@ static int lloydsBookSlotCount() {
     // Zero when the Lloyd's Beacon book isn't open.
     if (!pGUIWindow_CurrentMenu || pGUIWindow_CurrentMenu->eWindowType != WINDOW_LLOYDS_BEACON)
         return 0;
-    return std::ranges::count_if(pGUIWindow_CurrentMenu->vButtons, [](std::string_view id) { return id.starts_with("LloydsBook_Slot"); }, &GUIButton::id);
+    return std::ranges::count_if(pGUIWindow_CurrentMenu->widgetButtons(), [](const Button *button) { return button->id().starts_with("LloydsBook_Slot"); });
 }
 
 // 2500

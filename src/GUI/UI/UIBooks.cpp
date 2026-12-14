@@ -1,30 +1,43 @@
-#include <cstdlib>
+#include <cassert>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include "Engine/Localization.h"
 #include "Engine/AssetsManager.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Viewport.h"
 #include "Engine/Timer.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIButton.h"
 #include "GUI/UI/UIBooks.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
-GUIWindow_Book::~GUIWindow_Book() {
-    pAudioPlayer->playUISound(SOUND_closebook);
-
-    pChildBooksOverlay = nullptr;
-}
-
-GUIWindow_Book::GUIWindow_Book() : GUIWindow(WINDOW_BOOK, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background, std::shared_ptr<GraphicsImage> tome,
+                               Pointi tomePosition) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
     initializeFonts();
-    CreateButton({475, 445}, {158, 34}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_EXIT_DIALOGUE));
+    view().setBackground(std::move(background));
+
+    // The panel of the four buttons is at (468, 314) in vanilla coordinates.
+    _exitArt.setImage(ui_exit_cancel_button_background);
+    lower().addChild(&_exitArt, {3, 131});
+    _exit.setMessage(UIMSG_Escape);
+    _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
+    _exit.setSize({158, 34});
+    lower().addChild(&_exit, {7, 131});
+    addWidgetButton(&_exit);
+    if (tome) {
+        _tome.setImage(std::move(tome));
+        lower().addChild(&_tome, tomePosition - Pointi(468, 314));
+    }
+
     current_screen_type = SCREEN_BOOKS;
     gameTimer->setPaused(true);
+}
+
+GUIWindow_Book::~GUIWindow_Book() {
+    pAudioPlayer->playUISound(SOUND_closebook);
 }
 
 void GUIWindow_Book::initializeFonts() {
@@ -47,11 +60,22 @@ void GUIWindow_Book::bookButtonClicked(BookButtonAction action) {
     _bookButtonAction = action;
 }
 
-GUIWindow_BooksButtonOverlay::GUIWindow_BooksButtonOverlay(Pointi position, std::shared_ptr<GraphicsImage> tome) :
-    GUIWindow(WINDOW_BOOKS_BUTTON_OVERLAY, position, {0, 0}),
-    _tome(std::move(tome))
-{}
+Button &GUIWindow_Book::addButton(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint) {
+    assert(_buttonCount < _buttons.size());
+    Button &button = _buttons[_buttonCount++];
+    button.setMessage(UIMSG_ClickBooksBtn, std::to_underlying(action));
+    button.setAction(hotkey);
+    button.setHint(std::string(hint));
+    button.setSize(size);
+    view().addChild(&button, position);
+    addWidgetButton(&button);
+    return button;
+}
 
-void GUIWindow_BooksButtonOverlay::Update() {
-    render->DrawQuad2D(_tome, frameRect.topLeft());
+Pointi GUIWindow_Book::origin() {
+    return view().rect().topLeft();
+}
+
+Recti GUIWindow_Book::viewRect() {
+    return Recti(origin(), LEGACY_VIEWPORT.size());
 }

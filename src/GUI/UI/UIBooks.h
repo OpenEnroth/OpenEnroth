@@ -1,9 +1,12 @@
 #pragma once
 
+#include <array>
 #include <memory>
 #include <string>
 
-#include "GUI/GUIWindow.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Picture.h"
 
 class GraphicsImage;
 
@@ -28,16 +31,50 @@ enum class BookButtonAction {
 };
 using enum BookButtonAction;
 
-class GUIWindow_Book : public GUIWindow {
+/**
+ * A book over the 3D view: the pages in the middle of the view, the exit button over the four buttons of the right
+ * column, and the book's tome pulled out on the bookshelf. A book draws its pages over its view panel with the panel's
+ * top left corner at `origin()`, where vanilla has (8, 8).
+ */
+class GUIWindow_Book : public GameScreenOverlay {
  public:
-    GUIWindow_Book();
-    virtual ~GUIWindow_Book();
+    /**
+     * @param type                      Type of the window.
+     * @param background                The pages.
+     * @param tome                      Image of the book's tome on the shelf, or null for a spell's book.
+     * @param tomePosition              Where the tome goes, in vanilla coordinates.
+     */
+    GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background, std::shared_ptr<GraphicsImage> tome = nullptr,
+                   Pointi tomePosition = {});
+    virtual ~GUIWindow_Book() override;
 
     void bookButtonClicked(BookButtonAction action);
 
  protected:
-    std::unique_ptr<GUIWindow> pChildBooksOverlay;
+    /**
+     * Adds a button on the pages, which posts `UIMSG_ClickBooksBtn`. The book draws its art.
+     *
+     * @param position                  Top left corner on the pages.
+     * @param size                      Size of the button.
+     * @param action                    What the button does.
+     * @param hotkey                    Action whose key presses the button.
+     * @param hint                      Status bar text.
+     * @return                          The button.
+     */
+    Button &addButton(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint);
 
+    /**
+     * @return                          Top left corner of the pages on the screen.
+     */
+    [[nodiscard]] Pointi origin();
+
+    /**
+     * @return                          Rectangle of the 3D view's opening, whose top left corner is the pages', that
+     *                                  vanilla code centers titles in.
+     */
+    [[nodiscard]] Recti viewRect();
+
+ protected:
     std::shared_ptr<GraphicsImage> ui_book_button8_off;
     std::shared_ptr<GraphicsImage> ui_book_button8_on;
     std::shared_ptr<GraphicsImage> ui_book_button7_off;
@@ -54,12 +91,10 @@ class GUIWindow_Book : public GUIWindow {
     std::shared_ptr<GraphicsImage> ui_book_button2_on;
     std::shared_ptr<GraphicsImage> ui_book_button1_off;
     std::shared_ptr<GraphicsImage> ui_book_button1_on;
-
     std::shared_ptr<GraphicsImage> ui_book_map_frame;
     std::shared_ptr<GraphicsImage> ui_book_quest_div_bar;
 
     static constexpr int BOOK_BUTTON_PRESSED_FRAMES = 10; // How long a clicked book button stays drawn pressed.
-
     int _bookButtonClicked = 0; // Frames left to draw the pressed button, counts down from BOOK_BUTTON_PRESSED_FRAMES.
     BookButtonAction _bookButtonAction = BOOK_ZOOM_IN;
 
@@ -68,23 +103,11 @@ class GUIWindow_Book : public GUIWindow {
      * @offset 0x411AAA
      */
     void initializeFonts();
-};
-
-
-class GUIWindow_BooksButtonOverlay : public GUIWindow {
- public:
-    /**
-     * @param position                  Where the tome goes.
-     * @param tome                      Image of the open book's tome on the shelf.
-     */
-    GUIWindow_BooksButtonOverlay(Pointi position, std::shared_ptr<GraphicsImage> tome);
-
-    virtual void Update() override;
-
-    [[nodiscard]] virtual bool isPressedButton() const override {
-        return true;
-    }
 
  private:
-    std::shared_ptr<GraphicsImage> _tome;
+    Picture _exitArt;
+    Button _exit;
+    Picture _tome;
+    std::array<Button, 8> _buttons;
+    int _buttonCount = 0;
 };

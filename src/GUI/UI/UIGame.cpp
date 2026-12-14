@@ -1758,18 +1758,6 @@ void GameUI_handleHintMessage(UIMessageType type, int param) {
             engine->_statusBar->setPermanent(GameUI_FundsText());
             break;
 
-        case UIMSG_HintBeaconSlot: {
-            if (pGUIWindow_CurrentMenu)
-                (dynamic_cast<GUIWindow_LloydsBook*>(pGUIWindow_CurrentMenu.get()))->hintBeaconSlot(param);
-            break;
-        }
-
-        case UIMSG_HintTownPortal: {
-            if (pGUIWindow_CurrentMenu)
-                (dynamic_cast<GUIWindow_TownPortalBook*>(pGUIWindow_CurrentMenu.get()))->hintTown(param);
-            break;
-        }
-
         case UIMSG_7A: {
             // unknown
             // button msg UIMSG_InventoryLeftClick
