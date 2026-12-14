@@ -135,7 +135,7 @@ int Game::run() {
             Fsm *fsm = application->installComponent(GameFsmBuilder::buildFsm(startingState));
             MM_AT_SCOPE_EXIT(application->removeComponent<Fsm>());
             while (!fsm->hasReachedExitState()) {
-                render->ClearTarget(colorTable.Black);
+                render->ClearTarget();
                 render->BeginScene2D();
 
                 fsm->update();

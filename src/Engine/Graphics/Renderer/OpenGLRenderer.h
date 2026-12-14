@@ -29,7 +29,6 @@ class OpenGLRenderer : public BaseRenderer {
         std::shared_ptr<GameConfig> config,
         DecalBuilder *decal_builder,
         SpellFxRenderer *spellfx,
-        std::shared_ptr<ParticleEngine> particle_engine,
         Vis *vis
     );
     virtual ~OpenGLRenderer();
@@ -37,7 +36,7 @@ class OpenGLRenderer : public BaseRenderer {
     virtual void Initialize() override;
 
     virtual RgbaImage ReadScreenPixels() override;
-    virtual void ClearTarget(Color uColor) override;
+    virtual void ClearTarget() override;
     virtual void Present() override;
 
     virtual void BeginLines2D() override;
@@ -71,7 +70,6 @@ class OpenGLRenderer : public BaseRenderer {
 
     virtual void DrawOutdoorBuildings() override;
 
-    virtual void DrawIndoorSky(int uNumVertices, int uFaceID) override;
     virtual void DrawOutdoorSky() override;
     virtual void DrawOutdoorTerrain() override;
 
@@ -101,8 +99,8 @@ class OpenGLRenderer : public BaseRenderer {
 
  protected:
     virtual void DoRenderBillboards_D3D() override;
-    void SetBillboardBlendOptions(RenderBillboardD3D::OpacityType a1);
 
+    void DrawIndoorSky(int uFaceID);
     void DrawOutdoorSkyPolygon(int numVertices, Ptr<GraphicsImage> texture, int dimmingLevel);
     void DrawIndoorSkyPolygon(int uNumVertices, Ptr<GraphicsImage> texture, int dimmingLevel);
     void DrawForcePerVerts();
@@ -125,14 +123,6 @@ class OpenGLRenderer : public BaseRenderer {
     void _set_ortho_modelview();
 
     Recti clipRect;
-
-    int GL_lastboundtex = 0;
-
-    int GPU_MAX_TEX_SIZE = 0;
-    int GPU_MAX_TEX_LAYERS = 0;
-    int GPU_MAX_TEX_UNITS = 0;
-    int GPU_MAX_UNIFORM_COMP = 0;
-    int GPU_MAX_TOTAL_TEXTURES = 0;
 
     OpenGLShader terrainshader;
     OpenGLShader outbuildshader;

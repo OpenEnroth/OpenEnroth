@@ -134,8 +134,6 @@ void loadGame(std::string_view fileName) {
     // pAudioPlayer->SetMusicVolume(engine->config->music_level);
     // pAudioPlayer->SetMasterVolume(engine->config->sound_level);
 
-    MM7Initialization();
-
     // TODO: disable flashing for all books until we save state to savegame file
     bFlashQuestBook = false;
     bFlashAutonotesBook = false;

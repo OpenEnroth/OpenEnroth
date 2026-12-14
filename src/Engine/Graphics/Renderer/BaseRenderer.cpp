@@ -124,10 +124,8 @@ void BaseRenderer::DrawSpriteObjects() {
                                              object->uSectorID, lightradius, color, _4E94D3_light_type);
             }
 
-            if (render->AddBillboardIfVisible(frame->sprites[octant], frame->paletteId, posMod, { frame->scale, frame->scale }, setflags, Pid(OBJECT_Sprite, i), object->uSectorID)) {
-                ++uNumSpritesDrawnThisFrame;
+            if (render->AddBillboardIfVisible(frame->sprites[octant], frame->paletteId, posMod, { frame->scale, frame->scale }, setflags, Pid(OBJECT_Sprite, i), object->uSectorID))
                 object->uAttributes |= SPRITE_VISIBLE;
-            }
         }
     }
 }
@@ -218,10 +216,8 @@ void BaseRenderer::PrepareDecorationsRenderList_ODM() {
                     }
 
 
-                    if (render->AddBillboardIfVisible(frame->sprites[(int64_t)v37], frame->paletteId, pLevelDecorations[i].vPosition, { frame->scale, frame->scale },
-                        v38, Pid(OBJECT_Decoration, i))) {
-                        ++uNumDecorationsDrawnThisFrame;
-                    }
+                    render->AddBillboardIfVisible(frame->sprites[(int64_t)v37], frame->paletteId, pLevelDecorations[i].vPosition, { frame->scale, frame->scale },
+                        v38, Pid(OBJECT_Decoration, i));
                 }
             } else {
                 spell_fx_renderer->addFireParticle(pLevelDecorations[i].vPosition);
@@ -231,8 +227,6 @@ void BaseRenderer::PrepareDecorationsRenderList_ODM() {
 }
 
 void BaseRenderer::TransformBillboards() {
-    pODMRenderParams->uNumBillboards = ::uNumBillboardsToDraw;
-
     for (unsigned int i = 0; i < ::uNumBillboardsToDraw; ++i) {
         RenderBillboard *p = &pBillboardRenderList[i];
         if (p->sprite) {
@@ -424,13 +418,6 @@ void BaseRenderer::MakeParticleBillboardAndPush(const Particle& p) {
         billboard->pQuads[3].texcoord.x = 1.0;
         billboard->pQuads[3].texcoord.y = 0.0;
     }
-}
-
-float BaseRenderer::GetGamma() {
-    const float base = 0.60f;
-    const float mult = 0.1f;
-    int level = config->graphics.Gamma.value();
-    return base + mult * level;
 }
 
 //----- (004A4CC9) ---------------------------------------

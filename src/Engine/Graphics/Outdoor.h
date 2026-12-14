@@ -23,7 +23,6 @@ struct DecalBuilder;
 struct SpellFxRenderer;
 struct TileData;
 struct RenderVertexSoft;
-struct ODMRenderParams;
 
 struct DMap {
     uint8_t field0 = 0;
@@ -34,7 +33,7 @@ struct OutdoorLocation {
     OutdoorLocation();
     ~OutdoorLocation();
     // int New_SKY_NIGHT_ID;
-    void ExecDraw(unsigned int bRedraw);
+    void ExecDraw();
     void PrepareActorsDrawList();
     void CreateDebugLocation();
     void Release();
@@ -123,5 +122,3 @@ void ODM_ProcessPartyActions();
  */
 void loadAndPrepareODM(MapId mapid, bool bLoading);
 Color GetLevelFogColor();
-
-void sub_481ED9_MessWithODMRenderParams();

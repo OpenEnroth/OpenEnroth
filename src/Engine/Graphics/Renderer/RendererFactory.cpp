@@ -17,7 +17,6 @@ std::unique_ptr<Renderer> RendererFactory::createRenderer(RendererType type, std
             config,
             EngineIocContainer::ResolveDecalBuilder(),
             EngineIocContainer::ResolveSpellFxRenderer(),
-            EngineIocContainer::ResolveParticleEngine(),
             EngineIocContainer::ResolveVis()
         );
 
@@ -27,7 +26,6 @@ std::unique_ptr<Renderer> RendererFactory::createRenderer(RendererType type, std
             config,
             EngineIocContainer::ResolveDecalBuilder(),
             EngineIocContainer::ResolveSpellFxRenderer(),
-            EngineIocContainer::ResolveParticleEngine(),
             EngineIocContainer::ResolveVis()
         );
 
@@ -41,7 +39,6 @@ std::unique_ptr<Renderer> RendererFactory::createRenderer(RendererType type, std
             config,
             EngineIocContainer::ResolveDecalBuilder(),
             EngineIocContainer::ResolveSpellFxRenderer(),
-            EngineIocContainer::ResolveParticleEngine(),
             EngineIocContainer::ResolveVis()
         );
     }

@@ -18,15 +18,11 @@ void NullRenderer::Initialize() {
     BaseRenderer::Initialize();
 }
 
-bool NullRenderer::Reinitialize(bool firstInit) {
-    return BaseRenderer::Reinitialize(firstInit);
-}
-
 RgbaImage NullRenderer::ReadScreenPixels() {
     return RgbaImage::solid(Color(), 640, 480);
 }
 
-void NullRenderer::ClearTarget(Color uColor) {}
+void NullRenderer::ClearTarget() {}
 
 void NullRenderer::Present() {
     swapBuffers();
@@ -74,7 +70,6 @@ void NullRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const
 
 void NullRenderer::DrawOutdoorBuildings() {}
 
-void NullRenderer::DrawIndoorSky(int uNumVertices, int uFaceID) {}
 void NullRenderer::DrawOutdoorSky() {}
 void NullRenderer::DrawOutdoorTerrain() {}
 
