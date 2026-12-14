@@ -38,7 +38,7 @@ jobs:
     env:
       # An empty release tag must not leave a doubled underscore in the file name.
       RELEASE_FILE: OpenEnroth${{inputs.releaseTag && format('_{0}', inputs.releaseTag) || ''}}_Linux_${{matrix.architecture}}_${{matrix.configuration}}.flatpak
-      CCACHE_DIR: ${{github.workspace}}/../ccache # flatpak-builder --ccache uses its own folder unless this is set.
+      CCACHE_DIR: ${{github.workspace}}-ccache # flatpak-builder --ccache uses its own folder unless this is set.
     steps:
       - name: 'Checkout'
         uses: actions/checkout@v7.0.1
