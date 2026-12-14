@@ -31,6 +31,7 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Spells/Spells.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Tables/IconFrameTable.h"
@@ -1181,7 +1182,7 @@ GAME_TEST(Issues, Issue2786k) {
         recoveries[telekinesis] = recoveryTape.back(); // Both runs sample the frame the chest closes, so both ran down alike.
     }
     Duration spellRecovery = pSpellDatas[SPELL_EARTH_TELEKINESIS].recovery_per_skill[MASTERY_GRANDMASTER];
-    EXPECT_EQ(recoveries[true] - recoveries[false], debug_combat_recovery_mul * flt_debugrecmod3 * spellRecovery);
+    EXPECT_EQ(recoveries[true] - recoveries[false], CastSpellInfoHelpers::realtimeSpellRecovery(spellRecovery));
 }
 
 GAME_TEST(Issues, Issue2786l) {
@@ -1558,6 +1559,8 @@ GAME_TEST(Issues, Issue2786x) {
     engine->config->debug.AllMagic.setValue(true);
     game.teleportTo(MAP_CELESTE, Vec3f(-5776, 14700, 225), 90); // Facing the Temple of Light's door.
     test.startTaping();
+    Duration spellRecovery = pSpellDatas[SPELL_EARTH_TELEKINESIS].recovery_per_skill[MASTERY_GRANDMASTER];
+    Duration recovery = CastSpellInfoHelpers::realtimeSpellRecovery(spellRecovery);
     game.castSpell(0, SPELL_EARTH_TELEKINESIS);
     game.pointMouseAtFace(2988);
     game.pressAndReleaseButton(BUTTON_LEFT);
@@ -1566,11 +1569,9 @@ GAME_TEST(Issues, Issue2786x) {
     game.tick();
     game.pressGuiButton("HouseNpcDialogue_Option0"); // Enter Temple of Light, which autosaves in Celeste.
     game.skipLoadingScreen();
+    EXPECT_EQ(recoveryTape, tape(std::pair(MAP_CELESTE, 0_ticks), std::pair(MAP_TEMPLE_OF_THE_LIGHT, recovery)));
     game.loadGame(ufs->read("saves/autosave.mm7"));
 
-    Duration spellRecovery = pSpellDatas[SPELL_EARTH_TELEKINESIS].recovery_per_skill[MASTERY_GRANDMASTER];
-    Duration recovery = debug_combat_recovery_mul * flt_debugrecmod3 * spellRecovery;
-    EXPECT_CONTAINS(recoveryTape, std::pair(MAP_TEMPLE_OF_THE_LIGHT, recovery));
     EXPECT_CONTAINS(recoveryTape, std::pair(MAP_CELESTE, recovery)); // Loaded back in front of the temple.
 }
 
