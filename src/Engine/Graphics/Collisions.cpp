@@ -746,7 +746,7 @@ void ProcessActorCollisionsBLV(Actor &actor, bool isAboveGround, bool isFlying) 
 
 bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
     int actorRadius = !isFlying ? 40 : actor.radius;
-    bool result = false;
+    bool bumped = false;
 
     collision_state.total_move_distance = 0;
     collision_state.check_hi = true;
@@ -795,7 +795,7 @@ bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
         if (fuzzyEquals(collision_state.adjusted_move_distance, collision_state.move_distance))
             break; // No collision happened.
 
-        result = true;
+        bumped = true;
         collision_state.total_move_distance += collision_state.adjusted_move_distance;
         int id = collision_state.pid.id();
         ObjectType type = collision_state.pid.type();
@@ -861,7 +861,7 @@ bool ProcessActorCollisionsODM(Actor &actor, bool isFlying) {
 
         actor.velocity *= 0.89263916f; // was 58500 fp
     }
-    return result;
+    return bumped;
 }
 
 /**

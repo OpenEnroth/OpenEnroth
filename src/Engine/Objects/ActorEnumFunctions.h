@@ -16,7 +16,7 @@ inline bool returnsToIdleOutsideTurnQueue(AIState state) {
     case Dead:
     case Removed:
     case Disabled:
-    case Thrown: // Gets up once it lands.
+    case Thrown: // The landing ends it.
         return false;
     default:
         return true;
