@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "Gui.h"
 #include "Panel.h"
 
 Widget::Widget() {
@@ -11,6 +12,7 @@ Widget::Widget() {
 Widget::~Widget() {
     if (_parent)
         _parent->removeChild(this);
+    Gui::widgetDestroyed(this);
 }
 
 void Widget::setLayoutBox(LayoutBox *layoutBox) {

@@ -21,11 +21,6 @@ const std::string &StatusBar::get() {
     }
 }
 
-void StatusBar::draw() {
-    render->DrawQuad2D(game_ui_statusbar, {0, 352});
-    drawText();
-}
-
 void StatusBar::drawText() {
     const std::string &status = get();
     if (status.length() > 0)

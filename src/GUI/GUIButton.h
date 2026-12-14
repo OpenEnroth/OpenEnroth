@@ -89,15 +89,7 @@ extern GUIButton *pBtn_Up;
 extern GUIButton *pBtn_Down;
 extern GUIButton *pBtn_Scroll;
 
-extern GUIButton *pBtn_Resume;
-extern GUIButton *pBtn_QuitGame;
-extern GUIButton *pBtn_GameControls;
-extern GUIButton *pBtn_LoadGame;
-extern GUIButton *pBtn_SaveGame;
-extern GUIButton *pBtn_NewGame;
 
-extern GUIButton *pBtn_SliderRight;
-extern GUIButton *pBtn_SliderLeft;
 
 extern GUIButton *pBtnDownArrow;
 extern GUIButton *pBtnArrowUp;

@@ -9,6 +9,7 @@ set(GUI_WIDGETS_SOURCES
         LegacyBlock.cpp
         Panel.cpp
         Picture.cpp
+        Slider.cpp
         Widget.cpp)
 
 set(GUI_WIDGETS_HEADERS
@@ -20,6 +21,7 @@ set(GUI_WIDGETS_HEADERS
         LegacyBlock.h
         Panel.h
         Picture.h
+        Slider.h
         Widget.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})

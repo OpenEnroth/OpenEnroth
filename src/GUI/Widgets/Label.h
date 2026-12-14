@@ -19,7 +19,7 @@ using enum LabelAlignment;
 /**
  * Text in one font. Lines break at line feeds, and with word wrap also where the label's width ends, in which case the
  * label's height follows its width. Each line is aligned on its own, and the lines are centered vertically in the
- * label's rectangle.
+ * label's rectangle. The mouse goes through a label to what's under it.
  */
 class Label : public Widget {
  public:
@@ -46,8 +46,9 @@ class Label : public Widget {
 
     /**
      * @param wordWrap                  Whether lines break where the label's width ends. A label with word wrap takes
-     *                                  any width and reports the height of its text at that width, one without
-     *                                  reports the size of its text as its minimum.
+     *                                  any width and reports the height of its text at that width, or its fixed width
+     *                                  and the height of its text there. One without reports the size of its text as
+     *                                  its minimum.
      */
     void setWordWrap(bool wordWrap);
 

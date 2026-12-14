@@ -184,37 +184,53 @@ extern std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
 extern std::unordered_map<InputAction, PlatformKey> curr_key_map;
 
 
-GUIWindow_GameMenu::GUIWindow_GameMenu()
-    : GUIWindow(WINDOW_GAME_MENU, {0, 0}, render->GetRenderDimensions()) {
-    game_ui_menu_options = assets->getIcon("options");
-    game_ui_menu_new = assets->getIcon("new1");
-    game_ui_menu_load = assets->getIcon("load1");
-    game_ui_menu_save = assets->getIcon("save1");
-    game_ui_menu_controls = assets->getIcon("controls1");
-    game_ui_menu_resume = assets->getIcon("resume1");
-    game_ui_menu_quit = assets->getIcon("quit1");
+/**
+ * @param button                        Button to set up.
+ * @param id                            Id for tests, or empty.
+ * @param message                       Message the button posts.
+ * @param param                         Parameter of the message.
+ * @param action                        Hotkey action.
+ * @param hint                          Status bar text.
+ */
+static void setUpMenuButton(Button *button, std::string_view id, UIMessageType message, int param, InputAction action,
+                            std::string_view hint) {
+    button->setId(std::string(id));
+    button->setMessage(message, param);
+    button->setAction(action);
+    button->setHint(std::string(hint));
+}
 
-    pBtn_NewGame = CreateButton({0x13u, 0x9Bu}, {0xD6u, 0x28u}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_StartNewGame, 0, INPUT_ACTION_NEW_GAME, localization->str(LSTR_NEW_GAME), {game_ui_menu_new});
-    pBtn_SaveGame = CreateButton("GameMenu_SaveGame", {0x13u, 0xD1u}, {0xD6u, 0x28u}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_Game_OpenSaveGameDialog, 0, INPUT_ACTION_SAVE_GAME, localization->str(LSTR_SAVE_GAME), {game_ui_menu_save});
-    pBtn_LoadGame = CreateButton("GameMenu_LoadGame", {19, 263}, {0xD6u, 0x28u}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_Game_OpenLoadGameDialog, 0, INPUT_ACTION_LOAD_GAME, localization->str(LSTR_LOAD_GAME), {game_ui_menu_load});
-    pBtn_GameControls = CreateButton({241, 155}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_Game_OpenOptionsDialog, 0, INPUT_ACTION_OPEN_OPTIONS, localization->str(LSTR_SOUND_KEYBOARD_GAME_OPTIONS), {game_ui_menu_controls});
-    pBtn_QuitGame = CreateButton("GameMenu_Quit", {241, 209}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_Quit, 0, INPUT_ACTION_EXIT_GAME, localization->str(LSTR_QUIT), {game_ui_menu_quit});
-    pBtn_Resume = CreateButton({241, 263}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_GameMenu_ReturnToGame, 0, INPUT_ACTION_BACK_TO_GAME, localization->str(LSTR_RETURN_TO_GAME), {game_ui_menu_resume});
+GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, CHARACTERS_INACTIVE) {
+    game_ui_menu_options = assets->getIcon("options");
+    view().setBackground(game_ui_menu_options);
+
+    struct Spec {
+        Button *button;
+        std::string_view id;
+        Pointi position;
+        UIMessageType message;
+        InputAction action;
+        LstrId hint;
+    };
+    // In the order the arrow keys go through them.
+    for (const Spec &spec : {Spec{&_newGame, "GameMenu_NewGame", {11, 147}, UIMSG_StartNewGame, INPUT_ACTION_NEW_GAME, LSTR_NEW_GAME},
+                             Spec{&_saveGame, "GameMenu_SaveGame", {11, 201}, UIMSG_Game_OpenSaveGameDialog, INPUT_ACTION_SAVE_GAME, LSTR_SAVE_GAME},
+                             Spec{&_loadGame, "GameMenu_LoadGame", {11, 255}, UIMSG_Game_OpenLoadGameDialog, INPUT_ACTION_LOAD_GAME, LSTR_LOAD_GAME},
+                             Spec{&_controls, "GameMenu_Controls", {233, 147}, UIMSG_Game_OpenOptionsDialog, INPUT_ACTION_OPEN_OPTIONS,
+                                  LSTR_SOUND_KEYBOARD_GAME_OPTIONS},
+                             Spec{&_quit, "GameMenu_Quit", {233, 201}, UIMSG_Quit, INPUT_ACTION_EXIT_GAME, LSTR_QUIT},
+                             Spec{&_resume, "GameMenu_Resume", {233, 255}, UIMSG_GameMenu_ReturnToGame, INPUT_ACTION_BACK_TO_GAME,
+                                  LSTR_RETURN_TO_GAME}}) {
+        setUpMenuButton(spec.button, spec.id, spec.message, 0, spec.action, localization->str(spec.hint));
+        spec.button->setSize({214, 40});
+        view().addChild(spec.button, spec.position);
+        addWidgetButton(spec.button);
+    }
 
     setKeyboardControlGroup(6, false, 0, 0);
 }
 
-void GUIWindow_GameMenu::Update() {
-    // -----------------------------------
-    // 004156F0 GUI_UpdateWindows --- part
-    render->DrawQuad2D(game_ui_menu_options, pViewport.topLeft());
-}
+GUIWindow_GameMenu::~GUIWindow_GameMenu() = default;
 
 //----- (00491CB5) --------------------------------------------------------
 void GameUI_LoadPlayerPortraitsAndVoices() {
@@ -276,36 +292,46 @@ static Color GameMenuUI_GetKeyBindingColor(InputAction action) {
     return ui_gamemenu_keys_key_default_color;
 }
 
-GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
-    : GUIWindow(WINDOW_KEY_MAPPING_OPTIONS, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDOW_KEY_MAPPING_OPTIONS, CHARACTERS_INACTIVE) {
     game_ui_options_controls[0] = assets->getIcon("optkb");
     game_ui_options_controls[1] = assets->getIcon("optkb_h");
     game_ui_options_controls[2] = assets->getIcon("resume1");
     game_ui_options_controls[3] = assets->getIcon("optkb_1");
     game_ui_options_controls[4] = assets->getIcon("optkb_2");
+    view().setBackground(game_ui_options_controls[0]);
 
-    CreateButton({241, 302}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0);
+    setUpMenuButton(&_return, "", UIMSG_Escape, 0, INPUT_ACTION_INVALID, "");
+    _return.setSize({214, 40});
+    view().addChild(&_return, {233, 294});
+    setUpMenuButton(&_page1, "", UIMSG_SelectKeyPage1, 0, INPUT_ACTION_INVALID, "");
+    _page1.setSize({108, 20});
+    view().addChild(&_page1, {11, 294});
+    setUpMenuButton(&_page2, "", UIMSG_SelectKeyPage2, 0, INPUT_ACTION_INVALID, "");
+    _page2.setSize({108, 20});
+    view().addChild(&_page2, {119, 294});
+    setUpMenuButton(&_default, "KeyBinding_Default", UIMSG_ResetKeyMapping, 0, INPUT_ACTION_INVALID, "");
+    _default.setSize({108, 20});
+    view().addChild(&_default, {119, 316});
+    setUpMenuButton(&_options, "", UIMSG_Game_OpenOptionsDialog, 0, INPUT_ACTION_INVALID, "");
+    _options.setSize({108, 20});
+    view().addChild(&_options, {11, 316});
+    for (Button *button : {&_return, &_page1, &_page2, &_default, &_options})
+        addWidgetButton(button);
 
-    CreateButton({19, 302}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectKeyPage1, 0);
-    CreateButton({127, 302}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectKeyPage2, 0);
-    CreateButton("KeyBinding_Default", {127, 324}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_ResetKeyMapping, 0);
-    CreateButton({19, 324}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_Game_OpenOptionsDialog, 0);
+    for (int i = 0; i < 2 * ROWS; i++) {
+        int column = i / ROWS;
+        int row = i % ROWS;
+        setUpMenuButton(&_keys[i], "", UIMSG_ChangeKeyButton, i, INPUT_ACTION_INVALID, "");
+        _keys[i].setSize({70, 19});
+        view().addChild(&_keys[i], {121 + 221 * column, 140 + 19 * row});
+        addWidgetButton(&_keys[i]);
 
-    CreateButton({129, 148}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 0);
-    CreateButton({129, 167}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 1);
-    CreateButton({129, 186}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 2);
-    CreateButton({129, 205}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 3);
-    CreateButton({129, 224}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 4);
-    CreateButton({129, 243}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 5);
-    CreateButton({129, 262}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 6);
-
-    CreateButton({350, 148}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 7);
-    CreateButton({350, 167}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 8);
-    CreateButton({350, 186}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 9);
-    CreateButton({350, 205}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 10);
-    CreateButton({350, 224}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 11);
-    CreateButton({350, 243}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 12);
-    CreateButton({350, 262}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 13);
+        // The names sit on a pitch of their own, a little off the buttons.
+        _actionNames[i].setFont(assets->pFontLucida.get());
+        view().addChild(&_actionNames[i], {15 + 224 * column, 134 + 21 * row});
+        _keyNames[i].setFont(assets->pFontLucida.get());
+        view().addChild(&_keyNames[i], {119 + 223 * column, 134 + 21 * row});
+    }
 
     currently_selected_action_for_binding = INPUT_ACTION_INVALID;
     KeyboardPageNum = 1;
@@ -314,11 +340,10 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
     curr_key_map = keyboardActionMapping->currentKeybindings(KEYBINDINGS_CONFIGURABLE);
 }
 
+GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() = default;
+
 //----- (004142D3) --------------------------------------------------------
 void GUIWindow_GameKeyBindings::Update() {
-    // int v4;  // ecx@7
-    // int v5;  // eax@8
-
     if (pGUIWindow_CurrentMenu->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         InputAction action = currently_selected_action_for_binding;
         PlatformKey newKey = keyboardInputHandler->LastPressedKey();
@@ -348,30 +373,23 @@ void GUIWindow_GameKeyBindings::Update() {
         keyboardInputHandler->EndTextInput();
         currently_selected_action_for_binding = INPUT_ACTION_INVALID;
     }
-    render->DrawQuad2D(game_ui_options_controls[0], {8, 8});  // draw base texture
 
-    int base_controls_offset = 0;
-    if (KeyboardPageNum == 1) {
-        render->DrawQuad2D(game_ui_options_controls[3], {19, 302});
-    } else {
-        base_controls_offset = 14;
-        render->DrawQuad2D(game_ui_options_controls[4], {127, 302});
+    _page1.setImage(KeyboardPageNum == 1 ? game_ui_options_controls[3] : nullptr);
+    _page2.setImage(KeyboardPageNum == 1 ? nullptr : game_ui_options_controls[4]);
+
+    int firstAction = KeyboardPageNum == 1 ? 0 : 2 * ROWS;
+    for (int i = 0; i < 2 * ROWS; i++) {
+        InputAction action = static_cast<InputAction>(firstAction + i);
+        _actionNames[i].setText(GetDisplayName(action));
+        _actionNames[i].setColor(ui_gamemenu_keys_action_name_color);
+        _keyNames[i].setText(GetDisplayName(curr_key_map[action]));
+        _keyNames[i].setColor(GameMenuUI_GetKeyBindingColor(action));
     }
 
-    for (int i = 0; i < 7; ++i) {
-        InputAction action1 = (InputAction)(base_controls_offset + i);
-        DrawText(assets->pFontLucida.get(), {23, 142 + i * 21}, ui_gamemenu_keys_action_name_color, GetDisplayName(action1), pGUIWindow_CurrentMenu->frameRect);
-        DrawText(assets->pFontLucida.get(), {127, 142 + i * 21}, GameMenuUI_GetKeyBindingColor(action1), GetDisplayName(curr_key_map[action1]), pGUIWindow_CurrentMenu->frameRect);
-
-        int j = i + 7;
-        InputAction action2 = (InputAction)(base_controls_offset + j);
-        DrawText(assets->pFontLucida.get(), {247, 142 + i * 21}, ui_gamemenu_keys_action_name_color, GetDisplayName(action2), pGUIWindow_CurrentMenu->frameRect);
-        DrawText(assets->pFontLucida.get(), {350, 142 + i * 21}, GameMenuUI_GetKeyBindingColor(action2), GetDisplayName(curr_key_map[action2]), pGUIWindow_CurrentMenu->frameRect);
-    }
+    GameScreenOverlay::Update();
 }
 
-GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions()
-    : GUIWindow(WINDOW_VIDEO_OPTIONS, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WINDOW_VIDEO_OPTIONS, CHARACTERS_INACTIVE) {
     // -------------------------------------
     // GameMenuUI_OptionsVideo_Load --- part
     game_ui_menu_options_video_background = assets->getIcon("optvid");
@@ -389,64 +407,78 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions()
     game_ui_menu_options_video_gamma_positions[7] = assets->getIcon("convol80");
     game_ui_menu_options_video_gamma_positions[8] = assets->getIcon("convol90");
     game_ui_menu_options_video_gamma_positions[9] = assets->getIcon("convol00");
-    // not_available_bloodsplats_texture_id =
-    // pIcons_LOD->LoadTexture("opvdG-bs", TEXTURE_16BIT_PALETTE);
-    // not_available_us_colored_lights_texture_id =
-    // pIcons_LOD->LoadTexture("opvdG-cl", TEXTURE_16BIT_PALETTE);
-    // not_available_tinting_texture_id = pIcons_LOD->LoadTexture("opvdG-tn",
-    // TEXTURE_16BIT_PALETTE);
+    view().setBackground(game_ui_menu_options_video_background);
 
-    CreateButton({0xF1u, 0x12Eu}, {0xD6u, 0x28u}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0);
+    setUpMenuButton(&_return, "", UIMSG_Escape, 0, INPUT_ACTION_INVALID, "");
+    _return.setSize({214, 40});
+    view().addChild(&_return, {233, 294});
 
-    // gamma buttons
-    pBtn_SliderLeft = CreateButton({21, 161}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeGammaLevel, 4, INPUT_ACTION_INVALID, "", { options_menu_skin.uTextureID_ArrowLeft }); // -
-    CreateButton({42, 160}, {170, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeGammaLevel, 0);
-    pBtn_SliderRight = CreateButton({213, 161}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeGammaLevel, 5, INPUT_ACTION_INVALID, "", { options_menu_skin.uTextureID_ArrowRight }); // +
+    setUpMenuButton(&_gammaLeft, "", UIMSG_ChangeGammaLevel, 4, INPUT_ACTION_INVALID, "");
+    _gammaLeft.setSize({17, 17});
+    _gammaLeft.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
+    view().addChild(&_gammaLeft, {13, 153});
+    setUpMenuButton(&_gamma, "", UIMSG_ChangeGammaLevel, 0, INPUT_ACTION_INVALID, "");
+    _gamma.setSize({170, 17});
+    _gamma.setStepWidth(17);
+    view().addChild(&_gamma, {34, 152});
+    setUpMenuButton(&_gammaRight, "", UIMSG_ChangeGammaLevel, 5, INPUT_ACTION_INVALID, "");
+    _gammaRight.setSize({17, 17});
+    _gammaRight.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
+    view().addChild(&_gammaRight, {205, 153});
 
-    // if ( render->pRenderD3D )
-    {
-        CreateButton({0x13u, 0x118u}, {0xD6u, 0x12u}, BUTTON_TYPE_NORMAL, 0, UIMSG_ToggleBloodsplats, 0);
-        CreateButton({0x13u, 0x12Eu}, {0xD6u, 0x12u}, BUTTON_TYPE_NORMAL, 0, UIMSG_ToggleColoredLights, 0);
-        CreateButton({0x13u, 0x144u}, {0xD6u, 0x12u}, BUTTON_TYPE_NORMAL, 0, UIMSG_ToggleTint, 0);
+    // The pictures of the effects that are on sit a unit inside their buttons.
+    struct Toggle {
+        Button *button;
+        Picture *picture;
+        UIMessageType message;
+        int y;
+    };
+    for (const Toggle &toggle : {Toggle{&_bloodSplats, &_bloodSplatsOn, UIMSG_ToggleBloodsplats, 272},
+                                 Toggle{&_coloredLights, &_coloredLightsOn, UIMSG_ToggleColoredLights, 294},
+                                 Toggle{&_tinting, &_tintingOn, UIMSG_ToggleTint, 316}}) {
+        setUpMenuButton(toggle.button, "", toggle.message, 0, INPUT_ACTION_INVALID, "");
+        toggle.button->setSize({214, 18});
+        view().addChild(toggle.button, {11, toggle.y});
+        view().addChild(toggle.picture, {12, toggle.y + 1});
     }
+
+    for (Button *button : std::initializer_list<Button *>{&_return, &_gammaLeft, &_gamma, &_gammaRight, &_bloodSplats,
+                                                         &_coloredLights, &_tinting})
+        addWidgetButton(button);
+
+    view().addChild(&_gammaPreview, {266, 161});
+
+    _gammaText.setFont(assets->pFontSmallnum.get());
+    _gammaText.setWordWrap(true);
+    _gammaText.setFixedWidth(211);
+    _gammaText.setAlignment(LABEL_ALIGN_CENTER);
+    _gammaText.setColor(ui_gamemenu_video_gamma_title_color);
+    _gammaText.setText(localization->str(LSTR_GAMMA_CONTROLS_THE_RELATIVE_BRIGHTNESS));
+    view().addChild(&_gammaText, {14, 182});
 
     // update gamma preview
     gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 }
 
+GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
+
 //----- (00414D9A) --------------------------------------------------------
 void GUIWindow_GameVideoOptions::Update() {
-    // -----------------------------------
-    // 004156F0 GUI_UpdateWindows --- part
-    int gammalevel = engine->config->graphics.Gamma.value();
+    int gammaLevel = engine->config->graphics.Gamma.value();
+    _gamma.setKnob(game_ui_menu_options_video_gamma_positions[gammaLevel], {0, 2});
+    _gamma.setStep(gammaLevel);
+    _gammaPreview.setImage(gamma_preview_image);
 
-    render->DrawQuad2D(game_ui_menu_options_video_background, {8, 8});  // draw base texture
-    // if ( !render->bWindowMode && render->IsGammaSupported() )
-    {
-        render->DrawQuad2D(game_ui_menu_options_video_gamma_positions[gammalevel], {17 * gammalevel + 42, 162});
+    _bloodSplatsOn.setImage(engine->config->graphics.BloodSplats.value() ? game_ui_menu_options_video_bloodsplats : nullptr);
+    _coloredLightsOn.setImage(engine->config->graphics.ColoredLights.value() ? game_ui_menu_options_video_coloredlights : nullptr);
+    _tintingOn.setImage(engine->config->graphics.Tinting.value() ? game_ui_menu_options_video_tinting : nullptr);
 
-        if (gamma_preview_image)
-            render->DrawQuad2D(gamma_preview_image, {274, 169});
-
-        Recti msg_window(22, 190, 211, 79);
-        DrawTitleText(
-            assets->pFontSmallnum.get(), 0, 0, ui_gamemenu_video_gamma_title_color,
-            localization->str(LSTR_GAMMA_CONTROLS_THE_RELATIVE_BRIGHTNESS), 3, msg_window
-        );
-    }
-
-    if (engine->config->graphics.BloodSplats.value())
-        render->DrawQuad2D(game_ui_menu_options_video_bloodsplats, {20, 281});
-    if (engine->config->graphics.ColoredLights.value())
-        render->DrawQuad2D(game_ui_menu_options_video_coloredlights, {20, 303});
-    if (engine->config->graphics.Tinting.value())
-        render->DrawQuad2D(game_ui_menu_options_video_tinting, {20, 325});
+    GameScreenOverlay::Update();
 }
 
 OptionsMenuSkin options_menu_skin;  // 507C60
 
-GUIWindow_GameOptions::GUIWindow_GameOptions()
-    : GUIWindow(WINDOW_GAME_OPTIONS, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_OPTIONS, CHARACTERS_INACTIVE) {
     options_menu_skin.uTextureID_Background = assets->getIcon("ControlBG");
     options_menu_skin.uTextureID_TurnSpeed[2] = assets->getIcon("con_16x");
     options_menu_skin.uTextureID_TurnSpeed[1] = assets->getIcon("con_32x");
@@ -468,76 +500,100 @@ GUIWindow_GameOptions::GUIWindow_GameOptions()
     options_menu_skin.uTextureID_ShowDamage = assets->getIcon("option02");
     options_menu_skin.uTextureID_WalkSound = assets->getIcon("option01");
 
-    CreateButton({22, 270}, options_menu_skin.uTextureID_TurnSpeed[2]->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_SetTurnSpeed, 0x80);
-    CreateButton({93, 270}, options_menu_skin.uTextureID_TurnSpeed[1]->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_SetTurnSpeed, 0x40u);
-    CreateButton({164, 270}, options_menu_skin.uTextureID_TurnSpeed[0]->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_SetTurnSpeed, 0);
+    view().setBackground(game_ui_menu_options);
+    _background.setImage(options_menu_skin.uTextureID_Background);
+    view().addChild(&_background, {0, 124});
 
-    CreateButton({20, 303}, options_menu_skin.uTextureID_WalkSound->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_ToggleWalkSound, 0);
-    CreateButton({128, 303}, options_menu_skin.uTextureID_ShowDamage->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_ToggleShowDamage, 0);
-    CreateButton({20, 325}, options_menu_skin.uTextureID_AlwaysRun->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_ToggleAlwaysRun, 0);
-    CreateButton({128, 325}, options_menu_skin.uTextureID_FlipOnExit->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_ToggleFlipOnExit, 0);
-
-    pBtn_SliderLeft = CreateButton({243, 162}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeSoundVolume, 4, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowLeft});
-    pBtn_SliderRight = CreateButton({435, 162}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeSoundVolume, 5, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowRight});
-    CreateButton({263, 162}, {172, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeSoundVolume, 0);
-
-    pBtn_SliderLeft = CreateButton({243, 216}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeMusicVolume, 4, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowLeft});
-    pBtn_SliderRight = CreateButton({435, 216}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeMusicVolume, 5, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowRight});
-    CreateButton({263, 216}, {172, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeMusicVolume, 0);
-
-    pBtn_SliderLeft = CreateButton({243, 270}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeVoiceVolume, 4, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowLeft});
-    pBtn_SliderRight = CreateButton({435, 270}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeVoiceVolume, 5, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowRight});
-    CreateButton({263, 270}, {172, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeVoiceVolume, 0);
-
-    CreateButton({241, 302}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
-    CreateButton({19, 140}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS);
-    CreateButton({19, 194}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenVideoOptions, 0, INPUT_ACTION_OPEN_OPTIONS);
-}
-
-void GUIWindow_GameOptions::Update() {
-    render->DrawQuad2D(game_ui_menu_options, {8, 8});
-    render->DrawQuad2D(options_menu_skin.uTextureID_Background, {8, 132});
-
-    switch ((int) engine->config->settings.TurnSpeed.value()) {
-        case 64:
-            render->DrawQuad2D(options_menu_skin.uTextureID_TurnSpeed[1], {BtnTurnCoord[1], 270});
-            break;
-        case 128:
-            render->DrawQuad2D(options_menu_skin.uTextureID_TurnSpeed[2], {BtnTurnCoord[2], 270});
-            break;
-        default:
-            render->DrawQuad2D(options_menu_skin.uTextureID_TurnSpeed[0], {BtnTurnCoord[0], 270});
-            break;
+    std::array<int, 3> turnSpeeds = {128, 64, 0};
+    std::array<int, 3> turnSpeedX = {14, 85, 156};
+    for (int i = 0; i < 3; i++) {
+        setUpMenuButton(&_turnSpeeds[i], "", UIMSG_SetTurnSpeed, turnSpeeds[i], INPUT_ACTION_INVALID, "");
+        _turnSpeeds[i].setSize(options_menu_skin.uTextureID_TurnSpeed[2 - i]->size());
+        view().addChild(&_turnSpeeds[i], {turnSpeedX[i], 262});
     }
 
-    if (engine->config->settings.WalkSound.value())
-        render->DrawQuad2D(options_menu_skin.uTextureID_WalkSound, {20, 303});
-    if (engine->config->settings.ShowHits.value())
-        render->DrawQuad2D(options_menu_skin.uTextureID_ShowDamage, {128, 303});
-    if (engine->config->settings.FlipOnExit.value())
-        render->DrawQuad2D(options_menu_skin.uTextureID_FlipOnExit, {128, 325});
-    if (engine->config->settings.AlwaysRun.value())
-        render->DrawQuad2D(options_menu_skin.uTextureID_AlwaysRun, {20, 325});
+    struct Toggle {
+        Button *button;
+        std::string_view id;
+        const std::shared_ptr<GraphicsImage> &image;
+        UIMessageType message;
+        Pointi position;
+    };
+    for (const Toggle &toggle : {Toggle{&_walkSound, "GameOptions_WalkSound", options_menu_skin.uTextureID_WalkSound, UIMSG_ToggleWalkSound, {12, 295}},
+                                 Toggle{&_showDamage, "GameOptions_ShowDamage", options_menu_skin.uTextureID_ShowDamage, UIMSG_ToggleShowDamage, {120, 295}},
+                                 Toggle{&_alwaysRun, "GameOptions_AlwaysRun", options_menu_skin.uTextureID_AlwaysRun, UIMSG_ToggleAlwaysRun, {12, 317}},
+                                 Toggle{&_flipOnExit, "GameOptions_FlipOnExit", options_menu_skin.uTextureID_FlipOnExit, UIMSG_ToggleFlipOnExit, {120, 317}}}) {
+        setUpMenuButton(toggle.button, toggle.id, toggle.message, 0, INPUT_ACTION_INVALID, "");
+        toggle.button->setSize(toggle.image->size());
+        view().addChild(toggle.button, toggle.position);
+    }
 
-    render->DrawQuad2D(options_menu_skin.uTextureID_SoundLevels[engine->config->settings.SoundLevel.value()],
-        {265 + 17 * engine->config->settings.SoundLevel.value(), 162});
-    render->DrawQuad2D(options_menu_skin.uTextureID_SoundLevels[engine->config->settings.MusicLevel.value()],
-        {265 + 17 * engine->config->settings.MusicLevel.value(), 216});
-    render->DrawQuad2D(options_menu_skin.uTextureID_SoundLevels[engine->config->settings.VoiceLevel.value()],
-        {265 + 17 * engine->config->settings.VoiceLevel.value(), 270});
+    struct Volume {
+        VolumeControl *control;
+        std::string_view id;
+        UIMessageType message;
+        int y;
+    };
+    for (const Volume &volume : {Volume{&_sound, "GameOptions_SoundVolume", UIMSG_ChangeSoundVolume, 154},
+                                 Volume{&_music, "GameOptions_MusicVolume", UIMSG_ChangeMusicVolume, 208},
+                                 Volume{&_voice, "GameOptions_VoiceVolume", UIMSG_ChangeVoiceVolume, 262}}) {
+        VolumeControl &control = *volume.control;
+        setUpMenuButton(&control.left, "", volume.message, 4, INPUT_ACTION_INVALID, "");
+        control.left.setSize({16, 16});
+        control.left.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
+        view().addChild(&control.left, {235, volume.y});
+        setUpMenuButton(&control.right, "", volume.message, 5, INPUT_ACTION_INVALID, "");
+        control.right.setSize({16, 16});
+        control.right.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
+        view().addChild(&control.right, {427, volume.y});
+        setUpMenuButton(&control.track, volume.id, volume.message, 0, INPUT_ACTION_INVALID, "");
+        control.track.setSize({172, 17});
+        control.track.setStepWidth(17);
+        view().addChild(&control.track, {255, volume.y});
+    }
+
+    setUpMenuButton(&_return, "", UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
+    _return.setSize({214, 40});
+    view().addChild(&_return, {233, 294});
+    setUpMenuButton(&_keyBindings, "", UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS, "");
+    _keyBindings.setSize({214, 40});
+    view().addChild(&_keyBindings, {11, 132});
+    setUpMenuButton(&_video, "", UIMSG_OpenVideoOptions, 0, INPUT_ACTION_OPEN_OPTIONS, "");
+    _video.setSize({214, 40});
+    view().addChild(&_video, {11, 186});
+
+    for (Button &button : _turnSpeeds)
+        addWidgetButton(&button);
+    for (Button *button : {&_walkSound, &_showDamage, &_alwaysRun, &_flipOnExit})
+        addWidgetButton(button);
+    for (VolumeControl *control : {&_sound, &_music, &_voice})
+        for (Button *button : std::initializer_list<Button *>{&control->left, &control->right, &control->track})
+            addWidgetButton(button);
+    for (Button *button : {&_return, &_keyBindings, &_video})
+        addWidgetButton(button);
+}
+
+GUIWindow_GameOptions::~GUIWindow_GameOptions() = default;
+
+void GUIWindow_GameOptions::Update() {
+    int turnSpeed = engine->config->settings.TurnSpeed.value();
+    int selectedTurnSpeed = turnSpeed == 128 ? 0 : turnSpeed == 64 ? 1 : 2;
+    for (int i = 0; i < 3; i++)
+        _turnSpeeds[i].setImage(i == selectedTurnSpeed ? options_menu_skin.uTextureID_TurnSpeed[2 - i] : nullptr);
+
+    _walkSound.setImage(engine->config->settings.WalkSound.value() ? options_menu_skin.uTextureID_WalkSound : nullptr);
+    _showDamage.setImage(engine->config->settings.ShowHits.value() ? options_menu_skin.uTextureID_ShowDamage : nullptr);
+    _flipOnExit.setImage(engine->config->settings.FlipOnExit.value() ? options_menu_skin.uTextureID_FlipOnExit : nullptr);
+    _alwaysRun.setImage(engine->config->settings.AlwaysRun.value() ? options_menu_skin.uTextureID_AlwaysRun : nullptr);
+
+    for (auto [control, level] : {std::pair{&_sound, engine->config->settings.SoundLevel.value()},
+                                  std::pair{&_music, engine->config->settings.MusicLevel.value()},
+                                  std::pair{&_voice, engine->config->settings.VoiceLevel.value()}}) {
+        control->track.setKnob(options_menu_skin.uTextureID_SoundLevels[level], {2, 0});
+        control->track.setStep(level);
+    }
+
+    GameScreenOverlay::Update();
 }
 
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {

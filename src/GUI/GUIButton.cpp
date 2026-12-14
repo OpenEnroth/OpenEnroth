@@ -47,15 +47,7 @@ GUIButton *pBtn_Up;
 GUIButton *pBtn_Down;
 GUIButton *pBtn_Scroll;
 
-GUIButton *pBtn_Resume;
-GUIButton *pBtn_QuitGame;
-GUIButton *pBtn_GameControls;
-GUIButton *pBtn_LoadGame;
-GUIButton *pBtn_SaveGame;
-GUIButton *pBtn_NewGame;
 
-GUIButton *pBtn_SliderRight;
-GUIButton *pBtn_SliderLeft;
 
 
 GUIButton *pBtnDownArrow;

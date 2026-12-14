@@ -420,6 +420,46 @@ GAME_TEST(Prs, Pr3087e) {
         EXPECT_EQ(mm7FontFingerprint(engine->resources()->font(typeface.font)), typeface.fingerprint) << typeface.font;
 }
 
+GAME_TEST(Prs, Pr3087f) {
+    // In the resizable interface the Esc menu and its option screens should open in the middle of the 3D view, and
+    // their buttons, toggles and sliders should work there.
+    bool newUi = engine->config->graphics.NewUi.value();
+    int soundLevel = engine->config->settings.SoundLevel.value();
+    bool walkSound = engine->config->settings.WalkSound.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT({
+        engine->config->graphics.NewUi.setValue(newUi);
+        engine->config->settings.SoundLevel.setValue(soundLevel);
+        engine->config->settings.WalkSound.setValue(walkSound);
+        game.resizeWindow(640, 480);
+    });
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto soundTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
+    auto walkSoundTape = tapes.custom([] { return engine->config->settings.WalkSound.value(); });
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("GameMenu_Controls"), Recti(401, 185, 214, 40));
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The menu handles a click after the frame it's in.
+    Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+    game.pressAndReleaseButton(BUTTON_LEFT, track.x + 3 * 17 + 8, track.center().y); // The fourth step.
+    game.tick(2);
+    game.pressGuiButton("GameOptions_WalkSound");
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the menu.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_MENU, SCREEN_GAME));
+    EXPECT_EQ(soundTape, tape(soundLevel, 3));
+    EXPECT_EQ(walkSoundTape, tape(walkSound, !walkSound));
+}
+
 GAME_TEST(Issues, Issue3157a) {
     // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
     auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });

@@ -214,6 +214,23 @@ GUIButton *GUIWindow::GetControl(unsigned int uID) {
     return vButtons[uID];
 }
 
+void GUIWindow::postControlMessage(int index) {
+    if (!_widgetButtons.empty()) {
+        Button *button = _widgetButtons[index];
+        engine->_messageQueue->addMessageCurrentFrame(button->message(), button->param(), 0);
+    } else {
+        GUIButton *button = GetControl(index);
+        engine->_messageQueue->addMessageCurrentFrame(button->msg, button->msg_param, 0);
+    }
+}
+
+bool GUIWindow::controlContains(int index, Pointi point) {
+    if (!_widgetButtons.empty())
+        return index < _widgetButtons.size() && _widgetButtons[index]->hitRect().contains(point);
+    GUIButton *button = GetControl(index);
+    return button && button->Contains(point.x, point.y);
+}
+
 // TODO(pskelton): this function may modify frameRect - extract out
 void GUIWindow::DrawMessageBox(Recti& frameRect, std::string sHint) {
     // TODO(pskelton): Derived Messagebox types for different kinds of popup boxes

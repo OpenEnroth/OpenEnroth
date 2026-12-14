@@ -12,7 +12,9 @@
 
 #include "Utility/String/Split.h"
 
-Label::Label() = default;
+Label::Label() {
+    setMouseTransparent(true);
+}
 
 Label::~Label() = default;
 
@@ -74,6 +76,14 @@ int Label::textHeight(int width) const {
 }
 
 void Label::updateSize() {
+    if (_wordWrap && _fixedWidth >= 0) {
+        box().setHeightForWidth(nullptr);
+        int height = textHeight(_fixedWidth);
+        box().setMinSize({_fixedWidth, height});
+        box().setMaxSize({_fixedWidth, height});
+        return;
+    }
+
     if (_wordWrap) {
         box().invalidate(); // The height for width changes with the text.
         box().setMinSize({0, 0});
@@ -112,7 +122,7 @@ void Label::paint() {
         int width = _font->GetLineWidth(line);
         int x = area.x;
         if (_alignment == LABEL_ALIGN_CENTER)
-            x += (area.w - width) / 2;
+            x += std::max(0, (area.w - width) / 2);
         else if (_alignment == LABEL_ALIGN_RIGHT)
             x += area.w - width;
         color = _font->drawLine(line, {x, y}, color, _color, _shadowColor);

@@ -5,9 +5,11 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
-Picture::Picture() = default;
+Picture::Picture() {
+    setMouseTransparent(true);
+}
 
-Picture::Picture(std::shared_ptr<GraphicsImage> image) {
+Picture::Picture(std::shared_ptr<GraphicsImage> image) : Picture() {
     setImage(std::move(image));
 }
 

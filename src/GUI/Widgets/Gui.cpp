@@ -11,10 +11,25 @@
 #include "Widget.h"
 
 static Gui *activeGui = nullptr;
+static std::vector<Gui *> allGuis;
+
+Gui::Gui() {
+    allGuis.push_back(this);
+}
 
 Gui::~Gui() {
     if (activeGui == this)
         activeGui = nullptr;
+    std::erase(allGuis, this);
+}
+
+void Gui::widgetDestroyed(Widget *widget) {
+    for (Gui *gui : allGuis) {
+        if (gui->_grabber == widget)
+            gui->_grabber = nullptr;
+        if (gui->_hovered == widget)
+            gui->_hovered = nullptr;
+    }
 }
 
 Gui *Gui::active() {

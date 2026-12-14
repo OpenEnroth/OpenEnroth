@@ -231,7 +231,7 @@ bool Game::loop() {
     return true;
 }
 
-std::unique_ptr<GraphicsImage> gamma_preview_image;  // 506E40
+std::shared_ptr<GraphicsImage> gamma_preview_image;  // 506E40
 
 void Game_StartDialogue(int actor_id) {
     if (pParty->hasActiveCharacter()) {

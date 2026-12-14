@@ -125,6 +125,21 @@ class GUIWindow {
     GUIButton *GetControl(unsigned int uID);
 
     /**
+     * Posts the message of a control of the keyboard group, see `setKeyboardControlGroup()`. The controls are the
+     * window's widget buttons when it has any, its `vButtons` otherwise.
+     *
+     * @param index                     Index of the control.
+     */
+    void postControlMessage(int index);
+
+    /**
+     * @param index                     Index of a control of the keyboard group.
+     * @param point                     Mouse position.
+     * @return                          Whether the control takes the mouse at the point.
+     */
+    [[nodiscard]] bool controlContains(int index, Pointi point);
+
+    /**
      * @offset 0x41D08F
      */
     void setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition);

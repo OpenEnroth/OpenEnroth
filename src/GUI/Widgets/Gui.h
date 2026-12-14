@@ -16,7 +16,7 @@ struct WidgetMouseEvent;
  */
 class Gui {
  public:
-    Gui() = default;
+    Gui();
     virtual ~Gui();
 
     Gui(const Gui &) = delete;
@@ -27,6 +27,13 @@ class Gui {
      *                                  layout.
      */
     [[nodiscard]] static Gui *active();
+
+    /**
+     * Lets every tree know that a widget is destroyed, so that none of them keeps it as hovered or grabbing.
+     *
+     * @param widget                    Widget being destroyed.
+     */
+    static void widgetDestroyed(Widget *widget);
 
     /**
      * Makes a tree the one drawn in the current frame. The tree that was active before is unplaced.

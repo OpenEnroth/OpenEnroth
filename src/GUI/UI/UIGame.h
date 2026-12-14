@@ -4,6 +4,11 @@
 #include <string_view>
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/Slider.h"
 
 void GameUI_LoadPlayerPortraitsAndVoices();
 void GameUI_ReloadPlayerPortraits(int player_id, int face_id);
@@ -12,38 +17,103 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID);
 void buttonbox(int x, int y, std::string_view text, int col);
 void GameUI_handleHintMessage(UIMessageType type, int param);
 
-class GUIWindow_GameMenu : public GUIWindow {
+/**
+ * The menu that Esc opens over the game.
+ */
+class GUIWindow_GameMenu : public GameScreenOverlay {
  public:
     GUIWindow_GameMenu();
-    virtual ~GUIWindow_GameMenu() {}
+    virtual ~GUIWindow_GameMenu() override;
 
-    virtual void Update() override;
+ private:
+    Button _newGame;
+    Button _saveGame;
+    Button _loadGame;
+    Button _controls;
+    Button _quit;
+    Button _resume;
 };
 
-class GUIWindow_GameOptions : public GUIWindow {
+/**
+ * The game's sound, turning and walking options.
+ */
+class GUIWindow_GameOptions : public GameScreenOverlay {
  public:
     GUIWindow_GameOptions();
-    virtual ~GUIWindow_GameOptions() {}
+    virtual ~GUIWindow_GameOptions() override;
 
     virtual void Update() override;
+
+ private:
+    /**
+     * Volume slider with its arrows.
+     */
+    struct VolumeControl {
+        Button left;
+        Slider track;
+        Button right;
+    };
+
+    Picture _background;
+    std::array<Button, 3> _turnSpeeds; // 16x, 32x and smooth.
+    Button _walkSound;
+    Button _showDamage;
+    Button _alwaysRun;
+    Button _flipOnExit;
+    VolumeControl _sound;
+    VolumeControl _music;
+    VolumeControl _voice;
+    Button _return;
+    Button _keyBindings;
+    Button _video;
 };
 
-class GUIWindow_GameKeyBindings : public GUIWindow {
+/**
+ * The key bindings, on two pages.
+ */
+class GUIWindow_GameKeyBindings : public GameScreenOverlay {
  public:
     GUIWindow_GameKeyBindings();
-    virtual ~GUIWindow_GameKeyBindings() {}
-
-    void Update() override;
-};
-
-
-
-class GUIWindow_GameVideoOptions : public GUIWindow {
- public:
-    GUIWindow_GameVideoOptions();
-    virtual ~GUIWindow_GameVideoOptions() {}
+    virtual ~GUIWindow_GameKeyBindings() override;
 
     virtual void Update() override;
+
+ private:
+    static constexpr int ROWS = 7; // Bindings in each of the two columns of a page.
+
+    Button _return;
+    Button _page1;
+    Button _page2;
+    Button _default;
+    Button _options;
+    std::array<Button, 2 * ROWS> _keys;
+    std::array<Label, 2 * ROWS> _actionNames;
+    std::array<Label, 2 * ROWS> _keyNames;
+};
+
+/**
+ * Gamma and the 3D view's effects.
+ */
+class GUIWindow_GameVideoOptions : public GameScreenOverlay {
+ public:
+    GUIWindow_GameVideoOptions();
+    virtual ~GUIWindow_GameVideoOptions() override;
+
+    virtual void Update() override;
+
+ private:
+    Button _return;
+    Button _gammaLeft;
+    Slider _gamma;
+    Button _gammaRight;
+    Button _bloodSplats;
+    Button _coloredLights;
+    Button _tinting;
+    Picture _bloodSplatsOn;
+    Picture _coloredLightsOn;
+    Picture _tintingOn;
+    Picture _gammaPreview;
+    Label _gammaText;
 };
 
 class GraphicsImage;
