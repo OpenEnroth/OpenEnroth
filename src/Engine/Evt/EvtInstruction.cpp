@@ -297,18 +297,20 @@ std::string EvtInstruction::scriptArguments() const {
     return fmt::to_string(result);
 }
 
-EvtTimerType EvtInstruction::timerType() const {
+EvtTimerSchedule EvtInstruction::timerSchedule() const {
     assert(opcode == EVENT_OnTimer || opcode == EVENT_OnLongTimer);
 
-    if (data.timer_descr.alt_halfmin_interval != 0)
-        return EVT_TIMER_INTERVAL;
-    if (data.timer_descr.is_yearly)
-        return EVT_TIMER_YEARLY;
-    if (data.timer_descr.is_monthly)
-        return EVT_TIMER_MONTHLY;
-    if (data.timer_descr.is_weekly)
-        return EVT_TIMER_WEEKLY;
-    return EVT_TIMER_DAILY;
+    const auto &timer = data.timer_descr;
+    if (timer.alt_halfmin_interval != 0)
+        return {EVT_TIMER_INTERVAL, Duration::fromSeconds(timer.alt_halfmin_interval * 30)};
+    if (timer.is_yearly)
+        return {EVT_TIMER_YEARLY};
+    if (timer.is_monthly)
+        return {EVT_TIMER_MONTHLY};
+    if (timer.is_weekly)
+        return {EVT_TIMER_WEEKLY};
+    return {EVT_TIMER_DAILY, Duration::fromHours(timer.daily_start_hour) + Duration::fromMinutes(timer.daily_start_minute) +
+                             Duration::fromSeconds(timer.daily_start_second)};
 }
 
 EvtInstruction EvtInstruction::parse(InputStream &stream) {

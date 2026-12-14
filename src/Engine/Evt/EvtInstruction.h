@@ -14,7 +14,17 @@
 #include "Engine/Spells/SpellEnums.h"
 #include "Engine/Data/SoundEnums.h"
 
+#include "Core/Time/Duration.h"
+
 class InputStream;
+
+/**
+ * When a timer fires.
+ */
+struct EvtTimerSchedule {
+    EvtTimerType type = EVT_TIMER_INTERVAL;
+    Duration duration;
+};
 
 class EvtInstruction {
  public:
@@ -46,9 +56,9 @@ class EvtInstruction {
     std::string scriptArguments() const;
 
     /**
-     * @return                          How the timer fires. The instruction must be an `OnTimer` or an `OnLongTimer`.
+     * @return                          When the timer fires. The instruction must be an `OnTimer` or an `OnLongTimer`.
      */
-    EvtTimerType timerType() const;
+    EvtTimerSchedule timerSchedule() const;
 
     /**
      * @param stream                    An evt record, from its step byte to its end.

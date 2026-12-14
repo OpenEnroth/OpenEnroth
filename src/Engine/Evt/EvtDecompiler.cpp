@@ -169,8 +169,9 @@ static EvtIrNode structureFunction(std::span<const EvtInstruction> instructions,
 }
 
 static std::string_view timerFunction(const EvtInstruction &ir) {
-    // MMExtension's decompiler makes a timer with an interval a `Timer`, whichever of the two commands it is.
-    return ir.opcode == EVENT_OnTimer || ir.timerType() == EVT_TIMER_INTERVAL ? "Timer" : "RefillTimer";
+    // Vanilla MM7 fires an `OnLongTimer` without an interval as soon as the party enters the map, on a first visit or
+    // once a day has passed since the last one. MMExtension's `RefillTimer` fires on map refills on top of its period.
+    return ir.opcode == EVENT_OnLongTimer && ir.timerSchedule().type != EVT_TIMER_INTERVAL ? "RefillTimer" : "Timer";
 }
 
 /**
@@ -180,9 +181,9 @@ static std::string_view timerFunction(const EvtInstruction &ir) {
  *                                      that, which that decompiler leaves out.
  */
 static std::string timerArguments(const EvtInstruction &ir) {
-    const auto &timer = ir.data.timer_descr;
+    const auto &timer = ir.data.timer_descr; // Exact to the second, which a `Duration` isn't.
 
-    switch (ir.timerType()) {
+    switch (ir.timerSchedule().type) {
     case EVT_TIMER_INTERVAL:
         if (timer.alt_halfmin_interval % 120 == 0)
             return fmt::format("{}*const.Hour", timer.alt_halfmin_interval / 120);
