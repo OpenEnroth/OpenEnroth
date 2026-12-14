@@ -9,9 +9,6 @@
 #include <string_view>
 #include <utility>
 
-#include "Library/Tsv/TsvReader.h"
-#include "Library/Serialization/Serialization.h"
-
 #include "Engine/Random/Random.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Engine.h"
@@ -23,11 +20,11 @@
 
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/Logger/Logger.h"
+#include "Library/Tsv/TsvReader.h"
 
 #include "Utility/String/Ascii.h"
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
-#include "Utility/String/Split.h"
 
 void ItemTable::LoadStandardEnchantments(const Blob &stditems) {
     // stditems.txt has two sections.
@@ -132,13 +129,15 @@ void ItemTable::LoadItems(const Blob &itemsBlob) {
         items[item_counter].baseValue = cells[3].as<int>();
         items[item_counter].type = valueOr(equipStatMap, cells[4], ITEM_TYPE_MISC);
         items[item_counter].skill = valueOr(equipSkillMap, cells[5], SKILL_MISC);
-        std::array<std::string_view, 2> diceRollTokens = split(cells[6]).by('d');
-        char damagePrefix = tolower(diceRollTokens[0][0]);
-        if (!diceRollTokens[1].empty()) {
-            items[item_counter].damageDice = fromString<int>(diceRollTokens[0]);
-            items[item_counter].damageRoll = fromString<int>(diceRollTokens[1]);
+        size_t d = cells[6].find('d');
+        TsvCell rolls = cells[6].substr(0, d);
+        TsvCell sides = cells[6].substr(d == std::string_view::npos ? cells[6].size() : d + 1);
+        char damagePrefix = rolls.empty() ? '\0' : tolower(rolls[0]);
+        if (!sides.empty()) {
+            items[item_counter].damageDice = rolls.as<int>();
+            items[item_counter].damageRoll = sides.as<int>();
         } else if (damagePrefix != 's' && damagePrefix != 'm') {
-            items[item_counter].damageDice = fromString<int>(diceRollTokens[0]);
+            items[item_counter].damageDice = rolls.as<int>();
             items[item_counter].damageRoll = 1;
         } else {
             items[item_counter].damageDice = 0;
