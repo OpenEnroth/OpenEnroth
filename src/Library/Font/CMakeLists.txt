@@ -3,19 +3,15 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(LIBRARY_FONT_SOURCES
         Font.cpp
         FontBuilder.cpp
-        FontSheet.cpp
-        Oef.cpp
-        OefSnapshots.cpp)
+        FontSheet.cpp)
 
 set(LIBRARY_FONT_HEADERS
         Font.h
         FontBuilder.h
-        FontSheet.h
-        Oef.h
-        OefSnapshots.h)
+        FontSheet.h)
 
 add_library(library_font STATIC ${LIBRARY_FONT_SOURCES} ${LIBRARY_FONT_HEADERS})
-target_link_libraries(library_font PUBLIC library_image library_binary library_snapshots library_compression library_lod_formats utility)
+target_link_libraries(library_font PUBLIC library_image library_lod_formats utility)
 target_check_style(library_font)
 
 if(OE_BUILD_TESTS)
@@ -23,8 +19,7 @@ if(OE_BUILD_TESTS)
             Tests/Font_ut.cpp
             Tests/FontBuilder_ut.cpp
             Tests/FontSheet_ut.cpp
-            Tests/GlyphImages.h
-            Tests/Oef_ut.cpp)
+            Tests/GlyphImages.h)
 
     add_library(test_library_font OBJECT ${TEST_LIBRARY_FONT_SOURCES})
     target_link_libraries(test_library_font PUBLIC testing_unit library_font)

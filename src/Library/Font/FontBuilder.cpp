@@ -11,7 +11,7 @@
 #include "Utility/String/Unicode.h"
 
 FontBuilder::FontBuilder(int height) : _height(height) {
-    assert(height > 0 && height <= Font::MAX_HEIGHT);
+    assert(height > 0);
 }
 
 void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageView image) {

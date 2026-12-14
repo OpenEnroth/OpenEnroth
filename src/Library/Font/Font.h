@@ -14,7 +14,6 @@
 #include "Utility/String/Unicode.h"
 
 class LodFont;
-struct OefSnapshot;
 
 namespace detail {
 /**
@@ -73,11 +72,6 @@ struct GlyphMetrics {
  */
 class Font {
  public:
-    static constexpr int MAX_HEIGHT = 255;
-    static constexpr int MAX_GLYPH_WIDTH = 255;
-    static constexpr int MIN_GLYPH_SPACING = -128;
-    static constexpr int MAX_GLYPH_SPACING = 127;
-
     /**
      * Creates an invalid font that supports no characters.
      */
@@ -89,12 +83,12 @@ class Font {
     Font &operator=(Font &&) = default;
 
     /**
-     * @param height                    Font height in pixels, at most `MAX_HEIGHT`. Must be positive, or zero
-     *                                  with no characters, which gives an invalid font, same as `Font()`.
+     * @param height                    Font height in pixels. Must be positive, or zero with no characters, which
+     *                                  gives an invalid font, same as `Font()`.
      * @param characters                Glyph index -> character. Characters must be non-zero, unique and at most
      *                                  `U+10FFFF`.
-     * @param metrics                   Glyph index -> metrics, same size as `characters`. Widths must be 0 to
-     *                                  `MAX_GLYPH_WIDTH`, and spacings `MIN_GLYPH_SPACING` to `MAX_GLYPH_SPACING`.
+     * @param metrics                   Glyph index -> metrics, same size as `characters`. Widths must be non-negative,
+     *                                  with `width * height` fitting an `int`.
      * @param offsets                   Glyph index -> offset of the glyph image in `pixels`, same size as
      *                                  `characters`.
      * @param pixels                    Glyph images, byte per pixel, row-major, `metrics[i].width * height` bytes
@@ -177,8 +171,6 @@ class Font {
         return GrayscaleImageView(static_cast<const uint8_t *>(_pixels.data()) + _offsets[index], _metrics[index].width,
                                   _height);
     }
-
-    friend void snapshot(const Font &src, OefSnapshot *dst); // In OefSnapshots.cpp.
 
  private:
     int _height = 0;

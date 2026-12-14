@@ -1,6 +1,7 @@
 #include "Font.h"
 
 #include <cstdint>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -9,14 +10,9 @@
 
 #include "Utility/String/Unicode.h"
 
-static_assert(LodFont::MAX_HEIGHT <= Font::MAX_HEIGHT);
-static_assert(LodFont::MAX_GLYPH_WIDTH <= Font::MAX_GLYPH_WIDTH);
-static_assert(LodFont::MIN_GLYPH_SPACING >= Font::MIN_GLYPH_SPACING);
-static_assert(LodFont::MAX_GLYPH_SPACING <= Font::MAX_GLYPH_SPACING);
-
 Font Font::fromData(int height, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
                     std::vector<size_t> offsets, Blob pixels) {
-    assert(height >= 0 && height <= MAX_HEIGHT && (height > 0 || characters.empty()));
+    assert(height > 0 || (height == 0 && characters.empty()));
     assert(characters.size() == metrics.size() && characters.size() == offsets.size());
 
     Font result;
@@ -24,10 +20,8 @@ Font Font::fromData(int height, std::vector<char32_t> characters, std::vector<Gl
     for (size_t i = 0; i < characters.size(); i++) {
         assert(characters[i] != 0 && characters[i] <= unicode::MAX_CODE_POINT);
         assert(result._indexByCharacter.value(characters[i]) == -1);
-        assert(metrics[i].width >= 0 && metrics[i].width <= MAX_GLYPH_WIDTH);
-        assert(metrics[i].leftSpacing >= MIN_GLYPH_SPACING && metrics[i].leftSpacing <= MAX_GLYPH_SPACING);
-        assert(metrics[i].rightSpacing >= MIN_GLYPH_SPACING && metrics[i].rightSpacing <= MAX_GLYPH_SPACING);
-        size_t size = static_cast<size_t>(metrics[i].width) * height;
+        uint64_t size = static_cast<uint64_t>(metrics[i].width) * height;
+        assert(metrics[i].width >= 0 && size <= std::numeric_limits<int>::max()); // Image's pixel count is an int.
         assert(offsets[i] <= pixels.size() && size <= pixels.size() - offsets[i]);
         result._indexByCharacter.insert(characters[i], static_cast<int>(i));
     }
