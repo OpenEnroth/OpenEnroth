@@ -36,7 +36,8 @@ class Blob final {
     Blob &operator=(const Blob &) = delete; // Blobs are non-copyable.
 
     Blob &operator=(Blob &&other) {
-        swap(*this, other);
+        Blob tmp(std::move(other));
+        swap(*this, tmp);
         return *this;
     }
 
