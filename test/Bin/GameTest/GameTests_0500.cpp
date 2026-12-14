@@ -28,6 +28,7 @@
 
 #include "Media/MediaPlayer.h"
 
+#include "Utility/Lambda.h"
 #include "Utility/ScopeGuard.h"
 
 #include "GameTestCommon.h"
@@ -59,7 +60,7 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
 }
 
 static std::string actorSpriteName(int actorId) {
-    // From the last frame that drew the world, empty if the actor wasn't in it.
+    // Empty if the actor wasn't drawn, meaningless while a screen like the spellbook hides the world.
     for (int i = 0; i < uNumBillboardsToDraw; i++)
         if (pBillboardRenderList[i].object_pid == Pid::actor(actorId))
             return pBillboardRenderList[i].sprite->name();
@@ -820,16 +821,15 @@ GAME_TEST(Issues, Issue755) {
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick(11); // The goblin plays its death backwards and gets up.
 
-    auto isDeathOrRising = [] (AIState state) { return state == Dying || state == Dead || state == Rising; };
-    ASSERT_EQ(stateTape.filter(isDeathOrRising), tape(Dying, Dead, Rising));
-    EXPECT_NE(stateTape.back(), Rising); // Back on its feet.
+    ASSERT_EQ(stateTape.filter(_1 == Dying || _1 == Dead || _1 == Rising), tape(Dying, Dead, Rising));
+    EXPECT_CONTAINS(tape(Standing, Tethered), stateTape.back()); // Back on its feet, which of the two is an AI roll.
+    EXPECT_EQ(hostilityTape, tape(HOSTILITY_LONG, HOSTILITY_FRIENDLY)); // Reanimate raised it on the party's side.
     auto spritesWhile = [&] (AIState state) {
         return spriteTape.filter([&] (const auto &sample) { return sample.first == state; }).map([] (const auto &sample) { return sample.second; });
     };
     auto deathSprites = spritesWhile(Dying);
-    ASSERT_EQ(deathSprites, tape("m246na0", "m246nb0", "m246nc0", "m246da0", "m246db0", "m246dc0", "m246xa0", "m246dc0")); // Each outlasts a game frame.
+    ASSERT_EQ(deathSprites, tape("m246na0", "m246nb0", "m246nc0", "m246da0", "m246db0", "m246dc0", "m246xa0", "m246dc0")); // Every frame outlasts a game frame, so the tape has them all.
     EXPECT_EQ(spritesWhile(Rising), deathSprites.reverse());
-    EXPECT_EQ(hostilityTape, tape(HOSTILITY_LONG, HOSTILITY_FRIENDLY)); // Reanimate raised it on the party's side.
 }
 
 GAME_TEST(Issues, Issue760) {
