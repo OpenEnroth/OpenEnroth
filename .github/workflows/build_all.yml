@@ -3,29 +3,15 @@ name: Build
 on:
   pull_request:
   workflow_dispatch:
-    inputs:
+    inputs: &inputs
       myCommit:
         description: Commit SHA1
-        required: false
-        default: ''
         type: string
       releaseTag:
         description: Release tag
-        required: false
-        default: ''
         type: string
   workflow_call:
-    inputs:
-      myCommit:
-        description: Commit SHA1
-        required: false
-        default: ''
-        type: string
-      releaseTag:
-        description: Release tag
-        required: false
-        default: ''
-        type: string
+    inputs: *inputs
 
 # A new push into a PR auto-cancels the run for the previous one. Master and nightly unaffected.
 # Build Release runs this workflow and linux_flatpak inside its own run, where both see Build Release's name and run_id,
@@ -82,6 +68,7 @@ jobs:
       # An empty release tag must not leave a doubled underscore in the file name.
       RELEASE_FILE: OpenEnroth${{inputs.releaseTag && format('_{0}', inputs.releaseTag) || ''}}_${{matrix.release_os}}_${{matrix.architecture}}_${{matrix.configuration}}.${{matrix.release_extension}}
       UBSAN_OPTIONS: print_stacktrace=1 # UBSan reports only the failing line by default, with no callers.
+      OPENENROTH_MM7_PATH: ${{github.workspace}}/OpenEnroth_GameData/mm7
     steps:
       - name: '[linux/android] Configure fast APT mirror'
         if: matrix.platform == 'linux' || matrix.platform == 'android'
@@ -237,24 +224,18 @@ jobs:
         working-directory: build
         run: |
           ninja Run_GameTest_Headless_Parallel
-        env:
-          OPENENROTH_MM7_PATH: ${{github.workspace}}/OpenEnroth_GameData/mm7
 
       - name: '[darwin/windows/linux] Run integration tests'
         if: matrix.platform != 'android'
         working-directory: build
         run: |
           ninja Run_IntegrationTest
-        env:
-          OPENENROTH_MM7_PATH: ${{github.workspace}}/OpenEnroth_GameData/mm7
 
       - name: '[darwin/windows/linux] Run retrace tests'
         if: matrix.platform != 'android' && matrix.build_type != 'Debug'
         working-directory: build
         run: |
           ninja Run_RetraceTest_Headless_Parallel
-        env:
-          OPENENROTH_MM7_PATH: ${{github.workspace}}/OpenEnroth_GameData/mm7
 
       - name: '[android] Prepare files for release'
         if: matrix.platform == 'android'
