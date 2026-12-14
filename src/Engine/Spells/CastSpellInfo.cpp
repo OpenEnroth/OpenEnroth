@@ -106,7 +106,7 @@ static void chargeSpellRecovery(Character &caster, Duration recoveryTime) {
         if (enchantingActiveCharacter == -1)
             pTurnEngine->ApplyPlayerAction();
     } else {
-        caster.SetRecoveryTime(debug_combat_recovery_mul * flt_debugrecmod3 * recoveryTime);
+        caster.SetRecoveryTime(CastSpellInfoHelpers::realtimeSpellRecovery(recoveryTime));
     }
 }
 
@@ -2964,9 +2964,13 @@ void CastSpellInfoHelpers::chargeOwedRecovery() {
         if (pParty->bTurnBasedModeOn) {
             chargeSpellRecovery(character, owedRecovery);
         } else {
-            character.SetRecoveryTime(character.timeToRecovery + debug_combat_recovery_mul * flt_debugrecmod3 * owedRecovery); // The screen paused the game, so recovery from it hasn't run down.
+            character.SetRecoveryTime(character.timeToRecovery + realtimeSpellRecovery(owedRecovery)); // The screen paused the game, so recovery from it hasn't run down.
         }
     }
+}
+
+Duration CastSpellInfoHelpers::realtimeSpellRecovery(Duration recoveryTime) {
+    return debug_combat_recovery_mul * flt_debugrecmod3 * recoveryTime;
 }
 
 void pushSpellOrRangedAttack(SpellId spell,

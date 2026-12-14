@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <memory>
 
+#include "Core/Time/Duration.h"
+
 #include "Engine/Objects/CombinedSkillValue.h"
 #include "Engine/Pid.h"
 
@@ -32,6 +34,12 @@ void cancelSpellCastInProgress();
  * screen is back. In turn-based mode that passes the turn.
  */
 void chargeOwedRecovery();
+
+/**
+ * @param recoveryTime                  Recovery from the spell's table.
+ * @return                              How long that recovery lasts in real time.
+ */
+Duration realtimeSpellRecovery(Duration recoveryTime);
 };  // namespace CastSpellInfoHelpers
 
 class GUIWindow;
