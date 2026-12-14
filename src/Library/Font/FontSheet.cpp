@@ -9,13 +9,16 @@
 #include "Utility/Exception.h"
 
 RgbaImage renderFontSheet(const Font &font) {
+    if (font.size() == 0)
+        return RgbaImage();
+
     int cellWidth = 1;
     for (int i = 0; i < font.size(); i++)
         cellWidth = std::max(cellWidth, font.metrics(i).width);
 
     int columns = 16;
-    int rows = std::max(1, (font.size() + columns - 1) / columns);
-    int rowHeight = std::max(1, font.height());
+    int rows = (font.size() + columns - 1) / columns;
+    int rowHeight = font.height();
     uint64_t sheetPixels = uint64_t(cellWidth) * columns * rowHeight * rows;
     // Image's pixel count is an int, and its byte count a size_t.
     if (sheetPixels > std::numeric_limits<int>::max() / sizeof(Color))

@@ -5,6 +5,7 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Font/Font.h"
+#include "Library/Font/FontBuilder.h"
 #include "Library/Font/FontSheet.h"
 
 #include "Utility/Exception.h"
@@ -25,9 +26,8 @@ UNIT_TEST(FontSheet, TooBig) {
     EXPECT_THROW((void) renderFontSheet(font), Exception);
 }
 
-UNIT_TEST(FontSheet, InvalidFont) {
-    // An invalid font should render into a sheet with one empty row.
-    RgbaImage sheet = renderFontSheet(Font());
-    EXPECT_EQ(sheet.width(), 16);
-    EXPECT_EQ(sheet.height(), 1);
+UNIT_TEST(FontSheet, NoGlyphs) {
+    // An invalid font, and a valid font without glyphs, should render into an empty image.
+    for (const Font &font : {Font(), FontBuilder(5).build()})
+        EXPECT_FALSE(renderFontSheet(font));
 }
