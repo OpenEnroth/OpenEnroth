@@ -5,16 +5,12 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <system_error>
 
 #include "Utility/Exception.h"
 #include "Utility/ScopeGuard.h"
 #include "Utility/Memory/FileDeleter.h"
 #include "Utility/System/Fs.h"
-
-#ifdef _WINDOWS
-#   define ftello _ftelli64
-#   define fseeko _fseeki64
-#endif
 
 FileInputStream::FileInputStream(PathView path, size_t bufferSize) {
     open(path, bufferSize);
@@ -44,18 +40,13 @@ void FileInputStream::open(PathView path, size_t bufferSize) {
     if (setvbuf(file.get(), nullptr, _IONBF, 0) != 0)
         Exception::throwFromErrno(displayString);
 
-    // Compute file size at open time.
-    if (fseeko(file.get(), 0, SEEK_END) != 0)
-        Exception::throwFromErrno(displayString);
-    int64_t fileEnd = ftello(file.get());
-    if (fileEnd == -1)
-        Exception::throwFromErrno(displayString);
-    if (fseeko(file.get(), 0, SEEK_SET) != 0)
-        Exception::throwFromErrno(displayString);
+    FileStat stat = fs::stat(path);
+    if (stat.type == FILE_DIRECTORY) // POSIX fopen opens a directory, and only the first read fails.
+        Exception::throwFromErrc(std::errc::is_a_directory, displayString);
 
     _file = file.release();
     _bufSize = bufferSize;
-    base_type::open({}, fileEnd, displayString);
+    base_type::open({}, stat.type == FILE_REGULAR ? static_cast<size_t>(stat.size) : static_cast<size_t>(-1), displayString);
 }
 
 size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
@@ -66,9 +57,7 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
 
     if (size < _bufSize) {
         // Small read/skip/refill: fill the internal buffer.
-        size_t bytesRead = fread(_buf.get(), 1, _bufSize, _file);
-        if (bytesRead == 0 && !feof(_file))
-            Exception::throwFromErrno(displayPath());
+        size_t bytesRead = readFile(_buf.get(), _bufSize);
         buffer->reset(_buf.get(), _buf.get(), _buf.get() + bytesRead);
         if (data) {
             return buffer->read(data, std::min(size, bytesRead));
@@ -77,16 +66,17 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         }
     } else if (data) {
         // Large read: direct fread.
-        size_t bytesRead = fread(data, 1, size, _file);
-        if (bytesRead == 0 && !feof(_file))
-            Exception::throwFromErrno(displayPath());
-        return bytesRead;
+        return readFile(data, size);
     } else {
-        // Large skip: seek.
-        size_t bytesToSkip = std::min(size, this->size() - position());
-        if (bytesToSkip > 0 && fseeko(_file, bytesToSkip, SEEK_CUR) != 0)
-            Exception::throwFromErrno(displayPath());
-        return bytesToSkip;
+        // Large skip: read and drop, so that it goes as far as a read would, whatever the file did since it was opened.
+        size_t bytesSkipped = 0;
+        while (bytesSkipped < size) {
+            size_t bytesRead = readFile(_buf.get(), std::min(size - bytesSkipped, _bufSize));
+            if (bytesRead == 0)
+                break;
+            bytesSkipped += bytesRead;
+        }
+        return bytesSkipped;
     }
 }
 
@@ -102,4 +92,11 @@ void FileInputStream::_close(bool canThrow) {
 
     if (fclose(_file) != 0 && canThrow) // TODO(captainurist): !canThrow => log OR attach
         Exception::throwFromErrno(displayPath());
+}
+
+size_t FileInputStream::readFile(void *data, size_t size) {
+    size_t bytesRead = fread(data, 1, size, _file);
+    if (bytesRead == 0 && !feof(_file))
+        Exception::throwFromErrno(displayPath());
+    return bytesRead;
 }

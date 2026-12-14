@@ -41,6 +41,8 @@ class FileInputStream : public InputStream {
     virtual size_t _underflow(void *data, size_t size, Buffer *buffer) override;
     virtual void _close(bool canThrow) override;
 
+    size_t readFile(void *data, size_t size);
+
  private:
     FILE *_file = nullptr;
     std::unique_ptr<char[]> _buf;
