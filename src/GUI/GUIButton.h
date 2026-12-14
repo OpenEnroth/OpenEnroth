@@ -50,11 +50,6 @@ class GUIButton {
 extern GUIButton *pBtn_ExitCancel;
 extern GUIButton *pBtn_YES;
 
-extern GUIButton *pButton_RestUI_Main;
-extern GUIButton *pButton_RestUI_Exit;
-extern GUIButton *pButton_RestUI_Wait5Minutes;
-extern GUIButton *pButton_RestUI_WaitUntilDawn;
-extern GUIButton *pButton_RestUI_Wait1Hour;
 
 
 extern GUIButton *pCharacterScreen_ExitBtn;

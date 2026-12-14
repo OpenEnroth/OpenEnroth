@@ -999,7 +999,7 @@ void Game::processQueuedMessages() {
                     Character::_42ECB5_CharacterAttacksActor();
                 continue;
             case UIMSG_ExitRest:
-                new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit, localization->str(LSTR_EXIT_REST));
+                restMenu()->exitButtonPressed();
                 continue;
             case UIMSG_Wait5Minutes:
                 if (currentRestType == REST_HEAL) {
@@ -1007,8 +1007,7 @@ void Game::processQueuedMessages() {
                     pAudioPlayer->playUISound(SOUND_error);
                     continue;
                 }
-                new OnButtonClick(pButton_RestUI_Wait5Minutes->rect.topLeft(), {0, 0}, pButton_RestUI_Wait5Minutes,
-                    localization->str(LSTR_WAIT_5_MINUTES));
+                restMenu()->waitButtonPressed(UIMSG_Wait5Minutes);
                 currentRestType = REST_WAIT;
                 remainingRestTime = Duration::fromMinutes(5);
                 continue;
@@ -1018,8 +1017,7 @@ void Game::processQueuedMessages() {
                     pAudioPlayer->playUISound(SOUND_error);
                     continue;
                 }
-                new OnButtonClick(pButton_RestUI_Wait1Hour->rect.topLeft(), {0, 0}, pButton_RestUI_Wait1Hour,
-                    localization->str(LSTR_WAIT_1_HOUR));
+                restMenu()->waitButtonPressed(UIMSG_Wait1Hour);
                 currentRestType = REST_WAIT;
                 remainingRestTime = Duration::fromHours(1);
                 continue;
@@ -1152,8 +1150,7 @@ void Game::processQueuedMessages() {
                     pAudioPlayer->playUISound(SOUND_error);
                     continue;
                 }
-                new OnButtonClick(pButton_RestUI_WaitUntilDawn->rect.topLeft(), {0, 0}, pButton_RestUI_WaitUntilDawn,
-                                   localization->str(LSTR_WAIT_UNTIL_DAWN));
+                restMenu()->waitButtonPressed(UIMSG_WaitTillDawn);
                 currentRestType = REST_WAIT;
                 remainingRestTime = timeUntilDawn();
                 continue;

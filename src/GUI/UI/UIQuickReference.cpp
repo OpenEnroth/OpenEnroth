@@ -10,6 +10,8 @@
 #include "Engine/Party.h"
 #include "Engine/Timer.h"
 #include "Engine/Engine.h"
+#include "Engine/Graphics/Viewport.h"
+#include "Engine/Graphics/Renderer/UiTransform.h"
 
 #include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
@@ -58,10 +60,6 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
     _reputation.setFont(assets->pFontArrus.get());
     _reputation.setFixedWidth(200);
     view().addChild(&_reputation, {14, 315});
-    _fame.setFont(assets->pFontArrus.get());
-    _fame.setFixedWidth(150);
-    _fame.setAlignment(LABEL_ALIGN_RIGHT);
-    view().addChild(&_fame, {220, 315}); // Right-justified at the end of the reputation line in the art.
 
     _exit.setId("QuickReference_Exit");
     _exit.setMessage(UIMSG_Escape);
@@ -106,7 +104,10 @@ void GUIWindow_QuickReference::Update() {
         reputationColor = pParty->GetPartyReputation() <= 5 ? ui_character_default_text_color : ui_character_bonus_text_color_neg;
     _reputation.setText(fmt::format("{}: {::}{}\f00000", localization->str(LSTR_REPUTATION), reputationColor.tag(),
                                     GetReputationString(pParty->GetPartyReputation())));
-    _fame.setText(fmt::format("{}: {}", localization->str(LSTR_FAME), pParty->fame()));
 
     GameScreenOverlay::Update();
+
+    Recti screen(view().rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE);
+    GUIWindow::DrawText(assets->pFontArrus.get(), {0, 323}, colorTable.White,
+                        fmt::format("\r261{}: {}", localization->str(LSTR_FAME), pParty->fame()), screen);
 }

@@ -119,6 +119,13 @@ class Button : public Widget {
     }
 
     /**
+     * @return                          Whether the next paint shows the pressed image.
+     */
+    [[nodiscard]] bool isShowingPressed() const {
+        return _showPressed;
+    }
+
+    /**
      * @return                          `rect()` and the column and row after it. Vanilla buttons take the mouse there
      *                                  too, their rectangles were closed intervals.
      */

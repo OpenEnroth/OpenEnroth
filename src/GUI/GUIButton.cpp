@@ -12,11 +12,6 @@
 GUIButton *pBtn_ExitCancel;
 GUIButton *pBtn_YES;
 
-GUIButton *pButton_RestUI_Main;
-GUIButton *pButton_RestUI_Exit;
-GUIButton *pButton_RestUI_Wait5Minutes;
-GUIButton *pButton_RestUI_WaitUntilDawn;
-GUIButton *pButton_RestUI_Wait1Hour;
 
 GUIButton *pCharacterScreen_ExitBtn;
 GUIButton *pCharacterScreen_AwardsBtn;
