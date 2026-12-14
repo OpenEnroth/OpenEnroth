@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 #include <string_view>
+#include <system_error>
 #include <utility>
 
 #include "Utility/String/Format.h"
@@ -13,4 +14,5 @@ class Exception : public std::runtime_error {
 
     [[noreturn]] static void throwFromErrno(std::string_view arg);
     [[noreturn]] static void throwFromErrc(std::errc error, std::string_view arg);
+    [[noreturn]] static void throwFromErrorCode(std::error_code error, std::string_view arg);
 };

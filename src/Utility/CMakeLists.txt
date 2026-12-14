@@ -13,6 +13,7 @@ set(UTILITY_SOURCES
         String/Ascii.cpp
         String/Encoding.cpp
         String/Transformations.cpp
+        System/FileHandle.cpp
         System/Fs.cpp
         System/Path.cpp
         System/PathView.cpp
@@ -33,7 +34,6 @@ set(UTILITY_HEADERS
         Math/Float.h
         Math/TrigLut.h
         Memory/Blob.h
-        Memory/FileDeleter.h
         Memory/FreeDeleter.h
         Memory/MemoryBuffer.h
         Memory/MemoryScratchpad.h
@@ -51,6 +51,7 @@ set(UTILITY_HEADERS
         Streams/MemoryInputStream.h
         Streams/OutputStream.h
         Streams/StreamBuffer.h
+        System/FileHandle.h
         System/FileStat.h
         System/Fs.h
         System/Path.h

@@ -15,3 +15,9 @@ void Exception::throwFromErrc(std::errc error, std::string_view arg) {
 
     throw Exception("{}: {}", arg, std::make_error_code(error).message());
 }
+
+void Exception::throwFromErrorCode(std::error_code error, std::string_view arg) {
+    assert(error);
+
+    throw Exception("{}: {}", arg, error.message());
+}

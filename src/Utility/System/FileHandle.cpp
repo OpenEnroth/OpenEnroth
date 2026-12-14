@@ -1,0 +1,204 @@
+#include "FileHandle.h"
+
+#ifdef _WINDOWS
+#   define WIN32_LEAN_AND_MEAN
+#   include <Windows.h>
+#else
+#   include <fcntl.h>
+#   include <sys/stat.h>
+#   include <unistd.h>
+#endif
+
+#ifdef __linux__
+#   include <linux/magic.h>
+#   include <sys/vfs.h>
+#endif
+
+#include <cassert>
+#include <cerrno>
+#include <cstdint>
+#include <algorithm>
+#include <limits>
+#include <tuple>
+#include <utility>
+
+static constexpr size_t MAX_CHUNK_SIZE = 0x7ffff000; // Linux moves at most this much in one read or write, macOS fails above INT_MAX, and Windows takes a DWORD.
+
+static std::error_code lastError() {
+#ifdef _WINDOWS
+    return std::error_code(static_cast<int>(GetLastError()), std::system_category());
+#else
+    return std::error_code(errno, std::generic_category());
+#endif
+}
+
+#ifdef _WINDOWS
+static std::expected<HANDLE, std::error_code> openFile(PathView path, DWORD access, DWORD disposition) {
+    // Other handles can read and write the file while this one is open. Without FILE_FLAG_BACKUP_SEMANTICS, a directory
+    // fails to open.
+    HANDLE handle = CreateFileW(path.native().c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE)
+        return std::unexpected(lastError());
+    return handle;
+}
+#else
+static std::expected<int, std::error_code> openFile(PathView path, int flags) {
+    int fd;
+    do {
+        fd = ::open(path.native().c_str(), flags | O_CLOEXEC, 0666); // Read and write for everyone, minus the umask.
+    } while (fd < 0 && errno == EINTR);
+    if (fd < 0)
+        return std::unexpected(lastError());
+    return fd;
+}
+
+static bool isProcFile([[maybe_unused]] int fd) {
+#ifdef __linux__
+    struct statfs info = {};
+    return fstatfs(fd, &info) == 0 && info.f_type == PROC_SUPER_MAGIC;
+#else
+    return false;
+#endif
+}
+#endif // _WINDOWS
+
+FileHandle::~FileHandle() {
+    std::ignore = close();
+}
+
+std::error_code FileHandle::openForReading(PathView path) {
+    assert(!isOpen());
+
+#ifdef _WINDOWS
+    std::expected<NativeHandle, std::error_code> handle = openFile(path, GENERIC_READ, OPEN_EXISTING);
+#else
+    std::expected<NativeHandle, std::error_code> handle = openFile(path, O_RDONLY);
+#endif
+    if (!handle)
+        return handle.error();
+    _handle = *handle;
+
+#ifndef _WINDOWS
+    // POSIX open opens a directory, and only the first read fails.
+    struct stat info = {};
+    std::error_code error;
+    if (fstat(_handle, &info) != 0) {
+        error = lastError();
+    } else if (S_ISDIR(info.st_mode)) {
+        error = std::make_error_code(std::errc::is_a_directory);
+    }
+    if (error) {
+        std::ignore = close();
+        return error;
+    }
+#endif
+
+    return {};
+}
+
+std::error_code FileHandle::openForWriting(PathView path) {
+    assert(!isOpen());
+
+#ifdef _WINDOWS
+    std::expected<NativeHandle, std::error_code> handle = openFile(path, GENERIC_WRITE, CREATE_ALWAYS);
+#else
+    std::expected<NativeHandle, std::error_code> handle = openFile(path, O_WRONLY | O_CREAT | O_TRUNC);
+#endif
+    if (!handle)
+        return handle.error();
+    _handle = *handle;
+    return {};
+}
+
+std::error_code FileHandle::close() {
+    if (!isOpen())
+        return {};
+
+    NativeHandle handle = std::exchange(_handle, INVALID_HANDLE);
+#ifdef _WINDOWS
+    if (!CloseHandle(handle))
+        return lastError();
+#else
+    if (::close(handle) != 0) // The descriptor is released even on EINTR, and a retry could close another thread's file.
+        return lastError();
+#endif
+    return {};
+}
+
+std::expected<size_t, std::error_code> FileHandle::size() const {
+    assert(isOpen());
+
+#ifdef _WINDOWS
+    if (GetFileType(_handle) != FILE_TYPE_DISK)
+        return static_cast<size_t>(-1);
+
+    LARGE_INTEGER fileSize = {};
+    if (!GetFileSizeEx(_handle, &fileSize))
+        return std::unexpected(lastError());
+    uint64_t result = static_cast<uint64_t>(fileSize.QuadPart);
+#else
+    struct stat info = {};
+    if (fstat(_handle, &info) != 0)
+        return std::unexpected(lastError());
+    if (!S_ISREG(info.st_mode) || isProcFile(_handle)) // Files in /proc are regular, but most report a size of 0 whatever they hold.
+        return static_cast<size_t>(-1);
+    uint64_t result = static_cast<uint64_t>(info.st_size);
+#endif
+
+    if (result >= std::numeric_limits<size_t>::max())
+        return static_cast<size_t>(-1);
+    return static_cast<size_t>(result);
+}
+
+std::expected<size_t, std::error_code> FileHandle::read(void *data, size_t size) {
+    assert(isOpen());
+
+    char *dst = static_cast<char *>(data);
+    size_t bytesRead = 0;
+    while (bytesRead < size) {
+        size_t chunkSize = std::min(size - bytesRead, MAX_CHUNK_SIZE);
+#ifdef _WINDOWS
+        DWORD chunkRead = 0;
+        if (!ReadFile(_handle, dst + bytesRead, static_cast<DWORD>(chunkSize), &chunkRead, nullptr)) {
+            if (GetLastError() == ERROR_BROKEN_PIPE)
+                break; // A pipe whose writer is gone reads as the end of the file.
+            return std::unexpected(lastError());
+        }
+#else
+        ssize_t chunkRead = ::read(_handle, dst + bytesRead, chunkSize);
+        if (chunkRead < 0 && errno == EINTR)
+            continue;
+        if (chunkRead < 0)
+            return std::unexpected(lastError());
+#endif
+        if (chunkRead == 0)
+            break;
+        bytesRead += static_cast<size_t>(chunkRead);
+    }
+    return bytesRead;
+}
+
+std::error_code FileHandle::write(const void *data, size_t size) {
+    assert(isOpen());
+
+    const char *src = static_cast<const char *>(data);
+    size_t bytesWritten = 0;
+    while (bytesWritten < size) {
+        size_t chunkSize = std::min(size - bytesWritten, MAX_CHUNK_SIZE);
+#ifdef _WINDOWS
+        DWORD chunkWritten = 0;
+        if (!WriteFile(_handle, src + bytesWritten, static_cast<DWORD>(chunkSize), &chunkWritten, nullptr))
+            return lastError();
+#else
+        ssize_t chunkWritten = ::write(_handle, src + bytesWritten, chunkSize);
+        if (chunkWritten < 0 && errno == EINTR)
+            continue;
+        if (chunkWritten < 0)
+            return lastError();
+#endif
+        if (chunkWritten == 0)
+            return std::make_error_code(std::errc::io_error); // A write that moves nothing would loop forever, and has no error of its own to report.
+        bytesWritten += static_cast<size_t>(chunkWritten);
+    }
+    return {};
+}
