@@ -1589,7 +1589,7 @@ void reconstruct(const ODMFace_MM7 &src, BLVFace *dst, ContextTag<int> faceIndex
     dst->faceId = *faceIndex;
 }
 
-void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
+void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst, ContextTag<std::string_view> mapFileName) {
     dst->position = src.position.toFloat();
     dst->type = static_cast<ObjectType>(src.type);
 
@@ -1599,8 +1599,8 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
         // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
         int monsterIndex = src.treasureLevelOrMonsterIndex;
         if (monsterIndex < 1 || monsterIndex > 12) {
-            MM_ERROR("Skipping actor spawn point at ({}, {}, {}), its monster index is {}, expected 1 to 12",
-                     src.position.x, src.position.y, src.position.z, monsterIndex);
+            MM_ERROR("Skipping actor spawn point at ({}, {}, {}) in '{}', its monster index is {}, expected 1 to 12",
+                     src.position.x, src.position.y, src.position.z, *mapFileName, monsterIndex);
             dst->type = OBJECT_None;
         } else {
             dst->encounterIndex = (monsterIndex - 1) % 3;
@@ -1611,8 +1611,8 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
         // RemapTreasureLevel asserts on 0 and below, and reads past its table from 8 up.
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
     } else {
-        MM_ERROR("Skipping spawn point at ({}, {}, {}), its type is {}, expected an item or an actor",
-                 src.position.x, src.position.y, src.position.z, src.type);
+        MM_ERROR("Skipping spawn point at ({}, {}, {}) in '{}', its type is {}, expected an item or an actor",
+                 src.position.x, src.position.y, src.position.z, *mapFileName, src.type);
         dst->type = OBJECT_None;
     }
 

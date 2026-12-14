@@ -269,7 +269,7 @@ void IndoorLocation::Load(std::string_view filename, int num_days_played, int re
 
     IndoorLocation_MM7 location;
     deserialize(lod::decodeMaybeCompressed(pGames_LOD->read(blv_filename)), &location); // read throws if file doesn't exist.
-    reconstruct(location, this);
+    reconstruct(location, this, tags::context<std::string_view>(blv_filename));
 
     // TODO(captainurist): this should be a data patch.
     if (pMapTable->GetMapInfo(filename) == MAP_TEMPLE_OF_BAA && faces.size() > 406)

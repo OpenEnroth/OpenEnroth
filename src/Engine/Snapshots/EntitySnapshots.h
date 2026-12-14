@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <string_view>
 
 #include "Engine/Objects/ItemEnums.h"
 
@@ -955,7 +956,7 @@ struct SpawnPoint_MM7 {
 static_assert(sizeof(SpawnPoint_MM7) == 24);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(SpawnPoint_MM7)
 
-void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst);
+void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst, ContextTag<std::string_view> mapFileName);
 
 
 struct SpriteObject_MM7 {

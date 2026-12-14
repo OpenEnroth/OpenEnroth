@@ -1109,7 +1109,7 @@ GAME_TEST(Prs, Pr2354) {
             IndoorLocation_MM7 rawLocation;
             deserialize(lod::decodeMaybeCompressed(pGames_LOD->read(fileName)), &rawLocation);
             IndoorLocation location;
-            reconstruct(rawLocation, &location);
+            reconstruct(rawLocation, &location, tags::context(fileName));
 
             // Deserialize and reconstruct the default delta (.dlv).
             std::string dlvFilename = fmt::format("{}.dlv", baseName);
@@ -1122,7 +1122,7 @@ GAME_TEST(Prs, Pr2354) {
             std::unique_ptr<OutdoorLocation_MM7> rawLocation = std::make_unique<OutdoorLocation_MM7>();
             deserialize(lod::decodeMaybeCompressed(pGames_LOD->read(fileName)), rawLocation.get());
             std::unique_ptr<OutdoorLocation> location = std::make_unique<OutdoorLocation>();
-            reconstruct(*rawLocation, location.get());
+            reconstruct(*rawLocation, location.get(), tags::context(fileName));
 
             size_t vertexOffset = 0;
             for (size_t modelIndex = 0; modelIndex < location->pBModels.size(); ++modelIndex) {

@@ -155,7 +155,7 @@ static void repairFaceNormal(Face *face, std::span<const Vec3f> vertices, std::s
     face->zCalc.init(face->facePlane);
 }
 
-void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst) {
+void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst, ContextTag<std::string_view> mapFileName) {
     reconstruct(src.vertices, &dst->vertices);
     reconstruct(src.faces, &dst->faces);
 
@@ -293,7 +293,7 @@ void reconstruct(const IndoorLocation_MM7 &src, IndoorLocation *dst) {
 
     reconstruct(src.lights, &dst->lights);
     reconstruct(src.bspNodes, &dst->nodes);
-    reconstruct(src.spawnPoints, &dst->pSpawnPoints);
+    reconstruct(src.spawnPoints, &dst->pSpawnPoints, mapFileName);
     reconstruct(src.mapOutlines, &dst->mapOutlines);
 }
 
@@ -572,7 +572,7 @@ void reconstruct(const OutdoorLocation_MM7 &src, OutdoorTerrain *dst) {
     dst->_tileMap = Image<int16_t>::copy(dst->_originalTileMap);
 }
 
-void reconstruct(const OutdoorLocation_MM7 &src, OutdoorLocation *dst) {
+void reconstruct(const OutdoorLocation_MM7 &src, OutdoorLocation *dst, ContextTag<std::string_view> mapFileName) {
     reconstruct(src.skyTexture, &dst->sky_texture_filename);
     reconstruct(src, &dst->pTerrain);
 
@@ -607,7 +607,7 @@ void reconstruct(const OutdoorLocation_MM7 &src, OutdoorLocation *dst) {
 
     reconstruct(src.decorationPidList, &dst->pFaceIDLIST);
     reconstruct(src.decorationMap, &dst->pOMAP);
-    reconstruct(src.spawnPoints, &dst->pSpawnPoints);
+    reconstruct(src.spawnPoints, &dst->pSpawnPoints, mapFileName);
 }
 
 void deserialize(InputStream &src, OutdoorLocation_MM7 *dst) {
