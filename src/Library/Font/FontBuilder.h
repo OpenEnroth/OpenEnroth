@@ -42,7 +42,7 @@ class FontBuilder {
 
  private:
     int _height = 0;
-    detail::UnicodeMap<int> _indexByCharacter{-1};
+    detail::UnicodeMap<int> _indexByCharacter = detail::UnicodeMap<int>(-1);
     std::vector<char32_t> _characters;
     std::vector<GlyphMetrics> _metrics;
     std::vector<GrayscaleImage> _images;
