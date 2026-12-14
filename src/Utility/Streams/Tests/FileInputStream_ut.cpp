@@ -1,5 +1,5 @@
 #ifndef _WINDOWS
-#   include <unistd.h>
+#   include <unistd.h> // For pipe(), write(), close().
 #endif
 
 #include <cstdlib>
