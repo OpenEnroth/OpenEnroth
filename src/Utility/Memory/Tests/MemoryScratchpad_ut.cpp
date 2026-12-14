@@ -62,3 +62,48 @@ UNIT_TEST(MemoryScratchpad, MinSize) {
     MemoryScratchpad scratchpad;
     EXPECT_GE(scratchpad.next(10 * 1024 * 1024).size(), 10 * 1024 * 1024);
 }
+
+UNIT_TEST(MemoryScratchpad, ShareSingleChunk) {
+    // Sharing data that fits in one chunk should hand that chunk out without copying.
+    MemoryScratchpad scratchpad;
+
+    std::span<char> chunk = scratchpad.next();
+    memcpy(chunk.data(), "abcd", 4);
+
+    std::span<char> shared;
+    Blob blob = scratchpad.share(4, &shared);
+    EXPECT_EQ(blob.str(), "abcd");
+    EXPECT_EQ(blob.data(), chunk.data());
+    EXPECT_EQ(shared.data(), chunk.data());
+    EXPECT_EQ(shared.size(), chunk.size());
+}
+
+UNIT_TEST(MemoryScratchpad, ShareMergesChunks) {
+    // Sharing data spread over several chunks should merge it into one chunk with room for as much data again.
+    MemoryScratchpad scratchpad;
+
+    std::string expected;
+    for (int i = 0; i < 3; i++) {
+        std::span<char> chunk = scratchpad.next();
+        memset(chunk.data(), 'a' + i, chunk.size());
+        expected += std::string(chunk.size(), 'a' + i);
+    }
+
+    std::span<char> shared;
+    Blob blob = scratchpad.share(expected.size(), &shared);
+    EXPECT_EQ(blob.str(), expected);
+    EXPECT_EQ(blob.data(), shared.data());
+    EXPECT_EQ(shared.size(), expected.size() * 2);
+
+    memcpy(shared.data() + expected.size(), "zzzz", 4);
+    EXPECT_EQ(blob.str(), expected); // Writing past the shared bytes doesn't change the blob.
+    EXPECT_EQ(scratchpad.finish(expected.size() + 4).str(), expected + "zzzz");
+}
+
+UNIT_TEST(MemoryScratchpad, ShareEmpty) {
+    MemoryScratchpad scratchpad;
+
+    std::span<char> shared;
+    EXPECT_TRUE(scratchpad.share(0, &shared).empty());
+    EXPECT_TRUE(shared.empty());
+}

@@ -50,6 +50,33 @@ UNIT_TEST(BlobOutputStream, FlushMidStream) {
     EXPECT_EQ(blob.str(), "hello world");
 }
 
+UNIT_TEST(BlobOutputStream, FlushAfterEveryWrite) {
+    // Flushing after every write, as a log does, should copy the data only when it outgrows its buffer.
+    Blob blob;
+    BlobOutputStream output(&blob);
+
+    std::string expected;
+    const void *buffer = nullptr;
+    int bufferChanges = 0;
+    for (int i = 0; i < 100000; i++) {
+        std::string line = std::to_string(i) + "\n";
+        output.write(line);
+        output.flush();
+        expected += line;
+
+        ASSERT_EQ(blob.size(), expected.size());
+        if (blob.data() != buffer)
+            bufferChanges++;
+        buffer = blob.data();
+    }
+
+    EXPECT_EQ(blob.str(), expected);
+    EXPECT_LE(bufferChanges, 20);
+
+    output.close();
+    EXPECT_EQ(blob.str(), expected);
+}
+
 UNIT_TEST(BlobOutputStream, DisplayPath) {
     Blob blob;
     BlobOutputStream output(&blob, "test.bin");

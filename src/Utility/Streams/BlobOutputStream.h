@@ -14,8 +14,8 @@
  * Output stream that writes into a `Blob`.
  *
  * Data is accumulated in geometrically growing internal chunks (1KB up to 1MB) and transferred to the target `Blob`
- * when `close()` is called. Calling `flush()` also transfers data but always makes a copy. `close()` can avoid the
- * copy when all data fits in a single chunk.
+ * when `close()` is called, without a copy when all data fits in a single chunk. `flush()` merges the chunks into one
+ * with room to grow and shares it with the target `Blob`, so a flush copies only when the data has outgrown that room.
  */
 class BlobOutputStream : public OutputStream {
     using base_type = OutputStream;

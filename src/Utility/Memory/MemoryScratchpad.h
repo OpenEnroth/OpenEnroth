@@ -14,7 +14,7 @@
 
 /**
  * A scratchpad for accumulating data of unknown total size in a sequence of geometrically growing heap chunks,
- * to be materialized once at the end.
+ * to be materialized once at the end, or shared as it grows.
  *
  * `MemoryScratchpad` intentionally doesn't track how much of the handed-out memory was actually used. The caller
  * is expected to keep count, and pass the total size into `close` / `copy`. This keeps the write cursor in one
@@ -39,7 +39,7 @@ class MemoryScratchpad {
         size_t size = std::max(minSize, std::min(_chunks.empty() ? 1024 : _chunks.back().size * 2, _maxChunkSize));
 
         Chunk &chunk = _chunks.emplace_back();
-        chunk.data.reset(static_cast<char *>(malloc(size)));
+        chunk.data = std::shared_ptr<char>(static_cast<char *>(malloc(size)), FreeDeleter());
         chunk.size = size;
         _capacity += size;
 
@@ -71,9 +71,43 @@ class MemoryScratchpad {
     }
 
     /**
+     * Merges the accumulated data into a single chunk with room to grow, and shares that chunk with the returned
+     * `Blob`. When the data is already in a single chunk, nothing is copied. Otherwise the new chunk is twice the
+     * size of the data, so that even when this is called after every write, the copies add up to at most twice the
+     * data.
+     *
+     * @param size                      Total number of bytes written into the chunks, in allocation order.
+     * @param[out] chunk                Set to the whole chunk that the returned `Blob` shares, so that writing can
+     *                                  continue past `size`. Set to an empty span if `size` is zero.
+     * @return                          `Blob` containing the first `size` bytes of the accumulated data.
+     */
+    [[nodiscard]] Blob share(size_t size, std::span<char> *chunk) {
+        assert(size <= _capacity);
+        assert(chunk);
+
+        if (size == 0) {
+            *chunk = {};
+            return Blob();
+        }
+
+        if (_chunks.size() > 1) {
+            size_t capacity = size * 2;
+            std::shared_ptr<char> data(static_cast<char *>(malloc(capacity)), FreeDeleter());
+            materialize(data.get(), size);
+            _chunks.clear();
+            _chunks.push_back({std::move(data), capacity});
+            _capacity = capacity;
+        }
+
+        const Chunk &only = _chunks.front();
+        *chunk = {only.data.get(), only.size};
+        return Blob::custom(only.data.get(), size, only.data);
+    }
+
+    /**
      * Closes this scratchpad, materializing everything that was written into it as a `Blob`, and resetting the
-     * scratchpad. When all of the data fits in a single chunk, chunk ownership is transferred into the resulting
-     * `Blob` without copying.
+     * scratchpad. When all of the data fits in a single chunk, the resulting `Blob` takes over that chunk without
+     * copying.
      *
      * @param size                      Total number of bytes written into the chunks, in allocation order.
      * @return                          `Blob` containing the first `size` bytes of the accumulated data.
@@ -85,7 +119,8 @@ class MemoryScratchpad {
         if (size == 0) {
             // Nothing to do.
         } else if (_chunks.size() == 1) {
-            result = Blob::fromMalloc(std::move(_chunks.front().data), size);
+            const Chunk &only = _chunks.front();
+            result = Blob::custom(only.data.get(), size, only.data);
         } else {
             std::unique_ptr<char, FreeDeleter> data(static_cast<char *>(malloc(size)));
             materialize(data.get(), size);
@@ -106,7 +141,7 @@ class MemoryScratchpad {
 
  private:
     struct Chunk {
-        std::unique_ptr<char, FreeDeleter> data;
+        std::shared_ptr<char> data;
         size_t size = 0;
     };
 
