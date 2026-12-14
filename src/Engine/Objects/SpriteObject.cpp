@@ -975,7 +975,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
                 int actorId = pid.id();
                 if (pActors[pid.id()].DoesDmgTypeDoDamage(dmgType)) {
                     isDamaged = true;
-                    if (object->spriteId == SPRITE_SPELL_LIGHT_PARALYZE && pActors[actorId].aiState != Thrown) { // A thrown monster flies on and lands in its pain pose.
+                    if (object->spriteId == SPRITE_SPELL_LIGHT_PARALYZE) {
                         pActors[actorId].aiState = Standing;
                         pActors[actorId].UpdateAnimation();
                     }

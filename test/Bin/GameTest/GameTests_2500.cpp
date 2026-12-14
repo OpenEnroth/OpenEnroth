@@ -550,24 +550,19 @@ GAME_TEST(Issues, Issue2636) {
                                         "high might statistic do more damage in combat.");
 }
 
-// 2700
-
 GAME_TEST(Prs, Pr2694) {
-    // A paralyzed monster should show on the minimap once the party comes close.
+    // A paralyzed monster didn't show on the minimap when the party came close.
     engine->config->debug.NoActors.setValue(true);
-    engine->config->gameplay.RangedAttackDepth.setValue(8192); // Paralyze reaches beyond the range the party notices monsters at.
+    engine->config->debug.AllMagic.setValue(true);
+    engine->config->gameplay.RangedAttackDepth.setValue(8192); // Paralyze reaches beyond detection range.
     game.startNewGame();
     test.startTaping();
-    prepareForBattleTest({{CLASS_CLERIC, RACE_HUMAN}});
+    prepareForBattleTest();
     engine->config->debug.NoActors.setValue(false);
 
-    Character &cleric = pParty->pCharacters[0];
-    cleric.setSkillValue(SKILL_LIGHT, CombinedSkillValue(1, MASTERY_EXPERT));
-    cleric.bHaveSpell[SPELL_LIGHT_PARALYZE] = true;
-    cleric.mana = 1000;
-    for (int i = 0; i < 30; i++) // The nearest monsters get full AI, which shows them on the minimap, and these keep the titan out of it.
+    for (int i = 0; i < engine->config->gameplay.MaxActiveAIActors.value(); i++) // Only the nearest monsters get full AI, which shows them on the minimap.
         game.spawnMonster(pParty->pos + Vec3f(0, -800, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
-    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 5400, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Beyond the range the party notices monsters at.
+    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 5400, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Beyond detection range, 5120 units outdoors.
 
     auto minimapTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.ActorNearby()); });
     game.castQuickSpellAtActor(0, SPELL_LIGHT_PARALYZE, titanId);
@@ -577,6 +572,8 @@ GAME_TEST(Prs, Pr2694) {
 
     EXPECT_EQ(minimapTape, tape(std::pair(false, false), std::pair(true, false), std::pair(true, true))); // Shown on the minimap while still paralyzed.
 }
+
+// 2700
 
 GAME_TEST(Prs, Pr2723) {
     // Clicking the top or the bottom of a party portrait did nothing. The portrait is an oval with semi-axes 32

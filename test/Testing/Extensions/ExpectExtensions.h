@@ -26,6 +26,15 @@
             << #NEEDLE << " (" << testing::PrintToString(__needle) << ")";                                              \
     } while (0)
 
+#define ASSERT_CONTAINS(HAYSTACK, NEEDLE)                                                                               \
+    do {                                                                                                                \
+        const auto &__haystack = (HAYSTACK);                                                                            \
+        const auto &__needle = (NEEDLE);                                                                                \
+        ASSERT_TRUE(__haystack.contains(__needle))                                                                      \
+            << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") doesn't contain "                          \
+            << #NEEDLE << " (" << testing::PrintToString(__needle) << ")";                                              \
+    } while (0)
+
 #define EXPECT_MISSES(HAYSTACK, NEEDLE)                                                                                 \
     do {                                                                                                                \
         const auto &__haystack = (HAYSTACK);                                                                            \
