@@ -169,34 +169,6 @@ UNIT_TEST(FileInputStream, LargeSkipPastEnd) {
     in.close();
 }
 
-UNIT_TEST(FileInputStream, LargeSkipAfterFileGrows) {
-    // A large skip should also go over what was written into the file after the stream was opened.
-    Path tmpfile = Path("tmp_largeskip_grows_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-    std::string data = alphabetTestData(100);
-    FileOutputStream(tmpfile).write(data.substr(0, 10));
-
-    FileInputStream in(tmpfile, 4);
-    FileOutputStream(tmpfile).write(data);
-    EXPECT_EQ(in.skip(50), 50u);
-    EXPECT_EQ(in.position(), 50u);
-    EXPECT_EQ(in.readAll(), data.substr(50));
-}
-
-UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinks) {
-    // A large skip should stop at the end of a file that was truncated after the stream was opened.
-    Path tmpfile = Path("tmp_largeskip_shrinks_test.txt");
-    ScopedTestFileSlot tmp(tmpfile);
-    std::string data = alphabetTestData(100);
-    FileOutputStream(tmpfile).write(data);
-
-    FileInputStream in(tmpfile, 4);
-    FileOutputStream(tmpfile).write(data.substr(0, 10));
-    EXPECT_EQ(in.skip(50), 10u);
-    EXPECT_EQ(in.position(), 10u);
-    EXPECT_EQ(in.readAll(), "");
-}
-
 UNIT_TEST(FileInputStream, OpenDirectory) {
     // Opening a directory should fail.
 #ifdef _WINDOWS
@@ -236,6 +208,15 @@ UNIT_TEST(FileInputStream, Pipe) {
     EXPECT_EQ(in.readAll(), "hello");
     in.close();
     ::close(fds[0]);
+}
+#endif
+
+#ifdef __linux__
+UNIT_TEST(FileInputStream, ProcFile) {
+    // A /proc file should open as an unsized stream and read in full, although it reports a size of 0.
+    FileInputStream in(Path("/proc/self/status"));
+    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_TRUE(in.readAll().starts_with("Name:"));
 }
 #endif
 

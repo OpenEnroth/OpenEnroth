@@ -12,6 +12,10 @@
 #include "Utility/Memory/FileDeleter.h"
 #include "Utility/System/Fs.h"
 
+#ifdef _WINDOWS
+#   define fseeko _fseeki64
+#endif
+
 FileInputStream::FileInputStream(PathView path, size_t bufferSize) {
     open(path, bufferSize);
 }
@@ -44,9 +48,11 @@ void FileInputStream::open(PathView path, size_t bufferSize) {
     if (stat.type == FILE_DIRECTORY) // POSIX fopen opens a directory, and only the first read fails.
         Exception::throwFromErrc(std::errc::is_a_directory, displayString);
 
+    bool sized = stat.type == FILE_REGULAR && stat.size > 0; // Files in /proc are regular, but report a size of 0 whatever they hold.
+
     _file = file.release();
     _bufSize = bufferSize;
-    base_type::open({}, stat.type == FILE_REGULAR ? static_cast<size_t>(stat.size) : static_cast<size_t>(-1), displayString);
+    base_type::open({}, sized ? static_cast<size_t>(stat.size) : static_cast<size_t>(-1), displayString);
 }
 
 size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
@@ -67,8 +73,16 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
     } else if (data) {
         // Large read: direct fread.
         return readFile(data, size);
+    } else if (this->size() != static_cast<size_t>(-1)) {
+        // Large skip in a sized file: seek.
+        // TODO(captainurist): the size is from when the file was opened, so in a file that grew since then this stops at
+        // the old end, and in one that shrank it reports bytes that are no longer there.
+        size_t bytesToSkip = std::min(size, this->size() > position() ? this->size() - position() : 0);
+        if (bytesToSkip > 0 && fseeko(_file, bytesToSkip, SEEK_CUR) != 0)
+            Exception::throwFromErrno(displayPath());
+        return bytesToSkip;
     } else {
-        // Large skip: read and drop, so that it goes as far as a read would, whatever the file did since it was opened.
+        // Large skip in a file with no size: read and drop, there's no end to seek to.
         size_t bytesSkipped = 0;
         while (bytesSkipped < size) {
             size_t chunkSize = std::min(size - bytesSkipped, _bufSize);
