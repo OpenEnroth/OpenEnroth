@@ -1596,7 +1596,8 @@ void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst, ContextTag<std::str
     if (dst->type == OBJECT_Actor) {
         dst->treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
 
-        // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
+        // 1 to 3 are the map's encounters with random tiers, 4 to 6 the same encounters at tier A, 7 to 9 at tier B
+        // and 10 to 12 at tier C.
         int monsterIndex = src.treasureLevelOrMonsterIndex;
         if (monsterIndex < 1 || monsterIndex > 12) {
             MM_ERROR("Skipping actor spawn point at ({}, {}, {}) in '{}', its monster index is {}, expected 1 to 12",
