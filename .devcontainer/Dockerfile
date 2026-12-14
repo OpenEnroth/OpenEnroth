@@ -3,7 +3,6 @@ FROM ubuntu:26.04
 ARG TZ
 ENV TZ="$TZ"
 
-ARG CLAUDE_CODE_VERSION=latest
 ARG CMAKE_VERSION=4.3.0
 ARG NODE_VERSION=22
 ARG GIT_DELTA_VERSION=0.18.2
@@ -200,7 +199,7 @@ RUN wget -qO /tmp/zsh-in-docker.sh "https://github.com/deluan/zsh-in-docker/rele
   rm /tmp/zsh-in-docker.sh
 
 # Install Claude
-RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
+RUN npm install -g @anthropic-ai/claude-code@latest
 
 # Copy and set up firewall script
 COPY init-firewall.sh /usr/local/bin/
