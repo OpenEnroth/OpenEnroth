@@ -85,7 +85,8 @@ class OpenGLVertexBuffer {
     }
 
     OpenGLVertexBuffer &operator=(OpenGLVertexBuffer &&other) noexcept {
-        swap(other);
+        OpenGLVertexBuffer tmp(std::move(other));
+        swap(tmp);
         return *this;
     }
 
