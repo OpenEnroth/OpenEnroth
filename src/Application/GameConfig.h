@@ -260,6 +260,7 @@ class GameConfig : public Config {
         Bool NoIndoorFallDamage = {this, "no_indoor_fall_damage", false,
             "Disable fall damage for indoor maps."};
 
+        // TODO(captainurist): Needs a validator that maps NaN and out-of-range values into a finite range.
         Float SpawnCountMultiplier = {this, "spawn_count_multiplier", 1.0f,
             "Multiplication factor for how many enemies are spawned over original."};
 

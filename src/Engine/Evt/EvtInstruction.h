@@ -10,6 +10,7 @@
 #include "Engine/Objects/ChestEnums.h"
 #include "Engine/Objects/SpriteEnums.h"
 #include "Engine/Objects/ActorEnums.h"
+#include "Engine/Objects/MonsterEnums.h"
 #include "Engine/Graphics/FaceEnums.h"
 #include "Engine/Spells/SpellEnums.h"
 #include "Engine/Data/SoundEnums.h"
@@ -98,14 +99,14 @@ class EvtInstruction {
             int toz;
         } spell_descr;
         struct {
-            int type;
-            int level;
-            int count;
+            int encounterIndex; // 1-based index into the map's `MapData::encounters`, so 1 to 3.
+            MonsterTier tier; // `MONSTER_TIER_INVALID` rolls a tier for each monster.
+            int count; // 0 is the default. With a set tier, the default is one. With `MONSTER_TIER_INVALID`, it's a roll in the map encounter's count range.
             int x;
             int y;
             int z;
             int group;
-            int name_id;
+            int name_id; // Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
         } monster_descr;
         struct {
             bool is_yearly;

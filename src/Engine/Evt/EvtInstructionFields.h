@@ -123,8 +123,8 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u32, "Value", &data.variable_descr.value);
         return true;
     case EVENT_SummonMonsters:
-        fld(u8, "TypeIndexInMapStats", &data.monster_descr.type);
-        fld(u8, "Level", &data.monster_descr.level);
+        fld(u8, "TypeIndexInMapStats", &data.monster_descr.encounterIndex);
+        fld(u8, "Level", &data.monster_descr.tier);
         fld(u8, "Count", &data.monster_descr.count);
         fld(u32, "X", &data.monster_descr.x);
         fld(u32, "Y", &data.monster_descr.y);
