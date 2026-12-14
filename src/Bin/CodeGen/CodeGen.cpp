@@ -516,7 +516,7 @@ int runLstrCodegen(const CodeGenOptions &options, ResourceManager *resourceManag
 
     for (TsvLine cells : TsvReader(txt).drop(1).skip(&TsvLine::isBlank)) {
         if (cells.size() != 2)
-            throw Exception("Invalid localization file");
+            cells[2].throwParseError(fmt::format("Expected 2 cells, got {}", cells.size()));
 
         int id = cells[0].as<int>();
         std::string text = cells[1];

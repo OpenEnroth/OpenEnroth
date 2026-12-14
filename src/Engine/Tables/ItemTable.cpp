@@ -1,7 +1,6 @@
 #include "ItemTable.h"
 
 #include <array>
-#include <cctype>
 #include <cstdlib>
 #include <map>
 #include <vector>
@@ -67,7 +66,7 @@ void ItemTable::LoadSpecialEnchantments(const Blob &spcitems) {
         } else {
             specialEnchantments[i].valueAdd = value.as<int>();
         }
-        specialEnchantments[i].enchantmentLevel = !cells[15].empty() ? (tolower(cells[15][0]) - 'a') : 0;
+        specialEnchantments[i].enchantmentLevel = !cells[15].empty() ? (ascii::toLower(cells[15][0]) - 'a') : 0;
     }
 }
 
@@ -129,10 +128,11 @@ void ItemTable::LoadItems(const Blob &itemsBlob) {
         items[item_counter].baseValue = cells[3].as<int>();
         items[item_counter].type = valueOr(equipStatMap, cells[4], ITEM_TYPE_MISC);
         items[item_counter].skill = valueOr(equipSkillMap, cells[5], SKILL_MISC);
-        size_t d = cells[6].find('d');
-        TsvCell rolls = cells[6].substr(0, d);
-        TsvCell sides = cells[6].substr(d == std::string_view::npos ? cells[6].size() : d + 1);
-        char damagePrefix = rolls.empty() ? '\0' : tolower(rolls[0]);
+        TsvCell damage = cells[6];
+        size_t d = damage.find('d');
+        TsvCell rolls = damage.substr(0, d);
+        TsvCell sides = damage.substr(d == std::string_view::npos ? damage.size() : d + 1);
+        char damagePrefix = rolls.empty() ? '\0' : ascii::toLower(rolls[0]);
         if (!sides.empty()) {
             items[item_counter].damageDice = rolls.as<int>();
             items[item_counter].damageRoll = sides.as<int>();
