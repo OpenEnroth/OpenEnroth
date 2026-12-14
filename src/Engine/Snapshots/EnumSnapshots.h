@@ -4,6 +4,11 @@
 #include <string>
 
 #include "Library/Binary/BinaryTags.h"
+#include "Library/Serialization/SerializationFwd.h"
+
+#include "Utility/String/Encoding.h"
+
+MM_DECLARE_SERIALIZATION_FUNCTIONS(TextEncoding);
 
 enum class Tileset;
 enum class TileVariant;

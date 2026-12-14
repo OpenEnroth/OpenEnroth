@@ -12,6 +12,7 @@
 #include "Library/Platform/Interface/PlatformEnums.h"
 
 #include "Utility/IndexedArray.h"
+#include "Utility/String/Encoding.h"
 
 class GUIWindow;
 
@@ -52,7 +53,14 @@ class KeyboardInputHandler {
         return lastKeyPressed;
     }
 
-    void StartTextInput(TextInputType type, int max_string_len, GUIWindow *pWindow);
+    /**
+     * @param type                      What the input takes.
+     * @param max_string_len            Longest text the input takes, in bytes of `encoding`.
+     * @param pWindow                   Window that gets the input.
+     * @param encoding                  Encoding the text will be stored in.
+     */
+    void StartTextInput(TextInputType type, int max_string_len, GUIWindow *pWindow,
+                        TextEncoding encoding = ENCODING_UTF8);
     bool ProcessTextInput(PlatformKey key, int c);
     void EndTextInput();
 
@@ -83,6 +91,7 @@ class KeyboardInputHandler {
     PlatformKey lastKeyPressed = PlatformKey::KEY_NONE;
     IndexedArray<Duration, INPUT_ACTION_FIRST_VALID, INPUT_ACTION_LAST_VALID> _repeatTimers;
     int max_input_string_len = 0;
+    TextEncoding inputEncoding = ENCODING_UTF8;
     std::string pPressedKeysBuffer;
     TextInputType inputType = TEXT_INPUT_NONE;
     GUIWindow *window = nullptr;

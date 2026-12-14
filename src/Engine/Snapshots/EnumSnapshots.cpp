@@ -4,6 +4,16 @@
 
 #include "Engine/Data/TileEnums.h"
 
+#include "Library/Serialization/EnumSerialization.h"
+
+MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(TextEncoding, CASE_INSENSITIVE, {
+    // Savegames store their encoding by these names in `z.json`, so the names are a part of the savegame format.
+    // These are the only encodings OpenEnroth writes savegames in.
+    {ENCODING_UTF8, "UTF-8"},
+    {ENCODING_WINDOWS_1251, "WINDOWS-1251"},
+    {ENCODING_WINDOWS_1252, "WINDOWS-1252"},
+})
+
 void reconstruct(const TileVariant_MM7 &src, TileVariant *dst, ContextTag<bool> isRoad, ContextTag<std::string> name) {
     if (*isRoad) {
         switch (src) {

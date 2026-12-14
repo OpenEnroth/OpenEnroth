@@ -28,6 +28,11 @@ class GUIFont {
     GUIFont();
     ~GUIFont();
 
+    /**
+     * @param pFontFile                 Name of a font in `icons.lod`. Its glyphs are taken to be in the game data's
+     *                                  encoding.
+     * @return                          Loaded font.
+     */
     static std::unique_ptr<GUIFont> LoadFont(std::string_view pFontFile);
 
     void CreateFontTex();
