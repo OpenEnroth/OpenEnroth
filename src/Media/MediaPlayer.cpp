@@ -558,10 +558,9 @@ class Movie : public IMovie {
 
     virtual unsigned int GetHeight() const override { return height; }
 
-    virtual bool Play() override {
+    virtual void Play() override {
         start_time = std::chrono::system_clock::now();
         playing = true;
-        return false;
     }
 
     virtual bool Stop() override {
