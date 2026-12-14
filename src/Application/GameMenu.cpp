@@ -108,21 +108,20 @@ void Menu::EventLoop() {
                 continue;
 
             case UIMSG_ArrowUp:
-                saveLoadMenu()->scrollUp();
-                new OnButtonClick({215, 199}, {17, 17}, pBtnArrowUp);
+                saveLoadMenu()->upArrowPressed();
                 continue;
 
             case UIMSG_DownArrow:
-                saveLoadMenu()->scrollDown();
-                new OnButtonClick({215, 323}, {17, 17}, pBtnDownArrow);
+                saveLoadMenu()->downArrowPressed();
                 continue;
 
             case UIMSG_Cancel:
-                new OnCancel({350, 302}, {106, 42}, pBtnCancel);
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+                saveLoadMenu()->cancelButtonPressed();
                 continue;
 
             case UIMSG_SaveLoadBtn:
-                new OnSaveLoad({241, 302}, {106, 42}, pBtnLoadSlot);
+                saveLoadMenu()->saveLoadButtonPressed();
                 continue;
             case UIMSG_SelectLoadSlot:
                 saveLoadMenu()->slotClicked(param, param2);
@@ -161,7 +160,7 @@ void Menu::EventLoop() {
                 continue;
             }
             case UIMSG_SaveLoadScroll:
-                saveLoadMenu()->scrollWithMouse(mouse->position());
+                saveLoadMenu()->scrollTo(param2);
                 continue;
             case UIMSG_Game_OpenOptionsDialog:  // Open
             {

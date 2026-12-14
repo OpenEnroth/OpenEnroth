@@ -353,9 +353,6 @@ void Game::processQueuedMessages() {
                 // case UIMSG_Game_OpenLoadGameDialog:
                 // Game_OpenLoadGameDialog(); continue; case UIMSG_Quit:
                 // Game_QuitGameWhilePlaying(uMessageParam); continue;
-            case UIMSG_Cancel:
-                new OnCancel({350, 302}, {106, 42}, pBtnCancel);
-                continue;
             case UIMSG_OpenQuestBook:
                 engine->_messageQueue->clear();
                 // toggle

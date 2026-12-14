@@ -91,8 +91,4 @@ extern GUIButton *pBtn_Scroll;
 
 
 
-extern GUIButton *pBtnDownArrow;
-extern GUIButton *pBtnArrowUp;
-extern GUIButton *pBtnCancel;
-extern GUIButton *pBtnLoadSlot;
 

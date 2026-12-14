@@ -19,6 +19,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/ResourceManager.h"
 #include "Engine/Objects/SpriteObject.h"
 
@@ -458,6 +459,50 @@ GAME_TEST(Prs, Pr3087f) {
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_MENU, SCREEN_GAME));
     EXPECT_EQ(soundTape, tape(soundLevel, 3));
     EXPECT_EQ(walkSoundTape, tape(walkSound, !walkSound));
+}
+
+GAME_TEST(Prs, Pr3087g) {
+    // In the resizable interface the save menu should open in the middle of the 3D view, the main menu's load menu in
+    // the middle of the window, and both should work there.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto xTape = tapes.custom([] { return pParty->pos.x; });
+    ufs->remove("saves/autosave.mm7"); // So that the load menu lists only the save made here.
+    Vec3f start = pParty->pos;
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    EXPECT_EQ(game.guiButtonRect("SaveMenu_Slot0"), Recti(181, 228, 191, 18));
+    game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
+    game.tick(2);
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(10);
+    EXPECT_EQ(ufs->ls("saves").size(), 1);
+
+    game.teleportTo(MAP_EMERALD_ISLAND, start + Vec3f(500, 0, 0), 0);
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_LoadGame");
+    game.tick(2);
+    EXPECT_EQ(game.guiButtonRect("LoadMenu_Slot0"), Recti(263, 288, 191, 18));
+    game.pressGuiButton("LoadMenu_Slot0");
+    game.tick(2);
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick(2);
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(xTape, tape(start.x, start.x + 500, start.x));
+    EXPECT_EQ(screenTape.back(), SCREEN_GAME);
 }
 
 GAME_TEST(Issues, Issue3157a) {

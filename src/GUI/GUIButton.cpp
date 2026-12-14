@@ -50,10 +50,6 @@ GUIButton *pBtn_Scroll;
 
 
 
-GUIButton *pBtnDownArrow;
-GUIButton *pBtnArrowUp;
-GUIButton *pBtnCancel;
-GUIButton *pBtnLoadSlot;
 
 void GUIButton::Release() {
     std::vector<GUIButton *>::iterator it =

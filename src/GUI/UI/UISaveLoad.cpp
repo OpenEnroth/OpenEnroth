@@ -24,6 +24,7 @@
 #include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/UiPresentation.h"
 
 #include "Library/Image/Pcx.h"
 #include "Library/Logger/Logger.h"
@@ -31,16 +32,6 @@
 
 #include "Utility/String/Ascii.h"
 #include "Utility/Exception.h"
-
-std::array<int, 2> saveload_dlg_xs = {{82, 0}};
-std::array<int, 2> saveload_dlg_ys = {{60, 0}};
-std::array<int, 2> saveload_dlg_zs = {{460, 640}};
-std::array<int, 2> saveload_dlg_ws = {{344, 480}};
-
-std::shared_ptr<GraphicsImage> saveload_ui_ls_saved;
-std::shared_ptr<GraphicsImage> saveload_ui_x_d;
-
-static std::shared_ptr<GraphicsImage> scrollstop;
 
 /**
  * @return                          Slots to show in the load menu - all saves from the saves folder, sorted by
@@ -120,12 +111,97 @@ GUIWindow_SaveLoad *saveLoadMenu() {
     return static_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
 }
 
-GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, Pointi position, Sizei dimensions)
-    : GUIWindow(type, position, dimensions)
-{}
+GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScreenOverlay(type, CHARACTERS_INACTIVE), _inGame(inGame) {
+    bool save = type == WINDOW_SAVE;
+    std::string_view prefix = save ? "SaveMenu" : "LoadMenu";
+
+    // The main menu's frame has the art of the dialog in it.
+    if (inGame) {
+        _dialog.setBackground(assets->getIcon("loadsave"));
+        _title.setImage(assets->getIcon(save ? "save_up" : "load_up"));
+        _saveLoadArt.setImage(assets->getIcon(save ? "LS_saveU" : "LS_loadU"));
+        _cancelArt.setImage(assets->getIcon("x_u"));
+        view().setSize(_dialog.background()->size());
+        view().addChild(&_dialog, {0, 0});
+    } else {
+        _dialog.setSize({460, 344});
+        _mainMenuGui = std::make_unique<Gui>();
+        _mainMenuFrame.setBackground(assets->getIcon("lsave640.pcx"));
+        _mainMenuFrame.addChild(&_dialog, {90, 68});
+        _mainMenuGui->root().addChild(&_mainMenuFrame.layoutBox(), 1, 1);
+        _mainMenuGui->root().setRow(0, {.stretch = 1});
+        _mainMenuGui->root().setRow(2, {.stretch = 1});
+        _mainMenuGui->root().setColumn(0, {.stretch = 1});
+        _mainMenuGui->root().setColumn(2, {.stretch = 1});
+        _mainMenuGui->addWidget(&_mainMenuFrame);
+    }
+    _dialog.addChild(&_title, {10, 131});
+    _dialog.addChild(&_saveLoadArt, {233, 294});
+    _dialog.addChild(&_cancelArt, {343, 294});
+
+    for (int i = 0; i < 7; i++) {
+        Button &button = _slotButtons[i];
+        button.setId(fmt::format("{}_Slot{}", prefix, i));
+        button.setMessage(UIMSG_SelectLoadSlot, i);
+        button.setSize({191, 18});
+        _dialog.addChild(&button, {13, 190 + 21 * i});
+
+        Label &name = _slotNames[i];
+        name.setFont(assets->pFontSmallnum.get());
+        name.setFixedWidth(185);
+        name.setTruncated(true);
+        _dialog.addChild(&name, {19, 191 + 21 * i});
+    }
+
+    _saveLoad.setId(fmt::format("{}_{}", prefix, save ? "Save" : "Load"));
+    _saveLoad.setMessage(UIMSG_SaveLoadBtn);
+    _saveLoad.setSize({105, 40});
+    _saveLoad.setPressedImage(assets->getIcon(save ? "LS_saveD" : "LS_loadD"));
+    _dialog.addChild(&_saveLoad, {233, 294});
+    _cancel.setId(fmt::format("{}_Cancel", prefix));
+    _cancel.setMessage(UIMSG_Cancel);
+    _cancel.setSize({105, 40});
+    _cancel.setPressedImage(assets->getIcon("x_d"));
+    _dialog.addChild(&_cancel, {342, 294});
+    _up.setMessage(UIMSG_ArrowUp);
+    _up.setSize({17, 17});
+    _up.setPressedImage(assets->getIcon("ar_up_dn"));
+    _dialog.addChild(&_up, {207, 191});
+    _down.setMessage(UIMSG_DownArrow);
+    _down.setSize({17, 17});
+    _down.setPressedImage(assets->getIcon("ar_dn_dn"));
+    _dialog.addChild(&_down, {207, 315});
+    _scrollBar.setId(fmt::format("{}_Scroll", prefix));
+    _scrollBar.setMessage(UIMSG_SaveLoadScroll);
+    _scrollBar.setSize({17, 107});
+    _scrollBar.setOrientation(SLIDER_VERTICAL);
+    _scrollBar.setKnob(assets->getIcon("con_x"), {1, 1});
+    _dialog.addChild(&_scrollBar, {207, 208});
+
+    for (Button &button : _slotButtons)
+        addWidgetButton(&button);
+    for (Button *button : std::initializer_list<Button *>{&_saveLoad, &_cancel, &_up, &_down, &_scrollBar})
+        addWidgetButton(button);
+
+    _dialog.addChild(&_thumbnail, {268, 163});
+    for (Label *label : {&_location, &_time}) {
+        label->setFont(assets->pFontSmallnum.get());
+        label->setWordWrap(true);
+        label->setFixedWidth(220);
+        label->setAlignment(LABEL_ALIGN_CENTER);
+    }
+    _dialog.addChild(&_location, {232, 149 - assets->pFontSmallnum->GetHeight()});
+    _dialog.addChild(&_time, {232, 253});
+    _reading.setFont(assets->pFontSmallnum.get());
+    _dialog.addChild(&_reading, {17, 191});
+}
 
 GUIWindow_SaveLoad::~GUIWindow_SaveLoad() {
     keyboardInputHandler->EndTextInput(this); // Save slots are renamed in place.
+}
+
+Gui *GUIWindow_SaveLoad::gui() {
+    return _mainMenuGui ? _mainMenuGui.get() : GameScreenOverlay::gui();
 }
 
 void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
@@ -136,54 +212,92 @@ void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
     _scrollPosition = std::min(_selectedSlot, std::max<int>(0, std::ssize(_slots) - 7));
 }
 
-void GUIWindow_SaveLoad::scrollUp() {
-    _scrollPosition = std::max(0, _scrollPosition - 1);
+void GUIWindow_SaveLoad::showReading() {
+    _reading.setText(localization->str(LSTR_READING));
+    updateUiPresentation();
+    if (_mainMenuGui)
+        _mainMenuGui->paint();
+    else
+        GameScreenOverlay::Update();
+    render->Present();
+    _reading.setText("");
 }
 
-void GUIWindow_SaveLoad::scrollDown() {
+void GUIWindow_SaveLoad::saveLoadButtonPressed() {
+    _pendingMessage = current_screen_type == SCREEN_SAVEGAME ? UIMSG_SaveGame : UIMSG_LoadGame;
+}
+
+void GUIWindow_SaveLoad::cancelButtonPressed() {
+    _pendingMessage = UIMSG_Escape;
+}
+
+void GUIWindow_SaveLoad::upArrowPressed() {
+    _scrollPosition = std::max(0, _scrollPosition - 1);
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+}
+
+void GUIWindow_SaveLoad::downArrowPressed() {
     if (_scrollPosition + 7 < std::ssize(_slots))
         ++_scrollPosition;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
-void GUIWindow_SaveLoad::scrollWithMouse(Pointi mousePos) {
+void GUIWindow_SaveLoad::scrollTo(int offset) {
     int slotCount = std::ssize(_slots);
     if (slotCount < 7)
         return; // Too few saves to scroll yet.
-    // 216 is the scroll bar offset from the top of the dialog, 107 is its total height.
-    int my = mousePos.y - frameRect.y - 216;
-    float fmy = static_cast<float>(my) / 107.0f;
+    float fmy = static_cast<float>(offset) / 107.0f; // The height of the scroll bar.
     int newPosition = std::round((slotCount - 7) * fmy);
     _scrollPosition = std::clamp(newPosition, 0, slotCount - 7);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
-void GUIWindow_SaveLoad::drawSaveLoad() {
-    if (hasSelectedSlot() && !selectedSlot().fileName.empty()) {
+void GUIWindow_SaveLoad::updateWidgets() {
+    bool showSlot = hasSelectedSlot() && !selectedSlot().fileName.empty();
+    _thumbnail.setImage(showSlot ? selectedSlot().thumbnail : nullptr);
+    if (showSlot) {
         const SavegameSlot &slot = selectedSlot();
-        Recti titleRect(frameRect.x + 240, (frameRect.y - assets->pFontSmallnum->GetHeight()) + 157,
-                        220, assets->pFontSmallnum->GetHeight());
-        if (slot.thumbnail)
-            render->DrawQuad2D(slot.thumbnail, {frameRect.x + 276, frameRect.y + 171});
-
-        // Draw map name
-        GUIWindow::DrawTitleText(assets->pFontSmallnum.get(), 0, 0, colorTable.White,
-                                 pMapTable->pInfos[pMapTable->GetMapInfo(slot.header.locationName)].name, 3, titleRect);
-
-        // Draw date
+        _location.setText(pMapTable->pInfos[pMapTable->GetMapInfo(slot.header.locationName)].name);
         CivilTime time = slot.header.playingTime.toCivilTime();
-        titleRect.y = frameRect.y + 261;
-        std::string str = fmt::format(
-            "{} {}:{:02} {}\n{} {} {}",
-            localization->dayName(time.dayOfWeek - 1),
-            time.hourAmPm,
-            time.minute,
-            localization->amPm(time.isPm),
-            time.day,
-            localization->monthName(time.month - 1),
-            time.year);
-        GUIWindow::DrawTitleText(assets->pFontSmallnum.get(), 0, 0, colorTable.White, str, 3, titleRect);
+        _time.setText(fmt::format("{} {}:{:02} {}\n{} {} {}", localization->dayName(time.dayOfWeek - 1), time.hourAmPm,
+                                  time.minute, localization->amPm(time.isPm), time.day,
+                                  localization->monthName(time.month - 1), time.year));
+    } else {
+        _location.setText("");
+        _time.setText("");
     }
 
+    int slotCount = std::ssize(_slots);
+    int stopPos = 0;
+    if (slotCount > 7) {
+        stopPos = (float(_scrollPosition) / (slotCount - 7)) * 89.0f;
+        if (_scrollPosition > slotCount - 7)
+            stopPos = 89;
+    }
+    _scrollBar.setStep(stopPos);
+
+    for (int row = 0; row < 7; row++) {
+        Label &name = _slotNames[row];
+        int i = _scrollPosition + row;
+        if (i >= slotCount || !_reading.text().empty()) {
+            name.setText("");
+            continue;
+        }
+
+        bool editing = keyboard_input_status == WINDOW_INPUT_IN_PROGRESS && i == _selectedSlot;
+        bool cursor = platform->tickCount() % 1000 > 500;
+        name.setColor(i == _selectedSlot ? colorTable.LaserLemon : colorTable.White);
+        if (editing) {
+            name.setFixedWidth(175);
+            name.setText(keyboardInputHandler->GetTextInput() + (cursor ? "_" : ""));
+        } else {
+            name.setFixedWidth(185);
+            name.setText(_slots[i].fileName.empty() ? localization->str(LSTR_NEW_SAVE) : _slots[i].header.name);
+        }
+    }
+}
+
+void GUIWindow_SaveLoad::Update() {
     if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         keyboard_input_status = WINDOW_INPUT_NONE;
         if (keyboardInputHandler->GetTextInput().empty()) {
@@ -195,86 +309,23 @@ void GUIWindow_SaveLoad::drawSaveLoad() {
         }
     }
 
-    if (GetCurrentMenuID() == MENU_LoadingProcInMainMenu) {
-        const std::string &name = selectedSlot().header.name;
-        GUIWindow::DrawText(assets->pFontSmallnum.get(),
-            {assets->pFontSmallnum->AlignText_Center(186, localization->str(LSTR_LOADING)) + 25, 220}, colorTable.White,
-            localization->str(LSTR_LOADING), frameRect);
-        DrawTextInRect(assets->pFontSmallnum.get(),
-                       {assets->pFontSmallnum->AlignText_Center(186, name) + 25, 262}, colorTable.White, name, 185, 0);
-        GUIWindow::DrawText(assets->pFontSmallnum.get(),
-            {assets->pFontSmallnum->AlignText_Center(186, localization->str(LSTR_PLEASE_WAIT)) + 25, 304}, colorTable.White,
-            localization->str(LSTR_PLEASE_WAIT), frameRect);
+    updateWidgets();
+    if (_mainMenuGui) {
+        _mainMenuGui->paint();
     } else {
-        int slotCount = std::ssize(_slots);
-        int stopPos = 0;
-        if (slotCount > 7) {
-            stopPos = (float(_scrollPosition) / (slotCount - 7)) * 89.0f;
-            if (_scrollPosition > slotCount - 7)
-                stopPos = 89;
-        }
-        render->DrawQuad2D(scrollstop, {216 + frameRect.x, static_cast<int>(217 + frameRect.y + stopPos)});
-
-        int slot_Y = 199;
-        for (int i = _scrollPosition; i < slotCount; ++i) {
-            if (slot_Y >= 346)
-                break;
-            bool isNewSaveSlot = _slots[i].fileName.empty();
-            if (keyboard_input_status != WINDOW_INPUT_IN_PROGRESS || i != _selectedSlot) {
-                DrawTextInRect(assets->pFontSmallnum.get(), {27, slot_Y}, i == _selectedSlot ? colorTable.LaserLemon : colorTable.White,
-                               isNewSaveSlot ? localization->str(LSTR_NEW_SAVE) : _slots[i].header.name, 185, 0);
-            } else {
-                GUIWindow::DrawFlashingInputCursor(DrawTextInRect(assets->pFontSmallnum.get(), {27, slot_Y},
-                    colorTable.LaserLemon, keyboardInputHandler->GetTextInput(), 175, 1) + 27, slot_Y, assets->pFontSmallnum.get(), frameRect);
-            }
-            slot_Y += 21;
-        }
+        GameScreenOverlay::Update();
     }
+
+    if (_pendingMessage != UIMSG_0)
+        engine->_messageQueue->addMessageCurrentFrame(std::exchange(_pendingMessage, UIMSG_0), 0, 0);
 }
 
-GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, {0, 0}, render->GetRenderDimensions()) {
-    saveload_ui_loadsave = assets->getIcon("loadsave");
-    saveload_ui_save_up = assets->getIcon("save_up");
-    saveload_ui_saveu = assets->getIcon("LS_saveU");
-    saveload_ui_x_u = assets->getIcon("x_u");
-
+GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
     _slots = saveMenuSlots(); // New save slot is shown first.
 
     // Pre-select the currently loaded save, so that just clicking the save button saves over it. There might be
     // none, e.g. when playing a new game - then the new save slot stays selected.
     preselectSlot(engine->_lastLoadedSaveFileName);
-
-    saveload_ui_x_d = assets->getIcon("x_d");
-    saveload_ui_ls_saved = assets->getIcon("LS_saveD");
-    ui_ar_up_dn = assets->getIcon("ar_up_dn");
-    ui_ar_dn_dn = assets->getIcon("ar_dn_dn");
-
-    scrollstop = assets->getIcon("con_x");
-
-    CreateButton("SaveMenu_Slot0", {21, 198}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 0);
-    CreateButton("SaveMenu_Slot1", {21, 218}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 1);
-    CreateButton("SaveMenu_Slot2", {21, 238}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 2);
-    CreateButton("SaveMenu_Slot3", {21, 258}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 3);
-    CreateButton("SaveMenu_Slot4", {21, 278}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 4);
-    CreateButton("SaveMenu_Slot5", {21, 298}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 5);
-    CreateButton("SaveMenu_Slot6", {21, 318}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 6);
-
-    pBtnLoadSlot = CreateButton("SaveMenu_Save", {241, 302}, {105, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_SaveLoadBtn, 0, INPUT_ACTION_INVALID, "", {saveload_ui_ls_saved});
-    pBtnCancel = CreateButton({350, 302}, {105, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Cancel, 0, INPUT_ACTION_INVALID, "", {saveload_ui_x_d});
-    pBtnArrowUp = CreateButton({215, 199}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ArrowUp, 0, INPUT_ACTION_INVALID, "", {ui_ar_up_dn});
-    pBtnDownArrow = CreateButton({215, 323}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_DownArrow, 0, INPUT_ACTION_INVALID, "", {ui_ar_dn_dn});
-
-    CreateButton({215, 216}, {17, 107}, BUTTON_TYPE_NORMAL, 0, UIMSG_SaveLoadScroll, 0);
-}
-
-void GUIWindow_Save::Update() {
-    if (GetCurrentMenuID() != MENU_SAVELOAD && GetCurrentMenuID() != MENU_LoadingProcInMainMenu) {
-        render->DrawQuad2D(saveload_ui_loadsave, {8, 8});
-        render->DrawQuad2D(saveload_ui_saveu, {241, 302});
-        render->DrawQuad2D(saveload_ui_save_up, {18, 139});
-        render->DrawQuad2D(saveload_ui_x_u, {351, 302});
-    }
-    drawSaveLoad();
 }
 
 void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
@@ -291,69 +342,15 @@ void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
     }
 }
 
-GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, {0, 0}, {0, 0}) {
+GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, ingame) {
     current_screen_type = SCREEN_LOADGAME;
 
-    saveload_ui_loadsave = assets->getIcon("loadsave");
-    saveload_ui_load_up = assets->getIcon("load_up");
-    saveload_ui_loadu = assets->getIcon("LS_loadU");
-    saveload_ui_x_u = assets->getIcon("x_u");
-
-    main_menu_background = nullptr;
-    if (!ingame) {
-        main_menu_background = assets->getIcon("lsave640.pcx");
-        render->DrawQuad2D(main_menu_background, {0, 0});
-    } else {
-        render->DrawQuad2D(saveload_ui_loadsave, {8, 8});
-        render->DrawQuad2D(saveload_ui_loadu, {241, 302});
-        render->DrawQuad2D(saveload_ui_load_up, {18, 139});
-        render->DrawQuad2D(saveload_ui_x_u, {351, 302});
-    }
-
-    this->frameRect = Recti(saveload_dlg_xs[ingame ? 1 : 0], saveload_dlg_ys[ingame ? 1 : 0],
-                            saveload_dlg_zs[ingame ? 1 : 0], saveload_dlg_ws[ingame ? 1 : 0]);
-
-    DrawText(assets->pFontSmallnum.get(), {25, 199}, colorTable.White, localization->str(LSTR_READING), this->frameRect);
-    render->Present();
+    showReading();
 
     _slots = loadMenuSlots();
 
     // Pre-select the last loaded save.
     preselectSlot(engine->_lastLoadedSaveFileName);
-
-    saveload_ui_x_d = assets->getIcon("x_d");
-    saveload_ui_ls_saved = assets->getIcon("LS_loadD");
-    ui_ar_up_dn = assets->getIcon("AR_UP_DN");
-    ui_ar_dn_dn = assets->getIcon("AR_DN_DN");
-
-    scrollstop = assets->getIcon("con_x");
-
-    CreateButton("LoadMenu_Slot0", {21, 198}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 0);
-    CreateButton("LoadMenu_Slot1", {21, 219}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 1);
-    CreateButton("LoadMenu_Slot2", {21, 240}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 2);
-    CreateButton("LoadMenu_Slot3", {21, 261}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 3);
-    CreateButton("LoadMenu_Slot4", {21, 282}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 4);
-    CreateButton("LoadMenu_Slot5", {21, 303}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 5);
-    CreateButton("LoadMenu_Slot6", {21, 324}, {191, 18}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectLoadSlot, 6);
-
-    pBtnLoadSlot = CreateButton("LoadMenu_Load", {241, 302}, {105, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_SaveLoadBtn, 0, INPUT_ACTION_INVALID, "", {saveload_ui_ls_saved});
-    pBtnCancel = CreateButton({350, 302}, {105, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Cancel, 0, INPUT_ACTION_INVALID, "", {saveload_ui_x_d});
-    pBtnArrowUp = CreateButton({215, 199}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ArrowUp, 0, INPUT_ACTION_INVALID, "", {ui_ar_up_dn});
-    pBtnDownArrow = CreateButton({215, 323}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_DownArrow, 0, INPUT_ACTION_INVALID, "", {ui_ar_dn_dn});
-
-    CreateButton("LoadMenu_Scroll", {215, 216}, {17, 107}, BUTTON_TYPE_NORMAL, 0, UIMSG_SaveLoadScroll, 0);
-}
-
-void GUIWindow_Load::Update() {
-    if (main_menu_background != nullptr)
-        render->DrawQuad2D(main_menu_background, {0, 0});
-    if (GetCurrentMenuID() != MENU_SAVELOAD && GetCurrentMenuID() != MENU_LoadingProcInMainMenu) {
-        render->DrawQuad2D(saveload_ui_loadsave, {8, 8});
-        render->DrawQuad2D(saveload_ui_loadu, {241, 302});
-        render->DrawQuad2D(saveload_ui_load_up, {18, 139});
-        render->DrawQuad2D(saveload_ui_x_u, {351, 302});
-    }
-    drawSaveLoad();
 }
 
 void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
@@ -365,24 +362,6 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
     _selectedSlot = slot;
     if (isDoubleClick)
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
-}
-
-void GUIWindow_Load::loadButtonPressed() {
-    new OnSaveLoad({ frameRect.x + 241, frameRect.y + 302 }, { 61, 28 }, pBtnLoadSlot);
-}
-
-void GUIWindow_Load::downArrowPressed() {
-    scrollDown();
-    new OnButtonClick({ frameRect.x + 215, frameRect.y + 323 }, { 0, 0 }, pBtnDownArrow);
-}
-
-void GUIWindow_Load::upArrowPressed() {
-    scrollUp();
-    new OnButtonClick({ frameRect.x + 215, frameRect.y + 197 }, { 0, 0 }, pBtnArrowUp);
-}
-
-void GUIWindow_Load::cancelButtonPressed() {
-    new OnCancel3({ frameRect.x + 350, frameRect.y + 302 }, { 61, 28 }, pBtnCancel);
 }
 
 void GUIWindow_Load::quickLoad() {

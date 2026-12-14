@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cassert>
 #include <memory>
 #include <string>
@@ -9,18 +10,35 @@
 #include "Engine/SaveLoad.h"
 #include "Engine/Graphics/Image.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/GUIEnums.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/Slider.h"
 
 struct SavegameSlot {
     std::string fileName;
     SaveGameHeader header;
-    std::unique_ptr<GraphicsImage> thumbnail;
+    std::shared_ptr<GraphicsImage> thumbnail;
 };
 
-class GUIWindow_SaveLoad : public GUIWindow {
+/**
+ * Save or load menu. Over the game it's in the middle of the 3D view, in the main menu the load menu is in its frame
+ * in the middle of the window.
+ */
+class GUIWindow_SaveLoad : public GameScreenOverlay {
  public:
-    GUIWindow_SaveLoad(WindowType type, Pointi position, Sizei dimensions);
-    virtual ~GUIWindow_SaveLoad();
+    /**
+     * @param type                      Type of the window.
+     * @param inGame                    Whether the menu is over the game, or the main menu's load menu.
+     */
+    GUIWindow_SaveLoad(WindowType type, bool inGame);
+    virtual ~GUIWindow_SaveLoad() override;
+
+    virtual Gui *gui() override;
 
     /**
      * @return                      Slots shown in this menu, in display order.
@@ -55,55 +73,80 @@ class GUIWindow_SaveLoad : public GUIWindow {
      */
     virtual void slotClicked(int slotIndex, bool isDoubleClick) = 0;
 
-    void scrollUp();
-    void scrollDown();
-    void scrollWithMouse(Pointi mousePos);
+    /**
+     * Saves or loads the selected slot once the pressed button has been drawn.
+     */
+    void saveLoadButtonPressed();
+
+    /**
+     * Closes the menu once the pressed button has been drawn.
+     */
+    void cancelButtonPressed();
+
+    void upArrowPressed();
+    void downArrowPressed();
+
+    /**
+     * @param offset                    Where the scroll bar was clicked, in units from its top.
+     */
+    void scrollTo(int offset);
+
+    virtual void Update() override;
 
  protected:
     void preselectSlot(std::string_view fileName); // Selects & scrolls to the slot for the given file. No-op if there's no such slot.
-    void drawSaveLoad();
+
+    /**
+     * Draws the menu with "Reading..." in the list, for the frame in which the saves are read.
+     */
+    void showReading();
 
  protected:
+    bool _inGame = false;
     std::vector<SavegameSlot> _slots;
     int _selectedSlot = 0;
     int _scrollPosition = 0;
+
+ private:
+    void updateWidgets();
+
+ private:
+    UIMessageType _pendingMessage = UIMSG_0; // Posted once the pressed button is drawn.
+
+    CanvasPanel _dialog;
+    Picture _title;
+    Picture _saveLoadArt;
+    Picture _cancelArt;
+    std::array<Button, 7> _slotButtons;
+    std::array<Label, 7> _slotNames;
+    Button _saveLoad;
+    Button _cancel;
+    Button _up;
+    Button _down;
+    Slider _scrollBar;
+    Picture _thumbnail;
+    Label _location;
+    Label _time;
+    Label _reading;
+
+    std::unique_ptr<Gui> _mainMenuGui; // In the main menu.
+    CanvasPanel _mainMenuFrame;
 };
 
 class GUIWindow_Save : public GUIWindow_SaveLoad {
  public:
     GUIWindow_Save();
 
-    virtual void Update() override;
-
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
-
- protected:
-    std::shared_ptr<GraphicsImage> saveload_ui_save_up;
-    std::shared_ptr<GraphicsImage> saveload_ui_loadsave;
-    std::shared_ptr<GraphicsImage> saveload_ui_saveu;
-    std::shared_ptr<GraphicsImage> saveload_ui_x_u;
 };
 
 class GUIWindow_Load : public GUIWindow_SaveLoad {
  public:
     explicit GUIWindow_Load(bool ingame);
 
-    virtual void Update() override;
-
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
-    void loadButtonPressed();
-    void downArrowPressed();
-    void upArrowPressed();
-    void cancelButtonPressed();
+
     void quickLoad();
-
- protected:
-    std::shared_ptr<GraphicsImage> main_menu_background;
-
-    std::shared_ptr<GraphicsImage> saveload_ui_load_up;
-    std::shared_ptr<GraphicsImage> saveload_ui_loadsave;
-    std::shared_ptr<GraphicsImage> saveload_ui_loadu;
-    std::shared_ptr<GraphicsImage> saveload_ui_x_u;
 };
 
 /**
