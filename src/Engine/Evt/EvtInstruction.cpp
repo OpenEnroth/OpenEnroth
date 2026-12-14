@@ -13,9 +13,6 @@
 #include "Engine/Evt/EvtEnumFunctions.h"
 #include "Engine/Evt/EvtEnums.h"
 #include "Engine/Evt/EvtInstructionFields.h"
-#include "Engine/Tables/HouseTable.h"
-#include "Engine/Tables/NPCTable.h"
-#include "Engine/Engine.h"
 
 #include "Library/Binary/BinaryExceptions.h"
 #include "Library/Binary/BinarySerialization.h"
@@ -28,6 +25,12 @@
 #include "Utility/Lambda.h"
 
 namespace {
+
+enum class JumpTargets {
+    JUMP_TARGETS_SHOWN,
+    JUMP_TARGETS_HIDDEN,
+};
+using enum JumpTargets;
 
 // TODO(captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
 MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(FaceAttribute, CASE_SENSITIVE, {
@@ -201,30 +204,6 @@ static void printLuaValue(const T &value, fmt::memory_buffer *dst) {
     }
 }
 
-/**
- * @param ir                            Instruction to look at.
- * @param source                        Evt file the instruction comes from, which picks the table its texts come from.
- * @return                              The text or the house that the instruction refers to by number, if it does and
- *                                      there is one.
- */
-static std::string referencedText(const EvtInstruction &ir, EvtSource source) {
-    switch (ir.opcode) {
-    case EVENT_SpeakInHouse:
-        return houseTable.indices().contains(ir.data.house_id) ? houseTable[ir.data.house_id].name : std::string();
-    case EVENT_StatusText:
-    case EVENT_ShowMessage:
-        if (source == EVT_SOURCE_GLOBAL) // Then it's a topic text, from 1.
-            return ir.data.text_id >= 1 && ir.data.text_id <= pNPCTopics.size() ? pNPCTopics[ir.data.text_id - 1].pText : std::string();
-        [[fallthrough]];
-    case EVENT_MouseOver:
-    case EVENT_LocationName:
-    case EVENT_InputString:
-        return levelString(ir.data.text_id);
-    default:
-        return {};
-    }
-}
-
 static std::string commandName(EvtOpcode opcode) {
     std::string result;
     if (!trySerialize(opcode, &result))
@@ -232,26 +211,35 @@ static std::string commandName(EvtOpcode opcode) {
     return result;
 }
 
-std::string EvtInstruction::toString(EvtSource source) const {
-    fmt::memory_buffer result; // It keeps 500 bytes inline, and doesn't allocate for a line up to that long.
-    fmt::format_to(std::back_inserter(result), "{}: evt.{}{{", step, commandName(opcode));
-
+/**
+ * @param ir                            Instruction to print.
+ * @param jumpTargets                   Whether the steps that the instruction can jump to are printed.
+ * @param[out] dst                      Buffer to add the fields to, as a Lua table of the values that a script passes
+ *                                      for them, by name.
+ * @return                              Whether the fields of the instruction are known.
+ */
+static bool printLuaFields(const EvtInstruction &ir, JumpTargets jumpTargets, fmt::memory_buffer *dst) {
     std::string_view separator;
-    bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
+    dst->push_back('{');
+    bool isKnown = visitEvtFields(ir, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
         if constexpr (!std::is_void_v<Member>) {
-            fmt::format_to(std::back_inserter(result), "{}{} = ", separator, fieldName);
-            printLuaValue(toScript(*member), &result);
+            if (jumpTargets == JUMP_TARGETS_HIDDEN && static_cast<const void *>(member) == &ir.target_step)
+                return;
+
+            fmt::format_to(std::back_inserter(*dst), "{}{} = ", separator, fieldName);
+            printLuaValue(toScript(*member), dst);
             separator = ", ";
         }
     });
-    if (!isKnown)
-        return fmt::format("{}: UNPROCESSED/{}", step, commandName(opcode));
+    dst->push_back('}');
+    return isKnown;
+}
 
-    result.push_back('}');
-    if (std::string text = referencedText(*this, source); !text.empty()) {
-        fmt::format_to(std::back_inserter(result), "  -- ");
-        printLuaString(text, &result);
-    }
+std::string EvtInstruction::toString() const {
+    fmt::memory_buffer result; // It keeps 500 bytes inline, and doesn't allocate for a line up to that long.
+    fmt::format_to(std::back_inserter(result), "{}: evt.{}", step, commandName(opcode));
+    if (!printLuaFields(*this, JUMP_TARGETS_SHOWN, &result))
+        return fmt::format("{}: UNPROCESSED/{}", step, commandName(opcode));
     return fmt::to_string(result);
 }
 
@@ -262,38 +250,9 @@ std::string EvtInstruction::scriptCall() const {
 std::string EvtInstruction::scriptArguments() const {
     assert(opcode != EVENT_RandomGoTo); // All that it holds is steps to jump to, and it keeps them in other members.
 
-    int count = 0;
-    bool takesVariable = false;
-    bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *, const Member *member, auto &&, auto &&) {
-        if constexpr (!std::is_void_v<Member>) {
-            if (static_cast<const void *>(member) == &target_step)
-                return;
-
-            takesVariable = takesVariable || std::is_same_v<Member, EvtVariable>;
-            count++;
-        }
-    });
-    assert(isKnown);
-
-    // A single argument and the arguments of a command on a variable go by position, as MMExtension's decompiler writes
-    // them. The rest go by name, in a table.
-    bool isPositional = count <= 1 || takesVariable;
     fmt::memory_buffer result;
-    result.push_back(isPositional ? '(' : '{');
-    std::string_view separator;
-    visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
-        if constexpr (!std::is_void_v<Member>) {
-            if (static_cast<const void *>(member) == &target_step)
-                return;
-
-            fmt::format_to(std::back_inserter(result), "{}", separator);
-            if (!isPositional)
-                fmt::format_to(std::back_inserter(result), "{} = ", fieldName);
-            printLuaValue(toScript(*member), &result);
-            separator = ", ";
-        }
-    });
-    result.push_back(isPositional ? ')' : '}');
+    bool isKnown = printLuaFields(*this, JUMP_TARGETS_HIDDEN, &result);
+    assert(isKnown);
     return fmt::to_string(result);
 }
 

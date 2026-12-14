@@ -31,27 +31,25 @@ class EvtInstruction {
     EvtInstruction() = default;
     explicit EvtInstruction(EvtOpcode opcode) : opcode(opcode), data() {}
 
-    // TODO(captainurist): drop the `source` parameter.
     /**
-     * @param source                    Evt file the instruction comes from, which picks the table its texts come from.
-     * @return                          The instruction's step, command and fields, all fields by name and the steps
-     *                                  to jump to among them. A field has the value that a script passes for it,
-     *                                  which for a monster id is one less than the engine's. It's for logging and
-     *                                  looks like this: `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`.
+     * @return                          The instruction's step and its call as `scriptCall()` writes it, with the steps
+     *                                  that it can jump to among its fields, e.g.
+     *                                  `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`. It's for logging.
      */
-    std::string toString(EvtSource source) const;
+    std::string toString() const;
 
     /**
      * @return                          The instruction as a call of its command in a script, with MMExtension's
-     *                                  names, e.g. `evt.Cmp("QBits", 240)`. The step that the instruction can jump to
-     *                                  isn't a part of it. The instruction must not be a random jump, which is only
-     *                                  steps to jump to.
+     *                                  names and all fields by name, e.g. `evt.Cmp{VarNum = "QBits", Value = 240}`. A
+     *                                  field has the value that a script passes for it, which for a monster id is
+     *                                  one less than the engine's. The step that the instruction can jump to isn't a
+     *                                  part of it. The instruction must not be a random jump, which is only steps to
+     *                                  jump to.
      */
     std::string scriptCall() const;
 
     /**
-     * @return                          The arguments of `scriptCall()` with their brackets, e.g. `("QBits", 240)` or
-     *                                  `{Id = 5, State = 2}`.
+     * @return                          The arguments of `scriptCall()`, e.g. `{VarNum = "QBits", Value = 240}`.
      */
     std::string scriptArguments() const;
 

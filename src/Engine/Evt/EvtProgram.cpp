@@ -157,14 +157,14 @@ std::string EvtProgram::hint(int eventId) const {
     return textId ? levelString(*textId) : std::string();
 }
 
-void EvtProgram::dump(int eventId, EvtSource source) const {
+void EvtProgram::dump(int eventId) const {
     const Event *event = valuePtr(_eventsById, eventId);
     if (event) {
         MM_TRACE("Event: {}", eventId);
         if (event->hintTextId)
             MM_TRACE("Hint: \"{}\"", hint(eventId));
         for (const EvtInstruction &ir : event->instructions)
-            MM_TRACE("{}", ir.toString(source));
+            MM_TRACE("{}", ir.toString());
     } else {
         MM_TRACE("Event {} not found", eventId);
     }

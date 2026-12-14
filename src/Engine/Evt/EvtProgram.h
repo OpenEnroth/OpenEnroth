@@ -97,9 +97,8 @@ class EvtProgram {
      * Logs one event at trace level.
      *
      * @param eventId                   Event to log.
-     * @param source                    Evt file this program was loaded from.
      */
-    void dump(int eventId, EvtSource source) const;
+    void dump(int eventId) const;
 
  private:
     struct Event {

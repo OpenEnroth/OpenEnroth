@@ -73,7 +73,7 @@ static std::string timerScript(std::string_view function, std::string_view argum
     return fmt::format("evt.map[1] = function()\n"
                        "end\n"
                        "{}(function()\n"
-                       "    evt.Add(\"Gold\", 1)\n"
+                       "    evt.Add{{VarNum = \"Gold\", Value = 1}}\n"
                        "end, {})\n"
                        "\n", function, arguments);
 }
@@ -89,9 +89,9 @@ UNIT_TEST(EvtDecompiler, If) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    if not evt.Cmp(\"QBits\", 1) then\n"
-              "        evt.Add(\"Gold\", 1)\n"
-              "        evt.Add(\"Gold\", 2)\n"
+              "    if not evt.Cmp{VarNum = \"QBits\", Value = 1} then\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 1}\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "    end\n"
               "end\n"
               "\n");
@@ -106,8 +106,8 @@ UNIT_TEST(EvtDecompiler, ConditionWithOneWay) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    evt.Cmp(\"QBits\", 1)\n"
-              "    evt.Add(\"Gold\", 1)\n"
+              "    evt.Cmp{VarNum = \"QBits\", Value = 1}\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "end\n"
               "\n");
 }
@@ -127,10 +127,10 @@ UNIT_TEST(EvtDecompiler, IfElse) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    if evt.Cmp(\"QBits\", 1) then\n"
-              "        evt.Add(\"Gold\", 2)\n"
+              "    if evt.Cmp{VarNum = \"QBits\", Value = 1} then\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "    else\n"
-              "        evt.Add(\"Gold\", 1)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "    end\n"
               "    evt.SetDoorState{Id = 5, State = 2}\n"
               "end\n"
@@ -149,14 +149,14 @@ UNIT_TEST(EvtDecompiler, Return) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    if not evt.Cmp(\"QBits\", 1) then\n"
-              "        if evt.Cmp(\"QBits\", 2) then\n"
-              "            evt.Add(\"Gold\", 1)\n"
+              "    if not evt.Cmp{VarNum = \"QBits\", Value = 1} then\n"
+              "        if evt.Cmp{VarNum = \"QBits\", Value = 2} then\n"
+              "            evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "        else\n"
               "            return\n"
               "        end\n"
               "    end\n"
-              "    evt.Add(\"Gold\", 2)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "end\n"
               "\n");
 }
@@ -177,19 +177,19 @@ UNIT_TEST(EvtDecompiler, Goto) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    if evt.Cmp(\"QBits\", 1) then\n"
-              "        if evt.Cmp(\"QBits\", 3) then\n"
+              "    if evt.Cmp{VarNum = \"QBits\", Value = 1} then\n"
+              "        if evt.Cmp{VarNum = \"QBits\", Value = 3} then\n"
               "            goto _5\n"
               "        end\n"
               "    else\n"
-              "        if evt.Cmp(\"QBits\", 2) then\n"
+              "        if evt.Cmp{VarNum = \"QBits\", Value = 2} then\n"
               "            goto _5\n"
               "        end\n"
               "    end\n"
-              "    evt.Add(\"Gold\", 2)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "    do return end\n"
               "::_5::\n"
-              "    evt.Add(\"Gold\", 1)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "end\n"
               "\n");
 }
@@ -210,20 +210,20 @@ UNIT_TEST(EvtDecompiler, GotoInsideIf) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    if not evt.Cmp(\"QBits\", 9) then\n"
-              "        if evt.Cmp(\"QBits\", 1) then\n"
-              "            if evt.Cmp(\"QBits\", 3) then\n"
+              "    if not evt.Cmp{VarNum = \"QBits\", Value = 9} then\n"
+              "        if evt.Cmp{VarNum = \"QBits\", Value = 1} then\n"
+              "            if evt.Cmp{VarNum = \"QBits\", Value = 3} then\n"
               "                goto _6\n"
               "            end\n"
               "        else\n"
-              "            if evt.Cmp(\"QBits\", 2) then\n"
+              "            if evt.Cmp{VarNum = \"QBits\", Value = 2} then\n"
               "                goto _6\n"
               "            end\n"
               "        end\n"
-              "        evt.Add(\"Gold\", 2)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "        do return end\n"
               "    ::_6::\n"
-              "        evt.Add(\"Gold\", 1)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "    end\n"
               "end\n"
               "\n");
@@ -243,8 +243,8 @@ UNIT_TEST(EvtDecompiler, Loop) {
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "::_5::\n"
-              "    if evt.Cmp(\"QBits\", 1) then\n"
-              "        evt.Add(\"Gold\", 1)\n"
+              "    if evt.Cmp{VarNum = \"QBits\", Value = 1} then\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "        goto _5\n"
               "    end\n"
               "end\n"
@@ -261,7 +261,7 @@ UNIT_TEST(EvtDecompiler, EmptyLoop) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    evt.Cmp(\"QBits\", 1)\n"
+              "    evt.Cmp{VarNum = \"QBits\", Value = 1}\n"
               "::_1::\n"
               "    goto _1\n"
               "end\n"
@@ -285,11 +285,11 @@ UNIT_TEST(EvtDecompiler, RandomJump) {
               "    local i\n"
               "    i = Game.Rand() % 3\n"
               "    if i == 0 then\n"
-              "        evt.Add(\"Gold\", 1)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "    elseif i == 1 then\n"
-              "        evt.Add(\"Gold\", 2)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "    else\n"
-              "        evt.Add(\"Gold\", 3)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 3}\n"
               "    end\n"
               "end\n"
               "\n");
@@ -309,9 +309,9 @@ UNIT_TEST(EvtDecompiler, RandomJumpRepeatedTarget) {
               "    local i\n"
               "    i = Game.Rand() % 3\n"
               "    if i == 0 or i == 2 then\n"
-              "        evt.Add(\"Gold\", 1)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "    else\n"
-              "        evt.Add(\"Gold\", 2)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "    end\n"
               "end\n"
               "\n");
@@ -330,9 +330,9 @@ UNIT_TEST(EvtDecompiler, RandomJumpIntoSharedCode) {
               "    local i\n"
               "    i = Game.Rand() % 2\n"
               "    if i == 0 then\n"
-              "        evt.Add(\"Gold\", 1)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "    end\n"
-              "    evt.Add(\"Gold\", 2)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "end\n"
               "\n");
 }
@@ -354,11 +354,11 @@ UNIT_TEST(EvtDecompiler, RandomJumpPastCode) {
               "    local i\n"
               "    i = Game.Rand() % 3\n"
               "    if i == 1 then\n"
-              "        evt.Add(\"Gold\", 1)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "    elseif i == 2 then\n"
-              "        evt.Add(\"Gold\", 2)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "    end\n"
-              "    evt.Add(\"Gold\", 3)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 3}\n"
               "end\n"
               "\n");
 }
@@ -376,7 +376,7 @@ UNIT_TEST(EvtDecompiler, RandomJumpOneTarget) {
               "    local i\n"
               "    i = Game.Rand() % 1\n"
               "    if i == 0 then\n"
-              "        evt.Add(\"Gold\", 2)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "    end\n"
               "end\n"
               "\n");
@@ -409,12 +409,12 @@ UNIT_TEST(EvtDecompiler, RandomJumpInsideIf) {
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
               "    local i\n"
-              "    if not evt.Cmp(\"QBits\", 1) then\n"
+              "    if not evt.Cmp{VarNum = \"QBits\", Value = 1} then\n"
               "        i = Game.Rand() % 2\n"
               "        if i == 0 then\n"
-              "            evt.Add(\"Gold\", 1)\n"
+              "            evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "        end\n"
-              "        evt.Add(\"Gold\", 2)\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "    end\n"
               "end\n"
               "\n");
@@ -432,8 +432,8 @@ UNIT_TEST(EvtDecompiler, DeadCode) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    if not evt.Cmp(\"QBits\", 1) then\n"
-              "        evt.Add(\"Gold\", 1)\n"
+              "    if not evt.Cmp{VarNum = \"QBits\", Value = 1} then\n"
+              "        evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "    end\n"
               "end\n"
               "\n");
@@ -449,8 +449,8 @@ UNIT_TEST(EvtDecompiler, RepeatedStep) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    evt.Add(\"Gold\", 1)\n"
-              "    evt.Add(\"Gold\", 3)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 1}\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 3}\n"
               "end\n"
               "\n");
 }
@@ -472,7 +472,7 @@ UNIT_TEST(EvtDecompiler, EventZero) {
 
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.map[1] = function()\n"
-              "    evt.Add(\"Gold\", 2)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "end\n"
               "\n");
 }
@@ -494,17 +494,17 @@ UNIT_TEST(EvtDecompiler, Triggers) {
               "evt.map[1] = function()\n"
               "end\n"
               "function events.LoadMap()\n"
-              "    evt.Add(\"Gold\", 1)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "end\n"
               "function events.LeaveMap()\n"
-              "    evt.Add(\"Gold\", 2)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "end\n"
               "\n"
               "evt.map[2] = function()\n"
               "end\n"
               "Timer(function()\n"
-              "    evt.ForPlayer(\"All\")\n"
-              "    evt.Add(\"Gold\", 3)\n"
+              "    evt.ForPlayer{Player = \"All\"}\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 3}\n"
               "end, 2.5*const.Minute)\n"
               "\n"
               "evt.map[3] = function()\n"
@@ -568,18 +568,18 @@ UNIT_TEST(EvtDecompiler, Topic) {
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL),
               "evt.CanShowTopic[1] = function()\n"
               "    local visible = true\n"
-              "    if not evt.All.Cmp(\"QBits\", 1) then\n"
+              "    if not evt.All.Cmp{VarNum = \"QBits\", Value = 1} then\n"
               "        visible = false\n"
               "    end\n"
               "    return visible\n"
               "end\n"
               "evt.global[1] = function()\n"
-              "    evt.Add(\"Gold\", 5)\n"
-              "    evt.Add(\"Gold\", 1)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 5}\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "end\n"
               "\n"
               "evt.global[2] = function()\n"
-              "    evt.Add(\"Gold\", 2)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 2}\n"
               "end\n"
               "\n");
 }
@@ -618,8 +618,8 @@ UNIT_TEST(EvtDecompiler, TopicReturn) {
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_GLOBAL),
               "evt.CanShowTopic[1] = function()\n"
               "    local visible = true\n"
-              "    if not evt.All.Cmp(\"QBits\", 1) then\n"
-              "        if evt.All.Cmp(\"QBits\", 2) then\n"
+              "    if not evt.All.Cmp{VarNum = \"QBits\", Value = 1} then\n"
+              "        if evt.All.Cmp{VarNum = \"QBits\", Value = 2} then\n"
               "            visible = false\n"
               "        else\n"
               "            return visible\n"
@@ -651,14 +651,14 @@ UNIT_TEST(EvtDecompiler, Hints) {
     EXPECT_EQ(decompileEvt(events, EVT_SOURCE_MAP),
               "evt.hint[1] = evt.str[2]\n"
               "evt.map[1] = function()\n"
-              "    evt.Add(\"Gold\", 1)\n"
+              "    evt.Add{VarNum = \"Gold\", Value = 1}\n"
               "end\n"
               "\n"
               "evt.hint[2] = evt.str[2]\n"
               "\n"
               "evt.house[3] = 1\n"
               "evt.map[3] = function()\n"
-              "    evt.EnterHouse(1)\n"
+              "    evt.EnterHouse{Id = 1}\n"
               "end\n"
               "\n");
 }

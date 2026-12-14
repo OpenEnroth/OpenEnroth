@@ -160,7 +160,7 @@ void EvtInterpreter::prepare(EvtContext context) {
     _context = context;
 
     const EvtProgram &program = context.source == EVT_SOURCE_GLOBAL ? engine->_globalEventMap : engine->_localEventMap;
-    program.dump(context.eventId, context.source);
+    program.dump(context.eventId);
 
     _isValid = program.hasEvent(context.eventId);
     _instructions.clear();
