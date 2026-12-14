@@ -1718,12 +1718,15 @@ void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
             return;
         }
 
-        spawnedObject.containing_item.generateGold(spawn.treasureLevel); // TODO(captainurist): Asserts on a level 7 spawn point, which gets here when the map's treasure level remaps it below 7.
+        // TODO(captainurist): Like vanilla MM7, rolls gold for the spawn point's level, not `levelRandom`. A level 7
+        // spawn point that remaps below 7 asserts here, where vanilla spawns an object with no item.
+        spawnedObject.containing_item.generateGold(spawn.treasureLevel);
         spawnedObject.spriteId = pItemTable->items[spawnedObject.containing_item.itemId].spriteId;
         spawnedObject.uObjectDescID = pObjectTable->ObjectIDByItemID(spawnedObject.spriteId);
     } else {
         if (!spawnedObject.containing_item.GenerateArtifact())
             return;
+
         spawnedObject.spriteId = pItemTable->items[spawnedObject.containing_item.itemId].spriteId;
         spawnedObject.uObjectDescID = pObjectTable->ObjectIDByItemID(spawnedObject.spriteId);
         spawnedObject.containing_item.Reset(); // TODO(captainurist): Leaves an object that looks like the artifact but holds no item. Vanilla MM7 does the same.
