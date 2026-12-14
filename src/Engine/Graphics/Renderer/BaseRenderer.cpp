@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -327,9 +328,12 @@ void BaseRenderer::TransformBillboard(const RenderBillboard *pBillboard, int par
 }
 
 bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette, const Vec3f& pos, const Vec2f& scale, BillboardFlags flags, Pid id, int sector) {
-    // TODO(pskelton): replace asserts with warning and return false
-    assert(::uNumBillboardsToDraw < 500 - 1);
     assert(sprite != nullptr);
+
+    if (::uNumBillboardsToDraw >= std::ssize(pBillboardRenderList)) {
+        MM_WARNING("Billboards Full");
+        return false;
+    }
 
     Vec3f viewspace;
     if (pCamera3D->ViewClip(pos, &viewspace)) {
