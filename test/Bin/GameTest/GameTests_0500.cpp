@@ -19,7 +19,6 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/Outdoor.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 #include "Engine/Resources/EngineFileSystem.h"
@@ -129,10 +128,10 @@ GAME_TEST(Issues, Issue518) {
 
     for (size_t i = 0; i < 9; i++) {
         auto flight = flightTape.slice(i);
-        float groundZ = flight.front().second;
-        EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), groundZ + 500); // Went flying...
-        // ...thrown or dying all the way, the stops were actors standing up in mid-air once their action ran out.
-        EXPECT_FALSE(flight.contains([=] (const auto &p) { return p.second > groundZ + 100 && p.first != Thrown && p.first != Dying && p.first != Dead; }));
+        float startZ = flight.front().second;
+        EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), startZ + 500); // Went flying...
+        // ...thrown or dying all the way. The stops were actors standing up in mid-air.
+        EXPECT_FALSE(flight.contains([=] (const auto &p) { return p.second > startZ + 100 && p.first != Thrown && p.first != Dying && p.first != Dead; }));
     }
 
     for (auto &actor : pActors)
@@ -1178,8 +1177,8 @@ GAME_TEST(Issues, Issue906_773) {
 }
 
 GAME_TEST(Issues, Issue920a) {
-    // Background actors stay in pain after armageddon. The AI loop skipped actors in pain so that they wouldn't get up
-    // in mid-air, and as a result they never got up at all.
+    // Background actors stayed in pain after armageddon. The AI loop skipped actors in pain so they wouldn't get up in
+    // mid-air, and as a result they didn't get up until the party came close.
     int titanId = prepareForBackgroundTitanTest(game, test);
 
     auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
@@ -1196,9 +1195,9 @@ GAME_TEST(Issues, Issue920a) {
 }
 
 GAME_TEST(Issues, Issue920b) {
-    // Background actors stay in pain after a hit. The AI loop skipped actors in pain so that they wouldn't get up in
-    // mid-air, and a hit left them in pain for good. A hit should hold a monster in pain for the length of its pain
-    // animation, with nothing else meanwhile, and it should get up right after.
+    // Background actors stayed in pain after a hit. The AI loop skipped actors in pain so that they wouldn't get up in
+    // mid-air, and a hit left them in pain until the party came close. A hit should hold a monster in pain for the
+    // length of its pain animation, with nothing else meanwhile, and it should get up right after.
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -1215,7 +1214,7 @@ GAME_TEST(Issues, Issue920b) {
     auto hpTape = actorTapes.hp(titanId);
     auto stateTape = actorTapes.aiState(titanId);
     auto backgroundTape = actorTapes.custom(titanId, [] (const Actor &actor) { return !(actor.attributes & ACTOR_FULL_AI_STATE); });
-    auto painTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::tuple(actor.aiState, actor.currentActionTime, actor.currentActionLength); });
+    auto actionTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::tuple(actor.aiState, actor.currentActionTime, actor.currentActionLength); });
     game.pointMouseAtActor(titanId);
     game.castQuickSpell(0, SPELL_WATER_ICE_BOLT);
     game.tick(12); // The bolt flies over, the titan flinches and gets up.
@@ -1224,7 +1223,7 @@ GAME_TEST(Issues, Issue920b) {
     EXPECT_LT(hpTape.delta(), 0); // The bolt hit.
     ASSERT_EQ(stateTape.count(InPain), 1); // In pain once, with nothing in between...
     EXPECT_NE(stateTape.back(), InPain); // ...and up again afterwards.
-    auto inPain = painTape.filter([] (const auto &p) { return std::get<0>(p) == InPain; });
+    auto inPain = actionTape.filter([] (const auto &p) { return std::get<0>(p) == InPain; });
     auto [_, lastTime, painLength] = inPain.back();
     EXPECT_EQ(std::get<1>(inPain.front()), 0_ticks); // The pain started with the hit...
     EXPECT_LT(lastTime, painLength); // ...held while the pain animation ran...
@@ -1240,7 +1239,7 @@ GAME_TEST(Issues, Issue920c) {
     auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
 
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(171); // Flies up and comes down on the hillside 4.3s in.
+    game.tick(171); // Flies up and comes down on the hillside.
 
     EXPECT_GT(flightTape.front().second, 1); // Stood on the slope, above the floor point under it...
     EXPECT_GT(flightTape.map([] (const auto &p) { return p.second; }).max(), 500); // ...went flying...

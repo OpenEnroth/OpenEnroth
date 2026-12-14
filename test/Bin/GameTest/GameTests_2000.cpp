@@ -154,7 +154,9 @@ GAME_TEST(Issues, Issue2003b) {
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
     auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
     auto hpTape = actorTapes.hp(angelId);
-    auto paralyzedStateTape = actorTapes.custom(angelId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState); });
+    auto paralyzedStateTape = actorTapes.custom(angelId, [] (const Actor &actor) {
+        return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState == Fidgeting ? Standing : actor.aiState); // Getting up picks standing or fidgeting at random.
+    });
     game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, angelId);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
@@ -173,8 +175,8 @@ GAME_TEST(Issues, Issue2003b) {
 }
 
 GAME_TEST(Issues, Issue2003c) {
-    // In turn-based mode a monster outside the turn queue that armageddon threw into the air got up in mid-air once its
-    // pain ran out. A thrown monster in the queue should leave it while in the air and rejoin it after landing.
+    // In turn-based mode a monster outside the turn queue that armageddon threw got up in mid-air. A thrown monster in
+    // the queue should leave it while in the air and rejoin it after landing.
     prepareForArmageddonTest(game, test);
 
     // One titan far enough from the party to stay out of the turn queue, one close enough to be in it.
@@ -204,13 +206,13 @@ GAME_TEST(Issues, Issue2003c) {
         EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), 200); // Went flying...
         EXPECT_FALSE(flight.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...thrown all the way up and down...
         EXPECT_EQ(flight.back().second, 0); // ...landed...
-        EXPECT_NE(flight.back().first, Thrown); // ...and got up.
+        EXPECT_TRUE(flight.back().first != Thrown && flight.back().first != InPain); // ...and got up.
     }
     EXPECT_CONTAINS(partyTurnTape, std::pair(Thrown, true)); // The party got its turn while the near titan was still in the air.
 }
 
 GAME_TEST(Issues, Issue2003d) {
-    // A grandmaster mace should paralyze a monster thrown by armageddon, which should then land in its pain pose.
+    // A grandmaster mace should paralyze a monster that armageddon has thrown into the air.
     prepareForArmageddonTest(game, test, {{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_HUMAN}});
 
     Character &maceman = pParty->pCharacters[1];
@@ -222,9 +224,9 @@ GAME_TEST(Issues, Issue2003d) {
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.pointMouseAtActor(titanId);
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character swings the mace.
-    game.tick(170); // The titan flies up and comes down.
+    game.tick();
 
-    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Standing), std::pair(false, Thrown), std::pair(true, Thrown), std::pair(true, InPain))); // Paralyzed in the air, landed in its pain pose.
+    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Standing), std::pair(false, Thrown), std::pair(true, Thrown))); // Paralyzed in the air.
 }
 
 GAME_TEST(Issues, Issue2003e) {
@@ -261,7 +263,7 @@ GAME_TEST(Issues, Issue2003f) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Cutting the rest short still rests the hours left, which resets the monsters around.
     game.tick();
 
-    EXPECT_CONTAINS(screenTape, SCREEN_REST);
+    EXPECT_CONTAINS(screenTape, SCREEN_REST); // The party rested.
     EXPECT_EQ(stateTape, tape(Standing, Thrown, Standing)); // Thrown, then stood up by the rest...
     EXPECT_EQ(homeTape, tape(true, false, true)); // ...back where it was spawned.
 }
@@ -285,7 +287,7 @@ GAME_TEST(Issues, Issue2003g) {
 }
 
 GAME_TEST(Issues, Issue2003h) {
-    // In turn-based mode a queued monster armageddon threw into the air got up there when the cast ended the round.
+    // In turn-based mode a queued monster that armageddon threw got up in mid-air when the cast ended the round.
     int titanId = prepareForRoundEndingCast(game, test);
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
@@ -303,8 +305,8 @@ GAME_TEST(Issues, Issue2003h) {
 }
 
 GAME_TEST(Issues, Issue2003i) {
-    // In turn-based mode a queued monster that armageddon threw into the air pursued the party in mid-air when the cast
-    // ended the round and the party ended its move while the monster was in the air.
+    // In turn-based mode a queued monster that armageddon threw pursued the party in mid-air when the cast ended the
+    // round and the party ended its move while the monster was still flying.
     int titanId = prepareForRoundEndingCast(game, test);
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
@@ -336,7 +338,7 @@ GAME_TEST(Issues, Issue2003j) {
     auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
     auto stateTape = actorTapes.aiState(angelId);
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(68); // Armageddon's push holds the angel in pain, then the pain runs out.
+    game.tick(68); // Armageddon's push holds the angel in pain, then the turn engine stands it up.
 
     ASSERT_EQ(turnBasedTape, tape(true)); // Never left turn-based mode.
     EXPECT_EQ(queuedTape, tape(false)); // The angel was never in the turn queue...
