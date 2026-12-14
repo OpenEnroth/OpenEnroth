@@ -21,7 +21,18 @@
 
 MonsterStats *pMonsterStats;
 
-void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
+static std::vector<TsvCell> splitCell(TsvCell cell, std::string_view separators) {
+    std::vector<TsvCell> result;
+    for (size_t pos = 0; pos < cell.size(); ) {
+        size_t end = std::min(cell.find_first_of(separators, pos), cell.size());
+        if (end > pos)
+            result.push_back(cell.substr(pos, end - pos));
+        pos = end + 1;
+    }
+    return result;
+}
+
+void ParseDamage(TsvCell damage_str, uint8_t *dice_rolls,
                  uint8_t *dice_sides, uint8_t *dmg_bonus);
 MonsterProjectile ParseMissleAttackType(std::string_view missle_attack_str);
 MonsterSpecialAttack ParseSpecialAttack(std::string_view spec_att_str);
@@ -113,7 +124,7 @@ static DamageType ParseAttackType(std::string_view damage_type_str) {
 
 //----- (00454D7D) --------------------------------------------------------
 // Damage cell format: "<rolls>D<sides>[+<bonus>]" or just "<value>" (treated as rolls=value, sides=1).
-void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
+void ParseDamage(TsvCell damage_str, uint8_t *dice_rolls,
                  uint8_t *dice_sides, uint8_t *dmg_bonus) {
     *dice_rolls = 0;
     *dice_sides = 1;
@@ -122,23 +133,23 @@ void ParseDamage(std::string_view damage_str, uint8_t *dice_rolls,
         return;
 
     // Split off optional "+<bonus>" tail.
-    std::string_view head = damage_str;
+    TsvCell head = damage_str;
     if (size_t plus = damage_str.find('+'); plus != std::string_view::npos) {
         head = damage_str.substr(0, plus);
-        std::string_view bonusPart = damage_str.substr(plus + 1);
+        TsvCell bonusPart = damage_str.substr(plus + 1);
         if (!bonusPart.empty())
-            *dmg_bonus = fromString<int>(bonusPart);
+            *dmg_bonus = bonusPart.as<int>();
     }
 
     // Split head on 'D' (case-insensitive). With 'D' we have rolls D sides; without it, head is just rolls.
     if (size_t d = std::min(head.find('d'), head.find('D')); d != std::string_view::npos) {
         if (d > 0)
-            *dice_rolls = fromString<int>(head.substr(0, d));
-        std::string_view sidesPart = head.substr(d + 1);
+            *dice_rolls = head.substr(0, d).as<int>();
+        TsvCell sidesPart = head.substr(d + 1);
         if (!sidesPart.empty())
-            *dice_sides = fromString<int>(sidesPart);
+            *dice_sides = sidesPart.as<int>();
     } else {
-        *dice_rolls = fromString<int>(head);
+        *dice_rolls = head.as<int>();
     }
 }
 
@@ -316,8 +327,8 @@ void MonsterStats::Initialize(const Blob &monsters) {
     };
 
     // "Imm" in any of the resistance columns means full immunity, encoded as 200.
-    auto parseResistance = [](std::string_view s) -> uint8_t {
-        return ascii::noCaseEquals(s, "Imm") ? 200 : fromString<int>(s);
+    auto parseResistance = [](TsvCell s) -> uint8_t {
+        return ascii::noCaseEquals(s, "Imm") ? 200 : s.as<int>();
     };
 
     auto parseYesNo = [](std::string_view s) -> bool {
@@ -344,16 +355,16 @@ void MonsterStats::Initialize(const Blob &monsters) {
     };
 
     // Special-attack cell: "<name>[x<level>]", default level 1, e.g. "BrkArmor", "Diseasex2".
-    auto parseSpecialAttack = [](std::string_view cell, MonsterInfo &info) {
+    auto parseSpecialAttack = [](TsvCell cell, MonsterInfo &info) {
         info.specialAttackLevel = 1;
         info.specialAttackType = SPECIAL_ATTACK_NONE;
         if (cell.size() <= 1)
             return;
-        std::string_view name = cell;
+        TsvCell name = cell;
         size_t x = 0;
         while (x < name.size() && ascii::toLower(name[x]) != 'x') x++;
         if (x < name.size()) {
-            info.specialAttackLevel = fromString<int>(name.substr(x + 1));
+            info.specialAttackLevel = name.substr(x + 1).as<int>();
             name = name.substr(0, x);
         }
         info.specialAttackType = ParseSpecialAttack(name);
@@ -384,22 +395,17 @@ void MonsterStats::Initialize(const Blob &monsters) {
     //   "Shot Nx"            - multi-shot, N extra shots.
     //   "Summon <where> <name> [a|b|c|...]" - summon a monster, group letter at end picks monster A/B/C subtype.
     //   "Explode <dmg>"      - explode-on-death, damage parsed via ParseDamage.
-    auto parseSpecialAbility = [](std::string_view cell, MonsterInfo &info) {
+    auto parseSpecialAbility = [](TsvCell cell, MonsterInfo &info) {
         info.specialAbilityType = MONSTER_SPECIAL_ABILITY_NONE;
         info.specialAbilityDamageDiceBonus = 0;
-        std::string normalized(cell);
-        for (char &c : normalized)
-            if (c == ',' || c == '\t')
-                c = ' ';
-        std::vector<std::string_view> props;
-        split(std::string_view(normalized)).by(' ').skip("").to(&props);
+        std::vector<TsvCell> props = splitCell(cell, " ,\t");
         if (props.empty() || props.size() >= 10)
             return;
 
         if (ascii::noCaseEquals(props[0], "shot")) {
             info.specialAbilityType = MONSTER_SPECIAL_ABILITY_MULTI_SHOT;
             // props[1] is "xN" (e.g. "x2", "x3"), skip the leading 'x'.
-            info.specialAbilityDamageDiceBonus = fromString<int>(props[1].substr(1));
+            info.specialAbilityDamageDiceBonus = props[1].substr(1).as<int>();
         } else if (ascii::noCaseEquals(props[0], "summon")) {
             info.specialAbilityType = MONSTER_SPECIAL_ABILITY_SUMMON;
             // Format: "Summon <where> <name...> [a|b|c]"
@@ -437,7 +443,7 @@ void MonsterStats::Initialize(const Blob &monsters) {
     // - +         — optional separator between dice and level; both `5%5D10+L2Cape` and `300D10L5` occur.
     // - Llvl      — treasure level digit (1..7).
     // - ItemType  — item-type name (e.g. "Amulet"), looked up in itemTypeMap.
-    auto parseTreasure = [](std::string_view s, MonsterInfo &info) {
+    auto parseTreasure = [](TsvCell s, MonsterInfo &info) {
         info.treasureDropChance = 0;
         info.goldDiceRolls = 0;
         info.goldDiceSides = 0;
@@ -449,31 +455,25 @@ void MonsterStats::Initialize(const Blob &monsters) {
             return;
 
         // Step 1: split off the "<chance>%" prefix.
-        std::string_view rest = s;
+        TsvCell rest = s;
         if (size_t pct = s.find('%'); pct != std::string_view::npos) {
-            info.treasureDropChance = fromString<int>(s.substr(0, pct));
+            info.treasureDropChance = s.substr(0, pct).as<int>();
             rest = s.substr(pct + 1);
         } else {
             info.treasureDropChance = 100; // No %, but other flags present.
         }
 
         // Step 2: split the rest on the first 'L' (case-insensitive) into a dice part and a level/item part.
-        std::string_view dicePart;
-        std::string_view levelPart;
         size_t l = std::min(rest.find('l'), rest.find('L'));
-        if (l != std::string_view::npos) {
-            dicePart = rest.substr(0, l);
-            levelPart = rest.substr(l);
-        } else {
-            dicePart = rest;
-        }
+        TsvCell dicePart = rest.substr(0, l);
+        std::string_view levelPart = l == std::string_view::npos ? std::string_view() : rest.substr(l);
 
         // Step 3: trim trailing '+' from dice part and parse "<rolls>D<sides>".
-        if (!dicePart.empty() && dicePart.back() == '+')
-            dicePart.remove_suffix(1);
+        if (dicePart.ends_with('+'))
+            dicePart = dicePart.substr(0, dicePart.size() - 1);
         if (size_t d = std::min(dicePart.find('d'), dicePart.find('D')); d != std::string_view::npos) {
-            info.goldDiceRolls = fromString<int>(dicePart.substr(0, d));
-            info.goldDiceSides = fromString<int>(dicePart.substr(d + 1));
+            info.goldDiceRolls = dicePart.substr(0, d).as<int>();
+            info.goldDiceSides = dicePart.substr(d + 1).as<int>();
         }
 
         // Step 4: level part is "L<digit>[ItemType]".
@@ -490,12 +490,15 @@ void MonsterStats::Initialize(const Blob &monsters) {
 
     // Some HP and EXP cells have a thousands separator. MM6 writes every value of 1000 and up that way, MM8 some of
     // them, and MM7 only the Mega-Dragon's, `" 1,300 "` in English and `1 300` in German. The spaces inside the quotes
-    // survive unquoting, so strip them along with the commas.
-    auto parseThousand = [](std::string_view s) {
-        std::string buf(s);
-        std::erase(buf, ',');
-        std::erase(buf, ' ');
-        return fromString<int>(buf);
+    // survive unquoting, so read the digit groups between them.
+    auto parseThousand = [](TsvCell cell) {
+        std::vector<TsvCell> groups = splitCell(cell, ", ");
+        if (groups.empty())
+            return cell.as<int>(); // Throws, an empty cell isn't a number.
+        int result = 0;
+        for (TsvCell group : groups)
+            result = result * 1000 + group.as<int>();
+        return result;
     };
 
     for (TsvLine cells : TsvReader(monsters).drop(4).skip(&TsvLine::isBlank)) {
