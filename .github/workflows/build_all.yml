@@ -285,5 +285,5 @@ jobs:
         run: |
           BUILD_END_TIME=$(date +%s)
           BUILD_DURATION=$((BUILD_END_TIME - BUILD_START_TIME))
-          # Keep only entries accessed during the build window. Remove entries from previous builds that weren't touched.
+          # Keep only entries accessed during the build window.
           ccache --evict-older-than ${BUILD_DURATION}s

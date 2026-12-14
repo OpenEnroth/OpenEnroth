@@ -20,9 +20,6 @@ concurrency:
   group: linux-flatpak-${{github.event.pull_request.number || github.run_id}}
   cancel-in-progress: true
 
-env:
-  CCACHE_COMPILERCHECK: content
-
 defaults:
   run:
     shell: bash
@@ -96,5 +93,5 @@ jobs:
         run: |
           BUILD_END_TIME=$(date +%s)
           BUILD_DURATION=$((BUILD_END_TIME - BUILD_START_TIME))
-          # Keep only entries accessed during the build window. Remove entries from previous builds that weren't touched.
+          # Keep only entries accessed during the build window.
           ccache --evict-older-than ${BUILD_DURATION}s

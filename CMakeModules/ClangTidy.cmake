@@ -10,7 +10,7 @@ function(init_check_tidy)
     endif()
 
     find_program(OE_CLANG_TIDY_COMMAND clang-tidy)
-    find_program(OE_RUN_CLANG_TIDY_COMMAND NAMES run-clang-tidy run-clang-tidy.py)
+    find_program(OE_RUN_CLANG_TIDY_COMMAND NAMES run-clang-tidy run-clang-tidy.py NAMES_PER_DIR)
 
     if(NOT OE_CLANG_TIDY_COMMAND OR NOT OE_RUN_CLANG_TIDY_COMMAND)
         message(WARNING "clang-tidy or run-clang-tidy not found, check_tidy target won't be available")
