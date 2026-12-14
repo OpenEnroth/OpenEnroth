@@ -174,7 +174,7 @@ class Font {
 
  private:
     int _height = 0;
-    detail::UnicodeMap<int> _indexByCharacter{-1};
+    detail::UnicodeMap<int> _indexByCharacter = detail::UnicodeMap<int>(-1);
     std::vector<char32_t> _characters; // Glyph index -> character.
     std::vector<GlyphMetrics> _metrics; // Glyph index -> metrics.
     std::vector<size_t> _offsets; // Glyph index -> offset of the glyph image in `_pixels`.
