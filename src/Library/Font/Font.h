@@ -85,6 +85,8 @@ class Font {
     /**
      * @param height                    Font height in pixels. Must be positive, or zero with no characters, which
      *                                  gives an invalid font, same as `Font()`.
+     * @param baseline                  Distance in pixels from the top of a glyph image to the baseline, `0` to
+     *                                  `height`.
      * @param characters                Glyph index -> character. Characters must be non-zero, unique and at most
      *                                  `U+10FFFF`.
      * @param metrics                   Glyph index -> metrics, same size as `characters`. Widths must be non-negative,
@@ -95,13 +97,14 @@ class Font {
      *                                  each. Each pixel is a color index, `0` being the transparent background.
      * @return                          Font that takes ownership of the provided data.
      */
-    [[nodiscard]] static Font fromData(int height, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
-                                       std::vector<size_t> offsets, Blob pixels);
+    [[nodiscard]] static Font fromData(int height, int baseline, std::vector<char32_t> characters,
+                                       std::vector<GlyphMetrics> metrics, std::vector<size_t> offsets, Blob pixels);
 
     /**
      * Converts a LOD font into a `Font`. Glyph bytes are mapped to code points with the provided encoding, so e.g.
      * `ENCODING_ISO_8859_1` keys the font by raw byte value. Byte 0, bytes that don't map to a character, and blank
-     * glyphs other than spaces are left out. Text becomes color `1`, and the shadow color `2`.
+     * glyphs other than spaces are left out. Text becomes color `1`, and the shadow color `2`. LOD fonts don't store
+     * a baseline, so it's estimated from the lowercase letters without descenders.
      *
      * @param lodFont                   LOD font.
      * @param encoding                  Encoding (codepage) the font's glyph bytes are in.
@@ -122,6 +125,14 @@ class Font {
      */
     [[nodiscard]] int height() const {
         return _height;
+    }
+
+    /**
+     * @return                          Distance in pixels from the top of a glyph image to the baseline. Zero for an
+     *                                  invalid font.
+     */
+    [[nodiscard]] int baseline() const {
+        return _baseline;
     }
 
     /**
@@ -174,6 +185,7 @@ class Font {
 
  private:
     int _height = 0;
+    int _baseline = 0;
     detail::UnicodeMap<int> _indexByCharacter = detail::UnicodeMap<int>(-1);
     std::vector<char32_t> _characters; // Glyph index -> character.
     std::vector<GlyphMetrics> _metrics; // Glyph index -> metrics.

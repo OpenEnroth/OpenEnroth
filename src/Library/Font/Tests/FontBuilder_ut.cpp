@@ -8,10 +8,11 @@
 
 UNIT_TEST(FontBuilder, Empty) {
     // A builder with no glyphs should build a valid font with no glyphs.
-    Font font = FontBuilder(10).build();
+    Font font = FontBuilder(10, 8).build();
 
     EXPECT_TRUE(static_cast<bool>(font));
     EXPECT_EQ(font.height(), 10);
+    EXPECT_EQ(font.baseline(), 8);
     EXPECT_EQ(font.size(), 0);
     EXPECT_FALSE(font.supports(U'A'));
 }
@@ -21,7 +22,7 @@ UNIT_TEST(FontBuilder, Add) {
     GrayscaleImageView aImage = glyphImageView("\1\0\0\2", 2, 2);
     GrayscaleImageView supplementaryImage = glyphImageView("\1\2", 1, 2);
 
-    FontBuilder builder(2);
+    FontBuilder builder(2, 2);
     builder.add(U'A', GlyphMetrics(0, 2, 0), aImage);
     builder.add(U'A' + 0x10000, GlyphMetrics(0, 1, 0), supplementaryImage);
 
@@ -33,7 +34,7 @@ UNIT_TEST(FontBuilder, Add) {
 
 UNIT_TEST(FontBuilder, ZeroWidth) {
     // A zero-width glyph should go into the font like any other.
-    FontBuilder builder(2);
+    FontBuilder builder(2, 2);
     builder.add(U'\u200B', GlyphMetrics(1, 0, 1), GrayscaleImage::solid(0, 0, 2));
 
     Font font = std::move(builder).build();
@@ -46,7 +47,7 @@ UNIT_TEST(FontBuilder, Overwrite) {
     // Adding a character again should replace its glyph.
     GrayscaleImageView newImage = glyphImageView("\4\3\2\1", 2, 2);
 
-    FontBuilder builder(2);
+    FontBuilder builder(2, 2);
     builder.add(U'A', GlyphMetrics(0, 1, 0), glyphImageView("\1\2", 1, 2));
     builder.add(U'B', GlyphMetrics(0, 1, 0), glyphImageView("\3\4", 1, 2));
     builder.add(U'A', GlyphMetrics(1, 2, 1), newImage);

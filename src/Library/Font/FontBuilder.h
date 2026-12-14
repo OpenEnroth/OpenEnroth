@@ -12,11 +12,17 @@ class FontBuilder {
  public:
     /**
      * @param height                    Font height in pixels. Must be positive.
+     * @param baseline                  Distance in pixels from the top of a glyph image to the baseline, `0` to
+     *                                  `height`.
      */
-    explicit FontBuilder(int height);
+    FontBuilder(int height, int baseline);
 
     [[nodiscard]] int height() const {
         return _height;
+    }
+
+    [[nodiscard]] int baseline() const {
+        return _baseline;
     }
 
     [[nodiscard]] bool supports(char32_t c) const {
@@ -42,6 +48,7 @@ class FontBuilder {
 
  private:
     int _height = 0;
+    int _baseline = 0;
     detail::UnicodeMap<int> _indexByCharacter = detail::UnicodeMap<int>(-1);
     std::vector<char32_t> _characters;
     std::vector<GlyphMetrics> _metrics;
