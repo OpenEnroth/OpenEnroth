@@ -3113,15 +3113,14 @@ static bool canBeUsed(const Item &item) {
 }
 
 static Character *readyCharacterOrRefuse() {
-    if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
-        engine->_statusBar->setEvent(LSTR_YOU_CAN_ONLY_MOVE_NOW);
-        pAudioPlayer->playUISound(SOUND_error);
-        return nullptr;
-    }
     Character *ready = pParty->readyCharacter();
-    if (!ready)
-        engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
-    return ready;
+    if (ready)
+        return ready;
+    bool charactersTurn = !pParty->bTurnBasedModeOn ||
+                          (pTurnEngine->turn_stage == TE_ATTACK && pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character);
+    engine->_statusBar->setEvent(charactersTurn ? LSTR_NOBODY_IS_IN_CONDITION : LSTR_YOU_CAN_ONLY_MOVE_NOW);
+    pAudioPlayer->playUISound(SOUND_error);
+    return nullptr;
 }
 
 void useHeldItem(int targetCharacter) {
