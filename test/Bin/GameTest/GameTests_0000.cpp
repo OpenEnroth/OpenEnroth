@@ -63,7 +63,7 @@ GAME_TEST(Issues, Issue125) {
 GAME_TEST(Issues, Issue159) {
     // Entering Tidewater Caverns with a Lloyd's Beacon loaded from a save threw an exception.
     auto mapTape = tapes.map();
-    auto beaconImageTape = charTapes.custom(3, [] (const Character &character) {
+    auto beaconImageWidthTape = charTapes.custom(3, [] (const Character &character) {
         const auto &beacon = character.vBeacons[0];
         return beacon && beacon->image ? beacon->image->width() : 0;
     });
@@ -86,7 +86,7 @@ GAME_TEST(Issues, Issue159) {
     game.loadGame(ufs->read("saves/autosave.mm7"));
 
     EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_TIDEWATER_CAVERNS, MAP_TATALIA));
-    EXPECT_EQ(beaconImageTape, tape(92)); // Lloyd's Beacon pictures are 92 pixels wide.
+    EXPECT_EQ(beaconImageWidthTape, tape(92)); // Lloyd's Beacon pictures are 92 pixels wide.
 }
 
 GAME_TEST(Issues, Issue163) {
