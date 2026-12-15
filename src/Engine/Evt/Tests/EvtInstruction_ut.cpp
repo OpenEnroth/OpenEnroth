@@ -97,6 +97,7 @@ UNIT_TEST(EvtInstruction, ToString) {
     EXPECT_EQ(sprite.toString(), "3: evt.SetSprite{SpriteId = 20, Visible = true, Name = \"dec05\"}");
     EXPECT_EQ(sprite.toString(), "3: " + sprite.scriptCall());
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).toString(), "0: evt.Cmp{VarNum = \"QBits\", Value = 240, jump = 7}");
+    EXPECT_EQ(parse(EVENT_OnCanShowDialogItemCmp, {0x10, 0, 240, 0, 0, 0, 7}).toString(), "0: evt.All.Cmp{VarNum = \"QBits\", Value = 240, jump = 7}");
     EXPECT_EQ(parse(EVENT_Exit, {0}, 9).toString(), "9: evt.Exit{}");
     EXPECT_EQ(parse(EVENT_SetTexture, {5, 0, 0, 0, '"', 'a', '"', 0}).toString(), "0: evt.SetTexture{Facet = 5, Name = \"\\\"a\\\"\"}");
     EXPECT_EQ(parse(EVENT_SetTexture, {5, 0, 0, 0, '\\', '\n', '\r', 1, 0}).toString(), "0: evt.SetTexture{Facet = 5, Name = \"\\\\\\n\\r\\001\"}");
@@ -116,10 +117,13 @@ UNIT_TEST(EvtInstruction, ToString) {
 }
 
 UNIT_TEST(EvtInstruction, ScriptCall) {
-    // A script call should have no steps to jump to, and should pass every argument by name. A topic check should
-    // compare a variable for the whole party.
+    // A script call should have no steps to jump to, and should pass every argument by name. A topic's compare should
+    // be one for the whole party, and a topic's kill check the plain one.
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).scriptCall(), "evt.Cmp{VarNum = \"QBits\", Value = 240}");
     EXPECT_EQ(parse(EVENT_OnCanShowDialogItemCmp, {0x10, 0, 240, 0, 0, 0, 7}).scriptCall(), "evt.All.Cmp{VarNum = \"QBits\", Value = 240}");
+    EXPECT_EQ(parse(EVENT_CanShowTopic_IsActorKilled, {std::to_underlying(KILL_CHECK_GROUPID), 10, 0, 0, 0, 2, 5}).scriptCall(),
+              "evt.CheckMonstersKilled{CheckType = 1, Id = 10, Count = 2}");
+    EXPECT_EQ(parse(EVENT_PressAnyKey, {0}).scriptCall(), "evt.SimpleMessage{}");
     EXPECT_EQ(parse(EVENT_SetSnow, {0, 1}).scriptCall(), "evt.SetSnow{EffectId = 0, On = true}");
     EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1}).scriptCall(), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}");
     EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).scriptCall(), "evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4}");

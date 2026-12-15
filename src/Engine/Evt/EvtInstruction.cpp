@@ -151,8 +151,8 @@ static std::string luaFlags(T value) {
 }
 
 /**
- * @param value                         Member of an instruction.
- * @return                              The member as a script writes it.
+ * @param value                         What a script passes for a field of an instruction.
+ * @return                              The value as a script writes it.
  */
 template<class T>
 static std::string toLua(const T &value) {
@@ -174,9 +174,8 @@ static std::string toLua(const T &value) {
     } else if constexpr (std::is_same_v<T, Mastery>) {
         // A script takes a mastery and a flag from MMExtension's constants: `const.Master`,
         // `const.FacetBits.Untouchable`. These name Lua values, so they have no quotes.
-        Mastery mastery = value == MASTERY_NONE ? MASTERY_NOVICE : value; // A skill check takes novice for any mastery.
         std::string name;
-        return trySerialize(mastery, &name) ? fmt::format("const.{}", name) : fmt::format("{}", std::to_underlying(value));
+        return trySerialize(value, &name) ? fmt::format("const.{}", name) : fmt::format("{}", std::to_underlying(value));
     } else if constexpr (luaConstTable<T>() != nullptr) {
         return luaFlags(value);
     } else if constexpr (std::is_enum_v<T>) {
@@ -189,12 +188,13 @@ static std::string toLua(const T &value) {
 
 /**
  * @param opcode                        Opcode of an instruction.
- * @return                              The function that a script calls for the instruction, after `evt.`.
+ * @return                              Name of the command after `evt.`, which for a command that a script can call is
+ *                                      the function that it calls.
  */
 static std::string commandName(EvtOpcode opcode) {
     switch (opcode) {
     case EVENT_OnCanShowDialogItemCmp:
-        return "All.Cmp"; // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
+        return "All.Cmp"; // A topic's compare tries the variable on every character, and so does a `Cmp` for the whole party.
     case EVENT_CanShowTopic_IsActorKilled:
         return "CheckMonstersKilled"; // MMExtension has no function for the kill check of a topic, its decompiler prints the plain one.
     default:
@@ -218,8 +218,8 @@ using enum JumpTargets;
 } // namespace
 
 /**
- * @param ir                            Instruction to print.
- * @param jumpTargets                   Whether `target_step` is printed among the fields.
+ * @param ir                            Instruction to take the fields of.
+ * @param jumpTargets                   Whether `target_step` is among them.
  * @return                              The fields as a Lua table of the values that a script passes for them, by
  *                                      name, e.g. `{VarNum = "QBits", Value = 240}`. Nothing if the opcode is unknown.
  */

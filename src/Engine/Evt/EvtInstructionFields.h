@@ -239,6 +239,8 @@ bool visitEvtFields(Instruction &ir, Visitor &&visitor) {
         fld(u8, "Skill", &data.check_skill_descr.skill_type);
         fld(u8, "Mastery", &data.check_skill_descr.skill_mastery, [](uint8_t mastery) {
             return mastery == 0 ? MASTERY_NONE : static_cast<Mastery>(mastery + 1); // 0 is any mastery, 1 to 3 are expert to grandmaster.
+        }, [](Mastery mastery) {
+            return mastery == MASTERY_NONE ? MASTERY_NOVICE : mastery; // A script passes novice for any mastery.
         });
         fld(u32, "Level", &data.check_skill_descr.skill_level);
         fld(u8, "jump", &ir.target_step);

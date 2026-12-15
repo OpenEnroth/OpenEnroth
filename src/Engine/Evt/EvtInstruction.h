@@ -34,8 +34,9 @@ class EvtInstruction {
     /**
      * @return                          The instruction's step, its command and all of its fields by name, the steps
      *                                  that it can jump to included, e.g.
-     *                                  `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`. Without the step and
-     *                                  the jump, that's `scriptCall()`. It's for logging.
+     *                                  `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`. For an instruction
+     *                                  that `scriptCall()` takes, that's the call with the step in front and the jump
+     *                                  among its fields. It's for logging.
      */
     std::string toString() const;
 
