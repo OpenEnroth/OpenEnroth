@@ -7,7 +7,7 @@
 #include "Library/Font/FontBuilder.h"
 
 static std::pair<GlyphMetrics, GrayscaleImage> reshadowGlyph(const GlyphMetrics &metrics, GrayscaleImageView image,
-                                                            ShadowMode shadow) {
+                                                             ShadowMode shadow) {
     assert(image.width() == metrics.width);
     int height = image.height();
 

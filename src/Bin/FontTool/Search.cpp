@@ -26,7 +26,6 @@
 #include "FreeTypeFace.h"
 
 static constexpr int MAX_GLYPH_WIDTH = 64; // Glyph rows are single `uint64_t`s.
-static constexpr int MAX_FACES_PER_FILE = 64; // Real collections have a handful of faces, more is a broken file.
 static constexpr int MIN_PLACEHOLDER_COUNT = 3; // A glyph image shared by this many characters is a placeholder.
 static constexpr int GRAY_THRESHOLDS[] = {64, 96, 128, 160, 192, 224};
 static constexpr int EXHAUSTIVE_PPEM_RANGE = 12;
@@ -203,7 +202,7 @@ struct RenderScore {
  *                                      stopped early.
  */
 static RenderScore scoreRender(const Reference &reference, const std::vector<const CandidateGlyph *> &candidates,
-                           bool exhaustive, int bound) {
+                               bool exhaustive, int bound) {
     assert(candidates.size() == reference.glyphs.size());
 
     std::vector<int> baselines;
@@ -223,9 +222,9 @@ static RenderScore scoreRender(const Reference &reference, const std::vector<con
             return {};
         std::ranges::nth_element(estimates, estimates.begin() + estimates.size() / 2);
         int baseline = static_cast<int>(std::lround(estimates[estimates.size() / 2]));
-        for (int candidate : {baseline - 1, baseline, baseline + 1})
-            if (candidate >= 0 && candidate <= reference.height)
-                baselines.push_back(candidate); // `render` can only put the baseline inside the glyph cell.
+        for (int nearby : {baseline - 1, baseline, baseline + 1})
+            if (nearby >= 0 && nearby <= reference.height) // `render` can only put the baseline inside the glyph cell.
+                baselines.push_back(nearby);
         if (baselines.empty())
             return {};
     }
@@ -347,7 +346,7 @@ class Searcher {
 
     void searchFile(const FreeTypeLibrary &library, const std::string &path) {
         Blob data = Blob::fromFile(path);
-        int faceCount = std::min(FreeTypeFace::faceCount(library, data), MAX_FACES_PER_FILE);
+        int faceCount = FreeTypeFace::faceCount(library, data);
         std::exception_ptr firstError;
         bool searched = false;
         for (int faceIndex = 0; faceIndex < faceCount; faceIndex++) {
@@ -395,11 +394,11 @@ class Searcher {
             for (int strike = 0; strike < static_cast<int>(strikes.size()); strike++) {
                 if (!face.selectStrike(strike))
                     continue;
-                std::vector<size_t> all;
+                std::vector<size_t> activeReferences;
                 for (size_t r = 0; r < _references.size(); r++)
                     if (state.active[r])
-                        all.push_back(r);
-                searchSize(face, strikes[strike], all, &state, {
+                        activeReferences.push_back(r);
+                searchSize(face, strikes[strike], activeReferences, &state, {
                     {.mode = RASTER_MONO, .threshold = 1},
                     {.mode = RASTER_MONO, .threshold = 1, .bold = true},
                 });
@@ -467,16 +466,16 @@ class Searcher {
         }
 
         for (int ppem : allSizes) {
-            std::vector<size_t> references;
+            std::vector<size_t> activeReferences;
             for (size_t r = 0; r < _references.size(); r++)
                 if (std::ranges::contains(sizes[r], ppem))
-                    references.push_back(r);
+                    activeReferences.push_back(r);
             if (face.setPixelSize(ppem))
-                searchSize(face, ppem, references, state, variants);
+                searchSize(face, ppem, activeReferences, state, variants);
         }
     }
 
-    void searchSize(FreeTypeFace &face, int ppem, const std::vector<size_t> &references, FaceState *state,
+    void searchSize(FreeTypeFace &face, int ppem, const std::vector<size_t> &activeReferences, FaceState *state,
                     const std::vector<RenderVariant> &variants) {
         std::vector<std::optional<RenderedGlyph>> rendered[2][2]; // Indexed by `RasterMode` and obliqueness.
         std::vector<CandidateGlyph> candidates(_characters.size());
@@ -496,7 +495,7 @@ class Searcher {
                 }
             }
 
-            for (size_t r : references) {
+            for (size_t r : activeReferences) {
                 const Reference &reference = _references[r];
                 std::vector<const CandidateGlyph *> referenceCandidates;
                 for (size_t index : _characterIndices[r])

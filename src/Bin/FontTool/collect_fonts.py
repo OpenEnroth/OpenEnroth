@@ -4,9 +4,7 @@ Collects font files out of a pile of archives into a content-addressed store, fo
 
 Every font is written once to `STORE/<sha256[:2]>/<sha256>.<ext>`, however many archives carry it, and
 `STORE/index.tsv` maps each hash back to every place it was found. Zips are read with zipfile where it can, and other
-archives are unpacked into a scratch directory, rar with `unar` and the rest with `7z`. Nested archives are copied to
-a scratch file first. Nothing in the archives is ever executed, and fonts are stored under their hash, never under a
-member name.
+archives are unpacked into a scratch directory, rar with `unar` and the rest with `7z`.
 
 Usage: collect_fonts.py STORE ARCHIVE_OR_DIR... [--jobs N]
 """
@@ -46,7 +44,8 @@ def open_zip(path):
         archive = zipfile.ZipFile(path)
     except Exception:
         return None  # zipfile chokes on some zip64 directories and on names that aren't valid UTF-8.
-    if any(info.compress_type not in ZIPFILE_METHODS for info in archive.infolist()):
+    wanted = FONT_EXTENSIONS | ARCHIVE_EXTENSIONS
+    if any(info.compress_type not in ZIPFILE_METHODS and extension(info.filename) in wanted for info in archive.infolist()):
         archive.close()
         return None  # Deflate64, Implode and the other methods zipfile can't decompress.
     return archive
