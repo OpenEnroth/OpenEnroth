@@ -73,7 +73,7 @@ class GUIWindow_Book : public GameScreenOverlay {
 
     /**
      * Adds a tab on the side of the pages, a button with the tab's art: up while it can act, and down, a bit to the
-     * right, while it's pressed or checked. The book checks a tab while it can't act, which keeps its hint.
+     * right, while it's pressed or checked. The book checks a tab while it can't act.
      *
      * @param position                  Top left corner of the button on the pages.
      * @param size                      Size of the button.

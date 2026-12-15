@@ -46,12 +46,16 @@ UNIT_TEST(CanvasLayout, Rectangle) {
     a.setMinSize({10, 20});
     LeafBox b;
     b.setMinSize({30, 5});
+    LeafBox c;
+    c.setMinSize({10, 7});
     canvas.addChild(&a, Recti(11, 12, 50, 10));
     canvas.addChild(&b, Pointi(40, 50));
+    canvas.addChild(&c, Recti(60, 70, 80, 0));
 
     canvas.layout(Recti(0, 0, 205, 106));
     EXPECT_EQ(a.geometry(), Recti(16, 18, 50, 20));
     EXPECT_EQ(b.geometry(), Recti(45, 56, 30, 5));
+    EXPECT_EQ(c.geometry(), Recti(65, 76, 80, 7));
 }
 
 UNIT_TEST(CanvasLayout, RemoveChild) {

@@ -40,7 +40,7 @@ void InventoryGrid::paint() {
     if (!_entries)
         return;
 
-    bool markUnidentified = _look == INVENTORY_GRID_NEXT_TO_CHEST || engine->config->gameplay.ShowUndentifiedItem.value();
+    bool markUnidentified = _look == INVENTORY_GRID_ALL_MARKED || engine->config->gameplay.ShowUndentifiedItem.value();
     for (InventoryEntry entry : _entries()) {
         std::shared_ptr<GraphicsImage> texture = assets->getIcon(entry->GetIconName());
         Pointi position = origin + entry.geometry().topLeft() * 32 + Pointi(itemOffset(texture->width()), itemOffset(texture->height()));

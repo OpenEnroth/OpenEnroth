@@ -127,7 +127,6 @@ void GUIWindow_Spellbook::openSpellbook() {
     MagicSchool chapter = player.lastOpenedSpellbookPage;
     view().setBackground(ui_spellbook_school_backgrounds[chapter]);
 
-    // The spells win where their icons overlap the tabs.
     static constexpr IndexedArray<Pointi, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> buttonPositions = {
         {MAGIC_SCHOOL_FIRE,     {391, 2}},
         {MAGIC_SCHOOL_AIR,      {391, 38}},
@@ -149,8 +148,7 @@ void GUIWindow_Spellbook::openSpellbook() {
         button.setSize({50, 36});
         button.setImage(ui_spellbook_school_tabs[school][0], closedTabPositions[school] - buttonPositions[school]);
         button.setCheckedImage(ui_spellbook_school_tabs[school][1], openTabPositions[school] - buttonPositions[school]);
-        view().addChild(&button, buttonPositions[school]);
-        addWidgetButton(&button);
+        view().addChild(&button, buttonPositions[school]); // Before the spells, which win where they overlap the tabs.
     }
 
     for (SpellId spell : spellsForMagicSchool(chapter)) {
@@ -176,6 +174,8 @@ void GUIWindow_Spellbook::openSpellbook() {
     addWidgetButton(&_nextPage);
     setKeyboardControlGroup(_spells.size(), true, 0, 0);
 
+    for (const std::unique_ptr<Button> &school : _schools)
+        addWidgetButton(school.get());
     addWidgetButton(&_quickSpell);
     addWidgetButton(&_close);
 }

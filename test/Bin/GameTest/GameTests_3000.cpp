@@ -13,6 +13,7 @@
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Data/AwardEnumFunctions.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -20,11 +21,10 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
-#include "Engine/Data/AwardEnumFunctions.h"
-#include "Engine/Tables/AwardTable.h"
-#include "Engine/Tables/ChestTable.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/ResourceManager.h"
+#include "Engine/Tables/AwardTable.h"
+#include "Engine/Tables/ChestTable.h"
 #include "Engine/Objects/SpriteObject.h"
 
 #include "Application/GameConfig.h"
@@ -35,6 +35,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
+#include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIHouses.h"
 
 #include "Utility/ScopeGuard.h"
@@ -618,19 +619,19 @@ GAME_TEST(Prs, Pr3087l) {
     // the action under it should keep its key.
     game.startNewGame();
     test.startTaping();
+    auto jumpTape = tapes.config(engine->config->keybindings.Jump);
     auto combatTape = tapes.config(engine->config->keybindings.Combat);
-    auto castReadyTape = tapes.config(engine->config->keybindings.CastReady);
     auto leftTape = tapes.config(engine->config->keybindings.Left);
     auto keyCell = [](int row) { return Recti(123, 142 + 21 * row, 110, 19); }; // The art's key cells, first column.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The menu handles a click after the frame it's in.
+    game.tick(2); // The menu handles a click after the frame it's in, here and for every click below.
     game.pressGuiButton("GameOptions_KeyBindings");
     game.tick(2);
 
-    Recti combat = keyCell(6);
-    game.pressAndReleaseButton(BUTTON_LEFT, combat.center().x, combat.y + combat.h - 1); // The cell's bottom row.
+    Recti jump = keyCell(5); // Combat is under it.
+    game.pressAndReleaseButton(BUTTON_LEFT, jump.center().x, jump.y + jump.h - 1); // The cell's bottom row.
     game.tick(2);
     game.pressAndReleaseKey(PlatformKey::KEY_J);
     game.tick();
@@ -642,8 +643,8 @@ GAME_TEST(Prs, Pr3087l) {
     game.pressGuiButton("KeyBinding_Return");
     game.tick(2);
 
-    EXPECT_EQ(combatTape, tape(PlatformKey::KEY_RETURN, PlatformKey::KEY_J));
-    EXPECT_EQ(castReadyTape, tape(PlatformKey::KEY_S));
+    EXPECT_EQ(jumpTape, tape(PlatformKey::KEY_X, PlatformKey::KEY_J));
+    EXPECT_EQ(combatTape, tape(PlatformKey::KEY_RETURN));
     EXPECT_EQ(leftTape, tape(PlatformKey::KEY_LEFT, PlatformKey::KEY_K));
 }
 
@@ -688,17 +689,89 @@ GAME_TEST(Prs, Pr3087n) {
             texts.push_back(text);
         }
     }
+    ASSERT_EQ(texts.size(), 13);
     auto textTape = tapes.allGUIWindowsText();
     game.goToInventory(0);
     game.pressGuiButton("CharacterScreen_Awards");
     game.tick();
+    EXPECT_FALSE(std::ranges::all_of(texts, [&](const std::string &text) { return textTape.back().contains(text); }));
     Recti track = game.guiButtonRect("CharacterScreen_AwardsScroll");
     game.pressAndReleaseButton(BUTTON_LEFT, track.center().x, track.y + track.h - 3); // The end, above the down arrow.
     game.tick();
 
-    ASSERT_EQ(texts.size(), 13);
     for (const std::string &text : texts)
         EXPECT_CONTAINS(textTape.flatten(), text);
+}
+
+GAME_TEST(Prs, Pr3087o) {
+    // Right-clicking the stats page's header should describe the character's class over the name, and the skill points
+    // over their count.
+    game.startNewGame();
+    test.startTaping();
+    auto textTape = tapes.allGUIWindowsText();
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    for (Pointi point : {Pointi(60, 26), Pointi(440, 26)}) { // The name, then the skill points at the right end.
+        game.pressButton(BUTTON_RIGHT, point);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, point);
+        game.tick();
+    }
+
+    std::vector<std::string> texts = textTape.flatten();
+    auto firstSkillPoints = std::ranges::find(texts, localization->skillPointsDescription());
+    auto firstClass = std::ranges::find(texts, localization->classDescription(pParty->pCharacters[0].classType));
+    ASSERT_NE(firstClass, texts.end());
+    ASSERT_NE(firstSkillPoints, texts.end());
+    EXPECT_LT(firstClass, firstSkillPoints);
+    EXPECT_EQ(std::ranges::find(firstSkillPoints, texts.end(), localization->classDescription(pParty->pCharacters[0].classType)), texts.end());
+}
+
+GAME_TEST(Prs, Pr3087p) {
+    // The arrow keys should go through the spells of the spellbook's page, not through its tabs.
+    game.startNewGame();
+    test.startTaping();
+    auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+    auto selectedTape = tapes.custom([] { return spellbookSelectedSpell; });
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_SPELL_BOOK);
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.tick();
+
+    EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE));
+    EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_TORCH_LIGHT));
+}
+
+GAME_TEST(Issues, Issue3130) {
+    // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
+    game.startNewGame();
+    Chest &chest = vChests[6];
+    chest.chestTypeId = 2; // MM7 ships only type 0 chests, MM6 has type 2 ones.
+    chest.inventory.clear();
+    Item cureWounds(ITEM_POTION_CURE_WOUNDS);
+    cureWounds.SetIdentified();
+    Item magic(ITEM_POTION_MAGIC);
+    magic.SetIdentified();
+    chest.inventory.add(Pointi(0, 0), cureWounds);
+    chest.inventory.add(Pointi(1, 0), magic);
+    pParty->pos = Vec3f(8600, 5200, 1); // Next to the chest.
+    game.tick();
+    test.startTaping();
+    auto textTape = tapes.allGUIWindowsText();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+
+    Pointi potion = chestTable[2].inventoryOffset + Pointi(32 + 16, 16); // The middle of the magic potion's cell.
+    game.pressButton(BUTTON_RIGHT, potion);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, potion);
+    EXPECT_CONTAINS(textTape.flatten(), "Magic Potion");
+    EXPECT_MISSES(textTape.flatten(), "Cure Wounds");
 }
 
 GAME_TEST(Issues, Issue3157a) {

@@ -12,9 +12,9 @@
  */
 enum class InventoryGridLook {
     INVENTORY_GRID_PLAIN,           // The items' images as they are, like in a chest.
-    INVENTORY_GRID_CHARACTER,       // Enchantments animated, broken items red, and unidentified ones green when the
+    INVENTORY_GRID_MARKED,          // Enchantments animated, broken items red, and unidentified ones green when the
                                     // game's settings ask for it, like on the inventory page.
-    INVENTORY_GRID_NEXT_TO_CHEST,   // Like on the inventory page, with unidentified items always green.
+    INVENTORY_GRID_ALL_MARKED,      // Marked, with unidentified items always green, like next to a chest or a shop.
 };
 using enum InventoryGridLook;
 

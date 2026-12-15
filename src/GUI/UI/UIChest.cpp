@@ -50,7 +50,7 @@ void GUIWindow_Chest::Update() {
     if (inventory) {
         _items.setInventory(&pParty->activeCharacter().inventory);
         _items.setGridOrigin({6, 9});
-        _items.setLook(INVENTORY_GRID_NEXT_TO_CHEST);
+        _items.setLook(INVENTORY_GRID_ALL_MARKED);
     } else {
         _items.setInventory(&vChests[_chestId].inventory);
         _items.setGridOrigin(chestTable[vChests[_chestId].chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft());

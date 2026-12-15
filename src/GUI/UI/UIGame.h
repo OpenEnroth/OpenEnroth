@@ -109,9 +109,6 @@ class GUIWindow_GameVideoOptions : public GameScreenOverlay {
     Button _bloodSplats;
     Button _coloredLights;
     Button _tinting;
-    Picture _bloodSplatsOn;
-    Picture _coloredLightsOn;
-    Picture _tintingOn;
     Picture _gammaPreview;
     Label _gammaText;
 };

@@ -31,8 +31,8 @@ class CanvasLayout : public LayoutBox {
 
     /**
      * @param child                     Box to add. Must have no parent.
-     * @param rect                      Rectangle the child fills, inside the margins of this layout. A child that needs
-     *                                  more, or a rectangle with no width or height, gets the child's minimum size.
+     * @param rect                      Rectangle the child fills, inside the margins of this layout. In each
+     *                                  direction the child gets the larger of the rectangle's size and its minimum.
      */
     void addChild(LayoutBox *child, const Recti &rect);
 

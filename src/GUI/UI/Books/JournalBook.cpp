@@ -58,12 +58,6 @@ GUIWindow_JournalBook::GUIWindow_JournalBook() :
     showPage();
 }
 
-/**
- * @param font                          Font of the page.
- * @param text                          Wrapped text from the page's first line to the end of the entry.
- * @param pageHeight                    Height of the page.
- * @return                              The lines of the text that end above the bottom of the page.
- */
 static std::string pageLines(GUIFont *font, const std::string &text, int pageHeight) {
     int lineHeight = font->GetHeight() - 3;
     int y = 0;

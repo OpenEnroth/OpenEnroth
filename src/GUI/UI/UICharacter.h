@@ -120,7 +120,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     std::vector<AwardId> _achievedAwardsList;
     int _skillsCharacterId = -1; // Whose skill rows are made, or -1.
 
-    Button _around; // Takes them around the page, like vanilla's button over the top left of the screen did.
+    Button _around; // Takes the clicks around the page, like vanilla's button over the top left of the screen did.
     Button _statsTab;
     Button _skillsTab;
     Button _inventoryTab;

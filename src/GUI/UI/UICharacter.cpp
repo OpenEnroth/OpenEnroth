@@ -539,7 +539,6 @@ std::shared_ptr<GraphicsImage> ui_character_inventory_magnification_glass;
 std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
 std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background;
 
-
 std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
 static constexpr Recti PAGE_HEADER_BOX(12, 9, 436, 18);
@@ -555,7 +554,6 @@ static constexpr Recti AWARDS_BOX(11, 39, 410, 263);
 static constexpr int TEXT_INSET = 6; // From the left and right edges of a box to its text.
 static constexpr int COMBAT_SPACING = 16; // Between the combat names and their values.
 static constexpr int AWARD_SPACING = 8; // Between two awards.
-
 
 static void setUpLabel(Label &label, GUIFont *font, LabelAlignment alignment, Sizei size) {
     label.setFont(font);
@@ -587,7 +585,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     _inventory.setMessage(UIMSG_InventoryLeftClick);
     _inventory.setSize({460, 344});
     _inventory.setGridOrigin({6, 9});
-    _inventory.setLook(INVENTORY_GRID_CHARACTER);
+    _inventory.setLook(INVENTORY_GRID_MARKED);
     view().addChild(&_inventory, {0, 0});
 
     struct Tab {
@@ -1401,7 +1399,7 @@ void GUIWindow_CharacterRecord::createSkillRows() {
             row.button = std::make_unique<Button>();
             row.name = std::make_unique<Label>();
             row.level = std::make_unique<Label>();
-            Sizei size(box.w - 2 * TEXT_INSET, pitch);
+            Sizei size(box.w - 2 * TEXT_INSET, pitch - 1); // The hit area, a unit taller, ends at the next row.
             row.button->setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
             row.button->setMessage(UIMSG_SkillUp, std::to_underlying(skill));
             row.button->setHintFunction([skill] { return skillUpHint(skill); });
@@ -1510,7 +1508,9 @@ int GUIWindow_CharacterRecord::statAt(Pointi point) const {
     }
     if (find(_levelGrid, _level) || find(_combatGrid, _combat) || find(_resistancesGrid, _resistances))
         return index;
-    if (_statsSkillPoints.rect().contains(point))
+    Recti skillPoints = _statsSkillPoints.rect(); // The label spans the header, its text is right-aligned in it.
+    int textWidth = assets->pFontArrus->GetLineWidth(_statsSkillPoints.text());
+    if (Recti(skillPoints.x + skillPoints.w - textWidth, skillPoints.y, textWidth, skillPoints.h).contains(point))
         return index;
     return -1;
 }
@@ -2080,6 +2080,5 @@ void OnPaperdollLeftClick() {
         }
     }
 }
-
 
 bool ringscreenactive() { return bRingsShownInCharScreen; }

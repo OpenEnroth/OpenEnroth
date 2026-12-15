@@ -91,7 +91,6 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     view().addChild(&_sky, {8, 18});
     view().addChild(&_hourglass, {259, 151});
 
-    // Each wait button wins the row it shares with the one under it, so they are added from the bottom up.
     GUIFont *font = assets->pFontCreate.get();
     struct ButtonSpec {
         Button *button;
@@ -103,7 +102,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         std::shared_ptr<GraphicsImage> pressed;
         std::string_view text;
     };
-    for (const ButtonSpec &spec : {
+    for (const ButtonSpec &spec : { // The waits go bottom up, each wins the row it shares with the one under it.
              ButtonSpec{&_exit, "Rest_Exit", {272, 289}, {154, 37}, UIMSG_Escape, INPUT_ACTION_INVALID, rest_ui_btn_exit,
                         localization->str(LSTR_EXIT_REST)},
              ButtonSpec{&_restAndHeal, "Rest_RestAndHeal", {16, 146}, {225, 37}, UIMSG_Rest8Hour, INPUT_ACTION_REST_HEAL, nullptr, {}},

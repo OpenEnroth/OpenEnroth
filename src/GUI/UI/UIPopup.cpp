@@ -67,7 +67,6 @@ bool rightClickItemActionPerformed = false;
 bool identifyOrRepairReactionPlayed = false;
 bool monsterIdReactionPlayed = false;
 
-
 std::array<int16_t, 4> RightClickPortraitXmin = {{20, 131, 242, 357}};
 std::array<int16_t, 4> RightClickPortraitXmax = {{83, 198, 312, 423}};
 
@@ -816,7 +815,6 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
     }
     pTextHeight += 2 * lineAdvance;
 
-
     // TODO(captainurist): Display ranged attack as "Ranged attack". This currently doesn't fit in the table, we used to
     //                     just do attackStr + " R" but that's cryptic. Redo properly with dynamic alignment.
 
@@ -1075,6 +1073,8 @@ void CharacterUI_StatsTab_ShowHint() {
     std::string pDayWord;   // eax@20
 
     pStringNum = characterRecord()->statAt(mouse->position());
+    if (pStringNum < 0)
+        pStringNum = 26; // Anywhere off the stats shows the class description.
 
     switch (pStringNum) {
         case 0:  // Attributes
@@ -1421,7 +1421,6 @@ void ShowPopupShopSkills() {
         }
     }
 }
-
 
 //----- (004B1A2D) --------------------------------------------------------
 void ShowPopupShopItem() {
@@ -2011,10 +2010,11 @@ void Inventory_ItemPopupAndAlchemy() {
         std::string hint_reference = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS));
 
         Recti frameRect(0, 40, 384, 180);
-        if (pX <= 320) {
-            frameRect.x = pX + 30;
+        int mouseX = mouse->position().x;
+        if (mouseX <= 320) {
+            frameRect.x = mouseX + 30;
         } else {
-            frameRect.x = pX - 414;
+            frameRect.x = mouseX - 414;
         }
         GUIWindow::DrawMessageBox(frameRect, hint_reference);
         return;

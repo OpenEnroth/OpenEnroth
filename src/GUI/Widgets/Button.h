@@ -124,7 +124,6 @@ class Button : public Widget {
         _checkedOffset = offset;
     }
 
-
     void setChecked(bool checked) {
         _checked = checked;
     }

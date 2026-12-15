@@ -113,8 +113,9 @@ class Renderer {
     void FillRect(const Recti &rect, Color color);
 
     /**
-     * Draws a part of an image smoothly scaled into a rectangle of the window, for a painting fitted to the
-     * interface's area at whatever factor fits, or a part of one. Unlike the other 2D calls this one takes window pixels and is drawn right away.
+     * Draws a part of an image smoothly scaled into a rectangle of the window and blended by the image's alpha, for
+     * a painting or a part of one at whatever factor fits. Unlike the other 2D calls this one takes window pixels and
+     * is drawn right away.
      *
      * @param image                     Image to draw.
      * @param pixelRect                 Rectangle in window pixels.

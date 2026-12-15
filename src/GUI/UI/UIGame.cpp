@@ -303,18 +303,18 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
     setUpMenuButton(&_return, "KeyBinding_Return", UIMSG_Escape, 0, INPUT_ACTION_INVALID, "");
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
-    setUpMenuButton(&_page1, "", UIMSG_SelectKeyPage1, 0, INPUT_ACTION_INVALID, "");
-    _page1.setSize({108, 20});
-    view().addChild(&_page1, {11, 294});
     setUpMenuButton(&_page2, "", UIMSG_SelectKeyPage2, 0, INPUT_ACTION_INVALID, "");
     _page2.setSize({108, 20});
     view().addChild(&_page2, {119, 294});
-    setUpMenuButton(&_default, "KeyBinding_Default", UIMSG_ResetKeyMapping, 0, INPUT_ACTION_INVALID, "");
-    _default.setSize({108, 20});
-    view().addChild(&_default, {119, 316});
+    setUpMenuButton(&_page1, "", UIMSG_SelectKeyPage1, 0, INPUT_ACTION_INVALID, "");
+    _page1.setSize({108, 20});
+    view().addChild(&_page1, {11, 294}); // Wins the column it shares with the second page's button.
     setUpMenuButton(&_options, "", UIMSG_Game_OpenOptionsDialog, 0, INPUT_ACTION_INVALID, "");
     _options.setSize({108, 20});
     view().addChild(&_options, {11, 316});
+    setUpMenuButton(&_default, "KeyBinding_Default", UIMSG_ResetKeyMapping, 0, INPUT_ACTION_INVALID, "");
+    _default.setSize({108, 20});
+    view().addChild(&_default, {119, 316}); // Wins the column it shares with the options button.
     for (Button *button : {&_return, &_page1, &_page2, &_default, &_options})
         addWidgetButton(button);
 
@@ -325,7 +325,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
         int row = i % ROWS;
         Pointi actionCell(11 + 223 * column, 134 + 21 * row);
         Pointi keyCell(115 + 223 * column, 134 + 21 * row);
-        setUpMenuButton(&_keys[i], fmt::format("KeyBinding_Key{}", i), UIMSG_ChangeKeyButton, i, INPUT_ACTION_INVALID, "");
+        setUpMenuButton(&_keys[i], "", UIMSG_ChangeKeyButton, i, INPUT_ACTION_INVALID, "");
         _keys[i].setSize({110, 19});
         view().addChild(&_keys[i], keyCell);
         addWidgetButton(&_keys[i]);
@@ -431,20 +431,19 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     _gammaRight.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
     view().addChild(&_gammaRight, {205, 153});
 
-    // The pictures of the effects that are on sit a unit inside their buttons.
     struct Toggle {
         Button *button;
-        Picture *picture;
+        const std::shared_ptr<GraphicsImage> &image;
         UIMessageType message;
         int y;
     };
-    for (const Toggle &toggle : {Toggle{&_bloodSplats, &_bloodSplatsOn, UIMSG_ToggleBloodsplats, 272},
-                                 Toggle{&_coloredLights, &_coloredLightsOn, UIMSG_ToggleColoredLights, 294},
-                                 Toggle{&_tinting, &_tintingOn, UIMSG_ToggleTint, 316}}) {
+    for (const Toggle &toggle : {Toggle{&_bloodSplats, game_ui_menu_options_video_bloodsplats, UIMSG_ToggleBloodsplats, 272},
+                                 Toggle{&_coloredLights, game_ui_menu_options_video_coloredlights, UIMSG_ToggleColoredLights, 294},
+                                 Toggle{&_tinting, game_ui_menu_options_video_tinting, UIMSG_ToggleTint, 316}}) {
         setUpMenuButton(toggle.button, "", toggle.message, 0, INPUT_ACTION_INVALID, "");
         toggle.button->setSize({214, 18});
+        toggle.button->setCheckedImage(toggle.image, {1, 1}); // The art of an effect that's on sits a unit inside.
         view().addChild(toggle.button, {11, toggle.y});
-        view().addChild(toggle.picture, {12, toggle.y + 1});
     }
 
     for (Button *button : std::initializer_list<Button *>{&_return, &_gammaLeft, &_gamma, &_gammaRight, &_bloodSplats,
@@ -474,9 +473,9 @@ void GUIWindow_GameVideoOptions::Update() {
     _gamma.setStep(gammaLevel);
     _gammaPreview.setImage(gamma_preview_image);
 
-    _bloodSplatsOn.setImage(engine->config->graphics.BloodSplats.value() ? game_ui_menu_options_video_bloodsplats : nullptr);
-    _coloredLightsOn.setImage(engine->config->graphics.ColoredLights.value() ? game_ui_menu_options_video_coloredlights : nullptr);
-    _tintingOn.setImage(engine->config->graphics.Tinting.value() ? game_ui_menu_options_video_tinting : nullptr);
+    _bloodSplats.setChecked(engine->config->graphics.BloodSplats.value());
+    _coloredLights.setChecked(engine->config->graphics.ColoredLights.value());
+    _tinting.setChecked(engine->config->graphics.Tinting.value());
 
     GameScreenOverlay::Update();
 }
@@ -514,6 +513,7 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
     for (int i = 0; i < 3; i++) {
         setUpMenuButton(&_turnSpeeds[i], "", UIMSG_SetTurnSpeed, turnSpeeds[i], INPUT_ACTION_INVALID, "");
         _turnSpeeds[i].setSize(options_menu_skin.uTextureID_TurnSpeed[2 - i]->size());
+        _turnSpeeds[i].setCheckedImage(options_menu_skin.uTextureID_TurnSpeed[2 - i]);
         view().addChild(&_turnSpeeds[i], {turnSpeedX[i], 262});
     }
 
@@ -530,6 +530,7 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
                                  Toggle{&_flipOnExit, "GameOptions_FlipOnExit", options_menu_skin.uTextureID_FlipOnExit, UIMSG_ToggleFlipOnExit, {120, 317}}}) {
         setUpMenuButton(toggle.button, toggle.id, toggle.message, 0, INPUT_ACTION_INVALID, "");
         toggle.button->setSize(toggle.image->size());
+        toggle.button->setCheckedImage(toggle.image);
         view().addChild(toggle.button, toggle.position);
     }
 
@@ -584,12 +585,12 @@ void GUIWindow_GameOptions::Update() {
     int turnSpeed = engine->config->settings.TurnSpeed.value();
     int selectedTurnSpeed = turnSpeed == 128 ? 0 : turnSpeed == 64 ? 1 : 2;
     for (int i = 0; i < 3; i++)
-        _turnSpeeds[i].setImage(i == selectedTurnSpeed ? options_menu_skin.uTextureID_TurnSpeed[2 - i] : nullptr);
+        _turnSpeeds[i].setChecked(i == selectedTurnSpeed);
 
-    _walkSound.setImage(engine->config->settings.WalkSound.value() ? options_menu_skin.uTextureID_WalkSound : nullptr);
-    _showDamage.setImage(engine->config->settings.ShowHits.value() ? options_menu_skin.uTextureID_ShowDamage : nullptr);
-    _flipOnExit.setImage(engine->config->settings.FlipOnExit.value() ? options_menu_skin.uTextureID_FlipOnExit : nullptr);
-    _alwaysRun.setImage(engine->config->settings.AlwaysRun.value() ? options_menu_skin.uTextureID_AlwaysRun : nullptr);
+    _walkSound.setChecked(engine->config->settings.WalkSound.value());
+    _showDamage.setChecked(engine->config->settings.ShowHits.value());
+    _flipOnExit.setChecked(engine->config->settings.FlipOnExit.value());
+    _alwaysRun.setChecked(engine->config->settings.AlwaysRun.value());
 
     for (auto [control, level] : {std::pair{&_sound, engine->config->settings.SoundLevel.value()},
                                   std::pair{&_music, engine->config->settings.MusicLevel.value()},

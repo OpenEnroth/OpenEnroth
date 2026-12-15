@@ -2266,7 +2266,6 @@ void OpenGLRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRe
 
     paintingshader.use();
     glUniform1i(paintingshader.uniformLocation("source"), 0);
-    glUniform2i(paintingshader.uniformLocation("sourceSize"), image->width(), image->height());
     glUniform4f(paintingshader.uniformLocation("rect"), pixelRect.x, bottom, pixelRect.w, pixelRect.h);
     glUniform4f(paintingshader.uniformLocation("sourceRect"), sourceRect.x, sourceRect.y, sourceRect.w, sourceRect.h);
     glActiveTexture(GL_TEXTURE0);
@@ -2275,6 +2274,7 @@ void OpenGLRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRe
     paintingshader.unuse();
 
     glBindTexture(GL_TEXTURE_2D, 0);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_SCISSOR_TEST);
     glViewport(0, 0, outputPresent.w, outputPresent.h);
 }

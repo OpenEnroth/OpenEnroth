@@ -94,8 +94,8 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
         _available[i].setText(std::string(localization->str(LSTR_AVAILABLE)));
         view().addChild(&_names[i], preview);
         view().addChild(&_times[i], preview + Pointi(0, 68 + 4));
-        int availableHeight = assets->pFontBookLloyds->CalcTextHeight(localization->str(LSTR_AVAILABLE), 92, 0);
-        view().addChild(&_available[i], preview + Pointi(0, 68 / 2 - availableHeight / 2));
+        _available[i].setFixedHeight(68);
+        view().addChild(&_available[i], preview);
 
         Button &slot = _slots[i];
         slot.setId(fmt::format("LloydsBook_Slot{}", i));
@@ -137,7 +137,7 @@ void GUIWindow_LloydsBook::Update() {
         Pointi preview = Pointi(lloydsBeaconsPreviewXs[beaconId], lloydsBeaconsPreviewYs[beaconId]) - LEGACY_VIEWPORT.topLeft();
         _previews[beaconId].setImage(beacon.image);
         _names[beaconId].setText(pMapTable->pInfos[beacon.mapId].name);
-        int nameHeight = assets->pFontBookLloyds->CalcTextHeight(pMapTable->pInfos[beacon.mapId].name, 92, 0);
+        int nameHeight = assets->pFontBookLloyds->CalcTextHeight(pMapTable->pInfos[beacon.mapId].name, 92, 0); // Vanilla's measure.
         view().moveChild(&_names[beaconId], preview - Pointi(0, 6 + nameHeight));
 
         CivilDuration d = (beacon.uBeaconTime - pParty->GetPlayingTime()).toCivilDuration();

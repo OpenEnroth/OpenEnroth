@@ -171,7 +171,6 @@ class Widget {
      */
     void setLayoutBox(LayoutBox *layoutBox);
 
- protected:
     /**
      * Takes the widget out of its panel. A widget whose layout box is a member calls this in its destructor, while the
      * box is still there.
