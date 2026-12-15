@@ -1,10 +1,10 @@
 #pragma once
 
 #include <memory>
-#include <string_view>
 
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
 
 #include "Core/Time/Time.h"
@@ -32,24 +32,8 @@ class GUIWindow_Rest : public GameScreenOverlay {
      */
     void waitButtonPressed(UIMessageType message);
 
-    /**
-     * Shows the pressed exit button for a frame, and closes the screen after it.
-     */
-    void exitButtonPressed();
-
- private:
-    /**
-     * Draws a button's label centered in a rectangle.
-     *
-     * @param rect                      Rectangle in vanilla coordinates.
-     * @param text                      Label.
-     * @param pressed                   Whether the button is drawn pressed, which shows the label in white.
-     */
-    void drawLabel(const Recti &rect, std::string_view text, bool pressed);
-
  private:
     Duration hourglassLoopTimer;
-    UIMessageType _pendingMessage = UIMSG_0; // Posted once the pressed button is drawn.
     Picture _sky;
     Picture _hourglass;
     Button _restAndHeal;
@@ -57,6 +41,16 @@ class GUIWindow_Rest : public GameScreenOverlay {
     Button _wait1Hour;
     Button _wait5Minutes;
     Button _exit;
+    Label _restAndHealLabel;
+    Label _foodLabel;
+    Label _waitWithoutHealingLabel;
+    Label _timeLabel;
+    Label _dayLabel;
+    Label _monthLabel;
+    Label _yearLabel;
+    Label _dayValue;
+    Label _monthValue;
+    Label _yearValue;
 };
 
 /**

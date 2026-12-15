@@ -1,14 +1,16 @@
 #include "Button.h"
 
+#include <string>
 #include <utility>
 
 #include "Engine/Engine.h"
+#include "Engine/EngineCallObserver.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
+#include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 
-#include "Io/Mouse.h"
 
 Button::Button() = default;
 
@@ -37,8 +39,24 @@ void Button::setPressedImage(std::shared_ptr<GraphicsImage> image, Pointi offset
         setSize(_pressedImage->size());
 }
 
+void Button::setText(std::string text, GUIFont *font) {
+    _text = std::move(text);
+    _font = font;
+}
+
+void Button::setTextColors(Color color, Color shadowColor, Color pressedColor, Color pressedShadowColor) {
+    _textColor = color;
+    _textShadowColor = shadowColor;
+    _pressedTextColor = pressedColor;
+    _pressedTextShadowColor = pressedShadowColor;
+}
+
 bool Button::isHovered() const {
-    return isVisible() && hitRect().contains(mouse->position());
+    return _hovered && isVisible();
+}
+
+void Button::hoverEvent(bool hovered) {
+    _hovered = hovered;
 }
 
 Recti Button::hitRect() const {
@@ -49,19 +67,49 @@ Recti Button::hitRect() const {
 }
 
 void Button::press(bool isDoubleClick) {
-    engine->_messageQueue->addMessageCurrentFrame(_message, _param, isDoubleClick);
-    _showPressed = true;
+    switch (_pressMode) {
+    case BUTTON_PRESS_IMMEDIATE:
+        engine->_messageQueue->addMessageCurrentFrame(_message, _param, isDoubleClick);
+        showPressed();
+        break;
+    case BUTTON_PRESS_IF_ACCEPTED:
+        engine->_messageQueue->addMessageCurrentFrame(_message, _param, isDoubleClick);
+        break;
+    case BUTTON_PRESS_AFTER_SHOWN:
+        _postAfterPaint = true;
+        _doubleClickAfterPaint = isDoubleClick;
+        showPressed();
+        break;
+    }
 }
 
 void Button::paint() {
     Pointi position = rect().topLeft();
+    bool pressed = isShowingPressed();
     if (_image)
         render->DrawQuad2D(_image, position);
+    if (_checkedImage && _checked)
+        render->DrawQuad2D(_checkedImage, position);
     if (_hoverImage && (_selected || isHovered()))
         render->DrawQuad2D(_hoverImage, position);
-    if (_pressedImage && _showPressed)
+    if (_pressedImage && pressed)
         render->DrawQuad2D(_pressedImage, position + _pressedOffset);
-    _showPressed = false;
+
+    if (!_text.empty() && _font) {
+        Recti area = hitRect();
+        Pointi textPosition(area.x + (area.w - _font->GetLineWidth(_text)) / 2, area.y + (area.h - _font->GetHeight()) / 2);
+        if (engine->callObserver)
+            engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, _text);
+        _font->drawLine(_text, textPosition, pressed ? _pressedTextColor : _textColor, pressed ? _pressedTextColor : _textColor,
+                        pressed ? _pressedTextShadowColor : _textShadowColor);
+    }
+
+    if (_pressedFramesLeft > 0)
+        _pressedFramesLeft--;
+    if (_postAfterPaint) {
+        _postAfterPaint = false;
+        engine->_messageQueue->addMessageCurrentFrame(_message, _param, _doubleClickAfterPaint);
+    }
 }
 
 bool Button::mousePressEvent(const WidgetMouseEvent &event) {

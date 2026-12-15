@@ -118,8 +118,8 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     if (inGame) {
         _dialog.setBackground(assets->getIcon("loadsave"));
         _title.setImage(assets->getIcon(save ? "save_up" : "load_up"));
-        _saveLoadArt.setImage(assets->getIcon(save ? "LS_saveU" : "LS_loadU"));
-        _cancelArt.setImage(assets->getIcon("x_u"));
+        _saveLoad.setImage(assets->getIcon(save ? "LS_saveU" : "LS_loadU"));
+        _cancel.setImage(assets->getIcon("x_u"));
         view().setSize(_dialog.background()->size());
         view().addChild(&_dialog, {0, 0});
     } else {
@@ -135,8 +135,6 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
         _mainMenuGui->addWidget(&_mainMenuFrame);
     }
     _dialog.addChild(&_title, {10, 131});
-    _dialog.addChild(&_saveLoadArt, {233, 294});
-    _dialog.addChild(&_cancelArt, {343, 294});
 
     for (int i = 0; i < 7; i++) {
         Button &button = _slotButtons[i];
@@ -153,15 +151,15 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     }
 
     _saveLoad.setId(fmt::format("{}_{}", prefix, save ? "Save" : "Load"));
-    _saveLoad.setMessage(UIMSG_SaveLoadBtn);
-    _saveLoad.setSize({105, 40});
+    _saveLoad.setMessage(save ? UIMSG_SaveGame : UIMSG_LoadGame);
+    _saveLoad.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     _saveLoad.setPressedImage(assets->getIcon(save ? "LS_saveD" : "LS_loadD"));
     _dialog.addChild(&_saveLoad, {233, 294});
     _cancel.setId(fmt::format("{}_Cancel", prefix));
     _cancel.setMessage(UIMSG_Cancel);
-    _cancel.setSize({105, 40});
+    _cancel.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     _cancel.setPressedImage(assets->getIcon("x_d"));
-    _dialog.addChild(&_cancel, {342, 294});
+    _dialog.addChild(&_cancel, {343, 294});
     _up.setMessage(UIMSG_ArrowUp);
     _up.setSize({17, 17});
     _up.setPressedImage(assets->getIcon("ar_up_dn"));
@@ -173,8 +171,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _scrollBar.setId(fmt::format("{}_Scroll", prefix));
     _scrollBar.setMessage(UIMSG_SaveLoadScroll);
     _scrollBar.setSize({17, 107});
-    _scrollBar.setOrientation(SLIDER_VERTICAL);
-    _scrollBar.setKnob(assets->getIcon("con_x"), {1, 1});
+    _scrollBar.setKnob(assets->getIcon("con_x"), {1, 1}, 89);
     _dialog.addChild(&_scrollBar, {207, 208});
 
     for (Button &button : _slotButtons)
@@ -222,14 +219,6 @@ void GUIWindow_SaveLoad::showReading() {
     _reading.setText("");
 }
 
-void GUIWindow_SaveLoad::saveLoadButtonPressed() {
-    _pendingMessage = current_screen_type == SCREEN_SAVEGAME ? UIMSG_SaveGame : UIMSG_LoadGame;
-}
-
-void GUIWindow_SaveLoad::cancelButtonPressed() {
-    _pendingMessage = UIMSG_Escape;
-}
-
 void GUIWindow_SaveLoad::upArrowPressed() {
     _scrollPosition = std::max(0, _scrollPosition - 1);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -241,13 +230,10 @@ void GUIWindow_SaveLoad::downArrowPressed() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
-void GUIWindow_SaveLoad::scrollTo(int offset) {
-    int slotCount = std::ssize(_slots);
-    if (slotCount < 7)
+void GUIWindow_SaveLoad::scrollTo(int position) {
+    if (std::ssize(_slots) < 7)
         return; // Too few saves to scroll yet.
-    float fmy = static_cast<float>(offset) / 107.0f; // The height of the scroll bar.
-    int newPosition = std::round((slotCount - 7) * fmy);
-    _scrollPosition = std::clamp(newPosition, 0, slotCount - 7);
+    _scrollPosition = std::clamp(position, 0, static_cast<int>(std::ssize(_slots)) - 7);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
@@ -267,13 +253,8 @@ void GUIWindow_SaveLoad::updateWidgets() {
     }
 
     int slotCount = std::ssize(_slots);
-    int stopPos = 0;
-    if (slotCount > 7) {
-        stopPos = (float(_scrollPosition) / (slotCount - 7)) * 89.0f;
-        if (_scrollPosition > slotCount - 7)
-            stopPos = 89;
-    }
-    _scrollBar.setStep(stopPos);
+    _scrollBar.setMaximum(std::max(0, slotCount - 7));
+    _scrollBar.setValue(_scrollPosition);
 
     for (int row = 0; row < 7; row++) {
         Label &name = _slotNames[row];
@@ -314,9 +295,6 @@ void GUIWindow_SaveLoad::Update() {
     } else {
         GameScreenOverlay::Update();
     }
-
-    if (_pendingMessage != UIMSG_0)
-        engine->_messageQueue->addMessageCurrentFrame(std::exchange(_pendingMessage, UIMSG_0), 0, 0);
 }
 
 GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {

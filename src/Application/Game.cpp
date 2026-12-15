@@ -994,9 +994,6 @@ void Game::processQueuedMessages() {
                 if (!(pTurnEngine->flags & TE_HAVE_PENDING_ACTIONS))
                     Character::_42ECB5_CharacterAttacksActor();
                 continue;
-            case UIMSG_ExitRest:
-                restMenu()->exitButtonPressed();
-                continue;
             case UIMSG_Wait5Minutes:
                 if (currentRestType == REST_HEAL) {
                     engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);

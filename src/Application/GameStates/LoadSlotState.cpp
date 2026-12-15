@@ -38,10 +38,6 @@ FsmAction LoadSlotState::update() {
             _uiLoadSaveSlot->slotClicked(param1, param2);
             break;
         }
-        case UIMSG_SaveLoadBtn: {
-            _uiLoadSaveSlot->saveLoadButtonPressed();
-            break;
-        }
         case UIMSG_DownArrow: {
             _uiLoadSaveSlot->downArrowPressed();
             break;
@@ -51,7 +47,7 @@ FsmAction LoadSlotState::update() {
             break;
         }
         case UIMSG_Cancel: {
-            _uiLoadSaveSlot->cancelButtonPressed();
+            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
             break;
         }
         case UIMSG_Escape: {

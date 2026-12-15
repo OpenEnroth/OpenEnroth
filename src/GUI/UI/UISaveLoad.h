@@ -17,7 +17,7 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Panel.h"
 #include "GUI/Widgets/Picture.h"
-#include "GUI/Widgets/Slider.h"
+#include "GUI/Widgets/ScrollBar.h"
 
 struct SavegameSlot {
     std::string fileName;
@@ -73,23 +73,13 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
      */
     virtual void slotClicked(int slotIndex, bool isDoubleClick) = 0;
 
-    /**
-     * Saves or loads the selected slot once the pressed button has been drawn.
-     */
-    void saveLoadButtonPressed();
-
-    /**
-     * Closes the menu once the pressed button has been drawn.
-     */
-    void cancelButtonPressed();
-
     void upArrowPressed();
     void downArrowPressed();
 
     /**
-     * @param offset                    Where the scroll bar was clicked, in units from its top.
+     * @param position                  Scroll position the scroll bar was clicked at.
      */
-    void scrollTo(int offset);
+    void scrollTo(int position);
 
     virtual void Update() override;
 
@@ -110,19 +100,15 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
     void updateWidgets();
 
  private:
-    UIMessageType _pendingMessage = UIMSG_0; // Posted once the pressed button is drawn.
-
     CanvasPanel _dialog;
     Picture _title;
-    Picture _saveLoadArt;
-    Picture _cancelArt;
     std::array<Button, 7> _slotButtons;
     std::array<Label, 7> _slotNames;
     Button _saveLoad;
     Button _cancel;
     Button _up;
     Button _down;
-    Slider _scrollBar;
+    ScrollBar _scrollBar;
     Picture _thumbnail;
     Label _location;
     Label _time;

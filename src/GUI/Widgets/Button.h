@@ -6,15 +6,29 @@
 
 #include "GUI/GUIEnums.h"
 
+#include "Library/Color/Color.h"
+
 #include "Io/InputEnums.h"
 
 #include "Widget.h"
 
 class GraphicsImage;
+class GUIFont;
 
 /**
- * Button that posts a `UIMSG_*` message when it's pressed with the left mouse button or by its hotkey. It draws an
- * image over its art while the mouse is over it, and another one in the frame after a press.
+ * When a button posts its message and who shows it pressed.
+ */
+enum class ButtonPressMode {
+    BUTTON_PRESS_IMMEDIATE,     // Posts the message at once and shows the pressed art in the next frame.
+    BUTTON_PRESS_IF_ACCEPTED,   // Posts the message at once, the message's handler shows the pressed art if it acts.
+    BUTTON_PRESS_AFTER_SHOWN,   // Shows the pressed art in the next frame and posts the message after drawing it.
+};
+using enum ButtonPressMode;
+
+/**
+ * Button that posts a `UIMSG_*` message when it's pressed with the left mouse button or by its hotkey. It draws its
+ * image, another one over it while the mouse is over it, one while it's checked, one for some frames after a press,
+ * and a line of text centered on it.
  */
 class Button : public Widget {
  public:
@@ -48,6 +62,17 @@ class Button : public Widget {
 
     [[nodiscard]] int param() const {
         return _param;
+    }
+
+    void setPressMode(ButtonPressMode mode) {
+        _pressMode = mode;
+    }
+
+    /**
+     * @param frames                    How many frames the pressed art stays after a press.
+     */
+    void setPressedFrames(int frames) {
+        _pressedFrames = frames;
     }
 
     /**
@@ -88,6 +113,36 @@ class Button : public Widget {
     }
 
     /**
+     * @param image                     Image drawn while the button is checked, like the tab of the page shown, or
+     *                                  null.
+     */
+    void setCheckedImage(std::shared_ptr<GraphicsImage> image) {
+        _checkedImage = std::move(image);
+    }
+
+    void setChecked(bool checked) {
+        _checked = checked;
+    }
+
+    [[nodiscard]] bool isChecked() const {
+        return _checked;
+    }
+
+    /**
+     * @param text                      Text drawn centered on the button's area, or empty for none.
+     * @param font                      Font of the text.
+     */
+    void setText(std::string text, GUIFont *font);
+
+    /**
+     * @param color                     Color of the text.
+     * @param shadowColor               Color of its shadow.
+     * @param pressedColor              Color of the text while the button shows pressed.
+     * @param pressedShadowColor        Color of its shadow then.
+     */
+    void setTextColors(Color color, Color shadowColor, Color pressedColor, Color pressedShadowColor);
+
+    /**
      * @param selected                  Whether keyboard navigation is on the button, which draws it hovered.
      */
     void setSelected(bool selected) {
@@ -99,30 +154,30 @@ class Button : public Widget {
     }
 
     /**
-     * @return                          Whether the mouse is over the button.
+     * @return                          Whether the mouse is over the button and nothing covers it there.
      */
     [[nodiscard]] bool isHovered() const;
 
     /**
-     * Presses the button: posts the button's message and shows the pressed image in the next frame. A press with the
-     * mouse clears the message queue first, as vanilla clicks do.
+     * Presses the button as its press mode says. A press with the mouse clears the message queue first, as vanilla
+     * clicks do.
      *
      * @param isDoubleClick             Whether the press is the second click of a double click.
      */
     void press(bool isDoubleClick = false);
 
     /**
-     * Shows the pressed image in the next frame without posting anything, for a key that acts like the button.
+     * Shows the pressed art from the next frame on without posting anything.
      */
     void showPressed() {
-        _showPressed = true;
+        _pressedFramesLeft = _pressedFrames;
     }
 
     /**
-     * @return                          Whether the next paint shows the pressed image.
+     * @return                          Whether the next paint shows the pressed art.
      */
     [[nodiscard]] bool isShowingPressed() const {
-        return _showPressed;
+        return _pressedFramesLeft > 0;
     }
 
     /**
@@ -133,17 +188,31 @@ class Button : public Widget {
 
     virtual void paint() override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+    virtual void hoverEvent(bool hovered) override;
 
  private:
     std::string _id;
     UIMessageType _message = UIMSG_0;
     int _param = 0;
     InputAction _action = INPUT_ACTION_INVALID;
+    ButtonPressMode _pressMode = BUTTON_PRESS_IMMEDIATE;
     std::shared_ptr<GraphicsImage> _image;
     std::shared_ptr<GraphicsImage> _hoverImage;
     std::shared_ptr<GraphicsImage> _pressedImage;
+    std::shared_ptr<GraphicsImage> _checkedImage;
     Pointi _pressedOffset;
+    std::string _text;
+    GUIFont *_font = nullptr;
+    Color _textColor;
+    Color _textShadowColor;
+    Color _pressedTextColor;
+    Color _pressedTextShadowColor;
     bool _sized = false;
     bool _selected = false;
-    bool _showPressed = false;
+    bool _checked = false;
+    bool _hovered = false;
+    bool _postAfterPaint = false;
+    bool _doubleClickAfterPaint = false;
+    int _pressedFrames = 1;
+    int _pressedFramesLeft = 0;
 };

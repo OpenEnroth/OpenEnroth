@@ -117,11 +117,7 @@ void Menu::EventLoop() {
 
             case UIMSG_Cancel:
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                saveLoadMenu()->cancelButtonPressed();
-                continue;
-
-            case UIMSG_SaveLoadBtn:
-                saveLoadMenu()->saveLoadButtonPressed();
+                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 continue;
             case UIMSG_SelectLoadSlot:
                 saveLoadMenu()->slotClicked(param, param2);

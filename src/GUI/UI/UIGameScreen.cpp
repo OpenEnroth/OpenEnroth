@@ -302,6 +302,9 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _lower.addChild(&_quickReference, {92, 136});
     _lower.addChild(&_gameSettings, {134, 136});
 
+    for (Button *button : {&_zoomIn, &_zoomOut, &_npcLeft, &_npcRight, &_castSpell, &_rest, &_quickReference, &_gameSettings})
+        button->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Their messages' handlers show them pressed when they act.
+
     // The status bar text and the four characters.
     _status.setAlignment(LABEL_ALIGN_CENTER);
     _status.setFixedWidth(450);

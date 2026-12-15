@@ -129,6 +129,9 @@ void Gui::layout(Sizei size) {
 }
 
 void Gui::unplace() {
+    if (_hovered)
+        _hovered->hoverEvent(false);
+    _hovered = nullptr;
     for (const std::vector<Widget *> *widgets : {&_widgets, &_overlays})
         for (Widget *widget : *widgets)
             widget->unplaced();

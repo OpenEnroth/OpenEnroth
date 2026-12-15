@@ -47,6 +47,11 @@ void Label::setFixedWidth(int width) {
     updateSize();
 }
 
+void Label::setFixedHeight(int height) {
+    _fixedHeight = height;
+    updateSize();
+}
+
 void Label::setTruncated(bool truncated) {
     _truncated = truncated;
 }
@@ -78,7 +83,7 @@ int Label::textHeight(int width) const {
 void Label::updateSize() {
     if (_wordWrap && _fixedWidth >= 0) {
         box().setHeightForWidth(nullptr);
-        int height = textHeight(_fixedWidth);
+        int height = _fixedHeight >= 0 ? _fixedHeight : textHeight(_fixedWidth);
         box().setMinSize({_fixedWidth, height});
         box().setMaxSize({_fixedWidth, height});
         return;
@@ -100,10 +105,12 @@ void Label::updateSize() {
         for (const std::string &line : lines(0))
             width = std::max(width, _font->GetLineWidth(line));
     }
-    int height = _font ? std::max(textHeight(0), _font->GetHeight()) : 0;
+    int height = _fixedHeight;
+    if (height < 0)
+        height = _font ? std::max(textHeight(0), _font->GetHeight()) : 0;
     box().setMinSize({width, height});
-    if (_fixedWidth >= 0)
-        box().setMaxSize({width, height});
+    if (_fixedWidth >= 0 || _fixedHeight >= 0)
+        box().setMaxSize({_fixedWidth >= 0 ? width : MAX_LAYOUT_SIZE, height});
 }
 
 void Label::paint() {

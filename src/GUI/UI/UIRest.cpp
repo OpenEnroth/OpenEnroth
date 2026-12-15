@@ -91,7 +91,8 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     view().addChild(&_sky, {8, 18});
     view().addChild(&_hourglass, {259, 151});
 
-    struct Spec {
+    GUIFont *font = assets->pFontCreate.get();
+    struct ButtonSpec {
         Button *button;
         std::string_view id;
         Pointi position;
@@ -99,20 +100,60 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         UIMessageType message;
         InputAction action;
         std::shared_ptr<GraphicsImage> pressed;
+        std::string_view text;
     };
-    for (const Spec &spec : {Spec{&_exit, "Rest_Exit", {272, 289}, {154, 37}, UIMSG_ExitRest, INPUT_ACTION_INVALID, rest_ui_btn_exit},
-                             Spec{&_restAndHeal, "Rest_RestAndHeal", {16, 146}, {225, 37}, UIMSG_Rest8Hour, INPUT_ACTION_REST_HEAL, nullptr},
-                             Spec{&_waitUntilDawn, "Rest_WaitTillDawn", {53, 224}, {154, 33}, UIMSG_WaitTillDawn, INPUT_ACTION_REST_WAIT_TILL_DAWN, rest_ui_btn_1},
-                             Spec{&_wait1Hour, "Rest_Wait1Hour", {53, 256}, {154, 33}, UIMSG_Wait1Hour, INPUT_ACTION_REST_WAIT_1_HOUR, rest_ui_btn_2},
-                             Spec{&_wait5Minutes, "Rest_Wait5Minutes", {53, 288}, {154, 33}, UIMSG_Wait5Minutes, INPUT_ACTION_REST_WAIT_5_MINUTES, rest_ui_btn_3}}) {
+    for (const ButtonSpec &spec : {
+             ButtonSpec{&_exit, "Rest_Exit", {272, 289}, {154, 37}, UIMSG_Escape, INPUT_ACTION_INVALID, rest_ui_btn_exit,
+                        localization->str(LSTR_EXIT_REST)},
+             ButtonSpec{&_restAndHeal, "Rest_RestAndHeal", {16, 146}, {225, 37}, UIMSG_Rest8Hour, INPUT_ACTION_REST_HEAL, nullptr, {}},
+             ButtonSpec{&_waitUntilDawn, "Rest_WaitTillDawn", {53, 224}, {154, 33}, UIMSG_WaitTillDawn, INPUT_ACTION_REST_WAIT_TILL_DAWN,
+                        rest_ui_btn_1, localization->str(LSTR_WAIT_UNTIL_DAWN)},
+             ButtonSpec{&_wait1Hour, "Rest_Wait1Hour", {53, 256}, {154, 33}, UIMSG_Wait1Hour, INPUT_ACTION_REST_WAIT_1_HOUR, rest_ui_btn_2,
+                        localization->str(LSTR_WAIT_1_HOUR)},
+             ButtonSpec{&_wait5Minutes, "Rest_Wait5Minutes", {53, 288}, {154, 33}, UIMSG_Wait5Minutes, INPUT_ACTION_REST_WAIT_5_MINUTES,
+                        rest_ui_btn_3, localization->str(LSTR_WAIT_5_MINUTES)}}) {
         spec.button->setId(std::string(spec.id));
         spec.button->setMessage(spec.message);
         spec.button->setAction(spec.action);
         spec.button->setSize(spec.size);
         spec.button->setPressedImage(spec.pressed);
+        spec.button->setText(std::string(spec.text), font);
+        spec.button->setTextColors(colorTable.Diesel, colorTable.StarkWhite, colorTable.White, colorTable.Black);
         view().addChild(spec.button, spec.position);
         addWidgetButton(spec.button);
     }
+    _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
+    for (Button *wait : {&_restAndHeal, &_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
+        wait->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Refused while the party rests and heals.
+
+    // Boxes of the art that the labels are centered in, or start or end in.
+    struct LabelSpec {
+        Label *label;
+        Recti box;
+        LabelAlignment alignment;
+    };
+    for (const LabelSpec &spec : {LabelSpec{&_restAndHealLabel, {16, 146, 171, 37}, LABEL_ALIGN_CENTER},
+                                  LabelSpec{&_foodLabel, {188, 152, 44, 25}, LABEL_ALIGN_CENTER},
+                                  LabelSpec{&_waitWithoutHealingLabel, {37, 191, 185, 30}, LABEL_ALIGN_CENTER},
+                                  LabelSpec{&_timeLabel, {341, 160, 95, font->GetHeight()}, LABEL_ALIGN_CENTER},
+                                  LabelSpec{&_dayLabel, {345, 182, 87, font->GetHeight()}, LABEL_ALIGN_LEFT},
+                                  LabelSpec{&_monthLabel, {345, 214, 87, font->GetHeight()}, LABEL_ALIGN_LEFT},
+                                  LabelSpec{&_yearLabel, {345, 246, 87, font->GetHeight()}, LABEL_ALIGN_LEFT},
+                                  LabelSpec{&_dayValue, {345, 182, 87, font->GetHeight()}, LABEL_ALIGN_RIGHT},
+                                  LabelSpec{&_monthValue, {345, 214, 87, font->GetHeight()}, LABEL_ALIGN_RIGHT},
+                                  LabelSpec{&_yearValue, {345, 246, 87, font->GetHeight()}, LABEL_ALIGN_RIGHT}}) {
+        spec.label->setFont(font);
+        spec.label->setColor(colorTable.Diesel, colorTable.StarkWhite);
+        spec.label->setAlignment(spec.alignment);
+        spec.label->setFixedWidth(spec.box.w);
+        spec.label->setFixedHeight(spec.box.h);
+        view().addChild(spec.label, spec.box.topLeft());
+    }
+    _restAndHealLabel.setText(std::string(localization->str(LSTR_REST_HEAL_8_HOURS)));
+    _waitWithoutHealingLabel.setText(std::string(localization->str(LSTR_WAIT_WITHOUT_HEALING)));
+    _dayLabel.setText(std::string(localization->str(LSTR_DAY_CAPITALIZED)));
+    _monthLabel.setText(std::string(localization->str(LSTR_MONTH)));
+    _yearLabel.setText(std::string(localization->str(LSTR_YEAR)));
 }
 
 GUIWindow_Rest::~GUIWindow_Rest() = default;
@@ -129,22 +170,6 @@ void GUIWindow_Rest::waitButtonPressed(UIMessageType message) {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
-void GUIWindow_Rest::exitButtonPressed() {
-    _exit.showPressed();
-    _pendingMessage = UIMSG_Escape;
-}
-
-void GUIWindow_Rest::drawLabel(const Recti &rect, std::string_view text, bool pressed) {
-    Recti screen(view().rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE); // The labels are in vanilla coordinates.
-    GUIFont *font = assets->pFontCreate.get();
-    Pointi position(rect.x + (rect.w - font->GetLineWidth(text)) / 2, rect.y + (rect.h - font->GetHeight()) / 2);
-    if (pressed) {
-        GUIWindow::DrawText(font, position, colorTable.White, text, screen);
-    } else {
-        GUIWindow::DrawText(font, position, colorTable.Diesel, text, screen, 0, colorTable.StarkWhite);
-    }
-}
-
 void GUIWindow_Rest::Update() {
     int liveCharacters = 0;
     for (Character &player : pParty->pCharacters)
@@ -152,9 +177,9 @@ void GUIWindow_Rest::Update() {
             ++liveCharacters;
 
     if (!liveCharacters) {
-        render->DrawQuad2D(rest_ui_btn_exit, _exit.rect().topLeft());
-        drawLabel(Recti(280, 297, 155, 38), localization->str(LSTR_EXIT_REST), true);
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+        if (!_exit.isShowingPressed())
+            _exit.press();
+        GameScreenOverlay::Update();
         return;
     }
 
@@ -167,36 +192,15 @@ void GUIWindow_Rest::Update() {
     _hourglass.setImage(assets->getIcon(fmt::format("hglas{:03}", hourglass_icon_idx)));
     _sky.setImage(rest_ui_sky_frame_current);
 
-    std::array<bool, 4> pressed;
-    std::array<Button *, 4> labeled = {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes, &_exit};
-    for (int i = 0; i < labeled.size(); i++)
-        pressed[i] = labeled[i]->isShowingPressed();
+    CivilTime time = pParty->GetPlayingTime().toCivilTime();
+    _foodLabel.setText(std::to_string(foodRequiredToRest));
+    _timeLabel.setText(fmt::format("{}:{:02} {}", time.hourAmPm, time.minute, localization->amPm(time.isPm)));
+    _dayValue.setText(std::to_string(time.day));
+    _monthValue.setText(std::to_string(time.month));
+    _yearValue.setText(std::to_string(time.year));
 
     GameScreenOverlay::Update();
 
-    drawLabel(Recti(24, 154, 171, 37), localization->str(LSTR_REST_HEAL_8_HOURS), false); // Left of the food it costs.
-    Recti screen(view().rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE);
-    GUIWindow::DrawText(assets->pFontCreate.get(), {0, 164}, colorTable.Diesel, fmt::format("\r408{}", foodRequiredToRest), screen, 0,
-                        colorTable.StarkWhite);
-    drawLabel(Recti(61, 232, 155, 34), localization->str(LSTR_WAIT_UNTIL_DAWN), pressed[0]);
-    drawLabel(Recti(61, 264, 155, 34), localization->str(LSTR_WAIT_1_HOUR), pressed[1]);
-    drawLabel(Recti(61, 296, 155, 34), localization->str(LSTR_WAIT_5_MINUTES), pressed[2]);
-    drawLabel(Recti(280, 297, 155, 38), localization->str(LSTR_EXIT_REST), pressed[3]);
-    drawLabel(Recti(45, 199, 185, 30), localization->str(LSTR_WAIT_WITHOUT_HEALING), false);
-
-    CivilTime time = pParty->GetPlayingTime().toCivilTime();
-    std::string str2 = fmt::format("{}:{:02} {}", time.hourAmPm, time.minute, localization->amPm(time.isPm));
-    DrawText(assets->pFontCreate.get(), {368, 168}, colorTable.Diesel, str2, screen, 0, colorTable.StarkWhite);
-    std::string str3 = fmt::format("{}\r190{}", localization->str(LSTR_DAY_CAPITALIZED), time.day);
-    DrawText(assets->pFontCreate.get(), {350, 190}, colorTable.Diesel, str3, screen, 0, colorTable.StarkWhite);
-    std::string str4 = fmt::format("{}\r190{}", localization->str(LSTR_MONTH), time.month);
-    DrawText(assets->pFontCreate.get(), {350, 222}, colorTable.Diesel, str4, screen, 0, colorTable.StarkWhite);
-    std::string str5 = fmt::format("{}\r190{}", localization->str(LSTR_YEAR), time.year);
-    DrawText(assets->pFontCreate.get(), {350, 254}, colorTable.Diesel, str5, screen, 0, colorTable.StarkWhite);
-
     if (currentRestType != REST_NONE)
         Party::restOneFrame();
-
-    if (_pendingMessage != UIMSG_0)
-        engine->_messageQueue->addMessageCurrentFrame(std::exchange(_pendingMessage, UIMSG_0), 0, 0);
 }

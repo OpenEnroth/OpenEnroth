@@ -59,6 +59,12 @@ class Label : public Widget {
     void setFixedWidth(int width);
 
     /**
+     * @param height                    Height the label always has, with its text centered in it, or -1 for the height
+     *                                  of the text.
+     */
+    void setFixedHeight(int height);
+
+    /**
      * @param truncated                 Whether a line wider than the fixed width is cut after the last character that
      *                                  fits, like vanilla's text in a rectangle.
      */
@@ -84,5 +90,6 @@ class Label : public Widget {
     LabelAlignment _alignment = LABEL_ALIGN_LEFT;
     bool _wordWrap = false;
     int _fixedWidth = -1;
+    int _fixedHeight = -1;
     bool _truncated = false;
 };

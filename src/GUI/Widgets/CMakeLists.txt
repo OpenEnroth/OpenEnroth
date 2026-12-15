@@ -8,6 +8,7 @@ set(GUI_WIDGETS_SOURCES
         Label.cpp
         Panel.cpp
         Picture.cpp
+        ScrollBar.cpp
         Slider.cpp
         Widget.cpp)
 
@@ -19,6 +20,7 @@ set(GUI_WIDGETS_HEADERS
         Label.h
         Panel.h
         Picture.h
+        ScrollBar.h
         Slider.h
         Widget.h)
 
