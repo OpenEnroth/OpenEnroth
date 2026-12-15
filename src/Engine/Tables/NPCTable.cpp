@@ -282,15 +282,11 @@ void NPCStats::InitializeAdditionalNPCs(NPCData *pNPCDataBuff, MonsterId npc_uid
     pNPCDataBuff->dialogue_6_evt_id = 0;
 }
 
-/**
- * @param c                             Character to fold.
- * @return                              `c` lowercased if it's an ASCII, Latin-1 or Cyrillic capital, `c` otherwise.
- */
 static char32_t foldCase(char32_t c) {
     if ((c >= U'A' && c <= U'Z') || (c >= U'À' && c <= U'Þ' && c != U'×') || (c >= U'А' && c <= U'Я'))
-        return c + 0x20;
+        return c + 0x20; // ASCII, Latin-1 and basic Cyrillic capitals.
     if (c >= U'Ѐ' && c <= U'Џ')
-        return c + 0x50;
+        return c + 0x50; // Cyrillic capitals with diacritics, like Ё.
     return c;
 }
 
@@ -298,7 +294,7 @@ static char32_t foldCase(char32_t c) {
 const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, Sex gender) {
     char32_t firstLetter = txt::firstUtf8Character(name);
     if (firstLetter == U'\uFFFD')
-        MM_WARNING("Can't match \"{}\" to NPC names by its first letter, the letter can't be decoded", name);
+        MM_WARNING("Can't match '{}' to NPC names by its first letter, the letter can't be decoded", name);
     int pickedName;
 
     // TODO(captainurist): Caching in kinda wrong? Revisit when working on #mm6.

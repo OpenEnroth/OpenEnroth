@@ -213,7 +213,7 @@ Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defau
     return color;
 }
 
-void DrawCharToBuff(Color *draw_buff, GrayscaleImageView image, Color draw_color, Color shadowColor, int line_width) {
+static void DrawCharToBuff(Color *draw_buff, GrayscaleImageView image, Color draw_color, Color shadowColor, int line_width) {
     assert(draw_color.a > 0);
 
     for (int y = 0; y < image.height(); ++y) {

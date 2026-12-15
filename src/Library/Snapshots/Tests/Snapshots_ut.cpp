@@ -172,7 +172,7 @@ UNIT_TEST(Snapshots, CastRequiresExplicitTypes) {
 }
 
 UNIT_TEST(Snapshots, Utf8StringTruncation) {
-    // A UTF-8 string that doesn't fit is cut before a character, not in the middle of one.
+    // A UTF-8 string that doesn't fit should be cut before a character, not in the middle of one.
     std::array<char, 6> dst;
     snapshot(std::string("ЖЖЖ"), &dst, tags::encoding(ENCODING_UTF8));
 

@@ -14,18 +14,18 @@ set(ENGINE_SERIALIZATION_HEADERS
         LegacyEncodingDetector.h
         TableSerialization.h)
 
-add_library(engine_snapshots STATIC ${ENGINE_SERIALIZATION_SOURCES} ${ENGINE_SERIALIZATION_HEADERS})
-target_link_libraries(engine_snapshots PUBLIC engine library_binary library_snapshots library_json)
-target_check_style(engine_snapshots)
+add_library(engine_serialization STATIC ${ENGINE_SERIALIZATION_SOURCES} ${ENGINE_SERIALIZATION_HEADERS})
+target_link_libraries(engine_serialization PUBLIC engine library_binary library_snapshots library_json)
+target_check_style(engine_serialization)
 
 if(OE_BUILD_TESTS)
-    set(TEST_ENGINE_SNAPSHOTS_SOURCES
+    set(TEST_ENGINE_SERIALIZATION_SOURCES
             Tests/LegacyEncodingDetector_ut.cpp)
 
-    add_library(test_engine_snapshots OBJECT ${TEST_ENGINE_SNAPSHOTS_SOURCES})
-    target_link_libraries(test_engine_snapshots PUBLIC testing_unit engine_snapshots)
+    add_library(test_engine_serialization OBJECT ${TEST_ENGINE_SERIALIZATION_SOURCES})
+    target_link_libraries(test_engine_serialization PUBLIC testing_unit engine_serialization)
 
-    target_check_style(test_engine_snapshots)
+    target_check_style(test_engine_serialization)
 
-    target_link_libraries(OpenEnroth_UnitTest PUBLIC test_engine_snapshots)
+    target_link_libraries(OpenEnroth_UnitTest PUBLIC test_engine_serialization)
 endif()

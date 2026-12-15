@@ -1599,7 +1599,7 @@ void loadMapEventsAndStrings(MapId mapid) {
     std::string mapName = pMapTable->pInfos[mapid].fileName;
     std::string mapNameWithoutExt = mapName.substr(0, mapName.rfind('.'));
 
-    // 0x1A in a .str is data, eventsText would stop at it.
+    // Not eventsText, its 0x1A cut is for the Czech translation's text tables.
     Blob strings = engine->resources()->eventsData(fmt::format("{}.str", mapNameWithoutExt));
     initLevelStrings(Blob::fromString(txt::encodedToUtf8(strings.str(), engine->resources()->encoding())));
 
