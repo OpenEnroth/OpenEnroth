@@ -7,10 +7,9 @@
 
 struct SpawnPoint {
     Vec3f position;
-    uint16_t radius = 32;
     ObjectType type = OBJECT_None;
     ItemTreasureLevel treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
     uint16_t monsterIndex = 0;
-    uint16_t attributes = 0;
+    bool spawnsOnAlert = false; // Monsters spawn only while `GetAlertStatus()` matches this.
     unsigned int group = 0;
 };

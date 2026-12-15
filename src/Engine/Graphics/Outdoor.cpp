@@ -1690,7 +1690,6 @@ void UpdateActors_ODM() {
 static void loadAndPrepareODMInternal(MapId mapid) {
     assert(isMapOutdoor(mapid));
 
-    MapData *mapData;
     bool outdoor_was_respawned;
     unsigned int respawn_interval = 0;
     std::string mapFilename;
@@ -1700,8 +1699,8 @@ static void loadAndPrepareODMInternal(MapId mapid) {
     GetAlertStatus(); // Result unused.
     pParty->_delayedReactionTimer = 0_ticks;
     mapFilename = pMapTable->pInfos[mapid].fileName;
-    mapData = &pMapTable->pInfos[mapid];
-    respawn_interval = mapData->respawnIntervalDays;
+    const MapData &mapData = pMapTable->pInfos[mapid];
+    respawn_interval = mapData.respawnIntervalDays;
 
     pOutdoor->weather.flags &= ~MAP_WEATHER_FOGGY;
     pOutdoor->Initialize(mapFilename, pParty->GetPlayingTime().toDays() + 1, respawn_interval, &outdoor_was_respawned);
@@ -1713,11 +1712,9 @@ static void loadAndPrepareODMInternal(MapId mapid) {
     engineFlags &= ~ENGINE_LOADING_SAVEGAME;
 
     if (outdoor_was_respawned) {
-        for (unsigned i = 0; i < pOutdoor->pSpawnPoints.size(); ++i) {
-            SpawnPoint *spawn = &pOutdoor->pSpawnPoints[i];
-
-            if (spawn->type == OBJECT_Actor) {
-                SpawnEncounter(mapData, spawn, 0, 0);
+        for (const SpawnPoint &spawn : pOutdoor->pSpawnPoints) {
+            if (spawn.type == OBJECT_Actor) {
+                SpawnEncounter(mapData, spawn);
             } else {
                 SpawnRandomTreasure(mapData, spawn);
             }

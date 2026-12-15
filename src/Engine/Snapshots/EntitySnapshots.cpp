@@ -1591,17 +1591,20 @@ void reconstruct(const ODMFace_MM7 &src, BLVFace *dst, ContextTag<int> faceIndex
 
 void reconstruct(const SpawnPoint_MM7 &src, SpawnPoint *dst) {
     dst->position = src.position.toFloat();
-    dst->radius = src.radius;
     dst->type = static_cast<ObjectType>(src.type);
+
     if (dst->type == OBJECT_Actor) {
         dst->treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
-        dst->monsterIndex = src.treasureLevelOrMonsterIndex;
+        dst->monsterIndex = src.treasureLevelOrMonsterIndex; // TODO(captainurist): Unchecked, an index outside 1 to 12 silently spawns nothing.
     } else {
         assert(dst->type == OBJECT_Sprite);
+        // TODO(captainurist): Unchecked. The cast keeps the low 8 bits, so 257 to 263 become 1 to 7. Then
+        // RemapTreasureLevel asserts on 0 and below, and reads past its table from 8 up.
         dst->treasureLevel = static_cast<ItemTreasureLevel>(src.treasureLevelOrMonsterIndex);
         dst->monsterIndex = 0;
     }
-    dst->attributes = src.attributes;
+
+    dst->spawnsOnAlert = src.attributes & 1;
     dst->group = src.group;
 }
 

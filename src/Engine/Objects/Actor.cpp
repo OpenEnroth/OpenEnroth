@@ -4167,91 +4167,92 @@ static MonsterTier rollMonsterTier(int difficulty) {
     return MONSTER_TIER_C;
 }
 
-//----- (0044F57C) --------------------------------------------------------
-void SpawnEncounter(MapData *mapData, SpawnPoint *spawn, int countOverride, int aggro) {
-    assert(spawn->type == OBJECT_Actor);
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, ActorAttributes attributes) {
+    assert(spawn.type == OBJECT_Actor);
 
-    char v8;               // zf@5
-    if (GetAlertStatus()) {
-        v8 = (spawn->attributes & 1) == 0;
-    } else {
-        v8 = (spawn->attributes & 1) == 1;
-    }
-    if (v8) return;
+    if (spawn.spawnsOnAlert != GetAlertStatus())
+        return;
 
     // 1 to 3 are the map's encounters with random tiers, 4 to 12 the same encounters with tiers A, B and C.
-    int index = spawn->monsterIndex - 1;
+    int index = spawn.monsterIndex - 1;
     if (index < 0 || index >= 12)
         return;
-    const MapEncounter &encounter = mapData->encounters[index % 3];
+
+    const MapEncounter &encounter = mapData.encounters[index % 3];
     MonsterTier fixedTier = static_cast<MonsterTier>(index / 3);
-    int NumToSpawn = 1;
+    int monsterCount = 1;
     if (fixedTier == MONSTER_TIER_INVALID)
-        NumToSpawn = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
+        monsterCount = encounter.minCount + grng->random(encounter.maxCount - encounter.minCount + 1); // TODO(captainurist): Skip for a missing encounter, retrace Issue1666 and update Issue2748.
 
     if (encounter.monsterType == MONSTER_TYPE_INVALID)
         return;
 
-    if (countOverride) NumToSpawn = countOverride;
-    if (NumToSpawn <= 0) return;
+    if (countOverride != -1)
+        monsterCount = countOverride;
 
-    NumToSpawn = std::max(1, static_cast<int>(std::ceil(NumToSpawn * engine->config->gameplay.SpawnCountMultiplier.value())));
+    if (monsterCount <= 0)
+        return;
 
-    int pSector = 0;
+    monsterCount = std::max(1, static_cast<int>(std::ceil(monsterCount * engine->config->gameplay.SpawnCountMultiplier.value())));
+
+    int sectorId = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        pSector = pIndoor->GetSector(spawn->position);
-        if (pSector == 0)
+        sectorId = pIndoor->GetSector(spawn.position);
+        if (sectorId == 0)
             return; // MM6, MM7 and MM8 all have spawn points outside the level, vanilla MM7 spawns nothing there.
     }
 
-    for (int i = 0; i < NumToSpawn; ++i) {
+    for (int i = 0; i < monsterCount; ++i) {
         Actor *pMonster = AllocateActor();
         if (!pMonster)
             continue;
 
-        MonsterTier tier = fixedTier != MONSTER_TIER_INVALID ? fixedTier : rollMonsterTier(encounter.difficulty);
+        MonsterTier tier = fixedTier;
+        if (tier == MONSTER_TIER_INVALID)
+            tier = rollMonsterTier(encounter.difficulty);
+
         MonsterId monsterId = monsterIdForMonsterTypeAndTier(encounter.monsterType, tier);
 
         pMonster->hp = pMonsterStats->infos[monsterId].hp;
         pMonster->monsterInfo = pMonsterStats->infos[monsterId];
         pMonster->monsterId = monsterId;
-        pMonster->initialPosition = spawn->position;
-        pMonster->pos = spawn->position;
+        pMonster->initialPosition = spawn.position;
+        pMonster->pos = spawn.position;
         pMonster->tetherDistance = 256;
-        pMonster->sectorId = pSector;
+        pMonster->sectorId = sectorId;
         pMonster->hostilityGroup = encounter.monsterType;
-        pMonster->group = spawn->group;
+        pMonster->group = spawn.group;
         pMonster->PrepareSprites(0);
         pMonster->monsterInfo.hostilityType = HOSTILITY_FRIENDLY;
 
         // TODO(pskelton): We calculate a new position for the monster, but we never use it.
-        int randomAngle = grng->random(2048);
-        int distance = (((uCurrentlyLoadedLevelType != LEVEL_OUTDOOR) - 1) & 0x40) + 64; // 64 indoor or 128 outdoor
+        int randomAngle = grng->random(TrigLUT.uIntegerDoublePi);
+        int distance = uCurrentlyLoadedLevelType == LEVEL_OUTDOOR ? 128 : 64;
 
         Vec3f newPos;
-        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn->position.x;
-        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn->position.y;
-        newPos.z = spawn->position.z;
+        newPos.x = TrigLUT.cos(randomAngle) * distance + spawn.position.x;
+        newPos.y = TrigLUT.sin(randomAngle) * distance + spawn.position.y;
+        newPos.z = spawn.position.z;
 
         if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-            if (aggro)
-                pMonster->attributes |= ACTOR_AGGRESSOR;
+            pMonster->attributes |= attributes;
             continue;
         }
 
         int newSector = pIndoor->GetSector(newPos);
-        if (newSector == pSector) {
+        if (newSector == sectorId) {
             int newFloorLevel = BLV_GetFloorLevel(newPos, newSector);
             if (newFloorLevel != -30000) {
                 if (std::abs(newFloorLevel - newPos.z) <= 1024) {
                     newPos.z = newFloorLevel;
-                    if (aggro)
-                        pMonster->attributes |= ACTOR_AGGRESSOR;
+                    pMonster->attributes |= attributes;
                     continue;
                 }
             }
         }
 
+        // TODO(captainurist): Vanilla MM7 doesn't create the monster when this check fails. OE keeps it, without the
+        // attributes.
         // TODO(pskelton): with above position should we either retry or fallback to spawn pos
         // Cant just remove actors as they appear killed see #2074
         // Actor was spawned too far away, remove it.

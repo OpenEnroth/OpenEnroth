@@ -877,7 +877,6 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     assert(isMapIndoor(mapid));
 
     unsigned int respawn_interval;  // ebx@1
-    MapData *mapData;              // edi@9
     bool v28;                       // zf@81
     bool alertStatus;                        // [sp+404h] [bp-10h]@1
     bool indoor_was_respawned = true;                      // [sp+40Ch] [bp-8h]@1
@@ -894,7 +893,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     pParty->_delayedReactionTimer = 0_ticks;
 
     mapFilename = pMapTable->pInfos[mapid].fileName;
-    mapData = &pMapTable->pInfos[mapid];
+    const MapData &mapData = pMapTable->pInfos[mapid];
     respawn_interval = pMapTable->pInfos[mapid].respawnIntervalDays;
     alertStatus = GetAlertStatus();
 
@@ -908,10 +907,9 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     engineFlags &= ~ENGINE_LOADING_SAVEGAME;
 
     if (indoor_was_respawned) {
-        for (unsigned i = 0; i < pIndoor->pSpawnPoints.size(); ++i) {
-            auto spawn = &pIndoor->pSpawnPoints[i];
-            if (spawn->type == OBJECT_Actor) {
-                SpawnEncounter(mapData, spawn, 0, 0);
+        for (const SpawnPoint &spawn : pIndoor->pSpawnPoints) {
+            if (spawn.type == OBJECT_Actor) {
+                SpawnEncounter(mapData, spawn);
             } else {
                 SpawnRandomTreasure(mapData, spawn);
             }
@@ -959,7 +957,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     arrangeSpriteObjects();
 
     // INDOOR initialize actors
-    alertStatus = false;
+    alertStatus = false; // TODO(captainurist): Vanilla MM7 keeps the alert status read above.
 
     for (Actor &actor : pActors) {
         if (actor.attributes & ACTOR_UNKNOW7) {
@@ -1606,51 +1604,46 @@ int CalcDistPointToLine(int x1, int y1, int x2, int y2, int x3, int y3) {
     return result;
 }
 
-//----- (0045063B) --------------------------------------------------------
-int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
-    // creates random spawn point for encounter
+bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
     bool failed_point = false;
     float angle_from_party;
     int dist_from_party;
-    SpawnPoint enc_spawn_point;
     unsigned loop_cnt = 0;
 
-    //// why check this ??
-    // if (!uNumActors) return 0;
+    SpawnPoint enc_spawn_point;
+    enc_spawn_point.type = OBJECT_Actor;
+    enc_spawn_point.monsterIndex = encounterIndex + 1;
+
+    // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act, not counting
+    // `MONSTER_TYPE_PEASANT_DWARF_FEMALE_C`, `MONSTER_TYPE_PEASANT_DWARF_MALE_A` and
+    // `MONSTER_TYPE_PEASANT_ELF_FEMALE_A`.
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         int dist_y;
         int dist_x;
-        bool not_in_model = false;
+        bool nearModel = false;
         bool bInWater = false;
         int floorFaceId = -1;
 
-        // 100 attempts to make a usuable spawn point
         for (; loop_cnt < 100; ++loop_cnt) {
-            // random x,y at distance from party
             dist_from_party = grng->random(1024) + 512;
             angle_from_party = (grng->random(TrigLUT.uIntegerDoublePi) * 2 * M_PI) / TrigLUT.uIntegerDoublePi;
             enc_spawn_point.position.x = pParty->pos.x + std::cos(angle_from_party) * dist_from_party;
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
-            enc_spawn_point.type = OBJECT_Actor;
-            enc_spawn_point.monsterIndex = enc_index;
 
-            // get proposed floor level
             enc_spawn_point.position.z = ODM_GetFloorLevel(enc_spawn_point.position, &bInWater, &floorFaceId);
 
-            // check spawn point is not in a model
             for (BSPModel &model : pOutdoor->pBModels) {
                 dist_y = enc_spawn_point.position.y - model.boundingCenter.y;
                 dist_x = enc_spawn_point.position.x - model.boundingCenter.x;
-                if (Vec2i(dist_x, dist_y).length() < model.boundingRadius + 256) {
-                    not_in_model = 1;
+                if (Vec2i(dist_x, dist_y).length() < model.boundingRadius + 256) { // TODO(captainurist): Outdoors, rest encounters spawn only near a model, is this a bug? Vanilla MM7 does the same.
+                    nearModel = true;
                     break;
                 }
             }
 
-            // break loop if point sucessful
-            if (not_in_model)
+            if (nearModel)
                 break;
         }
         failed_point = loop_cnt == 100;
@@ -1659,21 +1652,15 @@ int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
         int mon_sectorID;
         int indoor_floor_level;
 
-        // 100 attempts to make a usuable spawn point
         for (loop_cnt = 0; loop_cnt < 100; ++loop_cnt) {
-            // random x,y at distance from party
             dist_from_party = grng->random(512) + 256;
             angle_from_party = (grng->random(TrigLUT.uIntegerDoublePi) * 2 * M_PI) / TrigLUT.uIntegerDoublePi;
             enc_spawn_point.position.x = pParty->pos.x + std::cos(angle_from_party) * dist_from_party;
             enc_spawn_point.position.y = pParty->pos.y + std::sin(angle_from_party) * dist_from_party;
             enc_spawn_point.position.z = pParty->pos.z;
-            enc_spawn_point.type = OBJECT_Actor;
-            enc_spawn_point.monsterIndex = enc_index;
 
-            // get proposed sector
             mon_sectorID = pIndoor->GetSector(enc_spawn_point.position);
             if (mon_sectorID == party_sectorID) {
-                // check proposed floor level
                 indoor_floor_level = BLV_GetFloorLevel(enc_spawn_point.position, mon_sectorID);
                 enc_spawn_point.position.z = indoor_floor_level;
                 if (indoor_floor_level != -30000 && std::abs(indoor_floor_level - pParty->pos.z) <= 1024)
@@ -1683,13 +1670,11 @@ int SpawnEncounterMonsters(MapData *mapData, int enc_index) {
         failed_point = loop_cnt == 100;
     }
 
-    if (failed_point) {
+    if (failed_point)
         return false;
-    } else {
-        SpawnEncounter(mapData, &enc_spawn_point, 0, 1);
-    }
 
-    return enc_index;
+    SpawnEncounter(mapData, enc_spawn_point, -1, ACTOR_AGGRESSOR);
+    return true;
 }
 
 //----- (00450521) --------------------------------------------------------
@@ -1706,14 +1691,14 @@ int DropTreasureAt(ItemTreasureLevel trs_level, RandomItemType trs_type, Vec3f p
     return a1.Create(0, 0, 0, 0);
 }
 
-void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn) {
-    assert(spawn->type == OBJECT_Sprite);
+void SpawnRandomTreasure(const MapData &mapData, const SpawnPoint &spawn) {
+    assert(spawn.type == OBJECT_Sprite);
 
     SpriteObject spawnedObject;
     spawnedObject.containing_item.Reset();
 
     int typeRandom = grng->random(100);
-    ItemTreasureLevel levelRandom = grng->randomSample(RemapTreasureLevel(spawn->treasureLevel, mapData->mapTreasureLevel));
+    ItemTreasureLevel levelRandom = grng->randomSample(RemapTreasureLevel(spawn.treasureLevel, mapData.mapTreasureLevel));
     if (levelRandom != ITEM_TREASURE_LEVEL_7) {
         // TODO(pskelton): configurable thresholds for treasure
         // [0, 20) -- nothing
@@ -1724,31 +1709,34 @@ void SpawnRandomTreasure(MapData *mapData, SpawnPoint *spawn) {
             return;
 
         if (typeRandom >= 60) {
-            DropTreasureAt(levelRandom, grng->randomSample(allSpawnableRandomItemTypes()), spawn->position, 0);
+            DropTreasureAt(levelRandom, grng->randomSample(allSpawnableRandomItemTypes()), spawn.position, 0);
             return;
         }
 
-        spawnedObject.containing_item.generateGold(spawn->treasureLevel);
+        // TODO(captainurist): Like vanilla MM7, rolls gold for the spawn point's level, not `levelRandom`. A level 7
+        // spawn point that remaps below 7 asserts here, where vanilla spawns an object with no item.
+        spawnedObject.containing_item.generateGold(spawn.treasureLevel);
         spawnedObject.spriteId = pItemTable->items[spawnedObject.containing_item.itemId].spriteId;
         spawnedObject.uObjectDescID = pObjectTable->ObjectIDByItemID(spawnedObject.spriteId);
     } else {
         if (!spawnedObject.containing_item.GenerateArtifact())
             return;
+
         spawnedObject.spriteId = pItemTable->items[spawnedObject.containing_item.itemId].spriteId;
         spawnedObject.uObjectDescID = pObjectTable->ObjectIDByItemID(spawnedObject.spriteId);
-        spawnedObject.containing_item.Reset();  // TODO(captainurist): this needs checking
+        spawnedObject.containing_item.Reset(); // TODO(captainurist): Leaves an object that looks like the artifact but holds no item. Vanilla MM7 does the same.
     }
 
     spawnedObject.uAttributes = 0;
     spawnedObject.uFacing = 0;
-    spawnedObject.vPosition = spawn->position;
+    spawnedObject.vPosition = spawn.position;
     spawnedObject.spell_skill = MASTERY_NONE;
     spawnedObject.spell_level = 0;
     spawnedObject.uSpellID = SPELL_NONE;
     spawnedObject.spell_target_pid = Pid();
     spawnedObject.spell_caster_pid = Pid();
     spawnedObject.timeSinceCreated = 0_ticks;
-    spawnedObject.uSectorID = pIndoor->GetSector(spawn->position);
+    spawnedObject.uSectorID = pIndoor->GetSector(spawn.position);
     spawnedObject.Create(0, 0, 0, 0);
 }
 
