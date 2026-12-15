@@ -14,7 +14,7 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
     virtual void Update() override;
 
     /**
-     * @return                          Null, targeting an item happens over the inventory, which has no widget tree.
+     * @return                          Null, the window that targets an item isn't ported to a widget tree yet.
      */
     virtual Gui *gui() override {
         return nullptr;

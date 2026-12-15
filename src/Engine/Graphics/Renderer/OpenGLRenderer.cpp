@@ -2254,7 +2254,7 @@ void OpenGLRenderer::drawViewportTriangle() {
     drawcalls++;
 }
 
-void OpenGLRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) {
+void OpenGLRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) {
     DrawTwodVerts();
     EndTextNew();
 
@@ -2267,6 +2267,7 @@ void OpenGLRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRe
     glUniform1i(paintingshader.uniformLocation("source"), 0);
     glUniform2i(paintingshader.uniformLocation("sourceSize"), image->width(), image->height());
     glUniform4f(paintingshader.uniformLocation("rect"), pixelRect.x, bottom, pixelRect.w, pixelRect.h);
+    glUniform4f(paintingshader.uniformLocation("sourceRect"), sourceRect.x, sourceRect.y, sourceRect.w, sourceRect.h);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, image->renderId().value());
     drawViewportTriangle();

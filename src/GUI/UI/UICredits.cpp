@@ -24,7 +24,7 @@ GUICredits::CreditsGui::CreditsGui(GUICredits *credits) : _credits(credits) {
 }
 
 void GUICredits::CreditsGui::prepareLayout(Sizei size) {
-    Pointi position = panelOverPainting(placePainting(_credits->_mm6TitleTexture->size()), creditsRect, creditsRect.size());
+    Pointi position = panelOverPainting(placePainting(_credits->_mm6TitleTexture->size()), creditsRect);
     root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
     root().setRow(0, {.minSize = position.y, .maxSize = position.y});
 }
@@ -54,13 +54,7 @@ Gui *GUICredits::gui() {
 }
 
 void GUICredits::Update() {
-    const UiTransform &transform = render->uiTransform();
-    PaintingPlacement placement = placePainting(_mm6TitleTexture->size());
-    if (placement.factor == 1.0f && transform.scale == 1.0f) {
-        render->DrawQuad2D(_mm6TitleTexture, Pointi((transform.size.w - _mm6TitleTexture->width()) / 2, (transform.size.h - _mm6TitleTexture->height()) / 2));
-    } else {
-        render->DrawPainting(_mm6TitleTexture, placement.rect);
-    }
+    render->DrawPainting(_mm6TitleTexture, placePainting(_mm6TitleTexture->size()).rect);
 
     Recti column = _column.rect();
     render->SetUIClipRect(column);

@@ -1,6 +1,7 @@
 #include "GUI/GUIProgressBar.h"
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include "Engine/AssetsManager.h"
@@ -80,8 +81,12 @@ void GUIProgressBar::Release() {
 }
 
 void GUIProgressBar::Draw() {
-    if (uType != TYPE_Fullscreen)
+    if (uType != TYPE_Fullscreen) {
         updateUiPresentation(); // The HUD is drawn under the bar.
+    } else {
+        updateFullScreenUiPresentation();
+        render->ClearTarget(); // The picture can leave bars at the sides of the window.
+    }
 
     // render->BeginScene3D();
     render->BeginScene2D();
@@ -97,25 +102,23 @@ void GUIProgressBar::Draw() {
         render->FillRect(Recti(174, 164, floorf((double)(113 * uProgressCurrent) / (double)uProgressMax + 0.5f), 16), colorTable.Red);
         render->setUiOffset({0, 0});
     } else {
-        // The picture fills the window like the main menu's painting, the bar is at the interface scale where the
-        // picture has it.
-        updateFullScreenUiPresentation();
-        const UiTransform &transform = render->uiTransform();
-        Recti barArea(172, 459, 300, 12);
-        Pointi bar = barArea.topLeft();
+        Recti barArea(172, 459, 300, 12); // The slot of the bar in the picture.
+        float progress = static_cast<float>(uProgressCurrent) / uProgressMax;
         if (loading_bg) {
             PaintingPlacement placement = placePainting(loading_bg->size());
-            if (placement.factor == 1.0f && transform.scale == 1.0f) {
-                Pointi position((transform.size.w - loading_bg->width()) / 2, (transform.size.h - loading_bg->height()) / 2);
-                render->DrawQuad2D(loading_bg, position);
-            } else {
-                render->DrawPainting(loading_bg, placement.rect);
-            }
-            bar = panelOverPainting(placement, barArea, barArea.size());
+            render->DrawPainting(loading_bg, placement.rect);
+            // The bar is scaled with the picture to fill the slot.
+            Recti slot = paintingPixels(placement, barArea);
+            int width = static_cast<int>(std::lround(slot.w * progress));
+            int sourceWidth = static_cast<int>(std::lround(progressbar_loading->width() * progress));
+            if (width > 0 && sourceWidth > 0)
+                render->DrawPainting(progressbar_loading, Recti(slot.topLeft(), Sizei(width, slot.h)),
+                                     Recti(0, 0, sourceWidth, progressbar_loading->height()));
+        } else {
+            render->SetUIClipRect(Recti(barArea.topLeft(), Sizei(barArea.w * progress, barArea.h)));
+            render->DrawQuad2D(progressbar_loading, barArea.topLeft());
+            render->ResetUIClipRect();
         }
-        render->SetUIClipRect(Recti(bar.x, bar.y, (double)(300 * uProgressCurrent) / (double)uProgressMax, 12));
-        render->DrawQuad2D(progressbar_loading, bar);
-        render->ResetUIClipRect();
     }
 
     render->Present();

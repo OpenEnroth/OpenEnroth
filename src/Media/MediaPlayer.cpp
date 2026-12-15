@@ -43,6 +43,7 @@ extern "C" {
 #include "Utility/Memory/FreeDeleter.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIPainting.h"
 #include "GUI/UiPresentation.h"
 
 using namespace std::chrono_literals; // NOLINT
@@ -294,24 +295,6 @@ class AVVideoStream : public AVStreamWrapper {
     int linesizes[4] = { 0, 0, 0, 0 };
 };
 
-static Recti calculateVideoRectangle(const IMovie &movie) {
-    Sizei scaleSize = render->GetRenderDimensions();
-    float ratio_width = (float)scaleSize.w / movie.GetWidth();
-    float ratio_height = (float)scaleSize.h / movie.GetHeight();
-    float ratio = std::min(ratio_width, ratio_height);
-
-    float w = movie.GetWidth() * ratio;
-    float h = movie.GetHeight() * ratio;
-
-    Recti rect;
-    rect.x = (float)scaleSize.w / 2 - w / 2;
-    rect.y = (float)scaleSize.h / 2 - h / 2;
-    rect.w = w;
-    rect.h = h;
-
-    return rect;
-}
-
 class Movie : public IMovie {
  public:
     Movie() {
@@ -519,14 +502,15 @@ class Movie : public IMovie {
                 video.decode_frame(&packet);
 
                 if (video.last_frame) {
+                    updateFullScreenUiPresentation();
+                    render->ClearTarget(); // The movie can leave bars at the sides of the window.
                     render->BeginScene2D();
                     // create texture from buffer
                     // TODO(captainurist): no need to copy here.
                     RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(video.last_frame.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
                     tex = GraphicsImage::Create(std::move(frameImage));
 
-                    updateFullScreenUiPresentation();
-                    render->DrawImage(tex, calculateVideoRectangle(*pMovie_Track));
+                    render->DrawPainting(tex, placePainting(tex->size()).rect);
                     render->Present();
                 }
             }
@@ -669,8 +653,7 @@ class Movie : public IMovie {
         RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), GetWidth(), GetHeight());
         _texture = GraphicsImage::Create(std::move(frameImage));
 
-        updateFullScreenUiPresentation();
-        render->DrawImage(_texture, calculateVideoRectangle(*this));
+        render->DrawPainting(_texture, placePainting(_texture->size()).rect);
     }
 
  protected:
@@ -822,6 +805,7 @@ void MPlayer::PlayFullscreenMovie(std::string_view pFilename) {
         while (true) {
             MessageLoopWithWait();
 
+            updateFullScreenUiPresentation();
             render->ClearTarget();
             render->BeginScene2D();
 
@@ -837,8 +821,7 @@ void MPlayer::PlayFullscreenMovie(std::string_view pFilename) {
                 RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
                 tex = GraphicsImage::Create(std::move(frameImage));
 
-                updateFullScreenUiPresentation();
-                render->DrawImage(tex, calculateVideoRectangle(*pMovie_Track));
+                render->DrawPainting(tex, placePainting(tex->size()).rect);
             }
 
             render->Present();

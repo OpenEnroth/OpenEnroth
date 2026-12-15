@@ -76,8 +76,8 @@ class GUIWindow {
     void CreateCharacterButtons();
 
     /**
-     * @return                          Widget tree of this window in the resizable interface, or null for a window
-     *                                  that only has the vanilla layout.
+     * @return                          Widget tree of this window, or null for a window that only has the vanilla
+     *                                  layout.
      */
     virtual Gui *gui() {
         return nullptr;

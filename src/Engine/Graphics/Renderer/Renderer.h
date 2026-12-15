@@ -113,13 +113,22 @@ class Renderer {
     void FillRect(const Recti &rect, Color color);
 
     /**
-     * Draws an image smoothly scaled into a rectangle of the window, for a painting that fills the window at whatever
-     * factor fits. Unlike the other 2D calls this one takes window pixels and is drawn right away.
+     * Draws a part of an image smoothly scaled into a rectangle of the window, for a painting that fills the window
+     * at whatever factor fits. Unlike the other 2D calls this one takes window pixels and is drawn right away.
+     *
+     * @param image                     Image to draw.
+     * @param pixelRect                 Rectangle in window pixels.
+     * @param sourceRect                Part of the image in its pixels.
+     */
+    virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) = 0;
+
+    /**
+     * Draws a whole image smoothly scaled into a rectangle of the window, see the overload above.
      *
      * @param image                     Image to draw.
      * @param pixelRect                 Rectangle in window pixels.
      */
-    virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) = 0;
+    void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect);
 
     // TODO(captainurist): DrawImage uses palette, should be refactored to use a separate palette shader.
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask32 = colorTable.White) = 0;

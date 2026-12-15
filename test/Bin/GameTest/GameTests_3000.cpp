@@ -448,13 +448,13 @@ GAME_TEST(Prs, Pr3087f) {
     EXPECT_EQ(game.guiButtonRect("GameOptions_WalkSound").topLeft(), Pointi(180, 333));
     Recti track = game.guiButtonRect("GameOptions_SoundVolume");
     game.pressAndReleaseButton(BUTTON_LEFT, track.x + 3 * 17 + 8, track.center().y); // The fourth step.
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("GameOptions_WalkSound");
-    game.tick(2);
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the menu.
-    game.tick(2);
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2);
+    game.tick(2); // The menu loop ends in the frame after it handles the key.
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_MENU, SCREEN_GAME));
     EXPECT_EQ(soundTape, tape(soundLevel, 3));
@@ -472,6 +472,7 @@ GAME_TEST(Prs, Pr3087g) {
     test.startTaping();
     auto screenTape = tapes.screen();
     auto xTape = tapes.custom([] { return pParty->pos.x; });
+    auto saveCountTape = tapes.custom([] { return ufs->exists("saves") ? ufs->ls("saves").size() : 0; });
     ufs->remove("saves/autosave.mm7"); // So that the load menu lists only the save made here.
     Vec3f start = pParty->pos;
 
@@ -486,7 +487,6 @@ GAME_TEST(Prs, Pr3087g) {
     game.tick();
     game.pressGuiButton("SaveMenu_Save");
     game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
-    EXPECT_EQ(ufs->ls("saves").size(), 1);
 
     game.teleportTo(MAP_EMERALD_ISLAND, start + Vec3f(500, 0, 0), 0);
     game.goToMainMenu();
@@ -501,8 +501,8 @@ GAME_TEST(Prs, Pr3087g) {
     game.tick();
 
     EXPECT_EQ(xTape, tape(start.x, start.x + 500, start.x));
-    EXPECT_CONTAINS(screenTape, SCREEN_SAVEGAME);
-    EXPECT_CONTAINS(screenTape, SCREEN_LOADGAME);
+    EXPECT_EQ(saveCountTape, tape(0, 1));
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME, SCREEN_MENU, SCREEN_GAME, SCREEN_LOADGAME, SCREEN_GAME));
 }
 
 GAME_TEST(Prs, Pr3087h) {
@@ -512,12 +512,11 @@ GAME_TEST(Prs, Pr3087h) {
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
     game.startNewGame();
+    test.startTaping();
     game.resizeWindow(1920, 1080);
-    game.tick();
     pParty->pCharacters[0].inventory.clear();
     pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_LEATHER_ARMOR));
     game.goToInventory(0);
-    test.startTaping();
     auto columnTape = tapes.custom([] {
         for (auto entry : pParty->pCharacters[0].inventory.entries())
             if (entry->itemId == ITEM_LEATHER_ARMOR)
@@ -539,21 +538,57 @@ GAME_TEST(Prs, Pr3087h) {
 GAME_TEST(Prs, Pr3087i) {
     // Hovering a skill on the skills page should tell in the status bar what raising it takes.
     game.startNewGame();
+    test.startTaping();
+    auto statusTape = tapes.statusBar();
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_S);
     game.tick();
-    test.startTaping();
-    auto statusTape = tapes.statusBar();
     std::string swordButton = fmt::format("CharacterScreen_Skill{}", std::to_underlying(SKILL_SWORD));
 
-    pParty->pCharacters[0].uSkillPoints = 0;
     game.hoverGuiButton(swordButton);
     game.tick();
     pParty->pCharacters[0].uSkillPoints = 10;
     game.tick();
 
-    EXPECT_EQ(statusTape, tape(localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, 2),
+    EXPECT_EQ(statusTape, tape(std::string(localization->str(LSTR_GAME_OPTIONS)), std::string(),
+                               localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, 2),
                                localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, 2)));
+}
+
+GAME_TEST(Prs, Pr3087j) {
+    // In the resizable interface the character screen opened from a shop's Buy dialogue should be laid out in the
+    // vanilla layout the shop under it draws in.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    game.resizeWindow(1920, 1080);
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // The active character's inventory.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY));
+    EXPECT_EQ(game.guiButtonRect("CharacterScreen_Page").topLeft(), Pointi(8, 8));
+}
+
+GAME_TEST(Prs, Pr3087k) {
+    // A wait button of the rest screen should show its pressed art when it's pressed.
+    game.startNewGame();
+    test.startTaping();
+    auto texturesTape = tapes.hudTextures();
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    game.pressGuiButton("Rest_Wait5Minutes");
+    game.tick();
+
+    EXPECT_CONTAINS(texturesTape.flatten(), "restb3");
 }
 
 GAME_TEST(Issues, Issue3157a) {

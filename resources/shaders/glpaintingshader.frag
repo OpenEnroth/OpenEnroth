@@ -5,6 +5,7 @@
 uniform sampler2D source;
 uniform ivec2 sourceSize;
 uniform vec4 rect; // Target rectangle in window pixels: left, bottom, width, height.
+uniform vec4 sourceRect; // Part of the source drawn into it, in its pixels: left, top, width, height.
 
 out vec4 FragColour;
 
@@ -23,7 +24,7 @@ vec4 weights(float t) {
 
 void main() {
     vec2 local = vec2(gl_FragCoord.x - rect.x, rect.y + rect.w - gl_FragCoord.y); // From the top left corner.
-    vec2 s = local * vec2(sourceSize) / rect.zw - 0.5; // Relative to texel centers.
+    vec2 s = sourceRect.xy + local * sourceRect.zw / rect.zw - 0.5; // Relative to texel centers.
     ivec2 base = ivec2(floor(s));
     vec2 t = s - floor(s);
     vec4 wx = weights(t.x);

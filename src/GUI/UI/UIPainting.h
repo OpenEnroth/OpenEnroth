@@ -21,8 +21,14 @@ struct PaintingPlacement {
 /**
  * @param placement                     Where the painting is.
  * @param area                          Part of the painting in its pixels.
- * @param panelSize                     Size of a panel in interface units.
- * @return                              Top left corner in interface units of the panel centered over the part of the
- *                                      painting, kept inside the interface.
+ * @return                              Where the part is in window pixels.
  */
-[[nodiscard]] Pointi panelOverPainting(const PaintingPlacement &placement, const Recti &area, Sizei panelSize);
+[[nodiscard]] Recti paintingPixels(const PaintingPlacement &placement, const Recti &area);
+
+/**
+ * @param placement                     Where the painting is.
+ * @param area                          Part of the painting in its pixels.
+ * @return                              Top left corner in interface units of a panel as many units big as the part is
+ *                                      pixels, centered over the part and kept inside the interface.
+ */
+[[nodiscard]] Pointi panelOverPainting(const PaintingPlacement &placement, const Recti &area);

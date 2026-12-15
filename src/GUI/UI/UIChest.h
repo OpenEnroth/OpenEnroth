@@ -4,8 +4,8 @@
 #include "GUI/Widgets/Button.h"
 
 /**
- * A chest over the 3D view, which the active character's inventory can replace, with the exit button over the four
- * buttons of the right column.
+ * A chest over the 3D view, with the exit button over the four buttons of the right column. The active character's
+ * inventory can take the chest's place.
  */
 class GUIWindow_Chest : public GameScreenOverlay {
  public:

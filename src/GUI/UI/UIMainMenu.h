@@ -36,8 +36,7 @@ class MainMenuGui : public Gui {
     virtual void prepareLayout(Sizei size) override;
 
  private:
-    std::shared_ptr<GraphicsImage> _title; // The painting with the sword and the buttons, as vanilla shows it.
-    std::shared_ptr<GraphicsImage> _painting; // The same painting without them.
+    std::shared_ptr<GraphicsImage> _painting; // The title painting without the sword and the buttons.
     std::unique_ptr<GraphicsImage> _sword; // The difference of the two, cropped to `_swordRect`.
     Recti _swordRect; // Where the sword is in the title, in title pixels.
     CanvasPanel _swordPanel; // The sword, with the buttons where they are painted on it.
@@ -52,6 +51,11 @@ class GUIWindow_MainMenu : public GUIWindow {
     virtual void Update() override;
     virtual Gui *gui() override;
 
+    /**
+     * Plays the click sound if the message is one that the menu's buttons post.
+     *
+     * @param message                   Message being handled.
+     */
     void playClickSound(UIMessageType message);
 
  private:

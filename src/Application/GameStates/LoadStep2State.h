@@ -14,9 +14,6 @@ class LoadStep2State : public FsmState {
     virtual void exit() override;
 
  private:
-    /**
-     * @param placement                 Where the painting behind the copyright is.
-     */
     void _drawMM7CopyrightWindow(const PaintingPlacement &placement);
     std::shared_ptr<GraphicsImage> _fullscreenTexture;
     bool _isFirstPass = false;

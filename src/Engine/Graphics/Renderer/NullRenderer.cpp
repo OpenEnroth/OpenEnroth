@@ -63,7 +63,7 @@ void NullRenderer::DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &src
 
 void NullRenderer::DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid, Color colourmask) {}
 
-void NullRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) {}
+void NullRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) {}
 
 void NullRenderer::BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                  int start_opacity, int end_opacity) {}

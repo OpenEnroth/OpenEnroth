@@ -9,8 +9,8 @@
 class GUIFont;
 
 /**
- * The credits: the main menu's painting filling the window, and the text scrolling up at the interface scale over the
- * part of the painting that vanilla shows it in.
+ * The credits: the main menu's painting filling the interface's area, and the text scrolling up at the interface scale
+ * over the part of the painting that vanilla shows it in.
  */
 class GUICredits : public GUIWindow {
  public:

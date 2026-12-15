@@ -39,6 +39,11 @@ void Renderer::DrawQuad2D(Ptr<GraphicsImage> texture, Pointi dstPoint, Color col
     DrawQuad2D(texture, Recti(Pointi(), size), Recti(dstPoint, size), color);
 }
 
+void Renderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect) {
+    assert(image);
+    DrawPainting(image, pixelRect, Recti(Pointi(), image->size()));
+}
+
 const std::unique_ptr<GraphicsImage> &Renderer::solidFillTexture() {
     if (!_solidFillTexture)
         _solidFillTexture = GraphicsImage::Create(RgbaImage::solid(colorTable.White, 1, 1));

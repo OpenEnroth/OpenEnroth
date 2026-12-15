@@ -123,10 +123,10 @@ static Recti opaqueBounds(RgbaImageView image) {
 }
 
 MainMenuGui::MainMenuGui() {
-    _title = assets->getIcon("title.pcx");
+    std::shared_ptr<GraphicsImage> title = assets->getIcon("title.pcx");
     _painting = assets->getIcon("mm6title.pcx");
 
-    RgbaImage sword = cutOutSword(_title->rgba(), _painting->rgba());
+    RgbaImage sword = cutOutSword(title->rgba(), _painting->rgba());
     _swordRect = opaqueBounds(sword);
     _sword = GraphicsImage::Create(cropImage(sword, _swordRect));
 
@@ -164,23 +164,15 @@ MainMenuGui::MainMenuGui() {
 
 MainMenuGui::~MainMenuGui() = default;
 
-
 void MainMenuGui::prepareLayout(Sizei size) {
-    Pointi position = panelOverPainting(placePainting(_title->size()), _swordRect, _swordRect.size());
+    Pointi position = panelOverPainting(placePainting(_painting->size()), _swordRect);
     root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
     root().setRow(0, {.minSize = position.y, .maxSize = position.y});
 }
 
 void MainMenuGui::draw() {
-    const UiTransform &transform = render->uiTransform();
-    PaintingPlacement placement = placePainting(_title->size());
-    if (placement.factor == 1.0f && transform.scale == 1.0f) {
-        Pointi position((transform.size.w - _title->width()) / 2, (transform.size.h - _title->height()) / 2);
-        render->DrawQuad2D(_title, position);
-    } else {
-        render->DrawPainting(_painting, placement.rect);
-        render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
-    }
+    render->DrawPainting(_painting, placePainting(_painting->size()).rect);
+    render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
     paint();
 }
 
