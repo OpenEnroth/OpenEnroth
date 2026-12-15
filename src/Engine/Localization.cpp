@@ -11,11 +11,10 @@
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/Resources/ResourceManager.h"
 
-#include "Library/Serialization/Serialization.h"
+#include "Library/Tsv/TsvReader.h"
 
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Transformations.h"
-#include "Utility/String/Split.h"
 
 Localization *localization = nullptr;
 
@@ -47,11 +46,9 @@ bool Localization::initialize() {
     Blob globalBlob = engine->resources()->eventsText("global.txt");
 
     // global.txt table structure: index | text (localized).
-    for (std::string_view line : split(globalBlob.str()).by("\r\n").drop(2).skip("")) {
-        std::array<std::string_view, 2> tokens = split(line).by('\t');
-        LstrId i = static_cast<LstrId>(fromString<int>(tokens[0]));
-        _localizationStrings[i] = unquote(tokens[1]);
-    }
+    for (TsvLine cells : TsvReader(globalBlob, TSV_SPACES_KEPT).drop(2).skip(&TsvLine::isBlank)) // Some strings carry their separators, e.g. Russian MM7's am and pm start with a space.
+        _localizationStrings[static_cast<LstrId>(cells[0].as<int>())] = cells[1];
+    _localizationStrings[LSTR_PLEASE_TRY_BACK_IN] = std::string(trim(_localizationStrings[LSTR_PLEASE_TRY_BACK_IN])); // Only some translations end it with a space, the restock message adds its own.
 
     // Only the Russian (Buka) localization uses `^`-tokens, see `sprintfex` in `mm7text_ru.h`.
     _hasSprintfexTokens = std::ranges::any_of(_localizationStrings, [](const std::string &s) { return s.contains('^'); });
@@ -326,13 +323,12 @@ void Localization::initializeSkillNames() {
 
     // skilldes.txt table structure: name | description | normal | expert | master | grandmaster (all fields localized).
     Blob skillDesBlob = engine->resources()->eventsText("skilldes.txt");
-    for (auto [line, i] : split(skillDesBlob.str()).by("\r\n").drop(1).skip("").zip(allVisibleSkills())) {
-        std::array<std::string_view, 6> tokens = split(line).by('\t');
-        _skillDescriptions[i] = unquote(tokens[1]);
-        _skillDescriptionsNormal[i] = unquote(tokens[2]);
-        _skillDescriptionsExpert[i] = unquote(tokens[3]);
-        _skillDescriptionsMaster[i] = unquote(tokens[4]);
-        _skillDescriptionsGrand[i] = unquote(tokens[5]);
+    for (auto [cells, i] : TsvReader(skillDesBlob).drop(1).skip(&TsvLine::isBlank).zip(allVisibleSkills())) {
+        _skillDescriptions[i] = cells[1];
+        _skillDescriptionsNormal[i] = cells[2];
+        _skillDescriptionsExpert[i] = cells[3];
+        _skillDescriptionsMaster[i] = cells[4];
+        _skillDescriptionsGrand[i] = cells[5];
     }
 }
 
@@ -384,10 +380,8 @@ void Localization::initializeClassNames() {
 
     // class.txt table structure: name (localized) | description (localized) | base class name (not localized, not used).
     Blob classBlob = engine->resources()->eventsText("class.txt");
-    for (auto [line, i] : split(classBlob.str()).by("\r\n").drop(1).skip("").zip(_classDescriptions.indices())) {
-        std::array<std::string_view, 3> tokens = split(line).by('\t');
-        _classDescriptions[i] = unquote(tokens[1]);
-    }
+    for (auto [cells, i] : TsvReader(classBlob).drop(1).skip(&TsvLine::isBlank).zip(_classDescriptions.indices()))
+        _classDescriptions[i] = cells[1];
 }
 
 //----- (00452B95) --------------------------------------------------------
@@ -461,10 +455,8 @@ void Localization::initializeAttributeNames() {
     // stats.txt table structure: name | description (all fields localized).
     Blob statsBlob = engine->resources()->eventsText("stats.txt");
     std::array<std::string, 26> statsDescs;
-    for (auto &&[line, desc] : split(statsBlob.str()).by("\r\n").drop(1).skip("").zip(statsDescs)) {
-        std::array<std::string_view, 2> tokens = split(line).by('\t');
-        desc = unquote(tokens[1]);
-    }
+    for (auto &&[cells, desc] : TsvReader(statsBlob).drop(1).skip(&TsvLine::isBlank).zip(statsDescs))
+        desc = cells[1];
     for (Attribute i : Segment(ATTRIBUTE_FIRST_STAT, ATTRIBUTE_LAST_STAT))
         _attributeDescriptions[i] = statsDescs[std::to_underlying(i)];
     _hpDescription = statsDescs[7];

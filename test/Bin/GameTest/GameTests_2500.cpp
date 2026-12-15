@@ -365,6 +365,25 @@ GAME_TEST(Prs, Pr2599) {
 
 // 2600
 
+GAME_TEST(Prs, Pr2610) {
+    // A sold-out shop says when it restocks, with a space between the message and the time.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
+    auto textTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_WEAPON_SHOP_EMERALD_ISLAND] = pParty->GetPlayingTime() + Duration::fromDays(3); // New game shops are empty, Buy restocks after this.
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_STANDARD));
+    EXPECT_CONTAINS(textTape.flatten(), "Please try back in 3 Days");
+}
+
 GAME_TEST(Prs, Pr2615a) {
     // A decoration's clickable reach extends past the mouse interaction depth by the decoration's radius, so a big
     // one is clickable from further away than its center. This campfire is at depth 560 with radius 52, clickable
