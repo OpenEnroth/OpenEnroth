@@ -99,10 +99,10 @@ UNIT_TEST(Bdf, ShadowLeftOut) {
 
 UNIT_TEST(Bdf, DecodeRejectsUnsupportedData) {
     // Data that isn't a 1-bit BDF font with a Unicode charset should fail to decode.
-    Blob font = bdf::encode(makeTestFont(), "test");
+    Blob font = tightBoxFont("BBX 2 2 1 -1");
 
     EXPECT_THROW((void) bdf::decode(Blob::fromString("garbage")), Exception);
-    EXPECT_THROW((void) bdf::decode(replaced(font, "SIZE 3 72 72", "SIZE 3 72 72 2")), Exception);
+    EXPECT_THROW((void) bdf::decode(replaced(font, "SIZE 4 72 72", "SIZE 4 72 72 2")), Exception);
     EXPECT_THROW((void) bdf::decode(replaced(font, "\"ISO10646\"", "\"KOI8\"")), Exception);
 }
 
@@ -111,11 +111,12 @@ UNIT_TEST(Bdf, DecodeRejectsGlyphOutsideCell) {
     EXPECT_THROW((void) bdf::decode(tightBoxFont("BBX 2 2 1 2")), Exception);
 }
 
-UNIT_TEST(Bdf, EncodeRejectsNegativeAdvance) {
-    // A glyph with a negative advance should fail to encode, FreeType would read the advance back as zero.
+UNIT_TEST(Bdf, NegativeAdvance) {
+    // A glyph with a negative advance should come back from a round trip with an advance of zero.
     FontBuilder builder(1, 1);
     builder.add(U'A', GlyphMetrics(0, 1, -2), glyphImageView("\1", 1, 1));
-    EXPECT_THROW((void) bdf::encode(std::move(builder).build(), "test"), Exception);
+    Font decoded = bdf::decode(bdf::encode(std::move(builder).build(), "test"));
+    EXPECT_EQ(decoded.metrics(decoded.index(U'A')), GlyphMetrics(0, 1, -1));
 }
 
 UNIT_TEST(Bdf, Detect) {

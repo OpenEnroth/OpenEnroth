@@ -28,12 +28,12 @@ struct RenderSettings {
 };
 
 /**
- * Pixels of a rendered glyph that make the cut, row by row.
+ * Pixels of a rendered glyph at or above the coverage threshold, row by row.
  */
 struct InkMask {
     int left = 0; // Offset of the mask from the pen position.
     int top = 0; // Rows from the baseline up to the top row of the mask.
-    int width = 0; // The rendered glyph's width, plus one if emboldened.
+    int width = 0; // The rendered glyph's width, plus one if emboldened and not empty.
     int rows = 0;
     int advance = 0; // The rendered glyph's advance, plus one if emboldened.
     std::vector<uint8_t> pixels; // `rows` rows of `width` pixels, 1 for ink and 0 otherwise.
@@ -52,5 +52,6 @@ InkMask makeInkMask(const RenderedGlyph &glyph, int threshold, bool bold);
  * @param characters                    Characters to render. The ones the face doesn't have are skipped.
  * @param settings                      Render settings, `ppem` is not used.
  * @return                              Bitmap font with the text in color `1`.
+ * @throws Exception                    If a glyph cell is too big for an image.
  */
 Font renderFont(FreeTypeFace &face, const std::u32string &characters, const RenderSettings &settings);

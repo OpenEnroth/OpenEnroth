@@ -85,7 +85,7 @@ Font bdf::decode(const Blob &blob) {
 
         int left = slot->bitmap_left;
         int advance = slot->advance.x / 64;
-        builder.add(c, GlyphMetrics(left, width, advance - left - width), std::move(image));
+        builder.add(c, GlyphMetrics(left, width, advance - left - width), std::move(image)); // FreeType leaves encodings past U+10FFFF unencoded.
     }
     return std::move(builder).build();
 }
@@ -104,10 +104,6 @@ Blob bdf::encode(const Font &font, std::string_view name) {
     int boxRight = INT_MIN;
     for (int i = 0; i < font.size(); i++) {
         const GlyphMetrics &metrics = font.metrics(i);
-        if (metrics.leftSpacing + metrics.width + metrics.rightSpacing < 0) {
-            throw Exception("Cannot encode font: glyph for U+{:04X} has a negative advance",
-                            static_cast<uint32_t>(font.character(i)));
-        }
         if (metrics.width == 0)
             continue;
         boxLeft = std::min(boxLeft, metrics.leftSpacing);
@@ -136,7 +132,7 @@ Blob bdf::encode(const Font &font, std::string_view name) {
         char32_t c = font.character(i);
         const GlyphMetrics &metrics = font.metrics(i);
         GrayscaleImageView image = font.image(i);
-        int advance = metrics.leftSpacing + metrics.width + metrics.rightSpacing;
+        int advance = std::max(0, metrics.leftSpacing + metrics.width + metrics.rightSpacing); // FreeType reads a negative DWIDTH as zero.
 
         if (c <= 0xFFFF) {
             fmt::format_to(writer, "STARTCHAR uni{:04X}\n", static_cast<uint32_t>(c));

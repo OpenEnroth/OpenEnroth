@@ -77,10 +77,13 @@ static int runMerge(const FontToolOptions &options) {
 
     FontBuilder builder(fonts[0].height(), fonts[0].baseline());
     for (size_t i = 0; i < fonts.size(); i++) {
-        if (fonts[i].height() != builder.height() || fonts[i].baseline() != builder.baseline()) {
-            throw Exception("Can't merge '{}' with height {} and baseline {} into a font with height {} and baseline {}",
-                            options.inputs[i], fonts[i].height(), fonts[i].baseline(), builder.height(),
-                            builder.baseline());
+        if (fonts[i].height() != builder.height()) {
+            throw Exception("Can't merge '{}' of height {} into a font of height {}", options.inputs[i],
+                            fonts[i].height(), builder.height());
+        }
+        if (fonts[i].baseline() != builder.baseline()) {
+            fmt::println(stderr, "Merging '{}' with the baseline at {} into a font with the baseline at {}, its glyphs "
+                         "keep their place in the glyph cell.", options.inputs[i], fonts[i].baseline(), builder.baseline());
         }
         for (int j = 0; j < fonts[i].size(); j++)
             if (!builder.supports(fonts[i].character(j)))
@@ -137,15 +140,15 @@ static bool isFontFile(std::string_view name) {
     return std::ranges::any_of(FONT_EXTENSIONS, [&](std::string_view extension) { return lower.ends_with(extension); });
 }
 
-static bool isFirstVisit(const Path &path, std::set<std::filesystem::path> *visited) {
+static bool markVisited(const Path &path, std::set<std::filesystem::path> *visited) {
     std::error_code error;
     std::filesystem::path canonical = std::filesystem::canonical(std::filesystem::path(path.native()), error);
     return error || visited->insert(std::move(canonical)).second;
 }
 
 static void collectFonts(const Path &path, std::set<std::filesystem::path> *visited, std::vector<std::string> *result) {
-    if (!isFirstVisit(path, visited))
-        return; // Reached again through a symlink.
+    if (!markVisited(path, visited))
+        return; // Already listed.
 
     if (fs::stat(path).type != FILE_DIRECTORY) {
         result->push_back(path.str());

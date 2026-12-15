@@ -41,12 +41,7 @@ struct SearchResult {
 /**
  * Searches outline and bitmap fonts for the ones that render into the reference fonts.
  *
- * Outline faces are rendered at the sizes around the one estimated from glyph heights, in mono plain and
- * emboldened, and in gray at several thresholds, optionally slanted too. Bitmap faces are rendered at each of their
- * strikes, in mono plain and emboldened. The score of a render is the number of pixels that differ from the reference
- * once the glyphs are aligned.
- *
- * @param references                    Fonts to look for.
+ * @param references                    Fonts to look for, with the letterforms in color `1`.
  * @param paths                         Candidate font files.
  * @param options                       Search options.
  * @param[out] failures                 Receives one line for every candidate that couldn't be read.

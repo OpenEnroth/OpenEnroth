@@ -28,12 +28,11 @@ namespace bdf {
 
 /**
  * Encodes a font as a 1-bit BDF font with a Unicode charset, with glyphs in code point order. Pixels of color `1`
- * become ink, and other colors are left out.
+ * become ink, and other colors are left out. A negative advance is written as zero.
  *
  * @param font                          Font to encode, must be valid.
  * @param name                          Family name of the font, without dashes since it goes into the XLFD name.
  * @return                              BDF font.
- * @throw Exception                     If a glyph has a negative advance, which FreeType reads back as zero.
  */
 [[nodiscard]] Blob encode(const Font &font, std::string_view name);
 

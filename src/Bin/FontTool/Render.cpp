@@ -1,11 +1,14 @@
 #include "Render.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <climits>
 #include <string>
 #include <utility>
 
 #include "Library/Font/FontBuilder.h"
 
+#include "Utility/Exception.h"
 #include "Utility/String/Format.h"
 
 std::string RenderSettings::toString() const {
@@ -41,6 +44,12 @@ InkMask makeInkMask(const RenderedGlyph &glyph, int threshold, bool bold) {
     return result;
 }
 
+static GrayscaleImage blankCell(int width, int height) {
+    if (static_cast<int64_t>(width) * height > INT_MAX)
+        throw Exception("A glyph cell of {}x{} pixels is too big for an image", width, height);
+    return GrayscaleImage::solid(0, width, height);
+}
+
 Font renderFont(FreeTypeFace &face, const std::u32string &characters, const RenderSettings &settings) {
     FontBuilder builder(settings.height, settings.baseline);
 
@@ -54,11 +63,11 @@ Font renderFont(FreeTypeFace &face, const std::u32string &characters, const Rend
             if (mask.advance + settings.extraAdvance <= 0)
                 continue;
             int advance = mask.advance + settings.extraAdvance;
-            builder.add(c, GlyphMetrics(0, advance, 0), GrayscaleImage::solid(0, advance, settings.height));
+            builder.add(c, GlyphMetrics(0, advance, 0), blankCell(advance, settings.height));
             continue;
         }
 
-        GrayscaleImage image = GrayscaleImage::solid(0, mask.width, settings.height);
+        GrayscaleImage image = blankCell(mask.width, settings.height);
         for (int y = 0; y < mask.rows; y++) {
             int cellY = settings.baseline - mask.top + y;
             if (cellY < 0 || cellY >= settings.height)

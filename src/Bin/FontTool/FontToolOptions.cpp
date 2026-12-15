@@ -37,7 +37,7 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     convert->add_option("INPUT", result.input, "Font to convert.")->required()->option_text(" ");
     convert->add_option("OUTPUT", result.output, "Output path, the format is taken from the extension.")->required()->option_text(" ");
 
-    CLI::App *merge = app->add_subcommand("merge", "Merge fonts of the same height, the first font that has a glyph wins.",
+    CLI::App *merge = app->add_subcommand("merge", "Merge fonts of the same height, the first font that has a glyph wins. Glyphs keep their place in the glyph cell.",
                                           result.subcommand, SUBCOMMAND_MERGE)->fallthrough();
     addEncoding(merge);
     merge->add_option("OUTPUT", result.output, "Output path, .bdf or .png.")->required()->option_text(" ");
@@ -55,9 +55,9 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     render->add_option("--height", result.render.height, "Height of the glyph cell.")->required()->check(CLI::PositiveNumber)->option_text("N");
     render->add_option("--ink-offset", result.render.inkOffset, "Move every glyph right by this many pixels, keeping the advance.")->option_text("N");
     render->add_option("--extra-advance", result.render.extraAdvance, "Add this many pixels to every glyph's advance.")->option_text("N");
-    render->add_option("--shadow", result.shadow, "Shadow to draw: none, drop or outline. Only for .png output, BDF fonts store only the text.")
+    render->add_option("--shadow", result.shadow, "Shadow to draw: none, drop, outline, or only to draw the text in the shadow color. Only for .png output, BDF fonts store only the text.")
         ->transform(CLI::CheckedTransformer(std::map<std::string, ShadowMode>{
-            {"none", SHADOW_NONE}, {"drop", SHADOW_DROP}, {"outline", SHADOW_OUTLINE}}))->option_text("MODE");
+            {"none", SHADOW_NONE}, {"drop", SHADOW_DROP}, {"outline", SHADOW_OUTLINE}, {"only", SHADOW_ONLY}}))->option_text("MODE");
     addText(render, "Characters to render. Defaults to printable ASCII, Latin-1 and Cyrillic.");
     render->add_option("FONT", result.input, "Font file to render.")->required()->option_text(" ");
     render->add_option("OUTPUT", result.output, "Output path, .bdf or .png.")->required()->option_text(" ");

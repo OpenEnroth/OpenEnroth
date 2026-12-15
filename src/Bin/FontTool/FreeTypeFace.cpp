@@ -1,5 +1,6 @@
 #include "FreeTypeFace.h"
 
+#include <cassert>
 #include <cmath>
 #include <string>
 #include <utility>
@@ -19,8 +20,8 @@ static std::string errorString(FT_Error error) {
 }
 
 FreeTypeLibrary::FreeTypeLibrary() {
-    if (FT_Error error = FT_Init_FreeType(&_library))
-        throw Exception("Couldn't initialize FreeType: {}", errorString(error));
+    [[maybe_unused]] FT_Error error = FT_Init_FreeType(&_library);
+    assert(!error); // Only fails when out of memory.
 }
 
 FreeTypeLibrary::~FreeTypeLibrary() {
