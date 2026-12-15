@@ -80,6 +80,15 @@ bool remove(PathView path);
 void mkdirs(PathView path);
 
 /**
+ * Renames or moves a file or directory. A file already at `to` is replaced.
+ *
+ * @param from                          Path to rename.
+ * @param to                            New path.
+ * @throws Exception                    On errors, and for an empty path.
+ */
+void rename(PathView from, PathView to);
+
+/**
  * @return                              Current working directory.
  * @throws Exception                    On errors.
  */
