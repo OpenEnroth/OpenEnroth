@@ -31,11 +31,11 @@ struct RenderSettings {
  * Pixels of a rendered glyph that make the cut, row by row.
  */
 struct InkMask {
-    int left = 0; // Same as in `RenderedGlyph`.
-    int top = 0;
-    int width = 0;
+    int left = 0; // Offset of the mask from the pen position.
+    int top = 0; // Rows from the baseline up to the top row of the mask.
+    int width = 0; // The rendered glyph's width, plus one if emboldened.
     int rows = 0;
-    int advance = 0;
+    int advance = 0; // The rendered glyph's advance, plus one if emboldened.
     std::vector<uint8_t> pixels; // `rows` rows of `width` pixels, 1 for ink and 0 otherwise.
 };
 

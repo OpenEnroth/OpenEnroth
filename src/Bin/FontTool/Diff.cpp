@@ -1,12 +1,16 @@
 #include "Diff.h"
 
 #include <algorithm>
+#include <climits>
+#include <cstdint>
 
-#include "FontFiles.h"
+#include "Utility/Exception.h"
 
 static constexpr Color BACKGROUND = Color(32, 32, 48, 255);
 static constexpr Color CELL = Color(0, 0, 0, 255);
-static constexpr Color BOTH = Color(255, 255, 255, 255);
+static constexpr Color WHITE = Color(255, 255, 255, 255);
+static constexpr Color GRAY = Color(128, 128, 128, 255);
+static constexpr Color DARK_GRAY = Color(64, 64, 64, 255);
 static constexpr Color ONLY_A = Color(255, 64, 64, 255);
 static constexpr Color ONLY_B = Color(64, 224, 255, 255);
 static constexpr int GAP = 2;
@@ -14,9 +18,9 @@ static constexpr int GAP = 2;
 static Color glyphColor(uint8_t index) {
     switch (index) {
     case 0: return CELL;
-    case 1: return BOTH;
-    case 2: return Color(128, 128, 128, 255);
-    default: return Color(64, 64, 64, 255);
+    case 1: return WHITE;
+    case 2: return GRAY;
+    default: return DARK_GRAY;
     }
 }
 
@@ -32,13 +36,7 @@ static void drawGlyph(RgbaImage &image, int x0, int y0, int scale, GrayscaleImag
             fill(image, x0 + x, y0 + y, scale, glyphColor(glyph[y][x]));
 }
 
-/**
- * @param font                          Font to set the text in.
- * @param text                          Text to set.
- * @return                              Rightmost column the text reaches, glyphs can reach past the final pen
- *                                      position.
- */
-static int textWidth(const Font &font, const std::u32string &text) {
+static int textExtent(const Font &font, const std::u32string &text) {
     int pen = 0;
     int result = 0;
     for (char32_t c : text) {
@@ -46,7 +44,7 @@ static int textWidth(const Font &font, const std::u32string &text) {
         if (index == -1)
             continue;
         const GlyphMetrics &metrics = font.metrics(index);
-        result = std::max(result, pen + metrics.leftSpacing + metrics.width);
+        result = std::max(result, pen + metrics.leftSpacing + metrics.width); // A glyph can reach past the next pen position.
         pen += metrics.leftSpacing + metrics.width + metrics.rightSpacing;
         result = std::max(result, pen);
     }
@@ -71,8 +69,6 @@ static void drawText(RgbaImage &image, int x0, int y0, int scale, const Font &fo
 }
 
 RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &text, int scale) {
-    uint8_t inkA = inkColorIndex(a);
-    uint8_t inkB = inkColorIndex(b);
     int height = std::max(a.height(), b.height());
 
     std::u32string glyphs;
@@ -86,8 +82,10 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
         cellsWidth += std::max(widthA, widthB) + GAP;
     }
 
-    int width = GAP + std::max({cellsWidth, textWidth(a, glyphs) + GAP, textWidth(b, glyphs) + GAP});
+    int width = GAP + std::max({cellsWidth, textExtent(a, glyphs) + GAP, textExtent(b, glyphs) + GAP});
     int rows = GAP + 5 * (height + GAP);
+    if (static_cast<uint64_t>(width) * scale * rows * scale > INT_MAX / sizeof(Color))
+        throw Exception("A diff of {} characters at scale {} is too big for an image", glyphs.size(), scale);
     RgbaImage image = RgbaImage::solid(BACKGROUND, width * scale, rows * scale);
 
     int x = GAP;
@@ -110,11 +108,12 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
 
         for (int y = 0; y < height; y++) {
             for (int cx = 0; cx < cellWidth; cx++) {
-                bool hasA = indexA != -1 && cx < widthA && y < a.height() && a.image(indexA)[y][cx] == inkA;
-                bool hasB = indexB != -1 && cx < widthB && y < b.height() && b.image(indexB)[y][cx] == inkB;
-                if (hasA || hasB)
+                bool hasA = indexA != -1 && cx < widthA && y < a.height() && a.image(indexA)[y][cx] == 1;
+                bool hasB = indexB != -1 && cx < widthB && y < b.height() && b.image(indexB)[y][cx] == 1;
+                if (hasA || hasB) {
                     fill(image, x + cx, GAP + 2 * (height + GAP) + y, scale,
-                         hasA && hasB ? BOTH : hasA ? ONLY_A : ONLY_B);
+                         hasA && hasB ? WHITE : hasA ? ONLY_A : ONLY_B);
+                }
             }
         }
 

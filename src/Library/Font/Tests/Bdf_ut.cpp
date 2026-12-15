@@ -10,14 +10,40 @@
 #include "Library/Font/Tests/GlyphImages.h"
 
 #include "Utility/Exception.h"
+#include "Utility/String/Format.h"
 
 static Font makeTestFont() {
     FontBuilder builder(3, 2);
-    builder.add(U'A', GlyphMetrics(0, 2, 1), glyphImageView("\1\0" "\1\1" "\0\1", 2, 3));
     builder.add(U'B', GlyphMetrics(-1, 3, 0), glyphImageView("\0\0\1" "\1\0\0" "\0\1\0", 3, 3));
-    builder.add(U'​', GlyphMetrics(1, 0, 1), GrayscaleImage::solid(0, 0, 0));
+    builder.add(U'A', GlyphMetrics(0, 2, 1), glyphImageView("\1\0" "\1\1" "\0\1", 2, 3));
+    builder.add(U'\u200B', GlyphMetrics(1, 0, 1), GrayscaleImage::solid(0, 0, 0)); // Zero-width space.
     builder.add(U'\U0001F600', GlyphMetrics(0, 9, 0), GrayscaleImage::solid(1, 9, 3));
     return std::move(builder).build();
+}
+
+static Blob tightBoxFont(std::string_view bbx) {
+    return Blob::fromString(fmt::format(
+        "STARTFONT 2.1\n"
+        "FONT -Test-Test-Medium-R-Normal--4-40-72-72-P-0-ISO10646-1\n"
+        "SIZE 4 72 72\n"
+        "FONTBOUNDINGBOX 2 2 1 -1\n"
+        "STARTPROPERTIES 4\n"
+        "FONT_ASCENT 3\n"
+        "FONT_DESCENT 1\n"
+        "CHARSET_REGISTRY \"ISO10646\"\n"
+        "CHARSET_ENCODING \"1\"\n"
+        "ENDPROPERTIES\n"
+        "CHARS 1\n"
+        "STARTCHAR A\n"
+        "ENCODING 65\n"
+        "SWIDTH 1000 0\n"
+        "DWIDTH 4 0\n"
+        "{}\n"
+        "BITMAP\n"
+        "C0\n"
+        "40\n"
+        "ENDCHAR\n"
+        "ENDFONT\n", bbx));
 }
 
 static Blob replaced(const Blob &blob, std::string_view from, std::string_view to) {
@@ -44,6 +70,24 @@ UNIT_TEST(Bdf, RoundTrip) {
     }
 }
 
+UNIT_TEST(Bdf, EncodeOrderAndBoundingBox) {
+    // Glyphs should be written in code point order, under a bounding box that holds all of them.
+    std::string text(bdf::encode(makeTestFont(), "test").str());
+    EXPECT_LT(text.find("ENCODING 65\n"), text.find("ENCODING 66\n"));
+    EXPECT_TRUE(text.contains("FONTBOUNDINGBOX 10 3 -1 -1\n"));
+}
+
+UNIT_TEST(Bdf, DecodeTightBox) {
+    // A glyph box smaller than the glyph cell, the way BDF editors write it, should land at its offset in the cell.
+    Font decoded = bdf::decode(tightBoxFont("BBX 2 2 1 -1"));
+    EXPECT_EQ(decoded.height(), 4);
+    EXPECT_EQ(decoded.baseline(), 3);
+    int index = decoded.index(U'A');
+    ASSERT_NE(index, -1);
+    EXPECT_EQ(decoded.metrics(index), GlyphMetrics(1, 2, 1));
+    EXPECT_EQ(decoded.image(index), glyphImageView("\0\0" "\0\0" "\1\1" "\0\1", 2, 4));
+}
+
 UNIT_TEST(Bdf, ShadowLeftOut) {
     // Only text pixels should become ink, so the shadow is gone after a round trip.
     FontBuilder builder(2, 2);
@@ -62,8 +106,20 @@ UNIT_TEST(Bdf, DecodeRejectsUnsupportedData) {
     EXPECT_THROW((void) bdf::decode(replaced(font, "\"ISO10646\"", "\"KOI8\"")), Exception);
 }
 
+UNIT_TEST(Bdf, DecodeRejectsGlyphOutsideCell) {
+    // A glyph that reaches above the font's ascent should fail to decode.
+    EXPECT_THROW((void) bdf::decode(tightBoxFont("BBX 2 2 1 2")), Exception);
+}
+
+UNIT_TEST(Bdf, EncodeRejectsNegativeAdvance) {
+    // A glyph with a negative advance should fail to encode, FreeType would read the advance back as zero.
+    FontBuilder builder(1, 1);
+    builder.add(U'A', GlyphMetrics(0, 1, -2), glyphImageView("\1", 1, 1));
+    EXPECT_THROW((void) bdf::encode(std::move(builder).build(), "test"), Exception);
+}
+
 UNIT_TEST(Bdf, Detect) {
-    // Encoded fonts should be detected as BDF, other data shouldn't.
-    EXPECT_TRUE(bdf::detect(bdf::encode(makeTestFont(), "test")));
+    // Data that starts like a BDF font should be detected as one, other data shouldn't.
+    EXPECT_TRUE(bdf::detect(Blob::fromString("STARTFONT 2.1\n")));
     EXPECT_FALSE(bdf::detect(Blob::fromString("STARTFONTS")));
 }

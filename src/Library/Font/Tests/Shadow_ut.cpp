@@ -6,15 +6,11 @@
 #include "Library/Font/Shadow.h"
 #include "Library/Font/Tests/GlyphImages.h"
 
-static Font makeDotFont() {
-    FontBuilder builder(3, 2);
-    builder.add(U'.', GlyphMetrics(0, 3, 0), glyphImageView("\0\0\0" "\0\1\0" "\0\0\0", 3, 3));
-    return std::move(builder).build();
-}
-
 UNIT_TEST(Shadow, Modes) {
-    // Each shadow mode should draw its own shadow around the text, and keep the glyph's place.
-    Font font = makeDotFont();
+    // Each shadow mode should redraw the shadow from the text alone, and keep the glyph's place.
+    FontBuilder builder(3, 2);
+    builder.add(U'.', GlyphMetrics(0, 3, 0), glyphImageView("\2\0\0" "\0\1\0" "\0\0\0", 3, 3)); // A stray shadow pixel.
+    Font font = std::move(builder).build();
     const struct {
         ShadowMode shadow;
         const char *pixels;
@@ -34,12 +30,17 @@ UNIT_TEST(Shadow, Modes) {
 }
 
 UNIT_TEST(Shadow, GrowsBox) {
-    // Text touching the glyph box should get room for its shadow, with the spacing keeping the text in place.
-    auto [drop, dropImage] = reshadow(GlyphMetrics(0, 1, 0), glyphImageView("\1" "\0", 1, 2), 2, SHADOW_DROP);
-    EXPECT_EQ(drop, GlyphMetrics(0, 2, 0));
-    EXPECT_EQ(GrayscaleImageView(dropImage), glyphImageView("\1\0" "\0\2", 2, 2));
+    // Text touching the glyph box should get room for its shadow, with the spacings keeping the text and the advance
+    // in place.
+    FontBuilder dropBuilder(2, 1);
+    dropBuilder.add(U'.', GlyphMetrics(0, 1, 1), glyphImageView("\1" "\0", 1, 2));
+    Font drop = reshadow(std::move(dropBuilder).build(), SHADOW_DROP);
+    EXPECT_EQ(drop.metrics(0), GlyphMetrics(0, 2, 0));
+    EXPECT_EQ(drop.image(0), glyphImageView("\1\0" "\0\2", 2, 2));
 
-    auto [outline, outlineImage] = reshadow(GlyphMetrics(1, 1, 0), glyphImageView("\1", 1, 1), 1, SHADOW_OUTLINE);
-    EXPECT_EQ(outline, GlyphMetrics(0, 3, 0));
-    EXPECT_EQ(GrayscaleImageView(outlineImage), glyphImageView("\2\1\2", 3, 1));
+    FontBuilder outlineBuilder(1, 1);
+    outlineBuilder.add(U'.', GlyphMetrics(1, 1, 1), glyphImageView("\1", 1, 1));
+    Font outline = reshadow(std::move(outlineBuilder).build(), SHADOW_OUTLINE);
+    EXPECT_EQ(outline.metrics(0), GlyphMetrics(0, 3, 0));
+    EXPECT_EQ(outline.image(0), glyphImageView("\2\1\2", 3, 1));
 }

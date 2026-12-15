@@ -19,6 +19,13 @@
 
 #include "Bin/LodTool/ArchiveReader.h"
 
+static bool hasText(const Font &font) {
+    for (int i = 0; i < font.size(); i++)
+        if (std::ranges::contains(font.image(i).pixels(), 1))
+            return true;
+    return false;
+}
+
 static Font recolorShadowAsText(const Font &font) {
     FontBuilder result(font.height(), font.baseline());
     for (int i = 0; i < font.size(); i++) {
@@ -36,8 +43,12 @@ Font readFont(PathView path, TextEncoding encoding) {
 
     switch (magic(data)) {
     case MAGIC_LOD_FONT_MM6:
-    case MAGIC_LOD_FONT_MM6_COMPACT:
-        return Font::fromLodFont(lod::decodeFont(data), encoding);
+    case MAGIC_LOD_FONT_MM6_COMPACT: {
+        Font font = Font::fromLodFont(lod::decodeFont(data), encoding);
+        if (!hasText(font))
+            font = recolorShadowAsText(font);
+        return font;
+    }
     default:
         throw Exception("'{}' is not a font", path.displayString());
     }
@@ -50,14 +61,8 @@ void writeFont(PathView path, const Font &font) {
 
     if (extension == ".png") {
         writeFile(path, png::encode(renderFontSheet(font)));
-        return;
-    }
-
-    std::string name = replaceAll(path.stem(), '-', '_');
-    if (inkColorIndex(font) == 1) {
-        writeFile(path, bdf::encode(font, name));
     } else {
-        writeFile(path, bdf::encode(recolorShadowAsText(font), name)); // BDF stores only the text color.
+        writeFile(path, bdf::encode(font, replaceAll(path.stem(), '-', '_')));
     }
 }
 
@@ -65,12 +70,4 @@ void writeFile(PathView path, const Blob &data) {
     FileOutputStream output(path);
     output.write(data);
     output.close();
-}
-
-uint8_t inkColorIndex(const Font &font) {
-    for (int i = 0; i < font.size(); i++)
-        for (uint8_t pixel : font.image(i).pixels())
-            if (pixel == 1)
-                return 1;
-    return 2;
 }

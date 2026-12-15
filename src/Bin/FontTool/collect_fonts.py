@@ -3,16 +3,16 @@
 Collects font files out of a pile of archives into a content-addressed store, for `FontTool search`.
 
 Every font is written once to `STORE/<sha256[:2]>/<sha256>.<ext>`, however many archives carry it, and
-`STORE/index.tsv` maps each hash back to every place it was found. Nested zips are read in memory, other nested
-archives are unpacked into a scratch directory, rar with `unar` and the rest with `7z`. Nothing in the archives is
-ever executed, and archive member names never become paths in the store.
+`STORE/index.tsv` maps each hash back to every place it was found. Zips are read with zipfile where it can, and other
+archives are unpacked into a scratch directory, rar with `unar` and the rest with `7z`. Nested archives are copied to
+a scratch file first. Nothing in the archives is ever executed, and fonts are stored under their hash, never under a
+member name.
 
 Usage: collect_fonts.py STORE ARCHIVE_OR_DIR... [--jobs N]
 """
 
 import argparse
 import hashlib
-import io
 import os
 import re
 import shutil
@@ -22,10 +22,11 @@ import tempfile
 import zipfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-FONT_EXTENSIONS = {'ttf', 'otf', 'ttc', 'otc', 'tt', 'pfb', 'pfa', 'fon', 'fnt', 'dfont', 'woff'}
+FONT_EXTENSIONS = {'ttf', 'otf', 'ttc', 'otc', 'tt', 'pfb', 'pfa', 'dfont', 'woff'}
 ARCHIVE_EXTENSIONS = {'zip', 'rar', '7z'}
 MAX_DEPTH = 4  # Nesting limit, so that a zip bomb of zips can't recurse forever.
 MAX_FONT_SIZE = 64 << 20  # Bigger "fonts" are CJK monsters or garbage, neither is a bitmap game font's source.
+ZIPFILE_METHODS = {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA}
 
 
 def is_later_volume(name):
@@ -37,6 +38,18 @@ def is_later_volume(name):
 def extension(name):
     _, dot, ext = name.rpartition('.')
     return ext.lower() if dot else ''
+
+
+def open_zip(path):
+    """Opens a zip with zipfile, or returns None for a zip that only 7z can read."""
+    try:
+        archive = zipfile.ZipFile(path)
+    except Exception:
+        return None  # zipfile chokes on some zip64 directories and on names that aren't valid UTF-8.
+    if any(info.compress_type not in ZIPFILE_METHODS for info in archive.infolist()):
+        archive.close()
+        return None  # Deflate64, Implode and the other methods zipfile can't decompress.
+    return archive
 
 
 class Collector:
@@ -57,25 +70,14 @@ class Collector:
             os.replace(temp, path)  # Atomic, two workers finding the same font both end up with one good file.
         self.lines.append(f'{sha}\t{ext}\t{len(data)}\t{origin}\n')
 
-    def add_member(self, data, name, origin, depth):
-        ext = extension(name)
-        if ext in FONT_EXTENSIONS:
-            if 0 < len(data) <= MAX_FONT_SIZE:
-                self.add_font(data, ext, origin)
-        elif ext in ARCHIVE_EXTENSIONS and depth < MAX_DEPTH and not is_later_volume(name):
-            self.add_nested(data, ext, origin, depth + 1)
-
-    def add_nested(self, data, ext, origin, depth):
+    def add_archive(self, path, origin, depth):
         try:
-            if ext == 'zip' and zipfile.is_zipfile(io.BytesIO(data)):
-                with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            archive = open_zip(path) if extension(path) == 'zip' else None
+            if archive:
+                with archive:
                     self.add_zip(archive, origin, depth, 0, 1)
             else:
-                with tempfile.TemporaryDirectory(dir=self.store, prefix='.scratch-') as scratch:
-                    source = os.path.join(scratch, f'archive.{ext}')
-                    with open(source, 'wb') as f:
-                        f.write(data)
-                    self.add_unpacked(source, origin, depth)
+                self.add_unpacked(path, origin, depth)
         except Exception as e:
             self.errors.append(f'{origin}: {e}\n')
 
@@ -84,17 +86,18 @@ class Collector:
             if i % shards != shard or info.is_dir():
                 continue
             ext = extension(info.filename)
-            if ext not in FONT_EXTENSIONS and ext not in ARCHIVE_EXTENSIONS:
-                continue
-            if ext in FONT_EXTENSIONS and info.file_size > MAX_FONT_SIZE:
-                continue
             member = f'{origin}!{info.filename}'
             try:
-                data = archive.read(info)
+                if ext in FONT_EXTENSIONS and 0 < info.file_size <= MAX_FONT_SIZE:
+                    self.add_font(archive.read(info), ext, member)
+                elif ext in ARCHIVE_EXTENSIONS and depth < MAX_DEPTH and not is_later_volume(info.filename):
+                    with tempfile.TemporaryDirectory(dir=self.store, prefix='.scratch-') as scratch:
+                        source = os.path.join(scratch, f'archive.{ext}')
+                        with archive.open(info) as src, open(source, 'wb') as dst:
+                            shutil.copyfileobj(src, dst)
+                        self.add_archive(source, member, depth + 1)
             except Exception as e:
                 self.errors.append(f'{member}: {e}\n')
-                continue
-            self.add_member(data, info.filename, member, depth)
 
     def add_unpacked(self, source, origin, depth):
         with tempfile.TemporaryDirectory(dir=self.store, prefix='.scratch-') as scratch:
@@ -115,11 +118,13 @@ class Collector:
                     path = os.path.join(root, name)
                     if os.path.islink(path) or not os.path.isfile(path):
                         continue
-                    if extension(name) not in FONT_EXTENSIONS | ARCHIVE_EXTENSIONS:
-                        continue
-                    with open(path, 'rb') as f:
-                        member = f.read()
-                    self.add_member(member, name, f'{origin}!{os.path.relpath(path, target)}', depth)
+                    ext = extension(name)
+                    member = f'{origin}!{os.path.relpath(path, target)}'
+                    if ext in FONT_EXTENSIONS and 0 < os.path.getsize(path) <= MAX_FONT_SIZE:
+                        with open(path, 'rb') as f:
+                            self.add_font(f.read(), ext, member)
+                    elif ext in ARCHIVE_EXTENSIONS and depth < MAX_DEPTH and not is_later_volume(name):
+                        self.add_archive(path, member, depth + 1)
 
 
 def run_task(task):
@@ -128,29 +133,25 @@ def run_task(task):
     ext = extension(path)
     try:
         if ext == 'zip':
-            try:
-                archive = zipfile.ZipFile(path)
-            except Exception:
-                # zipfile chokes on some zip64 directories and on names that aren't valid UTF-8, 7z reads both.
-                archive = None
-                if shard == 0:
-                    collector.add_unpacked(path, path, 0)
+            archive = open_zip(path)
             if archive:
                 with archive:
                     collector.add_zip(archive, path, 0, shard, shards)
+            elif shard == 0:
+                collector.add_unpacked(path, path, 0)
         elif ext in ARCHIVE_EXTENSIONS:
             collector.add_unpacked(path, path, 0)
-        else:
+        elif 0 < os.path.getsize(path) <= MAX_FONT_SIZE:
             with open(path, 'rb') as f:
-                collector.add_member(f.read(), path, path, 0)
+                collector.add_font(f.read(), ext, path)
     except Exception as e:
         collector.errors.append(f'{path}: {e}\n')
 
     part = os.path.join(store, 'parts', f'{hashlib.sha1(os.fsencode(path)).hexdigest()}.{shard}')
     # Names that aren't valid UTF-8 come out of os.walk with lone surrogates, which only surrogateescape can write.
-    with open(f'{part}.tsv', 'w', errors='surrogateescape') as f:
+    with open(f'{part}.tsv', 'w', encoding='utf-8', errors='surrogateescape') as f:
         f.writelines(collector.lines)
-    with open(f'{part}.err', 'w', errors='surrogateescape') as f:
+    with open(f'{part}.err', 'w', encoding='utf-8', errors='surrogateescape') as f:
         f.writelines(collector.errors)
     return path, shard, len(collector.lines), len(collector.errors)
 
@@ -171,17 +172,17 @@ def main():
     os.makedirs(os.path.join(store, 'parts'), exist_ok=True)
 
     files = []
-    for input in args.inputs:
-        if os.path.isdir(input):
-            for root, dirs, names in os.walk(input):
+    for source in args.inputs:
+        if os.path.isdir(source):
+            for root, dirs, names in os.walk(source):
                 dirs[:] = [d for d in dirs if os.path.abspath(os.path.join(root, d)) != store]
                 files += [os.path.join(root, name) for name in names]
         else:
-            files.append(input)
+            files.append(source)
     files = [os.path.abspath(f) for f in files
              if extension(f) in FONT_EXTENSIONS | ARCHIVE_EXTENSIONS and os.path.isfile(f) and not is_later_volume(f)]
 
-    # Big zips are split into shards by member index, so that one 22 GB zip doesn't run on a single core.
+    # Big zips are split into shards by member index, so that one huge zip doesn't run on a single core.
     shard_size = 1 << 30
     tasks = []
     for path in sorted(files, key=os.path.getsize, reverse=True):

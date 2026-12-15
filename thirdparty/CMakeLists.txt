@@ -116,15 +116,14 @@ add_subdirectory(lambda2)
 set(ZTD_IDK_EXCLUDE_FROM_ALL ON)
 add_subdirectory(ztd_text EXCLUDE_FROM_ALL)
 
-# freetype
-# Used by FontTool to rasterize source typefaces and to read BDF fonts, so it's only built with the tools.
-#
-# zlib and png stay enabled, we already depend on both. FT_DISABLE_ZLIB doesn't drop gzip support, it makes freetype
-# bundle a second copy of zlib instead of using ours. The rest are formats we have no dependency for: bzip2 costs us
-# `.pcf.bz2` fonts, brotli costs us `.woff2` ones. FontTool doesn't pick up either extension when it walks directories.
-if(OE_BUILD_TOOLS)
-    set(FT_DISABLE_BZIP2 ON CACHE BOOL "" FORCE)
-    set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
-    set(FT_DISABLE_BROTLI ON CACHE BOOL "" FORCE)
+# freetype, used by FontTool to rasterize source typefaces and to read BDF fonts, so it's only built with the tools.
+if(OE_BUILD_TOOLS AND NOT OE_BUILD_PLATFORM STREQUAL "android")
+    set(FT_DISABLE_BZIP2 ON) # We have no bzip2, so no `.pcf.bz2` fonts.
+    set(FT_DISABLE_BROTLI ON) # We have no brotli, so no `.woff2` fonts.
+    set(FT_DISABLE_HARFBUZZ ON) # We have no harfbuzz, which would improve autohinting for OpenType fonts.
+    set(FT_ENABLE_ERROR_STRINGS ON) # FontTool prints FreeType's error messages.
+    # freetype's CMakeLists ends with include(CPack), which would add package targets to our build.
+    set(CPACK_OUTPUT_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/freetype/CPackConfig.cmake)
+    set(CPACK_SOURCE_OUTPUT_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/freetype/CPackSourceConfig.cmake)
     add_subdirectory(freetype EXCLUDE_FROM_ALL)
 endif()
