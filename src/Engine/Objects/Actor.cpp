@@ -3796,9 +3796,9 @@ void Actor::MakeActorAIList_ODM() {
                 }
             }
             if (!actor.CanAct()) {
-                // TODO(captainurist): a monster that can't act gets on the minimap only from a party hit or a script.
-                //                     One that can act also gets there through full AI, and indoors when
-                //                     MakeActorAIList_BLV picks it. This needs one rule for both.
+                // TODO(captainurist): a monster that can't act gets on the minimap only from DamageMonsterFromParty
+                //                     or a script. One that can act also gets there through real-time full AI, and
+                //                     indoors when MakeActorAIList_BLV detects it. The two need one rule.
                 actor.ResetActive();
                 continue; // Paralyzed or thrown, gets no AI.
             }
