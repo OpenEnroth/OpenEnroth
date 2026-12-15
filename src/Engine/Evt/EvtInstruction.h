@@ -15,19 +15,46 @@
 #include "Engine/Spells/SpellEnums.h"
 #include "Engine/Data/SoundEnums.h"
 
+#include "Core/Time/Duration.h"
+
 class InputStream;
+
+/**
+ * When a timer fires. `EvtTimerType` says what `duration` is for each type.
+ */
+struct EvtTimerSchedule {
+    EvtTimerType type = EVT_TIMER_INTERVAL;
+    Duration duration;
+};
 
 class EvtInstruction {
  public:
     EvtInstruction() = default;
     explicit EvtInstruction(EvtOpcode opcode) : opcode(opcode), data() {}
 
-    // TODO(captainurist): drop the `source` parameter.
     /**
-     * @param source                    Evt file the instruction comes from, which picks the table its texts come from.
-     * @return                          The instruction's step and the call that a script makes for it, for logging.
+     * @return                          The instruction's step, its command and all of its fields by name, the steps
+     *                                  that it can jump to included, e.g.
+     *                                  `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`. For an instruction
+     *                                  that `scriptCall()` takes, that's the call with the step in front and the jump
+     *                                  among its fields. It's for logging.
      */
-    std::string toString(EvtSource source) const;
+    std::string toString() const;
+
+    /**
+     * @return                          The instruction as a call of its command in a script, with MMExtension's
+     *                                  names and every argument by name, e.g. `evt.Cmp{VarNum = "QBits", Value = 240}`.
+     *                                  An argument has the value that a script passes for it, which for a monster id
+     *                                  is one less than the engine's. The step that the instruction can jump to isn't
+     *                                  an argument. The instruction must not be a random jump, which is only steps to
+     *                                  jump to.
+     */
+    std::string scriptCall() const;
+
+    /**
+     * @return                          When the timer fires. The instruction must be an `OnTimer` or an `OnLongTimer`.
+     */
+    EvtTimerSchedule timerSchedule() const;
 
     /**
      * @param stream                    An evt record, from its step byte to its end.
@@ -187,4 +214,3 @@ class EvtInstruction {
         } check_skill_descr;
     } data;
 };
-

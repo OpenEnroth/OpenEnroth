@@ -23,14 +23,6 @@
 
 #include "Library/Logger/Logger.h"
 
-/**
- * When a timer fires.
- */
-struct EvtTimerSchedule {
-    EvtTimerType type = EVT_TIMER_INTERVAL;
-    Duration duration;
-};
-
 struct MapTimer {
     EvtTimerSchedule schedule;
     Time alarmTime;
@@ -78,27 +70,6 @@ void checkDecorationEvents() {
     }
 }
 
-static EvtTimerSchedule timerSchedule(const EvtInstruction &ir) {
-    assert(ir.opcode == EVENT_OnTimer || ir.opcode == EVENT_OnLongTimer);
-
-    EvtTimerSchedule result;
-    if (ir.data.timer_descr.alt_halfmin_interval) {
-        result.type = EVT_TIMER_INTERVAL;
-        result.duration = Duration::fromSeconds(ir.data.timer_descr.alt_halfmin_interval * 30);
-    } else if (ir.data.timer_descr.is_yearly) {
-        result.type = EVT_TIMER_YEARLY;
-    } else if (ir.data.timer_descr.is_monthly) {
-        result.type = EVT_TIMER_MONTHLY;
-    } else if (ir.data.timer_descr.is_weekly) {
-        result.type = EVT_TIMER_WEEKLY;
-    } else {
-        result.type = EVT_TIMER_DAILY;
-        result.duration = Duration::fromHours(ir.data.timer_descr.daily_start_hour) + Duration::fromMinutes(ir.data.timer_descr.daily_start_minute) +
-                          Duration::fromSeconds(ir.data.timer_descr.daily_start_second);
-    }
-    return result;
-}
-
 /**
  * @param schedule                      When the timer fires.
  * @param levelEnterTime                When the party entered the current map.
@@ -131,7 +102,7 @@ static void registerTimers() {
     for (EvtOpcode triggerType : {EVENT_OnTimer, EVENT_OnLongTimer}) { // The `OnTimer` ones are checked first.
         for (const EventTrigger &trigger : engine->_localEventMap.enumerateTriggers(triggerType)) {
             MapTimer timer;
-            timer.schedule = timerSchedule(engine->_localEventMap.instruction(trigger.eventId, trigger.eventStep));
+            timer.schedule = engine->_localEventMap.instruction(trigger.eventId, trigger.eventStep).timerSchedule();
             timer.alarmTime = firstAlarm(timer.schedule, levelEnterTime, levelLastVisit);
             timer.eventId = trigger.eventId;
             timer.eventStep = trigger.eventStep;

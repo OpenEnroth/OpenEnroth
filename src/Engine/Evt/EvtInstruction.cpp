@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <bit>
+#include <cassert>
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -11,9 +13,6 @@
 #include "Engine/Evt/EvtEnumFunctions.h"
 #include "Engine/Evt/EvtEnums.h"
 #include "Engine/Evt/EvtInstructionFields.h"
-#include "Engine/Tables/HouseTable.h"
-#include "Engine/Tables/NPCTable.h"
-#include "Engine/Engine.h"
 
 #include "Library/Binary/BinaryExceptions.h"
 #include "Library/Binary/BinarySerialization.h"
@@ -152,8 +151,8 @@ static std::string luaFlags(T value) {
 }
 
 /**
- * @param value                         Member of an instruction.
- * @return                              The member as a script writes it.
+ * @param value                         What a script passes for a field of an instruction.
+ * @return                              The value as a script writes it.
  */
 template<class T>
 static std::string toLua(const T &value) {
@@ -162,12 +161,12 @@ static std::string toLua(const T &value) {
     } else if constexpr (std::is_same_v<T, bool>) {
         return value ? "true" : "false";
     } else if constexpr (std::is_same_v<T, EvtVariable>) {
-        // A script passes a variable by name, as a string: `evt.Cmp("QBits", 240)`. So the name is in quotes.
+        // A script passes a variable by name, as a string: `VarNum = "QBits"`. So the name is in quotes.
         std::string name;
         return trySerialize(value, &name) ? luaString(name) : fmt::format("{}", std::to_underlying(value));
     } else if constexpr (std::is_same_v<T, EvtTargetCharacter>) {
-        // A script passes a single player as a number and the others by name, as a string: `evt.ForPlayer(0)`,
-        // `evt.ForPlayer("All")`. So only a name is in quotes.
+        // A script passes a single player as a number and the others by name, as a string: `Player = 0`,
+        // `Player = "All"`. So only a name is in quotes.
         std::string name;
         if (!trySerialize(value, &name))
             return fmt::format("{}", std::to_underlying(value));
@@ -175,9 +174,8 @@ static std::string toLua(const T &value) {
     } else if constexpr (std::is_same_v<T, Mastery>) {
         // A script takes a mastery and a flag from MMExtension's constants: `const.Master`,
         // `const.FacetBits.Untouchable`. These name Lua values, so they have no quotes.
-        Mastery mastery = value == MASTERY_NONE ? MASTERY_NOVICE : value; // A skill check takes novice for any mastery.
         std::string name;
-        return trySerialize(mastery, &name) ? fmt::format("const.{}", name) : fmt::format("{}", std::to_underlying(value));
+        return trySerialize(value, &name) ? fmt::format("const.{}", name) : fmt::format("{}", std::to_underlying(value));
     } else if constexpr (luaConstTable<T>() != nullptr) {
         return luaFlags(value);
     } else if constexpr (std::is_enum_v<T>) {
@@ -189,46 +187,85 @@ static std::string toLua(const T &value) {
 }
 
 /**
- * @param ir                            Instruction to look at.
- * @param source                        Evt file the instruction comes from, which picks the table its texts come from.
- * @return                              The text or the house that the instruction refers to by number, if it does and
- *                                      there is one.
+ * @param opcode                        Opcode of an instruction.
+ * @return                              Name of the command after `evt.`, which for a command that a script can call is
+ *                                      the function that it calls.
  */
-static std::string referencedText(const EvtInstruction &ir, EvtSource source) {
-    switch (ir.opcode) {
-    case EVENT_SpeakInHouse:
-        return houseTable.indices().contains(ir.data.house_id) ? houseTable[ir.data.house_id].name : std::string();
-    case EVENT_StatusText:
-    case EVENT_ShowMessage:
-        if (source == EVT_SOURCE_GLOBAL) // Then it's a topic text, from 1.
-            return ir.data.text_id >= 1 && ir.data.text_id <= pNPCTopics.size() ? pNPCTopics[ir.data.text_id - 1].pText : std::string();
-        [[fallthrough]];
-    case EVENT_MouseOver:
-    case EVENT_LocationName:
-    case EVENT_InputString:
-        return levelString(ir.data.text_id);
+static std::string commandName(EvtOpcode opcode) {
+    switch (opcode) {
+    case EVENT_OnCanShowDialogItemCmp:
+        return "All.Cmp"; // A topic's compare tries the variable on every character, and so does a `Cmp` for the whole party.
+    case EVENT_CanShowTopic_IsActorKilled:
+        return "CheckMonstersKilled"; // MMExtension has no function for the kill check of a topic, its decompiler prints the plain one.
     default:
-        return {};
+        break;
     }
+
+    std::string result;
+    if (!trySerialize(opcode, &result))
+        result = fmt::format("Cmd{:02X}", std::to_underlying(opcode)); // What MMExtension calls a command that it has no name for.
+    return result;
 }
 
-std::string EvtInstruction::toString(EvtSource source) const {
-    std::string name;
-    if (!trySerialize(opcode, &name))
-        name = fmt::format("Cmd{:02X}", std::to_underlying(opcode)); // What MMExtension calls a command that it has no name for.
+namespace {
 
+enum class JumpTargets {
+    JUMP_TARGETS_SHOWN,
+    JUMP_TARGETS_HIDDEN,
+};
+using enum JumpTargets;
+
+} // namespace
+
+/**
+ * @param ir                            Instruction to take the fields of.
+ * @param jumpTargets                   Whether `target_step` is among them.
+ * @return                              The fields as a Lua table of the values that a script passes for them, by
+ *                                      name, e.g. `{VarNum = "QBits", Value = 240}`. Nothing if the opcode is unknown.
+ */
+static std::optional<std::string> luaFields(const EvtInstruction &ir, JumpTargets jumpTargets) {
     std::string fields;
-    bool isKnown = visitEvtFields(*this, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&) {
-        if constexpr (!std::is_void_v<Member>)
-            fields += fmt::format("{}{} = {}", fields.empty() ? "" : ", ", fieldName, toLua(*member));
+    bool isKnown = visitEvtFields(ir, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
+        if constexpr (!std::is_void_v<Member>) {
+            if (jumpTargets == JUMP_TARGETS_HIDDEN && static_cast<const void *>(member) == &ir.target_step)
+                return;
+
+            fields += fmt::format("{}{} = {}", fields.empty() ? "" : ", ", fieldName, toLua(toScript(*member)));
+        }
     });
     if (!isKnown)
-        return fmt::format("{}: UNPROCESSED/{}", step, name);
+        return std::nullopt;
+    return fmt::format("{{{}}}", fields);
+}
 
-    std::string result = fmt::format("{}: evt.{}{{{}}}", step, name, fields);
-    if (std::string text = referencedText(*this, source); !text.empty())
-        result += fmt::format("  -- {}", luaString(text));
-    return result;
+std::string EvtInstruction::toString() const {
+    if (std::optional<std::string> fields = luaFields(*this, JUMP_TARGETS_SHOWN))
+        return fmt::format("{}: evt.{}{}", step, commandName(opcode), *fields);
+    return fmt::format("{}: UNPROCESSED/{}", step, commandName(opcode));
+}
+
+std::string EvtInstruction::scriptCall() const {
+    assert(opcode != EVENT_RandomGoTo); // All that it holds is steps to jump to, and it keeps them in other members.
+
+    std::optional<std::string> fields = luaFields(*this, JUMP_TARGETS_HIDDEN);
+    assert(fields);
+    return fmt::format("evt.{}{}", commandName(opcode), *fields);
+}
+
+EvtTimerSchedule EvtInstruction::timerSchedule() const {
+    assert(opcode == EVENT_OnTimer || opcode == EVENT_OnLongTimer);
+
+    const auto &timer = data.timer_descr;
+    if (timer.alt_halfmin_interval != 0)
+        return {EVT_TIMER_INTERVAL, Duration::fromSeconds(timer.alt_halfmin_interval * 30)};
+    if (timer.is_yearly)
+        return {EVT_TIMER_YEARLY};
+    if (timer.is_monthly)
+        return {EVT_TIMER_MONTHLY};
+    if (timer.is_weekly)
+        return {EVT_TIMER_WEEKLY};
+    return {EVT_TIMER_DAILY, Duration::fromHours(timer.daily_start_hour) + Duration::fromMinutes(timer.daily_start_minute) +
+                             Duration::fromSeconds(timer.daily_start_second)};
 }
 
 EvtInstruction EvtInstruction::parse(InputStream &stream) {
@@ -242,7 +279,7 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
     ir.opcode = static_cast<EvtOpcode>(opcode);
 
     // TODO(captainurist): verify enum ranges here.
-    bool isKnown = visitEvtFields(ir, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&convert) {
+    bool isKnown = visitEvtFields(ir, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&toMember, auto &&) {
         if constexpr (std::is_same_v<Wire, std::string>) {
             deserialize(stream, member, tags::nullTerminated);
             return;
@@ -256,7 +293,7 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
                 throw Exception("Value '{}' is out of range for evt field '{}'", stored, name);
 
         if constexpr (!std::is_void_v<Member>)
-            *member = static_cast<Member>(convert(stored));
+            *member = static_cast<Member>(toMember(stored));
     });
     if (!isKnown)
         throw Exception("Unknown evt type: {}", std::to_underlying(ir.opcode));

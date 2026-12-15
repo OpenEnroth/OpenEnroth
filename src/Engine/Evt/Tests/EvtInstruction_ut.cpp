@@ -90,21 +90,47 @@ UNIT_TEST(EvtInstruction, ParseErrors) {
 }
 
 UNIT_TEST(EvtInstruction, ToString) {
-    // The log shows an instruction as its step and the call that a script makes for it, with MMExtension's names.
-    EXPECT_EQ(parse(EVENT_SetSprite, {20, 0, 0, 0, 1, 'd', 'e', 'c', '0', '5', 0}, 3).toString(EVT_SOURCE_MAP),
-              "3: evt.SetSprite{SpriteId = 20, Visible = true, Name = \"dec05\"}");
-    EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).toString(EVT_SOURCE_MAP), "0: evt.Cmp{VarNum = \"QBits\", Value = 240, jump = 7}");
-    EXPECT_EQ(parse(EVENT_Exit, {0}, 9).toString(EVT_SOURCE_MAP), "9: evt.Exit{}");
-    EXPECT_EQ(parse(EVENT_SetTexture, {5, 0, 0, 0, '"', 'a', '"', 0}).toString(EVT_SOURCE_MAP), "0: evt.SetTexture{Facet = 5, Name = \"\\\"a\\\"\"}");
-    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 0}).toString(EVT_SOURCE_MAP), "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = false}");
-    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0x20, 0, 0x20, 1}).toString(EVT_SOURCE_MAP),
+    // An instruction should be logged as its step, its command and all of its fields by name, the steps that it can
+    // jump to included. Without those steps, that's its script call. A string should be quoted, with its quotes, its
+    // backslashes and its bytes below 0x20 escaped.
+    EvtInstruction sprite = parse(EVENT_SetSprite, {20, 0, 0, 0, 1, 'd', 'e', 'c', '0', '5', 0}, 3);
+    EXPECT_EQ(sprite.toString(), "3: evt.SetSprite{SpriteId = 20, Visible = true, Name = \"dec05\"}");
+    EXPECT_EQ(sprite.toString(), "3: " + sprite.scriptCall());
+    EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).toString(), "0: evt.Cmp{VarNum = \"QBits\", Value = 240, jump = 7}");
+    EXPECT_EQ(parse(EVENT_OnCanShowDialogItemCmp, {0x10, 0, 240, 0, 0, 0, 7}).toString(), "0: evt.All.Cmp{VarNum = \"QBits\", Value = 240, jump = 7}");
+    EXPECT_EQ(parse(EVENT_Exit, {0}, 9).toString(), "9: evt.Exit{}");
+    EXPECT_EQ(parse(EVENT_SetTexture, {5, 0, 0, 0, '"', 'a', '"', 0}).toString(), "0: evt.SetTexture{Facet = 5, Name = \"\\\"a\\\"\"}");
+    EXPECT_EQ(parse(EVENT_SetTexture, {5, 0, 0, 0, '\\', '\n', '\r', 1, 0}).toString(), "0: evt.SetTexture{Facet = 5, Name = \"\\\\\\n\\r\\001\"}");
+    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 0}).toString(), "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = false}");
+    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0x20, 0, 0x20, 1}).toString(),
               "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable + const.FacetBits.Invisible, On = true}");
-    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0x80, 0, 0x01, 0x20, 1}).toString(EVT_SOURCE_MAP),
+    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0x80, 0, 0x01, 0x20, 1}).toString(),
               "0: evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable + 0x10080, On = true}"); // Two flags without a name.
-    EXPECT_EQ(parse(EVENT_ToggleChestFlag, {3, 0, 0, 0, 1, 0, 0, 0, 1}).toString(EVT_SOURCE_MAP), "0: evt.SetChestBit{ChestId = 3, Bit = const.ChestBits.Trapped, On = true}");
-    EXPECT_EQ(parse(EVENT_ForPartyMember, {5}).toString(EVT_SOURCE_MAP), "0: evt.ForPlayer{Player = \"All\"}");
-    EXPECT_EQ(parse(EVENT_ForPartyMember, {2}).toString(EVT_SOURCE_MAP), "0: evt.ForPlayer{Player = 2}");
-    EXPECT_EQ(parse(EVENT_CheckSkill, {0, 3, 4, 0, 0, 0, 9}).toString(EVT_SOURCE_MAP), "0: evt.CheckSkill{Skill = 0, Mastery = const.GM, Level = 4, jump = 9}");
-    EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).toString(EVT_SOURCE_MAP), "0: evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4, jump = 9}");
-    EXPECT_EQ(parse(EVENT_RandomGoTo, {4, 8, 0, 0, 0, 0}).toString(EVT_SOURCE_MAP), "0: evt.RandomGoTo{jumpA = 4, jumpB = 8, jumpC = 0, jumpD = 0, jumpE = 0, jumpF = 0}");
+    EXPECT_EQ(parse(EVENT_ToggleChestFlag, {3, 0, 0, 0, 1, 0, 0, 0, 1}).toString(), "0: evt.SetChestBit{ChestId = 3, Bit = const.ChestBits.Trapped, On = true}");
+    EXPECT_EQ(parse(EVENT_ForPartyMember, {5}).toString(), "0: evt.ForPlayer{Player = \"All\"}");
+    EXPECT_EQ(parse(EVENT_ForPartyMember, {2}).toString(), "0: evt.ForPlayer{Player = 2}");
+    EXPECT_EQ(parse(EVENT_CheckSkill, {0, 3, 4, 0, 0, 0, 9}).toString(), "0: evt.CheckSkill{Skill = 0, Mastery = const.GM, Level = 4, jump = 9}");
+    EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).toString(), "0: evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4, jump = 9}");
+    EXPECT_EQ(parse(EVENT_RandomGoTo, {4, 8, 0, 0, 0, 0}).toString(), "0: evt.RandomGoTo{jumpA = 4, jumpB = 8, jumpC = 0, jumpD = 0, jumpE = 0, jumpF = 0}");
+    EXPECT_EQ(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_MONSTERID), 10, 0, 0, 0, 2, 5}).toString(),
+              "0: evt.CheckMonstersKilled{CheckType = 2, Id = 10, Count = 2, jump = 5}"); // The monster id is counted from 0, as scripts do.
+}
+
+UNIT_TEST(EvtInstruction, ScriptCall) {
+    // A script call should have no steps to jump to, and should pass every argument by name. A topic's compare should
+    // be one for the whole party, and a topic's kill check the plain one.
+    EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).scriptCall(), "evt.Cmp{VarNum = \"QBits\", Value = 240}");
+    EXPECT_EQ(parse(EVENT_OnCanShowDialogItemCmp, {0x10, 0, 240, 0, 0, 0, 7}).scriptCall(), "evt.All.Cmp{VarNum = \"QBits\", Value = 240}");
+    EXPECT_EQ(parse(EVENT_CanShowTopic_IsActorKilled, {std::to_underlying(KILL_CHECK_GROUPID), 10, 0, 0, 0, 2, 5}).scriptCall(),
+              "evt.CheckMonstersKilled{CheckType = 1, Id = 10, Count = 2}");
+    EXPECT_EQ(parse(EVENT_PressAnyKey, {0}).scriptCall(), "evt.SimpleMessage{}");
+    EXPECT_EQ(parse(EVENT_SetSnow, {0, 1}).scriptCall(), "evt.SetSnow{EffectId = 0, On = true}");
+    EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1}).scriptCall(), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}");
+    EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).scriptCall(), "evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4}");
+
+    // A script should count monster ids from 0, the way an evt file does. Groups are kept as stored.
+    EXPECT_EQ(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_MONSTERID), 10, 0, 0, 0, 2, 5}).scriptCall(),
+              "evt.CheckMonstersKilled{CheckType = 2, Id = 10, Count = 2}");
+    EXPECT_EQ(parse(EVENT_IsActorKilled, {std::to_underlying(KILL_CHECK_GROUPID), 10, 0, 0, 0, 2, 5}).scriptCall(),
+              "evt.CheckMonstersKilled{CheckType = 1, Id = 10, Count = 2}");
 }

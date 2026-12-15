@@ -32,6 +32,11 @@ class EvtProgram {
     }
 
     /**
+     * @return                          Ids of all events, in ascending order.
+     */
+    std::vector<int> eventIds() const;
+
+    /**
      * @param eventId                   Event id.
      * @param step                      Step in the script to get event for.
      * @return                          Reference to an instruction for the given `eventId` and `step`.
@@ -68,6 +73,20 @@ class EvtProgram {
 
     /**
      * @param eventId                   Event id to check.
+     * @return                          Index of the event's hint in the map's strings, if the event has a hint.
+     */
+    std::optional<int> hintTextId(int eventId) const;
+
+    /**
+     * @param eventId                   Event id to check.
+     * @return                          House whose name the event shows in place of its hint, `HOUSE_INVALID` if it
+     *                                  shows the hint itself or has none. An event with a hint that enters a house
+     *                                  shows the name of the house.
+     */
+    HouseId hintHouseId(int eventId) const;
+
+    /**
+     * @param eventId                   Event id to check.
      * @return                          Hint to show, if any. For an event that enters a house, it's the name of the
      *                                  house and not the event's own text. Note that unlike `function()`, this
      *                                  function returns an empty string for non-existent events.
@@ -78,9 +97,8 @@ class EvtProgram {
      * Logs one event at trace level.
      *
      * @param eventId                   Event to log.
-     * @param source                    Evt file this program was loaded from.
      */
-    void dump(int eventId, EvtSource source) const;
+    void dump(int eventId) const;
 
  private:
     struct Event {
