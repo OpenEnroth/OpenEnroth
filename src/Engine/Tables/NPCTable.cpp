@@ -285,7 +285,7 @@ static char32_t foldCase(char32_t c) {
     if ((c >= U'A' && c <= U'Z') || (c >= U'À' && c <= U'Þ' && c != U'×') || (c >= U'А' && c <= U'Я'))
         return c + 0x20; // ASCII, Latin-1 and basic Cyrillic capitals.
     if (c >= U'Ѐ' && c <= U'Џ')
-        return c + 0x50; // Cyrillic capitals with diacritics, like Ё.
+        return c + 0x50; // Ё and the other Cyrillic capitals before А.
     return c;
 }
 

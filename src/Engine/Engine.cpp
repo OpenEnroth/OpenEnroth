@@ -93,7 +93,6 @@
 #include "Library/BuildInfo/BuildInfo.h"
 
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Encoding.h"
 #include "Utility/String/Transformations.h"
 
 /*
@@ -1595,9 +1594,7 @@ void loadMapEventsAndStrings(MapId mapid) {
     std::string mapName = pMapTable->pInfos[mapid].fileName;
     std::string mapNameWithoutExt = mapName.substr(0, mapName.rfind('.'));
 
-    // Not eventsText, its 0x1A cut is for the Czech translation's text tables.
-    Blob strings = engine->resources()->eventsData(fmt::format("{}.str", mapNameWithoutExt));
-    initLevelStrings(Blob::fromString(txt::encodedToUtf8(strings.str(), engine->resources()->encoding())));
+    initLevelStrings(engine->resources()->eventsText(fmt::format("{}.str", mapNameWithoutExt)));
 
     engine->_localEventMap = EvtProgram::load(engine->resources()->eventsData(fmt::format("{}.evt", mapNameWithoutExt)));
 }

@@ -869,7 +869,7 @@ void serialize(const SaveGame_MM7 &src, Blob *dst) {
     // Apparently vanilla had two bugs canceling each other out:
     // 1. Broken binary search implementation when looking up LOD entries.
     // 2. Writing additional duplicate entry at the end of a saves LOD file.
-    // Our code doesn't support duplicate entries, so we add an entry that sorts after all the others, and keep
+    // Our code doesn't support duplicate entries, so we add an entry that sorts after every MM7 one, and keep
     // OE-specific data in it.
     lodWriter.write("z.json", src.extension);
 

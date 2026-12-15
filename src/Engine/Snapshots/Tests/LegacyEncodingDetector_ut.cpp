@@ -16,6 +16,8 @@ UNIT_TEST(LegacyEncodingDetector, Russian) {
     EXPECT_EQ(detect("\xCE\xEB\xFC\xE3\xE0"), ENCODING_WINDOWS_1251); // "Ольга".
     EXPECT_EQ(detect("\xD1\xE5\xF0\xE3\xE5\xE9"), ENCODING_WINDOWS_1251); // "Сергей".
     EXPECT_EQ(detect("\xC7\xEE\xFF"), ENCODING_WINDOWS_1251); // "Зоя".
+    EXPECT_EQ(detect("\xDF\xED"), ENCODING_WINDOWS_1251); // "Ян".
+    EXPECT_EQ(detect("\xDF \xF3 \xE7\xE0\xEC\xEA\xE0"), ENCODING_WINDOWS_1251); // "Я у замка".
 
     // A full party, the way the detector sees it.
     EXPECT_EQ(detect("\xC8\xE2\xE0\xED \xCE\xEB\xFC\xE3\xE0 \xD1\xE5\xF0\xE3\xE5\xE9"), ENCODING_WINDOWS_1251);
@@ -40,14 +42,17 @@ UNIT_TEST(LegacyEncodingDetector, LatinPartyCyrillicHireling) {
     // A Russian save whose party has Latin names, which is all OpenEnroth lets players type, should be detected by its
     // Cyrillic hireling.
     EXPECT_EQ(detect("Quicksave Gorn Lisa Kira Dave \xC8\xE2\xE0\xED"), ENCODING_WINDOWS_1251); // Hireling "Иван".
+    EXPECT_EQ(detect("Quicksave Gorn Lisa Kira Dave \xDF\xED"), ENCODING_WINDOWS_1251); // Hireling "Ян".
 }
 
 UNIT_TEST(LegacyEncodingDetector, Fallback) {
-    // Names with nothing outside ASCII should get the fallback.
+    // Names that don't tell the encodings apart, all ASCII or with a lone accented letter between spaces, should get
+    // the fallback.
     for (TextEncoding fallback : {ENCODING_WINDOWS_1251, ENCODING_WINDOWS_1252}) {
         EXPECT_EQ(detectLegacySaveEncoding("", fallback), fallback);
         EXPECT_EQ(detectLegacySaveEncoding("123", fallback), fallback);
         EXPECT_EQ(detectLegacySaveEncoding("Gareth", fallback), fallback);
         EXPECT_EQ(detectLegacySaveEncoding("Zoltan", fallback), fallback);
+        EXPECT_EQ(detectLegacySaveEncoding("Retour \xE0 Harmondale", fallback), fallback); // "Retour à Harmondale".
     }
 }
