@@ -133,7 +133,8 @@ RUN DOXYGEN_TAG=$(echo "$DOXYGEN_VERSION" | tr . _) && \
 
 # Install lua-language-server, which the check_style target picks up from PATH. Without it the lua half of the target
 # silently checks nothing, so style breakages that CI rejects don't reproduce locally. Unpacked outside /workspace on
-# purpose, inside it the server lints its own lua sources.
+# purpose, inside it the server lints its own lua sources. $USERNAME owns it because the server generates its
+# definitions of the Lua builtins under meta/ on its first run.
 RUN ARCH=$(dpkg --print-architecture) && \
   case "$ARCH" in \
     amd64) LLS_ARCH=x64 ;; \
@@ -143,6 +144,7 @@ RUN ARCH=$(dpkg --print-architecture) && \
   mkdir -p /opt/lua-language-server && \
   wget -qO /tmp/lls.tar.gz "https://github.com/LuaLS/lua-language-server/releases/download/${LLS_VERSION}/lua-language-server-${LLS_VERSION}-linux-${LLS_ARCH}.tar.gz" && \
   tar xzf /tmp/lls.tar.gz -C /opt/lua-language-server && \
+  chown -R $USERNAME:$USERNAME /opt/lua-language-server && \
   rm /tmp/lls.tar.gz && \
   ln -s /opt/lua-language-server/bin/lua-language-server /usr/local/bin/lua-language-server
 
