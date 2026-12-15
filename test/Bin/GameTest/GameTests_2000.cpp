@@ -38,6 +38,7 @@
 
 #include "Library/LodFormats/LodFormats.h"
 
+#include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
 #include "Utility/Segment.h"
@@ -1103,6 +1104,43 @@ GAME_TEST(Issues, Issue2318) {
     EXPECT_TRUE(messagesTape.back().empty()); // No error messages.
     game.tick(1);
     EXPECT_TRUE(messagesTape.back().empty()); // Still no error messages.
+}
+
+GAME_TEST(Prs, Pr2338a) {
+    // Renaming a save should take typed letters while the name fits the save's encoding.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    test.startTaping();
+    currentSaveEncoding = ENCODING_WINDOWS_1251; // As in a Russian save loaded with Russian game data.
+    saveGame(false, false, "saves/save000.mm7", "Сохранение игры"); // 15 bytes in windows-1251, 29 in UTF-8.
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.tick(1);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Сохранение игры"), std::string("Сохранение игрыa")));
+}
+
+GAME_TEST(Prs, Pr2338b) {
+    // Renaming a save should show its name cut to what the current save encoding stores.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    test.startTaping();
+    currentSaveEncoding = ENCODING_WINDOWS_1251; // As in a Russian save loaded with Russian game data.
+    saveGame(false, false, "saves/save000.mm7", "Сохранение"); // 10 bytes in windows-1251, 20 in UTF-8.
+    currentSaveEncoding = ENCODING_UTF8; // Back to how a new game saves.
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Сохранени")));
 }
 
 GAME_TEST(Issues, Issue2341) {

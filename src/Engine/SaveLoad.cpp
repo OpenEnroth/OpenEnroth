@@ -253,7 +253,7 @@ void doSavegame(std::string fileName, std::string_view title) {
 }
 
 void saveNewGame() {
-    currentSaveEncoding = ENCODING_UTF8; // Nothing was loaded, so this save is ours & can be in utf8.
+    currentSaveEncoding = ENCODING_UTF8; // Nothing was loaded, so this save is ours & can be in UTF-8.
     engine->_currentLoadedMapId = MAP_EMERALD_ISLAND;
     engine->_lastLoadedSaveFileName.clear(); // Otherwise the save menu would pre-select a save from a previous playthrough.
     pParty->pos.x = 12552;

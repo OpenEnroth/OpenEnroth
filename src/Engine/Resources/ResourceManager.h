@@ -41,7 +41,7 @@ class ResourceManager {
      * @return                          Encoding of the game's texts, detected in `open`.
      */
     [[nodiscard]] TextEncoding encoding() const {
-        return _gameDataEncoding;
+        return _encoding;
     }
 
     /**
@@ -153,5 +153,5 @@ class ResourceManager {
     float _saturation = 1.0f;
     float _lightness = 1.0f;
     std::unique_ptr<TileGenerator> _tileGenerator;
-    TextEncoding _gameDataEncoding = ENCODING_ASCII;
+    TextEncoding _encoding = ENCODING_ASCII;
 };

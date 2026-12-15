@@ -72,6 +72,11 @@ class KeyboardInputHandler {
     void EndTextInput(GUIWindow *window);
 
     const std::string &GetTextInput() const;
+
+    /**
+     * @param text                      Text to put into the input, cut to the length limit the last `StartTextInput`
+     *                                  call set, in the encoding it set.
+     */
     void SetTextInput(std::string_view text);
 
  private:
