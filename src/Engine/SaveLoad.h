@@ -58,7 +58,7 @@ extern std::unordered_map<std::string, Blob> pMapDeltas;
 
 /**
  * Encoding of the currently loaded save. New games start out in UTF-8. A save loaded from disk keeps its encoding when
- * that's the game data's encoding too, so that a save from the original game is still loadable there after we write it
+ * that's the game data's encoding too, so that the original game can still load its own saves after we write them
  * back. The original game doesn't understand UTF-8.
  */
 extern TextEncoding currentSaveEncoding;
