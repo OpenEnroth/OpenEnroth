@@ -774,7 +774,7 @@ void BLV_UpdateActors() {
         return;
 
     for (Actor &actor : pActors) {
-        if (actor.aiState == Removed || actor.aiState == Disabled || actor.aiState == Summoned || actor.moveSpeed == 0)
+        if (actor.aiState == Removed || actor.aiState == Disabled || actor.aiState == Materializing || actor.moveSpeed == 0)
             continue;
 
         int uFaceID;

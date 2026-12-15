@@ -375,7 +375,7 @@ void stru262_TurnBased::NextTurn() {
                 (pActors[monster_id].aiState == AttackingRanged2) ||
                 (pActors[monster_id].aiState == AttackingRanged3) ||
                 (pActors[monster_id].aiState == AttackingRanged4) ||
-                (pActors[monster_id].aiState == Summoned)) {
+                (pActors[monster_id].aiState == Materializing)) {
                 pActors[monster_id].currentActionTime += gameTimer->dt();
                 if (pActors[monster_id].currentActionTime <
                     pActors[monster_id].currentActionLength) {
@@ -406,7 +406,7 @@ void stru262_TurnBased::NextTurn() {
             if ((pActors[monster_id].aiState != Dead) &&
                 (pActors[monster_id].aiState != Dying) &&
                 (pActors[monster_id].aiState != Removed) &&
-                (pActors[monster_id].aiState != Summoned) &&
+                (pActors[monster_id].aiState != Materializing) &&
                 (pActors[monster_id].aiState != Disabled)) {
                 pQueue[i].uActionLength = 0_ticks;
                 Actor::AI_StandOrBored(monster_id,
@@ -636,7 +636,7 @@ void stru262_TurnBased::AI_Action_(int queue_index) {
         actor_id = pQueue[queue_index].uPackedID.id();
         if (!(pActors[actor_id].aiState == Dying ||
               pActors[actor_id].aiState == Dead ||
-              pActors[actor_id].aiState == Summoned ||
+              pActors[actor_id].aiState == Materializing ||
               pActors[actor_id].aiState == Disabled ||
               pActors[actor_id].aiState == Removed)) {
             Actor::_SelectTarget(actor_id,
@@ -839,7 +839,7 @@ bool stru262_TurnBased::ActorMove(signed int queue_position) {
         pActors[uActorID].aiState == Dying ||
         pActors[uActorID].aiState == Removed ||
         pActors[uActorID].aiState == Disabled ||
-        pActors[uActorID].aiState == Summoned)
+        pActors[uActorID].aiState == Materializing)
         return 1;
     Actor::_SelectTarget(uActorID, &ai_near_actors_targets_pid[uActorID], true);
     if (pActors[uActorID].monsterInfo.hostilityType != HOSTILITY_FRIENDLY &&
@@ -981,7 +981,7 @@ void stru262_TurnBased::ActorAIChooseNewTargets() {
         if (pQueue[i].uPackedID.type() == OBJECT_Actor) {
             uActorID = pQueue[i].uPackedID.id();
             curr_acror = &pActors[uActorID];
-            if (!(curr_acror->aiState == Summoned ||
+            if (!(curr_acror->aiState == Materializing ||
                   curr_acror->aiState == Dead ||
                   curr_acror->aiState == Removed ||
                   curr_acror->aiState == Disabled)) {

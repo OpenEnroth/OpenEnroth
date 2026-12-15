@@ -958,7 +958,7 @@ size_t Party::immolationAffectedActors(int *affected, size_t affectedArrSize, si
             if (pActors[i].aiState != Dead && pActors[i].aiState != Dying &&
                 pActors[i].aiState != Removed &&
                 pActors[i].aiState != Disabled &&
-                pActors[i].aiState != Summoned) {
+                pActors[i].aiState != Materializing) {
                 affected[affectedCount] = i;
 
                 affectedCount++;

@@ -71,7 +71,7 @@ enum class AIState : uint16_t {
     Stoned = 0xE,
     Paralyzed = 0xF,
     Resurrected = 16,
-    Summoned = 17, // TODO(captainurist): rename to Summoning? This is a transient state, takes 2s.
+    Materializing = 17, // A summoned monster appearing, takes 2s.
     AttackingRanged4 = 18,
     Disabled = 19, // TODO(captainurist): what is this? Document properly.
 };

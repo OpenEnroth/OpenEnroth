@@ -508,7 +508,7 @@ std::vector<Actor*> BaseRenderer::getActorsInViewport(int pDepth) {
                     pActors[id].aiState != Dying &&
                     pActors[id].aiState != Removed &&
                     pActors[id].aiState != Disabled &&
-                    pActors[id].aiState != Summoned) {
+                    pActors[id].aiState != Materializing) {
                     if (vis->DoesRayIntersectBillboard(static_cast<float>(pDepth), i))
                         foundActors.push_back(&pActors[id]);
                 }

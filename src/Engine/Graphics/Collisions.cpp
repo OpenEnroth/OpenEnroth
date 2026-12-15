@@ -530,7 +530,7 @@ bool CollideIndoorWithPortals() {
 bool CollideWithActor(int actor_idx, int override_radius) {
     Actor *actor = &pActors[actor_idx];
     if (actor->aiState == Removed || actor->aiState == Dying || actor->aiState == Disabled ||
-        actor->aiState == Dead || actor->aiState == Summoned)
+        actor->aiState == Dead || actor->aiState == Materializing)
         return false;
 
     float radius = actor->radius;
