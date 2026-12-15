@@ -89,7 +89,7 @@ void DoInteractionWithTopmostZObject(Pid pid) {
         }
 
         case OBJECT_Actor:
-            if (pActors[id].aiState == Dying || pActors[id].aiState == Summoned)
+            if (pActors[id].aiState == Dying || pActors[id].aiState == Materializing)
                 return;
             if (pActors[id].aiState == Dead) {
                 pActors[id].LootActor();

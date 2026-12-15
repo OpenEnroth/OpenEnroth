@@ -697,7 +697,7 @@ void OutdoorLocation::PrepareActorsDrawList() {
         Vec3f posMod = pActors[i].pos;
         int v49 = 0;
         float v4 = 0.0f;
-        if (pActors[i].aiState == Summoned) {
+        if (pActors[i].aiState == Materializing) {
             if (pActors[i].summonerId.type() != OBJECT_Actor ||
                 pActors[pActors[i].summonerId.id()]
                 .monsterInfo.specialAbilityDamageDiceSides != 1) {
@@ -714,7 +714,7 @@ void OutdoorLocation::PrepareActorsDrawList() {
         }
 
 
-        if (pActors[i].aiState == Summoned && !v49) {
+        if (pActors[i].aiState == Materializing && !v49) {
             frame = pSpriteFrameTable->GetFrame(uSpriteID_Spell11, Cur_Action_Time);
         } else if (pActors[i].aiState == Resurrected) {
             frame = pSpriteFrameTable->GetFrameReversed(pActors[i].spriteIds[pActors[i].currentActionAnimation], Cur_Action_Time);
@@ -1528,7 +1528,7 @@ void UpdateActors_ODM() {
 
     for (Actor &actor : pActors) {
         if (actor.aiState == Removed || actor.aiState == Disabled ||
-            actor.aiState == Summoned || !actor.moveSpeed)
+            actor.aiState == Materializing || !actor.moveSpeed)
                 continue;
 
         bool Water_Walk = supertypeForMonsterId(actor.monsterInfo.id) == MONSTER_SUPERTYPE_WATER_ELEMENTAL;

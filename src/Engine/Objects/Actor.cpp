@@ -180,21 +180,21 @@ bool Actor::CanAct() const {
     bool paralyzed = this->buffs[ACTOR_BUFF_PARALYZED].Active();
     return !(stoned || paralyzed || this->aiState == Dying ||
              this->aiState == Dead || this->aiState == Removed ||
-             this->aiState == Summoned || this->aiState == Disabled);
+             this->aiState == Materializing || this->aiState == Disabled);
 }
 
 bool Actor::CanBeDamaged() const {
-    // Stoned monsters are invulnerable statues, and Summoned ones are still materializing.
+    // Stoned monsters are invulnerable statues, and materializing ones aren't solid yet.
     bool stoned = this->buffs[ACTOR_BUFF_STONED].Active();
     return !(stoned || this->aiState == Dying || this->aiState == Dead ||
-             this->aiState == Removed || this->aiState == Summoned || this->aiState == Disabled);
+             this->aiState == Removed || this->aiState == Materializing || this->aiState == Disabled);
 }
 
 //----- (004089C7) --------------------------------------------------------
 bool Actor::IsNotAlive() {
     bool stoned = this->buffs[ACTOR_BUFF_STONED].Active();
     return (stoned || (aiState == Dying) || (aiState == Dead) ||
-            (aiState == Removed) || (aiState == Summoned) ||
+            (aiState == Removed) || (aiState == Materializing) ||
             (aiState == Disabled));
 }
 
@@ -2061,7 +2061,7 @@ void Actor::_SelectTarget(unsigned int uActorID, Pid *OutTargetPID,
     for (unsigned i = 0; i < pActors.size(); ++i) {
         Actor *actor = &pActors[i];
         if (actor->aiState == Dead || actor->aiState == Dying ||
-            actor->aiState == Removed || actor->aiState == Summoned ||
+            actor->aiState == Removed || actor->aiState == Materializing ||
             actor->aiState == Disabled || uActorID == i)
             continue;
 
@@ -2214,7 +2214,7 @@ void Actor::UpdateAnimation() {
 
         case Standing:
         case Interacting:
-        case Summoned:
+        case Materializing:
             currentActionAnimation = ANIM_Standing;
             attributes |= ACTOR_ANIMATION;
             break;
@@ -2438,7 +2438,7 @@ void Actor::SummonMinion(int summonerId) {
     actor->hostilityGroup = v19;
     actor->currentActionTime = 0_ticks;
     actor->group = this->group;
-    actor->aiState = Summoned;
+    actor->aiState = Materializing;
     actor->currentActionLength = 256_ticks;
     actor->UpdateAnimation();
 
@@ -2536,7 +2536,7 @@ void Actor::UpdateActorAI() {
         if (pActor->aiState == Dying) {
             pActor->aiState = Dead;
         } else {
-            if (pActor->aiState != Summoned) {
+            if (pActor->aiState != Materializing) {
                 Actor::AI_StandOrBored(i, Pid(OBJECT_Character, 0), 256_ticks, nullptr);
                 continue;
             }
@@ -2570,7 +2570,7 @@ void Actor::UpdateActorAI() {
 
         // v22 = pActor->uAIState;
         if (pActor->aiState == Dying || pActor->aiState == Dead || pActor->aiState == Removed ||
-            pActor->aiState == Disabled || pActor->aiState == Summoned)
+            pActor->aiState == Disabled || pActor->aiState == Materializing)
             continue;
 
         if (!pActor->hp)
@@ -3342,7 +3342,7 @@ Pid stru319::FindClosestActor(int pick_depth, int a3 /*Relates to targeting/not 
     {
     if ( pActors[v11.id()].uAIState != Dying && pActors[v11.id()].uAIState
     != Removed
-    && pActors[v11.id()].uAIState != Summoned &&
+    && pActors[v11.id()].uAIState != Materializing &&
     pActors[v11.id()].uAIState != Disabled
     && (!a3 || pActors[v11.id()].GetActorsRelation(0)) )
     {
@@ -3440,7 +3440,7 @@ bool CheckActors_proximity() {
         for_y = actor.pos.y - pParty->pos.y;
         for_z = actor.pos.z - pParty->pos.z;
         if (Vec3i(for_x, for_y, for_z).length() < distance && actor.aiState != Dead && actor.aiState != Dying && actor.aiState != Removed &&
-            actor.aiState != Disabled && actor.aiState != Summoned && (actor.ActorEnemy() || actor.GetActorsRelation(0) != HOSTILITY_FRIENDLY))
+            actor.aiState != Disabled && actor.aiState != Materializing && (actor.ActorEnemy() || actor.GetActorsRelation(0) != HOSTILITY_FRIENDLY))
             return true;
     }
     return false;
@@ -4134,7 +4134,7 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
     actor->hostilityGroup = MONSTER_TYPE_INVALID;
     actor->group = 0;
     actor->currentActionTime = 0_ticks;
-    actor->aiState = Summoned;
+    actor->aiState = Materializing;
     actor->currentActionLength = 256_ticks;
     actor->UpdateAnimation();
 
