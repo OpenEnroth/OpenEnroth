@@ -209,6 +209,33 @@ static void setUpButton(Button *button, std::string_view id, UIMessageType messa
     button->setPressedImage(std::move(pressedImage));
 }
 
+FoodAndGoldCounters::FoodAndGoldCounters() {
+    setMouseTransparent(true);
+    for (Label *label : {&_food, &_gold}) {
+        label->setColor(uGameUIFontMain, uGameUIFontShadow);
+        label->setAlignment(LABEL_ALIGN_RIGHT);
+    }
+    // Each counter ends 5 units before the right end of its box, which for the gold is where the coins start.
+    _food.setFixedWidth(77);
+    _gold.setFixedWidth(46);
+    addChild(&_food, {0, 0});
+    addChild(&_gold, {87, 0});
+}
+
+FoodAndGoldCounters::~FoodAndGoldCounters() = default;
+
+void FoodAndGoldCounters::setFont(GUIFont *font) {
+    _food.setFont(font);
+    _gold.setFont(font);
+    setSize({144, font->GetHeight()});
+}
+
+void FoodAndGoldCounters::paint() {
+    _food.setText(toCompactString(pParty->GetFood()));
+    _gold.setText(toCompactString(pParty->GetGold()));
+    CanvasPanel::paint();
+}
+
 GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _primaryWindow(primaryWindow),
     _minimap({468, 0, 172, 130}),
@@ -261,12 +288,8 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _info.addChild(&_npcRight, {158, 48});
 
     // Food and gold, the bookshelf and the four buttons.
-    _lower.setPainter([](Pointi origin) {
-        Pointi panelOrigin = origin - Pointi(0, 314);
-        GameUI_DrawBookshelf(panelOrigin);
-        if (!_44100D_should_alter_right_panel())
-            GameUI_DrawFoodAndGold(panelOrigin);
-    });
+    _lower.setPainter([](Pointi origin) { GameUI_DrawBookshelf(origin - Pointi(0, 314)); });
+    _lower.addChild(&_counters, {0, 8});
     _lower.addChild(&_foodHint, {8, 8});
     _lower.addChild(&_goldHint, {87, 8});
 
@@ -361,6 +384,7 @@ std::vector<Button *> GameScreenGui::buttons() {
 }
 
 void GameScreenGui::prepareLayout(Sizei size) {
+    _counters.setVisible(!_44100D_should_alter_right_panel()); // Houses and dialogues draw them over the column.
     GameScreenOverlay *overlay = topOverlay();
     for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_info, &_lower})
         widget->setEnabled(!overlay);
@@ -557,6 +581,7 @@ void GameScreenGui::draw() {
 
     pParty->updateDelayedReaction();
     _status.setFont(assets->pFontLucida.get()); // The game screen is made before the fonts are loaded.
+    _counters.setFont(assets->pFontSmallnum.get());
     _status.setText(engine->_statusBar->get());
     _status.setColor(uGameUIFontMain, uGameUIFontShadow);
     _npcRight.setPressedImage(ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
@@ -582,12 +607,8 @@ bool GameScreenGui::showsWorldAroundView() const {
 
 
 void GameScreenGui::drawFoodAndGold() {
-    if (_columnCovered) {
-        if (const Panel *bottom = partAt(GAME_SCREEN_COLUMN_BOTTOM))
-            GameUI_DrawFoodAndGold(bottom->rect().topLeft() - Pointi(0, 352));
-    } else if (_44100D_should_alter_right_panel()) {
+    if (!_columnCovered && _44100D_should_alter_right_panel())
         GameUI_DrawFoodAndGold(_rightColumn.rect().topLeft());
-    }
 }
 
 
@@ -633,13 +654,12 @@ RgbaImage GameScreenGui::composeBand(Sizei size) const {
 
 RgbaImage GameScreenGui::composeRightColumn(Sizei size) const {
     if (_columnCovered) {
-        // The paperdoll frame, grown by the plain courses of stones under the paperdoll.
+        // The paperdoll frame, with the game screen's plaque between its top and its bottom.
         RgbaImageView frame = game_ui_right_panel_frame->rgba();
         RgbaImage result = RgbaImage::solid(Color(), size);
         pasteImage(&result, cropImage(frame, {0, 0, 172, 352}), {0, 0});
-        std::array courses = {cropImage(frame, {0, 352, 172, 21}), cropImage(frame, {0, 402, 172, 21}), cropImage(frame, {0, 423, 172, 21})};
-        for (int y = 352, i = 0; y < size.h - 128; y += 21, i++)
-            pasteImage(&result, courses[i % courses.size()], {0, y});
+        if (size.h > 480)
+            pasteImage(&result, panelGap(GameUI_RightPanelImage()->rgba(), size.h - 480), {0, 352});
         pasteImage(&result, cropImage(frame, {0, 352, 172, 128}), {0, size.h - 128});
         return result;
     }
@@ -702,6 +722,10 @@ CanvasPanel &GameScreenOverlay::columnTop() {
 
 CanvasPanel &GameScreenOverlay::columnBottom() {
     _columnBottom.setMouseTransparent(true);
+    if (!_counters.parent()) {
+        _counters.setFont(assets->pFontSmallnum.get());
+        _columnBottom.addChild(&_counters, {0, 29});
+    }
     addPart(&_columnBottom, GAME_SCREEN_COLUMN_BOTTOM);
     return _columnBottom;
 }

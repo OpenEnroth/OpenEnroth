@@ -316,6 +316,13 @@ void GameUI_DrawBookshelf(Pointi panelOrigin);
 void GameUI_DrawFoodAndGold(Pointi panelOrigin);
 
 /**
+ * @param value                         Food or gold.
+ * @return                              The value in at most six characters, like the counters of the right column show
+ *                                      it.
+ */
+[[nodiscard]] std::string toCompactString(int value);
+
+/**
  * Draws a character's place on the band: the buff icons, the portrait, the alert, the health and mana bars and the
  * selection frame.
  *

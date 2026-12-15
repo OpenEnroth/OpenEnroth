@@ -147,6 +147,24 @@ class ViewportIcons : public Widget {
 };
 
 /**
+ * The party's food and gold, right-aligned in the boxes of the right column's art, with the column's left edge at the
+ * panel's.
+ */
+class FoodAndGoldCounters : public CanvasPanel {
+ public:
+    FoodAndGoldCounters();
+    virtual ~FoodAndGoldCounters() override;
+
+    void setFont(GUIFont *font);
+
+    virtual void paint() override;
+
+ private:
+    Label _food;
+    Label _gold;
+};
+
+/**
  * Game screen. In an interface bigger than vanilla's, the frame grows around the 3D view: the top and left strips
  * repeat, the minimap grows by courses of stones, a plaque takes what is left of the right column, and the portraits
  * stay centered on a band of slab with bays. The pieces of the vanilla frame are panels with their controls where the
@@ -160,8 +178,8 @@ class GameScreenGui : public Gui {
     void draw();
 
     /**
-     * Draws the food and gold counters over the right panel art that houses, dialogues and the character screen draw
-     * over the right column. Vanilla draws them after the windows there, lower than on the game screen.
+     * Draws the food and gold counters over the right panel art that houses and dialogues draw over the right column,
+     * in the vanilla layout they draw in. Vanilla draws them after the windows there, lower than on the game screen.
      */
     void drawFoodAndGold();
 
@@ -331,6 +349,7 @@ class GameScreenGui : public Gui {
     Button _npcRight;
 
     HudPanel _lower; // Food and gold, the bookshelf, the four buttons.
+    FoodAndGoldCounters _counters;
     HintArea _foodHint;
     HintArea _goldHint;
     std::array<Button, 5> _tomes;
@@ -427,6 +446,7 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel _columnTop;
     CanvasPanel _columnBottom;
     GridPanel _viewArea;
+    FoodAndGoldCounters _counters;
     std::vector<Panel *> _parts; // The panels on the screen, in the order they are painted.
 };
 

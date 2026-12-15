@@ -318,19 +318,24 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
     for (Button *button : {&_return, &_page1, &_page2, &_default, &_options})
         addWidgetButton(button);
 
+    // The art has a cell for each action's name and its key, 19 units high on a pitch of 21. A key's cell is its
+    // button, and the names sit 4 units inside their cells.
     for (int i = 0; i < 2 * ROWS; i++) {
         int column = i / ROWS;
         int row = i % ROWS;
+        Pointi actionCell(11 + 223 * column, 134 + 21 * row);
+        Pointi keyCell(115 + 223 * column, 134 + 21 * row);
         setUpMenuButton(&_keys[i], "", UIMSG_ChangeKeyButton, i, INPUT_ACTION_INVALID, "");
-        _keys[i].setSize({70, 19});
-        view().addChild(&_keys[i], {121 + 221 * column, 140 + 19 * row});
+        _keys[i].setSize({110, 19});
+        view().addChild(&_keys[i], keyCell);
         addWidgetButton(&_keys[i]);
 
-        // The names sit on a pitch of their own, a little off the buttons.
-        _actionNames[i].setFont(assets->pFontLucida.get());
-        view().addChild(&_actionNames[i], {15 + 224 * column, 134 + 21 * row});
-        _keyNames[i].setFont(assets->pFontLucida.get());
-        view().addChild(&_keyNames[i], {119 + 223 * column, 134 + 21 * row});
+        for (Label *label : {&_actionNames[i], &_keyNames[i]}) {
+            label->setFont(assets->pFontLucida.get());
+            label->setFixedHeight(19);
+        }
+        view().addChild(&_actionNames[i], actionCell + Pointi(4, 0));
+        view().addChild(&_keyNames[i], keyCell + Pointi(4, 0));
     }
 
     currently_selected_action_for_binding = INPUT_ACTION_INVALID;
@@ -762,7 +767,7 @@ void GameUI_DrawBookshelf(Pointi panelOrigin) {
     }
 }
 
-static std::string toCompactString(int value) {
+std::string toCompactString(int value) {
     std::string result = value < 1000000 ? fmt::format("{}", value) : fmt::format("{:.4g}M", value * 1e-6);
     assert(result.size() <= 6);
     return result;

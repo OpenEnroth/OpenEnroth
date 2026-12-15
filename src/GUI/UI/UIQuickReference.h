@@ -22,5 +22,6 @@ class GUIWindow_QuickReference : public GameScreenOverlay {
     std::array<Label, ROW_COUNT> _headings;
     std::array<std::array<Label, ROW_COUNT>, 4> _cells; // Per character.
     Label _reputation;
+    Label _fame;
     Button _exit;
 };
