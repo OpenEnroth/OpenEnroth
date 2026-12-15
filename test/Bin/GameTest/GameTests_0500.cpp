@@ -126,7 +126,7 @@ GAME_TEST(Issues, Issue518) {
     test.playTraceFromTestData("issue_518.mm7", "issue_518.json");
     EXPECT_EQ(armageddonTape, tape(2, 3)); // +1 armageddon cast.
 
-    for (size_t i = 0; i < 9; i++) {
+    for (size_t i = 0; i < flightTape.front().size(); i++) {
         auto flight = flightTape.slice(i);
         float startZ = flight.front().second;
         EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), startZ + 500); // Went flying...

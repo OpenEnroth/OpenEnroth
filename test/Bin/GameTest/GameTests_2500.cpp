@@ -550,8 +550,8 @@ GAME_TEST(Issues, Issue2636) {
                                         "high might statistic do more damage in combat.");
 }
 
-GAME_TEST(Prs, Pr2694) {
-    // A peasant the party paralyzed stayed friendly on the minimap until the paralysis wore off.
+GAME_TEST(Prs, Pr2694a) {
+    // A peasant the party paralyzed outdoors stayed friendly on the minimap until the paralysis wore off.
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
@@ -559,12 +559,34 @@ GAME_TEST(Prs, Pr2694) {
     engine->config->debug.NoActors.setValue(false);
     int peasantId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
 
+    auto yellowAlertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
     auto minimapTape = actorTapes.custom(peasantId, [] (const Actor &actor) {
         return std::tuple(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.ActorNearby(), static_cast<bool>(actor.attributes & ACTOR_HOSTILE));
     });
     game.castQuickSpellAtActor(0, SPELL_LIGHT_PARALYZE, peasantId);
 
-    EXPECT_EQ(minimapTape, tape(std::tuple(false, true, false), std::tuple(true, true, true))); // On the minimap, shown hostile once paralyzed.
+    EXPECT_EQ(minimapTape, tape(std::tuple(false, true, false), std::tuple(true, true, true))); // On the minimap, shown hostile once paralyzed...
+    EXPECT_EQ(yellowAlertTape, tape(false)); // ...without putting the party on alert.
+}
+
+GAME_TEST(Prs, Pr2694b) {
+    // A peasant the party paralyzed indoors stayed friendly on the minimap until the paralysis wore off.
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-5100, 2100, 0), 0);
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    int peasantId = game.spawnMonster(pParty->pos + Vec3f(500, 0, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
+
+    auto yellowAlertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
+    auto minimapTape = actorTapes.custom(peasantId, [] (const Actor &actor) {
+        return std::tuple(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.ActorNearby(), static_cast<bool>(actor.attributes & ACTOR_HOSTILE));
+    });
+    game.castQuickSpellAtActor(0, SPELL_LIGHT_PARALYZE, peasantId);
+
+    EXPECT_EQ(minimapTape, tape(std::tuple(false, true, false), std::tuple(true, true, true))); // On the minimap, shown hostile once paralyzed...
+    EXPECT_EQ(yellowAlertTape, tape(false)); // ...without putting the party on alert.
 }
 
 // 2700
