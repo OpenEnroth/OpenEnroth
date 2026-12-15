@@ -3,7 +3,6 @@
 #include <string_view>
 #include <tuple>
 #include <utility>
-#include <vector>
 
 #include "Testing/Game/GameTest.h"
 

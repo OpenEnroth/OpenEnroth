@@ -8,7 +8,6 @@
 #include "Engine/SpawnPoint.h"
 
 static SpawnPoint reconstructSpawnPoint(ObjectType type, int treasureLevelOrMonsterIndex) {
-    // Into a fresh spawn point, as the level loaders' vector reconstruct does.
     SpawnPoint_MM7 src = {};
     src.type = std::to_underlying(type);
     src.treasureLevelOrMonsterIndex = treasureLevelOrMonsterIndex;
@@ -23,15 +22,19 @@ UNIT_TEST(EntitySnapshots, SpawnPointMonsterIndex) {
     // be skipped.
     for (auto [monsterIndex, encounterIndex, tier] : {std::tuple(1, 0, MONSTER_TIER_INVALID),
                                                       std::tuple(5, 1, MONSTER_TIER_A),
+                                                      std::tuple(9, 2, MONSTER_TIER_B),
                                                       std::tuple(12, 2, MONSTER_TIER_C)}) {
+        SCOPED_TRACE(monsterIndex);
         SpawnPoint spawn = reconstructSpawnPoint(OBJECT_Actor, monsterIndex);
         EXPECT_EQ(spawn.type, OBJECT_Actor);
         EXPECT_EQ(spawn.encounterIndex, encounterIndex);
         EXPECT_EQ(spawn.fixedMonsterTier, tier);
     }
 
-    for (int monsterIndex : {0, 13})
+    for (int monsterIndex : {0, 13}) {
+        SCOPED_TRACE(monsterIndex);
         EXPECT_EQ(reconstructSpawnPoint(OBJECT_Actor, monsterIndex).type, OBJECT_None);
+    }
 }
 
 UNIT_TEST(EntitySnapshots, SpawnPointType) {

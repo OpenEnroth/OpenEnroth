@@ -21,8 +21,7 @@ struct CharacterPreset {
 void prepareForBattleTest(const std::vector<CharacterPreset> &presets = {{CLASS_KNIGHT, RACE_GOBLIN}});
 
 /**
- * Points the Hidden Tomb's exit at a new event made of the given commands, in order. Works once per test, while the
- * exit still runs its own event.
+ * Points the Hidden Tomb's exit at a new event made of the given commands, in order.
  *
  * @param script                        Commands of the new event.
  */
