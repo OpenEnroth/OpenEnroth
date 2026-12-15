@@ -204,7 +204,7 @@ GAME_TEST(Issues, Issue2003c) {
     ASSERT_EQ(turnBasedTape, tape(true)); // Never left turn-based mode.
     EXPECT_EQ(queuedTape.slice(0).unique(), tape(false)); // The far titan never made it into the turn queue...
     EXPECT_EQ(queuedTape.slice(1).unique(), tape(true, false, true)); // ...and the near one left it while it was thrown, then rejoined it.
-    for (size_t i = 0; i < 2; i++) {
+    for (size_t i = 0; i < flightTape.front().size(); i++) {
         auto flight = flightTape.slice(i);
         EXPECT_GT(flight.map([] (const auto &p) { return p.second; }).max(), 200); // Went flying...
         EXPECT_FALSE(flight.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...thrown all the way up and down...
@@ -238,14 +238,14 @@ GAME_TEST(Issues, Issue2003e) {
 
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
 
-    auto alertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
+    auto yellowAlertTape = tapes.custom([] { return pParty->GetYellowAlert(); });
     auto stateTape = actorTapes.aiState(titanId);
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(167); // The titan flies up and comes down.
 
     EXPECT_CONTAINS(stateTape, Thrown); // The titan was thrown...
     EXPECT_NE(stateTape.back(), Thrown); // ...and landed...
-    EXPECT_EQ(alertTape, tape(true)); // ...and the party stayed on alert all the while.
+    EXPECT_EQ(yellowAlertTape, tape(true)); // ...and the party stayed on alert all the while.
 }
 
 GAME_TEST(Issues, Issue2003f) {
@@ -258,7 +258,7 @@ GAME_TEST(Issues, Issue2003f) {
     auto homeTape = actorTapes.custom(titanId, [] (const Actor &actor) { return actor.pos.xy() == actor.initialPosition.xy(); });
     auto screenTape = tapes.screen();
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(59); // Armageddon's push is over, the titan is still flying up.
+    game.tick(59); // The titan is flying up, and armageddon's push ends before the rest starts.
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
     game.pressGuiButton("Rest_RestAndHeal");
@@ -365,8 +365,8 @@ GAME_TEST(Issues, Issue2003k) {
     ASSERT_CONTAINS(paralyzedStateTape, std::pair(true, Thrown)); // The Paralyze spell hit the titan in the air...
     auto paralyzedHeights = paralyzedHeightTape.filter([] (const auto &p) { return p.first; }).map([] (const auto &p) { return p.second; });
     EXPECT_GT(paralyzedHeights.max(), paralyzedHeights.front()); // ...it kept flying up...
-    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...never stood up on the way down...
-    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Thrown), std::pair(true, Thrown), std::pair(true, InPain))); // ...and landed in its pain pose.
+    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Thrown), std::pair(true, Thrown), std::pair(true, InPain))); // ...stayed thrown, then went into its pain pose...
+    EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...once it was back on the floor.
 }
 
 GAME_TEST(Issues, Issue2003l) {
@@ -398,8 +398,9 @@ GAME_TEST(Issues, Issue2003m) {
     // A monster that armageddon threw should stay thrown when it bumps into other monsters.
     prepareForArmageddonTest(game, test);
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 1500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
-    // Three angels hover right above the titan. Bumping into more than one monster at once stands a monster up, and
-    // only monsters that can act count. Armageddon puts flying monsters in pain, which doesn't stop them from acting.
+    // Three angels hover right above the titan and stop it as soon as it leaves the ground. Bumping into more than one
+    // monster that gets full AI at once stands a monster up, and armageddon puts flying monsters in pain, which doesn't
+    // keep them from getting it.
     for (int i = 0; i < 3; i++)
         game.spawnMonster(pParty->pos + Vec3f(0, 1500, 250), MONSTER_ANGEL_A, SPAWN_DUMMY);
 
