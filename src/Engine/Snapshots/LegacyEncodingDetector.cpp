@@ -3,19 +3,24 @@
 #include <cstdint>
 
 TextEncoding detectLegacySaveEncoding(std::string_view names, TextEncoding fallback) {
-    // Cyrillic words are all non-ASCII in windows-1251, while western names are ASCII with the odd accented letter.
-    // So a non-ASCII byte next to another one counts for windows-1251, and a lone one counts for windows-1252.
-    auto isAscii = [&](size_t i) { return i >= names.size() || static_cast<uint8_t>(names[i]) < 0x80; };
+    // Cyrillic words are all non-ASCII in windows-1251, while western names are ASCII with an accented letter here and
+    // there, at most two in a row as in German "Größe". So a run of three or more non-ASCII bytes counts for
+    // windows-1251, and a shorter one counts for windows-1252.
     int cyrillicVotes = 0;
     int westernVotes = 0;
-    for (size_t i = 0; i < names.size(); i++) {
-        if (isAscii(i))
+    size_t run = 0;
+    for (size_t i = 0; i <= names.size(); i++) {
+        if (i < names.size() && static_cast<uint8_t>(names[i]) >= 0x80) {
+            run++;
             continue;
-        if ((i > 0 && !isAscii(i - 1)) || !isAscii(i + 1)) {
+        }
+
+        if (run >= 3) {
             cyrillicVotes++;
-        } else {
+        } else if (run > 0) {
             westernVotes++;
         }
+        run = 0;
     }
 
     if (cyrillicVotes == westernVotes)

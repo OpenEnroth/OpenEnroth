@@ -786,12 +786,6 @@ static std::string rawString(const std::array<char, N> &src) {
     return result;
 }
 
-/**
- * @param header                        Save header.
- * @param party                         Save party.
- * @return                              Names stored in the save, raw bytes separated by spaces, for detecting the
- *                                      encoding of a legacy save.
- */
 static std::string legacySaveNames(const SaveGameHeader_MM7 &header, const Party_MM7 &party) {
     // TODO(captainurist): Can also use actor names from level deltas.
     std::string result = rawString(header.name);
@@ -875,7 +869,8 @@ void serialize(const SaveGame_MM7 &src, Blob *dst) {
     // Apparently vanilla had two bugs canceling each other out:
     // 1. Broken binary search implementation when looking up LOD entries.
     // 2. Writing additional duplicate entry at the end of a saves LOD file.
-    // Our code doesn't support duplicate entries, so we just add an entry with OE-specific data.
+    // Our code doesn't support duplicate entries, so we add an entry that sorts after all the others, and keep
+    // OE-specific data in it.
     lodWriter.write("z.json", src.extension);
 
     lodWriter.close();

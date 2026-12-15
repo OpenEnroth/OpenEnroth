@@ -6,8 +6,8 @@
 #include "Engine/Snapshots/LegacyEncodingDetector.h"
 
 static TextEncoding detect(std::string_view names) {
-    // Names are raw bytes, as a savegame stores them.
-    return detectLegacySaveEncoding(names, ENCODING_WINDOWS_1252);
+    // Names are raw bytes, as a savegame stores them. A fallback that no test expects keeps a tie from passing.
+    return detectLegacySaveEncoding(names, ENCODING_UTF8);
 }
 
 UNIT_TEST(LegacyEncodingDetector, Russian) {
@@ -30,6 +30,10 @@ UNIT_TEST(LegacyEncodingDetector, Western) {
 
     // A short name that starts with an accented letter.
     EXPECT_EQ(detect("\xC9tienne"), ENCODING_WINDOWS_1252);
+
+    // Two accented letters in a row.
+    EXPECT_EQ(detect("Gr\xF6\xDF\x65"), ENCODING_WINDOWS_1252); // "Größe".
+    EXPECT_EQ(detect("Gr\xFC\xDF\x65 Pr\xFC\x66ung"), ENCODING_WINDOWS_1252); // "Grüße Prüfung".
 }
 
 UNIT_TEST(LegacyEncodingDetector, LatinPartyCyrillicHireling) {
@@ -39,15 +43,11 @@ UNIT_TEST(LegacyEncodingDetector, LatinPartyCyrillicHireling) {
 }
 
 UNIT_TEST(LegacyEncodingDetector, Fallback) {
-    // Names with nothing outside ASCII give nothing to go on, and get the fallback.
+    // Names with nothing outside ASCII should get the fallback.
     for (TextEncoding fallback : {ENCODING_WINDOWS_1251, ENCODING_WINDOWS_1252}) {
         EXPECT_EQ(detectLegacySaveEncoding("", fallback), fallback);
         EXPECT_EQ(detectLegacySaveEncoding("123", fallback), fallback);
         EXPECT_EQ(detectLegacySaveEncoding("Gareth", fallback), fallback);
         EXPECT_EQ(detectLegacySaveEncoding("Zoltan", fallback), fallback);
     }
-
-    // Names with letters outside ASCII are detected, whatever the fallback.
-    EXPECT_EQ(detectLegacySaveEncoding("Ren\xE9\x65", ENCODING_WINDOWS_1251), ENCODING_WINDOWS_1252);
-    EXPECT_EQ(detectLegacySaveEncoding("\xC8\xE2\xE0\xED", ENCODING_WINDOWS_1252), ENCODING_WINDOWS_1251);
 }

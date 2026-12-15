@@ -29,8 +29,11 @@ struct SaveGameHeader {
     Time playingTime; // Game time of the save.
 };
 
+/**
+ * OpenEnroth's own save data, stored in `z.json` next to the vanilla files.
+ */
 struct SaveGameExtension {
-    TextEncoding encoding = ENCODING_UTF8;
+    TextEncoding encoding = ENCODING_UTF8; // Encoding of the strings in the vanilla files.
 };
 
 struct SaveGame {

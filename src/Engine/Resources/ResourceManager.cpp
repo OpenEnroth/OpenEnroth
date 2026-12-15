@@ -99,12 +99,12 @@ static Color processTransparentPixel(const GrayscaleImage &image, const Palette 
 
 struct EncodingMarker {
     TextEncoding encoding;
-    std::string_view word; // Word for "sword", spelled & encoded the way `encoding`'s localization spells it.
+    std::string_view word; // Word for "sword" in `encoding`'s localization, in that encoding.
 };
 
 /**
- * Every localization ships the same `items.txt`, and every one of them has swords in it. So the word for "sword",
- * in the localization's own encoding, identifies the encoding.
+ * Every localization ships an `items.txt` with swords in it. So the word for "sword", in the localization's own
+ * encoding, identifies the encoding.
  *
  * The English word can't be used as a marker, because the localized files keep an English "Skill Group" column and
  * have "sword" in them too. English is what we fall back to instead.
@@ -114,7 +114,7 @@ static constexpr EncodingMarker encodingMarkers[] = {
     {ENCODING_WINDOWS_1251, "\xCC\xE5\xF7"},        // "Меч".
     {ENCODING_WINDOWS_1252, "\xE9p\xE9\x65"},       // "épée", French.
     {ENCODING_WINDOWS_1252, "\xC9p\xE9\x65"},       // "Épée".
-    {ENCODING_WINDOWS_1252, "schwert"},             // "schwert", German.
+    {ENCODING_WINDOWS_1252, "schwert"},             // German.
     {ENCODING_WINDOWS_1252, "Schwert"},
 };
 
@@ -137,10 +137,10 @@ void ResourceManager::open(float saturation, float lightness) {
     Blob items = eventsData("items.txt");
     std::string_view itemsText = items.str();
 
-    _gameDataEncoding = ENCODING_WINDOWS_1252;
+    _encoding = ENCODING_WINDOWS_1252;
     for (const EncodingMarker &marker : encodingMarkers) {
         if (itemsText.contains(marker.word)) {
-            _gameDataEncoding = marker.encoding;
+            _encoding = marker.encoding;
             break;
         }
     }
@@ -154,7 +154,7 @@ Blob ResourceManager::eventsText(std::string_view filename) {
     Blob data = eventsData(filename);
     std::string_view text = data.str();
     text = text.substr(0, text.find('\x1A')); // The Czech fan translation ends some of its text tables with a 0x1A.
-    return Blob::fromString(txt::encodedToUtf8(text, _gameDataEncoding));
+    return Blob::fromString(txt::encodedToUtf8(text, _encoding));
 }
 
 RgbaImage ResourceManager::icon(std::string_view filename) {

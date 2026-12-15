@@ -567,9 +567,6 @@ static constexpr GenderTableEntry gender_table[] = {
       {"шляпа", 1},     {"элементал", 0},
 };
 
-/**
- * An entry of `special_name_table`.
- */
 struct SpecialNameEntry {
     const char *name;
     int gender;
@@ -656,7 +653,7 @@ static int genderOf(std::string_view name) {
     const std::vector<std::pair<std::string, int>> *table = nullptr;
     char32_t first = txt::firstUtf8Character(name);
     if (first == U'\uFFFD' && shouldWarnAbout(name))
-        MM_WARNING("Can't tell the grammatical gender of \"{}\", its first character can't be decoded", name);
+        MM_WARNING("Can't tell the grammatical gender of '{}', its first character can't be decoded", name);
     if (first >= U'а' && first <= U'я') {
         table = &tables.lower;
     } else if (first >= U'А' && first <= U'Я') {
