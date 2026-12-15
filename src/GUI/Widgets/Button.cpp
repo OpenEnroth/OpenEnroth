@@ -24,8 +24,14 @@ void Button::setSize(Sizei size) {
 
 void Button::setImage(std::shared_ptr<GraphicsImage> image) {
     _image = std::move(image);
+    _imageOffset = {};
     if (_image)
         setSize(_image->size());
+}
+
+void Button::setImage(std::shared_ptr<GraphicsImage> image, Pointi offset) {
+    _image = std::move(image);
+    _imageOffset = offset;
 }
 
 void Button::setHoverImage(std::shared_ptr<GraphicsImage> image) {
@@ -86,14 +92,17 @@ void Button::press(bool isDoubleClick) {
 void Button::paint() {
     Pointi position = rect().topLeft();
     bool pressed = isShowingPressed();
-    if (_image)
-        render->DrawQuad2D(_image, position);
-    if (_checkedImage && _checked)
-        render->DrawQuad2D(_checkedImage, position);
-    if (_hoverImage && (_selected || isHovered()))
-        render->DrawQuad2D(_hoverImage, position);
-    if (_pressedImage && pressed)
+    if (_disabledImage && !isEnabled()) {
+        render->DrawQuad2D(_disabledImage, position + _disabledOffset);
+    } else if (_pressedImage && pressed) {
         render->DrawQuad2D(_pressedImage, position + _pressedOffset);
+    } else if (_checkedImage && _checked) {
+        render->DrawQuad2D(_checkedImage, position + _checkedOffset);
+    } else if (_image) {
+        render->DrawQuad2D(_image, position + _imageOffset);
+    }
+    if (_hoverImage && !pressed && (_selected || isHovered()))
+        render->DrawQuad2D(_hoverImage, position);
 
     if (!_text.empty() && _font) {
         Recti area = hitRect();

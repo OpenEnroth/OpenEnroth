@@ -8,6 +8,8 @@
 #include "Engine/Spells/CastSpellInfo.h"
 
 #include "GUI/UI/UIBooks.h"
+#include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/Picture.h"
 
 class GUIWindow_LloydsBook : public GUIWindow_Book {
  public:
@@ -36,4 +38,9 @@ class GUIWindow_LloydsBook : public GUIWindow_Book {
     Button _setBeacon;
     Button _recallBeacon;
     std::array<Button, 5> _slots;
+    std::array<Picture, 5> _borders;
+    std::array<Picture, 5> _previews;
+    std::array<Label, 5> _names;
+    std::array<Label, 5> _times;
+    std::array<Label, 5> _available;
 };

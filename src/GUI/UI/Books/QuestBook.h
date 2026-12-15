@@ -11,6 +11,11 @@ struct GUIWindow_QuestBook : public GUIWindow_Book {
     virtual void Update() override;
 
  private:
+    void showPage();
+
+ private:
+    Button *_previous = nullptr;
+    Button *_next = nullptr;
     int _startingQuestIdx = 0;
     int _currentPage = 0;
     int _currentPageQuests = 0;

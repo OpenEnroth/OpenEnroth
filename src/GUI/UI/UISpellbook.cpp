@@ -56,28 +56,29 @@ static constexpr IndexedArray<const char *, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAS
     {MAGIC_SCHOOL_DARK,   "SBDB00"}
 };
 
-static constexpr IndexedArray<std::array<int, 2>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> texture_tab_coord1 = {{
-    {MAGIC_SCHOOL_FIRE,     {406, 9}},
-    {MAGIC_SCHOOL_AIR,      {406, 46}},
-    {MAGIC_SCHOOL_WATER,    {406, 84}},
-    {MAGIC_SCHOOL_EARTH,    {406, 121}},
-    {MAGIC_SCHOOL_SPIRIT,   {407, 158}},
-    {MAGIC_SCHOOL_MIND,     {405, 196}},
-    {MAGIC_SCHOOL_BODY,     {405, 234}},
-    {MAGIC_SCHOOL_LIGHT,    {405, 272}},
-    {MAGIC_SCHOOL_DARK,     {405, 309}}
+// Where the art of an open and of a closed school's tab goes on the pages.
+static constexpr IndexedArray<Pointi, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> openTabPositions = {{
+    {MAGIC_SCHOOL_FIRE,     {398, 1}},
+    {MAGIC_SCHOOL_AIR,      {398, 38}},
+    {MAGIC_SCHOOL_WATER,    {398, 76}},
+    {MAGIC_SCHOOL_EARTH,    {398, 113}},
+    {MAGIC_SCHOOL_SPIRIT,   {399, 150}},
+    {MAGIC_SCHOOL_MIND,     {397, 188}},
+    {MAGIC_SCHOOL_BODY,     {397, 226}},
+    {MAGIC_SCHOOL_LIGHT,    {397, 264}},
+    {MAGIC_SCHOOL_DARK,     {397, 301}}
 }};
 
-static constexpr IndexedArray<std::array<int, 2>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> texture_tab_coord0 = {{
-    {MAGIC_SCHOOL_FIRE,     {415, 10}},
-    {MAGIC_SCHOOL_AIR,      {415, 46}},
-    {MAGIC_SCHOOL_WATER,    {415, 83}},
-    {MAGIC_SCHOOL_EARTH,    {415, 121}},
-    {MAGIC_SCHOOL_SPIRIT,   {415, 158}},
-    {MAGIC_SCHOOL_MIND,     {416, 196}},
-    {MAGIC_SCHOOL_BODY,     {416, 234}},
-    {MAGIC_SCHOOL_LIGHT,    {416, 271}},
-    {MAGIC_SCHOOL_DARK,     {416, 307}}
+static constexpr IndexedArray<Pointi, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> closedTabPositions = {{
+    {MAGIC_SCHOOL_FIRE,     {407, 2}},
+    {MAGIC_SCHOOL_AIR,      {407, 38}},
+    {MAGIC_SCHOOL_WATER,    {407, 75}},
+    {MAGIC_SCHOOL_EARTH,    {407, 113}},
+    {MAGIC_SCHOOL_SPIRIT,   {407, 150}},
+    {MAGIC_SCHOOL_MIND,     {408, 188}},
+    {MAGIC_SCHOOL_BODY,     {408, 226}},
+    {MAGIC_SCHOOL_LIGHT,    {408, 263}},
+    {MAGIC_SCHOOL_DARK,     {408, 299}}
 }};
 
 SpellId spellbookSelectedSpell;
@@ -163,6 +164,8 @@ void GUIWindow_Spellbook::openSpellbook() {
         button.setMessage(UIMSG_OpenSpellbookPage, std::to_underlying(school));
         button.setHint(localization->spellSchoolName(school));
         button.setSize({50, 36});
+        button.setImage(ui_spellbook_school_tabs[school][0], closedTabPositions[school] - buttonPositions[school]);
+        button.setCheckedImage(ui_spellbook_school_tabs[school][1], openTabPositions[school] - buttonPositions[school]);
         view().addChild(&button, buttonPositions[school]);
         addWidgetButton(&button);
     }
@@ -185,16 +188,10 @@ void GUIWindow_Spellbook::Update() {
         button->setImage(spellbookSelectedSpell == spell ? SBPageCSpellsTextureList[index + 1] : SBPageSSpellsTextureList[index + 1]);
     }
 
-    GameScreenOverlay::Update();
+    for (const std::unique_ptr<Button> &button : _schools)
+        button->setChecked(static_cast<MagicSchool>(button->param()) == page);
 
-    Pointi offset = view().rect().topLeft() - LEGACY_VIEWPORT.topLeft(); // The tabs' positions are in vanilla coordinates.
-    for (MagicSchool school : allMagicSchools()) {
-        if (!player.pActiveSkills[skillForMagicSchool(school)] && !engine->config->debug.AllMagic.value())
-            continue;
-        bool open = player.lastOpenedSpellbookPage == school;
-        const std::array<int, 2> &position = open ? texture_tab_coord1[school] : texture_tab_coord0[school];
-        render->DrawQuad2D(ui_spellbook_school_tabs[school][open ? 1 : 0], offset + Pointi(position[0], position[1]));
-    }
+    GameScreenOverlay::Update();
 }
 
 SpellId GUIWindow_Spellbook::hoveredSpell() const {

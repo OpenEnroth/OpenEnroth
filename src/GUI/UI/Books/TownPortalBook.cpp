@@ -117,29 +117,23 @@ GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags
         marker->setMessage(UIMSG_ClickTownInTP, i);
         marker->setHintFunction([this, i] { return townHint(i); });
         marker->setSize(townPortalButtonsPos[i].size());
+        if (i >= TOWN_PORTAL_DESTINATION_COUNT)
+            marker->setImage(ui_townportal_cheat_destination_icon, Pointi(0, 0));
         view().addChild(marker.get(), townPortalButtonsPos[i].topLeft() - LEGACY_VIEWPORT.topLeft());
         addWidgetButton(marker.get());
     }
+
+    setTitle(std::string(localization->str(LSTR_TOWN_PORTAL)), colorTable.White, Recti(0, 22, LEGACY_VIEWPORT.w, 0));
 }
 
 void GUIWindow_TownPortalBook::Update() {
-    GUIWindow_Book::Update();
-    Pointi offset = origin() - LEGACY_VIEWPORT.topLeft(); // The markers' positions are in vanilla coordinates.
-
     bool townPortalCheats = engine->config->debug.TownPortal.value();
-    if (townPortalCheats) {
-        // draw grey icons for cheat locations
-        // ordinary locations are in the background image already
-        for (int i = TOWN_PORTAL_DESTINATION_COUNT; i < TOWN_PORTAL_DESTINATION_COUNT_WITH_CHEATS; ++i)
-            render->DrawQuad2D(ui_townportal_cheat_destination_icon, offset + townPortalButtonsPos[i].topLeft());
+    for (int i = 0; i < _markers.size(); ++i) {
+        bool available = townPortalCheats || pParty->_questBits[townPortalList[i].qBit];
+        _markers[i]->setHoverImage(available ? ui_book_townportal_icons[i] : nullptr);
     }
 
-    // highlight the covered location
-    for (int i = 0; i < _markers.size(); ++i)
-        if ((townPortalCheats || pParty->_questBits[townPortalList[i].qBit]) && _markers[i]->isHovered())
-            render->DrawQuad2D(ui_book_townportal_icons[i], offset + townPortalButtonsPos[i].topLeft());
-
-    DrawTitleText(assets->pFontBookTitle.get(), 0, 22, colorTable.White, localization->str(LSTR_TOWN_PORTAL), 3, viewRect());
+    GUIWindow_Book::Update();
 }
 
 void GUIWindow_TownPortalBook::clickTown(int townId) {

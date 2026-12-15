@@ -27,6 +27,9 @@
 void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y);
 
 
+// The map on the pages.
+static constexpr Recti MAP_RECT(89, 41, 264, 264);
+
 GUIWindow_MapBook::GUIWindow_MapBook() :
     GUIWindow_Book(WINDOW_MAPS_BOOK, assets->getIcon("sbmap"), game_ui_tome_maps, {546, 353}) {
     viewparams->sViewCenterX = pParty->pos.x;
@@ -46,73 +49,76 @@ GUIWindow_MapBook::GUIWindow_MapBook() :
     ui_book_button5_off = assets->getIcon("tabEoff");
     ui_book_button6_off = assets->getIcon("tabWoff");
 
-    addButton({398, 1}, {50, 34}, BOOK_ZOOM_IN, INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN));
-    addButton({398, 38}, {50, 34}, BOOK_ZOOM_OUT, INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT));
-    addButton({397, 113}, {50, 34}, BOOK_SCROLL_UP, INPUT_ACTION_DIALOG_UP, localization->str(LSTR_SCROLL_UP));
-    addButton({397, 150}, {50, 34}, BOOK_SCROLL_DOWN, INPUT_ACTION_DIALOG_DOWN, localization->str(LSTR_SCROLL_DOWN));
-    addButton({397, 188}, {50, 34}, BOOK_SCROLL_RIGHT, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_RIGHT));
-    addButton({397, 226}, {50, 34}, BOOK_SCROLL_LEFT, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_LEFT));
+    _zoomIn = &addTab({398, 1}, {50, 34}, BOOK_ZOOM_IN, INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN),
+                      ui_book_button1_on, {398, 1}, ui_book_button1_off, {408, 2});
+    _zoomOut = &addTab({398, 38}, {50, 34}, BOOK_ZOOM_OUT, INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT),
+                       ui_book_button2_on, {398, 38}, ui_book_button2_off, {408, 38});
+    _up = &addTab({397, 113}, {50, 34}, BOOK_SCROLL_UP, INPUT_ACTION_DIALOG_UP, localization->str(LSTR_SCROLL_UP),
+                  ui_book_button3_on, {398, 113}, ui_book_button3_off, {408, 113});
+    _down = &addTab({397, 150}, {50, 34}, BOOK_SCROLL_DOWN, INPUT_ACTION_DIALOG_DOWN, localization->str(LSTR_SCROLL_DOWN),
+                    ui_book_button4_on, {399, 150}, ui_book_button4_off, {408, 150});
+    _right = &addTab({397, 188}, {50, 34}, BOOK_SCROLL_RIGHT, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_RIGHT),
+                     ui_book_button5_on, {397, 188}, ui_book_button5_off, {408, 188});
+    _left = &addTab({397, 226}, {50, 34}, BOOK_SCROLL_LEFT, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_LEFT),
+                    ui_book_button6_on, {397, 226}, ui_book_button6_off, {408, 226});
+
+    _frame.setImage(ui_book_map_frame);
+    view().addChild(&_frame, {67, 14});
+
+    // The map's name and the party's coordinates are centered on the map.
+    _coordinates.setFont(assets->pFontComic.get());
+    _coordinates.setAlignment(LABEL_ALIGN_CENTER);
+    _coordinates.setFixedWidth(MAP_RECT.w);
+    _coordinates.setColor(ui_book_map_coordinates_color);
+    view().addChild(&_coordinates, {MAP_RECT.x, 320});
 }
 
 void GUIWindow_MapBook::Update() {
     auto [minX, maxX] = viewparams->GetMapViewMinMaxX();
     auto [minY, maxY] = viewparams->GetMapViewMinMaxY();
 
-    // The tab art is decided before the click moves the map, like vanilla does.
-    bool zoomInOff = (_bookButtonClicked && _bookButtonAction == BOOK_ZOOM_IN) || viewparams->uMapBookMapZoom / 128 >= 12;
-    bool zoomOutOff = (_bookButtonClicked && _bookButtonAction == BOOK_ZOOM_OUT) || viewparams->uMapBookMapZoom / 128 <= 3;
-    bool upOff = (_bookButtonClicked && _bookButtonAction == BOOK_SCROLL_UP) || viewparams->sViewCenterY >= maxY;
-    bool downOff = (_bookButtonClicked && _bookButtonAction == BOOK_SCROLL_DOWN) || viewparams->sViewCenterY <= minY;
-    bool rightOff = (_bookButtonClicked && _bookButtonAction == BOOK_SCROLL_RIGHT) || viewparams->sViewCenterX >= maxX;
-    bool leftOff = (_bookButtonClicked && _bookButtonAction == BOOK_SCROLL_LEFT) || viewparams->sViewCenterX <= minX;
-
-    if (_bookButtonClicked == BOOK_BUTTON_PRESSED_FRAMES) {
-        if (_bookButtonAction == BOOK_ZOOM_IN && viewparams->uMapBookMapZoom / 128 < 12) {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            viewparams->CenterOnPartyZoomIn();
-        } else if (_bookButtonAction == BOOK_ZOOM_OUT && viewparams->uMapBookMapZoom / 128 > 3) {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            viewparams->CenterOnPartyZoomOut();
-        } else if (_bookButtonAction == BOOK_SCROLL_UP && viewparams->sViewCenterY < maxY) {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            viewparams->MapViewUp();
-        } else if (_bookButtonAction == BOOK_SCROLL_DOWN && viewparams->sViewCenterY > minY) {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            viewparams->MapViewDown();
-        } else if (_bookButtonAction == BOOK_SCROLL_RIGHT && viewparams->sViewCenterX < maxX) {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            viewparams->MapViewRight();
-        } else if (_bookButtonAction == BOOK_SCROLL_LEFT && viewparams->sViewCenterX > minX) {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            viewparams->MapViewLeft();
-        }
+    std::optional<BookButtonAction> action = takeAction();
+    if (action == BOOK_ZOOM_IN && viewparams->uMapBookMapZoom / 128 < 12) {
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        viewparams->CenterOnPartyZoomIn();
+    } else if (action == BOOK_ZOOM_OUT && viewparams->uMapBookMapZoom / 128 > 3) {
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        viewparams->CenterOnPartyZoomOut();
+    } else if (action == BOOK_SCROLL_UP && viewparams->sViewCenterY < maxY) {
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        viewparams->MapViewUp();
+    } else if (action == BOOK_SCROLL_DOWN && viewparams->sViewCenterY > minY) {
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        viewparams->MapViewDown();
+    } else if (action == BOOK_SCROLL_RIGHT && viewparams->sViewCenterX < maxX) {
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        viewparams->MapViewRight();
+    } else if (action == BOOK_SCROLL_LEFT && viewparams->sViewCenterX > minX) {
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        viewparams->MapViewLeft();
     }
 
-    if (_bookButtonClicked)
-        _bookButtonClicked--;
+    Sizei rangeX = viewparams->GetMapViewMinMaxX();
+    Sizei rangeY = viewparams->GetMapViewMinMaxY();
+    minX = rangeX.w;
+    maxX = rangeX.h;
+    minY = rangeY.w;
+    maxY = rangeY.h;
+    _zoomIn->setEnabled(viewparams->uMapBookMapZoom / 128 < 12);
+    _zoomOut->setEnabled(viewparams->uMapBookMapZoom / 128 > 3);
+    _up->setEnabled(viewparams->sViewCenterY < maxY);
+    _down->setEnabled(viewparams->sViewCenterY > minY);
+    _right->setEnabled(viewparams->sViewCenterX < maxX);
+    _left->setEnabled(viewparams->sViewCenterX > minX);
+
+    if (engine->_currentLoadedMapId != MAP_INVALID)
+        setTitle(pMapTable->pInfos[engine->_currentLoadedMapId].name, ui_book_map_title_color, Recti(MAP_RECT.x, 12, MAP_RECT.w, 0));
+    _coordinates.setText(localization->format(LSTR_X_D_Y_D, static_cast<int>(pParty->pos.x), static_cast<int>(pParty->pos.y)));
 
     GUIWindow_Book::Update();
     Pointi origin = this->origin();
-
-    render->DrawQuad2D(zoomInOff ? ui_book_button1_off : ui_book_button1_on, origin + (zoomInOff ? Pointi(408, 2) : Pointi(398, 1)));
-    render->DrawQuad2D(zoomOutOff ? ui_book_button2_off : ui_book_button2_on, origin + (zoomOutOff ? Pointi(408, 38) : Pointi(398, 38)));
-    render->DrawQuad2D(upOff ? ui_book_button3_off : ui_book_button3_on, origin + (upOff ? Pointi(408, 113) : Pointi(398, 113)));
-    render->DrawQuad2D(downOff ? ui_book_button4_off : ui_book_button4_on, origin + (downOff ? Pointi(408, 150) : Pointi(399, 150)));
-    render->DrawQuad2D(rightOff ? ui_book_button5_off : ui_book_button5_on, origin + (rightOff ? Pointi(408, 188) : Pointi(397, 188)));
-    render->DrawQuad2D(leftOff ? ui_book_button6_off : ui_book_button6_on, origin + (leftOff ? Pointi(408, 226) : Pointi(397, 226)));
-
-    render->DrawQuad2D(ui_book_map_frame, origin + Pointi(67, 14));
-    DrawBook_Map_sub(origin.x + 89, origin.y + 41, origin.x + 353, origin.y + 305);
+    DrawBook_Map_sub(origin.x + MAP_RECT.x, origin.y + MAP_RECT.y, origin.x + MAP_RECT.x + MAP_RECT.w, origin.y + MAP_RECT.y + MAP_RECT.h);
     render->ResetUIClipRect();
-
-    // The title and the coordinates are centered under the map, which is left of the middle of the pages.
-    Recti map_window = viewRect();
-    if (engine->_currentLoadedMapId != MAP_INVALID)
-        DrawTitleText(assets->pFontBookTitle.get(), -14, 12, ui_book_map_title_color, pMapTable->pInfos[engine->_currentLoadedMapId].name, 3, map_window);
-
-    auto party_coordinates = localization->format(LSTR_X_D_Y_D, static_cast<int>(pParty->pos.x), static_cast<int>(pParty->pos.y));
-    map_window.x -= 8;
-    DrawTitleText(assets->pFontComic.get(), 0, 320, ui_book_map_coordinates_color, party_coordinates, 0, map_window);
 }
 
 //----- (00442955) --------------------------------------------------------

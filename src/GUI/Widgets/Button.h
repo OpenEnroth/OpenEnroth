@@ -27,8 +27,8 @@ using enum ButtonPressMode;
 
 /**
  * Button that posts a `UIMSG_*` message when it's pressed with the left mouse button or by its hotkey. It draws its
- * image, another one over it while the mouse is over it, one while it's checked, one for some frames after a press,
- * and a line of text centered on it.
+ * image, or instead of it the image of its state: disabled, then shown pressed for some frames after a press, then
+ * checked. Over that it draws an image while the mouse is over it, and a line of text centered on it.
  */
 class Button : public Widget {
  public:
@@ -97,6 +97,12 @@ class Button : public Widget {
     void setImage(std::shared_ptr<GraphicsImage> image);
 
     /**
+     * @param image                     Image drawn while the button is shown, or null.
+     * @param offset                    Where the image goes from the button's top left corner.
+     */
+    void setImage(std::shared_ptr<GraphicsImage> image, Pointi offset);
+
+    /**
      * @param image                     Image drawn while the mouse is over the button, or null.
      */
     void setHoverImage(std::shared_ptr<GraphicsImage> image);
@@ -115,9 +121,20 @@ class Button : public Widget {
     /**
      * @param image                     Image drawn while the button is checked, like the tab of the page shown, or
      *                                  null.
+     * @param offset                    Where the image goes from the button's top left corner.
      */
-    void setCheckedImage(std::shared_ptr<GraphicsImage> image) {
+    void setCheckedImage(std::shared_ptr<GraphicsImage> image, Pointi offset = {}) {
         _checkedImage = std::move(image);
+        _checkedOffset = offset;
+    }
+
+    /**
+     * @param image                     Image drawn while the button is disabled, or null.
+     * @param offset                    Where the image goes from the button's top left corner.
+     */
+    void setDisabledImage(std::shared_ptr<GraphicsImage> image, Pointi offset = {}) {
+        _disabledImage = std::move(image);
+        _disabledOffset = offset;
     }
 
     void setChecked(bool checked) {
@@ -200,7 +217,11 @@ class Button : public Widget {
     std::shared_ptr<GraphicsImage> _hoverImage;
     std::shared_ptr<GraphicsImage> _pressedImage;
     std::shared_ptr<GraphicsImage> _checkedImage;
+    std::shared_ptr<GraphicsImage> _disabledImage;
+    Pointi _imageOffset;
     Pointi _pressedOffset;
+    Pointi _checkedOffset;
+    Pointi _disabledOffset;
     std::string _text;
     GUIFont *_font = nullptr;
     Color _textColor;

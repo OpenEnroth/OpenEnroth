@@ -2,6 +2,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Engine/Localization.h"
 #include "Engine/AssetsManager.h"
@@ -55,8 +56,7 @@ void GUIWindow_Book::initializeFonts() {
 }
 
 void GUIWindow_Book::bookButtonClicked(BookButtonAction action) {
-    _bookButtonClicked = BOOK_BUTTON_PRESSED_FRAMES;
-    _bookButtonAction = action;
+    _pendingAction = action;
 }
 
 Button &GUIWindow_Book::addButton(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint) {
@@ -66,15 +66,71 @@ Button &GUIWindow_Book::addButton(Pointi position, Sizei size, BookButtonAction 
     button.setAction(hotkey);
     button.setHint(std::string(hint));
     button.setSize(size);
+    button.setPressedFrames(10);
     view().addChild(&button, position);
     addWidgetButton(&button);
     return button;
+}
+
+Button &GUIWindow_Book::addTab(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint,
+                               std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down,
+                               Pointi downPosition) {
+    Button &button = addButton(position, size, action, hotkey, hint);
+    button.setImage(std::move(up), upPosition - position);
+    button.setPressedImage(down, downPosition - position);
+    button.setDisabledImage(std::move(down), downPosition - position);
+    return button;
+}
+
+void GUIWindow_Book::setTitle(std::string text, Color color, const Recti &area) {
+    if (!_title.parent()) {
+        _title.setFont(assets->pFontBookTitle.get());
+        _title.setAlignment(LABEL_ALIGN_CENTER);
+        view().addChild(&_title, area.topLeft());
+    } else {
+        view().moveChild(&_title, area.topLeft());
+    }
+    _title.setFixedWidth(area.w);
+    _title.setColor(color);
+    _title.setText(std::move(text));
+}
+
+int GUIWindow_Book::showEntries(const std::vector<std::string> &entries, Color color) {
+    for (std::unique_ptr<Label> &label : _entries)
+        view().removeChild(label.get());
+    for (std::unique_ptr<Picture> &divider : _dividers)
+        view().removeChild(divider.get());
+    _entries.clear();
+    _dividers.clear();
+
+    // The entries are as wide as vanilla's, centered on the parchment, and the page ends where vanilla's does, well
+    // above the bottom of the parchment. An entry that crosses that line is still shown.
+    constexpr int width = 360;
+    constexpr int pageEnd = 256;
+    int left = BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - width) / 2;
+    GUIFont *font = assets->pFontBookOnlyShadow.get();
+    int y = 62;
+    for (const std::string &text : entries) {
+        std::unique_ptr<Label> &label = _entries.emplace_back(std::make_unique<Label>());
+        label->setFont(font);
+        label->setWordWrap(true);
+        label->setFixedWidth(width);
+        label->setColor(color);
+        label->setText(text);
+        view().addChild(label.get(), {left, y});
+        int height = font->CalcTextHeight(text, width, 0); // What vanilla spaces the entries by.
+        if (y + height > pageEnd)
+            break;
+
+        std::unique_ptr<Picture> &divider = _dividers.emplace_back(std::make_unique<Picture>());
+        divider->setImage(ui_book_quest_div_bar);
+        view().addChild(divider.get(), {BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - ui_book_quest_div_bar->width()) / 2, y + height + 12});
+        y += height + 24;
+    }
+    return _entries.size();
 }
 
 Pointi GUIWindow_Book::origin() {
     return view().rect().topLeft();
 }
 
-Recti GUIWindow_Book::viewRect() {
-    return Recti(origin(), LEGACY_VIEWPORT.size());
-}
