@@ -4,7 +4,7 @@
 #include <bit>
 #include <cassert>
 #include <functional>
-#include <iterator>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -20,17 +20,10 @@
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/Streams/InputStream.h"
-#include "Utility/String/Format.h"
 #include "Utility/Exception.h"
 #include "Utility/Lambda.h"
 
 namespace {
-
-enum class JumpTargets {
-    JUMP_TARGETS_SHOWN,
-    JUMP_TARGETS_HIDDEN,
-};
-using enum JumpTargets;
 
 // TODO(captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.
 MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(FaceAttribute, CASE_SENSITIVE, {
@@ -114,146 +107,149 @@ static constexpr const char *luaConstTable() {
 
 /**
  * @param text                          Text to quote.
- * @param[out] dst                      Buffer to add the text to, as a Lua string.
+ * @return                              The text as a Lua string.
  */
-static void printLuaString(std::string_view text, fmt::memory_buffer *dst) {
-    dst->push_back('"');
+static std::string luaString(std::string_view text) {
+    std::string result = "\"";
     for (char c : text) {
         if (c == '"' || c == '\\') {
-            dst->push_back('\\');
-            dst->push_back(c);
+            result += '\\';
+            result += c;
         } else if (c == '\n') {
-            fmt::format_to(std::back_inserter(*dst), "\\n");
+            result += "\\n";
         } else if (c == '\r') {
-            fmt::format_to(std::back_inserter(*dst), "\\r");
+            result += "\\r";
         } else if (static_cast<unsigned char>(c) < 0x20) {
-            fmt::format_to(std::back_inserter(*dst), "\\{:03}", static_cast<int>(c));
+            result += fmt::format("\\{:03}", static_cast<int>(c));
         } else {
-            dst->push_back(c);
+            result += c;
         }
     }
-    dst->push_back('"');
+    result += '"';
+    return result;
 }
 
 /**
  * @param value                         Flags that scripts have names for.
- * @param[out] dst                      Buffer to add the flags to, as a script writes them, e.g.
- *                                      `const.FacetBits.Untouchable`. Several flags are a sum, and the flags without
- *                                      a name are one hex number at its end.
+ * @return                              The flags as a script writes them, e.g. `const.FacetBits.Untouchable`. Several
+ *                                      flags are a sum, and the flags without a name are one hex number at its end.
  */
 template<class T>
-static void printLuaFlags(T value, fmt::memory_buffer *dst) {
+static std::string luaFlags(T value) {
     auto bits = std::to_underlying(value);
-    std::string_view separator;
-    std::string name;
+    std::string result;
     for (auto bit = std::bit_floor(bits); bit != 0; bit >>= 1) { // From the highest flag down, like MMExtension's decompiler.
+        std::string name;
         if ((bits & bit) && trySerialize(static_cast<T>(bit), &name)) {
-            fmt::format_to(std::back_inserter(*dst), "{}const.{}.{}", separator, luaConstTable<T>(), name);
-            separator = " + ";
+            result += fmt::format("{}const.{}.{}", result.empty() ? "" : " + ", luaConstTable<T>(), name);
             bits &= ~bit;
         }
     }
+    if (bits != 0)
+        result += fmt::format("{}0x{:X}", result.empty() ? "" : " + ", bits);
+    return result.empty() ? "0" : result;
+}
 
-    if (bits != 0) {
-        fmt::format_to(std::back_inserter(*dst), "{}0x{:X}", separator, bits);
-    } else if (separator.empty()) {
-        dst->push_back('0');
+/**
+ * @param value                         Member of an instruction.
+ * @return                              The member as a script writes it.
+ */
+template<class T>
+static std::string toLua(const T &value) {
+    if constexpr (std::is_same_v<T, std::string>) {
+        return luaString(value);
+    } else if constexpr (std::is_same_v<T, bool>) {
+        return value ? "true" : "false";
+    } else if constexpr (std::is_same_v<T, EvtVariable>) {
+        // A script passes a variable by name, as a string: `VarNum = "QBits"`. So the name is in quotes.
+        std::string name;
+        return trySerialize(value, &name) ? luaString(name) : fmt::format("{}", std::to_underlying(value));
+    } else if constexpr (std::is_same_v<T, EvtTargetCharacter>) {
+        // A script passes a single player as a number and the others by name, as a string: `Player = 0`,
+        // `Player = "All"`. So only a name is in quotes.
+        std::string name;
+        if (!trySerialize(value, &name))
+            return fmt::format("{}", std::to_underlying(value));
+        return isSingleCharacter(value) ? name : luaString(name);
+    } else if constexpr (std::is_same_v<T, Mastery>) {
+        // A script takes a mastery and a flag from MMExtension's constants: `const.Master`,
+        // `const.FacetBits.Untouchable`. These name Lua values, so they have no quotes.
+        Mastery mastery = value == MASTERY_NONE ? MASTERY_NOVICE : value; // A skill check takes novice for any mastery.
+        std::string name;
+        return trySerialize(mastery, &name) ? fmt::format("const.{}", name) : fmt::format("{}", std::to_underlying(value));
+    } else if constexpr (luaConstTable<T>() != nullptr) {
+        return luaFlags(value);
+    } else if constexpr (std::is_enum_v<T>) {
+        return fmt::format("{}", std::to_underlying(value));
+    } else {
+        static_assert(std::is_arithmetic_v<T>);
+        return fmt::format("{}", value);
     }
 }
 
 /**
- * @param value                         What a script passes for a field of an instruction.
- * @param[out] dst                      Buffer to add the value to, as a script writes it.
+ * @param opcode                        Opcode of an instruction.
+ * @return                              The function that a script calls for the instruction, after `evt.`.
  */
-template<class T>
-static void printLuaValue(const T &value, fmt::memory_buffer *dst) {
-    if constexpr (std::is_same_v<T, std::string>) {
-        printLuaString(value, dst);
-    } else if constexpr (std::is_same_v<T, bool>) {
-        fmt::format_to(std::back_inserter(*dst), "{}", value);
-    } else if constexpr (std::is_same_v<T, EvtVariable>) {
-        // A script passes a variable by name, as a string: `evt.Cmp("QBits", 240)`.
-        if (std::string name; trySerialize(value, &name)) {
-            printLuaString(name, dst);
-        } else {
-            fmt::format_to(std::back_inserter(*dst), "{}", std::to_underlying(value));
-        }
-    } else if constexpr (std::is_same_v<T, EvtTargetCharacter>) {
-        // A script passes a single player as a number, counted from 0, and the others by name, as a string:
-        // `evt.ForPlayer(0)`, `evt.ForPlayer("All")`.
-        if (std::string name; !isSingleCharacter(value) && trySerialize(value, &name)) {
-            printLuaString(name, dst);
-        } else {
-            fmt::format_to(std::back_inserter(*dst), "{}", std::to_underlying(value));
-        }
-    } else if constexpr (std::is_same_v<T, Mastery>) {
-        // A script takes a mastery and a flag from MMExtension's constants: `const.Master`,
-        // `const.FacetBits.Untouchable`.
-        if (std::string name; trySerialize(value, &name)) {
-            fmt::format_to(std::back_inserter(*dst), "const.{}", name);
-        } else {
-            fmt::format_to(std::back_inserter(*dst), "{}", std::to_underlying(value));
-        }
-    } else if constexpr (luaConstTable<T>() != nullptr) {
-        printLuaFlags(value, dst);
-    } else if constexpr (std::is_enum_v<T>) {
-        fmt::format_to(std::back_inserter(*dst), "{}", std::to_underlying(value));
-    } else {
-        static_assert(std::is_arithmetic_v<T>);
-        fmt::format_to(std::back_inserter(*dst), "{}", value);
-    }
-}
-
 static std::string commandName(EvtOpcode opcode) {
+    switch (opcode) {
+    case EVENT_OnCanShowDialogItemCmp:
+        return "All.Cmp"; // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
+    case EVENT_CanShowTopic_IsActorKilled:
+        return "CheckMonstersKilled"; // MMExtension has no function for the kill check of a topic, its decompiler prints the plain one.
+    default:
+        break;
+    }
+
     std::string result;
     if (!trySerialize(opcode, &result))
         result = fmt::format("Cmd{:02X}", std::to_underlying(opcode)); // What MMExtension calls a command that it has no name for.
     return result;
 }
 
+namespace {
+
+enum class JumpTargets {
+    JUMP_TARGETS_SHOWN,
+    JUMP_TARGETS_HIDDEN,
+};
+using enum JumpTargets;
+
+} // namespace
+
 /**
  * @param ir                            Instruction to print.
- * @param jumpTargets                   Whether the steps that the instruction can jump to are printed.
- * @param[out] dst                      Buffer to add the fields to, as a Lua table of the values that a script passes
- *                                      for them, by name.
- * @return                              Whether the fields of the instruction are known.
+ * @param jumpTargets                   Whether `target_step` is printed among the fields.
+ * @return                              The fields as a Lua table of the values that a script passes for them, by
+ *                                      name, e.g. `{VarNum = "QBits", Value = 240}`. Nothing if the opcode is unknown.
  */
-static bool printLuaFields(const EvtInstruction &ir, JumpTargets jumpTargets, fmt::memory_buffer *dst) {
-    std::string_view separator;
-    dst->push_back('{');
+static std::optional<std::string> luaFields(const EvtInstruction &ir, JumpTargets jumpTargets) {
+    std::string fields;
     bool isKnown = visitEvtFields(ir, [&]<class Member>(auto, const char *fieldName, const Member *member, auto &&, auto &&toScript) {
         if constexpr (!std::is_void_v<Member>) {
             if (jumpTargets == JUMP_TARGETS_HIDDEN && static_cast<const void *>(member) == &ir.target_step)
                 return;
 
-            fmt::format_to(std::back_inserter(*dst), "{}{} = ", separator, fieldName);
-            printLuaValue(toScript(*member), dst);
-            separator = ", ";
+            fields += fmt::format("{}{} = {}", fields.empty() ? "" : ", ", fieldName, toLua(toScript(*member)));
         }
     });
-    dst->push_back('}');
-    return isKnown;
+    if (!isKnown)
+        return std::nullopt;
+    return fmt::format("{{{}}}", fields);
 }
 
 std::string EvtInstruction::toString() const {
-    fmt::memory_buffer result; // It keeps 500 bytes inline, and doesn't allocate for a line up to that long.
-    fmt::format_to(std::back_inserter(result), "{}: evt.{}", step, commandName(opcode));
-    if (!printLuaFields(*this, JUMP_TARGETS_SHOWN, &result))
-        return fmt::format("{}: UNPROCESSED/{}", step, commandName(opcode));
-    return fmt::to_string(result);
+    if (std::optional<std::string> fields = luaFields(*this, JUMP_TARGETS_SHOWN))
+        return fmt::format("{}: evt.{}{}", step, commandName(opcode), *fields);
+    return fmt::format("{}: UNPROCESSED/{}", step, commandName(opcode));
 }
 
 std::string EvtInstruction::scriptCall() const {
-    return fmt::format("evt.{}{}", commandName(opcode), scriptArguments());
-}
-
-std::string EvtInstruction::scriptArguments() const {
     assert(opcode != EVENT_RandomGoTo); // All that it holds is steps to jump to, and it keeps them in other members.
 
-    fmt::memory_buffer result;
-    bool isKnown = printLuaFields(*this, JUMP_TARGETS_HIDDEN, &result);
-    assert(isKnown);
-    return fmt::to_string(result);
+    std::optional<std::string> fields = luaFields(*this, JUMP_TARGETS_HIDDEN);
+    assert(fields);
+    return fmt::format("evt.{}{}", commandName(opcode), *fields);
 }
 
 EvtTimerSchedule EvtInstruction::timerSchedule() const {

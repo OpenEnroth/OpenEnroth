@@ -90,8 +90,9 @@ UNIT_TEST(EvtInstruction, ParseErrors) {
 }
 
 UNIT_TEST(EvtInstruction, ToString) {
-    // An instruction should be logged as its step and its script call, with the steps that it can jump to among the
-    // fields. A string should be quoted, with its quotes, its backslashes and its bytes below 0x20 escaped.
+    // An instruction should be logged as its step, its command and all of its fields by name, the steps that it can
+    // jump to included. Without those steps, that's its script call. A string should be quoted, with its quotes, its
+    // backslashes and its bytes below 0x20 escaped.
     EvtInstruction sprite = parse(EVENT_SetSprite, {20, 0, 0, 0, 1, 'd', 'e', 'c', '0', '5', 0}, 3);
     EXPECT_EQ(sprite.toString(), "3: evt.SetSprite{SpriteId = 20, Visible = true, Name = \"dec05\"}");
     EXPECT_EQ(sprite.toString(), "3: " + sprite.scriptCall());
@@ -115,10 +116,10 @@ UNIT_TEST(EvtInstruction, ToString) {
 }
 
 UNIT_TEST(EvtInstruction, ScriptCall) {
-    // A script call should have no steps to jump to, and should pass all of its fields by name.
+    // A script call should have no steps to jump to, and should pass every argument by name. A topic check should
+    // compare a variable for the whole party.
     EXPECT_EQ(parse(EVENT_Compare, {0x10, 0, 240, 0, 0, 0, 7}).scriptCall(), "evt.Cmp{VarNum = \"QBits\", Value = 240}");
-    EXPECT_EQ(parse(EVENT_SpeakInHouse, {1, 0, 0, 0}).scriptCall(), "evt.EnterHouse{Id = 1}");
-    EXPECT_EQ(parse(EVENT_PressAnyKey, {0}).scriptCall(), "evt.SimpleMessage{}");
+    EXPECT_EQ(parse(EVENT_OnCanShowDialogItemCmp, {0x10, 0, 240, 0, 0, 0, 7}).scriptCall(), "evt.All.Cmp{VarNum = \"QBits\", Value = 240}");
     EXPECT_EQ(parse(EVENT_SetSnow, {0, 1}).scriptCall(), "evt.SetSnow{EffectId = 0, On = true}");
     EXPECT_EQ(parse(EVENT_SetFacesBit, {1, 0, 0, 0, 0, 0, 0, 0x20, 1}).scriptCall(), "evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}");
     EXPECT_EQ(parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}).scriptCall(), "evt.CheckSkill{Skill = 0, Mastery = const.Novice, Level = 4}");

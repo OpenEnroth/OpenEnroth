@@ -32,26 +32,22 @@ class EvtInstruction {
     explicit EvtInstruction(EvtOpcode opcode) : opcode(opcode), data() {}
 
     /**
-     * @return                          The instruction's step and its call as `scriptCall()` writes it, with the steps
-     *                                  that it can jump to among its fields, e.g.
-     *                                  `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`. It's for logging.
+     * @return                          The instruction's step, its command and all of its fields by name, the steps
+     *                                  that it can jump to included, e.g.
+     *                                  `0: evt.Cmp{VarNum = "QBits", Value = 240, jump = 7}`. Without the step and
+     *                                  the jump, that's `scriptCall()`. It's for logging.
      */
     std::string toString() const;
 
     /**
      * @return                          The instruction as a call of its command in a script, with MMExtension's
-     *                                  names and all fields by name, e.g. `evt.Cmp{VarNum = "QBits", Value = 240}`. A
-     *                                  field has the value that a script passes for it, which for a monster id is
-     *                                  one less than the engine's. The step that the instruction can jump to isn't a
-     *                                  part of it. The instruction must not be a random jump, which is only steps to
+     *                                  names and every argument by name, e.g. `evt.Cmp{VarNum = "QBits", Value = 240}`.
+     *                                  An argument has the value that a script passes for it, which for a monster id
+     *                                  is one less than the engine's. The step that the instruction can jump to isn't
+     *                                  an argument. The instruction must not be a random jump, which is only steps to
      *                                  jump to.
      */
     std::string scriptCall() const;
-
-    /**
-     * @return                          The arguments of `scriptCall()`, e.g. `{VarNum = "QBits", Value = 240}`.
-     */
-    std::string scriptArguments() const;
 
     /**
      * @return                          When the timer fires. The instruction must be an `OnTimer` or an `OnLongTimer`.

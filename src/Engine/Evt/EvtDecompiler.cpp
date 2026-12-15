@@ -120,16 +120,9 @@ class FunctionPrinter {
      * @return                          The statement, or the condition.
      */
     static std::string instructionText(const EvtInstruction &ir) {
-        switch (ir.opcode) {
-        case EVENT_SetCanShowDialogItem:
+        if (ir.opcode == EVENT_SetCanShowDialogItem)
             return ir.data.can_show_npc_dialogue ? "visible = true" : "visible = false";
-        case EVENT_OnCanShowDialogItemCmp: // A topic check tries the variable on every character, and so does a `Cmp` for the whole party.
-            return "evt.All.Cmp" + ir.scriptArguments();
-        case EVENT_CanShowTopic_IsActorKilled: // MMExtension has no function for the kill check of a topic, its decompiler prints the plain one.
-            return "evt.CheckMonstersKilled" + ir.scriptArguments();
-        default:
-            return ir.scriptCall();
-        }
+        return ir.scriptCall();
     }
 
     static std::string armConditionText(const EvtIrNode &random, int arm) {
