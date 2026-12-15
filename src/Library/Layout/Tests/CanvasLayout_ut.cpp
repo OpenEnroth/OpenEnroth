@@ -38,6 +38,22 @@ UNIT_TEST(CanvasLayout, Placement) {
     EXPECT_EQ(b.geometry(), Recti(45, 56, 30, 5));
 }
 
+UNIT_TEST(CanvasLayout, Rectangle) {
+    // A child added with a rectangle should fill it, and get its minimum size where that's bigger.
+    CanvasLayout canvas({200, 100});
+    canvas.setMargins({5, 6, 0, 0});
+    LeafBox a;
+    a.setMinSize({10, 20});
+    LeafBox b;
+    b.setMinSize({30, 5});
+    canvas.addChild(&a, Recti(11, 12, 50, 10));
+    canvas.addChild(&b, Pointi(40, 50));
+
+    canvas.layout(Recti(0, 0, 205, 106));
+    EXPECT_EQ(a.geometry(), Recti(16, 18, 50, 20));
+    EXPECT_EQ(b.geometry(), Recti(45, 56, 30, 5));
+}
+
 UNIT_TEST(CanvasLayout, RemoveChild) {
     // Removing a child should keep the points of the others.
     CanvasLayout canvas({100, 100});

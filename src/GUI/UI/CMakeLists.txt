@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
         BuffIconRedraw.cpp
+        InventoryGrid.cpp
         ItemGrid.cpp
         NPCTopics.cpp
         UISpellbook.cpp
@@ -30,6 +31,7 @@ set(GUI_UI_SOURCES
 
 set(GUI_UI_HEADERS
         BuffIconRedraw.h
+        InventoryGrid.h
         ItemGrid.h
         NPCTopics.h
         UISpellbook.h

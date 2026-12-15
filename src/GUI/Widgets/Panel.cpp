@@ -91,6 +91,11 @@ void CanvasPanel::addChild(Widget *child, Pointi position) {
     _canvas.addChild(&child->layoutBox(), position);
 }
 
+void CanvasPanel::addChild(Widget *child, const Recti &rect) {
+    appendChild(child);
+    _canvas.addChild(&child->layoutBox(), rect);
+}
+
 void CanvasPanel::moveChild(Widget *child, Pointi position) {
     _canvas.moveChild(&child->layoutBox(), position);
 }

@@ -1303,19 +1303,19 @@ void Game::processQueuedMessages() {
                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 continue;
             case UIMSG_ClickAwardScrollBar:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsScroll(uMessageParam2);
+                characterRecord()->clickAwardsScroll(uMessageParam2);
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 continue;
             case UIMSG_ClickAwardsUpBtn:
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsUp();
+                characterRecord()->clickAwardsUp();
                 continue;
             case UIMSG_ClickAwardsDownBtn:
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->clickAwardsDown();
+                characterRecord()->clickAwardsDown();
                 continue;
             case UIMSG_ChangeDetaliz:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ToggleRingsOverlay();
+                characterRecord()->ToggleRingsOverlay();
                 continue;
             case UIMSG_ClickPaperdoll:
                 OnPaperdollLeftClick();
@@ -1340,23 +1340,19 @@ void Game::processQueuedMessages() {
                 continue;
             }
             case UIMSG_ClickStatsBtn:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowStatsTab();
+                characterRecord()->ShowStatsTab();
                 continue;
             case UIMSG_ClickSkillsBtn:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowSkillsTab();
+                characterRecord()->ShowSkillsTab();
                 continue;
             case UIMSG_ClickInventoryBtn:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowInventoryTab();
+                characterRecord()->ShowInventoryTab();
                 continue;
             case UIMSG_ClickAwardsBtn:
-                ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowAwardsTab();
+                characterRecord()->ShowAwardsTab();
                 continue;
             case UIMSG_ClickExitCharacterWindowBtn:
-                if (auto *record = dynamic_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get())) {
-                    record->exitButtonPressed();
-                } else {
-                    new OnCancel2(pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
-                }
+                new OnCancel2(pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
                 continue;
             case UIMSG_ClickBooksBtn:
                 assert(uMessageParam >= std::to_underlying(BOOK_BUTTON_FIRST) && uMessageParam <= std::to_underlying(BOOK_BUTTON_LAST) && "Invalid book button action");
@@ -1368,13 +1364,18 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_CHEST_ClickItem:
                 if (current_screen_type == SCREEN_CHEST_INVENTORY) {
-                    pParty->activeCharacter().OnInventoryLeftClick();
+                    pParty->activeCharacter().OnInventoryLeftClick(pGUIWindow_CurrentChest->items().mousePoint());
                     continue;
                 }
-                Chest::OnChestLeftClick();
+                Chest::OnChestLeftClick(pGUIWindow_CurrentChest->items().mousePoint());
                 continue;
             case UIMSG_InventoryLeftClick:
-                pParty->activeCharacter().OnInventoryLeftClick();
+                if (current_screen_type == SCREEN_CASTING) {
+                    // The window that targets an item draws the inventory in the vanilla layout.
+                    pParty->activeCharacter().OnInventoryLeftClick(mouse->position() - Pointi(14, 17));
+                } else {
+                    pParty->activeCharacter().OnInventoryLeftClick(characterRecord()->inventoryGrid().mousePoint());
+                }
                 continue;
             case UIMSG_MouseLeftClickInGame:
                 engine->_messageQueue->clear();
@@ -1413,7 +1414,7 @@ void Game::processQueuedMessages() {
             case UIMSG_OpenInventory: {
                 if (pParty->hasActiveCharacter()) {
                     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
-                    ((GUIWindow_CharacterRecord *)pGUIWindow_CurrentMenu.get())->ShowInventoryTab();
+                    characterRecord()->ShowInventoryTab();
                 }
                 break;
             }

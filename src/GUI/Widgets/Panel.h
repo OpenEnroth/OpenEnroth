@@ -112,6 +112,12 @@ class CanvasPanel : public Panel {
     void addChild(Widget *child, Pointi position);
 
     /**
+     * @param child                     Widget to add after the others.
+     * @param rect                      Rectangle of the panel that the child fills, or at least its minimum size.
+     */
+    void addChild(Widget *child, const Recti &rect);
+
+    /**
      * @param child                     One of `children()`.
      * @param position                  New top left corner of the child.
      */

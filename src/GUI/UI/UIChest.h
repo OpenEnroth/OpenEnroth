@@ -1,7 +1,11 @@
 #pragma once
 
+#include <memory>
+
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/InventoryGrid.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Picture.h"
 
 /**
  * A chest over the 3D view, with the exit button over the four buttons of the right column. The active character's
@@ -18,8 +22,15 @@ class GUIWindow_Chest : public GameScreenOverlay {
         return _chestId;
     }
 
+    [[nodiscard]] InventoryGrid &items() {
+        return _items;
+    }
+
  private:
     int _chestId = 0;
-    Button _items;
+    std::shared_ptr<GraphicsImage> _chestArt;
+    Picture _inventoryArt;
+    Picture _strip;
+    InventoryGrid _items;
     Button _exit;
 };

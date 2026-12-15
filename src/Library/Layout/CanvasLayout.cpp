@@ -20,6 +20,14 @@ void CanvasLayout::setSize(Sizei size) {
 void CanvasLayout::addChild(LayoutBox *child, Pointi position) {
     appendChild(child);
     _positions.push_back(position);
+    _sizes.push_back({});
+}
+
+void CanvasLayout::addChild(LayoutBox *child, const Recti &rect) {
+    assert(rect.w > 0 && rect.h > 0);
+    appendChild(child);
+    _positions.push_back(rect.topLeft());
+    _sizes.push_back(rect.size());
 }
 
 void CanvasLayout::moveChild(LayoutBox *child, Pointi position) {
@@ -42,11 +50,16 @@ void CanvasLayout::layoutChildren() {
     Recti rect = contentRect();
     for (size_t i = 0; i < children().size(); i++) {
         LayoutBox *child = children()[i];
-        if (child->isVisible())
-            child->layout(Recti(rect.topLeft() + _positions[i], child->minSize()));
+        if (!child->isVisible())
+            continue;
+        Sizei size = child->minSize();
+        size.w = std::max(size.w, _sizes[i].w);
+        size.h = std::max(size.h, _sizes[i].h);
+        child->layout(Recti(rect.topLeft() + _positions[i], size));
     }
 }
 
 void CanvasLayout::childRemoved(size_t index) {
     _positions.erase(_positions.begin() + index);
+    _sizes.erase(_sizes.begin() + index);
 }

@@ -4067,14 +4067,11 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
     }
 }
 
-void Character::OnInventoryLeftClick() {
+void Character::OnInventoryLeftClick(Pointi gridPoint) {
     if (current_character_screen_window != WINDOW_CHARACTER_INVENTORY)
         return;
 
-    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
-    Pointi mouseOffset = mouse->pickedItemOffset;
-
-    Pointi inventoryPos = mapToInventoryGrid(mousePos + mouseOffset, Pointi(14, 17), &(pParty->pPickedItem));
+    Pointi inventoryPos = mapToInventoryGrid(gridPoint + mouse->pickedItemOffset, Pointi(0, 0), &(pParty->pPickedItem));
     // If a held item is overlapping outside the grid
     if (pParty->pPickedItem.itemId != ITEM_NULL && !inventory.gridRect().contains(Recti(inventoryPos, pParty->pPickedItem.inventorySize()))) {
         pAudioPlayer->playUISound(SOUND_error);
@@ -4115,8 +4112,8 @@ void Character::OnInventoryLeftClick() {
         // calc offsets of where on the item was clicked
         // first need index of top left corner of the item
         Pointi corner = inventory.entry(inventoryPos).geometry().topLeft();
-        int itemXOffset = mousePos.x + mouseOffset.x - 14 - (corner.x * 32);
-        int itemYOffset = mousePos.y + mouseOffset.y - 17 - (corner.y * 32);
+        int itemXOffset = gridPoint.x + mouse->pickedItemOffset.x - (corner.x * 32);
+        int itemYOffset = gridPoint.y + mouse->pickedItemOffset.y - (corner.y * 32);
 
         if (entry) {
             std::shared_ptr<GraphicsImage> tex = assets->getIcon(entry->GetIconName());

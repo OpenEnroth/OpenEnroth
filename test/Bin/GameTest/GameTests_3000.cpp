@@ -524,9 +524,9 @@ GAME_TEST(Prs, Pr3087h) {
         return -1;
     });
 
-    Recti page = game.guiButtonRect("CharacterScreen_Page");
-    EXPECT_EQ(page.topLeft(), Pointi(168, 38));
-    Pointi armor = page.topLeft() + Pointi(22, 25); // The middle of the grid's first cell.
+    Recti grid = game.guiButtonRect("CharacterScreen_InventoryGrid");
+    EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
+    Pointi armor = grid.topLeft() + Pointi(22, 25); // The middle of the grid's first cell.
     game.pressAndReleaseButton(BUTTON_LEFT, armor); // Pick up the armor.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, armor + Pointi(5 * 32, 0)); // Put it down five cells to the right.
@@ -575,7 +575,7 @@ GAME_TEST(Prs, Pr3087j) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY));
-    EXPECT_EQ(game.guiButtonRect("CharacterScreen_Page").topLeft(), Pointi(8, 8));
+    EXPECT_EQ(game.guiButtonRect("CharacterScreen_InventoryGrid").topLeft(), Pointi(8, 8));
 }
 
 GAME_TEST(Prs, Pr3087k) {

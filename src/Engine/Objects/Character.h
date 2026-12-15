@@ -257,7 +257,12 @@ class Character {
      */
     bool hasUnderwaterSuitEquipped() const;
 
-    void OnInventoryLeftClick();
+    /**
+     * Picks up, puts down or swaps an item in the inventory, or targets it with the spell being cast.
+     *
+     * @param gridPoint                 Mouse position relative to the top left corner of the inventory's first cell.
+     */
+    void OnInventoryLeftClick(Pointi gridPoint);
 
     bool characterHitOrMiss(Actor *pActor, int distancemod, int skillmod);
 

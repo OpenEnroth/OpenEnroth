@@ -676,6 +676,7 @@ Gui *GameScreenOverlay::gui() {
 }
 
 void GameScreenOverlay::Update() {
+    gameScreen()->relayout(); // For the widgets the window changed in its Update().
     for (Panel *part : _parts)
         if (part->isVisible())
             part->paint();

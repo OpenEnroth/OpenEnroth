@@ -3,6 +3,10 @@
 #include "Library/Geometry/Point.h"
 #include "Engine/Objects/Item.h"
 
+#include "Utility/Ptr.h"
+
+class GraphicsImage;
+
 /**
  * @brief Calculate offsets for placing items in inventory grid.
  *
@@ -28,3 +32,14 @@ int itemOffset(int dimension);
 Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item *heldItem = nullptr);
 
 Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft);
+
+/**
+ * Draws an item as the inventory shows it: with its enchantment animation while it's being enchanted, red when it's
+ * broken, and green when it's unidentified and marked.
+ *
+ * @param position                      Top left corner of the item's image, in units.
+ * @param item                          The item.
+ * @param texture                       Image of the item.
+ * @param markUnidentified              Whether an unidentified item is drawn green.
+ */
+void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified);

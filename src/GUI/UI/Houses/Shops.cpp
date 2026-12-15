@@ -856,7 +856,7 @@ void GUIWindow_AlchemyShop::playHouseGoodbyeSpeech() {
 void GUIWindow_Shop::houseScreenClick() {
     // TODO(pskelton): extract common code around shop item picking
     if (current_screen_type == SCREEN_SHOP_INVENTORY) {
-        pParty->activeCharacter().OnInventoryLeftClick();
+        pParty->activeCharacter().OnInventoryLeftClick(mouse->position() - Pointi(14, 17)); // Shops draw in the vanilla layout.
         return;
     }
 
@@ -870,7 +870,7 @@ void GUIWindow_Shop::houseScreenClick() {
     switch (_currentDialogue) {
         case DIALOGUE_SHOP_DISPLAY_EQUIPMENT: {
             current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
-            pParty->activeCharacter().OnInventoryLeftClick();
+            pParty->activeCharacter().OnInventoryLeftClick(mouse->position() - Pointi(14, 17)); // Shops draw in the vanilla layout.
             break;
         }
 

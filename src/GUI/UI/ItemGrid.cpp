@@ -1,10 +1,17 @@
 #include "ItemGrid.h"
 
 #include <cassert>
+#include <algorithm>
 #include <memory>
 #include "Engine/Objects/Item.h"
 #include "Engine/AssetsManager.h"
-#include "Engine/Graphics/Image.h" // Add this include at the top of the file
+#include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/mm7_data.h"
+#include "Engine/EngineGlobals.h"
+#include "Engine/Timer.h"
+
+#include "Library/Platform/Interface/Platform.h"
 
 static int roundIntDown(int a, int b) {
     return a - a % b;
@@ -42,4 +49,36 @@ Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item* heldIt
 
 Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft) {
     return gridPos * 32 + inventoryTopLeft;
+}
+
+void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified) {
+    if (item->ItemEnchanted()) {
+        std::shared_ptr<GraphicsImage> enchantment;
+        if (item->AuraEffectRed()) {
+            enchantment = assets->getIcon("sptext01");
+        } else if (item->AuraEffectBlue()) {
+            enchantment = assets->getIcon("sp28a");
+        } else if (item->AuraEffectGreen()) {
+            enchantment = assets->getIcon("sp30a");
+        } else if (item->AuraEffectPurple()) {
+            enchantment = assets->getIcon("sp91a");
+        } else {
+            assert(false);
+        }
+
+        ItemEnchantmentTimer = std::max(0_ticks, ItemEnchantmentTimer - gameTimer->dt());
+        if (!ItemEnchantmentTimer) {
+            item->ResetEnchantAnimation(); // TODO(captainurist): doesn't belong here, and doesn't belong in Item.
+            ptr_50C9A4_ItemToEnchant = nullptr;
+        }
+
+        // TODO(pskelton): #time check tickcount usage here
+        render->BlendTextures(position.x, position.y, texture, enchantment, platform->tickCount() / 10, 0, 255);
+    } else if (item->IsBroken()) {
+        render->DrawQuad2D(texture, position, colorTable.Red);
+    } else if (!item->IsIdentified() && markUnidentified) {
+        render->DrawQuad2D(texture, position, colorTable.Green);
+    } else {
+        render->DrawQuad2D(texture, position);
+    }
 }

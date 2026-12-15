@@ -1,6 +1,6 @@
 #pragma once
 
-#include <initializer_list>
+#include <array>
 #include <vector>
 #include <string>
 #include <string_view>
@@ -13,7 +13,10 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/Slider.h"
+#include "GUI/UI/InventoryGrid.h"
+#include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/ScrollBar.h"
 
 /**
  * The character screen over the game screen: the stats, skills, inventory or awards page in the middle of the 3D
@@ -35,24 +38,50 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void clickAwardsDown();
 
     /**
-     * @param offset                    Where the scroll bar was clicked, in units from its top.
+     * @param position                  Scroll position the scroll bar was clicked at.
      */
-    void clickAwardsScroll(int offset);
+    void clickAwardsScroll(int position);
+
+    [[nodiscard]] InventoryGrid &inventoryGrid() {
+        return _inventory;
+    }
+
+ private:
+    /**
+     * Row of the stats page: a name, and a value with its maximum around a slash in columns that line up between rows,
+     * or a value right-aligned across them.
+     */
+    struct StatRow {
+        Label name;
+        Label value;
+        Label slash;
+        Label maximum;
+        Label wide;
+    };
 
     /**
-     * Closes the window once the pressed exit button has been drawn.
+     * Row of the skills page: a button over the skill's name and level.
      */
-    void exitButtonPressed();
+    struct SkillRow {
+        Skill skill = SKILL_INVALID;
+        std::unique_ptr<Button> button;
+        std::unique_ptr<Label> name;
+        std::unique_ptr<Label> level;
+    };
 
- protected:
-    void CharacterUI_StatsTab_Draw(Character *);
-    void CharacterUI_SkillsTab_Draw(Character *);
+    void setUpStatsPage();
+    void setUpSkillsPage();
+    void setUpAwardsPage();
+
+    void updateStatsPage(Character &character);
+    void updateSkillsPage(const Character &character);
+    void updateAwardsPage();
 
     /**
-     * @offset 0x41A000
+     * Makes the skills page's rows for the active character's skills.
      */
-    void CharacterUI_AwardsTab_Draw(Character *);
-    void CharacterUI_SkillsTab_CreateButtons();
+    void createSkillRows();
+    void releaseSkillRows();
 
     /**
      * @offset 0x419100
@@ -60,62 +89,69 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void fillAwardsData();
     std::string getAchievedAwardsString(int idx);
 
- private:
-    /**
-     * Button of a skill on the skills page.
-     */
-    struct SkillButton {
-        Skill skill;
-        int y = 0; // Of the row in vanilla coordinates.
-        std::unique_ptr<Button> button;
-    };
-
     /**
      * @return                          How far the paperdoll is from its vanilla place.
      */
     [[nodiscard]] Pointi paperdollOffset();
 
-    /**
-     * Draws the rows of a group of skills on the skills page.
-     *
-     * @param player                    Character whose skills they are.
-     * @param x                         Left edge of the rows in vanilla coordinates.
-     * @param y                         Top of the group's header in vanilla coordinates.
-     * @param skills                    Skills of the group.
-     * @param rightMargin               Where the levels are right-justified, from the right edge of the screen.
-     * @param groupName                 Header of the group.
-     * @return                          Top of the group's last row.
-     */
-    int drawSkillTable(Character *player, int x, int y, const std::initializer_list<Skill> skills, int rightMargin,
-                       std::string_view groupName);
-
-    void releaseSkillButtons();
-    void showAwardsScrollBar(bool shown);
     void placeDetailButton();
 
  private:
     int _awardsCharacterId = -1;
     int _startAwardElem = 0;
-    int _scrollableAwardSteps = 0;
-    bool _awardLimitReached = false;
+    int _shownAwardsStart = -1; // First award of the shown labels, or -1 when they need making.
     std::vector<AwardId> _achievedAwardsList;
-    int _skillsCharacterId = -1; // Whose skill buttons are made, or -1.
-    UIMessageType _pendingMessage = UIMSG_0; // Posted once the pressed button is drawn.
+    int _skillsCharacterId = -1; // Whose skill rows are made, or -1.
 
-    Button _page; // Takes the clicks of the stats and inventory pages.
+    Button _page; // Takes the clicks of the stats page.
     Button _around; // Takes them around the page, like vanilla's button over the top left of the screen did.
     Button _statsTab;
     Button _skillsTab;
     Button _inventoryTab;
     Button _awardsTab;
     Button _exit;
-    std::vector<SkillButton> _skills;
+
+    CanvasPanel _statsPage;
+    Label _statsTitle;
+    Label _statsSkillPoints;
+    GridPanel _attributesGrid;
+    GridPanel _vitalsGrid;
+    GridPanel _conditionGrid;
+    GridPanel _levelGrid;
+    GridPanel _combatGrid;
+    GridPanel _resistancesGrid;
+    std::array<StatRow, 7> _attributes;
+    std::array<StatRow, 3> _vitals;
+    Label _condition;
+    Label _quickSpell;
+    std::array<StatRow, 3> _level; // Age, level and experience.
+    std::array<StatRow, 4> _combat;
+    std::array<StatRow, 6> _resistances;
+
+    CanvasPanel _skillsPage;
+    Label _skillsTitle;
+    Label _skillsSkillPoints;
+    std::array<Label, 4> _skillGroupNames;
+    std::array<Label, 4> _skillGroupLevels;
+    std::array<Label, 4> _noSkills;
+    std::vector<SkillRow> _skillRows;
+
+    CanvasPanel _awardsPage;
+    Label _awardsTitle;
+    std::vector<std::unique_ptr<Label>> _awardLabels;
     Button _awardsUp;
     Button _awardsDown;
-    Slider _awardsScroll;
+    ScrollBar _awardsScroll;
+
+    InventoryGrid _inventory;
     Button _doll;
     Button _detail;
 };
+
+/**
+ * @return                              The character screen. Should only be called when it's open.
+ */
+GUIWindow_CharacterRecord *characterRecord();
 
 bool ringscreenactive();
 

@@ -114,6 +114,12 @@ class Gui {
     void layout(Sizei size);
 
     /**
+     * Lays the tree out again at the size of the last layout, for widgets changed since then. Does nothing before the
+     * first layout.
+     */
+    void relayout();
+
+    /**
      * Lets every widget know that the tree stops being shown.
      */
     virtual void unplace();
@@ -142,4 +148,6 @@ class Gui {
     Widget *_grabber = nullptr;
     Widget *_hovered = nullptr;
     GridLayout _root;
+    Sizei _size; // Of the last layout.
+    bool _laidOut = false;
 };

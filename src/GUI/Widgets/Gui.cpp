@@ -120,6 +120,8 @@ std::string Gui::hint(Pointi point) const {
 }
 
 void Gui::layout(Sizei size) {
+    _size = size;
+    _laidOut = true;
     prepareLayout(size);
     _root.layout(Recti(Pointi(0, 0), size));
     for (const std::vector<Widget *> *widgets : {&_widgets, &_overlays})
@@ -135,6 +137,11 @@ void Gui::unplace() {
     for (const std::vector<Widget *> *widgets : {&_widgets, &_overlays})
         for (Widget *widget : *widgets)
             widget->unplaced();
+}
+
+void Gui::relayout() {
+    if (_laidOut)
+        layout(_size);
 }
 
 void Gui::paint() {
