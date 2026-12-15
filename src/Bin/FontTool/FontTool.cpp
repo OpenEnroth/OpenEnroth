@@ -3,9 +3,12 @@
 #include <algorithm>
 #include <cstdio>
 #include <exception>
+#include <filesystem>
 #include <ranges>
+#include <set>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -31,7 +34,7 @@
 #include "Search.h"
 
 static constexpr std::string_view FONT_EXTENSIONS[] = {
-    ".ttf", ".otf", ".ttc", ".otc", ".tt", ".pfb", ".pfa", ".fon", ".fnt", ".dfont", ".woff"
+    ".ttf", ".otf", ".ttc", ".otc", ".tt", ".pfb", ".pfa", ".dfont", ".woff"
 };
 
 static std::u32string range(char32_t first, char32_t last) {
@@ -54,7 +57,7 @@ static std::u32string cyrillic() {
  * @param fallback                      Text to use if `text` is empty.
  * @return                              `text` as UTF-32, or `fallback`.
  */
-static std::u32string textOr(const std::string &text, std::u32string fallback) {
+static std::u32string textOr(std::string_view text, std::u32string fallback) {
     return text.empty() ? std::move(fallback) : txt::encodedToUtf32(text, ENCODING_UTF8);
 }
 
@@ -74,9 +77,11 @@ static int runMerge(const FontToolOptions &options) {
 
     FontBuilder builder(fonts[0].height(), fonts[0].baseline());
     for (size_t i = 0; i < fonts.size(); i++) {
-        if (fonts[i].height() != builder.height())
-            throw Exception("Can't merge '{}' of height {} into a font of height {}", options.inputs[i],
-                            fonts[i].height(), builder.height());
+        if (fonts[i].height() != builder.height() || fonts[i].baseline() != builder.baseline()) {
+            throw Exception("Can't merge '{}' with height {} and baseline {} into a font with height {} and baseline {}",
+                            options.inputs[i], fonts[i].height(), fonts[i].baseline(), builder.height(),
+                            builder.baseline());
+        }
         for (int j = 0; j < fonts[i].size(); j++)
             if (!builder.supports(fonts[i].character(j)))
                 builder.add(fonts[i].character(j), fonts[i].metrics(j), fonts[i].image(j));
@@ -87,6 +92,13 @@ static int runMerge(const FontToolOptions &options) {
 }
 
 static int runRender(const FontToolOptions &options) {
+    if (options.render.baseline < 0 || options.render.baseline > options.render.height) {
+        throw Exception("Baseline {} is outside of the glyph cell of height {}", options.render.baseline,
+                        options.render.height);
+    }
+    if (options.shadow != SHADOW_NONE && ascii::toLower(PathView(options.output).extension()) != ".png")
+        throw Exception("Can't draw a shadow into '{}', BDF fonts store only the text", options.output);
+
     FreeTypeLibrary library;
     FreeTypeFace face(library, Blob::fromFile(options.input), options.faceIndex);
 
@@ -103,17 +115,8 @@ static int runRender(const FontToolOptions &options) {
     std::u32string text = textOr(options.text, U" " + printableAscii() + range(0xA0, 0xFF) + cyrillic());
     Font font = renderFont(face, text, options.render);
 
-    if (options.shadow != SHADOW_NONE) {
-        FontBuilder builder(font.height(), font.baseline());
-        for (int i = 0; i < font.size(); i++) {
-            const GlyphMetrics &old = font.metrics(i);
-            auto [metrics, image] = reshadow(old, font.image(i), font.height(), options.shadow);
-            // The ink offset and extra advance already leave room for the shadow.
-            metrics.rightSpacing = old.leftSpacing + old.width + old.rightSpacing - metrics.leftSpacing - metrics.width;
-            builder.add(font.character(i), metrics, image);
-        }
-        font = std::move(builder).build();
-    }
+    if (options.shadow != SHADOW_NONE)
+        font = reshadow(font, options.shadow);
 
     writeFont(options.output, font);
     return 0;
@@ -134,20 +137,24 @@ static bool isFontFile(std::string_view name) {
     return std::ranges::any_of(FONT_EXTENSIONS, [&](std::string_view extension) { return lower.ends_with(extension); });
 }
 
-static void collectFonts(const Path &path, std::vector<std::string> *result) {
+static bool isFirstVisit(const Path &path, std::set<std::filesystem::path> *visited) {
+    std::error_code error;
+    std::filesystem::path canonical = std::filesystem::canonical(std::filesystem::path(path.native()), error);
+    return error || visited->insert(std::move(canonical)).second;
+}
+
+static void collectFonts(const Path &path, std::set<std::filesystem::path> *visited, std::vector<std::string> *result) {
+    if (!isFirstVisit(path, visited))
+        return; // Reached again through a symlink.
+
     if (fs::stat(path).type != FILE_DIRECTORY) {
         result->push_back(path.str());
         return;
     }
 
-    for (const DirectoryEntry &entry : fs::ls(path)) {
-        Path child = path / entry.name;
-        if (entry.type == FILE_DIRECTORY) {
-            collectFonts(child, result);
-        } else if (isFontFile(entry.name)) {
-            result->push_back(child.str());
-        }
-    }
+    for (const DirectoryEntry &entry : fs::ls(path))
+        if (entry.type == FILE_DIRECTORY || isFontFile(entry.name))
+            collectFonts(path / entry.name, visited, result);
 }
 
 static int runSearch(const FontToolOptions &options) {
@@ -160,8 +167,9 @@ static int runSearch(const FontToolOptions &options) {
     }
 
     std::vector<std::string> paths;
+    std::set<std::filesystem::path> visited;
     for (const std::string &input : options.inputs)
-        collectFonts(Path(PathView(input)), &paths);
+        collectFonts(Path(PathView(input)), &visited, &paths);
     if (!options.listPath.empty()) {
         Blob list = Blob::fromFile(options.listPath);
         for (std::string_view line : split(list.str()).by('\n')) {

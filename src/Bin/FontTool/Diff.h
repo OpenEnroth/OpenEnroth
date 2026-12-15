@@ -16,5 +16,6 @@
  * @param text                          Characters to draw. Ones neither font has are skipped.
  * @param scale                         Integer upscaling factor.
  * @return                              Rendered image.
+ * @throws Exception                    If the image would be too big.
  */
 RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &text, int scale);

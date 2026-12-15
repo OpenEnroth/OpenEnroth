@@ -6,6 +6,8 @@
 #include <fmt/format.h>
 
 #include <cassert>
+#include <climits>
+#include <cstdint>
 #include <algorithm>
 #include <iterator>
 #include <memory>
@@ -18,8 +20,8 @@
 
 #include "Utility/Exception.h"
 
-using FreeTypeLibrary = std::unique_ptr<FT_LibraryRec_, FT_Error (*)(FT_Library)>;
-using FreeTypeFace = std::unique_ptr<FT_FaceRec_, FT_Error (*)(FT_Face)>;
+using FtLibraryPtr = std::unique_ptr<FT_LibraryRec_, FT_Error (*)(FT_Library)>;
+using FtFacePtr = std::unique_ptr<FT_FaceRec_, FT_Error (*)(FT_Face)>;
 
 bool bdf::detect(const Blob &blob) {
     return blob.str().starts_with("STARTFONT ");
@@ -29,12 +31,12 @@ Font bdf::decode(const Blob &blob) {
     FT_Library rawLibrary = nullptr;
     [[maybe_unused]] FT_Error error = FT_Init_FreeType(&rawLibrary);
     assert(!error); // Only fails when out of memory.
-    FreeTypeLibrary library(rawLibrary, &FT_Done_FreeType);
+    FtLibraryPtr library(rawLibrary, &FT_Done_FreeType);
 
     FT_Face rawFace = nullptr;
     if (FT_New_Memory_Face(library.get(), static_cast<const FT_Byte *>(blob.data()), blob.size(), 0, &rawFace))
         throw Exception("Cannot decode font '{}': not a BDF font", blob.displayPath());
-    FreeTypeFace face(rawFace, &FT_Done_Face);
+    FtFacePtr face(rawFace, &FT_Done_Face);
 
     if (std::string_view(FT_Get_Font_Format(face.get())) != "BDF")
         throw Exception("Cannot decode font '{}': not a BDF font", blob.displayPath());
@@ -43,9 +45,10 @@ Font bdf::decode(const Blob &blob) {
 
     int ascent = face->size->metrics.ascender / 64;
     int descent = -face->size->metrics.descender / 64;
-    if (ascent < 0 || descent < 0 || ascent + descent == 0)
+    if (ascent < 0 || descent < 0 || ascent + descent == 0) {
         throw Exception("Cannot decode font '{}': invalid ascent {} and descent {}", blob.displayPath(), ascent,
                         descent);
+    }
     int height = ascent + descent;
 
     FontBuilder builder(height, ascent);
@@ -65,9 +68,12 @@ Font bdf::decode(const Blob &blob) {
         int width = bitmap.width;
         int rows = bitmap.rows;
         int top = ascent - slot->bitmap_top;
-        if (rows > 0 && (top < 0 || top + rows > height))
+        if (rows > 0 && (top < 0 || top + rows > height)) {
             throw Exception("Cannot decode font '{}': glyph for U+{:04X} doesn't fit between the ascent and descent",
                             blob.displayPath(), c);
+        }
+        if (static_cast<int64_t>(width) * height > INT_MAX)
+            throw Exception("Cannot decode font '{}': glyph for U+{:04X} is too big", blob.displayPath(), c);
 
         GrayscaleImage image = GrayscaleImage::solid(0, width, width == 0 ? 0 : height);
         for (int y = 0; y < rows; y++) {
@@ -94,12 +100,21 @@ Blob bdf::encode(const Font &font, std::string_view name) {
     std::iota(order.begin(), order.end(), 0);
     std::ranges::sort(order, {}, [&](int i) { return font.character(i); });
 
-    int boxWidth = 0;
-    int boxLeft = 0;
+    int boxLeft = INT_MAX;
+    int boxRight = INT_MIN;
     for (int i = 0; i < font.size(); i++) {
-        boxWidth = std::max(boxWidth, font.metrics(i).width);
-        boxLeft = std::min(boxLeft, font.metrics(i).leftSpacing);
+        const GlyphMetrics &metrics = font.metrics(i);
+        if (metrics.leftSpacing + metrics.width + metrics.rightSpacing < 0) {
+            throw Exception("Cannot encode font: glyph for U+{:04X} has a negative advance",
+                            static_cast<uint32_t>(font.character(i)));
+        }
+        if (metrics.width == 0)
+            continue;
+        boxLeft = std::min(boxLeft, metrics.leftSpacing);
+        boxRight = std::max(boxRight, metrics.leftSpacing + metrics.width);
     }
+    if (boxLeft > boxRight)
+        boxLeft = boxRight = 0;
 
     std::string out;
     auto writer = std::back_inserter(out);
@@ -107,7 +122,7 @@ Blob bdf::encode(const Font &font, std::string_view name) {
     fmt::format_to(writer, "FONT -OpenEnroth-{}-Medium-R-Normal--{}-{}-72-72-P-0-ISO10646-1\n", name, height,
                    height * 10);
     fmt::format_to(writer, "SIZE {} 72 72\n", height);
-    fmt::format_to(writer, "FONTBOUNDINGBOX {} {} {} {}\n", boxWidth, height, boxLeft, -descent);
+    fmt::format_to(writer, "FONTBOUNDINGBOX {} {} {} {}\n", boxRight - boxLeft, height, boxLeft, -descent);
     fmt::format_to(writer, "STARTPROPERTIES 5\n");
     fmt::format_to(writer, "FAMILY_NAME \"{}\"\n", name);
     fmt::format_to(writer, "FONT_ASCENT {}\n", font.baseline());

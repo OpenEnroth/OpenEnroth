@@ -23,7 +23,6 @@
 #include "Utility/ScopeGuard.h"
 #include "Utility/String/Format.h"
 
-#include "FontFiles.h"
 #include "FreeTypeFace.h"
 
 static constexpr int MAX_GLYPH_WIDTH = 64; // Glyph rows are single `uint64_t`s.
@@ -109,7 +108,6 @@ struct CandidateGlyph {
 static Reference prepareReference(const SearchReference &reference) {
     Reference result;
     result.height = reference.font.height();
-    uint8_t color = inkColorIndex(reference.font);
 
     // Bitmap fonts draw the characters they don't have as a placeholder box, and those can't be matched.
     std::map<std::vector<uint8_t>, int> imageCounts;
@@ -130,7 +128,7 @@ static Reference prepareReference(const SearchReference &reference) {
 
         ReferenceGlyph glyph;
         glyph.character = c;
-        glyph.ink = makeInk(image.width(), image.height(), [&](int x, int y) { return image[y][x] == color; });
+        glyph.ink = makeInk(image.width(), image.height(), [&](int x, int y) { return image[y][x] == 1; });
         if (glyph.ink.pixels == 0)
             continue; // Spaces have nothing to match on.
         const GlyphMetrics &metrics = reference.font.metrics(index);
@@ -183,9 +181,9 @@ static int distance(const Ink &reference, const Ink &candidate, int dy, int dx) 
 }
 
 /**
- * Score of one rendering of a candidate face, at one size and binarization, against a whole reference.
+ * Score of one rendering of a candidate face, at one size and variant, against a whole reference.
  */
-struct CellScore {
+struct RenderScore {
     int distance = INT_MAX;
     int baseline = 0;
     int exactWidths = 0;
@@ -201,15 +199,16 @@ struct CellScore {
  * @param candidates                    Candidate glyphs, one per reference glyph.
  * @param exhaustive                    Whether to try all baselines and offsets instead of the centroid ones.
  * @param bound                         Scoring stops once the distance can't get below this.
- * @return                              Score, `distance` is `INT_MAX` if scoring stopped early.
+ * @return                              Score, `distance` is `INT_MAX` if there was nothing to score or scoring
+ *                                      stopped early.
  */
-static CellScore scoreCell(const Reference &reference, const std::vector<const CandidateGlyph *> &candidates,
+static RenderScore scoreRender(const Reference &reference, const std::vector<const CandidateGlyph *> &candidates,
                            bool exhaustive, int bound) {
     assert(candidates.size() == reference.glyphs.size());
 
     std::vector<int> baselines;
     if (exhaustive) {
-        for (int baseline = 0; baseline <= reference.height + 4; baseline++)
+        for (int baseline = 0; baseline <= reference.height; baseline++)
             baselines.push_back(baseline);
     } else {
         // A glyph's ink centroid sits `cy` rows below the cell top in the reference, and `cy` rows below the
@@ -224,7 +223,11 @@ static CellScore scoreCell(const Reference &reference, const std::vector<const C
             return {};
         std::ranges::nth_element(estimates, estimates.begin() + estimates.size() / 2);
         int baseline = static_cast<int>(std::lround(estimates[estimates.size() / 2]));
-        baselines = {baseline - 1, baseline, baseline + 1};
+        for (int candidate : {baseline - 1, baseline, baseline + 1})
+            if (candidate >= 0 && candidate <= reference.height)
+                baselines.push_back(candidate); // `render` can only put the baseline inside the glyph cell.
+        if (baselines.empty())
+            return {};
     }
 
     std::vector<int> partial(baselines.size(), 0);
@@ -244,9 +247,10 @@ static CellScore scoreCell(const Reference &reference, const std::vector<const C
         for (size_t k = 0; k < baselines.size(); k++) {
             int glyphDistance = referenceInk.pixels + candidate.ink.pixels;
             if (!candidate.tooWide && candidate.ink.pixels > 0) {
-                for (int dx = firstDx; dx <= lastDx; dx++)
+                for (int dx = firstDx; dx <= lastDx; dx++) {
                     glyphDistance = std::min(glyphDistance,
                                              distance(referenceInk, candidate.ink, baselines[k] - candidate.top, dx));
+                }
             }
             partial[k] += glyphDistance;
             best = std::min(best, partial[k]);
@@ -257,7 +261,7 @@ static CellScore scoreCell(const Reference &reference, const std::vector<const C
     }
 
     size_t k = std::ranges::min_element(partial) - partial.begin();
-    CellScore result;
+    RenderScore result;
     result.distance = partial[k];
     result.baseline = baselines[k];
     std::map<std::pair<int, int>, int> spacings; // (ink offset, extra advance) -> number of glyphs.
@@ -316,7 +320,7 @@ class Leaderboard {
 /**
  * How a face is rendered and thresholded into ink, everything about a rendering except the size.
  */
-struct Binarization {
+struct RenderVariant {
     RasterMode mode = RASTER_MONO;
     bool oblique = false;
     int threshold = 1;
@@ -343,13 +347,21 @@ class Searcher {
 
     void searchFile(const FreeTypeLibrary &library, const std::string &path) {
         Blob data = Blob::fromFile(path);
-        FreeTypeFace first(library, Blob::share(data), 0);
-        int faceCount = std::min(first.faceCount(), MAX_FACES_PER_FILE);
-        searchFace(first, path, 0);
-        for (int faceIndex = 1; faceIndex < faceCount; faceIndex++) {
-            FreeTypeFace face(library, Blob::share(data), faceIndex);
-            searchFace(face, path, faceIndex);
+        int faceCount = std::min(FreeTypeFace::faceCount(library, data), MAX_FACES_PER_FILE);
+        std::exception_ptr firstError;
+        bool searched = false;
+        for (int faceIndex = 0; faceIndex < faceCount; faceIndex++) {
+            try {
+                FreeTypeFace face(library, Blob::share(data), faceIndex);
+                searchFace(face, path, faceIndex);
+                searched = true;
+            } catch (const Exception &) {
+                if (!firstError)
+                    firstError = std::current_exception();
+            }
         }
+        if (!searched && firstError)
+            std::rethrow_exception(firstError);
     }
 
     [[nodiscard]] std::vector<SearchMatch> matches(size_t reference) const {
@@ -444,14 +456,14 @@ class Searcher {
         auto [tail, end] = std::ranges::unique(allSizes);
         allSizes.erase(tail, end);
 
-        std::vector<Binarization> binarizations;
+        std::vector<RenderVariant> variants;
         for (bool oblique : {false, true}) {
             if (oblique && !_options.oblique)
                 continue;
-            binarizations.push_back({.mode = RASTER_MONO, .oblique = oblique, .threshold = 1});
-            binarizations.push_back({.mode = RASTER_MONO, .oblique = oblique, .threshold = 1, .bold = true});
+            variants.push_back({.mode = RASTER_MONO, .oblique = oblique, .threshold = 1});
+            variants.push_back({.mode = RASTER_MONO, .oblique = oblique, .threshold = 1, .bold = true});
             for (int threshold : GRAY_THRESHOLDS)
-                binarizations.push_back({.mode = RASTER_GRAY, .oblique = oblique, .threshold = threshold});
+                variants.push_back({.mode = RASTER_GRAY, .oblique = oblique, .threshold = threshold});
         }
 
         for (int ppem : allSizes) {
@@ -460,24 +472,24 @@ class Searcher {
                 if (std::ranges::contains(sizes[r], ppem))
                     references.push_back(r);
             if (face.setPixelSize(ppem))
-                searchSize(face, ppem, references, state, binarizations);
+                searchSize(face, ppem, references, state, variants);
         }
     }
 
     void searchSize(FreeTypeFace &face, int ppem, const std::vector<size_t> &references, FaceState *state,
-                    const std::vector<Binarization> &binarizations) {
+                    const std::vector<RenderVariant> &variants) {
         std::vector<std::optional<RenderedGlyph>> rendered[2][2]; // Indexed by `RasterMode` and obliqueness.
         std::vector<CandidateGlyph> candidates(_characters.size());
 
-        for (const Binarization &binarization : binarizations) {
-            auto &glyphs = rendered[static_cast<int>(binarization.mode)][binarization.oblique];
+        for (const RenderVariant &variant : variants) {
+            auto &glyphs = rendered[static_cast<int>(variant.mode)][variant.oblique];
             if (glyphs.empty())
                 for (char32_t c : _characters)
-                    glyphs.push_back(face.render(c, binarization.mode, binarization.oblique));
+                    glyphs.push_back(face.render(c, variant.mode, variant.oblique));
 
             for (size_t i = 0; i < _characters.size(); i++) {
                 if (glyphs[i]) {
-                    InkMask mask = makeInkMask(*glyphs[i], binarization.threshold, binarization.bold);
+                    InkMask mask = makeInkMask(*glyphs[i], variant.threshold, variant.bold);
                     candidates[i] = makeCandidateGlyph(mask);
                 } else {
                     candidates[i] = CandidateGlyph();
@@ -486,15 +498,15 @@ class Searcher {
 
             for (size_t r : references) {
                 const Reference &reference = _references[r];
-                std::vector<const CandidateGlyph *> cell;
+                std::vector<const CandidateGlyph *> referenceCandidates;
                 for (size_t index : _characterIndices[r])
-                    cell.push_back(&candidates[index]);
+                    referenceCandidates.push_back(&candidates[index]);
 
                 int bound = _leaderboards[r]->bound();
                 if (state->best[r])
                     bound = std::min(bound, state->best[r]->distance);
 
-                CellScore score = scoreCell(reference, cell, _options.exhaustive, bound);
+                RenderScore score = scoreRender(reference, referenceCandidates, _options.exhaustive, bound);
                 if (score.distance == INT_MAX)
                     continue;
 
@@ -505,10 +517,10 @@ class Searcher {
                 match.settings.inkOffset = score.inkOffset;
                 match.settings.extraAdvance = score.extraAdvance;
                 match.settings.ppem = ppem;
-                match.settings.mode = binarization.mode;
-                match.settings.threshold = binarization.threshold;
-                match.settings.bold = binarization.bold;
-                match.settings.oblique = binarization.oblique;
+                match.settings.mode = variant.mode;
+                match.settings.threshold = variant.threshold;
+                match.settings.bold = variant.bold;
+                match.settings.oblique = variant.oblique;
                 match.settings.baseline = score.baseline;
                 match.settings.height = reference.height;
                 state->best[r] = std::move(match);

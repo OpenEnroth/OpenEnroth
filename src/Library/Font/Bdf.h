@@ -16,7 +16,8 @@ namespace bdf {
 
 /**
  * Decodes a 1-bit BDF font with a Unicode charset. The font is `FONT_ASCENT` plus `FONT_DESCENT` pixels high, with
- * the baseline `FONT_ASCENT` pixels from the top, and every glyph image is as tall as the font. Ink becomes color `1`.
+ * the baseline `FONT_ASCENT` pixels from the top, and every glyph image that isn't empty is as tall as the font. Ink
+ * becomes color `1`.
  *
  * @param blob                          BDF font.
  * @return                              Decoded font, with glyphs in code point order.
@@ -32,6 +33,7 @@ namespace bdf {
  * @param font                          Font to encode, must be valid.
  * @param name                          Family name of the font, without dashes since it goes into the XLFD name.
  * @return                              BDF font.
+ * @throw Exception                     If a glyph has a negative advance, which FreeType reads back as zero.
  */
 [[nodiscard]] Blob encode(const Font &font, std::string_view name);
 

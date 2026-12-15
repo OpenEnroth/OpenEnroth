@@ -5,9 +5,11 @@
 #include <utility>
 #include <vector>
 
+#include FT_BITMAP_H
 #include FT_OUTLINE_H
 
 #include "Utility/Exception.h"
+#include "Utility/ScopeGuard.h"
 
 static constexpr FT_Fixed OBLIQUE_SHEAR = 0x0366A; // tan(12°) in 16.16, same as `FT_GlyphSlot_Oblique`.
 
@@ -31,8 +33,8 @@ FreeTypeFace::FreeTypeFace(const FreeTypeLibrary &library, Blob data, int faceIn
                                             faceIndex, &_face))
         throw Exception("Couldn't open font '{}': {}", _data.displayPath(), errorString(error));
 
-    // FreeType only selects a Unicode character map by itself, and Windows bitmap fonts don't have one.
-    if (!_face->charmap) {
+    // Windows bitmap fonts have no Unicode character map, and neither do BDF fonts without a charset.
+    if (FT_Select_Charmap(_face, FT_ENCODING_UNICODE)) {
         FT_Done_Face(_face);
         throw Exception("Font '{}' has no Unicode character map", _data.displayPath());
     }
@@ -42,8 +44,14 @@ FreeTypeFace::~FreeTypeFace() {
     FT_Done_Face(_face);
 }
 
-int FreeTypeFace::faceCount() const {
-    return _face->num_faces;
+int FreeTypeFace::faceCount(const FreeTypeLibrary &library, const Blob &data) {
+    FT_Face face = nullptr;
+    if (FT_Error error = FT_New_Memory_Face(library.get(), static_cast<const FT_Byte *>(data.data()), data.size(), -1,
+                                            &face))
+        throw Exception("Couldn't open font '{}': {}", data.displayPath(), errorString(error));
+    int result = face->num_faces;
+    FT_Done_Face(face);
+    return result;
 }
 
 std::string FreeTypeFace::family() const {
@@ -102,14 +110,23 @@ std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, b
 
     FT_Matrix shear = {0x10000, oblique ? OBLIQUE_SHEAR : 0, 0, 0x10000};
     FT_Set_Transform(_face, &shear, nullptr);
-    FT_Int32 target = mode == RASTER_MONO ? FT_LOAD_TARGET_MONO : FT_LOAD_TARGET_NORMAL;
-    FT_Error error = FT_Load_Glyph(_face, index, FT_LOAD_RENDER | target);
+    FT_Int32 flags = FT_LOAD_RENDER | (mode == RASTER_MONO ? FT_LOAD_TARGET_MONO : FT_LOAD_TARGET_NORMAL);
+    if (oblique && FT_IS_SCALABLE(_face))
+        flags |= FT_LOAD_NO_BITMAP; // Embedded bitmaps ignore the transform.
+    FT_Error error = FT_Load_Glyph(_face, index, flags);
     FT_Set_Transform(_face, nullptr, nullptr);
     if (error != 0)
         return std::nullopt;
 
     const FT_GlyphSlot slot = _face->glyph;
-    const FT_Bitmap &bitmap = slot->bitmap;
+    FT_Bitmap converted;
+    FT_Bitmap_Init(&converted);
+    MM_AT_SCOPE_EXIT(FT_Bitmap_Done(slot->library, &converted));
+    if (slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY2 || slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY4) {
+        if (FT_Bitmap_Convert(slot->library, &slot->bitmap, &converted, 1) != 0)
+            return std::nullopt;
+    }
+    const FT_Bitmap &bitmap = converted.buffer ? converted : slot->bitmap;
 
     RenderedGlyph result;
     result.left = slot->bitmap_left;

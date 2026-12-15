@@ -55,7 +55,7 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     render->add_option("--height", result.render.height, "Height of the glyph cell.")->required()->check(CLI::PositiveNumber)->option_text("N");
     render->add_option("--ink-offset", result.render.inkOffset, "Move every glyph right by this many pixels, keeping the advance.")->option_text("N");
     render->add_option("--extra-advance", result.render.extraAdvance, "Add this many pixels to every glyph's advance.")->option_text("N");
-    render->add_option("--shadow", result.shadow, "Shadow to draw: none, drop or outline.")
+    render->add_option("--shadow", result.shadow, "Shadow to draw: none, drop or outline. Only for .png output, BDF fonts store only the text.")
         ->transform(CLI::CheckedTransformer(std::map<std::string, ShadowMode>{
             {"none", SHADOW_NONE}, {"drop", SHADOW_DROP}, {"outline", SHADOW_OUTLINE}}))->option_text("MODE");
     addText(render, "Characters to render. Defaults to printable ASCII, Latin-1 and Cyrillic.");
@@ -78,7 +78,7 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
         result.subcommand, SUBCOMMAND_SEARCH)->fallthrough();
     addEncoding(search);
     addText(search, "Characters to match on. Defaults to every printable ASCII and Cyrillic glyph a reference has.");
-    search->add_option("--reference", result.references, "Bitmap font to search for, can be repeated.")->required()->option_text("FONT");
+    search->add_option("--reference", result.references, "Bitmap font to search for, can be repeated.")->allow_extra_args(false)->required()->option_text("FONT");
     search->add_option("--list", result.listPath, "File listing candidate fonts, one path per line.")->check(CLI::ExistingFile)->option_text("FILE");
     search->add_option("--top", result.top, "Number of matches to print per reference.")->check(CLI::PositiveNumber)->option_text("N");
     search->add_option("--ppem-window", result.ppemWindow, "Sizes to try on either side of the estimated one.")->check(CLI::NonNegativeNumber)->option_text("N");
