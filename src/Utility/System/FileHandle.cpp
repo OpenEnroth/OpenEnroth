@@ -1,5 +1,5 @@
-// A 32-bit glibc build without these fails open and fstat with EOVERFLOW on files of 2 GiB or more, on inode numbers
-// above 2^32 and on timestamps past 2038.
+// A 32-bit glibc build without these fails open with EOVERFLOW on files of 2 GiB or more, and fstat also on inode
+// numbers and timestamps that don't fit into 32 bits.
 #define _FILE_OFFSET_BITS 64
 #define _TIME_BITS 64
 
