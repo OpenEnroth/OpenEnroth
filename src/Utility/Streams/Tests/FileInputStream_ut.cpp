@@ -140,7 +140,7 @@ UNIT_TEST(FileInputStream, LargeSkip) {
     // Use a small buffer, so that skip(200) is larger than it.
     FileInputStream in(tmpfile, 128);
 
-    // Small skip: goes through buffered fread.
+    // Small skip: goes through the buffer.
     size_t skipped = in.skip(50);
     EXPECT_EQ(skipped, 50);
 
@@ -202,16 +202,20 @@ UNIT_TEST(FileInputStream, OpenDirectory) {
     EXPECT_THROW(FileInputStream in(Path(".")), Exception);
 }
 
-#ifndef _WINDOWS
 UNIT_TEST(FileInputStream, DevNull) {
-    // /dev/null should open as an unsized stream that reads as empty.
+    // The null device should open as an unsized stream that reads as empty.
+#ifdef _WINDOWS
+    FileInputStream in(Path("NUL"), 64);
+#else
     FileInputStream in(Path("/dev/null"), 64);
+#endif
     EXPECT_EQ(in.size(), static_cast<size_t>(-1));
     EXPECT_EQ(in.skip(1000), 0u);
     EXPECT_EQ(in.readAll(), "");
     EXPECT_EQ(in.position(), 0u);
 }
 
+#ifndef _WINDOWS
 UNIT_TEST(FileInputStream, DevZero) {
     // /dev/zero should open as an unsized stream, and a large skip should read through it.
     FileInputStream in(Path("/dev/zero"), 64);

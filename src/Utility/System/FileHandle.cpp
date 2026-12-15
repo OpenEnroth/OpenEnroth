@@ -1,3 +1,8 @@
+// A 32-bit glibc build without these fails open and fstat with EOVERFLOW on files of 2 GiB or more, on inode numbers
+// above 2^32 and on timestamps past 2038.
+#define _FILE_OFFSET_BITS 64
+#define _TIME_BITS 64
+
 #include "FileHandle.h"
 
 #ifdef _WINDOWS
@@ -34,8 +39,7 @@ static std::error_code lastError() {
 
 #ifdef _WINDOWS
 static std::expected<HANDLE, std::error_code> openFile(PathView path, DWORD access, DWORD disposition) {
-    // Other handles can read and write the file while this one is open. Without FILE_FLAG_BACKUP_SEMANTICS, a directory
-    // fails to open.
+    // Without FILE_FLAG_BACKUP_SEMANTICS, a directory fails to open.
     HANDLE handle = CreateFileW(path.native().c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (handle == INVALID_HANDLE_VALUE)
         return std::unexpected(lastError());

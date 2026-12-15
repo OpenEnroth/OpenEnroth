@@ -21,7 +21,7 @@ class FileHandle {
     FileHandle &operator=(const FileHandle &) = delete;
 
     /**
-     * Opens an existing file for reading. This handle must be closed.
+     * Opens an existing file for reading. Must be called on a closed handle.
      *
      * @param path                      Path to the file to open.
      * @return                          Error, empty on success. A directory fails to open.
@@ -29,7 +29,7 @@ class FileHandle {
     [[nodiscard]] std::error_code openForReading(PathView path);
 
     /**
-     * Creates or truncates a file and opens it for writing. This handle must be closed.
+     * Creates or truncates a file and opens it for writing. Must be called on a closed handle.
      *
      * @param path                      Path to the file to open.
      * @return                          Error, empty on success.
