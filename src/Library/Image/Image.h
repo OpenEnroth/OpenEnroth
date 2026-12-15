@@ -4,8 +4,6 @@
 #include <span>
 #include <memory>
 #include <algorithm>
-#include <type_traits>
-#include <utility>
 
 #include "Library/Color/Color.h"
 #include "Library/Geometry/Point.h"
@@ -115,13 +113,6 @@ class Image : public detail::ImageBase<T, std::unique_ptr<T, FreeDeleter>> {
     Image(Image &&) = default; // Movable.
     Image &operator=(const Image &) = delete; // Non-copyable.
     Image &operator=(Image &&) = default; // Movable.
-
-    Image &operator=(const Image<std::remove_const_t<T>> &&other) requires std::is_const_v<T> {
-        using std::swap;
-        swap(this->_width, other._width);
-        swap(this->_height, other._height);
-        swap(this->_pixels, other._pixels);
-    }
 
     /**
      * Constructs an uninitialized image of given size.
