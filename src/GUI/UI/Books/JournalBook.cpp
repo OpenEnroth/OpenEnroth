@@ -58,6 +58,25 @@ GUIWindow_JournalBook::GUIWindow_JournalBook() :
     showPage();
 }
 
+/**
+ * @param font                          Font of the page.
+ * @param text                          Wrapped text from the page's first line to the end of the entry.
+ * @param pageHeight                    Height of the page.
+ * @return                              The lines of the text that end above the bottom of the page.
+ */
+static std::string pageLines(GUIFont *font, const std::string &text, int pageHeight) {
+    int lineHeight = font->GetHeight() - 3;
+    int y = 0;
+    for (size_t i = 0; i < text.size(); i++) {
+        if (text[i] != '\n')
+            continue;
+        y += lineHeight;
+        if (y + lineHeight > pageHeight)
+            return text.substr(0, i);
+    }
+    return text;
+}
+
 void GUIWindow_JournalBook::showPage() {
     if (_journalIdx.empty()) {
         setTitle({}, ui_book_journal_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
@@ -71,7 +90,7 @@ void GUIWindow_JournalBook::showPage() {
     NPCData dummyNpc;
     std::string str = BuildDialogueString(line.pText, 0, &dummyNpc, 0, HOUSE_INVALID, SHOP_SCREEN_INVALID,
                                           &pParty->PartyTimes.HistoryEventTimes[_journalIdx[_currentIdx] - 1]);
-    _page.setText(assets->pFontBookOnlyShadow->GetPageText(str, {360, 264}, 1, _journalEntryPage[_currentIdx]));
+    _page.setText(pageLines(assets->pFontBookOnlyShadow.get(), assets->pFontBookOnlyShadow->GetPageText(str, {360, 264}, 1, _journalEntryPage[_currentIdx]), 264));
 }
 
 void GUIWindow_JournalBook::Update() {
@@ -86,8 +105,8 @@ void GUIWindow_JournalBook::Update() {
         _currentIdx--;
         showPage();
     }
-    _previous->setEnabled(_currentIdx > 0);
-    _next->setEnabled(_currentIdx + 1 < _journalIdx.size());
+    _previous->setChecked(!(_currentIdx > 0));
+    _next->setChecked(!(_currentIdx + 1 < _journalIdx.size()));
 
     GUIWindow_Book::Update();
 }

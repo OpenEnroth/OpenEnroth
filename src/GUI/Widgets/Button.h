@@ -19,16 +19,16 @@ class GUIFont;
  * When a button posts its message and who shows it pressed.
  */
 enum class ButtonPressMode {
-    BUTTON_PRESS_IMMEDIATE,     // Posts the message at once and shows the pressed art in the next frame.
+    BUTTON_PRESS_IMMEDIATE,     // Posts the message at once and shows the pressed art from the next frame on.
     BUTTON_PRESS_IF_ACCEPTED,   // Posts the message at once, the message's handler shows the pressed art if it acts.
-    BUTTON_PRESS_AFTER_SHOWN,   // Shows the pressed art in the next frame and posts the message after drawing it.
+    BUTTON_PRESS_AFTER_SHOWN,   // Shows the pressed art from the next frame on and posts the message after drawing it.
 };
 using enum ButtonPressMode;
 
 /**
  * Button that posts a `UIMSG_*` message when it's pressed with the left mouse button or by its hotkey. It draws its
- * image, or instead of it the image of its state: disabled, then shown pressed for some frames after a press, then
- * checked. Over that it draws an image while the mouse is over it, and a line of text centered on it.
+ * image, or instead of it the image of its state: shown pressed for some frames after a press, then checked. Over that
+ * it draws an image while the mouse is over it and it isn't shown pressed, and a line of text centered on it.
  */
 class Button : public Widget {
  public:
@@ -92,15 +92,11 @@ class Button : public Widget {
     void setSize(Sizei size);
 
     /**
-     * @param image                     Image drawn while the button is shown, or null. Sets the button's size.
-     */
-    void setImage(std::shared_ptr<GraphicsImage> image);
-
-    /**
-     * @param image                     Image drawn while the button is shown, or null.
+     * @param image                     Image drawn while the button is shown, or null. Sets the button's size if it
+     *                                  has none yet.
      * @param offset                    Where the image goes from the button's top left corner.
      */
-    void setImage(std::shared_ptr<GraphicsImage> image, Pointi offset);
+    void setImage(std::shared_ptr<GraphicsImage> image, Pointi offset = {});
 
     /**
      * @param image                     Image drawn while the mouse is over the button, or null.
@@ -108,8 +104,8 @@ class Button : public Widget {
     void setHoverImage(std::shared_ptr<GraphicsImage> image);
 
     /**
-     * @param image                     Image drawn in the frame after a press, or null. Sets the button's size if it
-     *                                  has none yet.
+     * @param image                     Image drawn for the pressed frames after a press, or null. Sets the button's
+     *                                  size if it has none yet.
      * @param offset                    Where the image goes from the button's top left corner.
      */
     void setPressedImage(std::shared_ptr<GraphicsImage> image, Pointi offset = {});
@@ -128,14 +124,6 @@ class Button : public Widget {
         _checkedOffset = offset;
     }
 
-    /**
-     * @param image                     Image drawn while the button is disabled, or null.
-     * @param offset                    Where the image goes from the button's top left corner.
-     */
-    void setDisabledImage(std::shared_ptr<GraphicsImage> image, Pointi offset = {}) {
-        _disabledImage = std::move(image);
-        _disabledOffset = offset;
-    }
 
     void setChecked(bool checked) {
         _checked = checked;
@@ -217,11 +205,9 @@ class Button : public Widget {
     std::shared_ptr<GraphicsImage> _hoverImage;
     std::shared_ptr<GraphicsImage> _pressedImage;
     std::shared_ptr<GraphicsImage> _checkedImage;
-    std::shared_ptr<GraphicsImage> _disabledImage;
     Pointi _imageOffset;
     Pointi _pressedOffset;
     Pointi _checkedOffset;
-    Pointi _disabledOffset;
     std::string _text;
     GUIFont *_font = nullptr;
     Color _textColor;

@@ -4,6 +4,7 @@
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -19,6 +20,9 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Data/AwardEnumFunctions.h"
+#include "Engine/Tables/AwardTable.h"
+#include "Engine/Tables/ChestTable.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/ResourceManager.h"
 #include "Engine/Objects/SpriteObject.h"
@@ -28,6 +32,8 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 
+#include "GUI/GUIWindow.h"
+#include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
 
@@ -386,7 +392,7 @@ GAME_TEST(Prs, Pr3087c) {
     game.tick();
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_C);
-    game.tick(2); // The page switches on the first tick and is laid out at the start of the second.
+    game.tick();
     EXPECT_EQ(game.guiButtonRect("CharacterScreen_Exit").topLeft(), Pointi(539, 346));
     game.pressGuiButton("CharacterScreen_Exit");
     game.tick(2); // The pressed button shows for a frame, the window closes on the next one.
@@ -579,16 +585,120 @@ GAME_TEST(Prs, Pr3087j) {
 }
 
 GAME_TEST(Prs, Pr3087k) {
-    // A wait button of the rest screen should show its pressed art when it's pressed.
+    // A wait button of the rest screen should show its pressed art when the party starts waiting, and not when the wait
+    // is refused because the party is resting and healing.
     game.startNewGame();
     test.startTaping();
+    auto screenTape = tapes.screen();
     auto texturesTape = tapes.hudTextures();
+    auto statusTape = tapes.statusBar();
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
-    game.pressGuiButton("Rest_Wait5Minutes");
+    for (bool healing : {false, true}) {
+        if (healing) {
+            game.pressGuiButton("Rest_RestAndHeal");
+            game.tick();
+        }
+        game.pressGuiButton("Rest_Wait5Minutes");
+        game.tick();
+
+        if (healing) {
+            EXPECT_MISSES(texturesTape.back(), "restb3");
+            EXPECT_EQ(statusTape.back(), localization->str(LSTR_YOU_ARE_ALREADY_RESTING));
+        } else {
+            EXPECT_CONTAINS(texturesTape.back(), "restb3");
+            EXPECT_NE(statusTape.back(), localization->str(LSTR_YOU_ARE_ALREADY_RESTING));
+        }
+    }
+    EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+GAME_TEST(Prs, Pr3087l) {
+    // A key binding should change when its key's cell is clicked anywhere, its bottom row and right end included, and
+    // the action under it should keep its key.
+    game.startNewGame();
+    test.startTaping();
+    auto combatTape = tapes.config(engine->config->keybindings.Combat);
+    auto castReadyTape = tapes.config(engine->config->keybindings.CastReady);
+    auto leftTape = tapes.config(engine->config->keybindings.Left);
+    auto keyCell = [](int row) { return Recti(123, 142 + 21 * row, 110, 19); }; // The art's key cells, first column.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The menu handles a click after the frame it's in.
+    game.pressGuiButton("GameOptions_KeyBindings");
+    game.tick(2);
+
+    Recti combat = keyCell(6);
+    game.pressAndReleaseButton(BUTTON_LEFT, combat.center().x, combat.y + combat.h - 1); // The cell's bottom row.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_J);
+    game.tick();
+    Recti left = keyCell(2);
+    game.pressAndReleaseButton(BUTTON_LEFT, left.x + left.w - 1, left.center().y); // The cell's right end.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_K);
+    game.tick();
+    game.pressGuiButton("KeyBinding_Return");
+    game.tick(2);
+
+    EXPECT_EQ(combatTape, tape(PlatformKey::KEY_RETURN, PlatformKey::KEY_J));
+    EXPECT_EQ(castReadyTape, tape(PlatformKey::KEY_S));
+    EXPECT_EQ(leftTape, tape(PlatformKey::KEY_LEFT, PlatformKey::KEY_K));
+}
+
+GAME_TEST(Prs, Pr3087m) {
+    // In the resizable interface a chest's grid should take clicks where its items are shown.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto chestItemsTape = tapes.custom([] {
+        return current_screen_type == SCREEN_CHEST ? vChests[pGUIWindow_CurrentChest->chestId()].inventory.size() : -1;
+    });
+    pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+
+    const Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+    Pointi firstCell = game.guiButtonRect("Chest_Items").topLeft() + chestTable[chest.chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft();
+    game.pressAndReleaseButton(BUTTON_LEFT, firstCell + chest.inventory.entries().front().geometry().topLeft() * 32 + Pointi(16, 16));
     game.tick();
 
-    EXPECT_CONTAINS(texturesTape.flatten(), "restb3");
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
+    EXPECT_EQ(chestItemsTape, tape(-1, 9, 8));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CRUDE_BOW));
+}
+
+GAME_TEST(Prs, Pr3087n) {
+    // The awards page should show every award on its first page or once it's scrolled to the end.
+    game.startNewGame();
+    test.startTaping();
+    std::vector<std::string> texts;
+    for (AwardId award : allAwards()) {
+        const std::string &text = pAwards[award].pText;
+        if (texts.size() < 13 && !text.empty() && !text.contains('%')) { // More than a page holds.
+            pParty->pCharacters[0]._achievedAwardsBits.set(award);
+            texts.push_back(text);
+        }
+    }
+    auto textTape = tapes.allGUIWindowsText();
+    game.goToInventory(0);
+    game.pressGuiButton("CharacterScreen_Awards");
+    game.tick();
+    Recti track = game.guiButtonRect("CharacterScreen_AwardsScroll");
+    game.pressAndReleaseButton(BUTTON_LEFT, track.center().x, track.y + track.h - 3); // The end, above the down arrow.
+    game.tick();
+
+    ASSERT_EQ(texts.size(), 13);
+    for (const std::string &text : texts)
+        EXPECT_CONTAINS(textTape.flatten(), text);
 }
 
 GAME_TEST(Issues, Issue3157a) {

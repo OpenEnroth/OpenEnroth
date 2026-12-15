@@ -2261,7 +2261,8 @@ void OpenGLRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRe
     int bottom = outputPresent.h - pixelRect.y - pixelRect.h;
     glViewport(pixelRect.x, bottom, pixelRect.w, pixelRect.h);
     glDisable(GL_SCISSOR_TEST);
-    glDisable(GL_BLEND);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); // The shader outputs premultiplied colors.
 
     paintingshader.use();
     glUniform1i(paintingshader.uniformLocation("source"), 0);

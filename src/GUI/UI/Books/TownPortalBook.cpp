@@ -118,7 +118,7 @@ GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags
         marker->setHintFunction([this, i] { return townHint(i); });
         marker->setSize(townPortalButtonsPos[i].size());
         if (i >= TOWN_PORTAL_DESTINATION_COUNT)
-            marker->setImage(ui_townportal_cheat_destination_icon, Pointi(0, 0));
+            marker->setImage(ui_townportal_cheat_destination_icon); // The book's art has the other towns painted in.
         view().addChild(marker.get(), townPortalButtonsPos[i].topLeft() - LEGACY_VIEWPORT.topLeft());
         addWidgetButton(marker.get());
     }

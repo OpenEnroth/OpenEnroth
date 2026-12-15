@@ -128,10 +128,11 @@ void Label::paint() {
     for (const std::string &line : textLines) {
         int width = _font->GetLineWidth(line);
         int x = area.x;
-        if (_alignment == LABEL_ALIGN_CENTER)
-            x += std::max(0, (area.w - width) / 2);
-        else if (_alignment == LABEL_ALIGN_RIGHT)
+        if (_alignment == LABEL_ALIGN_CENTER) {
+            x += (area.w - width) / 2;
+        } else if (_alignment == LABEL_ALIGN_RIGHT) {
             x += area.w - width;
+        }
         color = _font->drawLine(line, {x, y}, color, _color, _shadowColor);
         y += lineHeight;
     }

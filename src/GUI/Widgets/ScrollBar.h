@@ -34,12 +34,12 @@ class ScrollBar : public Button {
         return _maximum;
     }
 
-    void setValue(int value) {
-        _value = value;
+    void setPosition(int position) {
+        _position = position;
     }
 
-    [[nodiscard]] int value() const {
-        return _value;
+    [[nodiscard]] int position() const {
+        return _position;
     }
 
     virtual void paint() override;
@@ -50,5 +50,5 @@ class ScrollBar : public Button {
     Pointi _knobOffset;
     int _knobTravel = 0;
     int _maximum = 0;
-    int _value = 0;
+    int _position = 0;
 };

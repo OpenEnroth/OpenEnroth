@@ -19,11 +19,11 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) : GameScreenOverlay(WINDOW_CHEST, 
     view().setBackground(_chestArt);
     _inventoryArt.setImage(ui_character_inventory_background);
     view().addChild(&_inventoryArt, {0, 0});
-    _strip.setImage(ui_character_inventory_background_strip);
+    _strip.setImage(assets->getIcon("fr_strip"));
     view().addChild(&_strip, {0, 297});
     _items.setId("Chest_Items");
     _items.setMessage(UIMSG_CHEST_ClickItem);
-    _items.setSize({460, 343});
+    _items.setSize({460, 344});
     view().addChild(&_items, {0, 0});
 
     _exit.setId("Chest_Exit");
@@ -41,8 +41,8 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) : GameScreenOverlay(WINDOW_CHEST, 
 GUIWindow_Chest::~GUIWindow_Chest() = default;
 
 void GUIWindow_Chest::Update() {
-    // The active character's inventory can take the chest's place, over the leather, with the strip under the four
-    // buttons covered.
+    // The active character's inventory can take the chest's place, over the leather, with a strip over the row of tabs
+    // the inventory art has.
     bool inventory = current_screen_type == SCREEN_CHEST_INVENTORY && pParty->hasActiveCharacter();
     view().setBackground(inventory ? ui_leather_mm7 : _chestArt);
     _inventoryArt.setVisible(inventory);
@@ -50,11 +50,11 @@ void GUIWindow_Chest::Update() {
     if (inventory) {
         _items.setInventory(&pParty->activeCharacter().inventory);
         _items.setGridOrigin({6, 9});
-        _items.setTinted(true, true);
+        _items.setLook(INVENTORY_GRID_NEXT_TO_CHEST);
     } else {
         _items.setInventory(&vChests[_chestId].inventory);
         _items.setGridOrigin(chestTable[vChests[_chestId].chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft());
-        _items.setTinted(false);
+        _items.setLook(INVENTORY_GRID_PLAIN);
     }
 
     GameScreenOverlay::Update();

@@ -27,8 +27,7 @@
 void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y);
 
 
-// The map on the pages.
-static constexpr Recti MAP_RECT(89, 41, 264, 264);
+static constexpr Recti MAP_RECT(89, 41, 264, 264); // The map on the pages.
 
 GUIWindow_MapBook::GUIWindow_MapBook() :
     GUIWindow_Book(WINDOW_MAPS_BOOK, assets->getIcon("sbmap"), game_ui_tome_maps, {546, 353}) {
@@ -98,18 +97,14 @@ void GUIWindow_MapBook::Update() {
         viewparams->MapViewLeft();
     }
 
-    Sizei rangeX = viewparams->GetMapViewMinMaxX();
-    Sizei rangeY = viewparams->GetMapViewMinMaxY();
-    minX = rangeX.w;
-    maxX = rangeX.h;
-    minY = rangeY.w;
-    maxY = rangeY.h;
-    _zoomIn->setEnabled(viewparams->uMapBookMapZoom / 128 < 12);
-    _zoomOut->setEnabled(viewparams->uMapBookMapZoom / 128 > 3);
-    _up->setEnabled(viewparams->sViewCenterY < maxY);
-    _down->setEnabled(viewparams->sViewCenterY > minY);
-    _right->setEnabled(viewparams->sViewCenterX < maxX);
-    _left->setEnabled(viewparams->sViewCenterX > minX);
+    auto [newMinX, newMaxX] = viewparams->GetMapViewMinMaxX(); // The action can change the range.
+    auto [newMinY, newMaxY] = viewparams->GetMapViewMinMaxY();
+    _zoomIn->setChecked(!(viewparams->uMapBookMapZoom / 128 < 12));
+    _zoomOut->setChecked(!(viewparams->uMapBookMapZoom / 128 > 3));
+    _up->setChecked(!(viewparams->sViewCenterY < newMaxY));
+    _down->setChecked(!(viewparams->sViewCenterY > newMinY));
+    _right->setChecked(!(viewparams->sViewCenterX < newMaxX));
+    _left->setChecked(!(viewparams->sViewCenterX > newMinX));
 
     if (engine->_currentLoadedMapId != MAP_INVALID)
         setTitle(pMapTable->pInfos[engine->_currentLoadedMapId].name, ui_book_map_title_color, Recti(MAP_RECT.x, 12, MAP_RECT.w, 0));

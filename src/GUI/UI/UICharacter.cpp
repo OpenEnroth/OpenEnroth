@@ -542,24 +542,20 @@ std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background
 
 std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
-namespace {
+static constexpr Recti PAGE_HEADER_BOX(12, 9, 436, 18);
+static constexpr Recti STATS_ATTRIBUTES_BOX(12, 38, 232, 136);
+static constexpr Recti STATS_VITALS_BOX(12, 182, 232, 63);
+static constexpr Recti STATS_CONDITION_BOX(12, 252, 232, 50);
+static constexpr Recti STATS_LEVEL_BOX(255, 39, 193, 61);
+static constexpr Recti STATS_COMBAT_BOX(255, 109, 193, 81);
+static constexpr Recti STATS_RESISTANCES_BOX(255, 199, 193, 103);
+static constexpr Recti SKILLS_LEFT_BOX(12, 38, 211, 264);
+static constexpr Recti SKILLS_RIGHT_BOX(235, 38, 213, 264);
+static constexpr Recti AWARDS_BOX(11, 39, 410, 263);
+static constexpr int TEXT_INSET = 6; // From the left and right edges of a box to its text.
+static constexpr int COMBAT_SPACING = 16; // Between the combat names and their values.
+static constexpr int AWARD_SPACING = 8; // Between two awards.
 
-// Boxes of the pages' art, in units from the page's top left corner.
-constexpr Recti PAGE_HEADER_BOX(12, 9, 436, 18);
-constexpr Recti STATS_ATTRIBUTES_BOX(12, 38, 232, 136);
-constexpr Recti STATS_VITALS_BOX(12, 182, 232, 63);
-constexpr Recti STATS_CONDITION_BOX(12, 252, 232, 50);
-constexpr Recti STATS_LEVEL_BOX(255, 39, 193, 61);
-constexpr Recti STATS_COMBAT_BOX(255, 109, 193, 81);
-constexpr Recti STATS_RESISTANCES_BOX(255, 199, 193, 103);
-constexpr Recti SKILLS_LEFT_BOX(12, 38, 211, 264);
-constexpr Recti SKILLS_RIGHT_BOX(235, 38, 213, 264);
-constexpr Recti AWARDS_BOX(11, 39, 410, 263);
-constexpr int TEXT_INSET = 6; // From the left and right edges of a box to its text.
-constexpr int COMBAT_SPACING = 16; // Between the combat names and their values.
-constexpr int AWARD_SPACING = 8; // Between two awards.
-
-} // namespace
 
 static void setUpLabel(Label &label, GUIFont *font, LabelAlignment alignment, Sizei size) {
     label.setFont(font);
@@ -582,10 +578,6 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     viewArea().addChild(&_around, 0, 0);
 
     view().setSize({460, 344});
-    _page.setId("CharacterScreen_Page");
-    _page.setMessage(UIMSG_InventoryLeftClick);
-    _page.setSize({460, 344});
-    view().addChild(&_page, {0, 0});
 
     setUpStatsPage();
     setUpSkillsPage();
@@ -595,7 +587,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     _inventory.setMessage(UIMSG_InventoryLeftClick);
     _inventory.setSize({460, 344});
     _inventory.setGridOrigin({6, 9});
-    _inventory.setTinted(true);
+    _inventory.setLook(INVENTORY_GRID_CHARACTER);
     view().addChild(&_inventory, {0, 0});
 
     struct Tab {
@@ -627,7 +619,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     for (Button *tab : {&_statsTab, &_skillsTab, &_inventoryTab, &_awardsTab})
         tab->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // The Show*Tab() methods show them pressed.
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
-    for (Button *button : std::initializer_list<Button *>{&_page, &_around, &_inventory})
+    for (Button *button : std::initializer_list<Button *>{&_around, &_inventory})
         addWidgetButton(button);
 
     _doll.setId("CharacterScreen_Paperdoll");
@@ -687,7 +679,7 @@ void GUIWindow_CharacterRecord::setUpStatsPage() {
             grid.addChild(&row.value, i + 1, 1);
             grid.addChild(&row.slash, i + 1, 2);
             grid.addChild(&row.maximum, i + 1, 3);
-            grid.addChild(&row.wide, i + 1, 1, 1, 3);
+            grid.addChild(&row.wide, i + 1, 0, 1, 4);
         }
     };
     setUpRows(_attributesGrid, STATS_ATTRIBUTES_BOX, _attributes);
@@ -752,6 +744,12 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     setUpLabel(_awardsTitle, assets->pFontArrus.get(), LABEL_ALIGN_LEFT, {PAGE_HEADER_BOX.w - 2 * TEXT_INSET, PAGE_HEADER_BOX.h});
     _awardsPage.addChild(&_awardsTitle, {PAGE_HEADER_BOX.x + TEXT_INSET, PAGE_HEADER_BOX.y});
 
+    // The arrows win the rows they share with the scroll bar.
+    _awardsScroll.setId("CharacterScreen_AwardsScroll");
+    _awardsScroll.setMessage(UIMSG_ClickAwardScrollBar);
+    _awardsScroll.setSize({16, 232});
+    _awardsScroll.setKnob(assets->getIcon("con_x"), {-1, 3}, 211);
+    _awardsPage.addChild(&_awardsScroll, {432, 54});
     _awardsUp.setMessage(UIMSG_ClickAwardsUpBtn);
     _awardsUp.setSize(ui_ar_up_up->size());
     _awardsUp.setPressedImage(ui_ar_up_dn);
@@ -760,10 +758,6 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     _awardsDown.setSize(ui_ar_dn_up->size());
     _awardsDown.setPressedImage(ui_ar_dn_dn);
     _awardsPage.addChild(&_awardsDown, {430, 284});
-    _awardsScroll.setMessage(UIMSG_ClickAwardScrollBar);
-    _awardsScroll.setSize({16, 232});
-    _awardsScroll.setKnob(assets->getIcon("con_x"), {-1, 3}, 211);
-    _awardsPage.addChild(&_awardsScroll, {432, 54});
     for (Button *button : std::initializer_list<Button *>{&_awardsUp, &_awardsDown, &_awardsScroll})
         addWidgetButton(button);
 }
@@ -772,9 +766,11 @@ void GUIWindow_CharacterRecord::placeDetailButton() {
     if (_detail.parent())
         _detail.parent()->removeChild(&_detail);
     if (bRingsShownInCharScreen) {
+        _detail.setImage(ui_exit_cancel_button_background); // The Close bar of the ring view.
         _detail.setSize(ui_exit_cancel_button_background->size());
         columnBottom().addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
     } else {
+        _detail.setImage(nullptr);
         _detail.setSize({30, 30});
         columnTop().addChild(&_detail, {132, 300});
     }
@@ -790,10 +786,8 @@ void GUIWindow_CharacterRecord::Update() {
     Character *player = &pParty->activeCharacter();
     WindowType page = current_character_screen_window;
 
-    // The stats and inventory pages take the clicks on the page, the others have buttons there.
-    for (Button *button : {&_page, &_around})
-        button->setEnabled(page == WINDOW_CHARACTER_STATS || page == WINDOW_CHARACTER_INVENTORY);
-    _page.setVisible(page == WINDOW_CHARACTER_STATS);
+    // The stats and inventory pages take the clicks around the page, the others have buttons there.
+    _around.setEnabled(page == WINDOW_CHARACTER_STATS || page == WINDOW_CHARACTER_INVENTORY);
     _inventory.setVisible(page == WINDOW_CHARACTER_INVENTORY);
     _statsPage.setVisible(page == WINDOW_CHARACTER_STATS);
     _skillsPage.setVisible(page == WINDOW_CHARACTER_SKILLS);
@@ -828,7 +822,7 @@ void GUIWindow_CharacterRecord::Update() {
         releaseSkillRows();
 
     if (bRingsShownInCharScreen) {
-        CharacterUI_DrawPaperdollWithRingOverlay(player, paperdollOffset(), _detail.rect().topLeft());
+        CharacterUI_DrawPaperdollWithRingOverlay(player, paperdollOffset());
     } else {
         CharacterUI_DrawPaperdoll(player, paperdollOffset());
     }
@@ -1279,12 +1273,11 @@ static void CharacterUI_DrawItem(Pointi offset, int x, int y, Item *item, int id
 }
 
 //----- (0043E825) --------------------------------------------------------
-void CharacterUI_DrawPaperdollWithRingOverlay(Character *player, Pointi offset, Pointi detailButton) {
+void CharacterUI_DrawPaperdollWithRingOverlay(Character *player, Pointi offset) {
     CharacterUI_DrawPaperdoll(player, offset);
 
     render->DrawQuad2D(ui_character_inventory_paperdoll_rings_background, offset + Pointi(473, 0));
     render->DrawQuad2D(game_ui_right_panel_frame, offset + Pointi(468, 0));
-    render->DrawQuad2D(ui_exit_cancel_button_background, detailButton);
 
     for (unsigned i = 0; i < 6; ++i) {
         InventoryEntry entry = player->inventory.entry(ringSlot(i));
@@ -1386,23 +1379,23 @@ void GUIWindow_CharacterRecord::createSkillRows() {
     _skillsCharacterId = pParty->activeCharacterIndex();
     const Character &character = pParty->activeCharacter();
 
-    GUIFont *headerFont = assets->pFontArrus.get();
     GUIFont *font = assets->pFontLucida.get();
     int pitch = font->GetHeight() - 3;
 
-    // A group's header, then a row for each skill the character has, or "None". The second group of a column starts
-    // a line below the first one's last row.
+    // A group's header, then a row for each skill the character has, or "None", on vanilla's rows. The second group
+    // of a column starts where vanilla's does under the first one's last row.
     auto placeGroup = [&](int group, const Recti &box, int top, std::initializer_list<Skill> skills) {
         Pointi header(box.x + TEXT_INSET, top);
         _skillsPage.moveChild(&_skillGroupNames[group], header);
         _skillsPage.moveChild(&_skillGroupLevels[group], header);
 
-        int y = top + headerFont->GetHeight() - 3;
+        int y = top;
         int rows = 0;
         for (Skill skill : skills) {
             if (!character.getSkillValue(skill).level())
                 continue;
 
+            y += pitch;
             SkillRow &row = _skillRows.emplace_back();
             row.skill = skill;
             row.button = std::make_unique<Button>();
@@ -1420,23 +1413,22 @@ void GUIWindow_CharacterRecord::createSkillRows() {
             _skillsPage.addChild(row.name.get(), position);
             _skillsPage.addChild(row.level.get(), position);
             addWidgetButton(row.button.get());
-            y += pitch;
             rows++;
         }
 
         _noSkills[group].setVisible(rows == 0);
         if (rows == 0) {
-            _skillsPage.moveChild(&_noSkills[group], {box.x + TEXT_INSET, y});
             y += pitch;
+            _skillsPage.moveChild(&_noSkills[group], {box.x + TEXT_INSET, y});
         }
         return y;
     };
 
-    int top = SKILLS_LEFT_BOX.y + TEXT_INSET;
+    int top = 2 * font->GetHeight() + 5;
     int y = placeGroup(0, SKILLS_LEFT_BOX, top, allWeaponSkills());
-    placeGroup(1, SKILLS_LEFT_BOX, y + pitch, allMagicSkills());
+    placeGroup(1, SKILLS_LEFT_BOX, y + 2 * font->GetHeight() - 10, allMagicSkills());
     y = placeGroup(2, SKILLS_RIGHT_BOX, top, allArmorSkills());
-    placeGroup(3, SKILLS_RIGHT_BOX, y + pitch, allMiscSkills());
+    placeGroup(3, SKILLS_RIGHT_BOX, y + 2 * font->GetHeight() - 10, allMiscSkills());
 }
 
 void GUIWindow_CharacterRecord::releaseSkillRows() {
@@ -1493,6 +1485,34 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
         row.level->setColor(color);
         row.level->setText(investable || mastery != MASTERY_NOVICE ? std::to_string(level) : "-");
     }
+}
+
+int GUIWindow_CharacterRecord::statAt(Pointi point) const {
+    auto rowContains = [&](const GridPanel &grid, const Label &name) {
+        return Recti(grid.rect().x, name.rect().y, grid.rect().w, name.rect().h).contains(point);
+    };
+
+    int index = 0;
+    auto find = [&](const GridPanel &grid, std::span<const StatRow> rows) {
+        for (const StatRow &row : rows) {
+            if (rowContains(grid, row.name))
+                return true;
+            index++;
+        }
+        return false;
+    };
+    if (find(_attributesGrid, _attributes) || find(_vitalsGrid, _vitals))
+        return index;
+    for (const Label *label : {&_condition, &_quickSpell}) {
+        if (rowContains(_conditionGrid, *label))
+            return index;
+        index++;
+    }
+    if (find(_levelGrid, _level) || find(_combatGrid, _combat) || find(_resistancesGrid, _resistances))
+        return index;
+    if (_statsSkillPoints.rect().contains(point))
+        return index;
+    return -1;
 }
 
 void GUIWindow_CharacterRecord::updateStatsPage(Character &character) {
@@ -1578,7 +1598,7 @@ void GUIWindow_CharacterRecord::updateAwardsPage() {
     const Character &character = pParty->activeCharacter();
     _awardsTitle.setText(fmt::format("{} {::}{}", localization->str(LSTR_AWARDS_FOR), ui_character_header_text_color.tag(),
                                      NameAndTitle(character.name, character.classType)));
-    _awardsScroll.setValue(_startAwardElem);
+    _awardsScroll.setPosition(_startAwardElem);
 
     if (_shownAwardsStart == _startAwardElem)
         return;
@@ -1598,8 +1618,8 @@ void GUIWindow_CharacterRecord::updateAwardsPage() {
         label->setWordWrap(true);
         label->setFixedWidth(width);
         label->setColor(ui_character_award_color[pAwards[_achievedAwardsList[i]].uPriority % 6]);
+        int height = font->CalcTextHeight(text, width, 0); // What vanilla spaces the awards by, and fillAwardsData() too.
         label->setText(std::move(text));
-        int height = label->textHeight(width);
         if (y + height > AWARDS_BOX.y + AWARDS_BOX.h - TEXT_INSET && !_awardLabels.empty())
             break; // Shown when the list is scrolled down.
         _awardsPage.addChild(label.get(), {AWARDS_BOX.x + TEXT_INSET, y});

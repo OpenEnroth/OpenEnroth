@@ -10,7 +10,8 @@ uniform vec4 sourceRect; // Part of the source drawn into it, in its pixels: lef
 out vec4 FragColour;
 
 vec4 fetch(ivec2 position) {
-    return texelFetch(source, clamp(position, ivec2(0), sourceSize - 1), 0);
+    vec4 texel = texelFetch(source, clamp(position, ivec2(0), sourceSize - 1), 0);
+    return vec4(texel.rgb * texel.a, texel.a); // Premultiplied, so that transparent texels don't darken the edges.
 }
 
 vec4 weights(float t) {
@@ -34,5 +35,5 @@ void main() {
     for (int j = 0; j < 4; j++)
         for (int i = 0; i < 4; i++)
             sum += fetch(base + ivec2(i - 1, j - 1)) * wx[i] * wy[j];
-    FragColour = vec4(clamp(sum.rgb, 0.0, 1.0), 1.0);
+    FragColour = clamp(sum, 0.0, 1.0);
 }

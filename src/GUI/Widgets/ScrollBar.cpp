@@ -22,7 +22,7 @@ void ScrollBar::paint() {
     Button::paint();
     if (!_knob)
         return;
-    int knobY = _maximum > 0 ? std::clamp(_value, 0, _maximum) * _knobTravel / _maximum : 0;
+    int knobY = _maximum > 0 ? std::clamp(_position, 0, _maximum) * _knobTravel / _maximum : 0;
     render->DrawQuad2D(_knob, rect().topLeft() + _knobOffset + Pointi(0, knobY));
 }
 

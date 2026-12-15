@@ -91,6 +91,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     view().addChild(&_sky, {8, 18});
     view().addChild(&_hourglass, {259, 151});
 
+    // Each wait button wins the row it shares with the one under it, so they are added from the bottom up.
     GUIFont *font = assets->pFontCreate.get();
     struct ButtonSpec {
         Button *button;
@@ -106,12 +107,12 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
              ButtonSpec{&_exit, "Rest_Exit", {272, 289}, {154, 37}, UIMSG_Escape, INPUT_ACTION_INVALID, rest_ui_btn_exit,
                         localization->str(LSTR_EXIT_REST)},
              ButtonSpec{&_restAndHeal, "Rest_RestAndHeal", {16, 146}, {225, 37}, UIMSG_Rest8Hour, INPUT_ACTION_REST_HEAL, nullptr, {}},
-             ButtonSpec{&_waitUntilDawn, "Rest_WaitTillDawn", {53, 224}, {154, 33}, UIMSG_WaitTillDawn, INPUT_ACTION_REST_WAIT_TILL_DAWN,
-                        rest_ui_btn_1, localization->str(LSTR_WAIT_UNTIL_DAWN)},
+             ButtonSpec{&_wait5Minutes, "Rest_Wait5Minutes", {53, 288}, {154, 33}, UIMSG_Wait5Minutes, INPUT_ACTION_REST_WAIT_5_MINUTES,
+                        rest_ui_btn_3, localization->str(LSTR_WAIT_5_MINUTES)},
              ButtonSpec{&_wait1Hour, "Rest_Wait1Hour", {53, 256}, {154, 33}, UIMSG_Wait1Hour, INPUT_ACTION_REST_WAIT_1_HOUR, rest_ui_btn_2,
                         localization->str(LSTR_WAIT_1_HOUR)},
-             ButtonSpec{&_wait5Minutes, "Rest_Wait5Minutes", {53, 288}, {154, 33}, UIMSG_Wait5Minutes, INPUT_ACTION_REST_WAIT_5_MINUTES,
-                        rest_ui_btn_3, localization->str(LSTR_WAIT_5_MINUTES)}}) {
+             ButtonSpec{&_waitUntilDawn, "Rest_WaitTillDawn", {53, 224}, {154, 33}, UIMSG_WaitTillDawn, INPUT_ACTION_REST_WAIT_TILL_DAWN,
+                        rest_ui_btn_1, localization->str(LSTR_WAIT_UNTIL_DAWN)}}) {
         spec.button->setId(std::string(spec.id));
         spec.button->setMessage(spec.message);
         spec.button->setAction(spec.action);
@@ -123,13 +124,12 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         addWidgetButton(spec.button);
     }
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
-    for (Button *wait : {&_restAndHeal, &_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
+    for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
         wait->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Refused while the party rests and heals.
 
-    // Boxes of the art that the labels are centered in, or start or end in.
     struct LabelSpec {
         Label *label;
-        Recti box;
+        Recti box; // Box of the art that the label is centered in, or starts or ends in.
         LabelAlignment alignment;
     };
     for (const LabelSpec &spec : {LabelSpec{&_restAndHealLabel, {16, 146, 171, 37}, LABEL_ALIGN_CENTER},
@@ -200,6 +200,7 @@ void GUIWindow_Rest::Update() {
     _yearValue.setText(std::to_string(time.year));
 
     GameScreenOverlay::Update();
+    _sky.setImage(nullptr); // Resting swaps the frame, and the cache only evicts a frame nobody else holds.
 
     if (currentRestType != REST_NONE)
         Party::restOneFrame();

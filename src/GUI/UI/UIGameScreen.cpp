@@ -215,9 +215,9 @@ FoodAndGoldCounters::FoodAndGoldCounters() {
         label->setColor(uGameUIFontMain, uGameUIFontShadow);
         label->setAlignment(LABEL_ALIGN_RIGHT);
     }
-    // Each counter ends 5 units before the right end of its box, which for the gold is where the coins start.
+    // Each counter ends where vanilla's right-justified text ends.
     _food.setFixedWidth(77);
-    _gold.setFixedWidth(46);
+    _gold.setFixedWidth(49);
     addChild(&_food, {0, 0});
     addChild(&_gold, {87, 0});
 }

@@ -53,13 +53,13 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
     _setBeacon.setMessage(UIMSG_LloydBookFlipButton, 0);
     _setBeacon.setHint(localization->str(LSTR_SET_BEACON));
     _setBeacon.setSize({39, 36});
-    _setBeacon.setImage(ui_book_button1_on, Pointi(0, 0));
+    _setBeacon.setImage(ui_book_button1_on);
     _setBeacon.setCheckedImage(ui_book_button1_off);
     view().addChild(&_setBeacon, {407, 5});
     _recallBeacon.setMessage(UIMSG_LloydBookFlipButton, 1);
     _recallBeacon.setHint(localization->str(LSTR_RECALL_BEACON));
     _recallBeacon.setSize({39, 36});
-    _recallBeacon.setImage(ui_book_button1_on, Pointi(0, 0));
+    _recallBeacon.setImage(ui_book_button1_on);
     _recallBeacon.setCheckedImage(ui_book_button1_off);
     view().addChild(&_recallBeacon, {407, 40});
     addWidgetButton(&_setBeacon);
@@ -94,7 +94,8 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
         _available[i].setText(std::string(localization->str(LSTR_AVAILABLE)));
         view().addChild(&_names[i], preview);
         view().addChild(&_times[i], preview + Pointi(0, 68 + 4));
-        view().addChild(&_available[i], preview + Pointi(0, (68 - _available[i].textHeight(92)) / 2));
+        int availableHeight = assets->pFontBookLloyds->CalcTextHeight(localization->str(LSTR_AVAILABLE), 92, 0);
+        view().addChild(&_available[i], preview + Pointi(0, 68 / 2 - availableHeight / 2));
 
         Button &slot = _slots[i];
         slot.setId(fmt::format("LloydsBook_Slot{}", i));
@@ -113,7 +114,7 @@ void GUIWindow_LloydsBook::Update() {
     Character *pPlayer = &pParty->pCharacters[_casterPid.id()];
 
     setTitle(std::string(localization->str(_recallingBeacon ? LSTR_RECALL_BEACON : LSTR_SET_BEACON)), colorTable.White,
-             Recti(0, 22, 428, 0));
+             Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
     _setBeacon.setChecked(!_recallingBeacon);
     _recallBeacon.setChecked(_recallingBeacon);
 
@@ -136,7 +137,8 @@ void GUIWindow_LloydsBook::Update() {
         Pointi preview = Pointi(lloydsBeaconsPreviewXs[beaconId], lloydsBeaconsPreviewYs[beaconId]) - LEGACY_VIEWPORT.topLeft();
         _previews[beaconId].setImage(beacon.image);
         _names[beaconId].setText(pMapTable->pInfos[beacon.mapId].name);
-        view().moveChild(&_names[beaconId], preview - Pointi(0, 6 + _names[beaconId].textHeight(92)));
+        int nameHeight = assets->pFontBookLloyds->CalcTextHeight(pMapTable->pInfos[beacon.mapId].name, 92, 0);
+        view().moveChild(&_names[beaconId], preview - Pointi(0, 6 + nameHeight));
 
         CivilDuration d = (beacon.uBeaconTime - pParty->GetPlayingTime()).toCivilDuration();
         if (d.days > 0) {

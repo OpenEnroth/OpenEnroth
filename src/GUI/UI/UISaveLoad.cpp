@@ -159,7 +159,13 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _cancel.setMessage(UIMSG_Cancel);
     _cancel.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     _cancel.setPressedImage(assets->getIcon("x_d"));
-    _dialog.addChild(&_cancel, {343, 294});
+    _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a unit left.
+    // The arrows win the rows they share with the scroll bar.
+    _scrollBar.setId(fmt::format("{}_Scroll", prefix));
+    _scrollBar.setMessage(UIMSG_SaveLoadScroll);
+    _scrollBar.setSize({17, 107});
+    _scrollBar.setKnob(assets->getIcon("con_x"), {1, 1}, 89);
+    _dialog.addChild(&_scrollBar, {207, 208});
     _up.setMessage(UIMSG_ArrowUp);
     _up.setSize({17, 17});
     _up.setPressedImage(assets->getIcon("ar_up_dn"));
@@ -168,11 +174,6 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _down.setSize({17, 17});
     _down.setPressedImage(assets->getIcon("ar_dn_dn"));
     _dialog.addChild(&_down, {207, 315});
-    _scrollBar.setId(fmt::format("{}_Scroll", prefix));
-    _scrollBar.setMessage(UIMSG_SaveLoadScroll);
-    _scrollBar.setSize({17, 107});
-    _scrollBar.setKnob(assets->getIcon("con_x"), {1, 1}, 89);
-    _dialog.addChild(&_scrollBar, {207, 208});
 
     for (Button &button : _slotButtons)
         addWidgetButton(&button);
@@ -211,10 +212,11 @@ void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
 void GUIWindow_SaveLoad::showReading() {
     _reading.setText(localization->str(LSTR_READING));
     updateUiPresentation();
-    if (_mainMenuGui)
+    if (_mainMenuGui) {
         _mainMenuGui->paint();
-    else
+    } else {
         GameScreenOverlay::Update();
+    }
     render->Present();
     _reading.setText("");
 }
@@ -254,7 +256,7 @@ void GUIWindow_SaveLoad::updateWidgets() {
 
     int slotCount = std::ssize(_slots);
     _scrollBar.setMaximum(std::max(0, slotCount - 7));
-    _scrollBar.setValue(_scrollPosition);
+    _scrollBar.setPosition(_scrollPosition);
 
     for (int row = 0; row < 7; row++) {
         Label &name = _slotNames[row];
@@ -291,6 +293,7 @@ void GUIWindow_SaveLoad::Update() {
 
     updateWidgets();
     if (_mainMenuGui) {
+        _mainMenuGui->relayout(); // For the labels updateWidgets() changed.
         _mainMenuGui->paint();
     } else {
         GameScreenOverlay::Update();

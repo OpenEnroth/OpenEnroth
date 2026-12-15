@@ -65,7 +65,7 @@ GUIWindow_CalendarBook::GUIWindow_CalendarBook() :
         _rows.addChild(&_colons[i], i, 2);
         _rows.addChild(&_values[i], i, 3);
     }
-    view().addChild(&_rows, Recti(BOOK_PARCHMENT.x, 55, BOOK_PARCHMENT.w, 1));
+    view().addChild(&_rows, Recti(BOOK_PARCHMENT.x, 55, BOOK_PARCHMENT.w, 0));
 }
 
 /**

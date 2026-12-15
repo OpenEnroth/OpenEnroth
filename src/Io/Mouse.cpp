@@ -121,6 +121,7 @@ void Io::Mouse::DrawCursor() {
 
     // for party held item
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
+        render->EndTextNew(); // The held item goes over the text drawn so far.
         DrawPickedItem();
         // TODO(pskelton): consider this in future - hide cursor when holding item
         //platform->setCursorShown(false);

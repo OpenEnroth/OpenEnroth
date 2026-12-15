@@ -67,29 +67,6 @@ bool rightClickItemActionPerformed = false;
 bool identifyOrRepairReactionPlayed = false;
 bool monsterIdReactionPlayed = false;
 
-struct stat_coord {
-    int16_t x;
-    int16_t y;
-    int16_t width;
-    int16_t height;
-};
-
-std::array<stat_coord, 26> stat_string_coord =  // 4E2940
-{{
-     {0x1A, 0x39, 0xDC, 0x12},   {0x1A, 0x4A, 0xDC, 0x12},
-     {0x1A, 0x5B, 0xDC, 0x12},   {0x1A, 0x6C, 0xDC, 0x12},
-     {0x1A, 0x7D, 0xDC, 0x12},   {0x1A, 0x8E, 0xDC, 0x12},
-     {0x1A, 0x9F, 0xDC, 0x12},   {0x1A, 0xC6, 0xDC, 0x12},
-     {0x1A, 0xD7, 0xDC, 0x12},   {0x1A, 0xE8, 0xDC, 0x12},
-     {0x1A, 0x10C, 0xDC, 0x12},  {0x1A, 0x11E, 0xDC, 0x12},
-     {0x111, 0x36, 0xBA, 0x12},  {0x111, 0x47, 0xBA, 0x12},
-     {0x111, 0x58, 0xBA, 0x12},  {0x111, 0x7E, 0xBA, 0x12},
-     {0x111, 0x8F, 0xBA, 0x12},  {0x111, 0xA0, 0xBA, 0x12},
-     {0x111, 0xB1, 0xBA, 0x12},  {0x111, 0xCA, 0xBA, 0x12},
-     {0x111, 0xDD, 0xBA, 0x12},  {0x111, 0xF0, 0xBA, 0x12},
-     {0x111, 0x103, 0xBA, 0x12}, {0x111, 0x116, 0xBA, 0x12},
-     {0x111, 0x129, 0xBA, 0x12}, {0x13E, 0x12, 0x89, 0x12},
-}};
 
 std::array<int16_t, 4> RightClickPortraitXmin = {{20, 131, 242, 357}};
 std::array<int16_t, 4> RightClickPortraitXmax = {{83, 198, 312, 423}};
@@ -1097,17 +1074,7 @@ void CharacterUI_StatsTab_ShowHint() {
     std::string pHourWord;  // ecx@17
     std::string pDayWord;   // eax@20
 
-    Pointi pt = GameUI_LegacyPoint(mouse->position());
-    for (pStringNum = 0; pStringNum < stat_string_coord.size(); ++pStringNum) {
-        if (pt.x >= stat_string_coord[pStringNum].x &&
-            pt.x <= stat_string_coord[pStringNum].x +
-                        stat_string_coord[pStringNum].width) {
-            if (pt.y >= stat_string_coord[pStringNum].y &&
-                pt.y <= stat_string_coord[pStringNum].y +
-                            stat_string_coord[pStringNum].height)
-                break;
-        }
-    }
+    pStringNum = characterRecord()->statAt(mouse->position());
 
     switch (pStringNum) {
         case 0:  // Attributes
@@ -1300,7 +1267,7 @@ void DrawSpellDescriptionPopup(SpellId spell_id) {
     frameRect.h += assets->pFontSmallnum->CalcTextHeight(str, frameRect.w, 0);
     if (frameRect.h < 150)
         frameRect.h = 150;
-    frameRect.w = pViewport.w;
+    frameRect.w = LEGACY_VIEWPORT.w;
     GUIWindow::DrawMessageBox(frameRect, "");
     frameRect.w -= 12;
     frameRect.h -= 12;
@@ -1418,7 +1385,7 @@ void showSpellbookInfo(ItemId spellbook) {
     popup.h += assets->pFontSmallnum->CalcTextHeight(str, popup.w, 0);
     if (popup.h < 150)
         popup.h = 150;
-    popup.w = pViewport.w;
+    popup.w = LEGACY_VIEWPORT.w;
     GUIWindow::DrawMessageBox(popup, "");
     popup.w -= 12;
     popup.h -= 12;
@@ -1761,10 +1728,8 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             } else {
                 // this could be put into a chest function
 
-                int inventoryYCoord = (pY - 34) / 32;  // TODO(captainurist): use pchestoffsets
-                int inventoryXCoord = (pX - 42) / 32;
-
-                InventoryEntry entry = vChests[pGUIWindow_CurrentChest->chestId()].inventory.entry({inventoryXCoord, inventoryYCoord});
+                Pointi cell = mapToInventoryGrid(pGUIWindow_CurrentChest->inventoryGrid().mousePoint(), Pointi(0, 0));
+                InventoryEntry entry = vChests[pGUIWindow_CurrentChest->chestId()].inventory.entry(cell);
                 if (entry)
                     GameUI_DrawItemInfo(entry.get());
             }
@@ -1822,10 +1787,11 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             break;
         }
         case SCREEN_BOOKS: {
-            if (pGUIWindow_CurrentMenu->eWindowType != WINDOW_MAPS_BOOK || !pViewport.contains(mousePos))
+            Pointi legacy = GameUI_LegacyPoint(mousePos); // The map book's hint works in vanilla coordinates.
+            if (pGUIWindow_CurrentMenu->eWindowType != WINDOW_MAPS_BOOK || !LEGACY_VIEWPORT.contains(legacy))
                 break;
 
-            auto hint = GetMapBookHintText(mousePos.x, mousePos.y);
+            auto hint = GetMapBookHintText(legacy.x, legacy.y);
             if (!hint.empty()) {
                 Recti popupRect(pX + 5, pY + 5, assets->pFontArrus->GetLineWidth(hint) + 32, 64);
                 GUIWindow::DrawMessageBox(popupRect, hint);
@@ -1985,7 +1951,7 @@ void Inventory_ItemPopupAndAlchemy() {
     static const std::array<int, 6> ringsX = {0x1EA, 0x21A, 0x248, 0x1EA, 0x21A, 0x248};
     static const std::array<int, 6> ringsY = {0x0CA, 0x0CA, 0x0CA, 0x0FA, 0x0FA, 0x0FA};
 
-    Pointi mousePos = mouse->position();
+    Pointi mousePos = GameUI_LegacyPoint(mouse->position()); // The code below works in vanilla coordinates.
     int pX = mousePos.x;
     int pY = mousePos.y;
 
@@ -2001,7 +1967,7 @@ void Inventory_ItemPopupAndAlchemy() {
         static const int slotSize = 32;
 
         if (!ringscreenactive()) { // rings not displayed
-            int item_pid = equipmentHitMap.query(GameUI_LegacyPoint({pX, pY}), -1);
+            int item_pid = equipmentHitMap.query({pX, pY}, -1);
             entry = pParty->activeCharacter().inventory.entry(item_pid);
         } else {  // rings displayed
             ItemSlot pos = ITEM_SLOT_INVALID;

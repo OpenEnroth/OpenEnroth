@@ -46,6 +46,13 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
         return _inventory;
     }
 
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Row of the stats page at the point, numbered down the left boxes, then down
+     *                                  the right ones, then the skill points, or -1.
+     */
+    [[nodiscard]] int statAt(Pointi point) const;
+
  private:
     /**
      * Row of the stats page: a name, and a value with its maximum around a slash in columns that line up between rows,
@@ -74,7 +81,17 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void setUpAwardsPage();
 
     void updateStatsPage(Character &character);
+
+    /**
+     * @offset 0x419719
+     *
+     * @param character                 Whose skills the page shows.
+     */
     void updateSkillsPage(const Character &character);
+
+    /**
+     * @offset 0x41A000
+     */
     void updateAwardsPage();
 
     /**
@@ -103,7 +120,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     std::vector<AwardId> _achievedAwardsList;
     int _skillsCharacterId = -1; // Whose skill rows are made, or -1.
 
-    Button _page; // Takes the clicks of the stats page.
     Button _around; // Takes them around the page, like vanilla's button over the top left of the screen did.
     Button _statsTab;
     Button _skillsTab;

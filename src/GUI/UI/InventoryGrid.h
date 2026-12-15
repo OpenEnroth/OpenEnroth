@@ -8,9 +8,20 @@
 #include "GUI/Widgets/Button.h"
 
 /**
+ * How an inventory grid draws its items.
+ */
+enum class InventoryGridLook {
+    INVENTORY_GRID_PLAIN,           // The items' images as they are, like in a chest.
+    INVENTORY_GRID_CHARACTER,       // Enchantments animated, broken items red, and unidentified ones green when the
+                                    // game's settings ask for it, like on the inventory page.
+    INVENTORY_GRID_NEXT_TO_CHEST,   // Like on the inventory page, with unidentified items always green.
+};
+using enum InventoryGridLook;
+
+/**
  * Button with the cells of an inventory somewhere in it, 32 by 32 units each, and the items in them. While the party
- * holds an item, the cells it would go to are shaded. The handler of the button's message finds the cell under the
- * mouse with `cellAt(mousePoint())`.
+ * holds an item, the cells it would go to are shaded. The handler of the button's message gets the mouse position
+ * relative to the first cell from `mousePoint()`.
  */
 class InventoryGrid : public Button {
  public:
@@ -40,15 +51,8 @@ class InventoryGrid : public Button {
         _gridOrigin = origin;
     }
 
-    /**
-     * @param tinted                    Whether broken items are drawn red, and unidentified ones green when the game's
-     *                                  settings ask for it, like on the inventory page.
-     * @param alwaysMarkUnidentified    Whether unidentified items are drawn green whatever the settings, like next to
-     *                                  a chest.
-     */
-    void setTinted(bool tinted, bool alwaysMarkUnidentified = false) {
-        _tinted = tinted;
-        _alwaysMarkUnidentified = alwaysMarkUnidentified;
+    void setLook(InventoryGridLook look) {
+        _look = look;
     }
 
     /**
@@ -70,6 +74,5 @@ class InventoryGrid : public Button {
     std::function<std::vector<InventoryEntry>()> _entries;
     Sizei _gridSize;
     Pointi _gridOrigin;
-    bool _tinted = false;
-    bool _alwaysMarkUnidentified = false;
+    InventoryGridLook _look = INVENTORY_GRID_PLAIN;
 };

@@ -107,13 +107,12 @@ void GUIProgressBar::Draw() {
         if (loading_bg) {
             PaintingPlacement placement = placePainting(loading_bg->size());
             render->DrawPainting(loading_bg, placement.rect);
-            // The bar is scaled with the picture to fill the slot.
-            Recti slot = paintingPixels(placement, barArea);
-            int width = static_cast<int>(std::lround(slot.w * progress));
-            int sourceWidth = static_cast<int>(std::lround(progressbar_loading->width() * progress));
-            if (width > 0 && sourceWidth > 0)
-                render->DrawPainting(progressbar_loading, Recti(slot.topLeft(), Sizei(width, slot.h)),
-                                     Recti(0, 0, sourceWidth, progressbar_loading->height()));
+            // The bar is clipped to the slot like vanilla's and scaled with the picture.
+            int width = std::min(progressbar_loading->width(), static_cast<int>(std::lround(barArea.w * progress)));
+            if (width > 0) {
+                Recti source(0, 0, width, barArea.h);
+                render->DrawPainting(progressbar_loading, paintingPixels(placement, Recti(barArea.topLeft(), source.size())), source);
+            }
         } else {
             render->SetUIClipRect(Recti(barArea.topLeft(), Sizei(barArea.w * progress, barArea.h)));
             render->DrawQuad2D(progressbar_loading, barArea.topLeft());

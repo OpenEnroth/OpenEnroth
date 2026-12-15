@@ -284,6 +284,7 @@ void Game::onEscape() {
 
     window_SpeakInHouse = nullptr;
     pGUIWindow_CurrentMenu = nullptr;
+    pGUIWindow_CurrentChest = nullptr;
 
     gameTimer->setPaused(false);
     current_screen_type = SCREEN_GAME;
@@ -1364,10 +1365,10 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_CHEST_ClickItem:
                 if (current_screen_type == SCREEN_CHEST_INVENTORY) {
-                    pParty->activeCharacter().OnInventoryLeftClick(pGUIWindow_CurrentChest->items().mousePoint());
+                    pParty->activeCharacter().OnInventoryLeftClick(pGUIWindow_CurrentChest->inventoryGrid().mousePoint());
                     continue;
                 }
-                Chest::OnChestLeftClick(pGUIWindow_CurrentChest->items().mousePoint());
+                Chest::OnChestLeftClick(pGUIWindow_CurrentChest->inventoryGrid().mousePoint());
                 continue;
             case UIMSG_InventoryLeftClick:
                 if (current_screen_type == SCREEN_CASTING) {

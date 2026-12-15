@@ -300,7 +300,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
     game_ui_options_controls[4] = assets->getIcon("optkb_2");
     view().setBackground(game_ui_options_controls[0]);
 
-    setUpMenuButton(&_return, "", UIMSG_Escape, 0, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_return, "KeyBinding_Return", UIMSG_Escape, 0, INPUT_ACTION_INVALID, "");
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
     setUpMenuButton(&_page1, "", UIMSG_SelectKeyPage1, 0, INPUT_ACTION_INVALID, "");
@@ -325,7 +325,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
         int row = i % ROWS;
         Pointi actionCell(11 + 223 * column, 134 + 21 * row);
         Pointi keyCell(115 + 223 * column, 134 + 21 * row);
-        setUpMenuButton(&_keys[i], "", UIMSG_ChangeKeyButton, i, INPUT_ACTION_INVALID, "");
+        setUpMenuButton(&_keys[i], fmt::format("KeyBinding_Key{}", i), UIMSG_ChangeKeyButton, i, INPUT_ACTION_INVALID, "");
         _keys[i].setSize({110, 19});
         view().addChild(&_keys[i], keyCell);
         addWidgetButton(&_keys[i]);
@@ -543,6 +543,10 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
                                  Volume{&_music, "GameOptions_MusicVolume", UIMSG_ChangeMusicVolume, 208},
                                  Volume{&_voice, "GameOptions_VoiceVolume", UIMSG_ChangeVoiceVolume, 262}}) {
         VolumeControl &control = *volume.control;
+        setUpMenuButton(&control.track, volume.id, volume.message, 0, INPUT_ACTION_INVALID, "");
+        control.track.setSize({172, 17});
+        control.track.setStepWidth(17);
+        view().addChild(&control.track, {255, volume.y}); // The right arrow wins the column they share.
         setUpMenuButton(&control.left, "", volume.message, 4, INPUT_ACTION_INVALID, "");
         control.left.setSize({16, 16});
         control.left.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
@@ -551,16 +555,12 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
         control.right.setSize({16, 16});
         control.right.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
         view().addChild(&control.right, {427, volume.y});
-        setUpMenuButton(&control.track, volume.id, volume.message, 0, INPUT_ACTION_INVALID, "");
-        control.track.setSize({172, 17});
-        control.track.setStepWidth(17);
-        view().addChild(&control.track, {255, volume.y});
     }
 
     setUpMenuButton(&_return, "", UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
-    setUpMenuButton(&_keyBindings, "", UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS, "");
+    setUpMenuButton(&_keyBindings, "GameOptions_KeyBindings", UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS, "");
     _keyBindings.setSize({214, 40});
     view().addChild(&_keyBindings, {11, 132});
     setUpMenuButton(&_video, "", UIMSG_OpenVideoOptions, 0, INPUT_ACTION_OPEN_OPTIONS, "");

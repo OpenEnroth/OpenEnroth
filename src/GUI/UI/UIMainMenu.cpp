@@ -123,10 +123,10 @@ static Recti opaqueBounds(RgbaImageView image) {
 }
 
 MainMenuGui::MainMenuGui() {
-    std::shared_ptr<GraphicsImage> title = assets->getIcon("title.pcx");
+    _title = assets->getIcon("title.pcx");
     _painting = assets->getIcon("mm6title.pcx");
 
-    RgbaImage sword = cutOutSword(title->rgba(), _painting->rgba());
+    RgbaImage sword = cutOutSword(_title->rgba(), _painting->rgba());
     _swordRect = opaqueBounds(sword);
     _sword = GraphicsImage::Create(cropImage(sword, _swordRect));
 
@@ -171,8 +171,14 @@ void MainMenuGui::prepareLayout(Sizei size) {
 }
 
 void MainMenuGui::draw() {
-    render->DrawPainting(_painting, placePainting(_painting->size()).rect);
-    render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
+    // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
+    PaintingPlacement placement = placePainting(_painting->size());
+    if (placement.factor == 1.0f && render->uiTransform().scale == 1.0f) {
+        render->DrawPainting(_title, placement.rect);
+    } else {
+        render->DrawPainting(_painting, placement.rect);
+        render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
+    }
     paint();
 }
 

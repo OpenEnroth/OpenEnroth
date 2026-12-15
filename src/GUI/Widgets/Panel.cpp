@@ -63,7 +63,9 @@ GridPanel::GridPanel() {
     setLayoutBox(&_grid);
 }
 
-GridPanel::~GridPanel() = default;
+GridPanel::~GridPanel() {
+    detach();
+}
 
 void GridPanel::addChild(Widget *child, int row, int column, int rowSpan, int columnSpan) {
     appendChild(child);
@@ -74,7 +76,9 @@ CanvasPanel::CanvasPanel() {
     setLayoutBox(&_canvas);
 }
 
-CanvasPanel::~CanvasPanel() = default;
+CanvasPanel::~CanvasPanel() {
+    detach();
+}
 
 void CanvasPanel::setBackground(std::shared_ptr<GraphicsImage> background) {
     _background = std::move(background);

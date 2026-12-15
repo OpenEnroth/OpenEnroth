@@ -36,7 +36,7 @@ enum class BookButtonAction {
 using enum BookButtonAction;
 
 /**
- * Parchment of the books' pages, left of the tabs, that their titles are centered on.
+ * Parchment of the books' pages, left of the tabs.
  */
 inline constexpr Recti BOOK_PARCHMENT(12, 0, 388, 345);
 
@@ -72,8 +72,8 @@ class GUIWindow_Book : public GameScreenOverlay {
     Button &addButton(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint);
 
     /**
-     * Adds a tab on the side of the pages, a button with the tab's art: up while it can be clicked, and down, a bit to
-     * the right, while it's pressed or disabled.
+     * Adds a tab on the side of the pages, a button with the tab's art: up while it can act, and down, a bit to the
+     * right, while it's pressed or checked. The book checks a tab while it can't act, which keeps its hint.
      *
      * @param position                  Top left corner of the button on the pages.
      * @param size                      Size of the button.
@@ -105,7 +105,8 @@ class GUIWindow_Book : public GameScreenOverlay {
     void setTitle(std::string text, Color color, const Recti &area);
 
     /**
-     * Shows entries from the first one on as long as they fit on the page, each with a divider under it.
+     * Shows entries from the first one on until one crosses the end of the page, with a divider under each entry
+     * before that one.
      *
      * @param entries                   Texts of the entries.
      * @param color                     Color of their text.
@@ -146,7 +147,6 @@ class GUIWindow_Book : public GameScreenOverlay {
 
  private:
     std::optional<BookButtonAction> _pendingAction;
-    Picture _exitArt;
     Button _exit;
     Picture _tome;
     std::array<Button, 8> _buttons;

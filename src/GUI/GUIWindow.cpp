@@ -216,6 +216,7 @@ GUIButton *GUIWindow::GetControl(unsigned int uID) {
 
 void GUIWindow::postControlMessage(int index) {
     if (!_widgetButtons.empty()) {
+        assert(index >= 0 && index < std::ssize(_widgetButtons));
         Button *button = _widgetButtons[index];
         engine->_messageQueue->addMessageCurrentFrame(button->message(), button->param(), 0);
     } else {
@@ -274,8 +275,9 @@ void GUIWindow::DrawMessageBox(Recti& frameRect, std::string sHint) {
     }
     if (uBoxHeight < 64)
         uBoxHeight = 64;
-    if ((int)(uBoxHeight + frameRect.y) > 479)
-        uBoxHeight = 479 - frameRect.y;
+    int bottom = render->uiTransform().size.h - 1;
+    if ((int)(uBoxHeight + frameRect.y) > bottom)
+        uBoxHeight = bottom - frameRect.y;
     DrawPopupWindow(frameRect.x, frameRect.y, frameRect.w, uBoxHeight);
     if (!sHint.empty()) {
         DrawTitleText(

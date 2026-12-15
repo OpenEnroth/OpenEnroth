@@ -394,9 +394,8 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset);
 /**
  * @param player                        Character whose paperdoll it is.
  * @param offset                        Of the paperdoll from its vanilla place.
- * @param detailButton                  Top left corner of the button that hides the rings.
  */
-void CharacterUI_DrawPaperdollWithRingOverlay(Character *player, Pointi offset, Pointi detailButton);
+void CharacterUI_DrawPaperdollWithRingOverlay(Character *player, Pointi offset);
 /**
  * @param gridOffset                    Top left corner of the grid in vanilla coordinates.
  * @param offset                        Of the grid from its vanilla place.

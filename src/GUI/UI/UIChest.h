@@ -22,7 +22,7 @@ class GUIWindow_Chest : public GameScreenOverlay {
         return _chestId;
     }
 
-    [[nodiscard]] InventoryGrid &items() {
+    [[nodiscard]] InventoryGrid &inventoryGrid() {
         return _items;
     }
 

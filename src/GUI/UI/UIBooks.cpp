@@ -20,12 +20,10 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
     initializeFonts();
     view().setBackground(std::move(background));
 
-    _exitArt.setImage(ui_exit_cancel_button_background);
-    lower().addChild(&_exitArt, {3, 131});
     _exit.setMessage(UIMSG_Escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
-    _exit.setSize({158, 34});
-    lower().addChild(&_exit, {7, 131});
+    _exit.setImage(ui_exit_cancel_button_background);
+    lower().addChild(&_exit, {3, 131});
     addWidgetButton(&_exit);
     if (tome) {
         _tome.setImage(std::move(tome));
@@ -78,7 +76,7 @@ Button &GUIWindow_Book::addTab(Pointi position, Sizei size, BookButtonAction act
     Button &button = addButton(position, size, action, hotkey, hint);
     button.setImage(std::move(up), upPosition - position);
     button.setPressedImage(down, downPosition - position);
-    button.setDisabledImage(std::move(down), downPosition - position);
+    button.setCheckedImage(std::move(down), downPosition - position);
     return button;
 }
 
@@ -107,18 +105,18 @@ int GUIWindow_Book::showEntries(const std::vector<std::string> &entries, Color c
     // above the bottom of the parchment. An entry that crosses that line is still shown.
     constexpr int width = 360;
     constexpr int pageEnd = 256;
-    int left = BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - width) / 2;
+    int left = BOOK_PARCHMENT.x + (BOOK_PARCHMENT.w - width) / 2 + 1; // Vanilla's text starts a unit in.
     GUIFont *font = assets->pFontBookOnlyShadow.get();
     int y = 62;
     for (const std::string &text : entries) {
         std::unique_ptr<Label> &label = _entries.emplace_back(std::make_unique<Label>());
         label->setFont(font);
         label->setWordWrap(true);
-        label->setFixedWidth(width);
+        label->setFixedWidth(width - 1);
         label->setColor(color);
         label->setText(text);
         view().addChild(label.get(), {left, y});
-        int height = font->CalcTextHeight(text, width, 0); // What vanilla spaces the entries by.
+        int height = font->CalcTextHeight(text, width - 1, 0); // What vanilla spaces the entries by.
         if (y + height > pageEnd)
             break;
 

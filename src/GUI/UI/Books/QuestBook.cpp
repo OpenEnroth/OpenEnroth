@@ -66,8 +66,8 @@ void GUIWindow_QuestBook::Update() {
         _startingQuestIdx -= _questsPerPage[_currentPage];
         showPage();
     }
-    _previous->setEnabled(_startingQuestIdx > 0);
-    _next->setEnabled(_startingQuestIdx + _currentPageQuests < _activeQuestsIdx.size());
+    _previous->setChecked(!(_startingQuestIdx > 0));
+    _next->setChecked(!(_startingQuestIdx + _currentPageQuests < _activeQuestsIdx.size()));
 
     GUIWindow_Book::Update();
 }

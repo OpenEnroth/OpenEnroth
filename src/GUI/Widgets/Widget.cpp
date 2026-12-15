@@ -10,9 +10,13 @@ Widget::Widget() {
 }
 
 Widget::~Widget() {
+    detach();
+    Gui::widgetDestroyed(this);
+}
+
+void Widget::detach() {
     if (_parent)
         _parent->removeChild(this);
-    Gui::widgetDestroyed(this);
 }
 
 void Widget::setLayoutBox(LayoutBox *layoutBox) {

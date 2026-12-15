@@ -61,7 +61,6 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
     _next = &addTab({398, 38}, {50, 34}, BOOK_NEXT_PAGE, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_UP),
                     ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
 
-    // The tab of the notes shown sticks out, the others are pressed in.
     struct NoteTab {
         Pointi position;
         BookButtonAction action;
@@ -80,7 +79,7 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
                                        {408, 302}}}) {
         Button &button = addButton(tab.position, {50, 34}, tab.action, INPUT_ACTION_INVALID, localization->str(tab.hint));
         button.setImage(tab.down, tab.downPosition - tab.position);
-        button.setCheckedImage(tab.up);
+        button.setCheckedImage(tab.up); // The tab of the notes shown sticks out, the others are pressed in.
         _noteTabs.push_back({&button, tab.action, tab.type});
     }
 
@@ -118,8 +117,8 @@ void GUIWindow_AutonotesBook::Update() {
         showPage();
     }
 
-    _previous->setEnabled(_startingNotesIdx > 0);
-    _next->setEnabled(_startingNotesIdx + _currentPageNotes < _activeNotesIdx.size());
+    _previous->setChecked(!(_startingNotesIdx > 0));
+    _next->setChecked(!(_startingNotesIdx + _currentPageNotes < _activeNotesIdx.size()));
     for (const NoteTabButton &tab : _noteTabs)
         tab.button->setChecked(autonoteBookDisplayType == tab.type);
 

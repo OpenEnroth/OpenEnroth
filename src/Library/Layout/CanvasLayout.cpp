@@ -24,7 +24,7 @@ void CanvasLayout::addChild(LayoutBox *child, Pointi position) {
 }
 
 void CanvasLayout::addChild(LayoutBox *child, const Recti &rect) {
-    assert(rect.w > 0 && rect.h > 0);
+    assert(rect.w >= 0 && rect.h >= 0);
     appendChild(child);
     _positions.push_back(rect.topLeft());
     _sizes.push_back(rect.size());

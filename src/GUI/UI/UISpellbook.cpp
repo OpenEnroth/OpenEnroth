@@ -56,7 +56,9 @@ static constexpr IndexedArray<const char *, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAS
     {MAGIC_SCHOOL_DARK,   "SBDB00"}
 };
 
-// Where the art of an open and of a closed school's tab goes on the pages.
+/**
+ * Where the art of an open school's tab goes on the pages.
+ */
 static constexpr IndexedArray<Pointi, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> openTabPositions = {{
     {MAGIC_SCHOOL_FIRE,     {398, 1}},
     {MAGIC_SCHOOL_AIR,      {398, 38}},
@@ -69,6 +71,9 @@ static constexpr IndexedArray<Pointi, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> ope
     {MAGIC_SCHOOL_DARK,     {397, 301}}
 }};
 
+/**
+ * Where the art of a closed school's tab goes on the pages.
+ */
 static constexpr IndexedArray<Pointi, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> closedTabPositions = {{
     {MAGIC_SCHOOL_FIRE,     {407, 2}},
     {MAGIC_SCHOOL_AIR,      {407, 38}},
@@ -121,30 +126,8 @@ void GUIWindow_Spellbook::openSpellbook() {
 
     MagicSchool chapter = player.lastOpenedSpellbookPage;
     view().setBackground(ui_spellbook_school_backgrounds[chapter]);
-    for (SpellId spell : spellsForMagicSchool(chapter)) {
-        if (!player.bHaveSpell[spell] && !engine->config->debug.AllMagic.value())
-            continue;
 
-        int index = spellIndexInMagicSchool(spell);
-        SpellBookIconPos &iconPos = pIconPos[chapter][pSpellbookSpellIndices[chapter][index + 1]];
-        Button &button = *_spells.emplace_back(std::make_unique<Button>());
-        button.setId(fmt::format("SpellBook_Spell{}", index));
-        button.setMessage(UIMSG_SelectSpell, std::to_underlying(spell));
-        button.setHintFunction([spell] {
-            if (!pParty->hasActiveCharacter())
-                return std::string();
-            return localization->format(spellbookSelectedSpell == spell ? LSTR_CAST_S : LSTR_SELECT_S, pSpellStats->pInfos[spell].name);
-        });
-        button.setSize(SBPageSSpellsTextureList[index + 1]->size());
-        button.setHoverImage(SBPageCSpellsTextureList[index + 1]);
-        view().addChild(&button, {iconPos.Xpos, iconPos.Ypos});
-        addWidgetButton(&button);
-    }
-
-    addWidgetButton(&_nextPage);
-    if (!_spells.empty())
-        setKeyboardControlGroup(_spells.size(), true, 0, 0);
-
+    // The spells win where their icons overlap the tabs.
     static constexpr IndexedArray<Pointi, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> buttonPositions = {
         {MAGIC_SCHOOL_FIRE,     {391, 2}},
         {MAGIC_SCHOOL_AIR,      {391, 38}},
@@ -169,6 +152,29 @@ void GUIWindow_Spellbook::openSpellbook() {
         view().addChild(&button, buttonPositions[school]);
         addWidgetButton(&button);
     }
+
+    for (SpellId spell : spellsForMagicSchool(chapter)) {
+        if (!player.bHaveSpell[spell] && !engine->config->debug.AllMagic.value())
+            continue;
+
+        int index = spellIndexInMagicSchool(spell);
+        SpellBookIconPos &iconPos = pIconPos[chapter][pSpellbookSpellIndices[chapter][index + 1]];
+        Button &button = *_spells.emplace_back(std::make_unique<Button>());
+        button.setId(fmt::format("SpellBook_Spell{}", index));
+        button.setMessage(UIMSG_SelectSpell, std::to_underlying(spell));
+        button.setHintFunction([spell] {
+            if (!pParty->hasActiveCharacter())
+                return std::string();
+            return localization->format(spellbookSelectedSpell == spell ? LSTR_CAST_S : LSTR_SELECT_S, pSpellStats->pInfos[spell].name);
+        });
+        button.setSize(SBPageSSpellsTextureList[index + 1]->size());
+        button.setHoverImage(SBPageCSpellsTextureList[index + 1]);
+        view().addChild(&button, {iconPos.Xpos, iconPos.Ypos});
+        addWidgetButton(&button);
+    }
+
+    addWidgetButton(&_nextPage);
+    setKeyboardControlGroup(_spells.size(), true, 0, 0);
 
     addWidgetButton(&_quickSpell);
     addWidgetButton(&_close);
