@@ -25,13 +25,15 @@ GUIWindow_GameOver::GUIWindow_GameOver(UIMessageType releaseEvent) : GUIWindow(W
 }
 
 void GUIWindow_GameOver::Update() {
-    // draw winners certificate background
+    // The certificate is at the interface scale in the middle of the window, with its text.
     assert(_winnerCert);
-    render->DrawQuad2D(_winnerCert, {0, 0});
+    Sizei size = render->uiTransform().size;
+    Pointi origin((size.w - _winnerCert->width()) / 2, (size.h - _winnerCert->height()) / 2);
+    render->DrawQuad2D(_winnerCert, origin);
 
     // draw pop up box
     if (_showPopUp) {
-        Recti popupRect(120, 140, 400, 100);
+        Recti popupRect(origin + Pointi(120, 140), Sizei(400, 100));
         DrawMessageBox(popupRect, fmt::format("{}\n \n{}", sHint, localization->str(LSTR_PRESS_ESCAPE)));
     }
 }

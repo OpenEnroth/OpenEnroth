@@ -1567,6 +1567,8 @@ void Game::gameLoop() {
                 continue;
             }
             if (uGameState == GAME_STATE_FINAL_WINDOW) {
+                updateFullScreenUiPresentation();
+                render->ClearTarget();
                 render->BeginScene2D();
                 GUI_UpdateWindows();
                 render->Present();

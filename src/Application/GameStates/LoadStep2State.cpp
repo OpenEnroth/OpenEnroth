@@ -10,6 +10,8 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIPainting.h"
+#include "GUI/UiPresentation.h"
 
 FsmAction LoadStep2State::enter() {
     // TODO(Gerark) This specific value ENGINE_ESCAPE_ENABLED is checked only in UIPartyCreation.
@@ -26,8 +28,18 @@ FsmAction LoadStep2State::update() {
     // We resolve this state in 2 frames. The first pass is drawing the main bkg texture and the copyrights
     // The second pass perform the loading part.
     if (_isFirstPass) {
-        render->DrawQuad2D(_fullscreenTexture, {0, 0});
-        _drawMM7CopyrightWindow();
+        // The painting fills the window like the main menu's, the copyright is at the interface scale where the
+        // painting has it.
+        updateFullScreenUiPresentation();
+        const UiTransform &transform = render->uiTransform();
+        PaintingPlacement placement = placePainting(_fullscreenTexture->size());
+        if (placement.factor == 1.0f && transform.scale == 1.0f) {
+            Pointi position((transform.size.w - _fullscreenTexture->width()) / 2, (transform.size.h - _fullscreenTexture->height()) / 2);
+            render->DrawQuad2D(_fullscreenTexture, position);
+        } else {
+            render->DrawPainting(_fullscreenTexture, placement.rect);
+        }
+        _drawMM7CopyrightWindow(placement);
         _isFirstPass = false;
     } else {
         engine->SecondaryInitialization();
@@ -44,11 +56,12 @@ void LoadStep2State::exit() {
     _isFirstPass = false;
 }
 
-void LoadStep2State::_drawMM7CopyrightWindow() {
+void LoadStep2State::_drawMM7CopyrightWindow(const PaintingPlacement &placement) {
     Recti window(8, 30, 624, 256);
     window.h = assets->pFontSmallnum->CalcTextHeight(localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED), window.w, 24);
     window.h += 2 * assets->pFontSmallnum->GetHeight() + 24;
     window.y = 470 - window.h;
+    window = Recti(panelOverPainting(placement, window, window.size()), window.size());
     GUIWindow::DrawMessageBox(window, "");
 
     window.w -= 28;

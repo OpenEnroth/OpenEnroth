@@ -14,6 +14,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 
+#include "GUI/UI/UIPainting.h"
 #include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
@@ -163,41 +164,21 @@ MainMenuGui::MainMenuGui() {
 
 MainMenuGui::~MainMenuGui() = default;
 
-std::pair<Recti, float> MainMenuGui::paintingRect() const {
-    const UiTransform &transform = render->uiTransform();
-    Recti area = transform.toPixels(Recti(Pointi(0, 0), transform.size));
-    Sizei title = _title->size();
-    float factor = std::min(static_cast<float>(area.w) / title.w, static_cast<float>(area.h) / title.h);
-
-    if (factor == 1.0f && transform.scale == 1.0f) {
-        Pointi position((transform.size.w - title.w) / 2, (transform.size.h - title.h) / 2);
-        return {transform.toPixels(Recti(position, title)), factor};
-    }
-
-    int w = static_cast<int>(std::lround(title.w * factor));
-    int h = static_cast<int>(std::lround(title.h * factor));
-    return {Recti(area.x + (area.w - w) / 2, area.y + (area.h - h) / 2, w, h), factor};
-}
 
 void MainMenuGui::prepareLayout(Sizei size) {
-    const UiTransform &transform = render->uiTransform();
-    auto [rect, factor] = paintingRect();
-    float centerX = rect.x + (_swordRect.x + _swordRect.w / 2.0f) * factor;
-    float centerY = rect.y + (_swordRect.y + _swordRect.h / 2.0f) * factor;
-    int left = std::max(0, static_cast<int>(std::lround((centerX - transform.origin.x) / transform.scale - _swordRect.w / 2.0f)));
-    int top = std::max(0, static_cast<int>(std::lround((centerY - transform.origin.y) / transform.scale - _swordRect.h / 2.0f)));
-    root().setColumn(0, {.minSize = left, .maxSize = left});
-    root().setRow(0, {.minSize = top, .maxSize = top});
+    Pointi position = panelOverPainting(placePainting(_title->size()), _swordRect, _swordRect.size());
+    root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
+    root().setRow(0, {.minSize = position.y, .maxSize = position.y});
 }
 
 void MainMenuGui::draw() {
     const UiTransform &transform = render->uiTransform();
-    auto [rect, factor] = paintingRect();
-    if (factor == 1.0f && transform.scale == 1.0f) {
+    PaintingPlacement placement = placePainting(_title->size());
+    if (placement.factor == 1.0f && transform.scale == 1.0f) {
         Pointi position((transform.size.w - _title->width()) / 2, (transform.size.h - _title->height()) / 2);
         render->DrawQuad2D(_title, position);
     } else {
-        render->DrawPainting(_painting, rect);
+        render->DrawPainting(_painting, placement.rect);
         render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
     }
     paint();

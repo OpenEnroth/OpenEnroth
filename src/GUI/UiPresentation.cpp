@@ -37,3 +37,8 @@ void updateUiPresentation() {
     gui->layout(transform.size);
     gui->updateHover(mouse->position());
 }
+
+void updateFullScreenUiPresentation() {
+    Sizei window = render->GetPresentDimensions();
+    render->setUiTransform(engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window));
+}

@@ -11,3 +11,9 @@
  * frame with the vanilla layout for them.
  */
 void updateUiPresentation();
+
+/**
+ * Sets the layout of a full-screen screen that has no window: the whole window when the resizable interface is
+ * switched on, 640x480 units centered in the window when not.
+ */
+void updateFullScreenUiPresentation();

@@ -5,6 +5,8 @@
 
 class GraphicsImage;
 
+struct PaintingPlacement;
+
 class LoadStep2State : public FsmState {
  public:
     virtual FsmAction update() override;
@@ -12,7 +14,10 @@ class LoadStep2State : public FsmState {
     virtual void exit() override;
 
  private:
-    void _drawMM7CopyrightWindow();
+    /**
+     * @param placement                 Where the painting behind the copyright is.
+     */
+    void _drawMM7CopyrightWindow(const PaintingPlacement &placement);
     std::shared_ptr<GraphicsImage> _fullscreenTexture;
     bool _isFirstPass = false;
 };

@@ -14,6 +14,7 @@
 #include "Engine/Random/Random.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIPainting.h"
 #include "GUI/UiPresentation.h"
 
 #include "Utility/IndexedArray.h"
@@ -96,10 +97,24 @@ void GUIProgressBar::Draw() {
         render->FillRect(Recti(174, 164, floorf((double)(113 * uProgressCurrent) / (double)uProgressMax + 0.5f), 16), colorTable.Red);
         render->setUiOffset({0, 0});
     } else {
-        if (loading_bg)
-            render->DrawQuad2D(loading_bg, {0, 0});
-        render->SetUIClipRect(Recti(172, 459, (double)(300 * uProgressCurrent) / (double)uProgressMax, 12));
-        render->DrawQuad2D(progressbar_loading, {172, 459});
+        // The picture fills the window like the main menu's painting, the bar is at the interface scale where the
+        // picture has it.
+        updateFullScreenUiPresentation();
+        const UiTransform &transform = render->uiTransform();
+        Recti barArea(172, 459, 300, 12);
+        Pointi bar = barArea.topLeft();
+        if (loading_bg) {
+            PaintingPlacement placement = placePainting(loading_bg->size());
+            if (placement.factor == 1.0f && transform.scale == 1.0f) {
+                Pointi position((transform.size.w - loading_bg->width()) / 2, (transform.size.h - loading_bg->height()) / 2);
+                render->DrawQuad2D(loading_bg, position);
+            } else {
+                render->DrawPainting(loading_bg, placement.rect);
+            }
+            bar = panelOverPainting(placement, barArea, barArea.size());
+        }
+        render->SetUIClipRect(Recti(bar.x, bar.y, (double)(300 * uProgressCurrent) / (double)uProgressMax, 12));
+        render->DrawQuad2D(progressbar_loading, bar);
         render->ResetUIClipRect();
     }
 

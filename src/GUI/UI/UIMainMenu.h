@@ -36,13 +36,6 @@ class MainMenuGui : public Gui {
     virtual void prepareLayout(Sizei size) override;
 
  private:
-    /**
-     * @return                          Rectangle of the painting in window pixels, and the factor it is scaled by.
-     *                                  When that factor is the interface scale, the rectangle is on whole units.
-     */
-    [[nodiscard]] std::pair<Recti, float> paintingRect() const;
-
- private:
     std::shared_ptr<GraphicsImage> _title; // The painting with the sword and the buttons, as vanilla shows it.
     std::shared_ptr<GraphicsImage> _painting; // The same painting without them.
     std::unique_ptr<GraphicsImage> _sword; // The difference of the two, cropped to `_swordRect`.
