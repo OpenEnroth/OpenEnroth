@@ -104,26 +104,11 @@ static Palette grayscalePalette() {
     return result;
 }
 
-struct EncodingMarker {
-    TextEncoding encoding;
-    std::string_view word; // Word for "sword" in `encoding`'s localization, in that encoding.
-};
-
 /**
- * Every localization ships an `items.txt` with swords in it. So the word for "sword", in the localization's own
- * encoding, identifies the encoding.
- *
- * The English word can't be used as a marker, because the localized files keep an English "Skill Group" column and
- * have "sword" in them too. English is what we fall back to instead.
+ * Every localization ships an `items.txt` with swords in it, and the Russian one calls them "меч" in windows-1251. The
+ * other localizations, English, French and German, are in windows-1252.
  */
-static constexpr EncodingMarker encodingMarkers[] = {
-    {ENCODING_WINDOWS_1251, "\xEC\xE5\xF7"},        // "меч", Russian.
-    {ENCODING_WINDOWS_1251, "\xCC\xE5\xF7"},        // "Меч".
-    {ENCODING_WINDOWS_1252, "\xE9p\xE9\x65"},       // "épée", French.
-    {ENCODING_WINDOWS_1252, "\xC9p\xE9\x65"},       // "Épée".
-    {ENCODING_WINDOWS_1252, "schwert"},             // German.
-    {ENCODING_WINDOWS_1252, "Schwert"},
-};
+static constexpr std::string_view RUSSIAN_SWORDS[] = {"\xEC\xE5\xF7", "\xCC\xE5\xF7"}; // "меч" and "Меч".
 
 ResourceManager::ResourceManager() : _tileGenerator(std::make_unique<TileGenerator>(this)) {}
 ResourceManager::~ResourceManager() = default;
@@ -145,12 +130,9 @@ void ResourceManager::open(float saturation, float lightness) {
     std::string_view itemsText = items.str();
 
     _encoding = ENCODING_WINDOWS_1252;
-    for (const EncodingMarker &marker : encodingMarkers) {
-        if (itemsText.contains(marker.word)) {
-            _encoding = marker.encoding;
-            break;
-        }
-    }
+    for (std::string_view word : RUSSIAN_SWORDS)
+        if (itemsText.contains(word))
+            _encoding = ENCODING_WINDOWS_1251;
 }
 
 Blob ResourceManager::eventsData(std::string_view filename) {

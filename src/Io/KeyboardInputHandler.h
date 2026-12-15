@@ -74,8 +74,8 @@ class KeyboardInputHandler {
     const std::string &GetTextInput() const;
 
     /**
-     * @param text                      Text to put into the input, cut to the length limit the last `StartTextInput`
-     *                                  call set, in the encoding it set.
+     * @param text                      UTF-8 text to put into the input. It's cut to the length limit of the last
+     *                                  `StartTextInput` call, counted in bytes of the encoding that call set.
      */
     void SetTextInput(std::string_view text);
 
