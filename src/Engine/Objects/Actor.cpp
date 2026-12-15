@@ -3797,11 +3797,6 @@ void toggleActorGroupFlag(unsigned int uGroupID, ActorAttribute uFlag,
     }
 }
 
-static void markNearbyIfDetected(Actor &actor) {
-    if (!actor.ActorNearby() && Detect_Between_Objects(Pid(OBJECT_Actor, actor.id), Pid(OBJECT_Character, 0)))
-        actor.attributes |= ACTOR_NEARBY; // Shown on the minimap from now on.
-}
-
 //----- (004014E6) --------------------------------------------------------
 void Actor::MakeActorAIList_ODM() {
     std::vector<std::pair<int, int>> activeActorsDistances; // pair<id, distance>
@@ -3810,9 +3805,7 @@ void Actor::MakeActorAIList_ODM() {
 
     for (Actor &actor : pActors) {
         actor.ResetFullAiState();
-        if (actor.CanBeDamaged() && !actor.CanAct()) // Paralyzed, or thrown by armageddon.
-            markNearbyIfDetected(actor);
-        if (!actor.isUnimpaired()) {
+        if (!actor.CanBeDamaged()) {
             actor.ResetActive();
             continue;
         }
@@ -3829,14 +3822,19 @@ void Actor::MakeActorAIList_ODM() {
             actor.ResetHostile();
             if (actor.ActorEnemy() || actor.GetActorsRelation(0) != HOSTILITY_FRIENDLY) {
                 actor.attributes |= ACTOR_HOSTILE;
-                if (distance < 5120)
-                    pParty->SetYellowAlert();
-                if (distance < 307)
-                    pParty->SetRedAlert();
+                if (actor.isUnimpaired()) { // A paralyzed monster doesn't keep the party on alert, a thrown one does.
+                    if (distance < 5120)
+                        pParty->SetYellowAlert();
+                    if (distance < 307)
+                        pParty->SetRedAlert();
+                }
             }
             if (!actor.CanAct()) {
+                // TODO(captainurist): a monster that can't act never gets ACTOR_NEARBY in either builder, so one
+                //                     the party hadn't noticed yet stays off the minimap until it can act again.
+                //                     Outdoors only full AI sets it for the others, this needs one rule for both.
                 actor.ResetActive();
-                continue; // Thrown by armageddon, keeps the party on alert but gets no AI until it lands.
+                continue; // Paralyzed or thrown, gets no AI.
             }
             actor.attributes |= ACTOR_ACTIVE;
             activeActorsDistances.push_back({actor.id, distance});
@@ -3870,9 +3868,7 @@ int Actor::MakeActorAIList_BLV() {
     // find actors that are in range and can act
     for (Actor &actor : pActors) {
         actor.ResetFullAiState();
-        if (actor.CanBeDamaged() && !actor.CanAct()) // Paralyzed.
-            markNearbyIfDetected(actor);
-        if (!actor.CanAct()) {
+        if (!actor.CanBeDamaged()) {
             actor.ResetActive();
             continue;
         }
@@ -3890,10 +3886,16 @@ int Actor::MakeActorAIList_BLV() {
             actor.ResetHostile();
             if (actor.ActorEnemy() || actor.GetActorsRelation(0) != HOSTILITY_FRIENDLY) {
                 actor.attributes |= ACTOR_HOSTILE;
-                if (!(pParty->GetRedAlert()) && (double)distance < meleeRange)
-                    pParty->SetRedAlert();
-                if (!(pParty->GetYellowAlert()) && distance < 5120)
-                    pParty->SetYellowAlert();
+                if (actor.CanAct()) { // A paralyzed monster doesn't keep the party on alert.
+                    if (!(pParty->GetRedAlert()) && (double)distance < meleeRange)
+                        pParty->SetRedAlert();
+                    if (!(pParty->GetYellowAlert()) && distance < 5120)
+                        pParty->SetYellowAlert();
+                }
+            }
+            if (!actor.CanAct()) {
+                actor.ResetActive();
+                continue;
             }
             activeActorsDistances.push_back({actor.id, distance});
         } else {

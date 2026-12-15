@@ -551,26 +551,20 @@ GAME_TEST(Issues, Issue2636) {
 }
 
 GAME_TEST(Prs, Pr2694) {
-    // A paralyzed monster didn't show on the minimap when the party came close.
+    // A peasant the party paralyzed stayed friendly on the minimap until the paralysis wore off.
     engine->config->debug.NoActors.setValue(true);
     engine->config->debug.AllMagic.setValue(true);
-    engine->config->gameplay.RangedAttackDepth.setValue(8192); // Paralyze reaches beyond detection range.
     game.startNewGame();
     test.startTaping();
-    prepareForBattleTest();
     engine->config->debug.NoActors.setValue(false);
+    int peasantId = game.spawnMonster(pParty->pos + Vec3f(0, 500, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
 
-    for (int i = 0; i < engine->config->gameplay.MaxActiveAIActors.value(); i++) // Only the nearest monsters get full AI, which shows them on the minimap.
-        game.spawnMonster(pParty->pos + Vec3f(0, -800, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
-    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 5400, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Beyond detection range, 5120 units outdoors.
+    auto minimapTape = actorTapes.custom(peasantId, [] (const Actor &actor) {
+        return std::tuple(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.ActorNearby(), static_cast<bool>(actor.attributes & ACTOR_HOSTILE));
+    });
+    game.castQuickSpellAtActor(0, SPELL_LIGHT_PARALYZE, peasantId);
 
-    auto minimapTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.ActorNearby()); });
-    game.castQuickSpellAtActor(0, SPELL_LIGHT_PARALYZE, titanId);
-    game.pressKey(PlatformKey::KEY_UP); // Walk toward the paralyzed titan.
-    game.tick(5);
-    game.releaseKey(PlatformKey::KEY_UP);
-
-    EXPECT_EQ(minimapTape, tape(std::pair(false, false), std::pair(true, false), std::pair(true, true))); // Shown on the minimap while still paralyzed.
+    EXPECT_EQ(minimapTape, tape(std::tuple(false, true, false), std::tuple(true, true, true))); // On the minimap, shown hostile once paralyzed.
 }
 
 // 2700

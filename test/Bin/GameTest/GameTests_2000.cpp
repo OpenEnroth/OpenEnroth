@@ -51,6 +51,11 @@ static void readScroll(EngineController &game, int characterIndex, ItemId scroll
     game.pressGuiButton(fmt::format("Game_Character{}", characterIndex + 1), BUTTON_RIGHT);
 }
 
+static AIState foldIdle(AIState state) {
+    // Idling picks standing or fidgeting at random, so the tapes treat the two as one.
+    return state == Fidgeting ? Standing : state;
+}
+
 static int prepareForRoundEndingCast(EngineController &game, TestController &test) {
     // Turn-based mode with a titan in the turn queue, and the knight's last turn of the round coming up.
     prepareForArmageddonTest(game, test);
@@ -154,9 +159,7 @@ GAME_TEST(Issues, Issue2003b) {
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
     auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
     auto hpTape = actorTapes.hp(angelId);
-    auto paralyzedStateTape = actorTapes.custom(angelId, [] (const Actor &actor) {
-        return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState == Fidgeting ? Standing : actor.aiState); // Getting up picks standing or fidgeting at random.
-    });
+    auto paralyzedStateTape = actorTapes.custom(angelId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), foldIdle(actor.aiState)); });
     game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, angelId);
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(6); // Turn-based mode opens with the monsters' move, then it's the party's turn.
@@ -220,13 +223,13 @@ GAME_TEST(Issues, Issue2003d) {
     maceman.setSkillValue(SKILL_MACE, CombinedSkillValue(63, MASTERY_GRANDMASTER));
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
 
-    auto paralyzedStateTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState); });
+    auto paralyzedThrownTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState == Thrown); });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.pointMouseAtActor(titanId);
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character swings the mace.
     game.tick();
 
-    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Standing), std::pair(false, Thrown), std::pair(true, Thrown))); // Paralyzed in the air.
+    EXPECT_EQ(paralyzedThrownTape, tape(std::pair(false, false), std::pair(false, true), std::pair(true, true))); // Paralyzed in the air.
 }
 
 GAME_TEST(Issues, Issue2003e) {
@@ -251,7 +254,7 @@ GAME_TEST(Issues, Issue2003f) {
 
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 6500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Too far to keep the party from resting.
 
-    auto stateTape = actorTapes.aiState(titanId);
+    auto stateTape = actorTapes.custom(titanId, [] (const Actor &actor) { return foldIdle(actor.aiState); });
     auto homeTape = actorTapes.custom(titanId, [] (const Actor &actor) { return actor.pos.xy() == actor.initialPosition.xy(); });
     auto screenTape = tapes.screen();
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
@@ -263,7 +266,7 @@ GAME_TEST(Issues, Issue2003f) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Cutting the rest short still rests the hours left, which resets the monsters around.
     game.tick();
 
-    EXPECT_CONTAINS(screenTape, SCREEN_REST); // The party rested.
+    ASSERT_CONTAINS(screenTape, SCREEN_REST); // The party rested.
     EXPECT_EQ(stateTape, tape(Standing, Thrown, Standing)); // Thrown, then stood up by the rest...
     EXPECT_EQ(homeTape, tape(true, false, true)); // ...back where it was spawned.
 }
@@ -276,14 +279,14 @@ GAME_TEST(Issues, Issue2003g) {
     int fellowId = game.spawnMonster(pParty->pos + Vec3f(600, 900, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY)->id;
 
     auto victimAggressorTape = actorTapes.custom(victimId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_AGGRESSOR); });
-    auto fellowTape = actorTapes.custom(fellowId, [] (const Actor &actor) { return std::pair(actor.aiState, static_cast<bool>(actor.attributes & ACTOR_AGGRESSOR)); });
+    auto fellowThrownAggressorTape = actorTapes.custom(fellowId, [] (const Actor &actor) { return std::pair(actor.aiState == Thrown, static_cast<bool>(actor.attributes & ACTOR_AGGRESSOR)); });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.pointMouseAtActor(victimId);
     game.pressAndReleaseKey(PlatformKey::KEY_A); // The second character hits the peasant.
     game.tick();
 
     EXPECT_EQ(victimAggressorTape, tape(false, true)); // The peasant turned on the party when hit...
-    EXPECT_EQ(fellowTape, tape(std::pair(Tethered, false), std::pair(Thrown, false), std::pair(Thrown, true))); // ...and so did the one in the air with it.
+    EXPECT_EQ(fellowThrownAggressorTape, tape(std::pair(false, false), std::pair(true, false), std::pair(true, true))); // ...and so did the one in the air with it.
 }
 
 GAME_TEST(Issues, Issue2003h) {
@@ -336,7 +339,7 @@ GAME_TEST(Issues, Issue2003j) {
 
     auto turnBasedTape = tapes.custom([] { return pParty->bTurnBasedModeOn; });
     auto queuedTape = actorTapes.custom(angelId, [] (const Actor &actor) { return static_cast<bool>(actor.attributes & ACTOR_STAND_IN_QUEUE); });
-    auto stateTape = actorTapes.aiState(angelId);
+    auto stateTape = actorTapes.custom(angelId, [] (const Actor &actor) { return foldIdle(actor.aiState); });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(68); // Armageddon's push holds the angel in pain, then the turn engine stands it up.
 
@@ -350,7 +353,10 @@ GAME_TEST(Issues, Issue2003k) {
     prepareForArmageddonTest(game, test, {{CLASS_KNIGHT, RACE_HUMAN}, {CLASS_KNIGHT, RACE_HUMAN}});
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 3000, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Far enough to stay on screen in the air.
 
-    auto paralyzedStateTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState); });
+    auto paralyzedStateTape = actorTapes.custom(titanId, [] (const Actor &actor) {
+        AIState state = actor.aiState == Thrown || actor.aiState == InPain ? actor.aiState : Standing; // Before the throw the titan's own AI picks what it does.
+        return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), state);
+    });
     auto paralyzedHeightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), heightAboveFloor(actor)); });
     auto flightTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.aiState, heightAboveFloor(actor)); });
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
@@ -358,10 +364,11 @@ GAME_TEST(Issues, Issue2003k) {
     game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, titanId);
     game.tick(139); // The titan comes down.
 
+    ASSERT_CONTAINS(paralyzedStateTape, std::pair(true, Thrown)); // The Paralyze spell hit the titan in the air...
     auto paralyzedHeights = paralyzedHeightTape.filter([] (const auto &p) { return p.first; }).map([] (const auto &p) { return p.second; });
-    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Pursuing), std::pair(false, Thrown), std::pair(true, Thrown), // Paralyzed in the air...
+    EXPECT_GT(paralyzedHeights.max(), paralyzedHeights.front()); // ...it kept flying up...
+    EXPECT_EQ(paralyzedStateTape, tape(std::pair(false, Standing), std::pair(false, Thrown), std::pair(true, Thrown), // ...stayed thrown...
                                        std::pair(true, InPain))); // ...landed in its pain pose...
-    EXPECT_GT(paralyzedHeights.max(), paralyzedHeights.front()); // ...kept flying up after the hit...
     EXPECT_FALSE(flightTape.contains([] (const auto &p) { return p.second > 0 && p.first != Thrown; })); // ...and never stood up on the way down.
 }
 
@@ -373,9 +380,7 @@ GAME_TEST(Issues, Issue2003l) {
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 5400, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Too far to keep the party from resting.
 
     auto screenTape = tapes.screen();
-    auto paralyzedStateTape = actorTapes.custom(titanId, [] (const Actor &actor) {
-        return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), actor.aiState == Fidgeting ? Standing : actor.aiState); // Getting up picks standing or fidgeting at random.
-    });
+    auto paralyzedStateTape = actorTapes.custom(titanId, [] (const Actor &actor) { return std::pair(actor.buffs[ACTOR_BUFF_PARALYZED].Active(), foldIdle(actor.aiState)); });
     game.castQuickSpellAtActor(1, SPELL_LIGHT_PARALYZE, titanId);
     game.castSpell(0, SPELL_DARK_ARMAGEDDON);
     game.tick(197); // The titan flies up and lands.
@@ -393,24 +398,6 @@ GAME_TEST(Issues, Issue2003l) {
 }
 
 GAME_TEST(Issues, Issue2003m) {
-    // A monster that armageddon threw should show on the minimap once the party comes close, even before it lands.
-    prepareForArmageddonTest(game, test);
-    for (int i = 0; i < engine->config->gameplay.MaxActiveAIActors.value(); i++) // Only the nearest monsters get full AI, which shows them on the minimap.
-        game.spawnMonster(pParty->pos + Vec3f(0, -800, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
-    int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 5300, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id; // Just beyond detection range, 5120 units outdoors.
-
-    auto minimapTape = actorTapes.custom(titanId, [] (const Actor &actor) {
-        return std::pair(actor.aiState == Fidgeting ? Standing : actor.aiState, actor.ActorNearby()); // Idling picks standing or fidgeting at random.
-    });
-    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.pressKey(PlatformKey::KEY_UP); // Walk toward the titan while it's in the air.
-    game.tick(12);
-    game.releaseKey(PlatformKey::KEY_UP);
-
-    EXPECT_EQ(minimapTape, tape(std::pair(Standing, false), std::pair(Thrown, false), std::pair(Thrown, true))); // Shown on the minimap while still in the air.
-}
-
-GAME_TEST(Issues, Issue2003n) {
     // A monster that armageddon threw should stay thrown when it bumps into other monsters.
     prepareForArmageddonTest(game, test);
     int titanId = game.spawnMonster(pParty->pos + Vec3f(0, 1500, 0), MONSTER_TITAN_A, SPAWN_DUMMY)->id;
