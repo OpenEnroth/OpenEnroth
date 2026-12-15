@@ -1205,12 +1205,21 @@ GAME_TEST(Issues, Issue1973) {
 }
 
 GAME_TEST(Issues, Issue1974) {
-    // Monsters can climb vertical walls where in MM7 they could not
-    test.playTraceFromTestData("issue_1974.mm7", "issue_1974.json");
-    // Make sure all the monsters have stayed below
-    constexpr std::array<int, 12> monsterIds = { 0, 31, 32, 33, 48, 49, 50, 51, 52, 53, 54, 55 };
-    for (auto ids : monsterIds)
-        EXPECT_LT(pActors[ids].pos.z, -1375);
+    // Devils at the bottom of a shaft in the Temple of Baa climbed its walls up to the party.
+    auto hpTape = tapes.totalHp();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_TEMPLE_OF_BAA, Vec3f(-523, -1118, -1285), 180); // On the stairs down the shaft, just before they level out.
+    engine->config->debug.NoActors.setValue(false);
+    int devil = game.spawnMonster(Vec3f(-700, -1230, -3072), MONSTER_DEVIL_B)->id; // At the bottom of the shaft, against the wall below the stairs.
+    auto zTape = actorTapes.custom(devil, [](const Actor &actor) { return actor.pos.z; });
+    auto stateTape = actorTapes.aiState(devil);
+    test.startTaping();
+    game.tick(13); // The devil goes after the party.
+
+    ASSERT_TRUE(stateTape.contains(Pursuing)); // The devil saw the party.
+    EXPECT_EQ(zTape, tape(-3071.5f)); // Still at the bottom.
+    EXPECT_EQ(hpTape.size(), 1); // The devil never reached the party.
 }
 
 GAME_TEST(Issues, Issue1977) {
