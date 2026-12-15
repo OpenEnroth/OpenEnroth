@@ -1,4 +1,6 @@
-FROM ubuntu:26.04
+# Resolute is 26.04. A plain ubuntu:26.04 builds on whatever copy Docker has cached, and older ones take arm64 packages
+# from ports.ubuntu.com, which has no amd64 packages for the x86-64 glibc step below.
+FROM ubuntu:resolute-20261123
 
 ARG TZ
 ENV TZ="$TZ"
