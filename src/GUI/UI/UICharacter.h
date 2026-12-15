@@ -102,7 +102,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     int _skillsCharacterId = -1; // Whose skill buttons are made, or -1.
     UIMessageType _pendingMessage = UIMSG_0; // Posted once the pressed button is drawn.
 
-    Button _page; // Takes the clicks of the inventory page.
+    Button _page; // Takes the clicks of the stats and inventory pages.
     Button _around; // Takes them around the page, like vanilla's button over the top left of the screen did.
     Button _statsTab;
     Button _skillsTab;

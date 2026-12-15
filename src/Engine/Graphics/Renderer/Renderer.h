@@ -150,7 +150,8 @@ class Renderer {
     virtual void DrawOutdoorTerrain() = 0;
 
     /**
-     * Takes a screenshot of the game viewport, w/o the UI elements.
+     * Takes a screenshot of the game viewport, w/o the UI elements. A viewport with other proportions than vanilla's is
+     * cropped to its middle part with vanilla's proportions.
      *
      * @param width                         Required width
      * @param height                        Required height.

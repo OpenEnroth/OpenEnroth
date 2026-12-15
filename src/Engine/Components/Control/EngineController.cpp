@@ -510,7 +510,7 @@ Recti EngineController::guiButtonRect(std::string_view buttonId) {
                 continue;
             Gui *gui = Gui::active();
             if (!gui || gui->widgetAt(button->rect().center()) != button)
-                throw Exception("Couldn't press GUI button '{}' because it's covered or not in the shown screen", buttonId);
+                throw Exception("GUI button '{}' is covered or not in the shown screen", buttonId);
             return button->rect();
         }
     }

@@ -111,11 +111,10 @@ GUIWindow_SaveLoad *saveLoadMenu() {
     return static_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
 }
 
-GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScreenOverlay(type, CHARACTERS_INACTIVE), _inGame(inGame) {
+GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
     bool save = type == WINDOW_SAVE;
     std::string_view prefix = save ? "SaveMenu" : "LoadMenu";
 
-    // The main menu's frame has the art of the dialog in it.
     if (inGame) {
         _dialog.setBackground(assets->getIcon("loadsave"));
         _title.setImage(assets->getIcon(save ? "save_up" : "load_up"));
@@ -124,7 +123,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
         view().setSize(_dialog.background()->size());
         view().addChild(&_dialog, {0, 0});
     } else {
-        _dialog.setSize({460, 344});
+        _dialog.setSize({460, 344}); // The main menu's frame has the art of the dialog in it.
         _mainMenuGui = std::make_unique<Gui>();
         _mainMenuFrame.setBackground(assets->getIcon("lsave640.pcx"));
         _mainMenuFrame.addChild(&_dialog, {90, 68});

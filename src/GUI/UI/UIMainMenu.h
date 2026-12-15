@@ -12,8 +12,8 @@
 
 
 /**
- * Main menu in the resizable interface. The painting fills the window at whatever factor fits, and the sword with its
- * buttons is drawn at the interface scale where the painting has it.
+ * Main menu. The painting fills the interface's area at whatever factor fits, and the sword with its buttons is drawn at
+ * the interface scale where the painting has it.
  */
 class MainMenuGui : public Gui {
  public:
@@ -52,12 +52,7 @@ class GUIWindow_MainMenu : public GUIWindow {
     virtual void Update() override;
     virtual Gui *gui() override;
 
-    /**
-     * Plays the click sound of a menu button.
-     *
-     * @param messageType               Message being handled.
-     */
-    void processMessage(UIMessageType messageType);
+    void playClickSound(UIMessageType message);
 
  private:
     std::unique_ptr<MainMenuGui> _gui;

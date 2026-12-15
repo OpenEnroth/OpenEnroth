@@ -102,7 +102,6 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
     void showReading();
 
  protected:
-    bool _inGame = false;
     std::vector<SavegameSlot> _slots;
     int _selectedSlot = 0;
     int _scrollPosition = 0;

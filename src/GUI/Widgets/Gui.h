@@ -11,8 +11,8 @@ class Widget;
 struct WidgetMouseEvent;
 
 /**
- * Widget tree of one screen of the resizable interface: a root grid that fills the interface, and the widgets in it in
- * the order they are painted.
+ * Widget tree of one screen: a root grid that fills the interface, and the widgets in it in the order they are painted.
+ * With the resizable interface switched off the interface is vanilla's 640x480.
  */
 class Gui {
  public:
@@ -23,8 +23,7 @@ class Gui {
     Gui &operator=(const Gui &) = delete;
 
     /**
-     * @return                          Tree drawn in the current frame, or null when the frame uses the vanilla
-     *                                  layout.
+     * @return                          Tree drawn in the current frame, or null when no window has one.
      */
     [[nodiscard]] static Gui *active();
 
@@ -38,7 +37,7 @@ class Gui {
     /**
      * Makes a tree the one drawn in the current frame. The tree that was active before is unplaced.
      *
-     * @param gui                       New active tree, or null for the vanilla layout.
+     * @param gui                       New active tree, or null when no window has one.
      */
     static void setActive(Gui *gui);
 
@@ -115,7 +114,7 @@ class Gui {
     void layout(Sizei size);
 
     /**
-     * Lets every widget know that the screen falls back to the vanilla layout.
+     * Lets every widget know that the tree stops being shown.
      */
     virtual void unplace();
 
@@ -135,9 +134,6 @@ class Gui {
     virtual void finishLayout() {}
 
  private:
-    /**
-     * Drops the grab and the hover of a widget that leaves the tree.
-     */
     void forget(Widget *widget);
 
  private:

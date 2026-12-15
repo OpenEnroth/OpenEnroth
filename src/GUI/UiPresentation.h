@@ -1,10 +1,10 @@
 #pragma once
 
 /**
- * Picks the layout of the frame about to be drawn. When the window on top has a widget tree, the tree is laid out over
- * the whole window if the resizable interface is switched on, and at 640x480 units centered in the window if not.
- * When it has none, the tree of the first window under it that has one is laid out at 640x480 units, which is the
- * vanilla layout that a window without a tree draws over.
+ * Picks the layout of the frame about to be drawn. The tree of the topmost window that has one is drawn. When every
+ * window has a tree, it's laid out over the whole window if the resizable interface is switched on, and at 640x480
+ * units centered in the window if not. When a window has none, above the tree or under it, the tree is laid out at
+ * 640x480 units, which is the vanilla layout that window draws in.
  *
  * The loops that draw the ported screens call this before they draw: the main menu's, the game's, the Esc menu's and
  * the box progress bar's over the game screen. Every other loop draws vanilla screens, and the renderer starts every

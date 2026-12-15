@@ -53,7 +53,6 @@ struct Item;
 enum class ButtonType {
     BUTTON_TYPE_NORMAL = 0,
     BUTTON_TYPE_CHARACTER,
-    BUTTON_TYPE_SKILLS,
 };
 using enum ButtonType;
 
@@ -374,10 +373,10 @@ void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin);
 // character ui
 /**
  * @param player                        Character whose inventory it is.
- * @param a2                            Whether the strip of the inventory that's under the four buttons is covered.
+ * @param coverStrip                    Whether the strip of the inventory that's under the four buttons is covered.
  * @param offset                        Of the inventory from its vanilla place.
  */
-void CharacterUI_InventoryTab_Draw(Character *player, bool a2, Pointi offset);
+void CharacterUI_InventoryTab_Draw(Character *player, bool coverStrip, Pointi offset);
 /**
  * Draws the paperdoll and fills `equipmentHitMap` in vanilla coordinates.
  *

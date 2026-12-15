@@ -813,7 +813,7 @@ RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int heig
     // TODO(captainurist): subImage().scale()
     RgbaImage sPixels = ReadScreenPixels();
     Recti viewport = _uiTransform.toPixels(pViewport);
-    Sizei legacy = LEGACY_VIEWPORT.size(); // Of a 3D view with other proportions, the image shows the middle part with vanilla's.
+    Sizei legacy = LEGACY_VIEWPORT.size();
     if (viewport.w * legacy.h > viewport.h * legacy.w) {
         int w = viewport.h * legacy.w / legacy.h;
         viewport.x += (viewport.w - w) / 2;

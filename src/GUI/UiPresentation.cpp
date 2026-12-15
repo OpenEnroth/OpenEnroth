@@ -13,14 +13,15 @@
 
 void updateUiPresentation() {
     Gui *gui = nullptr;
-    bool topmost = true; // Whether the tree is the one of the window on top.
+    bool allTrees = true;
     for (GUIWindow *window : lWindowList) { // Topmost first.
         if (window->isPressedButton())
             continue;
-        gui = window->gui();
-        if (gui)
-            break;
-        topmost = false;
+        Gui *windowGui = window->gui();
+        if (!gui)
+            gui = windowGui;
+        if (!windowGui)
+            allTrees = false;
     }
     Gui::setActive(gui);
 
@@ -31,7 +32,7 @@ void updateUiPresentation() {
 
     // A window without a tree draws in the vanilla layout over the tree of the window under it.
     Sizei window = render->GetPresentDimensions();
-    bool resizable = topmost && engine->config->graphics.NewUi.value();
+    bool resizable = allTrees && engine->config->graphics.NewUi.value();
     UiTransform transform = resizable ? fullUiTransform(window) : legacyUiTransform(window);
     render->setUiTransform(transform);
     gui->layout(transform.size);

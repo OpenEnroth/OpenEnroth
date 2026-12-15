@@ -20,7 +20,6 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) : GameScreenOverlay(WINDOW_CHEST, 
     _items.setSize({460, 343});
     view().addChild(&_items, {-1, 0}); // Vanilla's button starts a unit left of the chest.
 
-    // The panel of the four buttons is at (468, 314) in vanilla coordinates.
     _exit.setId("Chest_Exit");
     _exit.setMessage(UIMSG_Escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));

@@ -8,7 +8,6 @@
 #include "Testing/Game/GameTest.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIButton.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIHouses.h"

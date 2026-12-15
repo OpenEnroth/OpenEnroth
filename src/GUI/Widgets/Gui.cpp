@@ -46,9 +46,6 @@ void Gui::addWidget(Widget *widget) {
     _widgets.push_back(widget);
 }
 
-/**
- * @return                              Whether `widget` is `ancestor` or one of its children, at any depth.
- */
 static bool isInside(const Widget *widget, const Widget *ancestor) {
     for (; widget; widget = widget->parent())
         if (widget == ancestor)

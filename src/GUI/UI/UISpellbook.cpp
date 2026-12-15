@@ -91,7 +91,6 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     _nextPage.setAction(INPUT_ACTION_NEXT_CHAR);
     view().addChild(&_nextPage, {0, 0});
 
-    // The panel of the four buttons is at (468, 314) in vanilla coordinates.
     _quickSpell.setMessage(UIMSG_ClickInstallRemoveQuickSpellBtn);
     _quickSpell.setHintFunction(&quickSpellHint);
     _quickSpell.setImage(ui_spellbook_btn_quckspell);

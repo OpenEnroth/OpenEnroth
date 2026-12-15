@@ -201,7 +201,7 @@ void GUIWindow_MainMenu::Update() {
     _gui->draw();
 }
 
-void GUIWindow_MainMenu::processMessage(UIMessageType message) {
+void GUIWindow_MainMenu::playClickSound(UIMessageType message) {
     switch (message) {
     case UIMSG_MainMenu_ShowPartyCreationWnd:
     case UIMSG_MainMenu_ShowLoadWindow:

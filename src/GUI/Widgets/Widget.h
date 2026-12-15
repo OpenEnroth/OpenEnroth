@@ -137,17 +137,22 @@ class Widget {
     [[nodiscard]] virtual Widget *widgetAt(Pointi point);
 
     /**
+     * @param event                     The press.
      * @return                          Whether the press was handled. An unhandled press goes to the panel.
      */
     virtual bool mousePressEvent(const WidgetMouseEvent &event);
 
     /**
      * Called for the widget that took the press, wherever the mouse is when the button goes up.
+     *
+     * @param event                     The release.
      */
     virtual void mouseReleaseEvent(const WidgetMouseEvent &event) {}
 
     /**
      * Called when the mouse comes over the widget or leaves it.
+     *
+     * @param hovered                   Whether the mouse is over the widget now.
      */
     virtual void hoverEvent(bool hovered) {}
 

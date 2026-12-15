@@ -847,7 +847,6 @@ GraphicsImage *GameUI_RightPanelImage() {
 void GameUI_WritePointedObjectStatusString() {
     // GUIWindow *pWindow;                // edi@7
     // GUIButton *pButton;                // ecx@11
-    int requiredSkillpoints;           // ecx@19
     UIMessageType pMessageType1;  // esi@24
     int invmatrixindex;                // eax@41
     // int v16;                           // ecx@46
@@ -1051,24 +1050,6 @@ void GameUI_WritePointedObjectStatusString() {
                                 return;
                             }
                             break;
-                        case BUTTON_TYPE_SKILLS:  // hovering over buttons
-                            if (pButton->Contains(pX, pY)) {
-                                Skill skill = static_cast<Skill>(pButton->msg_param);
-                                int skillLevel = pParty->activeCharacter().getSkillValue(skill).level();
-                                requiredSkillpoints = skillLevel + 1;
-
-                                if (skills_max_level[skill] <= skillLevel) {
-                                    engine->_statusBar->setPermanent(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL);
-                                } else if (pParty->activeCharacter().uSkillPoints < requiredSkillpoints) {
-                                    engine->_statusBar->setPermanent(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillpoints - pParty->activeCharacter().uSkillPoints);
-                                } else {
-                                    engine->_statusBar->setPermanent(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillpoints);
-                                }
-
-                                uLastPointedObjectID = Pid::dummy();
-                                return;
-                            }
-                            break;
                     }
                 }
             }
@@ -1142,31 +1123,6 @@ void GameUI_WritePointedObjectStatusString() {
                             uLastPointedObjectID = Pid::dummy();
                             return;
                         }
-                        break;
-                    case BUTTON_TYPE_SKILLS:
-                        // is this one needed?
-                        assert(false);  // how does this work?
-                             /*                if (pX >= pButton->uX && pX <=
-                             pButton->uZ
-                             && pY >= pButton->uY && pY <= pButton->uW)
-                             {
-                             requiredSkillpoints =
-                             (pParty->activeCharacter().pActiveSkills[pButton->msg_param]
-                             & 0x3F) + 1;
-
-                             std::string str;
-                             if (pParty->activeCharacter().uSkillPoints <
-                             requiredSkillpoints)      str =
-                             localization->formatString(
-                             LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillpoints -
-                             pParty->activeCharacter().uSkillPoints);
-                             else      str =
-                             localization->formatString(
-                             LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillpoints);
-                             engine->_statusBar->setPermanent(str);
-                             uLastPointedObjectID = 1;
-                             return;
-                             }*/
                         break;
                 }
             }
@@ -1245,7 +1201,7 @@ void GameUI_DrawCharacterSlot(int index, Pointi origin) {
     if (character.pCharacterBuffs[CHARACTER_BUFF_PAIN_REFLECTION].Active())
         render->DrawQuad2D(game_ui_playerbuff_pain_reflection, origin + Pointi(83, 64));
 
-    // An invisible party's faces are grey and a unit to the left.
+    // An invisible party's faces are gray and a unit to the left.
     Pointi facePosition = origin + Pointi(invisible ? 11 : 12, 8);
     std::shared_ptr<GraphicsImage> face;
     if (character.IsEradicated()) {

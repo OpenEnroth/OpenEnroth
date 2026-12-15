@@ -18,7 +18,6 @@
 
 #include "EngineControlStateHandle.h"
 
-
 class PlatformEvent;
 class Actor;
 

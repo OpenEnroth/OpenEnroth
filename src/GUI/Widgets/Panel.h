@@ -100,6 +100,8 @@ class CanvasPanel : public Panel {
 
     /**
      * Sets the size of a panel without a background.
+     *
+     * @param size                      Size in units.
      */
     void setSize(Sizei size);
 

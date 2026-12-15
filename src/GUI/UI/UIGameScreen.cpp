@@ -416,7 +416,8 @@ void GameScreenGui::finishLayout() {
         if (part.place == GAME_SCREEN_VIEW)
             part.window->frameRect = Recti(part.panel->rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE);
 
-    // Buttons of the windows over the game screen, like the stats page's, follow the part of the screen they are in.
+    // Buttons of the windows over the game screen, like the targeting windows' portraits, follow the part of the screen
+    // they are in.
     std::unordered_map<GUIButton *, PlacedButton> buttons;
     for (GUIWindow *window : lWindowList) {
         if (!isOverGameScreen(window))

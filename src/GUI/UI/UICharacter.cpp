@@ -19,6 +19,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Localization.h"
+#include "Engine/mm7_data.h"
 #include "Engine/Party.h"
 #include "Engine/Data/AwardEnumFunctions.h"
 #include "Engine/Spells/CastSpellInfo.h"
@@ -549,6 +550,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     viewArea().addChild(&_around, 0, 0);
 
     view().setSize({460, 344});
+    _page.setId("CharacterScreen_Page");
     _page.setMessage(UIMSG_InventoryLeftClick);
     _page.setSize({460, 344});
     view().addChild(&_page, {0, 0});
@@ -593,7 +595,6 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
         addWidgetButton(button);
     showAwardsScrollBar(false);
 
-    // The right column is at (468, 0) in vanilla coordinates.
     _doll.setId("CharacterScreen_Paperdoll");
     _doll.setMessage(UIMSG_ClickPaperdoll);
     _doll.setSize({164, 345});
@@ -1236,10 +1237,10 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
 }
 
 //----- (0041A2D1) --------------------------------------------------------
-void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip, Pointi offset) {
+void CharacterUI_InventoryTab_Draw(Character *player, bool coverStrip, Pointi offset) {
     render->DrawQuad2D(ui_character_inventory_background, offset + Pointi(8, 8));
 
-    if (Cover_Strip) {
+    if (coverStrip) {
         ui_character_inventory_background_strip = assets->getIcon("fr_strip");
         render->DrawQuad2D(ui_character_inventory_background_strip, offset + Pointi(8, 305));
     }
@@ -1258,7 +1259,7 @@ void CharacterUI_InventoryTab_Draw(Character *player, bool Cover_Strip, Pointi o
 
         signed int X_offset = itemOffset(pTexture->width());
         signed int Y_offset = itemOffset(pTexture->height());
-        CharacterUI_DrawItem(offset, cellPos.x + X_offset, cellPos.y + Y_offset, entry.get(), Cover_Strip);
+        CharacterUI_DrawItem(offset, cellPos.x + X_offset, cellPos.y + Y_offset, entry.get(), coverStrip);
     }
 }
 
@@ -1410,6 +1411,17 @@ void CharacterUI_LoadPaperdollTextures() {
     }
 }
 
+static std::string skillUpHint(Skill skill) {
+    const Character &character = pParty->activeCharacter();
+    int level = character.getSkillValue(skill).level();
+    int requiredSkillPoints = level + 1;
+    if (skills_max_level[skill] <= level)
+        return std::string(localization->str(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL));
+    if (character.uSkillPoints < requiredSkillPoints)
+        return localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillPoints - character.uSkillPoints);
+    return localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillPoints);
+}
+
 void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_CreateButtons() {
     releaseSkillButtons();
     _skillsCharacterId = pParty->activeCharacterIndex();
@@ -1422,6 +1434,7 @@ void GUIWindow_CharacterRecord::CharacterUI_SkillsTab_CreateButtons() {
         Button &button = *skillButton.button;
         button.setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
         button.setMessage(UIMSG_SkillUp, std::to_underlying(skill));
+        button.setHintFunction([skill] { return skillUpHint(skill); });
         button.setSize({width, uCurrFontHeght - 3});
         view().addChild(&button, Pointi(x, y) - LEGACY_VIEWPORT.topLeft());
         addWidgetButton(&button);

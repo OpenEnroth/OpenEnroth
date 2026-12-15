@@ -28,7 +28,6 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
 
@@ -318,9 +317,9 @@ GAME_TEST(Issues, Issue3073b) {
 }
 
 GAME_TEST(Prs, Pr3087a) {
-    // In the resizable interface the game screen should give the 3D view the room a larger window brings, grow the
-    // minimap, keep the portraits centered, and its moved buttons should work. A window over the game screen should
-    // open at its own size in the middle of the 3D view and leave the game screen as it is.
+    // In the resizable interface the game screen should give the 3D view the room a larger window brings, keep the
+    // portraits centered, and its moved buttons should work. A window over the game screen should open at its own size
+    // in the middle of the 3D view and leave the game screen as it is.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
@@ -343,7 +342,7 @@ GAME_TEST(Prs, Pr3087a) {
         EXPECT_EQ(game.guiButtonRect("Game_QuickReference").topLeft(), expected.quickReference);
         EXPECT_EQ(game.guiButtonRect("Game_Hireling1").topLeft(), expected.hireling);
         EXPECT_EQ(game.guiButtonRect("Game_Character1").topLeft(), expected.character);
-        game.pressAndReleaseButton(BUTTON_LEFT, game.guiButtonRect("Game_QuickReference").center());
+        game.pressGuiButton("Game_QuickReference");
         game.tick();
         EXPECT_EQ(game.guiButtonRect("QuickReference_Exit").topLeft(), expected.exit);
         game.pressGuiButton("QuickReference_Exit");
@@ -422,7 +421,7 @@ GAME_TEST(Prs, Pr3087e) {
 }
 
 GAME_TEST(Prs, Pr3087f) {
-    // In the resizable interface the Esc menu and its option screens should open in the middle of the 3D view, and
+    // In the resizable interface the Esc menu and its controls screen should open in the middle of the 3D view, and
     // their buttons, toggles and sliders should work there.
     bool newUi = engine->config->graphics.NewUi.value();
     int soundLevel = engine->config->settings.SoundLevel.value();
@@ -446,6 +445,7 @@ GAME_TEST(Prs, Pr3087f) {
     EXPECT_EQ(game.guiButtonRect("GameMenu_Controls"), Recti(401, 185, 214, 40));
     game.pressGuiButton("GameMenu_Controls");
     game.tick(2); // The menu handles a click after the frame it's in.
+    EXPECT_EQ(game.guiButtonRect("GameOptions_WalkSound").topLeft(), Pointi(180, 333));
     Recti track = game.guiButtonRect("GameOptions_SoundVolume");
     game.pressAndReleaseButton(BUTTON_LEFT, track.x + 3 * 17 + 8, track.center().y); // The fourth step.
     game.tick(2);
@@ -469,7 +469,6 @@ GAME_TEST(Prs, Pr3087g) {
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
     game.startNewGame();
     game.resizeWindow(1920, 1080);
-    game.tick();
     test.startTaping();
     auto screenTape = tapes.screen();
     auto xTape = tapes.custom([] { return pParty->pos.x; });
@@ -477,32 +476,33 @@ GAME_TEST(Prs, Pr3087g) {
     Vec3f start = pParty->pos;
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
-    game.tick(2);
+    game.tick(2); // The menu handles a click after the frame it's in.
     EXPECT_EQ(game.guiButtonRect("SaveMenu_Slot0"), Recti(181, 228, 191, 18));
     game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
-    game.tick(2);
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("SaveMenu_Save");
-    game.tick(10);
+    game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
     EXPECT_EQ(ufs->ls("saves").size(), 1);
 
     game.teleportTo(MAP_EMERALD_ISLAND, start + Vec3f(500, 0, 0), 0);
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_LoadGame");
-    game.tick(2);
+    game.tick();
     EXPECT_EQ(game.guiButtonRect("LoadMenu_Slot0"), Recti(263, 288, 191, 18));
     game.pressGuiButton("LoadMenu_Slot0");
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("LoadMenu_Load");
-    game.tick(2);
+    game.tick();
     game.skipLoadingScreen();
     game.tick();
 
     EXPECT_EQ(xTape, tape(start.x, start.x + 500, start.x));
-    EXPECT_EQ(screenTape.back(), SCREEN_GAME);
+    EXPECT_CONTAINS(screenTape, SCREEN_SAVEGAME);
+    EXPECT_CONTAINS(screenTape, SCREEN_LOADGAME);
 }
 
 GAME_TEST(Prs, Pr3087h) {
@@ -525,13 +525,35 @@ GAME_TEST(Prs, Pr3087h) {
         return -1;
     });
 
-    // The grid's first cell is at (174, 47), the page is at (168, 38).
-    game.pressAndReleaseButton(BUTTON_LEFT, 190, 63); // Pick up the armor.
+    Recti page = game.guiButtonRect("CharacterScreen_Page");
+    EXPECT_EQ(page.topLeft(), Pointi(168, 38));
+    Pointi armor = page.topLeft() + Pointi(22, 25); // The middle of the grid's first cell.
+    game.pressAndReleaseButton(BUTTON_LEFT, armor); // Pick up the armor.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 350, 63); // Put it down five cells to the right.
+    game.pressAndReleaseButton(BUTTON_LEFT, armor + Pointi(5 * 32, 0)); // Put it down five cells to the right.
     game.tick();
 
     EXPECT_EQ(columnTape, tape(-1, 5));
+}
+
+GAME_TEST(Prs, Pr3087i) {
+    // Hovering a skill on the skills page should tell in the status bar what raising it takes.
+    game.startNewGame();
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_S);
+    game.tick();
+    test.startTaping();
+    auto statusTape = tapes.statusBar();
+    std::string swordButton = fmt::format("CharacterScreen_Skill{}", std::to_underlying(SKILL_SWORD));
+
+    pParty->pCharacters[0].uSkillPoints = 0;
+    game.hoverGuiButton(swordButton);
+    game.tick();
+    pParty->pCharacters[0].uSkillPoints = 10;
+    game.tick();
+
+    EXPECT_EQ(statusTape, tape(localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, 2),
+                               localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, 2)));
 }
 
 GAME_TEST(Issues, Issue3157a) {

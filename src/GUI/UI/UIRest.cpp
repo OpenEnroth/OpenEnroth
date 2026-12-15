@@ -109,6 +109,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         spec.button->setMessage(spec.message);
         spec.button->setAction(spec.action);
         spec.button->setSize(spec.size);
+        spec.button->setPressedImage(spec.pressed);
         view().addChild(spec.button, spec.position);
         addWidgetButton(spec.button);
     }
@@ -167,9 +168,9 @@ void GUIWindow_Rest::Update() {
     _sky.setImage(rest_ui_sky_frame_current);
 
     std::array<bool, 4> pressed;
-    std::array<Button *, 4> labelled = {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes, &_exit};
-    for (int i = 0; i < labelled.size(); i++)
-        pressed[i] = labelled[i]->isShowingPressed();
+    std::array<Button *, 4> labeled = {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes, &_exit};
+    for (int i = 0; i < labeled.size(); i++)
+        pressed[i] = labeled[i]->isShowingPressed();
 
     GameScreenOverlay::Update();
 

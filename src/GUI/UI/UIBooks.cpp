@@ -19,7 +19,6 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
     initializeFonts();
     view().setBackground(std::move(background));
 
-    // The panel of the four buttons is at (468, 314) in vanilla coordinates.
     _exitArt.setImage(ui_exit_cancel_button_background);
     lower().addChild(&_exitArt, {3, 131});
     _exit.setMessage(UIMSG_Escape);

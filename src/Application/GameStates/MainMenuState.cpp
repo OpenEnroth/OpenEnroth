@@ -38,7 +38,7 @@ FsmAction MainMenuState::update() {
         UIMessageType messageType;
         engine->_messageQueue->popMessage(&messageType, nullptr, nullptr);
 
-        _mainMenuUI->processMessage(messageType);
+        _mainMenuUI->playClickSound(messageType);
 
         switch (messageType) {
         case UIMSG_MainMenu_ShowPartyCreationWnd:
