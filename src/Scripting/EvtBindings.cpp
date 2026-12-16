@@ -321,23 +321,6 @@ static std::vector<std::string> scriptsIn(std::string_view folder, std::function
 }
 
 /**
- * @param lua                           Lua state to load into.
- * @param code                          Lua source.
- * @param chunkName                     Name that errors in the code are reported under.
- * @param environment                   Table that the code sees as its globals.
- * @return                              The loaded function and nil, or nil and the reason the code didn't load.
- */
-static std::tuple<sol::object, sol::object> loadChunk(sol::state_view lua, std::string_view code, const std::string &chunkName,
-                                                      const sol::table &environment) {
-    sol::load_result chunk = lua.load(code, chunkName);
-    if (!chunk.valid())
-        return {sol::make_object(lua, sol::lua_nil), sol::make_object(lua, chunk.get<sol::error>().what())};
-    sol::function result = chunk.get<sol::function>();
-    lua["setfenv"](result, environment);
-    return {result, sol::make_object(lua, sol::lua_nil)};
-}
-
-/**
  * @param period                        Timer period in ticks.
  * @param start                         Time of day in ticks that a daily timer fires at. A timer without it counts its
  *                                      period from the moment it's added, unless it's a refill timer with a calendar
@@ -461,11 +444,7 @@ sol::table EvtBindings::createBindingTable(sol::state_view &solState) const {
         "globalScripts", sol::as_function([] {
             return sol::as_table(scriptsIn("scripts/global", [](std::string_view name) { return name.ends_with(".lua"); }));
         }),
-        "loadScript", sol::as_function([](sol::this_state state, std::string path, sol::table environment) {
-            return loadChunk(state, dfs->read(path).str(), "@" + path, environment);
-        }),
-        "questBit", sol::as_function([](int bit) { return pParty->_questBits.test(static_cast<QuestBit>(bit)); }),
-        "setQuestBit", sol::as_function([](int bit, bool value) { pParty->_questBits.set(static_cast<QuestBit>(bit), value); }),
+        "readScript", sol::as_function([](std::string_view path) { return std::string(dfs->read(path).str()); }),
         "mouseItem", sol::as_function([] { return std::to_underlying(pParty->pPickedItem.itemId); })
     );
 }
