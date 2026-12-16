@@ -79,6 +79,18 @@ UNIT_TEST(EvtInstruction, ParseRandomGoTo) {
     EXPECT_ANY_THROW((void) parse(EVENT_RandomGoTo, {0, 0, 0, 0, 0, 0}));
 }
 
+UNIT_TEST(EvtInstruction, ParseRanges) {
+    // A skill check should be malformed if its skill or its mastery is out of the enum's range. The zero that means
+    // any mastery is in range.
+    EXPECT_NO_THROW((void) parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}));
+    EXPECT_NO_THROW((void) parse(EVENT_CheckSkill, {0, 3, 4, 0, 0, 0, 9}));
+    EXPECT_ANY_THROW((void) parse(EVENT_CheckSkill, {0, 4, 4, 0, 0, 0, 9}));
+    EXPECT_ANY_THROW((void) parse(EVENT_CheckSkill, {100, 0, 4, 0, 0, 0, 9}));
+
+    // A signed member should take the bits of an unsigned field of its width.
+    EXPECT_EQ(parse(EVENT_PlaySound, {1, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0}).data.sound_descr.x, -1);
+}
+
 UNIT_TEST(EvtInstruction, ParseErrors) {
     // A record that is shorter or longer than its fields is malformed, and so is one that nobody knows the fields of.
     EXPECT_NO_THROW((void) parse(EVENT_OpenChest, {3}));

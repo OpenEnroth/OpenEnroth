@@ -1,7 +1,10 @@
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Evt/EvtEnums.h"
@@ -188,3 +191,16 @@ class EvtInstruction {
     } data;
 };
 
+/**
+ * A flag of an evt field that a script has a name for, `const.<group>.<name>`.
+ */
+struct EvtFlagConstant {
+    std::string_view group; // E.g. "FacetBits".
+    std::string name; // E.g. "Untouchable".
+    uint32_t value = 0;
+};
+
+/**
+ * @return                              The flags of the evt fields that hold flags, with MMExtension's names.
+ */
+std::vector<EvtFlagConstant> evtFlagConstants();

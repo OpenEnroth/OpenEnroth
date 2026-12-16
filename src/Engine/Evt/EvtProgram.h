@@ -25,7 +25,12 @@ class EvtProgram {
      *                                  so is a `LocationName`.
      */
     void add(int eventId, EvtInstruction ir);
+    void remove(int eventId);
     void clear();
+
+    size_t eventCount() const {
+        return _eventsById.size();
+    }
 
     bool hasEvent(int eventId) const {
         return _eventsById.contains(eventId);
