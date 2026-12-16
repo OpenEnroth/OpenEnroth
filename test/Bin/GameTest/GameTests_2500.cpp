@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -82,6 +83,43 @@ static int lloydsBookSlotCount() {
 }
 
 // 2500
+
+static void checkRolandsCageAfterReturn(EngineController &game, TestController &test, CommonTapeRecorder &tapes,
+                                        std::function<void()> beforeLeaving) {
+    // Clicks Roland's cage in Colony Zod, leaves and comes back, and checks the cage on every frame that isn't loading.
+    auto isLoading = [] { return engine->_currentLoadedMapId != MAP_COLONY_ZOD || pGameLoadingUI_ProgressBar->IsActive(); };
+    auto mapTape = tapes.map();
+    auto bitTape = tapes.questBit(QBIT_TALKED_TO_ROLAND);
+    auto cageSpriteTape = tapes.custom([&] {
+        if (isLoading())
+            return std::string();
+        return pDecorationTable->decoration(pLevelDecorations[1].uDecorationDescID)->internalName; // Roland's cage.
+    });
+    auto hiddenCageFacesTape = tapes.custom([&] {
+        if (isLoading())
+            return -1;
+        return static_cast<int>(std::ranges::count_if(pIndoor->faces, [](const BLVFace &face) {
+            return face.cogNumber == 1 && (face.attributes & FACE_IsInvisible) && (face.attributes & FACE_ETHEREAL);
+        }));
+    });
+    game.startNewGame();
+    Vec3f emeraldIsland = pParty->pos;
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180); // On the ledge east of the hanging cage, facing it.
+    test.startTaping();
+    game.pointMouseAtDecoration(1); // Roland's cage.
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick(1);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(1);
+    beforeLeaving();
+    game.teleportTo(MAP_EMERALD_ISLAND, emeraldIsland, 0);
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180);
+
+    EXPECT_EQ(mapTape, tape(MAP_COLONY_ZOD, MAP_EMERALD_ISLAND, MAP_COLONY_ZOD));
+    EXPECT_EQ(bitTape, tape(false, true));
+    EXPECT_EQ(cageSpriteTape, tape("dec07", "dec05", "", "dec05"));
+    EXPECT_EQ(hiddenCageFacesTape, tape(0, 13, -1, 13));
+}
 
 GAME_TEST(Issues, Issue2500a) {
     // Attack preferences are broken. Some monsters attack archers while they should have no attack pref.
@@ -928,38 +966,15 @@ GAME_TEST(Issues, Issue2789) {
     EXPECT_EQ(pParty->pPickedItem.itemId, ITEM_BROADSWORD);
 }
 
-GAME_TEST(Prs, Pr2790) {
+GAME_TEST(Prs, Pr2790a) {
     // Roland was back in his cage after the party left Colony Zod and came back.
-    auto mapTape = tapes.map();
-    auto bitTape = tapes.questBit(QBIT_TALKED_TO_ROLAND);
-    auto cageTape = tapes.custom([] {
-        if (engine->_currentLoadedMapId != MAP_COLONY_ZOD)
-            return std::string();
-        return pDecorationTable->decoration(pLevelDecorations[1].uDecorationDescID)->internalName; // Roland's cage.
-    });
-    auto hiddenCageFacesTape = tapes.custom([] {
-        if (engine->_currentLoadedMapId != MAP_COLONY_ZOD)
-            return -1;
-        return static_cast<int>(std::ranges::count_if(pIndoor->faces, [](const BLVFace &face) {
-            return face.cogNumber == 1 && (face.attributes & FACE_IsInvisible) && (face.attributes & FACE_ETHEREAL);
-        }));
-    });
-    game.startNewGame();
-    Vec3f emeraldIsland = pParty->pos;
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180); // On the ledge east of the hanging cage, facing it.
-    test.startTaping();
-    game.pointMouseAtDecoration(1); // Roland's cage.
-    game.pressAndReleaseButton(BUTTON_LEFT);
-    game.tick(1);
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(1);
-    game.teleportTo(MAP_EMERALD_ISLAND, emeraldIsland, 0);
-    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180);
+    checkRolandsCageAfterReturn(game, test, tapes, [] { autoSave(); }); // A real exit saves the map, a teleport doesn't.
+}
 
-    EXPECT_EQ(mapTape, tape(MAP_COLONY_ZOD, MAP_EMERALD_ISLAND, MAP_COLONY_ZOD));
-    EXPECT_EQ(bitTape, tape(false, true));
-    EXPECT_EQ(cageTape, tape("dec07", "dec05", "", "dec07", "dec05")); // The map file has Roland until the load handler runs.
-    EXPECT_EQ(hiddenCageFacesTape, tape(0, 13, 0, -1, 0, 13));
+GAME_TEST(Prs, Pr2790b) {
+    // Roland and the cage's faces were back after the party came back to Colony Zod without a save of the map in
+    // between, as after a refill.
+    checkRolandsCageAfterReturn(game, test, tapes, [] {});
 }
 
 GAME_TEST(Issues, Issue2792) {

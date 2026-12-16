@@ -68,7 +68,6 @@ end
 ---@param ... any Passed to the handler.
 ---@return boolean mapExitTriggered
 ---@return any result What the handler returned, if it ran to its end.
----@return boolean isWaiting Whether the handler stopped until a dialogue closes.
 local function resume(frame, ...)
     local previous, previousTimer = current, runningTimer
     current, runningTimer = frame, frame.timer or runningTimer
@@ -76,18 +75,16 @@ local function resume(frame, ...)
     local ok, result = coroutine.resume(frame.coroutine, ...)
     current, runningTimer = previous, previousTimer
 
-    local isWaiting = false
     if not ok then
         Log.error(debug.traceback(frame.coroutine, tostring(result)))
         result = nil
     elseif result == waitSignal then
         waiting[frame.id] = frame
-        isWaiting = true
         result = nil
     elseif result == stopSignal then
         result = nil
     end
-    return frame.interpreter:takeMapExit(), result, isWaiting
+    return frame.interpreter:takeMapExit(), result
 end
 
 ---@param callback function
@@ -95,7 +92,6 @@ end
 ---@param ... any Passed to the handler.
 ---@return boolean mapExitTriggered
 ---@return any result
----@return boolean isWaiting
 local function run(callback, options, ...)
     local player = options.player or Bindings.defaultPlayer()
     lastFrameId = lastFrameId + 1
@@ -133,12 +129,10 @@ end
 
 --- A table of handler lists. `t[key] = f` adds a handler, `t[key].last` is the handler added last, `t[key]()` runs
 --- them all and `t[key].clear()` removes them.
----@param runHandler fun(handler: EvtHandler, key: any, ...): boolean, any How to run a handler. Returns whether it
----                                                                          waits for a dialogue, and its result.
----@param stopsAtDialogue boolean Whether a handler that waits for a dialogue skips the handlers after it.
+---@param runHandler fun(handler: EvtHandler, key: any, ...): any How to run a handler. Returns its result.
 ---@return table events
 ---@return EvtHandlerLists lists
-local function newEvents(runHandler, stopsAtDialogue)
+local function newEvents(runHandler)
     ---@type EvtHandlerLists
     local lists = {}
 
@@ -149,12 +143,9 @@ local function newEvents(runHandler, stopsAtDialogue)
         ---@type any
         local result = nil
         for _, handler in ipairs(copyList(lists[key] or {})) do
-            local isWaiting, value = runHandler(handler, key, ...)
+            local value = runHandler(handler, key, ...)
             if value ~= nil then
                 result = value
-            end
-            if isWaiting and stopsAtDialogue then
-                break -- The handlers after it don't run, not even once the dialogue closes.
             end
         end
         return result
@@ -216,13 +207,12 @@ local isMapLoading = false -- The loading screen is still up while the map's loa
 ---@param handler EvtHandler
 ---@param options EvtRunOptions
 ---@param ... any Passed to the handler.
----@return boolean isWaiting
 ---@return any result
 local function runHandler(handler, options, ...)
     options.scope = handler.scope
-    local exit, result, isWaiting = run(handler.callback, options, ...)
+    local exit, result = run(handler.callback, options, ...)
     mapExitTriggered = mapExitTriggered or exit
-    return isWaiting, result
+    return result
 end
 
 ---@param isGlobal boolean
@@ -233,22 +223,20 @@ local function newEventHandlers(isGlobal)
     ---@param eventId integer
     ---@param targetPid integer?
     ---@param duringMapLoad boolean?
-    ---@return boolean isWaiting
     ---@return any result
     return newEvents(function (handler, eventId, targetPid, duringMapLoad)
         local options = { eventId = eventId, isGlobal = isGlobal, targetPid = targetPid, duringMapLoad = duringMapLoad }
         return runHandler(handler, options, eventId, 0) -- MMExtension passes the event id and the step it starts at.
-    end, true)
+    end)
 end
 
 ---@param handler EvtHandler
 ---@param _ string The event's name.
 ---@param ... any
----@return boolean isWaiting
 ---@return any result
 local events, eventLists = newEvents(function (handler, _, ...)
     return runHandler(handler, { duringMapLoad = isMapLoading }, ...)
-end, false)
+end)
 
 ---@type EvtHandlerLists, EvtHandlerLists, EvtHandlerLists
 local mapLists, globalLists, topicLists = {}, {}, {}
@@ -265,15 +253,14 @@ local function resetGlobalHandlers()
     globalEvents, globalLists = newEventHandlers(true)
     ---@param handler EvtHandler
     ---@param topic integer
-    ---@return boolean isWaiting
     ---@return any result
     topicEvents, topicLists = newEvents(function (handler, topic)
         -- The interpreter checks the whole party for a topic.
         local options = { eventId = topic, isGlobal = true, player = evt.Players.All }
         options.scope = handler.scope
-        local _, result, isWaiting = run(handler.callback, options, topic)
-        return isWaiting, result
-    end, true)
+        local _, result = run(handler.callback, options, topic)
+        return result
+    end)
     evt.global, evt.CanShowTopic = globalEvents, topicEvents
 end
 
@@ -314,11 +301,7 @@ evt.Players = { [0] = 0, 1, 2, 3, Current = 4, current = 4, All = 5, all = 5, Ra
 for _, name in ipairs(Bindings.commands()) do
     evt[name] = function (...) return execute(name, nil, ...) end
 end
----@type table<string, string> MMExtension's other names of the commands.
-local commandAliases = { Sub = "Subtract" }
-for alias, name in pairs(commandAliases) do
-    evt[alias] = evt[name]
-end
+evt.Sub = evt.Subtract
 
 --- `evt.All.Add("Exp", 1000)` and `evt[0].Add("Gold", 1000)` apply one command to the given player.
 ---@type table<integer|string, table>
@@ -332,7 +315,7 @@ for player in pairs(evt.Players) do
             if type(evt[name]) ~= "function" then
                 return nil
             end
-            return function (...) return execute(commandAliases[name] or name, player, ...) end
+            return function (...) return execute(name, player, ...) end
         end,
     })
 end

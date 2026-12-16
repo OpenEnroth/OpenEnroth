@@ -12,27 +12,29 @@ evt.map[2] = function()
 end
 events.LeaveMap = evt.map[2].last
 
+local function emptyCage()
+    evt.SetSprite{SpriteId = 20, Visible = 1, Name = "dec05"}
+    evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}
+    evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Invisible, On = true}
+end
+
 -- The evt file hands over another key on every click on Roland's cage. It sets the quest bit and never checks it.
 evt.hint[376] = evt.str[100]
 Game.MapEvtLines:RemoveEvent(376)
 evt.map[376] = function()
     evt.SpeakNPC(287) -- "Roland Ironfist"
-    evt.SetSprite{SpriteId = 20, Visible = 1, Name = "dec05"}
     if not Party.QBits[240] then -- "Talked to Roland"
         evt.Add("Inventory", 661) -- "Colony Zod Key"
     end
     evt.Add("QBits", 240)
     evt.Add("History24", 0)
-    evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}
-    evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Invisible, On = true}
+    emptyCage()
 end
 
 -- A decoration's sprite isn't saved, so the cage would show Roland again after a reload. The faces are saved, but a
 -- refill of the map brings them back.
 function events.LoadMap()
     if Party.QBits[240] then
-        evt.SetSprite{SpriteId = 20, Visible = 1, Name = "dec05"}
-        evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Untouchable, On = true}
-        evt.SetFacetBit{Id = 1, Bit = const.FacetBits.Invisible, On = true}
+        emptyCage()
     end
 end

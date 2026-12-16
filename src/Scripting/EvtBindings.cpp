@@ -215,12 +215,17 @@ static void checkIndices(std::string_view command, const EvtInstruction &ir, Evt
             break;
         case EVENT_MoveToMap:
             check(ir.data.move_map_descr.exit_pic_id, 0, static_cast<int>(pHouse_ExitPictures.size()) - 1, "icon");
+            if (ir.data.move_map_descr.house_id != HOUSE_INVALID && ir.str.empty()) // The house's dialogue looks the name up.
+                throw Exception("evt.{}: a move through a house needs a map name, or \"0\" for this map", command);
             if (!ir.str.empty() && !ir.str.starts_with('0') &&
                 std::ranges::find(pMapTable->pInfos, ascii::toLower(ir.str), &MapData::fileName) == pMapTable->pInfos.end())
                 throw Exception("evt.{}: there is no map '{}'", command, ir.str);
             break;
         case EVENT_OpenChest:
             check(ir.data.chest_id, 0, static_cast<int>(vChests.size()) - 1, "chest");
+            break;
+        case EVENT_ToggleChestFlag:
+            check(ir.data.chest_flag_descr.chest_id, 0, static_cast<int>(vChests.size()) - 1, "chest");
             break;
         case EVENT_ShowFace:
             if (pPortraitFrameTable->animationDuration(ir.data.portrait_id) == 0_ticks)

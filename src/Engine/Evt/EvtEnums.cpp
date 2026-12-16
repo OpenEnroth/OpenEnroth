@@ -68,7 +68,8 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(EvtOpcode, CASE_SENSITIVE, {
     {EVENT_RemoveItems,                      "RemoveItems"},
     {EVENT_SpecialJump,                      "Jump"},
     {EVENT_IsTotalBountyHuntingAwardInRange, "IsTotalBountyInRange"},
-    {EVENT_IsNPCInParty,                     "CanPlayerAct"} // TODO(captainurist): the two names disagree, find out which one is right.
+    {EVENT_IsNPCInParty,                     "CanPlayerAct"}, // TODO(captainurist): the two names disagree, find out which one is right.
+    {EVENT_Subtract,                         "Sub"} // MMExtension's other name for it.
 })
 
 // TODO(captainurist): tag this as MMExtension's names once serialization functions are told apart by tags.

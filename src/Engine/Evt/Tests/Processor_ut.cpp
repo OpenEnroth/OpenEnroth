@@ -1,4 +1,3 @@
-#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -17,7 +16,7 @@
 static const int TEST_TIMER = 1000000; // Past the handles that the scripts take, which count up from 1.
 
 class TimerScripts : public EvtScripts {
-    // Counts how many times each test timer fires, and reports a map transition from them if told to.
+    // Counts how many times the test timer fires, and reports a map transition from it if told to.
  public:
     TimerScripts() : _oldScripts(engine->_evtScripts) {
         engine->_evtScripts = this;
@@ -38,13 +37,13 @@ class TimerScripts : public EvtScripts {
     virtual void onMapLeave() override {}
 
     virtual EvtTransition fireTimer(int handle) override {
-        if (handle < TEST_TIMER)
+        if (handle != TEST_TIMER)
             return EVT_TRANSITION_NONE;
-        fires[handle]++;
+        fires++;
         return transition;
     }
 
-    std::map<int, int> fires;
+    int fires = 0;
     EvtTransition transition = EVT_TRANSITION_NONE;
 
  private:
@@ -66,7 +65,9 @@ GAME_TEST(Processor, GameTimerThatStartsATransition) {
              EVT_TIMER_LIFETIME_GAME);
     MM_AT_SCOPE_EXIT(removeTimer(TEST_TIMER));
     tickFor(game, Duration::fromMinutes(7));
-    EXPECT_EQ(scripts.fires[TEST_TIMER], 1);
+    EXPECT_EQ(scripts.fires, 1);
+    tickFor(game, Duration::fromMinutes(5));
+    EXPECT_EQ(scripts.fires, 2);
 }
 
 GAME_TEST(Processor, TimerCountsFromNow) {
@@ -78,7 +79,7 @@ GAME_TEST(Processor, TimerCountsFromNow) {
     addTimer(TEST_TIMER, {.type = EVT_TIMER_DAILY, .duration = timeOfDay}, EVT_TIMER_START_NOW, EVT_TIMER_KIND_REGULAR, EVT_TIMER_LIFETIME_MAP);
     MM_AT_SCOPE_EXIT(removeTimer(TEST_TIMER));
     tickFor(game, Duration::fromSeconds(30));
-    EXPECT_EQ(scripts.fires[TEST_TIMER], 0);
+    EXPECT_EQ(scripts.fires, 0);
     tickFor(game, Duration::fromMinutes(1));
-    EXPECT_EQ(scripts.fires[TEST_TIMER], 1);
+    EXPECT_EQ(scripts.fires, 1);
 }

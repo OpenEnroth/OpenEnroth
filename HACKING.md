@@ -228,7 +228,7 @@ If you edit scripts in [VS Code](https://code.visualstudio.com/) with the [LuaLS
 #### Event scripts
 Map events can be written in Lua against the `evt` API of [MMExtension](https://github.com/GrayFace/MMExtension). `resources/scripts/maps/<map>.lua` and `resources/scripts/maps/*.<map>.lua` are loaded with their map, and the scripts in `resources/scripts/global/` are loaded when a game is started or loaded. This is where fixes for bugs in the shipped evt files go, see `resources/scripts/maps/d27.lua`. The API itself is in `resources/scripts/mmext/core.lua`.
 
-A new script has to be listed in `RESOURCE_SOURCES` in `resources/CMakeLists.txt`, and cmake has to be re-run after that.
+A new script has to be listed in `RESOURCE_SOURCES` in `resources/CMakeLists.txt`.
 
 #### Modding ?
 Scripting is used for debugging and for the event scripts above. Modding support is not planned for the near future. You can check the [milestones](https://github.com/OpenEnroth/OpenEnroth/milestones) to get a better idea.
