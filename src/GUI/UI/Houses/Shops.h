@@ -3,13 +3,14 @@
 #include <memory>
 #include <vector>
 
+#include "GUI/UI/Houses/ShopWidgets.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 
 class GUIWindow_Shop : public GUIWindow_House {
  public:
-    explicit GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId) {}
-    virtual ~GUIWindow_Shop() {}
+    explicit GUIWindow_Shop(HouseId houseId);
+    virtual ~GUIWindow_Shop() override;
 
     virtual void houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
@@ -17,11 +18,16 @@ class GUIWindow_Shop : public GUIWindow_House {
     virtual void updateDialogueOnEscape() override;
     virtual void houseScreenClick() override;
     virtual void playHouseGoodbyeSpeech() override;
+    [[nodiscard]] virtual int shelfItemAt(Pointi point) const override;
+    [[nodiscard]] virtual Pointi inventoryMousePoint() const override;
 
     /**
      * @offset 0x4B1447
      */
     void processStealingResult(int stealingResult, int fineToAdd);
+
+ protected:
+    virtual void hideSceneContent() override;
 
  private:
     void mainDialogue();
@@ -30,6 +36,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     void identifyDialogue();
     void repairDialogue();
     void shopWaresDialogue(bool isSpecial);
+    void showInventory();
 
     /**
      * @return                          The active character's item under the mouse in the shop's inventory screens.
@@ -51,6 +58,9 @@ class GUIWindow_Shop : public GUIWindow_House {
 
     virtual void generateShopItems(bool isSpecial) = 0;
     virtual std::vector<DialogueId> listShopLearnableSkills() = 0;
+
+    ShopShelves _shelves;
+    ShopInventoryView _inventory;
 };
 
 class GUIWindow_WeaponShop : public GUIWindow_Shop {

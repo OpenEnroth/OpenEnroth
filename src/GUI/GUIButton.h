@@ -48,7 +48,6 @@ class GUIButton {
 
 
 extern GUIButton *pBtn_ExitCancel;
-extern GUIButton *pBtn_YES;
 
 
 

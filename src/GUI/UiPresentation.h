@@ -22,7 +22,7 @@ void updateUiPresentation();
 void updateFullScreenUiPresentation();
 
 /**
- * Lays the active tree out again for the widgets changed since the frame on screen was drawn, in that frame's layout.
- * Input that comes between frames then reaches a window opened since.
+ * Lays the active tree out again in the layout of the frame on screen, for the widgets its windows changed while that
+ * frame was drawn. The hover text then reads what the frame shows.
  */
 void relayoutPresentedGui();

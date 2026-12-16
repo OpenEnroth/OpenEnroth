@@ -100,6 +100,22 @@ static constexpr IndexedArray<Mastery, HOUSE_FIRST_MAGIC_GUILD, HOUSE_LAST_MAGIC
     {HOUSE_DARK_GUILD_PIT,              MASTERY_GRANDMASTER}
 };
 
+GUIWindow_MagicGuild::GUIWindow_MagicGuild(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground) {
+    scene().addChild(&_shelves, {0, 0});
+    hideSceneContent();
+}
+
+GUIWindow_MagicGuild::~GUIWindow_MagicGuild() = default;
+
+void GUIWindow_MagicGuild::hideSceneContent() {
+    _shelves.setVisible(false);
+    _shelves.clear();
+}
+
+int GUIWindow_MagicGuild::shelfItemAt(Pointi point) const {
+    return _shelves.itemAt(point);
+}
+
 void GUIWindow_MagicGuild::mainDialogue() {
     if (!pParty->activeCharacter()._achievedAwardsBits[membershipAwardForGuild(houseId())]) {
         // you must be a member
@@ -114,7 +130,7 @@ void GUIWindow_MagicGuild::mainDialogue() {
     std::vector<std::string> optionsText;
 
     bool haveLearnableSkills = false;
-    DialogueOptionList &options = static_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get())->options();
+    DialogueOptionList &options = dialogue()->options();
     for (int i = 0; i < pDialogueWindow->pNumPresenceButton; ++i) {
         if (options.param(i) == std::to_underlying(DIALOGUE_GUILD_BUY_BOOKS)) {
             optionsText.push_back(localization->str(LSTR_BUY_SPELLS));
@@ -139,13 +155,13 @@ void GUIWindow_MagicGuild::mainDialogue() {
 }
 
 void GUIWindow_MagicGuild::buyBooksDialogue() {
-    showShopBackground();
+    _shelves.setVisible(true);
     int itemcount = 0;
     for (int i = 0; i < 6; ++i) { // Two rows of six books.
         for (int row = 0; row < 2; ++row) {
             int slot = i + 6 * row;
             if (pParty->spellBooksInGuilds[houseId()][slot].itemId != ITEM_NULL) {
-                showShelfItem(slot, {32 + 70 * i, row == 0 ? 90 : 250});
+                _shelves.showItem(slot, shop_ui_items_in_store[slot], {32 + 70 * i, row == 0 ? 90 : 250});
                 ++itemcount;
             }
         }
@@ -169,7 +185,7 @@ void GUIWindow_MagicGuild::buyBooksDialogue() {
     Item *item = &pParty->spellBooksInGuilds[houseId()][slot];
     MerchantPhrase phrase = pParty->activeCharacter().SelectPhrasesTransaction(item, HOUSE_TYPE_MAGIC_SHOP, houseId(), SHOP_SCREEN_BUY);
     std::string str = BuildDialogueString(pMerchantsBuyPhrases[phrase], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
-    showColumnMessage(str, colorTable.White, SIDE_TEXT_BOX_BODY_TEXT_OFFSET, SIDE_TEXT_BOX_BODY_TEXT_HEIGHT);
+    showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
 }
 
 void GUIWindow_MagicGuild::houseDialogueOptionSelected(DialogueId option) {

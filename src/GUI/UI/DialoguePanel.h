@@ -7,7 +7,7 @@
 
 /**
  * What an NPC says, on a strip of leather along the bottom of a 460 by 344 view panel, as tall as the text. Text
- * that doesn't fit in the small font is set in the big one. An empty text shows nothing.
+ * too tall in Arrus is set in the smaller Create font. An empty text shows nothing.
  */
 class DialoguePanel : public CanvasPanel {
  public:

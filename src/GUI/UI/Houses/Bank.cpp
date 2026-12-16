@@ -18,7 +18,7 @@
 void GUIWindow_Bank::mainDialogue() {
     std::vector<std::string> optionsText = {localization->str(LSTR_DEPOSIT), localization->str(LSTR_WITHDRAW)};
     showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
-    showOptions(optionsText, colorTable.PaleCanary, 146, true);
+    showOptions(optionsText, colorTable.PaleCanary, 146, DIALOGUE_OPTIONS_DENSE);
 }
 
 void GUIWindow_Bank::putGoldDialogue() {

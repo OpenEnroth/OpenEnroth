@@ -493,7 +493,7 @@ GAME_TEST(Issues, Issue1273) {
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
 }
 
-GAME_TEST(Issues, Issue1274) {
+GAME_TEST(Issues, Issue1274a) {
     // Right clicking in guild when not member brings up skill tooltips
     Pointi learning; // Where a member sees Learning, which Zoltan can learn.
     for (bool isMember : {true, false}) {
@@ -517,6 +517,33 @@ GAME_TEST(Issues, Issue1274) {
         EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
         EXPECT_EQ(textTape.flatten().contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); }), isMember);
     }
+}
+
+GAME_TEST(Issues, Issue1274b) {
+    // Right clicking in guild after switching to a character who isn't a member brings up skill tooltips.
+    auto houseTape = tapes.house();
+    auto activeTape = tapes.activeCharacterIndex();
+    auto textTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoMargaret.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+    pParty->pCharacters[1]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = false;
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    test.startTaping();
+    Pointi learning = game.guiButtonRect("HouseDialogue_Option2").center(); // Learning, which Zoltan can learn.
+    ASSERT_EQ(pParty->activeCharacterIndex(), 0);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    game.moveMouse(learning);
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
+    EXPECT_EQ(activeTape, tape(1));
+    EXPECT_FALSE(textTape.flatten().contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); }));
 }
 
 GAME_TEST(Issues, Issue1275) {

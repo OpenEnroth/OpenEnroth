@@ -25,7 +25,7 @@ using enum DialogueOptionSpacing;
  * Where the options of a house or an NPC dialogue go and how they look.
  */
 struct DialogueOptionStyle {
-    int gap = 6;                    // Units between an option's text and the next option's spacing.
+    int gap = 6;                    // Units between an option's text and the next option's spacing, when spread.
     int buttonMargin = 6;           // Units that an option's button reaches below its text.
     bool emptyOptionsTakeRoom = false; // Whether an option without text still takes a row, with a button.
     Color color;                    // Color of an option that isn't selected.
@@ -73,7 +73,8 @@ class DialogueOptionList : public CanvasPanel {
     void setParam(int index, int param);
 
     /**
-     * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room.
+     * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room,
+     * unless the style's `emptyOptionsTakeRoom` says so.
      *
      * @param texts                     Text of each option.
      * @param selected                  Index of the selected option, or -1 for none.

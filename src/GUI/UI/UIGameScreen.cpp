@@ -390,7 +390,7 @@ std::vector<Button *> GameScreenGui::buttons() {
 }
 
 void GameScreenGui::prepareLayout(Sizei size) {
-    _counters.setVisible(!_44100D_should_alter_right_panel()); // Houses and dialogues draw them over the column.
+    _counters.setVisible(!_44100D_should_alter_right_panel()); // Casting on an item draws them over the column.
     GameScreenOverlay *overlay = topOverlay();
     for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_info, &_lower})
         widget->setEnabled(!overlay);
@@ -614,7 +614,7 @@ void GameScreenGui::draw() {
         if (!pMovie_Track)
             GameUI_DrawTorchlightAndWizardEye(partAt(GAME_SCREEN_COLUMN_TOP)->rect().topLeft());
     } else if (_44100D_should_alter_right_panel()) {
-        render->DrawQuad2D(game_ui_right_panel_frame, _rightColumn.rect().topLeft()); // Houses and dialogues put their own panel over the column.
+        render->DrawQuad2D(game_ui_right_panel_frame, _rightColumn.rect().topLeft()); // Casting on an item puts its panel over the column.
     }
 }
 

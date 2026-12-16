@@ -788,11 +788,6 @@ void GameUI_DrawFoodAndGold(Pointi panelOrigin) {
     render->EndTextNew();
 }
 
-//----- (0041B3B6) --------------------------------------------------------
-void GameUI_DrawRightPanel() {
-    render->DrawQuad2D(game_ui_right_panel_frame, {pViewport.x + pViewport.w - 1, 0});
-}
-
 /**
  * Buff icons of the right panel redrawn at 1.5x for the current skin, see `BuffIconRedraw.h`.
  */
@@ -892,16 +887,6 @@ void GameUI_WritePointedObjectStatusString() {
         pY = legacyMouse.y;
         renDims = LEGACY_UI_SIZE;
     }
-
-    auto shouldMirror = [&](GUIWindow *pWindow) -> bool {
-        if (pWindow->eWindowType != WINDOW_DIALOGUE)
-            return true;
-        if (current_screen_type == SCREEN_NPC_DIALOGUE)
-            return true;
-        if (current_screen_type == SCREEN_HOUSE && currentHouseNpc != -1 && currentHouseNpc < (int)houseNpcs.size())
-            return houseNpcs[currentHouseNpc].type == HOUSE_NPC;
-        return false;
-    };
 
     if (current_screen_type == SCREEN_GAME) {
         if (pX <= pViewport.x + pViewport.w - 2 && pY <= pViewport.y + pViewport.h - 3) {
@@ -1037,8 +1022,7 @@ void GameUI_WritePointedObjectStatusString() {
                     switch (pButton->uButtonType) {
                         case BUTTON_TYPE_NORMAL:  // for dialogue window
                             if (pButton->Contains(pX, pY)) {
-                                if (shouldMirror(pWindow))
-                                    engine->_statusBar->setPermanent(pButton->label);
+                                engine->_statusBar->setPermanent(pButton->label);
                                 pMessageType1 = (UIMessageType)pButton->uData;
                                 if (pMessageType1)
                                     GameUI_handleHintMessage(pMessageType1, pButton->msg_param);

@@ -246,6 +246,34 @@ DialogueId getSkillLearnDualogueForItemClass(RandomItemType itemClass) {
     }
 }
 
+GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground) {
+    scene().addChild(&_shelves, {0, 0});
+    scene().addChild(&_inventory, {0, 0});
+    addWidgetButton(&_inventory.button());
+    hideSceneContent();
+}
+
+GUIWindow_Shop::~GUIWindow_Shop() = default;
+
+void GUIWindow_Shop::hideSceneContent() {
+    _shelves.setVisible(false);
+    _shelves.clear();
+    _inventory.setVisible(false);
+}
+
+int GUIWindow_Shop::shelfItemAt(Pointi point) const {
+    return _shelves.itemAt(point);
+}
+
+Pointi GUIWindow_Shop::inventoryMousePoint() const {
+    return _inventory.mousePoint();
+}
+
+void GUIWindow_Shop::showInventory() {
+    _inventory.setVisible(true);
+    _inventory.setInventory(&pParty->activeCharacter().inventory);
+}
+
 void GUIWindow_Shop::mainDialogue() {
     if (!checkIfPlayerCanInteract())
         return;
@@ -284,7 +312,7 @@ void GUIWindow_Shop::sellDialogue() {
         if (InventoryEntry entry = inventoryEntryUnderMouse()) {
             MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(entry.get(), buildingType(), houseId(), SHOP_SCREEN_SELL);
             std::string str = BuildDialogueString(pMerchantsSellPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, entry.get(), houseId(), SHOP_SCREEN_SELL);
-            showColumnMessage(str, colorTable.White, SIDE_TEXT_BOX_BODY_TEXT_OFFSET, SIDE_TEXT_BOX_BODY_TEXT_HEIGHT);
+            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
         }
     }
 }
@@ -305,7 +333,7 @@ void GUIWindow_Shop::identifyDialogue() {
             } else {
                 str = BuildDialogueString("%24", pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_IDENTIFY);
             }
-            showColumnMessage(str, colorTable.White, SIDE_TEXT_BOX_BODY_TEXT_OFFSET, SIDE_TEXT_BOX_BODY_TEXT_HEIGHT);
+            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
         }
     }
 }
@@ -321,7 +349,7 @@ void GUIWindow_Shop::repairDialogue() {
             Item *item = entry.get();
             MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_REPAIR);
             std::string str = BuildDialogueString(pMerchantsRepairPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_REPAIR);
-            showColumnMessage(str, colorTable.White, SIDE_TEXT_BOX_BODY_TEXT_OFFSET, SIDE_TEXT_BOX_BODY_TEXT_HEIGHT);
+            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
         }
     }
 }
@@ -331,11 +359,11 @@ Item *GUIWindow_Shop::shopItem(int slot, bool isSpecial) const {
 }
 
 void GUIWindow_Shop::shopWaresDialogue(bool isSpecial) {
-    showShopBackground();
+    _shelves.setVisible(true);
     int itemCount = 0;
     for (int i = 0; i < itemAmountInShop[buildingType()]; ++i) {
         if (shopItem(i, isSpecial)->itemId != ITEM_NULL) {
-            showShelfItem(i, shelfPosition(i));
+            _shelves.showItem(i, shop_ui_items_in_store[i], shelfPosition(i));
             ++itemCount;
         }
     }
@@ -367,7 +395,7 @@ void GUIWindow_Shop::shopWaresDialogue(bool isSpecial) {
     } else {
         str = BuildDialogueString(localization->str(LSTR_STEAL_24), pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
     }
-    showColumnMessage(str, colorTable.White, SIDE_TEXT_BOX_BODY_TEXT_OFFSET, SIDE_TEXT_BOX_BODY_TEXT_HEIGHT);
+    showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
 }
 
 Pointi GUIWindow_WeaponShop::shelfPosition(int slot) const {
@@ -641,11 +669,8 @@ void GUIWindow_AlchemyShop::playHouseGoodbyeSpeech() {
 }
 
 void GUIWindow_Shop::houseScreenClick() {
-    // TODO(pskelton): extract common code around shop item picking
-    if (current_screen_type == SCREEN_SHOP_INVENTORY) {
-        pParty->activeCharacter().OnInventoryLeftClick(inventoryMousePoint());
-        return;
-    }
+    if (current_screen_type == SCREEN_SHOP_INVENTORY)
+        return; // The character screen over the shop takes the clicks.
 
     if (!checkIfPlayerCanInteract()) {
         pAudioPlayer->playUISound(SOUND_error);

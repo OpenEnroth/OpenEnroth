@@ -1395,20 +1395,16 @@ GAME_TEST(Issues, Issue2463b) {
 GAME_TEST(Issues, Issue2464a) {
     // Hovering an option in an NPC dialogue should show its text in the status bar.
     auto statusTape = tapes.statusBar();
-
-    engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    Actor *npc = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_DWARF_MALE_A_A, SPAWN_FRIENDLY | SPAWN_STATIONARY);
-    npc->npcId = 19; // Margaret the Docent.
-    game.pointMouseAtActor(npc->id);
-    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.teleportTo(MAP_ARENA, Vec3f(3840, 2810, 193), 270); // In front of the Arena Master's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     ASSERT_EQ(current_screen_type, SCREEN_NPC_DIALOGUE);
 
     test.startTaping();
-    game.hoverGuiButton("NpcDialogue_Exit");
+    game.hoverGuiButton("NpcDialogue_Option0");
     game.tick();
-    EXPECT_CONTAINS(statusTape, "Exit");
+    EXPECT_EQ(statusTape, tape("Enter Arena Combat"));
 }
 
 GAME_TEST(Issues, Issue2464b) {
@@ -1427,6 +1423,23 @@ GAME_TEST(Issues, Issue2464b) {
     game.hoverGuiButton("HouseDialogue_Option0");
     game.tick();
     EXPECT_MISSES(statusTape, "Standard");
+}
+
+GAME_TEST(Issues, Issue2464c) {
+    // Hovering an option in a conversation with a house's resident should show its text in the status bar.
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 270); // In front of Spark Burnkindle's house.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // Spark Burnkindle.
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_HOUSE);
+
+    test.startTaping();
+    game.hoverGuiButton("HouseNpcDialogue_Option0");
+    game.tick();
+    EXPECT_EQ(statusTape, tape("Quest"));
 }
 
 GAME_TEST(Issues, Issue2479) {

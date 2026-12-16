@@ -286,7 +286,8 @@ void prepareArenaFight(ArenaLevel level) {
     }
     render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
     render->BeginScene2D();
-    static_cast<GUIWindow_Dialogue *>(pDialogueWindow.get())->paintSpokenText(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
+    if (current_screen_type == SCREEN_NPC_DIALOGUE) // In MM7 the arena master's door opens a street conversation.
+        static_cast<GUIWindow_Dialogue *>(pDialogueWindow.get())->paintSpokenText(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
     render->Present();
 
     teleportPartyToArena();

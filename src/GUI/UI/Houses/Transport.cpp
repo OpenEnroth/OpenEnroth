@@ -132,10 +132,9 @@ void GUIWindow_Transport::mainDialogue() {
 
     if (hasActiveRoute) {
         showColumnLine(146, travelCost, colorTable.White);
-        showOptions(optionsText, colorTable.PaleCanary, startingOffset, true);
+        showOptions(optionsText, colorTable.PaleCanary, startingOffset, DIALOGUE_OPTIONS_DENSE);
     } else {
-        showColumnMessage(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), colorTable.White, SIDE_TEXT_BOX_BODY_TEXT_OFFSET,
-                          SIDE_TEXT_BOX_BODY_TEXT_HEIGHT);
+        showColumnMessage(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), colorTable.White, COLUMN_MESSAGE_REPLY);
     }
 }
 

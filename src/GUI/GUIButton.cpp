@@ -10,7 +10,6 @@
 
 
 GUIButton *pBtn_ExitCancel;
-GUIButton *pBtn_YES;
 
 
 GUIButton *pCharacterScreen_ExitBtn;

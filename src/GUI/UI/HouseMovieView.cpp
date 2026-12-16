@@ -15,5 +15,5 @@ HouseMovieView::~HouseMovieView() = default;
 
 void HouseMovieView::paint() {
     if (GraphicsImage *frame = pMediaPlayer->houseMovieFrame())
-        render->DrawImage(frame, rect());
+        render->DrawPainting(frame, render->uiTransform().toPixels(rect()));
 }

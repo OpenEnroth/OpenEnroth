@@ -180,8 +180,8 @@ class GameScreenGui : public Gui {
     void draw();
 
     /**
-     * Draws the food and gold counters over the right panel art that houses and dialogues draw over the right column,
-     * in the vanilla layout they draw in. Vanilla draws them after the windows there, lower than on the game screen.
+     * Draws the food and gold counters over the right panel art that casting on an item draws over the right column,
+     * in the vanilla layout it draws in. Vanilla draws them after the windows there, lower than on the game screen.
      */
     void drawFoodAndGold();
 

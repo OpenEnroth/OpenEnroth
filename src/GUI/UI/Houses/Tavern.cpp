@@ -77,7 +77,7 @@ void GUIWindow_Tavern::arcomageResultDialogue() {
     } else {
         pText = localization->str(LSTR_A_TIE);
     }
-    showColumnMessage(pText, colorTable.PaleCanary, SIDE_TEXT_BOX_BODY_TEXT_OFFSET, SIDE_TEXT_BOX_BODY_TEXT_HEIGHT);
+    showColumnMessage(pText, colorTable.PaleCanary, COLUMN_MESSAGE_REPLY);
 }
 
 void GUIWindow_Tavern::restDialogue() {

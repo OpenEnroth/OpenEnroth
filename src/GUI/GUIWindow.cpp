@@ -227,7 +227,7 @@ void GUIWindow::postControlMessage(int index) {
 
 bool GUIWindow::controlContains(int index, Pointi point) {
     if (!_widgetButtons.empty())
-        return index < _widgetButtons.size() && _widgetButtons[index]->hitRect().contains(point);
+        return index < _widgetButtons.size() && _widgetButtons[index]->isVisible() && _widgetButtons[index]->hitRect().contains(point);
     GUIButton *button = GetControl(index);
     return button && button->Contains(point.x, point.y);
 }

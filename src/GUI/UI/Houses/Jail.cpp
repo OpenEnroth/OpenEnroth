@@ -6,7 +6,7 @@
 #include "Engine/Localization.h"
 
 void GUIWindow_Jail::houseSpecificDialogue() {
-    showColumnMessage(localization->str(LSTR_FOR_YOUR_NUMEROUS_CRIMES_AND_EVIL_DEEDS), colorTable.PaleCanary, 18, 310);
+    showColumnMessage(localization->str(LSTR_FOR_YOUR_NUMEROUS_CRIMES_AND_EVIL_DEEDS), colorTable.PaleCanary, COLUMN_MESSAGE_WHOLE_COLUMN);
 }
 
 void GUIWindow_Jail::houseDialogueOptionSelected(DialogueId option) {

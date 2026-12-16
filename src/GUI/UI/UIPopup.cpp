@@ -1401,8 +1401,8 @@ void showSpellbookInfo(ItemId spellbook) {
 
 //----- new function
 void ShowPopupShopSkills() {
-    auto *dialogue = dynamic_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get());
-    if (!dialogue || pDialogueWindow->pNumPresenceButton == 0)
+    GUIWindow_HouseDialogue *dialogue = window_SpeakInHouse->dialogue();
+    if (!dialogue || dialogue->pNumPresenceButton == 0)
         return;
 
     for (Button *button : dialogue->options().buttons()) {
@@ -1708,10 +1708,8 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             break;
         }
         case SCREEN_HOUSE: {
-            if ((signed int)pY < 345 && (signed int)pX < 469)
-                ShowPopupShopItem();
-            if ((signed int)pX >= 469)
-                ShowPopupShopSkills();
+            ShowPopupShopItem();
+            ShowPopupShopSkills();
             break;
         }
         case SCREEN_PARTY_CREATION: {

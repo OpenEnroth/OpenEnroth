@@ -31,7 +31,7 @@ void GUIWindow_TownHall::mainDialogue() {
     if (pParty->uFine > 0)
         optionsText.push_back(localization->str(LSTR_PAY_FINE));
 
-    showOptions(optionsText, colorTable.PaleCanary, 170, true);
+    showOptions(optionsText, colorTable.PaleCanary, 170, DIALOGUE_OPTIONS_DENSE);
 }
 
 void GUIWindow_TownHall::bountyHuntDialogue() {

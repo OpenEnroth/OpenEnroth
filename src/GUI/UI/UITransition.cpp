@@ -62,14 +62,14 @@ GUIWindow_Transition::GUIWindow_Transition(WindowType windowType, ScreenType scr
     current_screen_type = screenType;
 }
 
-void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, bool framed, const std::string &okHint,
+void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint,
                                          const std::string &cancelHint, UIMessageType confirmMsg, UIMessageType cancelMsg) {
     this->sHint = okHint;
 
     _background.setImage(dialogueBackground(pParty->alignment));
     columnWindow().addChild(&_background, {9, 0});
 
-    _icon.setPortrait(std::move(icon), framed);
+    _icon.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
     _icon.button().setMessage(confirmMsg, 1);
     _icon.button().setAction(INPUT_ACTION_INTERACT);
     _icon.button().setHint(okHint);
@@ -83,7 +83,7 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, bo
     _title.setFixedWidth(126);
     _text.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
     _text.setFixedHeight(212);
-    columnTop().addChild(&_title, {25, 0});
+    columnTop().addChild(&_title, {25, 4});
     columnTop().addChild(&_text, {16, 101});
 
     _no.setId("Transition_No");
@@ -102,25 +102,25 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, bo
     columnBottom().addChild(&_no, {88, 93});
 
     // A house movie plays in the middle of the 3D view, a transition without one is over the world.
-    _view.setMessage(confirmMsg, 1);
-    _view.setHint(okHint);
-    _view.setSize({460, 344});
+    _viewButton.setId("Transition_View");
+    _viewButton.setMessage(confirmMsg, 1);
+    _viewButton.setHint(okHint);
+    _viewButton.setSize({460, 344});
     CanvasPanel &view = pMovie_Track ? this->view() : viewBottom();
     view.setSize({460, 344});
     if (pMovie_Track)
         view.addChild(&_movie, {0, 0});
-    view.addChild(&_view, {0, 0});
+    view.addChild(&_viewButton, {0, 0});
 
-    for (Button *button : {&_no, &_yes, &_icon.button(), &_view})
+    for (Button *button : {&_no, &_yes, &_icon.button(), &_viewButton})
         addWidgetButton(button);
 }
 
-void GUIWindow_Transition::setTexts(std::string_view title, int titleY, std::string_view text) {
+void GUIWindow_Transition::setTexts(std::string_view title, std::string_view text) {
     _title.setText(std::string(title));
     _title.setVisible(!title.empty());
     _text.setText(std::string(text));
     _text.setVisible(!text.empty());
-    columnTop().moveChild(&_title, {25, titleY});
 }
 
 GUIWindow_Transition::~GUIWindow_Transition() {
@@ -139,14 +139,14 @@ GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREE
         hint = localization->str(LSTR_EXIT_DIALOGUE);
     }
 
-    createButtons(assets->getIcon("outside"), false, hint, std::string(localization->str(LSTR_STAY_IN_THIS_AREA)), UIMSG_OnTravelByFoot,
+    createButtons(assets->getIcon("outside"), TRANSITION_ICON_UNFRAMED, hint, std::string(localization->str(LSTR_STAY_IN_THIS_AREA)), UIMSG_OnTravelByFoot,
                   UIMSG_CancelTravelByFoot);
 }
 
 void GUIWindow_Travel::Update() {
     MapId destinationMap = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y).map();
     if (destinationMap == MAP_INVALID) {
-        setTexts({}, 4, {});
+        setTexts({}, {});
     } else {
         std::string str;
         if (getTravelTime() == 1) {
@@ -156,7 +156,7 @@ void GUIWindow_Travel::Update() {
         }
         str += "\n \n";
         str += localization->format(LSTR_DO_YOU_WISH_TO_LEAVE_S_1, pMapTable->pInfos[engine->_currentLoadedMapId].name);
-        setTexts(pMapTable->pInfos[destinationMap].name, 4, str);
+        setTexts(pMapTable->pInfos[destinationMap].name, str);
     }
     GameScreenOverlay::Update();
 }
@@ -201,7 +201,7 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
             pParty->activeCharacter().playReaction(SPEECH_LEAVE_DUNGEON);
     }
 
-    createButtons(assets->getIcon(pHouse_ExitPictures[exit_pic_id]), true, hint, std::string(localization->str(LSTR_CANCEL)),
+    createButtons(assets->getIcon(pHouse_ExitPictures[exit_pic_id]), TRANSITION_ICON_FRAMED, hint, std::string(localization->str(LSTR_CANCEL)),
                   UIMSG_OnIndoorEntryExit, UIMSG_CancelIndoorEntryExit);
 }
 
@@ -218,6 +218,6 @@ void GUIWindow_IndoorEntryExit::Update() {
     } else {
         MM_ERROR("Troubles in da house");
     }
-    setTexts(pMapTable->pInfos[map_id].name, 5, text);
+    setTexts(pMapTable->pInfos[map_id].name, text);
     GameScreenOverlay::Update();
 }

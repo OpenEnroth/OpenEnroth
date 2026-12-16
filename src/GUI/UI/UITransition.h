@@ -18,6 +18,15 @@
 #include "GUI/Widgets/Picture.h"
 
 /**
+ * Whether the picture of a place is in a portrait frame.
+ */
+enum class TransitionIconFrame {
+    TRANSITION_ICON_FRAMED,
+    TRANSITION_ICON_UNFRAMED,
+};
+using enum TransitionIconFrame;
+
+/**
  * Question whether to leave for another place: the place's picture and the question in the right column, Yes and No
  * over the four buttons, and the place's movie or the world in the 3D view, where a click says yes too.
  */
@@ -28,22 +37,23 @@ class GUIWindow_Transition : public GameScreenOverlay {
 
  protected:
     /**
+     * Builds the window's widgets.
+     *
      * @param icon                      Picture of the place.
-     * @param framed                    Whether the picture is in a portrait frame.
+     * @param frame                     Whether the picture is in a portrait frame.
      * @param okHint                    Status bar text over the controls that say yes.
      * @param cancelHint                Status bar text over No.
      * @param confirmMsg                Message of the controls that say yes.
      * @param cancelMsg                 Message of No.
      */
-    void createButtons(std::shared_ptr<GraphicsImage> icon, bool framed, const std::string &okHint, const std::string &cancelHint,
+    void createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint, const std::string &cancelHint,
                        UIMessageType confirmMsg, UIMessageType cancelMsg);
 
     /**
      * @param title                     Name of the place at the top of the column.
-     * @param titleY                    Where the name starts.
      * @param text                      The question, centered in the column's text box.
      */
-    void setTexts(std::string_view title, int titleY, std::string_view text);
+    void setTexts(std::string_view title, std::string_view text);
 
  private:
     Picture _background;
@@ -52,7 +62,7 @@ class GUIWindow_Transition : public GameScreenOverlay {
     Label _text;
     Button _yes;
     Button _no;
-    Button _view; // The 3D view, which says yes too.
+    Button _viewButton; // The 3D view, which says yes too.
     HouseMovieView _movie;
 };
 

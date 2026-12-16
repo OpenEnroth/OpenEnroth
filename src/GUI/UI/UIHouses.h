@@ -14,7 +14,6 @@
 #include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/DialoguePanel.h"
 #include "GUI/UI/HouseMovieView.h"
-#include "GUI/UI/InventoryGrid.h"
 #include "GUI/UI/NpcPortrait.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
@@ -27,12 +26,17 @@
 
 // Right hand side dialogue writing constants
 constexpr int SIDE_TEXT_BOX_WIDTH = 144;
-constexpr int SIDE_TEXT_BOX_POS_X = 484;
-constexpr int SIDE_TEXT_BOX_POS_Z = 334;
 constexpr int SIDE_TEXT_BOX_POS_Y = 113;
-constexpr int SIDE_TEXT_BOX_BODY_TEXT_HEIGHT = 174;
-constexpr int SIDE_TEXT_BOX_BODY_TEXT_OFFSET = 138;
-constexpr int SIDE_TEXT_BOX_MAX_SPACING = 32;
+
+/**
+ * Box in the right column of a house that a message is centered in, where vanilla centers it.
+ */
+enum class ColumnMessageBox {
+    COLUMN_MESSAGE_NOTICE,          // Notices like "Please try back in", and the question of a dungeon entrance.
+    COLUMN_MESSAGE_REPLY,           // Under the speaker's name, for what the speaker says about an item or a service.
+    COLUMN_MESSAGE_WHOLE_COLUMN,    // The whole column, in a house that shows nobody.
+};
+using enum ColumnMessageBox;
 
 void BackToHouseMenu();
 
@@ -108,8 +112,9 @@ struct HouseNpcDesc {
 };
 
 /**
- * Topics of a conversation in a house and the button that ends it, over the house's window. It keeps the keyboard's
- * place in the topics. The house's window gives the topics their texts every frame.
+ * Topics of a conversation in a house, over the house's window. It keeps the keyboard's place in the topics. The
+ * house's window gives the topics their texts in its `Update()`, which comes first because the house is under its
+ * conversation. The house's exit ends the conversation.
  */
 class GUIWindow_HouseDialogue : public GameScreenOverlay {
  public:
@@ -130,7 +135,6 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
     }
 
  private:
-    Button _exit;
     DialogueOptionList _options;
 };
 
@@ -153,8 +157,8 @@ class GUIWindow_HouseTransition : public GameScreenOverlay {
 };
 
 /**
- * Inside a house: the house's movie in the 3D view, or the world when it has none, with what the speaker says at the
- * bottom. The right column has the house's name, the people to talk to, and once one is picked, the conversation.
+ * Inside a house: the house's movie in the middle of the 3D view, with what the speaker says at its bottom. The right
+ * column has the house's name, the people to talk to, and once one is picked, the conversation.
  */
 class GUIWindow_House : public GameScreenOverlay {
  public:
@@ -179,6 +183,28 @@ class GUIWindow_House : public GameScreenOverlay {
         _currentDialogue = dialogue;
     }
 
+    /**
+     * @return                          The conversation window with topics that the house opened, or null when none
+     *                                  is open.
+     */
+    [[nodiscard]] GUIWindow_HouseDialogue *dialogue() const {
+        return _dialogue;
+    }
+
+    /**
+     * Opens a conversation window without topics in `pDialogueWindow`, or empties the one that is open.
+     *
+     * @return                          The conversation window.
+     */
+    GUIWindow_HouseDialogue &openDialogue();
+
+    /**
+     * Lets the house know that its conversation window is going away.
+     *
+     * @param dialogue                  The window being destroyed.
+     */
+    void forgetDialogue(GUIWindow_HouseDialogue *dialogue);
+
     void houseDialogManager();
     void houseNPCDialogue();
     void initializeProprietorDialogue();
@@ -195,24 +221,22 @@ class GUIWindow_House : public GameScreenOverlay {
      * @param selectColor               Color of the topic that keyboard navigation or the mouse is on.
      * @param topOptionShift            Units the topics start further down. With dense spacing, the y where the
      *                                  first topic starts.
-     * @param denseSpacing              Whether the topics follow one another from the top instead of spreading
-     *                                  over the text box.
+     * @param spacing                   How the topics are stacked.
      */
-    void showOptions(const std::vector<std::string> &optionsText, Color selectColor, int topOptionShift = 0, bool denseSpacing = false);
+    void showOptions(const std::vector<std::string> &optionsText, Color selectColor, int topOptionShift = 0,
+                     DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
 
     /**
      * @param point                     Point in units.
-     * @return                          Slot of the item on the shop's shelves at the point, or -1 when none is there.
+     * @return                          Slot of the item on the house's shelves at the point, or -1 when none is there.
      */
-    [[nodiscard]] int shelfItemAt(Pointi point) const;
+    [[nodiscard]] virtual int shelfItemAt(Pointi point) const;
 
     /**
      * @return                          Mouse position relative to the first cell of the active character's inventory
-     *                                  that a shop shows, in units.
+     *                                  that the house shows, in units, or -1 when it shows none.
      */
-    [[nodiscard]] Pointi inventoryMousePoint() const {
-        return _inventory.mousePoint();
-    }
+    [[nodiscard]] virtual Pointi inventoryMousePoint() const;
 
     virtual void houseDialogueOptionSelected(DialogueId option);
     virtual void houseSpecificDialogue();
@@ -237,41 +261,35 @@ class GUIWindow_House : public GameScreenOverlay {
     void showColumnInput();
 
     /**
-     * Shows a text centered in a box of the right column's text box for the frame being drawn.
+     * Shows a text centered in a box of the right column for the frame being drawn.
      *
      * @param text                      The text.
      * @param color                     Color of the text.
-     * @param top                       Top of the box in the column.
-     * @param height                    Height of the box.
-     * @param font                      Font of the text, the small one when null.
+     * @param box                       Box the text is centered in.
+     * @param font                      Font of the text, Arrus when null.
      */
-    void showColumnMessage(std::string_view text, Color color, int top = 101, int height = 212, GUIFont *font = nullptr);
+    void showColumnMessage(std::string_view text, Color color, ColumnMessageBox box = COLUMN_MESSAGE_NOTICE, GUIFont *font = nullptr);
 
     /**
-     * Shows what the speaker says at the bottom of the 3D view for the frame being drawn. An empty text shows nothing.
+     * Shows what the speaker says at the bottom of the 3D view for the frame being drawn. An empty text leaves the
+     * panel as it is.
      *
      * @param text                      What the speaker says.
      */
     void showSpokenText(std::string_view text);
 
     /**
-     * Shows the shop's shelves in the 3D view for the frame being drawn.
+     * @return                          Panel in the 3D view, 460 by 344 units, under what the speaker says, for what
+     *                                  a house shows there.
      */
-    void showShopBackground();
+    [[nodiscard]] CanvasPanel &scene() {
+        return _scene;
+    }
 
     /**
-     * Shows an item on the shelves for the frame being drawn.
-     *
-     * @param slot                      Slot of the item in the shop, whose picture is `shop_ui_items_in_store[slot]`.
-     * @param position                  Top left corner of the picture where vanilla draws it on the 640x480 screen.
+     * Hides what the house shows in `scene()`, before the frame's dialogue shows what it needs.
      */
-    void showShelfItem(int slot, Pointi position);
-
-    /**
-     * Shows the active character's inventory in the 3D view for the frame being drawn. A click on it posts
-     * `UIMSG_HouseScreenClick`.
-     */
-    void showInventory();
+    virtual void hideSceneContent() {}
 
     void learnSkillsDialogue(Color selectColor);
 
@@ -289,7 +307,7 @@ class GUIWindow_House : public GameScreenOverlay {
     void showNpcHouseDialogueOptions(NPCData *npcData);
 
  private:
-    CanvasPanel *_view = nullptr;
+    GUIWindow_HouseDialogue *_dialogue = nullptr; // Owned by `pDialogueWindow`, forgets itself when destroyed.
     Picture _background;
     Label _title;
     std::array<NpcPortrait, 6> _portraits;
@@ -304,12 +322,7 @@ class GUIWindow_House : public GameScreenOverlay {
     Button _exit;
     Button _viewButton; // The 3D view, which a conversation can take clicks on.
     HouseMovieView _movie;
-    Picture _shopShelves;
-    std::array<Picture, 12> _shelfItems;
-    Picture _leather;
-    Picture _inventoryArt;
-    Picture _inventoryStrip;
-    InventoryGrid _inventory;
+    CanvasPanel _scene;
     DialoguePanel _panel;
 };
 

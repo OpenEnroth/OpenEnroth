@@ -119,13 +119,6 @@ class GUIWindow {
     // TODO(pskelton): string_view or ref?
     static void DrawMessageBox(Recti& frameRect, std::string hint);
 
-    /**
-     * Draws the dialogue panel with background, e.g. for showing Arcomage rules in a tavern. Automatically switches
-     * to smaller font if text is too tall.
-     *
-     * @param text                  Text to display in the panel. If empty, nothing is drawn.
-     */
-
     GUIButton *GetControl(unsigned int uID);
 
     /**
@@ -296,7 +289,6 @@ void MainMenuUI_LoadFontsAndSomeStuff();
 void UI_Create();
 
 // game ui
-void GameUI_DrawRightPanel();
 
 /**
  * Draws the flashing tomes of the bookshelf, and the tome of the open book.

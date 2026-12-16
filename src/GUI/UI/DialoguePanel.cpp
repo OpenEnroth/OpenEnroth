@@ -12,7 +12,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIHouses.h"
 
-static constexpr int TEXT_INDENT = 12; // Vanilla wraps the text in the 3D view, this far in from the view's left edge.
+static constexpr int TEXT_INDENT = 12; // Vanilla wraps the text in the 3D view, this far from the screen's left.
 
 DialoguePanel::DialoguePanel() {
     setMouseTransparent(true);
@@ -20,7 +20,7 @@ DialoguePanel::DialoguePanel() {
     _text.setWordWrap(true);
     _text.setFixedWidth(LEGACY_VIEWPORT.w - TEXT_INDENT);
     _text.setColor(colorTable.White);
-    addChild(&_text, {TEXT_INDENT - 8, 0});
+    addChild(&_text, {TEXT_INDENT - LEGACY_VIEWPORT.x, 0});
     _text.setVisible(false);
 }
 
@@ -43,7 +43,7 @@ void DialoguePanel::setText(std::string text) {
     _text.setFont(font);
     _text.setText(std::move(text));
     _text.setVisible(true);
-    moveChild(&_text, {TEXT_INDENT - 8, 346 - height});
+    moveChild(&_text, {TEXT_INDENT - LEGACY_VIEWPORT.x, 346 - height});
 }
 
 void DialoguePanel::paintBackground() {
