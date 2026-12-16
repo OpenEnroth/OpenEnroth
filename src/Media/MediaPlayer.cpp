@@ -65,11 +65,6 @@ class AVStreamWrapper {
         close();
     }
 
-    virtual void reset() {
-        if (dec_ctx != nullptr)
-            avcodec_flush_buffers(dec_ctx);
-    }
-
     virtual void close() {
         type = AVMEDIA_TYPE_UNKNOWN;
         stream_idx = -1;
@@ -334,7 +329,6 @@ class Movie : public IMovie {
         audio_data_in_device = nullptr;
         format_ctx = nullptr;
 
-        looping = false;
         playing = false;
     }
 
@@ -421,23 +415,8 @@ class Movie : public IMovie {
             return Blob::share(video.last_frame);
         last_resampled_frame_num++;
         if (last_resampled_frame_num == video.stream->duration) {
-            if (looping) {
-                video.reset();
-                audio.reset();
-                int err = av_seek_frame(format_ctx, -1, 0,
-                                        AVSEEK_FLAG_BACKWARD | AVSEEK_FLAG_ANY);
-                if (err < 0) {
-                    Close();
-                    playing = false;
-                    return Blob();
-                }
-                last_resampled_frame_num = 0;
-                playback_time = 0;
-                desired_frame_number = 0;
-            } else {
-                playing = false;
-                return Blob();
-            }
+            playing = false;
+            return Blob();
         }
 
         AVPacket *avpacket = av_packet_alloc();
@@ -579,11 +558,9 @@ class Movie : public IMovie {
 
     virtual unsigned int GetHeight() const override { return height; }
 
-    virtual bool Play(bool loop = false) override {
+    virtual void Play() override {
         start_time = std::chrono::system_clock::now();
-        looping = loop;
         playing = true;
-        return false;
     }
 
     virtual bool Stop() override {
@@ -712,7 +689,6 @@ class Movie : public IMovie {
 
     // TODO(captainurist): movie timing should go through platform->tickCount().
     std::chrono::time_point<std::chrono::system_clock> start_time;
-    bool looping;
     bool playing;
 
     FFmpegBlobIoContext _ioContext;
@@ -734,7 +710,7 @@ void MPlayer::Initialize() {
     magic_list.open(dfs->read("anims/magic7.vid"));
 }
 
-void MPlayer::OpenHouseMovie(std::string_view pMovieName, bool bLoop) {
+void MPlayer::OpenHouseMovie(std::string_view pMovieName) {
     if (IsMoviePlaying())
         return;
 
@@ -760,7 +736,7 @@ void MPlayer::HouseMovieLoop() {
         return;
 
     if (!pMovie_Track->IsPlaying())
-        pMovie_Track->Play(false);
+        pMovie_Track->Play();
 
     render->BeginScene2D();
 

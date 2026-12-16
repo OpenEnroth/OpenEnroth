@@ -316,7 +316,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
 
                 if (current_screen_type == SCREEN_HOUSE)
-                    pMediaPlayer->OpenHouseMovie(pAnimatedRooms[uCurrentHouse_Animation].video_name, 1);
+                    pMediaPlayer->OpenHouseMovie(pAnimatedRooms[uCurrentHouse_Animation].video_name);
             }
             break;
         }

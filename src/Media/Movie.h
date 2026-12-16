@@ -13,7 +13,7 @@ class IMovie {
     virtual unsigned int GetWidth() const = 0;
     virtual unsigned int GetHeight() const = 0;
 
-    virtual bool Play(bool loop = false) = 0;
+    virtual void Play() = 0;
     virtual bool Stop() = 0;
     virtual bool IsPlaying() const = 0;
     virtual Blob GetFrame() = 0;

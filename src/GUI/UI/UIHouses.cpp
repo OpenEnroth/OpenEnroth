@@ -359,7 +359,7 @@ bool enterHouse(HouseId uHouseID) {
 
     if (houseNpcs.size() == 1)
         currentHouseNpc = 0;
-    pMediaPlayer->OpenHouseMovie(pAnimatedRooms[uCurrentHouse_Animation].video_name, 1u);
+    pMediaPlayer->OpenHouseMovie(pAnimatedRooms[uCurrentHouse_Animation].video_name);
     if (isMagicGuild(uHouseID)) {
         // TODO(pskelton): check this behaviour
         if (!pParty->hasActiveCharacter()) // avoid nzi
