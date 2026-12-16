@@ -51,6 +51,16 @@ UiTransform legacyUiTransform(Sizei window) {
     return result;
 }
 
+UiTransform integerUiTransform(Sizei window) {
+    UiTransform result = legacyUiTransform(window);
+    if (result.scale < 1.0f || result.scale == std::floor(result.scale))
+        return result;
+    result.scale = std::floor(result.scale);
+    result.origin.x = static_cast<int>(std::floor((window.w - LEGACY_UI_SIZE.w * result.scale) / 2));
+    result.origin.y = static_cast<int>(std::floor((window.h - LEGACY_UI_SIZE.h * result.scale) / 2));
+    return result;
+}
+
 UiTransform fullUiTransform(Sizei window) {
     UiTransform result;
     result.scale = uiScaleForWindow(window);

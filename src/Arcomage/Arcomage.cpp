@@ -1284,6 +1284,9 @@ char PlayerTurn(int player_num) {
 }
 
 void DrawGameUI(int animation_stage) {
+    // The board is drawn at a whole scale in the middle of the window, on black.
+    render->setUiTransform(integerUiTransform(render->GetPresentDimensions()));
+    render->ClearTarget();
     render->BeginScene2D();
     // draw background
     render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});

@@ -68,3 +68,10 @@ struct UiTransform {
  *                                      `uiScaleForWindow()` picks.
  */
 [[nodiscard]] UiTransform fullUiTransform(Sizei window);
+
+/**
+ * @param window                        Window size in pixels.
+ * @return                              Transform like `legacyUiTransform()` for a screen whose art is only scaled by
+ *                                      whole steps, so a 1.5x step gives way to 1x.
+ */
+[[nodiscard]] UiTransform integerUiTransform(Sizei window);
