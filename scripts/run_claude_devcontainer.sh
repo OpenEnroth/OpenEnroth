@@ -21,10 +21,10 @@ devcontainer up --workspace-folder "$REPO_DIR" >/dev/null
 # leaves a non-executable stub in its place.
 if ! devcontainer exec --workspace-folder "$REPO_DIR" bash -lc 'claude --version' &>/dev/null; then
     echo "Claude Code in the container is broken, reinstalling..."
-    # We need to remove the old tree first because npm renames it aside before writing the new one, and that
-    # rename fails with ENOTEMPTY on a half-installed package.
+    # npm moves the old tree aside to .claude-code-<hash of its path> before installing, and an interrupted install
+    # leaves it there. Every later install then fails with ENOTEMPTY moving the tree to the same name.
     devcontainer exec --workspace-folder "$REPO_DIR" bash -lc \
-      'rm -rf "$(npm root -g)/@anthropic-ai/claude-code" && npm install -g @anthropic-ai/claude-code@latest' || true
+      'R="$(npm root -g)/@anthropic-ai" && rm -rf "$R/claude-code" "$R"/.claude-code-* && npm install -g @anthropic-ai/claude-code@latest' || true
 
     if ! devcontainer exec --workspace-folder "$REPO_DIR" bash -lc 'claude --version' &>/dev/null; then
         echo "Error: could not repair Claude Code in the container."
