@@ -133,9 +133,11 @@ RUN DOXYGEN_TAG=$(echo "$DOXYGEN_VERSION" | tr . _) && \
   cmake --install /tmp/doxygen-build && \
   rm -rf /tmp/doxygen.tar.gz "/tmp/doxygen-${DOXYGEN_VERSION}" /tmp/doxygen-build
 
-# Install lua-language-server, which the check_style target picks up from PATH. Without it the lua half of the target
-# silently checks nothing, so style breakages that CI rejects don't reproduce locally. Unpacked outside /workspace on
-# purpose, inside it the server lints its own lua sources.
+# Install lua-language-server, which the check_style target picks up from PATH. Unpacked outside /workspace on purpose,
+# inside it the server lints its own lua sources.
+#
+# $USERNAME owns the install because the server writes its definitions of the Lua builtins into a subfolder when it
+# starts. Without them string, integer and the other builtin types are all undefined.
 RUN ARCH=$(dpkg --print-architecture) && \
   case "$ARCH" in \
     amd64) LLS_ARCH=x64 ;; \
@@ -145,6 +147,7 @@ RUN ARCH=$(dpkg --print-architecture) && \
   mkdir -p /opt/lua-language-server && \
   wget -qO /tmp/lls.tar.gz "https://github.com/LuaLS/lua-language-server/releases/download/${LLS_VERSION}/lua-language-server-${LLS_VERSION}-linux-${LLS_ARCH}.tar.gz" && \
   tar xzf /tmp/lls.tar.gz -C /opt/lua-language-server && \
+  chown -R $USERNAME:$USERNAME /opt/lua-language-server && \
   rm /tmp/lls.tar.gz && \
   ln -s /opt/lua-language-server/bin/lua-language-server /usr/local/bin/lua-language-server
 
