@@ -231,6 +231,13 @@ class GameScreenGui : public Gui {
     [[nodiscard]] Pointi minimapPoint(Pointi point) const;
 
     /**
+     * @return                          How far popups move from where vanilla draws them. Vanilla places them against
+     *                                  its 3D view, so they follow the screen in the middle of the view, or the 3D view
+     *                                  itself when no screen is there: centered the same way, and as far below its top.
+     */
+    [[nodiscard]] Pointi popupOffset() const;
+
+    /**
      * @return                          The buttons of the game screen, for the primary window to register.
      */
     [[nodiscard]] std::vector<Button *> buttons();
@@ -523,3 +530,8 @@ class GUIWindow_GameUi : public GUIWindow {
  *                                      `GameScreenGui::minimapPoint()`, or `point` when the game screen isn't shown.
  */
 [[nodiscard]] Pointi GameUI_MinimapPoint(Pointi point);
+
+/**
+ * @return                              `GameScreenGui::popupOffset()` when the game screen is shown, or zero.
+ */
+[[nodiscard]] Pointi GameUI_PopupOffset();

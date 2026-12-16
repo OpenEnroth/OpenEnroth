@@ -871,7 +871,7 @@ void GameUI_WritePointedObjectStatusString() {
 
     relayoutPresentedGui();
     if (Gui *gui = Gui::active()) {
-        auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return !window->isPressedButton(); });
+        auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return !window->drawsOverScreenBelow(); });
         if (top != lWindowList.end() && (*top)->gui() == gui) {
             if (std::string hint = gui->hint(mousePos); !hint.empty()) {
                 engine->_statusBar->setPermanent(hint);

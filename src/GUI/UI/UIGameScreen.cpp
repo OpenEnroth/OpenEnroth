@@ -572,6 +572,13 @@ Pointi GameScreenGui::legacyPoint(Pointi point) const {
     return Pointi(-1, -1);
 }
 
+Pointi GameScreenGui::popupOffset() const {
+    const Panel *view = partAt(GAME_SCREEN_VIEW);
+    Recti frame = view && view->isVisible() ? view->rect() : _viewport.rect();
+    Recti legacy(LEGACY_VIEWPORT.topLeft(), VIEW_OPENING_SIZE);
+    return Pointi(frame.center().x - legacy.center().x, frame.y - legacy.y);
+}
+
 Pointi GameScreenGui::minimapPoint(Pointi point) const {
     int centerShift = (117 + COURSE_HEIGHT * _courses) / 2 - 117 / 2; // How far the tall map's center moved down.
     return point - _minimap.offset() - Pointi(0, centerShift);
@@ -809,4 +816,10 @@ Pointi GameUI_MinimapPoint(Pointi point) {
     if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
         return screen->minimapPoint(point);
     return point;
+}
+
+Pointi GameUI_PopupOffset() {
+    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
+        return screen->popupOffset();
+    return Pointi(0, 0);
 }

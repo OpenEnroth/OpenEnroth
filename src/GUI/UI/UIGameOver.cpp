@@ -1,5 +1,7 @@
 #include "GUI/UI/UIGameOver.h"
 
+#include <memory>
+
 #include "GUI/GUIMessageQueue.h"
 
 #include "Engine/Engine.h"
@@ -9,7 +11,24 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
+#include "GUI/UI/UIPainting.h"
+
 #include "Application/GameOver.h"
+
+static constexpr Recti BOX_RECT(120, 140, 400, 100); // On the certificate, in its pixels.
+
+GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _gameOver(gameOver) {
+    root().addChild(&_gameOver->_box.layoutBox(), 1, 1);
+    root().setColumn(2, {.stretch = 1});
+    root().setRow(2, {.stretch = 1});
+    addWidget(&_gameOver->_box);
+}
+
+void GUIWindow_GameOver::GameOverGui::prepareLayout(Sizei size) {
+    Pointi position = panelOverPainting(placePainting(_gameOver->_winnerCert->size()), BOX_RECT);
+    root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
+    root().setRow(0, {.minSize = position.y, .maxSize = position.y});
+}
 
 GUIWindow_GameOver::GUIWindow_GameOver(UIMessageType releaseEvent) : GUIWindow(WINDOW_GAME_OVER, {0, 0}, render->GetRenderDimensions()), _releaseEvent(releaseEvent) {
     gameTimer->setPaused(true);
@@ -22,16 +41,20 @@ GUIWindow_GameOver::GUIWindow_GameOver(UIMessageType releaseEvent) : GUIWindow(W
         localization->str(LSTR_CONGRATULATIONS_ADVENTURER),
         localization->str(LSTR_WE_HOPE_THAT_YOUVE_ENJOYED_PLAYING_MIGHT),
         localization->str(LSTR_THE_MIGHT_AND_MAGIC_VII_DEVELOPMENT_TEAM));
+    _box.setSize(BOX_RECT.size());
+    _gui = std::make_unique<GameOverGui>(this);
+}
+
+Gui *GUIWindow_GameOver::gui() {
+    return _gui.get();
 }
 
 void GUIWindow_GameOver::Update() {
-    // draw winners certificate background
     assert(_winnerCert);
-    render->DrawQuad2D(_winnerCert, {0, 0});
+    render->DrawPainting(_winnerCert.get(), placePainting(_winnerCert->size()).rect);
 
-    // draw pop up box
     if (_showPopUp) {
-        Recti popupRect(120, 140, 400, 100);
+        Recti popupRect = _box.rect();
         DrawMessageBox(popupRect, fmt::format("{}\n \n{}", sHint, localization->str(LSTR_PRESS_ESCAPE)));
     }
 }

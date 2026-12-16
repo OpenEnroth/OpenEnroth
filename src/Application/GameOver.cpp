@@ -54,6 +54,8 @@ static RgbaImage interfaceScreenshot() {
 }
 
 std::unique_ptr<GraphicsImage> CreateWinnerCertificate() {
+    UiTransform transform = render->uiTransform();
+    render->setUiTransform(legacyUiTransform(render->GetPresentDimensions())); // The certificate is 640x480 in any window.
     render->Present();
     render->BeginScene2D();
     std::shared_ptr<GraphicsImage> background = assets->getIcon("winbg.pcx");
@@ -131,6 +133,7 @@ std::unique_ptr<GraphicsImage> CreateWinnerCertificate() {
     std::unique_ptr<GraphicsImage> result = GraphicsImage::Create(std::move(pixels));
 
     assets->evict(std::move(background));
+    render->setUiTransform(transform);
 
     return result;
 }

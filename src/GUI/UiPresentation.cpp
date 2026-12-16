@@ -16,7 +16,7 @@ void updateUiPresentation() {
     bool anyWindow = false;
     bool everyWindowHasTree = true;
     for (GUIWindow *window : lWindowList) { // Topmost first.
-        if (window->isPressedButton())
+        if (window->drawsOverScreenBelow())
             continue;
         anyWindow = true;
         Gui *windowGui = window->gui();

@@ -6,6 +6,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/AssetsManager.h"
+#include "Engine/EngineCallObserver.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Graphics/Sprites.h"
 #include "Engine/Graphics/Viewport.h"
@@ -224,10 +225,23 @@ uint64_t GetExperienceRequiredForLevel(int level);
 /**
  * @offset 0x4179BC
  */
+/**
+ * @param size                          Size of a popup about what's under the mouse.
+ * @return                              Where vanilla puts it, moved like the other popups: right of the mouse in the
+ *                                      left half of the screen and left of it in the right half, near the top of the
+ *                                      3D view.
+ */
+static Recti popupBesideMouse(Sizei size) {
+    Pointi offset = GameUI_PopupOffset();
+    int mouseX = mouse->position().x;
+    int x = mouseX <= 320 + offset.x ? mouseX + 30 : mouseX - size.w - 30;
+    return Recti(x, 40 + offset.y, size.w, size.h);
+}
+
 static void CharacterUI_DrawTooltip(std::string_view title, std::string_view content) {
     Pointi pt = mouse->position();
 
-    Recti popup_window(128, pt.y + 30, 384, 256);
+    Recti popup_window(Pointi(128 + GameUI_PopupOffset().x, pt.y + 30), Sizei(384, 256));
     popup_window.h = assets->pFontSmallnum->CalcTextHeight(content, popup_window.w, 24) + 2 * assets->pFontLucida->GetHeight() + 24;
     GUIWindow::DrawMessageBox(popup_window, "");
 
@@ -244,6 +258,8 @@ static void CharacterUI_DrawTooltip(std::string_view title, std::string_view con
 
 //----- (004151D9) --------------------------------------------------------
 void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight) {
+    if (engine->callObserver)
+        engine->callObserver->notify(CALL_DRAW_POPUP_BOX, Recti(uX, uY, uWidth, uHeight));
     if (!parchment) return;
 
     render->SetUIClipRect(Recti(uX, uY, uWidth, uHeight));
@@ -300,7 +316,6 @@ void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight) {
 
 //----- (0041D895) --------------------------------------------------------
 void GameUI_DrawItemInfo(Item *inspect_item) {
-    unsigned int frameXpos;     // eax@3
     int v34;             // esi@81
     int v85;
 
@@ -309,16 +324,7 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
 
     std::shared_ptr<GraphicsImage> inspect_item_image = assets->getIcon(inspect_item->GetIconName());
 
-    Recti iteminfo_window(0, 40, 384, 180);
-
-    Pointi pt = mouse->position();
-    if (pt.x <= 320) {
-        frameXpos = pt.x + 30;
-    } else {
-        frameXpos = pt.x - iteminfo_window.w - 30;
-    }
-
-    iteminfo_window.x = frameXpos;
+    Recti iteminfo_window = popupBesideMouse({384, 180});
     int itemXspacing = 100 - inspect_item_image->width();
     int itemYspacing = 144 - inspect_item_image->height();
     if (itemXspacing > 0) itemXspacing = itemXspacing / 2;
@@ -1240,15 +1246,16 @@ void DrawSpellDescriptionPopup(SpellId spell_id) {
     unsigned int v3;              // eax@2
 
     Pointi pt = mouse->position();
+    Pointi offset = GameUI_PopupOffset();
 
     spell = &pSpellStats->pInfos[spell_id];
-    if (pt.y <= 250) {
+    if (pt.y <= 250 + offset.y) {
         v3 = pt.y + 30;
     } else {
-        v3 = 30;
+        v3 = 30 + offset.y;
     }
 
-    Recti frameRect(90, v3, 328, 68);
+    Recti frameRect(90 + offset.x, v3, 328, 68);
 
     int v5 = std::max({
         assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_NORMAL)),
@@ -1326,7 +1333,7 @@ static void drawBuffPopupWindow() {
         {PARTY_BUFF_WIZARD_EYE,             colorTable.Anakiwa}
     };
 
-    Recti frameRect(38, 60, 400, 0);
+    Recti frameRect(Pointi(38, 60) + GameUI_PopupOffset(), Sizei(400, 0));
 
     stringCount = 0;
     for (SpellBuff &spellBuff : pParty->pPartyBuffs)
@@ -1364,11 +1371,12 @@ void showSpellbookInfo(ItemId spellbook) {
     SpellId spell = spellForSpellbook(spellbook);
 
     Pointi cursorPos = EngineIocContainer::ResolveMouse()->position();
-    int popupVertPos = 30;
-    if (cursorPos.y <= 320)
+    Pointi offset = GameUI_PopupOffset();
+    int popupVertPos = 30 + offset.y;
+    if (cursorPos.y <= 320 + offset.y)
         popupVertPos = cursorPos.y + 30;
 
-    Recti popup(90, popupVertPos, 328, 68);
+    Recti popup(90 + offset.x, popupVertPos, 328, 68);
 
     int maxLineWidth = std::max({
         assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_NORMAL)),
@@ -1559,7 +1567,7 @@ void GameUI_DrawNPCPopup(int _this) {  // PopupWindowForBenefitAndJoinText
                         pText = pNPCStats->pProfessions[pNPC->profession].pJoinText;
                 }
 
-                Recti popup_window(38, 60, 276, 0);
+                Recti popup_window(Pointi(38, 60) + GameUI_PopupOffset(), Sizei(276, 0));
                 popup_window.h = assets->pFontArrus->CalcTextHeight(pText, popup_window.w, 0) + 2 * assets->pFontArrus->GetHeight() + 24;
                 if (popup_window.h < 130)
                     popup_window.h = 130;
@@ -1589,12 +1597,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         }
         case SCREEN_CHEST: {
             if (!pParty->activeCharacter().CanAct()) {
-                Recti popup_window(0, 40, 384, 180);
-                if ((signed int)pX <= 320) {
-                    popup_window.x = pX + 30;
-                } else {
-                    popup_window.x = pX - 414;
-                }
+                Recti popup_window = popupBesideMouse({384, 180});
                 GUIWindow::DrawMessageBox(popup_window, localization->format(
                     LSTR_S_IS_IN_NO_CONDITION_TO_S,
                     pParty->activeCharacter().name,
@@ -1617,7 +1620,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             if ((signed int)pY > pViewport.y + pViewport.h - 1) {
                 int characterIndex = legacy.x / 118;
                 if (legacy.x >= 0 && characterIndex < 4) // portaits zone
-                    GameUI_CharacterQuickRecord_Draw(Recti(38, 60, 400, 200), characterIndex);
+                    GameUI_CharacterQuickRecord_Draw(Recti(Pointi(38, 60) + GameUI_PopupOffset(), Sizei(400, 200)), characterIndex);
             } else if ((int)pX > pViewport.x + pViewport.w - 1) {
                 if (legacy.x < 0)
                     break;
@@ -1636,12 +1639,11 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                         GameUI_DrawNPCPopup(0);  // NPC 1
                     }
                 } else {  // minimap zone
-                    Recti popupRect(130, 140, 256, 64);
+                    Recti popupRect(Pointi(130, 140) + GameUI_PopupOffset(), Sizei(256, 64));
                     GUIWindow::DrawMessageBox(popupRect, GameUI_GetMinimapHintText());
                 }
             } else {  // game zone
-                Recti popup_window(pX - 350, 40, 320, 320);
-                if ((signed int)pX <= 320) popup_window.x = pX + 30;
+                Recti popup_window = popupBesideMouse({320, 320});
                 // if ( render->pRenderD3D )
 
                 Pid pointedObject = engine->PickMouseForInfo().pid;
@@ -1883,13 +1885,7 @@ void Inventory_ItemPopupAndAlchemy() {
     if (!pParty->activeCharacter().CanAct()) {
         std::string hint_reference = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS));
 
-        Recti frameRect(0, 40, 384, 180);
-        int mouseX = mouse->position().x;
-        if (mouseX <= 320) {
-            frameRect.x = mouseX + 30;
-        } else {
-            frameRect.x = mouseX - 414;
-        }
+        Recti frameRect = popupBesideMouse({384, 180});
         GUIWindow::DrawMessageBox(frameRect, hint_reference);
         return;
     }

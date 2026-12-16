@@ -84,10 +84,10 @@ class GUIWindow {
     }
 
     /**
-     * @return                          Whether this window only shows a pressed button for a moment, over whatever
-     *                                  screen is under it.
+     * @return                          Whether this window only draws over whatever screen is under it, in that
+     *                                  screen's layout, like a pressed button shown for a moment or a popup.
      */
-    [[nodiscard]] virtual bool isPressedButton() const {
+    [[nodiscard]] virtual bool drawsOverScreenBelow() const {
         return false;
     }
 
@@ -174,7 +174,7 @@ class OnButtonClick : public GUIWindow {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool isPressedButton() const override {
+    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
         return true;
     }
 
@@ -189,7 +189,7 @@ class OnButtonClick3 : public GUIWindow {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool isPressedButton() const override {
+    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
         return true;
     }
 
@@ -207,7 +207,7 @@ class OnSaveLoad : public GUIWindow {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool isPressedButton() const override {
+    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
         return true;
     }
 
@@ -224,7 +224,7 @@ class OnCancel : public GUIWindow {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool isPressedButton() const override {
+    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
         return true;
     }
 
@@ -241,7 +241,7 @@ class OnCancel2 : public GUIWindow {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool isPressedButton() const override {
+    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
         return true;
     }
 
@@ -258,7 +258,7 @@ class OnCancel3 : public GUIWindow {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool isPressedButton() const override {
+    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
         return true;
     }
 

@@ -210,6 +210,10 @@ TestMultiTape<std::string> CommonTapeRecorder::messageBoxes() {
     return _controller->recordFunctionTape<std::string>(CALL_DRAW_MESSAGE_BOX);
 }
 
+TestMultiTape<Recti> CommonTapeRecorder::popupBoxes() {
+    return _controller->recordFunctionTape<Recti>(CALL_DRAW_POPUP_BOX);
+}
+
 TestMultiTape<std::string> CommonTapeRecorder::allGUIWindowsText() {
     return _controller->recordFunctionTape<std::string>(CALL_GUIWINDOW_DRAWTEXT);
 }

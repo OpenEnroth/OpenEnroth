@@ -20,6 +20,7 @@
 #include "Core/Time/Time.h"
 
 #include "Library/Config/ConfigEntry.h"
+#include "Library/Geometry/Rect.h"
 
 #include "TestController.h"
 
@@ -113,6 +114,12 @@ class CommonTapeRecorder {
      * @return                          Tape object.
      */
     TestMultiTape<std::string> messageBoxes();
+
+    /**
+     * @return                          Tape of the parchment boxes that popups and message boxes are drawn on, in
+     *                                  interface units.
+     */
+    TestMultiTape<Recti> popupBoxes();
 
     /**
      * Return a tape object of strings listing all the text drawn by GUIWindow::DrawText.

@@ -1566,6 +1566,8 @@ void Game::gameLoop() {
                 continue;
             }
             if (uGameState == GAME_STATE_FINAL_WINDOW) {
+                updateUiPresentation();
+                render->ClearTarget(); // The certificate doesn't cover a window of another shape.
                 render->BeginScene2D();
                 GUI_UpdateWindows();
                 render->Present();

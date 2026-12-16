@@ -856,6 +856,49 @@ GAME_TEST(Prs, Pr3087t) {
     EXPECT_CONTAINS(movieTape, true);
 }
 
+GAME_TEST(Prs, Pr3087u) {
+    // In the resizable interface a character's quick record should open over the middle of the 3D view, where vanilla
+    // opens it over its smaller 3D view.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    test.startTaping();
+    auto boxesTape = tapes.popupBoxes();
+    game.hoverGuiButton("Game_Character1");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 60, 400, 162))); // Vanilla's box moved by as much as the view's center.
+}
+
+GAME_TEST(Prs, Pr3087v) {
+    // In the resizable interface an item's popup on the inventory page should open as far below the page's top as
+    // vanilla's does.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+    game.goToInventory(0);
+    test.startTaping();
+    auto boxesTape = tapes.popupBoxes();
+    Pointi sword = game.guiButtonRect("CharacterScreen_InventoryGrid").topLeft() + Pointi(22, 25); // The middle of the grid's first cell.
+    game.pressButton(BUTTON_RIGHT, sword);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, sword);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(220, 70, 384, 210))); // Right of the mouse, 32 units below the page's top.
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();
