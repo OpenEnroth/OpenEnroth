@@ -52,7 +52,7 @@ Blob Blob::fromFile(PathView path) {
         mmap = std::make_shared<mio::mmap_source>(path.native());
     } catch (const std::system_error &e) {
         // mio doesn't fill in the path component for std::system_error, so we need to do this ourselves.
-        throw std::system_error(e.code(), displayString); // TODO(captainurist): on Windows what() is in the ANSI code page, throw through Exception::throwFromErrorCode.
+        throw std::system_error(e.code(), displayString); // TODO(captainurist): on Windows e.code().message() is in the ANSI code page, throw through Exception::throwFromErrorCode.
     }
 
     Blob result;

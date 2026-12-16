@@ -65,7 +65,7 @@ FileHandle::~FileHandle() {
     std::ignore = close();
 }
 
-std::expected<void, std::error_code> FileHandle::openForReading(PathView path) {
+std::expected<void, std::error_code> FileHandle::openForReading(PathView path) noexcept {
     assert(!isOpen());
 
 #ifdef _WINDOWS
@@ -95,7 +95,7 @@ std::expected<void, std::error_code> FileHandle::openForReading(PathView path) {
     return {};
 }
 
-std::expected<void, std::error_code> FileHandle::openForWriting(PathView path) {
+std::expected<void, std::error_code> FileHandle::openForWriting(PathView path) noexcept {
     assert(!isOpen());
 
 #ifdef _WINDOWS
@@ -109,7 +109,7 @@ std::expected<void, std::error_code> FileHandle::openForWriting(PathView path) {
     return {};
 }
 
-std::expected<void, std::error_code> FileHandle::close() {
+std::expected<void, std::error_code> FileHandle::close() noexcept {
     if (!isOpen())
         return {};
 
@@ -124,7 +124,7 @@ std::expected<void, std::error_code> FileHandle::close() {
     return {};
 }
 
-std::expected<size_t, std::error_code> FileHandle::size() const {
+std::expected<size_t, std::error_code> FileHandle::size() const noexcept {
     assert(isOpen());
 
 #ifdef _WINDOWS
@@ -149,7 +149,7 @@ std::expected<size_t, std::error_code> FileHandle::size() const {
     return static_cast<size_t>(result);
 }
 
-std::expected<size_t, std::error_code> FileHandle::read(void *data, size_t size) {
+std::expected<size_t, std::error_code> FileHandle::read(void *data, size_t size) noexcept {
     assert(isOpen());
 
     char *dst = static_cast<char *>(data);
@@ -159,9 +159,10 @@ std::expected<size_t, std::error_code> FileHandle::read(void *data, size_t size)
 #ifdef _WINDOWS
         DWORD chunkRead = 0;
         if (!ReadFile(_handle, dst + bytesRead, static_cast<DWORD>(chunkSize), &chunkRead, nullptr)) {
-            if (GetLastError() == ERROR_BROKEN_PIPE)
+            std::error_code error = lastError();
+            if (error.value() == ERROR_BROKEN_PIPE)
                 break; // A pipe whose writer is gone reads as the end of the file.
-            return std::unexpected(lastError());
+            return std::unexpected(error);
         }
 #else
         ssize_t chunkRead = ::read(_handle, dst + bytesRead, chunkSize);
@@ -177,7 +178,7 @@ std::expected<size_t, std::error_code> FileHandle::read(void *data, size_t size)
     return bytesRead;
 }
 
-std::expected<void, std::error_code> FileHandle::write(const void *data, size_t size) {
+std::expected<void, std::error_code> FileHandle::write(const void *data, size_t size) noexcept {
     assert(isOpen());
 
     const char *src = static_cast<const char *>(data);

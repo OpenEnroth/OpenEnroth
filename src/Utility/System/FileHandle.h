@@ -9,7 +9,7 @@
 /**
  * Owning wrapper around an OS file handle, a file descriptor on POSIX and a `HANDLE` on Windows.
  *
- * Never throws. Calls return `std::expected`, with errors as `std::error_code`s, in `std::generic_category` for `errno`
+ * Calls that can fail return `std::expected`, with errors as `std::error_code`s, in `std::generic_category` for `errno`
  * values and in `std::system_category` for Windows error codes.
  */
 class FileHandle {
@@ -26,7 +26,7 @@ class FileHandle {
      * @param path                      Path to the file to open.
      * @return                          Nothing on success, or the error. A directory fails to open.
      */
-    [[nodiscard]] std::expected<void, std::error_code> openForReading(PathView path);
+    [[nodiscard]] std::expected<void, std::error_code> openForReading(PathView path) noexcept;
 
     /**
      * Creates or truncates a file and opens it for writing. Must be called on a closed handle.
@@ -34,23 +34,23 @@ class FileHandle {
      * @param path                      Path to the file to open.
      * @return                          Nothing on success, or the error.
      */
-    [[nodiscard]] std::expected<void, std::error_code> openForWriting(PathView path);
+    [[nodiscard]] std::expected<void, std::error_code> openForWriting(PathView path) noexcept;
 
     /**
      * Closes this handle. Does nothing if it's already closed.
      *
      * @return                          Nothing on success, or the error. The handle is released either way.
      */
-    [[nodiscard]] std::expected<void, std::error_code> close();
+    [[nodiscard]] std::expected<void, std::error_code> close() noexcept;
 
-    [[nodiscard]] bool isOpen() const { return _handle != INVALID_HANDLE; }
+    [[nodiscard]] bool isOpen() const noexcept { return _handle != INVALID_HANDLE; }
 
     /**
      * @return                          Size of the file in bytes, or `size_t(-1)` if it's unknown. It's unknown for
      *                                  devices, pipes, files in /proc, and files that don't fit into `size_t` in a
      *                                  32-bit build.
      */
-    [[nodiscard]] std::expected<size_t, std::error_code> size() const;
+    [[nodiscard]] std::expected<size_t, std::error_code> size() const noexcept;
 
     /**
      * Reads until `size` bytes are read or the file ends.
@@ -60,7 +60,7 @@ class FileHandle {
      * @return                          Number of bytes read, less than `size` only at the end of the file. After an
      *                                  error, the bytes read before it are lost.
      */
-    [[nodiscard]] std::expected<size_t, std::error_code> read(void *data, size_t size);
+    [[nodiscard]] std::expected<size_t, std::error_code> read(void *data, size_t size) noexcept;
 
     /**
      * Writes all of the data.
@@ -70,7 +70,7 @@ class FileHandle {
      * @return                          Nothing on success, or the error. After an error, a part of the data can be in
      *                                  the file.
      */
-    [[nodiscard]] std::expected<void, std::error_code> write(const void *data, size_t size);
+    [[nodiscard]] std::expected<void, std::error_code> write(const void *data, size_t size) noexcept;
 
  private:
 #ifdef _WINDOWS

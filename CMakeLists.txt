@@ -150,12 +150,6 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR (CMAKE_CXX_COMPILER_ID STREQUAL "Cla
         add_compile_options(-msse2 -mfpmath=sse -march=pentium4) # Don't use x87 fpu in 32-bit builds.
     endif()
 
-    if(OE_BUILD_PLATFORM STREQUAL "linux")
-        # 32-bit glibc defaults to 32-bit off_t, ino_t and time_t. Then open fails with EOVERFLOW on files of 2 GiB or
-        # more, and fstat also on inode numbers and timestamps that don't fit into 32 bits. 64-bit glibc ignores these.
-        add_compile_definitions(_FILE_OFFSET_BITS=64 _TIME_BITS=64)
-    endif()
-
     # Don't set errno for math functions. This is the default on Darwin, so makes sense to pass this flag everywhere.
     add_compile_options(-fno-math-errno)
 
@@ -203,6 +197,12 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR (CMAKE_CXX_COMPILER_ID STREQUAL 
     if (OE_USE_PREBUILT_DEPENDENCIES)
         set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     endif()
+endif()
+
+# 32-bit glibc defaults to 32-bit off_t, ino_t and time_t. Then open fails with EOVERFLOW on files of 2 GiB or more, and
+# fstat also on inode numbers and timestamps that don't fit into 32 bits. 64-bit glibc ignores these.
+if(OE_BUILD_PLATFORM STREQUAL "linux")
+    add_compile_definitions(_FILE_OFFSET_BITS=64 _TIME_BITS=64)
 endif()
 
 # We're getting linker errors on Android if we don't pass -Bsymbolic.

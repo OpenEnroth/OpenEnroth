@@ -8,8 +8,8 @@
 
 #include "Utility/Exception.h"
 
-// TODO(captainurist): on Windows ec.message() is in the ANSI code page, format it as Exception::throwFromErrorCode does,
-//                     here and in fs::cwd() and fs::tmp().
+// TODO(captainurist): on Windows ec.message() is in the ANSI code page, format it as Exception::throwFromErrorCode
+//                     does, here and in fs::cwd() and fs::tmp().
 [[noreturn]] static void throwError(std::string_view action, PathView path, std::error_code ec) {
     throw Exception("Couldn't {} '{}': {}", action, path.displayString(), ec.message());
 }
