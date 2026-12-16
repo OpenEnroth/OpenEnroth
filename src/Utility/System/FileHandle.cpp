@@ -59,6 +59,15 @@ static bool isProcFile([[maybe_unused]] int fd) {
     return false;
 #endif
 }
+
+static std::expected<void, std::error_code> checkNotDirectory(int fd) {
+    struct stat info = {};
+    if (fstat(fd, &info) != 0)
+        return std::unexpected(lastError());
+    if (S_ISDIR(info.st_mode))
+        return std::unexpected(std::make_error_code(std::errc::is_a_directory));
+    return {};
+}
 #endif // _WINDOWS
 
 FileHandle::~FileHandle() {
@@ -78,17 +87,10 @@ std::expected<void, std::error_code> FileHandle::openForReading(PathView path) n
     _handle = *handle;
 
 #ifndef _WINDOWS
-    // POSIX open opens a directory, and only the first read fails.
-    struct stat info = {};
-    std::error_code error;
-    if (fstat(_handle, &info) != 0) {
-        error = lastError();
-    } else if (S_ISDIR(info.st_mode)) {
-        error = std::make_error_code(std::errc::is_a_directory);
-    }
-    if (error) {
+    std::expected<void, std::error_code> checked = checkNotDirectory(_handle); // POSIX open opens a directory, and only the first read fails.
+    if (!checked) {
         std::ignore = close();
-        return std::unexpected(error);
+        return checked;
     }
 #endif
 
