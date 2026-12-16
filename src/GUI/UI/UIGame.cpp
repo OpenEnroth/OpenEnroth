@@ -51,6 +51,7 @@
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -873,6 +874,7 @@ void GameUI_WritePointedObjectStatusString() {
     if (pX < 0 || pX > renDims.w - 1 || pY < 0 || pY > renDims.h - 1)
         return;
 
+    relayoutPresentedGui();
     if (Gui *gui = Gui::active()) {
         auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return !window->isPressedButton(); });
         if (top != lWindowList.end() && (*top)->gui() == gui) {

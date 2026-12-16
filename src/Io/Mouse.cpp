@@ -23,6 +23,7 @@
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIGameOver.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -235,6 +236,7 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
         std::list<GUIWindow*> *checkWindowList = &lWindowList;
         if (pGUIWindow_CastTargetedSpell)
             checkWindowList = &targetedSpellUI; // Block regular UI if targeted spell casting is active.
+        relayoutPresentedGui();
         for (GUIWindow *win : *checkWindowList) {
             // A window shown through the active widget tree gets the press at its place among the windows.
             if (Gui *gui = win->gui(); gui && gui == Gui::active() && !pGUIWindow_CastTargetedSpell &&

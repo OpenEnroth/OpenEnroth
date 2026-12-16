@@ -116,7 +116,6 @@ class GUIWindow {
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
     static void DrawTitleText(GUIFont *font, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect);
     static void DrawFlashingInputCursor(int uX, int uY, GUIFont *a2, Recti frameRect);
-    static void DrawShops_next_generation_time_string(Duration time, Recti frameRect);
     // TODO(pskelton): string_view or ref?
     static void DrawMessageBox(Recti& frameRect, std::string hint);
 
@@ -126,7 +125,6 @@ class GUIWindow {
      *
      * @param text                  Text to display in the panel. If empty, nothing is drawn.
      */
-    void DrawDialoguePanel(std::string_view text);
 
     GUIButton *GetControl(unsigned int uID);
 
@@ -376,6 +374,13 @@ void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin);
 [[nodiscard]] std::string GameUI_CharacterStatusText(int characterIndex);
 [[nodiscard]] std::string GameUI_FoodText();
 [[nodiscard]] std::string GameUI_FundsText();
+
+/**
+ * @param time                          Time span.
+ * @return                              The span in days and hours, with minutes when it's under a day and seconds
+ *                                      when it's under an hour, like "2 Days 3 Hours".
+ */
+[[nodiscard]] std::string MakeDateTimeString(Duration time);
 
 // character ui
 /**

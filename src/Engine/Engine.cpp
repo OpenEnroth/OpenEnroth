@@ -152,9 +152,7 @@ void Engine::drawWorld() {
     pCamera3D->BuildViewFrustum();
 
     GameScreenGui *screen = gameScreen();
-    if (pMovie_Track && !(screen && screen->showsWorldAroundView())) {
-        // The house movie covers the whole 3D view.
-    } else {
+    if (!pMovie_Track || (screen && screen->showsWorldAroundView())) { // A house movie covers a 3D view of its size.
         render->BeginScene3D();
 
         // if ( !render->pRenderD3D )

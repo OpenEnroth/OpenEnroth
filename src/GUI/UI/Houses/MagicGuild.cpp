@@ -101,14 +101,9 @@ static constexpr IndexedArray<Mastery, HOUSE_FIRST_MAGIC_GUILD, HOUSE_LAST_MAGIC
 };
 
 void GUIWindow_MagicGuild::mainDialogue() {
-    Recti working_window = this->frameRect;
-    working_window.x = SIDE_TEXT_BOX_POS_X;
-    working_window.w = SIDE_TEXT_BOX_WIDTH;
-
     if (!pParty->activeCharacter()._achievedAwardsBits[membershipAwardForGuild(houseId())]) {
         // you must be a member
-        int textHeight = assets->pFontArrus->CalcTextHeight(pNPCTopics[121].pText, working_window.w, 0);
-        DrawTitleText(assets->pFontArrus.get(), 0, (212 - textHeight) / 2 + 101, colorTable.PaleCanary, pNPCTopics[121].pText, 3, working_window);
+        showColumnMessage(pNPCTopics[121].pText, colorTable.PaleCanary);
         pDialogueWindow->pNumPresenceButton = 0;
         return;
     }
@@ -119,12 +114,12 @@ void GUIWindow_MagicGuild::mainDialogue() {
     std::vector<std::string> optionsText;
 
     bool haveLearnableSkills = false;
-    int buttonsLimit = pDialogueWindow->pStartingPosActiveItem + pDialogueWindow->pNumPresenceButton;
-    for (int i = pDialogueWindow->pStartingPosActiveItem; i < buttonsLimit; ++i) {
-        if (pDialogueWindow->GetControl(i)->msg_param == std::to_underlying(DIALOGUE_GUILD_BUY_BOOKS)) {
+    DialogueOptionList &options = static_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get())->options();
+    for (int i = 0; i < pDialogueWindow->pNumPresenceButton; ++i) {
+        if (options.param(i) == std::to_underlying(DIALOGUE_GUILD_BUY_BOOKS)) {
             optionsText.push_back(localization->str(LSTR_BUY_SPELLS));
         } else {
-            Skill skill = GetLearningDialogueSkill((DialogueId)pDialogueWindow->GetControl(i)->msg_param);
+            Skill skill = GetLearningDialogueSkill(static_cast<DialogueId>(options.param(i)));
             if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill] != MASTERY_NONE &&
                 !pParty->activeCharacter().pActiveSkills[skill]) {
                 optionsText.push_back(localization->skillName(skill));
@@ -137,74 +132,44 @@ void GUIWindow_MagicGuild::mainDialogue() {
 
     int pPrice = PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
-    if (haveLearnableSkills) {
-        std::string skill_price_label = localization->format(LSTR_SKILL_COST_LU, pPrice);
-        DrawTitleText(assets->pFontArrus.get(), 0, 146, colorTable.White, skill_price_label, 3, working_window);
-    }
+    if (haveLearnableSkills)
+        showColumnLine(146, localization->format(LSTR_SKILL_COST_LU, pPrice), colorTable.White);
 
-    drawOptions(optionsText, colorTable.PaleCanary, 24);
+    showOptions(optionsText, colorTable.PaleCanary, 24);
 }
 
 void GUIWindow_MagicGuild::buyBooksDialogue() {
-    // TODO(pskelton): Extract common item picking code
-    Recti working_window = this->frameRect;
-    working_window.x = SIDE_TEXT_BOX_POS_X;
-    working_window.w = SIDE_TEXT_BOX_WIDTH;
-
-    render->DrawQuad2D(_shopBackground, {8, 8});
-    int itemxind = 0;
-
-    for (int pX = 32; pX < 452; pX += 70) {  // top row
-        if (pParty->spellBooksInGuilds[houseId()][itemxind].itemId != ITEM_NULL)
-            render->DrawQuad2D(shop_ui_items_in_store[itemxind], {pX, 90});
-        if (pParty->spellBooksInGuilds[houseId()][itemxind + 6].itemId != ITEM_NULL)
-            render->DrawQuad2D(shop_ui_items_in_store[itemxind + 6], {pX, 250});
-
-        ++itemxind;
-    }
-
-    if (checkIfPlayerCanInteract()) {
-        int itemcount = 0;
-        for (int i = 0; i < itemAmountInShop[buildingType()]; ++i)
-            if (pParty->spellBooksInGuilds[houseId()][i].itemId != ITEM_NULL)
+    showShopBackground();
+    int itemcount = 0;
+    for (int i = 0; i < 6; ++i) { // Two rows of six books.
+        for (int row = 0; row < 2; ++row) {
+            int slot = i + 6 * row;
+            if (pParty->spellBooksInGuilds[houseId()][slot].itemId != ITEM_NULL) {
+                showShelfItem(slot, {32 + 70 * i, row == 0 ? 90 : 250});
                 ++itemcount;
-
-        engine->_statusBar->drawForced(localization->str(LSTR_SELECT_THE_ITEM_TO_BUY), colorTable.White);
-
-        if (!itemcount) {  // shop empty
-            Time nextGenTime = pParty->PartyTimes.guildNextRefreshTime[houseId()];
-            DrawShops_next_generation_time_string(nextGenTime - pParty->GetPlayingTime(), working_window);
-            return;
-        }
-
-        Pointi pt = EngineIocContainer::ResolveMouse()->position();
-        int testx = (pt.x - 32) / 70;
-        if (testx >= 0 && testx < 6) {
-            if (pt.y >= 250)
-                testx += 6;
-
-            Item *item = &pParty->spellBooksInGuilds[houseId()][testx];
-
-            if (item->itemId != ITEM_NULL) {
-                int testpos;
-                if (pt.y >= 250) {
-                    testpos = 32 + 70 * testx - 420;
-                } else {
-                    testpos = 32 + 70 * testx;
-                }
-
-                if (pt.x >= testpos && pt.x <= testpos + (shop_ui_items_in_store[testx]->width())) {
-                    if ((pt.y >= 90 && pt.y <= (90 + (shop_ui_items_in_store[testx]->height()))) || (pt.y >= 250 && pt.y <= (250 + (shop_ui_items_in_store[testx]->height())))) {
-                        MerchantPhrase phrase = pParty->activeCharacter().SelectPhrasesTransaction(item, HOUSE_TYPE_MAGIC_SHOP, houseId(), SHOP_SCREEN_BUY);
-                        std::string str = BuildDialogueString(pMerchantsBuyPhrases[phrase], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
-                        int textHeight = assets->pFontArrus->CalcTextHeight(str, working_window.w, 0);
-                        DrawTitleText(assets->pFontArrus.get(), 0, (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - textHeight) / 2 + SIDE_TEXT_BOX_BODY_TEXT_OFFSET, colorTable.White, str, 3, working_window);
-                        return;
-                    }
-                }
             }
         }
     }
+
+    if (!checkIfPlayerCanInteract())
+        return;
+
+    engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_BUY), colorTable.White);
+
+    if (!itemcount) {  // shop empty
+        Duration untilRestock = pParty->PartyTimes.guildNextRefreshTime[houseId()] - pParty->GetPlayingTime();
+        showColumnMessage(localization->str(LSTR_PLEASE_TRY_BACK_IN) + MakeDateTimeString(untilRestock), colorTable.PaleCanary);
+        return;
+    }
+
+    int slot = shelfItemAt(mouse->position());
+    if (slot < 0)
+        return;
+
+    Item *item = &pParty->spellBooksInGuilds[houseId()][slot];
+    MerchantPhrase phrase = pParty->activeCharacter().SelectPhrasesTransaction(item, HOUSE_TYPE_MAGIC_SHOP, houseId(), SHOP_SCREEN_BUY);
+    std::string str = BuildDialogueString(pMerchantsBuyPhrases[phrase], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
+    showColumnMessage(str, colorTable.White, SIDE_TEXT_BOX_BODY_TEXT_OFFSET, SIDE_TEXT_BOX_BODY_TEXT_HEIGHT);
 }
 
 void GUIWindow_MagicGuild::houseDialogueOptionSelected(DialogueId option) {
@@ -259,51 +224,33 @@ void GUIWindow_MagicGuild::houseScreenClick() {
         return;
     }
 
-    Pointi pt = EngineIocContainer::ResolveMouse()->position();
+    int slot = shelfItemAt(mouse->position());
+    if (slot < 0)
+        return;
 
-    int testx = (pt.x - 32) / 70;
-    if (testx >= 0 && testx < 6) {
-        if (pt.y >= 250)
-            testx += 6;
+    Item &boughtItem = pParty->spellBooksInGuilds[houseId()][slot];
+    float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
+    int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem.GetValue(), fPriceMultiplier);
 
-        Item &boughtItem = pParty->spellBooksInGuilds[houseId()][testx];
-        if (boughtItem.itemId != ITEM_NULL) {
-            int testpos;
-            if (pt.y >= 250) {
-                testpos = 32 + 70 * testx - 420;
-            } else {
-                testpos = 32 + 70 * testx;
-            }
-
-            if (pt.x >= testpos && pt.x <= testpos + (shop_ui_items_in_store[testx]->width())) {
-                if ((pt.y >= 90 && pt.y <= (90 + (shop_ui_items_in_store[testx]->height()))) ||
-                    (pt.y >= 250 && pt.y <= (250 + (shop_ui_items_in_store[testx]->height())))) {
-                    float fPriceMultiplier = houseTable[houseId()].fPriceMultiplier;
-                    int uPriceItemService = PriceCalculator::itemBuyingPriceForPlayer(&pParty->activeCharacter(), boughtItem.GetValue(), fPriceMultiplier);
-
-                    if (pParty->GetGold() < uPriceItemService) {
-                        playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
-                        engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
-                        return;
-                    }
-
-                    std::optional<Pointi> pos = pParty->activeCharacter().inventory.findSpace(boughtItem);
-                    if (pos) {
-                        boughtItem.SetIdentified();
-                        pParty->activeCharacter().inventory.add(*pos, boughtItem);
-                        _transactionPerformed = true;
-                        pParty->TakeGold(uPriceItemService);
-                        boughtItem.Reset();
-                        pParty->activeCharacter().playReaction(SPEECH_ITEM_BUY);
-                        return;
-                    }
-
-                    pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
-                    engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
-                }
-            }
-        }
+    if (pParty->GetGold() < uPriceItemService) {
+        playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
+        engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
+        return;
     }
+
+    std::optional<Pointi> pos = pParty->activeCharacter().inventory.findSpace(boughtItem);
+    if (pos) {
+        boughtItem.SetIdentified();
+        pParty->activeCharacter().inventory.add(*pos, boughtItem);
+        _transactionPerformed = true;
+        pParty->TakeGold(uPriceItemService);
+        boughtItem.Reset();
+        pParty->activeCharacter().playReaction(SPEECH_ITEM_BUY);
+        return;
+    }
+
+    pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
+    engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
 }
 
 void GUIWindow_MagicGuild::generateSpellBooksForGuild() {

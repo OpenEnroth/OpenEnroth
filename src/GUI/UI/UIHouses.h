@@ -1,14 +1,25 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/MapEnums.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/DialogueOptionList.h"
+#include "GUI/UI/DialoguePanel.h"
+#include "GUI/UI/HouseMovieView.h"
+#include "GUI/UI/InventoryGrid.h"
+#include "GUI/UI/NpcPortrait.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/Picture.h"
 
 #include "Utility/IndexedArray.h"
 
@@ -92,15 +103,63 @@ struct HouseNpcDesc {
     HouseNpcType type = HOUSE_PROPRIETOR;
     std::string label = "";
     std::shared_ptr<GraphicsImage> icon;
-    GUIButton *button = nullptr;
     MapId targetMapID = MAP_INVALID;
     NPCData *npc = nullptr;
 };
 
-class GUIWindow_House : public GUIWindow {
+/**
+ * Topics of a conversation in a house and the button that ends it, over the house's window. It keeps the keyboard's
+ * place in the topics. The house's window gives the topics their texts every frame.
+ */
+class GUIWindow_HouseDialogue : public GameScreenOverlay {
+ public:
+    GUIWindow_HouseDialogue();
+    virtual ~GUIWindow_HouseDialogue() override;
+
+    /**
+     * Replaces the topics.
+     *
+     * @param idPrefix                  Ids of the topics' buttons are the prefix and the topic's index.
+     * @param message                   Message the topics post with their topic.
+     * @param topics                    The topics.
+     */
+    void setTopics(std::string_view idPrefix, UIMessageType message, const std::vector<DialogueId> &topics);
+
+    [[nodiscard]] DialogueOptionList &options() {
+        return _options;
+    }
+
+ private:
+    Button _exit;
+    DialogueOptionList _options;
+};
+
+/**
+ * Question whether to go through a house into a dungeon, with Yes and No over the four buttons and the dungeon's
+ * picture as a button that says yes. The house's window shows the dungeon's name and picture.
+ */
+class GUIWindow_HouseTransition : public GameScreenOverlay {
+ public:
+    /**
+     * @param hint                      Status bar text over the controls that say yes.
+     */
+    explicit GUIWindow_HouseTransition(std::string_view hint);
+    virtual ~GUIWindow_HouseTransition() override;
+
+ private:
+    Button _yes;
+    Button _no;
+    Button _portrait;
+};
+
+/**
+ * Inside a house: the house's movie in the 3D view, or the world when it has none, with what the speaker says at the
+ * bottom. The right column has the house's name, the people to talk to, and once one is picked, the conversation.
+ */
+class GUIWindow_House : public GameScreenOverlay {
  public:
     explicit GUIWindow_House(HouseId houseId);
-    virtual ~GUIWindow_House();
+    virtual ~GUIWindow_House() override;
 
     virtual void Update() override;
 
@@ -129,8 +188,31 @@ class GUIWindow_House : public GUIWindow {
     void reinitDialogueWindow();
     bool checkIfPlayerCanInteract();
 
-    void drawOptions(std::vector<std::string> &optionsText, Color selectColor,
-                     int topOptionShift = 0, bool denseSpacing = false) const;
+    /**
+     * Gives the topics of the conversation their texts for the frame being drawn.
+     *
+     * @param optionsText               Text of each topic, empty for one that isn't shown.
+     * @param selectColor               Color of the topic that keyboard navigation or the mouse is on.
+     * @param topOptionShift            Units the topics start further down. With dense spacing, the y where the
+     *                                  first topic starts.
+     * @param denseSpacing              Whether the topics follow one another from the top instead of spreading
+     *                                  over the text box.
+     */
+    void showOptions(const std::vector<std::string> &optionsText, Color selectColor, int topOptionShift = 0, bool denseSpacing = false);
+
+    /**
+     * @param point                     Point in units.
+     * @return                          Slot of the item on the shop's shelves at the point, or -1 when none is there.
+     */
+    [[nodiscard]] int shelfItemAt(Pointi point) const;
+
+    /**
+     * @return                          Mouse position relative to the first cell of the active character's inventory
+     *                                  that a shop shows, in units.
+     */
+    [[nodiscard]] Pointi inventoryMousePoint() const {
+        return _inventory.mousePoint();
+    }
 
     virtual void houseDialogueOptionSelected(DialogueId option);
     virtual void houseSpecificDialogue();
@@ -139,21 +221,96 @@ class GUIWindow_House : public GUIWindow {
     virtual void houseScreenClick();
     virtual void playHouseGoodbyeSpeech();
 
- private:
-    void drawNpcHouseNameAndTitle(NPCData *npcData);
-    void drawNpcHouseGreetingMessage(NPCData *npcData);
-    void drawNpcHouseDialogueOptions(NPCData *npcData) const;
-    void drawNpcHouseDialogueResponse();
-
  protected:
+    /**
+     * Shows a line of text centered in the right column's text box for the frame being drawn.
+     *
+     * @param y                         Top of the text in the column.
+     * @param text                      The text, which can wrap.
+     * @param color                     Color of the text.
+     */
+    void showColumnLine(int y, std::string_view text, Color color);
+
+    /**
+     * Shows the number the player types, with a flashing cursor, for the frame being drawn.
+     */
+    void showColumnInput();
+
+    /**
+     * Shows a text centered in a box of the right column's text box for the frame being drawn.
+     *
+     * @param text                      The text.
+     * @param color                     Color of the text.
+     * @param top                       Top of the box in the column.
+     * @param height                    Height of the box.
+     * @param font                      Font of the text, the small one when null.
+     */
+    void showColumnMessage(std::string_view text, Color color, int top = 101, int height = 212, GUIFont *font = nullptr);
+
+    /**
+     * Shows what the speaker says at the bottom of the 3D view for the frame being drawn. An empty text shows nothing.
+     *
+     * @param text                      What the speaker says.
+     */
+    void showSpokenText(std::string_view text);
+
+    /**
+     * Shows the shop's shelves in the 3D view for the frame being drawn.
+     */
+    void showShopBackground();
+
+    /**
+     * Shows an item on the shelves for the frame being drawn.
+     *
+     * @param slot                      Slot of the item in the shop, whose picture is `shop_ui_items_in_store[slot]`.
+     * @param position                  Top left corner of the picture where vanilla draws it on the 640x480 screen.
+     */
+    void showShelfItem(int slot, Pointi position);
+
+    /**
+     * Shows the active character's inventory in the 3D view for the frame being drawn. A click on it posts
+     * `UIMSG_HouseScreenClick`.
+     */
+    void showInventory();
+
     void learnSkillsDialogue(Color selectColor);
 
     HouseId _houseId = HOUSE_INVALID;
     DialogueId _currentDialogue = DIALOGUE_NULL;
-    std::shared_ptr<GraphicsImage> _dialogueBackground;
     std::shared_ptr<GraphicsImage> _shopBackground; // Only shops and guilds have one.
     int _savedButtonsNum = 0;
     bool _transactionPerformed = false;
+
+ private:
+    void hideFrameContent();
+
+    void showNpcHouseNameAndTitle(NPCData *npcData);
+    void showNpcHouseGreetingMessage(NPCData *npcData);
+    void showNpcHouseDialogueOptions(NPCData *npcData);
+
+ private:
+    CanvasPanel *_view = nullptr;
+    Picture _background;
+    Label _title;
+    std::array<NpcPortrait, 6> _portraits;
+    std::array<Label, 6> _portraitNames;
+    NpcPortrait _speaker;
+    Label _speakerName;
+    std::array<Label, 3> _lines;
+    int _shownLines = 0;
+    Label _input;
+    Label _cursor;
+    Label _message;
+    Button _exit;
+    Button _viewButton; // The 3D view, which a conversation can take clicks on.
+    HouseMovieView _movie;
+    Picture _shopShelves;
+    std::array<Picture, 12> _shelfItems;
+    Picture _leather;
+    Picture _inventoryArt;
+    Picture _inventoryStrip;
+    InventoryGrid _inventory;
+    DialoguePanel _panel;
 };
 
 // Originally was a packed struct.

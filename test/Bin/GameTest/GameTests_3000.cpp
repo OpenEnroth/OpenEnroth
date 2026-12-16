@@ -563,8 +563,8 @@ GAME_TEST(Prs, Pr3087i) {
 }
 
 GAME_TEST(Prs, Pr3087j) {
-    // In the resizable interface the character screen opened from a shop's Buy dialogue should be laid out in the
-    // vanilla layout the shop under it draws in.
+    // In the resizable interface the character screen opened from a shop's Buy dialogue should open in the middle of
+    // the 3D view, like over the game screen.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
@@ -582,7 +582,7 @@ GAME_TEST(Prs, Pr3087j) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY));
-    EXPECT_EQ(game.guiButtonRect("CharacterScreen_InventoryGrid").topLeft(), Pointi(8, 8));
+    EXPECT_EQ(game.guiButtonRect("CharacterScreen_InventoryGrid").topLeft(), Pointi(168, 38));
 }
 
 GAME_TEST(Prs, Pr3087k) {

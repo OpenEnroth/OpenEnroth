@@ -1,5 +1,6 @@
 #include "UIGameScreen.h"
 
+#include <optional>
 #include <algorithm>
 #include <cassert>
 #include <array>
@@ -593,8 +594,13 @@ void GameScreenGui::draw() {
     pParty->updateDelayedReaction();
     _status.setFont(assets->pFontLucida.get()); // The game screen is made before the fonts are loaded.
     _counters.setFont(assets->pFontSmallnum.get());
-    _status.setText(engine->_statusBar->get());
-    _status.setColor(uGameUIFontMain, uGameUIFontShadow);
+    if (std::optional<StatusBar::ForcedText> forced = engine->_statusBar->takeForced()) {
+        _status.setText(forced->text);
+        _status.setColor(forced->color);
+    } else {
+        _status.setText(engine->_statusBar->get());
+        _status.setColor(uGameUIFontMain, uGameUIFontShadow);
+    }
     _npcRight.setPressedImage(ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
 
     if (!_columnCovered)

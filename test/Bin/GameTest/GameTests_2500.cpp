@@ -1261,10 +1261,10 @@ GAME_TEST(Issues, Issue2868b) {
         EXPECT_EQ(questTape, killQueens ? tape(false, true, false) : tape(false, true));
         EXPECT_EQ(experienceTape.delta(), killQueens ? 4 * 5000 : 0);
         if (killQueens) {
-            EXPECT_CONTAINS(textTape.flatten(), "They're gone?  Routed back into the connecting\ntunnels to Nighon!  Excellent!  We can get back to\n"
-                                                "mining immediately!  Thank you so much for your\nhelp; take this as a reward for your services.");
+            EXPECT_CONTAINS(textTape.flatten(), "They're gone?  Routed back into the connecting tunnels to Nighon!  Excellent!  We can get back to "
+                                                "mining immediately!  Thank you so much for your help; take this as a reward for your services.");
         } else {
-            EXPECT_CONTAINS(textTape.flatten(), "There are still troglodytes roaming the lower mine\nlevels.  Please remove them!");
+            EXPECT_CONTAINS(textTape.flatten(), "There are still troglodytes roaming the lower mine levels.  Please remove them!");
         }
     }
 }

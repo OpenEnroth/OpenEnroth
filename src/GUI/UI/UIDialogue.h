@@ -51,6 +51,13 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
      */
     void setTopics(const std::vector<DialogueId> &topics);
 
+    /**
+     * Paints what the NPC says at once, for a frame that the game draws outside its loop.
+     *
+     * @param text                      What the NPC says.
+     */
+    void paintSpokenText(std::string_view text);
+
     virtual void Update() override;
 
  private:

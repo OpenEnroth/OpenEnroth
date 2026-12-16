@@ -30,6 +30,7 @@ struct DialogueOptionStyle {
     bool emptyOptionsTakeRoom = false; // Whether an option without text still takes a row, with a button.
     Color color;                    // Color of an option that isn't selected.
     Color selectedColor;            // Color of the option that keyboard navigation or the mouse is on.
+    bool textAsHint = false;        // Whether the status bar shows an option's text while the mouse is over it.
 };
 
 /**
@@ -83,6 +84,11 @@ class DialogueOptionList : public CanvasPanel {
      */
     void update(const std::vector<std::string> &texts, int selected, const DialogueOptionStyle &style,
                 DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD, int topShift = 0);
+
+    /**
+     * Hides the options and their buttons until the next `update()`.
+     */
+    void hide();
 
  private:
     struct Option {

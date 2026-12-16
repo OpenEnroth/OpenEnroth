@@ -495,7 +495,8 @@ GAME_TEST(Issues, Issue1273) {
 
 GAME_TEST(Issues, Issue1274) {
     // Right clicking in guild when not member brings up skill tooltips
-    for (bool isMember : {false, true}) {
+    Pointi learning; // Where a member sees Learning, which Zoltan can learn.
+    for (bool isMember : {true, false}) {
         test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
         auto houseTape = tapes.house();
         auto textTape = tapes.allGUIWindowsText();
@@ -506,7 +507,9 @@ GAME_TEST(Issues, Issue1274) {
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
         test.startTaping();
-        game.hoverGuiButton("HouseDialogue_Option2"); // Learning, which Zoltan can learn.
+        if (isMember)
+            learning = game.guiButtonRect("HouseDialogue_Option2").center();
+        game.moveMouse(learning);
         game.tick();
         game.pressButton(BUTTON_RIGHT);
         game.tick();

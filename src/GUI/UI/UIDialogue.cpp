@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 #include <string>
+#include <utility>
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
@@ -183,6 +184,12 @@ GUIWindow_Dialogue::~GUIWindow_Dialogue() {
     pParty->switchToNextActiveCharacter();
 }
 
+void GUIWindow_Dialogue::paintSpokenText(std::string_view text) {
+    _panel.setText(std::string(text));
+    gameScreen()->relayout();
+    _panel.paint();
+}
+
 void GUIWindow_Dialogue::Update() {
     NPCData *pNPC = getNPCData(speakingNpcId);
     _name.setText(NameAndTitle(pNPC));
@@ -215,7 +222,7 @@ void GUIWindow_Dialogue::Update() {
     }
     _options.update(texts, pCurrentPosActiveItem - pStartingPosActiveItem,
                     {.gap = 0, .buttonMargin = 1, .emptyOptionsTakeRoom = true, .color = ui_game_dialogue_option_normal_color,
-                     .selectedColor = ui_game_dialogue_option_highlight_color});
+                     .selectedColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
 
     GameScreenOverlay::Update();
 }

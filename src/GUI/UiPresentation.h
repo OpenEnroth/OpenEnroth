@@ -20,3 +20,9 @@ void updateUiPresentation();
  * be called before `BeginScene2D()`.
  */
 void updateFullScreenUiPresentation();
+
+/**
+ * Lays the active tree out again for the widgets changed since the frame on screen was drawn, in that frame's layout.
+ * Input that comes between frames then reaches a window opened since.
+ */
+void relayoutPresentedGui();

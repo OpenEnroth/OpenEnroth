@@ -1400,23 +1400,22 @@ void showSpellbookInfo(ItemId spellbook) {
 
 //----- new function
 void ShowPopupShopSkills() {
-    Pointi mousePos = mouse->position();
-    int pX = mousePos.x;
-    int pY = mousePos.y;
+    auto *dialogue = dynamic_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get());
+    if (!dialogue || pDialogueWindow->pNumPresenceButton == 0)
+        return;
 
-    if (pDialogueWindow && pDialogueWindow->pNumPresenceButton != 0) {
-        for (GUIButton *pButton : pDialogueWindow->vButtons) {
-            if (pButton->Contains(pX, pY)) {
-                if (IsSkillLearningDialogue((DialogueId)pButton->msg_param)) {
-                    auto skill_id = GetLearningDialogueSkill((DialogueId)pButton->msg_param);
-                    if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill_id] != MASTERY_NONE &&
-                        !pParty->activeCharacter().pActiveSkills[skill_id]) {
-                        // is this skill visible
-                        std::string pSkillDescText = CharacterUI_GetSkillDescText(pParty->activeCharacterIndex(), skill_id);
-                        CharacterUI_DrawTooltip(localization->skillName(skill_id), pSkillDescText);
-                        return;
-                    }
-                }
+    for (Button *button : dialogue->options().buttons()) {
+        if (!button->isVisible() || !button->hitRect().contains(mouse->position()))
+            continue;
+        DialogueId topic = static_cast<DialogueId>(button->param());
+        if (IsSkillLearningDialogue(topic)) {
+            Skill skill_id = GetLearningDialogueSkill(topic);
+            if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill_id] != MASTERY_NONE &&
+                !pParty->activeCharacter().pActiveSkills[skill_id]) {
+                // is this skill visible
+                std::string pSkillDescText = CharacterUI_GetSkillDescText(pParty->activeCharacterIndex(), skill_id);
+                CharacterUI_DrawTooltip(localization->skillName(skill_id), pSkillDescText);
+                return;
             }
         }
     }
@@ -1424,10 +1423,6 @@ void ShowPopupShopSkills() {
 
 //----- (004B1A2D) --------------------------------------------------------
 void ShowPopupShopItem() {
-    // TODO(pskelton): Extract common item picking code
-    Item *item;  // ecx@13
-    int invindex;
-    int testpos;
     HouseType houseType = window_SpeakInHouse->buildingType();
     DialogueId dialogue = window_SpeakInHouse->currentDialogue();
 
@@ -1437,151 +1432,30 @@ void ShowPopupShopItem() {
     if (dialogue < DIALOGUE_SHOP_BUY_STANDARD)
         return;
 
-    Pointi pt = EngineIocContainer::ResolveMouse()->position();
-    int testx;
-
     if (houseType <= HOUSE_TYPE_ALCHEMY_SHOP) {
         if (dialogue == DIALOGUE_SHOP_BUY_STANDARD || dialogue == DIALOGUE_SHOP_BUY_SPECIAL) {
-            switch (houseType) {
-                case HOUSE_TYPE_WEAPON_SHOP: {
-                    testx = (pt.x - 30) / 70;
-                    if (testx >= 0 && testx < 6) {
-                        if (dialogue == DIALOGUE_SHOP_BUY_STANDARD) {
-                            item = &pParty->standartItemsInShops[window_SpeakInHouse->houseId()][testx];
-                        } else {
-                            item = &pParty->specialItemsInShops[window_SpeakInHouse->houseId()][testx];
-                        }
-
-                        if (item->itemId != ITEM_NULL) {
-                            testpos = ((60 - (shop_ui_items_in_store[testx]->width() / 2)) + testx * 70);
-                            if (pt.x >= testpos && pt.x < (testpos + (shop_ui_items_in_store[testx]->width()))) {
-                                if (pt.y >= weaponYPos[testx] + 30 && pt.y < (weaponYPos[testx] + 30 + (shop_ui_items_in_store[testx]->height())))
-                                    GameUI_DrawItemInfo(item);
-                            } else {
-                                return;
-                            }
-                        }
-                    } else {
-                        return;
-                    }
-
-                    break;
-                }
-
-                case HOUSE_TYPE_ARMOR_SHOP:
-                    testx = (pt.x - 40) / 105;
-                    if (testx >= 0 && testx < 4) {
-                        if (pt.y >= 126)
-                            testx += 4;
-
-                        if (dialogue == DIALOGUE_SHOP_BUY_STANDARD) {
-                            item = &pParty->standartItemsInShops[window_SpeakInHouse->houseId()][testx];
-                        } else {
-                            item = &pParty->specialItemsInShops[window_SpeakInHouse->houseId()][testx];
-                        }
-
-                        if (item->itemId != ITEM_NULL) {
-                            if (testx >= 4) {
-                                testpos = ((90 - (shop_ui_items_in_store[testx]->width() / 2)) + (testx * 105) - 420);  // low row
-                            } else {
-                                testpos = ((86 - (shop_ui_items_in_store[testx]->width() / 2)) + testx * 105);
-                            }
-
-                            if (pt.x >= testpos && pt.x <= testpos + (shop_ui_items_in_store[testx]->width())) {
-                                if ((pt.y >= 126 && pt.y < (126 + (shop_ui_items_in_store[testx]->height()))) ||
-                                    (pt.y <= 98 && pt.y >= (98 - (shop_ui_items_in_store[testx]->height())))) {
-                                    GameUI_DrawItemInfo(item);
-                                } else {
-                                    return;
-                                }
-                            }
-                        } else {
-                            return;
-                        }
-                    }
-                    break;
-
-                case HOUSE_TYPE_ALCHEMY_SHOP:
-                case HOUSE_TYPE_MAGIC_SHOP:
-                    testx = (pt.x) / 75;
-                    // testx limits check
-                    if (testx >= 0 && testx < 6) {
-                        if (pt.y >= 152)
-                            testx += 6;
-
-                        if (dialogue == DIALOGUE_SHOP_BUY_STANDARD) {
-                            item = &pParty->standartItemsInShops[window_SpeakInHouse->houseId()][testx];
-                        } else {
-                            item = &pParty->specialItemsInShops[window_SpeakInHouse->houseId()][testx];
-                        }
-
-                        if (item->itemId != ITEM_NULL) {
-                            if (pt.y > 152) {
-                                testpos = 75 * testx - (shop_ui_items_in_store[testx]->width() / 2) + 40 - 450;
-                            } else {
-                                testpos = 75 * testx - (shop_ui_items_in_store[testx]->width() / 2) + 40;
-                            }
-
-                            if (pt.x >= testpos && pt.x <= testpos + (shop_ui_items_in_store[testx]->width())) {
-                                if ((pt.y <= 308 && pt.y >= (308 - (shop_ui_items_in_store[testx]->height()))) ||
-                                    (pt.y <= 152 && pt.y >= (152 - (shop_ui_items_in_store[testx]->height())))) {
-                                    GameUI_DrawItemInfo(item);
-                                } else {
-                                    return;
-                                }
-                            }
-                        } else {
-                            return;
-                        }
-                    }
-                    break;
-
-                default:
-                    // v3 = render->pActiveZBuffer[mouse.x +
-                    // pSRZBufferLineOffsets[mouse.y]] & 0xFFFF; if (!v3)
-                    // return;
-                    // v7 = &pParty->StandartItemsInShops[(unsigned
-                    // int)window_SpeakInHouse->ptr_1C][v3 - 1]; if
-                    // (dialogue == DIALOGUE_SHOP_BUY_SPECIAL) v7 =
-                    // &pParty->SpecialItemsInShops[(unsigned
-                    // int)window_SpeakInHouse->ptr_1C][v3 - 1];
-                    // GameUI_DrawItemInfo(v7);
-                    return;
-                    break;
-            }
+            int slot = window_SpeakInHouse->shelfItemAt(mouse->position());
+            if (slot < 0)
+                return;
+            HouseId house = window_SpeakInHouse->houseId();
+            GameUI_DrawItemInfo(dialogue == DIALOGUE_SHOP_BUY_STANDARD ? &pParty->standartItemsInShops[house][slot] : &pParty->specialItemsInShops[house][slot]);
+            return;
         }
 
         if (dialogue >= DIALOGUE_SHOP_SELL && dialogue <= DIALOGUE_SHOP_REPAIR || dialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT) {
-            Pointi pos = mapToInventoryGrid(pt, Pointi(14, 17));
-            if (pt.x <= 13 || pt.x >= 462 || !pParty->activeCharacter().inventory.entry(pos))
+            Pointi point = window_SpeakInHouse->inventoryMousePoint();
+            if (point.x < 0 || point.x >= 448)
                 return;
-
-            GameUI_DrawItemInfo(pParty->activeCharacter().inventory.entry(pos).get());
+            if (InventoryEntry entry = pParty->activeCharacter().inventory.entry(mapToInventoryGrid(point, Pointi(0, 0))))
+                GameUI_DrawItemInfo(entry.get());
             return;
         }
     }
 
     if (houseType <= HOUSE_TYPE_MIRRORED_PATH_GUILD && dialogue == DIALOGUE_GUILD_BUY_BOOKS) {
-        int testx = (pt.x - 32) / 70;
-        if (testx >= 0 && testx < 6) {
-            if (pt.y >= 250)
-                testx += 6;
-
-            item = &pParty->spellBooksInGuilds[window_SpeakInHouse->houseId()][testx];
-
-            if (item->itemId != ITEM_NULL) {
-                int testpos;
-                if (pt.y >= 250) {
-                    testpos = 32 + 70 * testx - 420;
-                } else {
-                    testpos = 32 + 70 * testx;
-                }
-
-                if (pt.x >= testpos && pt.x <= testpos + (shop_ui_items_in_store[testx]->width()) &&
-                    ((pt.y >= 90 && pt.y <= (90 + (shop_ui_items_in_store[testx]->height()))) || (pt.y >= 250 && pt.y <= (250 + (shop_ui_items_in_store[testx]->height())))))
-                    showSpellbookInfo(pParty->spellBooksInGuilds[window_SpeakInHouse->houseId()][testx].itemId);
-            }
-        }
+        int slot = window_SpeakInHouse->shelfItemAt(mouse->position());
+        if (slot >= 0)
+            showSpellbookInfo(pParty->spellBooksInGuilds[window_SpeakInHouse->houseId()][slot].itemId);
     }
 }
 

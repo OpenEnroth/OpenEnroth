@@ -5,13 +5,12 @@
 #include <string>
 #include <vector>
 
-#include <fmt/format.h>
-
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIFont.h"
 
-// The text box of the right column, in the column's units.
+#include "Utility/String/Format.h"
+
 static constexpr int TEXT_X = 16;
 static constexpr int TEXT_WIDTH = 144;
 static constexpr int BODY_TOP = 138;
@@ -92,6 +91,7 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
         option.button.setSize({BUTTON_WIDTH, textHeight + style.buttonMargin});
         moveChild(&option.button, {BUTTON_X, y});
         option.label.setText(texts[i]);
+        option.button.setHint(style.textAsHint ? texts[i] : std::string());
         option.label.setColor(i == selected ? style.selectedColor : style.color);
         moveChild(&option.label, {TEXT_X, y});
 
@@ -100,5 +100,12 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
         } else {
             offset = y + textHeight - 1 + style.gap;
         }
+    }
+}
+
+void DialogueOptionList::hide() {
+    for (const std::unique_ptr<Option> &option : _options) {
+        option->button.setVisible(false);
+        option->label.setVisible(false);
     }
 }

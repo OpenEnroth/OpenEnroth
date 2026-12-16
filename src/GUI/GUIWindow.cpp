@@ -325,14 +325,6 @@ std::string MakeDateTimeString(Duration time) {
     return str;
 }
 
-//----- (004B1854) --------------------------------------------------------
-void GUIWindow::DrawShops_next_generation_time_string(Duration time, Recti frameRect) {
-    auto str = MakeDateTimeString(time);
-    DrawTitleText(assets->pFontArrus.get(), 0,
-                  (212 - assets->pFontArrus->CalcTextHeight(str, frameRect.w, 0)) / 2 + 101, colorTable.PaleCanary,
-                  localization->str(LSTR_PLEASE_TRY_BACK_IN) + str, 3, frameRect);
-}
-
 //----- (0044D406) --------------------------------------------------------
 void GUIWindow::DrawTitleText(GUIFont *pFont, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect) {
     if (engine->callObserver)
@@ -349,26 +341,6 @@ void GUIWindow::DrawTitleText(GUIFont *pFont, int horizontalMargin, int vertical
         lastcolor = pFont->DrawTextLine(line, lastcolor, color, {x + x_offset, y});
         y += pFont->GetHeight() - lineSpacing;
     }
-}
-
-void GUIWindow::DrawDialoguePanel(std::string_view text) {
-    if (text.empty())
-        return;
-
-    int frameWidth = pViewport.w;
-    int indent = 12;
-
-    GUIFont *font = assets->pFontArrus.get();
-    int textHeight = font->CalcTextHeight(text, frameWidth, indent) + 7;
-    if (352 - textHeight < 8) {
-        font = assets->pFontCreate.get();
-        textHeight = font->CalcTextHeight(text, frameWidth, indent) + 7;
-    }
-
-    int leatherWidth = ui_leather_mm7->width();
-    render->DrawQuad2D(ui_leather_mm7, Recti(0, 0, leatherWidth, textHeight), Recti(8, 352 - textHeight, leatherWidth, textHeight));
-    render->DrawQuad2D(_591428_endcap, {8, 347 - textHeight});
-    DrawText(font, {indent, 354 - textHeight}, colorTable.White, font->WrapText(text, frameWidth, indent), frameRect);
 }
 
 //----- (0044CE08) --------------------------------------------------------

@@ -49,3 +49,13 @@ void updateFullScreenUiPresentation() {
     Sizei window = render->GetPresentDimensions();
     render->setUiTransform(engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window));
 }
+
+void relayoutPresentedGui() {
+    Gui *gui = Gui::active();
+    if (!gui)
+        return;
+    UiTransform transform = render->uiTransform();
+    render->setUiTransform(render->presentedUiTransform()); // Screens read it while they lay their trees out.
+    gui->relayout();
+    render->setUiTransform(transform);
+}

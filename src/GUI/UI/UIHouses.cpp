@@ -9,6 +9,7 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
+#include "Engine/EngineGlobals.h"
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/Graphics/Camera.h"
@@ -28,6 +29,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIDialogue.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/NPCTopics.h"
@@ -435,23 +437,15 @@ void prepareHouse(HouseId house) {
  * @offset 0x4B40E6
  */
 void NPCHireableDialogPrepare() {
-    int v0 = 0;
-    NPCData *v1 = houseNpcs[currentHouseNpc].npc;
+    NPCData *npc = houseNpcs[currentHouseNpc].npc;
 
-    pDialogueWindow = std::make_unique<GUIWindow>(WINDOW_DIALOGUE, Pointi(0, 0), Sizei(render->GetRenderDimensions().w, 350));
-    pBtn_ExitCancel = pDialogueWindow->CreateButton({471, 445}, {169, 35}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_CANCEL), {ui_exit_cancel_button_background}
-    );
-    pDialogueWindow->CreateButton({0, 0}, {0, 0}, BUTTON_TYPE_NORMAL, 0, UIMSG_HouseScreenClick, 0);
-    if (!pNPCStats->pProfessions[v1->profession].pBenefits.empty()) {
-        pDialogueWindow->CreateButton("HouseNpcDialogue_ProfessionDetails", {480, 160}, {140, 30}, BUTTON_TYPE_NORMAL, 0,
-            UIMSG_SelectHouseNPCDialogueOption, std::to_underlying(DIALOGUE_PROFESSION_DETAILS), INPUT_ACTION_INVALID, localization->str(LSTR_MORE_INFORMATION)
-        );
-        v0 = 1;
-    }
-    pDialogueWindow->CreateButton("HouseNpcDialogue_HireFire", {480, 30 * v0 + 160}, {140, 30}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_SelectHouseNPCDialogueOption, std::to_underlying(DIALOGUE_HIRE_FIRE), INPUT_ACTION_INVALID, localization->str(LSTR_HIRE));
-    pDialogueWindow->setKeyboardControlGroup(v0 + 1, false, 0, 2);
+    auto dialogue = std::make_unique<GUIWindow_HouseDialogue>();
+    std::vector<DialogueId> topics;
+    if (!pNPCStats->pProfessions[npc->profession].pBenefits.empty())
+        topics.push_back(DIALOGUE_PROFESSION_DETAILS);
+    topics.push_back(DIALOGUE_HIRE_FIRE);
+    dialogue->setTopics("HouseNpcDialogue_Option", UIMSG_SelectHouseNPCDialogueOption, topics);
+    pDialogueWindow = std::move(dialogue);
     window_SpeakInHouse->setCurrentDialogue(DIALOGUE_OTHER);
 }
 
@@ -507,24 +501,10 @@ void selectHouseNPCDialogueOption(DialogueId topic) {
 }
 
 void updateHouseNPCTopics(int npc) {
-    int num_menu_buttons = 0;
-
     currentHouseNpc = npc;
     if (houseNpcs[npc].type == HOUSE_TRANSITION) {
-        // TODO(Nik-RE-dev): can use GUIWindow_Transition
-        pDialogueWindow = std::make_unique<GUIWindow>(WINDOW_DIALOGUE, Pointi(0, 0), render->GetRenderDimensions());
-        pBtn_ExitCancel = pDialogueWindow->CreateButton({566, 445}, {75, 33}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_TRANSITION_NO, localization->str(LSTR_CANCEL), {ui_buttdesc2});
-        pBtn_YES = pDialogueWindow->CreateButton({486, 445}, {75, 33}, BUTTON_TYPE_NORMAL, 0, UIMSG_HouseTransitionConfirmation, 1, INPUT_ACTION_TRANSITION_YES, houseNpcs[npc].label, {ui_buttyes2});
-        pDialogueWindow->CreateButton({pNPCPortraits_x[0][0], pNPCPortraits_y[0][0]}, {63, 73}, BUTTON_TYPE_NORMAL, 0, UIMSG_HouseTransitionConfirmation, 1,
-                                      INPUT_ACTION_INTERACT, houseNpcs[npc].label);
-        pDialogueWindow->CreateButton({8, 8}, {460, 344}, BUTTON_TYPE_NORMAL, 0, UIMSG_HouseTransitionConfirmation, 1, INPUT_ACTION_TRANSITION_YES, houseNpcs[npc].label);
+        pDialogueWindow = std::make_unique<GUIWindow_HouseTransition>(houseNpcs[npc].label);
     } else {
-        if (window_SpeakInHouse->currentDialogue() != DIALOGUE_OTHER) {
-            for (int i = 0; i < houseNpcs.size(); ++i) {
-                houseNpcs[i].button->Release();
-                houseNpcs[i].button = nullptr;
-            }
-        }
         window_SpeakInHouse->setCurrentDialogue(DIALOGUE_MAIN);
         window_SpeakInHouse->reinitDialogueWindow();
         if (houseNpcs[npc].type == HOUSE_PROPRIETOR) {
@@ -569,13 +549,6 @@ bool houseDialogueGoBack() {
 
         if (houseNpcs.size() == 1)
             return false;
-
-        pBtn_ExitCancel = window_SpeakInHouse->vButtons.front();
-        for (int i = 0; i < houseNpcs.size(); ++i) {
-            Pointi pos = {pNPCPortraits_x[houseNpcs.size() - 1][i], pNPCPortraits_y[houseNpcs.size() - 1][i]};
-            houseNpcs[i].button = window_SpeakInHouse->CreateButton(fmt::format("House_Npc{}", i), pos, {63, 73}, BUTTON_TYPE_NORMAL, 0,
-                                                                    UIMSG_ClickHouseNPCPortrait, i, INPUT_ACTION_INVALID, houseNpcs[i].label);
-        }
 
         BackToHouseMenu();
         return true;
@@ -694,90 +667,67 @@ int64_t houseSoundLengthMs(HouseId houseId, HouseSoundType type) {
 
 void GUIWindow_House::houseNPCDialogue() {
     if (houseNpcs[currentHouseNpc].type == HOUSE_TRANSITION) {
-        Recti house_window = this->frameRect;
         MapId id = houseNpcs[currentHouseNpc].targetMapID;
-        house_window.x = 493;
-        house_window.w = 126;
-        DrawTitleText(assets->pFontCreate.get(), 0, 2, colorTable.White, pMapTable->pInfos[id].name, 3, house_window);
-        house_window.x = SIDE_TEXT_BOX_POS_X;
-        house_window.w = SIDE_TEXT_BOX_WIDTH;
+        _title.setText(pMapTable->pInfos[id].name);
+        _title.setVisible(true);
         if (pTransitionStrings[std::to_underlying(id)].empty()) { // TODO(captainurist): this is a weird access into pTransitionStrings, investigate & add docs
-            auto str = localization->format(LSTR_ENTER_S, pMapTable->pInfos[id].name);
-            DrawTitleText(assets->pFontCreate.get(), 0, (212 - assets->pFontCreate->CalcTextHeight(str, house_window.w, 0)) / 2 + 101, colorTable.White, str, 3, house_window);
+            showColumnMessage(localization->format(LSTR_ENTER_S, pMapTable->pInfos[id].name), colorTable.White, 101, 212, assets->pFontCreate.get());
             return;
         }
-
-        int vertMargin = (212 - assets->pFontCreate->CalcTextHeight(pTransitionStrings[std::to_underlying(id)], house_window.w, 0)) / 2 + 101;
-        DrawTitleText(assets->pFontCreate.get(), 0, vertMargin, colorTable.White, pTransitionStrings[std::to_underlying(id)], 3, house_window);
+        showColumnMessage(pTransitionStrings[std::to_underlying(id)], colorTable.White, 101, 212, assets->pFontCreate.get());
         return;
     }
 
     NPCData *pNPC = houseNpcs[currentHouseNpc].npc;
-    drawNpcHouseNameAndTitle(pNPC);
-    drawNpcHouseGreetingMessage(pNPC);
-    drawNpcHouseDialogueOptions(pNPC);
-    drawNpcHouseDialogueResponse();
+    showNpcHouseNameAndTitle(pNPC);
+    showNpcHouseGreetingMessage(pNPC);
+    showNpcHouseDialogueOptions(pNPC);
+    showSpokenText(current_npc_text);
 }
 
-void GUIWindow_House::drawNpcHouseNameAndTitle(NPCData *npcData) {
-    Recti window = this->frameRect;
-    window.w -= 10;
-    DrawTitleText(assets->pFontCreate.get(), SIDE_TEXT_BOX_POS_X, SIDE_TEXT_BOX_POS_Y, colorTable.EasternBlue, NameAndTitle(npcData), 3, window);
+void GUIWindow_House::showNpcHouseNameAndTitle(NPCData *npcData) {
+    _speakerName.setText(NameAndTitle(npcData));
+    _speakerName.setVisible(true);
 }
 
-void GUIWindow_House::drawNpcHouseGreetingMessage(NPCData *npcData) {
+void GUIWindow_House::showNpcHouseGreetingMessage(NPCData *npcData) {
     if (houseNpcs[0].type != HOUSE_PROPRIETOR) {
         if (current_npc_text.length() == 0 && _currentDialogue == DIALOGUE_MAIN) {
             if (npcData->greetingIndex) {
-                std::string greetString;
                 if (npcData->flags & NPC_GREETED_SECOND) {
-                    greetString = pNPCStats->pNPCGreetings[npcData->greetingIndex].pGreeting2;
+                    showSpokenText(pNPCStats->pNPCGreetings[npcData->greetingIndex].pGreeting2);
                 } else {
-                    greetString = pNPCStats->pNPCGreetings[npcData->greetingIndex].pGreeting1;
+                    showSpokenText(pNPCStats->pNPCGreetings[npcData->greetingIndex].pGreeting1);
                 }
-                DrawDialoguePanel(greetString);
             }
         }
     }
 }
 
-void GUIWindow_House::drawNpcHouseDialogueOptions(NPCData* npcData) const {
-    std::vector<std::string> optionsText;
+void GUIWindow_House::showNpcHouseDialogueOptions(NPCData *npcData) {
+    auto *dialogue = dynamic_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get());
+    if (!dialogue)
+        return;
 
-    int buttonLimit = pDialogueWindow->pStartingPosActiveItem + pDialogueWindow->pNumPresenceButton;
-    for (int i = pDialogueWindow->pStartingPosActiveItem; i < buttonLimit; ++i) {
-        GUIButton *pButton = pDialogueWindow->GetControl(i);
-        if (pButton) {
-            DialogueId topic = (DialogueId)pButton->msg_param;
-            std::string str = npcDialogueOptionString(topic, npcData);
-            if (str.empty() && topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6)
-                pButton->msg_param = 0;
-            optionsText.push_back(str);
-        }
+    DialogueOptionList &options = dialogue->options();
+    std::vector<std::string> optionsText;
+    for (int i = 0; i < options.size(); ++i) {
+        DialogueId topic = static_cast<DialogueId>(options.param(i));
+        std::string str = npcDialogueOptionString(topic, npcData);
+        if (str.empty() && topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6)
+            options.setParam(i, 0);
+        optionsText.push_back(str);
     }
 
     if (optionsText.size())
-        drawOptions(optionsText, colorTable.Sunflower);
-}
-
-void GUIWindow_House::drawNpcHouseDialogueResponse() {
-    DrawDialoguePanel(current_npc_text);
+        showOptions(optionsText, colorTable.Sunflower);
 }
 
 void GUIWindow_House::reinitDialogueWindow() {
-    if (pDialogueWindow) {
-        // reset dialogue window to default state, so it can be reused for different NPCs dialogues without creating new one
-        pDialogueWindow->frameRect = { 0, 0, render->GetRenderDimensions().w, 345 };
-        pDialogueWindow->sHint = "";
-        pDialogueWindow->receives_keyboard_input = false;
-        pDialogueWindow->DeleteButtons();
-    } else {
-        pDialogueWindow = std::make_unique<GUIWindow>(WINDOW_DIALOGUE, Pointi(0, 0), Sizei(render->GetRenderDimensions().w, 345));
-    }
-
-    pBtn_ExitCancel = pDialogueWindow->CreateButton({471, 445}, {169, 35}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID,
-        localization->str(LSTR_END_CONVERSATION), {ui_exit_cancel_button_background});
-    pDialogueWindow->CreateButton({8, 8}, {450, 320}, BUTTON_TYPE_NORMAL, 0, UIMSG_HouseScreenClick, 0, INPUT_ACTION_INVALID, "");
+    if (!dynamic_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get()))
+        pDialogueWindow = std::make_unique<GUIWindow_HouseDialogue>();
+    static_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get())->setTopics({}, UIMSG_0, {});
+    pDialogueWindow->sHint = "";
 }
 
 bool GUIWindow_House::checkIfPlayerCanInteract() {
@@ -793,147 +743,163 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
         return true;
     } else {
         pDialogueWindow->pNumPresenceButton = 0;
-        Recti window = window_SpeakInHouse->frameRect;
-        window.x = SIDE_TEXT_BOX_POS_X;
-        window.w = SIDE_TEXT_BOX_WIDTH;
-
         std::string str = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_DO_ANYTHING));
-        DrawTitleText(assets->pFontArrus.get(), 0, (212 - assets->pFontArrus->CalcTextHeight(str, window.w, 0)) / 2 + 101, ui_house_player_cant_interact_color, str, 3, window);
+        showColumnMessage(str, ui_house_player_cant_interact_color);
         return false;
     }
 }
 
 // TODO(Nik-RE-dev): maybe need to unify selectColor for all dialogue
-void GUIWindow_House::drawOptions(std::vector<std::string> &optionsText, Color selectColor, int topOptionShift, bool denseSpacing) const {
-    Recti window = this->frameRect;
-    window.x = SIDE_TEXT_BOX_POS_X;
-    window.w = SIDE_TEXT_BOX_WIDTH;
+void GUIWindow_House::showOptions(const std::vector<std::string> &optionsText, Color selectColor, int topOptionShift, bool denseSpacing) {
+    auto *dialogue = dynamic_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get());
+    if (!dialogue)
+        return;
 
     assert(optionsText.size() == pDialogueWindow->pNumPresenceButton);
+    dialogue->options().update(optionsText, pDialogueWindow->pCurrentPosActiveItem - pDialogueWindow->pStartingPosActiveItem,
+                               {.color = colorTable.White, .selectedColor = selectColor, .textAsHint = houseNpcs[currentHouseNpc].type == HOUSE_NPC},
+                               denseSpacing ? DIALOGUE_OPTIONS_DENSE : DIALOGUE_OPTIONS_SPREAD, topOptionShift);
+}
 
-    int allTextHeight = 0;
-    int activeOptions = 0;
-    for (int i = 0; i < optionsText.size(); ++i) {
-        if (!optionsText[i].empty()) {
-            allTextHeight += assets->pFontArrus->CalcTextHeight(optionsText[i], window.w, 0);
-            activeOptions++;
-        }
-    }
+void GUIWindow_House::showColumnLine(int y, std::string_view text, Color color) {
+    assert(_shownLines < _lines.size());
+    Label &line = _lines[_shownLines++];
+    line.setText(std::string(text));
+    line.setColor(color);
+    line.setVisible(true);
+    columnTop().moveChild(&line, {16, y});
+}
 
-    int spacing = 0;
-    int offset = topOptionShift;
-    if (!denseSpacing) {
-        spacing = (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - topOptionShift - allTextHeight) / (activeOptions ? activeOptions : 1);
-        if (spacing > SIDE_TEXT_BOX_MAX_SPACING)
-            spacing = SIDE_TEXT_BOX_MAX_SPACING;
-        offset += (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - topOptionShift - spacing * activeOptions - allTextHeight) / 2 - spacing / 2 + SIDE_TEXT_BOX_BODY_TEXT_OFFSET;
-    }
+void GUIWindow_House::showColumnInput() {
+    const std::string &text = keyboardInputHandler->GetTextInput();
+    _input.setText(text);
+    _input.setVisible(true);
+    _cursor.setVisible(platform->tickCount() % 1000 > 500);
+    columnTop().moveChild(&_cursor, {16 + 80 + assets->pFontArrus->GetLineWidth(text) / 2, 185}); // Vanilla's place, after the centered number.
+}
 
-    for (int i = 0; i < pDialogueWindow->pNumPresenceButton; ++i) {
-        int buttonIndex = i + pDialogueWindow->pStartingPosActiveItem;
-        GUIButton *button = pDialogueWindow->GetControl(buttonIndex);
+void GUIWindow_House::showColumnMessage(std::string_view text, Color color, int top, int height, GUIFont *font) {
+    _message.setFont(font ? font : assets->pFontArrus.get());
+    _message.setText(std::string(text));
+    _message.setColor(color);
+    _message.setFixedHeight(height);
+    _message.setVisible(true);
+    columnTop().moveChild(&_message, {16, top});
+}
 
-        if (!optionsText[i].empty()) {
-            Color textColor = (pDialogueWindow->pCurrentPosActiveItem == buttonIndex) ? selectColor : colorTable.White;
-            int textHeight = assets->pFontArrus->CalcTextHeight(optionsText[i], window.w, 0);
-            button->rect.y = spacing + offset;
-            button->rect.h = textHeight + 6;
-            button->label = optionsText[i];
-            if (denseSpacing) {
-                offset += assets->pFontArrus->GetHeight() - 3 + textHeight;
-            } else {
-                offset = button->rect.y + textHeight - 1 + 6;
-            }
-            DrawTitleText(assets->pFontArrus.get(), 0, button->rect.y, textColor, optionsText[i], 3, window);
-        } else if (button) {
-            button->rect.y = 0;
-            button->rect.h = 0;
-            button->label.clear();
-        }
-    }
+void GUIWindow_House::showSpokenText(std::string_view text) {
+    if (!text.empty())
+        _panel.setText(std::string(text));
+}
+
+void GUIWindow_House::hideFrameContent() {
+    _title.setVisible(false);
+    for (Label &label : _portraitNames)
+        label.setVisible(false);
+    _speakerName.setVisible(false);
+    for (Label &line : _lines)
+        line.setVisible(false);
+    _shownLines = 0;
+    _input.setVisible(false);
+    _cursor.setVisible(false);
+    _message.setVisible(false);
+    _panel.setText({});
+    if (auto *dialogue = dynamic_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get()))
+        dialogue->options().hide();
+    for (Widget *widget : std::initializer_list<Widget *>{&_shopShelves, &_leather, &_inventoryArt, &_inventoryStrip, &_inventory})
+        widget->setVisible(false);
+    for (Picture &item : _shelfItems)
+        item.setVisible(false);
+}
+
+void GUIWindow_House::showShopBackground() {
+    _shopShelves.setVisible(true);
+}
+
+void GUIWindow_House::showShelfItem(int slot, Pointi position) {
+    _shelfItems[slot].setImage(shop_ui_items_in_store[slot]);
+    _shelfItems[slot].setVisible(true);
+    _view->moveChild(&_shelfItems[slot], position - LEGACY_VIEWPORT.topLeft());
+}
+
+int GUIWindow_House::shelfItemAt(Pointi point) const {
+    for (int i = 0; i < _shelfItems.size(); i++)
+        if (_shelfItems[i].isVisible() && _shelfItems[i].rect().contains(point))
+            return i;
+    return -1;
+}
+
+void GUIWindow_House::showInventory() {
+    for (Widget *widget : std::initializer_list<Widget *>{&_leather, &_inventoryArt, &_inventoryStrip, &_inventory})
+        widget->setVisible(true);
+    _inventory.setInventory(&pParty->activeCharacter().inventory);
 }
 
 void GUIWindow_House::houseDialogManager() {
     assert(window_SpeakInHouse != nullptr);
 
-    Recti pWindow = this->frameRect;
-    pWindow.w -= 18;
-    if (GraphicsImage *movieFrame = pMediaPlayer->houseMovieFrame())
-        render->DrawImage(movieFrame, Recti(8, 8, 460, 344));
-    render->DrawQuad2D(_dialogueBackground, {477, 0});
-    render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
+    hideFrameContent();
+    bool transition = currentHouseNpc != -1 && houseNpcs[currentHouseNpc].type == HOUSE_TRANSITION;
+    _exit.setVisible(!transition);
+    _viewButton.setMessage(transition ? UIMSG_HouseTransitionConfirmation : UIMSG_HouseScreenClick, transition ? 1 : 0);
+    _viewButton.setEnabled(pDialogueWindow != nullptr);
 
-    if (currentHouseNpc == -1 || houseNpcs[currentHouseNpc].type != HOUSE_TRANSITION) {
-        // Draw house title
-        if (!houseTable[houseId()].name.empty()) {
-            if (current_screen_type != SCREEN_SHOP_INVENTORY) {
-                int yPos = 2 * assets->pFontCreate->GetHeight() - 6 - assets->pFontCreate->CalcTextHeight(houseTable[houseId()].name, 130, 0);
-                if (yPos < 0)
-                    yPos = 0;
-                DrawTitleText(assets->pFontCreate.get(), 0x1EAu, yPos / 2 + 4, colorTable.White, houseTable[houseId()].name, 3, pWindow);
-            }
-        }
+    if (!transition && !houseTable[houseId()].name.empty() && current_screen_type != SCREEN_SHOP_INVENTORY) {
+        _title.setText(houseTable[houseId()].name);
+        _title.setVisible(true);
     }
 
-    pWindow.w += 8;
-    if (currentHouseNpc == -1) {
-        // Either house have no residents or current screen is for selecting resident to begin dialogue
-        render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
+    bool choosing = currentHouseNpc == -1; // Either the house has nobody in it, or the party picks who to talk to.
+    for (int i = 0; i < _portraits.size(); ++i) {
+        _portraits[i].setVisible(choosing && i < houseNpcs.size());
+        if (!_portraits[i].isVisible())
+            continue;
+        _portraits[i].setPortrait(houseNpcs[i].icon);
+        _portraits[i].button().setHint(houseNpcs[i].label);
+        Pointi pos = {pNPCPortraits_x[houseNpcs.size() - 1][i], pNPCPortraits_y[houseNpcs.size() - 1][i]};
+        columnTop().moveChild(&_portraits[i], pos - Pointi(468 + 4, 4));
+    }
+    _speaker.setVisible(!choosing);
 
+    if (choosing) {
         if (buildingType() == HOUSE_TYPE_JAIL) {
             houseSpecificDialogue();
             return;
         }
-        DrawDialoguePanel(current_npc_text);
+        showSpokenText(current_npc_text);
 
-        for (int i = 0; i < houseNpcs.size(); ++i) {
-            int portraitX = pNPCPortraits_x[houseNpcs.size() - 1][i];
-            int portraitY = pNPCPortraits_y[houseNpcs.size() - 1][i];
-            render->DrawQuad2D(game_ui_evtnpc, {portraitX - 4, portraitY - 4});
-            render->DrawQuad2D(houseNpcs[i].icon, {portraitX, portraitY});
-            if (houseNpcs.size() < 4) {
-                std::string pTitleText = "";
-                int yPos = 0;
-                switch (houseNpcs[i].type) {
-                  case HOUSE_TRANSITION:
-                    pTitleText = pMapTable->pInfos[houseNpcs[i].targetMapID].name;
-                    yPos = 94 * i + SIDE_TEXT_BOX_POS_Y;
-                    break;
-                  case HOUSE_PROPRIETOR:
-                    pTitleText = houseTable[houseId()].pProprieterTitle;
-                    yPos = SIDE_TEXT_BOX_POS_Y;
-                    break;
-                  case HOUSE_NPC:
-                    pTitleText = houseNpcs[i].npc->name;
-                    yPos = pNPCPortraits_y[houseNpcs.size() - 1][i] + houseNpcs[i].icon->height() + 2;
-                    break;
-                }
-                DrawTitleText(assets->pFontCreate.get(), SIDE_TEXT_BOX_POS_X, yPos, colorTable.EasternBlue, pTitleText, 3, pWindow);
+        for (int i = 0; i < houseNpcs.size() && houseNpcs.size() < 4; ++i) {
+            int yPos = 0;
+            switch (houseNpcs[i].type) {
+              case HOUSE_TRANSITION:
+                _portraitNames[i].setText(pMapTable->pInfos[houseNpcs[i].targetMapID].name);
+                yPos = 94 * i + SIDE_TEXT_BOX_POS_Y;
+                break;
+              case HOUSE_PROPRIETOR:
+                _portraitNames[i].setText(houseTable[houseId()].pProprieterTitle);
+                yPos = SIDE_TEXT_BOX_POS_Y;
+                break;
+              case HOUSE_NPC:
+                _portraitNames[i].setText(houseNpcs[i].npc->name);
+                yPos = pNPCPortraits_y[houseNpcs.size() - 1][i] + houseNpcs[i].icon->height() + 2;
+                break;
             }
+            _portraitNames[i].setVisible(true);
+            columnTop().moveChild(&_portraitNames[i], {16, yPos});
         }
         return;
     }
 
-    render->DrawQuad2D(game_ui_evtnpc, {pNPCPortraits_x[0][0] - 4, pNPCPortraits_y[0][0] - 4});
-    render->DrawQuad2D(houseNpcs[currentHouseNpc].icon, {pNPCPortraits_x[0][0], pNPCPortraits_y[0][0]});
-    if (current_screen_type == SCREEN_SHOP_INVENTORY) {
-        CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true, {0, 0});
-        render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
+    _speaker.setPortrait(houseNpcs[currentHouseNpc].icon);
+    if (current_screen_type == SCREEN_SHOP_INVENTORY)
         return;
-    }
     if (currentHouseNpc || houseNpcs[0].type != HOUSE_PROPRIETOR) {
         // Dialogue with NPC in house
         houseNPCDialogue();
     } else {
-        std::string nameAndTitle = NameAndTitle(houseTable[houseId()].pProprieterName, houseTable[houseId()].pProprieterTitle);
-        DrawTitleText(assets->pFontCreate.get(), SIDE_TEXT_BOX_POS_X, SIDE_TEXT_BOX_POS_Y, colorTable.EasternBlue, nameAndTitle, 3, pWindow);
+        _speakerName.setText(NameAndTitle(houseTable[houseId()].pProprieterName, houseTable[houseId()].pProprieterTitle));
+        _speakerName.setVisible(true);
         houseSpecificDialogue();
-    }
-    if (currentHouseNpc != -1 && houseNpcs[currentHouseNpc].type == HOUSE_TRANSITION) {
-        render->DrawQuad2D(dialogue_ui_x_x_u, {556, 451});
-        render->DrawQuad2D(dialogue_ui_x_ok_u, {476, 451});
-    } else {
-        render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
     }
 }
 
@@ -943,10 +909,7 @@ void GUIWindow_House::initializeProprietorDialogue() {
 
     std::vector<DialogueId> optionList = listDialogueOptions();
 
-    for (int i = 0; i < optionList.size(); i++)
-        pDialogueWindow->CreateButton(fmt::format("HouseDialogue_Option{}", i), {480, 146 + 30 * i}, {140, 30}, BUTTON_TYPE_NORMAL, 0,
-                                      UIMSG_SelectProprietorDialogueOption, std::to_underlying(optionList[i]), INPUT_ACTION_INVALID, "");
-    pDialogueWindow->setKeyboardControlGroup(optionList.size(), false, 0, 2);
+    static_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get())->setTopics("HouseDialogue_Option", UIMSG_SelectProprietorDialogueOption, optionList);
     _savedButtonsNum = pDialogueWindow->pNumPresenceButton;
 }
 
@@ -958,10 +921,7 @@ void GUIWindow_House::initializeNPCDialogue(int npc) {
 }
 
 void GUIWindow_House::initializeNPCDialogueButtons(std::vector<DialogueId> optionList) {
-    for (int i = 0; i < optionList.size(); i++)
-        pDialogueWindow->CreateButton(fmt::format("HouseNpcDialogue_Option{}", i), {480, 160 + 30 * i}, {140, 30}, BUTTON_TYPE_NORMAL, 0,
-                                      UIMSG_SelectHouseNPCDialogueOption, std::to_underlying(optionList[i]), INPUT_ACTION_INVALID, "");
-    pDialogueWindow->setKeyboardControlGroup(optionList.size(), false, 0, 2);
+    static_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get())->setTopics("HouseNpcDialogue_Option", UIMSG_SelectHouseNPCDialogueOption, optionList);
     _savedButtonsNum = pDialogueWindow->pNumPresenceButton;
 }
 
@@ -972,9 +932,9 @@ void GUIWindow_House::learnSkillsDialogue(Color selectColor) {
     bool haveLearnableSkills = false;
     std::vector<std::string> optionsText;
     int cost = PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
-    int buttonsLimit = pDialogueWindow->pStartingPosActiveItem + pDialogueWindow->pNumPresenceButton;
-    for (int i = pDialogueWindow->pStartingPosActiveItem; i < buttonsLimit; i++) {
-        Skill skill = GetLearningDialogueSkill((DialogueId)pDialogueWindow->GetControl(i)->msg_param);
+    DialogueOptionList &options = static_cast<GUIWindow_HouseDialogue *>(pDialogueWindow.get())->options();
+    for (int i = 0; i < pDialogueWindow->pNumPresenceButton; i++) {
+        Skill skill = GetLearningDialogueSkill(static_cast<DialogueId>(options.param(i)));
         if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill] != MASTERY_NONE &&
             !pParty->activeCharacter().pActiveSkills[skill]) {
             optionsText.push_back(localization->skillName(skill));
@@ -984,23 +944,16 @@ void GUIWindow_House::learnSkillsDialogue(Color selectColor) {
         }
     }
 
-    Recti dialogue = this->frameRect;
-    dialogue.x = SIDE_TEXT_BOX_POS_X;
-    dialogue.w = SIDE_TEXT_BOX_WIDTH;
-
     if (!haveLearnableSkills) {
         Character &player = pParty->activeCharacter();
         std::string str = localization->format(LSTR_SEEK_KNOWLEDGE_ELSEWHERE_S_THE_S, player.name, localization->className(player.classType));
         str = str + "\n \n" + localization->str(LSTR_I_CAN_OFFER_YOU_NOTHING_FURTHER);
-
-        int text_height = assets->pFontArrus->CalcTextHeight(str, dialogue.w, 0);
-        DrawTitleText(assets->pFontArrus.get(), 0, (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - text_height) / 2 + SIDE_TEXT_BOX_BODY_TEXT_OFFSET, colorTable.PaleCanary, str, 3, dialogue);
+        showColumnMessage(str, colorTable.PaleCanary, SIDE_TEXT_BOX_BODY_TEXT_OFFSET, SIDE_TEXT_BOX_BODY_TEXT_HEIGHT);
     } else {
-        std::string skill_price_label = localization->format(LSTR_SKILL_COST_LU, cost);
-        DrawTitleText(assets->pFontArrus.get(), 0, 146, colorTable.White, skill_price_label, 3, dialogue);
+        showColumnLine(146, localization->format(LSTR_SKILL_COST_LU, cost), colorTable.White);
     }
 
-    drawOptions(optionsText, selectColor, 18);
+    showOptions(optionsText, selectColor, 18);
 }
 
 void GUIWindow_House::learnSelectedSkill(Skill skill) {
@@ -1026,30 +979,104 @@ void GUIWindow_House::learnSelectedSkill(Skill skill) {
     }
 }
 
-GUIWindow_House::GUIWindow_House(HouseId houseId) : GUIWindow(WINDOW_HOUSE_INTERIOR, {0, 0}, render->GetRenderDimensions()), _houseId(houseId) {
+GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOUSE_INTERIOR, CHARACTERS_ACTIVE), _houseId(houseId) {
     gameTimer->setPaused(true);  // pause timer so not attacked
 
     current_screen_type = SCREEN_HOUSE;
-    pBtn_ExitCancel = CreateButton({471, 445}, {169, 35}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID,
-                                   localization->str(LSTR_EXIT_BUILDING), {ui_exit_cancel_button_background});
-
-    _dialogueBackground = dialogueBackground(pParty->alignment);
     if (buildingType() >= HOUSE_TYPE_WEAPON_SHOP && buildingType() <= HOUSE_TYPE_MIRRORED_PATH_GUILD)
         _shopBackground = assets->getIcon(shopBackgroundNames[buildingType()]);
 
-    for (int i = 0; i < houseNpcs.size(); ++i) {
-        Pointi pos = {pNPCPortraits_x[houseNpcs.size() - 1][i], pNPCPortraits_y[houseNpcs.size() - 1][i]};
-        houseNpcs[i].button = CreateButton(fmt::format("House_Npc{}", i), pos, {63, 73}, BUTTON_TYPE_NORMAL, 0,
-                                           UIMSG_ClickHouseNPCPortrait, i, INPUT_ACTION_INVALID, houseNpcs[i].label);
+    // A house with a movie shows it in the middle of the 3D view, a house without one is over the world.
+    _view = pMovie_Track ? &view() : &viewBottom();
+    _view->setSize({460, 344});
+    if (pMovie_Track)
+        _view->addChild(&_movie, {0, 0});
+    _viewButton.setMessage(UIMSG_HouseScreenClick);
+    _viewButton.setSize({450, 320});
+    _view->addChild(&_viewButton, {0, 0});
+    _shopShelves.setImage(_shopBackground);
+    _view->addChild(&_shopShelves, {0, 0});
+    for (Picture &item : _shelfItems)
+        _view->addChild(&item, {0, 0});
+    // The active character's inventory over the leather, with a strip over the row of tabs the inventory art has.
+    _leather.setImage(ui_leather_mm7);
+    _view->addChild(&_leather, {0, 0});
+    _inventoryArt.setImage(ui_character_inventory_background);
+    _view->addChild(&_inventoryArt, {0, 0});
+    _inventoryStrip.setImage(assets->getIcon("fr_strip"));
+    _view->addChild(&_inventoryStrip, {0, 297});
+    _inventory.setId("House_Inventory");
+    _inventory.setMessage(UIMSG_HouseScreenClick);
+    _inventory.setSize({460, 344});
+    _inventory.setGridOrigin({6, 9});
+    _inventory.setLook(INVENTORY_GRID_ALL_MARKED);
+    _view->addChild(&_inventory, {0, 0});
+    _view->addChild(&_panel, {0, 0});
+
+    _background.setImage(dialogueBackground(pParty->alignment));
+    columnWindow().addChild(&_background, {9, 0});
+
+    GUIFont *create = assets->pFontCreate.get();
+    _title.setFont(create);
+    _title.setColor(colorTable.White);
+    _title.setFixedWidth(132);
+    _title.setFixedHeight(2 * create->GetHeight());
+    columnTop().addChild(&_title, {22, 4});
+
+    for (int i = 0; i < _portraits.size(); ++i) {
+        Button &button = _portraits[i].button();
+        button.setId(fmt::format("House_Npc{}", i));
+        button.setMessage(UIMSG_ClickHouseNPCPortrait, i);
+        addWidgetButton(&button);
+        columnTop().addChild(&_portraits[i], {0, 0});
+        _portraitNames[i].setFont(create);
+        _portraitNames[i].setColor(colorTable.EasternBlue);
+        _portraitNames[i].setFixedWidth(146);
+        columnTop().addChild(&_portraitNames[i], {16, 0});
+    }
+    _speaker.button().setEnabled(false);
+    columnTop().addChild(&_speaker, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
+    _speakerName.setFont(create);
+    _speakerName.setColor(colorTable.EasternBlue);
+    _speakerName.setFixedWidth(146);
+    columnTop().addChild(&_speakerName, {16, SIDE_TEXT_BOX_POS_Y});
+
+    for (Label &line : _lines) {
+        line.setFont(assets->pFontArrus.get());
+        line.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
+        columnTop().addChild(&line, {16, 0});
+    }
+    _input.setFont(assets->pFontArrus.get());
+    _input.setColor(colorTable.White);
+    _input.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
+    columnTop().addChild(&_input, {16, 186});
+    _cursor.setFont(assets->pFontArrus.get());
+    _cursor.setColor(colorTable.White);
+    _cursor.setText("_");
+    columnTop().addChild(&_cursor, {16, 185});
+    _message.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
+    columnTop().addChild(&_message, {16, 0});
+    for (Label *label : std::initializer_list<Label *>{&_title, &_speakerName, &_input, &_message, &_lines[0], &_lines[1], &_lines[2],
+                                                       &_portraitNames[0], &_portraitNames[1], &_portraitNames[2], &_portraitNames[3],
+                                                       &_portraitNames[4], &_portraitNames[5]}) {
+        label->setWordWrap(true);
+        label->setAlignment(LABEL_ALIGN_CENTER);
     }
 
-    CreateCharacterButtons();
+    _exit.setMessage(UIMSG_Escape);
+    _exit.setImage(ui_exit_cancel_button_background);
+    _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
+    columnBottom().addChild(&_exit, {3, 93});
+    addWidgetButton(&_exit);
+    addWidgetButton(&_viewButton);
+    addWidgetButton(&_inventory);
 }
 
 void GUIWindow_House::Update() {
     if (!window_SpeakInHouse)
         return;
     houseDialogManager();
+    GameScreenOverlay::Update();
     if (!isShop(houseId()))
         return;
     if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
@@ -1069,6 +1096,55 @@ GUIWindow_House::~GUIWindow_House() {
         pCamera3D->_viewYaw = pParty->_viewYaw;
     }
 }
+
+GUIWindow_HouseDialogue::GUIWindow_HouseDialogue() : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
+    _exit.setMessage(UIMSG_Escape);
+    _exit.setImage(ui_exit_cancel_button_background);
+    _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING))); // Like the house's own, even when it goes back to the people in the house.
+    columnBottom().addChild(&_exit, {3, 93});
+    columnTop().addChild(&_options, {0, 0});
+}
+
+GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() = default;
+
+void GUIWindow_HouseDialogue::setTopics(std::string_view idPrefix, UIMessageType message, const std::vector<DialogueId> &topics) {
+    std::vector<int> params;
+    for (DialogueId topic : topics)
+        params.push_back(std::to_underlying(topic));
+    _options.setOptions(idPrefix, message, params);
+
+    removeWidgetButtons();
+    addWidgetButton(&_exit);
+    for (Button *button : _options.buttons())
+        addWidgetButton(button);
+    setKeyboardControlGroup(topics.size(), false, 0, 1);
+}
+
+GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
+    _no.setMessage(UIMSG_Escape);
+    _no.setAction(INPUT_ACTION_TRANSITION_NO);
+    _no.setHint(std::string(localization->str(LSTR_CANCEL)));
+    _no.setSize({75, 33});
+    _no.setImage(dialogue_ui_x_x_u, {0, 6});
+    _yes.setMessage(UIMSG_HouseTransitionConfirmation, 1);
+    _yes.setAction(INPUT_ACTION_TRANSITION_YES);
+    _yes.setHint(std::string(hint));
+    _yes.setSize({75, 33});
+    _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
+    columnBottom().addChild(&_yes, {8, 93});
+    columnBottom().addChild(&_no, {88, 93});
+
+    _portrait.setMessage(UIMSG_HouseTransitionConfirmation, 1);
+    _portrait.setAction(INPUT_ACTION_INTERACT);
+    _portrait.setHint(std::string(hint));
+    _portrait.setSize({63, 73});
+    columnTop().addChild(&_portrait, {pNPCPortraits_x[0][0] - 468, pNPCPortraits_y[0][0]});
+
+    for (Button *button : {&_no, &_yes, &_portrait})
+        addWidgetButton(button);
+}
+
+GUIWindow_HouseTransition::~GUIWindow_HouseTransition() = default;
 
 void GUIWindow_House::houseDialogueOptionSelected(DialogueId option) {
     _currentDialogue = option;

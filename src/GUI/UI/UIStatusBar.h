@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -19,7 +20,27 @@ class StatusBar {
      * Draws only the status text, for a layout that draws the bar under it as part of a larger frame.
      */
     void drawText();
-    void drawForced(std::string_view str, Color color);
+    /**
+     * Text a screen shows in the status bar instead of the status, like a prompt.
+     */
+    struct ForcedText {
+        std::string text;
+        Color color;
+    };
+
+    /**
+     * Shows a text in the status bar instead of the status in the next frame drawn. A screen that keeps showing it
+     * calls this every frame.
+     *
+     * @param str                       The text.
+     * @param color                     Its color.
+     */
+    void setForced(std::string_view str, Color color);
+
+    /**
+     * @return                          The text `setForced()` gave since the last call, which is forgotten.
+     */
+    [[nodiscard]] std::optional<ForcedText> takeForced();
     void update();
     void clearAll();
 
@@ -50,4 +71,5 @@ class StatusBar {
     std::string _statusString = "";
     std::string _eventStatusString = "";
     int _eventStatusExpireTime = 0;
+    std::optional<ForcedText> _forced;
 };
