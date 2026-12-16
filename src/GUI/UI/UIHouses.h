@@ -296,7 +296,6 @@ class GUIWindow_House : public GameScreenOverlay {
     HouseId _houseId = HOUSE_INVALID;
     DialogueId _currentDialogue = DIALOGUE_NULL;
     std::shared_ptr<GraphicsImage> _shopBackground; // Only shops and guilds have one.
-    int _savedButtonsNum = 0;
     bool _transactionPerformed = false;
 
  private:

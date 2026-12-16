@@ -332,6 +332,8 @@ bool UI_OnKeyDown(PlatformKey key) {
     for (GUIWindow *win : lWindowList) {
         if (!win->receives_keyboard_input)
             continue;
+        if (win->pNumPresenceButton <= 0)
+            break; // Nothing to select, like in a guild that won't talk to the active character.
 
         if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_LEFT, key)) {
             if (win->pCurrentPosActiveItem - win->pStartingPosActiveItem - win->_selectStep >= 0) {

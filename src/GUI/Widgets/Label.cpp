@@ -56,20 +56,29 @@ void Label::setTruncated(bool truncated) {
     _truncated = truncated;
 }
 
-std::vector<std::string> Label::lines(int width) const {
-    std::vector<std::string> result;
-    if (!_font || _text.empty())
-        return result;
+void Label::paint() {
+    Recti area = rect();
+    std::vector<std::string> textLines = lines(_wordWrap ? std::max(area.w, 1) : 0);
+    if (textLines.empty())
+        return;
 
-    std::string text = width > 0 ? _font->WrapText(_text, width, 0) : _text;
-    for (std::string_view line : split(std::string_view(text)).by('\n')) {
-        if (_truncated && _fixedWidth >= 0) {
-            int lineWidth = 0;
-            line = line.substr(0, _font->GetTextLenLimitedByWidth(line, _fixedWidth, lineWidth));
+    if (engine->callObserver)
+        engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, _text);
+
+    int lineHeight = _font->GetHeight() - 3;
+    int y = area.y + (area.h - textHeight(_wordWrap ? std::max(area.w, 1) : 0)) / 2;
+    Color color = _color;
+    for (const std::string &line : textLines) {
+        int width = _font->GetLineWidth(line);
+        int x = area.x;
+        if (_alignment == LABEL_ALIGN_CENTER) {
+            x += (area.w - width) / 2;
+        } else if (_alignment == LABEL_ALIGN_RIGHT) {
+            x += area.w - width;
         }
-        result.emplace_back(line);
+        color = _font->drawLine(line, {x, y}, color, _color, _shadowColor);
+        y += lineHeight;
     }
-    return result;
 }
 
 int Label::textHeight(int width) const {
@@ -113,27 +122,18 @@ void Label::updateSize() {
         box().setMaxSize({_fixedWidth >= 0 ? width : MAX_LAYOUT_SIZE, height});
 }
 
-void Label::paint() {
-    Recti area = rect();
-    std::vector<std::string> textLines = lines(_wordWrap ? std::max(area.w, 1) : 0);
-    if (textLines.empty())
-        return;
+std::vector<std::string> Label::lines(int width) const {
+    std::vector<std::string> result;
+    if (!_font || _text.empty())
+        return result;
 
-    if (engine->callObserver)
-        engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, _text);
-
-    int lineHeight = _font->GetHeight() - 3;
-    int y = area.y + (area.h - textHeight(_wordWrap ? std::max(area.w, 1) : 0)) / 2;
-    Color color = _color;
-    for (const std::string &line : textLines) {
-        int width = _font->GetLineWidth(line);
-        int x = area.x;
-        if (_alignment == LABEL_ALIGN_CENTER) {
-            x += (area.w - width) / 2;
-        } else if (_alignment == LABEL_ALIGN_RIGHT) {
-            x += area.w - width;
+    std::string text = width > 0 ? _font->WrapText(_text, width, 0) : _text;
+    for (std::string_view line : split(std::string_view(text)).by('\n')) {
+        if (_truncated && _fixedWidth >= 0) {
+            int lineWidth = 0;
+            line = line.substr(0, _font->GetTextLenLimitedByWidth(line, _fixedWidth, lineWidth));
         }
-        color = _font->drawLine(line, {x, y}, color, _color, _shadowColor);
-        y += lineHeight;
+        result.emplace_back(line);
     }
+    return result;
 }

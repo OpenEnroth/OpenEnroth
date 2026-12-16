@@ -41,6 +41,11 @@ class StatusBar {
      * @return                          The text `setForced()` gave since the last call, which is forgotten.
      */
     [[nodiscard]] std::optional<ForcedText> takeForced();
+
+    /**
+     * Forgets the text `setForced()` gave, so it doesn't show.
+     */
+    void clearForced();
     void update();
     void clearAll();
 

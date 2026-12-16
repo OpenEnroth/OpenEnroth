@@ -37,6 +37,10 @@ std::optional<StatusBar::ForcedText> StatusBar::takeForced() {
     return std::exchange(_forced, std::nullopt);
 }
 
+void StatusBar::clearForced() {
+    _forced.reset();
+}
+
 void StatusBar::update() {
     // Was also checking that event timer is not stopped
     if (_eventStatusExpireTime && platform->tickCount() >= _eventStatusExpireTime)
@@ -55,6 +59,7 @@ void StatusBar::clearPermanent() {
 void StatusBar::clearAll() {
     _statusString.clear();
     clearEvent();
+    clearForced();
 }
 
 void StatusBar::setEvent(std::string_view str) {

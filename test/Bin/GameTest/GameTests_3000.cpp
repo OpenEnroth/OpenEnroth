@@ -924,6 +924,49 @@ GAME_TEST(Prs, Pr3087w) {
     EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
 }
 
+GAME_TEST(Prs, Pr3087x) {
+    // The arrow keys and Enter should do nothing in a guild that won't talk to the active character.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = false;
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_UP);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+}
+
+GAME_TEST(Prs, Pr3087y) {
+    // In the resizable interface a transition without a movie should take a click anywhere on the 3D view as a yes,
+    // like vanilla's over its smaller 3D view.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+    test.startTaping();
+    auto mapTape = tapes.map();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(10); // The party walks off the edge and the travel window opens.
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    Recti view = game.guiButtonRect("Transition_View");
+    EXPECT_EQ(view, Recti(0, 0, 788, 412)); // The 3D view and the strips of the frame above and left of it.
+    game.pressAndReleaseButton(BUTTON_LEFT, view.topLeft() + Pointi(20, 20)); // Left of where vanilla's view would be centered.
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();

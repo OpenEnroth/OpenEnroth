@@ -748,7 +748,8 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
         return true;
 
     if (pParty->activeCharacter().CanAct()) {
-        pDialogueWindow->pNumPresenceButton = _savedButtonsNum;
+        if (_dialogue)
+            _dialogue->pNumPresenceButton = _dialogue->options().size();
         return true;
     } else {
         pDialogueWindow->pNumPresenceButton = 0;
@@ -908,7 +909,6 @@ void GUIWindow_House::initializeProprietorDialogue() {
     std::vector<DialogueId> optionList = listDialogueOptions();
 
     _dialogue->setTopics("HouseDialogue_Option", UIMSG_SelectProprietorDialogueOption, optionList);
-    _savedButtonsNum = pDialogueWindow->pNumPresenceButton;
 }
 
 void GUIWindow_House::initializeNPCDialogue(int npc) {
@@ -920,7 +920,6 @@ void GUIWindow_House::initializeNPCDialogue(int npc) {
 
 void GUIWindow_House::initializeNPCDialogueButtons(std::vector<DialogueId> optionList) {
     _dialogue->setTopics("HouseNpcDialogue_Option", UIMSG_SelectHouseNPCDialogueOption, optionList);
-    _savedButtonsNum = pDialogueWindow->pNumPresenceButton;
 }
 
 void GUIWindow_House::learnSkillsDialogue(Color selectColor) {
@@ -1068,6 +1067,7 @@ void GUIWindow_House::Update() {
 
 GUIWindow_House::~GUIWindow_House() {
     keyboardInputHandler->EndTextInput(this); // Banks and town halls ask for a gold amount.
+    engine->_statusBar->clearForced(); // The prompt the last frame set would show on the next one.
 
     houseNpcs.clear();
 

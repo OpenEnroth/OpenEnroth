@@ -379,211 +379,6 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
 
 GameScreenGui::~GameScreenGui() = default;
 
-std::vector<Button *> GameScreenGui::buttons() {
-    std::vector<Button *> result = {&_viewport, &_zoomIn, &_zoomOut, &_hirelings[0], &_hirelings[1], &_npcLeft, &_npcRight,
-                                    &_castSpell, &_rest, &_quickReference, &_gameSettings};
-    for (Button &tome : _tomes)
-        result.push_back(&tome);
-    for (CharacterSlot &character : _characters)
-        result.push_back(&character.portrait());
-    return result;
-}
-
-void GameScreenGui::prepareLayout(Sizei size) {
-    _counters.setVisible(!_44100D_should_alter_right_panel()); // The windows that cover the column draw their own.
-    GameScreenOverlay *overlay = topOverlay();
-    for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_info, &_lower})
-        widget->setEnabled(!overlay);
-    _bandPanel.setEnabled(!overlay || overlay->characterInput() == CHARACTERS_ACTIVE);
-    _status.setVisible(!overlay || overlay->showsStatusText());
-
-    bool columnCovered = coversColumn();
-    if (columnCovered != _columnCovered) {
-        _columnCovered = columnCovered;
-        _rightColumn.recompose();
-        for (Widget *panel : std::initializer_list<Widget *>{&_minimap, &_info, &_lower})
-            panel->setVisible(!columnCovered);
-    }
-
-    float scale = render->uiTransform().scale;
-    _courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
-
-    // The redrawn buff icons are made for a right panel that starts on an even unit, see `BuffIconRedraw.h`. The info
-    // panel moves down by the courses, so at 1.5x they come in pairs, and the column is kept off odd columns.
-    bool redrawnIcons = scale == 1.5f;
-    if (redrawnIcons)
-        _courses -= _courses % 2;
-    int margin = redrawnIcons && size.w % 2 ? 1 : 0;
-    root().setColumn(3, {.minSize = margin, .maxSize = margin});
-
-    _minimap.setSize({172, 130 + COURSE_HEIGHT * _courses});
-    _dateTime.setSize({139, 117 + COURSE_HEIGHT * _courses});
-}
-
-std::vector<GameScreenGui::LegacyRegion> GameScreenGui::legacyRegions() const {
-    std::vector<LegacyRegion> result;
-    for (const HudPanel *panel : {&_minimap, &_info, &_lower, &_bandPanel})
-        if (panel->isVisible())
-            result.push_back({panel->legacyRect(), panel});
-    for (const Part &part : _parts) {
-        if (!part.panel->isVisible())
-            continue;
-        if (part.place == GAME_SCREEN_VIEW || part.place == GAME_SCREEN_VIEW_BOTTOM)
-            result.push_back({Recti(LEGACY_VIEWPORT.topLeft(), part.panel->rect().size()), part.panel});
-        if (part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_WINDOW)
-            result.push_back({Recti(468, 0, 172, 352), part.panel});
-        if (part.place == GAME_SCREEN_COLUMN_BOTTOM)
-            result.push_back({Recti(468, 352, 172, 128), part.panel});
-    }
-    return result;
-}
-
-Pointi GameScreenGui::regionOffset(Pointi legacyPoint) const {
-    for (const LegacyRegion &region : legacyRegions())
-        if (region.legacyRect.contains(legacyPoint))
-            return region.widget->rect().topLeft() - region.legacyRect.topLeft();
-    return Pointi(0, 0);
-}
-
-void GameScreenGui::finishLayout() {
-    for (const Part &part : _parts)
-        if (part.place == GAME_SCREEN_VIEW || part.place == GAME_SCREEN_VIEW_BOTTOM)
-            part.window->frameRect = Recti(part.panel->rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE);
-
-    // Buttons of the windows over the game screen, like the targeting windows' portraits, follow the part of the screen
-    // they are in.
-    std::unordered_map<GUIButton *, PlacedButton> buttons;
-    for (GUIWindow *window : lWindowList) {
-        if (!isOverGameScreen(window))
-            continue;
-
-        for (GUIButton *button : window->vButtons) {
-            if (button->rect.w >= VIEW_OPENING_SIZE.w && button->rect.h >= VIEW_OPENING_SIZE.h)
-                continue; // Buttons over the whole 3D view are placed by the view, or made to fit it.
-
-            // A button whose rectangle isn't where we put it is new, or was moved by vanilla code.
-            PlacedButton placed;
-            auto it = _buttons.find(button);
-            placed.legacyRect = it != _buttons.end() && it->second.placedRect == button->rect ? it->second.legacyRect : button->rect;
-            placed.placedRect = Recti(placed.legacyRect.topLeft() + regionOffset(placed.legacyRect.center()), placed.legacyRect.size());
-            button->rect = placed.placedRect;
-            buttons.emplace(button, placed);
-        }
-    }
-    _buttons = std::move(buttons);
-}
-
-void GameScreenGui::unplace() {
-    Gui::unplace();
-    for (const Part &part : _parts)
-        part.window->frameRect = Recti(Pointi(0, 0), LEGACY_UI_SIZE);
-    for (GUIWindow *window : lWindowList) {
-        for (GUIButton *button : window->vButtons) {
-            auto it = _buttons.find(button);
-            if (it != _buttons.end() && button->rect == it->second.placedRect)
-                button->rect = it->second.legacyRect;
-        }
-    }
-    _buttons.clear();
-}
-
-bool GameScreenGui::isOverGameScreen(GUIWindow *window) const {
-    return window == _primaryWindow || window->gui() == this;
-}
-
-GameScreenOverlay *GameScreenGui::topOverlay() const {
-    for (GUIWindow *window : lWindowList)
-        for (const Part &part : _parts)
-            if (part.window == window)
-                return part.window;
-    return nullptr;
-}
-
-bool GameScreenGui::coversView() const {
-    return std::ranges::any_of(_parts, [](const Part &part) { return part.place == GAME_SCREEN_VIEW; });
-}
-
-bool GameScreenGui::coversColumn() const {
-    return std::ranges::any_of(_parts, [](const Part &part) {
-        return part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_BOTTOM ||
-               part.place == GAME_SCREEN_COLUMN_WINDOW;
-    });
-}
-
-const Panel *GameScreenGui::partAt(GameScreenPlace place) const {
-    for (const Part &part : std::views::reverse(_parts))
-        if (part.place == place)
-            return part.panel;
-    return nullptr;
-}
-
-void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenPlace place) {
-    switch (place) {
-    case GAME_SCREEN_VIEW:
-        _viewGrid.addChild(&panel->layoutBox(), 1, 1);
-        break;
-    case GAME_SCREEN_LOWER:
-        static_cast<CanvasPanel *>(panel)->setSize(_lower.legacyRect().size());
-        _lower.canvas().addChild(&panel->layoutBox(), {0, 0});
-        break;
-    case GAME_SCREEN_COLUMN_TOP:
-    case GAME_SCREEN_COLUMN_WINDOW:
-        static_cast<CanvasPanel *>(panel)->setSize({172, 352});
-        _rightGrid.addChild(&panel->layoutBox(), 2, 0);
-        break;
-    case GAME_SCREEN_VIEW_BOTTOM:
-        _viewBottomGrid.addChild(&panel->layoutBox(), 1, 1);
-        break;
-    case GAME_SCREEN_COLUMN_BOTTOM:
-        static_cast<CanvasPanel *>(panel)->setSize({172, 128});
-        _rightGrid.addChild(&panel->layoutBox(), 5, 0);
-        break;
-    case GAME_SCREEN_VIEW_AREA:
-        root().addChild(&panel->layoutBox(), 0, 0, 2, 2);
-        break;
-    }
-    addOverlay(panel);
-    _parts.push_back({window, panel, place});
-}
-
-void GameScreenGui::removeParts(GameScreenOverlay *window) {
-    for (const Part &part : _parts) {
-        if (part.window != window)
-            continue;
-        part.panel->unplaced();
-        part.panel->layoutBox().parent()->removeChild(&part.panel->layoutBox());
-        removeOverlay(part.panel);
-    }
-    std::erase_if(_parts, [window](const Part &part) { return part.window == window; });
-}
-
-Pointi GameScreenGui::legacyPoint(Pointi point) const {
-    if (root().geometry().size() == LEGACY_UI_SIZE)
-        return point; // Everything is where vanilla has it.
-
-    if (_minimap.isVisible() && _minimap.rect().contains(point)) {
-        Pointi result = minimapPoint(point);
-        result.y = std::clamp(result.y, 0, _minimap.legacyRect().h - 1); // The whole tall map is the vanilla map.
-        return result;
-    }
-    for (const LegacyRegion &region : legacyRegions())
-        if (region.widget->rect().contains(point))
-            return point - region.widget->rect().topLeft() + region.legacyRect.topLeft();
-    return Pointi(-1, -1);
-}
-
-Pointi GameScreenGui::popupOffset() const {
-    const Panel *view = partAt(GAME_SCREEN_VIEW);
-    Recti frame = view && view->isVisible() ? view->rect() : _viewport.rect();
-    Recti legacy(LEGACY_VIEWPORT.topLeft(), VIEW_OPENING_SIZE);
-    return Pointi(frame.center().x - legacy.center().x, frame.y - legacy.y);
-}
-
-Pointi GameScreenGui::minimapPoint(Pointi point) const {
-    int centerShift = (117 + COURSE_HEIGHT * _courses) / 2 - 117 / 2; // How far the tall map's center moved down.
-    return point - _minimap.offset() - Pointi(0, centerShift);
-}
-
 void GameScreenGui::draw() {
     if (_skin != GameUI_RightPanelImage()) {
         _skin = GameUI_RightPanelImage();
@@ -625,10 +420,215 @@ bool GameScreenGui::showsWorldAroundView() const {
     return coversView() && _viewport.rect().size() != VIEW_OPENING_SIZE;
 }
 
+void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenPlace place) {
+    switch (place) {
+    case GAME_SCREEN_VIEW:
+        _viewGrid.addChild(&panel->layoutBox(), 1, 1);
+        break;
+    case GAME_SCREEN_LOWER:
+        static_cast<CanvasPanel *>(panel)->setSize(_lower.legacyRect().size());
+        _lower.canvas().addChild(&panel->layoutBox(), {0, 0});
+        break;
+    case GAME_SCREEN_COLUMN_TOP:
+    case GAME_SCREEN_COLUMN_WINDOW:
+        static_cast<CanvasPanel *>(panel)->setSize({172, 352});
+        _rightGrid.addChild(&panel->layoutBox(), 2, 0);
+        break;
+    case GAME_SCREEN_VIEW_BOTTOM:
+        _viewBottomGrid.addChild(&panel->layoutBox(), 1, 1);
+        break;
+    case GAME_SCREEN_COLUMN_BOTTOM:
+        static_cast<CanvasPanel *>(panel)->setSize({172, 128});
+        _rightGrid.addChild(&panel->layoutBox(), 5, 0);
+        break;
+    case GAME_SCREEN_VIEW_AREA:
+        root().addChild(&panel->layoutBox(), 0, 0, 2, 2);
+        break;
+    }
+    addOverlay(panel);
+    _parts.push_back({window, panel, place});
+}
+
 
 
 void GameScreenGui::paintColumnFrame() {
     _rightColumn.paint();
+}
+
+Pointi GameScreenGui::legacyPoint(Pointi point) const {
+    if (root().geometry().size() == LEGACY_UI_SIZE)
+        return point; // Everything is where vanilla has it.
+
+    if (_minimap.isVisible() && _minimap.rect().contains(point)) {
+        Pointi result = minimapPoint(point);
+        result.y = std::clamp(result.y, 0, _minimap.legacyRect().h - 1); // The whole tall map is the vanilla map.
+        return result;
+    }
+    for (const LegacyRegion &region : legacyRegions())
+        if (region.widget->rect().contains(point))
+            return point - region.widget->rect().topLeft() + region.legacyRect.topLeft();
+    return Pointi(-1, -1);
+}
+
+Pointi GameScreenGui::minimapPoint(Pointi point) const {
+    int centerShift = (117 + COURSE_HEIGHT * _courses) / 2 - 117 / 2; // How far the tall map's center moved down.
+    return point - _minimap.offset() - Pointi(0, centerShift);
+}
+
+Pointi GameScreenGui::popupOffset() const {
+    const Panel *view = partAt(GAME_SCREEN_VIEW);
+    Recti frame = view && view->isVisible() ? view->rect() : _viewport.rect();
+    Recti legacy(LEGACY_VIEWPORT.topLeft(), VIEW_OPENING_SIZE);
+    return Pointi(frame.center().x - legacy.center().x, frame.y - legacy.y);
+}
+
+std::vector<Button *> GameScreenGui::buttons() {
+    std::vector<Button *> result = {&_viewport, &_zoomIn, &_zoomOut, &_hirelings[0], &_hirelings[1], &_npcLeft, &_npcRight,
+                                    &_castSpell, &_rest, &_quickReference, &_gameSettings};
+    for (Button &tome : _tomes)
+        result.push_back(&tome);
+    for (CharacterSlot &character : _characters)
+        result.push_back(&character.portrait());
+    return result;
+}
+
+void GameScreenGui::unplace() {
+    Gui::unplace();
+    for (const Part &part : _parts)
+        part.window->frameRect = Recti(Pointi(0, 0), LEGACY_UI_SIZE);
+    for (GUIWindow *window : lWindowList) {
+        for (GUIButton *button : window->vButtons) {
+            auto it = _buttons.find(button);
+            if (it != _buttons.end() && button->rect == it->second.placedRect)
+                button->rect = it->second.legacyRect;
+        }
+    }
+    _buttons.clear();
+}
+
+void GameScreenGui::prepareLayout(Sizei size) {
+    _counters.setVisible(!_44100D_should_alter_right_panel()); // The windows that cover the column draw their own.
+    GameScreenOverlay *overlay = topOverlay();
+    for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_info, &_lower})
+        widget->setEnabled(!overlay);
+    _bandPanel.setEnabled(!overlay || overlay->characterInput() == CHARACTERS_ACTIVE);
+    _status.setVisible(!overlay || overlay->showsStatusText());
+
+    bool columnCovered = coversColumn();
+    if (columnCovered != _columnCovered) {
+        _columnCovered = columnCovered;
+        _rightColumn.recompose();
+        for (Widget *panel : std::initializer_list<Widget *>{&_minimap, &_info, &_lower})
+            panel->setVisible(!columnCovered);
+    }
+
+    float scale = render->uiTransform().scale;
+    _courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
+
+    // The redrawn buff icons are made for a right panel that starts on an even unit, see `BuffIconRedraw.h`. The info
+    // panel moves down by the courses, so at 1.5x they come in pairs, and the column is kept off odd columns.
+    bool redrawnIcons = scale == 1.5f;
+    if (redrawnIcons)
+        _courses -= _courses % 2;
+    int margin = redrawnIcons && size.w % 2 ? 1 : 0;
+    root().setColumn(3, {.minSize = margin, .maxSize = margin});
+
+    _minimap.setSize({172, 130 + COURSE_HEIGHT * _courses});
+    _dateTime.setSize({139, 117 + COURSE_HEIGHT * _courses});
+}
+
+void GameScreenGui::finishLayout() {
+    for (const Part &part : _parts)
+        if (part.place == GAME_SCREEN_VIEW || part.place == GAME_SCREEN_VIEW_BOTTOM)
+            part.window->frameRect = Recti(part.panel->rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE);
+
+    // Buttons of the windows over the game screen, like the targeting windows' portraits, follow the part of the screen
+    // they are in.
+    std::unordered_map<GUIButton *, PlacedButton> buttons;
+    for (GUIWindow *window : lWindowList) {
+        if (!isOverGameScreen(window))
+            continue;
+
+        for (GUIButton *button : window->vButtons) {
+            if (button->rect.w >= VIEW_OPENING_SIZE.w && button->rect.h >= VIEW_OPENING_SIZE.h)
+                continue; // Buttons over the whole 3D view are placed by the view, or made to fit it.
+
+            // A button whose rectangle isn't where we put it is new, or was moved by vanilla code.
+            PlacedButton placed;
+            auto it = _buttons.find(button);
+            placed.legacyRect = it != _buttons.end() && it->second.placedRect == button->rect ? it->second.legacyRect : button->rect;
+            placed.placedRect = Recti(placed.legacyRect.topLeft() + regionOffset(placed.legacyRect.center()), placed.legacyRect.size());
+            button->rect = placed.placedRect;
+            buttons.emplace(button, placed);
+        }
+    }
+    _buttons = std::move(buttons);
+}
+
+std::vector<GameScreenGui::LegacyRegion> GameScreenGui::legacyRegions() const {
+    std::vector<LegacyRegion> result;
+    for (const HudPanel *panel : {&_minimap, &_info, &_lower, &_bandPanel})
+        if (panel->isVisible())
+            result.push_back({panel->legacyRect(), panel});
+    for (const Part &part : std::views::reverse(_parts)) { // Topmost first, the first region that holds a point wins.
+        if (!part.panel->isVisible())
+            continue;
+        if (part.place == GAME_SCREEN_VIEW || part.place == GAME_SCREEN_VIEW_BOTTOM)
+            result.push_back({Recti(LEGACY_VIEWPORT.topLeft(), part.panel->rect().size()), part.panel});
+        if (part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_WINDOW)
+            result.push_back({Recti(468, 0, 172, 352), part.panel});
+        if (part.place == GAME_SCREEN_COLUMN_BOTTOM)
+            result.push_back({Recti(468, 352, 172, 128), part.panel});
+    }
+    return result;
+}
+
+void GameScreenGui::removeParts(GameScreenOverlay *window) {
+    for (const Part &part : _parts) {
+        if (part.window != window)
+            continue;
+        part.panel->unplaced();
+        part.panel->layoutBox().parent()->removeChild(&part.panel->layoutBox());
+        removeOverlay(part.panel);
+    }
+    std::erase_if(_parts, [window](const Part &part) { return part.window == window; });
+}
+
+Pointi GameScreenGui::regionOffset(Pointi legacyPoint) const {
+    for (const LegacyRegion &region : legacyRegions())
+        if (region.legacyRect.contains(legacyPoint))
+            return region.widget->rect().topLeft() - region.legacyRect.topLeft();
+    return Pointi(0, 0);
+}
+
+bool GameScreenGui::isOverGameScreen(GUIWindow *window) const {
+    return window == _primaryWindow || window->gui() == this;
+}
+
+GameScreenOverlay *GameScreenGui::topOverlay() const {
+    for (GUIWindow *window : lWindowList)
+        for (const Part &part : _parts)
+            if (part.window == window)
+                return part.window;
+    return nullptr;
+}
+
+bool GameScreenGui::coversView() const {
+    return std::ranges::any_of(_parts, [](const Part &part) { return part.place == GAME_SCREEN_VIEW; });
+}
+
+bool GameScreenGui::coversColumn() const {
+    return std::ranges::any_of(_parts, [](const Part &part) {
+        return part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_BOTTOM ||
+               part.place == GAME_SCREEN_COLUMN_WINDOW;
+    });
+}
+
+const Panel *GameScreenGui::partAt(GameScreenPlace place) const {
+    for (const Part &part : std::views::reverse(_parts))
+        if (part.place == place)
+            return part.panel;
+    return nullptr;
 }
 
 RgbaImage GameScreenGui::composeBand(Sizei size) const {

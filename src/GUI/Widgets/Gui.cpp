@@ -23,6 +23,10 @@ Gui::~Gui() {
     std::erase(allGuis, this);
 }
 
+Gui *Gui::active() {
+    return activeGui;
+}
+
 void Gui::widgetDestroyed(Widget *widget) {
     for (Gui *gui : allGuis) {
         if (gui->_grabber == widget)
@@ -30,10 +34,6 @@ void Gui::widgetDestroyed(Widget *widget) {
         if (gui->_hovered == widget)
             gui->_hovered = nullptr;
     }
-}
-
-Gui *Gui::active() {
-    return activeGui;
 }
 
 void Gui::setActive(Gui *gui) {
@@ -69,13 +69,6 @@ void Gui::removeOverlay(Widget *widget) {
     assert(pos != _overlays.end());
     _overlays.erase(pos);
     forget(widget);
-}
-
-void Gui::forget(Widget *widget) {
-    if (isInside(_grabber, widget))
-        _grabber = nullptr;
-    if (isInside(_hovered, widget))
-        _hovered = nullptr;
 }
 
 Widget *Gui::widgetAt(Pointi point) const {
@@ -130,6 +123,11 @@ void Gui::layout(Sizei size) {
     finishLayout();
 }
 
+void Gui::relayout() {
+    if (_laidOut)
+        layout(_size);
+}
+
 void Gui::unplace() {
     if (_hovered)
         _hovered->hoverEvent(false);
@@ -139,13 +137,15 @@ void Gui::unplace() {
             widget->unplaced();
 }
 
-void Gui::relayout() {
-    if (_laidOut)
-        layout(_size);
-}
-
 void Gui::paint() {
     for (Widget *widget : _widgets)
         if (widget->isVisible())
             widget->paint();
+}
+
+void Gui::forget(Widget *widget) {
+    if (isInside(_grabber, widget))
+        _grabber = nullptr;
+    if (isInside(_hovered, widget))
+        _hovered = nullptr;
 }

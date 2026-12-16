@@ -162,13 +162,6 @@ GUIWindow_Rest *restMenu() {
     return static_cast<GUIWindow_Rest *>(pGUIWindow_CurrentMenu.get());
 }
 
-void GUIWindow_Rest::waitButtonPressed(UIMessageType message) {
-    for (Button *button : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
-        if (button->message() == message)
-            button->showPressed();
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-}
-
 void GUIWindow_Rest::Update() {
     int liveCharacters = 0;
     for (Character &player : pParty->pCharacters)
@@ -203,4 +196,11 @@ void GUIWindow_Rest::Update() {
 
     if (currentRestType != REST_NONE)
         Party::restOneFrame();
+}
+
+void GUIWindow_Rest::waitButtonPressed(UIMessageType message) {
+    for (Button *button : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
+        if (button->message() == message)
+            button->showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }

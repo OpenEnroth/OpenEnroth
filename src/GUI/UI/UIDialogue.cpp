@@ -114,6 +114,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     columnWindow().addChild(&_background, {9, 0});
 
     _portrait.setPortrait(houseNpcs[0].icon);
+    _portrait.button().setEnabled(false);
     columnTop().addChild(&_portrait, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
     _name.setFont(assets->pFontArrus.get());
     _name.setColor(ui_game_dialogue_npc_name_color);
@@ -163,6 +164,14 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     setTopics(optionList);
 }
 
+GUIWindow_Dialogue::~GUIWindow_Dialogue() {
+    houseNpcs.clear();
+
+    current_screen_type = prev_screen_type;
+    currentSpeakingActor = nullptr;
+    pParty->switchToNextActiveCharacter();
+}
+
 void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
     std::vector<int> params;
     for (DialogueId topic : topics)
@@ -174,14 +183,6 @@ void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
     for (Button *button : _options.buttons())
         addWidgetButton(button);
     setKeyboardControlGroup(topics.size(), false, 0, 1);
-}
-
-GUIWindow_Dialogue::~GUIWindow_Dialogue() {
-    houseNpcs.clear();
-
-    current_screen_type = prev_screen_type;
-    currentSpeakingActor = nullptr;
-    pParty->switchToNextActiveCharacter();
 }
 
 void GUIWindow_Dialogue::paintSpokenText(std::string_view text) {

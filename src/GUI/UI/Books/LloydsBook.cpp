@@ -158,26 +158,6 @@ void GUIWindow_LloydsBook::flipButtonClicked(bool isRecalling) {
     pAudioPlayer->playUISound(_recallingBeacon ? SOUND_TurnPage2 : SOUND_TurnPage1);
 }
 
-std::string GUIWindow_LloydsBook::beaconSlotHint(int beaconId) const {
-    Character &character = pParty->pCharacters[_casterPid.id()];
-    if (!character.vBeacons[beaconId])
-        return {};
-
-    LloydBeacon &beacon = *character.vBeacons[beaconId];
-    if (_recallingBeacon) {
-        if (beacon.uBeaconTime)
-            return localization->format(LSTR_RECALL_TO_S, pMapTable->pInfos[beacon.mapId].name);
-        return {};
-    }
-
-    std::string mapName = "Not in Map Stats";
-    if (engine->_currentLoadedMapId != MAP_INVALID)
-        mapName = pMapTable->pInfos[engine->_currentLoadedMapId].name;
-    if (beacon.uBeaconTime)
-        return localization->format(LSTR_SET_S_OVER_S, mapName, pMapTable->pInfos[beacon.mapId].name);
-    return localization->format(LSTR_SET_TO_S, mapName);
-}
-
 void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
     Character &character = pParty->pCharacters[_casterPid.id()];
     if (_recallingBeacon && !character.vBeacons[beaconId])
@@ -216,4 +196,24 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
         engine->_messageQueue->addMessageNextFrame(UIMSG_CloseAfterInstallBeacon, 0, 0);
     }
+}
+
+std::string GUIWindow_LloydsBook::beaconSlotHint(int beaconId) const {
+    Character &character = pParty->pCharacters[_casterPid.id()];
+    if (!character.vBeacons[beaconId])
+        return {};
+
+    LloydBeacon &beacon = *character.vBeacons[beaconId];
+    if (_recallingBeacon) {
+        if (beacon.uBeaconTime)
+            return localization->format(LSTR_RECALL_TO_S, pMapTable->pInfos[beacon.mapId].name);
+        return {};
+    }
+
+    std::string mapName = "Not in Map Stats";
+    if (engine->_currentLoadedMapId != MAP_INVALID)
+        mapName = pMapTable->pInfos[engine->_currentLoadedMapId].name;
+    if (beacon.uBeaconTime)
+        return localization->format(LSTR_SET_S_OVER_S, mapName, pMapTable->pInfos[beacon.mapId].name);
+    return localization->format(LSTR_SET_TO_S, mapName);
 }

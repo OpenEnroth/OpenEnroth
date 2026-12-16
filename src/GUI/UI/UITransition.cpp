@@ -62,6 +62,13 @@ GUIWindow_Transition::GUIWindow_Transition(WindowType windowType, ScreenType scr
     current_screen_type = screenType;
 }
 
+GUIWindow_Transition::~GUIWindow_Transition() {
+    // -----------------------------------------
+    // 0041C26A void GUIWindow::Release --- part
+    // pVideoPlayer->Unload();
+    current_screen_type = prev_screen_type;
+}
+
 void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint,
                                          const std::string &cancelHint, UIMessageType confirmMsg, UIMessageType cancelMsg) {
     this->sHint = okHint;
@@ -101,16 +108,18 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     columnBottom().addChild(&_yes, {8, 93});
     columnBottom().addChild(&_no, {88, 93});
 
-    // A house movie plays in the middle of the 3D view, a transition without one is over the world.
+    // A house movie plays in the middle of the 3D view. Without one, the whole 3D view says yes.
     _viewButton.setId("Transition_View");
     _viewButton.setMessage(confirmMsg, 1);
     _viewButton.setHint(okHint);
-    _viewButton.setSize({460, 344});
-    CanvasPanel &view = pMovie_Track ? this->view() : viewBottom();
-    view.setSize({460, 344});
-    if (pMovie_Track)
-        view.addChild(&_movie, {0, 0});
-    view.addChild(&_viewButton, {0, 0});
+    if (pMovie_Track) {
+        _viewButton.setSize({460, 344});
+        view().setSize({460, 344});
+        view().addChild(&_movie, {0, 0});
+        view().addChild(&_viewButton, {0, 0});
+    } else {
+        viewArea().addChild(&_viewButton, 0, 0);
+    }
 
     for (Button *button : {&_no, &_yes, &_icon.button(), &_viewButton})
         addWidgetButton(button);
@@ -121,13 +130,6 @@ void GUIWindow_Transition::setTexts(std::string_view title, std::string_view tex
     _title.setVisible(!title.empty());
     _text.setText(std::string(text));
     _text.setVisible(!text.empty());
-}
-
-GUIWindow_Transition::~GUIWindow_Transition() {
-    // -----------------------------------------
-    // 0041C26A void GUIWindow::Release --- part
-    // pVideoPlayer->Unload();
-    current_screen_type = prev_screen_type;
 }
 
 GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREEN_CHANGE_LOCATION) {

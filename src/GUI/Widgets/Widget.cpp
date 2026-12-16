@@ -14,16 +14,6 @@ Widget::~Widget() {
     Gui::widgetDestroyed(this);
 }
 
-void Widget::detach() {
-    if (_parent)
-        _parent->removeChild(this);
-}
-
-void Widget::setLayoutBox(LayoutBox *layoutBox) {
-    _layoutBox = layoutBox;
-    _layoutBox->setData(this);
-}
-
 Recti Widget::rect() const {
     return rootGeometry(_layoutBox);
 }
@@ -52,6 +42,16 @@ bool Widget::mousePressEvent(const WidgetMouseEvent &event) {
 
 std::string Widget::hint() const {
     return _hintFunction ? _hintFunction() : _hint;
+}
+
+void Widget::setLayoutBox(LayoutBox *layoutBox) {
+    _layoutBox = layoutBox;
+    _layoutBox->setData(this);
+}
+
+void Widget::detach() {
+    if (_parent)
+        _parent->removeChild(this);
 }
 
 Recti rootGeometry(const LayoutBox *box) {

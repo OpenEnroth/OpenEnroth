@@ -49,10 +49,6 @@ GUICredits::~GUICredits() {
     assets->evict(std::move(_mm6TitleTexture));
 }
 
-Gui *GUICredits::gui() {
-    return _gui.get();
-}
-
 void GUICredits::Update() {
     render->DrawPainting(_mm6TitleTexture, placePainting(_mm6TitleTexture->size()).rect);
 
@@ -64,4 +60,8 @@ void GUICredits::Update() {
     _moveY += 0.25; // TODO(captainurist): #time gotta be dt-based.
     if (_moveY >= _creditsTexture->height())
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_CreditsFinished);
+}
+
+Gui *GUICredits::gui() {
+    return _gui.get();
 }

@@ -55,17 +55,6 @@ bool Button::isHovered() const {
     return _hovered && isVisible();
 }
 
-void Button::hoverEvent(bool hovered) {
-    _hovered = hovered;
-}
-
-Recti Button::hitRect() const {
-    Recti result = rect();
-    result.w++;
-    result.h++;
-    return result;
-}
-
 void Button::press(bool isDoubleClick) {
     switch (_pressMode) {
     case BUTTON_PRESS_IMMEDIATE:
@@ -81,6 +70,13 @@ void Button::press(bool isDoubleClick) {
         showPressed();
         break;
     }
+}
+
+Recti Button::hitRect() const {
+    Recti result = rect();
+    result.w++;
+    result.h++;
+    return result;
 }
 
 void Button::paint() {
@@ -119,4 +115,8 @@ bool Button::mousePressEvent(const WidgetMouseEvent &event) {
     engine->_messageQueue->clear();
     press(event.isDoubleClick);
     return true;
+}
+
+void Button::hoverEvent(bool hovered) {
+    _hovered = hovered;
 }

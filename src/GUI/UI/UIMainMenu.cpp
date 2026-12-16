@@ -164,12 +164,6 @@ MainMenuGui::MainMenuGui() {
 
 MainMenuGui::~MainMenuGui() = default;
 
-void MainMenuGui::prepareLayout(Sizei size) {
-    Pointi position = panelOverPainting(placePainting(_painting->size()), _swordRect);
-    root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
-    root().setRow(0, {.minSize = position.y, .maxSize = position.y});
-}
-
 void MainMenuGui::draw() {
     // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
     PaintingPlacement placement = placePainting(_painting->size());
@@ -182,6 +176,12 @@ void MainMenuGui::draw() {
     paint();
 }
 
+void MainMenuGui::prepareLayout(Sizei size) {
+    Pointi position = panelOverPainting(placePainting(_painting->size()), _swordRect);
+    root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
+    root().setRow(0, {.minSize = position.y, .maxSize = position.y});
+}
+
 GUIWindow_MainMenu::GUIWindow_MainMenu() :
     GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
     _gui = std::make_unique<MainMenuGui>();
@@ -191,12 +191,12 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
 
 GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
 
-Gui *GUIWindow_MainMenu::gui() {
-    return _gui.get();
-}
-
 void GUIWindow_MainMenu::Update() {
     _gui->draw();
+}
+
+Gui *GUIWindow_MainMenu::gui() {
+    return _gui.get();
 }
 
 void GUIWindow_MainMenu::playClickSound(UIMessageType message) {
