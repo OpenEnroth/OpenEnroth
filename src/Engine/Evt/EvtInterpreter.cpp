@@ -412,7 +412,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
             game_ui_status_bar_event_string = levelString(ir.data.text_id);
             startBranchlessDialogue(EVENT_InputString, continuation(ir.step + 1));
 #endif
-            return {EVT_FLOW_STOP}; // The dialogue that would wait for the answer isn't there.
+            return {EVT_FLOW_STOP};
         case EVENT_StatusText:
             if (_context.source == EVT_SOURCE_GLOBAL) {
                 // TODO(captainurist): log an error on an out of range topic id here and in ShowMessage, the pNPCTopics

@@ -833,17 +833,21 @@ GAME_TEST(Issues, Issue2777c) {
 GAME_TEST(Issues, Issue2778) {
     // Colony Zod showed the ending movie on every exit from the map once Xenofex was dead.
     auto movieTape = tapes.movies();
+    auto mapTape = tapes.map();
+    auto xenofexTape = tapes.questBit(QBIT_XENOFEX_KILLED);
     game.startNewGame();
     Vec3f emeraldIsland = pParty->pos;
     game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180);
     test.startTaping();
     Actor::Die(0); // Xenofex.
-    game.tick(60); // The death animation has to finish.
+    game.tick(1); // A frame on the map, so that the tapes see it before the first exit.
     for (int visit = 0; visit < 2; visit++) {
         autoSave(); // A real exit saves the map, a teleport doesn't, and Xenofex would be back alive.
         game.teleportTo(MAP_EMERALD_ISLAND, emeraldIsland, 0);
         game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180);
     }
+    EXPECT_EQ(mapTape, tape(MAP_COLONY_ZOD, MAP_EMERALD_ISLAND, MAP_COLONY_ZOD, MAP_EMERALD_ISLAND, MAP_COLONY_ZOD));
+    EXPECT_EQ(xenofexTape, tape(false, true));
     EXPECT_EQ(movieTape.flatten(), tape("family reunion"));
 }
 
@@ -927,6 +931,40 @@ GAME_TEST(Issues, Issue2789) {
     game.pressAndReleaseButton(BUTTON_LEFT, 521, 95); // The sword on the paperdoll.
     game.tick(2);
     EXPECT_EQ(pParty->pPickedItem.itemId, ITEM_BROADSWORD);
+}
+
+GAME_TEST(Prs, Pr2790) {
+    // Roland was back in his cage after the party left Colony Zod and came back.
+    auto mapTape = tapes.map();
+    auto bitTape = tapes.questBit(QBIT_TALKED_TO_ROLAND);
+    auto cageTape = tapes.custom([] {
+        if (engine->_currentLoadedMapId != MAP_COLONY_ZOD)
+            return std::string();
+        return pDecorationTable->decoration(pLevelDecorations[1].uDecorationDescID)->internalName; // Roland's cage.
+    });
+    auto hiddenCageFacesTape = tapes.custom([] {
+        if (engine->_currentLoadedMapId != MAP_COLONY_ZOD)
+            return -1;
+        return static_cast<int>(std::ranges::count_if(pIndoor->faces, [](const BLVFace &face) {
+            return face.cogNumber == 1 && (face.attributes & FACE_IsInvisible) && (face.attributes & FACE_ETHEREAL);
+        }));
+    });
+    game.startNewGame();
+    Vec3f emeraldIsland = pParty->pos;
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180); // On the ledge east of the hanging cage, facing it.
+    test.startTaping();
+    game.pointMouseAtDecoration(1); // Roland's cage.
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick(1);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(1);
+    game.teleportTo(MAP_EMERALD_ISLAND, emeraldIsland, 0);
+    game.teleportTo(MAP_COLONY_ZOD, Vec3f(-10986, 8576, 1728), 180);
+
+    EXPECT_EQ(mapTape, tape(MAP_COLONY_ZOD, MAP_EMERALD_ISLAND, MAP_COLONY_ZOD));
+    EXPECT_EQ(bitTape, tape(false, true));
+    EXPECT_EQ(cageTape, tape("dec07", "dec05", "", "dec07", "dec05")); // The map file has Roland until the load handler runs.
+    EXPECT_EQ(hiddenCageFacesTape, tape(0, 13, 0, -1, 0, 13));
 }
 
 GAME_TEST(Issues, Issue2792) {

@@ -80,8 +80,9 @@ UNIT_TEST(EvtInstruction, ParseRandomGoTo) {
 }
 
 UNIT_TEST(EvtInstruction, ParseRanges) {
-    // A record should be malformed if its field holds a value that the field's enum doesn't have. An enum that names
-    // its first and last value should have those, the ones between them and its zero.
+    // A skill check should be malformed if its skill or its mastery is out of the enum's range. The zero that means
+    // any mastery is in range.
+    EXPECT_NO_THROW((void) parse(EVENT_CheckSkill, {0, 0, 4, 0, 0, 0, 9}));
     EXPECT_NO_THROW((void) parse(EVENT_CheckSkill, {0, 3, 4, 0, 0, 0, 9}));
     EXPECT_ANY_THROW((void) parse(EVENT_CheckSkill, {0, 4, 4, 0, 0, 0, 9}));
     EXPECT_ANY_THROW((void) parse(EVENT_CheckSkill, {100, 0, 4, 0, 0, 0, 9}));
