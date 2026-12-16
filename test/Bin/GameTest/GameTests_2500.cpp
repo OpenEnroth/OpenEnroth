@@ -28,7 +28,6 @@
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Objects/Actor.h"
-#include "Engine/Objects/Chest.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
@@ -41,7 +40,6 @@
 #include "GUI/GUIButton.h"
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UISaveLoad.h"
@@ -87,13 +85,6 @@ static int lloydsBookSlotCount() {
     return std::ranges::count_if(pGUIWindow_CurrentMenu->vButtons, [](std::string_view id) { return id.starts_with("LloydsBook_Slot"); }, &GUIButton::id);
 }
 
-static void killHostileMonsters(EngineController &game) {
-    for (Actor &actor : pActors)
-        if (actor.CanAct() && (actor.ActorEnemy() || actor.GetActorsRelation(nullptr) != HOSTILITY_FRIENDLY))
-            Actor::Die(actor.id);
-    game.tick(7); // The monsters fall.
-}
-
 static void takeFromOpenChest(EngineController &game, ItemId item, int characterIndex) {
     game.pointMouseAtInventoryItem(item);
     game.pressAndReleaseButton(BUTTON_LEFT);
@@ -135,16 +126,6 @@ static void useMapExit(EngineController &game) {
     // Uses the exit the party faces and confirms the travel.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    game.pressGuiButton("Transition_Yes");
-    game.skipLoadingScreen();
-}
-
-static void walkThroughExit(EngineController &game, MapId map, Vec3f pos, int yaw) {
-    // Walks forward for a frame from a spot next to a map edge, and confirms the travel.
-    game.teleportTo(map, pos, yaw);
-    game.pressKey(PlatformKey::KEY_UP);
-    game.tick();
-    game.releaseKey(PlatformKey::KEY_UP);
     game.pressGuiButton("Transition_Yes");
     game.skipLoadingScreen();
 }
@@ -212,7 +193,7 @@ static void killXenofex(EngineController &game) {
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // His Blaster goes from the cursor into a backpack.
     game.tick();
     useMapExit(game);
-    killHostileMonsters(game); // Xenofex is one of them.
+    Actor::Die(0); // Xenofex.
     game.teleportTo(MAP_COLONY_ZOD, Vec3f(2486, -1356, 1), 0); // In front of the hive's exit.
     useMapExit(game);
 }
@@ -1923,6 +1904,8 @@ GAME_TEST(Prs, Pr2979) {
         game.goToGame();
 
         // Temple of the Moon: the floor tile and the wealthy hat.
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(15810, 12168, 1203), 0); // In front of the Temple of the Moon.
+        useMapExit(game);
         game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-4020, 6336, -96), 180, -30);
         pickUpFloorItem(game, ITEM_QUEST_FLOOR_TILE_W_MOON_INSIGNIA);
         game.teleportTo(MAP_TEMPLE_OF_THE_MOON, Vec3f(-6058, 6784, -96), 180); // In front of the chest.
@@ -1932,6 +1915,8 @@ GAME_TEST(Prs, Pr2979) {
         game.goToGame();
 
         // Dragon's Lair: the longbow, and a missing contestant's shield that Lord Markham pays for.
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(14010, 16384, 169), 180); // In front of the Dragon's Lair.
+        useMapExit(game);
         game.teleportTo(MAP_DRAGONS_LAIR, Vec3f(0, 2780, 1), 90, -30);
         pickUpFloorItem(game, ITEM_LONGBOW);
         game.teleportTo(MAP_DRAGONS_LAIR, Vec3f(0, 2480, 1), 270, -30);
@@ -1975,7 +1960,9 @@ GAME_TEST(Prs, Pr2979) {
         game.tick();
         game.goToGame(); // Closes the butler's greeting.
         useMapExit(game);
-        killHostileMonsters(game); // The castle is clean once the party leaves with its goblins dead.
+        for (const Actor &actor : pActors)
+            if (actor.group == 5 && actor.CanAct()) // The castle is clean once the party leaves with these goblins dead.
+                Actor::Die(actor.id);
         game.teleportTo(MAP_CASTLE_HARMONDALE, Vec3f(-5120, -2630, 0), 270); // In front of the castle's exit.
         useMapExit(game);
         game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House.
@@ -2087,8 +2074,7 @@ GAME_TEST(Prs, Pr2979) {
             game.teleportTo(MAP_SMALL_HOUSE, Vec3f(-15616, 812, 1), 270, -15); // Next to his body.
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
-            game.teleportTo(MAP_SMALL_HOUSE, Vec3f(0, 3690, 129), 90); // In front of the door out to Celeste.
-            useMapExit(game);
+            ASSERT_TRUE(pParty->hasItem(ITEM_QUEST_CONTROL_CUBE));
             game.teleportTo(MAP_CELESTE, Vec3f(5750, 12416, 33), 180); // In front of Robert the Wise's house.
             talkInHouse(game, {"Tolberti"});
 
@@ -2140,8 +2126,6 @@ GAME_TEST(Prs, Pr2979) {
             game.teleportTo(MAP_CLANKERS_LABORATORY, Vec3f(2752, 778, 193), 90, -30); // In front of the defenses' switch.
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
-            game.teleportTo(MAP_CLANKERS_LABORATORY, Vec3f(0, -618, 1), 270); // In front of the laboratory's exit.
-            useMapExit(game);
 
             // The three advisors take their deliveries, and Tolberti sends the party after Robert the Wise's
             // control cube.
@@ -2153,12 +2137,12 @@ GAME_TEST(Prs, Pr2979) {
             talkInHouse(game, {"Robert the Wise"});
             game.teleportTo(MAP_CELESTE, Vec3f(5750, 12416, 33), 180); // In front of Robert the Wise's house.
             useMapExit(game);
-            killHostileMonsters(game); // Robert the Wise is one of them.
+            Actor::Die(0); // Robert the Wise.
+            game.tick(7); // He falls.
             game.teleportTo(MAP_SMALL_HOUSE, Vec3f(0, 940, 1), 270, -15); // Next to his body.
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
-            game.teleportTo(MAP_SMALL_HOUSE, Vec3f(-15360, 3690, 129), 90); // In front of the door out to the Pit.
-            useMapExit(game);
+            ASSERT_TRUE(pParty->hasItem(ITEM_QUEST_CONTROL_CUBE));
             game.teleportTo(MAP_PIT, Vec3f(-7658, -6672, 65), 180); // In front of Tolberti's house.
             talkInHouse(game, {"Robert the Wise"});
 
@@ -2183,7 +2167,7 @@ GAME_TEST(Prs, Pr2979) {
         auto wetsuitChests = light ? std::array{std::pair(Vec3f(-2938, 12704, 1057), 180), std::pair(Vec3f(-3974, 12704, 1057), 0)}
                                    : std::array{std::pair(Vec3f(-13846, -1408, -1991), 180), std::pair(Vec3f(-9560, -18790, -2855), 270)};
         for (int chest = 0; chest < 2; chest++) {
-            game.teleportTo(castle, wetsuitChests[chest].first, wetsuitChests[chest].second);
+            game.teleportTo(castle, wetsuitChests[chest].first, wetsuitChests[chest].second); // In front of a wetsuit chest.
             game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
             game.tick();
             takeFromOpenChest(game, ITEM_QUEST_WETSUIT, 2 * chest);
@@ -2201,7 +2185,12 @@ GAME_TEST(Prs, Pr2979) {
         game.goToGame();
 
         // The Shoals are past Avlee's west edge, and only a party in wetsuits can walk there.
-        walkThroughExit(game, MAP_AVLEE, Vec3f(-22500, 0, 0), 180);
+        game.teleportTo(MAP_AVLEE, Vec3f(-22500, 0, 0), 180); // Next to the west edge.
+        game.pressKey(PlatformKey::KEY_UP);
+        game.tick();
+        game.releaseKey(PlatformKey::KEY_UP);
+        game.pressGuiButton("Transition_Yes");
+        game.skipLoadingScreen();
         game.teleportTo(MAP_SHOALS, Vec3f(-6850, 7920, 288), 180); // In front of the Lincoln's hatch.
         useMapExit(game);
 
@@ -2214,9 +2203,6 @@ GAME_TEST(Prs, Pr2979) {
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Into the first character's backpack.
         game.tick();
-        game.teleportTo(MAP_LINCOLN, Vec3f(560, 1386, 225), 90); // In front of the hatch.
-        useMapExit(game);
-        walkThroughExit(game, MAP_SHOALS, Vec3f(22500, -16448, 2405), 0); // Back to Avlee over the Shoals' east edge.
 
         // Handing the Overthruster over ends the game, and the ending's movie gives way to the winner's certificate.
         if (light) {
