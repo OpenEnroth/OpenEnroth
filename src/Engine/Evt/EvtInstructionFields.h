@@ -4,10 +4,67 @@
 #include <functional>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 #include "Engine/Evt/EvtInstruction.h"
 
+#include "Utility/Exception.h"
 #include "Utility/Overload.h"
+
+/**
+ * @param value                         Value of an evt field that holds an enum.
+ * @return                              Whether the field can hold it. A mastery, a skill and a speech can hold the
+ *                                      values from their first to their last and their zero. Any other enum can hold
+ *                                      every value of its underlying type.
+ */
+template<class T>
+constexpr bool isEvtFieldValue(T value) {
+    if constexpr (std::is_same_v<T, Mastery>) {
+        return value == MASTERY_NONE || (value >= MASTERY_FIRST && value <= MASTERY_LAST);
+    } else if constexpr (std::is_same_v<T, Skill>) {
+        return value >= SKILL_FIRST && value <= SKILL_LAST;
+    } else if constexpr (std::is_same_v<T, SpeechId>) {
+        return value >= SPEECH_FIRST && value <= SPEECH_LAST;
+    } else {
+        return true; // House ids too. MM6 has houses past MM7's last, and MM7 moves an NPC to house 999.
+    }
+}
+
+/**
+ * Checks a value for an evt field and puts it into the field's member.
+ *
+ * @tparam Wire                         What an evt record stores for the field.
+ * @param[out] member                   Member of the field.
+ * @param value                         Value for the member.
+ * @param name                          MMExtension's name of the field.
+ * @throws Exception                    If an evt record can't store the value, or the member can't hold it.
+ */
+template<class Wire, class Member, class Value>
+void assignEvtField(Member *member, const Value &value, const char *name) {
+    if constexpr (std::is_same_v<Member, std::string> || std::is_same_v<Member, bool>) {
+        *member = static_cast<Member>(value);
+    } else {
+        auto raw = [&] {
+            if constexpr (std::is_enum_v<Value>) {
+                return std::to_underlying(value);
+            } else {
+                return value;
+            }
+        }();
+
+        bool fits = false;
+        if constexpr (std::is_enum_v<Member>) {
+            fits = std::in_range<Wire>(raw) && std::in_range<std::underlying_type_t<Member>>(raw) && isEvtFieldValue(static_cast<Member>(raw));
+        } else {
+            // A record stores a signed member, such as a coordinate, in an unsigned field of the same width.
+            fits = std::in_range<Wire>(raw) || (sizeof(Wire) == sizeof(Member) && std::in_range<Member>(raw));
+        }
+        if (!fits)
+            throw Exception("Value '{}' is out of range for evt field '{}'", raw, name);
+
+        *member = static_cast<Member>(raw);
+    }
+}
 
 /**
  * Walks the fields of an instruction in the order that an evt record stores them, after the step and the opcode, and
