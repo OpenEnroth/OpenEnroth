@@ -11,8 +11,9 @@
  * Event handlers written in a scripting language, which run next to the events of the evt files. The engine talks to
  * them through this interface and knows nothing of the language behind it.
  *
- * An evt event runs first and the scripted handlers for the same id run after it. A script that replaces an event
- * removes it from the `EvtProgram` when the map's scripts are loaded.
+ * An evt event runs first and the scripted handlers for the same id run as soon as it stops, even when it stops to
+ * wait for a dialogue. A script that replaces an event removes it from the `EvtProgram` when the map's scripts are
+ * loaded.
  */
 class EvtScripts {
  public:

@@ -4,7 +4,7 @@
 --- @class EvtInterpreter
 --- @field execute fun(self: EvtInterpreter, name: string, args: table, player: integer|string): boolean?, string
 --- @field isGlobal fun(self: EvtInterpreter): boolean
---- @field takeMapExit fun(self: EvtInterpreter): boolean Whether the handler started a map transition since the last call.
+--- @field takeMapExit fun(self: EvtInterpreter): boolean Whether a map transition started since the last call.
 
 --- How a timer fires.
 --- @class EvtTimerOptions
