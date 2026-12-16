@@ -27,6 +27,8 @@ enum class GameScreenPlace {
     GAME_SCREEN_COLUMN_TOP, // At the top of the right column, which then shows the paperdoll's frame instead of the minimap and the panels.
     GAME_SCREEN_COLUMN_BOTTOM, // At the bottom of that column, where food and gold are.
     GAME_SCREEN_VIEW_AREA, // Over the 3D view and the strips of the frame above and left of it.
+    GAME_SCREEN_VIEW_BOTTOM, // At the bottom of the 3D view at the panel's size, centered, over the live world.
+    GAME_SCREEN_COLUMN_WINDOW, // Over the top of the right column like the top part, but under the column's frame.
 };
 using enum GameScreenPlace;
 
@@ -331,6 +333,7 @@ class GameScreenGui : public Gui {
     GridLayout _bandGrid;
     GridLayout _rightGrid;
     GridLayout _viewGrid; // Centers windows' panels in the 3D view.
+    GridLayout _viewBottomGrid; // Puts windows' panels at the bottom of the 3D view, centered.
     ComposedPicture _topStrip;
     ComposedPicture _leftStrip;
     ComposedPicture _band;
@@ -400,6 +403,13 @@ class GameScreenOverlay : public GUIWindow {
         return _characters;
     }
 
+    /**
+     * @return                          Whether the status bar shows its text while the window is on top.
+     */
+    [[nodiscard]] bool showsStatusText() const {
+        return _showsStatusText;
+    }
+
  protected:
     /**
      * @return                          Panel of the window in the middle of the 3D view, which goes on the screen
@@ -436,15 +446,37 @@ class GameScreenOverlay : public GUIWindow {
      */
     GridPanel &viewArea();
 
+    void setShowsStatusText(bool shows) {
+        _showsStatusText = shows;
+    }
+
+    /**
+     * @return                          Panel of the window at the bottom of the 3D view, centered, over the world
+     *                                  that goes on without dimming. It goes on the screen with the first call. A
+     *                                  window uses either this panel or `view()`. The window gives it a size and
+     *                                  children, only its children take the mouse.
+     */
+    CanvasPanel &viewBottom();
+
+    /**
+     * @return                          Panel at the top of the right column like `columnTop()`, which is painted
+     *                                  under the column's frame, so that it shows through the frame's window. It goes
+     *                                  on the screen with the first call, and only its children take the mouse.
+     */
+    CanvasPanel &columnWindow();
+
  private:
     void addPart(Panel *panel, GameScreenPlace place);
 
  private:
     CharacterInput _characters = CHARACTERS_INACTIVE;
+    bool _showsStatusText = true;
     CanvasPanel _view;
     CanvasPanel _lower;
     CanvasPanel _columnTop;
     CanvasPanel _columnBottom;
+    CanvasPanel _columnWindow;
+    CanvasPanel _viewBottom;
     GridPanel _viewArea;
     FoodAndGoldCounters _counters;
     std::vector<Panel *> _parts; // The panels on the screen, in the order they are painted.

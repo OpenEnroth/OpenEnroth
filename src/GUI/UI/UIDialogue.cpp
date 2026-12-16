@@ -105,14 +105,32 @@ void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor) {
     }
 }
 
-GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GUIWindow(WINDOW_DIALOGUE, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_NPC_DIALOGUE;
-    _dialogueBackground = dialogueBackground(pParty->alignment);
-    pBtn_ExitCancel = CreateButton("NpcDialogue_Exit", {0x1D7u, 0x1BDu}, {0xA9u, 0x23u}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID,
-                                   localization->str(LSTR_EXIT_DIALOGUE), {ui_exit_cancel_button_background});
 
-    int text_line_height = assets->pFontArrus->GetHeight() - 3;
+    _background.setImage(dialogueBackground(pParty->alignment));
+    columnWindow().addChild(&_background, {9, 0});
+
+    _portrait.setPortrait(houseNpcs[0].icon);
+    columnTop().addChild(&_portrait, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
+    _name.setFont(assets->pFontArrus.get());
+    _name.setColor(ui_game_dialogue_npc_name_color);
+    _name.setWordWrap(true);
+    _name.setFixedWidth(146);
+    _name.setAlignment(LABEL_ALIGN_CENTER);
+    columnTop().addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
+    columnTop().addChild(&_options, {0, 0});
+
+    _exit.setId("NpcDialogue_Exit");
+    _exit.setMessage(UIMSG_Escape);
+    _exit.setImage(ui_exit_cancel_button_background);
+    _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
+    columnBottom().addChild(&_exit, {3, 93});
+
+    viewBottom().setSize({460, 344});
+    viewBottom().addChild(&_panel, {0, 0});
+
     NPCData *speakingNPC = getNPCData(speakingNpcId);
     std::vector<DialogueId> optionList;
 
@@ -141,13 +159,20 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GUIWindow(WINDOW
             optionList.push_back(DIALOGUE_PROFESSION_DETAILS);
         optionList.push_back(DIALOGUE_HIRE_FIRE);
     }
-    for (int i = 0; i < optionList.size(); i++) {
-        CreateButton(fmt::format("NpcDialogue_Option{}", i), {480, 130 + i * text_line_height}, {140, text_line_height}, BUTTON_TYPE_NORMAL, 0,
-                     UIMSG_SelectNPCDialogueOption, std::to_underlying(optionList[i]), INPUT_ACTION_INVALID, "");
-    }
-    setKeyboardControlGroup(optionList.size(), false, 0, 1);
+    setTopics(optionList);
+}
 
-    CreateCharacterButtons();
+void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
+    std::vector<int> params;
+    for (DialogueId topic : topics)
+        params.push_back(std::to_underlying(topic));
+    _options.setOptions("NpcDialogue_Option", UIMSG_SelectNPCDialogueOption, params);
+
+    removeWidgetButtons();
+    addWidgetButton(&_exit);
+    for (Button *button : _options.buttons())
+        addWidgetButton(button);
+    setKeyboardControlGroup(topics.size(), false, 0, 1);
 }
 
 GUIWindow_Dialogue::~GUIWindow_Dialogue() {
@@ -159,142 +184,87 @@ GUIWindow_Dialogue::~GUIWindow_Dialogue() {
 }
 
 void GUIWindow_Dialogue::Update() {
-    if (!pDialogueWindow)
-        return;
-
-    // Window title
     NPCData *pNPC = getNPCData(speakingNpcId);
+    _name.setText(NameAndTitle(pNPC));
+    _panel.setText(spokenText(pNPC));
+
+    bool arenaWon = false;
+    if (pParty->arenaState == ARENA_STATE_FIGHTING) {
+        int num_dead_actors = 0;
+        for (const Actor &actor : pActors) {
+            if (actor.aiState == Dead ||
+                actor.aiState == Removed ||
+                actor.aiState == Disabled) {
+                ++num_dead_actors;
+            } else if (actor.summonerId.type() == OBJECT_Character) {
+                ++num_dead_actors;
+            }
+        }
+        arenaWon = num_dead_actors == pActors.size();
+    }
+
+    std::vector<std::string> texts;
+    for (int i = 0; i < _options.size(); i++) {
+        DialogueId topic = static_cast<DialogueId>(_options.param(i));
+        std::string text = npcDialogueOptionString(topic, pNPC);
+        if (text.empty() && topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6)
+            _options.setParam(i, 0);
+        if (arenaWon)
+            text = localization->str(LSTR_COLLECT_PRIZE);
+        texts.push_back(std::move(text));
+    }
+    _options.update(texts, pCurrentPosActiveItem - pStartingPosActiveItem,
+                    {.gap = 0, .buttonMargin = 1, .emptyOptionsTakeRoom = true, .color = ui_game_dialogue_option_normal_color,
+                     .selectedColor = ui_game_dialogue_option_highlight_color});
+
+    GameScreenOverlay::Update();
+}
+
+std::string GUIWindow_Dialogue::spokenText(NPCData *pNPC) const {
     NpcType npcType = getNPCType(speakingNpcId);
-    render->DrawQuad2D(_dialogueBackground, {477, 0});
-    render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
-    render->DrawQuad2D(game_ui_evtnpc, {pNPCPortraits_x[0][0] - 4, pNPCPortraits_y[0][0] - 4});
-    render->DrawQuad2D(houseNpcs[0].icon, {pNPCPortraits_x[0][0], pNPCPortraits_y[0][0]});
-
-    Recti titleWindow = pDialogueWindow->frameRect;
-    titleWindow.w -= 10;
-    DrawTitleText(assets->pFontArrus.get(), SIDE_TEXT_BOX_POS_X, SIDE_TEXT_BOX_POS_Y, ui_game_dialogue_npc_name_color, NameAndTitle(pNPC), 3, titleWindow);
-
-    std::string dialogue_string;
     switch (_displayedDialogue) {
-        case DIALOGUE_13_hiring_related:
-            dialogue_string = BuildDialogueString(pNPCStats->pProfessions[pNPC->profession].pJoinText, 0, pNPC);
-            break;
+    case DIALOGUE_13_hiring_related:
+        return BuildDialogueString(pNPCStats->pProfessions[pNPC->profession].pJoinText, 0, pNPC);
 
-        case DIALOGUE_PROFESSION_DETAILS: {
-            if (dialogue_show_profession_details) {
-                dialogue_string = BuildDialogueString(pNPCStats->pProfessions[pNPC->profession].pBenefits, 0, pNPC);
-            } else if (pNPC->Hired()) {
-                dialogue_string = BuildDialogueString(pNPCStats->pProfessions[pNPC->profession].pDismissText, 0, pNPC);
-            } else {
-                dialogue_string = BuildDialogueString(pNPCStats->pProfessions[pNPC->profession].pJoinText, 0, pNPC);
-            }
-            break;
+    case DIALOGUE_PROFESSION_DETAILS:
+        if (dialogue_show_profession_details)
+            return BuildDialogueString(pNPCStats->pProfessions[pNPC->profession].pBenefits, 0, pNPC);
+        if (pNPC->Hired())
+            return BuildDialogueString(pNPCStats->pProfessions[pNPC->profession].pDismissText, 0, pNPC);
+        return BuildDialogueString(pNPCStats->pProfessions[pNPC->profession].pJoinText, 0, pNPC);
+
+    case DIALOGUE_ARENA_WELCOME:
+        return std::string(localization->str(LSTR_WELCOME_TO_THE_ARENA_OF_LIFE_AND_DEATH));
+
+    case DIALOGUE_ARENA_FIGHT_NOT_OVER_YET:
+        return std::string(localization->str(LSTR_GET_BACK_IN_THERE_YOU_WIMPS));
+
+    case DIALOGUE_ARENA_REWARD:
+        return localization->format(LSTR_CONGRATULATIONS_ON_YOUR_WIN_HERES_YOUR, gold_transaction_amount);
+
+    case DIALOGUE_ARENA_ALREADY_WON:
+        return std::string(localization->str(LSTR_YOU_ALREADY_WON_THIS_TRIP_TO_THE_ARENA));
+
+    default:
+        if (_displayedDialogue >= DIALOGUE_SCRIPTED_LINE_1 && _displayedDialogue < DIALOGUE_SCRIPTED_LINE_6 &&
+            branchless_dialogue_str.empty()) {
+            return current_npc_text;
         }
-
-        case DIALOGUE_ARENA_WELCOME:
-            dialogue_string = localization->str(LSTR_WELCOME_TO_THE_ARENA_OF_LIFE_AND_DEATH);
-            break;
-
-        case DIALOGUE_ARENA_FIGHT_NOT_OVER_YET:
-            dialogue_string = localization->str(LSTR_GET_BACK_IN_THERE_YOU_WIMPS);
-            break;
-
-        case DIALOGUE_ARENA_REWARD:
-            dialogue_string = localization->format(LSTR_CONGRATULATIONS_ON_YOUR_WIN_HERES_YOUR, gold_transaction_amount);
-            break;
-
-        case DIALOGUE_ARENA_ALREADY_WON:
-            dialogue_string = localization->str(LSTR_YOU_ALREADY_WON_THIS_TRIP_TO_THE_ARENA);
-            break;
-
-        default:
-            if (_displayedDialogue >= DIALOGUE_SCRIPTED_LINE_1 && _displayedDialogue < DIALOGUE_SCRIPTED_LINE_6 &&
-                branchless_dialogue_str.empty()) {
-                dialogue_string = current_npc_text;
-            } else if (npcType == NPC_TYPE_QUEST) {
-                if (pNPC->greetingIndex) {
-                    if (pNPC->flags & NPC_GREETED_SECOND) {
-                        dialogue_string = pNPCStats->pNPCGreetings[pNPC->greetingIndex].pGreeting2;
-                    } else {
-                        dialogue_string = pNPCStats->pNPCGreetings[pNPC->greetingIndex].pGreeting1;
-                    }
-                }
-            } else if (npcType == NPC_TYPE_HIREABLE) {
-                NPCProfession *prof = &pNPCStats->pProfessions[pNPC->profession];
-
-                if (pNPC->Hired()) {
-                    dialogue_string = BuildDialogueString(prof->pDismissText, 0, pNPC);
-                } else {
-                    dialogue_string = BuildDialogueString(prof->pJoinText, 0, pNPC);
-                }
-            }
-            break;
-    }
-
-    // Message window
-    pDialogueWindow->DrawDialoguePanel(dialogue_string);
-
-    // Right panel
-    for (int i = pDialogueWindow->pStartingPosActiveItem; i < pDialogueWindow->pStartingPosActiveItem + pDialogueWindow->pNumPresenceButton; ++i) {
-        GUIButton *pButton = pDialogueWindow->GetControl(i);
-        if (!pButton)
-            break;
-
-        DialogueId topic = (DialogueId)pButton->msg_param;
-        pButton->label = npcDialogueOptionString(topic, pNPC);
-        if (pButton->label.empty() && topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6)
-            pButton->msg_param = 0;
-
-        if (pParty->arenaState == ARENA_STATE_FIGHTING) {
-            int num_dead_actors = 0;
-            for (const Actor &actor : pActors) {
-                if (actor.aiState == Dead ||
-                    actor.aiState == Removed ||
-                    actor.aiState == Disabled) {
-                    ++num_dead_actors;
-                } else if (actor.summonerId.type() == OBJECT_Character) {
-                    ++num_dead_actors;
-                }
-            }
-            if (num_dead_actors == pActors.size())
-                pButton->label = localization->str(LSTR_COLLECT_PRIZE);
+        if (npcType == NPC_TYPE_QUEST) {
+            if (!pNPC->greetingIndex)
+                return {};
+            if (pNPC->flags & NPC_GREETED_SECOND)
+                return pNPCStats->pNPCGreetings[pNPC->greetingIndex].pGreeting2;
+            return pNPCStats->pNPCGreetings[pNPC->greetingIndex].pGreeting1;
         }
-    }
-
-    // Button layout
-    Recti window = pDialogueWindow->frameRect;
-    window.x = SIDE_TEXT_BOX_POS_X;
-    window.w = SIDE_TEXT_BOX_WIDTH;
-    int index = 0;
-    int all_text_height = 0;
-    for (int i = pDialogueWindow->pStartingPosActiveItem; i < pDialogueWindow->pStartingPosActiveItem + pDialogueWindow->pNumPresenceButton; ++i) {
-        GUIButton *pButton = pDialogueWindow->GetControl(i);
-        if (!pButton)
-            break;
-        all_text_height += assets->pFontArrus->CalcTextHeight(pButton->label, window.w, 0);
-        index++;
-    }
-
-    if (index) {
-        int v45 = (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - all_text_height) / index;
-        if (v45 > SIDE_TEXT_BOX_MAX_SPACING)
-            v45 = SIDE_TEXT_BOX_MAX_SPACING;
-        int v42 = (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - v45 * index - all_text_height) / 2 - v45 / 2 + SIDE_TEXT_BOX_BODY_TEXT_OFFSET;
-        for (int i = pDialogueWindow->pStartingPosActiveItem; i < pDialogueWindow->pNumPresenceButton + pDialogueWindow->pStartingPosActiveItem; ++i) {
-            GUIButton *pButton = pDialogueWindow->GetControl(i);
-            if (!pButton)
-                break;
-            pButton->rect.y = v45 + v42;
-            int pTextHeight = assets->pFontArrus->CalcTextHeight(pButton->label, window.w, 0);
-            pButton->rect.h = pTextHeight + 1;
-            v42 = pButton->rect.y + pTextHeight - 1;
-            Color pTextColor = ui_game_dialogue_option_normal_color;
-            if (pDialogueWindow->pCurrentPosActiveItem == i)
-                pTextColor = ui_game_dialogue_option_highlight_color;
-            DrawTitleText(assets->pFontArrus.get(), 0, pButton->rect.y, pTextColor, pButton->label, 3, window);
+        if (npcType == NPC_TYPE_HIREABLE) {
+            NPCProfession *prof = &pNPCStats->pProfessions[pNPC->profession];
+            if (pNPC->Hired())
+                return BuildDialogueString(prof->pDismissText, 0, pNPC);
+            return BuildDialogueString(prof->pJoinText, 0, pNPC);
         }
+        return {};
     }
-    render->DrawQuad2D(ui_exit_cancel_button_background, {471, 445});
 }
 
 void BuildHireableNpcDialogue() {
@@ -304,7 +274,7 @@ void BuildHireableNpcDialogue() {
 void selectNPCDialogueOption(DialogueId option) {
     NPCData *speakingNPC = getNPCData(speakingNpcId);
 
-    ((GUIWindow_Dialogue*)pDialogueWindow.get())->setDisplayedDialogueType(option);
+    static_cast<GUIWindow_Dialogue *>(pDialogueWindow.get())->setDisplayedDialogueType(option);
 
     if (!speakingNPC->flags)
         speakingNPC->flags = NPC_GREETED_FIRST;
@@ -313,19 +283,9 @@ void selectNPCDialogueOption(DialogueId option) {
         DialogueId newTopic = handleScriptedNPCTopicSelection(option, speakingNPC);
 
         if (newTopic != DIALOGUE_MAIN) {
-            std::vector<DialogueId> topics = listNPCDialogueOptions(newTopic);
-            ((GUIWindow_Dialogue*)pDialogueWindow.get())->setDisplayedDialogueType(newTopic);
-            pDialogueWindow->DeleteButtons();
-            pBtn_ExitCancel = pDialogueWindow->CreateButton("NpcDialogue_Exit", {471, 445}, {0xA9u, 0x23u}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID,
-                                                            localization->str(LSTR_EXIT_DIALOGUE), {ui_exit_cancel_button_background});
-
-            for (int i = 0; i < topics.size(); i++) {
-                pDialogueWindow->CreateButton(fmt::format("NpcDialogue_Option{}", i), {480, 160 + i * 30}, {140, 30}, BUTTON_TYPE_NORMAL, 0,
-                                              UIMSG_SelectNPCDialogueOption, std::to_underlying(topics[i]), INPUT_ACTION_INVALID, "");
-            }
-            pDialogueWindow->setKeyboardControlGroup(topics.size(), false, 0, 1);
-
-            pDialogueWindow->CreateCharacterButtons();
+            auto *dialogue = static_cast<GUIWindow_Dialogue *>(pDialogueWindow.get());
+            dialogue->setDisplayedDialogueType(newTopic);
+            dialogue->setTopics(listNPCDialogueOptions(newTopic));
         }
         return;
     }

@@ -858,6 +858,8 @@ void GUIWindow_House::houseDialogManager() {
 
     Recti pWindow = this->frameRect;
     pWindow.w -= 18;
+    if (GraphicsImage *movieFrame = pMediaPlayer->houseMovieFrame())
+        render->DrawImage(movieFrame, Recti(8, 8, 460, 344));
     render->DrawQuad2D(_dialogueBackground, {477, 0});
     render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
 

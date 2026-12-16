@@ -2,9 +2,13 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
         BuffIconRedraw.cpp
+        DialogueOptionList.cpp
+        DialoguePanel.cpp
+        HouseMovieView.cpp
         InventoryGrid.cpp
         ItemGrid.cpp
         NPCTopics.cpp
+        NpcPortrait.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -31,9 +35,13 @@ set(GUI_UI_SOURCES
 
 set(GUI_UI_HEADERS
         BuffIconRedraw.h
+        DialogueOptionList.h
+        DialoguePanel.h
+        HouseMovieView.h
         InventoryGrid.h
         ItemGrid.h
         NPCTopics.h
+        NpcPortrait.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h

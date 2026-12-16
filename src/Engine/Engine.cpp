@@ -151,13 +151,9 @@ void Engine::drawWorld() {
     pCamera3D->CreateViewMatrixAndProjectionScale();
     pCamera3D->BuildViewFrustum();
 
-    if (pMovie_Track) {
-        /*if ( !render->pRenderD3D )
-        {
-        render->BeginScene3D();
-        pMouse->DrawCursorToTarget();
-        render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
-        }*/
+    GameScreenGui *screen = gameScreen();
+    if (pMovie_Track && !(screen && screen->showsWorldAroundView())) {
+        // The house movie covers the whole 3D view.
     } else {
         render->BeginScene3D();
 

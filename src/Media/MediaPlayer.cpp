@@ -719,11 +719,6 @@ void MPlayer::HouseMovieLoop() {
     if (!pMovie_Track->IsPlaying())
         pMovie_Track->Play();
 
-    render->BeginScene2D();
-
-    // TODO(captainurist): function-local static that owns a texture, make it a member.
-    static std::unique_ptr<GraphicsImage> tex;
-
     Blob buffer = pMovie_Track->GetFrame();
     if (!pMovie_Track->IsPlaying()) {
         pMovie_Track = nullptr;
@@ -741,20 +736,14 @@ void MPlayer::HouseMovieLoop() {
     }
 
     if (buffer) {
-        Recti rect;
-        Sizei wsize = render->GetRenderDimensions();
-        rect.x = render->config->graphics.HouseMovieX1.value();
-        rect.y = render->config->graphics.HouseMovieY1.value();
-        rect.w = wsize.w - render->config->graphics.HouseMovieX2.value();
-        rect.h = wsize.h - render->config->graphics.HouseMovieY2.value();
-
-        // create texture from buffer
         // TODO(captainurist): no need to copy here.
         RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
-        tex = GraphicsImage::Create(std::move(frameImage));
-
-        render->DrawImage(tex, rect);
+        _houseMovieFrame = GraphicsImage::Create(std::move(frameImage));
     }
+}
+
+GraphicsImage *MPlayer::houseMovieFrame() const {
+    return pMovie_Track ? _houseMovieFrame.get() : nullptr;
 }
 
 std::unique_ptr<IMovie> MPlayer::loadFullScreenMovie(std::string_view movieFileName) {

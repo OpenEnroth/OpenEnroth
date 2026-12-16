@@ -54,21 +54,72 @@ int getSpecialTransferMessageIndex(std::string_view locationName) {
     return 0;
 }
 
-GUIWindow_Transition::GUIWindow_Transition(WindowType windowType, ScreenType screenType) : GUIWindow(windowType, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_Transition::GUIWindow_Transition(WindowType windowType, ScreenType screenType) : GameScreenOverlay(windowType, CHARACTERS_INACTIVE) {
     gameTimer->setPaused(true);
 
-    _dialogueBackground = dialogueBackground(pParty->alignment);
     prev_screen_type = current_screen_type;
     current_screen_type = screenType;
 }
 
-void GUIWindow_Transition::createButtons(const std::string &okHint, const std::string &cancelHint, UIMessageType confirmMsg, UIMessageType cancelMsg) {
+void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, bool framed, const std::string &okHint,
+                                         const std::string &cancelHint, UIMessageType confirmMsg, UIMessageType cancelMsg) {
     this->sHint = okHint;
 
-    pBtn_ExitCancel = CreateButton("Transition_No", {556, 445}, {75, 33}, BUTTON_TYPE_NORMAL, 0, cancelMsg, 0, INPUT_ACTION_TRANSITION_NO, cancelHint, {ui_buttdesc2});
-    pBtn_YES = CreateButton("Transition_Yes", {476, 445}, {75, 33}, BUTTON_TYPE_NORMAL, 0, confirmMsg, 0, INPUT_ACTION_TRANSITION_YES, okHint, {ui_buttyes2});
-    CreateButton({pNPCPortraits_x[0][0], pNPCPortraits_y[0][0]}, {63, 73}, BUTTON_TYPE_NORMAL, 0, confirmMsg, 1, INPUT_ACTION_INTERACT, okHint);
-    CreateButton({8, 8}, {460, 344}, BUTTON_TYPE_NORMAL, 0, confirmMsg, 1, INPUT_ACTION_INVALID, okHint);
+    _background.setImage(dialogueBackground(pParty->alignment));
+    columnWindow().addChild(&_background, {9, 0});
+
+    _icon.setPortrait(std::move(icon), framed);
+    _icon.button().setMessage(confirmMsg, 1);
+    _icon.button().setAction(INPUT_ACTION_INTERACT);
+    _icon.button().setHint(okHint);
+    columnTop().addChild(&_icon, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
+    for (Label *label : {&_title, &_text}) {
+        label->setFont(assets->pFontCreate.get());
+        label->setColor(colorTable.White);
+        label->setWordWrap(true);
+        label->setAlignment(LABEL_ALIGN_CENTER);
+    }
+    _title.setFixedWidth(126);
+    _text.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
+    _text.setFixedHeight(212);
+    columnTop().addChild(&_title, {25, 0});
+    columnTop().addChild(&_text, {16, 101});
+
+    _no.setId("Transition_No");
+    _no.setMessage(cancelMsg);
+    _no.setAction(INPUT_ACTION_TRANSITION_NO);
+    _no.setHint(cancelHint);
+    _no.setSize({75, 33});
+    _no.setImage(dialogue_ui_x_x_u, {0, 6});
+    _yes.setId("Transition_Yes");
+    _yes.setMessage(confirmMsg);
+    _yes.setAction(INPUT_ACTION_TRANSITION_YES);
+    _yes.setHint(okHint);
+    _yes.setSize({75, 33});
+    _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
+    columnBottom().addChild(&_yes, {8, 93});
+    columnBottom().addChild(&_no, {88, 93});
+
+    // A house movie plays in the middle of the 3D view, a transition without one is over the world.
+    _view.setMessage(confirmMsg, 1);
+    _view.setHint(okHint);
+    _view.setSize({460, 344});
+    CanvasPanel &view = pMovie_Track ? this->view() : viewBottom();
+    view.setSize({460, 344});
+    if (pMovie_Track)
+        view.addChild(&_movie, {0, 0});
+    view.addChild(&_view, {0, 0});
+
+    for (Button *button : {&_no, &_yes, &_icon.button(), &_view})
+        addWidgetButton(button);
+}
+
+void GUIWindow_Transition::setTexts(std::string_view title, int titleY, std::string_view text) {
+    _title.setText(std::string(title));
+    _title.setVisible(!title.empty());
+    _text.setText(std::string(text));
+    _text.setVisible(!text.empty());
+    columnTop().moveChild(&_title, {25, titleY});
 }
 
 GUIWindow_Transition::~GUIWindow_Transition() {
@@ -81,33 +132,21 @@ GUIWindow_Transition::~GUIWindow_Transition() {
 GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREEN_CHANGE_LOCATION) {
     std::string hint;
 
-    _transitionIcon = assets->getIcon("outside");
-
     if (engine->_currentLoadedMapId != MAP_INVALID) {
         hint = localization->format(LSTR_LEAVE_S, pMapTable->pInfos[engine->_currentLoadedMapId].name);
     } else {
         hint = localization->str(LSTR_EXIT_DIALOGUE);
     }
 
-    createButtons(hint, localization->str(LSTR_STAY_IN_THIS_AREA), UIMSG_OnTravelByFoot, UIMSG_CancelTravelByFoot);
+    createButtons(assets->getIcon("outside"), false, hint, std::string(localization->str(LSTR_STAY_IN_THIS_AREA)), UIMSG_OnTravelByFoot,
+                  UIMSG_CancelTravelByFoot);
 }
 
 void GUIWindow_Travel::Update() {
     MapId destinationMap = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y).map();
-
-    render->DrawQuad2D(_dialogueBackground, {477, 0});
-    render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
-    render->DrawQuad2D(_transitionIcon, {pNPCPortraits_x[0][0], pNPCPortraits_y[0][0]});
-    render->DrawQuad2D(dialogue_ui_x_x_u, {556, 451});
-    render->DrawQuad2D(dialogue_ui_x_ok_u, {476, 451});
-    if (destinationMap != MAP_INVALID) {
-        Recti travel_window = pPrimaryWindow->frameRect;
-        travel_window.x = 493;
-        travel_window.w = 126;
-        DrawTitleText(assets->pFontCreate.get(), 0, 4, colorTable.White, pMapTable->pInfos[destinationMap].name, 3, travel_window);
-        travel_window.x = SIDE_TEXT_BOX_POS_X;
-        travel_window.w = SIDE_TEXT_BOX_WIDTH;
-
+    if (destinationMap == MAP_INVALID) {
+        setTexts({}, 4, {});
+    } else {
         std::string str;
         if (getTravelTime() == 1) {
             str = localization->format(LSTR_IT_WILL_TAKE_D_DAY_TO_CROSS_TO_S, 1, pMapTable->pInfos[destinationMap].name);
@@ -116,9 +155,9 @@ void GUIWindow_Travel::Update() {
         }
         str += "\n \n";
         str += localization->format(LSTR_DO_YOU_WISH_TO_LEAVE_S_1, pMapTable->pInfos[engine->_currentLoadedMapId].name);
-
-        DrawTitleText(assets->pFontCreate.get(), 0, (212 - assets->pFontCreate->CalcTextHeight(str, travel_window.w, 0)) / 2 + 101, colorTable.White, str, 3, travel_window);
+        setTexts(pMapTable->pInfos[destinationMap].name, 4, str);
     }
+    GameScreenOverlay::Update();
 }
 
 //----- (00444839) --------------------------------------------------------
@@ -130,8 +169,6 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
     _transitionStringId = std::to_underlying(transitionHouse); // TODO(Nik-RE-dev): is this correct?
 
     _mapName = locationName;
-
-    _transitionIcon = assets->getIcon(pHouse_ExitPictures[exit_pic_id]);
 
     // animation or special transfer message
     if (transitionHouse != HOUSE_INVALID || getSpecialTransferMessageIndex(locationName)) {
@@ -163,36 +200,23 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
             pParty->activeCharacter().playReaction(SPEECH_LEAVE_DUNGEON);
     }
 
-    createButtons(hint, localization->str(LSTR_CANCEL), UIMSG_OnIndoorEntryExit, UIMSG_CancelIndoorEntryExit);
+    createButtons(assets->getIcon(pHouse_ExitPictures[exit_pic_id]), true, hint, std::string(localization->str(LSTR_CANCEL)),
+                  UIMSG_OnIndoorEntryExit, UIMSG_CancelIndoorEntryExit);
 }
 
 void GUIWindow_IndoorEntryExit::Update() {
-    render->DrawQuad2D(_dialogueBackground, {477, 0});
-    render->DrawQuad2D(game_ui_evtnpc, {pNPCPortraits_x[0][0] - 4, pNPCPortraits_y[0][0] - 4});
-    render->DrawQuad2D(_transitionIcon, {pNPCPortraits_x[0][0], pNPCPortraits_y[0][0]});
-    render->DrawQuad2D(game_ui_right_panel_frame, {468, 0});
-    render->DrawQuad2D(dialogue_ui_x_x_u, {556, 451});
-    render->DrawQuad2D(dialogue_ui_x_ok_u, {476, 451});
-
     MapId map_id = engine->_currentLoadedMapId;
     if (pMovie_Track || getSpecialTransferMessageIndex(_mapName))
         map_id = pMapTable->GetMapInfo(_mapName);
 
-    Recti transition_window = pPrimaryWindow->frameRect;
-    transition_window.x = 493;
-    transition_window.w = 126;
-    DrawTitleText(assets->pFontCreate.get(), 0, 5, colorTable.White, pMapTable->pInfos[map_id].name, 3, transition_window);
-    transition_window.x = SIDE_TEXT_BOX_POS_X;
-    transition_window.w = SIDE_TEXT_BOX_WIDTH;
-
+    std::string text;
     if (_transitionStringId) {
-        unsigned int vertMargin = (212 - assets->pFontCreate->CalcTextHeight(pTransitionStrings[_transitionStringId], transition_window.w, 0)) / 2 + 101;
-        DrawTitleText(assets->pFontCreate.get(), 0, vertMargin, colorTable.White, pTransitionStrings[_transitionStringId], 3, transition_window);
+        text = pTransitionStrings[_transitionStringId];
     } else if (map_id != MAP_INVALID) {
-        std::string str = localization->format(LSTR_DO_YOU_WISH_TO_LEAVE_S_2, pMapTable->pInfos[map_id].name);
-        unsigned int vertMargin = (212 - assets->pFontCreate->CalcTextHeight(str, transition_window.w, 0)) / 2 + 101;
-        DrawTitleText(assets->pFontCreate.get(), 0, vertMargin, colorTable.White, str, 3, transition_window);
+        text = localization->format(LSTR_DO_YOU_WISH_TO_LEAVE_S_2, pMapTable->pInfos[map_id].name);
     } else {
         MM_ERROR("Troubles in da house");
     }
+    setTexts(pMapTable->pInfos[map_id].name, 5, text);
+    GameScreenOverlay::Update();
 }

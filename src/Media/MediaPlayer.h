@@ -17,6 +17,7 @@
 
 class VideoList;
 class FFmpegLogProxy;
+class GraphicsImage;
 
 class MPlayer {
  public:
@@ -30,7 +31,16 @@ class MPlayer {
     void PlayFullscreenMovie(std::string_view pMovieName);
 
     void OpenHouseMovie(std::string_view pMovieName);
+
+    /**
+     * Decodes the house movie's next frame, restarting the movie when it ends.
+     */
     void HouseMovieLoop();
+
+    /**
+     * @return                          Last decoded frame of the house movie, or null when no house movie plays.
+     */
+    [[nodiscard]] GraphicsImage *houseMovieFrame() const;
 
     bool IsMoviePlaying() const;
     bool StopMovie();
@@ -42,6 +52,7 @@ class MPlayer {
     VidReader might_list;
     VidReader magic_list;
     std::string sInHouseMovie;
+    std::unique_ptr<GraphicsImage> _houseMovieFrame;
 
     Blob LoadMovie(std::string_view video_name);
 };
