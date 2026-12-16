@@ -1,5 +1,7 @@
 #include "UiPresentation.h"
 
+#include <algorithm>
+
 #include "Application/GameConfig.h"
 
 #include "Engine/Engine.h"
@@ -12,22 +14,11 @@
 #include "Io/Mouse.h"
 
 void updateUiPresentation() {
-    Gui *gui = nullptr;
-    bool anyWindow = false;
-    bool everyWindowHasTree = true;
-    for (GUIWindow *window : lWindowList) { // Topmost first.
-        if (window->drawsOverScreenBelow())
-            continue;
-        anyWindow = true;
-        Gui *windowGui = window->gui();
-        if (!gui)
-            gui = windowGui;
-        if (!windowGui)
-            everyWindowHasTree = false;
-    }
+    auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return !window->drawsOverScreenBelow(); });
+    Gui *gui = top == lWindowList.end() ? nullptr : (*top)->gui();
     Gui::setActive(gui);
 
-    if (!anyWindow) {
+    if (top == lWindowList.end()) {
         updateFullScreenUiPresentation();
         return;
     }
@@ -38,8 +29,7 @@ void updateUiPresentation() {
     }
 
     Sizei window = render->GetPresentDimensions();
-    bool resizable = everyWindowHasTree && engine->config->graphics.NewUi.value();
-    UiTransform transform = resizable ? fullUiTransform(window) : legacyUiTransform(window);
+    UiTransform transform = engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
     render->setUiTransform(transform);
     gui->layout(transform.size);
     gui->updateHover(mouse->position());

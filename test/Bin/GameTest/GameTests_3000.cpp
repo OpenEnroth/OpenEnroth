@@ -899,6 +899,31 @@ GAME_TEST(Prs, Pr3087v) {
     EXPECT_EQ(boxesTape.flatten(), tape(Recti(220, 70, 384, 210))); // Right of the mouse, 32 units below the page's top.
 }
 
+GAME_TEST(Prs, Pr3087w) {
+    // In the resizable interface casting a spell on an item should show the inventory in the middle of the 3D view,
+    // where its items take clicks.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_BROADSWORD));
+    test.startTaping();
+    auto enchantmentTape = tapes.custom([] { return pParty->pCharacters[0].inventory.entry(Pointi(0, 0))->specialEnchantment; });
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA); // Opens the inventory that waits for the item.
+    game.tick();
+
+    Recti grid = game.guiButtonRect("CastSpell_InventoryGrid");
+    EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
+    game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 25)); // The middle of the grid's first cell.
+    game.tick();
+
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();

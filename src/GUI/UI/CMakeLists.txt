@@ -6,6 +6,7 @@ set(GUI_UI_SOURCES
         DialoguePanel.cpp
         HouseMovieView.cpp
         InventoryGrid.cpp
+        InventoryView.cpp
         ItemGrid.cpp
         NPCTopics.cpp
         NpcPortrait.cpp
@@ -40,6 +41,7 @@ set(GUI_UI_HEADERS
         DialoguePanel.h
         HouseMovieView.h
         InventoryGrid.h
+        InventoryView.h
         ItemGrid.h
         NPCTopics.h
         NpcPortrait.h

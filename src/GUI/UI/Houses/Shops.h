@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "GUI/UI/Houses/ShopWidgets.h"
+#include "GUI/UI/InventoryView.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
 
@@ -60,7 +61,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     virtual std::vector<DialogueId> listShopLearnableSkills() = 0;
 
     ShopShelves _shelves;
-    ShopInventoryView _inventory;
+    InventoryView _inventory;
 };
 
 class GUIWindow_WeaponShop : public GUIWindow_Shop {

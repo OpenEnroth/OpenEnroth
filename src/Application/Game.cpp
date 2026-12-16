@@ -70,6 +70,7 @@
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/UIInventory.h"
 #include "GUI/UI/UITransition.h"
 #include "GUI/UI/UIMainMenu.h"
 #include "GUI/UI/UIGameOver.h"
@@ -1352,9 +1353,6 @@ void Game::processQueuedMessages() {
             case UIMSG_ClickAwardsBtn:
                 characterRecord()->ShowAwardsTab();
                 continue;
-            case UIMSG_ClickExitCharacterWindowBtn:
-                new OnCancel2(pCharacterScreen_ExitBtn->rect.topLeft(), {0, 0}, pCharacterScreen_ExitBtn);
-                continue;
             case UIMSG_ClickBooksBtn:
                 assert(uMessageParam >= std::to_underlying(BOOK_BUTTON_FIRST) && uMessageParam <= std::to_underlying(BOOK_BUTTON_LAST) && "Invalid book button action");
                 ((GUIWindow_Book *)pGUIWindow_CurrentMenu.get())->bookButtonClicked(BookButtonAction(uMessageParam));
@@ -1372,8 +1370,7 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_InventoryLeftClick:
                 if (current_screen_type == SCREEN_CASTING) {
-                    // The window that targets an item draws the inventory in the vanilla layout.
-                    pParty->activeCharacter().OnInventoryLeftClick(mouse->position() - Pointi(14, 17));
+                    pParty->activeCharacter().OnInventoryLeftClick(static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->inventoryMousePoint());
                 } else {
                     pParty->activeCharacter().OnInventoryLeftClick(characterRecord()->inventoryGrid().mousePoint());
                 }

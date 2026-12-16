@@ -179,11 +179,6 @@ class GameScreenGui : public Gui {
 
     void draw();
 
-    /**
-     * Draws the food and gold counters over the right panel art that casting on an item draws over the right column,
-     * in the vanilla layout it draws in. Vanilla draws them after the windows there, lower than on the game screen.
-     */
-    void drawFoodAndGold();
 
     /**
      * @return                          Whether the world shows around a window's panel that covers the 3D view, which
@@ -408,6 +403,13 @@ class GameScreenOverlay : public GUIWindow {
 
     [[nodiscard]] CharacterInput characterInput() const {
         return _characters;
+    }
+
+    /**
+     * @return                          Whether the window has panels on the screen.
+     */
+    [[nodiscard]] bool hasParts() const {
+        return !_parts.empty();
     }
 
     /**

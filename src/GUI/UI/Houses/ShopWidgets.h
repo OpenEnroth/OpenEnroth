@@ -44,31 +44,3 @@ class ShopShelves : public CanvasPanel {
  private:
     std::array<Picture, 12> _items;
 };
-
-/**
- * The active character's inventory that a shop shows in a 460 by 344 view panel, on leather, with a strip over the row
- * of tabs the inventory art has. A click on it posts `UIMSG_HouseScreenClick`.
- */
-class ShopInventoryView : public CanvasPanel {
- public:
-    ShopInventoryView();
-    virtual ~ShopInventoryView() override;
-
-    void setInventory(CharacterInventory *inventory);
-
-    /**
-     * @return                          Mouse position relative to the first cell of the inventory, in units.
-     */
-    [[nodiscard]] Pointi mousePoint() const {
-        return _grid.mousePoint();
-    }
-
-    [[nodiscard]] Button &button() {
-        return _grid;
-    }
-
- private:
-    Picture _art;
-    Picture _strip;
-    InventoryGrid _grid;
-};

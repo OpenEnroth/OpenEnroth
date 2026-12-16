@@ -390,7 +390,7 @@ std::vector<Button *> GameScreenGui::buttons() {
 }
 
 void GameScreenGui::prepareLayout(Sizei size) {
-    _counters.setVisible(!_44100D_should_alter_right_panel()); // Casting on an item draws them over the column.
+    _counters.setVisible(!_44100D_should_alter_right_panel()); // The windows that cover the column draw their own.
     GameScreenOverlay *overlay = topOverlay();
     for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_info, &_lower})
         widget->setEnabled(!overlay);
@@ -617,23 +617,14 @@ void GameScreenGui::draw() {
     if (coversView())
         render->FillRect(_viewport.rect(), Color(0, 0, 0, 166)); // The world behind the window, dimmed.
 
-    if (_columnCovered) {
-        if (!pMovie_Track)
-            GameUI_DrawTorchlightAndWizardEye(partAt(GAME_SCREEN_COLUMN_TOP)->rect().topLeft());
-    } else if (_44100D_should_alter_right_panel()) {
-        render->DrawQuad2D(game_ui_right_panel_frame, _rightColumn.rect().topLeft()); // Casting on an item puts its panel over the column.
-    }
+    if (_columnCovered && !pMovie_Track)
+        GameUI_DrawTorchlightAndWizardEye(partAt(GAME_SCREEN_COLUMN_TOP)->rect().topLeft());
 }
 
 bool GameScreenGui::showsWorldAroundView() const {
     return coversView() && _viewport.rect().size() != VIEW_OPENING_SIZE;
 }
 
-
-void GameScreenGui::drawFoodAndGold() {
-    if (!_columnCovered && _44100D_should_alter_right_panel())
-        GameUI_DrawFoodAndGold(_rightColumn.rect().topLeft());
-}
 
 
 void GameScreenGui::paintColumnFrame() {

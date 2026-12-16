@@ -863,17 +863,7 @@ std::unique_ptr<TargetedSpellUI> CastSpellInfo::GetCastSpellInInventoryWindow() 
     gameTimer->setPaused(true);
     bRingsShownInCharScreen = 0;
     CharacterUI_LoadPaperdollTextures();
-    current_screen_type = SCREEN_CASTING;
-    std::unique_ptr<TargetedSpellUI> CS_inventory_window = std::make_unique<GUIWindow_Inventory_CastSpell>(Pointi(0, 0), render->GetRenderDimensions(), this, "");
-    pCharacterScreen_ExitBtn = CS_inventory_window->CreateButton({394, 318}, {75, 33}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_ClickExitCharacterWindowBtn, 0, INPUT_ACTION_INVALID, localization->str(LSTR_EXIT_DIALOGUE),
-        {{paperdoll_dbrds[2], paperdoll_dbrds[1]}});
-    CS_inventory_window->CreateButton({0, 0}, {0x1DCu, 0x159u}, BUTTON_TYPE_NORMAL, 122, UIMSG_InventoryLeftClick, 0);
-    pCharacterScreen_DollBtn = CS_inventory_window->CreateButton({0x1DCu, 0}, {0xA4u, 0x159u}, BUTTON_TYPE_NORMAL, 0, UIMSG_ClickPaperdoll, 0);
-
-    CS_inventory_window->CreateCharacterButtons();
-
-    return CS_inventory_window;
+    return std::make_unique<GUIWindow_Inventory_CastSpell>(this);
 }
 
 std::string GUIWindow_CharacterRecord::getAchievedAwardsString(int idx) {

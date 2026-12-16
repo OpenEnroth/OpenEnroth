@@ -535,10 +535,6 @@ void GUI_UpdateWindows() {
     for (GUIWindow *pWindow : tmpWindowList)
         pWindow->Update();
 
-    if (GetCurrentMenuID() == MENU_NONE)
-        if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
-            screen->drawFoodAndGold();
-
     if (isHoldingMouseRightButton()) {
         std::shared_ptr<Io::Mouse> mouse = EngineIocContainer::ResolveMouse();
         UI_OnMouseRightClick(mouse->position());

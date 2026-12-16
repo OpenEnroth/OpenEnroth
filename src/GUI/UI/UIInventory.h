@@ -1,22 +1,28 @@
 #pragma once
 
-#include <string>
-
-#include "GUI/GUIWindow.h"
+#include "GUI/UI/InventoryView.h"
 #include "GUI/UI/UISpell.h"
+#include "GUI/Widgets/Button.h"
 
 struct CastSpellInfo;
 
+/**
+ * Window that waits for the item a spell is cast on: the active character's inventory in the middle of the 3D view
+ * and the paperdoll in the right column.
+ */
 class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
  public:
-    GUIWindow_Inventory_CastSpell(Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint = {});
+    explicit GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo);
+    virtual ~GUIWindow_Inventory_CastSpell() override;
 
     virtual void Update() override;
 
-    /**
-     * @return                          Null, the window that targets an item isn't ported to a widget tree yet.
-     */
-    virtual Gui *gui() override {
-        return nullptr;
+    [[nodiscard]] Pointi inventoryMousePoint() const {
+        return _inventory.mousePoint();
     }
+
+ private:
+    InventoryView _inventory;
+    Button _cancel;
+    Button _doll;
 };

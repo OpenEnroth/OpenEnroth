@@ -51,8 +51,6 @@ extern GUIButton *pBtn_ExitCancel;
 
 
 
-extern GUIButton *pCharacterScreen_ExitBtn;
-extern GUIButton *pCharacterScreen_DollBtn;
 
 
 

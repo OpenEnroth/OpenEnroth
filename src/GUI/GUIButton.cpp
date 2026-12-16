@@ -12,8 +12,6 @@
 GUIButton *pBtn_ExitCancel;
 
 
-GUIButton *pCharacterScreen_ExitBtn;
-GUIButton *pCharacterScreen_DollBtn;
 
 
 GUIButton *pMMT_MainMenu_BtnMM6;

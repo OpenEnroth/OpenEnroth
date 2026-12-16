@@ -3,12 +3,21 @@
 #include <string>
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIGameScreen.h"
 
 struct CastSpellInfo;
 
-class TargetedSpellUI : public GUIWindow {
+/**
+ * Window that waits for the target of a spell, over the game screen or a screen on it.
+ */
+class TargetedSpellUI : public GameScreenOverlay {
  public:
-    TargetedSpellUI(WindowType windowType, Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint = {});
+    /**
+     * @param windowType                Type of the window.
+     * @param spellInfo                 The spell that waits for its target.
+     * @param characters                Whether the characters on the band take the mouse while the window is open.
+     */
+    TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo, CharacterInput characters = CHARACTERS_INACTIVE);
 
     CastSpellInfo *spellInfo() const {
         return _spellInfo;
@@ -16,36 +25,31 @@ class TargetedSpellUI : public GUIWindow {
 
     void CreateButtonsTargetCharacters();
 
-    /**
-     * @return                          The game screen's widget tree when targeting happens over the game screen.
-     */
-    virtual Gui *gui() override;
-
  private:
     CastSpellInfo *_spellInfo = nullptr;
 };
 
 class TargetedSpellUI_Hirelings : public TargetedSpellUI {
  public:
-    TargetedSpellUI_Hirelings(Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint = {});
+    explicit TargetedSpellUI_Hirelings(CastSpellInfo *spellInfo);
 };
 
 class TargetedSpellUI_Character : public TargetedSpellUI {
  public:
-    TargetedSpellUI_Character(Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint = {});
+    explicit TargetedSpellUI_Character(CastSpellInfo *spellInfo);
 };
 
 class TargetedSpellUI_Actor : public TargetedSpellUI {
  public:
-    TargetedSpellUI_Actor(Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint = {});
+    explicit TargetedSpellUI_Actor(CastSpellInfo *spellInfo);
 };
 
 class TargetedSpellUI_ActorOrCharacter : public TargetedSpellUI {
  public:
-    TargetedSpellUI_ActorOrCharacter(Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint = {});
+    explicit TargetedSpellUI_ActorOrCharacter(CastSpellInfo *spellInfo);
 };
 
 class TargetedSpellUI_Telekinesis : public TargetedSpellUI {
  public:
-    TargetedSpellUI_Telekinesis(Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint = {});
+    explicit TargetedSpellUI_Telekinesis(CastSpellInfo *spellInfo);
 };
