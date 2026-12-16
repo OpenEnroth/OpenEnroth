@@ -269,7 +269,7 @@ void IndoorLocation::Load(std::string_view filename, int num_days_played, int re
 
     IndoorLocation_MM7 location;
     deserialize(lod::decodeMaybeCompressed(pGames_LOD->read(blv_filename)), &location); // read throws if file doesn't exist.
-    reconstruct(location, this);
+    reconstruct(location, this, tags::context<std::string_view>(blv_filename));
 
     // TODO(captainurist): this should be a data patch.
     if (pMapTable->GetMapInfo(filename) == MAP_TEMPLE_OF_BAA && faces.size() > 406)
@@ -907,13 +907,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     engineFlags &= ~ENGINE_LOADING_SAVEGAME;
 
     if (indoor_was_respawned) {
-        for (const SpawnPoint &spawn : pIndoor->pSpawnPoints) {
-            if (spawn.type == OBJECT_Actor) {
-                SpawnEncounter(mapData, spawn);
-            } else {
-                SpawnRandomTreasure(mapData, spawn);
-            }
-        }
+        spawnAtSpawnPoints(mapData, pIndoor->pSpawnPoints);
         RespawnGlobalDecorations();
     }
 
@@ -1612,7 +1606,7 @@ bool SpawnEncounterMonsters(const MapData &mapData, int encounterIndex) {
 
     SpawnPoint enc_spawn_point;
     enc_spawn_point.type = OBJECT_Actor;
-    enc_spawn_point.monsterIndex = encounterIndex + 1;
+    enc_spawn_point.encounterIndex = encounterIndex;
 
     // TODO(captainurist): Vanilla MM7 spawns nothing unless an actor on the map can act, not counting
     // `MONSTER_TYPE_PEASANT_DWARF_FEMALE_C`, `MONSTER_TYPE_PEASANT_DWARF_MALE_A` and

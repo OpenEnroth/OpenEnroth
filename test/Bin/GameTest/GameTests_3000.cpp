@@ -1,7 +1,10 @@
+#include <algorithm>
+#include <initializer_list>
 #include <set>
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -10,11 +13,13 @@
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Evt/EvtInstruction.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Tables/MapTable.h"
 
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -22,6 +27,35 @@
 #include "Library/Serialization/Serialization.h"
 
 #include "GameTestCommon.h"
+
+static void scriptHiddenTombSummons(std::initializer_list<std::pair<int, MonsterTier>> summons) {
+    // Two monsters for each encounter and tier, to the side of the exit, then 100 gold.
+    std::vector<EvtInstruction> script;
+    for (auto [encounter, tier] : summons) {
+        EvtInstruction summon(EVENT_SummonMonsters);
+        summon.data.monster_descr.encounter = encounter;
+        summon.data.monster_descr.tier = tier;
+        summon.data.monster_descr.count = 2;
+        summon.data.monster_descr.x = -300;
+        summon.data.monster_descr.y = 464;
+        summon.data.monster_descr.z = 1;
+        script.push_back(summon);
+    }
+
+    EvtInstruction add(EVENT_Add);
+    add.data.variable_descr.type = VAR_FixedGold;
+    add.data.variable_descr.value = 100;
+    script.push_back(add);
+
+    scriptHiddenTombExit(std::move(script));
+}
+
+static int countHiddenTombEncounter2Actors() {
+    MonsterType type = pMapTable->pInfos[MAP_HIDDEN_TOMB].encounters[1].monsterType;
+    return static_cast<int>(std::ranges::count_if(pActors, [type](const Actor &actor) {
+        return actor.aiState != Removed && monsterTypeForMonsterId(actor.monsterId) == type;
+    }));
+}
 
 // 3000
 
@@ -85,6 +119,83 @@ GAME_TEST(Issues, Issue3009) {
     EXPECT_EQ(weakTape, tape({true, true, true, false}, {false, true, true, false})); // Only the first character is cured.
     EXPECT_EQ(activeTape, tape(2, 0)); // The third character used the potion and went into recovery.
     EXPECT_EQ(heldItemTape, tape(ITEM_NULL)); // The potion is gone in the frame it was picked up in.
+}
+
+GAME_TEST(Issues, Issue3015a) {
+    // With spawn_count_multiplier at 2, neither Tolberti carried the Control Cube.
+    auto mapTape = tapes.map();
+    auto tolbertiCountTape = tapes.custom([] {
+        return std::ranges::count(pActors, MONSTER_BLASTERGUY_A,
+                                  [](const Actor &actor) { return actor.monsterInfo.id; });
+    });
+    auto cubeCarriersTape = tapes.custom([] {
+        AccessibleVector<MonsterId> result;
+        for (const Actor &actor : pActors)
+            if (actor.carriedItemId == ITEM_QUEST_CONTROL_CUBE)
+                result.push_back(actor.monsterInfo.id);
+        return result;
+    });
+    auto cubeTape = tapes.hasItem(ITEM_QUEST_CONTROL_CUBE);
+    auto blasterTape = tapes.hasItem(ITEM_BLASTER);
+    engine->config->gameplay.SpawnCountMultiplier.setValue(2);
+    game.startNewGame();
+    test.startTaping();
+    pParty->_questBits.set(QBIT_TOLBERTI_ASSASSINATION_ACTIVE); // Without it the door opens the Hostel.
+    game.teleportTo(MAP_PIT, Vec3f(-7558, -6672, 59), 180); // In front of Tolberti's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Transition_Yes");
+    game.skipLoadingScreen();
+    ASSERT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_PIT, MAP_SMALL_HOUSE));
+
+    std::vector<int> tolbertiIds;
+    for (const Actor &actor : pActors)
+        if (actor.monsterInfo.id == MONSTER_BLASTERGUY_A)
+            tolbertiIds.push_back(actor.id);
+    for (int id : tolbertiIds)
+        Actor::Die(id);
+    game.tick(6); // Both Tolbertis fall dead.
+    game.teleportTo(MAP_SMALL_HOUSE, Vec3f(-15616, 880, 0), 270); // Next to the bodies.
+    for (int id : tolbertiIds) {
+        game.pointMouseAtActor(id);
+        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.tick();
+    }
+
+    EXPECT_EQ(tolbertiCountTape, tape(0, 2));
+    EXPECT_EQ(cubeCarriersTape,
+              tape<MonsterId>({}, {MONSTER_BLASTERGUY_B, MONSTER_BLASTERGUY_A}, {MONSTER_BLASTERGUY_B}));
+    EXPECT_EQ(cubeTape, tape(false, true));
+    EXPECT_EQ(blasterTape, tape(false, true));
+}
+
+GAME_TEST(Issues, Issue3015b) {
+    // A spawn_count_multiplier below 1 spawned fewer monsters, which shifted the actor ids that map scripts use.
+    for (float multiplier : {1.0f, 0.5f}) {
+        SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
+        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
+        auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        EXPECT_EQ(actorCountTape, tape(76));
+    }
+}
+
+GAME_TEST(Issues, Issue3015c) {
+    // A spawn_count_multiplier of 100 spawned more monsters on the starting map than the renderer could draw.
+    for (float multiplier : {20.0f, 100.0f}) {
+        SCOPED_TRACE(fmt::format("multiplier={}", multiplier));
+        test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
+        engine->config->gameplay.MaxActors.setValue(5000);
+        engine->config->gameplay.SpawnCountMultiplier.setValue(multiplier);
+        auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        EXPECT_EQ(actorCountTape, tape(912));
+    }
 }
 
 GAME_TEST(Issues, Issue3038) {
@@ -228,6 +339,40 @@ GAME_TEST(Issues, Issue3068) {
     ASSERT_EQ(turnBasedTape, tape(false, true));
     EXPECT_EQ(summonedTape, tape(0, 1, 0));
     EXPECT_EQ(removedTape, tape(0, 1));
+}
+
+GAME_TEST(Prs, Pr3069a) {
+    // An evt summon of encounter 4 spawned the map's encounter 1 at tier A.
+    auto actorCountTape = actorTapes.totalCount();
+    auto encounter2ActorCountTape = tapes.custom(&countHiddenTombEncounter2Actors);
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    scriptHiddenTombSummons({{2, MONSTER_TIER_INVALID}, {4, MONSTER_TIER_INVALID}});
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    ASSERT_EQ(goldTape, tape(200, 300)); // The event ran to its end.
+    EXPECT_EQ(actorCountTape.delta(), 2);
+    EXPECT_EQ(encounter2ActorCountTape.delta(), 2);
+}
+
+GAME_TEST(Prs, Pr3069b) {
+    // An evt summon with a tier past C should spawn nothing.
+    auto actorCountTape = actorTapes.totalCount();
+    auto encounter2ActorCountTape = tapes.custom(&countHiddenTombEncounter2Actors);
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    scriptHiddenTombSummons({{2, MONSTER_TIER_C}, {2, static_cast<MonsterTier>(4)}});
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    ASSERT_EQ(goldTape, tape(200, 300)); // The event ran to its end.
+    EXPECT_EQ(actorCountTape.delta(), 2);
+    EXPECT_EQ(encounter2ActorCountTape.delta(), 2);
 }
 
 GAME_TEST(Issues, Issue3073a) {

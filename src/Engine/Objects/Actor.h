@@ -1,6 +1,7 @@
 #pragma once
 
 #include <deque>
+#include <span>
 #include <string>
 
 #include "Engine/Spells/SpellBuff.h"
@@ -305,7 +306,16 @@ void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Durati
  * @param attributes                    Attributes to add to the monsters. Indoors, a monster gets them only if a
  *                                      random spot next to it is over a floor in the same sector.
  */
-void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride = -1, ActorAttributes attributes = {});
+void SpawnEncounter(const MapData &mapData, const SpawnPoint &spawn, int countOverride, ActorAttributes attributes = {});
+
+/**
+ * Spawns the monsters and treasure of a map's spawn points. The monsters that `spawn_count_multiplier` adds are
+ * spawned after all the others, because map scripts can address spawned monsters by actor id.
+ *
+ * @param mapData                       Map whose encounters the spawn points refer to.
+ * @param spawns                        The map's spawn points.
+ */
+void spawnAtSpawnPoints(const MapData &mapData, std::span<const SpawnPoint> spawns);
 
 /**
  * @offset 0x438F8F
