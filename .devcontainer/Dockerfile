@@ -135,8 +135,8 @@ RUN DOXYGEN_TAG=$(echo "$DOXYGEN_VERSION" | tr . _) && \
 # silently checks nothing, so style breakages that CI rejects don't reproduce locally. Unpacked outside /workspace on
 # purpose, inside it the server lints its own lua sources.
 #
-# $USERNAME owns the install because the server writes its definitions of the Lua builtins into meta/ when it starts.
-# Without them string, integer and the other builtin types are all undefined.
+# $USERNAME owns the install because the server writes its definitions of the Lua builtins into a subfolder when it
+# starts, so it needs to be writeable. Without them string, integer and the other builtin types are all undefined.
 RUN ARCH=$(dpkg --print-architecture) && \
   case "$ARCH" in \
     amd64) LLS_ARCH=x64 ;; \
