@@ -171,8 +171,7 @@ static EvtInstruction scriptInstruction(EvtOpcode opcode, std::string_view comma
             } else if constexpr (std::is_same_v<Member, bool>) {
                 assignEvtField<Wire>(member, fromScript(scriptNumber<Member>(value, what) != 0), name);
             } else {
-                Member scriptValue = {}; // What the script passes, checked against the field before it's converted.
-                assignEvtField<Wire>(&scriptValue, scriptNumber<Member>(value, what), name);
+                Member scriptValue = checkedEvtField<Wire, Member>(scriptNumber<Member>(value, what), name); // Checked before it's converted.
                 assignEvtField<Wire>(member, fromScript(scriptValue), name);
             }
         }
@@ -191,9 +190,9 @@ static EvtInstruction scriptInstruction(EvtOpcode opcode, std::string_view comma
  * @throws Exception                    If a value is out of range.
  */
 static void checkIndices(std::string_view command, const EvtInstruction &ir, EvtTargetCharacter who, const EvtContext &context) {
-    auto check = [&]<class T>(T value, T first, T last, std::string_view what) {
-        auto number = [](T x) -> int64_t {
-            if constexpr (std::is_enum_v<T>) {
+    auto check = [&](auto value, decltype(value) first, decltype(value) last, std::string_view what) {
+        auto number = [](decltype(value) x) -> int64_t {
+            if constexpr (std::is_enum_v<decltype(x)>) {
                 return std::to_underlying(x);
             } else {
                 return x;
