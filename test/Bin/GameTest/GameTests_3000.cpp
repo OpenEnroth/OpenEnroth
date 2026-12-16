@@ -746,6 +746,29 @@ GAME_TEST(Prs, Pr3087p) {
     EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_TORCH_LIGHT));
 }
 
+GAME_TEST(Prs, Pr3087q) {
+    // In the resizable interface party creation should open in the middle of the window, and its buttons should work
+    // there.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.goToMainMenu();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    test.startTaping();
+    auto boxesTape = tapes.messageBoxes();
+
+    EXPECT_EQ(game.guiButtonRect("PartyCreation_OK").topLeft(), Pointi(740, 461));
+    game.pressGuiButton("PartyCreation_Clear"); // The bonus points go back, so the party can't be accepted.
+    game.tick();
+    game.pressGuiButton("PartyCreation_OK");
+    game.tick();
+
+    EXPECT_CONTAINS(boxesTape.flatten(), localization->str(LSTR_CREATE_PARTY_CANNOT_BE_COMPLETED_UNLESS));
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();

@@ -41,6 +41,7 @@
 
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
+#include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/Widgets/Button.h"
@@ -1716,12 +1717,13 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         case SCREEN_PARTY_CREATION: {
             std::string sHint;
             std::string pStr;
-            for (GUIButton *pButton : pGUIWindow_CurrentMenu->vButtons) {
-                if (pButton->uButtonType == BUTTON_TYPE_NORMAL && pButton->Contains(pX, pY)) {
-                    switch (pButton->msg) {
+            auto *creation = static_cast<GUIWindow_PartyCreation *>(pGUIWindow_CurrentMenu.get());
+            for (Button *pButton : creation->widgetButtons()) {
+                if (pButton->isVisible() && pButton->hitRect().contains(Pointi(pX, pY))) {
+                    switch (pButton->message()) {
                         case UIMSG_0:  // stats info
-                            sHint = localization->attributeDescription(static_cast<Attribute>(pButton->msg_param % 7));
-                            pStr = localization->attributeName(static_cast<Attribute>(pButton->msg_param % 7));
+                            sHint = localization->attributeDescription(static_cast<Attribute>(pButton->param() % 7));
+                            pStr = localization->attributeName(static_cast<Attribute>(pButton->param() % 7));
                             break;
                         case UIMSG_PlayerCreationClickPlus:  // Plus button info
                             pStr = localization->str(LSTR_ADD);
@@ -1739,18 +1741,18 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                             pStr = localization->skillName(
                                 pParty->pCharacters
                                         [uPlayerCreationUI_SelectedCharacter]
-                                    .GetSkillIdxByOrder(pButton->msg_param +
+                                    .GetSkillIdxByOrder(pButton->param() +
                                                         4));
                             sHint = localization->skillDescription(
                                 pParty->pCharacters
                                         [uPlayerCreationUI_SelectedCharacter]
-                                    .GetSkillIdxByOrder(pButton->msg_param +
+                                    .GetSkillIdxByOrder(pButton->param() +
                                                         4));
                             break;
                         case UIMSG_PlayerCreationSelectClass:  // Available
                                                                // Class Info
-                            sHint = localization->classDescription(static_cast<Class>(pButton->msg_param));
-                            pStr = localization->expand(localization->className(static_cast<Class>(pButton->msg_param)));
+                            sHint = localization->classDescription(static_cast<Class>(pButton->param()));
+                            pStr = localization->expand(localization->className(static_cast<Class>(pButton->param())));
                             break;
                         case UIMSG_PlayerCreationClickOK:  // OK Info
                             sHint = localization->str(
@@ -1764,35 +1766,35 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                             break;
                         case UIMSG_PlayerCreation_SelectAttribute:  // Character
                                                                     // info
-                            pStr = pParty->pCharacters[pButton->msg_param].name;
+                            pStr = pParty->pCharacters[pButton->param()].name;
                             sHint = localization->classDescription(
-                                pParty->pCharacters[pButton->msg_param].classType);
+                                pParty->pCharacters[pButton->param()].classType);
                             break;
                         default:
                             break;
                     }
-                    if (pButton->msg > UIMSG_44 &&
-                        pButton->msg <=
+                    if (pButton->message() > UIMSG_44 &&
+                        pButton->message() <=
                             UIMSG_PlayerCreationRemoveDownSkill) {  // Sellected
                                                                     // skills info
                         pY = 0;
-                        if (pParty->pCharacters[pButton->msg_param].GetSkillIdxByOrder(pButton->msg - UIMSG_48) != SKILL_INVALID) {
+                        if (pParty->pCharacters[pButton->param()].GetSkillIdxByOrder(pButton->message() - UIMSG_48) != SKILL_INVALID) {
                             sHint = CharacterUI_GetSkillDescText(
-                                pButton->msg_param,
-                                pParty->pCharacters[pButton->msg_param]
-                                    .GetSkillIdxByOrder(pButton->msg -
+                                pButton->param(),
+                                pParty->pCharacters[pButton->param()]
+                                    .GetSkillIdxByOrder(pButton->message() -
                                                         UIMSG_48));
 
                             pStr = localization->skillName(
-                                pParty->pCharacters[pButton->msg_param]
-                                    .GetSkillIdxByOrder(pButton->msg -
+                                pParty->pCharacters[pButton->param()]
+                                    .GetSkillIdxByOrder(pButton->message() -
                                                         UIMSG_48));
                         }
                     }
                 }
             }
             if (!sHint.empty()) {
-                Recti popup_window(128, 40, 384, 256);
+                Recti popup_window(creation->screenOrigin() + Pointi(128, 40), Sizei(384, 256));
                 popup_window.h =
                     assets->pFontSmallnum->CalcTextHeight(
                         sHint, popup_window.w, 24) +

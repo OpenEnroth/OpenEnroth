@@ -9,6 +9,7 @@ set(GUI_UI_SOURCES
         ItemGrid.cpp
         NPCTopics.cpp
         NpcPortrait.cpp
+        ParchmentBox.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -42,6 +43,7 @@ set(GUI_UI_HEADERS
         ItemGrid.h
         NPCTopics.h
         NpcPortrait.h
+        ParchmentBox.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h

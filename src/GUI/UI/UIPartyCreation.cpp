@@ -1,4 +1,9 @@
 #include <cstdlib>
+#include <algorithm>
+#include <vector>
+#include <tuple>
+#include <cmath>
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
@@ -22,6 +27,13 @@
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPartyCreation.h"
+#include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/UI/ParchmentBox.h"
 
 #include "Io/Mouse.h"
 #include "Io/KeyboardInputHandler.h"
@@ -29,37 +41,6 @@
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Logger/Logger.h"
-
-
-std::shared_ptr<GraphicsImage> ui_partycreation_top;
-std::shared_ptr<GraphicsImage> ui_partycreation_sky_scroller;
-
-std::shared_ptr<GraphicsImage> ui_partycreation_left;
-std::shared_ptr<GraphicsImage> ui_partycreation_right;
-std::shared_ptr<GraphicsImage> ui_partycreation_minus;
-std::shared_ptr<GraphicsImage> ui_partycreation_plus;
-std::shared_ptr<GraphicsImage> ui_partycreation_buttmake2;
-std::shared_ptr<GraphicsImage> ui_partycreation_buttmake;
-
-std::shared_ptr<GraphicsImage> ui_partycreation_character_frame;
-
-std::array<std::shared_ptr<GraphicsImage>, 9> ui_partycreation_class_icons;
-std::array<std::shared_ptr<GraphicsImage>, 22> ui_partycreation_portraits;
-
-std::array<std::shared_ptr<GraphicsImage>, 19> ui_partycreation_arrow_r;
-std::array<std::shared_ptr<GraphicsImage>, 19> ui_partycreation_arrow_l;
-
-
-std::array<GUIButton*, 4> pCreationUI_BtnPressRight2;
-std::array<GUIButton*, 4> pCreationUI_BtnPressLeft2;
-std::array<GUIButton*, 4> pCreationUI_BtnPressLeft;
-std::array<GUIButton*, 4> pCreationUI_BtnPressRight;
-
-GUIButton* pPlayerCreationUI_BtnReset;
-GUIButton* pPlayerCreationUI_BtnOK;
-GUIButton* pPlayerCreationUI_BtnPlus;
-GUIButton* pPlayerCreationUI_BtnMinus;
-
 
 
 static Duration errorMessageExpireTime; // expiration time (anim timer) of error message
@@ -110,9 +91,6 @@ void CreateParty_EventLoop() {
                     --pParty->pCharacters[param].uVoiceID;
                 }
             } while (pParty->pCharacters[param].GetSexByVoice() != sex);
-            auto pButton = pCreationUI_BtnPressLeft2[param];
-
-            new OnButtonClick(pButton->rect.topLeft(), {0, 0}, pButton, std::string(), false);
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
@@ -125,8 +103,6 @@ void CreateParty_EventLoop() {
                 pParty->pCharacters[param].uVoiceID =
                     (pParty->pCharacters[param].uVoiceID + 1) % 20;
             } while (pParty->pCharacters[param].GetSexByVoice() != sex);
-            auto pButton = pCreationUI_BtnPressRight2[param];
-            new OnButtonClick(pButton->rect.topLeft(), {0, 0}, pButton, std::string(), false);
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
@@ -150,8 +126,6 @@ void CreateParty_EventLoop() {
                 7 +
                 pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
             uPlayerCreationUI_SelectedCharacter = param;
-            new OnButtonClick(pCreationUI_BtnPressLeft[param]->rect.topLeft(), {0, 0},
-                pCreationUI_BtnPressLeft[param], std::string(), false);
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
@@ -172,20 +146,16 @@ void CreateParty_EventLoop() {
                 7 +
                 pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
             uPlayerCreationUI_SelectedCharacter = param;
-            new OnButtonClick(pCreationUI_BtnPressRight[param]->rect.topLeft(), {0, 0},
-                pCreationUI_BtnPressRight[param], std::string(), false);
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             pAudioPlayer->stopVoiceSounds();
             pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
             break;
         case UIMSG_PlayerCreationClickPlus:
-            new OnButtonClick({613, 393}, {0, 0}, pPlayerCreationUI_BtnPlus, std::string(), false);
             pPlayer[uPlayerCreationUI_SelectedCharacter].IncreaseAttribute(
                 static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
             pAudioPlayer->playUISound(SOUND_ClickMinus);
             break;
         case UIMSG_PlayerCreationClickMinus:
-            new OnButtonClick({523, 393}, {0, 0}, pPlayerCreationUI_BtnMinus, std::string(), false);
             pPlayer[uPlayerCreationUI_SelectedCharacter].DecreaseAttribute(
                 static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
             pAudioPlayer->playUISound(SOUND_ClickPlus);
@@ -201,7 +171,6 @@ void CreateParty_EventLoop() {
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             break;
         case UIMSG_PlayerCreationClickOK:
-            new OnButtonClick({580, 431}, {0, 0}, pPlayerCreationUI_BtnOK);
             if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
                 errorMessageExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4); // show message for 4 seconds
             } else {
@@ -209,7 +178,6 @@ void CreateParty_EventLoop() {
             }
             break;
         case UIMSG_PlayerCreationClickReset:
-            new OnButtonClick({527, 431}, {0, 0}, pPlayerCreationUI_BtnReset);
             pParty->Reset();
             break;
         case UIMSG_PlayerCreationRemoveUpSkill:
@@ -271,434 +239,448 @@ bool PartyCreationUI_Loop() {
     return !PartyCreationUI_LoopInternal();
 }
 
-//----- (00495B39) --------------------------------------------------------
-// void PlayerCreationUI_Draw()
-void GUIWindow_PartyCreation::Update() {
-    int pTextCenter;                // eax@3
-    int pX;                         // ecx@7
-    GUIButton *uPosActiveItem;      // edi@12
-    int v17;                        // eax@33
-    Color pStatColor;        // eax@44
-    Skill pSkillsType;  // eax@44
-    Class uClassType;   // edi@53
-    Color pColorText;                 // eax@53
-    Skill pSkillId;     // edi@72
-    size_t pLenText;                // eax@72
-    signed int v104;                // ecx@72
-    signed int pBonusNum;           // edi@82
-    std::string pText;                // [sp+10h] [bp-160h]@14
-    int v126;                       // [sp+148h] [bp-28h]@25
-    int pIntervalY;                 // [sp+150h] [bp-20h]@14
-    int pX_Numbers;                 // [sp+154h] [bp-1Ch]@18
-    int uX;                         // [sp+160h] [bp-10h]@18
-    int pIntervalX;
-    int pCorrective;
+namespace {
 
-    // move sky
-    render->BeginScene2D();
-    render->DrawQuad2D(main_menu_background, {0, 0});
-    int sky_slider_anim_timer = static_cast<int>(std::fmod(animTimer->time().realtimeSecondsFloat() * 640.0 / 20, 640.0));
-    render->DrawQuad2D(ui_partycreation_sky_scroller, {sky_slider_anim_timer, 2});
-    render->DrawQuad2D(ui_partycreation_sky_scroller, {sky_slider_anim_timer - 640, 2});
-    render->DrawQuad2D(ui_partycreation_top, {0, 0});
-
-    uPlayerCreationUI_SelectedCharacter = (pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) / 7;
-    switch (uPlayerCreationUI_SelectedCharacter) {
-        case 0:
-            pX = 12;
-            break;
-        case 1:
-            pX = 171;
-            break;
-        case 2:
-            pX = 329;
-            break;
-        case 3:
-            pX = 488;
-            break;
-        default:
-            assert(false);
-            pX = 0;
-            break;
+/**
+ * The sky that scrolls at the top of party creation's art, repeated across the width of the row it fills. The screen
+ * is in the middle of the row, and the sky lines up with it like vanilla's.
+ */
+class ScrollingSky : public Widget {
+ public:
+    ScrollingSky() {
+        setMouseTransparent(true);
+        _sky = assets->getIcon("MAKESKY");
+        box().setMinSize({0, 480});
     }
 
-    pTextCenter = ui_partycreation_font->AlignText_Center(
-        640, localization->str(LSTR_C_R_E_A_T_E_P_A_R_T_Y));
-    DrawText(ui_partycreation_font.get(), {pTextCenter + 1, 0}, colorTable.White,
-        localization->str(LSTR_C_R_E_A_T_E_P_A_R_T_Y), pGUIWindow_CurrentMenu->frameRect);
+    virtual void paint() override {
+        Recti area = rect();
+        int screenLeft = area.x + (area.w - SCREEN_SIZE.w) / 2;
+        int offset = static_cast<int>(std::fmod(animTimer->time().realtimeSecondsFloat() * 640.0 / 20, 640.0));
+        int phase = screenLeft + offset - area.x;
+        int x = area.x + phase - SCREEN_SIZE.w * ((phase + SCREEN_SIZE.w - 1) / SCREEN_SIZE.w);
+        for (; x < area.x + area.w; x += SCREEN_SIZE.w)
+            render->DrawQuad2D(_sky, {x, area.y + 2});
+    }
 
-    render->DrawQuad2D(ui_partycreation_portraits[pParty->pCharacters[0].uCurrentFace], {17, 35});
-    render->DrawQuad2D(ui_partycreation_portraits[pParty->pCharacters[1].uCurrentFace], {176, 35});
-    render->DrawQuad2D(ui_partycreation_portraits[pParty->pCharacters[2].uCurrentFace], {335, 35});
-    render->DrawQuad2D(ui_partycreation_portraits[pParty->pCharacters[3].uCurrentFace], {494, 35});
+    static constexpr Sizei SCREEN_SIZE = {640, 480};
 
-    // arrows
-    render->DrawQuad2D(ui_partycreation_character_frame, {pX, 29});
-    uPosActiveItem = pGUIWindow_CurrentMenu->GetControl(pGUIWindow_CurrentMenu->pCurrentPosActiveItem);
-    // cycle arrows backwards
-    int arrowAnimTextureNum = ui_partycreation_arrow_l.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / ui_partycreation_arrow_l.size());
-    render->DrawQuad2D(ui_partycreation_arrow_l[arrowAnimTextureNum], {uPosActiveItem->rect.x + uPosActiveItem->rect.w - 4, uPosActiveItem->rect.y});
-    render->DrawQuad2D(ui_partycreation_arrow_r[arrowAnimTextureNum], {uPosActiveItem->rect.x - 12, uPosActiveItem->rect.y});
+ private:
+    std::shared_ptr<GraphicsImage> _sky;
+};
 
-    pText = localization->str(LSTR_SKILLS);
-    for (int i = pText.size() - 1; i >= 0; i--)
-        pText[i] = toupper(pText[i]); // TODO(captainurist): #unicode this won't work with a Russian localization.
+} // namespace
 
-    pIntervalX = 18;
-    pIntervalY = assets->pFontCreate->GetHeight() - 2;
-    uX = 32;
-    pX_Numbers = 640 - 147;  // 493;
+/**
+ * Tree of party creation: the screen's art with the four characters, their stats and skills, the classes and the
+ * skills to pick from, laid out where vanilla has them. The buttons are in the order vanilla makes them, so that the
+ * keyboard's place in the stats is the same.
+ */
+class PartyCreationGui : public Gui {
+ public:
+    PartyCreationGui();
+    virtual ~PartyCreationGui() override;
 
+    /**
+     * @return                          The buttons in the order vanilla makes them.
+     */
+    [[nodiscard]] std::vector<Button *> buttons();
+
+    /**
+     * Brings the widgets up to date with the party and the window's keyboard state, then paints them.
+     *
+     * @param window                    The party creation window.
+     */
+    void draw(GUIWindow *window);
+
+    [[nodiscard]] Pointi screenOrigin() const {
+        return _screen.rect().topLeft();
+    }
+
+ private:
+    void updateColumn(GUIWindow *window, int i);
+
+ private:
+    struct Column {
+        Picture portrait;
+        Picture classIcon;
+        Label className;
+        Label race;
+        Label name;
+        Label skillsHeader;
+        std::array<Label, 7> statNames;
+        std::array<Label, 7> statValues;
+        std::array<Label, 4> skills;
+        Button nameButton;
+        Button faceLeft;
+        Button faceRight;
+        Button voiceLeft;
+        Button voiceRight;
+        std::array<Button, 4> skillButtons;
+        Button select;
+        std::array<Button, 7> stats;
+    };
+
+    std::shared_ptr<GraphicsImage> _backgroundImage;
+    std::array<std::shared_ptr<GraphicsImage>, 9> _classIcons;
+    std::array<std::shared_ptr<GraphicsImage>, 22> _portraits;
+    std::array<std::shared_ptr<GraphicsImage>, 19> _arrowsLeft;
+    std::array<std::shared_ptr<GraphicsImage>, 19> _arrowsRight;
+    std::unique_ptr<GUIFont> _titleFont;
+
+    Picture _background;
+    ScrollingSky _sky;
+    CanvasPanel _screen;
+    Picture _top;
+    Label _title;
+    std::array<Column, 4> _columns;
+    Picture _frame;
+    Picture _arrowLeft;
+    Picture _arrowRight;
+    Label _availableSkillsHeader;
+    std::array<Label, 9> _availableSkills;
+    std::array<Button, 9> _availableSkillButtons;
+    Label _classHeader;
+    std::array<Label, 9> _classNames;
+    std::array<Button, 9> _classButtons;
+    Label _bonusHeader;
+    Label _bonus;
+    Button _ok;
+    Button _clear;
+    Button _minus;
+    Button _plus;
+    ParchmentBox _error;
+};
+
+static constexpr std::array<int, 4> faceLeftX = {10, 169, 327, 486};
+static constexpr std::array<int, 4> faceRightX = {74, 233, 391, 549};
+static constexpr std::array<int, 4> selectX = {5, 163, 321, 479};
+static constexpr std::array<int, 4> frameX = {12, 171, 329, 488};
+static constexpr std::array<int, 3> classX = {323, 388, 453};
+static constexpr std::array<Class, 9> classesByButton = {CLASS_KNIGHT, CLASS_PALADIN, CLASS_RANGER, CLASS_CLERIC, CLASS_DRUID,
+                                                         CLASS_SORCERER, CLASS_ARCHER, CLASS_MONK, CLASS_THIEF};
+static constexpr std::array<Attribute, 7> statsInRows = {ATTRIBUTE_MIGHT, ATTRIBUTE_INTELLIGENCE, ATTRIBUTE_PERSONALITY, ATTRIBUTE_ENDURANCE,
+                                                         ATTRIBUTE_ACCURACY, ATTRIBUTE_SPEED, ATTRIBUTE_LUCK};
+
+PartyCreationGui::PartyCreationGui() {
+    _backgroundImage = assets->getIcon("makeme.pcx");
+    static constexpr std::array<std::string_view, 9> classIconNames = {"IC_KNIGHT", "IC_THIEF", "IC_MONK", "IC_PALAD", "IC_ARCH",
+                                                                      "IC_RANGER", "IC_CLER", "IC_DRUID", "IC_SORC"};
+    for (int i = 0; i < 9; ++i)
+        _classIcons[i] = assets->getIcon(classIconNames[i]);
+    for (int i = 0; i < 22; ++i)
+        _portraits[i] = assets->getIcon(fmt::format("{}01", pPlayerPortraitsNames[i]));
+    for (int i = 0; i < 19; ++i) {
+        _arrowsLeft[i] = assets->getIcon(fmt::format("arrowl{}", i + 1));
+        _arrowsRight[i] = assets->getIcon(fmt::format("arrowr{}", i + 1));
+    }
+    _titleFont = GUIFont::LoadFont("cchar.fnt");
+
+    GUIFont *font = assets->pFontCreate.get();
+    int row = font->GetHeight() - 2;
+
+    // The screen in the middle of the window, the sky across the row of the screen.
+    root().setRow(0, {.stretch = 1});
+    root().setRow(2, {.stretch = 1});
+    root().setColumn(0, {.stretch = 1});
+    root().setColumn(2, {.stretch = 1});
+    _background.setImage(_backgroundImage);
+    _screen.setSize(ScrollingSky::SCREEN_SIZE);
+    root().addChild(&_background.layoutBox(), 1, 1);
+    root().addChild(&_sky.layoutBox(), 1, 0, 1, 3);
+    root().addChild(&_screen.layoutBox(), 1, 1);
+    addWidget(&_background);
+    addWidget(&_sky);
+    addWidget(&_screen);
+
+    _top.setImage(assets->getIcon("MAKETOP"));
+    _screen.addChild(&_top, {0, 0});
+    _title.setFont(_titleFont.get());
+    _title.setColor(colorTable.White);
+    _title.setFixedWidth(640);
+    _title.setAlignment(LABEL_ALIGN_CENTER);
+    _title.setText(std::string(localization->str(LSTR_C_R_E_A_T_E_P_A_R_T_Y)));
+    _screen.addChild(&_title, {1, 0});
+
+    auto label = [&](Label &label, Color color, int width, LabelAlignment alignment, Pointi position) {
+        label.setFont(font);
+        label.setColor(color);
+        if (width > 0)
+            label.setFixedWidth(width);
+        label.setAlignment(alignment);
+        _screen.addChild(&label, position);
+    };
+
+    for (int i = 0; i < 4; ++i)
+        _screen.addChild(&_columns[i].portrait, {17 + 159 * i, 35});
+    _frame.setImage(assets->getIcon("aframe1"));
+    _screen.addChild(&_frame, {frameX[0], 29});
+    _screen.addChild(&_arrowLeft, {0, 0});
+    _screen.addChild(&_arrowRight, {0, 0});
+
+    std::string skillsHeader(localization->str(LSTR_SKILLS));
+    for (char &c : skillsHeader)
+        c = toupper(c); // TODO(captainurist): #unicode this won't work with a Russian localization.
     for (int i = 0; i < 4; ++i) {
-        DrawText(assets->pFontCreate.get(), {pIntervalX + 73, 100}, colorTable.White,
-            localization->expand(localization->className(pParty->pCharacters[i].classType)), pGUIWindow_CurrentMenu->frameRect);
-        render->DrawQuad2D(ui_partycreation_class_icons[std::to_underlying(pParty->pCharacters[i].classType) / 4], {pIntervalX + 77, 50});
-
-        if (pGUIWindow_CurrentMenu->keyboard_input_status != WINDOW_INPUT_NONE && uPlayerCreationUI_NameEditCharacter == i) {
-            switch (pGUIWindow_CurrentMenu->keyboard_input_status) {
-            case WINDOW_INPUT_IN_PROGRESS:  // press name panel
-                v17 = pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontCreate.get(), {159 * uPlayerCreationUI_NameEditCharacter + 18, 124}, colorTable.White,
-                    keyboardInputHandler->GetTextInput(), 120, 1);
-                DrawFlashingInputCursor(159 * uPlayerCreationUI_NameEditCharacter + v17 + 20, 124, assets->pFontCreate.get(), pGUIWindow_CurrentMenu->frameRect);
-                break;
-            case WINDOW_INPUT_CONFIRMED:  // press enter
-                pGUIWindow_CurrentMenu->keyboard_input_status = WINDOW_INPUT_NONE;
-                v126 = 0;
-                for (int j = 0; j < keyboardInputHandler->GetTextInput().size(); ++j) // edit name
-                    if (keyboardInputHandler->GetTextInput()[j] == ' ')
-                        ++v126;
-                if (keyboardInputHandler->GetTextInput().size() > 0 && v126 != keyboardInputHandler->GetTextInput().size())
-                    pParty->pCharacters[i].name = keyboardInputHandler->GetTextInput();
-                pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontCreate.get(), {pIntervalX, 124}, colorTable.White, pParty->pCharacters[i].name, 130, 0);
-                break;
-            default:
-                break;
-            }
-        } else {
-            pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontCreate.get(), {pIntervalX, 124}, colorTable.White, pParty->pCharacters[i].name, 130, 0);
+        Column &column = _columns[i];
+        _screen.addChild(&column.classIcon, {95 + 159 * i, 50});
+        label(column.className, colorTable.White, 0, LABEL_ALIGN_LEFT, {91 + 159 * i, 100});
+        label(column.race, colorTable.White, 0, LABEL_ALIGN_LEFT, {90 + 159 * i, row + 12});
+        label(column.name, colorTable.White, 130, LABEL_ALIGN_LEFT, {18 + 159 * i, 124});
+        column.name.setTruncated(true);
+        label(column.skillsHeader, colorTable.Tacha, 150, LABEL_ALIGN_CENTER, {8 + 158 * i, 291});
+        column.skillsHeader.setText(skillsHeader);
+        for (int k = 0; k < 7; ++k) {
+            label(column.statNames[k], colorTable.White, 0, LABEL_ALIGN_LEFT, {32 + 158 * i, 169 + k * row});
+            column.statNames[k].setText(std::string(localization->attributeName(statsInRows[k])));
+            label(column.statValues[k], colorTable.White, 40, LABEL_ALIGN_RIGHT, {98 + 158 * i, 169 + k * row});
         }
-
-        std::string pRaceName = pParty->pCharacters[i].GetRaceName();
-        pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontCreate.get(), {pIntervalX + 72, pIntervalY + 12}, colorTable.White, pRaceName, 130, 0);
-
-        pTextCenter = assets->pFontCreate->AlignText_Center(150, pText);
-        DrawText(assets->pFontCreate.get(), {pTextCenter + uX - 24, 291}, colorTable.Tacha, pText, pGUIWindow_CurrentMenu->frameRect);  // Skills
-
-        int posY = 169;
-
-        auto str1 = fmt::format("{}\r{:03}{}", localization->str(LSTR_MIGHT), pX_Numbers, pParty->pCharacters[i].GetActualMight());
-        pStatColor = pParty->pCharacters[i].GetStatColor(ATTRIBUTE_MIGHT);
-        DrawText(assets->pFontCreate.get(), {uX, posY}, pStatColor, str1, pGUIWindow_CurrentMenu->frameRect);
-
-        auto str2 = fmt::format("{}\r{:03}{}", localization->str(LSTR_INTELLECT), pX_Numbers, pParty->pCharacters[i].GetActualIntelligence());
-        pStatColor = pParty->pCharacters[i].GetStatColor(ATTRIBUTE_INTELLIGENCE);
-        DrawText(assets->pFontCreate.get(), {uX, pIntervalY + posY}, pStatColor, str2, pGUIWindow_CurrentMenu->frameRect);
-        auto str3 = fmt::format("{}\r{:03}{}", localization->str(LSTR_PERSONALITY), pX_Numbers, pParty->pCharacters[i].GetActualPersonality());
-        pStatColor = pParty->pCharacters[i].GetStatColor(ATTRIBUTE_PERSONALITY);
-        DrawText(assets->pFontCreate.get(), {uX, 2 * pIntervalY + posY}, pStatColor, str3, pGUIWindow_CurrentMenu->frameRect);
-
-        auto str4 = fmt::format("{}\r{:03}{}", localization->str(LSTR_ENDURANCE), pX_Numbers, pParty->pCharacters[i].GetActualEndurance());
-        pStatColor = pParty->pCharacters[i].GetStatColor(ATTRIBUTE_ENDURANCE);
-        DrawText(assets->pFontCreate.get(), {uX, 3 * pIntervalY + posY}, pStatColor, str4, pGUIWindow_CurrentMenu->frameRect);
-        auto str5 = fmt::format("{}\r{:03}{}", localization->str(LSTR_ACCURACY), pX_Numbers, pParty->pCharacters[i].GetActualAccuracy());
-        pStatColor = pParty->pCharacters[i].GetStatColor(ATTRIBUTE_ACCURACY);
-        DrawText(assets->pFontCreate.get(), {uX, 4 * pIntervalY + posY}, pStatColor, str5, pGUIWindow_CurrentMenu->frameRect);
-
-        auto str6 = fmt::format("{}\r{:03}{}", localization->str(LSTR_SPEED), pX_Numbers, pParty->pCharacters[i].GetActualSpeed());
-        pStatColor = pParty->pCharacters[i].GetStatColor(ATTRIBUTE_SPEED);
-        DrawText(assets->pFontCreate.get(), {uX, 5 * pIntervalY + posY}, pStatColor, str6, pGUIWindow_CurrentMenu->frameRect);
-        auto str7 = fmt::format("{}\r{:03}{}", localization->str(LSTR_LUCK), pX_Numbers, pParty->pCharacters[i].GetActualLuck());
-        pStatColor = pParty->pCharacters[i].GetStatColor(ATTRIBUTE_LUCK);
-        DrawText(assets->pFontCreate.get(), {uX, 6 * pIntervalY + posY}, pStatColor, str7, pGUIWindow_CurrentMenu->frameRect);
-
-        posY = 311;
-
-        pSkillsType = pParty->pCharacters[i].GetSkillIdxByOrder(0);
-        pTextCenter = assets->pFontCreate->AlignText_Center(150, localization->skillName(pSkillsType));
-        auto str8 = fmt::format("\t{:03}{}", pTextCenter, localization->skillName(pSkillsType));
-        DrawText(assets->pFontCreate.get(), {uX - 24, posY}, colorTable.White, str8, pGUIWindow_CurrentMenu->frameRect);
-
-        pSkillsType = pParty->pCharacters[i].GetSkillIdxByOrder(1);
-        pTextCenter = assets->pFontCreate->AlignText_Center(150, localization->skillName(pSkillsType));
-        auto str9 = fmt::format("\t{:03}{}", pTextCenter, localization->skillName(pSkillsType));
-        DrawText(assets->pFontCreate.get(), {uX - 24, pIntervalY + posY}, colorTable.White, str9, pGUIWindow_CurrentMenu->frameRect);
-
-        pSkillsType = pParty->pCharacters[i].GetSkillIdxByOrder(2);
-        pTextCenter = assets->pFontCreate->AlignText_Center(150, localization->skillName(pSkillsType));
-        auto str10 = fmt::format("\t{:03}{}", pTextCenter, localization->skillName(pSkillsType));
-        pColorText = colorTable.Green;
-        if (pSkillsType == SKILL_INVALID)
-            pColorText = colorTable.Aqua;
-        DrawText(assets->pFontCreate.get(), {uX - 24, 2 * pIntervalY + posY}, pColorText, str10, pGUIWindow_CurrentMenu->frameRect);
-
-        pSkillsType = pParty->pCharacters[i].GetSkillIdxByOrder(3);
-        pTextCenter = assets->pFontCreate->AlignText_Center(150, localization->skillName(pSkillsType));
-        auto str11 = fmt::format("\t{:03}{}", pTextCenter, localization->skillName(pSkillsType));
-        pColorText = colorTable.Green;
-        if (pSkillsType == SKILL_INVALID)
-            pColorText = colorTable.Aqua;
-        DrawText(assets->pFontCreate.get(), {uX - 24, 3 * pIntervalY + posY}, pColorText, str11, pGUIWindow_CurrentMenu->frameRect);
-
-        pIntervalX += 159;
-        pX_Numbers -= 158;
-        uX += 158;
+        for (int k = 0; k < 4; ++k)
+            label(column.skills[k], colorTable.White, 150, LABEL_ALIGN_CENTER, {8 + 158 * i, 311 + k * row});
     }
 
-    pText = localization->str(LSTR_CLASS);
-    for (int i = pText.size() - 1; i >= 0; i--)
-        pText[i] = toupper(pText[i]); // TODO(captainurist): #unicode this won't work for Russian localization.
+    label(_availableSkillsHeader, colorTable.Tacha, 236, LABEL_ALIGN_CENTER, {37, 395});
+    _availableSkillsHeader.setText(std::string(localization->str(LSTR_AVAILABLE_SKILLS)));
+    for (int k = 0; k < 9; ++k)
+        label(_availableSkills[k], colorTable.White, 100, LABEL_ALIGN_CENTER, {7 + 100 * (k / 3), 417 + row * (k % 3)});
 
-    uClassType = pParty->pCharacters[uPlayerCreationUI_SelectedCharacter].classType;
-    pTextCenter = assets->pFontCreate->AlignText_Center(193, pText);
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 324, 395}, colorTable.Tacha, pText, pGUIWindow_CurrentMenu->frameRect);  // Classes
-
-    pColorText = colorTable.Aqua;
-    if (uClassType != CLASS_KNIGHT)
-        pColorText = colorTable.White;
-    pTextCenter = assets->pFontCreate->AlignText_Center(65, localization->className(CLASS_KNIGHT));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 323, 417}, pColorText, localization->className(CLASS_KNIGHT), pGUIWindow_CurrentMenu->frameRect);
-
-    pColorText = colorTable.Aqua;
-    if (uClassType != CLASS_PALADIN)
-        pColorText = colorTable.White;
-    pTextCenter =
-        assets->pFontCreate->AlignText_Center(65, localization->className(CLASS_PALADIN));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 323, pIntervalY + 417}, pColorText, localization->className(CLASS_PALADIN), pGUIWindow_CurrentMenu->frameRect);
-
-    pColorText = colorTable.Aqua;
-    if (uClassType != CLASS_RANGER)
-        pColorText = colorTable.White;
-    pTextCenter =
-        assets->pFontCreate->AlignText_Center(65, localization->className(CLASS_RANGER));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 323, 2 * pIntervalY + 417}, pColorText, localization->className(CLASS_RANGER), pGUIWindow_CurrentMenu->frameRect);
-
-    pColorText = colorTable.Aqua;
-    if (uClassType != CLASS_CLERIC)
-        pColorText = colorTable.White;
-    pTextCenter =
-        assets->pFontCreate->AlignText_Center(65, localization->className(CLASS_CLERIC));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 388, 417}, pColorText, localization->className(CLASS_CLERIC), pGUIWindow_CurrentMenu->frameRect);
-
-    pColorText = colorTable.Aqua;
-    if (uClassType != CLASS_DRUID)
-        pColorText = colorTable.White;
-    pTextCenter =
-        assets->pFontCreate->AlignText_Center(65, localization->className(CLASS_DRUID));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 388, pIntervalY + 417}, pColorText, localization->className(CLASS_DRUID), pGUIWindow_CurrentMenu->frameRect);
-
-    pColorText = colorTable.Aqua;
-    if (uClassType != CLASS_SORCERER)
-        pColorText = colorTable.White;
-    pTextCenter =
-        assets->pFontCreate->AlignText_Center(65, localization->className(CLASS_SORCERER));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 388, 2 * pIntervalY + 417}, pColorText, localization->className(CLASS_SORCERER), pGUIWindow_CurrentMenu->frameRect);
-
-    pColorText = colorTable.Aqua;
-    if (uClassType != CLASS_ARCHER)
-        pColorText = colorTable.White;
-    pTextCenter =
-        assets->pFontCreate->AlignText_Center(65, localization->className(CLASS_ARCHER));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 453, 417}, pColorText, localization->className(CLASS_ARCHER), pGUIWindow_CurrentMenu->frameRect);
-
-    pColorText = colorTable.Aqua;
-    if (uClassType != CLASS_MONK)
-        pColorText = colorTable.White;
-    pTextCenter =
-        assets->pFontCreate->AlignText_Center(65, localization->className(CLASS_MONK));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 453, pIntervalY + 417}, pColorText, localization->className(CLASS_MONK), pGUIWindow_CurrentMenu->frameRect);
-
-    pColorText = colorTable.Aqua;
-    if (uClassType != CLASS_THIEF)
-        pColorText = colorTable.White;
-    pTextCenter = assets->pFontCreate->AlignText_Center(65, localization->className(CLASS_THIEF));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 453, 2 * pIntervalY + 417}, pColorText, localization->className(CLASS_THIEF), pGUIWindow_CurrentMenu->frameRect);
-
-    pTextCenter = assets->pFontCreate->AlignText_Center(
-        236, localization->str(LSTR_AVAILABLE_SKILLS));
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 37, 395}, colorTable.Tacha, localization->str(LSTR_AVAILABLE_SKILLS), pGUIWindow_CurrentMenu->frameRect);
-    for (int i = 0; i < 9; ++i) {
-        pSkillId = pParty->pCharacters[uPlayerCreationUI_SelectedCharacter].GetSkillIdxByOrder(i + 4);
-        pText = localization->skillName(pSkillId);
-        // trim skills that are too long
-        if (pText.size() > 13)
-            pText.resize(12);
-        if (pText == "Body Building")
-            pText = "Body Build";
-        if (pText.starts_with(' '))
-            pText.clear();
-
-        pCorrective = -10;             // -5
-        //if ((signed int)pLenText < 8)  // if ( (signed int)v124 > 2 )
-        //    pCorrective = 0;
-        pColorText = colorTable.Aqua;
-        if (!pParty->pCharacters[uPlayerCreationUI_SelectedCharacter].pActiveSkills[pSkillId])
-            pColorText = colorTable.White;
-
-        pTextCenter = assets->pFontCreate->AlignText_Center(100, pText);
-        DrawText(assets->pFontCreate.get(), {100 * (i / 3) + pTextCenter + pCorrective + 17, pIntervalY * (i % 3) + 417}, pColorText, pText, pGUIWindow_CurrentMenu->frameRect);
+    std::string classHeader(localization->str(LSTR_CLASS));
+    for (char &c : classHeader)
+        c = toupper(c); // TODO(captainurist): #unicode this won't work for Russian localization.
+    label(_classHeader, colorTable.Tacha, 193, LABEL_ALIGN_CENTER, {324, 395});
+    _classHeader.setText(classHeader);
+    for (int k = 0; k < 9; ++k) {
+        label(_classNames[k], colorTable.White, 65, LABEL_ALIGN_CENTER, {classX[k / 3], 417 + row * (k % 3)});
+        _classNames[k].setText(std::string(localization->className(classesByButton[k])));
     }
 
-    pTextCenter = assets->pFontCreate->AlignText_Center(
-                0x5C, localization->str(LSTR_BONUS_1));
-        DrawText(assets->pFontCreate.get(), {pTextCenter + 533, 394}, colorTable.Tacha, localization->str(LSTR_BONUS_1), pGUIWindow_CurrentMenu->frameRect);
+    label(_bonusHeader, colorTable.Tacha, 92, LABEL_ALIGN_CENTER, {533, 394});
+    _bonusHeader.setText(std::string(localization->str(LSTR_BONUS_1)));
+    label(_bonus, colorTable.White, 84, LABEL_ALIGN_CENTER, {530, 410});
 
-    // force draw so overlays dont get muddled
-    render->DrawTwodVerts();
-    render->EndTextNew();
-
-    pBonusNum = CharacterCreation_GetUnspentAttributePointCount();
-
-    auto unspent_attribute_bonus_label = fmt::format("{}", pBonusNum);
-    pTextCenter = assets->pFontCreate->AlignText_Center(84, unspent_attribute_bonus_label);
-    DrawText(assets->pFontCreate.get(), {pTextCenter + 530, 410}, colorTable.White, unspent_attribute_bonus_label, pGUIWindow_CurrentMenu->frameRect);
-
-    if (errorMessageExpireTime > animTimer->time()) {
-        auto& sHint = pBonusNum < 0 ? localization->str(LSTR_YOU_CANT_SPEND_MORE_THAN_50_POINTS) : localization->str(LSTR_CREATE_PARTY_CANNOT_BE_COMPLETED_UNLESS);
-        Recti popupRect(170, 140, 300, 100);
-        DrawMessageBox(popupRect, sHint);
+    // Buttons, the ones vanilla checks first on top: stats under the columns, the columns under the rest.
+    for (int i = 0; i < 4; ++i) {
+        for (int k = 0; k < 7; ++k) {
+            Button &button = _columns[i].stats[k];
+            button.setMessage(UIMSG_0, 7 * i + k);
+            button.setSize({120, 20});
+            _screen.addChild(&button, {23 + 158 * i, 169 + k * row});
+        }
+    }
+    static constexpr std::array<InputAction, 4> selectActions = {INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2,
+                                                                 INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4};
+    for (int i = 0; i < 4; ++i) {
+        Button &select = _columns[i].select;
+        select.setMessage(UIMSG_PlayerCreation_SelectAttribute, i);
+        select.setAction(selectActions[i]);
+        select.setSize({153, 365});
+        _screen.addChild(&select, {selectX[i], 21});
+    }
+    std::shared_ptr<GraphicsImage> left = assets->getIcon("presleft");
+    std::shared_ptr<GraphicsImage> right = assets->getIcon("presrigh");
+    for (int i = 0; i < 4; ++i) {
+        Column &column = _columns[i];
+        column.nameButton.setMessage(UIMSG_PlayerCreationChangeName, i);
+        column.nameButton.setSize({145, 25});
+        _screen.addChild(&column.nameButton, {8 + 158 * i, 120});
+        for (auto [button, message, image, x, y] : {std::tuple(&column.faceLeft, UIMSG_PlayerCreation_FacePrev, left, faceLeftX[i], 32),
+                                                    std::tuple(&column.faceRight, UIMSG_PlayerCreation_FaceNext, right, faceRightX[i], 32),
+                                                    std::tuple(&column.voiceLeft, UIMSG_PlayerCreation_VoicePrev, left, faceLeftX[i], 103),
+                                                    std::tuple(&column.voiceRight, UIMSG_PlayerCreation_VoiceNext, right, faceRightX[i], 103)}) {
+            button->setMessage(message, i);
+            button->setSize({11, 13});
+            button->setPressedImage(image);
+            _screen.addChild(button, {x, y});
+        }
+        static constexpr std::array<UIMessageType, 4> skillMessages = {UIMSG_48, UIMSG_49, UIMSG_PlayerCreationRemoveUpSkill,
+                                                                       UIMSG_PlayerCreationRemoveDownSkill};
+        for (int k = 0; k < 4; ++k) {
+            Button &button = column.skillButtons[k];
+            if (k >= 2)
+                button.setId(fmt::format("PartyCreation_RemoveSkill{}_{}", k + 1, i));
+            button.setMessage(skillMessages[k], i);
+            button.setSize({150, row});
+            _screen.addChild(&button, {8 + 158 * i, 308 + k * row});
+        }
+    }
+    static constexpr std::array<int, 9> classParams = {0, 0xC, 0x14, 0x18, 0x1C, 0x20, 0x10, 8, 4};
+    for (int k = 0; k < 9; ++k) {
+        _classButtons[k].setMessage(UIMSG_PlayerCreationSelectClass, classParams[k]);
+        _classButtons[k].setSize({65, row});
+        _screen.addChild(&_classButtons[k], {classX[k / 3], 417 + row * (k % 3)});
+    }
+    for (int k = 0; k < 9; ++k) {
+        // Vanilla's buttons of the last five are five units left of the first four's.
+        _availableSkillButtons[k].setMessage(UIMSG_PlayerCreationSelectActiveSkill, k);
+        _availableSkillButtons[k].setSize({100, row});
+        _screen.addChild(&_availableSkillButtons[k], {100 * (k / 3) + (k <= 3 ? 0 : -5) + 17, row * (k % 3) + 417});
+    }
+    struct Spec {
+        Button *button;
+        std::string_view id;
+        Pointi position;
+        Sizei size;
+        UIMessageType message;
+        int param;
+        InputAction action;
+        std::string_view image;
+    };
+    for (const Spec &spec : {Spec{&_ok, "PartyCreation_OK", {580, 431}, {51, 39}, UIMSG_PlayerCreationClickOK, 0, INPUT_ACTION_PARTY_CREATION_DONE, "BUTTMAKE"},
+                             Spec{&_clear, "PartyCreation_Clear", {527, 431}, {51, 39}, UIMSG_PlayerCreationClickReset, 0, INPUT_ACTION_PARTY_CREATION_CLEAR, "BUTTMAKE2"},
+                             Spec{&_minus, {}, {523, 393}, {20, 35}, UIMSG_PlayerCreationClickMinus, 0, INPUT_ACTION_PARTY_CREATION_DEC, "buttminu"},
+                             Spec{&_plus, {}, {613, 393}, {20, 35}, UIMSG_PlayerCreationClickPlus, 1, INPUT_ACTION_PARTY_CREATION_INC, "buttplus"}}) {
+        spec.button->setId(std::string(spec.id));
+        spec.button->setMessage(spec.message, spec.param);
+        spec.button->setAction(spec.action);
+        spec.button->setSize(spec.size);
+        spec.button->setPressedImage(assets->getIcon(spec.image));
+        _screen.addChild(spec.button, spec.position);
     }
 
-    // force draw so overlays dont get muddled
-    render->DrawTwodVerts();
-    render->EndTextNew();
+    _screen.addChild(&_error, {170, 140});
 }
 
-//----- (0049695A) --------------------------------------------------------
+PartyCreationGui::~PartyCreationGui() {
+    assets->evict(std::move(_backgroundImage));
+}
+
+std::vector<Button *> PartyCreationGui::buttons() {
+    std::vector<Button *> result;
+    for (Column &column : _columns)
+        result.push_back(&column.nameButton);
+    for (Button Column::*button : {&Column::faceLeft, &Column::faceRight, &Column::voiceLeft, &Column::voiceRight})
+        for (Column &column : _columns)
+            result.push_back(&(column.*button));
+    for (Column &column : _columns)
+        for (Button &button : column.skillButtons)
+            result.push_back(&button);
+    for (Column &column : _columns)
+        result.push_back(&column.select);
+    for (Column &column : _columns)
+        for (Button &button : column.stats)
+            result.push_back(&button);
+    for (Button &button : _classButtons)
+        result.push_back(&button);
+    for (Button &button : _availableSkillButtons)
+        result.push_back(&button);
+    for (Button *button : {&_ok, &_clear, &_minus, &_plus})
+        result.push_back(button);
+    return result;
+}
+
+void PartyCreationGui::updateColumn(GUIWindow *window, int i) {
+    Column &column = _columns[i];
+    Character &character = pParty->pCharacters[i];
+    column.portrait.setImage(_portraits[character.uCurrentFace]);
+    column.classIcon.setImage(_classIcons[std::to_underlying(character.classType) / 4]);
+    column.className.setText(localization->expand(localization->className(character.classType)));
+    column.race.setText(character.GetRaceName());
+
+    std::string name = character.name;
+    if (window->keyboard_input_status != WINDOW_INPUT_NONE && uPlayerCreationUI_NameEditCharacter == i) {
+        if (window->keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
+            bool cursor = platform->tickCount() % 1000 > 500;
+            name = keyboardInputHandler->GetTextInput() + (cursor ? "_" : "");
+        } else if (window->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
+            window->keyboard_input_status = WINDOW_INPUT_NONE;
+            const std::string &input = keyboardInputHandler->GetTextInput();
+            if (!input.empty() && std::ranges::count(input, ' ') != std::ssize(input))
+                character.name = input;
+            name = character.name;
+        }
+    }
+    column.name.setText(name);
+
+    for (int k = 0; k < 7; ++k) {
+        Color color = character.GetStatColor(statsInRows[k]);
+        column.statNames[k].setColor(color);
+        column.statValues[k].setColor(color);
+        column.statValues[k].setText(std::to_string(character.GetActualStat(statsInRows[k])));
+    }
+
+    for (int k = 0; k < 4; ++k) {
+        Skill skill = character.GetSkillIdxByOrder(k);
+        column.skills[k].setText(std::string(localization->skillName(skill)));
+        Color color = colorTable.White;
+        if (k >= 2)
+            color = skill == SKILL_INVALID ? colorTable.Aqua : colorTable.Green;
+        column.skills[k].setColor(color);
+    }
+}
+
+void PartyCreationGui::draw(GUIWindow *window) {
+    uPlayerCreationUI_SelectedCharacter = (window->pCurrentPosActiveItem - window->pStartingPosActiveItem) / 7;
+    Character &selected = pParty->pCharacters[uPlayerCreationUI_SelectedCharacter];
+
+    _screen.moveChild(&_frame, {frameX[uPlayerCreationUI_SelectedCharacter], 29});
+    int stat = window->pCurrentPosActiveItem - window->pStartingPosActiveItem;
+    Pointi statPosition = {23 + 158 * (stat / 7), 169 + (assets->pFontCreate->GetHeight() - 2) * (stat % 7)};
+    // Cycle the arrows backwards.
+    int frame = _arrowsLeft.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / _arrowsLeft.size());
+    _arrowLeft.setImage(_arrowsRight[frame]);
+    _arrowRight.setImage(_arrowsLeft[frame]);
+    _screen.moveChild(&_arrowLeft, statPosition - Pointi(12, 0));
+    _screen.moveChild(&_arrowRight, statPosition + Pointi(120 - 4, 0));
+
+    for (int i = 0; i < 4; ++i)
+        updateColumn(window, i);
+
+    for (int k = 0; k < 9; ++k)
+        _classNames[k].setColor(selected.classType == classesByButton[k] ? colorTable.Aqua : colorTable.White);
+
+    for (int k = 0; k < 9; ++k) {
+        Skill skill = selected.GetSkillIdxByOrder(k + 4);
+        std::string text(localization->skillName(skill));
+        // Trim skills that are too long.
+        if (text.size() > 13)
+            text.resize(12);
+        if (text == "Body Building")
+            text = "Body Build";
+        if (text.starts_with(' '))
+            text.clear();
+        _availableSkills[k].setText(text);
+        _availableSkills[k].setColor(selected.pActiveSkills[skill] ? colorTable.Aqua : colorTable.White);
+    }
+
+    int bonus = CharacterCreation_GetUnspentAttributePointCount();
+    _bonus.setText(std::to_string(bonus));
+
+    _error.setVisible(errorMessageExpireTime > animTimer->time());
+    if (_error.isVisible()) {
+        _error.setText(std::string(bonus < 0 ? localization->str(LSTR_YOU_CANT_SPEND_MORE_THAN_50_POINTS)
+                                             : localization->str(LSTR_CREATE_PARTY_CANNOT_BE_COMPLETED_UNLESS)), 300);
+    }
+
+    relayout();
+    paint();
+}
+
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions()) {
     engine->_messageQueue->clear();
     errorMessageExpireTime = Duration(); // Clear any lingering error popup from previous session.
 
-    main_menu_background = assets->getIcon("makeme.pcx");
-
     current_screen_type = SCREEN_PARTY_CREATION;
     uPlayerCreationUI_SelectedCharacter = 0;
-    int v0 = assets->pFontCreate->GetHeight() - 2;
 
-    ui_partycreation_class_icons[0] = assets->getIcon("IC_KNIGHT");
-    ui_partycreation_class_icons[1] = assets->getIcon("IC_THIEF");
-    ui_partycreation_class_icons[2] = assets->getIcon("IC_MONK");
-    ui_partycreation_class_icons[3] = assets->getIcon("IC_PALAD");
-    ui_partycreation_class_icons[4] = assets->getIcon("IC_ARCH");
-    ui_partycreation_class_icons[5] = assets->getIcon("IC_RANGER");
-    ui_partycreation_class_icons[6] = assets->getIcon("IC_CLER");
-    ui_partycreation_class_icons[7] = assets->getIcon("IC_DRUID");
-    ui_partycreation_class_icons[8] = assets->getIcon("IC_SORC");
-
-    ui_partycreation_top = assets->getIcon("MAKETOP");
-    ui_partycreation_sky_scroller = assets->getIcon("MAKESKY");
-
-    ui_partycreation_character_frame = assets->getIcon("aframe1");
-
-    for (int uX = 0; uX < 22; ++uX)
-        ui_partycreation_portraits[uX] = assets->getIcon(fmt::format("{}01", pPlayerPortraitsNames[uX]));
-
-    ui_partycreation_minus = assets->getIcon("buttminu");
-    ui_partycreation_plus = assets->getIcon("buttplus");
-    ui_partycreation_right = assets->getIcon("presrigh");
-    ui_partycreation_left = assets->getIcon("presleft");
-
-    // sprites number go from (1 to 19)
-    assert(ui_partycreation_arrow_l.size() == 19);
-    assert(ui_partycreation_arrow_r.size() == 19);
-    for (int i = 0; i < ui_partycreation_arrow_l.size(); ++i) {
-        ui_partycreation_arrow_l[i] = assets->getIcon(fmt::format("arrowl{}", i + 1));
-        ui_partycreation_arrow_r[i] = assets->getIcon(fmt::format("arrowr{}", i + 1));
-    }
-
-    int uX = 8;
-    for (int characterIndex = 0; characterIndex < 4; characterIndex++) {
-        CreateButton({uX, 120}, {145, 25}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationChangeName, characterIndex);
-        uX += 158;
-    }
-
-    pCreationUI_BtnPressLeft[0] = CreateButton({10, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_FacePrev, 0, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-    pCreationUI_BtnPressLeft[1] = CreateButton({169, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_FacePrev, 1, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-    pCreationUI_BtnPressLeft[2] = CreateButton({327, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_FacePrev, 2, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-    pCreationUI_BtnPressLeft[3] = CreateButton({486, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_FacePrev, 3, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-
-    pCreationUI_BtnPressRight[0] = CreateButton({74, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_FaceNext, 0, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-    pCreationUI_BtnPressRight[1] = CreateButton({233, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_FaceNext, 1, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-    pCreationUI_BtnPressRight[2] = CreateButton({391, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_FaceNext, 2, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-    pCreationUI_BtnPressRight[3] = CreateButton({549, 32}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_FaceNext, 3, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-
-    pCreationUI_BtnPressLeft2[0] = CreateButton({10, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_VoicePrev, 0, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-    pCreationUI_BtnPressLeft2[1] = CreateButton({169, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_VoicePrev, 1, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-    pCreationUI_BtnPressLeft2[2] = CreateButton({327, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_VoicePrev, 2, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-    pCreationUI_BtnPressLeft2[3] = CreateButton({486, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_VoicePrev, 3, INPUT_ACTION_INVALID, "", {ui_partycreation_left});
-
-    pCreationUI_BtnPressRight2[0] = CreateButton({74, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_VoiceNext, 0, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-    pCreationUI_BtnPressRight2[1] = CreateButton({233, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_VoiceNext, 1, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-    pCreationUI_BtnPressRight2[2] = CreateButton({391, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_VoiceNext, 2, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-    pCreationUI_BtnPressRight2[3] = CreateButton({549, 103}, {11, 13}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_VoiceNext, 3, INPUT_ACTION_INVALID, "", {ui_partycreation_right});
-
-    uX = 8;
-    for (int characterIndex = 0 ; characterIndex < 4; characterIndex++) {
-        CreateButton({uX, 308}, {150, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_48, characterIndex);
-        CreateButton({uX, v0 + 308}, {150, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_49, characterIndex);
-        CreateButton(fmt::format("PartyCreation_RemoveSkill3_{}", characterIndex), {uX, 2 * v0 + 308}, {150, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationRemoveUpSkill, characterIndex);
-        CreateButton(fmt::format("PartyCreation_RemoveSkill4_{}", characterIndex), {uX, 3 * v0 + 308}, {150, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationRemoveDownSkill, characterIndex);
-        uX += 158;
-    }
-
-    CreateButton({5, 21}, {153, 365}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_SelectAttribute, 0, INPUT_ACTION_SELECT_CHAR_1);
-    CreateButton({163, 21}, {153, 365}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_SelectAttribute, 1, INPUT_ACTION_SELECT_CHAR_2);
-    CreateButton({321, 21}, {153, 365}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_SelectAttribute, 2, INPUT_ACTION_SELECT_CHAR_3);
-    CreateButton({479, 21}, {153, 365}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreation_SelectAttribute, 3, INPUT_ACTION_SELECT_CHAR_4);
-
-    uX = 23;
-    int uControlParam = 2;
-    do {
-        CreateButton({uX, 169}, {120, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_0, uControlParam - 2);
-        CreateButton({uX, v0 + 169}, {120, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_0, uControlParam - 1);
-        CreateButton({uX, 2 * v0 + 169}, {120, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_0, uControlParam);
-        CreateButton({uX, 3 * v0 + 169}, {120, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_0, uControlParam + 1);
-        CreateButton({uX, 4 * v0 + 169}, {120, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_0, uControlParam + 2);
-        CreateButton({uX, 5 * v0 + 169}, {120, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_0, uControlParam + 3);
-        CreateButton({uX, 6 * v0 + 169}, {120, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_0, uControlParam + 4);
-
-        uControlParam += 7;
-        uX += 158;
-    } while ((signed int)uControlParam < 30);
-
+    _gui = std::make_unique<PartyCreationGui>();
+    for (Button *button : _gui->buttons())
+        addWidgetButton(button);
     setKeyboardControlGroup(28, true, 7, 40);
-
-    CreateButton({323, 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectClass, 0);
-    CreateButton({323, v0 + 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectClass, 0xC);
-    CreateButton({323, 2 * v0 + 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectClass, 0x14);
-    CreateButton({388, 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectClass, 0x18);
-    CreateButton({388, v0 + 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectClass, 0x1C);
-    CreateButton({388, 2 * v0 + 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectClass, 0x20);
-    CreateButton({453, 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectClass, 0x10);
-    CreateButton({453, v0 + 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectClass, 8);
-    CreateButton({453, 2 * v0 + 417}, {65, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectClass, 4);
-
-    uControlParam = 0;
-    do {
-        uX = -5;
-        if (uControlParam <= 3)
-            uX = 0;
-        CreateButton({100 * (uControlParam / 3) + uX + 17, v0 * (uControlParam % 3) + 417}, {100, v0}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationSelectActiveSkill, uControlParam);
-        ++uControlParam;
-    } while (uControlParam < 9);
-
-    ui_partycreation_buttmake = assets->getIcon("BUTTMAKE");
-    ui_partycreation_buttmake2 = assets->getIcon("BUTTMAKE2");
-
-    pPlayerCreationUI_BtnOK = CreateButton("PartyCreation_OK", {580, 431}, {51, 39}, BUTTON_TYPE_NORMAL, 0,
-                                           UIMSG_PlayerCreationClickOK, 0, INPUT_ACTION_PARTY_CREATION_DONE, "",
-                                           {ui_partycreation_buttmake});
-    pPlayerCreationUI_BtnReset = CreateButton("PartyCreation_Clear", {527, 431}, {51, 39}, BUTTON_TYPE_NORMAL, 0,
-                                              UIMSG_PlayerCreationClickReset, 0, INPUT_ACTION_PARTY_CREATION_CLEAR, "",
-                                              {ui_partycreation_buttmake2});
-    pPlayerCreationUI_BtnMinus = CreateButton({523, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationClickMinus, 0, INPUT_ACTION_PARTY_CREATION_DEC, "", {ui_partycreation_minus});
-    pPlayerCreationUI_BtnPlus = CreateButton({613, 393}, {20, 35}, BUTTON_TYPE_NORMAL, 0, UIMSG_PlayerCreationClickPlus, 1, INPUT_ACTION_PARTY_CREATION_INC, "", {ui_partycreation_plus});
-
-    ui_partycreation_font = GUIFont::LoadFont("cchar.fnt");
 }
 
-GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {
-    assets->evict(std::move(main_menu_background));
+GUIWindow_PartyCreation::~GUIWindow_PartyCreation() = default;
+
+void GUIWindow_PartyCreation::Update() {
+    _gui->draw(this);
+}
+
+Gui *GUIWindow_PartyCreation::gui() {
+    return _gui.get();
+}
+
+Pointi GUIWindow_PartyCreation::screenOrigin() const {
+    return _gui->screenOrigin();
 }
 
 //----- (00497526) --------------------------------------------------------
@@ -718,6 +700,8 @@ bool PartyCreationUI_LoopInternal() {
         // PlayerCreationUI_Draw();
         // MainMenu_EventLoop();
         CreateParty_EventLoop();
+        updateUiPresentation();
+        render->ClearTarget(); // The screen doesn't cover a bigger window.
         render->BeginScene2D();
         GUI_UpdateWindows();
         render->Present();
