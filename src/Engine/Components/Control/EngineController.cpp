@@ -230,17 +230,20 @@ void EngineController::hoverGuiButton(std::string_view buttonId) {
     moveMouse(existingButton(buttonId)->rect.center());
 }
 
-void EngineController::pressGuiButtonWithLabel(std::string_view labelPrefix) {
-    assert(!labelPrefix.empty());
+void EngineController::pressGuiButtonWithLabel(std::string_view label) {
+    assert(!label.empty());
 
-    GUIButton *button = findButton([labelPrefix](GUIButton *candidate) { return candidate->label.starts_with(labelPrefix); });
-    if (!button)
-        throw Exception("GUI button with a label starting with '{}' not found", labelPrefix);
-    GUIButton *other = findButton([labelPrefix, button](GUIButton *candidate) {
-        return candidate->label.starts_with(labelPrefix) && candidate->label != button->label;
-    });
-    if (other)
-        throw Exception("Both '{}' and '{}' start with '{}'", button->label, other->label, labelPrefix);
+    GUIButton *button = findButton([label](GUIButton *candidate) { return candidate->label == label; });
+    if (!button) {
+        button = findButton([label](GUIButton *candidate) { return candidate->label.starts_with(label); });
+        if (!button)
+            throw Exception("GUI button with a label starting with '{}' not found", label);
+        GUIButton *other = findButton([label, button](GUIButton *candidate) {
+            return candidate->label.starts_with(label) && candidate->label != button->label;
+        });
+        if (other)
+            throw Exception("Both '{}' and '{}' start with '{}'", button->label, other->label, label);
+    }
     checkButtonIsOnTop(button);
     pressAndReleaseButton(BUTTON_LEFT, button->rect.center());
 }

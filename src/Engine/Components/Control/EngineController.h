@@ -101,14 +101,15 @@ class EngineController {
     void hoverGuiButton(std::string_view buttonId);
 
     /**
-     * Presses a GUI button identified by the start of its label, like a dialogue topic or "Converse with" a house
-     * resident. A label that ends in a price, like "Rent Room for 3 gold", can be matched without the price.
+     * Presses a GUI button identified by its label, like a dialogue topic or "Converse with" a house resident. The
+     * text can also be the start of a label, so "Rent Room" presses "Rent Room for 3 gold". A label equal to the text
+     * wins over longer ones that start with it.
      *
-     * @param labelPrefix               Start of the button's label.
-     * @throws Exception                If no button's label starts with the provided text, or two different labels
-     *                                  do.
+     * @param label                     The button's label, or its start.
+     * @throws Exception                If no label starts with the text, or none equals it and two different ones
+     *                                  start with it.
      */
-    void pressGuiButtonWithLabel(std::string_view labelPrefix);
+    void pressGuiButtonWithLabel(std::string_view label);
 
     /**
      * Closes all menus and goes to the game screen. Will fail if main menu is currently open.
@@ -247,7 +248,7 @@ class EngineController {
 
     /**
      * Moves the mouse over an item in the open chest, or in the active character's backpack when their inventory
-     * screen is open. With several such items, it picks the first one.
+     * screen is open. With several of them, it points at the first one in the inventory's order.
      *
      * @param item                      Item to point at.
      * @throws Exception                If neither is open, or the item isn't there.
