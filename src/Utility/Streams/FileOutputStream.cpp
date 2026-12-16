@@ -1,6 +1,7 @@
 #include "FileOutputStream.h"
 
 #include <cassert>
+#include <expected>
 #include <memory>
 #include <string>
 #include <system_error>
@@ -25,8 +26,9 @@ void FileOutputStream::open(PathView path, size_t bufferSize) {
 
     std::string displayString = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
 
-    if (std::error_code error = _handle.openForWriting(path))
-        Exception::throwFromErrorCode(error, displayString);
+    std::expected<void, std::error_code> opened = _handle.openForWriting(path);
+    if (!opened)
+        Exception::throwFromErrorCode(opened.error(), displayString);
 
     _bufSize = bufferSize;
     base_type::open({}, displayString);
@@ -77,16 +79,18 @@ void FileOutputStream::_close(Buffer *buffer, bool canThrow) {
         return;
     }
 
-    if (std::error_code error = _handle.close(); error && canThrow) // TODO(captainurist): !canThrow => log OR attach
-        Exception::throwFromErrorCode(error, displayPath());
+    std::expected<void, std::error_code> closed = _handle.close();
+    if (!closed && canThrow) // TODO(captainurist): !canThrow => log OR attach
+        Exception::throwFromErrorCode(closed.error(), displayPath());
 }
 
 void FileOutputStream::writeFile(const void *data, size_t size) {
     if (_writeFailed)
         throw Exception("Cannot write into '{}': an earlier write failed", displayPath());
 
-    if (std::error_code error = _handle.write(data, size)) {
+    std::expected<void, std::error_code> written = _handle.write(data, size);
+    if (!written) {
         _writeFailed = true; // A failed write can leave a part of the data in the file, writing it again would duplicate that.
-        Exception::throwFromErrorCode(error, displayPath());
+        Exception::throwFromErrorCode(written.error(), displayPath());
     }
 }

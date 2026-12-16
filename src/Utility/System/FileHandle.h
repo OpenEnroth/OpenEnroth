@@ -9,8 +9,8 @@
 /**
  * Owning wrapper around an OS file handle, a file descriptor on POSIX and a `HANDLE` on Windows.
  *
- * Never throws. Errors come back as `std::error_code`s, in `std::generic_category` for `errno` values and in
- * `std::system_category` for Windows error codes.
+ * Never throws. Calls return `std::expected`, with errors as `std::error_code`s, in `std::generic_category` for `errno`
+ * values and in `std::system_category` for Windows error codes.
  */
 class FileHandle {
  public:
@@ -24,24 +24,24 @@ class FileHandle {
      * Opens an existing file for reading. Must be called on a closed handle.
      *
      * @param path                      Path to the file to open.
-     * @return                          Error, empty on success. A directory fails to open.
+     * @return                          Nothing on success, or the error. A directory fails to open.
      */
-    [[nodiscard]] std::error_code openForReading(PathView path);
+    [[nodiscard]] std::expected<void, std::error_code> openForReading(PathView path);
 
     /**
      * Creates or truncates a file and opens it for writing. Must be called on a closed handle.
      *
      * @param path                      Path to the file to open.
-     * @return                          Error, empty on success.
+     * @return                          Nothing on success, or the error.
      */
-    [[nodiscard]] std::error_code openForWriting(PathView path);
+    [[nodiscard]] std::expected<void, std::error_code> openForWriting(PathView path);
 
     /**
      * Closes this handle. Does nothing if it's already closed.
      *
-     * @return                          Error, empty on success. The handle is released either way.
+     * @return                          Nothing on success, or the error. The handle is released either way.
      */
-    [[nodiscard]] std::error_code close();
+    [[nodiscard]] std::expected<void, std::error_code> close();
 
     [[nodiscard]] bool isOpen() const { return _handle != INVALID_HANDLE; }
 
@@ -67,9 +67,10 @@ class FileHandle {
      *
      * @param data                      Data to write.
      * @param size                      Number of bytes to write.
-     * @return                          Error, empty on success. After an error, a part of the data can be in the file.
+     * @return                          Nothing on success, or the error. After an error, a part of the data can be in
+     *                                  the file.
      */
-    [[nodiscard]] std::error_code write(const void *data, size_t size);
+    [[nodiscard]] std::expected<void, std::error_code> write(const void *data, size_t size);
 
  private:
 #ifdef _WINDOWS

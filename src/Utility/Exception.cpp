@@ -11,10 +11,8 @@
 #include <string_view>
 #include <system_error>
 
-#ifdef _WINDOWS
-#   include "Utility/ScopeGuard.h"
-#   include "Utility/String/Encoding.h"
-#endif
+#include "Utility/ScopeGuard.h"
+#include "Utility/String/Encoding.h"
 
 static std::string errorMessage(std::error_code error) {
 #ifdef _WINDOWS

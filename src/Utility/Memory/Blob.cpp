@@ -1,6 +1,7 @@
 #include "Blob.h"
 
-#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <algorithm>
 #include <string>
 #include <memory>
@@ -51,7 +52,7 @@ Blob Blob::fromFile(PathView path) {
         mmap = std::make_shared<mio::mmap_source>(path.native());
     } catch (const std::system_error &e) {
         // mio doesn't fill in the path component for std::system_error, so we need to do this ourselves.
-        throw std::system_error(e.code(), displayString);
+        throw std::system_error(e.code(), displayString); // TODO(captainurist): on Windows what() is in the ANSI code page, throw through Exception::throwFromErrorCode.
     }
 
     Blob result;
@@ -98,19 +99,6 @@ Blob Blob::view(const void *data, size_t size) {
 
 Blob Blob::view(std::string_view data) {
     return view(data.data(), data.size());
-}
-
-Blob Blob::read(FILE *file, size_t size) {
-    if (size == 0)
-        return Blob();
-
-    std::unique_ptr<void, FreeDeleter> memory(malloc(size));
-
-    size_t read = fread(memory.get(), size, 1, file);
-    if (read != 1)
-        throw Exception("Failed to read {} bytes from file", size);
-
-    return fromMalloc(std::move(memory), size);
 }
 
 Blob Blob::read(InputStream *stream, size_t size) {

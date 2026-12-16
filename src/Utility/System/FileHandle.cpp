@@ -1,8 +1,3 @@
-// A 32-bit glibc build without these fails open with EOVERFLOW on files of 2 GiB or more, and fstat also on inode
-// numbers and timestamps that don't fit into 32 bits.
-#define _FILE_OFFSET_BITS 64
-#define _TIME_BITS 64
-
 #include "FileHandle.h"
 
 #ifdef _WINDOWS
@@ -70,7 +65,7 @@ FileHandle::~FileHandle() {
     std::ignore = close();
 }
 
-std::error_code FileHandle::openForReading(PathView path) {
+std::expected<void, std::error_code> FileHandle::openForReading(PathView path) {
     assert(!isOpen());
 
 #ifdef _WINDOWS
@@ -79,7 +74,7 @@ std::error_code FileHandle::openForReading(PathView path) {
     std::expected<NativeHandle, std::error_code> handle = openFile(path, O_RDONLY);
 #endif
     if (!handle)
-        return handle.error();
+        return std::unexpected(handle.error());
     _handle = *handle;
 
 #ifndef _WINDOWS
@@ -93,14 +88,14 @@ std::error_code FileHandle::openForReading(PathView path) {
     }
     if (error) {
         std::ignore = close();
-        return error;
+        return std::unexpected(error);
     }
 #endif
 
     return {};
 }
 
-std::error_code FileHandle::openForWriting(PathView path) {
+std::expected<void, std::error_code> FileHandle::openForWriting(PathView path) {
     assert(!isOpen());
 
 #ifdef _WINDOWS
@@ -109,22 +104,22 @@ std::error_code FileHandle::openForWriting(PathView path) {
     std::expected<NativeHandle, std::error_code> handle = openFile(path, O_WRONLY | O_CREAT | O_TRUNC);
 #endif
     if (!handle)
-        return handle.error();
+        return std::unexpected(handle.error());
     _handle = *handle;
     return {};
 }
 
-std::error_code FileHandle::close() {
+std::expected<void, std::error_code> FileHandle::close() {
     if (!isOpen())
         return {};
 
     NativeHandle handle = std::exchange(_handle, INVALID_HANDLE);
 #ifdef _WINDOWS
     if (!CloseHandle(handle))
-        return lastError();
+        return std::unexpected(lastError());
 #else
     if (::close(handle) != 0) // The descriptor is released even on EINTR, and a retry could close another thread's file.
-        return lastError();
+        return std::unexpected(lastError());
 #endif
     return {};
 }
@@ -182,7 +177,7 @@ std::expected<size_t, std::error_code> FileHandle::read(void *data, size_t size)
     return bytesRead;
 }
 
-std::error_code FileHandle::write(const void *data, size_t size) {
+std::expected<void, std::error_code> FileHandle::write(const void *data, size_t size) {
     assert(isOpen());
 
     const char *src = static_cast<const char *>(data);
@@ -192,16 +187,16 @@ std::error_code FileHandle::write(const void *data, size_t size) {
 #ifdef _WINDOWS
         DWORD chunkWritten = 0;
         if (!WriteFile(_handle, src + bytesWritten, static_cast<DWORD>(chunkSize), &chunkWritten, nullptr))
-            return lastError();
+            return std::unexpected(lastError());
 #else
         ssize_t chunkWritten = ::write(_handle, src + bytesWritten, chunkSize);
         if (chunkWritten < 0 && errno == EINTR)
             continue;
         if (chunkWritten < 0)
-            return lastError();
+            return std::unexpected(lastError());
 #endif
         if (chunkWritten == 0)
-            return std::make_error_code(std::errc::io_error); // A write that moves nothing would loop forever, and has no error of its own to report.
+            return std::unexpected(std::make_error_code(std::errc::io_error)); // A write that moves nothing would loop forever, and has no error of its own to report.
         bytesWritten += static_cast<size_t>(chunkWritten);
     }
     return {};

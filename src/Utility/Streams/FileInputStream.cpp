@@ -27,8 +27,9 @@ void FileInputStream::open(PathView path, size_t bufferSize) {
 
     std::string displayString = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
 
-    if (std::error_code error = _handle.openForReading(path))
-        Exception::throwFromErrorCode(error, displayString);
+    std::expected<void, std::error_code> opened = _handle.openForReading(path);
+    if (!opened)
+        Exception::throwFromErrorCode(opened.error(), displayString);
 
     std::expected<size_t, std::error_code> size = _handle.size();
     if (!size) {
@@ -82,8 +83,9 @@ void FileInputStream::_close(bool canThrow) {
         base_type::_close(canThrow);
     });
 
-    if (std::error_code error = _handle.close(); error && canThrow) // TODO(captainurist): !canThrow => log OR attach
-        Exception::throwFromErrorCode(error, displayPath());
+    std::expected<void, std::error_code> closed = _handle.close();
+    if (!closed && canThrow) // TODO(captainurist): !canThrow => log OR attach
+        Exception::throwFromErrorCode(closed.error(), displayPath());
 }
 
 size_t FileInputStream::readFile(void *data, size_t size) {
