@@ -8,6 +8,7 @@
 ---@diagnostic disable: name-style-check
 
 local Bindings = require "bindings.evt"
+local GameBindings = require "bindings.game"
 local Log = require "bindings.log"
 
 ---@class EvtFrame One running handler.
@@ -44,6 +45,13 @@ local waiting = {}
 local lastFrameId = 0
 ---@type EvtTimer? The timer whose callback runs, which `RemoveTimer()` removes.
 local runningTimer = nil
+
+---@param values table<any, any> Emptied in place, handlers keep references to it.
+local function clear(values)
+    for key in pairs(values) do
+        values[key] = nil
+    end
+end
 
 ---@param list any[]
 ---@return any[]
@@ -204,6 +212,18 @@ local evt = {}
 local mapExitTriggered = false
 local isMapLoading = false -- The loading screen is up while the map's scripts run.
 
+---@param handler EvtHandler
+---@param options EvtRunOptions
+---@param ... any Passed to the handler.
+---@return boolean isWaiting
+---@return any result
+local function runHandler(handler, options, ...)
+    options.scope = handler.scope
+    local exit, result, isWaiting = run(handler.callback, options, ...)
+    mapExitTriggered = mapExitTriggered or exit
+    return isWaiting, result
+end
+
 ---@param isGlobal boolean
 ---@return table events
 ---@return EvtHandlerLists lists
@@ -215,11 +235,7 @@ local function newEventHandlers(isGlobal)
     ---@return boolean isWaiting
     ---@return any result
     return newEvents(function (handler, eventId, targetPid, duringMapLoad)
-        local options = { eventId = eventId, isGlobal = isGlobal, targetPid = targetPid, duringMapLoad = duringMapLoad }
-        options.scope = handler.scope
-        local exit, result, isWaiting = run(handler.callback, options)
-        mapExitTriggered = mapExitTriggered or exit
-        return isWaiting, result
+        return runHandler(handler, { eventId = eventId, isGlobal = isGlobal, targetPid = targetPid, duringMapLoad = duringMapLoad })
     end)
 end
 
@@ -229,9 +245,7 @@ end
 ---@return boolean isWaiting
 ---@return any result
 local events, eventLists = newEvents(function (handler, _, ...)
-    local exit, result, isWaiting = run(handler.callback, { duringMapLoad = isMapLoading, scope = handler.scope }, ...)
-    mapExitTriggered = mapExitTriggered or exit
-    return isWaiting, result
+    return runHandler(handler, { duringMapLoad = isMapLoading }, ...)
 end)
 
 ---@type EvtHandlerLists, EvtHandlerLists, EvtHandlerLists
@@ -264,12 +278,8 @@ end
 local function resetMapHandlers()
     mapEvents, mapLists = newEventHandlers(false)
     evt.map, evt.Map = mapEvents, mapEvents
-    for key in pairs(hints) do
-        hints[key] = nil
-    end
-    for key in pairs(houses) do
-        houses[key] = nil
-    end
+    clear(hints)
+    clear(houses)
 end
 
 ---@param first any The arguments as a table, or the first of them.
@@ -463,13 +473,13 @@ local Game = setmetatable({
 local Party = {
     QBits = setmetatable({}, {
         ---@param _ table
-        ---@param bit integer
+        ---@param bit QBits
         ---@return boolean
-        __index = function (_, bit) return Bindings.questBit(bit) end,
+        __index = function (_, bit) return GameBindings.party.getQBit(bit) end,
         ---@param _ table
-        ---@param bit integer
+        ---@param bit QBits
         ---@param value any
-        __newindex = function (_, bit, value) Bindings.setQuestBit(bit, value and true or false) end,
+        __newindex = function (_, bit, value) GameBindings.party.setQBit(bit, value and true or false) end,
     }),
 }
 
@@ -512,7 +522,8 @@ const.Day = 24 * const.Hour
 const.Week = 7 * const.Day
 const.Month = 4 * const.Week
 const.Year = 12 * const.Month
-const.Novice, const.Expert, const.Master, const.GM = 1, 2, 3, 4
+const.Novice, const.Expert, const.Master, const.GM = GameBindings.SkillMastery.Novice, GameBindings.SkillMastery.Expert,
+    GameBindings.SkillMastery.Master, GameBindings.SkillMastery.Grandmaster
 strict(const, "const")
 
 ---@class EvtTimer
@@ -651,10 +662,11 @@ local function resetVariables(name)
     environment[name == "vars" and "Vars" or "MapVars"] = environment[name]
 end
 
----@param chunk function? A loaded script.
----@param message string? Why it didn't load.
+---@param code string Lua source.
+---@param chunkName string Name that errors in the code are reported under.
 ---@param scope string?
-local function runScript(chunk, message, scope)
+local function runScript(code, chunkName, scope)
+    local chunk, message = load(code, chunkName, "t", environment)
     if not chunk then
         Log.error(tostring(message))
         return
@@ -666,8 +678,7 @@ end
 ---@param scope string?
 local function runScripts(paths, scope)
     for _, path in ipairs(paths) do
-        local chunk, message = Bindings.loadScript(path, environment)
-        runScript(chunk, message, scope)
+        runScript(Bindings.readScript(path), "@" .. path, scope)
     end
 end
 
@@ -677,9 +688,7 @@ local Core = {}
 
 function Core.loadGlobalScripts()
     waiting, timers, firstFires, isMapRunning, isRunningMapHandlers, wasInGame = {}, {}, {}, false, false, false
-    for key in pairs(eventLists) do
-        eventLists[key] = nil
-    end
+    clear(eventLists)
     resetGlobalHandlers()
     resetMapHandlers()
     resetVariables("vars")
