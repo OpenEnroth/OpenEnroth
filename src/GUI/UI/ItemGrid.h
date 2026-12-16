@@ -31,8 +31,6 @@ int itemOffset(int dimension);
  */
 Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item *heldItem = nullptr);
 
-Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft);
-
 /**
  * Draws an item as the inventory shows it: with its enchantment animation while it's being enchanted, red when it's
  * broken, and green when it's unidentified and marked.

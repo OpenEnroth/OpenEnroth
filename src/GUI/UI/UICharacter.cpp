@@ -534,7 +534,6 @@ std::shared_ptr<GraphicsImage> ui_character_skills_background;
 std::shared_ptr<GraphicsImage> ui_character_awards_background;
 std::shared_ptr<GraphicsImage> ui_character_stats_background;
 std::shared_ptr<GraphicsImage> ui_character_inventory_background;
-std::shared_ptr<GraphicsImage> ui_character_inventory_background_strip;
 std::shared_ptr<GraphicsImage> ui_character_inventory_magnification_glass;
 std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
 std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background;
@@ -570,7 +569,6 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     ui_character_skills_background = assets->getIcon("fr_skill");
     ui_character_awards_background = assets->getIcon("fr_award");
     ui_character_stats_background = assets->getIcon("fr_stats");
-    ui_character_inventory_background_strip = assets->getIcon("fr_strip");
 
     _around.setMessage(UIMSG_InventoryLeftClick);
     viewArea().addChild(&_around, 0, 0);
@@ -624,7 +622,6 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     _doll.setMessage(UIMSG_ClickPaperdoll);
     _doll.setSize({164, 345});
     columnTop().addChild(&_doll, {8, 0});
-    _detail.setId("CharacterScreen_Detail");
     _detail.setMessage(UIMSG_ChangeDetaliz);
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();

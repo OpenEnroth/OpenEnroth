@@ -32,12 +32,6 @@ void GUIButton::Release() {
     delete this;
 }
 
-void GUIButton::DrawLabel(std::string_view text, GUIFont *font, Color color, Color shadowColor) {
-    return GUIWindow::DrawText(font,
-                             {rect.x + (rect.w - font->GetLineWidth(text)) / 2, rect.y + (rect.h - font->GetHeight()) / 2},
-                             color, text, pParent->frameRect, 0, shadowColor);
-}
-
 bool GUIButton::Contains(unsigned int x, unsigned int y) {
     return rect.contains(Pointi(x, y));
 }

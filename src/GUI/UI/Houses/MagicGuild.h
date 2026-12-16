@@ -19,11 +19,6 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
  protected:
     virtual void hideSceneContent() override;
 
-    /**
-     * @param point                     Point in units.
-     * @return                          Slot of the spellbook on the shelves at the point, or -1 when none is there.
-     */
-    [[nodiscard]] int shelfItemAt(Pointi point) const;
 
     /**
      * @offset 0x4BC8D5

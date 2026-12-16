@@ -221,6 +221,11 @@ void Inventory_ItemPopupAndAlchemy();
 Color GetSpellColor(SpellId spellId);
 uint64_t GetExperienceRequiredForLevel(int level);
 
+Pointi GameUI_PopupOffset() {
+    auto *host = dynamic_cast<PopupHost *>(Gui::active());
+    return host ? host->popupOffset() : Pointi(0, 0);
+}
+
 /**
  * @param size                          Size of a popup about what's under the mouse.
  * @return                              Where vanilla puts it, moved like the other popups: right of the mouse in the

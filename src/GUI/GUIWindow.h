@@ -66,29 +66,19 @@ class GUIWindow {
     GUIWindow& operator=(const GUIWindow& other) = delete;
 
     GUIButton *CreateButton(Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
-                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {},
-                            std::vector<std::shared_ptr<GraphicsImage>> textures = {});
+                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {});
 
     GUIButton *CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
-                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {},
-                            std::vector<std::shared_ptr<GraphicsImage>> textures = {});
+                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {});
 
     void CreateCharacterButtons();
 
     /**
-     * @return                          Widget tree of this window, or null for a window that only has the vanilla
-     *                                  layout.
+     * @return                          Widget tree of this window, or null for a window that only draws over whatever
+     *                                  screen is under it, in that screen's layout, like a popup.
      */
     virtual Gui *gui() {
         return nullptr;
-    }
-
-    /**
-     * @return                          Whether this window only draws over whatever screen is under it, in that
-     *                                  screen's layout, like a popup.
-     */
-    [[nodiscard]] virtual bool drawsOverScreenBelow() const {
-        return false;
     }
 
     /**
@@ -168,8 +158,7 @@ extern WindowType current_character_screen_window;
 extern std::list<GUIWindow*> lWindowList;
 
 /**
- * @return                              The topmost window that shows a screen, not counting the ones that only draw
- *                                      over the screen under them, or null when there is none.
+ * @return                              The topmost window that has a widget tree, or null when there is none.
  */
 [[nodiscard]] GUIWindow *topScreenWindow();
 

@@ -11,6 +11,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/ComposedPicture.h"
+#include "GUI/UI/UIPopup.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Panel.h"
@@ -29,6 +30,7 @@ enum class GameScreenPlace {
     GAME_SCREEN_VIEW_AREA, // Over the 3D view and the strips of the frame above and left of it.
     GAME_SCREEN_VIEW_BOTTOM, // At the bottom of the 3D view at the panel's size, centered, over the live world.
     GAME_SCREEN_COLUMN_WINDOW, // Over the top of the right column like the top part, but under the column's frame.
+    GAME_SCREEN_WORLD, // Over the 3D view, filling it.
 };
 using enum GameScreenPlace;
 
@@ -172,7 +174,7 @@ class FoodAndGoldCounters : public CanvasPanel {
  * stay centered on a band of slab with bays. The pieces of the vanilla frame are panels with their controls where the
  * art has them.
  */
-class GameScreenGui : public Gui {
+class GameScreenGui : public Gui, public PopupHost {
  public:
     explicit GameScreenGui(GUIWindow *primaryWindow);
     virtual ~GameScreenGui() override;
@@ -379,8 +381,9 @@ using enum CharacterInput;
 
 /**
  * Window over the game screen whose widgets are in the game screen's tree, on panels that it owns. It paints them when
- * it's updated, in its place among the windows. While it's the topmost such window, the game screen's own controls
- * don't take the mouse, like under vanilla's windows, which cover the whole screen.
+ * it's updated, in its place among the windows. While it's the topmost such window, neither the game screen's own
+ * controls nor the panels of the windows under it take the mouse, like under vanilla's windows, which cover the whole
+ * screen. A window can belong to the one under it, which then keeps taking the mouse.
  *
  * The window's `frameRect` is the vanilla 640x480 screen placed so that the view panel is where vanilla has the 3D
  * view, so text that vanilla code draws in the frame lands on the panel.
@@ -464,6 +467,12 @@ class GameScreenOverlay : public GUIWindow {
      */
     GridPanel &viewArea();
 
+    /**
+     * @return                          Panel over the 3D view, filling it, with a grid of one cell that fills it. It
+     *                                  goes on the screen with the first call, and only its children take the mouse.
+     */
+    GridPanel &world();
+
     void setShowsStatusText(bool shows) {
         _showsStatusText = shows;
     }
@@ -496,6 +505,7 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel _columnWindow;
     CanvasPanel _viewBottom;
     GridPanel _viewArea;
+    GridPanel _world;
     FoodAndGoldCounters _counters;
     std::vector<Panel *> _parts; // The panels on the screen, in the order they are painted.
 };
@@ -542,7 +552,3 @@ class GUIWindow_GameUi : public GUIWindow {
  */
 [[nodiscard]] Pointi GameUI_MinimapPoint(Pointi point);
 
-/**
- * @return                              `Gui::popupOffset()` of the active tree, or zero.
- */
-[[nodiscard]] Pointi GameUI_PopupOffset();

@@ -47,10 +47,6 @@ Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item* heldIt
     return Pointi(divIntDown(relativePos.x, 32), divIntDown(relativePos.y, 32));
 }
 
-Pointi mapFromInventoryGrid(Pointi gridPos, Pointi inventoryTopLeft) {
-    return gridPos * 32 + inventoryTopLeft;
-}
-
 void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified) {
     if (item->ItemEnchanted()) {
         std::shared_ptr<GraphicsImage> enchantment;

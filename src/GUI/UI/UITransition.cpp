@@ -11,7 +11,6 @@
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Localization.h"
 #include "Engine/Tables/MapTable.h"
@@ -119,12 +118,7 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
         view().addChild(&_movie, {0, 0});
         view().addChild(&_viewButton, {0, 0});
     } else {
-        GridPanel &area = viewArea();
-        area.grid().setRow(0, {.minSize = LEGACY_VIEWPORT.y, .maxSize = LEGACY_VIEWPORT.y}); // The frame's strips keep vanilla's width.
-        area.grid().setColumn(0, {.minSize = LEGACY_VIEWPORT.x, .maxSize = LEGACY_VIEWPORT.x});
-        area.grid().setRow(1, {.stretch = 1});
-        area.grid().setColumn(1, {.stretch = 1});
-        area.addChild(&_viewButton, 1, 1);
+        world().addChild(&_viewButton, 0, 0);
     }
 
     for (Button *button : {&_no, &_yes, &_icon.button(), &_viewButton})

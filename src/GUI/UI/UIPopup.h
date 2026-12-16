@@ -9,6 +9,25 @@
 
 struct Item;
 
+/**
+ * Widget tree of a screen that vanilla popups are drawn over.
+ */
+class PopupHost {
+ public:
+    virtual ~PopupHost() = default;
+
+    /**
+     * @return                          How far popups move from where vanilla draws them on its 640x480 screen.
+     */
+    [[nodiscard]] virtual Pointi popupOffset() const = 0;
+};
+
+/**
+ * @return                              `PopupHost::popupOffset()` of the active tree, or zero for a tree that isn't
+ *                                      one.
+ */
+[[nodiscard]] Pointi GameUI_PopupOffset();
+
 void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);
 
 /**

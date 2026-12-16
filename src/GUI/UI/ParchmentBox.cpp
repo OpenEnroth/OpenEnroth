@@ -39,8 +39,7 @@ void ParchmentBox::setText(std::string text, int width) {
 void ParchmentBox::paint() {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_MESSAGE_BOX, std::string(_text.text()));
-    render->DrawTwodVerts(); // Text is drawn after the quads, so the text under the box goes out before it.
-    render->EndTextNew();
+    render->flush2D(); // Text is drawn after the quads, so the text under the box goes out before it.
     CanvasPanel::paint();
 }
 

@@ -5,8 +5,6 @@
 #include <string>
 #include <utility>
 
-#include "Application/GameConfig.h"
-
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Data/AwardEnums.h"
@@ -20,6 +18,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UiPresentation.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
@@ -1285,13 +1284,8 @@ char PlayerTurn(int player_num) {
     return num_actions_left > 0;
 }
 
-/**
- * Sets the layout of a frame of the board: with the resizable interface it's at a whole scale in the middle of the
- * window, on black, and at the interface's scale otherwise.
- */
 static void setBoardTransform() {
-    Sizei window = render->GetPresentDimensions();
-    render->setUiTransform(engine->config->graphics.NewUi.value() ? integerUiTransform(window) : legacyUiTransform(window));
+    updateWholeScaleUiPresentation();
     render->ClearTarget();
 }
 

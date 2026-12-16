@@ -1,7 +1,5 @@
 #include "UiPresentation.h"
 
-#include <cassert>
-
 #include "Application/GameConfig.h"
 
 #include "Engine/Engine.h"
@@ -12,27 +10,33 @@
 
 #include "Io/Mouse.h"
 
+static UiTransform screenUiTransform(Sizei window) {
+    return engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
+}
+
 void updateUiPresentation() {
     GUIWindow *top = topScreenWindow();
     Gui *gui = top ? top->gui() : nullptr;
     Gui::setActive(gui);
 
-    if (!top) {
+    if (!gui) {
         updateFullScreenUiPresentation();
         return;
     }
-    assert(gui); // Every window that shows a screen has a widget tree.
 
-    Sizei window = render->GetPresentDimensions();
-    UiTransform transform = engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
+    UiTransform transform = screenUiTransform(render->GetPresentDimensions());
     render->setUiTransform(transform);
     gui->layout(transform.size);
     gui->updateHover(mouse->position());
 }
 
 void updateFullScreenUiPresentation() {
+    render->setUiTransform(screenUiTransform(render->GetPresentDimensions()));
+}
+
+void updateWholeScaleUiPresentation() {
     Sizei window = render->GetPresentDimensions();
-    render->setUiTransform(engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window));
+    render->setUiTransform(engine->config->graphics.NewUi.value() ? integerUiTransform(window) : legacyUiTransform(window));
 }
 
 void relayoutPresentedGui() {

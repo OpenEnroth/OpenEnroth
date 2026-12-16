@@ -444,6 +444,9 @@ void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenP
     case GAME_SCREEN_VIEW_AREA:
         root().addChild(&panel->layoutBox(), 0, 0, 2, 2);
         break;
+    case GAME_SCREEN_WORLD:
+        root().addChild(&panel->layoutBox(), 1, 1);
+        break;
     }
     addOverlay(panel);
     _parts.push_back({window, panel, place});
@@ -509,7 +512,7 @@ void GameScreenGui::prepareLayout(Sizei size) {
     for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_info, &_lower})
         widget->setEnabled(!overlay);
 
-    // Like under vanilla's windows, which cover the whole screen, the windows under the topmost one don't take the mouse.
+    // Like under vanilla's windows, which cover the whole screen, windows under the topmost one don't take the mouse.
     bool takesMouse = true;
     for (GUIWindow *window : lWindowList) {
         auto part = std::ranges::find(_parts, window, &Part::window);
@@ -780,6 +783,14 @@ GridPanel &GameScreenOverlay::viewArea() {
     return _viewArea;
 }
 
+GridPanel &GameScreenOverlay::world() {
+    _world.setMouseTransparent(true);
+    _world.grid().setRow(0, {.stretch = 1});
+    _world.grid().setColumn(0, {.stretch = 1});
+    addPart(&_world, GAME_SCREEN_WORLD);
+    return _world;
+}
+
 void GameScreenOverlay::addPart(Panel *panel, GameScreenPlace place) {
     if (!std::ranges::contains(_parts, panel)) {
         gameScreen()->addPart(this, panel, place);
@@ -818,7 +829,3 @@ Pointi GameUI_MinimapPoint(Pointi point) {
     return point;
 }
 
-Pointi GameUI_PopupOffset() {
-    Gui *gui = Gui::active();
-    return gui ? gui->popupOffset() : Pointi(0, 0);
-}

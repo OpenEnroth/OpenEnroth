@@ -33,7 +33,6 @@
 #include "Engine/Localization.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UISpellbook.h"
@@ -47,6 +46,39 @@
 #include "Media/MediaPlayer.h"
 
 #include "GameTestCommon.h"
+
+static void sellInShopAt1920x1080(EngineController &game, TestController &test, CommonTapeRecorder &tapes, bool video) {
+    // Sells a sword in a shop at 1920x1080 through the inventory the shop shows, and checks where the inventory is.
+    bool newUi = engine->config->graphics.NewUi.value();
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto goldTape = tapes.gold();
+    auto swordTape = tapes.hasItem(ITEM_CRUDE_LONGSWORD);
+    auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
+    engine->config->graphics.NewUi.setValue(true);
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    engine->config->debug.NoVideo.setValue(!video);
+    game.resizeWindow(1920, 1080);
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Sell.
+    game.tick();
+
+    Recti grid = game.guiButtonRect("House_Inventory");
+    EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
+    game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 25)); // The middle of the grid's first cell.
+    game.tick();
+
+    EXPECT_EQ(movieTape, video ? tape(false, true) : tape(false));
+    EXPECT_EQ(swordTape, tape(true, false));
+    EXPECT_GT(goldTape.delta(), 0);
+}
 
 static GUIButton *buttonById(std::string_view id) {
     for (GUIWindow *window : lWindowList)
@@ -773,41 +805,9 @@ GAME_TEST(Prs, Pr3087q) {
 }
 
 GAME_TEST(Prs, Pr3087r) {
-    // In the resizable interface a shop should open in the middle of the 3D view, with its movie and without, and its
-    // inventory should take clicks where it's shown.
-    bool newUi = engine->config->graphics.NewUi.value();
-    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
-    for (bool video : {true, false}) {
-        SCOPED_TRACE(fmt::format("video={}", video));
-        test.prepareForNextTest();
-        auto goldTape = tapes.gold();
-        auto swordTape = tapes.hasItem(ITEM_CRUDE_LONGSWORD);
-        auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
-        engine->config->graphics.NewUi.setValue(true);
-        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
-        game.startNewGame();
-        engine->config->debug.NoVideo.setValue(!video);
-        game.resizeWindow(1920, 1080);
-        pParty->pCharacters[0].inventory.clear();
-        pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
-        test.startTaping();
-        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-        game.tick();
-        game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
-        game.tick();
-        game.pressGuiButton("HouseDialogue_Option0"); // Sell.
-        game.tick();
-
-        Recti grid = game.guiButtonRect("House_Inventory");
-        EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
-        game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 25)); // The middle of the grid's first cell.
-        game.tick();
-
-        EXPECT_EQ(movieTape, video ? tape(false, true) : tape(false));
-        EXPECT_EQ(swordTape, tape(true, false));
-        EXPECT_GT(goldTape.delta(), 0);
-    }
+    // In the resizable interface a shop with its movie should open in the middle of the 3D view, and its inventory
+    // should take clicks where it's shown.
+    sellInShopAt1920x1080(game, test, tapes, true);
 }
 
 GAME_TEST(Prs, Pr3087s) {
@@ -958,6 +958,7 @@ GAME_TEST(Prs, Pr3087y) {
         SCOPED_TRACE(fmt::format("onView={}", onView));
         test.prepareForNextTest();
         auto mapTape = tapes.map();
+        auto screenTape = tapes.screen();
         engine->config->graphics.NewUi.setValue(true);
         game.startNewGame();
         game.resizeWindow(1920, 1080);
@@ -969,19 +970,24 @@ GAME_TEST(Prs, Pr3087y) {
 
         Recti view = game.guiButtonRect("Transition_View");
         EXPECT_EQ(view, Recti(8, 8, 780, 404)); // The 3D view, without the strips of the frame above and left of it.
-        game.pressAndReleaseButton(BUTTON_LEFT, onView ? view.topLeft() + Pointi(20, 20) : Pointi(3, 200)); // Or the left strip.
+        game.pressAndReleaseButton(BUTTON_LEFT, onView ? view.topLeft() + Pointi(20, 20) : Pointi(3, 200)); // Left of vanilla's centered view, or on the frame's left strip.
         if (onView) {
             game.skipLoadingScreen();
         } else {
             game.tick();
         }
 
-        EXPECT_EQ(mapTape, onView ? tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST) : tape(MAP_HARMONDALE));
+        if (onView) {
+            EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+        } else {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHANGE_LOCATION)); // The travel window stays up.
+        }
     }
 }
 
 GAME_TEST(Prs, Pr3087z) {
-    // While the character screen is open over a shop, the shop under it shouldn't take clicks, like on its exit.
+    // While the character screen is open over a shop, the shop under it shouldn't take clicks, like a click on its
+    // exit.
     auto screenTape = tapes.screen();
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
@@ -1001,7 +1007,7 @@ GAME_TEST(Prs, Pr3087z) {
 }
 
 GAME_TEST(Prs, Pr3087aa) {
-    // Party creation's Clear and OK buttons should click.
+    // Party creation's Clear and OK buttons should play the click sound.
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
@@ -1013,6 +1019,35 @@ GAME_TEST(Prs, Pr3087aa) {
     game.tick();
 
     EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 2);
+}
+
+GAME_TEST(Prs, Pr3087ab) {
+    // In the resizable interface a shop without a movie should open in the middle of the 3D view too, and its inventory
+    // should take clicks where it's shown.
+    sellInShopAt1920x1080(game, test, tapes, false);
+}
+
+GAME_TEST(Prs, Pr3087ac) {
+    // In the resizable interface a popup in party creation should open where vanilla's does, on the screen in the
+    // middle.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.goToMainMenu();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    test.startTaping();
+    auto boxesTape = tapes.popupBoxes();
+    game.hoverGuiButton("PartyCreation_OK");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(288, 70, 384, 77))); // Vanilla's (128, 40) on the screen at (160, 30).
 }
 
 GAME_TEST(Issues, Issue3130) {

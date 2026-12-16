@@ -34,6 +34,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/UI/ParchmentBox.h"
+#include "GUI/UI/UIPopup.h"
 
 #include "Io/Mouse.h"
 #include "Io/KeyboardInputHandler.h"
@@ -277,7 +278,16 @@ class ScrollingSky : public Widget {
  * skills to pick from, laid out where vanilla has them. The buttons are in the order vanilla makes them, so that the
  * keyboard's place in the stats is the same.
  */
-class PartyCreationGui : public Gui {
+static constexpr Recti AVAILABLE_SKILLS_BOX(6, 395, 311, 79); // Inside of the box of available skills in makeme.pcx.
+
+static Recti availableSkillCell(int k, int row) {
+    int column = k / 3;
+    int left = AVAILABLE_SKILLS_BOX.x + AVAILABLE_SKILLS_BOX.w * column / 3;
+    int right = AVAILABLE_SKILLS_BOX.x + AVAILABLE_SKILLS_BOX.w * (column + 1) / 3;
+    return Recti(left, 417 + row * (k % 3), right - left, row);
+}
+
+class PartyCreationGui : public Gui, public PopupHost {
  public:
     PartyCreationGui();
     virtual ~PartyCreationGui() override;
@@ -444,10 +454,12 @@ PartyCreationGui::PartyCreationGui() {
             label(column.skills[k], colorTable.White, 150, LABEL_ALIGN_CENTER, {8 + 158 * i, 311 + k * row});
     }
 
-    label(_availableSkillsHeader, colorTable.Tacha, 311, LABEL_ALIGN_CENTER, {6, 395}); // Centered on the inside of the box.
+    label(_availableSkillsHeader, colorTable.Tacha, AVAILABLE_SKILLS_BOX.w, LABEL_ALIGN_CENTER, {AVAILABLE_SKILLS_BOX.x, 395});
     _availableSkillsHeader.setText(std::string(localization->str(LSTR_AVAILABLE_SKILLS)));
-    for (int k = 0; k < 9; ++k)
-        label(_availableSkills[k], colorTable.White, 100, LABEL_ALIGN_CENTER, {7 + 100 * (k / 3), 417 + row * (k % 3)});
+    for (int k = 0; k < 9; ++k) {
+        Recti cell = availableSkillCell(k, row);
+        label(_availableSkills[k], colorTable.White, cell.w, LABEL_ALIGN_CENTER, cell.topLeft());
+    }
 
     std::string classHeader(localization->str(LSTR_CLASS));
     for (char &c : classHeader)
@@ -515,9 +527,10 @@ PartyCreationGui::PartyCreationGui() {
         _screen.addChild(&_classButtons[k], {classX[k / 3], 417 + row * (k % 3)});
     }
     for (int k = 0; k < 9; ++k) {
+        Recti cell = availableSkillCell(k, row);
         _availableSkillButtons[k].setMessage(UIMSG_PlayerCreationSelectActiveSkill, k);
-        _availableSkillButtons[k].setSize({100, row});
-        _screen.addChild(&_availableSkillButtons[k], {100 * (k / 3) + (k <= 3 ? 0 : -5) + 17, row * (k % 3) + 417}); // Vanilla's last five are 5 units left.
+        _availableSkillButtons[k].setSize(cell.size());
+        _screen.addChild(&_availableSkillButtons[k], cell.topLeft());
     }
     struct Spec {
         Button *button;

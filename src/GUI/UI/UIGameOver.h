@@ -3,8 +3,8 @@
 #include <memory>
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/ParchmentBox.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/Panel.h"
 
 /**
  * The winner's certificate, filling the interface's area like a painting, with a message box over the part of it that
@@ -27,7 +27,7 @@ class GUIWindow_GameOver : public GUIWindow {
 
  private:
     /**
-     * Tree of the certificate, whose only widget is the place of the message box.
+     * Tree of the certificate, whose only widget is the message box.
      */
     class GameOverGui : public Gui {
      public:
@@ -40,6 +40,6 @@ class GUIWindow_GameOver : public GUIWindow {
         GUIWindow_GameOver *_gameOver = nullptr;
     };
 
-    CanvasPanel _box;
+    ParchmentBox _box;
     std::unique_ptr<GameOverGui> _gui;
 };

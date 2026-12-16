@@ -450,7 +450,7 @@ void GUIWindow_Shop::houseScreenClick() {
 
         case DIALOGUE_SHOP_BUY_STANDARD:
         case DIALOGUE_SHOP_BUY_SPECIAL: {
-            int slot = shelfItemAt(mouse->position());
+            int slot = _shelves.itemAt(mouse->position());
             if (slot < 0)
                 return;
             Item *boughtItem = shopItem(slot, _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL);
@@ -527,7 +527,7 @@ void GUIWindow_Shop::playHouseGoodbyeSpeech() {
 
 void GUIWindow_Shop::showItemPopup() {
     if (_currentDialogue == DIALOGUE_SHOP_BUY_STANDARD || _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL) {
-        int slot = shelfItemAt(mouse->position());
+        int slot = _shelves.itemAt(mouse->position());
         if (slot >= 0)
             GameUI_DrawItemInfo(shopItem(slot, _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL));
         return;
@@ -565,10 +565,6 @@ void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) { 
     loc.reputation += reputationDelta;
     if (loc.reputation > 10000)
         loc.reputation = 10000;
-}
-
-int GUIWindow_Shop::shelfItemAt(Pointi point) const {
-    return _shelves.itemAt(point);
 }
 
 Pointi GUIWindow_Shop::inventoryMousePoint() const {
@@ -823,7 +819,7 @@ void GUIWindow_Shop::shopWaresDialogue(bool isSpecial) {
         return;
     }
 
-    int slot = shelfItemAt(mouse->position());
+    int slot = _shelves.itemAt(mouse->position());
     if (slot < 0)
         return;
 

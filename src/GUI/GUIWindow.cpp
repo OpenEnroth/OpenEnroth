@@ -361,8 +361,7 @@ int GUIWindow::DrawTextInRect(GUIFont *pFont, Pointi position,
 GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
                                    ButtonType uButtonType, int uData, UIMessageType msg,
                                    unsigned int msg_param, InputAction action,
-                                   std::string_view label,
-                                   std::vector<std::shared_ptr<GraphicsImage>> textures) {
+                                   std::string_view label) {
     GUIButton *pButton = new GUIButton();
 
     pButton->pParent = this;
@@ -377,7 +376,6 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
     pButton->msg_param = msg_param;
     pButton->action = action;
     pButton->label = label;
-    pButton->vTextures = std::move(textures);
 
     vButtons.push_back(pButton);
 
@@ -385,9 +383,8 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
 }
 
 GUIButton *GUIWindow::CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
-                        UIMessageType msg, unsigned int msg_param, InputAction action, std::string_view label,
-                        std::vector<std::shared_ptr<GraphicsImage>> textures) {
-    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label, std::move(textures));
+                        UIMessageType msg, unsigned int msg_param, InputAction action, std::string_view label) {
+    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label);
     result->id = std::move(id);
     return result;
 }
@@ -457,8 +454,7 @@ void GUI_UpdateWindows() {
     tmpWindowList.reverse();  // new windows are push front - but front should be drawn last?? testing
     for (GUIWindow *pWindow : tmpWindowList) {
         pWindow->Update();
-        render->DrawTwodVerts(); // Text is drawn after the quads, so the window's text goes out before the next window.
-        render->EndTextNew();
+        render->flush2D(); // Text is drawn after the quads, so the window's text goes out before the next window.
     }
 
     if (isHoldingMouseRightButton()) {
@@ -989,6 +985,6 @@ void UI_Create() {
 }
 
 GUIWindow *topScreenWindow() {
-    auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return !window->drawsOverScreenBelow(); });
+    auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return window->gui() != nullptr; });
     return top == lWindowList.end() ? nullptr : *top;
 }

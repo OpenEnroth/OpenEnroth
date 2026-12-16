@@ -744,16 +744,14 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
         return false;
 
     // Do nothing if no current conversation exist
-    if (!pDialogueWindow)
+    if (!_dialogue)
         return true;
 
     if (pParty->activeCharacter().CanAct()) {
-        if (_dialogue)
-            _dialogue->pNumPresenceButton = _dialogue->options().size();
+        _dialogue->pNumPresenceButton = _dialogue->options().size();
         return true;
     } else {
-        if (_dialogue)
-            _dialogue->pNumPresenceButton = 0;
+        _dialogue->pNumPresenceButton = 0;
         std::string str = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_DO_ANYTHING));
         showColumnMessage(str, ui_house_player_cant_interact_color);
         return false;
@@ -898,7 +896,7 @@ void GUIWindow_House::houseDialogManager() {
 }
 
 void GUIWindow_House::initializeProprietorDialogue() {
-    if (!pDialogueWindow)
+    if (!_dialogue)
         return;
 
     std::vector<DialogueId> optionList = listDialogueOptions();
@@ -907,7 +905,7 @@ void GUIWindow_House::initializeProprietorDialogue() {
 }
 
 void GUIWindow_House::initializeNPCDialogue(int npc) {
-    if (!pDialogueWindow)
+    if (!_dialogue)
         return;
 
     initializeNPCDialogueButtons(prepareScriptedNPCDialogueTopics(houseNpcs[npc].npc));

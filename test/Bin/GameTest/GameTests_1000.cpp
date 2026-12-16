@@ -545,15 +545,12 @@ GAME_TEST(Issues, Issue1274b) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    std::vector<bool> tooltips; // Whether the tooltip is up, once for each change.
-    for (const auto &frame : textTape) {
-        bool shown = frame.contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); });
-        if (tooltips.empty() || tooltips.back() != shown)
-            tooltips.push_back(shown);
-    }
+    auto tooltipTape = textTape.map([](const auto &frame) {
+        return frame.contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); });
+    });
     EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
     EXPECT_EQ(activeTape, tape(0, 1));
-    EXPECT_EQ(tooltips, std::vector<bool>({false, true, false}));
+    EXPECT_EQ(tooltipTape.unique(), tape(false, true, false));
 }
 
 GAME_TEST(Issues, Issue1275) {

@@ -42,11 +42,6 @@ float uiScaleForWindow(Sizei window, Sizei minSize) {
     return result;
 }
 
-/**
- * @param window                        Window size in pixels.
- * @param scale                         Window pixels per unit.
- * @return                              Transform for the 640x480 vanilla screen at the scale, centered in the window.
- */
 static UiTransform centeredUiTransform(Sizei window, float scale) {
     UiTransform result;
     result.scale = scale;

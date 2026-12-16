@@ -17,7 +17,6 @@ class GUIButton {
         pParent = nullptr;
     }
 
-    void DrawLabel(std::string_view text, GUIFont *font, Color color, Color shadowColor = colorTable.Black);
     bool Contains(unsigned int x, unsigned int y);
     bool Contains(Pointi position);
 
@@ -40,7 +39,6 @@ class GUIButton {
     int field_28 = 0;
     bool field_2C_is_pushed = false;
     GUIWindow *pParent = nullptr;
-    std::vector<std::shared_ptr<GraphicsImage>> vTextures;
     InputAction action = INPUT_ACTION_INVALID;
     std::string label = ""; // Shown in the status bar on hover. Dialogue options draw it as the option text.
     std::string field_75 = "";

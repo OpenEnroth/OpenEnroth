@@ -28,12 +28,6 @@ class GUIWindow_Shop : public GUIWindow_House {
 
  protected:
     /**
-     * @param point                     Point in units.
-     * @return                          Slot of the item on the shelves at the point, or -1 when none is there.
-     */
-    [[nodiscard]] int shelfItemAt(Pointi point) const;
-
-    /**
      * @return                          Mouse position relative to the first cell of the active character's inventory
      *                                  that the shop shows, in units.
      */

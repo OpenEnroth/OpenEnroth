@@ -160,7 +160,7 @@ void GUIWindow_MagicGuild::houseScreenClick() {
         return;
     }
 
-    int slot = shelfItemAt(mouse->position());
+    int slot = _shelves.itemAt(mouse->position());
     if (slot < 0)
         return;
 
@@ -192,7 +192,7 @@ void GUIWindow_MagicGuild::houseScreenClick() {
 void GUIWindow_MagicGuild::showItemPopup() {
     if (_currentDialogue != DIALOGUE_GUILD_BUY_BOOKS)
         return;
-    int slot = shelfItemAt(mouse->position());
+    int slot = _shelves.itemAt(mouse->position());
     if (slot >= 0)
         showSpellbookInfo(pParty->spellBooksInGuilds[houseId()][slot].itemId);
 }
@@ -200,10 +200,6 @@ void GUIWindow_MagicGuild::showItemPopup() {
 void GUIWindow_MagicGuild::hideSceneContent() {
     _shelves.setVisible(false);
     _shelves.clear();
-}
-
-int GUIWindow_MagicGuild::shelfItemAt(Pointi point) const {
-    return _shelves.itemAt(point);
 }
 
 void GUIWindow_MagicGuild::generateSpellBooksForGuild() {
@@ -293,7 +289,7 @@ void GUIWindow_MagicGuild::buyBooksDialogue() {
         return;
     }
 
-    int slot = shelfItemAt(mouse->position());
+    int slot = _shelves.itemAt(mouse->position());
     if (slot < 0)
         return;
 

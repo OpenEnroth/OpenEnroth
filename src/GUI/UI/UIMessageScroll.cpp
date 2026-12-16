@@ -10,7 +10,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/UIPopup.h"
 
 void CreateMsgScrollWindow(ItemId mscroll_id) {
     if (!pGUIWindow_ScrollWindow && isMessageScroll(mscroll_id))
