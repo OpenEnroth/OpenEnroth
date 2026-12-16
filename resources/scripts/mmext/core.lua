@@ -118,7 +118,7 @@ local function currentFrame()
     return current
 end
 
----@return string? scope What a handler, a hint or a timer registered now belongs to.
+---@return string? scope What a handler or a timer registered now belongs to.
 local function registrationScope()
     return current and current.scope
 end
@@ -135,9 +135,10 @@ end
 --- them all and `t[key].clear()` removes them.
 ---@param runHandler fun(handler: EvtHandler, key: any, ...): boolean, any How to run a handler. Returns whether it
 ---                                                                          waits for a dialogue, and its result.
+---@param stopsAtDialogue boolean Whether a handler that waits for a dialogue skips the handlers after it.
 ---@return table events
 ---@return EvtHandlerLists lists
-local function newEvents(runHandler)
+local function newEvents(runHandler, stopsAtDialogue)
     ---@type EvtHandlerLists
     local lists = {}
 
@@ -152,8 +153,8 @@ local function newEvents(runHandler)
             if value ~= nil then
                 result = value
             end
-            if isWaiting then
-                break -- Like an evt event, the rest of the handlers stop at the dialogue.
+            if isWaiting and stopsAtDialogue then
+                break -- The handlers after it don't run, not even once the dialogue closes.
             end
         end
         return result
@@ -210,7 +211,7 @@ end
 local evt = {}
 
 local mapExitTriggered = false
-local isMapLoading = false -- The loading screen is up while the map's scripts run.
+local isMapLoading = false -- The loading screen is still up while the map's load handlers run.
 
 ---@param handler EvtHandler
 ---@param options EvtRunOptions
@@ -235,8 +236,9 @@ local function newEventHandlers(isGlobal)
     ---@return boolean isWaiting
     ---@return any result
     return newEvents(function (handler, eventId, targetPid, duringMapLoad)
-        return runHandler(handler, { eventId = eventId, isGlobal = isGlobal, targetPid = targetPid, duringMapLoad = duringMapLoad })
-    end)
+        local options = { eventId = eventId, isGlobal = isGlobal, targetPid = targetPid, duringMapLoad = duringMapLoad }
+        return runHandler(handler, options, eventId, 0) -- MMExtension passes the event id and the step it starts at.
+    end, true)
 end
 
 ---@param handler EvtHandler
@@ -246,7 +248,7 @@ end
 ---@return any result
 local events, eventLists = newEvents(function (handler, _, ...)
     return runHandler(handler, { duringMapLoad = isMapLoading }, ...)
-end)
+end, false)
 
 ---@type EvtHandlerLists, EvtHandlerLists, EvtHandlerLists
 local mapLists, globalLists, topicLists = {}, {}, {}
@@ -271,7 +273,7 @@ local function resetGlobalHandlers()
         options.scope = handler.scope
         local _, result, isWaiting = run(handler.callback, options, topic)
         return isWaiting, result
-    end)
+    end, true)
     evt.global, evt.CanShowTopic = globalEvents, topicEvents
 end
 
@@ -312,7 +314,11 @@ evt.Players = { [0] = 0, 1, 2, 3, Current = 4, current = 4, All = 5, all = 5, Ra
 for _, name in ipairs(Bindings.commands()) do
     evt[name] = function (...) return execute(name, nil, ...) end
 end
-evt.Sub = evt.Subtract
+---@type table<string, string> MMExtension's other names of the commands.
+local commandAliases = { Sub = "Subtract" }
+for alias, name in pairs(commandAliases) do
+    evt[alias] = evt[name]
+end
 
 --- `evt.All.Add("Exp", 1000)` and `evt[0].Add("Gold", 1000)` apply one command to the given player.
 ---@type table<integer|string, table>
@@ -326,7 +332,7 @@ for player in pairs(evt.Players) do
             if type(evt[name]) ~= "function" then
                 return nil
             end
-            return function (...) return execute(name, player, ...) end
+            return function (...) return execute(commandAliases[name] or name, player, ...) end
         end,
     })
 end
@@ -391,7 +397,7 @@ setmetatable(evt, {
         if key == "Player" then
             currentFrame().player = value
         elseif key == "CurrentPlayer" then
-            error("evt.CurrentPlayer can't be set, it's the player that was active when the handler started", 2)
+            error("evt.CurrentPlayer can't be set", 2)
         else
             rawset(self, key, value)
         end
@@ -581,7 +587,7 @@ local function newTimer(callback, period, startTime, isRefill)
     lastTimerHandle = lastTimerHandle + 1
     timers[lastTimerHandle] = timer
 
-    if firesAtOnce and isMapRunning then
+    if firesAtOnce and isMapRunning and not isRunningMapHandlers then
         mapExitTriggered = fire(timer) or mapExitTriggered
     elseif firesAtOnce then
         table.insert(firstFires, timer)
@@ -656,10 +662,14 @@ local environment = setmetatable({
     table = setmetatable({ copy = copy }, { __index = table }),
 }, { __index = _G })
 
+---@type table<string, table> The `mapvars` of each map, kept until a game is loaded or started.
+local mapVariables = {}
+
 ---@param name string "vars" or "mapvars".
-local function resetVariables(name)
-    environment[name] = {}
-    environment[name == "vars" and "Vars" or "MapVars"] = environment[name]
+---@param values table
+local function setVariables(name, values)
+    environment[name] = values
+    environment[name == "vars" and "Vars" or "MapVars"] = values
 end
 
 ---@param code string Lua source.
@@ -691,7 +701,8 @@ function Core.loadGlobalScripts()
     clear(eventLists)
     resetGlobalHandlers()
     resetMapHandlers()
-    resetVariables("vars")
+    mapVariables = {}
+    setVariables("vars", {})
     runScripts(Bindings.globalScripts(), nil)
 end
 
@@ -712,7 +723,8 @@ function Core.loadMapScripts(mapName)
     removeMapHandlers(globalLists)
     removeMapHandlers(topicLists)
     resetMapHandlers()
-    resetVariables("mapvars")
+    mapVariables[mapName] = mapVariables[mapName] or {}
+    setVariables("mapvars", mapVariables[mapName])
     runScripts(Bindings.mapScripts(mapName), "map")
 end
 
@@ -793,7 +805,7 @@ end
 
 resetGlobalHandlers()
 resetMapHandlers()
-resetVariables("vars")
-resetVariables("mapvars")
+setVariables("vars", {})
+setVariables("mapvars", {})
 
 return Core
