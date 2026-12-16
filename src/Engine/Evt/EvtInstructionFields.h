@@ -31,6 +31,38 @@ constexpr bool isEvtFieldValue(T value) {
 }
 
 /**
+ * Checks a number or an enum value for an evt field.
+ *
+ * @tparam Wire                         What an evt record stores for the field.
+ * @tparam Member                       Type of the field's member, a number or an enum.
+ * @param value                         Value to check.
+ * @param name                          MMExtension's name of the field.
+ * @return                              The value as the member's type.
+ * @throws Exception                    If an evt record can't store the value, or the member can't hold it.
+ */
+template<class Wire, class Member, class Value>
+Member checkedEvtField(const Value &value, const char *name) {
+    auto raw = [&] {
+        if constexpr (std::is_enum_v<Value>) {
+            return std::to_underlying(value);
+        } else {
+            return value;
+        }
+    }();
+
+    bool fits = false;
+    if constexpr (std::is_enum_v<Member>) {
+        fits = std::in_range<Wire>(raw) && std::in_range<std::underlying_type_t<Member>>(raw) && isEvtFieldValue(static_cast<Member>(raw));
+    } else {
+        // A record stores a signed member, such as a coordinate, in an unsigned field of the same width.
+        fits = std::in_range<Wire>(raw) || (sizeof(Wire) == sizeof(Member) && std::in_range<Member>(raw));
+    }
+    if (!fits)
+        throw Exception("Value '{}' is out of range for evt field '{}'", raw, name);
+    return static_cast<Member>(raw);
+}
+
+/**
  * Checks a value for an evt field and puts it into the field's member.
  *
  * @tparam Wire                         What an evt record stores for the field.
@@ -44,25 +76,7 @@ void assignEvtField(Member *member, const Value &value, const char *name) {
     if constexpr (std::is_same_v<Member, std::string> || std::is_same_v<Member, bool>) {
         *member = static_cast<Member>(value);
     } else {
-        auto raw = [&] {
-            if constexpr (std::is_enum_v<Value>) {
-                return std::to_underlying(value);
-            } else {
-                return value;
-            }
-        }();
-
-        bool fits = false;
-        if constexpr (std::is_enum_v<Member>) {
-            fits = std::in_range<Wire>(raw) && std::in_range<std::underlying_type_t<Member>>(raw) && isEvtFieldValue(static_cast<Member>(raw));
-        } else {
-            // A record stores a signed member, such as a coordinate, in an unsigned field of the same width.
-            fits = std::in_range<Wire>(raw) || (sizeof(Wire) == sizeof(Member) && std::in_range<Member>(raw));
-        }
-        if (!fits)
-            throw Exception("Value '{}' is out of range for evt field '{}'", raw, name);
-
-        *member = static_cast<Member>(raw);
+        *member = checkedEvtField<Wire, Member>(value, name);
     }
 }
 
