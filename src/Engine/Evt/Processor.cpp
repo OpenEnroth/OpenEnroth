@@ -279,7 +279,6 @@ void onMapLoad() {
     if (scripts) {
         std::string mapName = pMapTable->pInfos[engine->_currentLoadedMapId].fileName;
         scripts->loadMapScripts(mapName.substr(0, mapName.rfind('.'))); // Before the triggers, scripts can remove events.
-        updateFaceHints(); // The level loader set the flags from the evt file alone.
     }
 
     // Register all triggers when map done loading
@@ -290,8 +289,10 @@ void onMapLoad() {
     for (EventTrigger trigger : std::vector(onMapLoadTriggers)) // A script can remove triggers while they run.
         runEvent(EvtContext(EVT_SOURCE_MAP, trigger.eventId, Pid(), /* duringMapLoad = */ true), trigger.eventStep + 1);
 
-    if (scripts)
+    if (scripts) {
         leaveMapOn(scripts->onMapLoad());
+        updateFaceHints(); // The level loader set the flags from the evt file alone, and load handlers can add events.
+    }
 }
 
 void onMapLeave() {

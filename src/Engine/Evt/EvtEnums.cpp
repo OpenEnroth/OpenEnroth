@@ -395,5 +395,8 @@ MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(EvtTargetCharacter, CASE_SENSITIVE, {
     {CHOOSE_PLAYER4, "3"},
     {CHOOSE_ACTIVE,  "Current"},
     {CHOOSE_PARTY,   "All"},
-    {CHOOSE_RANDOM,  "Random"}
+    {CHOOSE_RANDOM,  "Random"},
+    {CHOOSE_ACTIVE,  "current"}, // MMExtension takes the lowercase names too.
+    {CHOOSE_PARTY,   "all"},
+    {CHOOSE_RANDOM,  "random"}
 })

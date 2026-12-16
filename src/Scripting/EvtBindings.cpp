@@ -18,12 +18,16 @@
 #include "Engine/Evt/EvtScripts.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/mm7_data.h"
-#include "Engine/Objects/Decoration.h"
+#include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Chest.h"
+#include "Engine/Objects/Monsters.h"
 #include "Engine/Party.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Tables/HouseTable.h"
+#include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/NPCTable.h"
+#include "Engine/Tables/PortraitFrameTable.h"
 
 #include "Library/Serialization/Serialization.h"
 
@@ -210,8 +214,27 @@ static void checkIndices(std::string_view command, const EvtInstruction &ir, Evt
                 check(ir.data.house_id, HOUSE_FIRST, HOUSE_LAST, "house");
             break;
         case EVENT_MoveToMap:
-            check(ir.data.move_map_descr.house_id, HOUSE_INVALID, HOUSE_LAST, "house");
             check(ir.data.move_map_descr.exit_pic_id, 0, static_cast<int>(pHouse_ExitPictures.size()) - 1, "icon");
+            if (!ir.str.empty() && !ir.str.starts_with('0') &&
+                std::ranges::find(pMapTable->pInfos, ascii::toLower(ir.str), &MapData::fileName) == pMapTable->pInfos.end())
+                throw Exception("evt.{}: there is no map '{}'", command, ir.str);
+            break;
+        case EVENT_OpenChest:
+            check(ir.data.chest_id, 0, static_cast<int>(vChests.size()) - 1, "chest");
+            break;
+        case EVENT_ShowFace:
+            if (pPortraitFrameTable->animationDuration(ir.data.portrait_id) == 0_ticks)
+                throw Exception("evt.{}: portrait {} has no animation", command, std::to_underlying(ir.data.portrait_id));
+            break;
+        case EVENT_SummonMonsters:
+            check(ir.data.monster_descr.uniqueNameIndex, 0, static_cast<int>(pMonsterStats->uniqueNames.size()) - 1, "unique name");
+            break;
+        case EVENT_CastSpell:
+            check(ir.data.spell_descr.spell_mastery, MASTERY_NOVICE, MASTERY_GRANDMASTER, "mastery");
+            break;
+        case EVENT_IsActorKilled:
+            if (ir.data.actor_descr.policy == KILL_CHECK_ACTORID)
+                check(ir.data.actor_descr.param, 0, static_cast<int>(pActors.size()) - 1, "actor");
             break;
         case EVENT_SpeakNPC:
             check(ir.data.npc_descr.npc_id, 0, lastNpc, "NPC");
@@ -222,12 +245,14 @@ static void checkIndices(std::string_view command, const EvtInstruction &ir, Evt
             break;
         case EVENT_SetNPCTopic:
             check(ir.data.npc_topic_descr.npc_id, 0, lastNpc, "NPC");
+            check(ir.data.npc_topic_descr.event_id, 0, static_cast<int>(pNPCTopics.size()) - 1, "topic");
             break;
         case EVENT_MoveNPC:
             check(ir.data.npc_move_descr.npc_id, 0, lastNpc, "NPC");
             break;
         case EVENT_SetNPCGroupNews:
             check(ir.data.npc_groups_descr.groups_id, 0, static_cast<int>(pNPCStats->pGroups.size()) - 1, "NPC group");
+            check(ir.data.npc_groups_descr.group, 0, static_cast<int>(pNPCStats->pCatchPhrases.size()) - 1, "news");
             break;
         case EVENT_GiveItem:
             check(ir.data.give_item_descr.treasure_level, ITEM_TREASURE_LEVEL_FIRST_RANDOM, ITEM_TREASURE_LEVEL_LAST_RANDOM, "treasure level");
@@ -246,7 +271,6 @@ static void checkIndices(std::string_view command, const EvtInstruction &ir, Evt
         case EVENT_ShowMessage:
             if (context.source == EVT_SOURCE_GLOBAL) // Then the text is an NPC topic, counted from 1.
                 check(ir.data.text_id, 1, static_cast<int>(pNPCTopics.size()), "topic text");
-            break;
             break;
         case EVENT_CheckSkill:
             if (who == CHOOSE_PARTY)
