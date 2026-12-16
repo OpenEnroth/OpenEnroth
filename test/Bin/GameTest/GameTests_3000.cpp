@@ -951,25 +951,33 @@ GAME_TEST(Prs, Pr3087x) {
 
 GAME_TEST(Prs, Pr3087y) {
     // In the resizable interface a transition without a movie should take a click anywhere on the 3D view as a yes,
-    // like vanilla's over its smaller 3D view.
+    // like vanilla's over its smaller 3D view, but not a click on the strips of the frame beside it.
     bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
-    game.startNewGame();
-    game.resizeWindow(1920, 1080);
-    game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
-    test.startTaping();
-    auto mapTape = tapes.map();
-    game.pressKey(PlatformKey::KEY_UP);
-    game.tick(10); // The party walks off the edge and the travel window opens.
-    game.releaseKey(PlatformKey::KEY_UP);
+    for (bool onView : {true, false}) {
+        SCOPED_TRACE(fmt::format("onView={}", onView));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        engine->config->graphics.NewUi.setValue(true);
+        game.startNewGame();
+        game.resizeWindow(1920, 1080);
+        game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+        test.startTaping();
+        game.pressKey(PlatformKey::KEY_UP);
+        game.tick(10); // The party walks off the edge and the travel window opens.
+        game.releaseKey(PlatformKey::KEY_UP);
 
-    Recti view = game.guiButtonRect("Transition_View");
-    EXPECT_EQ(view, Recti(0, 0, 788, 412)); // The 3D view and the strips of the frame above and left of it.
-    game.pressAndReleaseButton(BUTTON_LEFT, view.topLeft() + Pointi(20, 20)); // Left of where vanilla's view would be centered.
-    game.skipLoadingScreen();
+        Recti view = game.guiButtonRect("Transition_View");
+        EXPECT_EQ(view, Recti(8, 8, 780, 404)); // The 3D view, without the strips of the frame above and left of it.
+        game.pressAndReleaseButton(BUTTON_LEFT, onView ? view.topLeft() + Pointi(20, 20) : Pointi(3, 200)); // Or the left strip.
+        if (onView) {
+            game.skipLoadingScreen();
+        } else {
+            game.tick();
+        }
 
-    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+        EXPECT_EQ(mapTape, onView ? tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST) : tape(MAP_HARMONDALE));
+    }
 }
 
 GAME_TEST(Prs, Pr3087z) {
@@ -990,6 +998,21 @@ GAME_TEST(Prs, Pr3087z) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_SHOP_INVENTORY));
+}
+
+GAME_TEST(Prs, Pr3087aa) {
+    // Party creation's Clear and OK buttons should click.
+    auto soundsTape = tapes.sounds();
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    test.startTaping();
+    game.pressGuiButton("PartyCreation_Clear");
+    game.tick(2); // A frame without the click in between, since the tape merges equal frames.
+    game.pressGuiButton("PartyCreation_OK"); // The bonus points are back, so the party isn't accepted.
+    game.tick();
+
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 2);
 }
 
 GAME_TEST(Issues, Issue3130) {

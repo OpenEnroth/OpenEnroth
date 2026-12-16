@@ -22,7 +22,7 @@ class GUIWindow_MessageScroll : public GUIWindow {
     virtual void Update() override;
 
     [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
-        return true; // It shows while the right button is held, like the other popups.
+        return true; // It shows while the mouse button that opened it is held, like the other popups.
     }
 
     ItemId scroll_type = ITEM_NULL;

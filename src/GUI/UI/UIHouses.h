@@ -114,7 +114,7 @@ struct HouseNpcDesc {
 /**
  * Topics of a conversation in a house, over the house's window. It keeps the keyboard's place in the topics. The
  * house's window gives the topics their texts in its `Update()`, which comes first because the house is under its
- * conversation. The house's exit ends the conversation.
+ * conversation. The house's exit steps the conversation back, and ends it from its main topics.
  */
 class GUIWindow_HouseDialogue : public GameScreenOverlay {
  public:

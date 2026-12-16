@@ -449,8 +449,6 @@ void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenP
     _parts.push_back({window, panel, place});
 }
 
-
-
 void GameScreenGui::paintColumnFrame() {
     _rightColumn.paint();
 }

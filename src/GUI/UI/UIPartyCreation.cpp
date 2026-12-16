@@ -171,6 +171,7 @@ void CreateParty_EventLoop() {
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             break;
         case UIMSG_PlayerCreationClickOK:
+            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
             if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
                 errorMessageExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4); // show message for 4 seconds
             } else {
@@ -178,6 +179,7 @@ void CreateParty_EventLoop() {
             }
             break;
         case UIMSG_PlayerCreationClickReset:
+            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
             pParty->Reset();
             break;
         case UIMSG_PlayerCreationRemoveUpSkill:
@@ -513,10 +515,9 @@ PartyCreationGui::PartyCreationGui() {
         _screen.addChild(&_classButtons[k], {classX[k / 3], 417 + row * (k % 3)});
     }
     for (int k = 0; k < 9; ++k) {
-        // Vanilla's buttons of the last five are five units left of the first four's.
         _availableSkillButtons[k].setMessage(UIMSG_PlayerCreationSelectActiveSkill, k);
         _availableSkillButtons[k].setSize({100, row});
-        _screen.addChild(&_availableSkillButtons[k], {100 * (k / 3) + (k <= 3 ? 0 : -5) + 17, row * (k % 3) + 417});
+        _screen.addChild(&_availableSkillButtons[k], {100 * (k / 3) + (k <= 3 ? 0 : -5) + 17, row * (k % 3) + 417}); // Vanilla's last five are 5 units left.
     }
     struct Spec {
         Button *button;
@@ -544,6 +545,7 @@ PartyCreationGui::PartyCreationGui() {
 }
 
 PartyCreationGui::~PartyCreationGui() {
+    _background.setImage(nullptr); // The assets manager keeps an image someone else holds.
     assets->evict(std::move(_backgroundImage));
 }
 

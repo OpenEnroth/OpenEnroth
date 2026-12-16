@@ -71,6 +71,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     virtual void generateShopItems(bool isSpecial) = 0;
     virtual std::vector<DialogueId> listShopLearnableSkills() = 0;
 
+ private:
     ShopShelves _shelves;
     InventoryView _inventory;
 };

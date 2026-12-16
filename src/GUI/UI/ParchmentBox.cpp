@@ -7,6 +7,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineCallObserver.h"
+#include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIPopup.h"
@@ -38,6 +39,8 @@ void ParchmentBox::setText(std::string text, int width) {
 void ParchmentBox::paint() {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_MESSAGE_BOX, std::string(_text.text()));
+    render->DrawTwodVerts(); // Text is drawn after the quads, so the text under the box goes out before it.
+    render->EndTextNew();
     CanvasPanel::paint();
 }
 

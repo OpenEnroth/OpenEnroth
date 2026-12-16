@@ -256,298 +256,32 @@ GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _she
 
 GUIWindow_Shop::~GUIWindow_Shop() = default;
 
-void GUIWindow_Shop::hideSceneContent() {
-    _shelves.setVisible(false);
-    _shelves.clear();
-    _inventory.setVisible(false);
-}
-
-void GUIWindow_Shop::showItemPopup() {
-    if (_currentDialogue == DIALOGUE_SHOP_BUY_STANDARD || _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL) {
-        int slot = shelfItemAt(mouse->position());
-        if (slot >= 0)
-            GameUI_DrawItemInfo(shopItem(slot, _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL));
-        return;
-    }
-
-    if (_currentDialogue >= DIALOGUE_SHOP_SELL && _currentDialogue <= DIALOGUE_SHOP_REPAIR || _currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
-        if (InventoryEntry entry = inventoryEntryUnderMouse())
-            GameUI_DrawItemInfo(entry.get());
-}
-
-int GUIWindow_Shop::shelfItemAt(Pointi point) const {
-    return _shelves.itemAt(point);
-}
-
-Pointi GUIWindow_Shop::inventoryMousePoint() const {
-    return _inventory.mousePoint();
-}
-
-void GUIWindow_Shop::showInventory() {
-    _inventory.setVisible(true);
-    _inventory.setInventory(&pParty->activeCharacter().inventory);
-}
-
-void GUIWindow_Shop::mainDialogue() {
-    if (!checkIfPlayerCanInteract())
-        return;
-
-    std::vector<std::string> optionsText = {localization->str(LSTR_STANDARD), localization->str(LSTR_SPECIAL), localization->str(LSTR_DISPLAY_INVENTORY)};
-    if (!listShopLearnableSkills().empty()) // Vanilla MM7 always offers "Learn Skills", even in Vander's Blades & Bows in Tatalia, which has nothing to teach.
-        optionsText.push_back(localization->str(LSTR_LEARN_SKILLS));
-
-    showOptions(optionsText, colorTable.Sunflower);
-}
-
-void GUIWindow_Shop::displayEquipmentDialogue() {
-    showInventory();
-
-    std::vector<std::string> optionsText = {localization->str(LSTR_SELL), localization->str(LSTR_IDENTIFY)};
-
-    if (buildingType() != HOUSE_TYPE_ALCHEMY_SHOP)
-        optionsText.push_back(localization->str(LSTR_REPAIR));
-
-    showOptions(optionsText, colorTable.Sunflower);
-}
-
-InventoryEntry GUIWindow_Shop::inventoryEntryUnderMouse() const {
-    Pointi point = inventoryMousePoint();
-    if (point.x < 0 || point.x >= 448)
-        return {};
-    return pParty->activeCharacter().inventory.entry(mapToInventoryGrid(point, Pointi(0, 0)));
-}
-
-void GUIWindow_Shop::sellDialogue() {
-    showInventory();
-
-    if (checkIfPlayerCanInteract()) {
-        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_SELL), colorTable.White);
-
-        if (InventoryEntry entry = inventoryEntryUnderMouse()) {
-            MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(entry.get(), buildingType(), houseId(), SHOP_SCREEN_SELL);
-            std::string str = BuildDialogueString(pMerchantsSellPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, entry.get(), houseId(), SHOP_SCREEN_SELL);
-            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
+void GUIWindow_Shop::houseDialogueOptionSelected(DialogueId option) {
+    _currentDialogue = option;
+    if (option == DIALOGUE_SHOP_BUY_STANDARD || option == DIALOGUE_SHOP_BUY_SPECIAL) {
+        if (pParty->PartyTimes.shopNextRefreshTime[houseId()] < pParty->GetPlayingTime()) {
+            generateShopItems(false);
+            generateShopItems(true);
+            Time nextGenTime = pParty->GetPlayingTime() + Duration::fromDays(houseTable[houseId()].generation_interval_days);
+            pParty->PartyTimes.shopNextRefreshTime[houseId()] = nextGenTime;
         }
-    }
-}
 
-void GUIWindow_Shop::identifyDialogue() {
-    showInventory();
-
-    if (checkIfPlayerCanInteract()) {
-        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_IDENTIFY), colorTable.White);
-
-        if (InventoryEntry entry = inventoryEntryUnderMouse()) {
-            Item *item = entry.get();
-
-            std::string str;
-            if (!item->IsIdentified()) {
-                MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_IDENTIFY);
-                str = BuildDialogueString(pMerchantsIdentifyPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_IDENTIFY);
-            } else {
-                str = BuildDialogueString("%24", pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_IDENTIFY);
-            }
-            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
+        HouseType shopType = buildingType();
+        const std::array<Item, 12> &itemArray = (option == DIALOGUE_SHOP_BUY_STANDARD) ? pParty->standartItemsInShops[houseId()] : pParty->specialItemsInShops[houseId()];
+        for (int i = 0; i < itemAmountInShop[shopType]; ++i)
+            if (itemArray[i].itemId != ITEM_NULL)
+                shop_ui_items_in_store[i] = assets->getIcon(itemArray[i].GetIconName());
+        if (shopType == HOUSE_TYPE_WEAPON_SHOP) {
+            // Note that we're using grng here for a reason - we want recorded mouse clicks to work.
+            for (int i = 0; i < itemAmountInShop[shopType]; ++i)
+                if (itemArray[i].itemId != ITEM_NULL)
+                    weaponYPos[i] = grng->random(300 - (shop_ui_items_in_store[i]->height()));
         }
+    } else if (option == DIALOGUE_SHOP_SELL || option == DIALOGUE_SHOP_IDENTIFY || option == DIALOGUE_SHOP_REPAIR) {
+        pParty->placeHeldItemInInventoryOrDrop();
+    } else if (IsSkillLearningDialogue(option)) {
+        learnSelectedSkill(GetLearningDialogueSkill(option));
     }
-}
-
-void GUIWindow_Shop::repairDialogue() {
-    showInventory();
-
-    if (checkIfPlayerCanInteract()) {
-        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_REPAIR), colorTable.White);
-
-        InventoryEntry entry = inventoryEntryUnderMouse();
-        if (entry && (entry->flags & ITEM_BROKEN)) {
-            Item *item = entry.get();
-            MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_REPAIR);
-            std::string str = BuildDialogueString(pMerchantsRepairPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_REPAIR);
-            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
-        }
-    }
-}
-
-Item *GUIWindow_Shop::shopItem(int slot, bool isSpecial) const {
-    return isSpecial ? &pParty->specialItemsInShops[houseId()][slot] : &pParty->standartItemsInShops[houseId()][slot];
-}
-
-void GUIWindow_Shop::shopWaresDialogue(bool isSpecial) {
-    _shelves.setVisible(true);
-    int itemCount = 0;
-    for (int i = 0; i < itemAmountInShop[buildingType()]; ++i) {
-        if (shopItem(i, isSpecial)->itemId != ITEM_NULL) {
-            _shelves.showItem(i, shop_ui_items_in_store[i], shelfPosition(i));
-            ++itemCount;
-        }
-    }
-
-    if (!checkIfPlayerCanInteract())
-        return;
-
-    if (isStealingModeActive()) {
-        engine->_statusBar->setForced(localization->str(LSTR_STEAL_ITEM), colorTable.White);
-    } else {
-        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_BUY), colorTable.White);
-    }
-
-    if (!itemCount) {
-        Duration untilRestock = pParty->PartyTimes.shopNextRefreshTime[houseId()] - pParty->GetPlayingTime();
-        showColumnMessage(localization->str(LSTR_PLEASE_TRY_BACK_IN) + MakeDateTimeString(untilRestock), colorTable.PaleCanary);
-        return;
-    }
-
-    int slot = shelfItemAt(mouse->position());
-    if (slot < 0)
-        return;
-
-    Item *item = shopItem(slot, isSpecial);
-    std::string str;
-    if (!isStealingModeActive()) {
-        MerchantPhrase phrase = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_BUY);
-        str = BuildDialogueString(pMerchantsBuyPhrases[phrase], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
-    } else {
-        str = BuildDialogueString(localization->str(LSTR_STEAL_24), pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
-    }
-    showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
-}
-
-Pointi GUIWindow_WeaponShop::shelfPosition(int slot) const {
-    return {60 - shop_ui_items_in_store[slot]->width() / 2 + 70 * slot, weaponYPos[slot] + 30};
-}
-
-Pointi GUIWindow_ArmorShop::shelfPosition(int slot) const {
-    GraphicsImage &image = *shop_ui_items_in_store[slot];
-    if (slot >= 4)
-        return {90 - image.width() / 2 + 105 * slot - 420, 126};
-    return {86 - image.width() / 2 + 105 * slot, 98 - image.height()};
-}
-
-Pointi GUIWindow_MagicAlchemyShop::shelfPosition(int slot) const {
-    GraphicsImage &image = *shop_ui_items_in_store[slot];
-    Pointi result;
-    if (slot >= 6) {
-        result = {75 * slot - image.width() / 2 + 40 - 450, std::max(0, 308 - image.height())};
-    } else {
-        result = {75 * slot - image.width() / 2 + 40, std::max(0, 152 - image.height())};
-    }
-    if ((slot == 0 || slot == 6) && result.x < 18)
-        result.x = 18;
-    if ((slot == 5 || slot == 11) && result.x > 457 - image.width())
-        result.x = 457 - image.width();
-    return result;
-}
-
-void GUIWindow_WeaponShop::generateShopItems(bool isSpecial) {
-    std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
-    const ITEM_VARIATION variation = isSpecial ? weaponShopVariationSpecial[houseId()] : weaponShopVariationStandard[houseId()];
-
-    for (int i = 0; i < itemAmountInShop[buildingType()]; i++) {
-        RandomItemType itemClass = variation.itemClass[grng->random(4)];
-        pItemTable->generateItem(variation.treasureLevel, itemClass, &itemArray[i]);
-        itemArray[i].SetIdentified();
-    }
-
-    pParty->InTheShopFlags[houseId()] = 0;
-}
-
-void GUIWindow_ArmorShop::generateShopItems(bool isSpecial) {
-    std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
-    const ITEM_VARIATION variationTop = isSpecial ? armorShopTopRowVariationSpecial[houseId()] : armorShopTopRowVariationStandard[houseId()];
-    const ITEM_VARIATION variationBottom = isSpecial ? armorShopBottomRowVariationSpecial[houseId()] : armorShopBottomRowVariationStandard[houseId()];
-
-    for (int i = 0; i < itemAmountInShop[buildingType()]; i++) {
-        RandomItemType itemClass;
-        ItemTreasureLevel treasureLvl;
-
-        if (i >= 4) {
-            treasureLvl = variationBottom.treasureLevel;
-            itemClass = variationBottom.itemClass[grng->random(4)];
-        } else {
-            treasureLvl = variationTop.treasureLevel;
-            itemClass = variationTop.itemClass[grng->random(4)];
-        }
-        pItemTable->generateItem(treasureLvl, itemClass, &itemArray[i]);
-        itemArray[i].SetIdentified();
-    }
-
-    pParty->InTheShopFlags[houseId()] = 0;
-}
-
-void GUIWindow_MagicShop::generateShopItems(bool isSpecial) {
-    std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
-    ItemTreasureLevel treasureLvl = isSpecial ? magicShopVariationSpecial[houseId()] : magicShopVariationStandard[houseId()];
-
-    for (int i = 0; i < itemAmountInShop[buildingType()]; i++) {
-        pItemTable->generateItem(treasureLvl, RANDOM_ITEM_MICS, &itemArray[i]);
-        itemArray[i].SetIdentified();
-    }
-
-    pParty->InTheShopFlags[houseId()] = 0;
-}
-
-void GUIWindow_AlchemyShop::generateShopItems(bool isSpecial) {
-    std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
-    ItemTreasureLevel treasureLvl = isSpecial ? alchemyShopVariationSpecial[houseId()] : alchemyShopVariationStandard[houseId()];
-    RandomItemType bottomRowItemClass = isSpecial ? RANDOM_ITEM_POTION : RANDOM_ITEM_REAGENT;
-
-    for (int i = 0; i < itemAmountInShop[buildingType()]; i++) {
-        if (i < 6) {
-            itemArray[i].Reset();
-            if (isSpecial) {
-                itemArray[i].itemId = grng->randomSample(allRecipeScrolls());
-            } else {
-                itemArray[i].itemId = ITEM_POTION_BOTTLE;
-            }
-        } else {
-            pItemTable->generateItem(treasureLvl, bottomRowItemClass, &itemArray[i]);
-            itemArray[i].SetIdentified();
-        }
-    }
-
-    pParty->InTheShopFlags[houseId()] = 0;
-}
-
-std::vector<DialogueId> GUIWindow_WeaponShop::listShopLearnableSkills() {
-    std::vector<RandomItemType> itemClasses;
-    std::vector<DialogueId> skillsOptions;
-
-    addUniqueItemClasses(weaponShopVariationStandard[houseId()], itemClasses);
-    addUniqueItemClasses(weaponShopVariationSpecial[houseId()], itemClasses);
-
-    for (RandomItemType itemClass : itemClasses) {
-        DialogueId dialogue = getSkillLearnDualogueForItemClass(itemClass);
-        if (dialogue != DIALOGUE_NULL)
-            skillsOptions.push_back(dialogue);
-    }
-
-    return skillsOptions;
-}
-
-std::vector<DialogueId> GUIWindow_ArmorShop::listShopLearnableSkills() {
-    std::vector<RandomItemType> itemClasses;
-    std::vector<DialogueId> skillsOptions;
-
-    addUniqueItemClasses(armorShopTopRowVariationStandard[houseId()], itemClasses);
-    addUniqueItemClasses(armorShopBottomRowVariationStandard[houseId()], itemClasses);
-    addUniqueItemClasses(armorShopTopRowVariationSpecial[houseId()], itemClasses);
-    addUniqueItemClasses(armorShopBottomRowVariationSpecial[houseId()], itemClasses);
-
-    for (RandomItemType itemClass : itemClasses) {
-        DialogueId dialogue = getSkillLearnDualogueForItemClass(itemClass);
-        if (dialogue != DIALOGUE_NULL)
-            skillsOptions.push_back(dialogue);
-    }
-
-    return skillsOptions;
-}
-
-std::vector<DialogueId> GUIWindow_MagicShop::listShopLearnableSkills() {
-    return {DIALOGUE_LEARN_ITEM_ID, DIALOGUE_LEARN_REPAIR};
-}
-
-std::vector<DialogueId> GUIWindow_AlchemyShop::listShopLearnableSkills() {
-    return {DIALOGUE_LEARN_ALCHEMY, DIALOGUE_LEARN_MONSTER_ID};
 }
 
 void GUIWindow_Shop::houseSpecificDialogue() {
@@ -582,34 +316,6 @@ void GUIWindow_Shop::houseSpecificDialogue() {
     }
 }
 
-void GUIWindow_Shop::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
-    if (option == DIALOGUE_SHOP_BUY_STANDARD || option == DIALOGUE_SHOP_BUY_SPECIAL) {
-        if (pParty->PartyTimes.shopNextRefreshTime[houseId()] < pParty->GetPlayingTime()) {
-            generateShopItems(false);
-            generateShopItems(true);
-            Time nextGenTime = pParty->GetPlayingTime() + Duration::fromDays(houseTable[houseId()].generation_interval_days);
-            pParty->PartyTimes.shopNextRefreshTime[houseId()] = nextGenTime;
-        }
-
-        HouseType shopType = buildingType();
-        const std::array<Item, 12> &itemArray = (option == DIALOGUE_SHOP_BUY_STANDARD) ? pParty->standartItemsInShops[houseId()] : pParty->specialItemsInShops[houseId()];
-        for (int i = 0; i < itemAmountInShop[shopType]; ++i)
-            if (itemArray[i].itemId != ITEM_NULL)
-                shop_ui_items_in_store[i] = assets->getIcon(itemArray[i].GetIconName());
-        if (shopType == HOUSE_TYPE_WEAPON_SHOP) {
-            // Note that we're using grng here for a reason - we want recorded mouse clicks to work.
-            for (int i = 0; i < itemAmountInShop[shopType]; ++i)
-                if (itemArray[i].itemId != ITEM_NULL)
-                    weaponYPos[i] = grng->random(300 - (shop_ui_items_in_store[i]->height()));
-        }
-    } else if (option == DIALOGUE_SHOP_SELL || option == DIALOGUE_SHOP_IDENTIFY || option == DIALOGUE_SHOP_REPAIR) {
-        pParty->placeHeldItemInInventoryOrDrop();
-    } else if (IsSkillLearningDialogue(option)) {
-        learnSelectedSkill(GetLearningDialogueSkill(option));
-    }
-}
-
 std::vector<DialogueId> GUIWindow_Shop::listDialogueOptions() {
     switch (_currentDialogue) {
       case DIALOGUE_MAIN:
@@ -623,12 +329,6 @@ std::vector<DialogueId> GUIWindow_Shop::listDialogueOptions() {
       default:
         return {};
     }
-}
-
-std::vector<DialogueId> GUIWindow_AlchemyShop::listDialogueOptions() {
-    if (_currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
-        return {DIALOGUE_SHOP_SELL, DIALOGUE_SHOP_IDENTIFY};
-    return GUIWindow_Shop::listDialogueOptions();
 }
 
 void GUIWindow_Shop::updateDialogueOnEscape() {
@@ -645,41 +345,6 @@ void GUIWindow_Shop::updateDialogueOnEscape() {
         return;
     }
     _currentDialogue = DIALOGUE_MAIN;
-}
-
-void GUIWindow_Shop::playHouseGoodbyeSpeech() {
-    bool rudeReaction = true;
-
-    if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
-        if (pParty->GetGold() <= 10000) {
-            if (_transactionPerformed)
-                playHouseSound(houseId(), HOUSE_SOUND_SHOP_GOODBYE_POLITE);
-            return;
-        }
-        playHouseSound(houseId(), _transactionPerformed ? HOUSE_SOUND_SHOP_GOODBYE_POLITE : HOUSE_SOUND_SHOP_GOODBYE_RUDE);
-        rudeReaction = !_transactionPerformed;
-    }
-    if (rudeReaction && !pParty->_delayedReactionTimer) {
-        int id = pParty->getRandomActiveCharacterId(vrng);
-
-        if (id != -1) {
-            pParty->setDelayedReaction(SPEECH_SHOP_RUDE, id);
-            return;
-        }
-    }
-}
-
-// Alchemy shop is special. Instead of polite and rude goodbye dialogue it have
-// polite and enthusiastic ones.
-void GUIWindow_AlchemyShop::playHouseGoodbyeSpeech() {
-    if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
-        playHouseSound(houseId(), _transactionPerformed ? HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_BOUGHT : HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_REGULAR);
-    } else if (!pParty->_delayedReactionTimer) {
-        int id = pParty->getRandomActiveCharacterId(vrng);
-
-        if (id != -1)
-            pParty->setDelayedReaction(SPEECH_SHOP_RUDE, id);
-    }
 }
 
 void GUIWindow_Shop::houseScreenClick() {
@@ -838,6 +503,41 @@ void GUIWindow_Shop::houseScreenClick() {
     }
 }
 
+void GUIWindow_Shop::playHouseGoodbyeSpeech() {
+    bool rudeReaction = true;
+
+    if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
+        if (pParty->GetGold() <= 10000) {
+            if (_transactionPerformed)
+                playHouseSound(houseId(), HOUSE_SOUND_SHOP_GOODBYE_POLITE);
+            return;
+        }
+        playHouseSound(houseId(), _transactionPerformed ? HOUSE_SOUND_SHOP_GOODBYE_POLITE : HOUSE_SOUND_SHOP_GOODBYE_RUDE);
+        rudeReaction = !_transactionPerformed;
+    }
+    if (rudeReaction && !pParty->_delayedReactionTimer) {
+        int id = pParty->getRandomActiveCharacterId(vrng);
+
+        if (id != -1) {
+            pParty->setDelayedReaction(SPEECH_SHOP_RUDE, id);
+            return;
+        }
+    }
+}
+
+void GUIWindow_Shop::showItemPopup() {
+    if (_currentDialogue == DIALOGUE_SHOP_BUY_STANDARD || _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL) {
+        int slot = shelfItemAt(mouse->position());
+        if (slot >= 0)
+            GameUI_DrawItemInfo(shopItem(slot, _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL));
+        return;
+    }
+
+    if (_currentDialogue >= DIALOGUE_SHOP_SELL && _currentDialogue <= DIALOGUE_SHOP_REPAIR || _currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
+        if (InventoryEntry entry = inventoryEntryUnderMouse())
+            GameUI_DrawItemInfo(entry.get());
+}
+
 void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) {  // not working properly??
     int reputationDelta = 0;
 
@@ -865,4 +565,304 @@ void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) { 
     loc.reputation += reputationDelta;
     if (loc.reputation > 10000)
         loc.reputation = 10000;
+}
+
+int GUIWindow_Shop::shelfItemAt(Pointi point) const {
+    return _shelves.itemAt(point);
+}
+
+Pointi GUIWindow_Shop::inventoryMousePoint() const {
+    return _inventory.mousePoint();
+}
+
+void GUIWindow_Shop::hideSceneContent() {
+    _shelves.setVisible(false);
+    _shelves.clear();
+    _inventory.setVisible(false);
+}
+
+void GUIWindow_Shop::mainDialogue() {
+    if (!checkIfPlayerCanInteract())
+        return;
+
+    std::vector<std::string> optionsText = {localization->str(LSTR_STANDARD), localization->str(LSTR_SPECIAL), localization->str(LSTR_DISPLAY_INVENTORY)};
+    if (!listShopLearnableSkills().empty()) // Vanilla MM7 always offers "Learn Skills", even in Vander's Blades & Bows in Tatalia, which has nothing to teach.
+        optionsText.push_back(localization->str(LSTR_LEARN_SKILLS));
+
+    showOptions(optionsText, colorTable.Sunflower);
+}
+
+void GUIWindow_Shop::displayEquipmentDialogue() {
+    showInventory();
+
+    std::vector<std::string> optionsText = {localization->str(LSTR_SELL), localization->str(LSTR_IDENTIFY)};
+
+    if (buildingType() != HOUSE_TYPE_ALCHEMY_SHOP)
+        optionsText.push_back(localization->str(LSTR_REPAIR));
+
+    showOptions(optionsText, colorTable.Sunflower);
+}
+
+Pointi GUIWindow_WeaponShop::shelfPosition(int slot) const {
+    return {60 - shop_ui_items_in_store[slot]->width() / 2 + 70 * slot, weaponYPos[slot] + 30};
+}
+
+Pointi GUIWindow_ArmorShop::shelfPosition(int slot) const {
+    GraphicsImage &image = *shop_ui_items_in_store[slot];
+    if (slot >= 4)
+        return {90 - image.width() / 2 + 105 * slot - 420, 126};
+    return {86 - image.width() / 2 + 105 * slot, 98 - image.height()};
+}
+
+Pointi GUIWindow_MagicAlchemyShop::shelfPosition(int slot) const {
+    GraphicsImage &image = *shop_ui_items_in_store[slot];
+    Pointi result;
+    if (slot >= 6) {
+        result = {75 * slot - image.width() / 2 + 40 - 450, std::max(0, 308 - image.height())};
+    } else {
+        result = {75 * slot - image.width() / 2 + 40, std::max(0, 152 - image.height())};
+    }
+    if ((slot == 0 || slot == 6) && result.x < 18)
+        result.x = 18;
+    if ((slot == 5 || slot == 11) && result.x > 457 - image.width())
+        result.x = 457 - image.width();
+    return result;
+}
+
+void GUIWindow_WeaponShop::generateShopItems(bool isSpecial) {
+    std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
+    const ITEM_VARIATION variation = isSpecial ? weaponShopVariationSpecial[houseId()] : weaponShopVariationStandard[houseId()];
+
+    for (int i = 0; i < itemAmountInShop[buildingType()]; i++) {
+        RandomItemType itemClass = variation.itemClass[grng->random(4)];
+        pItemTable->generateItem(variation.treasureLevel, itemClass, &itemArray[i]);
+        itemArray[i].SetIdentified();
+    }
+
+    pParty->InTheShopFlags[houseId()] = 0;
+}
+
+void GUIWindow_ArmorShop::generateShopItems(bool isSpecial) {
+    std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
+    const ITEM_VARIATION variationTop = isSpecial ? armorShopTopRowVariationSpecial[houseId()] : armorShopTopRowVariationStandard[houseId()];
+    const ITEM_VARIATION variationBottom = isSpecial ? armorShopBottomRowVariationSpecial[houseId()] : armorShopBottomRowVariationStandard[houseId()];
+
+    for (int i = 0; i < itemAmountInShop[buildingType()]; i++) {
+        RandomItemType itemClass;
+        ItemTreasureLevel treasureLvl;
+
+        if (i >= 4) {
+            treasureLvl = variationBottom.treasureLevel;
+            itemClass = variationBottom.itemClass[grng->random(4)];
+        } else {
+            treasureLvl = variationTop.treasureLevel;
+            itemClass = variationTop.itemClass[grng->random(4)];
+        }
+        pItemTable->generateItem(treasureLvl, itemClass, &itemArray[i]);
+        itemArray[i].SetIdentified();
+    }
+
+    pParty->InTheShopFlags[houseId()] = 0;
+}
+
+void GUIWindow_MagicShop::generateShopItems(bool isSpecial) {
+    std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
+    ItemTreasureLevel treasureLvl = isSpecial ? magicShopVariationSpecial[houseId()] : magicShopVariationStandard[houseId()];
+
+    for (int i = 0; i < itemAmountInShop[buildingType()]; i++) {
+        pItemTable->generateItem(treasureLvl, RANDOM_ITEM_MICS, &itemArray[i]);
+        itemArray[i].SetIdentified();
+    }
+
+    pParty->InTheShopFlags[houseId()] = 0;
+}
+
+void GUIWindow_AlchemyShop::generateShopItems(bool isSpecial) {
+    std::array<Item, 12> &itemArray = isSpecial ? pParty->specialItemsInShops[houseId()] : pParty->standartItemsInShops[houseId()];
+    ItemTreasureLevel treasureLvl = isSpecial ? alchemyShopVariationSpecial[houseId()] : alchemyShopVariationStandard[houseId()];
+    RandomItemType bottomRowItemClass = isSpecial ? RANDOM_ITEM_POTION : RANDOM_ITEM_REAGENT;
+
+    for (int i = 0; i < itemAmountInShop[buildingType()]; i++) {
+        if (i < 6) {
+            itemArray[i].Reset();
+            if (isSpecial) {
+                itemArray[i].itemId = grng->randomSample(allRecipeScrolls());
+            } else {
+                itemArray[i].itemId = ITEM_POTION_BOTTLE;
+            }
+        } else {
+            pItemTable->generateItem(treasureLvl, bottomRowItemClass, &itemArray[i]);
+            itemArray[i].SetIdentified();
+        }
+    }
+
+    pParty->InTheShopFlags[houseId()] = 0;
+}
+
+std::vector<DialogueId> GUIWindow_WeaponShop::listShopLearnableSkills() {
+    std::vector<RandomItemType> itemClasses;
+    std::vector<DialogueId> skillsOptions;
+
+    addUniqueItemClasses(weaponShopVariationStandard[houseId()], itemClasses);
+    addUniqueItemClasses(weaponShopVariationSpecial[houseId()], itemClasses);
+
+    for (RandomItemType itemClass : itemClasses) {
+        DialogueId dialogue = getSkillLearnDualogueForItemClass(itemClass);
+        if (dialogue != DIALOGUE_NULL)
+            skillsOptions.push_back(dialogue);
+    }
+
+    return skillsOptions;
+}
+
+std::vector<DialogueId> GUIWindow_ArmorShop::listShopLearnableSkills() {
+    std::vector<RandomItemType> itemClasses;
+    std::vector<DialogueId> skillsOptions;
+
+    addUniqueItemClasses(armorShopTopRowVariationStandard[houseId()], itemClasses);
+    addUniqueItemClasses(armorShopBottomRowVariationStandard[houseId()], itemClasses);
+    addUniqueItemClasses(armorShopTopRowVariationSpecial[houseId()], itemClasses);
+    addUniqueItemClasses(armorShopBottomRowVariationSpecial[houseId()], itemClasses);
+
+    for (RandomItemType itemClass : itemClasses) {
+        DialogueId dialogue = getSkillLearnDualogueForItemClass(itemClass);
+        if (dialogue != DIALOGUE_NULL)
+            skillsOptions.push_back(dialogue);
+    }
+
+    return skillsOptions;
+}
+
+std::vector<DialogueId> GUIWindow_MagicShop::listShopLearnableSkills() {
+    return {DIALOGUE_LEARN_ITEM_ID, DIALOGUE_LEARN_REPAIR};
+}
+
+std::vector<DialogueId> GUIWindow_AlchemyShop::listShopLearnableSkills() {
+    return {DIALOGUE_LEARN_ALCHEMY, DIALOGUE_LEARN_MONSTER_ID};
+}
+
+void GUIWindow_Shop::sellDialogue() {
+    showInventory();
+
+    if (checkIfPlayerCanInteract()) {
+        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_SELL), colorTable.White);
+
+        if (InventoryEntry entry = inventoryEntryUnderMouse()) {
+            MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(entry.get(), buildingType(), houseId(), SHOP_SCREEN_SELL);
+            std::string str = BuildDialogueString(pMerchantsSellPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, entry.get(), houseId(), SHOP_SCREEN_SELL);
+            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
+        }
+    }
+}
+
+void GUIWindow_Shop::identifyDialogue() {
+    showInventory();
+
+    if (checkIfPlayerCanInteract()) {
+        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_IDENTIFY), colorTable.White);
+
+        if (InventoryEntry entry = inventoryEntryUnderMouse()) {
+            Item *item = entry.get();
+
+            std::string str;
+            if (!item->IsIdentified()) {
+                MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_IDENTIFY);
+                str = BuildDialogueString(pMerchantsIdentifyPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_IDENTIFY);
+            } else {
+                str = BuildDialogueString("%24", pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_IDENTIFY);
+            }
+            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
+        }
+    }
+}
+
+void GUIWindow_Shop::repairDialogue() {
+    showInventory();
+
+    if (checkIfPlayerCanInteract()) {
+        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_REPAIR), colorTable.White);
+
+        InventoryEntry entry = inventoryEntryUnderMouse();
+        if (entry && (entry->flags & ITEM_BROKEN)) {
+            Item *item = entry.get();
+            MerchantPhrase phrases_id = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_REPAIR);
+            std::string str = BuildDialogueString(pMerchantsRepairPhrases[phrases_id], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_REPAIR);
+            showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
+        }
+    }
+}
+
+std::vector<DialogueId> GUIWindow_AlchemyShop::listDialogueOptions() {
+    if (_currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
+        return {DIALOGUE_SHOP_SELL, DIALOGUE_SHOP_IDENTIFY};
+    return GUIWindow_Shop::listDialogueOptions();
+}
+
+void GUIWindow_Shop::shopWaresDialogue(bool isSpecial) {
+    _shelves.setVisible(true);
+    int itemCount = 0;
+    for (int i = 0; i < itemAmountInShop[buildingType()]; ++i) {
+        if (shopItem(i, isSpecial)->itemId != ITEM_NULL) {
+            _shelves.showItem(i, shop_ui_items_in_store[i], shelfPosition(i));
+            ++itemCount;
+        }
+    }
+
+    if (!checkIfPlayerCanInteract())
+        return;
+
+    if (isStealingModeActive()) {
+        engine->_statusBar->setForced(localization->str(LSTR_STEAL_ITEM), colorTable.White);
+    } else {
+        engine->_statusBar->setForced(localization->str(LSTR_SELECT_THE_ITEM_TO_BUY), colorTable.White);
+    }
+
+    if (!itemCount) {
+        Duration untilRestock = pParty->PartyTimes.shopNextRefreshTime[houseId()] - pParty->GetPlayingTime();
+        showColumnMessage(localization->str(LSTR_PLEASE_TRY_BACK_IN) + MakeDateTimeString(untilRestock), colorTable.PaleCanary);
+        return;
+    }
+
+    int slot = shelfItemAt(mouse->position());
+    if (slot < 0)
+        return;
+
+    Item *item = shopItem(slot, isSpecial);
+    std::string str;
+    if (!isStealingModeActive()) {
+        MerchantPhrase phrase = pParty->activeCharacter().SelectPhrasesTransaction(item, buildingType(), houseId(), SHOP_SCREEN_BUY);
+        str = BuildDialogueString(pMerchantsBuyPhrases[phrase], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
+    } else {
+        str = BuildDialogueString(localization->str(LSTR_STEAL_24), pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
+    }
+    showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
+}
+
+void GUIWindow_Shop::showInventory() {
+    _inventory.setVisible(true);
+    _inventory.setInventory(&pParty->activeCharacter().inventory);
+}
+
+// Alchemy shop is special. Instead of polite and rude goodbye dialogue it have
+// polite and enthusiastic ones.
+void GUIWindow_AlchemyShop::playHouseGoodbyeSpeech() {
+    if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
+        playHouseSound(houseId(), _transactionPerformed ? HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_BOUGHT : HOUSE_SOUND_ALCHEMY_SHOP_GOODBYE_REGULAR);
+    } else if (!pParty->_delayedReactionTimer) {
+        int id = pParty->getRandomActiveCharacterId(vrng);
+
+        if (id != -1)
+            pParty->setDelayedReaction(SPEECH_SHOP_RUDE, id);
+    }
+}
+
+InventoryEntry GUIWindow_Shop::inventoryEntryUnderMouse() const {
+    Pointi point = inventoryMousePoint();
+    if (point.x < 0 || point.x >= 448)
+        return {};
+    return pParty->activeCharacter().inventory.entry(mapToInventoryGrid(point, Pointi(0, 0)));
+}
+
+Item *GUIWindow_Shop::shopItem(int slot, bool isSpecial) const {
+    return isSpecial ? &pParty->specialItemsInShops[houseId()][slot] : &pParty->standartItemsInShops[houseId()][slot];
 }

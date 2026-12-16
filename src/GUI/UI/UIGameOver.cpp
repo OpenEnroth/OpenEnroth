@@ -45,8 +45,12 @@ GUIWindow_GameOver::GUIWindow_GameOver(UIMessageType releaseEvent) : GUIWindow(W
     _gui = std::make_unique<GameOverGui>(this);
 }
 
-Gui *GUIWindow_GameOver::gui() {
-    return _gui.get();
+GUIWindow_GameOver::~GUIWindow_GameOver() {
+    engine->_messageQueue->addMessageCurrentFrame(_releaseEvent, 0, 0);
+
+    current_screen_type = prev_screen_type;
+    GameOverNoSound = false;
+    gameTimer->setPaused(false);
 }
 
 void GUIWindow_GameOver::Update() {
@@ -59,12 +63,8 @@ void GUIWindow_GameOver::Update() {
     }
 }
 
-GUIWindow_GameOver::~GUIWindow_GameOver() {
-    engine->_messageQueue->addMessageCurrentFrame(_releaseEvent, 0, 0);
-
-    current_screen_type = prev_screen_type;
-    GameOverNoSound = false;
-    gameTimer->setPaused(false);
+Gui *GUIWindow_GameOver::gui() {
+    return _gui.get();
 }
 
 bool GUIWindow_GameOver::toggleAndTestFinished() {
