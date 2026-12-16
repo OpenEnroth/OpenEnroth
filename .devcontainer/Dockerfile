@@ -131,9 +131,8 @@ RUN DOXYGEN_TAG=$(echo "$DOXYGEN_VERSION" | tr . _) && \
   cmake --install /tmp/doxygen-build && \
   rm -rf /tmp/doxygen.tar.gz "/tmp/doxygen-${DOXYGEN_VERSION}" /tmp/doxygen-build
 
-# Install lua-language-server, which the check_style target picks up from PATH. Without it the lua half of the target
-# silently checks nothing, so style breakages that CI rejects don't reproduce locally. Unpacked outside /workspace on
-# purpose, inside it the server lints its own lua sources.
+# Install lua-language-server, which the check_style target picks up from PATH. Unpacked outside /workspace on purpose,
+# inside it the server lints its own lua sources.
 #
 # $USERNAME owns the install because the server writes its definitions of the Lua builtins into a subfolder when it
 # starts, so it needs to be writeable. Without them string, integer and the other builtin types are all undefined.
