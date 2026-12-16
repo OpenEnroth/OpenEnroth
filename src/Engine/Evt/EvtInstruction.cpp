@@ -241,7 +241,6 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
     ir.step = step;
     ir.opcode = static_cast<EvtOpcode>(opcode);
 
-    // TODO(captainurist): verify enum ranges here.
     bool isKnown = visitEvtFields(ir, [&]<class Wire, class Member>(std::type_identity<Wire>, const char *name, Member *member, auto &&convert) {
         if constexpr (std::is_same_v<Wire, std::string>) {
             deserialize(stream, member, tags::nullTerminated);
@@ -250,13 +249,8 @@ EvtInstruction EvtInstruction::parse(InputStream &stream) {
 
         Wire stored = {};
         deserialize(stream, &stored);
-
-        if constexpr (std::is_enum_v<Member>)
-            if (!std::in_range<std::underlying_type_t<Member>>(stored)) // The cast below would cut the value down to the enum's size.
-                throw Exception("Value '{}' is out of range for evt field '{}'", stored, name);
-
         if constexpr (!std::is_void_v<Member>)
-            *member = static_cast<Member>(convert(stored));
+            assignEvtField<Wire>(member, convert(stored), name);
     });
     if (!isKnown)
         throw Exception("Unknown evt type: {}", std::to_underlying(ir.opcode));

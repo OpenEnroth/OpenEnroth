@@ -79,6 +79,17 @@ UNIT_TEST(EvtInstruction, ParseRandomGoTo) {
     EXPECT_ANY_THROW((void) parse(EVENT_RandomGoTo, {0, 0, 0, 0, 0, 0}));
 }
 
+UNIT_TEST(EvtInstruction, ParseRanges) {
+    // A record should be malformed if its field holds a value that the field's enum doesn't have. An enum that names
+    // its first and last value should have those, the ones between them and its zero.
+    EXPECT_NO_THROW((void) parse(EVENT_CheckSkill, {0, 3, 4, 0, 0, 0, 9}));
+    EXPECT_ANY_THROW((void) parse(EVENT_CheckSkill, {0, 4, 4, 0, 0, 0, 9}));
+    EXPECT_ANY_THROW((void) parse(EVENT_CheckSkill, {100, 0, 4, 0, 0, 0, 9}));
+
+    // A signed member should take the bits of an unsigned field of its width.
+    EXPECT_EQ(parse(EVENT_PlaySound, {1, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 2, 0, 0, 0}).data.sound_descr.x, -1);
+}
+
 UNIT_TEST(EvtInstruction, ParseErrors) {
     // A record that is shorter or longer than its fields is malformed, and so is one that nobody knows the fields of.
     EXPECT_NO_THROW((void) parse(EVENT_OpenChest, {3}));
