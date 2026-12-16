@@ -532,18 +532,28 @@ GAME_TEST(Issues, Issue1274b) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     test.startTaping();
-    Pointi learning = game.guiButtonRect("HouseDialogue_Option2").center(); // Learning, which Zoltan can learn.
-    ASSERT_EQ(pParty->activeCharacterIndex(), 0);
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.hoverGuiButton("HouseDialogue_Option2"); // Learning, which Zoltan and Roderick can both learn.
     game.tick();
-    game.moveMouse(learning);
-    game.tick();
-    game.pressButton(BUTTON_RIGHT);
+    game.pressButton(BUTTON_RIGHT); // Zoltan is a member and sees the tooltip.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    game.pressButton(BUTTON_RIGHT); // Roderick isn't, and the topics are gone.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    std::vector<bool> tooltips; // Whether the tooltip is up, once for each change.
+    for (const auto &frame : textTape) {
+        bool shown = frame.contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); });
+        if (tooltips.empty() || tooltips.back() != shown)
+            tooltips.push_back(shown);
+    }
     EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
-    EXPECT_EQ(activeTape, tape(1));
-    EXPECT_FALSE(textTape.flatten().contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); }));
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(tooltips, std::vector<bool>({false, true, false}));
 }
 
 GAME_TEST(Issues, Issue1275) {

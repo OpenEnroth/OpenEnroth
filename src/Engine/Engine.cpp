@@ -1584,16 +1584,6 @@ void loadMapEventsAndStrings(MapId mapid) {
     engine->_localEventMap = EvtProgram::load(engine->resources()->eventsData(fmt::format("{}.evt", mapNameWithoutExt)));
 }
 
-bool _44100D_should_alter_right_panel() {
-    return current_screen_type == SCREEN_NPC_DIALOGUE ||
-           current_screen_type == SCREEN_CHARACTERS ||
-           current_screen_type == SCREEN_HOUSE ||
-           current_screen_type == SCREEN_SHOP_INVENTORY ||
-           current_screen_type == SCREEN_CHANGE_LOCATION ||
-           current_screen_type == SCREEN_INPUT_BLV ||
-           current_screen_type == SCREEN_CASTING;
-}
-
 // TODO(captainurist): six more sites set _pendingTransition and uGameState by hand, route them through here.
 void startMapTransition(const MapDestination &destination) {
     assert(destination.map() != MAP_INVALID);

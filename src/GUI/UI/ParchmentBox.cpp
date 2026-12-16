@@ -11,7 +11,7 @@
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIPopup.h"
 
-static constexpr int TEXT_INSET = 12; // The text keeps this far from the border on the left, more on the right.
+static constexpr int TEXT_INSET = 14; // The text keeps this far from the border on either side.
 
 ParchmentBox::ParchmentBox() {
     setMouseTransparent(true);
@@ -25,14 +25,14 @@ ParchmentBox::~ParchmentBox() = default;
 
 void ParchmentBox::setText(std::string text, int width) {
     GUIFont *font = assets->pFontLucida.get();
-    int textWidth = width - 28;
+    int textWidth = width - 2 * TEXT_INSET;
     int textHeight = font->CalcTextHeight(text, textWidth, 0);
     int height = std::max(64, textHeight + 24);
     setSize({width, height});
     _text.setFont(font);
     _text.setFixedWidth(textWidth);
     _text.setText(std::move(text));
-    moveChild(&_text, {TEXT_INSET, (height - textHeight) / 2 - 2});
+    moveChild(&_text, {TEXT_INSET, (height - textHeight) / 2});
 }
 
 void ParchmentBox::paint() {

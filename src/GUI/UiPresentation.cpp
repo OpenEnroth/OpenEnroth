@@ -1,12 +1,11 @@
 #include "UiPresentation.h"
 
-#include <algorithm>
+#include <cassert>
 
 #include "Application/GameConfig.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Viewport.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Gui.h"
@@ -14,19 +13,15 @@
 #include "Io/Mouse.h"
 
 void updateUiPresentation() {
-    auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return !window->drawsOverScreenBelow(); });
-    Gui *gui = top == lWindowList.end() ? nullptr : (*top)->gui();
+    GUIWindow *top = topScreenWindow();
+    Gui *gui = top ? top->gui() : nullptr;
     Gui::setActive(gui);
 
-    if (top == lWindowList.end()) {
+    if (!top) {
         updateFullScreenUiPresentation();
         return;
     }
-
-    if (!gui) {
-        pViewport = LEGACY_VIEWPORT;
-        return;
-    }
+    assert(gui); // Every window that shows a screen has a widget tree.
 
     Sizei window = render->GetPresentDimensions();
     UiTransform transform = engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);

@@ -752,7 +752,8 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
             _dialogue->pNumPresenceButton = _dialogue->options().size();
         return true;
     } else {
-        pDialogueWindow->pNumPresenceButton = 0;
+        if (_dialogue)
+            _dialogue->pNumPresenceButton = 0;
         std::string str = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_DO_ANYTHING));
         showColumnMessage(str, ui_house_player_cant_interact_color);
         return false;
@@ -824,13 +825,7 @@ void GUIWindow_House::hideFrameContent() {
     hideSceneContent();
 }
 
-int GUIWindow_House::shelfItemAt(Pointi point) const {
-    return -1;
-}
-
-Pointi GUIWindow_House::inventoryMousePoint() const {
-    return Pointi(-1, -1);
-}
+void GUIWindow_House::showItemPopup() {}
 
 void GUIWindow_House::houseDialogManager() {
     assert(window_SpeakInHouse != nullptr);
@@ -930,7 +925,7 @@ void GUIWindow_House::learnSkillsDialogue(Color selectColor) {
     std::vector<std::string> optionsText;
     int cost = PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
     DialogueOptionList &options = _dialogue->options();
-    for (int i = 0; i < pDialogueWindow->pNumPresenceButton; i++) {
+    for (int i = 0; i < options.size(); i++) {
         Skill skill = GetLearningDialogueSkill(static_cast<DialogueId>(options.param(i)));
         if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill] != MASTERY_NONE &&
             !pParty->activeCharacter().pActiveSkills[skill]) {
@@ -1043,6 +1038,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
         label->setAlignment(LABEL_ALIGN_CENTER);
     }
 
+    _exit.setId("House_Exit");
     _exit.setMessage(UIMSG_Escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));

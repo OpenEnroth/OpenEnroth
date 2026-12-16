@@ -1,15 +1,9 @@
-#include "ShopWidgets.h"
+#include "ShopShelves.h"
 
 #include <memory>
 #include <utility>
 
-#include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Viewport.h"
-#include "Engine/Objects/Inventory.h"
-
-#include "GUI/GUIEnums.h"
-#include "GUI/GUIWindow.h"
-#include "GUI/UI/UICharacter.h"
 
 ShopShelves::ShopShelves(std::shared_ptr<GraphicsImage> shelves) {
     setMouseTransparent(true);

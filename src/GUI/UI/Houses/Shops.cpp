@@ -28,6 +28,7 @@
 #include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/UI/UIPopup.h"
 
 #include "Io/Mouse.h"
 
@@ -259,6 +260,19 @@ void GUIWindow_Shop::hideSceneContent() {
     _shelves.setVisible(false);
     _shelves.clear();
     _inventory.setVisible(false);
+}
+
+void GUIWindow_Shop::showItemPopup() {
+    if (_currentDialogue == DIALOGUE_SHOP_BUY_STANDARD || _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL) {
+        int slot = shelfItemAt(mouse->position());
+        if (slot >= 0)
+            GameUI_DrawItemInfo(shopItem(slot, _currentDialogue == DIALOGUE_SHOP_BUY_SPECIAL));
+        return;
+    }
+
+    if (_currentDialogue >= DIALOGUE_SHOP_SELL && _currentDialogue <= DIALOGUE_SHOP_REPAIR || _currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT)
+        if (InventoryEntry entry = inventoryEntryUnderMouse())
+            GameUI_DrawItemInfo(entry.get());
 }
 
 int GUIWindow_Shop::shelfItemAt(Pointi point) const {

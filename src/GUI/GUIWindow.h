@@ -85,7 +85,7 @@ class GUIWindow {
 
     /**
      * @return                          Whether this window only draws over whatever screen is under it, in that
-     *                                  screen's layout, like a pressed button shown for a moment or a popup.
+     *                                  screen's layout, like a popup.
      */
     [[nodiscard]] virtual bool drawsOverScreenBelow() const {
         return false;
@@ -164,110 +164,14 @@ class GUIWindow {
     std::vector<Button *> _widgetButtons;
 };
 
-class OnButtonClick : public GUIWindow {
- public:
-    OnButtonClick(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}, bool playSound = true) :
-        GUIWindow(WINDOW_PRESSED_BUTTON, position, dimensions, hint),
-        _playSound(playSound),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
-    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
-        return true;
-    }
-
- private:
-    bool _playSound = false;
-    GUIButton *_button = nullptr;
-};
-
-class OnButtonClick3 : public GUIWindow {
- public:
-    OnButtonClick3(WindowType windowType, Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {});
-
-    virtual void Update() override;
-
-    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
-        return true;
-    }
-
- private:
-    GUIButton *_button = nullptr;
-    Pointi _offset; // Of the pressed image from the button.
-};
-
-class OnSaveLoad : public GUIWindow {
- public:
-    OnSaveLoad(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_SAVE_LOAD_BUTTON, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
-    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
-        return true;
-    }
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnCancel : public GUIWindow {
- public:
-    OnCancel(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_GENERIC_CANCEL, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
-    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
-        return true;
-    }
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnCancel2 : public GUIWindow {
- public:
-    OnCancel2(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_EXIT_CHARACTER_WINDOW, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
-    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
-        return true;
-    }
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnCancel3 : public GUIWindow {
- public:
-    OnCancel3(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_LOAD_GAME_CANCEL_BUTTON, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
-    [[nodiscard]] virtual bool drawsOverScreenBelow() const override {
-        return true;
-    }
-
- private:
-    GUIButton *_button = nullptr;
-};
-
 extern WindowType current_character_screen_window;
 extern std::list<GUIWindow*> lWindowList;
+
+/**
+ * @return                              The topmost window that shows a screen, not counting the ones that only draw
+ *                                      over the screen under them, or null when there is none.
+ */
+[[nodiscard]] GUIWindow *topScreenWindow();
 
 class WindowManager {
  public:
@@ -279,10 +183,6 @@ class WindowManager {
 
 extern WindowManager windowManager;
 
-/**
- * @param offset                        Of the leather from its vanilla place.
- */
-void draw_leather(Pointi offset);
 
 // main menu ui
 void MainMenuUI_LoadFontsAndSomeStuff();
@@ -298,12 +198,6 @@ void UI_Create();
  */
 void GameUI_DrawBookshelf(Pointi panelOrigin);
 
-/**
- * Draws the food and gold counters, lower where the right panel art of houses and dialogues covers the column.
- *
- * @param panelOrigin                   Where the top left corner of the vanilla right panel is.
- */
-void GameUI_DrawFoodAndGold(Pointi panelOrigin);
 
 /**
  * @param value                         Food or gold.
@@ -376,12 +270,6 @@ void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin);
 
 // character ui
 /**
- * @param player                        Character whose inventory it is.
- * @param coverStrip                    Whether the strip of the inventory that's under the four buttons is covered.
- * @param offset                        Of the inventory from its vanilla place.
- */
-void CharacterUI_InventoryTab_Draw(Character *player, bool coverStrip, Pointi offset);
-/**
  * Draws the paperdoll and fills `equipmentHitMap` in vanilla coordinates.
  *
  * @param player                        Character whose paperdoll it is.
@@ -393,11 +281,6 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset);
  * @param offset                        Of the paperdoll from its vanilla place.
  */
 void CharacterUI_DrawPaperdollWithRingOverlay(Character *player, Pointi offset);
-/**
- * @param gridOffset                    Top left corner of the grid in vanilla coordinates.
- * @param offset                        Of the grid from its vanilla place.
- */
-void CharacterUI_DrawPickedItemUnderlay(Vec2i gridOffset, Pointi offset);
 
 /**
  * @offset 0x417AD4

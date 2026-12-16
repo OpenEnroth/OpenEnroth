@@ -6,7 +6,7 @@
 #include "GUI/Widgets/Panel.h"
 
 /**
- * Box of parchment in a border, like vanilla's message boxes, with a text in the small font centered in it. The box is
+ * Box of parchment in a border, like vanilla's message boxes, with a text in the Lucida font centered in it. The box is
  * as tall as the text needs, and at least 64 units.
  */
 class ParchmentBox : public CanvasPanel {

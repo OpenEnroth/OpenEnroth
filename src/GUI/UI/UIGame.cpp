@@ -775,19 +775,6 @@ std::string toCompactString(int value) {
     return result;
 }
 
-//----- (0041AEBB) --------------------------------------------------------
-void GameUI_DrawFoodAndGold(Pointi panelOrigin) {
-    if (uGameState == GAME_STATE_FINAL_WINDOW)
-        return;
-
-    int y = _44100D_should_alter_right_panel() ? 381 : 322;
-    Recti frame(panelOrigin.x - 468, panelOrigin.y, 640, 480); // The counters are right-justified against the vanilla screen's edge.
-    GUIWindow::DrawText(assets->pFontSmallnum.get(), {0, y}, uGameUIFontMain, fmt::format("\r087{}", toCompactString(pParty->GetFood())), frame, 0, uGameUIFontShadow);
-    GUIWindow::DrawText(assets->pFontSmallnum.get(), {0, y}, uGameUIFontMain, fmt::format("\r028{}", toCompactString(pParty->GetGold())), frame, 0, uGameUIFontShadow);
-    // force to render all queued text now so it wont be delayed and drawn over things it isn't supposed to, like item in hand or nuklear
-    render->EndTextNew();
-}
-
 /**
  * Buff icons of the right panel redrawn at 1.5x for the current skin, see `BuffIconRedraw.h`.
  */
@@ -871,8 +858,8 @@ void GameUI_WritePointedObjectStatusString() {
 
     relayoutPresentedGui();
     if (Gui *gui = Gui::active()) {
-        auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return !window->drawsOverScreenBelow(); });
-        if (top != lWindowList.end() && (*top)->gui() == gui) {
+        GUIWindow *top = topScreenWindow();
+        if (top && top->gui() == gui) {
             if (std::string hint = gui->hint(mousePos); !hint.empty()) {
                 engine->_statusBar->setPermanent(hint);
                 uLastPointedObjectID = Pid::dummy();

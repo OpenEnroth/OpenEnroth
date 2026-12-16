@@ -124,6 +124,13 @@ class Gui {
      */
     virtual void unplace();
 
+    /**
+     * @return                          How far popups move from where vanilla draws them on its 640x480 screen.
+     */
+    [[nodiscard]] virtual Pointi popupOffset() const {
+        return Pointi(0, 0);
+    }
+
     void paint();
 
  protected:

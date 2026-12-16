@@ -1,5 +1,6 @@
 #include "GUI/GUIWindow.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <string>
 #include <sstream>
@@ -443,84 +444,6 @@ void DialogueEnding() {
     gameTimer->setPaused(false);
 }
 
-void OnButtonClick::Update() {
-    if (_playSound)
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    delete this;
-}
-
-OnButtonClick3::OnButtonClick3(WindowType windowType, Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint) :
-    GUIWindow(windowType, position, dimensions, hint),
-    _button(button),
-    _offset(position - button->rect.topLeft()) {}
-
-void OnButtonClick3::Update() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    render->DrawQuad2D(_button->vTextures[1], _button->rect.topLeft() + _offset); // The layout can move the button after the click.
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    delete this;
-}
-
-void OnSaveLoad::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    if (current_screen_type == SCREEN_SAVEGAME) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
-    } else {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
-    }
-
-    delete this;
-}
-
-void OnCancel::Update() {
-    if (sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel2::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel3::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
 void GUI_UpdateWindows() {
     if (GetCurrentMenuID() != MENU_CREATEPARTY) {
         extern bool UI_OnKeyDown(PlatformKey key);
@@ -532,8 +455,11 @@ void GUI_UpdateWindows() {
 
     std::list<GUIWindow *> tmpWindowList(lWindowList);
     tmpWindowList.reverse();  // new windows are push front - but front should be drawn last?? testing
-    for (GUIWindow *pWindow : tmpWindowList)
+    for (GUIWindow *pWindow : tmpWindowList) {
         pWindow->Update();
+        render->DrawTwodVerts(); // Text is drawn after the quads, so the window's text goes out before the next window.
+        render->EndTextNew();
+    }
 
     if (isHoldingMouseRightButton()) {
         std::shared_ptr<Io::Mouse> mouse = EngineIocContainer::ResolveMouse();
@@ -1062,3 +988,7 @@ void UI_Create() {
     gameUi->createGui();
 }
 
+GUIWindow *topScreenWindow() {
+    auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return !window->drawsOverScreenBelow(); });
+    return top == lWindowList.end() ? nullptr : *top;
+}

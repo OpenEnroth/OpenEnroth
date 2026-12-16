@@ -3,9 +3,27 @@
 #include <memory>
 #include <string>
 
+#include "Engine/Objects/ItemEnums.h"
+
 #include "Library/Geometry/Point.h"
 
+struct Item;
+
 void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);
+
+/**
+ * Draws the popup of an item beside the mouse, after the active character tries to identify and repair it.
+ *
+ * @param inspect_item                  Item to show.
+ */
+void GameUI_DrawItemInfo(Item *inspect_item);
+
+/**
+ * Draws the popup that describes the spell a spellbook teaches.
+ *
+ * @param spellbook                     The spellbook.
+ */
+void showSpellbookInfo(ItemId spellbook);
 
 /**
  * If `mousePos` is over a character portrait, uses the picked item on that character and return true. Note that using

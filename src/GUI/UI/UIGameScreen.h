@@ -230,7 +230,7 @@ class GameScreenGui : public Gui {
      *                                  its 3D view, so they follow the screen in the middle of the view, or the 3D view
      *                                  itself when no screen is there: centered the same way, and as far below its top.
      */
-    [[nodiscard]] Pointi popupOffset() const;
+    [[nodiscard]] virtual Pointi popupOffset() const override;
 
     /**
      * @return                          The buttons of the game screen, for the primary window to register.
@@ -413,6 +413,14 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
+     * @return                          Whether the window is a part of the window under it, like a conversation in a
+     *                                  house, so that the window under it keeps taking the mouse.
+     */
+    [[nodiscard]] virtual bool belongsToWindowBelow() const {
+        return false;
+    }
+
+    /**
      * @return                          Whether the status bar shows its text while the window is on top.
      */
     [[nodiscard]] bool showsStatusText() const {
@@ -442,8 +450,9 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel &columnTop();
 
     /**
-     * @return                          Panel at the bottom of the right column, 172 by 128 units, which goes on the
-     *                                  screen with the first call. Only its children take the mouse.
+     * @return                          Panel at the bottom of the right column, 172 by 128 units, with the food and
+     *                                  gold counters. It goes on the screen with the first call, and only its children
+     *                                  take the mouse.
      */
     CanvasPanel &columnBottom();
 
@@ -534,6 +543,6 @@ class GUIWindow_GameUi : public GUIWindow {
 [[nodiscard]] Pointi GameUI_MinimapPoint(Pointi point);
 
 /**
- * @return                              `GameScreenGui::popupOffset()` when the game screen is shown, or zero.
+ * @return                              `Gui::popupOffset()` of the active tree, or zero.
  */
 [[nodiscard]] Pointi GameUI_PopupOffset();

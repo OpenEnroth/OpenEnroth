@@ -17,10 +17,6 @@ class StatusBar {
     void draw();
 
     /**
-     * Draws only the status text, for a layout that draws the bar under it as part of a larger frame.
-     */
-    void drawText();
-    /**
      * Text a screen shows in the status bar instead of the status, like a prompt.
      */
     struct ForcedText {

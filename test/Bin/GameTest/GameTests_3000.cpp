@@ -33,6 +33,7 @@
 #include "Engine/Localization.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UISpellbook.h"
@@ -772,42 +773,46 @@ GAME_TEST(Prs, Pr3087q) {
 }
 
 GAME_TEST(Prs, Pr3087r) {
-    // In the resizable interface a shop should play its movie in the middle of the 3D view, and its inventory should
-    // take clicks where it's shown.
+    // In the resizable interface a shop should open in the middle of the 3D view, with its movie and without, and its
+    // inventory should take clicks where it's shown.
     bool newUi = engine->config->graphics.NewUi.value();
-    engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
-    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
-    game.startNewGame();
-    engine->config->debug.NoVideo.setValue(false);
-    game.resizeWindow(1920, 1080);
-    pParty->pCharacters[0].inventory.clear();
-    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
-    test.startTaping();
-    auto goldTape = tapes.gold();
-    auto swordTape = tapes.hasItem(ITEM_CRUDE_LONGSWORD);
-    auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
-    game.tick();
-    game.pressGuiButton("HouseDialogue_Option0"); // Sell.
-    game.tick();
+    for (bool video : {true, false}) {
+        SCOPED_TRACE(fmt::format("video={}", video));
+        test.prepareForNextTest();
+        auto goldTape = tapes.gold();
+        auto swordTape = tapes.hasItem(ITEM_CRUDE_LONGSWORD);
+        auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
+        engine->config->graphics.NewUi.setValue(true);
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+        game.startNewGame();
+        engine->config->debug.NoVideo.setValue(!video);
+        game.resizeWindow(1920, 1080);
+        pParty->pCharacters[0].inventory.clear();
+        pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+        test.startTaping();
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option0"); // Sell.
+        game.tick();
 
-    Recti grid = game.guiButtonRect("House_Inventory");
-    EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
-    game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 25)); // The middle of the grid's first cell.
-    game.tick();
+        Recti grid = game.guiButtonRect("House_Inventory");
+        EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
+        game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 25)); // The middle of the grid's first cell.
+        game.tick();
 
-    EXPECT_EQ(movieTape, tape(false, true));
-    EXPECT_EQ(swordTape, tape(true, false));
-    EXPECT_GT(goldTape.delta(), 0);
+        EXPECT_EQ(movieTape, video ? tape(false, true) : tape(false));
+        EXPECT_EQ(swordTape, tape(true, false));
+        EXPECT_GT(goldTape.delta(), 0);
+    }
 }
 
 GAME_TEST(Prs, Pr3087s) {
     // In the resizable interface a conversation should put its topics in the right column at the window's edge, where
-    // they take clicks.
+    // they take clicks, and show the Arena Master's last words before the fight.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
@@ -821,7 +826,7 @@ GAME_TEST(Prs, Pr3087s) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     EXPECT_EQ(game.guiButtonRect("NpcDialogue_Option0").topLeft(), Pointi(800, 210));
-    game.pressGuiButton("NpcDialogue_Option0"); // Arena.
+    game.pressGuiButton("NpcDialogue_Option0"); // Enter Arena Combat.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // Page.
     game.tick(2); // The Arena Master summons the monsters.
@@ -965,6 +970,26 @@ GAME_TEST(Prs, Pr3087y) {
     game.skipLoadingScreen();
 
     EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+}
+
+GAME_TEST(Prs, Pr3087z) {
+    // While the character screen is open over a shop, the shop under it shouldn't take clicks, like on its exit.
+    auto screenTape = tapes.screen();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    Pointi exit = game.guiButtonRect("House_Exit").center();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // The active character's inventory.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, exit);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_SHOP_INVENTORY));
 }
 
 GAME_TEST(Issues, Issue3130) {

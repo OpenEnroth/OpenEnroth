@@ -9,7 +9,6 @@
 
 
 
-GUIButton *pBtn_ExitCancel;
 
 
 

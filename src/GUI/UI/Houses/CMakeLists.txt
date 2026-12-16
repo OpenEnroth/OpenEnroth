@@ -11,7 +11,7 @@ set(GUI_UI_HOUSES_SOURCES
         TownHall.cpp
         MercenaryGuild.cpp
         Shops.cpp
-        ShopWidgets.cpp)
+        ShopShelves.cpp)
 
 set(GUI_UI_HOUSES_HEADERS
         Tavern.h
@@ -24,7 +24,7 @@ set(GUI_UI_HOUSES_HEADERS
         TownHall.h
         MercenaryGuild.h
         Shops.h
-        ShopWidgets.h)
+        ShopShelves.h)
 
 add_library(gui_ui_houses STATIC ${GUI_UI_HOUSES_SOURCES} ${GUI_UI_HOUSES_HEADERS})
 target_check_style(gui_ui_houses)

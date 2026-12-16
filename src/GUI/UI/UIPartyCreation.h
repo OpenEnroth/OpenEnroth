@@ -22,12 +22,6 @@ class GUIWindow_PartyCreation : public GUIWindow {
     virtual void Update() override;
     virtual Gui *gui() override;
 
-    /**
-     * @return                          Top left corner of the 640x480 screen in units, the origin of its vanilla
-     *                                  coordinates.
-     */
-    [[nodiscard]] Pointi screenOrigin() const;
-
  private:
     std::unique_ptr<PartyCreationGui> _gui;
 };

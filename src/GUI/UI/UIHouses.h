@@ -121,6 +121,10 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
     GUIWindow_HouseDialogue();
     virtual ~GUIWindow_HouseDialogue() override;
 
+    [[nodiscard]] virtual bool belongsToWindowBelow() const override {
+        return true;
+    }
+
     /**
      * Replaces the topics.
      *
@@ -149,6 +153,10 @@ class GUIWindow_HouseTransition : public GameScreenOverlay {
      */
     explicit GUIWindow_HouseTransition(std::string_view hint);
     virtual ~GUIWindow_HouseTransition() override;
+
+    [[nodiscard]] virtual bool belongsToWindowBelow() const override {
+        return true;
+    }
 
  private:
     Button _yes;
@@ -227,16 +235,11 @@ class GUIWindow_House : public GameScreenOverlay {
                      DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
 
     /**
-     * @param point                     Point in units.
-     * @return                          Slot of the item on the house's shelves at the point, or -1 when none is there.
+     * Shows the popup of the item under the mouse, while the right button is held, when the house shows items.
+     *
+     * @offset 0x4B1A2D
      */
-    [[nodiscard]] virtual int shelfItemAt(Pointi point) const;
-
-    /**
-     * @return                          Mouse position relative to the first cell of the active character's inventory
-     *                                  that the house shows, in units, or -1 when it shows none.
-     */
-    [[nodiscard]] virtual Pointi inventoryMousePoint() const;
+    virtual void showItemPopup();
 
     virtual void houseDialogueOptionSelected(DialogueId option);
     virtual void houseSpecificDialogue();

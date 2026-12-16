@@ -507,10 +507,21 @@ void GameScreenGui::unplace() {
 }
 
 void GameScreenGui::prepareLayout(Sizei size) {
-    _counters.setVisible(!_44100D_should_alter_right_panel()); // The windows that cover the column draw their own.
     GameScreenOverlay *overlay = topOverlay();
     for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_info, &_lower})
         widget->setEnabled(!overlay);
+
+    // Like under vanilla's windows, which cover the whole screen, the windows under the topmost one don't take the mouse.
+    bool takesMouse = true;
+    for (GUIWindow *window : lWindowList) {
+        auto part = std::ranges::find(_parts, window, &Part::window);
+        if (part == _parts.end())
+            continue;
+        for (const Part &windowPart : _parts)
+            if (windowPart.window == window)
+                windowPart.panel->setEnabled(takesMouse);
+        takesMouse = takesMouse && part->window->belongsToWindowBelow();
+    }
     _bandPanel.setEnabled(!overlay || overlay->characterInput() == CHARACTERS_ACTIVE);
     _status.setVisible(!overlay || overlay->showsStatusText());
 
@@ -810,7 +821,6 @@ Pointi GameUI_MinimapPoint(Pointi point) {
 }
 
 Pointi GameUI_PopupOffset() {
-    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
-        return screen->popupOffset();
-    return Pointi(0, 0);
+    Gui *gui = Gui::active();
+    return gui ? gui->popupOffset() : Pointi(0, 0);
 }

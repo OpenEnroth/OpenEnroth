@@ -255,15 +255,14 @@ class ScrollingSky : public Widget {
 
     virtual void paint() override {
         Recti area = rect();
-        int screenLeft = area.x + (area.w - SCREEN_SIZE.w) / 2;
+        int screenLeft = area.x + (area.w - LEGACY_UI_SIZE.w) / 2;
         int offset = static_cast<int>(std::fmod(animTimer->time().realtimeSecondsFloat() * 640.0 / 20, 640.0));
         int phase = screenLeft + offset - area.x;
-        int x = area.x + phase - SCREEN_SIZE.w * ((phase + SCREEN_SIZE.w - 1) / SCREEN_SIZE.w);
-        for (; x < area.x + area.w; x += SCREEN_SIZE.w)
+        int x = area.x + phase - LEGACY_UI_SIZE.w * ((phase + LEGACY_UI_SIZE.w - 1) / LEGACY_UI_SIZE.w);
+        for (; x < area.x + area.w; x += LEGACY_UI_SIZE.w)
             render->DrawQuad2D(_sky, {x, area.y + 2});
     }
 
-    static constexpr Sizei SCREEN_SIZE = {640, 480};
 
  private:
     std::shared_ptr<GraphicsImage> _sky;
@@ -287,13 +286,17 @@ class PartyCreationGui : public Gui {
     [[nodiscard]] std::vector<Button *> buttons();
 
     /**
-     * Brings the widgets up to date with the party and the window's keyboard state, then paints them.
+     * Brings the widgets up to date with the party and the window's keyboard state, then paints them. It also selects
+     * the character whose column the keyboard is in, and gives a character the name the player confirmed for it.
      *
      * @param window                    The party creation window.
      */
     void draw(GUIWindow *window);
 
-    [[nodiscard]] Pointi screenOrigin() const {
+    /**
+     * @return                          The top left corner of the 640x480 screen, which vanilla has at the origin.
+     */
+    [[nodiscard]] virtual Pointi popupOffset() const override {
         return _screen.rect().topLeft();
     }
 
@@ -324,8 +327,8 @@ class PartyCreationGui : public Gui {
     std::shared_ptr<GraphicsImage> _backgroundImage;
     std::array<std::shared_ptr<GraphicsImage>, 9> _classIcons;
     std::array<std::shared_ptr<GraphicsImage>, 22> _portraits;
-    std::array<std::shared_ptr<GraphicsImage>, 19> _arrowsLeft;
-    std::array<std::shared_ptr<GraphicsImage>, 19> _arrowsRight;
+    std::array<std::shared_ptr<GraphicsImage>, 19> _arrowlFrames;
+    std::array<std::shared_ptr<GraphicsImage>, 19> _arrowrFrames;
     std::unique_ptr<GUIFont> _titleFont;
 
     Picture _background;
@@ -371,8 +374,8 @@ PartyCreationGui::PartyCreationGui() {
     for (int i = 0; i < 22; ++i)
         _portraits[i] = assets->getIcon(fmt::format("{}01", pPlayerPortraitsNames[i]));
     for (int i = 0; i < 19; ++i) {
-        _arrowsLeft[i] = assets->getIcon(fmt::format("arrowl{}", i + 1));
-        _arrowsRight[i] = assets->getIcon(fmt::format("arrowr{}", i + 1));
+        _arrowlFrames[i] = assets->getIcon(fmt::format("arrowl{}", i + 1));
+        _arrowrFrames[i] = assets->getIcon(fmt::format("arrowr{}", i + 1));
     }
     _titleFont = GUIFont::LoadFont("cchar.fnt");
 
@@ -385,7 +388,7 @@ PartyCreationGui::PartyCreationGui() {
     root().setColumn(0, {.stretch = 1});
     root().setColumn(2, {.stretch = 1});
     _background.setImage(_backgroundImage);
-    _screen.setSize(ScrollingSky::SCREEN_SIZE);
+    _screen.setSize(LEGACY_UI_SIZE);
     root().addChild(&_background.layoutBox(), 1, 1);
     root().addChild(&_sky.layoutBox(), 1, 0, 1, 3);
     root().addChild(&_screen.layoutBox(), 1, 1);
@@ -439,7 +442,7 @@ PartyCreationGui::PartyCreationGui() {
             label(column.skills[k], colorTable.White, 150, LABEL_ALIGN_CENTER, {8 + 158 * i, 311 + k * row});
     }
 
-    label(_availableSkillsHeader, colorTable.Tacha, 236, LABEL_ALIGN_CENTER, {37, 395});
+    label(_availableSkillsHeader, colorTable.Tacha, 311, LABEL_ALIGN_CENTER, {6, 395}); // Centered on the inside of the box.
     _availableSkillsHeader.setText(std::string(localization->str(LSTR_AVAILABLE_SKILLS)));
     for (int k = 0; k < 9; ++k)
         label(_availableSkills[k], colorTable.White, 100, LABEL_ALIGN_CENTER, {7 + 100 * (k / 3), 417 + row * (k % 3)});
@@ -454,9 +457,9 @@ PartyCreationGui::PartyCreationGui() {
         _classNames[k].setText(std::string(localization->className(classesByButton[k])));
     }
 
-    label(_bonusHeader, colorTable.Tacha, 92, LABEL_ALIGN_CENTER, {533, 394});
+    label(_bonusHeader, colorTable.Tacha, 70, LABEL_ALIGN_CENTER, {543, 394}); // Between the minus and plus buttons.
     _bonusHeader.setText(std::string(localization->str(LSTR_BONUS_1)));
-    label(_bonus, colorTable.White, 84, LABEL_ALIGN_CENTER, {530, 410});
+    label(_bonus, colorTable.White, 70, LABEL_ALIGN_CENTER, {543, 410});
 
     // Buttons, the ones vanilla checks first on top: stats under the columns, the columns under the rest.
     for (int i = 0; i < 4; ++i) {
@@ -616,9 +619,9 @@ void PartyCreationGui::draw(GUIWindow *window) {
     int stat = window->pCurrentPosActiveItem - window->pStartingPosActiveItem;
     Pointi statPosition = {23 + 158 * (stat / 7), 169 + (assets->pFontCreate->GetHeight() - 2) * (stat % 7)};
     // Cycle the arrows backwards.
-    int frame = _arrowsLeft.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / _arrowsLeft.size());
-    _arrowLeft.setImage(_arrowsRight[frame]);
-    _arrowRight.setImage(_arrowsLeft[frame]);
+    int frame = _arrowlFrames.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / _arrowlFrames.size());
+    _arrowLeft.setImage(_arrowrFrames[frame]); // Vanilla draws arrowr left of the stat and arrowl right of it.
+    _arrowRight.setImage(_arrowlFrames[frame]);
     _screen.moveChild(&_arrowLeft, statPosition - Pointi(12, 0));
     _screen.moveChild(&_arrowRight, statPosition + Pointi(120 - 4, 0));
 
@@ -655,6 +658,7 @@ void PartyCreationGui::draw(GUIWindow *window) {
     paint();
 }
 
+//----- (0049695A) --------------------------------------------------------
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions()) {
     engine->_messageQueue->clear();
@@ -671,16 +675,13 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
 
 GUIWindow_PartyCreation::~GUIWindow_PartyCreation() = default;
 
+//----- (00495B39) --------------------------------------------------------
 void GUIWindow_PartyCreation::Update() {
     _gui->draw(this);
 }
 
 Gui *GUIWindow_PartyCreation::gui() {
     return _gui.get();
-}
-
-Pointi GUIWindow_PartyCreation::screenOrigin() const {
-    return _gui->screenOrigin();
 }
 
 //----- (00497526) --------------------------------------------------------

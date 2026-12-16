@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "GUI/UI/Houses/ShopWidgets.h"
+#include "GUI/UI/Houses/ShopShelves.h"
 #include "GUI/UI/InventoryView.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
@@ -19,8 +19,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     virtual void updateDialogueOnEscape() override;
     virtual void houseScreenClick() override;
     virtual void playHouseGoodbyeSpeech() override;
-    [[nodiscard]] virtual int shelfItemAt(Pointi point) const override;
-    [[nodiscard]] virtual Pointi inventoryMousePoint() const override;
+    virtual void showItemPopup() override;
 
     /**
      * @offset 0x4B1447
@@ -28,6 +27,18 @@ class GUIWindow_Shop : public GUIWindow_House {
     void processStealingResult(int stealingResult, int fineToAdd);
 
  protected:
+    /**
+     * @param point                     Point in units.
+     * @return                          Slot of the item on the shelves at the point, or -1 when none is there.
+     */
+    [[nodiscard]] int shelfItemAt(Pointi point) const;
+
+    /**
+     * @return                          Mouse position relative to the first cell of the active character's inventory
+     *                                  that the shop shows, in units.
+     */
+    [[nodiscard]] Pointi inventoryMousePoint() const;
+
     virtual void hideSceneContent() override;
 
  private:

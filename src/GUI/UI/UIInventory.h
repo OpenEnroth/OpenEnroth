@@ -17,6 +17,9 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
 
     virtual void Update() override;
 
+    /**
+     * @return                          Mouse position relative to the first cell of the inventory, in units.
+     */
     [[nodiscard]] Pointi inventoryMousePoint() const {
         return _inventory.mousePoint();
     }

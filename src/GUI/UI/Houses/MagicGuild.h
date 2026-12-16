@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "GUI/UI/Houses/ShopWidgets.h"
+#include "GUI/UI/Houses/ShopShelves.h"
 #include "GUI/UI/UIHouses.h"
 
 class GUIWindow_MagicGuild : public GUIWindow_House {
@@ -14,10 +14,16 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
     virtual void houseScreenClick() override;
-    [[nodiscard]] virtual int shelfItemAt(Pointi point) const override;
+    virtual void showItemPopup() override;
 
  protected:
     virtual void hideSceneContent() override;
+
+    /**
+     * @param point                     Point in units.
+     * @return                          Slot of the spellbook on the shelves at the point, or -1 when none is there.
+     */
+    [[nodiscard]] int shelfItemAt(Pointi point) const;
 
     /**
      * @offset 0x4BC8D5

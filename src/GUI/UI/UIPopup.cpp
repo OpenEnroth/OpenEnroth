@@ -42,7 +42,6 @@
 
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
-#include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/Widgets/Button.h"
@@ -223,9 +222,6 @@ Color GetSpellColor(SpellId spellId);
 uint64_t GetExperienceRequiredForLevel(int level);
 
 /**
- * @offset 0x4179BC
- */
-/**
  * @param size                          Size of a popup about what's under the mouse.
  * @return                              Where vanilla puts it, moved like the other popups: right of the mouse in the
  *                                      left half of the screen and left of it in the right half, near the top of the
@@ -238,6 +234,9 @@ static Recti popupBesideMouse(Sizei size) {
     return Recti(x, 40 + offset.y, size.w, size.h);
 }
 
+/**
+ * @offset 0x4179BC
+ */
 static void CharacterUI_DrawTooltip(std::string_view title, std::string_view content) {
     Pointi pt = mouse->position();
 
@@ -1430,44 +1429,6 @@ void ShowPopupShopSkills() {
     }
 }
 
-//----- (004B1A2D) --------------------------------------------------------
-void ShowPopupShopItem() {
-    HouseType houseType = window_SpeakInHouse->buildingType();
-    DialogueId dialogue = window_SpeakInHouse->currentDialogue();
-
-    if (houseType == HOUSE_TYPE_INVALID)
-        return;
-
-    if (dialogue < DIALOGUE_SHOP_BUY_STANDARD)
-        return;
-
-    if (houseType <= HOUSE_TYPE_ALCHEMY_SHOP) {
-        if (dialogue == DIALOGUE_SHOP_BUY_STANDARD || dialogue == DIALOGUE_SHOP_BUY_SPECIAL) {
-            int slot = window_SpeakInHouse->shelfItemAt(mouse->position());
-            if (slot < 0)
-                return;
-            HouseId house = window_SpeakInHouse->houseId();
-            GameUI_DrawItemInfo(dialogue == DIALOGUE_SHOP_BUY_STANDARD ? &pParty->standartItemsInShops[house][slot] : &pParty->specialItemsInShops[house][slot]);
-            return;
-        }
-
-        if (dialogue >= DIALOGUE_SHOP_SELL && dialogue <= DIALOGUE_SHOP_REPAIR || dialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT) {
-            Pointi point = window_SpeakInHouse->inventoryMousePoint();
-            if (point.x < 0 || point.x >= 448)
-                return;
-            if (InventoryEntry entry = pParty->activeCharacter().inventory.entry(mapToInventoryGrid(point, Pointi(0, 0))))
-                GameUI_DrawItemInfo(entry.get());
-            return;
-        }
-    }
-
-    if (houseType <= HOUSE_TYPE_MIRRORED_PATH_GUILD && dialogue == DIALOGUE_GUILD_BUY_BOOKS) {
-        int slot = window_SpeakInHouse->shelfItemAt(mouse->position());
-        if (slot >= 0)
-            showSpellbookInfo(pParty->spellBooksInGuilds[window_SpeakInHouse->houseId()][slot].itemId);
-    }
-}
-
 //----- (0041D3B7) --------------------------------------------------------
 void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
     std::shared_ptr<GraphicsImage> v13;              // eax@6
@@ -1710,15 +1671,14 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             break;
         }
         case SCREEN_HOUSE: {
-            ShowPopupShopItem();
+            window_SpeakInHouse->showItemPopup();
             ShowPopupShopSkills();
             break;
         }
         case SCREEN_PARTY_CREATION: {
             std::string sHint;
             std::string pStr;
-            auto *creation = static_cast<GUIWindow_PartyCreation *>(pGUIWindow_CurrentMenu.get());
-            for (Button *pButton : creation->widgetButtons()) {
+            for (Button *pButton : pGUIWindow_CurrentMenu->widgetButtons()) {
                 if (pButton->isVisible() && pButton->hitRect().contains(Pointi(pX, pY))) {
                     switch (pButton->message()) {
                         case UIMSG_0:  // stats info
@@ -1794,7 +1754,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                 }
             }
             if (!sHint.empty()) {
-                Recti popup_window(creation->screenOrigin() + Pointi(128, 40), Sizei(384, 256));
+                Recti popup_window(GameUI_PopupOffset() + Pointi(128, 40), Sizei(384, 256));
                 popup_window.h =
                     assets->pFontSmallnum->CalcTextHeight(
                         sHint, popup_window.w, 24) +

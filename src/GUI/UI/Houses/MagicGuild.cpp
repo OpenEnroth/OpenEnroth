@@ -22,6 +22,7 @@
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/Houses/Shops.h"
+#include "GUI/UI/UIPopup.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -112,6 +113,14 @@ void GUIWindow_MagicGuild::hideSceneContent() {
     _shelves.clear();
 }
 
+void GUIWindow_MagicGuild::showItemPopup() {
+    if (_currentDialogue != DIALOGUE_GUILD_BUY_BOOKS)
+        return;
+    int slot = shelfItemAt(mouse->position());
+    if (slot >= 0)
+        showSpellbookInfo(pParty->spellBooksInGuilds[houseId()][slot].itemId);
+}
+
 int GUIWindow_MagicGuild::shelfItemAt(Pointi point) const {
     return _shelves.itemAt(point);
 }
@@ -120,7 +129,7 @@ void GUIWindow_MagicGuild::mainDialogue() {
     if (!pParty->activeCharacter()._achievedAwardsBits[membershipAwardForGuild(houseId())]) {
         // you must be a member
         showColumnMessage(pNPCTopics[121].pText, colorTable.PaleCanary);
-        pDialogueWindow->pNumPresenceButton = 0;
+        dialogue()->pNumPresenceButton = 0;
         return;
     }
 
@@ -131,7 +140,7 @@ void GUIWindow_MagicGuild::mainDialogue() {
 
     bool haveLearnableSkills = false;
     DialogueOptionList &options = dialogue()->options();
-    for (int i = 0; i < pDialogueWindow->pNumPresenceButton; ++i) {
+    for (int i = 0; i < options.size(); ++i) {
         if (options.param(i) == std::to_underlying(DIALOGUE_GUILD_BUY_BOOKS)) {
             optionsText.push_back(localization->str(LSTR_BUY_SPELLS));
         } else {

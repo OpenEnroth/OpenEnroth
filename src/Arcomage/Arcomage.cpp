@@ -5,6 +5,8 @@
 #include <string>
 #include <utility>
 
+#include "Application/GameConfig.h"
+
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Data/AwardEnums.h"
@@ -1283,10 +1285,18 @@ char PlayerTurn(int player_num) {
     return num_actions_left > 0;
 }
 
-void DrawGameUI(int animation_stage) {
-    // The board is drawn at a whole scale in the middle of the window, on black.
-    render->setUiTransform(integerUiTransform(render->GetPresentDimensions()));
+/**
+ * Sets the layout of a frame of the board: with the resizable interface it's at a whole scale in the middle of the
+ * window, on black, and at the interface's scale otherwise.
+ */
+static void setBoardTransform() {
+    Sizei window = render->GetPresentDimensions();
+    render->setUiTransform(engine->config->graphics.NewUi.value() ? integerUiTransform(window) : legacyUiTransform(window));
     render->ClearTarget();
+}
+
+void DrawGameUI(int animation_stage) {
+    setBoardTransform();
     render->BeginScene2D();
     // draw background
     render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});
@@ -2834,6 +2844,7 @@ void ArcomageGame::PrepareArcomage() {
     // stop all audio
 
     // load in background pic and render
+    setBoardTransform();
     render->BeginScene2D();
     pArcomageGame->pGameBackground = assets->getIcon("layout.pcx");
     render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});

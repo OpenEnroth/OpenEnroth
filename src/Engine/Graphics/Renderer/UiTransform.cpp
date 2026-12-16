@@ -42,23 +42,27 @@ float uiScaleForWindow(Sizei window, Sizei minSize) {
     return result;
 }
 
-UiTransform legacyUiTransform(Sizei window) {
+/**
+ * @param window                        Window size in pixels.
+ * @param scale                         Window pixels per unit.
+ * @return                              Transform for the 640x480 vanilla screen at the scale, centered in the window.
+ */
+static UiTransform centeredUiTransform(Sizei window, float scale) {
     UiTransform result;
-    result.scale = uiScaleForWindow(window);
+    result.scale = scale;
     result.size = LEGACY_UI_SIZE;
-    result.origin.x = std::max(0, static_cast<int>(std::floor((window.w - LEGACY_UI_SIZE.w * result.scale) / 2)));
-    result.origin.y = std::max(0, static_cast<int>(std::floor((window.h - LEGACY_UI_SIZE.h * result.scale) / 2)));
+    result.origin.x = std::max(0, static_cast<int>(std::floor((window.w - LEGACY_UI_SIZE.w * scale) / 2)));
+    result.origin.y = std::max(0, static_cast<int>(std::floor((window.h - LEGACY_UI_SIZE.h * scale) / 2)));
     return result;
 }
 
+UiTransform legacyUiTransform(Sizei window) {
+    return centeredUiTransform(window, uiScaleForWindow(window));
+}
+
 UiTransform integerUiTransform(Sizei window) {
-    UiTransform result = legacyUiTransform(window);
-    if (result.scale < 1.0f || result.scale == std::floor(result.scale))
-        return result;
-    result.scale = std::floor(result.scale);
-    result.origin.x = static_cast<int>(std::floor((window.w - LEGACY_UI_SIZE.w * result.scale) / 2));
-    result.origin.y = static_cast<int>(std::floor((window.h - LEGACY_UI_SIZE.h * result.scale) / 2));
-    return result;
+    float scale = uiScaleForWindow(window);
+    return centeredUiTransform(window, scale < 1.0f ? scale : std::floor(scale));
 }
 
 UiTransform fullUiTransform(Sizei window) {

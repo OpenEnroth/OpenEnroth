@@ -624,6 +624,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     _doll.setMessage(UIMSG_ClickPaperdoll);
     _doll.setSize({164, 345});
     columnTop().addChild(&_doll, {8, 0});
+    _detail.setId("CharacterScreen_Detail");
     _detail.setMessage(UIMSG_ChangeDetaliz);
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();
@@ -933,11 +934,6 @@ int GetSizeInInventorySlots(int uNumPixels) {
     return ((uNumPixels - 14) >> 5) + 1;
 }
 
-//----- (0041A556) --------------------------------------------------------
-void draw_leather(Pointi offset) {
-    render->DrawQuad2D(ui_leather_mm7, offset + Pointi(8, 8));
-}
-
 //----- (0043CC7C) --------------------------------------------------------
 void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
     int index;
@@ -1202,51 +1198,6 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
         render->DrawQuad2D(ui_character_inventory_magnification_glass, offset + Pointi(603, 299));
 
     render->DrawQuad2D(game_ui_right_panel_frame, offset + Pointi(468, 0));
-}
-
-//----- (0041A2D1) --------------------------------------------------------
-void CharacterUI_InventoryTab_Draw(Character *player, bool coverStrip, Pointi offset) {
-    render->DrawQuad2D(ui_character_inventory_background, offset + Pointi(8, 8));
-
-    if (coverStrip) {
-        ui_character_inventory_background_strip = assets->getIcon("fr_strip");
-        render->DrawQuad2D(ui_character_inventory_background_strip, offset + Pointi(8, 305));
-    }
-
-    render->SetUIClipRect(Recti(offset + Pointi(14, 17), Sizei(32 * 14, 32 * 9)));
-    CharacterUI_DrawPickedItemUnderlay({14, 17}, offset);
-    render->ResetUIClipRect();
-
-    for (InventoryEntry entry : player->inventory.entries()) {
-        if (entry.zone() != INVENTORY_ZONE_GRID)
-            continue;
-
-        Pointi cellPos = mapFromInventoryGrid(entry.geometry().topLeft(), Pointi(14, 17));
-
-        std::shared_ptr<GraphicsImage> pTexture = assets->getIcon(entry->GetIconName());
-
-        signed int X_offset = itemOffset(pTexture->width());
-        signed int Y_offset = itemOffset(pTexture->height());
-        CharacterUI_DrawItem(offset, cellPos.x + X_offset, cellPos.y + Y_offset, entry.get(), coverStrip);
-    }
-}
-
-void CharacterUI_DrawPickedItemUnderlay(Vec2i gridOffset, Pointi offset) {
-    if (pParty->pPickedItem.itemId != ITEM_NULL) {
-        // draw shadow of position
-        Pointi mousePos = GameUI_LegacyPoint(mouse->position());
-        Pointi mouseOffset = mouse->pickedItemOffset;
-
-        // this is a correction so that the shadow is drawn in the same place as the item
-        // in the inventory grid, and that it is not drawn centered on the mouse cursor
-        Pointi inventoryPos = mapToInventoryGrid(
-            Pointi(mousePos.x + mouseOffset.x, mousePos.y + mouseOffset.y),
-            gridOffset, &pParty->pPickedItem
-        );
-        Sizei itemSize = pParty->pPickedItem.inventorySize();
-
-        render->FillRect(Recti(offset.x + inventoryPos.x * 32 + gridOffset.x, offset.y + inventoryPos.y * 32 + gridOffset.y, itemSize.w * 32, itemSize.h * 32), Color(96, 96, 96, 128));
-    }
 }
 
 static void CharacterUI_DrawItem(Pointi offset, int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture, bool doZDraw) {
