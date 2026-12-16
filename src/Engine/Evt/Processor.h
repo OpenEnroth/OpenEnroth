@@ -68,8 +68,8 @@ struct EvtTimerSchedule {
 };
 
 /**
- * The engine checks all the regular timers before any refill timer, as vanilla does with `EVENT_OnTimer` and
- * `EVENT_OnLongTimer`.
+ * The engine checks all the regular timers before any refill timer, like the `EVENT_OnTimer` events before the
+ * `EVENT_OnLongTimer` ones.
  */
 enum class EvtTimerKind {
     EVT_TIMER_KIND_REGULAR,
@@ -95,8 +95,8 @@ using enum EvtTimerLifetime;
 void addTimer(int handle, const EvtTimerSchedule &schedule, EvtTimerStart start, EvtTimerKind kind, EvtTimerLifetime lifetime);
 
 /**
- * @param handle                        Timer to remove, as it was passed to `addTimer`. The timer can be the one that is
- *                                      firing.
+ * @param handle                        Timer to remove, as it was passed to `addTimer`. The timer can be the one
+ *                                      that is firing.
  */
 void removeTimer(int handle);
 

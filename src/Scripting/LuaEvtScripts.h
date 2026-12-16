@@ -37,7 +37,8 @@ class LuaEvtScripts : public EvtScripts {
     sol::object call(std::string_view function, Args &&... args) const;
 
     /**
-     * @param function                  Function of `mmext.core` to call, one that returns whether a map transition started.
+     * @param function                  Function of `mmext.core` to call, one that returns whether a map
+     *                                  transition started.
      * @param args                      Its arguments.
      * @return                          What the function returned.
      */

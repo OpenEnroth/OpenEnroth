@@ -369,7 +369,7 @@ static EvtTimerSchedule timerSchedule(double period, std::optional<double> start
             throw Exception("Timer: a timer with a start time fires every const.Day, const.Week, const.Month or const.Year");
         if (start && *start != 0 && duration != Duration::fromDays(1))
             throw Exception("Timer: only a daily timer takes a start time");
-        Duration timeOfDay = Duration::fromTicks(toInteger(std::floor(start.value_or(0)), "Timer: the start")); // Seconds are fractions of a tick.
+        Duration timeOfDay = Duration::fromTicks(toInteger(std::floor(start.value_or(0)), "Timer: the start")); // A start in seconds isn't a whole number of ticks.
         if (timeOfDay < 0_ticks || timeOfDay >= Duration::fromDays(1))
             throw Exception("Timer: the start has to be a time of day");
         result.type = *calendarType;

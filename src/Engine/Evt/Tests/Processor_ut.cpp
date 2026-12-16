@@ -1,3 +1,4 @@
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -15,10 +16,8 @@
 
 static const int TEST_TIMER = 1000000; // Past the handles that the scripts take, which count up from 1.
 
-/**
- * Counts how many times the test's timer fires, and starts a map transition from it if told to.
- */
 class TimerScripts : public EvtScripts {
+    // Counts how many times each test timer fires, and reports a map transition from them if told to.
  public:
     TimerScripts() : _oldScripts(engine->_evtScripts) {
         engine->_evtScripts = this;
@@ -39,13 +38,13 @@ class TimerScripts : public EvtScripts {
     virtual void onMapLeave() override {}
 
     virtual EvtTransition fireTimer(int handle) override {
-        if (handle != TEST_TIMER)
+        if (handle < TEST_TIMER)
             return EVT_TRANSITION_NONE;
-        fires++;
+        fires[handle]++;
         return transition;
     }
 
-    int fires = 0;
+    std::map<int, int> fires;
     EvtTransition transition = EVT_TRANSITION_NONE;
 
  private:
@@ -58,8 +57,8 @@ static void tickFor(EngineController &game, Duration duration) {
         game.tick();
 }
 
-GAME_TEST(Processor, GameTimerThatLeavesTheMap) {
-    // A game timer whose callback left the map fired again on the next pass, the leave skipped its next alarm.
+GAME_TEST(Processor, GameTimerThatStartsATransition) {
+    // A game timer whose callback starts a map transition should still wait a full period before it fires again.
     game.startNewGame();
     TimerScripts scripts;
     scripts.transition = EVT_TRANSITION_STARTED;
@@ -67,17 +66,19 @@ GAME_TEST(Processor, GameTimerThatLeavesTheMap) {
              EVT_TIMER_LIFETIME_GAME);
     MM_AT_SCOPE_EXIT(removeTimer(TEST_TIMER));
     tickFor(game, Duration::fromMinutes(7));
-    EXPECT_EQ(scripts.fires, 1);
+    EXPECT_EQ(scripts.fires[TEST_TIMER], 1);
 }
 
 GAME_TEST(Processor, TimerCountsFromNow) {
-    // A daily timer added while the map ran fired at once on a first visit, as if the map had just loaded.
+    // A daily timer that counts from now should fire at its time of day, not at once on a first visit.
     game.startNewGame();
     TimerScripts scripts;
     Time now = pParty->GetPlayingTime();
-    Duration timeOfDay = now - Time::fromDays(now.toDays()) - Duration::fromMinutes(1);
+    Duration timeOfDay = now - Time::fromDays(now.toDays()) + Duration::fromMinutes(1);
     addTimer(TEST_TIMER, {.type = EVT_TIMER_DAILY, .duration = timeOfDay}, EVT_TIMER_START_NOW, EVT_TIMER_KIND_REGULAR, EVT_TIMER_LIFETIME_MAP);
     MM_AT_SCOPE_EXIT(removeTimer(TEST_TIMER));
-    tickFor(game, Duration::fromMinutes(2));
-    EXPECT_EQ(scripts.fires, 0);
+    tickFor(game, Duration::fromSeconds(30));
+    EXPECT_EQ(scripts.fires[TEST_TIMER], 0);
+    tickFor(game, Duration::fromMinutes(1));
+    EXPECT_EQ(scripts.fires[TEST_TIMER], 1);
 }
