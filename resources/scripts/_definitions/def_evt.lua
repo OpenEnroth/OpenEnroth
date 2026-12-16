@@ -31,7 +31,5 @@
 --- @field removeTimer fun(handle: integer)
 --- @field mapScripts fun(mapName: string): string[]
 --- @field globalScripts fun(): string[]
---- @field loadScript fun(path: string, environment: table): function?, string?
---- @field questBit fun(bit: integer): boolean
---- @field setQuestBit fun(bit: integer, value: boolean)
+--- @field readScript fun(path: string): string
 --- @field mouseItem fun(): integer
