@@ -68,8 +68,8 @@ struct EvtTimerSchedule {
 };
 
 /**
- * The engine checks all the regular timers before any refill timer, like the `EVENT_OnTimer` events before the
- * `EVENT_OnLongTimer` ones.
+ * The engine checks all the regular timers before any refill timer. The `EVENT_OnTimer` events of an evt file are
+ * regular timers and its `EVENT_OnLongTimer` events are refill timers.
  */
 enum class EvtTimerKind {
     EVT_TIMER_KIND_REGULAR,

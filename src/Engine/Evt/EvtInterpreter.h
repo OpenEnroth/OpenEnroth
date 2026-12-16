@@ -105,7 +105,7 @@ class EvtInterpreter {
      [[nodiscard]] int checkTopicStep(int step);
 
      /**
-      * The rest of the event runs with `duringMapLoad` cleared, as it does after the dialogue.
+      * Clears `duringMapLoad` for the rest of the event.
       *
       * @param step                     Step to resume from.
       * @return                         Continuation for the dialogue the current instruction opens.
