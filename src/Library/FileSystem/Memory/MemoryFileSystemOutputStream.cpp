@@ -25,13 +25,14 @@ MemoryFileSystemOutputStream::~MemoryFileSystemOutputStream() {
 }
 
 void MemoryFileSystemOutputStream::_flush(Buffer *) {
-    // BlobOutputStream::_flush isn't called because it copies everything written so far, which makes flushing after
-    // every small write quadratic. BlobOutputStream::_close gives the entry its content without going through _flush.
+    // `BlobOutputStream::_flush` isn't called because it copies everything written so far, which makes flushing after
+    // every small write quadratic. `BlobOutputStream::_close` gives the entry its content without going through
+    // `_flush`.
     _data->flushedSize = position();
 }
 
 void MemoryFileSystemOutputStream::_close(Buffer *buffer, bool canThrow) {
-    // Must call base_type::_close() before releasing `_data`, because it moves the written data into `_data->blob`.
+    // Must call `base_type::_close()` before releasing `_data`, because it moves the written data into `_data->blob`.
     base_type::_close(buffer, canThrow);
     _data->writerCount--;
     _data.reset();
