@@ -17,8 +17,8 @@
  * to be materialized once at the end.
  *
  * `MemoryScratchpad` intentionally doesn't track how much of the handed-out memory was actually used. The caller
- * is expected to keep count, and pass the total size into `close` / `copy`. This keeps the write cursor in one
- * place (e.g. in the stream buffer for `BlobOutputStream`) instead of duplicating it here.
+ * is expected to keep count, and pass the total size into `materialize` and `finish`. This keeps the write cursor
+ * in one place (e.g. in the stream buffer for `BlobOutputStream`) instead of duplicating it here.
  */
 class MemoryScratchpad {
  public:
@@ -33,7 +33,7 @@ class MemoryScratchpad {
      * @param minSize                   Minimal size of the chunk to allocate.
      * @return                          Newly allocated chunk of at least `minSize` bytes. The chunk is owned by this
      *                                  `MemoryScratchpad`, and the returned span is invalidated by the calls to
-     *                                  `close` and `reset`.
+     *                                  `finish` and `reset`.
      */
     [[nodiscard]] std::span<char> next(size_t minSize = 0) {
         size_t size = std::max(minSize, std::min(_chunks.empty() ? 1024 : _chunks.back().size * 2, _maxChunkSize));
@@ -47,7 +47,7 @@ class MemoryScratchpad {
     }
 
     /**
-     * Copies out the first `size` bytes of the accumulated data without consuming the chunks. Unlike `close`, this
+     * Copies out the first `size` bytes of the accumulated data without consuming the chunks. Unlike `finish`, this
      * function can be called multiple times, and thus this is what a `flush` implementation would use.
      *
      * @param dst                       Destination to copy the data into.
@@ -71,9 +71,8 @@ class MemoryScratchpad {
     }
 
     /**
-     * Closes this scratchpad, materializing everything that was written into it as a `Blob`, and resetting the
-     * scratchpad. When all of the data fits in a single chunk, chunk ownership is transferred into the resulting
-     * `Blob` without copying.
+     * Materializes everything that was written into this scratchpad as a `Blob`, and resets the scratchpad. When all
+     * of the data fits in a single chunk, chunk ownership is transferred into the resulting `Blob` without copying.
      *
      * @param size                      Total number of bytes written into the chunks, in allocation order.
      * @return                          `Blob` containing the first `size` bytes of the accumulated data.

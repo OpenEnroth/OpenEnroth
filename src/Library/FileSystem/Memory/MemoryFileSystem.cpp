@@ -31,7 +31,8 @@ FileStat MemoryFileSystem::_stat(NormalPathView path) const noexcept {
         return {};
 
     if (node->hasValue()) {
-        return FileStat(FILE_REGULAR, node->value()->blob.size());
+        const MemoryFileData &data = *node->value();
+        return FileStat(FILE_REGULAR, data.writerCount ? data.flushedSize : data.blob.size());
     } else {
         return FileStat(FILE_DIRECTORY, 0);
     }
