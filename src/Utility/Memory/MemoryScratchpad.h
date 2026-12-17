@@ -71,9 +71,8 @@ class MemoryScratchpad {
     }
 
     /**
-     * Closes this scratchpad, materializing everything that was written into it as a `Blob`, and resetting the
-     * scratchpad. When all of the data fits in a single chunk, chunk ownership is transferred into the resulting
-     * `Blob` without copying.
+     * Materializes everything that was written into this scratchpad as a `Blob`, and resets the scratchpad. When all
+     * of the data fits in a single chunk, chunk ownership is transferred into the resulting `Blob` without copying.
      *
      * @param size                      Total number of bytes written into the chunks, in allocation order.
      * @return                          `Blob` containing the first `size` bytes of the accumulated data.

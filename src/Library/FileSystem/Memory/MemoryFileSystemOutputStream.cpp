@@ -13,6 +13,7 @@ MemoryFileSystemOutputStream::MemoryFileSystemOutputStream(std::shared_ptr<Memor
     assert(_data->writerCount == 0);
 
     _data->writerCount++;
+    _data->flushedSize = _data->blob.size();
     base_type::open(&_data->blob, displayPath);
 }
 
@@ -23,10 +24,10 @@ MemoryFileSystemOutputStream::~MemoryFileSystemOutputStream() {
 }
 
 void MemoryFileSystemOutputStream::_flush(Buffer *) {
-    // MemoryFileSystem refuses to read an entry while it's open for writing, so data flushed here would have no
-    // reader. Flushing it would copy the whole entry each time, and StreamLogSink flushes after every line, which
-    // makes logging into a MemoryFileSystem quadratic. _close still has to flush, it's what gives the entry its
-    // content.
+    // MemoryFileSystem doesn't let anyone read an entry that's open for writing, so all a flush can change is the
+    // size that stat reports. Copying the data into the entry here would copy all of it on every flush.
+    // BlobOutputStream::_close gives the entry its content without going through _flush.
+    _data->flushedSize = position();
 }
 
 void MemoryFileSystemOutputStream::_close(Buffer *buffer, bool canThrow) {

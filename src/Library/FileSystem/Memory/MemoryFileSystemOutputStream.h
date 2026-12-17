@@ -11,7 +11,8 @@ struct MemoryFileData;
 
 /**
  * Output stream for writing to a memory file system entry. Delegates writing to `BlobOutputStream` and manages
- * writer counting on top. `flush()` does nothing, the entry gets its content when the stream is closed.
+ * writer counting on top. `flush()` only updates the size the entry reports, the entry gets its content when the
+ * stream is closed.
  */
 class MemoryFileSystemOutputStream : public BlobOutputStream {
     using base_type = BlobOutputStream;
