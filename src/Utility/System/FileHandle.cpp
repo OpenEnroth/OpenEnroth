@@ -78,17 +78,16 @@ std::expected<void, std::error_code> FileHandle::openForReading(PathView path) n
     assert(!isOpen());
 
 #ifdef _WINDOWS
-    std::expected<NativeHandle, std::error_code> handle = openFile(path, GENERIC_READ, OPEN_EXISTING);
+    auto handle = openFile(path, GENERIC_READ, OPEN_EXISTING);
 #else
-    std::expected<NativeHandle, std::error_code> handle = openFile(path, O_RDONLY);
+    auto handle = openFile(path, O_RDONLY);
 #endif
     if (!handle)
         return std::unexpected(handle.error());
     _handle = *handle;
 
 #ifndef _WINDOWS
-    std::expected<void, std::error_code> checked = checkNotDirectory(_handle); // POSIX open opens a directory, and only the first read fails.
-    if (!checked) {
+    if (auto checked = checkNotDirectory(_handle); !checked) { // POSIX open opens a directory, and only the first read fails.
         std::ignore = close();
         return checked;
     }
@@ -101,9 +100,9 @@ std::expected<void, std::error_code> FileHandle::openForWriting(PathView path) n
     assert(!isOpen());
 
 #ifdef _WINDOWS
-    std::expected<NativeHandle, std::error_code> handle = openFile(path, GENERIC_WRITE, CREATE_ALWAYS);
+    auto handle = openFile(path, GENERIC_WRITE, CREATE_ALWAYS);
 #else
-    std::expected<NativeHandle, std::error_code> handle = openFile(path, O_WRONLY | O_CREAT | O_TRUNC);
+    auto handle = openFile(path, O_WRONLY | O_CREAT | O_TRUNC);
 #endif
     if (!handle)
         return std::unexpected(handle.error());
