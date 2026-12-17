@@ -1,8 +1,12 @@
 #include "BlobOutputStream.h"
 
 #include <cassert>
-#include <span>
+#include <cstdlib>
+#include <memory>
 #include <string>
+#include <utility>
+
+#include "Utility/Memory/FreeDeleter.h"
 
 BlobOutputStream::BlobOutputStream(Blob *target, std::string_view displayPath) {
     open(target, displayPath);
@@ -29,9 +33,15 @@ void BlobOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
 }
 
 void BlobOutputStream::_flush(Buffer *buffer) {
-    std::span<char> tail;
-    *_target = _scratchpad.share(position(), &tail).withDisplayPath(displayPath());
-    *buffer = tail;
+    size_t bytesTotal = position();
+    if (bytesTotal == 0) {
+        *_target = Blob().withDisplayPath(displayPath());
+        return;
+    }
+
+    std::unique_ptr<char, FreeDeleter> result(static_cast<char *>(malloc(bytesTotal)));
+    _scratchpad.materialize(result.get(), bytesTotal);
+    *_target = Blob::fromMalloc(std::move(result), bytesTotal).withDisplayPath(displayPath());
 }
 
 void BlobOutputStream::_close(Buffer *buffer, bool canThrow) {

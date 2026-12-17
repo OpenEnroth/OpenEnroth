@@ -10,8 +10,8 @@ namespace detail {
 struct MemoryFileData;
 
 /**
- * Output stream for writing to a memory file system entry. Delegates all I/O to `BlobOutputStream`
- * and manages writer counting on top.
+ * Output stream for writing to a memory file system entry. Delegates writing to `BlobOutputStream` and manages
+ * writer counting on top. `flush()` does nothing, the entry gets its content when the stream is closed.
  */
 class MemoryFileSystemOutputStream : public BlobOutputStream {
     using base_type = BlobOutputStream;
@@ -21,6 +21,7 @@ class MemoryFileSystemOutputStream : public BlobOutputStream {
     ~MemoryFileSystemOutputStream();
 
  private:
+    virtual void _flush(Buffer *buffer) override;
     virtual void _close(Buffer *buffer, bool canThrow) override;
 
  private:

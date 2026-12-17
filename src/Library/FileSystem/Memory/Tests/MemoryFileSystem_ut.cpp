@@ -191,6 +191,19 @@ UNIT_TEST(MemoryFileSystem, DestructorFlushesData) {
     EXPECT_EQ(fs.read("a").str(), "123");
 }
 
+UNIT_TEST(MemoryFileSystem, FlushLeavesEntryUntilClose) {
+    // Flushing an entry that's open for writing should leave it as it was, and closing should give it its content.
+    MemoryFileSystem fs("");
+
+    std::unique_ptr<OutputStream> output = fs.openForWriting("a");
+    output->write("123");
+    output->flush();
+    EXPECT_EQ(fs.stat("a"), FileStat(FILE_REGULAR, 0));
+
+    output->close();
+    EXPECT_EQ(fs.read("a").str(), "123");
+}
+
 UNIT_TEST(MemoryFileSystem, Overwrite) {
     MemoryFileSystem fs("");
     fs.write("a", Blob::fromString("a"));

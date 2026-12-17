@@ -22,6 +22,13 @@ MemoryFileSystemOutputStream::~MemoryFileSystemOutputStream() {
     destroy();
 }
 
+void MemoryFileSystemOutputStream::_flush(Buffer *) {
+    // MemoryFileSystem refuses to read an entry while it's open for writing, so data flushed here would have no
+    // reader. Flushing it would copy the whole entry each time, and StreamLogSink flushes after every line, which
+    // makes logging into a MemoryFileSystem quadratic. _close still has to flush, it's what gives the entry its
+    // content.
+}
+
 void MemoryFileSystemOutputStream::_close(Buffer *buffer, bool canThrow) {
     // Must call base_type::_close() before releasing `_data` — it flushes buffered data into `_data->blob`.
     base_type::_close(buffer, canThrow);

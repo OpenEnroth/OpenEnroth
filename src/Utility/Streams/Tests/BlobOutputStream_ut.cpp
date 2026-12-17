@@ -50,60 +50,6 @@ UNIT_TEST(BlobOutputStream, FlushMidStream) {
     EXPECT_EQ(blob.str(), "hello world");
 }
 
-UNIT_TEST(BlobOutputStream, FlushAfterEveryWrite) {
-    // Flushing after every write, as a log does, should copy the data only when it outgrows its buffer.
-    Blob blob;
-    BlobOutputStream output(&blob);
-
-    std::string expected;
-    const void *buffer = nullptr;
-    int bufferChanges = 0;
-    for (int i = 0; i < 10000; i++) {
-        std::string line = std::to_string(i) + "\n";
-        output.write(line);
-        output.flush();
-        expected += line;
-
-        ASSERT_EQ(blob.size(), expected.size());
-        if (blob.data() != buffer)
-            bufferChanges++;
-        buffer = blob.data();
-    }
-
-    EXPECT_EQ(blob.str(), expected);
-    EXPECT_EQ(bufferChanges, 7); // The first 1KB chunk, then a merge each time the data outgrows its chunk.
-
-    output.close();
-    EXPECT_EQ(blob.str(), expected);
-}
-
-UNIT_TEST(BlobOutputStream, FlushedBlobOutlivesLaterFlushes) {
-    // A blob from an earlier flush should keep its data after later writes move the stream to another buffer.
-    Blob blob;
-    BlobOutputStream output(&blob);
-    output.write("hello");
-    output.flush();
-    Blob kept = Blob::share(blob);
-
-    output.write(std::string(10000, 'x'));
-    output.flush();
-    ASSERT_NE(blob.data(), kept.data());
-    EXPECT_EQ(kept.str(), "hello");
-}
-
-UNIT_TEST(BlobOutputStream, FlushBeforeAnyData) {
-    // A flush before anything is written should leave the allocated chunk for the writes that follow.
-    Blob blob;
-    BlobOutputStream output(&blob);
-    output.writeInPlace([](void *, size_t) { return static_cast<size_t>(0); });
-    output.flush();
-    EXPECT_TRUE(blob.empty());
-
-    output.write("abc");
-    output.close();
-    EXPECT_EQ(blob.str(), "abc");
-}
-
 UNIT_TEST(BlobOutputStream, DisplayPath) {
     Blob blob;
     BlobOutputStream output(&blob, "test.bin");
