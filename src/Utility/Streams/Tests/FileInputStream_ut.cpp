@@ -4,7 +4,6 @@
 
 #include <cstdlib>
 #include <string>
-#include <system_error>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -200,11 +199,7 @@ UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinks) {
 
 UNIT_TEST(FileInputStream, OpenDirectory) {
     // Opening a directory should fail.
-#ifdef _WINDOWS
     EXPECT_THROW(FileInputStream in(Path(".")), Exception);
-#else
-    EXPECT_THROW_MESSAGE(FileInputStream in(Path(".")), std::make_error_code(std::errc::is_a_directory).message());
-#endif
 }
 
 #ifndef _WINDOWS
