@@ -179,6 +179,7 @@ class InputStream {
      */
     [[nodiscard]] bool isOpen() const { return _isOpen; }
 
+    // TODO(captainurist): make position() and size() int64_t.
     /**
      * @return                          Current position in the stream, in bytes from the beginning.
      */
