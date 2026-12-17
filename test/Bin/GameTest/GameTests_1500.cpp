@@ -801,7 +801,15 @@ GAME_TEST(Issues, Issue1807) {
     auto deckTape = tapes.hasItem(ITEM_QUEST_ARCOMAGE_DECK);
     auto houseTape = tapes.house();
     auto textTape = tapes.allGUIWindowsText();
-    test.playTraceFromTestData("issue_1807.mm7", "issue_1807.json");
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
+    game.tick();
     EXPECT_EQ(deckTape, tape(false)); // No deck.
     EXPECT_CONTAINS(houseTape, HOUSE_TAVERN_HARMONDALE); // We've visited the Harmondale tavern.
     EXPECT_CONTAINS(textTape.flatten(), "Victory Conditions"); // We've seen the Arcomage dialog.

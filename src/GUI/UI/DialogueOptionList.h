@@ -35,9 +35,8 @@ struct DialogueOptionStyle {
 
 /**
  * Options of a dialogue in the text box of the right column, each a button with its text wrapped in the box. The
- * panel is the size of the column's top part, and the options are laid out like vanilla lays them out, so that their
- * buttons take clicks where vanilla's do: the text is centered in the 144 units of the box from x 16, and the buttons
- * are 140 units wide from x 12, as tall as the text and a margin.
+ * panel is the size of the column's top part. The text is centered in the 144 units of the box from x 16, and the
+ * buttons are 140 units wide from x 12, as tall as the text and a margin.
  */
 class DialogueOptionList : public CanvasPanel {
  public:

@@ -485,11 +485,29 @@ GAME_TEST(Issues, Issue355_2520) {
 }
 
 GAME_TEST(Issues, Issue388) {
-    // Testing that Arcomage works.
-    // Trace enters tavern, plays arcomage, plays a couple of cards then exits and leaves tavern.
+    // Clicking Play in a tavern's Arcomage menu crashed.
     auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
     auto screenTape = tapes.screen();
-    test.playTraceFromTestData("issue_388.mm7", "issue_388.json");
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
+    test.startTaping();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Play.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    while (current_screen_type != SCREEN_GAME) {
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the innkeeper's topics, then out of the tavern.
+        game.tick();
+    }
     EXPECT_EQ(arcomageTape, tape(false, true, false)); // We've played arcomage.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // And returned to game screen.
     EXPECT_EQ(pArcomageGame->_gameOver, 1); // With arcomage exit flag.

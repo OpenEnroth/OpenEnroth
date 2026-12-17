@@ -977,6 +977,8 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
         _shopBackground = assets->getIcon(shopBackgroundNames[buildingType()]);
 
     view().setSize({460, 344});
+    frameView();
+    hideWorld();
     view().addChild(&_movie, {0, 0});
     _viewButton.setMessage(UIMSG_HouseScreenClick);
     _viewButton.setSize({450, 320});
@@ -984,10 +986,9 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     _scene.setMouseTransparent(true);
     _scene.setSize({460, 344});
     view().addChild(&_scene, {0, 0});
-    view().addChild(&_panel, {0, 0});
+    view().addChild(&_panel, Recti(0, 0, 460, 344));
 
-    _background.setImage(dialogueBackground(pParty->alignment));
-    columnWindow().addChild(&_background, {9, 0});
+    showColumnTablet();
 
     GUIFont *create = assets->pFontCreate.get();
     _title.setFont(create);

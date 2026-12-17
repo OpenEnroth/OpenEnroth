@@ -11,8 +11,7 @@ bool PlayerCreation_Choose4Skills();
 bool PartyCreationUI_Loop();
 
 /**
- * Party creation: the 640x480 screen at the interface scale in the middle of the window, with the sky at the top of its
- * art running across the whole width of the window.
+ * Party creation: the 640x480 screen at the interface scale in the middle of the window.
  */
 class GUIWindow_PartyCreation : public GUIWindow {
  public:

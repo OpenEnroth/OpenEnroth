@@ -71,11 +71,18 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
         count++;
     }
 
+    // Spread options are as far apart as vanilla has them, and the block they make is centered in the box.
+    int y = topShift;
     int gap = 0;
-    int offset = topShift;
     if (spacing == DIALOGUE_OPTIONS_SPREAD) {
-        gap = std::min(MAX_SPACING, (BODY_HEIGHT - topShift - allTextHeight) / std::max(count, 1));
-        offset += (BODY_HEIGHT - topShift - gap * count - allTextHeight) / 2 - gap / 2 + BODY_TOP;
+        int boxHeight = BODY_HEIGHT - topShift;
+        int between = style.gap - 1; // Between an option's text and the next option, besides the gap.
+        gap = std::min(MAX_SPACING, (boxHeight - allTextHeight) / std::max(count, 1));
+        if (count > 1)
+            gap = std::min(gap, (boxHeight - allTextHeight) / (count - 1) - between); // So that the block fits.
+        gap = std::max(gap, 0);
+        int blockHeight = allTextHeight + (count - 1) * (gap + between);
+        y = BODY_TOP + topShift + (boxHeight - blockHeight) / 2;
     }
 
     for (int i = 0; i < std::ssize(texts); i++) {
@@ -87,7 +94,6 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
             continue;
 
         int textHeight = font->CalcTextHeight(texts[i], TEXT_WIDTH, 0);
-        int y = gap + offset;
         option.button.setSize({BUTTON_WIDTH, textHeight + style.buttonMargin});
         moveChild(&option.button, {BUTTON_X, y});
         option.label.setText(texts[i]);
@@ -96,9 +102,9 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
         moveChild(&option.label, {TEXT_X, y});
 
         if (spacing == DIALOGUE_OPTIONS_DENSE) {
-            offset += font->GetHeight() - 3 + textHeight;
+            y += font->GetHeight() - 3 + textHeight;
         } else {
-            offset = y + textHeight - 1 + style.gap;
+            y += textHeight - 1 + style.gap + gap;
         }
     }
 }

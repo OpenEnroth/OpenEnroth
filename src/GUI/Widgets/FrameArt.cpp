@@ -122,3 +122,34 @@ RgbaImage nineSlice(RgbaImageView image, int border, Sizei size) {
     pasteImage(&result, cropImage(image, {sw - b, sh - b, b, b}), {w - b, h - b});
     return result;
 }
+
+RgbaImage growHeight(RgbaImageView image, int height, int fade) {
+    assert(image.height() >= 2 * fade);
+
+    if (height <= image.height())
+        return cropImage(image, {0, 0, image.width(), height});
+
+    int quarter = image.height() / 4;
+    RgbaImage middle = cropImage(image, {0, quarter, image.width(), image.height() - 2 * quarter});
+    RgbaImage mirrored = mirrorTopBottom(middle);
+    RgbaImage bottom = cropImage(image, {0, image.height() - quarter - fade, image.width(), quarter + fade});
+
+    RgbaImage result = RgbaImage::solid(Color(), image.width(), height);
+    pasteImage(&result, cropImage(image, {0, 0, image.width(), quarter}), {0, 0});
+    auto blendRows = [&](RgbaImageView piece, int top) {
+        for (int y = 0; y < piece.height() && top + y < height; y++) {
+            float alpha = y < fade ? (y + 0.5f) / fade : 1.0f;
+            for (int x = 0; x < piece.width(); x++) {
+                Color &under = result[top + y][x];
+                under = blend(under, piece[y][x], alpha);
+            }
+        }
+    };
+    int y = quarter - fade;
+    for (int i = 0; y < height - quarter; i++) {
+        blendRows(i % 2 ? RgbaImageView(mirrored) : RgbaImageView(middle), y);
+        y += middle.height() - fade;
+    }
+    blendRows(bottom, height - quarter - fade);
+    return result;
+}

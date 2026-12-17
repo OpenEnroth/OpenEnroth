@@ -1,5 +1,6 @@
 #include "DialoguePanel.h"
 
+#include <array>
 #include <string>
 #include <utility>
 
@@ -11,46 +12,63 @@
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/Widgets/FrameArt.h"
 
 static constexpr int TEXT_INDENT = 12; // Vanilla wraps the text in the 3D view, this far from the screen's left.
+static constexpr Marginsi TEXT_MARGINS = {TEXT_INDENT - LEGACY_VIEWPORT.x, 0, 7, 0}; // Of the text in the strip.
+static constexpr int STRIP_TOP = 1; // The strip starts this far above the text's lines.
 
 DialoguePanel::DialoguePanel() {
     setMouseTransparent(true);
-    setSize({460, 344});
     _text.setWordWrap(true);
-    _text.setFixedWidth(LEGACY_VIEWPORT.w - TEXT_INDENT);
     _text.setColor(colorTable.White);
-    addChild(&_text, {TEXT_INDENT - LEGACY_VIEWPORT.x, 0});
     _text.setVisible(false);
+    grid().setMargins(TEXT_MARGINS);
+    grid().setRow(0, {.stretch = 1});
+    grid().setColumn(0, {.stretch = 1});
+    addChild(&_text, 1, 0);
 }
 
 DialoguePanel::~DialoguePanel() = default;
 
 void DialoguePanel::setText(std::string text) {
     if (text.empty()) {
-        _height = 0;
         _text.setVisible(false);
         return;
     }
 
     GUIFont *font = assets->pFontArrus.get();
-    int height = font->CalcTextHeight(text, LEGACY_VIEWPORT.w, TEXT_INDENT) + 7;
-    if (344 - height < 0) {
+    if (font->CalcTextHeight(text, LEGACY_VIEWPORT.w, TEXT_INDENT) + 7 > 344) // Vanilla's strip doesn't fit.
         font = assets->pFontCreate.get();
-        height = font->CalcTextHeight(text, LEGACY_VIEWPORT.w, TEXT_INDENT) + 7;
-    }
-    _height = height;
     _text.setFont(font);
     _text.setText(std::move(text));
     _text.setVisible(true);
-    moveChild(&_text, {TEXT_INDENT - LEGACY_VIEWPORT.x, 346 - height});
 }
 
 void DialoguePanel::paintBackground() {
-    if (_height == 0)
+    if (!_text.isVisible())
         return;
-    Pointi origin = rect().topLeft();
-    int width = ui_leather_mm7->width();
-    render->DrawQuad2D(ui_leather_mm7, Recti(0, 0, width, _height), Recti(origin + Pointi(0, 344 - _height), Sizei(width, _height)));
-    render->DrawQuad2D(_591428_endcap, origin + Pointi(0, 339 - _height));
+
+    Recti area = rect();
+    if (!_leather || _leather->width() != area.w) {
+        RgbaImageView leather = ui_leather_mm7->rgba();
+        RgbaImageView endcap = _591428_endcap->rgba();
+        if (area.w == leather.width()) {
+            _leather = GraphicsImage::Create(RgbaImage::copy(leather.pixels().data(), leather.size()));
+            _endcap = GraphicsImage::Create(RgbaImage::copy(endcap.pixels().data(), endcap.size()));
+        } else {
+            int third = leather.width() / 3;
+            std::array slices = {cropImage(leather, {0, 0, third, leather.height()}),
+                                 cropImage(leather, {third, 0, third, leather.height()}),
+                                 cropImage(leather, {2 * third, 0, third, leather.height()})};
+            std::array<RgbaImageView, 3> views = {slices[0], slices[1], slices[2]};
+            _leather = GraphicsImage::Create(crossfadeTile(views, area.w, 16));
+            _endcap = GraphicsImage::Create(mirrorTile(endcap, {area.w, endcap.height()}));
+        }
+    }
+
+    int top = _text.rect().y - STRIP_TOP;
+    int height = area.y + area.h - top;
+    render->DrawQuad2D(_leather.get(), Recti(0, 0, area.w, height), Recti(area.x, top, area.w, height));
+    render->DrawQuad2D(_endcap.get(), {area.x, top - _endcap->height()});
 }

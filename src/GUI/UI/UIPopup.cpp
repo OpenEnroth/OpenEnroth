@@ -45,6 +45,7 @@
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/FrameArt.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/Houses/Shops.h"
@@ -316,6 +317,28 @@ void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight) {
         }
     }
     render->ResetUIClipRect();
+}
+
+RgbaImage composePopupFrame(Sizei size) {
+    RgbaImageView top = messagebox_border_top->rgba();
+    RgbaImageView bottom = messagebox_border_bottom->rgba();
+    RgbaImageView left = messagebox_border_left->rgba();
+    RgbaImageView right = messagebox_border_right->rgba();
+    RgbaImageView topLeft = messagebox_corner_x->rgba();
+    RgbaImageView bottomLeft = messagebox_corner_y->rgba();
+    RgbaImageView topRight = messagebox_corner_z->rgba();
+    RgbaImageView bottomRight = messagebox_corner_w->rgba();
+
+    RgbaImage result = RgbaImage::solid(Color(), size);
+    pasteImage(&result, mirrorTile(top, {size.w, top.height()}), {0, 0});
+    pasteImage(&result, mirrorTile(bottom, {size.w, bottom.height()}), {0, size.h - bottom.height()});
+    pasteImage(&result, mirrorTile(left, {left.width(), size.h}), {0, 0});
+    pasteImage(&result, mirrorTile(right, {right.width(), size.h}), {size.w - right.width() - 1, 0}); // Like vanilla's.
+    blendImage(&result, topLeft, {0, 0});
+    blendImage(&result, bottomLeft, {0, size.h - bottomLeft.height()});
+    blendImage(&result, topRight, {size.w - topRight.width(), 0});
+    blendImage(&result, bottomRight, {size.w - topRight.width(), size.h - bottomRight.height()}); // Like vanilla's.
+    return result;
 }
 
 //----- (0041D895) --------------------------------------------------------

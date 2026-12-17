@@ -310,7 +310,6 @@ class GUIWindow_House : public GameScreenOverlay {
 
  private:
     GUIWindow_HouseDialogue *_dialogue = nullptr; // Owned by `pDialogueWindow`, forgets itself when destroyed.
-    Picture _background;
     Label _title;
     std::array<NpcPortrait, 6> _portraits;
     std::array<Label, 6> _portraitNames;

@@ -56,7 +56,6 @@ class GUIWindow_Transition : public GameScreenOverlay {
     void setTexts(std::string_view title, std::string_view text);
 
  private:
-    Picture _background;
     NpcPortrait _icon;
     Label _title;
     Label _text;

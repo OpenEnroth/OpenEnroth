@@ -1,15 +1,19 @@
 #pragma once
 
+#include <memory>
 #include <string>
 
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Panel.h"
 
+class GraphicsImage;
+
 /**
- * What an NPC says, on a strip of leather along the bottom of a 460 by 344 view panel, as tall as the text. Text
- * too tall in Arrus is set in the smaller Create font. An empty text shows nothing.
+ * What an NPC says, on a strip of leather along the bottom of the panel, as wide as the panel and as tall as the text.
+ * A text too tall for vanilla's 460 by 344 view in the Arrus font is set in the smaller Create font. An empty text
+ * shows nothing.
  */
-class DialoguePanel : public CanvasPanel {
+class DialoguePanel : public GridPanel {
  public:
     DialoguePanel();
     virtual ~DialoguePanel() override;
@@ -20,6 +24,7 @@ class DialoguePanel : public CanvasPanel {
     virtual void paintBackground() override;
 
  private:
-    int _height = 0; // Height of the strip in units.
     Label _text;
+    std::unique_ptr<GraphicsImage> _leather; // Vanilla's leather and the endcap above it at the panel's width.
+    std::unique_ptr<GraphicsImage> _endcap;
 };

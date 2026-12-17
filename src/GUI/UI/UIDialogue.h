@@ -65,7 +65,6 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
 
  private:
     DialogueId _displayedDialogue = DIALOGUE_MAIN;
-    Picture _background;
     NpcPortrait _portrait;
     Label _name;
     DialogueOptionList _options;
@@ -79,4 +78,3 @@ void selectNPCDialogueOption(DialogueId option);
 
 extern int speakingNpcId;
 
-const std::shared_ptr<GraphicsImage> &dialogueBackground(PartyAlignment alignment);

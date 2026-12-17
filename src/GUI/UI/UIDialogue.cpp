@@ -34,16 +34,6 @@
 int speakingNpcId;
 Actor *currentSpeakingActor = nullptr;
 
-static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil> dialogueBackgroundResourceByAlignment = {
-    {PartyAlignment_Good, "evt02-b"},
-    {PartyAlignment_Neutral, "evt02"},
-    {PartyAlignment_Evil, "evt02-c"}
-};
-
-const std::shared_ptr<GraphicsImage> &dialogueBackground(PartyAlignment alignment) {
-    return assets->getIcon(dialogueBackgroundResourceByAlignment[alignment]);
-}
-
 void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor) {
     pNPCStats->dword_AE336C_LastMispronouncedNameFirstLetter = -1;
     gameTimer->setPaused(true);
@@ -110,8 +100,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_NPC_DIALOGUE;
 
-    _background.setImage(dialogueBackground(pParty->alignment));
-    columnWindow().addChild(&_background, {9, 0});
+    showColumnTablet();
 
     _portrait.setPortrait(houseNpcs[0].icon);
     _portrait.button().setEnabled(false);
@@ -130,8 +119,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
     columnBottom().addChild(&_exit, {3, 93});
 
-    viewBottom().setSize({460, 344});
-    viewBottom().addChild(&_panel, {0, 0});
+    world().addChild(&_panel, 0, 0);
 
     NPCData *speakingNPC = getNPCData(speakingNpcId);
     std::vector<DialogueId> optionList;

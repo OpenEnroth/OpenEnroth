@@ -245,25 +245,22 @@ bool PartyCreationUI_Loop() {
 namespace {
 
 /**
- * The sky that scrolls at the top of party creation's art, repeated across the width of the row it fills. The screen
- * is in the middle of the row, and the sky lines up with it like vanilla's.
+ * The sky that scrolls at the top of party creation's art.
  */
 class ScrollingSky : public Widget {
  public:
     ScrollingSky() {
         setMouseTransparent(true);
         _sky = assets->getIcon("MAKESKY");
-        box().setMinSize({0, 480});
     }
 
     virtual void paint() override {
         Recti area = rect();
-        int screenLeft = area.x + (area.w - LEGACY_UI_SIZE.w) / 2;
         int offset = static_cast<int>(std::fmod(animTimer->time().realtimeSecondsFloat() * 640.0 / 20, 640.0));
-        int phase = screenLeft + offset - area.x;
-        int x = area.x + phase - LEGACY_UI_SIZE.w * ((phase + LEGACY_UI_SIZE.w - 1) / LEGACY_UI_SIZE.w);
-        for (; x < area.x + area.w; x += LEGACY_UI_SIZE.w)
-            render->DrawQuad2D(_sky, {x, area.y + 2});
+        render->SetUIClipRect(area);
+        render->DrawQuad2D(_sky, {area.x + offset - LEGACY_UI_SIZE.w, area.y + 2});
+        render->DrawQuad2D(_sky, {area.x + offset, area.y + 2});
+        render->ResetUIClipRect();
     }
 
 
@@ -394,7 +391,7 @@ PartyCreationGui::PartyCreationGui() {
     GUIFont *font = assets->pFontCreate.get();
     int row = font->GetHeight() - 2;
 
-    // The screen in the middle of the window, the sky across the row of the screen.
+    // The screen in the middle of the window.
     root().setRow(0, {.stretch = 1});
     root().setRow(2, {.stretch = 1});
     root().setColumn(0, {.stretch = 1});
@@ -402,7 +399,7 @@ PartyCreationGui::PartyCreationGui() {
     _background.setImage(_backgroundImage);
     _screen.setSize(LEGACY_UI_SIZE);
     root().addChild(&_background.layoutBox(), 1, 1);
-    root().addChild(&_sky.layoutBox(), 1, 0, 1, 3);
+    root().addChild(&_sky.layoutBox(), 1, 1);
     root().addChild(&_screen.layoutBox(), 1, 1);
     addWidget(&_background);
     addWidget(&_sky);

@@ -81,3 +81,13 @@ void featherPaste(RgbaImage *target, RgbaImageView image, Pointi position, int f
  * @return                              The image drawn at `size`.
  */
 [[nodiscard]] RgbaImage nineSlice(RgbaImageView image, int border, Sizei size);
+
+/**
+ * @param image                         Image to grow, at least `2 * fade` rows tall.
+ * @param height                        Height of the result.
+ * @param fade                          Rows that two neighboring copies cross-fade over.
+ * @return                              The image at `height`. A taller one keeps the top and bottom quarters of
+ *                                      `image` and repeats its middle half between them, every other copy mirrored. A
+ *                                      shorter one is the top of `image`.
+ */
+[[nodiscard]] RgbaImage growHeight(RgbaImageView image, int height, int fade);

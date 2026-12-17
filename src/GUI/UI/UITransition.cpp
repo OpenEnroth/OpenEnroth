@@ -73,8 +73,7 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
                                          const std::string &cancelHint, UIMessageType confirmMsg, UIMessageType cancelMsg) {
     this->sHint = okHint;
 
-    _background.setImage(dialogueBackground(pParty->alignment));
-    columnWindow().addChild(&_background, {9, 0});
+    showColumnTablet();
 
     _icon.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
     _icon.button().setMessage(confirmMsg, 1);

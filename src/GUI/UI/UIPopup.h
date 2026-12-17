@@ -6,6 +6,8 @@
 #include "Engine/Objects/ItemEnums.h"
 
 #include "Library/Geometry/Point.h"
+#include "Library/Geometry/Size.h"
+#include "Library/Image/Image.h"
 
 struct Item;
 
@@ -29,6 +31,13 @@ class PopupHost {
 [[nodiscard]] Pointi GameUI_PopupOffset();
 
 void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);
+
+/**
+ * @param size                          Size of the frame, at least as large as its four corners together.
+ * @return                              The border of popups in the party's alignment skin, transparent inside. Its
+ *                                      stone is 7 units thick, and on the right it leaves the outermost column empty.
+ */
+[[nodiscard]] RgbaImage composePopupFrame(Sizei size);
 
 /**
  * Draws the popup of an item beside the mouse, after the active character tries to identify and repair it.

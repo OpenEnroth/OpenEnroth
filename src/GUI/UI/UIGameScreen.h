@@ -28,7 +28,6 @@ enum class GameScreenPlace {
     GAME_SCREEN_COLUMN_TOP, // At the top of the right column, which then shows the paperdoll's frame instead of the minimap and the panels.
     GAME_SCREEN_COLUMN_BOTTOM, // At the bottom of that column, where food and gold are.
     GAME_SCREEN_VIEW_AREA, // Over the 3D view and the strips of the frame above and left of it.
-    GAME_SCREEN_VIEW_BOTTOM, // At the bottom of the 3D view at the panel's size, centered, over the live world.
     GAME_SCREEN_COLUMN_WINDOW, // Over the top of the right column like the top part, but under the column's frame.
     GAME_SCREEN_WORLD, // Over the 3D view, filling it.
 };
@@ -184,7 +183,7 @@ class GameScreenGui : public Gui, public PopupHost {
 
     /**
      * @return                          Whether the world shows around a window's panel that covers the 3D view, which
-     *                                  happens when the 3D view is larger than it.
+     *                                  happens when the 3D view is larger than it and no window hides the world.
      */
     [[nodiscard]] bool showsWorldAroundView() const;
 
@@ -294,7 +293,7 @@ class GameScreenGui : public Gui, public PopupHost {
      */
     struct LegacyRegion {
         Recti legacyRect;
-        const Widget *widget = nullptr;
+        Recti rect; // Where that part is now, with the same size.
     };
 
     [[nodiscard]] std::vector<LegacyRegion> legacyRegions() const;
@@ -314,6 +313,7 @@ class GameScreenGui : public Gui, public PopupHost {
 
     [[nodiscard]] bool coversView() const;
     [[nodiscard]] bool coversColumn() const;
+    [[nodiscard]] bool hidesWorld() const;
 
     /**
      * @param place                     A place of the right column.
@@ -329,6 +329,7 @@ class GameScreenGui : public Gui, public PopupHost {
     GUIWindow *_primaryWindow = nullptr;
     int _courses = 0; // Extra courses of stones in the minimap frame, 55 units each.
     bool _columnCovered = false;
+    bool _columnTablet = false; // The frame's window in the covered column reaches down to its bottom panel.
     GraphicsImage *_skin = nullptr; // Right panel image the frame art was composed from.
     std::unique_ptr<GraphicsImage> _minimapFrame;
     std::unordered_map<GUIButton *, PlacedButton> _buttons;
@@ -337,11 +338,12 @@ class GameScreenGui : public Gui, public PopupHost {
     GridLayout _bandGrid;
     GridLayout _rightGrid;
     GridLayout _viewGrid; // Centers windows' panels in the 3D view.
-    GridLayout _viewBottomGrid; // Puts windows' panels at the bottom of the 3D view, centered.
+    GridLayout _viewFrameGrid; // Centers the border around them.
     ComposedPicture _topStrip;
     ComposedPicture _leftStrip;
     ComposedPicture _band;
     ComposedPicture _rightColumn;
+    ComposedPicture _viewFrame; // Popup border around a window's panel in the 3D view, when the view has room.
     GameViewport _viewport;
     ViewportIcons _viewportIcons;
 
@@ -430,6 +432,36 @@ class GameScreenOverlay : public GUIWindow {
         return _showsStatusText;
     }
 
+    /**
+     * @return                          Whether the window shows the dialogue tablet in the right column, see
+     *                                  `showColumnTablet()`.
+     */
+    [[nodiscard]] bool hasColumnTablet() const {
+        return _tablet.parent() != nullptr;
+    }
+
+    /**
+     * @return                          Whether the panel in the middle of the 3D view gets the border of popups when
+     *                                  the view has room for it, see `frameView()`.
+     */
+    [[nodiscard]] bool framesView() const {
+        return _framesView;
+    }
+
+    /**
+     * @return                          Whether the 3D view is black around the window's panels, see `hideWorld()`.
+     */
+    [[nodiscard]] bool hidesWorld() const {
+        return _hidesWorld;
+    }
+
+    /**
+     * Sizes the window's panels at the top of the right column, and its tablet, for the game screen's layout.
+     *
+     * @param height                    Height of the column above its bottom panel.
+     */
+    void setColumnHeight(int height);
+
  protected:
     /**
      * @return                          Panel of the window in the middle of the 3D view, which goes on the screen
@@ -439,6 +471,22 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel &view();
 
     /**
+     * Puts the border of popups around the panel of `view()` when the 3D view is large enough to show it, for art
+     * that vanilla framed with the edges of the 3D view.
+     */
+    void frameView() {
+        _framesView = true;
+    }
+
+    /**
+     * Makes the 3D view black around the window's panels instead of showing the dimmed world, for a window inside a
+     * building.
+     */
+    void hideWorld() {
+        _hidesWorld = true;
+    }
+
+    /**
      * @return                          Panel over the one with food, gold, the bookshelf and the four buttons, at
      *                                  its size and with points of its art, which vanilla has at (468, 314). It goes
      *                                  on the screen with the first call, and only its children take the mouse.
@@ -446,9 +494,9 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel &lower();
 
     /**
-     * @return                          Panel at the top of the right column, 172 by 352 units, which vanilla has at
-     *                                  (468, 0). It goes on the screen with the first call, and only its children take
-     *                                  the mouse.
+     * @return                          Panel at the top of the right column, 172 units wide and reaching down to the
+     *                                  column's bottom panel. Vanilla has its top 352 units at (468, 0). It goes on the
+     *                                  screen with the first call, and only its children take the mouse.
      */
     CanvasPanel &columnTop();
 
@@ -478,19 +526,17 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @return                          Panel of the window at the bottom of the 3D view, centered, over the world
-     *                                  that goes on without dimming. It goes on the screen with the first call. A
-     *                                  window uses either this panel or `view()`. The window gives it a size and
-     *                                  children, only its children take the mouse.
-     */
-    CanvasPanel &viewBottom();
-
-    /**
      * @return                          Panel at the top of the right column like `columnTop()`, which is painted
      *                                  under the column's frame, so that it shows through the frame's window. It goes
      *                                  on the screen with the first call, and only its children take the mouse.
      */
     CanvasPanel &columnWindow();
+
+    /**
+     * Shows the dark tablet of dialogues in the frame's window of the right column. The window and the tablet reach
+     * down to the column's bottom panel.
+     */
+    void showColumnTablet();
 
  private:
     void addPart(Panel *panel, GameScreenPlace place);
@@ -498,14 +544,16 @@ class GameScreenOverlay : public GUIWindow {
  private:
     CharacterInput _characters = CHARACTERS_INACTIVE;
     bool _showsStatusText = true;
+    bool _framesView = false;
+    bool _hidesWorld = false;
     CanvasPanel _view;
     CanvasPanel _lower;
     CanvasPanel _columnTop;
     CanvasPanel _columnBottom;
     CanvasPanel _columnWindow;
-    CanvasPanel _viewBottom;
     GridPanel _viewArea;
     GridPanel _world;
+    ComposedPicture _tablet;
     FoodAndGoldCounters _counters;
     std::vector<Panel *> _parts; // The panels on the screen, in the order they are painted.
 };

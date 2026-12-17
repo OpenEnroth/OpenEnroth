@@ -25,8 +25,7 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, this);
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 
-    viewBottom().setSize({460, 344});
-    viewBottom().addChild(&_panel, {0, 0});
+    world().addChild(&_panel, 0, 0);
     setShowsStatusText(false);
 }
 
