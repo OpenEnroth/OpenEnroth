@@ -21,8 +21,8 @@ devcontainer up --workspace-folder "$REPO_DIR" >/dev/null
 # leaves a non-executable stub in its place.
 if ! devcontainer exec --workspace-folder "$REPO_DIR" bash -lc 'claude --version' &>/dev/null; then
     echo "Claude Code in the container is broken, reinstalling..."
-    # npm moves the old tree aside to .claude-code-<hash of its path> before installing, and an interrupted install
-    # leaves it there. Every later install then fails with ENOTEMPTY moving the tree to the same name.
+    # npm moves the old tree aside to .claude-code-<hash of its path> before an update, and an update killed with
+    # SIGKILL leaves it there. npm before 11.7 then fails every later update with ENOTEMPTY.
     devcontainer exec --workspace-folder "$REPO_DIR" bash -lc \
       'R="$(npm root -g)/@anthropic-ai" && rm -rf "$R/claude-code" "$R"/.claude-code-* && npm install -g @anthropic-ai/claude-code@latest' || true
 
