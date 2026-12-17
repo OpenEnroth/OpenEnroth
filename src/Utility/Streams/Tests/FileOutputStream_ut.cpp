@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <string>
+#include <system_error>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -153,7 +154,17 @@ UNIT_TEST(FileOutputStream, FailedClose) {
     EXPECT_THROW(out.close(), Exception);
     EXPECT_FALSE(out.isOpen());
 }
-#endif
+
+UNIT_TEST(FileOutputStream, WriteAfterFailedWrite) {
+    // After a failed write, writes that reach the file and the close should throw without trying to write again.
+    FileOutputStream out(Path("/dev/full"), 64);
+    out.write("abc");
+    EXPECT_THROW_MESSAGE(out.flush(), std::make_error_code(std::errc::no_space_on_device).message());
+    EXPECT_THROW_MESSAGE(out.write(std::string(100, 'x')), "an earlier write failed");
+    EXPECT_THROW_MESSAGE(out.close(), "an earlier write failed");
+    EXPECT_FALSE(out.isOpen());
+}
+#endif // __linux__
 
 UNIT_TEST(FileOutputStream, PositionStartsAtZero) {
     Path tmpfile = Path("tmp_pos_start_test.txt");

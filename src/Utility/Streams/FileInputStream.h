@@ -11,6 +11,8 @@
 
 /**
  * Input stream that reads from a file.
+ *
+ * A directory fails to open. Devices, pipes and files in /proc open as unsized streams.
  */
 class FileInputStream : public InputStream {
     using base_type = InputStream;
@@ -40,6 +42,8 @@ class FileInputStream : public InputStream {
  private:
     virtual size_t _underflow(void *data, size_t size, Buffer *buffer) override;
     virtual void _close(bool canThrow) override;
+
+    size_t readFile(void *data, size_t size);
 
  private:
     FILE *_file = nullptr;

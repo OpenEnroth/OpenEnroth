@@ -48,7 +48,7 @@ void FileOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
         // Small write, or making room for writeInPlace: fill current buffer, write it all out, put the tail into a fresh
         // buffer.
         size_t head = buffer->write(data, buffer->remaining());
-        writeBuffer(*buffer, true);
+        writeFile(buffer->start(), buffer->used());
         data = static_cast<const char *>(data) + head;
         size -= head;
         if (!_buf)
@@ -57,16 +57,15 @@ void FileOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
         buffer->write(data, size);
     } else {
         // Large write: write out current buffer, then write data directly.
-        writeBuffer(*buffer, true);
-        if (fwrite(data, size, 1, _file) != 1)
-            Exception::throwFromErrno(displayPath());
+        writeFile(buffer->start(), buffer->used());
+        writeFile(data, size);
         if (_buf)
             buffer->reset(_buf.get(), _buf.get(), _buf.get() + _bufSize);
     }
 }
 
 void FileOutputStream::_flush(Buffer *buffer) {
-    writeBuffer(*buffer, true);
+    writeFile(buffer->start(), buffer->used());
     buffer->commit();
     if (fflush(_file) != 0)
         Exception::throwFromErrno(displayPath());
@@ -79,22 +78,29 @@ void FileOutputStream::_close(Buffer *buffer, bool canThrow) {
         _file = nullptr;
         _buf.reset();
         _bufSize = 0;
+        _writeFailed = false;
         base_type::_close(buffer, canThrow);
     });
 
     try {
-        writeBuffer(*buffer, canThrow);
+        writeFile(buffer->start(), buffer->used());
     } catch (...) {
         fclose(_file);
-        throw;
+        if (canThrow)
+            throw;
+        return;
     }
 
     if (fclose(_file) != 0 && canThrow) // TODO(captainurist): !canThrow => log OR attach
         Exception::throwFromErrno(displayPath());
 }
 
-void FileOutputStream::writeBuffer(const Buffer &buffer, bool canThrow) {
-    if (size_t bytesBuffered = buffer.used())
-        if (fwrite(buffer.start(), bytesBuffered, 1, _file) != 1 && canThrow)
-            Exception::throwFromErrno(displayPath());
+void FileOutputStream::writeFile(const void *data, size_t size) {
+    if (_writeFailed)
+        throw Exception("Cannot write into '{}': an earlier write failed", displayPath());
+
+    if (size > 0 && fwrite(data, size, 1, _file) != 1) {
+        _writeFailed = true; // A failed fwrite can leave a part of the data in the file, writing it again would duplicate that.
+        Exception::throwFromErrno(displayPath());
+    }
 }

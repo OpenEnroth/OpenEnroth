@@ -42,10 +42,11 @@ class FileOutputStream : public OutputStream {
     virtual void _flush(Buffer *buffer) override;
     virtual void _close(Buffer *buffer, bool canThrow) override;
 
-    void writeBuffer(const Buffer &buffer, bool canThrow);
+    void writeFile(const void *data, size_t size);
 
  private:
     FILE *_file = nullptr;
     std::unique_ptr<char[]> _buf;
     size_t _bufSize = 0;
+    bool _writeFailed = false;
 };

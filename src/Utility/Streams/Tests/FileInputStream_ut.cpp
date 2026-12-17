@@ -1,8 +1,13 @@
+#ifndef _WINDOWS
+#   include <unistd.h> // For pipe(), write(), close().
+#endif
+
 #include <cstdlib>
 #include <string>
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "Utility/Exception.h"
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/FileInputStream.h"
 #include "Utility/Streams/Tests/InPlaceTests.h"
@@ -132,14 +137,13 @@ UNIT_TEST(FileInputStream, LargeSkip) {
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
-    // Use a small buffer so that skip(200) exceeds buffer size and triggers the seek path.
+    // Use a small buffer, so that skip(200) is larger than it.
     FileInputStream in(tmpfile, 128);
 
     // Small skip: goes through buffered fread.
     size_t skipped = in.skip(50);
     EXPECT_EQ(skipped, 50);
 
-    // Large skip: exceeds buffer size, triggers fseeko.
     skipped = in.skip(200);
     EXPECT_EQ(skipped, 200);
 
@@ -163,6 +167,82 @@ UNIT_TEST(FileInputStream, LargeSkipPastEnd) {
     EXPECT_EQ(in.readAll(), "");
     in.close();
 }
+
+UNIT_TEST(FileInputStream, LargeSkipAfterFileGrows) {
+    // A large skip should also go over what was written into the file after the stream was opened.
+    Path tmpfile = Path("tmp_largeskip_grows_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = alphabetTestData(100);
+    FileOutputStream(tmpfile).write(data.substr(0, 10));
+
+    FileInputStream in(tmpfile, 4);
+    FileOutputStream(tmpfile).write(data);
+    EXPECT_EQ(in.skip(50), 50u);
+    EXPECT_EQ(in.skip(20), 20u);
+    EXPECT_EQ(in.position(), 70u);
+    EXPECT_EQ(in.readAll(), data.substr(70));
+}
+
+UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinks) {
+    // A large skip should stop at the end of a file that was truncated after the stream was opened.
+    Path tmpfile = Path("tmp_largeskip_shrinks_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = alphabetTestData(100);
+    FileOutputStream(tmpfile).write(data);
+
+    FileInputStream in(tmpfile, 4);
+    FileOutputStream(tmpfile).write(data.substr(0, 10));
+    EXPECT_EQ(in.skip(50), 10u);
+    EXPECT_EQ(in.position(), 10u);
+    EXPECT_EQ(in.readAll(), "");
+}
+
+UNIT_TEST(FileInputStream, OpenDirectory) {
+    // Opening a directory should fail.
+    EXPECT_THROW(FileInputStream in(Path(".")), Exception);
+}
+
+#ifndef _WINDOWS
+UNIT_TEST(FileInputStream, DevNull) {
+    // /dev/null should open as an unsized stream that reads as empty.
+    FileInputStream in(Path("/dev/null"), 64);
+    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.skip(1000), 0u);
+    EXPECT_EQ(in.readAll(), "");
+    EXPECT_EQ(in.position(), 0u);
+}
+
+UNIT_TEST(FileInputStream, DevZero) {
+    // /dev/zero should open as an unsized stream, and a large skip should read through it.
+    FileInputStream in(Path("/dev/zero"), 64);
+    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.skip(5000), 5000u);
+    EXPECT_EQ(in.position(), 5000u);
+}
+
+UNIT_TEST(FileInputStream, Pipe) {
+    // A pipe should open as an unsized stream that reads up to where the writer closed it.
+    int fds[2] = {};
+    ASSERT_EQ(pipe(fds), 0);
+    ASSERT_EQ(write(fds[1], "hello", 5), 5);
+    ::close(fds[1]);
+
+    FileInputStream in(Path("/dev/fd/" + std::to_string(fds[0])));
+    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.readAll(), "hello");
+    in.close();
+    ::close(fds[0]);
+}
+#endif
+
+#ifdef __linux__
+UNIT_TEST(FileInputStream, ProcFile) {
+    // /proc/self/status should open as an unsized stream, as it reports a size of 0 whatever it holds.
+    FileInputStream in(Path("/proc/self/status"));
+    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_TRUE(in.readAll().starts_with("Name:"));
+}
+#endif
 
 UNIT_TEST(FileInputStream, CloseIdempotent) {
     Path tmpfile = Path("tmp_closeidem_test.txt");
@@ -321,6 +401,14 @@ UNIT_TEST(FileInputStream, SizeMatchesFileSize) {
     in.close();
 }
 
+UNIT_TEST(FileInputStream, EmptyFileSize) {
+    // An empty file should open with a size of 0.
+    Path tmpfile = Path("tmp_empty_size_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    FileOutputStream(tmpfile).close();
+    EXPECT_EQ(FileInputStream(tmpfile).size(), 0u);
+}
+
 UNIT_TEST(FileInputStream, PositionStartsAtZero) {
     Path tmpfile = Path("tmp_pos_start_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
@@ -352,13 +440,13 @@ UNIT_TEST(FileInputStream, PositionAdvancesOnSkip) {
     std::string data(2000, 'x');
     FileOutputStream(tmpfile).write(data);
 
-    // Use small buffer to test both buffered and seeked skips.
+    // Use small buffer to test skips both within and past the buffer.
     FileInputStream in(tmpfile, 128);
 
     (void) in.skip(50);
     EXPECT_EQ(in.position(), 50u);
 
-    (void) in.skip(200); // Large skip via seek.
+    (void) in.skip(200);
     EXPECT_EQ(in.position(), 250u);
 
     EXPECT_EQ(in.readAll(), data.substr(250));
