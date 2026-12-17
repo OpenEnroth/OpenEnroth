@@ -12,8 +12,8 @@
 
 
 /**
- * Main menu. The painting fills the interface's area at whatever factor fits, and the sword with its buttons is drawn at
- * the interface scale where the painting has it.
+ * Main menu. The painting fills the interface's area at whatever factor fits, and the sword with its buttons is drawn
+ * at the interface scale where the painting has it.
  */
 class MainMenuGui : public Gui {
  public:

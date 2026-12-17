@@ -77,12 +77,21 @@ class PopupBox : public CanvasPanel {
         _clipped = clipped;
     }
 
+    static constexpr int MIN_HEIGHT = 64; // Vanilla's popups are at least this tall.
+
     /**
      * Moves the box into the screen with `placePopup()`, lays it out there and paints it over what is drawn.
      *
      * @param area                      Where the box goes, at its size.
      */
     void show(Recti area);
+
+    /**
+     * Lays the box out at `area` as it is and paints it over what is drawn.
+     *
+     * @param area                      Where the box goes, at its size.
+     */
+    void showAt(Recti area);
 
     virtual void paint() override;
 
@@ -129,18 +138,3 @@ class PopupBorder : public Widget {
  private:
     PopupBorderEdges _edges = POPUP_BORDER_ALL;
 };
-
-/**
- * Draws vanilla's popup art: parchment, and the stone border of the party's skin over it.
- *
- * @param area                          Where the popup is.
- */
-void drawPopupArt(const Recti &area);
-
-/**
- * Draws the stone border of popups in the party's skin, see `PopupBorder`.
- *
- * @param area                          Rectangle the border goes around the inside of.
- * @param edges                         Edges to draw.
- */
-void drawPopupBorder(const Recti &area, PopupBorderEdges edges = POPUP_BORDER_ALL);

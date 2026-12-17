@@ -67,7 +67,6 @@
 
 #include "Library/Logger/Logger.h"
 
-
 std::array<unsigned int, 2> pHiredNPCsIconsOffsetsX = {{489, 559}};
 std::array<unsigned int, 2> pHiredNPCsIconsOffsetsY = {{152, 152}};
 
@@ -839,7 +838,6 @@ void GameUI_WritePointedObjectStatusString() {
     Vis_PIDAndDepth pickedObject;        // eax@55
     signed int pickedObjectID = 0;     // ecx@63
     BLVFace *pFace;                    // eax@69
-    UIMessageType pMessageType2;  // esi@110
     UIMessageType pMessageType3;  // edx@117
     int pX;                   // [sp+D4h] [bp-Ch]@1
     int pY;                   // [sp+D8h] [bp-8h]@1
@@ -1015,17 +1013,6 @@ void GameUI_WritePointedObjectStatusString() {
                                 return;
                             }
                             break;
-                        case BUTTON_TYPE_CHARACTER:  // hovering over portraits
-                            if (pButton->containsOval(mousePos)) {
-                                engine->_statusBar->setPermanent(pButton->label);  // for character name
-                                pMessageType2 = (UIMessageType)pButton->uData;
-                                if (pMessageType2 != 0)
-                                    GameUI_handleHintMessage(pMessageType2, pButton->msg_param);
-
-                                uLastPointedObjectID = Pid::dummy();
-                                return;
-                            }
-                            break;
                     }
                 }
             }
@@ -1086,16 +1073,6 @@ void GameUI_WritePointedObjectStatusString() {
                             } else {
                                 GameUI_handleHintMessage(pMessageType3, pButton->msg_param);
                             }
-                            uLastPointedObjectID = Pid::dummy();
-                            return;
-                        }
-                        break;
-                    case BUTTON_TYPE_CHARACTER:  // hovering over portraits
-                        if (pButton->containsOval(mousePos)) {
-                            engine->_statusBar->setPermanent(pButton->label);  // for character name
-                            pMessageType2 = (UIMessageType)pButton->uData;
-                            if (pMessageType2 != 0)
-                                GameUI_handleHintMessage(pMessageType2, pButton->msg_param);
                             uLastPointedObjectID = Pid::dummy();
                             return;
                         }
@@ -1654,10 +1631,6 @@ void GameUI_handleHintMessage(UIMessageType type, int param) {
     switch (type) {
         case UIMSG_ShowStatus_DateTime:
             engine->_statusBar->setPermanent(GameUI_DateTimeText());
-            break;
-
-        case UIMSG_ShowStatus_ManaHP:
-            engine->_statusBar->setPermanent(GameUI_HealthManaText(param - 1));
             break;
 
         case UIMSG_ShowStatus_Player:

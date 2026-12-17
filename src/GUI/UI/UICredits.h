@@ -15,7 +15,7 @@ class GUIFont;
 
 /**
  * Text of the credits, each line centered in its font, scrolling up through the widget's rectangle and cut at its
- * edges. Lines that start with `_` are headings, in the second font.
+ * edges. Lines that start with `_` are headings, in `headingFont`.
  */
 class CreditsText : public Widget {
  public:
@@ -30,7 +30,8 @@ class CreditsText : public Widget {
 
     /**
      * @param units                     How far to move the text up.
-     * @return                          Whether the text has scrolled out of the widget.
+     * @return                          Whether the text has scrolled a widget's height past its end, where vanilla
+     *                                  ends the credits.
      */
     bool scroll(float units);
 
@@ -45,7 +46,7 @@ class CreditsText : public Widget {
     };
 
     std::vector<Line> _lines;
-    int _height = 0; // How far the text scrolls before it's out.
+    int _height = 0; // How far the text scrolls before the credits end.
     float _scroll = 0;
 };
 

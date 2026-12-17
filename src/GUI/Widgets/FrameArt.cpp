@@ -103,26 +103,6 @@ RgbaImage crossfadeTile(std::span<const RgbaImageView> slices, int width, int fa
     return result;
 }
 
-RgbaImage nineSlice(RgbaImageView image, int border, Sizei size) {
-    int b = border;
-    int sw = image.width();
-    int sh = image.height();
-    int w = size.w;
-    int h = size.h;
-
-    RgbaImage result = RgbaImage::uninitialized(size);
-    pasteImage(&result, mirrorTile(cropImage(image, {b, b, sw - 2 * b, sh - 2 * b}), {w - 2 * b, h - 2 * b}), {b, b});
-    pasteImage(&result, mirrorTile(cropImage(image, {b, 0, sw - 2 * b, b}), {w - 2 * b, b}), {b, 0});
-    pasteImage(&result, mirrorTile(cropImage(image, {b, sh - b, sw - 2 * b, b}), {w - 2 * b, b}), {b, h - b});
-    pasteImage(&result, mirrorTile(cropImage(image, {0, b, b, sh - 2 * b}), {b, h - 2 * b}), {0, b});
-    pasteImage(&result, mirrorTile(cropImage(image, {sw - b, b, b, sh - 2 * b}), {b, h - 2 * b}), {w - b, b});
-    pasteImage(&result, cropImage(image, {0, 0, b, b}), {0, 0});
-    pasteImage(&result, cropImage(image, {sw - b, 0, b, b}), {w - b, 0});
-    pasteImage(&result, cropImage(image, {0, sh - b, b, b}), {0, h - b});
-    pasteImage(&result, cropImage(image, {sw - b, sh - b, b, b}), {w - b, h - b});
-    return result;
-}
-
 RgbaImage growHeight(RgbaImageView image, int height, int fade) {
     assert(image.height() / 4 >= fade && image.height() - 2 * (image.height() / 4) > fade);
 

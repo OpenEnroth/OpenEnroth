@@ -62,7 +62,7 @@ void TargetedSpellUI::targetCharacters() {
         button.setId(fmt::format("CastSpell_Character{}", i + 1));
         button.setMessage(UIMSG_CastSpell_TargetCharacter, i);
         button.setAction(actions[i]);
-        button.setSize({72, 72}); // Vanilla's 71 by 71 button, a unit larger like all of vanilla's buttons.
+        button.setSize({71, 71});
         band().addChild(&button, {lefts[i], 34});
         addWidgetButton(&button);
     }

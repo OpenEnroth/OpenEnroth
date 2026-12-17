@@ -524,15 +524,15 @@ void GameScreenGui::prepareLayout(Sizei size) {
     _status.setVisible(!overlay || overlay->showsStatusText());
 
     bool columnCovered = coversColumn();
-    bool columnTablet = false; // Whether the topmost window that shows something in the frame's window has a tablet.
+    bool columnTablet = false; // Whether the topmost window in the column, a house's conversations aside, has a tablet.
     for (GUIWindow *window : lWindowList) {
-        auto part = std::ranges::find_if(_parts, [window](const Part &part) {
-            return part.window == window && part.place == GAME_SCREEN_COLUMN_WINDOW;
+        auto columnPart = std::ranges::find_if(_parts, [window](const Part &part) {
+            return part.window == window && (part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_WINDOW);
         });
-        if (part != _parts.end()) {
-            columnTablet = part->window->hasColumnTablet();
-            break;
-        }
+        if (columnPart == _parts.end() || columnPart->window->belongsToWindowBelow())
+            continue;
+        columnTablet = columnPart->window->hasColumnTablet();
+        break;
     }
     if (columnCovered != _columnCovered || columnTablet != _columnTablet) {
         _columnCovered = columnCovered;

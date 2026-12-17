@@ -7,10 +7,8 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineCallObserver.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/UI/UIPopup.h"
 
 static constexpr int TEXT_INSET = 14; // The text keeps this far from the border on either side.
 
@@ -27,12 +25,12 @@ void ParchmentBox::setText(std::string text, int width) {
     GUIFont *font = assets->pFontLucida.get();
     int textWidth = width - 2 * TEXT_INSET;
     int textHeight = font->CalcTextHeight(text, textWidth, 0);
-    int height = std::max(64, textHeight + 24);
+    int height = std::max(MIN_HEIGHT, textHeight + 24);
     setSize({width, height});
     _text.setFont(font);
     _text.setFixedWidth(textWidth);
     _text.setText(std::move(text));
-    moveChild(&_text, {TEXT_INSET, (height - textHeight) / 2 - 2}); // Vanilla's text is 2 units above the middle.
+    moveChild(&_text, {TEXT_INSET, (height - textHeight) / 2});
 }
 
 void ParchmentBox::paint() {
@@ -44,5 +42,5 @@ void ParchmentBox::paint() {
 void showMessageBox(const Recti &area, std::string text) {
     ParchmentBox box;
     box.setText(std::move(text), area.w);
-    box.show(Recti(placePopup(area).topLeft(), box.layoutBox().minSize()));
+    box.showAt(Recti(placePopup(area).topLeft(), box.layoutBox().minSize()));
 }

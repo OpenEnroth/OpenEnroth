@@ -52,7 +52,6 @@ struct Item;
 // TODO(pskelton): move to button
 enum class ButtonType {
     BUTTON_TYPE_NORMAL = 0,
-    BUTTON_TYPE_CHARACTER,
 };
 using enum ButtonType;
 
@@ -70,7 +69,6 @@ class GUIWindow {
 
     GUIButton *CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
                             UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {});
-
 
     /**
      * @return                          Widget tree of this window, or null for a window that only draws over whatever

@@ -56,7 +56,6 @@
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Logger/Logger.h"
 
-
 std::unique_ptr<GUIWindow> pPrimaryWindow;
 std::unique_ptr<GUIWindow> pGUIWindow_CurrentMenu;
 std::unique_ptr<GUIWindow_Chest> pGUIWindow_CurrentChest;

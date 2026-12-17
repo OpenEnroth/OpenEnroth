@@ -71,7 +71,6 @@ enum UIMessageType : uint32_t {
     UIMSG_OnTravelByFoot = 90,
     UIMSG_CancelTravelByFoot = 91,
     UIMSG_ShowStatus_DateTime = 92,
-    UIMSG_ShowStatus_ManaHP = 93,
     UIMSG_ShowStatus_Player = 94,
     UIMSG_Wait5Minutes = 95,
     UIMSG_Wait1Hour = 96,

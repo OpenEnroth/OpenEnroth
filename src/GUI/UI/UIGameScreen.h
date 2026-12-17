@@ -331,7 +331,7 @@ class GameScreenGui : public Gui, public PopupHost {
     ComposedPicture _leftStrip;
     ComposedPicture _band;
     ComposedPicture _rightColumn;
-    PopupBorder _viewFrame; // Around a window's panel in the 3D view, when the view has room.
+    PopupBorder _viewFrame; // Around a window's panel in the 3D view, only its sides when the view is too low for it.
     GameViewport _viewport;
     ViewportIcons _viewportIcons;
 
@@ -376,7 +376,7 @@ using enum CharacterInput;
  * screen. A window can belong to the one under it, which then keeps taking the mouse.
  *
  * The window's `frameRect` is the vanilla 640x480 screen placed so that the view panel is where vanilla has the 3D
- * view, so text that vanilla code draws in the frame lands on the panel.
+ * view. Vanilla's hover code takes a frame 480 units tall for one that covers the windows behind it.
  */
 class GameScreenOverlay : public GUIWindow {
  public:
@@ -429,8 +429,8 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @return                          Whether the panel in the middle of the 3D view gets the border of popups when
-     *                                  the view has room for it, see `setFramesView()`.
+     * @return                          Whether the panel in the middle of the 3D view gets the border of popups, see
+     *                                  `setFramesView()`.
      */
     [[nodiscard]] bool framesView() const {
         return _framesView;
@@ -459,8 +459,9 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel &view();
 
     /**
-     * @param frames                    Whether the panel of `view()` gets the border of popups when the 3D view is
-     *                                  large enough to show it, for art that vanilla framed with the 3D view's edges.
+     * @param frames                    Whether the panel of `view()` gets the border of popups, for art that vanilla
+     *                                  framed with the 3D view's edges. It shows when the 3D view is wide enough for
+     *                                  it, and only its sides when the view is too low for the rest.
      */
     void setFramesView(bool frames) {
         _framesView = frames;

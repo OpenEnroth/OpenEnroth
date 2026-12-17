@@ -263,9 +263,7 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     std::shared_ptr<GraphicsImage> inspect_item_image = assets->getIcon(inspect_item->GetIconName());
 
     Recti iteminfo_window = popupBesideMouse({384, 180});
-    int itemXspacing = 100 - inspect_item_image->width();
     int itemYspacing = 144 - inspect_item_image->height();
-    if (itemXspacing > 0) itemXspacing = itemXspacing / 2;
     if (itemYspacing <= 0) {
         itemYspacing = 0;
     } else {
@@ -274,6 +272,11 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
 
     // added so window is correct size with broken items
     iteminfo_window.h = inspect_item_image->height() + itemYspacing + 54;
+
+    // The picture is centered in its column inside the border, 12 to 100. A wider one ends at the column's right side.
+    int imageWidth = inspect_item_image->width();
+    int pictureX = imageWidth <= 88 ? 12 + (88 - imageWidth) / 2 : 100 - imageWidth;
+    auto pictureY = [&](int boxHeight) { return 12 + (boxHeight - 24 - inspect_item_image->height()) / 2; };
 
     if (!pItemTable->items[inspect_item->itemId].identifyAndRepairDifficulty)
         inspect_item->SetIdentified();
@@ -323,14 +326,14 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     box.setClipped(true);
 
     if (inspect_item->IsBroken() || !inspect_item->IsIdentified()) {
-        Picture &picture = box.addPicture(inspect_item_image, {itemXspacing, itemYspacing + 30});
+        Picture &picture = box.addPicture(inspect_item_image, {pictureX, pictureY(iteminfo_window.h)});
         if (inspect_item->IsBroken())
             picture.setTint(colorTable.Red);
         std::string status = localization->str(inspect_item->IsBroken() ? LSTR_BROKEN_ITEM : LSTR_NOT_IDENTIFIED);
         int width = iteminfo_window.w - 24;
-        int height = iteminfo_window.h - 12;
+        int statusHeight = arrus->CalcTextHeight(status, width - 88, 0);
         box.addTitle(arrus, {12, 12}, width, colorTable.PaleCanary, inspect_item->GetDisplayName());
-        box.addTitle(arrus, {100, height / 2 - arrus->CalcTextHeight(status, width, 0) / 2}, width - 100, colorTable.TorchRed, status);
+        box.addTitle(arrus, {100, 12 + (iteminfo_window.h - 24 - statusHeight) / 2}, width - 88, colorTable.TorchRed, status);
         box.show(iteminfo_window);
         return;
     }
@@ -423,11 +426,12 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     iteminfo_window.h = std::max(inspect_item_image->height() + itemYspacing + 54, textHeight);
     if (hasTempBonus)
         iteminfo_window.h += comic->GetHeight();
-    int nameShift = arrus->CalcTextHeight(name, width - 24, 0) >= arrus->GetHeight() ? arrus->GetHeight() : 0; // A name that wraps pushes the texts down a line.
+    int titleWidth = iteminfo_window.w - 24;
+    int nameShift = arrus->CalcTextHeight(name, titleWidth, 0) >= arrus->GetHeight() ? arrus->GetHeight() : 0; // A name that wraps pushes the texts down a line.
     iteminfo_window.h += nameShift;
     int height = iteminfo_window.h - 12;
 
-    box.addPicture(inspect_item_image, {itemXspacing, (height - inspect_item_image->height()) / 2});
+    box.addPicture(inspect_item_image, {pictureX, pictureY(iteminfo_window.h)});
     int y = nameShift + 35;
     for (const std::string &s : text) {
         if (!s.empty()) {
@@ -437,7 +441,7 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     }
     if (!description.empty())
         box.addText(assets->pFontSmallnum.get(), {100, y}, width - 100, colorTable.White, description);
-    box.addTitle(arrus, {12, 12}, iteminfo_window.w - 24, colorTable.PaleCanary, name);
+    box.addTitle(arrus, {12, 12}, titleWidth, colorTable.PaleCanary, name);
 
     if (GoldAmount) {
         box.addText(comic, {100, height - comic->GetHeight()}, width - 100, colorTable.White,
@@ -909,13 +913,13 @@ static void showMonsterPopup(int actorId) {
 
     // cast spell: Detect life
     if (showCurrentHp && !extended) {
-        titles.push_back({{0, pTextHeight}, colorTable.White, fmt::format("{}: {}", localization->str(LSTR_CURRENT_HIT_POINTS), pActors[actorId].hp)});
+        titles.push_back({{12, pTextHeight}, colorTable.White, fmt::format("{}: {}", localization->str(LSTR_CURRENT_HIT_POINTS), pActors[actorId].hp)});
         pTextHeight += lineAdvance;
     }
 
     // Debug - show actor AI state with full information
     if (monster_full_informations) {
-        titles.push_back({{0, pTextHeight}, colorTable.White, fmt::format("ActorId: {}   AI State: {}", actorId, std::to_underlying(pActors[actorId].aiState))});
+        titles.push_back({{12, pTextHeight}, colorTable.White, fmt::format("ActorId: {}   AI State: {}", actorId, std::to_underlying(pActors[actorId].aiState))});
         pTextHeight += lineAdvance;
     }
 
@@ -924,14 +928,14 @@ static void showMonsterPopup(int actorId) {
 
     PopupBox box;
     box.addWidget(std::make_unique<MonsterDoll>(dollFrame, dollYOffset), {X_POS_DOLL, Y_POS_DOLL});
-    box.addTitle(assets->pFontComic.get(), {0, 12}, width, colorTable.PaleCanary, pActors[actorId].GetDisplayName());
+    box.addTitle(assets->pFontComic.get(), {12, 12}, width - 24, colorTable.PaleCanary, pActors[actorId].GetDisplayName());
     auto healthBar = std::make_unique<MonsterHealthBar>(pActors[actorId]);
     int healthBarX = (width - healthBar->length()) / 2;
     box.addWidget(std::move(healthBar), {healthBarX, 32});
     for (PopupText &text : texts)
         box.addText(font, text.position, width - text.position.x, text.color, std::move(text.text));
     for (PopupText &title : titles)
-        box.addTitle(font, title.position, width, title.color, std::move(title.text));
+        box.addTitle(font, title.position, width - 24, title.color, std::move(title.text));
     box.show(Recti(popupBesideMouse({320, 320}).topLeft(), Sizei(width, height)));
 }
 
@@ -1262,9 +1266,9 @@ static void drawBuffPopupWindow() {
     frameRect.h += (stringCount - 1) * assets->pFontArrus->GetHeight();
     GUIFont *comic = assets->pFontComic.get();
     PopupBox box;
-    box.addTitle(assets->pFontArrus.get(), {0, 12}, frameRect.w, colorTable.White, localization->str(LSTR_ACTIVE_PARTY_SPELLS));
+    box.addTitle(assets->pFontArrus.get(), {12, 12}, frameRect.w - 24, colorTable.White, localization->str(LSTR_ACTIVE_PARTY_SPELLS));
     if (!stringCount)
-        box.addTitle(comic, {0, 40}, frameRect.w, colorTable.White, localization->str(LSTR_NONE));
+        box.addTitle(comic, {12, 40}, frameRect.w - 24, colorTable.White, localization->str(LSTR_NONE));
 
     stringCount = 0;
     for (PartyBuff i : pParty->pPartyBuffs.indices()) {
@@ -1424,7 +1428,7 @@ void GameUI_DrawNPCPopup(int _this) {  // PopupWindowForBenefitAndJoinText
                 int height = std::max(arrus->CalcTextHeight(pText, textWidth, 0) + 2 * arrus->GetHeight() + 24, 130);
                 PopupBox box;
                 box.addPicture(assets->getIcon(fmt::format("NPC{:03}", pNPC->portraitId)), {22, 36});
-                box.addTitle(arrus, {0, 12}, 400, colorTable.PaleCanary, NameAndTitle(pNPC));
+                box.addTitle(arrus, {12, 12}, 376, colorTable.PaleCanary, NameAndTitle(pNPC));
                 box.addText(arrus, {100, 36}, textWidth, colorTable.White, BuildDialogueString(pText, 0, pNPC));
                 box.show(Recti(Pointi(38, 60) + GameUI_PopupOffset(), Sizei(400, height)));
             }

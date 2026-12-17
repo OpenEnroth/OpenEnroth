@@ -124,8 +124,8 @@ void GUIProgressBar::Draw() {
         box.addChild(&icon, Pointi(20, 24));
         LoadingBar bar(static_cast<int>(std::lround(113.0 * uProgressCurrent / uProgressMax)));
         box.addChild(&bar, Pointi(94, 42));
-        Pointi viewShift((pViewport.w - LEGACY_VIEWPORT.w) / 2, (pViewport.h - LEGACY_VIEWPORT.h) / 2); // The box stays centered in the 3D view.
-        box.layoutBox().layout(Recti(Pointi(80, 122) + viewShift, progressbar_dungeon->size()));
+        Sizei size = progressbar_dungeon->size();
+        box.layoutBox().layout(Recti(pViewport.center() - Pointi(size.w / 2, size.h / 2), size));
         box.paint();
     } else {
         Recti barArea(172, 459, 300, 12); // The slot of the bar in the picture.
