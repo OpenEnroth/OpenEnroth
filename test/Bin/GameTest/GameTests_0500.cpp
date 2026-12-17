@@ -797,9 +797,9 @@ GAME_TEST(Issues, Issue755) {
     auto actor37Tape = actorTapes.aiState(37);
     test.playTraceFromTestData("issue_755.mm7", "issue_755.json");
     EXPECT_CONTAINS(actor2Tape, Dead);
-    EXPECT_CONTAINS(actor2Tape, Resurrected);
+    EXPECT_CONTAINS(actor2Tape, Rising);
     EXPECT_CONTAINS(actor37Tape, Dead);
-    EXPECT_CONTAINS(actor37Tape, Resurrected);
+    EXPECT_CONTAINS(actor37Tape, Rising);
 }
 
 GAME_TEST(Issues, Issue760) {

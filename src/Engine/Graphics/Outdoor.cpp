@@ -716,7 +716,7 @@ void OutdoorLocation::PrepareActorsDrawList() {
 
         if (pActors[i].aiState == Materializing && !v49) {
             frame = pSpriteFrameTable->GetFrame(uSpriteID_Spell11, Cur_Action_Time);
-        } else if (pActors[i].aiState == Resurrected) {
+        } else if (pActors[i].aiState == Rising) {
             frame = pSpriteFrameTable->GetFrameReversed(pActors[i].spriteIds[pActors[i].currentActionAnimation], Cur_Action_Time);
         } else {
             frame = pSpriteFrameTable->GetFrame(
