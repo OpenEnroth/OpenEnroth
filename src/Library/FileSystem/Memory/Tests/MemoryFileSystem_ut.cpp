@@ -192,13 +192,14 @@ UNIT_TEST(MemoryFileSystem, DestructorFlushesData) {
 }
 
 UNIT_TEST(MemoryFileSystem, FlushUpdatesSize) {
-    // Flushing an entry that's open for writing should update its size, and closing should give it its content.
+    // Opening an entry for writing should truncate it, a flush should update its size, and closing should give it its
+    // content.
     MemoryFileSystem fs("");
     fs.write("a", Blob::fromString("abcde"));
 
     std::unique_ptr<OutputStream> output = fs.openForWriting("a");
+    EXPECT_EQ(fs.stat("a"), FileStat(FILE_REGULAR, 0));
     output->write("123");
-    EXPECT_EQ(fs.stat("a"), FileStat(FILE_REGULAR, 5));
     output->flush();
     EXPECT_EQ(fs.stat("a"), FileStat(FILE_REGULAR, 3));
 

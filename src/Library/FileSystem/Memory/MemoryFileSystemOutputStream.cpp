@@ -13,7 +13,8 @@ MemoryFileSystemOutputStream::MemoryFileSystemOutputStream(std::shared_ptr<Memor
     assert(_data->writerCount == 0);
 
     _data->writerCount++;
-    _data->flushedSize = _data->blob.size();
+    _data->blob = Blob();
+    _data->flushedSize = 0;
     base_type::open(&_data->blob, displayPath);
 }
 
