@@ -15,7 +15,6 @@ class GUIWindow_MessageScroll : public GUIWindow {
         assert(isMessageScroll(scroll_type));
 
         this->scroll_type = scroll_type;
-        CreateCharacterButtons();
     }
     virtual ~GUIWindow_MessageScroll() {}
 

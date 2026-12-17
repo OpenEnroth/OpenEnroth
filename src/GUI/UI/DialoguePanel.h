@@ -25,6 +25,6 @@ class DialoguePanel : public GridPanel {
 
  private:
     Label _text;
-    std::unique_ptr<GraphicsImage> _leather; // Vanilla's leather and the endcap above it at the panel's width.
-    std::unique_ptr<GraphicsImage> _endcap;
+    std::unique_ptr<GraphicsImage> _leather; // Vanilla's leather at the panel's width.
+    std::unique_ptr<GraphicsImage> _endcap; // Vanilla's endcap above the leather at the panel's width.
 };

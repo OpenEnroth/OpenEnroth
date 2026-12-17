@@ -250,91 +250,9 @@ static void CharacterUI_DrawTooltip(std::string_view title, std::string_view con
     int lucidaHeight = assets->pFontLucida->GetHeight();
     int height = assets->pFontSmallnum->CalcTextHeight(content, 384, 24) + 2 * lucidaHeight + 24;
     PopupBox box;
-    box.addTitle(assets->pFontCreate.get(), {12, 12}, 356, colorTable.White, fmt::format("{::}{}\f00000", ui_character_tooltip_header_default_color.tag(), title));
+    box.addTitle(assets->pFontCreate.get(), {12, 12}, 360, colorTable.White, fmt::format("{::}{}\f00000", ui_character_tooltip_header_default_color.tag(), title));
     box.addText(assets->pFontSmallnum.get(), {13, 12 + lucidaHeight}, 355, colorTable.White, std::string(content));
-    box.show(Recti(128 + GameUI_PopupOffset().x, mouse->position().y + 30, 384, std::max(64, height)));
-}
-
-//----- (004151D9) --------------------------------------------------------
-void drawPopupArt(const Recti &area) {
-    int uX = area.x;
-    int uY = area.y;
-    int uWidth = area.w;
-    int uHeight = area.h;
-    if (!parchment) return;
-
-    render->SetUIClipRect(Recti(uX, uY, uWidth, uHeight));
-
-    int parchment_width = parchment->width();
-    int parchment_height = parchment->height();
-
-    int uNumTiles = uWidth / parchment_width;
-    if (uWidth % parchment_width) ++uNumTiles;
-    int coord_y = uY;
-    for (int j = 0; j <= uHeight / parchment_height; j++) {
-        int coord_x = uX - parchment_width;
-        for (int i = uNumTiles + 1; i; --i) {
-            coord_x += parchment_width;
-            render->DrawQuad2D(parchment, {coord_x, coord_y});
-        }
-        coord_y += parchment_height;
-    }
-
-    render->DrawQuad2D(messagebox_corner_x, {uX, uY});
-    render->DrawQuad2D(messagebox_corner_y, {uX, uY + uHeight - messagebox_corner_y->height()});
-    render->DrawQuad2D(messagebox_corner_z, {uX + uWidth - messagebox_corner_z->width(), uY});
-    render->DrawQuad2D(messagebox_corner_w, {uX + uWidth - messagebox_corner_z->width(), uY + uHeight - messagebox_corner_y->height()});
-
-    if (uWidth > messagebox_corner_x->width() + messagebox_corner_z->width()) {
-        render->SetUIClipRect(Recti(uX + messagebox_corner_x->width(), uY,
-                              uWidth - messagebox_corner_z->width() - messagebox_corner_x->width(),
-                              uHeight));
-
-        // horizontal borders
-        for (int x = uX + messagebox_corner_x->width();
-             x < uX + uWidth - messagebox_corner_x->width();
-             x += messagebox_border_top->width()) {
-            render->DrawQuad2D(messagebox_border_top, {x, uY});
-            render->DrawQuad2D(messagebox_border_bottom, {x, uY + uHeight - messagebox_border_bottom->height()});
-        }
-    }
-
-    // vertical borders
-    if (uHeight > messagebox_corner_x->height() + messagebox_corner_y->height()) {
-        render->SetUIClipRect(Recti(uX, uY + messagebox_corner_x->height(),
-                              uWidth,
-                              uHeight - messagebox_corner_y->height() - messagebox_corner_x->height()));
-
-        for (int y = uY + messagebox_corner_x->height();
-             y < uY + uHeight - messagebox_corner_y->height();
-             y += messagebox_border_right->height()) {
-            render->DrawQuad2D(messagebox_border_left, {uX, y});
-            render->DrawQuad2D(messagebox_border_right, {uX + uWidth - messagebox_border_right->width() - 1, y});
-        }
-    }
-    render->ResetUIClipRect();
-}
-
-RgbaImage composePopupFrame(Sizei size) {
-    RgbaImageView top = messagebox_border_top->rgba();
-    RgbaImageView bottom = messagebox_border_bottom->rgba();
-    RgbaImageView left = messagebox_border_left->rgba();
-    RgbaImageView right = messagebox_border_right->rgba();
-    RgbaImageView topLeft = messagebox_corner_x->rgba();
-    RgbaImageView bottomLeft = messagebox_corner_y->rgba();
-    RgbaImageView topRight = messagebox_corner_z->rgba();
-    RgbaImageView bottomRight = messagebox_corner_w->rgba();
-
-    RgbaImage result = RgbaImage::solid(Color(), size);
-    pasteImage(&result, mirrorTile(top, {size.w, top.height()}), {0, 0});
-    pasteImage(&result, mirrorTile(bottom, {size.w, bottom.height()}), {0, size.h - bottom.height()});
-    pasteImage(&result, mirrorTile(left, {left.width(), size.h}), {0, 0});
-    pasteImage(&result, mirrorTile(right, {right.width(), size.h}), {size.w - right.width() - 1, 0}); // Like vanilla's.
-    blendImage(&result, topLeft, {0, 0});
-    blendImage(&result, bottomLeft, {0, size.h - bottomLeft.height()});
-    blendImage(&result, topRight, {size.w - topRight.width(), 0});
-    blendImage(&result, bottomRight, {size.w - topRight.width(), size.h - bottomRight.height()}); // Like vanilla's.
-    return result;
+    box.show(Recti(128 + GameUI_PopupOffset().x, mouse->position().y + 30, 384, height));
 }
 
 //----- (0041D895) --------------------------------------------------------
@@ -411,9 +329,9 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
         std::string status = localization->str(inspect_item->IsBroken() ? LSTR_BROKEN_ITEM : LSTR_NOT_IDENTIFIED);
         int width = iteminfo_window.w - 24;
         int height = iteminfo_window.h - 12;
-        box.addTitle(arrus, {0, 12}, width, colorTable.PaleCanary, inspect_item->GetDisplayName());
+        box.addTitle(arrus, {12, 12}, width, colorTable.PaleCanary, inspect_item->GetDisplayName());
         box.addTitle(arrus, {100, height / 2 - arrus->CalcTextHeight(status, width, 0) / 2}, width - 100, colorTable.TorchRed, status);
-        box.show(Recti(iteminfo_window.topLeft(), Sizei(iteminfo_window.w, std::max(iteminfo_window.h, 64))));
+        box.show(iteminfo_window);
         return;
     }
 
@@ -519,7 +437,7 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     }
     if (!description.empty())
         box.addText(assets->pFontSmallnum.get(), {100, y}, width - 100, colorTable.White, description);
-    box.addTitle(arrus, {12, 12}, width - 24, colorTable.PaleCanary, name);
+    box.addTitle(arrus, {12, 12}, iteminfo_window.w - 24, colorTable.PaleCanary, name);
 
     if (GoldAmount) {
         box.addText(comic, {100, height - comic->GetHeight()}, width - 100, colorTable.White,
@@ -572,7 +490,7 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
         }
     }
 
-    box.show(Recti(iteminfo_window.topLeft(), Sizei(iteminfo_window.w, std::max(iteminfo_window.h, 64))));
+    box.show(iteminfo_window);
 }
 
 namespace {
@@ -1014,7 +932,7 @@ static void showMonsterPopup(int actorId) {
         box.addText(font, text.position, width - text.position.x, text.color, std::move(text.text));
     for (PopupText &title : titles)
         box.addTitle(font, title.position, width, title.color, std::move(title.text));
-    box.show(Recti(popupBesideMouse({320, 320}).topLeft(), Sizei(width, std::max(height, 64))));
+    box.show(Recti(popupBesideMouse({320, 320}).topLeft(), Sizei(width, height)));
 }
 
 /**
@@ -1363,7 +1281,7 @@ static void drawBuffPopupWindow() {
             }
         }
     }
-    box.show(Recti(frameRect.topLeft(), Sizei(frameRect.w, std::max(frameRect.h, 64))));
+    box.show(frameRect);
 }
 
 /**
@@ -1479,7 +1397,7 @@ void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
         LSTR_ACTIVE_SPELLS_S,
         buffCount == 0 ? localization->str(LSTR_NONE) : "");
     box.addText(arrus, {14, 114}, window.w - 14, colorTable.White, active_spells);
-    box.show(Recti(window.topLeft(), Sizei(window.w, std::max(window.h, 64))));
+    box.show(window);
 }
 
 void GameUI_DrawNPCPopup(int _this) {  // PopupWindowForBenefitAndJoinText
@@ -1526,8 +1444,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         }
         case SCREEN_CHEST: {
             if (!pParty->activeCharacter().CanAct()) {
-                Recti popup_window = popupBesideMouse({384, 180});
-                showMessageBox(popup_window, localization->format(
+                showMessageBox(popupBesideMouse({384, 180}).topLeft(), 384, localization->format(
                     LSTR_S_IS_IN_NO_CONDITION_TO_S,
                     pParty->activeCharacter().name,
                     localization->str(LSTR_IDENTIFY_ITEMS)));
@@ -1568,8 +1485,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                         GameUI_DrawNPCPopup(0);  // NPC 1
                     }
                 } else {  // minimap zone
-                    Recti popupRect(Pointi(130, 140) + GameUI_PopupOffset(), Sizei(256, 64));
-                    showMessageBox(popupRect, GameUI_GetMinimapHintText());
+                    showMessageBox(Pointi(130, 140) + GameUI_PopupOffset(), 256, GameUI_GetMinimapHintText());
                 }
             } else {  // game zone
                 // if ( render->pRenderD3D )
@@ -1593,8 +1509,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
 
             auto hint = GetMapBookHintText(legacy.x, legacy.y);
             if (!hint.empty()) {
-                Recti popupRect(pX + 5, pY + 5, assets->pFontArrus->GetLineWidth(hint) + 32, 64);
-                showMessageBox(popupRect, hint);
+                showMessageBox({pX + 5, pY + 5}, assets->pFontArrus->GetLineWidth(hint) + 32, hint);
             }
             break;
         }
@@ -1722,7 +1637,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                 PopupBox box;
                 box.addTitle(assets->pFontCreate.get(), {12, 12}, 360, colorTable.White, fmt::format("{::}{}\f00000", colorTable.PaleCanary.tag(), pStr));
                 box.addText(assets->pFontSmallnum.get(), {13, 12 + lucidaHeight}, 359, colorTable.White, sHint);
-                box.show(Recti(GameUI_PopupOffset() + Pointi(128, 40), Sizei(384, std::max(64, height))));
+                box.show(Recti(GameUI_PopupOffset() + Pointi(128, 40), Sizei(384, height)));
             }
             break;
         }
@@ -1800,8 +1715,7 @@ void Inventory_ItemPopupAndAlchemy() {
     if (!pParty->activeCharacter().CanAct()) {
         std::string hint_reference = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS));
 
-        Recti frameRect = popupBesideMouse({384, 180});
-        showMessageBox(frameRect, hint_reference);
+        showMessageBox(popupBesideMouse({384, 180}).topLeft(), 384, hint_reference);
         return;
     }
 

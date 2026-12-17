@@ -16,7 +16,7 @@
 
 static constexpr int TEXT_INDENT = 12; // Vanilla wraps the text in the 3D view, this far from the screen's left.
 static constexpr Marginsi TEXT_MARGINS = {TEXT_INDENT - LEGACY_VIEWPORT.x, 0, 7, 0}; // Of the text in the strip.
-static constexpr int STRIP_TOP = 1; // The strip starts this far above the text's lines.
+static constexpr int STRIP_ABOVE_TEXT = 1; // The strip starts this far above the text's lines.
 
 DialoguePanel::DialoguePanel() {
     setMouseTransparent(true);
@@ -67,7 +67,7 @@ void DialoguePanel::paintBackground() {
         }
     }
 
-    int top = _text.rect().y - STRIP_TOP;
+    int top = _text.rect().y - STRIP_ABOVE_TEXT;
     int height = area.y + area.h - top;
     render->DrawQuad2D(_leather.get(), Recti(0, 0, area.w, height), Recti(area.x, top, area.w, height));
     render->DrawQuad2D(_endcap.get(), {area.x, top - _endcap->height()});

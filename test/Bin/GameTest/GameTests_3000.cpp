@@ -1066,7 +1066,7 @@ GAME_TEST(Prs, Pr3087ad) {
     game.castQuickSpell(2, SPELL_BODY_FIRST_AID);
     game.pressAndReleaseButton(BUTTON_LEFT, portrait.center());
     game.tick();
-    EXPECT_GT(hpTape.delta(), 0); // First Aid healed Zoltan.
+    EXPECT_EQ(hpTape, tape(10, 45)); // First Aid healed Zoltan up to his maximum.
 }
 
 GAME_TEST(Issues, Issue3130) {

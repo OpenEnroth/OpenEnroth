@@ -71,7 +71,6 @@ class GUIWindow {
     GUIButton *CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
                             UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {});
 
-    void CreateCharacterButtons();
 
     /**
      * @return                          Widget tree of this window, or null for a window that only draws over whatever

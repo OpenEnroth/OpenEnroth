@@ -16,8 +16,8 @@ class GraphicsImage;
 
 /**
  * Popup in vanilla's style: parchment in the stone border of the party's skin, with its children at points of the
- * box. A popup isn't in a screen's tree. It's made for the frame it shows in, and `show()` lays it out and paints it
- * over what is drawn.
+ * box. A popup over a screen is made for the frame it shows in, and `show()` lays it out and paints it over what is
+ * drawn. A box can also be a part of a screen's tree.
  */
 class PopupBox : public CanvasPanel {
  public:
@@ -25,7 +25,7 @@ class PopupBox : public CanvasPanel {
     virtual ~PopupBox() override;
 
     /**
-     * Adds a label set like vanilla's left-aligned popup text, which wraps at the box's right edge less the margin.
+     * Adds a left-aligned label that wraps its text at `width`.
      *
      * @param font                      Font of the text.
      * @param position                  Top left corner of the text in the box.
@@ -37,8 +37,15 @@ class PopupBox : public CanvasPanel {
     Label &addText(GUIFont *font, Pointi position, int width, Color color, std::string text);
 
     /**
-     * Same as `addText()`, but with each line centered in the width. Letters next to a color tag keep their spacing,
-     * so a title colored by tags around it is centered like vanilla's.
+     * Adds a label that wraps its text at `width` and centers each line in it. Letters next to a color tag keep their
+     * spacing, so a title colored by tags around it is centered like vanilla's.
+     *
+     * @param font                      Font of the text.
+     * @param position                  Top left corner of the label in the box.
+     * @param width                     Width the lines are centered in.
+     * @param color                     Color of the text up to its first color tag.
+     * @param text                      Text, with vanilla's color codes.
+     * @return                          The label.
      */
     Label &addTitle(GUIFont *font, Pointi position, int width, Color color, std::string text);
 
@@ -72,13 +79,13 @@ class PopupBox : public CanvasPanel {
 
     /**
      * Moves the box into the screen like vanilla moves its popups, lays it out there and paints it over what is
-     * drawn. A box that would leave the screen at the right or the left goes beside the mouse vertically, one that
-     * would leave it at the bottom goes above the mouse, and one still too tall is cut at the bottom.
+     * drawn. The box is at least 64 units tall. One that would leave the screen at the left or the right goes 30 units
+     * below the mouse, one that would leave it at the top too, one that would leave it at the bottom goes 30 units
+     * above the mouse, and one still too tall is cut at the bottom.
      *
      * @param area                      Where the box goes, at its size.
-     * @return                          Where it went.
      */
-    Recti show(Recti area);
+    void show(Recti area);
 
     virtual void paint() override;
 
@@ -89,3 +96,26 @@ class PopupBox : public CanvasPanel {
     std::vector<std::unique_ptr<Widget>> _owned;
     bool _clipped = false;
 };
+
+/**
+ * Stone border of popups in the party's skin, around the inside of the widget's rectangle. Its stone is 7 units thick
+ * on every side.
+ */
+class PopupBorder : public Widget {
+ public:
+    virtual void paint() override;
+};
+
+/**
+ * Draws vanilla's popup art: parchment, and the stone border of the party's skin over it.
+ *
+ * @param area                          Where the popup is.
+ */
+void drawPopupArt(const Recti &area);
+
+/**
+ * Draws the stone border of popups in the party's skin, see `PopupBorder`.
+ *
+ * @param area                          Rectangle the border goes around the inside of.
+ */
+void drawPopupBorder(const Recti &area);

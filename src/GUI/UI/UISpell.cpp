@@ -62,7 +62,7 @@ void TargetedSpellUI::targetCharacters() {
         button.setId(fmt::format("CastSpell_Character{}", i + 1));
         button.setMessage(UIMSG_CastSpell_TargetCharacter, i);
         button.setAction(actions[i]);
-        button.setSize({72, 72});
+        button.setSize({72, 72}); // Vanilla's buttons take a unit more than their size, these were 71 by 71.
         band().addChild(&button, {lefts[i], 34});
         addWidgetButton(&button);
     }
@@ -81,7 +81,7 @@ void TargetedSpellUI::targetHirelings() {
         Button &hireling = _hirelings[i];
         hireling.setMessage(UIMSG_CastSpell_Hireling, i);
         hireling.setAction(actions[i]);
-        hireling.setSize({65, 75});
+        hireling.setSize({65, 75}); // Vanilla's 64 by 74 and a unit, like the characters.
         info().addChild(&hireling, {23 + 70 * i, 19});
         addWidgetButton(&hireling);
     }
@@ -89,7 +89,7 @@ void TargetedSpellUI::targetHirelings() {
         Button &arrow = _arrows[i];
         Sizei size = (i == 0 ? ui_btn_npc_left : ui_btn_npc_right)->size();
         arrow.setMessage(UIMSG_ScrollNPCPanel, i);
-        arrow.setSize({size.w + 1, size.h + 1});
+        arrow.setSize({size.w + 1, size.h + 1}); // The arrow's art and a unit, like the characters.
         info().addChild(&arrow, {i == 0 ? 1 : 158, 48});
         addWidgetButton(&arrow);
     }

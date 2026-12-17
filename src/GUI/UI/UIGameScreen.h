@@ -10,6 +10,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/ComposedPicture.h"
+#include "GUI/UI/PopupBox.h"
 #include "GUI/UI/UIPopup.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Label.h"
@@ -170,7 +171,7 @@ class FoodAndGoldCounters : public CanvasPanel {
 
 /**
  * Game screen. In an interface bigger than vanilla's, the frame grows around the 3D view: the top and left strips
- * repeat, the minimap grows by courses of stones, a plaque takes what is left of the right column, and the portraits
+ * repeat, the minimap grows by courses of stones, flagstones take what is left of the right column, and the portraits
  * stay centered on a band of slab with bays. The pieces of the vanilla frame are panels with their controls where the
  * art has them.
  */
@@ -325,12 +326,12 @@ class GameScreenGui : public Gui, public PopupHost {
     GridLayout _bandGrid;
     GridLayout _rightGrid;
     GridLayout _viewGrid; // Centers windows' panels in the 3D view.
-    GridLayout _viewFrameGrid; // Centers the border around them.
+    GridLayout _viewFrameGrid; // Centers the border around windows' panels in the 3D view.
     ComposedPicture _topStrip;
     ComposedPicture _leftStrip;
     ComposedPicture _band;
     ComposedPicture _rightColumn;
-    ComposedPicture _viewFrame; // Popup border around a window's panel in the 3D view, when the view has room.
+    PopupBorder _viewFrame; // Around a window's panel in the 3D view, when the view has room.
     GameViewport _viewport;
     ViewportIcons _viewportIcons;
 
@@ -429,14 +430,14 @@ class GameScreenOverlay : public GUIWindow {
 
     /**
      * @return                          Whether the panel in the middle of the 3D view gets the border of popups when
-     *                                  the view has room for it, see `frameView()`.
+     *                                  the view has room for it, see `setFramesView()`.
      */
     [[nodiscard]] bool framesView() const {
         return _framesView;
     }
 
     /**
-     * @return                          Whether the 3D view is black around the window's panels, see `hideWorld()`.
+     * @return                          Whether the 3D view is black around the window's panels, see `setHidesWorld()`.
      */
     [[nodiscard]] bool hidesWorld() const {
         return _hidesWorld;
@@ -458,19 +459,19 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel &view();
 
     /**
-     * Puts the border of popups around the panel of `view()` when the 3D view is large enough to show it, for art
-     * that vanilla framed with the edges of the 3D view.
+     * @param frames                    Whether the panel of `view()` gets the border of popups when the 3D view is
+     *                                  large enough to show it, for art that vanilla framed with the 3D view's edges.
      */
-    void frameView() {
-        _framesView = true;
+    void setFramesView(bool frames) {
+        _framesView = frames;
     }
 
     /**
-     * Makes the 3D view black around the window's panels instead of showing the dimmed world, for a window inside a
-     * building.
+     * @param hides                     Whether the 3D view is black around the window's panels instead of showing the
+     *                                  dimmed world, for a window inside a building.
      */
-    void hideWorld() {
-        _hidesWorld = true;
+    void setHidesWorld(bool hides) {
+        _hidesWorld = hides;
     }
 
     /**

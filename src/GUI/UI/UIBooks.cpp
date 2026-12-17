@@ -20,7 +20,7 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
     initializeFonts();
     view().setBackground(std::move(background));
     if (type != WINDOW_TOWN_PORTAL)
-        frameView(); // Town Portal's map has a border of its own.
+        setFramesView(true); // Town Portal's map has a border of its own.
 
     _exit.setMessage(UIMSG_Escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));

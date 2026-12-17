@@ -977,8 +977,8 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
         _shopBackground = assets->getIcon(shopBackgroundNames[buildingType()]);
 
     view().setSize({460, 344});
-    frameView();
-    hideWorld();
+    setFramesView(true);
+    setHidesWorld(true);
     view().addChild(&_movie, {0, 0});
     _viewButton.setMessage(UIMSG_HouseScreenClick);
     _viewButton.setSize({450, 320});

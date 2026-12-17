@@ -17,7 +17,7 @@
 GUIWindow_Chest::GUIWindow_Chest(int chestId) : GameScreenOverlay(WINDOW_CHEST, CHARACTERS_ACTIVE), _chestId(chestId) {
     _chestArt = assets->getIcon(chestTable[vChests[chestId].chestTypeId].textureName);
     view().setBackground(_chestArt);
-    frameView();
+    setFramesView(true);
     _inventoryArt.setImage(ui_character_inventory_background);
     view().addChild(&_inventoryArt, {0, 0});
     _strip.setImage(assets->getIcon("fr_strip"));

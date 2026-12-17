@@ -22,7 +22,7 @@ void GUIWindow_MessageScroll::Update() {
     ItemId scroll = pGUIWindow_ScrollWindow->scroll_type;
     int createHeight = assets->pFontCreate->GetHeight();
     PopupBox box;
-    box.addTitle(assets->pFontCreate.get(), {12, 12}, 440, colorTable.White, fmt::format("{::}{}\f00000", colorTable.PaleCanary.tag(), pItemTable->items[scroll].name));
+    box.addTitle(assets->pFontCreate.get(), {12, 12}, 444, colorTable.White, fmt::format("{::}{}\f00000", colorTable.PaleCanary.tag(), pItemTable->items[scroll].name));
     box.addText(assets->pFontSmallnum.get(), {13, 12 + createHeight - 3}, 439, colorTable.White, pMessageScrolls[scroll]);
     int height = assets->pFontSmallnum->CalcTextHeight(pMessageScrolls[scroll], 468, 0) + 2 * createHeight + 24;
     box.show(Recti(Pointi(1, 1) + GameUI_PopupOffset(), Sizei(468, height)));

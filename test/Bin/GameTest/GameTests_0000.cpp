@@ -504,10 +504,15 @@ GAME_TEST(Issues, Issue388) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    while (current_screen_type != SCREEN_GAME) {
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the innkeeper's topics, then out of the tavern.
-        game.tick();
-    }
+    game.tick(); // The tavern takes keys again from the frame after the one Arcomage returns in.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the game's result.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the Arcomage menu.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the innkeeper's topics.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the tavern.
+    game.tick();
     EXPECT_EQ(arcomageTape, tape(false, true, false)); // We've played arcomage.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // And returned to game screen.
     EXPECT_EQ(pArcomageGame->_gameOver, 1); // With arcomage exit flag.

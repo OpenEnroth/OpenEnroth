@@ -55,6 +55,6 @@ void LoadStep2State::_drawMM7CopyrightWindow(const PaintingPlacement &placement)
     window.h = assets->pFontSmallnum->CalcTextHeight(text, window.w, 24) + 2 * assets->pFontSmallnum->GetHeight() + 24;
     window.y = 470 - window.h;
     PopupBox box;
-    box.addTitle(assets->pFontSmallnum.get(), {12, 24}, window.w - 28, ui_mainmenu_copyright_color, std::move(text));
+    box.addTitle(assets->pFontSmallnum.get(), {12, 24}, window.w - 24, ui_mainmenu_copyright_color, std::move(text));
     box.show(Recti(panelOverPainting(placement, window), window.size()));
 }

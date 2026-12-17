@@ -67,9 +67,6 @@
 
 #include "Library/Logger/Logger.h"
 
-std::array<int, 4> pHealthBarPos = {{23, 138, 251, 366}}; // was 22, 137
-std::array<int, 4> pManaBarPos = {{102, 217, 331, 447}};
-extern const int pHealthManaBarYPos = 402;
 
 std::array<unsigned int, 2> pHiredNPCsIconsOffsetsX = {{489, 559}};
 std::array<unsigned int, 2> pHiredNPCsIconsOffsetsY = {{152, 152}};

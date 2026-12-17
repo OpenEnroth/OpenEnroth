@@ -20,11 +20,52 @@
 
 constexpr Recti creditsRect(389, 19, 250, 440);
 
+CreditsText::CreditsText(GUIFont *font, GUIFont *headingFont, std::string_view text, Sizei size) {
+    box().setMinSize(size);
+    box().setMaxSize(size);
+    _height = font->GetStringHeightWithSecondFont(headingFont, text, size.w, 0) + 2 * size.h;
+    std::string wrapped = font->FitTwoFontStringInWindow(text, headingFont, size.w, 0);
+    int y = size.h;
+    for (std::string_view line : split(std::string_view(wrapped)).by('\n')) {
+        if (line.empty())
+            break; // Vanilla stops at the first empty line.
+        bool heading = line.starts_with('_');
+        Line &entry = _lines.emplace_back();
+        entry.font = heading ? headingFont : font;
+        entry.color = heading ? colorTable.Primrose : colorTable.CornFlowerBlue;
+        entry.text = std::string(heading ? line.substr(1) : line);
+        entry.y = y;
+        y += entry.font->GetHeight() - 3;
+    }
+}
+
+CreditsText::~CreditsText() = default;
+
+bool CreditsText::scroll(float units) {
+    _scroll += units;
+    return _scroll >= _height;
+}
+
+void CreditsText::paint() {
+    Recti area = rect();
+    render->SetUIClipRect(area);
+    int top = area.y - static_cast<int>(_scroll);
+    for (const Line &line : _lines) {
+        int y = top + line.y;
+        if (y + line.font->GetHeight() < area.y || y >= area.y + area.h)
+            continue;
+        int x = area.x + std::max(0, (area.w - line.font->GetLineWidth(line.text)) / 2);
+        line.font->drawLine(line.text, {x, y}, line.color, line.color, colorTable.Black);
+    }
+    render->flush2D(); // The text has to go out while the clip rect is set.
+    render->ResetUIClipRect();
+}
+
 GUICredits::CreditsGui::CreditsGui(GUICredits *credits) : _credits(credits) {
-    root().addChild(&_credits->_column.layoutBox(), 1, 1);
+    root().addChild(&_credits->_text->box(), 1, 1);
     root().setColumn(2, {.stretch = 1});
     root().setRow(2, {.stretch = 1});
-    addWidget(&_credits->_column);
+    addWidget(_credits->_text.get());
 }
 
 void GUICredits::CreditsGui::prepareLayout(Sizei size) {
@@ -36,26 +77,9 @@ void GUICredits::CreditsGui::prepareLayout(Sizei size) {
 GUICredits::GUICredits() : GUIWindow(WINDOW_CREDITS, {0, 0}, render->GetRenderDimensions()) {
     _fontQuick = GUIFont::LoadFont("quick.fnt");
     _fontCChar = GUIFont::LoadFont("cchar.fnt");
-
     _mm6TitleTexture = assets->getIcon("mm6title.pcx");
-
     std::string text{ engine->resources()->eventsText("credits.txt").str() };
-    _height = _fontQuick->GetStringHeightWithSecondFont(_fontCChar.get(), text, creditsRect.w, 0) + 2 * creditsRect.h;
-    std::string wrapped = _fontQuick->FitTwoFontStringInWindow(text, _fontCChar.get(), creditsRect.w, 0);
-    int y = creditsRect.h;
-    for (std::string_view line : split(std::string_view(wrapped)).by('\n')) {
-        if (line.empty())
-            break; // Vanilla stops at the first empty line.
-        bool heading = line.starts_with('_'); // Headings are in the second font.
-        Line &entry = _lines.emplace_back();
-        entry.font = heading ? _fontCChar.get() : _fontQuick.get();
-        entry.color = heading ? colorTable.Primrose : colorTable.CornFlowerBlue;
-        entry.text = std::string(heading ? line.substr(1) : line);
-        entry.y = y;
-        y += entry.font->GetHeight() - 3;
-    }
-
-    _column.setSize(creditsRect.size());
+    _text = std::make_unique<CreditsText>(_fontQuick.get(), _fontCChar.get(), text, creditsRect.size());
     _gui = std::make_unique<CreditsGui>(this);
 }
 
@@ -65,22 +89,8 @@ GUICredits::~GUICredits() {
 
 void GUICredits::Update() {
     render->DrawPainting(_mm6TitleTexture, placePainting(_mm6TitleTexture->size()).rect);
-
-    Recti column = _column.rect();
-    render->SetUIClipRect(column);
-    int top = column.y - static_cast<int>(_moveY);
-    for (const Line &line : _lines) {
-        int y = top + line.y;
-        if (y + line.font->GetHeight() < column.y || y >= column.y + column.h)
-            continue;
-        int x = column.x + std::max(0, (column.w - line.font->GetLineWidth(line.text)) / 2);
-        line.font->drawLine(line.text, {x, y}, line.color, line.color, colorTable.Black);
-    }
-    render->flush2D(); // The text has to go out while the clip rect is set.
-    render->ResetUIClipRect();
-
-    _moveY += 0.25; // TODO(captainurist): #time gotta be dt-based.
-    if (_moveY >= _height)
+    _gui->paint();
+    if (_text->scroll(0.25)) // TODO(captainurist): #time gotta be dt-based.
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_CreditsFinished);
 }
 

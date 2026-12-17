@@ -6,9 +6,6 @@
 #include "Engine/Objects/ItemEnums.h"
 
 #include "Library/Geometry/Point.h"
-#include "Library/Geometry/Rect.h"
-#include "Library/Geometry/Size.h"
-#include "Library/Image/Image.h"
 
 struct Item;
 
@@ -30,20 +27,6 @@ class PopupHost {
  *                                      one.
  */
 [[nodiscard]] Pointi GameUI_PopupOffset();
-
-/**
- * Draws vanilla's popup art: parchment, and the stone border of the party's skin over it.
- *
- * @param area                          Where the popup is.
- */
-void drawPopupArt(const Recti &area);
-
-/**
- * @param size                          Size of the frame, at least as large as its four corners together.
- * @return                              The border of popups in the party's alignment skin, transparent inside. Its
- *                                      stone is 7 units thick, and on the right it leaves the outermost column empty.
- */
-[[nodiscard]] RgbaImage composePopupFrame(Sizei size);
 
 /**
  * Draws the popup of an item beside the mouse, after the active character tries to identify and repair it.

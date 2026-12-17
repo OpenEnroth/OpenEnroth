@@ -124,7 +124,7 @@ RgbaImage nineSlice(RgbaImageView image, int border, Sizei size) {
 }
 
 RgbaImage growHeight(RgbaImageView image, int height, int fade) {
-    assert(image.height() >= 2 * fade);
+    assert(image.height() / 4 >= fade && image.height() - 2 * (image.height() / 4) > fade);
 
     if (height <= image.height())
         return cropImage(image, {0, 0, image.width(), height});

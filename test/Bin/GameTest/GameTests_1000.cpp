@@ -449,13 +449,13 @@ GAME_TEST(Issues, Issue1251b) {
 GAME_TEST(Issues, Issue1253) {
     // Right clicking on a hireling asserts if there is no active character
     auto popupBoxesTape = tapes.popupBoxes();
-    auto messageBoxesBody = tapes.allGUIWindowsText();
+    auto popupTextTape = tapes.allGUIWindowsText();
     test.playTraceFromTestData("issue_1253.mm7", "issue_1253.json");
-    // message box text was displayed.
+    // A popup with its text was shown.
     auto flatPopupBoxes = popupBoxesTape.flatten();
-    auto flatMessageBoxesBody = messageBoxesBody.flatten();
+    auto flatPopupText = popupTextTape.flatten();
     EXPECT_GT(flatPopupBoxes.size(), 0);
-    EXPECT_GT(flatMessageBoxesBody.filter([](const auto& s) { return s.starts_with("Perception skill is increased by"); }).size(), 0);
+    EXPECT_GT(flatPopupText.filter([](const auto& s) { return s.starts_with("Perception skill is increased by"); }).size(), 0);
     EXPECT_FALSE(pParty->hasActiveCharacter());
     EXPECT_EQ(current_screen_type, SCREEN_GAME);
 }
@@ -1262,13 +1262,13 @@ GAME_TEST(Issues, Issue1464) {
 GAME_TEST(Issues, Issue1466) {
     // Assert in spellbook popups
     auto popupBoxesTape = tapes.popupBoxes();
-    auto messageBoxesBody = tapes.allGUIWindowsText();
+    auto popupTextTape = tapes.allGUIWindowsText();
     test.playTraceFromTestData("issue_1466.mm7", "issue_1466.json");
-    // message box body text was displayed.
+    // A popup with its text was shown.
     auto flatPopupBoxes = popupBoxesTape.flatten();
-    auto flatMessageBoxesBody = messageBoxesBody.flatten();
+    auto flatPopupText = popupTextTape.flatten();
     EXPECT_GT(flatPopupBoxes.size(), 0);
-    EXPECT_GT(flatMessageBoxesBody.filter([](const auto& s) { return s.starts_with("Inferno burns all"); }).size(), 0);
+    EXPECT_GT(flatPopupText.filter([](const auto& s) { return s.starts_with("Inferno burns all"); }).size(), 0);
     EXPECT_FALSE(pParty->pCharacters[0].HasSkill(SKILL_FIRE));
     EXPECT_EQ(current_screen_type, SCREEN_GAME);
 }

@@ -34,9 +34,9 @@
 #include "Utility/IndexedArray.h"
 
 static constexpr int COURSE_HEIGHT = 55; // Height of one course of stones in the minimap frame.
-static constexpr int MAX_COURSES = 4; // The plaque takes the rest, a taller map would dwarf the column.
+static constexpr int MAX_COURSES = 4; // Flagstones take the rest, a taller map would dwarf the column.
 static constexpr Sizei VIEW_OPENING_SIZE = {460, 344}; // Opening of the vanilla frame around the 3D view.
-static constexpr int VIEW_FRAME_WIDTH = 7; // Width of the popup border, see `composePopupFrame()`.
+static constexpr int VIEW_FRAME_WIDTH = 7; // Width of the popup border, see `PopupBorder`.
 
 static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil> columnTabletNames = {
     {PartyAlignment_Good, "evt02-b"},
@@ -76,23 +76,11 @@ static RgbaImage growMinimapArea(RgbaImageView image, int courses) {
 }
 
 /**
- * @param panel                         The right column image.
  * @param height                        Height of the gap.
- * @return                              A piece of the carved panel of the right column, with an empty framed tablet
- *                                      when it's tall enough for one.
+ * @return                              Flagstones of the right column's frame, grown to fill a gap in the column.
  */
-static RgbaImage panelGap(RgbaImageView panel, int height) {
-    RgbaImage result = RgbaImage::solid(Color(), 172, height);
-    pasteImage(&result, mirrorTile(cropImage(panel, {8, 309, 156, 7}), {156, height}), {8, 0});
-    pasteImage(&result, mirrorTile(cropImage(panel, {0, 245, 8, 60}), {8, height}), {0, 0});
-    pasteImage(&result, mirrorTile(cropImage(panel, {164, 245, 8, 60}), {8, height}), {164, 0});
-
-    if (height >= 60) {
-        std::shared_ptr<GraphicsImage> frame = assets->getIcon("bardata");
-        if (frame && frame->width() >= 88 && frame->height() >= 100)
-            pasteImage(&result, nineSlice(cropImage(frame->rgba(), {0, 0, 88, 100}), 12, {156, height - 6}), {8, 3});
-    }
-    return result;
+static RgbaImage flagstones(int height) {
+    return growHeight(cropImage(game_ui_right_panel_frame->rgba(), {0, 418, 172, 60}), height, 8);
 }
 
 HudPanel::HudPanel(const Recti &legacyRect) : _legacyRect(legacyRect) {
@@ -264,7 +252,6 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _band.box().setMinSize({468, 128});
     _band.box().setMaxSize({MAX_LAYOUT_SIZE, 128});
     _rightColumn.setComposer([this](Sizei size) { return composeRightColumn(size); });
-    _viewFrame.setComposer([](Sizei size) { return composePopupFrame(size); });
     _viewFrame.setVisible(false);
     _rightColumn.box().setMinSize({172, 480});
     _rightColumn.box().setMaxSize({172, MAX_LAYOUT_SIZE});
@@ -352,7 +339,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _bandGrid.setColumn(0, {.stretch = 1});
     _bandGrid.setColumn(2, {.stretch = 1});
 
-    // The minimap at the top, the bookshelf at the bottom, a plaque between the info panel and the bookshelf. Windows
+    // The minimap at the top, the bookshelf at the bottom, flagstones between the info panel and the bookshelf. Windows
     // that cover the column put their panels in rows 2 and 5, with courses between them.
     _rightGrid.addChild(&_rightColumn.box(), 0, 0, 6, 1);
     _rightGrid.addChild(&_minimap.layoutBox(), 0, 0);
@@ -395,7 +382,6 @@ void GameScreenGui::draw() {
         _leftStrip.recompose();
         _band.recompose();
         _rightColumn.recompose();
-        _viewFrame.recompose();
         _minimapFrame.reset();
     }
     if (_minimapFrame && _minimapFrame->height() != 148 + COURSE_HEIGHT * _courses)
@@ -559,8 +545,7 @@ void GameScreenGui::prepareLayout(Sizei size) {
     int margin = redrawnIcons && size.w % 2 ? 1 : 0;
     root().setColumn(3, {.minSize = margin, .maxSize = margin});
 
-    // The 3D view takes what the strips, the right column and the band leave.
-    Sizei viewSize(size.w - 8 - 172 - margin, size.h - 8 - 128);
+    Sizei viewSize(size.w - 8 - 172 - margin, size.h - 8 - 128); // What the strips, the right column and the band leave.
     auto framed = std::ranges::find_if(_parts, [](const Part &part) {
         return part.place == GAME_SCREEN_VIEW && part.window->framesView();
     });
@@ -630,15 +615,15 @@ bool GameScreenGui::coversView() const {
     return std::ranges::any_of(_parts, [](const Part &part) { return part.place == GAME_SCREEN_VIEW; });
 }
 
-bool GameScreenGui::hidesWorld() const {
-    return std::ranges::any_of(_parts, [](const Part &part) { return part.window->hidesWorld(); });
-}
-
 bool GameScreenGui::coversColumn() const {
     return std::ranges::any_of(_parts, [](const Part &part) {
         return part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_BOTTOM ||
                part.place == GAME_SCREEN_COLUMN_WINDOW;
     });
+}
+
+bool GameScreenGui::hidesWorld() const {
+    return std::ranges::any_of(_parts, [](const Part &part) { return part.window->hidesWorld(); });
 }
 
 const Panel *GameScreenGui::partAt(GameScreenPlace place) const {
@@ -691,13 +676,11 @@ RgbaImage GameScreenGui::composeRightColumn(Sizei size) const {
         RgbaImage result = RgbaImage::solid(Color(), size);
         int gap = size.h - 480;
         if (_columnTablet && gap > 0) {
-            pasteImage(&result, cropImage(frame, {0, 0, 172, 120}), {0, 0});
-            pasteImage(&result, mirrorTile(cropImage(frame, {0, 120, 172, 120}), {172, gap}), {0, 120});
-            pasteImage(&result, cropImage(frame, {0, 120, 172, 232}), {0, 120 + gap});
+            pasteImage(&result, growHeight(cropImage(frame, {0, 0, 172, 352}), 352 + gap, 16), {0, 0});
         } else {
             pasteImage(&result, cropImage(frame, {0, 0, 172, 352}), {0, 0});
             if (gap > 0)
-                pasteImage(&result, mirrorTile(cropImage(frame, {0, 418, 172, 60}), {172, gap}), {0, 352});
+                pasteImage(&result, flagstones(gap), {0, 352});
         }
         pasteImage(&result, cropImage(frame, {0, 352, 172, 128}), {0, size.h - 128});
         return result;
@@ -712,7 +695,7 @@ RgbaImage GameScreenGui::composeRightColumn(Sizei size) const {
     pasteImage(&result, growMinimapArea(cropImage(panel, {0, 0, 172, 148}), _courses), {0, 0});
     pasteImage(&result, cropImage(panel, {0, 148, 172, 166}), {0, 148 + COURSE_HEIGHT * _courses});
     if (gap > 0)
-        pasteImage(&result, panelGap(panel, gap), {0, 314 + COURSE_HEIGHT * _courses});
+        pasteImage(&result, flagstones(gap), {0, 314 + COURSE_HEIGHT * _courses});
     pasteImage(&result, cropImage(panel, {0, 314, 172, 166}), {0, size.h - 166});
     return result;
 }
@@ -745,6 +728,13 @@ void GameScreenOverlay::Update() {
             part->paint();
 }
 
+void GameScreenOverlay::setColumnHeight(int height) {
+    _columnTop.setSize({172, height});
+    _columnWindow.setSize({172, height});
+    _tablet.box().setMinSize({161, height + 2}); // Vanilla's tablet is two units taller than the column's window.
+    _tablet.box().setMaxSize({161, height + 2});
+}
+
 CanvasPanel &GameScreenOverlay::view() {
     _view.setAbsorbsInput(true);
     addPart(&_view, GAME_SCREEN_VIEW);
@@ -775,26 +765,6 @@ CanvasPanel &GameScreenOverlay::columnTop() {
     return _columnTop;
 }
 
-CanvasPanel &GameScreenOverlay::columnWindow() {
-    _columnWindow.setMouseTransparent(true);
-    addPart(&_columnWindow, GAME_SCREEN_COLUMN_WINDOW);
-    return _columnWindow;
-}
-
-void GameScreenOverlay::showColumnTablet() {
-    _tablet.setComposer([](Sizei size) {
-        return growHeight(assets->getIcon(columnTabletNames[pParty->alignment])->rgba(), size.h, 16);
-    });
-    columnWindow().addChild(&_tablet, {9, 0});
-}
-
-void GameScreenOverlay::setColumnHeight(int height) {
-    _columnTop.setSize({172, height});
-    _columnWindow.setSize({172, height});
-    _tablet.box().setMinSize({161, height + 2}); // Vanilla's tablet is two units taller than the column's window.
-    _tablet.box().setMaxSize({161, height + 2});
-}
-
 CanvasPanel &GameScreenOverlay::columnBottom() {
     _columnBottom.setMouseTransparent(true);
     if (!_counters.parent()) {
@@ -820,6 +790,19 @@ GridPanel &GameScreenOverlay::world() {
     _world.grid().setColumn(0, {.stretch = 1});
     addPart(&_world, GAME_SCREEN_WORLD);
     return _world;
+}
+
+CanvasPanel &GameScreenOverlay::columnWindow() {
+    _columnWindow.setMouseTransparent(true);
+    addPart(&_columnWindow, GAME_SCREEN_COLUMN_WINDOW);
+    return _columnWindow;
+}
+
+void GameScreenOverlay::showColumnTablet() {
+    _tablet.setComposer([](Sizei size) {
+        return growHeight(assets->getIcon(columnTabletNames[pParty->alignment])->rgba(), size.h, 16);
+    });
+    columnWindow().addChild(&_tablet, {9, 0});
 }
 
 void GameScreenOverlay::addPart(Panel *panel, GameScreenPlace place) {

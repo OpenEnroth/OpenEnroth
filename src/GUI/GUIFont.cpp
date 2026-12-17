@@ -133,10 +133,6 @@ int GUIFont::GetHeight() const {
     return _font.height();
 }
 
-int GUIFont::leftSpacing(char c) const {
-    return _font.metrics(c).leftSpacing;
-}
-
 int GUIFont::AlignText_Center(int width, std::string_view str) {
     int position = (width - GetLineWidth(str)) / 2;
     return (position < 0) ? 0 : position;

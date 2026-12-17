@@ -38,13 +38,6 @@ class GUIFont {
     int GetHeight() const;
 
     /**
-     * @param c                         A character.
-     * @return                          Space the font keeps between the character and the one before it, can be
-     *                                  negative.
-     */
-    [[nodiscard]] int leftSpacing(char c) const;
-
-    /**
      * @param width                     Width of the rect to position the text in.
      * @param str                       Text to position.
      * @return                          X-offset for a call to `DrawTextLine` to make the text aligned, or 0 if the
