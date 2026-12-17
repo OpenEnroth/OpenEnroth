@@ -15,6 +15,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Objects/SpriteEnums.h"
 
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -23,7 +24,63 @@
 
 #include "GameTestCommon.h"
 
+static AIState aiStateWithoutFidgets(const Actor &actor) {
+    return actor.aiState == Fidgeting ? Standing : actor.aiState; // An idle monster stands or fidgets at random.
+}
+
 // 3000
+
+GAME_TEST(Issues, Issue3000a) {
+    // In turn-based mode, a monster out of melee range that picked its first attack fired its second attack's missile.
+    // Its first attack is melee, so it should have stood.
+    for (int attack2Chance : {0, 100}) {
+        SCOPED_TRACE(fmt::format("attack2Chance={}", attack2Chance));
+        test.prepareForNextTest();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        engine->config->debug.NoActors.setValue(false);
+        Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_GOBLIN_A, SPAWN_STATIONARY);
+        goblin->monsterInfo.attack2Chance = attack2Chance; // At 0 every turn picks the melee attack, at 100 the ranged one.
+        auto goblinTape = actorTapes.custom(goblin->id, aiStateWithoutFidgets);
+        auto spritesTape = tapes.sprites();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.passTurnBasedAttackStage();
+
+        bool shoots = attack2Chance == 100;
+        if (shoots) {
+            EXPECT_EQ(goblinTape, tape(Pursuing, Standing, AttackingRanged2, Standing));
+        } else {
+            EXPECT_EQ(goblinTape, tape(Pursuing, Standing));
+        }
+        EXPECT_EQ(spritesTape.flatten().contains(SPRITE_PROJECTILE_ARROW), shoots);
+    }
+}
+
+GAME_TEST(Issues, Issue3000b) {
+    // In turn-based mode, a monster out of melee range that picked its first attack fired its second attack's missile.
+    // Its first attack is a missile, so it should have fired that one.
+    for (int attack2Chance : {0, 100}) {
+        SCOPED_TRACE(fmt::format("attack2Chance={}", attack2Chance));
+        test.prepareForNextTest();
+        engine->config->debug.NoActors.setValue(true);
+        game.startNewGame();
+        engine->config->debug.NoActors.setValue(false);
+        Actor *archer = game.spawnMonster(pParty->pos + Vec3f(0, 1000, 0), MONSTER_ARCHER_A, SPAWN_STATIONARY);
+        archer->monsterInfo.attack2MissileType = MONSTER_PROJECTILE_FLAMING_ARROW; // MM7 lists FireAr here, which neither vanilla MM7 nor OE recognizes.
+        archer->monsterInfo.attack2Chance = attack2Chance;
+        archer->monsterInfo.spell2UseChance = 0; // Archers cast Shield half the time.
+        auto archerTape = actorTapes.custom(archer->id, aiStateWithoutFidgets);
+        auto spritesTape = tapes.sprites();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.passTurnBasedAttackStage();
+
+        EXPECT_EQ(archerTape, tape(Pursuing, Standing, attack2Chance == 0 ? AttackingRanged1 : AttackingRanged2, Standing));
+        EXPECT_EQ(spritesTape.flatten().contains(SPRITE_PROJECTILE_ARROW), attack2Chance == 0);
+        EXPECT_EQ(spritesTape.flatten().contains(SPRITE_PROJECTILE_FLAMING_ARROW), attack2Chance == 100);
+    }
+}
 
 GAME_TEST(Issues, Issue3002) {
     // Human peasants with a generated name and profession had elf portraits.
