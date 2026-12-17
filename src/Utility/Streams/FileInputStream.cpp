@@ -6,7 +6,6 @@
 #include <memory>
 #include <string>
 #include <system_error>
-#include <tuple>
 
 #include "Utility/Exception.h"
 #include "Utility/ScopeGuard.h"
@@ -32,7 +31,7 @@ void FileInputStream::open(PathView path, size_t bufferSize) {
 
     auto size = _handle.size();
     if (!size) {
-        std::ignore = _handle.close();
+        (void) _handle.close();
         Exception::throwFromErrorCode(size.error(), displayString);
     }
 
@@ -90,5 +89,6 @@ size_t FileInputStream::readFile(void *data, size_t size) {
     auto bytesRead = _handle.read(data, size);
     if (!bytesRead)
         Exception::throwFromErrorCode(bytesRead.error(), displayPath());
+
     return *bytesRead;
 }

@@ -19,7 +19,6 @@
 #include <cstdint>
 #include <algorithm>
 #include <limits>
-#include <tuple>
 #include <utility>
 
 static constexpr size_t MAX_CHUNK_SIZE = std::numeric_limits<int>::max(); // macOS fails a read or a write over INT_MAX, and Windows takes a DWORD.
@@ -38,6 +37,7 @@ static std::expected<HANDLE, std::error_code> openFile(PathView path, DWORD acce
     HANDLE handle = CreateFileW(path.native().c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (handle == INVALID_HANDLE_VALUE)
         return std::unexpected(lastError());
+
     return handle;
 }
 #else
@@ -48,6 +48,7 @@ static std::expected<int, std::error_code> openFile(PathView path, int flags) {
     } while (fd < 0 && errno == EINTR);
     if (fd < 0)
         return std::unexpected(lastError());
+
     return fd;
 }
 
@@ -60,18 +61,19 @@ static bool isProcFile([[maybe_unused]] int fd) {
 #endif
 }
 
-static std::expected<void, std::error_code> checkNotDirectory(int fd) {
+static std::expected<void, std::error_code> checkReadable(int fd) {
     struct stat info = {};
     if (fstat(fd, &info) != 0)
         return std::unexpected(lastError());
     if (S_ISDIR(info.st_mode))
         return std::unexpected(std::make_error_code(std::errc::is_a_directory));
+
     return {};
 }
 #endif // _WINDOWS
 
 FileHandle::~FileHandle() {
-    std::ignore = close();
+    (void) close();
 }
 
 std::expected<void, std::error_code> FileHandle::openForReading(PathView path) noexcept {
@@ -84,12 +86,13 @@ std::expected<void, std::error_code> FileHandle::openForReading(PathView path) n
 #endif
     if (!handle)
         return std::unexpected(handle.error());
+
     _handle = *handle;
 
 #ifndef _WINDOWS
-    if (auto checked = checkNotDirectory(_handle); !checked) { // POSIX open opens a directory, and only the first read fails.
-        std::ignore = close();
-        return checked;
+    if (auto readable = checkReadable(_handle); !readable) { // POSIX open opens a directory, and only the first read fails.
+        (void) close();
+        return readable;
     }
 #endif
 
@@ -106,6 +109,7 @@ std::expected<void, std::error_code> FileHandle::openForWriting(PathView path) n
 #endif
     if (!handle)
         return std::unexpected(handle.error());
+
     _handle = *handle;
     return {};
 }
@@ -122,6 +126,7 @@ std::expected<void, std::error_code> FileHandle::close() noexcept {
     if (::close(handle) != 0) // The descriptor is released even on EINTR, and a retry could close another thread's file.
         return std::unexpected(lastError());
 #endif
+
     return {};
 }
 
@@ -135,6 +140,7 @@ std::expected<size_t, std::error_code> FileHandle::size() const noexcept {
     LARGE_INTEGER fileSize = {};
     if (!GetFileSizeEx(_handle, &fileSize))
         return std::unexpected(lastError());
+
     uint64_t result = static_cast<uint64_t>(fileSize.QuadPart);
 #else
     struct stat info = {};
@@ -142,11 +148,13 @@ std::expected<size_t, std::error_code> FileHandle::size() const noexcept {
         return std::unexpected(lastError());
     if (!S_ISREG(info.st_mode) || isProcFile(_handle)) // Files in /proc are regular, but most report a size of 0 whatever they hold.
         return static_cast<size_t>(-1);
+
     uint64_t result = static_cast<uint64_t>(info.st_size);
 #endif
 
     if (result >= std::numeric_limits<size_t>::max())
         return static_cast<size_t>(-1);
+
     return static_cast<size_t>(result);
 }
 
@@ -163,6 +171,7 @@ std::expected<size_t, std::error_code> FileHandle::read(void *data, size_t size)
             std::error_code error = lastError();
             if (error.value() == ERROR_BROKEN_PIPE)
                 break; // A pipe whose writer is gone reads as the end of the file.
+
             return std::unexpected(error);
         }
 #else
@@ -174,6 +183,7 @@ std::expected<size_t, std::error_code> FileHandle::read(void *data, size_t size)
 #endif
         if (chunkRead == 0)
             break;
+
         bytesRead += static_cast<size_t>(chunkRead);
     }
     return bytesRead;
@@ -199,6 +209,7 @@ std::expected<void, std::error_code> FileHandle::write(const void *data, size_t 
 #endif
         if (chunkWritten == 0)
             return std::unexpected(std::make_error_code(std::errc::io_error)); // A write that moves nothing would loop forever, and has no error of its own to report.
+
         bytesWritten += static_cast<size_t>(chunkWritten);
     }
     return {};

@@ -5,7 +5,6 @@
 #include <memory>
 #include <string>
 #include <system_error>
-#include <tuple>
 
 #include "Utility/Exception.h"
 #include "Utility/ScopeGuard.h"
@@ -72,7 +71,7 @@ void FileOutputStream::_close(Buffer *buffer, bool canThrow) {
     try {
         writeFile(buffer->start(), buffer->used());
     } catch (...) {
-        std::ignore = _handle.close();
+        (void) _handle.close();
         if (canThrow)
             throw;
         return;
