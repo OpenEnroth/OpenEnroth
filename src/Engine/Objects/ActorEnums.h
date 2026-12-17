@@ -70,7 +70,7 @@ enum class AIState : uint16_t {
     AttackingRanged3 = 0xD,
     Stoned = 0xE,
     Paralyzed = 0xF,
-    Resurrected = 16,
+    Rising = 16, // A reanimated monster getting up, its death animation played backwards.
     Materializing = 17, // A summoned monster appearing, takes 2s.
     AttackingRanged4 = 18,
     Disabled = 19, // TODO(captainurist): what is this? Document properly.

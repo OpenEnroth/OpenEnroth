@@ -1726,7 +1726,7 @@ void Actor::resurrect(unsigned int uActorID) {
     assert(uActorID < pActors.size());
     Actor *pActor = &pActors[uActorID];
     pActor->currentActionTime = 0_ticks;
-    pActor->aiState = Resurrected;
+    pActor->aiState = Rising;
     pActor->currentActionAnimation = ANIM_Dying;
     pActor->currentActionLength =
         pSpriteFrameTable->pSpriteSFrames[pActor->spriteIds[ANIM_Dying]]
@@ -2191,7 +2191,7 @@ void Actor::UpdateAnimation() {
             break;
 
         case Dying:
-        case Resurrected:
+        case Rising:
             currentActionAnimation = ANIM_Dying;
             attributes |= ACTOR_ANIMATION;
             break;
