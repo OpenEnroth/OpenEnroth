@@ -25,7 +25,6 @@ MemoryFileSystemOutputStream::~MemoryFileSystemOutputStream() {
 }
 
 void MemoryFileSystemOutputStream::_flush(Buffer *) {
-    // `BlobOutputStream::_close` gives the entry its content without going through `_flush`.
     _data->flushedSize = position();
 }
 
