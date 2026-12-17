@@ -25,9 +25,7 @@ MemoryFileSystemOutputStream::~MemoryFileSystemOutputStream() {
 }
 
 void MemoryFileSystemOutputStream::_flush(Buffer *) {
-    // `BlobOutputStream::_flush` isn't called because it copies everything written so far, which makes flushing after
-    // every small write quadratic. `BlobOutputStream::_close` gives the entry its content without going through
-    // `_flush`.
+    // `BlobOutputStream::_close` gives the entry its content without going through `_flush`.
     _data->flushedSize = position();
 }
 

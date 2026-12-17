@@ -200,6 +200,7 @@ UNIT_TEST(MemoryFileSystem, FlushUpdatesSize) {
     std::unique_ptr<OutputStream> output = fs.openForWriting("a");
     EXPECT_EQ(fs.stat("a"), FileStat(FILE_REGULAR, 0));
     output->write("123");
+    EXPECT_EQ(fs.stat("a"), FileStat(FILE_REGULAR, 0));
     output->flush();
     EXPECT_EQ(fs.stat("a"), FileStat(FILE_REGULAR, 3));
 

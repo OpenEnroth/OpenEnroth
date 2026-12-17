@@ -15,7 +15,7 @@ struct MemoryFileData;
  *
  * The entry gets its content only when the stream is closed, and `flush()` only updates the size that `stat` reports
  * for it. `MemoryFileSystem` doesn't let anyone read an entry that's open for writing, so the content isn't needed
- * any earlier, and moving it into the entry on every flush would copy everything written so far each time.
+ * any earlier, and putting it into the entry on every flush would copy everything written so far each time.
  */
 class MemoryFileSystemOutputStream : public BlobOutputStream {
     using base_type = BlobOutputStream;
