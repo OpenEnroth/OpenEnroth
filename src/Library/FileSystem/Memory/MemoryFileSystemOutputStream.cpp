@@ -25,10 +25,8 @@ MemoryFileSystemOutputStream::~MemoryFileSystemOutputStream() {
 }
 
 void MemoryFileSystemOutputStream::_flush(Buffer *) {
-    // MemoryFileSystem doesn't let anyone read an entry that's open for writing, so all a flush can change is the
-    // size that stat reports. BlobOutputStream::_flush copies everything written so far, so flushing after every
-    // small write would be quadratic. BlobOutputStream::_close gives the entry its content without going through
-    // _flush.
+    // BlobOutputStream::_flush isn't called because it copies everything written so far, which makes flushing after
+    // every small write quadratic. BlobOutputStream::_close gives the entry its content without going through _flush.
     _data->flushedSize = position();
 }
 
