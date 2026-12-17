@@ -71,7 +71,7 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
         count++;
     }
 
-    // Spread options are as far apart as vanilla has them, and the block they make is centered in the box.
+    // Spread options keep vanilla's gap where the box has room for it, and the block they make is centered in the box.
     int y = topShift;
     int gap = 0;
     if (spacing == DIALOGUE_OPTIONS_SPREAD) {

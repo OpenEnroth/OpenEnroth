@@ -1444,7 +1444,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         }
         case SCREEN_CHEST: {
             if (!pParty->activeCharacter().CanAct()) {
-                showMessageBox(popupBesideMouse({384, 180}).topLeft(), 384, localization->format(
+                showMessageBox(popupBesideMouse({384, 180}), localization->format(
                     LSTR_S_IS_IN_NO_CONDITION_TO_S,
                     pParty->activeCharacter().name,
                     localization->str(LSTR_IDENTIFY_ITEMS)));
@@ -1485,7 +1485,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                         GameUI_DrawNPCPopup(0);  // NPC 1
                     }
                 } else {  // minimap zone
-                    showMessageBox(Pointi(130, 140) + GameUI_PopupOffset(), 256, GameUI_GetMinimapHintText());
+                    showMessageBox(Recti(Pointi(130, 140) + GameUI_PopupOffset(), Sizei(256, 64)), GameUI_GetMinimapHintText());
                 }
             } else {  // game zone
                 // if ( render->pRenderD3D )
@@ -1509,7 +1509,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
 
             auto hint = GetMapBookHintText(legacy.x, legacy.y);
             if (!hint.empty()) {
-                showMessageBox({pX + 5, pY + 5}, assets->pFontArrus->GetLineWidth(hint) + 32, hint);
+                showMessageBox(Recti(pX + 5, pY + 5, assets->pFontArrus->GetLineWidth(hint) + 32, 64), hint);
             }
             break;
         }
@@ -1715,7 +1715,7 @@ void Inventory_ItemPopupAndAlchemy() {
     if (!pParty->activeCharacter().CanAct()) {
         std::string hint_reference = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS));
 
-        showMessageBox(popupBesideMouse({384, 180}).topLeft(), 384, hint_reference);
+        showMessageBox(popupBesideMouse({384, 180}), hint_reference);
         return;
     }
 

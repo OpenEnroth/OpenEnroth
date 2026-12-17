@@ -42,25 +42,7 @@ Picture &PopupBox::addPicture(std::shared_ptr<GraphicsImage> image, Pointi posit
 }
 
 void PopupBox::show(Recti area) {
-    area.h = std::max(area.h, 64);
-    Sizei screen = render->GetRenderDimensions();
-    Pointi cursor = EngineIocContainer::ResolveMouse()->position();
-    if (area.x < 0) {
-        area.x = 0;
-        area.y = cursor.y + 30;
-    } else if (area.x + area.w > screen.w) {
-        area.x = screen.w - area.w;
-        area.y = cursor.y + 30;
-    }
-    if (area.y < 0) {
-        area.y = cursor.y + 30;
-    } else if (area.y + area.h > screen.h) {
-        area.y = cursor.y - area.h - 30;
-    }
-    area.x = std::max(area.x, 0);
-    area.y = std::max(area.y, 0);
-    area.h = std::min(area.h, screen.h - 1 - area.y);
-
+    area = placePopup(area);
     setSize(area.size());
     layoutBox().layout(area);
     paint();
@@ -85,8 +67,30 @@ void PopupBox::paintBackground() {
     drawPopupArt(area);
 }
 
+Recti placePopup(Recti area) {
+    area.h = std::max(area.h, 64);
+    Sizei screen = render->GetRenderDimensions();
+    Pointi cursor = EngineIocContainer::ResolveMouse()->position();
+    if (area.x < 0) {
+        area.x = 0;
+        area.y = cursor.y + 30;
+    } else if (area.x + area.w > screen.w) {
+        area.x = screen.w - area.w;
+        area.y = cursor.y + 30;
+    }
+    if (area.y < 0) {
+        area.y = cursor.y + 30;
+    } else if (area.y + area.h > screen.h) {
+        area.y = cursor.y - area.h - 30;
+    }
+    area.x = std::clamp(area.x, 0, std::max(0, screen.w - area.w));
+    area.y = std::clamp(area.y, 0, std::max(0, screen.h - 1 - area.h)); // The mouse can be below a letterboxed interface.
+    area.h = std::min(area.h, screen.h - 1 - area.y);
+    return area;
+}
+
 void PopupBorder::paint() {
-    drawPopupBorder(rect());
+    drawPopupBorder(rect(), _edges);
 }
 
 //----- (004151D9) --------------------------------------------------------
@@ -102,10 +106,20 @@ void drawPopupArt(const Recti &area) {
     drawPopupBorder(area);
 }
 
-void drawPopupBorder(const Recti &area) {
+void drawPopupBorder(const Recti &area, PopupBorderEdges edges) {
     // The right edge's stone is a unit thinner than the left's. It and the corner under it end a unit in, so that the
     // stone is as thick on both sides.
     int right = area.x + area.w - 1;
+    if (edges == POPUP_BORDER_SIDES) {
+        render->SetUIClipRect(area);
+        for (int y = area.y; y < area.y + area.h; y += messagebox_border_left->height()) {
+            render->DrawQuad2D(messagebox_border_left, {area.x, y});
+            render->DrawQuad2D(messagebox_border_right, {right - messagebox_border_right->width(), y});
+        }
+        render->ResetUIClipRect();
+        return;
+    }
+
     int cornerWidth = messagebox_corner_z->width();
     int cornerHeight = messagebox_corner_x->height();
     render->DrawQuad2D(messagebox_corner_x, area.topLeft());

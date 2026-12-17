@@ -27,10 +27,10 @@ class ParchmentBox : public PopupBox {
 };
 
 /**
- * Shows a message box over what is drawn, for the frame being drawn. The box is as tall as its text needs.
+ * Shows a message box over what is drawn, for the frame being drawn. Like vanilla's, the box moves into the screen as
+ * if it were as tall as `area`, and then is as tall as its text needs.
  *
- * @param position                      Where vanilla puts the box's top left corner.
- * @param width                         Width of the box.
+ * @param area                          Where vanilla puts the box.
  * @param text                          Text of the box.
  */
-void showMessageBox(Pointi position, int width, std::string text);
+void showMessageBox(const Recti &area, std::string text);

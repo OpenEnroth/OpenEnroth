@@ -63,6 +63,7 @@ class GUIWindow_GameOver : public GUIWindow {
      */
     void saveCertificate();
 
+ private:
     std::shared_ptr<GraphicsImage> _art;
     CanvasPanel _canvas;
     CertificateText _text;

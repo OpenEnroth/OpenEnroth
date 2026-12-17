@@ -19,7 +19,7 @@ using enum LabelAlignment;
 /**
  * Text in one font. Lines break at line feeds, and with word wrap also where the label's width ends, in which case the
  * label's height follows its width. Each line is aligned on its own, and the lines are centered vertically in the
- * label's rectangle. Vanilla's cell codes work like in vanilla's text: `\tNNN` moves the text NNN units right of the
+ * label's rectangle. Vanilla's cell codes work in it: `\tNNN` moves the text NNN units right of the
  * label's left edge, for the lines after it too, and `\rNNN` ends the line NNN units left of the right edge. The mouse
  * goes through a label to what's under it.
  */

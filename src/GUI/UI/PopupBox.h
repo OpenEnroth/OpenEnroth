@@ -78,10 +78,7 @@ class PopupBox : public CanvasPanel {
     }
 
     /**
-     * Moves the box into the screen like vanilla moves its popups, lays it out there and paints it over what is
-     * drawn. The box is at least 64 units tall. One that would leave the screen at the left or the right goes 30 units
-     * below the mouse, one that would leave it at the top too, one that would leave it at the bottom goes 30 units
-     * above the mouse, and one still too tall is cut at the bottom.
+     * Moves the box into the screen with `placePopup()`, lays it out there and paints it over what is drawn.
      *
      * @param area                      Where the box goes, at its size.
      */
@@ -98,12 +95,39 @@ class PopupBox : public CanvasPanel {
 };
 
 /**
+ * Moves a popup into the screen like vanilla moves its popups. The box is at least 64 units tall. One that would leave
+ * the screen at the left or the right goes 30 units below the mouse, one that would leave it at the top too, and one
+ * that would leave it at the bottom goes 30 units above the mouse. What still doesn't fit is moved in, and a box taller
+ * than the screen is cut at the bottom.
+ *
+ * @param area                          Where vanilla puts the popup.
+ * @return                              Where it goes.
+ */
+[[nodiscard]] Recti placePopup(Recti area);
+
+/**
+ * Which edges of a popup border are drawn.
+ */
+enum class PopupBorderEdges {
+    POPUP_BORDER_ALL,
+    POPUP_BORDER_SIDES, // The left and the right edge, from the top to the bottom.
+};
+using enum PopupBorderEdges;
+
+/**
  * Stone border of popups in the party's skin, around the inside of the widget's rectangle. Its stone is 7 units thick
  * on every side.
  */
 class PopupBorder : public Widget {
  public:
+    void setEdges(PopupBorderEdges edges) {
+        _edges = edges;
+    }
+
     virtual void paint() override;
+
+ private:
+    PopupBorderEdges _edges = POPUP_BORDER_ALL;
 };
 
 /**
@@ -117,5 +141,6 @@ void drawPopupArt(const Recti &area);
  * Draws the stone border of popups in the party's skin, see `PopupBorder`.
  *
  * @param area                          Rectangle the border goes around the inside of.
+ * @param edges                         Edges to draw.
  */
-void drawPopupBorder(const Recti &area);
+void drawPopupBorder(const Recti &area, PopupBorderEdges edges = POPUP_BORDER_ALL);

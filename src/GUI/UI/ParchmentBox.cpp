@@ -32,7 +32,7 @@ void ParchmentBox::setText(std::string text, int width) {
     _text.setFont(font);
     _text.setFixedWidth(textWidth);
     _text.setText(std::move(text));
-    moveChild(&_text, {TEXT_INSET, (height - textHeight) / 2});
+    moveChild(&_text, {TEXT_INSET, (height - textHeight) / 2 - 2}); // Vanilla's text is 2 units above the middle.
 }
 
 void ParchmentBox::paint() {
@@ -41,8 +41,8 @@ void ParchmentBox::paint() {
     PopupBox::paint();
 }
 
-void showMessageBox(Pointi position, int width, std::string text) {
+void showMessageBox(const Recti &area, std::string text) {
     ParchmentBox box;
-    box.setText(std::move(text), width);
-    box.show(Recti(position, box.layoutBox().minSize()));
+    box.setText(std::move(text), area.w);
+    box.show(Recti(placePopup(area).topLeft(), box.layoutBox().minSize()));
 }

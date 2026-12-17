@@ -405,10 +405,11 @@ void GameScreenGui::draw() {
         _rightColumn.paint();
     paint();
 
-    if (hidesWorld())
+    if (hidesWorld()) {
         render->FillRect(_viewport.rect(), Color(0, 0, 0));
-    else if (coversView())
+    } else if (coversView()) {
         render->FillRect(_viewport.rect(), Color(0, 0, 0, 166)); // The world behind the window, dimmed.
+    }
     if (_viewFrame.isVisible())
         _viewFrame.paint();
 
@@ -523,7 +524,16 @@ void GameScreenGui::prepareLayout(Sizei size) {
     _status.setVisible(!overlay || overlay->showsStatusText());
 
     bool columnCovered = coversColumn();
-    bool columnTablet = std::ranges::any_of(_parts, [](const Part &part) { return part.window->hasColumnTablet(); });
+    bool columnTablet = false; // Whether the topmost window that shows something in the frame's window has a tablet.
+    for (GUIWindow *window : lWindowList) {
+        auto part = std::ranges::find_if(_parts, [window](const Part &part) {
+            return part.window == window && part.place == GAME_SCREEN_COLUMN_WINDOW;
+        });
+        if (part != _parts.end()) {
+            columnTablet = part->window->hasColumnTablet();
+            break;
+        }
+    }
     if (columnCovered != _columnCovered || columnTablet != _columnTablet) {
         _columnCovered = columnCovered;
         _columnTablet = columnTablet;
@@ -554,8 +564,10 @@ void GameScreenGui::prepareLayout(Sizei size) {
         Sizei panelSize = framed->panel->layoutBox().minSize();
         frameSize = Sizei(panelSize.w + 2 * VIEW_FRAME_WIDTH, panelSize.h + 2 * VIEW_FRAME_WIDTH);
     }
-    bool showFrame = framed != _parts.end() && frameSize.w <= viewSize.w && frameSize.h <= viewSize.h;
+    bool showFrame = framed != _parts.end() && frameSize.w <= viewSize.w;
     _viewFrame.setVisible(showFrame);
+    _viewFrame.setEdges(frameSize.h <= viewSize.h ? POPUP_BORDER_ALL : POPUP_BORDER_SIDES);
+    frameSize.h = std::min(frameSize.h, viewSize.h);
     if (showFrame) {
         _viewFrame.box().setMinSize(frameSize);
         _viewFrame.box().setMaxSize(frameSize);
