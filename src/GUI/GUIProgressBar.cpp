@@ -17,6 +17,8 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIPainting.h"
 #include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/Picture.h"
 
 #include "Utility/IndexedArray.h"
 
@@ -27,6 +29,26 @@ static constexpr IndexedArray<const char *, PartyAlignment_Good, PartyAlignment_
 };
 
 GUIProgressBar *pGameLoadingUI_ProgressBar = new GUIProgressBar();
+
+namespace {
+
+/**
+ * Red bar that grows across the loading box as the map loads.
+ */
+class LoadingBar : public Widget {
+ public:
+    explicit LoadingBar(int length) {
+        setMouseTransparent(true);
+        box().setMinSize({length, 16});
+        box().setMaxSize({length, 16});
+    }
+
+    virtual void paint() override {
+        render->FillRect(rect(), colorTable.Red);
+    }
+};
+
+} // namespace
 
 bool GUIProgressBar::Initialize(Type type) {
     if (loading_bg)
@@ -96,11 +118,15 @@ void GUIProgressBar::Draw() {
         GUI_UpdateWindows();
         pParty->updateCharactersAndHirelingsEmotions();
 
-        render->setUiOffset({(pViewport.w - LEGACY_VIEWPORT.w) / 2, (pViewport.h - LEGACY_VIEWPORT.h) / 2}); // Centered in the 3D view.
-        render->DrawQuad2D(progressbar_dungeon, {80, 122});
-        render->DrawQuad2D(pIconsFrameTable->animationFrame(turnHourIconId, 0_ticks), {100, 146});
-        render->FillRect(Recti(174, 164, floorf((double)(113 * uProgressCurrent) / (double)uProgressMax + 0.5f), 16), colorTable.Red);
-        render->setUiOffset({0, 0});
+        CanvasPanel box;
+        box.setBackground(progressbar_dungeon);
+        Picture icon(pIconsFrameTable->animationFrame(turnHourIconId, 0_ticks));
+        box.addChild(&icon, Pointi(20, 24));
+        LoadingBar bar(static_cast<int>(std::lround(113.0 * uProgressCurrent / uProgressMax)));
+        box.addChild(&bar, Pointi(94, 42));
+        Pointi viewShift((pViewport.w - LEGACY_VIEWPORT.w) / 2, (pViewport.h - LEGACY_VIEWPORT.h) / 2); // The box stays centered in the 3D view.
+        box.layoutBox().layout(Recti(Pointi(80, 122) + viewShift, progressbar_dungeon->size()));
+        box.paint();
     } else {
         Recti barArea(172, 459, 300, 12); // The slot of the bar in the picture.
         float progress = static_cast<float>(uProgressCurrent) / uProgressMax;

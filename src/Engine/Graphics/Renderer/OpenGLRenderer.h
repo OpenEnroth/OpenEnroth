@@ -137,11 +137,6 @@ class OpenGLRenderer : public BaseRenderer {
      */
     void freeUnusedUpscaledParts();
 
-    /**
-     * @param rect                      Clip rectangle with the 2D offset already applied.
-     */
-    void setClipRect(const Recti &rect);
-
     struct UpscaledTexture {
         GLuint id = 0;
         Sizei size;

@@ -1265,7 +1265,7 @@ GAME_TEST(Issues, Issue2451b) {
 
 GAME_TEST(Issues, Issue2452) {
     // Right-clicking on skills tab could draw multiple overlapping tooltips per frame.
-    auto messageBoxesTape = tapes.messageBoxes();
+    auto popupBoxesTape = tapes.popupBoxes();
     auto guiTextTape = tapes.allGUIWindowsText();
     game.startNewGame();
     game.goToInventory(0);
@@ -1283,8 +1283,8 @@ GAME_TEST(Issues, Issue2452) {
         game.tick(1);
     }
 
-    EXPECT_GE(messageBoxesTape.flatten().size(), 1); // Some message boxes were shown.
-    EXPECT_EQ(messageBoxesTape.count([] (auto &&boxes) { return boxes.size() > 1; }), 0); // But no more than one at a time.
+    EXPECT_GE(popupBoxesTape.flatten().size(), 1); // Some popups were shown.
+    EXPECT_EQ(popupBoxesTape.count([] (auto &&boxes) { return boxes.size() > 1; }), 0); // But no more than one at a time.
     EXPECT_CONTAINS(guiTextTape.flatten(), [](const std::string &s) {
         return s.starts_with("The sword skill covers most types of blades longer than a knife.");
     }); // We did see a skill popup.

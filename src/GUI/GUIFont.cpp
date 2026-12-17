@@ -133,6 +133,10 @@ int GUIFont::GetHeight() const {
     return _font.height();
 }
 
+int GUIFont::leftSpacing(char c) const {
+    return _font.metrics(c).leftSpacing;
+}
+
 int GUIFont::AlignText_Center(int width, std::string_view str) {
     int position = (width - GetLineWidth(str)) / 2;
     return (position < 0) ? 0 : position;
@@ -271,65 +275,6 @@ Color GUIFont::drawLine(std::string_view text, Pointi position, Color startColor
         }
     }
     return color;
-}
-
-void DrawCharToBuff(Color *draw_buff, const uint8_t *pCharPixels, int uCharWidth, int uCharHeight,
-                    Color draw_color, Color shadowColor, int line_width) {
-    assert(draw_color.a > 0);
-
-    const uint8_t *pPixels = pCharPixels;
-    for (int y = 0; y < uCharHeight; ++y) {
-        for (int x = 0; x < uCharWidth; ++x) {
-            uint8_t char_pxl = *pPixels++;
-            if (char_pxl) {
-                if (char_pxl == 1) {
-                    *draw_buff = shadowColor;
-                } else {
-                    *draw_buff = draw_color;
-                }
-            }
-            ++draw_buff;
-        }
-        draw_buff += line_width - uCharWidth;
-    }
-}
-
-void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width) {
-    assert(startColor.a > 0);
-
-    if (text.empty())
-        return;
-
-    Color color = startColor;
-    Color *uX_pos = uX_buff_pos;
-    for (int i = 0, len = text.size(); i < len; ++i) {
-        uint8_t c = text[i];
-        switch (c) {
-        case '\n': // New line.
-            return;
-        case '\f': // Color tag.
-            color = parseColorTag(&text[i + 1], startColor);
-            i += 5;
-            break;
-        case '\t': // Move to next cell, offset from the left border.
-        case '_': // Use alternative font.
-            break;
-        default:
-            int charWidth = _font.metrics(c).width;
-            if (charWidth == 0)
-                break; // Non-supported chars have width == 0.
-
-            if (i > 0)
-                uX_pos += _font.metrics(c).leftSpacing;
-
-            const uint8_t *pCharPixels = _font.image(c).pixels().data();
-            DrawCharToBuff(uX_pos, pCharPixels, charWidth, _font.height(), color, shadowColor, line_width);
-            uX_pos += charWidth;
-
-            if (i < len - 1)
-                uX_pos += _font.metrics(c).rightSpacing;
-        }
-    }
 }
 
 std::string GUIFont::WrapText(std::string_view inString, int width, int uX, bool return_on_carriage) {
@@ -512,39 +457,6 @@ int GUIFont::DrawTextInRect(const Recti &rect, Pointi position, Color color, std
         } else {
             assert(false);
             return 0;
-        }
-    }
-}
-
-void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, unsigned int w, unsigned int h,
-                               Color firstColor, Color secondColor, Color shadowColor, std::string_view pString,
-                               RgbaImage *image) {
-    std::string work_string = FitTwoFontStringInWindow(pString, pSecondFont, w, 0);
-    std::istringstream stream(work_string);
-    std::getline(stream, work_string);
-
-    Color *pPixels = image->pixels().data();
-    Color *curr_pixel_pos = &pPixels[image->width() * uFrameY];
-    if (!work_string.empty()) {
-        int half_frameX = uFrameX >> 1;
-        while (!stream.eof()) {
-            GUIFont *currentFont = this;
-            int start_str_pos = 0;
-            Color currentColor = firstColor;
-            if (work_string[0] == '_') {
-                currentFont = pSecondFont;
-                currentColor = secondColor;
-                start_str_pos = 1;
-            }
-            int line_w = (int)(w - currentFont->GetLineWidth(&work_string[start_str_pos])) / 2;
-            if (line_w < 0)
-                line_w = 0;
-            currentFont->DrawTextLineToBuff(currentColor, shadowColor, &curr_pixel_pos[line_w + half_frameX],
-                work_string, image->width());
-            curr_pixel_pos += image->width() * (currentFont->GetHeight() - 3);
-            std::getline(stream, work_string);
-            if (work_string.empty())
-                break;
         }
     }
 }

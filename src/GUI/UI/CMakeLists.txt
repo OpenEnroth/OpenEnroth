@@ -11,6 +11,7 @@ set(GUI_UI_SOURCES
         NPCTopics.cpp
         NpcPortrait.cpp
         ParchmentBox.cpp
+        PopupBox.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -46,6 +47,7 @@ set(GUI_UI_HEADERS
         NPCTopics.h
         NpcPortrait.h
         ParchmentBox.h
+        PopupBox.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h

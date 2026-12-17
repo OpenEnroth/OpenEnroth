@@ -577,8 +577,14 @@ void EngineController::pointMouseAt(Pid target) {
     Pointi screenPos = pCamera3D->Project(viewPos).toInt();
 
     // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside the
-    // viewport button are skipped, because a pick still works there but a click doesn't reach the game.
-    Recti viewport = guiButtonRect("Game_Viewport");
+    // viewport button are skipped, because a pick still works there but a click doesn't reach the game. A window that
+    // waits for a spell's target takes the clicks on the 3D view with a button of its own.
+    bool targeting = std::ranges::any_of(lWindowList, [](GUIWindow *window) {
+        return std::ranges::any_of(window->widgetButtons(), [](Button *button) {
+            return button->id() == "CastSpell_View" && button->isVisible();
+        });
+    });
+    Recti viewport = guiButtonRect(targeting ? "CastSpell_View" : "Game_Viewport");
     auto pickAt = [](Pointi point) {
         return engine->PickMouse(engine->config->gameplay.RangedAttackDepth.value(), point.x, point.y, &vis_anything_filter, &vis_face_filter).pid;
     };

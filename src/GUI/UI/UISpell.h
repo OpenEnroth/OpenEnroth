@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <string>
 
 #include "GUI/GUIWindow.h"
@@ -23,10 +24,31 @@ class TargetedSpellUI : public GameScreenOverlay {
         return _spellInfo;
     }
 
-    void CreateButtonsTargetCharacters();
+ protected:
+    /**
+     * Puts a button over each character's portrait that makes the character the target.
+     */
+    void targetCharacters();
+
+    /**
+     * Puts a button over the 3D view that makes what is under the mouse the target.
+     *
+     * @param message                   Message the button posts.
+     */
+    void targetView(UIMessageType message);
+
+    /**
+     * Puts buttons over the hirelings' portraits that make the hireling the target, and over the arrows that scroll
+     * them.
+     */
+    void targetHirelings();
 
  private:
     CastSpellInfo *_spellInfo = nullptr;
+    std::array<OvalButton, 4> _characters;
+    Button _view;
+    std::array<Button, 2> _hirelings;
+    std::array<Button, 2> _arrows;
 };
 
 class TargetedSpellUI_Hirelings : public TargetedSpellUI {

@@ -24,5 +24,5 @@ void Picture::setImage(std::shared_ptr<GraphicsImage> image) {
 
 void Picture::paint() {
     if (_image)
-        render->DrawQuad2D(_image, rect().topLeft());
+        render->DrawQuad2D(_image, rect().topLeft(), _tint);
 }

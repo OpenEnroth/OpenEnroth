@@ -52,6 +52,11 @@ class Panel : public Widget {
     virtual void paintBackground() {}
 
     /**
+     * Draws the visible children in the order they were added.
+     */
+    void paintChildren();
+
+    /**
      * @param child                     Widget to add after the others. Its layout box has to be added to the
      *                                  panel's layout by the caller.
      */

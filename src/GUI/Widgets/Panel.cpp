@@ -24,9 +24,7 @@ void Panel::removeChild(Widget *child) {
 
 void Panel::paint() {
     paintBackground();
-    for (Widget *child : _children)
-        if (child->layoutBox().isVisible())
-            child->paint();
+    paintChildren();
 }
 
 void Panel::placed() {
@@ -51,6 +49,12 @@ Widget *Panel::widgetAt(Pointi point) {
 
 bool Panel::mousePressEvent(const WidgetMouseEvent &event) {
     return _absorbsInput;
+}
+
+void Panel::paintChildren() {
+    for (Widget *child : _children)
+        if (child->layoutBox().isVisible())
+            child->paint();
 }
 
 void Panel::appendChild(Widget *child) {

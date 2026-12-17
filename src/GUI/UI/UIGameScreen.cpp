@@ -9,7 +9,6 @@
 #include <ranges>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -444,6 +443,14 @@ void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenP
         static_cast<CanvasPanel *>(panel)->setSize(_lower.legacyRect().size());
         _lower.canvas().addChild(&panel->layoutBox(), {0, 0});
         break;
+    case GAME_SCREEN_BAND:
+        static_cast<CanvasPanel *>(panel)->setSize(_bandPanel.legacyRect().size());
+        _bandPanel.canvas().addChild(&panel->layoutBox(), {0, 0});
+        break;
+    case GAME_SCREEN_INFO:
+        static_cast<CanvasPanel *>(panel)->setSize(_info.legacyRect().size());
+        _info.canvas().addChild(&panel->layoutBox(), {0, 0});
+        break;
     case GAME_SCREEN_COLUMN_TOP:
     case GAME_SCREEN_COLUMN_WINDOW:
         _rightGrid.addChild(&panel->layoutBox(), 2, 0, 2, 1);
@@ -508,14 +515,6 @@ void GameScreenGui::unplace() {
     Gui::unplace();
     for (const Part &part : _parts)
         part.window->frameRect = Recti(Pointi(0, 0), LEGACY_UI_SIZE);
-    for (GUIWindow *window : lWindowList) {
-        for (GUIButton *button : window->vButtons) {
-            auto it = _buttons.find(button);
-            if (it != _buttons.end() && button->rect == it->second.placedRect)
-                button->rect = it->second.legacyRect;
-        }
-    }
-    _buttons.clear();
 }
 
 void GameScreenGui::prepareLayout(Sizei size) {
@@ -585,28 +584,6 @@ void GameScreenGui::finishLayout() {
     for (const Part &part : _parts)
         if (part.place == GAME_SCREEN_VIEW)
             part.window->frameRect = Recti(part.panel->rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE);
-
-    // Buttons of the windows over the game screen, like the targeting windows' portraits, follow the part of the screen
-    // they are in.
-    std::unordered_map<GUIButton *, PlacedButton> buttons;
-    for (GUIWindow *window : lWindowList) {
-        if (!isOverGameScreen(window))
-            continue;
-
-        for (GUIButton *button : window->vButtons) {
-            if (button->rect.w >= VIEW_OPENING_SIZE.w && button->rect.h >= VIEW_OPENING_SIZE.h)
-                continue; // Buttons over the whole 3D view are placed by the view, or made to fit it.
-
-            // A button whose rectangle isn't where we put it is new, or was moved by vanilla code.
-            PlacedButton placed;
-            auto it = _buttons.find(button);
-            placed.legacyRect = it != _buttons.end() && it->second.placedRect == button->rect ? it->second.legacyRect : button->rect;
-            placed.placedRect = Recti(placed.legacyRect.topLeft() + regionOffset(placed.legacyRect.center()), placed.legacyRect.size());
-            button->rect = placed.placedRect;
-            buttons.emplace(button, placed);
-        }
-    }
-    _buttons = std::move(buttons);
 }
 
 std::vector<GameScreenGui::LegacyRegion> GameScreenGui::legacyRegions() const {
@@ -639,17 +616,6 @@ void GameScreenGui::removeParts(GameScreenOverlay *window) {
         removeOverlay(part.panel);
     }
     std::erase_if(_parts, [window](const Part &part) { return part.window == window; });
-}
-
-Pointi GameScreenGui::regionOffset(Pointi legacyPoint) const {
-    for (const LegacyRegion &region : legacyRegions())
-        if (region.legacyRect.contains(legacyPoint))
-            return region.rect.topLeft() - region.legacyRect.topLeft();
-    return Pointi(0, 0);
-}
-
-bool GameScreenGui::isOverGameScreen(GUIWindow *window) const {
-    return window == _primaryWindow || window->gui() == this;
 }
 
 GameScreenOverlay *GameScreenGui::topOverlay() const {
@@ -789,6 +755,18 @@ CanvasPanel &GameScreenOverlay::lower() {
     _lower.setMouseTransparent(true);
     addPart(&_lower, GAME_SCREEN_LOWER);
     return _lower;
+}
+
+CanvasPanel &GameScreenOverlay::band() {
+    _band.setMouseTransparent(true);
+    addPart(&_band, GAME_SCREEN_BAND);
+    return _band;
+}
+
+CanvasPanel &GameScreenOverlay::info() {
+    _info.setMouseTransparent(true);
+    addPart(&_info, GAME_SCREEN_INFO);
+    return _info;
 }
 
 CanvasPanel &GameScreenOverlay::columnTop() {

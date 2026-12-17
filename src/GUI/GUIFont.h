@@ -38,6 +38,13 @@ class GUIFont {
     int GetHeight() const;
 
     /**
+     * @param c                         A character.
+     * @return                          Space the font keeps between the character and the one before it, can be
+     *                                  negative.
+     */
+    [[nodiscard]] int leftSpacing(char c) const;
+
+    /**
      * @param width                     Width of the rect to position the text in.
      * @param str                       Text to position.
      * @return                          X-offset for a call to `DrawTextLine` to make the text aligned, or 0 if the
@@ -110,16 +117,20 @@ class GUIFont {
 
     std::string WrapText(std::string_view inString, int width, int uX, bool return_on_carriage = false);
 
-    void DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY,
-                          unsigned int w, unsigned int h, Color firstColor,
-                          Color secondColor, Color shadowColor, std::string_view pString,
-                          RgbaImage *image);
     int GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view text_str, int width, int x);
 
- private:
+    /**
+     * Wraps text set in two fonts, like the credits: a line that starts with `_` is in the second font.
+     *
+     * @param inString                  Text to wrap.
+     * @param pFontSecond               Font of the lines that start with `_`.
+     * @param width                     Width to wrap at.
+     * @param x                         Where the first line starts.
+     * @return                          The text with line feeds where it wraps.
+     */
     std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
-    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
 
+ private:
     /**
      * The font drawn again from its typeface at 1.5x, for an interface at 1.5x, where scaling the bitmap would make
      * every other pixel column twice as wide.

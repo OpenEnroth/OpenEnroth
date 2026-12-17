@@ -1,7 +1,9 @@
 #include "UICredits.h"
 
+#include <algorithm>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -13,6 +15,8 @@
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPainting.h"
+
+#include "Utility/String/Split.h"
 
 constexpr Recti creditsRect(389, 19, 250, 440);
 
@@ -36,10 +40,20 @@ GUICredits::GUICredits() : GUIWindow(WINDOW_CREDITS, {0, 0}, render->GetRenderDi
     _mm6TitleTexture = assets->getIcon("mm6title.pcx");
 
     std::string text{ engine->resources()->eventsText("credits.txt").str() };
-    int height = _fontQuick->GetStringHeightWithSecondFont(_fontCChar.get(), text, creditsRect.w, 0) + 2 * creditsRect.h;
-    RgbaImage credits = RgbaImage::solid(Color(), creditsRect.w, height);
-    _fontQuick->DrawCreditsEntry(_fontCChar.get(), 0, creditsRect.h, creditsRect.w, height, colorTable.CornFlowerBlue, colorTable.Primrose, colorTable.Black, text, &credits);
-    _creditsTexture = GraphicsImage::Create(std::move(credits));
+    _height = _fontQuick->GetStringHeightWithSecondFont(_fontCChar.get(), text, creditsRect.w, 0) + 2 * creditsRect.h;
+    std::string wrapped = _fontQuick->FitTwoFontStringInWindow(text, _fontCChar.get(), creditsRect.w, 0);
+    int y = creditsRect.h;
+    for (std::string_view line : split(std::string_view(wrapped)).by('\n')) {
+        if (line.empty())
+            break; // Vanilla stops at the first empty line.
+        bool heading = line.starts_with('_'); // Headings are in the second font.
+        Line &entry = _lines.emplace_back();
+        entry.font = heading ? _fontCChar.get() : _fontQuick.get();
+        entry.color = heading ? colorTable.Primrose : colorTable.CornFlowerBlue;
+        entry.text = std::string(heading ? line.substr(1) : line);
+        entry.y = y;
+        y += entry.font->GetHeight() - 3;
+    }
 
     _column.setSize(creditsRect.size());
     _gui = std::make_unique<CreditsGui>(this);
@@ -54,11 +68,19 @@ void GUICredits::Update() {
 
     Recti column = _column.rect();
     render->SetUIClipRect(column);
-    render->DrawQuad2D(_creditsTexture, {column.x, static_cast<int>(column.y - _moveY)});
+    int top = column.y - static_cast<int>(_moveY);
+    for (const Line &line : _lines) {
+        int y = top + line.y;
+        if (y + line.font->GetHeight() < column.y || y >= column.y + column.h)
+            continue;
+        int x = column.x + std::max(0, (column.w - line.font->GetLineWidth(line.text)) / 2);
+        line.font->drawLine(line.text, {x, y}, line.color, line.color, colorTable.Black);
+    }
+    render->flush2D(); // The text has to go out while the clip rect is set.
     render->ResetUIClipRect();
 
     _moveY += 0.25; // TODO(captainurist): #time gotta be dt-based.
-    if (_moveY >= _creditsTexture->height())
+    if (_moveY >= _height)
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_CreditsFinished);
 }
 

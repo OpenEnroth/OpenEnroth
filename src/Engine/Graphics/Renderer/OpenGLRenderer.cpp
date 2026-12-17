@@ -243,7 +243,7 @@ void OpenGLRenderer::clearBarsOnce() {
         glScissor(bar.x, outputPresent.h - bar.y - bar.h, bar.w, bar.h);
         glClear(GL_COLOR_BUFFER_BIT);
     }
-    setClipRect(clipRect);
+    SetUIClipRect(clipRect);
 }
 
 void OpenGLRenderer::BeginLines2D() {
@@ -281,9 +281,6 @@ void OpenGLRenderer::EndLines2D() {
 }
 
 void OpenGLRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) {
-    a += _uiOffset;
-    b += _uiOffset;
-
     if (_uiTransform.scale != 1.0f) {
         // GL lines are a pixel wide at any scale. A quad gives the line the width of a 1x line scaled to whole
         // pixels, a pixel at 1.5x and below 1x.
@@ -504,9 +501,7 @@ void OpenGLRenderer::ScreenFade(Color color, float t) {
 }
 
 
-void OpenGLRenderer::DrawImage(Ptr<GraphicsImage> img, const Recti &rectIn, int paletteid, Color uColor32) {
-    Recti rect(rectIn.topLeft() + _uiOffset, rectIn.size());
-
+void OpenGLRenderer::DrawImage(Ptr<GraphicsImage> img, const Recti &rect, int paletteid, Color uColor32) {
     if (!img) {
         MM_TRACE("Null img passed to DrawImage");
         return;
@@ -1981,17 +1976,13 @@ void OpenGLRenderer::DrawBillboards() {
 }
 
 void OpenGLRenderer::SetUIClipRect(const Recti &rect) {
-    setClipRect(Recti(rect.topLeft() + _uiOffset, rect.size()));
-}
-
-void OpenGLRenderer::ResetUIClipRect() {
-    setClipRect(Recti(Pointi(0, 0), _uiTransform.size));
-}
-
-void OpenGLRenderer::setClipRect(const Recti &rect) {
     this->clipRect = rect;
     Recti pixels = _uiTransform.toPixels(rect);
     glScissor(pixels.x, outputPresent.h - pixels.y - pixels.h, pixels.w, pixels.h);  // invert glscissor co-ords 0,0 is BL
+}
+
+void OpenGLRenderer::ResetUIClipRect() {
+    SetUIClipRect(Recti(Pointi(0, 0), _uiTransform.size));
 }
 
 void OpenGLRenderer::BeginScene2D() {
@@ -2007,10 +1998,8 @@ void OpenGLRenderer::BeginScene2D() {
     _set_ortho_modelview();
 }
 
-void OpenGLRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRectIn, Color color) {
+void OpenGLRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) {
     assert(texture);
-
-    Recti dstRect(dstRectIn.topLeft() + _uiOffset, dstRectIn.size());
 
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_2D_TEXTURE, texture->name());
@@ -2163,9 +2152,8 @@ void OpenGLRenderer::drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti 
 
 void OpenGLRenderer::DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) {
     float scale = _uiTransform.scale;
-    Pointi unit = position + _uiOffset;
-    float x0 = (std::floor(unit.x * scale) + pixelOffset.x) / scale;
-    float y0 = (std::floor(unit.y * scale) + pixelOffset.y) / scale;
+    float x0 = (std::floor(position.x * scale) + pixelOffset.x) / scale;
+    float y0 = (std::floor(position.y * scale) + pixelOffset.y) / scale;
     float x1 = x0 + srcRect.w / scale;
     float y1 = y0 + srcRect.h / scale;
 
@@ -2339,9 +2327,7 @@ void OpenGLRenderer::EndTextNew() {
     _textVertices.clear();
 }
 
-void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRectIn, const TextColors &colors) {
-    Recti dstRect(dstRectIn.topLeft() + _uiOffset, dstRectIn.size());
-
+void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) {
     std::array<Colorf, 4> cf;
     for (size_t i = 0; i < cf.size(); i++) {
         cf[i] = colors[i].toColorf();
@@ -2403,14 +2389,13 @@ void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRectIn, c
 
 void OpenGLRenderer::DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors) {
     float scale = _uiTransform.scale;
-    Pointi unit = position + _uiOffset;
-    Recti glyph(unit, Sizei(static_cast<int>(srcRect.w / scale) + 1, static_cast<int>(srcRect.h / scale) + 1));
+    Recti glyph(position, Sizei(static_cast<int>(srcRect.w / scale) + 1, static_cast<int>(srcRect.h / scale) + 1));
     if (!glyph.intersects(this->clipRect))
         return;
 
     // Snapped to the pixel the point is in, so that every atlas pixel lands on one window pixel.
-    float x0 = std::floor(unit.x * scale) / scale;
-    float y0 = std::floor(unit.y * scale) / scale;
+    float x0 = std::floor(position.x * scale) / scale;
+    float y0 = std::floor(position.y * scale) / scale;
     float x1 = x0 + srcRect.w / scale;
     float y1 = y0 + srcRect.h / scale;
 
@@ -3889,7 +3874,7 @@ void OpenGLRenderer::DrawTwodVerts() {
     _twodBuffer.unbind();
 
     _twodVertices.clear();
-    setClipRect(savedClipRect);
+    SetUIClipRect(savedClipRect);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 }

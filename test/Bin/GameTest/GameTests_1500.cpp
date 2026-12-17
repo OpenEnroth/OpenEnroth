@@ -186,13 +186,13 @@ GAME_TEST(Issues, Issue1516) {
 
 GAME_TEST(Issues, Issue1519) {
     // Baby Dragon NPC description missing
-    auto messageBoxesTape = tapes.messageBoxes();
+    auto popupBoxesTape = tapes.popupBoxes();
     auto messageBoxesBody = tapes.allGUIWindowsText();
     test.playTraceFromTestData("issue_1519.mm7", "issue_1519.json");
     // message box body text was displayed.
-    auto flatMessageBoxes = messageBoxesTape.flatten();
+    auto flatPopupBoxes = popupBoxesTape.flatten();
     auto flatMessageBoxesBody = messageBoxesBody.flatten();
-    EXPECT_GT(flatMessageBoxes.size(), 0);
+    EXPECT_GT(flatPopupBoxes.size(), 0);
     EXPECT_GT(flatMessageBoxesBody.filter([](const auto &s) { return s.starts_with("The Baby Dragon"); }).size(), 0);
 }
 

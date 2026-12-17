@@ -233,61 +233,6 @@ bool GUIWindow::controlContains(int index, Pointi point) {
     return button && button->Contains(point.x, point.y);
 }
 
-// TODO(pskelton): this function may modify frameRect - extract out
-void GUIWindow::DrawMessageBox(Recti& frameRect, std::string sHint) {
-    // TODO(pskelton): Derived Messagebox types for different kinds of popup boxes
-    if (engine->callObserver)
-        engine->callObserver->notify(CALL_DRAW_MESSAGE_BOX, sHint);
-
-    Sizei renDims = render->GetRenderDimensions();
-
-    Pointi cursor = EngineIocContainer::ResolveMouse()->position();
-    if (frameRect.x >= 0) {
-        if (frameRect.w + frameRect.x > renDims.w) {
-            frameRect.x = renDims.w - frameRect.w;
-            frameRect.y = cursor.y + 30;
-        }
-    } else {
-        frameRect.x = 0;
-        frameRect.y = cursor.y + 30;
-    }
-
-    if (frameRect.y >= 0) {
-        if (frameRect.y + frameRect.h > renDims.h)
-            frameRect.y = cursor.y - frameRect.h - 30;
-    } else {
-        frameRect.y = cursor.y + 30;
-    }
-    if (frameRect.y < 0)
-        frameRect.y = 0;
-    if (frameRect.x < 0)
-        frameRect.x = 0;
-
-    Recti current_window = frameRect;
-    current_window.x += 12;
-    current_window.w -= 28;
-    current_window.y += 12;
-    current_window.h -= 12;
-    unsigned int uBoxHeight;
-    if (!sHint.empty()) {
-        uBoxHeight = assets->pFontLucida->CalcTextHeight(sHint, current_window.w, 0) + 24;
-    } else {
-        uBoxHeight = frameRect.h;
-    }
-    if (uBoxHeight < 64)
-        uBoxHeight = 64;
-    int bottom = render->uiTransform().size.h - 1;
-    if ((int)(uBoxHeight + frameRect.y) > bottom)
-        uBoxHeight = bottom - frameRect.y;
-    DrawPopupWindow(frameRect.x, frameRect.y, frameRect.w, uBoxHeight);
-    if (!sHint.empty()) {
-        DrawTitleText(
-            assets->pFontLucida.get(),
-            0, (int)(uBoxHeight - assets->pFontLucida->CalcTextHeight(sHint, current_window.w, 0)) / 2 - 14,
-            colorTable.White, sHint, 3, current_window);
-    }
-}
-
 std::string MakeDateTimeString(Duration time) {
     CivilDuration d = time.toCivilDuration();
 
@@ -628,10 +573,6 @@ void SetUserInterface(PartyAlignment align) {
     }
 
     UI_Create();
-}
-
-void DrawBuff_remaining_time_string(int uY, Recti window, Duration remaining_time, GUIFont *Font) {
-    GUIWindow::DrawText(Font, {32, uY}, colorTable.White, "\r020" + MakeDateTimeString(remaining_time), window);
 }
 
 bool isHoldingMouseRightButton() {

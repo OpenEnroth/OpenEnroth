@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include "Library/Color/Color.h"
+
 #include "Widget.h"
 
 class GraphicsImage;
@@ -24,8 +26,16 @@ class Picture : public Widget {
         return _image;
     }
 
+    /**
+     * @param tint                      Color the image is multiplied by, white to draw it as it is.
+     */
+    void setTint(Color tint) {
+        _tint = tint;
+    }
+
     virtual void paint() override;
 
  private:
     std::shared_ptr<GraphicsImage> _image;
+    Color _tint = Color(255, 255, 255);
 };

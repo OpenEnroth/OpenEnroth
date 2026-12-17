@@ -1,5 +1,6 @@
 #include "LoadStep2State.h"
 
+#include <string>
 #include <utility>
 
 #include "Engine/AssetsManager.h"
@@ -9,7 +10,9 @@
 #include "Engine/mm7_data.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
+#include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/PopupBox.h"
 #include "GUI/UI/UIPainting.h"
 
 FsmAction LoadStep2State::enter() {
@@ -47,16 +50,11 @@ void LoadStep2State::exit() {
 }
 
 void LoadStep2State::_drawMM7CopyrightWindow(const PaintingPlacement &placement) {
+    std::string text = localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED);
     Recti window(8, 30, 624, 256);
-    window.h = assets->pFontSmallnum->CalcTextHeight(localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED), window.w, 24);
-    window.h += 2 * assets->pFontSmallnum->GetHeight() + 24;
+    window.h = assets->pFontSmallnum->CalcTextHeight(text, window.w, 24) + 2 * assets->pFontSmallnum->GetHeight() + 24;
     window.y = 470 - window.h;
-    window = Recti(panelOverPainting(placement, window), window.size());
-    GUIWindow::DrawMessageBox(window, "");
-
-    window.w -= 28;
-    window.x += 12;
-    window.y += 12;
-    window.h -= 12;
-    GUIWindow::DrawTitleText(assets->pFontSmallnum.get(), 0, 12, ui_mainmenu_copyright_color, localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED), 3, window);
+    PopupBox box;
+    box.addTitle(assets->pFontSmallnum.get(), {12, 24}, window.w - 28, ui_mainmenu_copyright_color, std::move(text));
+    box.show(Recti(panelOverPainting(placement, window), window.size()));
 }

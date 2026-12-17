@@ -6,6 +6,7 @@
 #include "Engine/Objects/ItemEnums.h"
 
 #include "Library/Geometry/Point.h"
+#include "Library/Geometry/Rect.h"
 #include "Library/Geometry/Size.h"
 #include "Library/Image/Image.h"
 
@@ -30,7 +31,12 @@ class PopupHost {
  */
 [[nodiscard]] Pointi GameUI_PopupOffset();
 
-void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);
+/**
+ * Draws vanilla's popup art: parchment, and the stone border of the party's skin over it.
+ *
+ * @param area                          Where the popup is.
+ */
+void drawPopupArt(const Recti &area);
 
 /**
  * @param size                          Size of the frame, at least as large as its four corners together.

@@ -2,14 +2,14 @@
 
 #include <string>
 
+#include "GUI/UI/PopupBox.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Panel.h"
 
 /**
- * Box of parchment in a border, like vanilla's message boxes, with a text in the Lucida font centered in it. The box is
- * as tall as the text needs, and at least 64 units.
+ * Popup with a text in the Lucida font centered in it, like vanilla's message boxes. The box is as tall as the text
+ * needs, and at least 64 units.
  */
-class ParchmentBox : public CanvasPanel {
+class ParchmentBox : public PopupBox {
  public:
     ParchmentBox();
     virtual ~ParchmentBox() override;
@@ -22,9 +22,15 @@ class ParchmentBox : public CanvasPanel {
 
     virtual void paint() override;
 
- protected:
-    virtual void paintBackground() override;
-
  private:
     Label _text;
 };
+
+/**
+ * Shows a message box over what is drawn, for the frame being drawn.
+ *
+ * @param area                          Where vanilla puts the box. Its height is ignored, the box is as tall as the
+ *                                      text needs.
+ * @param text                          Text of the box.
+ */
+void showMessageBox(const Recti &area, std::string text);

@@ -4,7 +4,6 @@
 #include <functional>
 #include <memory>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -30,6 +29,8 @@ enum class GameScreenPlace {
     GAME_SCREEN_VIEW_AREA, // Over the 3D view and the strips of the frame above and left of it.
     GAME_SCREEN_COLUMN_WINDOW, // Over the top of the right column like the top part, but under the column's frame.
     GAME_SCREEN_WORLD, // Over the 3D view, filling it.
+    GAME_SCREEN_BAND, // Over the band with the status bar and the characters' portraits.
+    GAME_SCREEN_INFO, // Over the panel of the right column with the hirelings.
 };
 using enum GameScreenPlace;
 
@@ -283,11 +284,6 @@ class GameScreenGui : public Gui, public PopupHost {
         GameScreenPlace place = GAME_SCREEN_VIEW;
     };
 
-    struct PlacedButton {
-        Recti legacyRect;
-        Recti placedRect;
-    };
-
     /**
      * Part of the screen that vanilla code draws or hit-tests in vanilla coordinates.
      */
@@ -297,14 +293,6 @@ class GameScreenGui : public Gui, public PopupHost {
     };
 
     [[nodiscard]] std::vector<LegacyRegion> legacyRegions() const;
-
-    /**
-     * @param legacyPoint               Point in the vanilla layout.
-     * @return                          How far the region that holds the point moved, or zero.
-     */
-    [[nodiscard]] Pointi regionOffset(Pointi legacyPoint) const;
-
-    [[nodiscard]] bool isOverGameScreen(GUIWindow *window) const;
 
     /**
      * @return                          The topmost window that has widgets on the screen, or null.
@@ -332,7 +320,6 @@ class GameScreenGui : public Gui, public PopupHost {
     bool _columnTablet = false; // The frame's window in the covered column reaches down to its bottom panel.
     GraphicsImage *_skin = nullptr; // Right panel image the frame art was composed from.
     std::unique_ptr<GraphicsImage> _minimapFrame;
-    std::unordered_map<GUIButton *, PlacedButton> _buttons;
     std::vector<Part> _parts;
 
     GridLayout _bandGrid;
@@ -494,6 +481,21 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel &lower();
 
     /**
+     * @return                          Panel over the band with the status bar and the characters' portraits, at its
+     *                                  size and with points of its art, which vanilla has at (0, 352). It goes on the
+     *                                  screen with the first call, and only its children take the mouse.
+     */
+    CanvasPanel &band();
+
+    /**
+     * @return                          Panel over the panel of the right column with the zoom buttons and the
+     *                                  hirelings, at its size and with points of its art, which vanilla has at (468,
+     *                                  130). It goes on the screen with the first call, and only its children take
+     *                                  the mouse.
+     */
+    CanvasPanel &info();
+
+    /**
      * @return                          Panel at the top of the right column, 172 units wide and reaching down to the
      *                                  column's bottom panel. Vanilla has its top 352 units at (468, 0). It goes on the
      *                                  screen with the first call, and only its children take the mouse.
@@ -548,6 +550,8 @@ class GameScreenOverlay : public GUIWindow {
     bool _hidesWorld = false;
     CanvasPanel _view;
     CanvasPanel _lower;
+    CanvasPanel _band;
+    CanvasPanel _info;
     CanvasPanel _columnTop;
     CanvasPanel _columnBottom;
     CanvasPanel _columnWindow;

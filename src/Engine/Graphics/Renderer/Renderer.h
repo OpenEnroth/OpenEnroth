@@ -229,16 +229,6 @@ class Renderer {
      */
     virtual void setUiTransform(const UiTransform &transform) = 0;
 
-    /**
-     * Moves everything drawn in 2D after this call by an offset, clip rectangles included. This lets vanilla drawing
-     * code made for 640x480 draw a block of the interface wherever the layout puts it. Every frame starts with no
-     * offset.
-     *
-     * @param offset                    Offset in interface units.
-     */
-    virtual void setUiOffset(Pointi offset) = 0;
-    [[nodiscard]] virtual Pointi uiOffset() const = 0;
-
     virtual bool Reinitialize(bool firstInit = false) = 0;
     virtual bool ReloadShaders() = 0;
     virtual void DoRenderBillboards_D3D() = 0;

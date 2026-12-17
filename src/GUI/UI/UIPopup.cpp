@@ -3,6 +3,7 @@
 #include <string>
 #include <utility>
 #include <memory>
+#include <vector>
 
 #include "Engine/Engine.h"
 #include "Engine/AssetsManager.h"
@@ -39,6 +40,8 @@
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIPopup.h"
+#include "GUI/UI/ParchmentBox.h"
+#include "GUI/UI/PopupBox.h"
 
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
@@ -244,27 +247,20 @@ static Recti popupBesideMouse(Sizei size) {
  * @offset 0x4179BC
  */
 static void CharacterUI_DrawTooltip(std::string_view title, std::string_view content) {
-    Pointi pt = mouse->position();
-
-    Recti popup_window(Pointi(128 + GameUI_PopupOffset().x, pt.y + 30), Sizei(384, 256));
-    popup_window.h = assets->pFontSmallnum->CalcTextHeight(content, popup_window.w, 24) + 2 * assets->pFontLucida->GetHeight() + 24;
-    GUIWindow::DrawMessageBox(popup_window, "");
-
-    popup_window.x += 12;
-    popup_window.w -= 28;
-    popup_window.y += 12;
-    popup_window.h -= 12;
-
-    auto colored_title = fmt::format(
-        "{::}{}\f00000\n", ui_character_tooltip_header_default_color.tag(), title);
-    GUIWindow::DrawTitleText(assets->pFontCreate.get(), 0, 0, colorTable.White, colored_title, 3, popup_window);
-    GUIWindow::DrawText(assets->pFontSmallnum.get(), {1, assets->pFontLucida->GetHeight()}, colorTable.White, content, popup_window);  // popup_window.uFrameY + popup_window.uFrameHeight
+    int lucidaHeight = assets->pFontLucida->GetHeight();
+    int height = assets->pFontSmallnum->CalcTextHeight(content, 384, 24) + 2 * lucidaHeight + 24;
+    PopupBox box;
+    box.addTitle(assets->pFontCreate.get(), {12, 12}, 356, colorTable.White, fmt::format("{::}{}\f00000", ui_character_tooltip_header_default_color.tag(), title));
+    box.addText(assets->pFontSmallnum.get(), {13, 12 + lucidaHeight}, 355, colorTable.White, std::string(content));
+    box.show(Recti(128 + GameUI_PopupOffset().x, mouse->position().y + 30, 384, std::max(64, height)));
 }
 
 //----- (004151D9) --------------------------------------------------------
-void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight) {
-    if (engine->callObserver)
-        engine->callObserver->notify(CALL_DRAW_POPUP_BOX, Recti(uX, uY, uWidth, uHeight));
+void drawPopupArt(const Recti &area) {
+    int uX = area.x;
+    int uY = area.y;
+    int uWidth = area.w;
+    int uHeight = area.h;
     if (!parchment) return;
 
     render->SetUIClipRect(Recti(uX, uY, uWidth, uHeight));
@@ -343,9 +339,6 @@ RgbaImage composePopupFrame(Sizei size) {
 
 //----- (0041D895) --------------------------------------------------------
 void GameUI_DrawItemInfo(Item *inspect_item) {
-    int v34;             // esi@81
-    int v85;
-
     if (inspect_item->itemId == ITEM_NULL)
         return;
 
@@ -406,42 +399,21 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
         }
     }
 
-    if (inspect_item->IsBroken()) {
-        GUIWindow::DrawMessageBox(iteminfo_window, "");
-        render->SetUIClipRect(Recti(
-            iteminfo_window.x + 12, iteminfo_window.y + 12,
-            iteminfo_window.w - 24, iteminfo_window.h - 24));
-        iteminfo_window.w -= 24;
-        iteminfo_window.h -= 12;
+    GUIFont *arrus = assets->pFontArrus.get();
+    GUIFont *comic = assets->pFontComic.get();
+    PopupBox box;
+    box.setClipped(true);
 
-        render->DrawQuad2D(inspect_item_image, {iteminfo_window.x + itemXspacing, itemYspacing + iteminfo_window.y + 30}, colorTable.Red);
-
-        GUIWindow::DrawTitleText(assets->pFontArrus.get(), 0, 0xCu, colorTable.PaleCanary, inspect_item->GetDisplayName(), 3, iteminfo_window);
-        GUIWindow::DrawTitleText(assets->pFontArrus.get(), 0x64u,
-            (iteminfo_window.h >> 1) - assets->pFontArrus->CalcTextHeight(localization->str(LSTR_BROKEN_ITEM), iteminfo_window.w, 0) / 2,
-                                      colorTable.TorchRed, localization->str(LSTR_BROKEN_ITEM), 3, iteminfo_window);
-        render->ResetUIClipRect();
-
-        return;
-    }
-
-    if (!inspect_item->IsIdentified()) {
-        GUIWindow::DrawMessageBox(iteminfo_window, "");
-        render->SetUIClipRect(Recti(
-            iteminfo_window.x + 12, iteminfo_window.y + 12,
-            iteminfo_window.w - 24, iteminfo_window.h - 24));
-        iteminfo_window.w -= 24;
-        iteminfo_window.h -= 12;
-        render->DrawQuad2D(inspect_item_image, {iteminfo_window.x + itemXspacing, itemYspacing + iteminfo_window.y + 30});
-        GUIWindow::DrawTitleText(
-            assets->pFontArrus.get(), 0, 0xCu, colorTable.PaleCanary,
-            pItemTable->items[inspect_item->itemId].unidentifiedName, 3, iteminfo_window);
-        GUIWindow::DrawTitleText(
-            assets->pFontArrus.get(), 0x64u,
-            ((int)iteminfo_window.h >> 1) -
-                assets->pFontArrus->CalcTextHeight(localization->str(LSTR_NOT_IDENTIFIED),
-                                           iteminfo_window.w, 0) / 2, colorTable.TorchRed, localization->str(LSTR_NOT_IDENTIFIED), 3, iteminfo_window);
-        render->ResetUIClipRect();
+    if (inspect_item->IsBroken() || !inspect_item->IsIdentified()) {
+        Picture &picture = box.addPicture(inspect_item_image, {itemXspacing, itemYspacing + 30});
+        if (inspect_item->IsBroken())
+            picture.setTint(colorTable.Red);
+        std::string status = localization->str(inspect_item->IsBroken() ? LSTR_BROKEN_ITEM : LSTR_NOT_IDENTIFIED);
+        int width = iteminfo_window.w - 24;
+        int height = iteminfo_window.h - 12;
+        box.addTitle(arrus, {0, 12}, width, colorTable.PaleCanary, inspect_item->GetDisplayName());
+        box.addTitle(arrus, {100, height / 2 - arrus->CalcTextHeight(status, width, 0) / 2}, width - 100, colorTable.TorchRed, status);
+        box.show(Recti(iteminfo_window.topLeft(), Sizei(iteminfo_window.w, std::max(iteminfo_window.h, 64))));
         return;
     }
 
@@ -518,69 +490,42 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
                                    inspect_item->maxCharges);
         }
     }
-    iteminfo_window.w -= 12;
-    int Str_int = (3 * (assets->pFontArrus->GetHeight() + 8));
+
+    const std::string &description = pItemTable->items[inspect_item->itemId].description;
+    std::string name = inspect_item->GetIdentifiedName();
+    bool hasTempBonus = (inspect_item->flags & ITEM_TEMP_BONUS) &&
+                        (inspect_item->specialEnchantment != ITEM_ENCHANTMENT_NULL || inspect_item->standardEnchantment);
+    int width = iteminfo_window.w - 12;
+    int textHeight = 3 * (arrus->GetHeight() + 8);
     for (const std::string &s : text)
         if (!s.empty())
-            Str_int += assets->pFontComic->CalcTextHeight(s, iteminfo_window.w, 100) + 3;
-    if (!pItemTable->items[inspect_item->itemId].description.empty())
-        Str_int += assets->pFontSmallnum->CalcTextHeight(
-            pItemTable->items[inspect_item->itemId].description,
-            iteminfo_window.w, 100);
-    iteminfo_window.h = inspect_item_image->height() + itemYspacing + 54;
-    if ((signed int)Str_int > (signed int)iteminfo_window.h)
-        iteminfo_window.h = (unsigned int)Str_int;
-    if (inspect_item->flags & ITEM_TEMP_BONUS &&
-        (inspect_item->specialEnchantment != ITEM_ENCHANTMENT_NULL || inspect_item->standardEnchantment))
-        iteminfo_window.h += assets->pFontComic->GetHeight();
-    v85 = 0;
-    if (assets->pFontArrus->GetHeight()) {
-        iteminfo_window.w -= 24;
-        if (assets->pFontArrus->CalcTextHeight(inspect_item->GetIdentifiedName(),
-                                       iteminfo_window.w, 0) /
-            (signed int)assets->pFontArrus->GetHeight())
-            v85 = assets->pFontArrus->GetHeight();
-        iteminfo_window.w += 24;
-    }
-    iteminfo_window.w += 12;
-    iteminfo_window.h += (unsigned int)v85;
+            textHeight += comic->CalcTextHeight(s, width, 100) + 3;
+    if (!description.empty())
+        textHeight += assets->pFontSmallnum->CalcTextHeight(description, width, 100);
+    iteminfo_window.h = std::max(inspect_item_image->height() + itemYspacing + 54, textHeight);
+    if (hasTempBonus)
+        iteminfo_window.h += comic->GetHeight();
+    int nameShift = arrus->CalcTextHeight(name, width - 24, 0) >= arrus->GetHeight() ? arrus->GetHeight() : 0; // A name that wraps pushes the texts down a line.
+    iteminfo_window.h += nameShift;
+    int height = iteminfo_window.h - 12;
 
-    // flush draw before starting popup window
-    render->DrawTwodVerts();
-
-    GUIWindow::DrawMessageBox(iteminfo_window, "");
-    render->SetUIClipRect(Recti(
-        iteminfo_window.x + 12, iteminfo_window.y + 12,
-        iteminfo_window.w - 24, iteminfo_window.h - 24));
-    iteminfo_window.w -= 12;
-    iteminfo_window.h -= 12;
-    render->DrawQuad2D(inspect_item_image, {iteminfo_window.x + itemXspacing,
-                                           iteminfo_window.y + (iteminfo_window.h - inspect_item_image->height()) / 2});
-
-    v34 = (int)(v85 + 35);
-
+    box.addPicture(inspect_item_image, {itemXspacing, (height - inspect_item_image->height()) / 2});
+    int y = nameShift + 35;
     for (const std::string &s : text) {
         if (!s.empty()) {
-            GUIWindow::DrawText(assets->pFontComic.get(), {100, v34}, colorTable.White, s, iteminfo_window);
-            v34 += assets->pFontComic->CalcTextHeight(s, iteminfo_window.w, 100) + 3;
+            box.addText(comic, {100, y}, width - 100, colorTable.White, s);
+            y += comic->CalcTextHeight(s, width, 100) + 3;
         }
     }
-    if (!pItemTable->items[inspect_item->itemId].description.empty())
-        GUIWindow::DrawText(assets->pFontSmallnum.get(), {100, v34}, colorTable.White, pItemTable->items[inspect_item->itemId].description, iteminfo_window);
-    iteminfo_window.x += 12;
-    iteminfo_window.w -= 24;
-    GUIWindow::DrawTitleText(assets->pFontArrus.get(), 0, 0xCu, colorTable.PaleCanary,
-                                  inspect_item->GetIdentifiedName(), 3, iteminfo_window);
-    iteminfo_window.w += 24;
-    iteminfo_window.x -= 12;
+    if (!description.empty())
+        box.addText(assets->pFontSmallnum.get(), {100, y}, width - 100, colorTable.White, description);
+    box.addTitle(arrus, {12, 12}, width - 24, colorTable.PaleCanary, name);
 
     if (GoldAmount) {
-        auto txt = fmt::format("{}: {}", localization->str(LSTR_VALUE), GoldAmount);
-        GUIWindow::DrawText(assets->pFontComic.get(), {100, iteminfo_window.h - assets->pFontComic->GetHeight()}, colorTable.White, txt, iteminfo_window);
-        render->ResetUIClipRect();
+        box.addText(comic, {100, height - comic->GetHeight()}, width - 100, colorTable.White,
+                    fmt::format("{}: {}", localization->str(LSTR_VALUE), GoldAmount));
     } else {
-        if ((inspect_item->flags & ITEM_TEMP_BONUS) &&
-            (inspect_item->specialEnchantment != ITEM_ENCHANTMENT_NULL || inspect_item->standardEnchantment)) {
+        if (hasTempBonus) {
             LongCivilDuration d = (inspect_item->enchantmentExpirationTime - pParty->GetPlayingTime()).toLongCivilDuration();
 
             std::string txt4 = "Duration:";
@@ -609,39 +554,122 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
             if (formatting)
                 txt4 += fmt::format(" {}:mn", d.minutes);
 
-            GUIWindow::DrawText(assets->pFontComic.get(), {100, iteminfo_window.h - 2 * assets->pFontComic->GetHeight()}, colorTable.White, txt4, iteminfo_window);
+            box.addText(comic, {100, height - 2 * comic->GetHeight()}, width - 100, colorTable.White, txt4);
         }
 
-        auto txt2 = fmt::format(
-            "{}: {}", localization->str(LSTR_VALUE),
-            inspect_item->GetValue()
-        );
-        GUIWindow::DrawText(assets->pFontComic.get(), {100, iteminfo_window.h - assets->pFontComic->GetHeight()}, colorTable.White, txt2, iteminfo_window);
+        std::string txt2 = fmt::format("{}: {}", localization->str(LSTR_VALUE), inspect_item->GetValue());
+        box.addText(comic, {100, height - comic->GetHeight()}, width - 100, colorTable.White, txt2);
 
         std::string txt3;
         if (inspect_item->flags & ITEM_STOLEN) {
             txt3 = localization->str(LSTR_STOLEN);
-        } else {
-            if (!(inspect_item->flags & ITEM_HARDENED)) {
-                render->ResetUIClipRect();
-                return;
-            }
+        } else if (inspect_item->flags & ITEM_HARDENED) {
             txt3 = localization->str(LSTR_HARDENED);
         }
-
-        GUIWindow::DrawText(assets->pFontComic.get(),
-            {assets->pFontComic->GetLineWidth(txt2) + 132, iteminfo_window.h - assets->pFontComic->GetHeight()}, colorTable.Red, txt3, iteminfo_window);
-        render->ResetUIClipRect();
+        if (!txt3.empty()) {
+            int x = comic->GetLineWidth(txt2) + 132;
+            box.addText(comic, {x, height - comic->GetHeight()}, width - x, colorTable.Red, txt3);
+        }
     }
+
+    box.show(Recti(iteminfo_window.topLeft(), Sizei(iteminfo_window.w, std::max(iteminfo_window.h, 64))));
 }
 
+namespace {
+
 /**
- * Render the monster info popup
- * @param uActorID ID of the actor to show info for
- * @param pWindow The window to render into, or `null` to measure content only
- * @return Actual width/height needed to render
+ * Portrait of a monster, 128 units square, on black and in a frame one unit outside it.
  */
-std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
+class MonsterDoll : public Widget {
+ public:
+    /**
+     * @param frame                     Frame of the monster's sprite.
+     * @param yOffset                   Where the sprite's top is in the portrait.
+     */
+    MonsterDoll(SpriteFrame *frame, int yOffset) : _frame(frame), _yOffset(yOffset) {
+        setMouseTransparent(true);
+        box().setMinSize({128, 128});
+        box().setMaxSize({128, 128});
+    }
+
+    virtual void paint() override {
+        Recti area = rect();
+        render->FillRect(area, colorTable.Black);
+        Recti frameRect(area.topLeft() - Pointi(1, 1), area.bottomRight() + Pointi(1, 1));
+        render->BeginLines2D();
+        render->RasterLine2D(frameRect.topLeft(), frameRect.topRight(), colorTable.Jonquil);
+        render->RasterLine2D(frameRect.topRight(), frameRect.bottomRight(), colorTable.Jonquil);
+        render->RasterLine2D(frameRect.bottomRight(), frameRect.bottomLeft(), colorTable.Jonquil);
+        render->RasterLine2D(frameRect.bottomLeft(), frameRect.topLeft(), colorTable.Jonquil);
+        render->EndLines2D();
+        render->DrawMonsterPortrait(area, _frame, _yOffset);
+    }
+
+ private:
+    SpriteFrame *_frame = nullptr;
+    int _yOffset = 0;
+};
+
+/**
+ * Bar of a monster's hit points, with its end caps outside the widget. The bar is as long as the monster's full hit
+ * points, from 25 to 200 units, and it's green, yellow or red by the share of them that the monster has left.
+ *
+ * @offset 0x41AF52
+ */
+class MonsterHealthBar : public Widget {
+ public:
+    explicit MonsterHealthBar(const Actor &actor) {
+        setMouseTransparent(true);
+
+        unsigned int length = std::clamp(actor.monsterInfo.hp, 25u, 200u);
+
+        _bar = game_ui_monster_hp_green;
+        if (actor.hp <= (0.34 * actor.monsterInfo.hp)) {
+            _bar = game_ui_monster_hp_red;
+        } else if (actor.hp <= (0.67 * actor.monsterInfo.hp)) {
+            _bar = game_ui_monster_hp_yellow;
+        }
+
+        unsigned int filled = length;
+        if (actor.hp < static_cast<int>(actor.monsterInfo.hp))
+            filled = (length * actor.hp) / actor.monsterInfo.hp;
+        _length = length;
+        _filled = filled;
+
+        box().setMinSize({_length, 20});
+        box().setMaxSize({_length, 20});
+    }
+
+    [[nodiscard]] int length() const {
+        return _length;
+    }
+
+    virtual void paint() override {
+        Recti area = rect();
+        render->SetUIClipRect(area);
+        render->DrawQuad2D(game_ui_monster_hp_background, area.topLeft());
+        render->SetUIClipRect(Recti(area.topLeft(), Sizei(_filled, area.h)));
+        render->DrawQuad2D(_bar, area.topLeft() + Pointi(0, 2));
+        render->ResetUIClipRect();
+        render->DrawQuad2D(game_ui_monster_hp_border_left, area.topLeft() - Pointi(5, 0));
+        render->DrawQuad2D(game_ui_monster_hp_border_right, area.topRight());
+    }
+
+ private:
+    std::shared_ptr<GraphicsImage> _bar;
+    int _length = 0;
+    int _filled = 0;
+};
+
+} // namespace
+
+/**
+ * Shows the popup of a monster beside the mouse, with as much about it as the active character's Monster ID skill
+ * tells. The character reacts to the monster once per right click.
+ *
+ * @param actorId                       Monster to show.
+ */
+static void showMonsterPopup(int actorId) {
     /// Geometry hardcoded constants
     const int X_LEFT_COLUMN = 12                            // "Effects" label
         , X_EFFECT_LIST = X_LEFT_COLUMN + 16                // Effects list
@@ -657,73 +685,7 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
 
     // TODO(captainurist): function-local static, the doll's animation state should live in the popup window.
     static Actor pMonsterInfoUI_Doll;
-    MonsterInfo &monsterInfo = pActors[uActorID].monsterInfo;
-
-    /*------------------------------- Top and Doll -------------------------------*/
-    if (pWindow) {
-        Duration actionLen;
-        if (monsterInfo.id == pMonsterInfoUI_Doll.monsterInfo.id) {
-            actionLen = pMonsterInfoUI_Doll.currentActionLength;
-        } else {
-            // copy actor info if different
-            pMonsterInfoUI_Doll = pActors[uActorID];
-            pMonsterInfoUI_Doll.currentActionAnimation = ANIM_Bored;
-            pMonsterInfoUI_Doll.currentActionTime = 0_ticks;
-            actionLen = Duration::randomRealtimeSeconds(vrng, 1, 3);
-            pMonsterInfoUI_Doll.currentActionLength = actionLen;
-        }
-
-        if (pMonsterInfoUI_Doll.currentActionTime > actionLen) {
-            pMonsterInfoUI_Doll.currentActionTime = 0_ticks;
-            if (pMonsterInfoUI_Doll.currentActionAnimation == ANIM_Bored ||
-                pMonsterInfoUI_Doll.currentActionAnimation == ANIM_AtkMelee) {
-                pMonsterInfoUI_Doll.currentActionAnimation = ANIM_Standing;
-                pMonsterInfoUI_Doll.currentActionLength = Duration::randomRealtimeSeconds(vrng, 1, 2);
-            } else {
-                // rand();
-                pMonsterInfoUI_Doll.currentActionAnimation = ANIM_Bored;
-                if (!isPeasant(pMonsterInfoUI_Doll.monsterInfo.id) && vrng->random(30) < 100)
-                    pMonsterInfoUI_Doll.currentActionAnimation = ANIM_AtkMelee;
-                pMonsterInfoUI_Doll.currentActionLength =
-                        pSpriteFrameTable
-                                ->pSpriteSFrames[pActors[uActorID].spriteIds[pMonsterInfoUI_Doll.currentActionAnimation]]
-                                .animationLength;
-            }
-        }
-
-            Recti doll_rect(pWindow->x + X_POS_DOLL, pWindow->y + Y_POS_DOLL, SIZE_DOLL, SIZE_DOLL);
-
-        {
-            SpriteFrame *Portrait_Sprite = pSpriteFrameTable->GetFrame(
-                    pActors[uActorID]
-                            .spriteIds[pMonsterInfoUI_Doll.currentActionAnimation],
-                    pMonsterInfoUI_Doll.currentActionTime);
-
-            // Draw portrait border
-            render->ResetUIClipRect();
-            render->FillRect(doll_rect, colorTable.Black);
-
-            Recti frameRect(doll_rect.topLeft() - Pointi(1, 1), doll_rect.bottomRight() + Pointi(1, 1));
-            render->BeginLines2D();
-            render->RasterLine2D(frameRect.topLeft(), frameRect.topRight(), colorTable.Jonquil);
-            render->RasterLine2D(frameRect.topRight(), frameRect.bottomRight(), colorTable.Jonquil);
-            render->RasterLine2D(frameRect.bottomRight(), frameRect.bottomLeft(), colorTable.Jonquil);
-            render->RasterLine2D(frameRect.bottomLeft(), frameRect.topLeft(), colorTable.Jonquil);
-            render->EndLines2D();
-
-            // Draw portrait
-            int Popup_Y_Offset = monster_popup_y_offsets[monsterTypeForMonsterId(monsterInfo.id)] - 40;
-            render->DrawMonsterPortrait(doll_rect, Portrait_Sprite, Popup_Y_Offset);
-        }
-        pMonsterInfoUI_Doll.currentActionTime += animTimer->dt();
-
-        // Draw name and profession
-        std::string str = pActors[uActorID].GetDisplayName();
-        GUIWindow::DrawTitleText(assets->pFontComic.get(), 0, 12, colorTable.PaleCanary, str, 3, *pWindow);
-
-        // health bar
-        Actor::DrawHealthBar(&pActors[uActorID], *pWindow);
-    }
+    MonsterInfo &monsterInfo = pActors[actorId].monsterInfo;
 
     /*------------------------------- Determine Detail Level -------------------------------*/
     // Debug option for full info
@@ -767,7 +729,7 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
         }
 
         // Only play reaction once per right click.
-        if (pActors[uActorID].aiState != Dead && pActors[uActorID].aiState != Dying &&
+        if (pActors[actorId].aiState != Dead && pActors[actorId].aiState != Dying &&
             !monsterIdReactionPlayed && skill_mastery != MASTERY_NONE) {
             SpeechId speech;
             if (normal_level || expert_level || master_level || grandmaster_level) {
@@ -784,34 +746,78 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
         }
     }
 
+    /*------------------------------- Doll -------------------------------*/
+    Duration actionLen;
+    if (monsterInfo.id == pMonsterInfoUI_Doll.monsterInfo.id) {
+        actionLen = pMonsterInfoUI_Doll.currentActionLength;
+    } else {
+        // copy actor info if different
+        pMonsterInfoUI_Doll = pActors[actorId];
+        pMonsterInfoUI_Doll.currentActionAnimation = ANIM_Bored;
+        pMonsterInfoUI_Doll.currentActionTime = 0_ticks;
+        actionLen = Duration::randomRealtimeSeconds(vrng, 1, 3);
+        pMonsterInfoUI_Doll.currentActionLength = actionLen;
+    }
+
+    if (pMonsterInfoUI_Doll.currentActionTime > actionLen) {
+        pMonsterInfoUI_Doll.currentActionTime = 0_ticks;
+        if (pMonsterInfoUI_Doll.currentActionAnimation == ANIM_Bored ||
+            pMonsterInfoUI_Doll.currentActionAnimation == ANIM_AtkMelee) {
+            pMonsterInfoUI_Doll.currentActionAnimation = ANIM_Standing;
+            pMonsterInfoUI_Doll.currentActionLength = Duration::randomRealtimeSeconds(vrng, 1, 2);
+        } else {
+            // rand();
+            pMonsterInfoUI_Doll.currentActionAnimation = ANIM_Bored;
+            if (!isPeasant(pMonsterInfoUI_Doll.monsterInfo.id) && vrng->random(30) < 100)
+                pMonsterInfoUI_Doll.currentActionAnimation = ANIM_AtkMelee;
+            pMonsterInfoUI_Doll.currentActionLength =
+                    pSpriteFrameTable
+                            ->pSpriteSFrames[pActors[actorId].spriteIds[pMonsterInfoUI_Doll.currentActionAnimation]]
+                            .animationLength;
+        }
+    }
+
+    SpriteFrame *dollFrame = pSpriteFrameTable->GetFrame(pActors[actorId].spriteIds[pMonsterInfoUI_Doll.currentActionAnimation],
+                                                         pMonsterInfoUI_Doll.currentActionTime);
+    int dollYOffset = monster_popup_y_offsets[monsterTypeForMonsterId(monsterInfo.id)] - 40;
+    pMonsterInfoUI_Doll.currentActionTime += animTimer->dt();
+
     // Additionally show Attack2 if Attack1 is visible, and Special Attack (Break, Insanity...) if Spells are visible:
     bool extended = engine->config->settings.ExtendedMonsterInfo.value();
+
+    struct PopupText {
+        Pointi position;
+        Color color;
+        std::string text;
+    };
+    std::vector<PopupText> texts;
+    auto addText = [&texts](int x, int y, Color color, std::string text) {
+        texts.push_back({{x, y}, color, std::move(text)});
+    };
 
     /*------------------------------- Left side -------------------------------*/
     GUIFont *font = assets->pFontSmallnum.get();
     int lineAdvance = assets->pFontSmallnum->GetHeight() - 3;
     int pTextHeight = Y_EFFECT_LIST + lineAdvance;  // Start effects below portrait
-    if (pWindow) GUIWindow::DrawText(font, {X_LEFT_COLUMN, pTextHeight}, colorTable.Jonquil, localization->str(LSTR_EFFECTS), *pWindow);
+    addText(X_LEFT_COLUMN, pTextHeight, colorTable.Jonquil, localization->str(LSTR_EFFECTS));
     pTextHeight += lineAdvance;
     if (!for_effects) {
-        if (pWindow) GUIWindow::DrawText(font, {X_EFFECT_LIST, pTextHeight}, colorTable.White, localization->str(LSTR_UNKNOWN_VALUE), *pWindow);
+        addText(X_EFFECT_LIST, pTextHeight, colorTable.White, localization->str(LSTR_UNKNOWN_VALUE));
         pTextHeight += lineAdvance;
     } else {
         bool hasBuffs = false;
-        for (ActorBuff buff : pActors[uActorID].buffs.indices()) {
-            if (pActors[uActorID].buffs[buff].Active()) {
+        for (ActorBuff buff : pActors[actorId].buffs.indices()) {
+            if (pActors[actorId].buffs[buff].Active()) {
                 hasBuffs = true;
                 std::string text = localization->actorBuffName(buff);
                 if (!text.empty()) {
-                    if (pWindow)
-                        GUIWindow::DrawText(font, {X_EFFECT_LIST, pTextHeight}, GetSpellColor(spellForActorBuff(buff)), text, *pWindow);
+                    addText(X_EFFECT_LIST, pTextHeight, GetSpellColor(spellForActorBuff(buff)), text);
                     pTextHeight += lineAdvance;
                 }
             }
         }
         if (!hasBuffs) {
-            if (pWindow)
-                GUIWindow::DrawText(font, {X_EFFECT_LIST, pTextHeight}, colorTable.White, localization->str(LSTR_NONE), *pWindow);
+            addText(X_EFFECT_LIST, pTextHeight, colorTable.White, localization->str(LSTR_NONE));
             pTextHeight += lineAdvance;
         }
     }
@@ -820,9 +826,9 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
     int leftTextHeight = pTextHeight;
     pTextHeight = Y_POS_DOLL;
     int maxWidth = 0; // The max width of the info at X_RIGHT_DATA
-    auto measureWidth = [font, &maxWidth](std::string_view s) {
-        int w = font->GetLineWidth(s);
-        if (w > maxWidth) maxWidth = w;
+    auto addData = [&](int y, std::string text) {
+        maxWidth = std::max(maxWidth, font->GetLineWidth(text));
+        addText(X_RIGHT_DATA, y, colorTable.White, std::move(text));
     };
 
     std::string hpStr, acStr;
@@ -833,20 +839,12 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
         hpStr = acStr = localization->str(LSTR_UNKNOWN_VALUE);
     }
     if (showCurrentHp && extended)
-        hpStr = fmt::format("{} / {}", pActors[uActorID].hp, hpStr);
-    if (pWindow) {
-        GUIWindow::DrawText(font, {X_RIGHT_COLUMN, pTextHeight}, colorTable.Jonquil, localization->str(LSTR_HIT_POINTS), *pWindow);
-        GUIWindow::DrawText(font, {X_RIGHT_DATA, pTextHeight}, colorTable.White, hpStr, *pWindow);
-    } else {
-        measureWidth(hpStr);
-    }
+        hpStr = fmt::format("{} / {}", pActors[actorId].hp, hpStr);
+    addText(X_RIGHT_COLUMN, pTextHeight, colorTable.Jonquil, localization->str(LSTR_HIT_POINTS));
+    addData(pTextHeight, hpStr);
     pTextHeight += lineAdvance;
-    if (pWindow) {
-        GUIWindow::DrawText(font, {X_RIGHT_COLUMN, pTextHeight}, colorTable.Jonquil, localization->str(LSTR_ARMOR_CLASS), *pWindow);
-        GUIWindow::DrawText(font, {X_RIGHT_DATA, pTextHeight}, colorTable.White, acStr, *pWindow);
-    } else {
-        measureWidth(acStr);
-    }
+    addText(X_RIGHT_COLUMN, pTextHeight, colorTable.Jonquil, localization->str(LSTR_ARMOR_CLASS));
+    addData(pTextHeight, acStr);
     pTextHeight += 2 * lineAdvance;
 
     // TODO(captainurist): Display ranged attack as "Ranged attack". This currently doesn't fit in the table, we used to
@@ -863,19 +861,11 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
     } else {
         attackStr = damageStr = localization->str(LSTR_UNKNOWN_VALUE);
     }
-    if (pWindow) {
-        GUIWindow::DrawText(font, {X_RIGHT_COLUMN, pTextHeight}, colorTable.Jonquil, localization->str(LSTR_ATTACK), *pWindow);
-        GUIWindow::DrawText(font, {X_RIGHT_DATA, pTextHeight}, colorTable.White, attackStr, *pWindow);
-    } else {
-        measureWidth(attackStr);
-    }
+    addText(X_RIGHT_COLUMN, pTextHeight, colorTable.Jonquil, localization->str(LSTR_ATTACK));
+    addData(pTextHeight, attackStr);
     pTextHeight += lineAdvance;
-    if (pWindow) {
-        GUIWindow::DrawText(font, {X_RIGHT_COLUMN, pTextHeight}, colorTable.Jonquil, localization->str(LSTR_DAMAGE), *pWindow);
-        GUIWindow::DrawText(font, {X_RIGHT_DATA, pTextHeight}, colorTable.White, damageStr, *pWindow);
-    } else {
-        measureWidth(damageStr);
-    }
+    addText(X_RIGHT_COLUMN, pTextHeight, colorTable.Jonquil, localization->str(LSTR_DAMAGE));
+    addData(pTextHeight, damageStr);
     if (expert_level && extended && monsterInfo.attack2Chance > 0 && (monsterInfo.attack2DamageDiceRolls > 0 || monsterInfo.attack2DamageBonus > 0)) {
         attackStr = displayNameForDamageType(monsterInfo.attack2Type, localization);
         if (monsterInfo.attack2DamageBonus) {
@@ -884,35 +874,21 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
             damageStr = fmt::format("{}d{}", monsterInfo.attack2DamageDiceRolls, monsterInfo.attack2DamageDiceSides);
         }
         pTextHeight += lineAdvance;
-        if (pWindow) {
-            GUIWindow::DrawText(font, {X_RIGHT_COLUMN, pTextHeight}, colorTable.Jonquil, localization->str(LSTR_ATTACK), *pWindow);
-            GUIWindow::DrawText(font, {X_RIGHT_DATA, pTextHeight}, colorTable.White, attackStr, *pWindow);
-        } else {
-            measureWidth(attackStr);
-        }
+        addText(X_RIGHT_COLUMN, pTextHeight, colorTable.Jonquil, localization->str(LSTR_ATTACK));
+        addData(pTextHeight, attackStr);
         pTextHeight += lineAdvance;
-        if (pWindow) {
-            GUIWindow::DrawText(font, {X_RIGHT_COLUMN, pTextHeight}, colorTable.Jonquil, localization->str(LSTR_DAMAGE), *pWindow);
-            GUIWindow::DrawText(font, {X_RIGHT_DATA, pTextHeight}, colorTable.White, damageStr, *pWindow);
-        } else {
-            measureWidth(damageStr);
-        }
+        addText(X_RIGHT_COLUMN, pTextHeight, colorTable.Jonquil, localization->str(LSTR_DAMAGE));
+        addData(pTextHeight, damageStr);
     }
     if (master_level && extended && monsterInfo.specialAttackType != SPECIAL_ATTACK_NONE) {
         pTextHeight += lineAdvance;
-        if (pWindow) {
-            GUIWindow::DrawText(font, {X_RIGHT_INDENTED, pTextHeight},
-                              monsterSpecialAttackColors[monsterInfo.specialAttackType],
-                              localization->specialAttackName(monsterInfo.specialAttackType), *pWindow);
-        }
+        addText(X_RIGHT_INDENTED, pTextHeight, monsterSpecialAttackColors[monsterInfo.specialAttackType],
+                localization->specialAttackName(monsterInfo.specialAttackType));
     }
     if (master_level && extended && monsterInfo.specialAbilityType != MONSTER_SPECIAL_ABILITY_NONE) {
         pTextHeight += lineAdvance;
-        if (pWindow) {
-            GUIWindow::DrawText(font, {X_RIGHT_INDENTED, pTextHeight},
-                              monsterSpecialAbilityColors[monsterInfo.specialAbilityType],
-                              localization->monsterSpecialAbilityName(monsterInfo.specialAbilityType), *pWindow);
-        }
+        addText(X_RIGHT_INDENTED, pTextHeight, monsterSpecialAbilityColors[monsterInfo.specialAbilityType],
+                localization->monsterSpecialAbilityName(monsterInfo.specialAbilityType));
     }
     pTextHeight += 2 * lineAdvance;
 
@@ -944,18 +920,16 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
         spell1Str = localization->str(LSTR_UNKNOWN_VALUE);
         spellX = X_RIGHT_DATA;
     }
-    if (pWindow) {
-        GUIWindow::DrawText(font, {X_RIGHT_COLUMN, pTextHeight}, colorTable.Jonquil, spellTitleStr, *pWindow);
-        if (!spell1Str.empty())
-            GUIWindow::DrawText(font, {spellX, pTextHeight}, colorTable.White, spell1Str, *pWindow);
-    }
+    addText(X_RIGHT_COLUMN, pTextHeight, colorTable.Jonquil, spellTitleStr);
+    if (!spell1Str.empty())
+        addText(spellX, pTextHeight, colorTable.White, spell1Str);
     if (!spell2Str.empty()) {
         pTextHeight += lineAdvance;
-        if (pWindow) GUIWindow::DrawText(font, {spellX, pTextHeight}, colorTable.White, spell2Str, *pWindow);
+        addText(spellX, pTextHeight, colorTable.White, spell2Str);
     }
     if (!spell3Str.empty()) {
         pTextHeight += lineAdvance;
-        if (pWindow) GUIWindow::DrawText(font, {spellX, pTextHeight}, colorTable.White, spell3Str, *pWindow);
+        addText(spellX, pTextHeight, colorTable.White, spell3Str);
     }
     pTextHeight += 2 * lineAdvance;
 
@@ -985,7 +959,7 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
         monsterInfo.resPhysical, // Physical & Dark were switched, was a bug?
     };
 
-    if (pWindow) GUIWindow::DrawText(font, {X_RIGHT_COLUMN, pTextHeight}, colorTable.Jonquil, localization->str(LSTR_RESISTANCES), *pWindow);
+    addText(X_RIGHT_COLUMN, pTextHeight, colorTable.Jonquil, localization->str(LSTR_RESISTANCES));
     pTextHeight += lineAdvance;
 
     std::string resStr;
@@ -1004,12 +978,8 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
             resStr = localization->str(LSTR_NONE);
         }
 
-        if (pWindow) {
-            GUIWindow::DrawText(font, {X_RIGHT_INDENTED, pTextHeight}, colorTable.Jonquil, resTypes[i], *pWindow);
-            GUIWindow::DrawText(font, {X_RIGHT_DATA, pTextHeight}, colorTable.White, resStr, *pWindow);
-        } else {
-            measureWidth(resStr);
-        }
+        addText(X_RIGHT_INDENTED, pTextHeight, colorTable.Jonquil, resTypes[i]);
+        addData(pTextHeight, resStr);
         pTextHeight += lineAdvance;
     }
 
@@ -1017,25 +987,34 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
     if (leftTextHeight > pTextHeight) pTextHeight = leftTextHeight;
     pTextHeight += lineAdvance;
 
+    std::vector<PopupText> titles;
+
     // cast spell: Detect life
     if (showCurrentHp && !extended) {
-        if (pWindow) {
-            std::string str = fmt::format("{}: {}", localization->str(LSTR_CURRENT_HIT_POINTS), pActors[uActorID].hp);
-            GUIWindow::DrawTitleText(font, 0, pTextHeight, colorTable.White, str, 3, *pWindow);
-        }
+        titles.push_back({{0, pTextHeight}, colorTable.White, fmt::format("{}: {}", localization->str(LSTR_CURRENT_HIT_POINTS), pActors[actorId].hp)});
         pTextHeight += lineAdvance;
     }
 
     // Debug - show actor AI state with full information
     if (monster_full_informations) {
-        if (pWindow) {
-            std::string str = fmt::format("ActorId: {}   AI State: {}", uActorID, std::to_underlying(pActors[uActorID].aiState));
-            GUIWindow::DrawTitleText(font, 0, pTextHeight, colorTable.White, str, 3, *pWindow);
-        }
+        titles.push_back({{0, pTextHeight}, colorTable.White, fmt::format("ActorId: {}   AI State: {}", actorId, std::to_underlying(pActors[actorId].aiState))});
         pTextHeight += lineAdvance;
     }
 
-    return std::make_pair(X_RIGHT_DATA + maxWidth + RIGHT_BOTTOM_MARGIN, pTextHeight + RIGHT_BOTTOM_MARGIN);
+    int width = X_RIGHT_DATA + maxWidth + RIGHT_BOTTOM_MARGIN;
+    int height = pTextHeight + RIGHT_BOTTOM_MARGIN;
+
+    PopupBox box;
+    box.addWidget(std::make_unique<MonsterDoll>(dollFrame, dollYOffset), {X_POS_DOLL, Y_POS_DOLL});
+    box.addTitle(assets->pFontComic.get(), {0, 12}, width, colorTable.PaleCanary, pActors[actorId].GetDisplayName());
+    auto healthBar = std::make_unique<MonsterHealthBar>(pActors[actorId]);
+    int healthBarX = (width - healthBar->length()) / 2;
+    box.addWidget(std::move(healthBar), {healthBarX, 32});
+    for (PopupText &text : texts)
+        box.addText(font, text.position, width - text.position.x, text.color, std::move(text.text));
+    for (PopupText &title : titles)
+        box.addTitle(font, title.position, width, title.color, std::move(title.text));
+    box.show(Recti(popupBesideMouse({320, 320}).topLeft(), Sizei(width, std::max(height, 64))));
 }
 
 /**
@@ -1267,24 +1246,18 @@ void CharacterUI_StatsTab_ShowHint() {
     }
 }
 
-//----- (00410B28) --------------------------------------------------------
-void DrawSpellDescriptionPopup(SpellId spell_id) {
-    SpellInfo *spell;             // esi@1
-    unsigned int v3;              // eax@2
+/**
+ * Shows the popup that describes a spell, with the skill of its school and its cost at a mastery.
+ *
+ * @param spell                         Spell to describe.
+ * @param y                             Top of the popup.
+ * @param skill                         Skill of the spell's school.
+ * @param mastery                       Mastery that the spell's cost is shown for.
+ */
+static void showSpellPopup(SpellId spell, int y, Skill skill, Mastery mastery) {
+    SpellInfo &info = pSpellStats->pInfos[spell];
 
-    Pointi pt = mouse->position();
-    Pointi offset = GameUI_PopupOffset();
-
-    spell = &pSpellStats->pInfos[spell_id];
-    if (pt.y <= 250 + offset.y) {
-        v3 = pt.y + 30;
-    } else {
-        v3 = 30 + offset.y;
-    }
-
-    Recti frameRect(90 + offset.x, v3, 328, 68);
-
-    int v5 = std::max({
+    int maxLineWidth = std::max({
         assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_NORMAL)),
         assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_EXPERT)),
         assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_MASTER)),
@@ -1293,27 +1266,34 @@ void DrawSpellDescriptionPopup(SpellId spell_id) {
 
     std::string str = fmt::format(
         "{}\n\n{}\t{:03}:\t{:03}{}\t000\n{}\t{:03}:\t{:03}{}\t000\n{}\t{:03}:\t{:03}{}\t000\n{}\t{:03}:\t{:03}{}",
-        spell->pDescription,
-        localization->str(LSTR_NORMAL), v5 + 3, v5 + 10, spell->pBasicSkillDesc,
-        localization->str(LSTR_EXPERT), v5 + 3, v5 + 10, spell->pExpertSkillDesc,
-        localization->str(LSTR_MASTER), v5 + 3, v5 + 10, spell->pMasterSkillDesc,
-        localization->str(LSTR_GRAND_1), v5 + 3, v5 + 10, spell->pGrandmasterSkillDesc
+        info.pDescription,
+        localization->str(LSTR_NORMAL), maxLineWidth + 3, maxLineWidth + 10, info.pBasicSkillDesc,
+        localization->str(LSTR_EXPERT), maxLineWidth + 3, maxLineWidth + 10, info.pExpertSkillDesc,
+        localization->str(LSTR_MASTER), maxLineWidth + 3, maxLineWidth + 10, info.pMasterSkillDesc,
+        localization->str(LSTR_GRAND_1), maxLineWidth + 3, maxLineWidth + 10, info.pGrandmasterSkillDesc
     );
-    frameRect.h += assets->pFontSmallnum->CalcTextHeight(str, frameRect.w, 0);
-    if (frameRect.h < 150)
-        frameRect.h = 150;
-    frameRect.w = LEGACY_VIEWPORT.w;
-    GUIWindow::DrawMessageBox(frameRect, "");
-    frameRect.w -= 12;
-    frameRect.h -= 12;
-    GUIWindow::DrawTitleText(
-        assets->pFontArrus.get(), 0x78u, 0xCu, colorTable.PaleCanary, spell->name, 3, frameRect);
-    GUIWindow::DrawText(assets->pFontSmallnum.get(), {120, 44}, colorTable.White, str, frameRect);
-    frameRect.w = 108;
+
+    Recti popup(90 + GameUI_PopupOffset().x, y, LEGACY_VIEWPORT.w, std::max(68 + assets->pFontSmallnum->CalcTextHeight(str, 328, 0), 150));
+    int width = popup.w - 12;
+    int height = popup.h - 12;
+    GUIFont *comic = assets->pFontComic.get();
+    PopupBox box;
+    box.addTitle(assets->pFontArrus.get(), {120, 12}, width - 120, colorTable.PaleCanary, info.name);
+    box.addText(assets->pFontSmallnum.get(), {120, 44}, width - 120, colorTable.White, std::move(str));
+    box.addTitle(comic, {12, 75}, 96, colorTable.White, localization->skillName(skill));
+    box.addTitle(comic, {12, height - comic->GetHeight() - 16}, 96, colorTable.White,
+                 fmt::format("{}\n{}", localization->str(LSTR_SP_COST), pSpellDatas[spell].mana_per_skill[mastery]));
+    box.show(popup);
+}
+
+//----- (00410B28) --------------------------------------------------------
+void DrawSpellDescriptionPopup(SpellId spell_id) {
+    Pointi pt = mouse->position();
+    Pointi offset = GameUI_PopupOffset();
+    int y = pt.y <= 250 + offset.y ? pt.y + 30 : 30 + offset.y;
+
     Skill skill = skillForMagicSchool(pParty->activeCharacter().lastOpenedSpellbookPage);
     Mastery skill_mastery = pParty->activeCharacter().getSkillValue(skill).mastery();
-    GUIWindow::DrawTitleText(assets->pFontComic.get(), 12, 75, colorTable.White, localization->skillName(skill), 3, frameRect);
-
     if (skill_mastery == Mastery::MASTERY_NONE) {
         if (engine->config->debug.AllMagic.value()) {
             skill_mastery = Mastery::MASTERY_GRANDMASTER;
@@ -1322,13 +1302,7 @@ void DrawSpellDescriptionPopup(SpellId spell_id) {
         }
     }
 
-    auto str2 = fmt::format(
-        "{}\n{}", localization->str(LSTR_SP_COST),
-        pSpellDatas[spell_id].mana_per_skill[skill_mastery]);
-    GUIWindow::DrawTitleText(
-        assets->pFontComic.get(), 12,
-        frameRect.h - assets->pFontComic->GetHeight() - 16, colorTable.White, str2,
-        3, frameRect);
+    showSpellPopup(spell_id, y, skill, skill_mastery);
 }
 
 /**
@@ -1368,26 +1342,28 @@ static void drawBuffPopupWindow() {
 
     frameRect.h = assets->pFontArrus->GetHeight() + 72;
     frameRect.h += (stringCount - 1) * assets->pFontArrus->GetHeight();
-    GUIWindow::DrawMessageBox(frameRect, "");
-    GUIWindow::DrawTitleText(assets->pFontArrus.get(), 0, 12, colorTable.White, localization->str(LSTR_ACTIVE_PARTY_SPELLS), 3, frameRect);
+    GUIFont *comic = assets->pFontComic.get();
+    PopupBox box;
+    box.addTitle(assets->pFontArrus.get(), {0, 12}, frameRect.w, colorTable.White, localization->str(LSTR_ACTIVE_PARTY_SPELLS));
     if (!stringCount)
-        GUIWindow::DrawTitleText(assets->pFontComic.get(), 0, 40, colorTable.White, localization->str(LSTR_NONE), 3, frameRect);
+        box.addTitle(comic, {0, 40}, frameRect.w, colorTable.White, localization->str(LSTR_NONE));
 
     stringCount = 0;
     for (PartyBuff i : pParty->pPartyBuffs.indices()) {
         if (pParty->pPartyBuffs[i].Active()) {
             Duration remaingTime = pParty->pPartyBuffs[i].GetExpireTime() - pParty->GetPlayingTime();
-            int yPos = stringCount * assets->pFontComic->GetHeight() + 40;
-            GUIWindow::DrawText(assets->pFontComic.get(), {52, yPos}, spellTooltipColors[i], localization->partyBuffName(i), frameRect);
-            DrawBuff_remaining_time_string(yPos, frameRect, remaingTime, assets->pFontComic.get());
+            int yPos = stringCount * comic->GetHeight() + 40;
+            box.addText(comic, {52, yPos}, frameRect.w - 52, spellTooltipColors[i], localization->partyBuffName(i));
+            box.addText(comic, {32, yPos}, frameRect.w - 32, colorTable.White, "\r020" + MakeDateTimeString(remaingTime));
             stringCount++;
             if (i == PARTY_BUFF_PROTECTION_FROM_MAGIC && engine->config->gameplay.ShowProtectionMagicPower.value()) {
-                yPos = stringCount * assets->pFontComic->GetHeight() + 40;
-                GUIWindow::DrawText(assets->pFontComic.get(), {32, yPos}, colorTable.White, "\r020" + localization->format(LSTR_REMAINING_POWER, pParty->pPartyBuffs[i].power), frameRect);
+                yPos = stringCount * comic->GetHeight() + 40;
+                box.addText(comic, {32, yPos}, frameRect.w - 32, colorTable.White, "\r020" + localization->format(LSTR_REMAINING_POWER, pParty->pPartyBuffs[i].power));
                 stringCount++;
             }
         }
     }
+    box.show(Recti(frameRect.topLeft(), Sizei(frameRect.w, std::max(frameRect.h, 64))));
 }
 
 /**
@@ -1403,35 +1379,7 @@ void showSpellbookInfo(ItemId spellbook) {
     if (cursorPos.y <= 320 + offset.y)
         popupVertPos = cursorPos.y + 30;
 
-    Recti popup(90 + offset.x, popupVertPos, 328, 68);
-
-    int maxLineWidth = std::max({
-        assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_NORMAL)),
-        assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_EXPERT)),
-        assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_MASTER)),
-        assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_GRAND_1))});
-
-    std::string str = fmt::format("{}\n\n{}\t{:03}:\t{:03}{}\t000\n{}\t{:03}:\t{:03}{}\t000\n{}\t{:03}:\t{:03}{}\t000\n{}\t{:03}:\t{:03}{}",
-                                  pSpellStats->pInfos[spell].pDescription,
-                                  localization->str(LSTR_NORMAL), maxLineWidth + 3, maxLineWidth + 10, pSpellStats->pInfos[spell].pBasicSkillDesc,
-                                  localization->str(LSTR_EXPERT), maxLineWidth + 3, maxLineWidth + 10, pSpellStats->pInfos[spell].pExpertSkillDesc,
-                                  localization->str(LSTR_MASTER), maxLineWidth + 3, maxLineWidth + 10, pSpellStats->pInfos[spell].pMasterSkillDesc,
-                                  localization->str(LSTR_GRAND_1), maxLineWidth + 3, maxLineWidth + 10, pSpellStats->pInfos[spell].pGrandmasterSkillDesc);
-
-    popup.h += assets->pFontSmallnum->CalcTextHeight(str, popup.w, 0);
-    if (popup.h < 150)
-        popup.h = 150;
-    popup.w = LEGACY_VIEWPORT.w;
-    GUIWindow::DrawMessageBox(popup, "");
-    popup.w -= 12;
-    popup.h -= 12;
-    GUIWindow::DrawTitleText(assets->pFontArrus.get(), 0x78u, 0xCu, colorTable.PaleCanary, pSpellStats->pInfos[spell].name, 3u, popup);
-    GUIWindow::DrawText(assets->pFontSmallnum.get(), {120, 44}, colorTable.White, str, popup);
-    popup.w = 108;
-    GUIWindow::DrawTitleText(assets->pFontComic.get(), 0xCu, 0x4Bu, colorTable.White, localization->skillName(skillForSpell(spell)), 3u, popup);
-
-    str = fmt::format("{}\n{}", localization->str(LSTR_SP_COST), pSpellDatas[spell].mana_per_skill[MASTERY_NOVICE]);
-    GUIWindow::DrawTitleText(assets->pFontComic.get(), 0xCu, popup.h - assets->pFontComic->GetHeight() - 16, colorTable.White, str, 3, popup);
+    showSpellPopup(spell, popupVertPos, skillForSpell(spell), MASTERY_NOVICE);
 }
 
 //----- new function
@@ -1459,24 +1407,20 @@ void ShowPopupShopSkills() {
 
 //----- (0041D3B7) --------------------------------------------------------
 void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
-    std::shared_ptr<GraphicsImage> v13;              // eax@6
-    std::string spellName;   // eax@16
-    int v36;                 // esi@22
-    int uFramesetIDa;        // [sp+20h] [bp-8h]@18
     Character *player = &pParty->pCharacters[characterIndex];
 
-    unsigned numActivePlayerBuffs = 0;
+    int numActivePlayerBuffs = 0;
     for (const SpellBuff &buff : player->pCharacterBuffs)
         if (buff.Active())
             ++numActivePlayerBuffs;
 
     window.h = ((assets->pFontArrus->GetHeight() + 162) + ((numActivePlayerBuffs - 1) * assets->pFontArrus->GetHeight()));
-    GUIWindow::DrawMessageBox(window, "");
 
+    std::shared_ptr<GraphicsImage> face;
     if (player->IsEradicated()) {
-        v13 = game_ui_player_face_eradicated;
+        face = game_ui_player_face_eradicated;
     } else if (player->IsDead()) {
-        v13 = game_ui_player_face_dead;
+        face = game_ui_player_face_dead;
     } else {
         int faceTextureIndex = 1;
         if (player->portrait == PORTRAIT_TALK) {
@@ -1486,10 +1430,13 @@ void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
                                                                         animTimer->time());
         }
         player->portraitImageIndex = faceTextureIndex - 1;
-        v13 = game_ui_player_faces[characterIndex][faceTextureIndex - 1];
+        face = game_ui_player_faces[characterIndex][faceTextureIndex - 1];
     }
 
-    render->DrawQuad2D(v13, {window.x + 24, window.y + 24});
+    GUIFont *arrus = assets->pFontArrus.get();
+    GUIFont *comic = assets->pFontComic.get();
+    PopupBox box;
+    box.addPicture(face, {24, 24});
 
     // TODO(captainurist): do a 2nd rewrite here
     auto str =
@@ -1507,6 +1454,7 @@ void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
                      GetConditionDrawColor(player->GetMajorConditionIdx()).tag(),
                      localization->characterConditionName(player->GetMajorConditionIdx()));
 
+    std::string spellName;
     if (player->uQuickSpell != SPELL_NONE) {
         spellName = pSpellStats->pInfos[player->uQuickSpell].pShortName;
     } else {
@@ -1515,26 +1463,23 @@ void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
 
     str += fmt::format("{}: {}", localization->str(LSTR_QUICK_SPELL), spellName);
 
-    GUIWindow::DrawText(assets->pFontArrus.get(), {120, 22}, colorTable.White, str, window);
+    box.addText(arrus, {120, 22}, window.w - 120, colorTable.White, str);
 
-    uFramesetIDa = 0;
+    int buffCount = 0;
     for (CharacterBuff i : player->pCharacterBuffs.indices()) {
         SpellBuff *buff = &player->pCharacterBuffs[i];
         if (buff->Active()) {
-            v36 = uFramesetIDa++ * assets->pFontComic->GetHeight() + 134;
-            GUIWindow::DrawText(assets->pFontComic.get(), {52, v36},
-                             ui_game_character_record_playerbuff_colors[i],
-                             localization->characterBuffName(i), window);
-            DrawBuff_remaining_time_string(
-                v36, window, buff->GetExpireTime() - pParty->GetPlayingTime(),
-                assets->pFontComic.get());
+            int y = buffCount++ * comic->GetHeight() + 134;
+            box.addText(comic, {52, y}, window.w - 52, ui_game_character_record_playerbuff_colors[i], localization->characterBuffName(i));
+            box.addText(comic, {32, y}, window.w - 32, colorTable.White, "\r020" + MakeDateTimeString(buff->GetExpireTime() - pParty->GetPlayingTime()));
         }
     }
 
     auto active_spells = localization->format(
         LSTR_ACTIVE_SPELLS_S,
-        uFramesetIDa == 0 ? localization->str(LSTR_NONE) : "");
-    GUIWindow::DrawText(assets->pFontArrus.get(), {14, 114}, colorTable.White, active_spells, window);
+        buffCount == 0 ? localization->str(LSTR_NONE) : "");
+    box.addText(arrus, {14, 114}, window.w - 14, colorTable.White, active_spells);
+    box.show(Recti(window.topLeft(), Sizei(window.w, std::max(window.h, 64))));
 }
 
 void GameUI_DrawNPCPopup(int _this) {  // PopupWindowForBenefitAndJoinText
@@ -1556,19 +1501,14 @@ void GameUI_DrawNPCPopup(int _this) {  // PopupWindowForBenefitAndJoinText
                         pText = pNPCStats->pProfessions[pNPC->profession].pJoinText;
                 }
 
-                Recti popup_window(Pointi(38, 60) + GameUI_PopupOffset(), Sizei(276, 0));
-                popup_window.h = assets->pFontArrus->CalcTextHeight(pText, popup_window.w, 0) + 2 * assets->pFontArrus->GetHeight() + 24;
-                if (popup_window.h < 130)
-                    popup_window.h = 130;
-                popup_window.w = 400;
-                GUIWindow::DrawMessageBox(popup_window, "");
-                auto tex_name = fmt::format("NPC{:03}", pNPC->portraitId);
-                render->DrawQuad2D(assets->getIcon(tex_name),
-                                   {popup_window.x + 22, popup_window.y + 36});
-
-                GUIWindow::DrawTitleText(assets->pFontArrus.get(), 0, 12, colorTable.PaleCanary, NameAndTitle(pNPC), 3, popup_window);
-                popup_window.w -= 24;
-                GUIWindow::DrawText(assets->pFontArrus.get(), {100, 36}, colorTable.White, BuildDialogueString(pText, 0, pNPC), popup_window);
+                GUIFont *arrus = assets->pFontArrus.get();
+                int textWidth = 276;
+                int height = std::max(arrus->CalcTextHeight(pText, textWidth, 0) + 2 * arrus->GetHeight() + 24, 130);
+                PopupBox box;
+                box.addPicture(assets->getIcon(fmt::format("NPC{:03}", pNPC->portraitId)), {22, 36});
+                box.addTitle(arrus, {0, 12}, 400, colorTable.PaleCanary, NameAndTitle(pNPC));
+                box.addText(arrus, {100, 36}, textWidth, colorTable.White, BuildDialogueString(pText, 0, pNPC));
+                box.show(Recti(Pointi(38, 60) + GameUI_PopupOffset(), Sizei(400, height)));
             }
         }
     }
@@ -1587,7 +1527,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         case SCREEN_CHEST: {
             if (!pParty->activeCharacter().CanAct()) {
                 Recti popup_window = popupBesideMouse({384, 180});
-                GUIWindow::DrawMessageBox(popup_window, localization->format(
+                showMessageBox(popup_window, localization->format(
                     LSTR_S_IS_IN_NO_CONDITION_TO_S,
                     pParty->activeCharacter().name,
                     localization->str(LSTR_IDENTIFY_ITEMS)));
@@ -1629,10 +1569,9 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                     }
                 } else {  // minimap zone
                     Recti popupRect(Pointi(130, 140) + GameUI_PopupOffset(), Sizei(256, 64));
-                    GUIWindow::DrawMessageBox(popupRect, GameUI_GetMinimapHintText());
+                    showMessageBox(popupRect, GameUI_GetMinimapHintText());
                 }
             } else {  // game zone
-                Recti popup_window = popupBesideMouse({320, 320});
                 // if ( render->pRenderD3D )
 
                 Pid pointedObject = engine->PickMouseForInfo().pid;
@@ -1640,11 +1579,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                 pointedObject = render->pActiveZBuffer[pX + pSRZBufferLineOffsets[pY]];*/
                 if (pointedObject.type() == OBJECT_Actor) {
                     render->BeginScene2D();
-                    auto [w, h] = MonsterPopup_Draw(pointedObject.id(), nullptr);
-                    popup_window.w = w;
-                    popup_window.h = h;
-                    GUIWindow::DrawMessageBox(popup_window, "");
-                    MonsterPopup_Draw(pointedObject.id(), &popup_window);
+                    showMonsterPopup(pointedObject.id());
                 }
                 if (pointedObject.type() == OBJECT_Sprite && !(pObjectTable->pObjects[pSpriteObjects[pointedObject.id()].uObjectDescID].uFlags & OBJECT_DESC_UNPICKABLE))
                     GameUI_DrawItemInfo(&pSpriteObjects[pointedObject.id()].containing_item);
@@ -1659,7 +1594,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             auto hint = GetMapBookHintText(legacy.x, legacy.y);
             if (!hint.empty()) {
                 Recti popupRect(pX + 5, pY + 5, assets->pFontArrus->GetLineWidth(hint) + 32, 64);
-                GUIWindow::DrawMessageBox(popupRect, hint);
+                showMessageBox(popupRect, hint);
             }
             break;
         }
@@ -1782,20 +1717,12 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                 }
             }
             if (!sHint.empty()) {
-                Recti popup_window(GameUI_PopupOffset() + Pointi(128, 40), Sizei(384, 256));
-                popup_window.h =
-                    assets->pFontSmallnum->CalcTextHeight(
-                        sHint, popup_window.w, 24) +
-                    2 * assets->pFontLucida->GetHeight() + 24;
-                GUIWindow::DrawMessageBox(popup_window, "");
-                popup_window.x += 12;
-                popup_window.w -= 24;
-                popup_window.y += 12;
-                popup_window.h -= 12;
-
-                std::string str = fmt::format("{::}{}\f00000\n", colorTable.PaleCanary.tag(), pStr);
-                GUIWindow::DrawTitleText(assets->pFontCreate.get(), 0, 0, colorTable.White, str, 3, popup_window);
-                GUIWindow::DrawText(assets->pFontSmallnum.get(), {1, assets->pFontLucida->GetHeight()}, colorTable.White, sHint, popup_window);
+                int lucidaHeight = assets->pFontLucida->GetHeight();
+                int height = assets->pFontSmallnum->CalcTextHeight(sHint, 384, 24) + 2 * lucidaHeight + 24;
+                PopupBox box;
+                box.addTitle(assets->pFontCreate.get(), {12, 12}, 360, colorTable.White, fmt::format("{::}{}\f00000", colorTable.PaleCanary.tag(), pStr));
+                box.addText(assets->pFontSmallnum.get(), {13, 12 + lucidaHeight}, 359, colorTable.White, sHint);
+                box.show(Recti(GameUI_PopupOffset() + Pointi(128, 40), Sizei(384, std::max(64, height))));
             }
             break;
         }
@@ -1874,7 +1801,7 @@ void Inventory_ItemPopupAndAlchemy() {
         std::string hint_reference = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_IDENTIFY_ITEMS));
 
         Recti frameRect = popupBesideMouse({384, 180});
-        GUIWindow::DrawMessageBox(frameRect, hint_reference);
+        showMessageBox(frameRect, hint_reference);
         return;
     }
 

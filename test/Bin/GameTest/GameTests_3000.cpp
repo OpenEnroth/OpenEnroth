@@ -1050,6 +1050,25 @@ GAME_TEST(Prs, Pr3087ac) {
     EXPECT_EQ(boxesTape.flatten(), tape(Recti(288, 70, 384, 77))); // Vanilla's (128, 40) on the screen at (160, 30).
 }
 
+GAME_TEST(Prs, Pr3087ad) {
+    // A spell aimed at a character takes a click on the character's portrait at 1920x1080.
+    bool newUi = engine->config->graphics.NewUi.value();
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto hpTape = charTapes.hp(0);
+    engine->config->graphics.NewUi.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    pParty->pCharacters[0].health = 10;
+    Recti portrait = game.guiButtonRect("Game_Character1");
+    test.startTaping();
+    game.castQuickSpell(2, SPELL_BODY_FIRST_AID);
+    game.pressAndReleaseButton(BUTTON_LEFT, portrait.center());
+    game.tick();
+    EXPECT_GT(hpTape.delta(), 0); // First Aid healed Zoltan.
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();

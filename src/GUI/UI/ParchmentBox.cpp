@@ -15,7 +15,6 @@
 static constexpr int TEXT_INSET = 14; // The text keeps this far from the border on either side.
 
 ParchmentBox::ParchmentBox() {
-    setMouseTransparent(true);
     _text.setColor(colorTable.White);
     _text.setWordWrap(true);
     _text.setAlignment(LABEL_ALIGN_CENTER);
@@ -39,11 +38,11 @@ void ParchmentBox::setText(std::string text, int width) {
 void ParchmentBox::paint() {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_MESSAGE_BOX, std::string(_text.text()));
-    render->flush2D(); // Text is drawn after the quads, so the text under the box goes out before it.
-    CanvasPanel::paint();
+    PopupBox::paint();
 }
 
-void ParchmentBox::paintBackground() {
-    Recti area = rect();
-    DrawPopupWindow(area.x, area.y, area.w, area.h);
+void showMessageBox(const Recti &area, std::string text) {
+    ParchmentBox box;
+    box.setText(std::move(text), area.w);
+    box.show(Recti(area.topLeft(), box.layoutBox().minSize()));
 }

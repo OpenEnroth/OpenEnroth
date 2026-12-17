@@ -106,8 +106,6 @@ class GUIWindow {
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
     static void DrawTitleText(GUIFont *font, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect);
     static void DrawFlashingInputCursor(int uX, int uY, GUIFont *a2, Recti frameRect);
-    // TODO(pskelton): string_view or ref?
-    static void DrawMessageBox(Recti& frameRect, std::string hint);
 
     GUIButton *GetControl(unsigned int uID);
 
@@ -288,8 +286,6 @@ int GetSizeInInventorySlots(int uNumPixels);
  */
 bool GUI_HandleHotkey(PlatformKey hotkey);
 void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
-void DrawBuff_remaining_time_string(int uY, Recti window,
-                                    Duration remaining_time, GUIFont *Font);
 void SetUserInterface(PartyAlignment alignment);
 void CreateMsgScrollWindow(ItemId mscroll_id);
 void CreateScrollWindow();

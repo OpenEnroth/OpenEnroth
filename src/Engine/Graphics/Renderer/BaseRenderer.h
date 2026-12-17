@@ -45,8 +45,6 @@ class BaseRenderer : public Renderer {
     virtual const UiTransform &uiTransform() const override;
     virtual const UiTransform &presentedUiTransform() const override;
     virtual void setUiTransform(const UiTransform &transform) override;
-    virtual void setUiOffset(Pointi offset) override;
-    [[nodiscard]] virtual Pointi uiOffset() const override;
 
  protected:
     /**
@@ -63,7 +61,6 @@ class BaseRenderer : public Renderer {
     Sizei outputPresent = {0, 0}; // Window size in pixels.
     UiTransform _uiTransform;
     UiTransform _presentedUiTransform; // Transform of the frame on screen.
-    Pointi _uiOffset;
 
  private:
     void updateRenderDimensions();
