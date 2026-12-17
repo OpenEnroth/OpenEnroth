@@ -22,7 +22,7 @@
 #include <tuple>
 #include <utility>
 
-static constexpr size_t MAX_CHUNK_SIZE = 0x7ffff000; // Linux moves at most this much in one read or write, macOS fails above INT_MAX, and Windows takes a DWORD.
+static constexpr size_t MAX_CHUNK_SIZE = std::numeric_limits<int>::max(); // macOS fails a read or a write over INT_MAX, and Windows takes a DWORD.
 
 static std::error_code lastError() {
 #ifdef _WINDOWS
