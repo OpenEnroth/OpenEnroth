@@ -23,7 +23,7 @@ static std::string errorMessage(std::error_code error) {
                                       static_cast<DWORD>(error.value()), 0, reinterpret_cast<wchar_t *>(&buffer), 0, nullptr);
         MM_AT_SCOPE_EXIT(LocalFree(buffer));
         std::wstring_view message(buffer, length);
-        message = message.substr(0, message.find_last_not_of(L"\r\n ") + 1); // The message ends with a line break.
+        message = message.substr(0, message.find_last_not_of(L" \t\r\n") + 1); // The message ends with a line break. MSVC's system_category trims trailing whitespace from it too.
         if (!message.empty())
             return txt::wideToUtf8(message);
     }
