@@ -49,21 +49,22 @@ void writeFont(PathView path, const Font &font) {
     if (extension != ".png" && extension != ".bdf")
         throw Exception("Can't write a font to '{}', only .bdf and .png are supported", path.displayString());
 
+    if (font.size() == 0)
+        throw Exception("Can't write a font without glyphs into '{}'", path.displayString());
+
     if (extension == ".png") {
-        if (font.size() == 0)
-            throw Exception("Can't draw a font without glyphs into '{}'", path.displayString());
         fs::write(path, png::encode(renderFontSheet(font)));
         return;
     }
 
+    std::string negative;
     for (int i = 0; i < font.size(); i++) {
         const GlyphMetrics &metrics = font.metrics(i);
-        int advance = metrics.leftSpacing + metrics.width + metrics.rightSpacing;
-        if (advance < 0) {
-            fmt::println(stderr, "U+{:04X} has an advance of {}, it's written as 0 since FreeType can't read a negative one.",
-                         static_cast<uint32_t>(font.character(i)), advance);
-        }
+        if (metrics.leftSpacing + metrics.width + metrics.rightSpacing < 0)
+            negative += fmt::format("{}U+{:04X}", negative.empty() ? "" : " ", static_cast<uint32_t>(font.character(i)));
     }
+    if (!negative.empty())
+        fmt::println(stderr, "Glyphs for {} have a negative advance, written as 0 since FreeType reads it as 0 anyway.", negative);
     fs::write(path, bdf::encode(font, path.stem()));
 }
 

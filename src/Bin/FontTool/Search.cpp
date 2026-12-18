@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "Utility/Exception.h"
+#include "Utility/System/Fs.h"
 #include "Utility/ScopeGuard.h"
 #include "Utility/String/Format.h"
 
@@ -230,7 +231,7 @@ static RenderScore scoreRender(const Reference &reference, const std::vector<con
             return {};
     }
 
-    std::vector<int> partial(baselines.size(), 0);
+    std::vector<int> distances(baselines.size(), 0);
     for (size_t i = 0; i < candidates.size(); i++) {
         const Ink &referenceInk = reference.glyphs[i].ink;
         const CandidateGlyph &candidate = *candidates[i];
@@ -252,17 +253,17 @@ static RenderScore scoreRender(const Reference &reference, const std::vector<con
                                              distance(referenceInk, candidate.ink, baselines[k] - candidate.top, dx));
                 }
             }
-            partial[k] += glyphDistance;
-            best = std::min(best, partial[k]);
+            distances[k] += glyphDistance;
+            best = std::min(best, distances[k]);
         }
 
         if (best >= bound)
             return {};
     }
 
-    size_t k = std::ranges::min_element(partial) - partial.begin();
+    size_t k = std::ranges::min_element(distances) - distances.begin();
     RenderScore result;
-    result.distance = partial[k];
+    result.distance = distances[k];
     result.baseline = baselines[k];
     std::map<std::pair<int, int>, int> spacings; // (ink offset, extra advance) -> number of glyphs.
     for (size_t i = 0; i < candidates.size(); i++) {
@@ -345,8 +346,8 @@ class Searcher {
         }
     }
 
-    void searchFile(const FreeTypeLibrary &library, const std::string &path) {
-        Blob data = Blob::fromFile(path);
+    void searchFile(const FreeTypeLibrary &library, PathView path) {
+        Blob data = fs::read(path);
         int faceCount = FreeTypeFace::faceCount(library, data);
         std::exception_ptr firstError;
         bool searched = false;
@@ -370,33 +371,33 @@ class Searcher {
 
  private:
     struct FaceState {
-        std::vector<bool> active; // Reference index -> whether the face has all its characters.
+        std::vector<bool> hasCharacters; // Reference index -> whether the face has all its characters.
         std::vector<std::optional<SearchMatch>> best; // Reference index -> best match in this face.
     };
 
-    void searchFace(FreeTypeFace &face, const std::string &path, int faceIndex) {
+    void searchFace(FreeTypeFace &face, PathView path, int faceIndex) {
         FaceState state;
-        state.active.assign(_references.size(), false);
+        state.hasCharacters.assign(_references.size(), false);
         state.best.resize(_references.size());
-        bool anyActive = false;
+        bool anyHasCharacters = false;
         for (size_t r = 0; r < _references.size(); r++) {
-            state.active[r] = std::ranges::all_of(_references[r].glyphs, [&](const ReferenceGlyph &glyph) {
+            state.hasCharacters[r] = std::ranges::all_of(_references[r].glyphs, [&](const ReferenceGlyph &glyph) {
                 return face.hasGlyph(glyph.character);
             });
-            anyActive |= state.active[r];
+            anyHasCharacters |= state.hasCharacters[r];
         }
-        if (!anyActive)
+        if (!anyHasCharacters)
             return;
 
         if (face.isScalable()) {
             searchScalable(face, path, &state);
         } else {
             int height = selectBitmapSize(face, path, faceIndex);
-            std::vector<size_t> activeReferences;
+            std::vector<size_t> referencesAtSize;
             for (size_t r = 0; r < _references.size(); r++)
-                if (state.active[r])
-                    activeReferences.push_back(r);
-            searchSize(face, height, activeReferences, &state, {
+                if (state.hasCharacters[r])
+                    referencesAtSize.push_back(r);
+            searchSize(face, height, referencesAtSize, &state, {
                 {.mode = RASTER_MONO, .threshold = 1},
                 {.mode = RASTER_MONO, .threshold = 1, .bold = true},
             });
@@ -405,7 +406,7 @@ class Searcher {
         for (size_t r = 0; r < _references.size(); r++) {
             if (!state.best[r])
                 continue;
-            state.best[r]->path = path;
+            state.best[r]->path = Path(path);
             state.best[r]->faceIndex = faceIndex;
             state.best[r]->family = face.family();
             state.best[r]->style = face.style();
@@ -413,10 +414,10 @@ class Searcher {
         }
     }
 
-    void searchScalable(FreeTypeFace &face, std::string_view path, FaceState *state) {
+    void searchScalable(FreeTypeFace &face, PathView path, FaceState *state) {
         std::vector<std::vector<int>> sizes(_references.size()); // Reference index -> sizes to try.
         for (size_t r = 0; r < _references.size(); r++) {
-            if (!state->active[r])
+            if (!state->hasCharacters[r])
                 continue;
 
             const Reference &reference = _references[r];
@@ -465,22 +466,22 @@ class Searcher {
         std::string lastError;
         bool anySize = false;
         for (int ppem : allSizes) {
-            std::vector<size_t> activeReferences;
+            std::vector<size_t> referencesAtSize;
             for (size_t r = 0; r < _references.size(); r++)
                 if (std::ranges::contains(sizes[r], ppem))
-                    activeReferences.push_back(r);
+                    referencesAtSize.push_back(r);
             if (std::expected<void, std::string> result = face.setPixelSize(ppem); !result) {
                 lastError = result.error();
                 continue;
             }
             anySize = true;
-            searchSize(face, ppem, activeReferences, state, variants);
+            searchSize(face, ppem, referencesAtSize, state, variants);
         }
         if (!allSizes.empty() && !anySize)
             throw Exception("Can't set any size of font '{}': {}", path, lastError);
     }
 
-    void searchSize(FreeTypeFace &face, int ppem, const std::vector<size_t> &activeReferences, FaceState *state,
+    void searchSize(FreeTypeFace &face, int ppem, const std::vector<size_t> &referencesAtSize, FaceState *state,
                     const std::vector<RenderVariant> &variants) {
         std::vector<std::optional<RenderedGlyph>> rendered[2][2]; // Indexed by `RasterMode` and obliqueness.
         std::vector<CandidateGlyph> candidates(_characters.size());
@@ -500,7 +501,7 @@ class Searcher {
                 }
             }
 
-            for (size_t r : activeReferences) {
+            for (size_t r : referencesAtSize) {
                 const Reference &reference = _references[r];
                 std::vector<const CandidateGlyph *> referenceCandidates;
                 for (size_t index : _characterIndices[r])
@@ -540,7 +541,7 @@ class Searcher {
 };
 
 std::vector<SearchResult> searchFonts(const std::vector<SearchReference> &references,
-                                      const std::vector<std::string> &paths, const SearchOptions &options,
+                                      const std::vector<Path> &paths, const SearchOptions &options,
                                       std::vector<std::string> *failures) {
     std::vector<Reference> prepared;
     for (const SearchReference &reference : references) {

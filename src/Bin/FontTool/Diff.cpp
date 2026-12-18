@@ -104,27 +104,27 @@ static void drawText(RgbaImage &image, int x0, int y0, int scale, const Font &fo
 RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &text, int scale) {
     int height = std::max(a.height(), b.height());
 
-    std::u32string glyphs;
+    std::u32string characters;
     std::vector<CellLayout> cells;
     int cellsWidth = 0;
     for (char32_t c : text) {
         if (!a.supports(c) && !b.supports(c))
             continue;
-        glyphs += c;
+        characters += c;
         cells.push_back(layoutCell(a, b, c));
         cellsWidth += cells.back().width + GAP;
     }
 
-    int width = GAP + std::max({cellsWidth, textExtent(a, glyphs) + GAP, textExtent(b, glyphs) + GAP});
+    int width = GAP + std::max({cellsWidth, textExtent(a, characters) + GAP, textExtent(b, characters) + GAP});
     int rows = GAP + 5 * (height + GAP);
     if (static_cast<uint64_t>(width) * scale * rows * scale > INT_MAX / sizeof(Color))
-        throw Exception("A diff of {} characters at scale {} is too big for an image", glyphs.size(), scale);
+        throw Exception("A diff of {} characters at scale {} is too big for an image", characters.size(), scale);
     RgbaImage image = RgbaImage::solid(BACKGROUND, width * scale, rows * scale);
 
     int x = GAP;
-    for (size_t i = 0; i < glyphs.size(); i++) {
-        int indexA = a.index(glyphs[i]);
-        int indexB = b.index(glyphs[i]);
+    for (size_t i = 0; i < characters.size(); i++) {
+        int indexA = a.index(characters[i]);
+        int indexB = b.index(characters[i]);
         const CellLayout &cell = cells[i];
 
         for (int row = 0; row < 3; row++)
@@ -151,7 +151,7 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
         x += cell.width + GAP;
     }
 
-    drawText(image, GAP, GAP + 3 * (height + GAP), scale, a, glyphs);
-    drawText(image, GAP, GAP + 4 * (height + GAP), scale, b, glyphs);
+    drawText(image, GAP, GAP + 3 * (height + GAP), scale, a, characters);
+    drawText(image, GAP, GAP + 4 * (height + GAP), scale, b, characters);
     return image;
 }

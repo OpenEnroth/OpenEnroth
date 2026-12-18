@@ -3,11 +3,13 @@
 #include <string>
 #include <vector>
 
-#include "Utility/String/Encoding.h"
-
 #include "Library/Font/Shadow.h"
 
+#include "Utility/String/Encoding.h"
+#include "Utility/System/Path.h"
+
 #include "Render.h"
+#include "Search.h"
 
 struct FontToolOptions {
     enum class Subcommand {
@@ -23,26 +25,22 @@ struct FontToolOptions {
     bool helpPrinted = false; // True means that help message was already printed.
 
     TextEncoding encoding = ENCODING_WINDOWS_1252; // Encoding of LOD font inputs.
-    std::string input;
-    std::string secondInput; // Second font for diff.
-    std::vector<std::string> inputs; // Fonts to merge, or candidate fonts and directories for search.
-    std::string output;
+    Path input;
+    Path secondInput; // Second font for diff.
+    std::vector<Path> inputs; // Fonts to merge, or candidate fonts and directories for search.
+    Path output;
     std::string text; // UTF-8, empty means the default for the subcommand.
+    ShadowMode shadow = SHADOW_NONE;
 
     int faceIndex = 0;
     RenderSettings render;
     bool gray = false;
-    ShadowMode shadow = SHADOW_NONE;
 
     int scale = 4;
 
-    std::vector<std::string> references;
-    std::string listPath; // File listing candidate fonts, one per line.
-    int top = 20;
-    int ppemWindow = 2;
-    bool exhaustive = false;
-    bool oblique = false;
-    int threads = 0;
+    std::vector<Path> references;
+    Path listPath; // File listing candidate fonts, one per line.
+    SearchOptions search;
 
     static FontToolOptions parse(int argc, char **argv);
 };

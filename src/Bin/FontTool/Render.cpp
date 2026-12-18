@@ -65,10 +65,12 @@ Font renderFont(FreeTypeFace &face, const std::u32string &characters, const Rend
         InkMask mask = makeInkMask(*glyph, settings.mode == RASTER_MONO ? 1 : settings.threshold, settings.bold);
 
         if (mask.width == 0) {
-            if (mask.advance + settings.extraAdvance <= 0)
-                continue;
             int advance = mask.advance + settings.extraAdvance;
-            builder.add(c, GlyphMetrics(0, advance, 0), blankCell(advance, settings.height));
+            if (advance > 0) {
+                builder.add(c, GlyphMetrics(0, advance, 0), blankCell(advance, settings.height));
+            } else {
+                builder.add(c, GlyphMetrics(0, 0, advance), GrayscaleImage());
+            }
             continue;
         }
 
@@ -94,8 +96,8 @@ Font renderFont(FreeTypeFace &face, const std::u32string &characters, const Rend
     return std::move(builder).build();
 }
 
-int selectBitmapSize(FreeTypeFace &face, std::string_view path, int faceIndex) {
-    std::string name = faceIndex > 0 ? fmt::format("'{}' face {}", path, faceIndex) : fmt::format("'{}'", path);
+int selectBitmapSize(FreeTypeFace &face, PathView path, int faceIndex) {
+    std::string name = faceIndex > 0 ? fmt::format("'{}' face {}", path.displayString(), faceIndex) : fmt::format("'{}'", path.displayString());
     std::expected<int, std::string> height = face.selectFirstStrike();
     if (!height)
         throw Exception("Can't select the size of bitmap font {}: {}", name, height.error());
