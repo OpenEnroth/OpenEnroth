@@ -389,14 +389,17 @@ class Searcher {
 
         if (face.isScalable()) {
             searchScalable(face, &state);
-        } else if (face.strikeCount() > 0 && face.selectFirstStrike()) {
+        } else {
+            std::optional<int> height = face.selectFirstStrike();
+            if (!height)
+                throw Exception("Can't select the first strike of bitmap font '{}'", path);
             if (face.strikeCount() > 1)
-                fmt::println(stderr, "Bitmap font '{}' has {} strikes, only the first one is searched.", path, face.strikeCount());
+                fmt::println(stderr, "Bitmap font '{}' has {} strikes, only the first one is used.", path, face.strikeCount());
             std::vector<size_t> activeReferences;
             for (size_t r = 0; r < _references.size(); r++)
                 if (state.active[r])
                     activeReferences.push_back(r);
-            searchSize(face, face.firstStrikeHeight(), activeReferences, &state, {
+            searchSize(face, *height, activeReferences, &state, {
                 {.mode = RASTER_MONO, .threshold = 1},
                 {.mode = RASTER_MONO, .threshold = 1, .bold = true},
             });
@@ -434,7 +437,7 @@ class Searcher {
                     pixels += glyph.ink.height;
                     units += *height;
                 }
-                if (units > 0) { // A face without outlines, like a bitmap font in a TrueType file, keeps the whole range.
+                if (units > 0) { // A face without outlines, like a bitmap font in a TrueType file, keeps the --exhaustive range.
                     double estimate = static_cast<double>(pixels) * face.unitsPerEm() / units;
                     int ppem = static_cast<int>(std::lround(std::clamp(estimate, 4.0, 4.0 * reference.height)));
                     first = std::max(4, ppem - _options.ppemWindow);

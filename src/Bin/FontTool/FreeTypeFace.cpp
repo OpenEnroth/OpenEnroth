@@ -74,10 +74,6 @@ int FreeTypeFace::strikeCount() const {
     return _face->num_fixed_sizes;
 }
 
-int FreeTypeFace::firstStrikeHeight() const {
-    assert(_face->num_fixed_sizes > 0);
-    return _face->available_sizes[0].height;
-}
 
 bool FreeTypeFace::hasGlyph(char32_t c) const {
     return FT_Get_Char_Index(_face, c) != 0;
@@ -101,8 +97,10 @@ bool FreeTypeFace::setPixelSize(int ppem) {
     return FT_Set_Pixel_Sizes(_face, 0, ppem) == 0;
 }
 
-bool FreeTypeFace::selectFirstStrike() {
-    return FT_Select_Size(_face, 0) == 0;
+std::optional<int> FreeTypeFace::selectFirstStrike() {
+    if (FT_Select_Size(_face, 0) != 0)
+        return std::nullopt;
+    return _face->available_sizes[0].height;
 }
 
 std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, bool oblique) {
@@ -121,6 +119,9 @@ std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, b
         return std::nullopt;
 
     const FT_GlyphSlot slot = _face->glyph;
+    if (slot->bitmap.width > 0 && slot->bitmap.rows > 0 && !slot->bitmap.buffer)
+        return std::nullopt; // A BDF glyph with a BBX and no BITMAP section.
+
     FT_Bitmap converted;
     FT_Bitmap_Init(&converted);
     MM_AT_SCOPE_EXIT(FT_Bitmap_Done(slot->library, &converted));
@@ -129,8 +130,6 @@ std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, b
             return std::nullopt;
     }
     const FT_Bitmap &bitmap = converted.buffer ? converted : slot->bitmap;
-    if (bitmap.width > 0 && bitmap.rows > 0 && !bitmap.buffer)
-        return std::nullopt; // A BDF glyph with a BBX and no BITMAP section.
 
     RenderedGlyph result;
     result.left = slot->bitmap_left;
