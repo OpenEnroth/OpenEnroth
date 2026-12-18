@@ -71,7 +71,7 @@ UNIT_TEST(Time, GameUnits) {
 }
 
 UNIT_TEST(Time, DurationSinceSilence) {
-    // A new game should start 1168 years after the Silence, and converting back should give the same time.
+    // `Time` counts from 1168, so a duration since the Silence should add 1168 years and convert back unchanged.
     EXPECT_EQ(gameStartingTime.toDurationSinceSilence().years(), 1168);
     EXPECT_EQ(Time::fromDurationSinceSilence(gameStartingTime.toDurationSinceSilence()), gameStartingTime);
 }
