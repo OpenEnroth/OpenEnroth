@@ -97,6 +97,12 @@ void stru262_TurnBased::ApplyPlayerAction() {
         _406457(0);
 }
 
+void stru262_TurnBased::delayCharacterTurn(int characterIndex, Duration delay) {
+    for (TurnBased_QueueElem &element : pQueue)
+        if (element.uPackedID == Pid(OBJECT_Character, characterIndex))
+            element.actor_initiative += delay.ticks();
+}
+
 //----- (004059DB) --------------------------------------------------------
 void stru262_TurnBased::Start() {
     int v17;
