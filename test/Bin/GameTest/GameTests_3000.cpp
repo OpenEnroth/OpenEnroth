@@ -1633,8 +1633,7 @@ GAME_TEST(Issues, Issue3111w) {
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
         EXPECT_CONTAINS(statusTape, "Ooops!");
         if (ownTurn) {
-            // The mixer gets a potion's 100, then the queue counts down to the next head.
-            EXPECT_EQ(queueTape, tape(Queue{{0, 0}, {1, 1}, {2, 2}, {3, 3}}, Queue{{1, 0}, {2, 1}, {3, 2}, {0, 99}}));
+            EXPECT_EQ(queueTape, tape(Queue{{0, 0}, {1, 1}, {2, 2}, {3, 3}}, Queue{{1, 0}, {2, 1}, {3, 2}, {0, 99}})); // A potion's recovery, counted down to the next head.
         } else {
             EXPECT_EQ(queueTape, tape(Queue{{0, 0}, {1, 1}, {2, 2}, {3, 3}}, Queue{{0, 0}, {1, 101}, {2, 2}, {3, 3}},
                                       Queue{{0, 0}, {2, 2}, {3, 3}, {1, 101}}));
