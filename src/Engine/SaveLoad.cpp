@@ -49,7 +49,6 @@
 #include "Utility/Exception.h"
 
 std::unordered_map<std::string, Blob> pMapDeltas;
-TextEncoding currentSaveEncoding = ENCODING_UTF8;
 
 bool loadGame(std::string_view fileName) {
     SaveGame state;
@@ -84,9 +83,6 @@ bool loadGame(std::string_view fileName) {
     pNPCStats->pNPCData = std::move(state.npcData);
     pNPCStats->pGroups = std::move(state.npcGroups);
     pMapDeltas = std::move(state.mapDeltas);
-    currentSaveEncoding = state.extension.encoding;
-    if (currentSaveEncoding != engine->resources()->encoding())
-        currentSaveEncoding = ENCODING_UTF8; // Names from the game data might not fit the save's own encoding.
 
     // Patch up the game timer.
     gameTimer->setPaused(true); // We're loading the game now => game timer is paused.
@@ -169,7 +165,7 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     state.overlays = *pActiveOverlayList;
     state.npcData = pNPCStats->pNPCData;
     state.npcGroups = pNPCStats->pGroups;
-    state.extension.encoding = currentSaveEncoding;
+    state.extension.encoding = engine->resources()->encoding(); // The original game reads saves in the game data's encoding.
 
     // Populate map deltas.
     if (resetWorld) {
@@ -264,7 +260,6 @@ void doSavegame(std::string fileName, std::string_view title) {
 }
 
 void saveNewGame() {
-    currentSaveEncoding = ENCODING_UTF8; // Nothing was loaded, so this save is ours & can be in UTF-8.
     engine->_currentLoadedMapId = MAP_EMERALD_ISLAND;
     engine->_lastLoadedSaveFileName.clear(); // Otherwise the save menu would pre-select a save from a previous playthrough.
     pParty->pos.x = 12552;

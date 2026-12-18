@@ -15,6 +15,8 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 
+#include "Utility/String/Encoding.h"
+
 #include "InputEnumFunctions.h"
 #include "Mouse.h"
 
@@ -382,13 +384,11 @@ void Io::KeyboardInputHandler::GenerateInputActions() {
 }
 
 //----- (00459E5A) --------------------------------------------------------
-void Io::KeyboardInputHandler::StartTextInput(TextInputType type, int max_string_len, GUIWindow *window,
-                                              TextEncoding encoding) {
+void Io::KeyboardInputHandler::StartTextInput(TextInputType type, int max_string_len, GUIWindow *window) {
     pPressedKeysBuffer.clear();
     inputType = type;
 
     this->max_input_string_len = max_string_len;
-    this->inputEncoding = encoding;
     this->window = window;
 
     if (window != nullptr)
@@ -424,8 +424,7 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
             return false;
 
         auto hasRoom = [&] {
-            size_t size = txt::utf8ToEncoded(pPressedKeysBuffer, inputEncoding).size();
-            return size < static_cast<size_t>(max_input_string_len);
+            return txt::encodedToUtf32(pPressedKeysBuffer, ENCODING_UTF8).size() < static_cast<size_t>(max_input_string_len);
         };
 
         if (key == PlatformKey::KEY_BACKSPACE) {
@@ -466,7 +465,10 @@ const std::string &Io::KeyboardInputHandler::GetTextInput() const {
 }
 
 void Io::KeyboardInputHandler::SetTextInput(std::string_view text) {
-    pPressedKeysBuffer = txt::truncateUtf8(text, inputEncoding, max_input_string_len);
+    std::u32string chars = txt::encodedToUtf32(text, ENCODING_UTF8);
+    if (chars.size() > static_cast<size_t>(max_input_string_len))
+        chars.resize(max_input_string_len);
+    pPressedKeysBuffer = txt::utf32ToEncoded(chars, ENCODING_UTF8);
 }
 
 bool Io::KeyboardInputHandler::IsRunKeyToggled() const {

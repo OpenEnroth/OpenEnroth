@@ -49,7 +49,9 @@
 
 MM_DEFINE_JSON_LEXICAL_SERIALIZATION_FUNCTIONS(TextEncoding)
 MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(SaveGameExtension, (
-    (encoding, "encoding")
+    (encoding, "encoding"),
+    (name, "name"),
+    (characterNames, "characterNames")
 ))
 
 template<class Face>
@@ -774,8 +776,13 @@ void snapshot(const SaveGame &src, SaveGame_MM7 *dst) {
 
     dst->thumbnail = Blob::share(src.thumbnail);
 
+    SaveGameExtension extension = src.extension;
+    extension.name = src.header.name;
+    extension.characterNames.clear();
+    for (const Character &character : src.party.pCharacters)
+        extension.characterNames.push_back(character.name);
     Json json;
-    to_json(json, src.extension);
+    to_json(json, extension);
     dst->extension = Blob::fromString(json.dump(/*indent=*/4));
 }
 
@@ -819,6 +826,10 @@ void reconstruct(const SaveGame_MM7 &src, SaveGame *dst) {
 
     reconstruct(src.header, &dst->header, tags::encoding(dst->extension.encoding));
     reconstruct(src.party, &dst->party, tags::encoding(dst->extension.encoding));
+    if (!dst->extension.name.empty())
+        dst->header.name = dst->extension.name;
+    for (size_t i = 0; i < std::min(dst->extension.characterNames.size(), dst->party.pCharacters.size()); i++)
+        dst->party.pCharacters[i].name = dst->extension.characterNames[i];
     reconstruct(src.eventTimer, &dst->eventTimer);
     reconstruct(src.overlays, &dst->overlays);
     reconstruct(src.npcData, &dst->npcData);
@@ -909,6 +920,8 @@ void deserialize(const Blob &src, SaveGame_MM7 *dst) {
 void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst) {
     SaveGameExtension extension = readSaveExtension(src.extension, src.legacyNames);
     reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
+    if (!extension.name.empty())
+        dst->header.name = extension.name;
     dst->thumbnail = Blob::share(src.thumbnail);
 }
 
