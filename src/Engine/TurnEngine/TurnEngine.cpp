@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdlib>
 #include <utility>
 
@@ -23,6 +24,8 @@
 #include "Engine/Party.h"
 #include "Engine/AttackList.h"
 
+static constexpr int DROPPED_INITIATIVE = 1001; // SortTurnQueue sorts the entries it drops to the end with this.
+
 stru262_TurnBased *pTurnEngine = new stru262_TurnBased;
 
 //----- (00404544) --------------------------------------------------------
@@ -45,13 +48,13 @@ void stru262_TurnBased::SortTurnQueue() {
             pActors[p_id].attributes |= ACTOR_STAND_IN_QUEUE;  // 0x80
             if (!pActors[p_id].CanAct()) {
                 --active_actors;
-                pQueue[i].actor_initiative = 1001;
+                pQueue[i].actor_initiative = DROPPED_INITIATIVE;
                 pActors[p_id].ResetQueue();
             }
         } else if (p_type == OBJECT_Character) {
             if (!pParty->pCharacters[p_id].CanAct()) {
                 --active_actors;
-                pQueue[i].actor_initiative = 1001;
+                pQueue[i].actor_initiative = DROPPED_INITIATIVE;
             }
         }
     }
@@ -98,9 +101,12 @@ void stru262_TurnBased::ApplyPlayerAction() {
 }
 
 void stru262_TurnBased::delayCharacterTurn(int characterIndex, Duration delay) {
+    if (!pParty->pCharacters[characterIndex].CanAct())
+        return; // SortTurnQueue drops them from the queue.
+
     for (TurnBased_QueueElem &element : pQueue)
         if (element.uPackedID == Pid(OBJECT_Character, characterIndex))
-            element.actor_initiative += delay.ticks();
+            element.actor_initiative = std::min<int64_t>(element.actor_initiative + delay.ticks(), DROPPED_INITIATIVE - 1);
 }
 
 //----- (004059DB) --------------------------------------------------------

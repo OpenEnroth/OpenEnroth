@@ -1599,10 +1599,11 @@ GAME_TEST(Issues, Issue3111w) {
         SCOPED_TRACE(fmt::format("ownTurn={}", ownTurn));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
+        using Queue = std::vector<std::pair<int, int>>; // Character and initiative, the queue's head first.
         auto queueTape = tapes.custom([] {
-            std::vector<int> result;
+            Queue result;
             for (const TurnBased_QueueElem &element : pTurnEngine->pQueue)
-                result.push_back(element.uPackedID.id());
+                result.emplace_back(element.uPackedID.id(), element.actor_initiative);
             return result;
         });
         auto bookingsTape = tapes.custom([] { return pParty->pTurnBasedCharacterRecoveryTimes; });
@@ -1632,9 +1633,11 @@ GAME_TEST(Issues, Issue3111w) {
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
         EXPECT_CONTAINS(statusTape, "Ooops!");
         if (ownTurn) {
-            EXPECT_EQ(queueTape, tape(std::vector{0, 1, 2, 3}, std::vector{1, 2, 3, 0}));
+            // The mixer gets a potion's 100, then the queue counts down to the next head.
+            EXPECT_EQ(queueTape, tape(Queue{{0, 0}, {1, 1}, {2, 2}, {3, 3}}, Queue{{1, 0}, {2, 1}, {3, 2}, {0, 99}}));
         } else {
-            EXPECT_EQ(queueTape, tape(std::vector{0, 1, 2, 3}, std::vector{0, 2, 3, 1}));
+            EXPECT_EQ(queueTape, tape(Queue{{0, 0}, {1, 1}, {2, 2}, {3, 3}}, Queue{{0, 0}, {1, 101}, {2, 2}, {3, 3}},
+                                      Queue{{0, 0}, {2, 2}, {3, 3}, {1, 101}}));
             EXPECT_EQ(bookingsTape.size(), 1); // The mixer's next action keeps its own recovery.
         }
     }

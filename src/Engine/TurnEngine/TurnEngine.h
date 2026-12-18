@@ -36,7 +36,8 @@ struct stru262_TurnBased {
     /**
      * Pushes a character's next turn back, for something they did while it wasn't their turn.
      *
-     * @param characterIndex            Character to delay. A character missing from the queue is left alone.
+     * @param characterIndex            Character to delay. A character who can't act or is missing from the
+     *                                  queue is left alone.
      * @param delay                     How much later the character's next turn comes.
      */
     void delayCharacterTurn(int characterIndex, Duration delay);
