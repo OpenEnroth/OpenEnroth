@@ -5,6 +5,8 @@
 
 #include "Library/Font/Font.h"
 
+#include "Utility/System/Path.h"
+
 #include "Render.h"
 
 struct SearchReference {
@@ -25,7 +27,7 @@ struct SearchMatch {
     int distance = 0; // Number of pixels that differ.
     int exactWidths = 0; // Number of glyphs whose ink is exactly as wide as the reference's.
     int exactSpacing = 0; // Number of glyphs spaced exactly like the reference's, with the offsets in `settings`.
-    std::string path;
+    Path path;
     int faceIndex = 0;
     std::string family;
     std::string style;
@@ -41,12 +43,12 @@ struct SearchResult {
 /**
  * Searches outline and bitmap fonts for the ones that render into the reference fonts.
  *
- * @param references                    Fonts to look for, with the letterforms in color `1`.
+ * @param references                    Fonts to look for, with the text in color `1`.
  * @param paths                         Candidate font files.
  * @param options                       Search options.
  * @param[out] failures                 Receives one line for every candidate that couldn't be read.
  * @return                              One result per reference.
  */
 std::vector<SearchResult> searchFonts(const std::vector<SearchReference> &references,
-                                      const std::vector<std::string> &paths, const SearchOptions &options,
+                                      const std::vector<Path> &paths, const SearchOptions &options,
                                       std::vector<std::string> *failures);

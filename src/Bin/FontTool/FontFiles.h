@@ -19,7 +19,7 @@ Font readFont(PathView path, TextEncoding encoding);
  * @param path                          Path to write to. A `.png` path gets a glyph sheet, a `.bdf` path gets a BDF
  *                                      font named after the file. BDF stores only the letterforms, not the shadow.
  * @param font                          Font to write.
- * @throws Exception                    If the extension is neither, or a glyph sheet would have no glyphs. The file is
- *                                      left untouched then.
+ * @throws Exception                    If the extension is neither, or the font has no glyphs. The file is left
+ *                                      untouched then.
  */
 void writeFont(PathView path, const Font &font);

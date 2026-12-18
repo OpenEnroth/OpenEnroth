@@ -8,6 +8,8 @@
 
 #include "Library/Font/FreeTypeFace.h"
 
+#include "Utility/System/Path.h"
+
 /**
  * How to turn an outline font into a bitmap font.
  */
@@ -77,4 +79,4 @@ Font renderFont(FreeTypeFace &face, const std::u32string &characters, const Rend
  * @return                              Height of the size in pixels.
  * @throws Exception                    If the size can't be selected.
  */
-int selectBitmapSize(FreeTypeFace &face, std::string_view path, int faceIndex);
+int selectBitmapSize(FreeTypeFace &face, PathView path, int faceIndex);
