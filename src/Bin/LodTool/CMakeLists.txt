@@ -8,13 +8,9 @@ set(BIN_LODTOOL_HEADERS
         LodToolOptions.h)
 
 if(NOT OE_BUILD_PLATFORM STREQUAL "android")
-    add_library(bin_lodtool_archive STATIC ArchiveReader.cpp ArchiveReader.h)
-    target_link_libraries(bin_lodtool_archive PUBLIC library_lod library_vid library_snd library_magic utility)
-    target_check_style(bin_lodtool_archive)
-
     add_executable(LodTool ${BIN_LODTOOL_SOURCES} ${BIN_LODTOOL_HEADERS})
     target_link_libraries(LodTool PUBLIC
-            bin_lodtool_archive
+            library_filesystem_lod
             library_lod
             library_lod_formats
             library_font

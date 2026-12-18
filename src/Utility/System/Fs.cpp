@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "Utility/Exception.h"
+#include "Utility/Streams/FileOutputStream.h"
 
 [[noreturn]] static void throwError(std::string_view action, PathView path, std::error_code ec) {
     throw Exception("Couldn't {} '{}': {}", action, path.displayString(), ec.message());
@@ -155,4 +156,14 @@ Path fs::absolute(PathView path) {
     if (ec)
         throwError("resolve", path, ec);
     return fromStdPath(result);
+}
+
+Blob fs::read(PathView path) {
+    return Blob::fromFile(path);
+}
+
+void fs::write(PathView path, const Blob &data) {
+    FileOutputStream output(path);
+    output.write(data.data(), data.size());
+    output.close();
 }

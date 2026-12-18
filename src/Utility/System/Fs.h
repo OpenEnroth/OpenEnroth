@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "Utility/Memory/Blob.h"
 #include "Utility/System/FileStat.h"
 #include "Utility/System/Path.h"
 
@@ -61,6 +62,23 @@ namespace fs {
  * @throws Exception                    Same as the overload above.
  */
 void ls(PathView path, std::vector<DirectoryEntry> *entries);
+
+/**
+ * @param path                          Path to a file.
+ * @return                              Contents of the file.
+ * @throws Exception                    If the file can't be read.
+ */
+[[nodiscard]] Blob read(PathView path);
+
+/**
+ * Writes the file at `path`, replacing what was there.
+ *
+ * @param path                          Path to a file. Its directory must exist.
+ * @param data                          Data to write. Must not be a mapping of the file at `path`, opening it for
+ *                                      writing truncates the file.
+ * @throws Exception                    On errors.
+ */
+void write(PathView path, const Blob &data);
 
 /**
  * Removes the file or directory at `path`. A directory is removed with everything that's in it.

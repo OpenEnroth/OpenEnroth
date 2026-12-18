@@ -12,6 +12,7 @@
 #   include <io.h>
 #endif
 
+#include "Library/FileSystem/Lod/LodFileSystem.h"
 #include "Library/Image/ImageFunctions.h"
 #include "Library/Image/Pcx.h"
 #include "Library/Image/Png.h"
@@ -20,14 +21,11 @@
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/Magic/Magic.h"
 
-#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/String/Format.h"
 #include "Utility/String/Ascii.h"
 #include "Utility/System/Fs.h"
 #include "Utility/Exception.h"
 #include "Utility/UnicodeCrt.h"
-
-#include "ArchiveReader.h"
 
 static bool isArchive(MagicFileFormat format) {
     return format == MAGIC_LOD || format == MAGIC_VID || format == MAGIC_SND;
@@ -36,13 +34,6 @@ static bool isArchive(MagicFileFormat format) {
 static bool isCompressed(MagicFileFormat format) {
     return format == MAGIC_LOD_COMPRESSED_DATA_MM6 || format == MAGIC_LOD_COMPRESSED_DATA_MM7 ||
            format == MAGIC_LOD_COMPRESSED_PSEUDO_IMAGE_MM6 || format == MAGIC_LOD_COMPRESSED_PSEUDO_IMAGE_MM8;
-}
-
-static void writeFile(PathView path, const Blob &data) {
-    Blob copy = Blob::copy(data); // `data` can be a mapping of the file at `path`, which opening it for writing truncates.
-    FileOutputStream output(path);
-    output.write(copy);
-    output.close();
 }
 
 static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
@@ -68,8 +59,8 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
         if (palettesLodPath.isEmpty())
             return png::encode(lodSprite.image);
 
-        std::unique_ptr<ArchiveReader> paletteReader = ArchiveReader::createArchiveReader(Blob::fromFile(palettesLodPath));
-        Palette palette = lod::decodePalette(paletteReader->read(fmt::format("pal{:03}", lodSprite.paletteId)));
+        LodFileSystem palettes(fs::read(palettesLodPath));
+        Palette palette = lod::decodePalette(palettes.read(fmt::format("pal{:03}", lodSprite.paletteId)));
         return png::encode(makeRgbaImage(lodSprite.image, palette));
     }
     case MAGIC_LOD_FONT_MM6:
@@ -85,7 +76,7 @@ static int runLs(const LodToolOptions &options) {
     PathView prefix = fs::walk(options.path, &tail);
 
     if (!tail.isEmpty()) {
-        (void) ArchiveReader::readFile(options.path); // Throws if there is no such entry.
+        (void) readFileOrArchiveEntry(options.path); // Throws if there is no such entry.
         fmt::println("{}", tail);
         return 0;
     }
@@ -98,19 +89,19 @@ static int runLs(const LodToolOptions &options) {
         return 0;
     }
 
-    Blob data = Blob::fromFile(prefix);
+    Blob data = fs::read(prefix);
     if (!isArchive(magic(data))) {
         fmt::println("{}", options.path); // Same as ls on a file.
         return 0;
     }
 
-    for (const std::string &name : ArchiveReader::createArchiveReader(std::move(data))->ls())
-        fmt::println("{}", name);
+    for (const DirectoryEntry &entry : LodFileSystem(std::move(data)).ls(""))
+        fmt::println("{}", entry.name);
     return 0;
 }
 
 static int runCat(const LodToolOptions &options) {
-    Blob data = ArchiveReader::readFile(options.path);
+    Blob data = readFileOrArchiveEntry(options.path);
     if (!options.raw)
         data = lod::decodeMaybeCompressed(data);
 
@@ -124,20 +115,20 @@ static int runCat(const LodToolOptions &options) {
 }
 
 static int runExtract(const LodToolOptions &options) {
-    Blob data = ArchiveReader::readFile(options.path);
+    Blob data = readFileOrArchiveEntry(options.path);
     if (!isArchive(magic(data)))
         throw Exception("'{}' is not a LOD, VID or SND archive, use cat to decompress a single file", options.path);
 
-    std::unique_ptr<ArchiveReader> reader = ArchiveReader::createArchiveReader(std::move(data));
-    std::vector<std::string> names = reader->ls();
-    for (const std::string &name : names)
-        if (PathView(name).name() != name || name == "." || name == "..")
-            throw Exception("Entry '{}' in '{}' is not a valid file name", name, options.path);
+    LodFileSystem archive(std::move(data));
+    std::vector<DirectoryEntry> entries = archive.ls("");
+    for (const DirectoryEntry &entry : entries)
+        if (PathView(entry.name).name() != entry.name || entry.name == "." || entry.name == "..")
+            throw Exception("Entry '{}' in '{}' is not a valid file name", entry.name, options.path);
 
     fs::mkdirs(options.output);
-    for (const std::string &name : names) {
-        Blob entry = reader->read(name);
-        writeFile(options.output / name, options.raw ? std::move(entry) : lod::decodeMaybeCompressed(entry));
+    for (const DirectoryEntry &entry : entries) {
+        Blob data = archive.read(entry.name);
+        fs::write(options.output / entry.name, options.raw ? std::move(data) : lod::decodeMaybeCompressed(data));
     }
     return 0;
 }
@@ -146,12 +137,12 @@ static int runConvert(const LodToolOptions &options) {
     if (ascii::toLower(options.output.extension()) != ".png")
         throw Exception("Can't convert to '{}', only png output is supported", options.output);
 
-    writeFile(options.output, convertToPng(lod::decodeMaybeCompressed(ArchiveReader::readFile(options.path)), options.palettesLodPath));
+    fs::write(options.output, convertToPng(lod::decodeMaybeCompressed(readFileOrArchiveEntry(options.path)), options.palettesLodPath));
     return 0;
 }
 
 static int runMagic(const LodToolOptions &options) {
-    Blob data = ArchiveReader::readFile(options.path);
+    Blob data = readFileOrArchiveEntry(options.path);
     MagicFileFormat format = magic(data);
     if (!isCompressed(format)) {
         fmt::println("{}", formatDescription(format));

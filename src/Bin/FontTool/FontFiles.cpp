@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 
+#include "Library/FileSystem/Lod/LodFileSystem.h"
 #include "Library/Font/Bdf.h"
 #include "Library/Font/FontBuilder.h"
 #include "Library/Font/FontSheet.h"
@@ -16,9 +17,8 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
 #include "Utility/String/Format.h"
-#include "Utility/Streams/FileOutputStream.h"
+#include "Utility/System/Fs.h"
 
-#include "Bin/LodTool/ArchiveReader.h"
 
 static Font recolorShadowOnlyGlyphs(const Font &font) {
     FontBuilder result(font.height(), font.baseline());
@@ -32,7 +32,7 @@ static Font recolorShadowOnlyGlyphs(const Font &font) {
 }
 
 Font readFont(PathView path, TextEncoding encoding) {
-    Blob data = lod::decodeMaybeCompressed(ArchiveReader::readFile(path));
+    Blob data = lod::decodeMaybeCompressed(readFileOrArchiveEntry(path));
     if (bdf::detect(data))
         return bdf::decode(data);
 
@@ -53,7 +53,7 @@ void writeFont(PathView path, const Font &font) {
     if (extension == ".png") {
         if (font.size() == 0)
             throw Exception("Can't draw a font without glyphs into '{}'", path.displayString());
-        writeFile(path, png::encode(renderFontSheet(font)));
+        fs::write(path, png::encode(renderFontSheet(font)));
         return;
     }
 
@@ -65,11 +65,6 @@ void writeFont(PathView path, const Font &font) {
                          static_cast<uint32_t>(font.character(i)), advance);
         }
     }
-    writeFile(path, bdf::encode(font, path.stem()));
+    fs::write(path, bdf::encode(font, path.stem()));
 }
 
-void writeFile(PathView path, const Blob &data) {
-    FileOutputStream output(path);
-    output.write(data);
-    output.close();
-}
