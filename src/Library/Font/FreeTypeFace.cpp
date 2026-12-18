@@ -1,12 +1,16 @@
 #include "FreeTypeFace.h"
 
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include FT_BITMAP_H
+#include FT_FONT_FORMATS_H
+#include FT_OUTLINE_H
+#include <fmt/format.h>
+
 #include <cassert>
 #include <cmath>
 #include <string>
 #include <utility>
-
-#include FT_BITMAP_H
-#include FT_OUTLINE_H
 
 #include "Utility/Exception.h"
 #include "Utility/ScopeGuard.h"
@@ -28,7 +32,7 @@ FreeTypeLibrary::~FreeTypeLibrary() {
 }
 
 FreeTypeFace::FreeTypeFace(const FreeTypeLibrary &library, Blob data, int faceIndex) : _data(std::move(data)) {
-    // FT_New_Face opens paths in the ANSI code page on Windows, so faces are opened from memory instead.
+    // `FT_New_Face` opens paths in the ANSI code page on Windows, so faces are opened from memory instead.
     if (FT_Error error = FT_New_Memory_Face(library.get(), static_cast<const FT_Byte *>(_data.data()), _data.size(),
                                             faceIndex, &_face))
         throw Exception("Couldn't open font '{}': {}", _data.displayPath(), errorString(error));
@@ -62,6 +66,11 @@ std::string FreeTypeFace::style() const {
     return _face->style_name ? _face->style_name : "";
 }
 
+std::string FreeTypeFace::format() const {
+    const char *result = FT_Get_Font_Format(_face);
+    return result ? result : "";
+}
+
 bool FreeTypeFace::isScalable() const {
     return FT_IS_SCALABLE(_face);
 }
@@ -74,9 +83,16 @@ int FreeTypeFace::strikeCount() const {
     return _face->num_fixed_sizes;
 }
 
-
 bool FreeTypeFace::hasGlyph(char32_t c) const {
     return FT_Get_Char_Index(_face, c) != 0;
+}
+
+std::u32string FreeTypeFace::characters() const {
+    std::u32string result;
+    FT_UInt index = 0;
+    for (FT_ULong c = FT_Get_First_Char(_face, &index); index != 0; c = FT_Get_Next_Char(_face, c, &index))
+        result += static_cast<char32_t>(c);
+    return result;
 }
 
 std::optional<int> FreeTypeFace::outlineHeight(char32_t c) {
@@ -93,14 +109,24 @@ std::optional<int> FreeTypeFace::outlineHeight(char32_t c) {
     return box.yMax - box.yMin;
 }
 
-bool FreeTypeFace::setPixelSize(int ppem) {
-    return FT_Set_Pixel_Sizes(_face, 0, ppem) == 0;
+std::expected<void, std::string> FreeTypeFace::setPixelSize(int ppem) {
+    if (FT_Error error = FT_Set_Pixel_Sizes(_face, 0, ppem))
+        return std::unexpected(errorString(error));
+    return {};
 }
 
-std::optional<int> FreeTypeFace::selectFirstStrike() {
-    if (FT_Select_Size(_face, 0) != 0)
-        return std::nullopt;
+std::expected<int, std::string> FreeTypeFace::selectFirstStrike() {
+    if (FT_Error error = FT_Select_Size(_face, 0))
+        return std::unexpected(errorString(error));
     return _face->available_sizes[0].height;
+}
+
+int FreeTypeFace::ascender() const {
+    return _face->size->metrics.ascender / 64;
+}
+
+int FreeTypeFace::descender() const {
+    return -_face->size->metrics.descender / 64;
 }
 
 std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, bool oblique) {
@@ -111,16 +137,16 @@ std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, b
     FT_Matrix shear = {0x10000, oblique ? OBLIQUE_SHEAR : 0, 0, 0x10000};
     FT_Set_Transform(_face, &shear, nullptr);
     FT_Int32 flags = FT_LOAD_RENDER | (mode == RASTER_MONO ? FT_LOAD_TARGET_MONO : FT_LOAD_TARGET_NORMAL);
-    if (oblique && FT_IS_SCALABLE(_face))
-        flags |= FT_LOAD_NO_BITMAP; // Embedded bitmaps ignore the transform.
+    if ((oblique || mode == RASTER_GRAY) && FT_IS_SCALABLE(_face))
+        flags |= FT_LOAD_NO_BITMAP; // Embedded bitmaps ignore the transform and aren't anti-aliased.
     FT_Error error = FT_Load_Glyph(_face, index, flags);
     FT_Set_Transform(_face, nullptr, nullptr);
     if (error != 0)
         return std::nullopt;
 
     const FT_GlyphSlot slot = _face->glyph;
-    if (slot->bitmap.width > 0 && slot->bitmap.rows > 0 && !slot->bitmap.buffer)
-        return std::nullopt; // A BDF glyph with a BBX and no BITMAP section.
+    if (slot->bitmap.width > 0 && slot->bitmap.rows > 0 && !slot->bitmap.buffer) // A BDF glyph with a `BBX` and no `BITMAP`.
+        return std::nullopt;
 
     FT_Bitmap converted;
     FT_Bitmap_Init(&converted);
@@ -137,6 +163,7 @@ std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, b
     result.width = bitmap.width;
     result.rows = bitmap.rows;
     result.advance = static_cast<int>(std::lround(slot->advance.x / 64.0));
+    result.mono = bitmap.pixel_mode == FT_PIXEL_MODE_MONO;
     result.coverage.resize(static_cast<size_t>(bitmap.width) * bitmap.rows);
 
     for (unsigned y = 0; y < bitmap.rows; y++) {

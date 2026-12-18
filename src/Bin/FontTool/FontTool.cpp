@@ -31,7 +31,6 @@
 
 #include "Diff.h"
 #include "FontFiles.h"
-#include "FreeTypeFace.h"
 #include "Render.h"
 #include "Search.h"
 
@@ -108,20 +107,16 @@ static int runRender(const FontToolOptions &options) {
     FreeTypeFace face(library, Blob::fromFile(options.input), options.faceIndex);
 
     if (face.isScalable()) {
-        if (!face.setPixelSize(options.render.ppem))
-            throw Exception("Can't render '{}' at {} pixels per em", options.input, options.render.ppem);
-    } else {
-        if (options.render.oblique || options.render.mode == RASTER_GRAY)
-            throw Exception("--oblique and --gray only work on outline fonts, '{}' is a bitmap font", options.input);
-        std::optional<int> height = face.selectFirstStrike();
-        if (!height)
-            throw Exception("Can't select the size of bitmap font '{}'", options.input);
-        if (face.strikeCount() > 1) {
-            fmt::println(stderr, "Bitmap font '{}' has {} sizes, only the first one, {} pixels high, is used.", options.input,
-                         face.strikeCount(), *height);
+        if (std::expected<void, std::string> result = face.setPixelSize(options.render.ppem); !result) {
+            throw Exception("Can't render '{}' at {} pixels per em: {}", options.input, options.render.ppem,
+                            result.error());
         }
-        if (*height != options.render.ppem)
-            throw Exception("Bitmap font '{}' is {} pixels high, pass --ppem {}", options.input, *height, *height);
+    } else {
+        if (options.render.oblique)
+            throw Exception("--oblique only works on outline fonts, '{}' is a bitmap font", options.input);
+        int height = selectBitmapSize(face, options.input, options.faceIndex);
+        if (height != options.render.ppem)
+            throw Exception("Bitmap font '{}' is {} pixels high, pass --ppem {}", options.input, height, height);
     }
 
     RenderProblems problems;
