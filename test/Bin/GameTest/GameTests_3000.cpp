@@ -20,7 +20,6 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
-#include "Engine/Tables/ChestTable.h"
 #include "Engine/Objects/SpriteObject.h"
 
 #include "GUI/UI/UIChest.h"
@@ -31,7 +30,7 @@
 
 #include "GameTestCommon.h"
 
-static Chest &openFullChest(EngineController &game) {
+static void openFullChest(EngineController &game) {
     // Opens a chest on Emerald Island with no room left in it.
     pParty->pos = Vec3f(8600, 5200, 1);
     game.tick();
@@ -40,12 +39,6 @@ static Chest &openFullChest(EngineController &game) {
     assert(current_screen_type == SCREEN_CHEST);
     Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
     while (chest.inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
-    return chest;
-}
-
-static Pointi chestTopLeftCellPoint(const Chest &chest) {
-    // The middle of the chest's top left cell on screen.
-    return chestTable[chest.chestTypeId].inventoryOffset + Pointi(16, 16);
 }
 
 static int droppedSwordCount() {
@@ -329,9 +322,9 @@ GAME_TEST(Issues, Issue3128a) {
     auto portraitsTape = charTapes.portraits();
     game.startNewGame();
     test.startTaping();
-    Chest &chest = openFullChest(game);
+    openFullChest(game);
     pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
-    game.pressAndReleaseButton(BUTTON_LEFT, chestTopLeftCellPoint(chest));
+    game.pressAndReleaseButton(BUTTON_LEFT, 58, 50); // The chest's top left cell.
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
@@ -356,11 +349,11 @@ GAME_TEST(Issues, Issue3128b) {
     game.startNewGame();
     test.startTaping();
     pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
-    Chest &chest = openFullChest(game);
+    openFullChest(game);
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick();
     pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
-    game.pressAndReleaseButton(BUTTON_LEFT, chestTopLeftCellPoint(chest));
+    game.pressAndReleaseButton(BUTTON_LEFT, 58, 50); // The chest's top left cell.
     game.tick();
 
     EXPECT_EQ(activeTape, tape(0, 1));
