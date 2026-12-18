@@ -115,14 +115,14 @@ UNIT_TEST(Duration, Random) {
     SequentialRandomEngine rng;
 
     std::set<Duration> secondDraws;
-    for (int i = 0; i < 128; i++)
+    for (int i = 0; i < 1000; i++)
         secondDraws.insert(Duration::randomRealtimeSeconds(&rng, 1, 2));
     EXPECT_EQ(secondDraws.size(), 128);
     EXPECT_EQ(*secondDraws.begin(), Duration::fromRealtimeSeconds(1));
     EXPECT_EQ(*secondDraws.rbegin(), Duration::fromRealtimeSeconds(2) - 1_ticks);
 
     std::set<Duration> millisecondDraws;
-    for (int i = 0; i < 64; i++)
+    for (int i = 0; i < 1000; i++)
         millisecondDraws.insert(Duration::randomRealtimeMilliseconds(&rng, 500));
     EXPECT_EQ(millisecondDraws.size(), 64);
     EXPECT_EQ(*millisecondDraws.begin(), Duration());
