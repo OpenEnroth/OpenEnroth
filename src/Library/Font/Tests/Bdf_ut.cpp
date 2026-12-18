@@ -111,17 +111,34 @@ UNIT_TEST(Bdf, DecodeRejectsGlyphOutsideCell) {
     EXPECT_THROW((void) bdf::decode(tightBoxFont("BBX 2 2 1 2")), Exception);
 }
 
+UNIT_TEST(Bdf, DecodeRejectsSurrogates) {
+    // A glyph for a surrogate code point should fail to decode, it's not a character.
+    EXPECT_THROW((void) bdf::decode(replaced(tightBoxFont("BBX 2 2 1 -1"), "ENCODING 65", "ENCODING 55296")), Exception);
+}
+
 UNIT_TEST(Bdf, DecodeRejectsGlyphWithoutBitmap) {
     // A glyph with a box but no bitmap should fail to decode.
     EXPECT_THROW((void) bdf::decode(replaced(tightBoxFont("BBX 2 2 1 -1"), "BITMAP\nC0\n40\n", "")), Exception);
 }
 
 UNIT_TEST(Bdf, NegativeAdvance) {
-    // A glyph with a negative advance should come back from a round trip with an advance of zero.
+    // A negative advance should be written as zero.
     FontBuilder builder(1, 1);
     builder.add(U'A', GlyphMetrics(0, 1, -2), glyphImageView("\1", 1, 1));
-    Font decoded = bdf::decode(bdf::encode(std::move(builder).build(), "test"));
+    Blob encoded = bdf::encode(std::move(builder).build(), "test");
+    EXPECT_TRUE(encoded.str().contains("DWIDTH 0 0\n"));
+    Font decoded = bdf::decode(encoded);
     EXPECT_EQ(decoded.metrics(decoded.index(U'A')), GlyphMetrics(0, 1, -1));
+}
+
+UNIT_TEST(Bdf, FamilyName) {
+    // Dashes, quotes and control characters in the family name should be written as underscores.
+    FontBuilder builder(1, 1);
+    builder.add(U'A', GlyphMetrics(0, 1, 0), glyphImageView("\1", 1, 1));
+    Blob encoded = bdf::encode(std::move(builder).build(), "a-b\"c\td");
+    EXPECT_TRUE(encoded.str().contains("FAMILY_NAME \"a_b_c_d\"\n"));
+    EXPECT_TRUE(encoded.str().contains("FONT -OpenEnroth-a_b_c_d-Medium-"));
+    EXPECT_EQ(bdf::decode(encoded).size(), 1);
 }
 
 UNIT_TEST(Bdf, Detect) {

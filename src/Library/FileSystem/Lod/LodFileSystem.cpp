@@ -2,42 +2,45 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
-#include "Library/Magic/Magic.h"
+#include "Library/Logger/Logger.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Streams/BlobInputStream.h"
 #include "Utility/String/Join.h"
 #include "Utility/System/Fs.h"
 
-LodFileSystem::LodFileSystem(Blob data) : _archivePath(data.displayPath()) {
-    switch (magic(data)) {
-    case MAGIC_LOD:
+static bool isFileName(std::string_view name) {
+    return !name.empty() && name != "." && name != ".." && name.find_first_of("/\\") == std::string_view::npos;
+}
+
+LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {
+    if (lod::detect(data)) {
         _reader.emplace<LodReader>().open(std::move(data), LOD_ALLOW_DUPLICATES);
-        break;
-    case MAGIC_VID:
+    } else if (vid::detect(data)) {
         _reader.emplace<VidReader>().open(std::move(data));
-        break;
-    case MAGIC_SND:
+    } else if (snd::detect(data)) {
         _reader.emplace<SndReader>().open(std::move(data));
-        break;
-    default:
+    } else {
         throw Exception("File '{}' is not a LOD, VID or SND archive", data.displayPath());
     }
+
+    for (const std::string &name : std::visit([](const auto &reader) { return reader.ls(); }, _reader))
+        if (!isFileName(name))
+            MM_WARNING("Entry '{}' in '{}' can't be read, its name isn't a file name", name, _displayName);
 }
 
 LodFileSystem::~LodFileSystem() = default;
 
 bool LodFileSystem::_exists(NormalPathView path) const noexcept {
-    return path.isEmpty() || std::visit([&](const auto &reader) { return reader.exists(path.str()); }, _reader);
+    return isFileName(path.str()) && std::visit([&](const auto &reader) { return reader.exists(path.str()); }, _reader);
 }
 
 FileStat LodFileSystem::_stat(NormalPathView path) const noexcept {
-    if (path.isEmpty())
-        return FileStat(FILE_DIRECTORY, 0);
     if (!_exists(path))
         return {};
     return FileStat(FILE_REGULAR, _read(path).size());
@@ -48,12 +51,11 @@ void LodFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *entrie
         FileSystemException::raise(this, _exists(path) ? FS_LS_FAILED_PATH_IS_FILE : FS_LS_FAILED_PATH_DOESNT_EXIST, path);
 
     for (const std::string &name : std::visit([](const auto &reader) { return reader.ls(); }, _reader))
-        entries->push_back(DirectoryEntry(name, FILE_REGULAR));
+        if (isFileName(name))
+            entries->push_back(DirectoryEntry(name, FILE_REGULAR));
 }
 
 Blob LodFileSystem::_read(NormalPathView path) const {
-    if (path.isEmpty())
-        FileSystemException::raise(this, FS_READ_FAILED_PATH_IS_DIR, path);
     if (!_exists(path))
         FileSystemException::raise(this, FS_READ_FAILED_PATH_DOESNT_EXIST, path);
     return std::visit([&](const auto &reader) { return reader.read(path.str()); }, _reader);
@@ -64,7 +66,7 @@ std::unique_ptr<InputStream> LodFileSystem::_openForReading(NormalPathView path)
 }
 
 std::string LodFileSystem::_displayPath(NormalPathView path) const noexcept {
-    return join(_archivePath, "/", path.displayString());
+    return join(_displayName, "/", path.displayString());
 }
 
 Blob readFileOrArchiveEntry(PathView path) {

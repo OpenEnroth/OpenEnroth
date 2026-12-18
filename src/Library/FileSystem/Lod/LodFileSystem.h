@@ -14,7 +14,8 @@
 #include "Utility/System/Path.h"
 
 /**
- * Read-only view over a LOD, VID or SND archive, with the archive's entries as files in the root directory.
+ * Read-only view over a LOD, VID or SND archive, with the archive's entries as files in the root directory. Entries
+ * whose names aren't a single path component are left out with a warning.
  */
 class LodFileSystem : public ReadOnlyFileSystem {
  public:
@@ -35,13 +36,14 @@ class LodFileSystem : public ReadOnlyFileSystem {
 
  private:
     std::variant<LodReader, VidReader, SndReader> _reader;
-    std::string _archivePath;
+    std::string _displayName;
 };
 
 /**
  * @param path                          Path to a file, or to an entry inside a LOD, VID or SND archive, as in
  *                                      `"games.lod/d.odm"`.
- * @return                              Contents of the file or the archive entry, as stored.
+ * @return                              Contents of the file or the archive entry. LOD and VID entries come as stored,
+ *                                      SND entries decompressed.
  * @throws Exception                    If there is no such file or entry.
  */
 [[nodiscard]] Blob readFileOrArchiveEntry(PathView path);

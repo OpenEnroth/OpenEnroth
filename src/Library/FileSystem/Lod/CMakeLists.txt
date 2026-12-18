@@ -7,7 +7,7 @@ set(LIBRARY_FILESYSTEM_LOD_HEADERS
         LodFileSystem.h)
 
 add_library(library_filesystem_lod STATIC ${LIBRARY_FILESYSTEM_LOD_SOURCES} ${LIBRARY_FILESYSTEM_LOD_HEADERS})
-target_link_libraries(library_filesystem_lod PUBLIC library_filesystem_interface library_lod library_vid library_snd library_magic utility)
+target_link_libraries(library_filesystem_lod PUBLIC library_filesystem_interface library_lod library_vid library_snd library_logger utility)
 target_check_style(library_filesystem_lod)
 
 if(OE_BUILD_TESTS)

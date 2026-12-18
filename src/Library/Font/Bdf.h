@@ -8,10 +8,6 @@
 
 namespace bdf {
 
-/**
- * @param blob                          Data to check.
- * @return                              Whether the data looks like a BDF font.
- */
 [[nodiscard]] bool detect(const Blob &blob);
 
 /**
@@ -22,8 +18,8 @@ namespace bdf {
  * @param blob                          BDF font.
  * @return                              Decoded font, with glyphs in code point order.
  * @throws Exception                    If the data isn't a 1-bit BDF font with a Unicode charset, its ascent and
- *                                      descent are invalid, or a glyph can't be read, doesn't fit between them or is
- *                                      too big for an image.
+ *                                      descent are invalid, it has a glyph for a surrogate, or a glyph can't be read,
+ *                                      doesn't fit between them or is too big for an image.
  */
 [[nodiscard]] Font decode(const Blob &blob);
 

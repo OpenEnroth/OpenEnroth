@@ -17,9 +17,6 @@ enum class RasterMode {
 };
 using enum RasterMode;
 
-/**
- * Glyph as rendered by FreeType.
- */
 struct RenderedGlyph {
     int left = 0; // Offset of the bitmap from the pen position, `bitmap_left`.
     int top = 0; // Rows from the baseline up to the top row of the bitmap, `bitmap_top`.
@@ -46,13 +43,11 @@ class FreeTypeLibrary {
     FT_LibraryRec_ *_library = nullptr;
 };
 
-/**
- * A font face opened with FreeType.
- */
 class FreeTypeFace {
  public:
     /**
-     * @param library                   Library to open the face with. Faces of one library must stay on one thread.
+     * @param library                   Library to open the face with. It must outlive the face, and faces of one
+     *                                  library must stay on one thread.
      * @param data                      Contents of a font file.
      * @param faceIndex                 Index of the face in the file, for collections like `.ttc`.
      * @throws Exception                If the face can't be opened, or has no Unicode character map.
@@ -121,13 +116,13 @@ class FreeTypeFace {
 
     /**
      * @param c                         Character to render.
-     * @param mode                      How to rasterize. Gray renders of a scalable face always use its outlines,
-     *                                  mono ones use its embedded bitmaps where it has them.
+     * @param mode                      How to rasterize. Gray and oblique renders of a scalable face always use its
+     *                                  outlines, upright mono ones use its embedded bitmaps where it has them.
      * @param oblique                   Whether to slant the outline the way FreeType and GDI simulate italics.
-     * @return                          Rendered glyph, or `std::nullopt` if the face has no glyph for `c`, or it
-     *                                  failed to render.
+     * @return                          Rendered glyph, or why it couldn't be rendered, e.g. the face has no glyph
+     *                                  for `c`.
      */
-    [[nodiscard]] std::optional<RenderedGlyph> render(char32_t c, RasterMode mode, bool oblique);
+    [[nodiscard]] std::expected<RenderedGlyph, std::string> render(char32_t c, RasterMode mode, bool oblique = false);
 
  private:
     Blob _data; // FreeType reads the face from here, so it must outlive `_face`.

@@ -5,13 +5,10 @@
 #include <cstdlib>
 #include <exception>
 #include <expected>
-#include <filesystem>
-#include <optional>
 #include <ranges>
 #include <set>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -34,10 +31,6 @@
 #include "Render.h"
 #include "Search.h"
 
-static constexpr std::string_view FONT_EXTENSIONS[] = {
-    ".ttf", ".otf", ".ttc", ".otc", ".tt", ".pfb", ".pfa", ".dfont", ".woff"
-};
-
 static std::u32string characterRange(char32_t first, char32_t last) {
     std::u32string result;
     for (char32_t c = first; c <= last; c++)
@@ -49,7 +42,7 @@ static std::u32string printableAscii() {
     return characterRange(U'!', U'~');
 }
 
-static std::u32string cyrillic() {
+static std::u32string russianLetters() {
     return U"Ё" + characterRange(U'А', U'я') + U"ё";
 }
 
@@ -91,28 +84,21 @@ static std::u32string textOr(std::string_view text, std::u32string fallback) {
     return result;
 }
 
-static std::string formatCharacters(std::u32string_view characters) {
-    std::string result;
-    for (char32_t c : characters)
-        result += fmt::format("{}U+{:04X}", result.empty() ? "" : " ", static_cast<uint32_t>(c));
-    return result;
-}
-
-static void checkShadowOutput(const FontToolOptions &options) {
-    if (options.shadow != SHADOW_NONE && ascii::toLower(options.output.extension()) != ".png")
-        throw Exception("--shadow only works with .png output, BDF fonts store only the text");
+static std::string countOf(size_t count, std::string_view noun) {
+    return fmt::format("{} {}{}", count, noun, count == 1 ? "" : "s");
 }
 
 static int runConvert(const FontToolOptions &options) {
-    checkShadowOutput(options);
+    checkFontOutput(options.output, options.shadow.has_value());
     Font font = readFont(options.input, options.encoding);
-    if (options.shadow != SHADOW_NONE)
-        font = reshadow(font, options.shadow);
+    if (options.shadow)
+        font = reshadow(font, *options.shadow);
     writeFont(options.output, font);
     return 0;
 }
 
 static int runMerge(const FontToolOptions &options) {
+    checkFontOutput(options.output, options.shadow.has_value());
     std::vector<Font> fonts;
     for (const Path &input : options.inputs)
         fonts.push_back(readFont(input, options.encoding));
@@ -132,14 +118,19 @@ static int runMerge(const FontToolOptions &options) {
             added++;
         }
 
-        if (int rise = builder.baseline() - fonts[i].baseline(); rise != 0 && added > 0) {
+        if (added == 0) {
+            fmt::println(stderr, "'{}' adds nothing, the fonts before it have all of its characters.", options.inputs[i]);
+        } else if (int rise = builder.baseline() - fonts[i].baseline(); rise != 0) {
             fmt::println(stderr, "'{}' has its baseline at row {}, the first font at row {}. Glyphs are copied as they are, "
-                         "so its text will sit {} {} {} than the rest.", options.inputs[i], fonts[i].baseline(),
-                         builder.baseline(), std::abs(rise), std::abs(rise) == 1 ? "row" : "rows", rise > 0 ? "higher" : "lower");
+                         "so its text will sit {} {} than the rest.", options.inputs[i], fonts[i].baseline(),
+                         builder.baseline(), countOf(std::abs(rise), "row"), rise > 0 ? "higher" : "lower");
         }
     }
 
-    writeFont(options.output, std::move(builder).build());
+    Font font = std::move(builder).build();
+    if (options.shadow)
+        font = reshadow(font, *options.shadow);
+    writeFont(options.output, font);
     return 0;
 }
 
@@ -148,16 +139,16 @@ static int runRender(const FontToolOptions &options) {
         throw Exception("Baseline {} is outside of the glyph cell of height {}", options.render.baseline,
                         options.render.height);
     }
-    checkShadowOutput(options);
+    checkFontOutput(options.output, options.shadow.has_value());
 
     FreeTypeLibrary library;
     Blob data = fs::read(options.input);
     if (int faces = FreeTypeFace::faceCount(library, data); options.faceIndex >= faces)
-        throw Exception("'{}' has {} faces, there's no face {}", options.input, faces, options.faceIndex);
+        throw Exception("'{}' has no face {}, its last face is {}", options.input, options.faceIndex, faces - 1);
     FreeTypeFace face(library, std::move(data), options.faceIndex);
 
     if (face.isScalable()) {
-        if (std::expected<void, std::string> result = face.setPixelSize(options.render.ppem); !result) {
+        if (auto result = face.setPixelSize(options.render.ppem); !result) {
             throw Exception("Can't render '{}' at {} pixels per em: {}", options.input, options.render.ppem,
                             result.error());
         }
@@ -172,14 +163,10 @@ static int runRender(const FontToolOptions &options) {
     std::u32string text = textOr(options.text, charactersOfGameEncodings());
     RenderProblems problems;
     Font font = renderFont(face, text, options.render, &problems);
-    if (!problems.missing.empty() && !options.text.empty()) {
+    if (!problems.missing.empty())
         fmt::println(stderr, "'{}' has no glyphs for {}", options.input, formatCharacters(problems.missing));
-    } else if (!problems.missing.empty()) {
-        fmt::println(stderr, "'{}' has no glyphs for {} of the {} default characters, pass --text to list them.",
-                     options.input, problems.missing.size(), text.size());
-    }
-    if (!problems.failed.empty())
-        fmt::println(stderr, "FreeType couldn't render the glyphs of '{}' for {}", options.input, formatCharacters(problems.failed));
+    for (const auto &[reason, characters] : problems.failed)
+        fmt::println(stderr, "FreeType couldn't render the glyphs of '{}' for {}: {}", options.input, formatCharacters(characters), reason);
     if (!problems.cropped.empty()) {
         fmt::println(stderr, "Glyphs for {} reach out of the glyph cell and were cut, check --baseline and --height",
                      formatCharacters(problems.cropped));
@@ -189,8 +176,8 @@ static int runRender(const FontToolOptions &options) {
     if (std::ranges::none_of(std::views::iota(0, font.size()), [&](int i) { return std::ranges::contains(font.image(i).pixels(), 1); }))
         fmt::println(stderr, "None of the glyphs rendered from '{}' has any ink.", options.input);
 
-    if (options.shadow != SHADOW_NONE)
-        font = reshadow(font, options.shadow);
+    if (options.shadow)
+        font = reshadow(font, *options.shadow);
 
     writeFont(options.output, font);
     return 0;
@@ -202,11 +189,20 @@ static int runDiff(const FontToolOptions &options) {
 
     Font a = readFont(options.input, options.encoding);
     Font b = readFont(options.secondInput, options.encoding);
-    if (options.shadow != SHADOW_NONE) {
-        a = reshadow(a, options.shadow);
-        b = reshadow(b, options.shadow);
+    if (options.shadow) {
+        a = reshadow(a, *options.shadow);
+        b = reshadow(b, *options.shadow);
     }
-    fs::write(options.output, png::encode(renderFontDiff(a, b, textOr(options.text, charactersOf(a, b)), options.scale)));
+
+    std::u32string text = textOr(options.text, charactersOf(a, b));
+    std::u32string missing;
+    for (char32_t c : text)
+        if (!a.supports(c) && !b.supports(c))
+            missing += c;
+    if (!missing.empty())
+        fmt::println(stderr, "Neither font has glyphs for {}", formatCharacters(missing));
+
+    fs::write(options.output, png::encode(renderFontDiff(a, b, text, options.scale)));
     return 0;
 }
 
@@ -215,13 +211,15 @@ static bool isFontFile(std::string_view name) {
     return std::ranges::any_of(FONT_EXTENSIONS, [&](std::string_view extension) { return lower.ends_with(extension); });
 }
 
-static bool markVisited(const Path &path, std::set<std::filesystem::path> *visited) {
-    std::error_code error;
-    std::filesystem::path canonical = std::filesystem::canonical(std::filesystem::path(path.native()), error);
-    return error || visited->insert(std::move(canonical)).second;
+static bool markVisited(const Path &path, std::set<Path> *visited) {
+    try {
+        return visited->insert(fs::canonical(path)).second;
+    } catch (const Exception &) {
+        return true; // A path that can't be resolved fails later, with a message.
+    }
 }
 
-static void collectFonts(const Path &path, std::set<std::filesystem::path> *visited, std::vector<Path> *result) {
+static void collectFonts(const Path &path, std::set<Path> *visited, std::vector<Path> *result) {
     if (!markVisited(path, visited))
         return;
 
@@ -241,11 +239,18 @@ static int runSearch(const FontToolOptions &options) {
         SearchReference &reference = references.emplace_back();
         reference.name = path.displayString();
         reference.font = readFont(path, options.encoding);
-        reference.characters = textOr(options.text, printableAscii() + cyrillic());
+        reference.characters = textOr(options.text, printableAscii() + russianLetters());
+
+        std::u32string missing;
+        for (char32_t c : reference.characters)
+            if (!reference.font.supports(c))
+                missing += c;
+        if (!options.text.empty() && !missing.empty())
+            fmt::println(stderr, "'{}' has no glyphs for {}, they're left out of the search.", path, formatCharacters(missing));
     }
 
     std::vector<Path> paths;
-    std::set<std::filesystem::path> visited;
+    std::set<Path> visited;
     for (const Path &input : options.inputs)
         collectFonts(input, &visited, &paths);
     if (!options.listPath.isEmpty()) {
@@ -258,13 +263,13 @@ static int runSearch(const FontToolOptions &options) {
         }
     }
     if (paths.empty())
-        throw Exception("No fonts to search, pass font files, directories or --list");
-    fmt::println(stderr, "Searching {} font files for {} reference fonts.", paths.size(), references.size());
+        throw Exception("No font files to search, pass font files, directories that hold them, or --list");
+    fmt::println(stderr, "Searching {} for {}.", countOf(paths.size(), "font file"), countOf(references.size(), "reference font"));
 
     std::vector<std::string> failures;
     std::vector<SearchResult> results = searchFonts(references, paths, options.search, &failures);
 
-    fmt::println(stderr, "{} of {} font files couldn't be read.", failures.size(), paths.size());
+    fmt::println(stderr, "{} of {} couldn't be read.", failures.size(), countOf(paths.size(), "font file"));
     for (const std::string &failure : failures | std::views::take(20))
         fmt::println(stderr, "  {}", failure);
     if (failures.size() > 20)

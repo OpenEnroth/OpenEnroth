@@ -112,6 +112,17 @@ void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
     }
 }
 
+Blob fs::read(PathView path) {
+    return Blob::fromFile(path);
+}
+
+void fs::write(PathView path, const Blob &data) {
+    Blob copy = Blob::copy(data); // Opening the file for writing truncates it, and `data` can be a mapping of it.
+    FileOutputStream output(path);
+    output.write(copy.data(), copy.size());
+    output.close();
+}
+
 bool fs::remove(PathView path) {
     if (path.isEmpty())
         return false;
@@ -158,12 +169,12 @@ Path fs::absolute(PathView path) {
     return fromStdPath(result);
 }
 
-Blob fs::read(PathView path) {
-    return Blob::fromFile(path);
-}
+Path fs::canonical(PathView path) {
+    checkNotEmpty("resolve", path);
 
-void fs::write(PathView path, const Blob &data) {
-    FileOutputStream output(path);
-    output.write(data.data(), data.size());
-    output.close();
+    std::error_code ec;
+    std::filesystem::path result = std::filesystem::canonical(toStdPath(path), ec);
+    if (ec)
+        throwError("resolve", path, ec);
+    return fromStdPath(result);
 }

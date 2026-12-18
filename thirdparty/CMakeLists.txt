@@ -120,6 +120,8 @@ add_subdirectory(ztd_text EXCLUDE_FROM_ALL)
 set(FT_DISABLE_BZIP2 ON) # We have no bzip2, so no `.pcf.bz2` fonts.
 set(FT_DISABLE_BROTLI ON) # We have no brotli, so no `.woff2` fonts.
 set(FT_DISABLE_HARFBUZZ ON) # We have no harfbuzz, which would improve autohinting for OpenType fonts.
+set(FT_DISABLE_PNG ON) # PNG is only for color glyphs, which a bitmap game font can't use.
+set(FT_DISABLE_HVF ON) # The HVF driver links a macOS 15.4 library, and the game runs on older macOS.
 set(FT_ENABLE_ERROR_STRINGS ON) # Our error messages include FreeType's.
 # freetype's CMakeLists ends with `include(CPack)`, which would add package targets to our build.
 set(CPACK_OUTPUT_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/freetype/CPackConfig.cmake)

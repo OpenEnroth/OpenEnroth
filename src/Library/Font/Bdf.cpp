@@ -9,7 +9,6 @@
 #include <expected>
 #include <iterator>
 #include <numeric>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -28,7 +27,7 @@ Font bdf::decode(const Blob &blob) {
     FreeTypeFace face(library, Blob::share(blob), 0);
     if (face.format() != "BDF")
         throw Exception("Cannot decode font '{}': not a BDF font", blob.displayPath());
-    if (std::expected<int, std::string> strike = face.selectFirstStrike(); !strike)
+    if (auto strike = face.selectFirstStrike(); !strike)
         throw Exception("Cannot decode font '{}': {}", blob.displayPath(), strike.error());
 
     int ascent = face.ascender();
@@ -43,10 +42,16 @@ Font bdf::decode(const Blob &blob) {
     for (char32_t c : face.characters()) { // FreeType's BDF reader drops encodings past U+10FFFF.
         if (c == 0)
             continue; // BDF fonts often keep a placeholder glyph at 0, which `Font` can't hold.
+        if (c >= 0xD800 && c <= 0xDFFF) {
+            throw Exception("Cannot decode font '{}': U+{:04X} is a surrogate, not a character", blob.displayPath(),
+                            static_cast<uint32_t>(c));
+        }
 
-        std::optional<RenderedGlyph> glyph = face.render(c, RASTER_MONO, false);
-        if (!glyph) // Like a glyph with a `BBX` and no `BITMAP`.
-            throw Exception("Cannot decode font '{}': glyph for U+{:04X} can't be read", blob.displayPath(), static_cast<uint32_t>(c));
+        auto glyph = face.render(c, RASTER_MONO);
+        if (!glyph) {
+            throw Exception("Cannot decode font '{}': glyph for U+{:04X} can't be read: {}", blob.displayPath(),
+                            static_cast<uint32_t>(c), glyph.error());
+        }
         if (!glyph->mono)
             throw Exception("Cannot decode font '{}': only 1-bit BDF fonts are supported", blob.displayPath());
 

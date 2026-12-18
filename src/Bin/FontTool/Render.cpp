@@ -52,14 +52,18 @@ static GrayscaleImage blankCell(int width, int height) {
     return GrayscaleImage::solid(0, width, height);
 }
 
-Font renderFont(FreeTypeFace &face, const std::u32string &characters, const RenderSettings &settings,
+Font renderFont(FreeTypeFace &face, std::u32string_view characters, const RenderSettings &settings,
                 RenderProblems *problems) {
     FontBuilder builder(settings.height, settings.baseline);
 
     for (char32_t c : characters) {
-        std::optional<RenderedGlyph> glyph = face.render(c, settings.mode, settings.oblique);
+        auto glyph = face.render(c, settings.mode, settings.oblique);
         if (!glyph) {
-            (face.hasGlyph(c) ? problems->failed : problems->missing) += c;
+            if (face.hasGlyph(c)) {
+                problems->failed[glyph.error()] += c;
+            } else {
+                problems->missing += c;
+            }
             continue;
         }
         InkMask mask = makeInkMask(*glyph, settings.mode == RASTER_MONO ? 1 : settings.threshold, settings.bold);
@@ -98,7 +102,7 @@ Font renderFont(FreeTypeFace &face, const std::u32string &characters, const Rend
 
 int selectBitmapSize(FreeTypeFace &face, PathView path, int faceIndex) {
     std::string name = faceIndex > 0 ? fmt::format("'{}' face {}", path.displayString(), faceIndex) : fmt::format("'{}'", path.displayString());
-    std::expected<int, std::string> height = face.selectFirstStrike();
+    auto height = face.selectFirstStrike();
     if (!height)
         throw Exception("Can't select the size of bitmap font {}: {}", name, height.error());
     if (face.strikeCount() > 1) {

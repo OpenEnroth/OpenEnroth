@@ -96,6 +96,14 @@ UNIT_TEST(Fs, Absolute) {
     EXPECT_EQ(fs::absolute(cwd), cwd);
 }
 
+UNIT_TEST(Fs, Canonical) {
+    // Two spellings of an existing directory should resolve to the same path, and a missing one should fail.
+    ScopedTestFolder dir("tmp_fs_canonical");
+    fs::mkdirs("tmp_fs_canonical/a");
+    EXPECT_EQ(fs::canonical("tmp_fs_canonical/a/../a"), fs::canonical(fs::absolute("tmp_fs_canonical/a")));
+    EXPECT_THROW((void) fs::canonical("tmp_fs_canonical/missing"), Exception);
+}
+
 UNIT_TEST(Fs, EmptyPath) {
     // An empty path is invalid, and behaves as a path that doesn't exist and can't be created.
     EXPECT_FALSE(fs::exists(""));
@@ -104,6 +112,7 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_FALSE(fs::remove(""));
     EXPECT_THROW(fs::mkdirs(""), Exception);
     EXPECT_THROW((void) fs::absolute(""), Exception);
+    EXPECT_THROW((void) fs::canonical(""), Exception);
 }
 
 UNIT_TEST(Fs, Tmp) {

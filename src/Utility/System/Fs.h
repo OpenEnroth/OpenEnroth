@@ -65,8 +65,8 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 
 /**
  * @param path                          Path to a file.
- * @return                              Contents of the file.
- * @throws Exception                    If the file can't be read.
+ * @return                              Contents of the file, as a memory mapping of it.
+ * @throws std::runtime_error           If the file can't be read.
  */
 [[nodiscard]] Blob read(PathView path);
 
@@ -74,8 +74,7 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
  * Writes the file at `path`, replacing what was there.
  *
  * @param path                          Path to a file. Its directory must exist.
- * @param data                          Data to write. Must not be a mapping of the file at `path`, opening it for
- *                                      writing truncates the file.
+ * @param data                          Data to write. Can be a mapping of the file at `path`.
  * @throws Exception                    On errors.
  */
 void write(PathView path, const Blob &data);
@@ -120,5 +119,12 @@ void mkdirs(PathView path);
  * @throws Exception                    On errors, and for an empty path.
  */
 [[nodiscard]] Path absolute(PathView path);
+
+/**
+ * @param path                          Path to an existing file or directory.
+ * @return                              Absolute path to it, with every symlink, `.` and `..` resolved.
+ * @throws Exception                    If `path` doesn't exist, on other errors, and for an empty path.
+ */
+[[nodiscard]] Path canonical(PathView path);
 
 } // namespace fs
