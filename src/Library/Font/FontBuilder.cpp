@@ -19,7 +19,7 @@ void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageVie
 }
 
 void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&image) {
-    assert(c != 0 && c <= unicode::MAX_CODE_POINT);
+    assert(unicode::isScalarValue(c));
     assert(metrics.width == image.width());
     assert(image.width() == 0 || image.height() == _height); // A zero-width image is 0x0.
 

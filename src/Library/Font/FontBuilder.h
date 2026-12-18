@@ -33,7 +33,7 @@ class FontBuilder {
      * Adds a glyph for the given character, copying the image. If the character already has a glyph, the old glyph
      * is replaced, keeping its glyph index.
      *
-     * @param c                         Character to add the glyph for, must be non-zero and at most `U+10FFFF`.
+     * @param c                         Character to add the glyph for, a Unicode scalar value.
      * @param metrics                   Glyph metrics. Width in the metrics must match the image width.
      * @param image                     Glyph image, byte per pixel, of the same height as the font.
      */

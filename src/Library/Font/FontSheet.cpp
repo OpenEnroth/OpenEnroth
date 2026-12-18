@@ -17,10 +17,7 @@ Palette fontSheetPalette() {
 }
 
 RgbaImage renderFontSheet(const Font &font, const Palette &palette) {
-    if (font.size() == 0)
-        return RgbaImage();
-
-    int cellWidth = 1;
+    int cellWidth = 0;
     for (int i = 0; i < font.size(); i++)
         cellWidth = std::max(cellWidth, font.metrics(i).width);
 
@@ -28,8 +25,7 @@ RgbaImage renderFontSheet(const Font &font, const Palette &palette) {
     int rows = (font.size() + columns - 1) / columns;
     int rowHeight = font.height();
     uint64_t sheetPixels = uint64_t(cellWidth) * columns * rowHeight * rows;
-    // Image's pixel count is an int, and its byte count a size_t.
-    if (sheetPixels > std::numeric_limits<int>::max() / sizeof(Color))
+    if (sheetPixels > std::numeric_limits<int>::max()) // Image's pixel count is an int.
         throw Exception("Cannot render a sheet of {} glyphs {} pixels high, it's too big", font.size(), font.height());
     RgbaImage image = RgbaImage::solid(palette.colors[0], cellWidth * columns, rowHeight * rows);
 

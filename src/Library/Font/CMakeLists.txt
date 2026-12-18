@@ -18,8 +18,7 @@ if(OE_BUILD_TESTS)
     set(TEST_LIBRARY_FONT_SOURCES
             Tests/Font_ut.cpp
             Tests/FontBuilder_ut.cpp
-            Tests/FontSheet_ut.cpp
-            Tests/GlyphImages.h)
+            Tests/FontSheet_ut.cpp)
 
     add_library(test_library_font OBJECT ${TEST_LIBRARY_FONT_SOURCES})
     target_link_libraries(test_library_font PUBLIC testing_unit library_font)

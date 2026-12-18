@@ -51,7 +51,7 @@ Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, 
     result._height = height;
     result._baseline = baseline;
     for (size_t i = 0; i < characters.size(); i++) {
-        assert(characters[i] != 0 && characters[i] <= unicode::MAX_CODE_POINT);
+        assert(unicode::isScalarValue(characters[i]));
         assert(result._indexByCharacter.value(characters[i]) == -1);
         uint64_t size = static_cast<uint64_t>(metrics[i].width) * height;
         assert(metrics[i].width >= 0 && size <= std::numeric_limits<int>::max()); // Image's pixel count is an int.
@@ -66,13 +66,16 @@ Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, 
 }
 
 Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
-    FontBuilder font(lodFont.height(), estimateBaseline(lodFont));
+    if (lodFont.height() == 0)
+        return Font();
+
+    FontBuilder builder(lodFont.height(), estimateBaseline(lodFont));
     for (int c = 0; c <= 255; c++) {
         if (!lodFont.supports(static_cast<char>(c)))
             continue;
 
         char32_t codePoint = txt::encodedToChar32(static_cast<char>(c), encoding);
-        if (codePoint == 0 || codePoint == 0xFFFD)
+        if (codePoint == unicode::REPLACEMENT_CHARACTER)
             continue;
 
         const LodFontMetrics &metrics = lodFont.metrics(static_cast<char>(c));
@@ -92,7 +95,19 @@ Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
         if (blank && !unicode::isSpace(codePoint)) // Some fonts have blank glyphs for characters they lack.
             continue;
 
-        font.add(codePoint, GlyphMetrics(metrics.leftSpacing, metrics.width, metrics.rightSpacing), std::move(image));
+        builder.add(codePoint, GlyphMetrics(metrics.leftSpacing, metrics.width, metrics.rightSpacing), std::move(image));
     }
-    return std::move(font).build();
+    return std::move(builder).build();
+}
+
+bool operator==(const Font &l, const Font &r) {
+    if (l.height() != r.height() || l.baseline() != r.baseline() || l.size() != r.size())
+        return false;
+
+    for (int i = 0; i < l.size(); i++) {
+        int j = r.index(l.character(i));
+        if (j == -1 || l.metrics(i) != r.metrics(j) || l.image(i) != r.image(j))
+            return false;
+    }
+    return true;
 }
