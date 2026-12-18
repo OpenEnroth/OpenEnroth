@@ -298,7 +298,7 @@ GAME_TEST(Issues, Issue3073b) {
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
 }
 
-GAME_TEST(Prs, Pr3137a) {
+GAME_TEST(Issues, Issue3157a) {
     // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
     auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
     auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
@@ -313,7 +313,7 @@ GAME_TEST(Prs, Pr3137a) {
     EXPECT_EQ(decorationsTape.frontBack(), tape(47, 47)); // Outdoors decorations go into the list before items.
 }
 
-GAME_TEST(Prs, Pr3137b) {
+GAME_TEST(Issues, Issue3157b) {
     // Indoors the game aborted when a decoration took the last free slot in the billboard list after the dropped swords.
     auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
     auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
