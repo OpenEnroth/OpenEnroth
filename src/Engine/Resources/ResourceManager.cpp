@@ -99,7 +99,8 @@ static Color processTransparentPixel(const GrayscaleImage &image, const Palette 
 
 /**
  * Every localization ships an `items.txt` with swords in it, and the Russian one calls them "меч" in windows-1251. The
- * other localizations, English, French and German, are in windows-1252.
+ * other localizations, English, French and German, are in windows-1252. The Czech fan translation is in windows-1250,
+ * and its text and fonts are both read as windows-1252.
  */
 static constexpr std::string_view RUSSIAN_SWORDS[] = {"\xEC\xE5\xF7", "\xCC\xE5\xF7"}; // "меч" and "Меч".
 

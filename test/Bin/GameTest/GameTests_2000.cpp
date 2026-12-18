@@ -3,7 +3,6 @@
 #include <memory>
 #include <string>
 #include <tuple>
-#include <utility>
 #include <vector>
 
 #include "Testing/Game/GameTest.h"
@@ -36,25 +35,15 @@
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
 
-#include "Library/Lod/LodReader.h"
-#include "Library/Lod/LodWriter.h"
 #include "Library/LodFormats/LodFormats.h"
+#include "Library/Snapshots/CommonSnapshots.h"
 
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
 #include "Utility/Segment.h"
-#include "Utility/Streams/BlobOutputStream.h"
 
 #include "GameTestCommon.h"
-
-static std::vector<std::string> partyNames() {
-    std::vector<std::string> result;
-    for (const Character &character : pParty->pCharacters)
-        result.push_back(character.name);
-    result.push_back(pParty->pHireling1Name);
-    return result;
-}
 
 static void readScroll(EngineController &game, int characterIndex, ItemId scroll) {
     pParty->setHoldingItem(Item(scroll));
@@ -1137,12 +1126,13 @@ GAME_TEST(Prs, Pr2338a) {
 
 GAME_TEST(Prs, Pr2338b) {
     // Names the game data's encoding can't hold should load back whole.
-    auto nameTape = tapes.custom([] { return partyNames(); });
+    auto nameTape = tapes.custom([] {
+        return std::vector{pParty->pCharacters[0].name, pParty->pHirelings[0].name, pParty->pHirelings[1].name};
+    });
     game.startNewGame();
     pParty->pCharacters[0].name = "Jörg Святослав"; // Neither windows-1251 nor windows-1252 holds both alphabets.
-    pParty->pHireling1Name = "Ян Öberg";
-    std::vector<std::string> names = partyNames();
-    test.startTaping();
+    pParty->pHirelings[0].name = pParty->pHireling1Name = "Ян Öberg";
+    pParty->pHirelings[1].name = pParty->pHireling2Name = "Åsa Ёлкина";
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(2);
@@ -1154,8 +1144,7 @@ GAME_TEST(Prs, Pr2338b) {
     game.tick(2);
     game.pressGuiButton("SaveMenu_Save");
     game.tick(3);
-    pParty->pCharacters[0].name = "Zoltan";
-    pParty->pHireling1Name = "Zoltan";
+    pParty->pCharacters[0].name = pParty->pHirelings[0].name = pParty->pHirelings[1].name = "Zoltan"; // The load must bring the names back.
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(2);
@@ -1166,33 +1155,25 @@ GAME_TEST(Prs, Pr2338b) {
     game.pressGuiButton("LoadMenu_Load");
     game.tick(2);
     game.skipLoadingScreen();
-    game.tick(2);
-    std::vector<std::string> renamed = names;
-    renamed[0] = renamed[4] = "Zoltan";
-    EXPECT_EQ(nameTape, tape(names, renamed, names));
+    test.startTaping();
+    game.tick();
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Jörg Святослав", "Ян Öberg", "Åsa Ёлкина"}));
 }
 
 GAME_TEST(Prs, Pr2338c) {
-    // A save the original game saved over under a new name should be listed under that name.
+    // A save the original game renamed should keep its new name.
     auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
     game.startNewGame();
     test.startTaping();
     saveGame(false, false, "saves/save000.mm7", "Сохранение");
 
-    // The original game keeps `z.json` and writes only its own files, here a new name into `header.bin`.
-    LodReader reader(Blob::copy(ufs->read("saves/save000.mm7")), LOD_ALLOW_DUPLICATES);
-    Blob lod;
-    BlobOutputStream stream(&lod);
-    LodWriter writer(&stream, reader.info());
-    for (const std::string &name : reader.ls()) {
-        std::string data(reader.read(name).str());
-        if (name == "header.bin")
-            data.replace(0, 20, std::string("Renamed").append(13, '\0')); // The save name is the first field.
-        writer.write(name, Blob::fromString(std::move(data)));
-    }
-    writer.close();
-    stream.close();
-    ufs->write("saves/save000.mm7", lod);
+    // The original game keeps `z.json` and rewrites only its own files, here with a new name in `header.bin`.
+    std::unique_ptr<SaveGame_MM7> save = std::make_unique<SaveGame_MM7>(); // Too big for the stack.
+    deserialize(Blob::copy(ufs->read("saves/save000.mm7")), save.get());
+    snapshot(std::string("Renamed"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1252));
+    Blob renamed;
+    serialize(*save, &renamed);
+    ufs->write("saves/save000.mm7", renamed);
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(2);
@@ -1204,10 +1185,38 @@ GAME_TEST(Prs, Pr2338c) {
 }
 
 GAME_TEST(Prs, Pr2338d) {
-    // Saving under a name that isn't valid UTF-8, as a save named after its file can be, should work.
+    // Saving over a save listed under its file name should work when the file name isn't UTF-8.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
     game.startNewGame();
-    EXPECT_NO_THROW(saveGame(false, false, "saves/save000.mm7", "Save \xFF"));
-    EXPECT_TRUE(ufs->exists("saves/save000.mm7"));
+    saveGame(true, false, "saves/Save \xFF.mm7"); // As an autosave, the only kind that can be written without a name.
+    test.startTaping();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.pressGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(1);
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(3);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1");
+    game.tick(2);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Save \uFFFD")));
+}
+
+GAME_TEST(Prs, Pr2338e) {
+    // A new game should start without hirelings after a game that had one with a name that isn't ASCII.
+    auto hirelingTape = tapes.custom([] { return std::vector{pParty->pHireling1Name, pParty->pHireling2Name}; });
+    game.startNewGame();
+    pParty->pHirelings[0].name = pParty->pHireling1Name = "Ян Öberg";
+    test.startTaping();
+    game.startNewGame();
+    EXPECT_EQ(hirelingTape, tape(std::vector<std::string>{"Ян Öberg", ""}, std::vector<std::string>{"", ""}));
 }
 
 GAME_TEST(Issues, Issue2341) {

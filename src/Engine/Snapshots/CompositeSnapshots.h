@@ -142,7 +142,7 @@ struct SaveGame_MM7 {
     std::unordered_map<std::string, Blob> mapDeltas; // Map deltas by name (e.g. "out01.ddm", "d29.dlv").
     std::unordered_map<std::pair<int, int>, Blob> lloydImages; // Lloyd's Beacon images as PCX blobs, by {playerIndex, beaconIndex}.
     Blob thumbnail; // In image.pcx - save thumbnail.
-    Blob extension; // In z.json - OE extension data.
+    Blob extension; // In `z.json`, OpenEnroth's own data.
 };
 
 /**
@@ -154,10 +154,11 @@ void snapshot(const SaveGame &src, SaveGame_MM7 *dst, EncodingTag encoding);
 
 /**
  * @param src                           Save files to read.
- * @param[out] dst                      Save.
- * @param encoding                      Encoding of the game data, the fallback for a save without `z.json`.
+ * @param[out] dst                      Save, with the names `z.json` keeps whole put back.
+ * @param gameEncoding                  Encoding of the game data. A save's own encoding comes from its `z.json`, and
+ *                                      this one is used only when it doesn't have one.
  */
-void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, EncodingTag encoding);
+void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding);
 void serialize(const SaveGame_MM7 &src, Blob *dst);
 void deserialize(const Blob &src, SaveGame_MM7 *dst);
 
@@ -165,11 +166,17 @@ void deserialize(const Blob &src, SaveGame_MM7 *dst);
 struct SaveGameLite_MM7 {
     SaveGameHeader_MM7 header;
     Blob thumbnail;
-    Blob extension; // In z.json - OE extension data.
+    Blob extension; // In `z.json`, OpenEnroth's own data.
     std::string legacyNames; // Names for detecting the encoding of a save without `z.json`, raw bytes.
 };
 
-void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, EncodingTag encoding);
+/**
+ * @param src                           Save files to read.
+ * @param[out] dst                      Save header and thumbnail, with the save name `z.json` keeps whole put back.
+ * @param gameEncoding                  Encoding of the game data. A save's own encoding comes from its `z.json`, and
+ *                                      this one is used only when it doesn't have one.
+ */
+void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, ContextTag<TextEncoding> gameEncoding);
 void deserialize(const Blob &src, SaveGameLite_MM7 *dst);
 
 

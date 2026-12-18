@@ -42,7 +42,7 @@ namespace tags {
  * Example usage:
  * ```
  * SaveGameHeader header;
- * deserialize(headerBlob, &header, tags::via<SaveGameHeader_MM7>, tags::encoding(ENCODING_ASCII));
+ * deserialize(headerBlob, &header, tags::via<SaveGameHeader_MM7>, tags::encoding(ENCODING_WINDOWS_1252));
  * ```
  *
  * @tparam Via                          Intermediate type to read from the stream.

@@ -64,7 +64,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         SaveGameLite save;
         try {
             deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>,
-                        tags::encoding(engine->resources()->encoding()));
+                        tags::context(engine->resources()->encoding()));
         } catch (const std::exception &e) {
             MM_WARNING("Couldn't load savegame '{}': {}", entry.name, e.what()); // Don't list unreadable saves.
             continue;
@@ -80,7 +80,7 @@ static std::vector<SavegameSlot> loadMenuSlots() {
         }
 
         if (slot.header.name.empty()) // Foreign saves with blank titles - fall back to the file name.
-            slot.header.name = slot.fileName.substr(0, slot.fileName.size() - 4);
+            slot.header.name = txt::encodedToUtf8(slot.fileName.substr(0, slot.fileName.size() - 4), ENCODING_UTF8); // File names don't have to be UTF-8.
 
         try {
             slot.thumbnail = GraphicsImage::Create(pcx::decode(save.thumbnail)); // TODO(captainurist): lazy-load.
