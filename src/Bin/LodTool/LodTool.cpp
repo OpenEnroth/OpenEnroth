@@ -90,7 +90,7 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
     }
     case MAGIC_LOD_FONT_MM6:
     case MAGIC_LOD_FONT_MM6_COMPACT:
-        return png::encode(renderFontSheet(Font::fromLodFont(lod::decodeFont(data), ENCODING_ISO_8859_1)));
+        return png::encode(renderFontSheet(Font::fromLodFont(lod::decodeFont(data), ENCODING_ISO_8859_1), fontSheetPalette()));
     default:
         throw Exception("Can't convert {} '{}' to png", formatDescription(magic(data)), data.displayPath());
     }
