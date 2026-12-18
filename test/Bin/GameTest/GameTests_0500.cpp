@@ -822,14 +822,13 @@ GAME_TEST(Issues, Issue755) {
     game.tick(11); // The goblin plays its death backwards and gets up.
 
     ASSERT_EQ(stateTape.filter(_1 == Dying || _1 == Dead || _1 == Rising), tape(Dying, Dead, Rising));
-    EXPECT_CONTAINS(tape(Standing, Tethered), stateTape.back()); // Back on its feet, which of the two is an AI roll.
+    EXPECT_TRUE(stateTape.back() == Standing || stateTape.back() == Tethered); // Back on its feet, which of the two is an AI roll.
     EXPECT_EQ(hostilityTape, tape(HOSTILITY_LONG, HOSTILITY_FRIENDLY)); // Reanimate raised it on the party's side.
     auto spritesWhile = [&] (AIState state) {
         return spriteTape.filter([&] (const auto &sample) { return sample.first == state; }).map([] (const auto &sample) { return sample.second; });
     };
-    auto deathSprites = spritesWhile(Dying);
-    ASSERT_EQ(deathSprites, tape("m246na0", "m246nb0", "m246nc0", "m246da0", "m246db0", "m246dc0", "m246xa0", "m246dc0")); // Every frame outlasts a game frame, so the tape has them all.
-    EXPECT_EQ(spritesWhile(Rising), deathSprites.reverse());
+    ASSERT_EQ(spritesWhile(Dying), tape("m246na0", "m246nb0", "m246nc0", "m246da0", "m246db0", "m246dc0", "m246xa0", "m246dc0")); // Every frame outlasts a game frame, so the tape has them all.
+    EXPECT_EQ(spritesWhile(Rising), spritesWhile(Dying).reverse());
 }
 
 GAME_TEST(Issues, Issue760) {
