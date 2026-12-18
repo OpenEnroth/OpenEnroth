@@ -3,6 +3,7 @@
 #include <array>
 #include <unordered_map>
 #include <string>
+#include <vector>
 #include <string_view>
 #include <utility>
 
@@ -34,6 +35,8 @@ struct SaveGameHeader {
  */
 struct SaveGameExtension {
     TextEncoding encoding = ENCODING_UTF8; // Encoding of the strings in the vanilla files.
+    std::string name; // Save name. The vanilla files only keep what fits their encoding and field size.
+    std::vector<std::string> characterNames; // Names of the party's characters, kept whole like `name`.
 };
 
 struct SaveGame {
@@ -55,13 +58,6 @@ struct SaveGameLite {
 
 /** Runtime storage for map deltas from the currently loaded save. */
 extern std::unordered_map<std::string, Blob> pMapDeltas;
-
-/**
- * Encoding of the currently loaded save. New games start out in UTF-8. A save loaded from disk keeps its encoding when
- * that's the game data's encoding too, so that the original game can still load its own saves after we write them
- * back. The original game doesn't understand UTF-8.
- */
-extern TextEncoding currentSaveEncoding;
 
 void loadGame(std::string_view fileName);
 std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title);

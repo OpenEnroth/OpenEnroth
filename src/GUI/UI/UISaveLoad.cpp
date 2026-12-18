@@ -189,7 +189,7 @@ void GUIWindow_SaveLoad::drawSaveLoad() {
         keyboard_input_status = WINDOW_INPUT_NONE;
         if (keyboardInputHandler->GetTextInput().empty()) {
             // Saves need a name, keep the input open.
-            keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this, currentSaveEncoding);
+            keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
         } else {
             setSelectedSlotName(keyboardInputHandler->GetTextInput());
             engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
@@ -286,7 +286,7 @@ void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
         return; // Clicked below the last slot.
     _selectedSlot = slot;
     if (isDoubleClick) {
-        keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this, currentSaveEncoding);
+        keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
         if (!selectedSlot().fileName.empty())
             keyboardInputHandler->SetTextInput(selectedSlot().header.name);
     }
