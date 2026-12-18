@@ -403,6 +403,7 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
             if (inputType == TEXT_INPUT_TEXT)
                 pPressedKeysBuffer.push_back(' ');
         } else if (key == PlatformKey::KEY_CHAR && hasRoom()) {
+            assert(c > 0 && c < 0x80); // Typed text is ASCII, see `PlatformKeyToChar`.
             if (inputType == TEXT_INPUT_TEXT) {
                 pPressedKeysBuffer.push_back(c);
             } else if (inputType == TEXT_INPUT_NUMBER && isdigit(c)) {

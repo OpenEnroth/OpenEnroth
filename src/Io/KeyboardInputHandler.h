@@ -48,7 +48,7 @@ class KeyboardInputHandler {
     }
 
     /**
-     * @param type                      What the input takes.
+     * @param type                      Whether the input takes text or only digits.
      * @param max_string_len            Longest text the input takes, in characters.
      * @param pWindow                   Window that gets the input.
      */

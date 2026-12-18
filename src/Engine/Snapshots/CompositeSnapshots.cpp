@@ -24,7 +24,6 @@
 #include "Engine/Engine.h"
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
-#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Data/TileEnumFunctions.h"
 #include "Engine/Tables/TileTable.h"
 
@@ -47,11 +46,22 @@
 #include "EnumSnapshots.h"
 #include "LegacyEncodingDetector.h"
 
+/**
+ * OpenEnroth's own save data, stored in `z.json` next to the vanilla files.
+ */
+struct SaveGameExtension {
+    TextEncoding encoding = ENCODING_UTF8; // Encoding of the strings in the vanilla files.
+    std::string name; // Save name. The vanilla files hold it in `encoding`, with `?` for what it lacks, cut to fit.
+    std::vector<std::string> characterNames; // In party order, kept whole like `name`.
+    std::vector<std::string> hirelingNames; // Same.
+};
+
 MM_DEFINE_JSON_LEXICAL_SERIALIZATION_FUNCTIONS(TextEncoding)
 MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(SaveGameExtension, (
     (encoding, "encoding"),
     (name, "name"),
-    (characterNames, "characterNames")
+    (characterNames, "characterNames"),
+    (hirelingNames, "hirelingNames")
 ))
 
 template<class Face>
@@ -749,9 +759,9 @@ void deserialize(InputStream &src, OutdoorDelta_MM7 *dst, ContextTag<OutdoorLoca
     deserialize(src, &dst->weather);
 }
 
-void snapshot(const SaveGame &src, SaveGame_MM7 *dst) {
-    snapshot(src.header, &dst->header, tags::encoding(src.extension.encoding));
-    snapshot(src.party, &dst->party, tags::encoding(src.extension.encoding));
+void snapshot(const SaveGame &src, SaveGame_MM7 *dst, EncodingTag encoding) {
+    snapshot(src.header, &dst->header, encoding);
+    snapshot(src.party, &dst->party, encoding);
     snapshot(src.eventTimer, &dst->eventTimer);
     snapshot(src.overlays, &dst->overlays);
     snapshot(src.npcData, &dst->npcData);
@@ -776,14 +786,16 @@ void snapshot(const SaveGame &src, SaveGame_MM7 *dst) {
 
     dst->thumbnail = Blob::share(src.thumbnail);
 
-    SaveGameExtension extension = src.extension;
+    SaveGameExtension extension;
+    extension.encoding = *encoding;
     extension.name = src.header.name;
-    extension.characterNames.clear();
     for (const Character &character : src.party.pCharacters)
         extension.characterNames.push_back(character.name);
+    extension.hirelingNames = {src.party.pHireling1Name, src.party.pHireling2Name};
     Json json;
     to_json(json, extension);
-    dst->extension = Blob::fromString(json.dump(/*indent=*/4));
+    // A save named after its file can have a name that isn't UTF-8.
+    dst->extension = Blob::fromString(json.dump(/*indent=*/4, ' ', /*ensure_ascii=*/false, Json::error_handler_t::replace));
 }
 
 template<size_t N>
@@ -808,28 +820,50 @@ static std::string legacySaveNames(const SaveGameHeader_MM7 &header, const Party
  * @param legacyNames                   Names stored in the save, raw bytes. Only used when there's no `z.json`.
  * @return                              The save's extension data, with the encoding detected for a legacy save.
  */
-static SaveGameExtension readSaveExtension(const Blob &extension, std::string_view legacyNames) {
+static SaveGameExtension readSaveExtension(const Blob &extension, std::string_view legacyNames, TextEncoding gameEncoding) {
     SaveGameExtension result;
     if (extension) {
+        result.encoding = gameEncoding;
         from_json(Json::parse(extension.str()), result);
     } else {
-        result.encoding = detectLegacySaveEncoding(legacyNames, engine->resources()->encoding());
+        result.encoding = detectLegacySaveEncoding(legacyNames, gameEncoding);
     }
     return result;
 }
 
-void reconstruct(const SaveGame_MM7 &src, SaveGame *dst) {
-    std::string legacyNames = src.extension ? std::string() : legacySaveNames(src.header, src.party);
-    dst->extension = readSaveExtension(src.extension, legacyNames);
-    if (!src.extension)
-        MM_INFO("Savegame encoding '{}' detected.", toString(dst->extension.encoding));
+/**
+ * Puts a name kept whole in `z.json` in place of the one read from a vanilla field, if the field still holds that
+ * name. The original game keeps `z.json` when it saves over our save, and writes only its own fields.
+ *
+ * @param field                         Vanilla field.
+ * @param wholeName                     Name from `z.json`.
+ * @param encoding                      Encoding of the vanilla field.
+ * @param[out] name                     Name read from the vanilla field.
+ */
+template<size_t N>
+static void restoreWholeName(const std::array<char, N> &field, const std::string &wholeName, TextEncoding encoding,
+                             std::string *name) {
+    std::array<char, N> written;
+    snapshot(wholeName, &written, tags::encoding(encoding));
+    if (rawString(written) == rawString(field))
+        *name = wholeName;
+}
 
-    reconstruct(src.header, &dst->header, tags::encoding(dst->extension.encoding));
-    reconstruct(src.party, &dst->party, tags::encoding(dst->extension.encoding));
-    if (!dst->extension.name.empty())
-        dst->header.name = dst->extension.name;
-    for (size_t i = 0; i < std::min(dst->extension.characterNames.size(), dst->party.pCharacters.size()); i++)
-        dst->party.pCharacters[i].name = dst->extension.characterNames[i];
+void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, EncodingTag encoding) {
+    std::string legacyNames = src.extension ? std::string() : legacySaveNames(src.header, src.party);
+    SaveGameExtension extension = readSaveExtension(src.extension, legacyNames, *encoding);
+    if (!src.extension)
+        MM_INFO("Savegame encoding '{}' detected.", toString(extension.encoding));
+
+    reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
+    reconstruct(src.party, &dst->party, tags::encoding(extension.encoding));
+    restoreWholeName(src.header.name, extension.name, extension.encoding, &dst->header.name);
+    for (size_t i = 0; i < std::min(extension.characterNames.size(), dst->party.pCharacters.size()); i++)
+        restoreWholeName(src.party.characters[i].name, extension.characterNames[i], extension.encoding, &dst->party.pCharacters[i].name);
+    if (extension.hirelingNames.size() == 2) {
+        restoreWholeName(src.party.hireling1Name, extension.hirelingNames[0], extension.encoding, &dst->party.pHireling1Name);
+        restoreWholeName(src.party.hireling2Name, extension.hirelingNames[1], extension.encoding, &dst->party.pHireling2Name);
+    }
     reconstruct(src.eventTimer, &dst->eventTimer);
     reconstruct(src.overlays, &dst->overlays);
     reconstruct(src.npcData, &dst->npcData);
@@ -917,11 +951,10 @@ void deserialize(const Blob &src, SaveGame_MM7 *dst) {
     dst->extension = lodReader.exists("z.json") ? lodReader.read("z.json") : Blob();
 }
 
-void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst) {
-    SaveGameExtension extension = readSaveExtension(src.extension, src.legacyNames);
+void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, EncodingTag encoding) {
+    SaveGameExtension extension = readSaveExtension(src.extension, src.legacyNames, *encoding);
     reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
-    if (!extension.name.empty())
-        dst->header.name = extension.name;
+    restoreWholeName(src.header.name, extension.name, extension.encoding, &dst->header.name);
     dst->thumbnail = Blob::share(src.thumbnail);
 }
 

@@ -293,7 +293,7 @@ static char32_t foldCase(char32_t c) {
 const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, Sex gender) {
     char32_t firstLetter = txt::firstUtf8Character(name);
     if (firstLetter == U'\uFFFD')
-        MM_WARNING("Can't match '{}' to NPC names by its first letter, the letter can't be decoded", name);
+        MM_WARNING("Can't pick a mispronounced name for '{}', it starts with a replacement character", name);
     int pickedName;
 
     // TODO(captainurist): Caching in kinda wrong? Revisit when working on #mm6.

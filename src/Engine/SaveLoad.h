@@ -3,7 +3,6 @@
 #include <array>
 #include <unordered_map>
 #include <string>
-#include <vector>
 #include <string_view>
 #include <utility>
 
@@ -14,7 +13,6 @@
 
 #include "Core/Time/Time.h"
 
-#include "Utility/String/Encoding.h"
 
 #include "Utility/Memory/Blob.h"
 
@@ -30,15 +28,6 @@ struct SaveGameHeader {
     Time playingTime; // Game time of the save.
 };
 
-/**
- * OpenEnroth's own save data, stored in `z.json` next to the vanilla files.
- */
-struct SaveGameExtension {
-    TextEncoding encoding = ENCODING_UTF8; // Encoding of the strings in the vanilla files.
-    std::string name; // Save name. The vanilla files only keep what fits their encoding and field size.
-    std::vector<std::string> characterNames; // Names of the party's characters, kept whole like `name`.
-};
-
 struct SaveGame {
     SaveGameHeader header;
     Party party;
@@ -48,7 +37,6 @@ struct SaveGame {
     std::array<uint16_t, 51> npcGroups;
     std::unordered_map<std::string, Blob> mapDeltas;
     Blob thumbnail;
-    SaveGameExtension extension;
 };
 
 struct SaveGameLite {
