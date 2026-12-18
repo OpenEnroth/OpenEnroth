@@ -67,7 +67,6 @@ GAME_TEST(Issues, Issue159) {
         return beacon && beacon->image ? beacon->image->width() : 0;
     });
     auto saveCountTape = tapes.custom([] { return ufs->ls("saves").size(); });
-    engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     test.startTaping();
 
@@ -82,7 +81,7 @@ GAME_TEST(Issues, Issue159) {
     game.skipLoadingScreen();
     game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave the loaded beacon.
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload, the picture now comes from the second save.
     game.skipLoadingScreen();
 
     EXPECT_EQ(saveCountTape, tape(1, 2, 3)); // The autosave, then two quicksaves.
