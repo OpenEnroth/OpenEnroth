@@ -11,9 +11,9 @@
 class CharacterInventory;
 
 /**
- * A character's inventory in a 460 by 344 view panel, or a shorter one, see `setTrimmed()`, with a strip over the row of
- * tabs the inventory art has, and unidentified items marked like next to a chest. Shops, chests and casting a spell on
- * an item show it.
+ * A character's inventory in a 460 by 344 view panel, or a shorter one, see `setTrimmed()`, with a strip over the row
+ * of tabs the inventory art has, and unidentified items always marked. Shops, chests and casting a spell on an item
+ * show it.
  */
 class InventoryView : public CanvasPanel {
  public:

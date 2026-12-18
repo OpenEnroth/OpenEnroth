@@ -28,7 +28,7 @@
 
 #include "Library/Image/Pcx.h"
 
-static constexpr Recti TEXT_FRAME(75, 60, 469, 338); // Vanilla's frame of the text, on the certificate.
+static constexpr Recti TEXT_FRAME(84, 60, 469, 338); // Frame of the text on the certificate, centered on the art's axis at x 318.5.
 static constexpr Pointi BOX_POSITION(120, 140); // On the certificate, in its pixels.
 static constexpr int BOX_WIDTH = 400;
 

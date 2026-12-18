@@ -298,7 +298,7 @@ class GUIWindow_House : public GameScreenOverlay {
     /**
      * @param size                      Size of `scene()` and `view()` for a scene that covers the house's picture. The
      *                                  picture, what the speaker says and the click area of the 3D view hide under it.
-     *                                  Empty gives the house its picture back at `VIEW_OPENING_SIZE`.
+     *                                  Empty gives them back, at `VIEW_OPENING_SIZE`.
      */
     void setCoveringScene(std::optional<Sizei> size);
 

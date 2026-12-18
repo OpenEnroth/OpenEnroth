@@ -1089,6 +1089,10 @@ GAME_TEST(Prs, Pr3087ae) {
     EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(8, 8, 460, 344)); // Vanilla's 3D view, which the whole art fills.
     EXPECT_CONTAINS(texturesTape.back(), "fr_inven");
     EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
+    game.resizeWindow(650, 480);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(13, 8, 460, 344)); // A view 470 wide, too narrow for the frame.
+    EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
     game.resizeWindow(1920, 1080);
     game.tick();
     EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(168, 61, 460, 298)); // Trimmed, in the middle of the 780 by 404 view.
@@ -1114,33 +1118,35 @@ GAME_TEST(Prs, Pr3087af) {
 }
 
 GAME_TEST(Prs, Pr3087ag) {
-    // In the resizable interface the list of the party's buffs should open as far below the panel under the minimap as
-    // vanilla opens it.
+    // In the resizable interface the list of the party's buffs should move down with the panel under the minimap, as far
+    // as the panel moved from its place in vanilla.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
+    test.startTaping();
     game.resizeWindow(1920, 1080);
     game.tick();
-    Pointi panel = game.guiButtonRect("Game_Hireling1").topLeft() - Pointi(23, 19); // The panel under the minimap.
-    test.startTaping();
-    auto boxesTape = tapes.popupBoxes();
+    Pointi panel = game.guiButtonRect("Game_Hireling1").topLeft() - Pointi(23, 19); // The first hireling sits at (23, 19) in the panel.
+    ASSERT_EQ(panel, Pointi(788, 185)); // The right column's edge, and one course of stones over the panel.
     game.pressButton(BUTTON_RIGHT, panel + Pointi(88, 140)); // Vanilla's (556, 270), among the buff icons.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(panel, Pointi(788, 185));
     EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 115, 400, 72))); // Vanilla's box moved by as much as the view's center and the panel.
 }
 
 GAME_TEST(Prs, Pr3087ah) {
-    // In the resizable interface a hireling's popup should open as far below the panel under the minimap as vanilla
-    // opens it.
+    // In the resizable interface a hireling's popup should move down with the panel under the minimap, as far as the
+    // panel moved from its place in vanilla.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
+    test.startTaping();
     NPCData &healer = pParty->pHirelings[0];
     healer.name = "Healer";
     healer.portraitId = 1;
@@ -1150,8 +1156,6 @@ GAME_TEST(Prs, Pr3087ah) {
     pParty->CountHirelings();
     game.resizeWindow(1920, 1080);
     game.tick();
-    test.startTaping();
-    auto boxesTape = tapes.popupBoxes();
     game.hoverGuiButton("Game_Hireling1");
     game.tick();
     game.pressButton(BUTTON_RIGHT);
@@ -1192,7 +1196,9 @@ GAME_TEST(Prs, Pr3087aj) {
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.popupBoxes();
     game.startNewGame();
+    test.startTaping();
     pParty->pCharacters[0].inventory.clear();
     pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
     game.resizeWindow(1920, 1080);
@@ -1203,14 +1209,30 @@ GAME_TEST(Prs, Pr3087aj) {
     game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
     game.tick();
     ASSERT_EQ(current_screen_type, SCREEN_CHEST_INVENTORY);
-    test.startTaping();
-    auto boxesTape = tapes.popupBoxes();
     game.pressButton(BUTTON_RIGHT, game.guiButtonRect("Chest_Inventory").topLeft() + Pointi(22, 7)); // Inside the first cell, which starts 6 units down.
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten().size(), 1);
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(220, 93, 384, 155))); // The potion's popup, beside the mouse.
+}
+
+GAME_TEST(Prs, Pr3087ak) {
+    // In the resizable interface the minimap's hint should keep vanilla's place beside the bottom of the minimap.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.popupBoxes();
+    game.startNewGame();
+    test.startTaping();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, Pointi(840, 60)); // Vanilla's (520, 60), on the minimap at the right column's edge.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(450, 195, 256, 64))); // Vanilla's box moved by as much as the minimap's bottom.
 }
 
 GAME_TEST(Issues, Issue3130) {

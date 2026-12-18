@@ -51,6 +51,7 @@
 #include "GUI/Widgets/FrameArt.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIChest.h"
+#include "GUI/UI/UIInventory.h"
 #include "GUI/UI/Houses/Shops.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -224,6 +225,18 @@ static constexpr IndexedArray<Color, MONSTER_SPECIAL_ABILITY_FIRST, MONSTER_SPEC
 void Inventory_ItemPopupAndAlchemy();
 Color GetSpellColor(SpellId spellId);
 uint64_t GetExperienceRequiredForLevel(int level);
+
+/**
+ * @return                              Mouse position relative to the first cell of the inventory the screen shows, in
+ *                                      units.
+ */
+static Pointi inventoryMousePoint() {
+    if (current_screen_type == SCREEN_CHEST_INVENTORY)
+        return pGUIWindow_CurrentChest->inventoryGrid().mousePoint();
+    if (current_screen_type == SCREEN_CASTING)
+        return static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->inventoryMousePoint();
+    return characterRecord()->inventoryGrid().mousePoint();
+}
 
 Pointi GameUI_PopupOffset(PopupAnchor anchor) {
     auto *host = dynamic_cast<PopupHost *>(Gui::active());
@@ -1489,7 +1502,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                         GameUI_DrawNPCPopup(0);  // NPC 1
                     }
                 } else {  // minimap zone
-                    showMessageBox(Recti(Pointi(130, 140) + GameUI_PopupOffset(), Sizei(256, 64)), GameUI_GetMinimapHintText());
+                    showMessageBox(Recti(Pointi(130, 140) + GameUI_PopupOffset(POPUP_ANCHOR_MINIMAP), Sizei(256, 64)), GameUI_GetMinimapHintText());
                 }
             } else {  // game zone
                 // if ( render->pRenderD3D )
@@ -1664,9 +1677,7 @@ void Inventory_ItemPopupAndAlchemy() {
     int pX = mousePos.x;
     int pY = mousePos.y;
 
-    Pointi gridPos = mapToInventoryGrid(mousePos, Pointi(14, 17));
-    if (current_screen_type == SCREEN_CHEST_INVENTORY)
-        gridPos = mapToInventoryGrid(pGUIWindow_CurrentChest->inventoryGrid().mousePoint(), Pointi(0, 0));
+    Pointi gridPos = mapToInventoryGrid(inventoryMousePoint(), Pointi(0, 0));
 
     if (pX <= 13 || pX >= 462) {   // items on the player ragdoll
         static const int glovex = 586;

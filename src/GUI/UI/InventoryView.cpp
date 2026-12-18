@@ -20,7 +20,7 @@ static_assert(InventoryView::TRIMMED_SIZE == Sizei(WHOLE_SIZE.w, STRIP_TOP - TRI
 
 InventoryView::InventoryView(std::string id, UIMessageType message) {
     setMouseTransparent(true);
-    setSize(WHOLE_SIZE);
+    setBackground(ui_leather_mm7); // Shows around MM6's smaller art.
     _art.setImage(ui_character_inventory_background);
     addChild(&_art, {0, 0});
     _strip.setImage(assets->getIcon("fr_strip"));
@@ -56,6 +56,7 @@ void InventoryView::setTrimmed(bool trimmed) {
 
     _art.setImage(trimmed ? _trimmedArt : ui_character_inventory_background);
     _strip.setVisible(!trimmed);
+    setBackground(trimmed ? nullptr : ui_leather_mm7);
     setSize(trimmed ? TRIMMED_SIZE : WHOLE_SIZE);
     _grid.setSize(trimmed ? TRIMMED_SIZE : WHOLE_SIZE);
     _grid.setGridOrigin({6, trimmed ? 9 - TRIMMED_TOP : 9});

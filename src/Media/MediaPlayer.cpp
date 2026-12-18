@@ -736,7 +736,8 @@ void MPlayer::HouseMovieLoop() {
         }
     }
 
-    if (buffer) {
+    if (buffer && buffer.data() != _houseMovieBuffer.data()) {
+        _houseMovieBuffer = Blob::share(buffer); // Held, so that the next frame can't reuse its memory.
         // TODO(captainurist): no need to copy here.
         RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
         _houseMovieFrame = GraphicsImage::Create(std::move(frameImage));

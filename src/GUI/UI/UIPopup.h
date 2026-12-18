@@ -16,6 +16,7 @@ enum class PopupAnchor {
     POPUP_ANCHOR_VIEW, // The screen in the middle of the 3D view, or the 3D view itself.
     POPUP_ANCHOR_PORTRAITS, // The band with the portraits under the 3D view.
     POPUP_ANCHOR_PARTY_INFO, // The panel under the minimap with the hirelings and the party's buffs.
+    POPUP_ANCHOR_MINIMAP, // The minimap, the popup keeps its place beside the map's bottom.
 };
 using enum PopupAnchor;
 

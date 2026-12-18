@@ -257,12 +257,11 @@ class ScrollingSky : public Widget {
     virtual void paint() override {
         Recti area = rect();
         double scroll = std::fmod(animTimer->time().realtimeSecondsFloat() * 640.0 / 20, 640.0);
-        int units = static_cast<int>(scroll);
-        Pointi pixels(static_cast<int>((scroll - units) * render->uiTransform().scale), 0); // The rest, so that the sky moves pixel by pixel.
+        Pointi pixels(static_cast<int>(scroll * render->uiTransform().scale), 0); // The sky moves pixel by pixel.
         Recti all(Pointi(0, 0), _sky->size());
         render->SetUIClipRect(area);
-        render->DrawQuad2D(_sky, all, Recti(Pointi(area.x + units - LEGACY_UI_SIZE.w, area.y + 2), _sky->size()), colorTable.White, pixels);
-        render->DrawQuad2D(_sky, all, Recti(Pointi(area.x + units, area.y + 2), _sky->size()), colorTable.White, pixels);
+        render->DrawQuad2D(_sky, all, Recti(Pointi(area.x - LEGACY_UI_SIZE.w, area.y + 2), _sky->size()), colorTable.White, pixels);
+        render->DrawQuad2D(_sky, all, Recti(Pointi(area.x, area.y + 2), _sky->size()), colorTable.White, pixels);
         render->ResetUIClipRect();
     }
 

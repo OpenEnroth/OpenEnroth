@@ -425,8 +425,7 @@ void GameScreenGui::draw() {
     paint();
 
     if (hidesWorld()) {
-        bool room = _viewport.rect().size() != VIEW_OPENING_SIZE; // The panels cover vanilla's 3D view.
-        if (GraphicsImage *backdrop = room ? pMediaPlayer->houseMovieBackdrop() : nullptr) {
+        if (GraphicsImage *backdrop = viewIsLarger() ? pMediaPlayer->houseMovieBackdrop() : nullptr) { // The panels cover vanilla's 3D view.
             Recti pixels = render->uiTransform().toPixels(_viewport.rect());
             render->DrawPainting(backdrop, pixels, centeredCrop(backdrop->size(), pixels.size()));
             render->FillRect(_viewport.rect(), VIEW_DIMMING);
@@ -443,8 +442,12 @@ void GameScreenGui::draw() {
         GameUI_DrawTorchlightAndWizardEye(partAt(GAME_SCREEN_COLUMN_TOP)->rect().topLeft());
 }
 
+bool GameScreenGui::viewIsLarger() const {
+    return _viewport.rect().size() != VIEW_OPENING_SIZE;
+}
+
 bool GameScreenGui::showsWorldAroundView() const {
-    return coversView() && !hidesWorld() && _viewport.rect().size() != VIEW_OPENING_SIZE;
+    return coversView() && !hidesWorld() && viewIsLarger();
 }
 
 void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenPlace place) {
@@ -516,6 +519,8 @@ Pointi GameScreenGui::popupOffset(PopupAnchor anchor) const {
         return Pointi(x, _bandPanel.offset().y);
     if (anchor == POPUP_ANCHOR_PARTY_INFO)
         return Pointi(x, _info.offset().y);
+    if (anchor == POPUP_ANCHOR_MINIMAP)
+        return Pointi(_minimap.offset().x, _minimap.offset().y + _minimap.rect().h - _minimap.legacyRect().h);
     return Pointi(x, frame.y - legacy.y);
 }
 
@@ -594,11 +599,12 @@ void GameScreenGui::prepareLayout(Sizei size) {
         return part.place == GAME_SCREEN_VIEW && part.window->framesView();
     });
     Sizei frameSize;
+    bool showFrame = false;
     if (framed != _parts.end()) {
         Sizei panelSize = framed->panel->layoutBox().minSize();
         frameSize = Sizei(panelSize.w + 2 * VIEW_FRAME_WIDTH, panelSize.h + 2 * VIEW_FRAME_WIDTH);
+        showFrame = viewFrameFits(panelSize, viewSize);
     }
-    bool showFrame = framed != _parts.end() && viewFrameFits(framed->panel->layoutBox().minSize(), viewSize);
     _viewFrame.setVisible(showFrame);
     _viewFrame.setEdges(frameSize.h <= viewSize.h ? POPUP_BORDER_ALL : POPUP_BORDER_SIDES);
     frameSize.h = std::min(frameSize.h, viewSize.h);

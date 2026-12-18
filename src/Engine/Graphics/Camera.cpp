@@ -130,8 +130,8 @@ void Camera3D::CreateViewMatrixAndProjectionScale() {
 
     // The angles above are vanilla's across its view. A wider view keeps vanilla's vertical angle and sees more at the
     // sides.
-    if (pViewport.w * VIEW_OPENING_SIZE.h > pViewport.h * VIEW_OPENING_SIZE.w) {
-        halfFovTan *= static_cast<float>(pViewport.w * VIEW_OPENING_SIZE.h) / static_cast<float>(pViewport.h * VIEW_OPENING_SIZE.w);
+    if (pViewport.w * LEGACY_VIEWPORT.h > pViewport.h * LEGACY_VIEWPORT.w) {
+        halfFovTan *= static_cast<float>(pViewport.w * LEGACY_VIEWPORT.h) / static_cast<float>(pViewport.h * LEGACY_VIEWPORT.w);
         halfFovX = std::atan(halfFovTan);
     }
 

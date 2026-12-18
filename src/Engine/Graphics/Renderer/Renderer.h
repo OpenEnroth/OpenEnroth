@@ -91,7 +91,7 @@ class Renderer {
      *
      * @param texture                   The texture to draw.
      * @param srcRect                   Source rectangle in texture pixel coordinates.
-     * @param dstRect                   Destination rectangle in screen pixels.
+     * @param dstRect                   Destination rectangle in interface units.
      * @param color                     Multiplicative color mask applied to the texture. Use `colorTable.White` for no
      *                                  tinting. RGB components scale the texture colors, alpha controls transparency.
      * @param pixelOffset               How far to move the quad from `dstRect`, in window pixels.

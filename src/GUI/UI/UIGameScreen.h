@@ -17,14 +17,6 @@
 #include "GUI/Widgets/Panel.h"
 
 class GameScreenOverlay;
-
-/**
- * @param panelSize                     Size of a window's panel in the middle of the 3D view.
- * @param viewSize                      Size of the 3D view.
- * @return                              Whether the 3D view has room for the popup border around the panel, see
- *                                      `GameScreenOverlay::setFramesView()`.
- */
-[[nodiscard]] bool viewFrameFits(Sizei panelSize, Sizei viewSize);
 class GraphicsImage;
 
 /**
@@ -42,6 +34,15 @@ enum class GameScreenPlace {
     GAME_SCREEN_INFO, // Over the panel of the right column with the hirelings.
 };
 using enum GameScreenPlace;
+
+/**
+ * @param panelSize                     Size of a window's panel in the middle of the 3D view.
+ * @param viewSize                      Size of the 3D view.
+ * @return                              Whether the 3D view is wide enough for the popup border around the panel. A
+ *                                      view too low for it gets the border's sides, see
+ *                                      `GameScreenOverlay::setFramesView()`.
+ */
+[[nodiscard]] bool viewFrameFits(Sizei panelSize, Sizei viewSize);
 
 /**
  * Panel of the game screen made from a piece of the vanilla frame, with its controls where the art has them. It knows
@@ -241,8 +242,8 @@ class GameScreenGui : public Gui, public PopupHost {
      * @return                          How far popups move from where vanilla draws them. Vanilla places them against
      *                                  its 3D view, so they follow the screen in the middle of the view, or the 3D view
      *                                  itself when no screen is there: centered the same way, and as far below its top.
-     *                                  A popup about the portraits or the panel under the minimap moves down as far as
-     *                                  that part moved instead.
+     *                                  A popup about the portraits, the panel under the minimap or the minimap moves
+     *                                  with that part instead.
      */
     [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override;
 
@@ -312,6 +313,12 @@ class GameScreenGui : public Gui, public PopupHost {
     [[nodiscard]] GameScreenOverlay *topOverlay() const;
 
     [[nodiscard]] bool coversView() const;
+
+    /**
+     * @return                          Whether the 3D view is larger than vanilla's, so that it shows around a window's
+     *                                  panels.
+     */
+    [[nodiscard]] bool viewIsLarger() const;
     [[nodiscard]] bool coversColumn() const;
     [[nodiscard]] bool hidesWorld() const;
 
