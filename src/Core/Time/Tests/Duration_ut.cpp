@@ -88,8 +88,13 @@ UNIT_TEST(Duration, Arithmetic) {
     EXPECT_EQ(duration, 9_ticks);
 
     EXPECT_LT(3_ticks, 4_ticks);
+}
+
+UNIT_TEST(Duration, Validity) {
+    // A zero duration should be false, and any other duration true, negative ones included.
     EXPECT_FALSE(Duration());
     EXPECT_TRUE(1_ticks);
+    EXPECT_TRUE(Duration::fromTicks(-1));
 }
 
 UNIT_TEST(Duration, Realtime) {
