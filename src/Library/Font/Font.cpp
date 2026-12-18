@@ -15,7 +15,7 @@
 static int estimateBaseline(const LodFont &lodFont) {
     // The most common bottom of the text in lowercase letters without descenders. Round letters can dip a pixel
     // below the baseline, so no single letter will do.
-    std::vector<int> counts(lodFont.height() + 1, 0);
+    std::vector<int> baselineVotes(lodFont.height() + 1, 0);
     for (char c : std::string_view("acemnorsuvwxz")) {
         if (!lodFont.supports(c))
             continue;
@@ -34,11 +34,11 @@ static int estimateBaseline(const LodFont &lodFont) {
 
         int bottom = textBottom != -1 ? textBottom : inkBottom; // Some fonts draw all their ink in the shadow color.
         if (bottom != -1)
-            counts[bottom + 1]++;
+            baselineVotes[bottom + 1]++;
     }
 
-    auto mostCommon = std::ranges::max_element(counts);
-    return *mostCommon == 0 ? lodFont.height() : static_cast<int>(mostCommon - counts.begin());
+    auto mostCommon = std::ranges::max_element(baselineVotes);
+    return *mostCommon == 0 ? lodFont.height() : static_cast<int>(mostCommon - baselineVotes.begin());
 }
 
 Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
@@ -53,9 +53,9 @@ Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, 
     for (size_t i = 0; i < characters.size(); i++) {
         assert(unicode::isScalarValue(characters[i]));
         assert(result._indexByCharacter.value(characters[i]) == -1);
-        uint64_t size = static_cast<uint64_t>(metrics[i].width) * height;
-        assert(metrics[i].width >= 0 && size <= std::numeric_limits<int>::max()); // Image's pixel count is an int.
-        assert(offsets[i] <= pixels.size() && size <= pixels.size() - offsets[i]);
+        uint64_t glyphPixels = static_cast<uint64_t>(metrics[i].width) * height;
+        assert(metrics[i].width >= 0 && glyphPixels <= std::numeric_limits<int>::max()); // Image's pixel count is an int.
+        assert(offsets[i] <= pixels.size() && glyphPixels <= pixels.size() - offsets[i]);
         result._indexByCharacter.insert(characters[i], static_cast<int>(i));
     }
     result._characters = std::move(characters);
@@ -66,9 +66,6 @@ Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, 
 }
 
 Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
-    if (lodFont.height() == 0)
-        return Font();
-
     FontBuilder builder(lodFont.height(), estimateBaseline(lodFont));
     for (int c = 0; c <= 255; c++) {
         if (!lodFont.supports(static_cast<char>(c)))

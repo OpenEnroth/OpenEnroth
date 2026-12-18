@@ -49,7 +49,7 @@ UNIT_TEST(FontSheet, Palette) {
 }
 
 UNIT_TEST(FontSheet, ZeroWidthGlyphs) {
-    // A font whose glyphs have no pixels should render into an empty image.
+    // A font whose glyphs are all zero-width should render into an empty image.
     FontBuilder builder(5, 4);
     builder.add(U' ', GlyphMetrics(0, 0, 3), GrayscaleImage());
     EXPECT_FALSE(renderFontSheet(std::move(builder).build(), fontSheetPalette()));

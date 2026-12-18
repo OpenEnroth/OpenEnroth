@@ -30,8 +30,8 @@ class FontBuilder {
     }
 
     /**
-     * Adds a glyph for the given character, copying the image. If the character already has a glyph, the old glyph
-     * is replaced, keeping its glyph index.
+     * Adds a glyph for the given character. The view overload copies the image, the other one takes it over. If the
+     * character already has a glyph, the old glyph is replaced, keeping its glyph index.
      *
      * @param c                         Character to add the glyph for, a Unicode scalar value.
      * @param metrics                   Glyph metrics. Width in the metrics must match the image width.

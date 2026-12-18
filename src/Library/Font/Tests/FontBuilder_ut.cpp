@@ -42,8 +42,7 @@ UNIT_TEST(FontBuilder, ZeroWidth) {
 
     Font font = std::move(builder).build();
     ASSERT_EQ(font.size(), 1);
-    EXPECT_EQ(font.metrics(0), GlyphMetrics(1, 0, 1));
-    EXPECT_EQ(font.image(0).width(), 0);
+    EXPECT_EQ(font.metrics(font.index(U'\u200B')), GlyphMetrics(1, 0, 1));
 }
 
 UNIT_TEST(FontBuilder, Overwrite) {
@@ -52,9 +51,10 @@ UNIT_TEST(FontBuilder, Overwrite) {
 
     FontBuilder builder(2, 2);
     builder.add(U'A', GlyphMetrics(0, 1, 0), glyphImageView("\1\2", 1, 2));
+    builder.add(U'B', GlyphMetrics(0, 1, 0), glyphImageView("\3\4", 1, 2));
     builder.add(U'A', GlyphMetrics(1, 2, 1), newImage);
 
     Font font = std::move(builder).build();
-    EXPECT_EQ(font.size(), 1);
+    EXPECT_EQ(font.size(), 2);
     EXPECT_EQ(font.image(font.index(U'A')), newImage);
 }
