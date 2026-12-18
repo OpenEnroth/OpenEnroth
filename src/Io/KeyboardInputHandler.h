@@ -47,6 +47,11 @@ class KeyboardInputHandler {
         return lastKeyPressed;
     }
 
+    /**
+     * @param type                      Whether the input takes text or only digits.
+     * @param max_string_len            Longest text the input takes, in characters.
+     * @param pWindow                   Window that gets the input.
+     */
     void StartTextInput(TextInputType type, int max_string_len, GUIWindow *pWindow);
     bool ProcessTextInput(PlatformKey key, int c);
     void EndTextInput();
@@ -63,6 +68,11 @@ class KeyboardInputHandler {
     void EndTextInput(GUIWindow *window);
 
     const std::string &GetTextInput() const;
+
+    /**
+     * @param text                      UTF-8 text to put into the input. It's cut to the length limit of the last
+     *                                  `StartTextInput` call.
+     */
     void SetTextInput(std::string_view text);
 
  private:

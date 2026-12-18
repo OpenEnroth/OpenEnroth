@@ -11,6 +11,14 @@ struct ViaTag {};
 template<class Via>
 struct is_greedy_tag<ViaTag<Via>> : std::true_type {};
 
+class EncodingTag {
+ public:
+    constexpr explicit EncodingTag(TextEncoding encoding) : _encoding(encoding) {}
+    constexpr TextEncoding operator*() const { return _encoding; }
+ private:
+    TextEncoding _encoding;
+};
+
 template<class From, class To>
 struct CastTag {};
 
@@ -34,13 +42,24 @@ namespace tags {
  * Example usage:
  * ```
  * SaveGameHeader header;
- * deserialize(headerBlob, &header, tags::via<SaveGameHeader_MM7>, tags::encoding(ENCODING_ASCII));
+ * deserialize(headerBlob, &header, tags::via<SaveGameHeader_MM7>, tags::encoding(ENCODING_WINDOWS_1252));
  * ```
  *
  * @tparam Via                          Intermediate type to read from the stream.
  */
 template<class Via>
 constexpr ViaTag<Via> via;
+
+/**
+ * Snapshot tag specifying text encoding. Used to convert strings between in-memory UTF-8
+ * representation and legacy encodings during snapshot/reconstruct.
+ *
+ * @param enc                           Encoding to use for conversion.
+ * @return                              Encoding tag object.
+ */
+constexpr EncodingTag encoding(TextEncoding enc) {
+    return EncodingTag(enc);
+}
 
 /**
  * Snapshot tag that performs a `static_cast` between source and destination types during snapshot/reconstruct.

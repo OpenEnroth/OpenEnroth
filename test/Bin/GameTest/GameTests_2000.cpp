@@ -36,7 +36,9 @@
 #include "GUI/UI/UIStatusBar.h"
 
 #include "Library/LodFormats/LodFormats.h"
+#include "Library/Snapshots/CommonSnapshots.h"
 
+#include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
 #include "Utility/Segment.h"
@@ -1078,6 +1080,119 @@ GAME_TEST(Issues, Issue2318) {
     EXPECT_TRUE(messagesTape.back().empty()); // No error messages.
     game.tick(1);
     EXPECT_TRUE(messagesTape.back().empty()); // Still no error messages.
+}
+
+GAME_TEST(Prs, Pr2338a) {
+    // Renaming a save should start from its whole name, 19 characters in any alphabet.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    test.startTaping();
+    saveGame(false, false, "saves/save000.mm7", "Сохранение игры 1-2");
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The name is already as long as it can be.
+    game.tick(1);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Сохранение игры 1-2")));
+}
+
+GAME_TEST(Prs, Pr2338b) {
+    // Names the game data's encoding can't hold should load back whole.
+    auto nameTape = tapes.custom([] {
+        return std::vector{pParty->pCharacters[0].name, pParty->pHirelings[0].name, pParty->pHirelings[1].name};
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].name = "Jörg Святослав"; // Neither windows-1251 nor windows-1252 holds both alphabets.
+    pParty->pHirelings[0].name = pParty->pHireling1Name = "Ян Öberg";
+    pParty->pHirelings[1].name = pParty->pHireling2Name = "Åsa Ёлкина";
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1);
+    game.tick(2);
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(3);
+    pParty->pCharacters[0].name = pParty->pHirelings[0].name = pParty->pHirelings[1].name = "Zoltan"; // The load must bring the names back.
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3);
+    game.pressGuiButton("LoadMenu_Slot0");
+    game.tick(2);
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick(2);
+    game.skipLoadingScreen();
+    test.startTaping();
+    game.tick();
+    EXPECT_EQ(nameTape, tape(std::vector<std::string>{"Jörg Святослав", "Ян Öberg", "Åsa Ёлкина"}));
+}
+
+GAME_TEST(Prs, Pr2338c) {
+    // A save the original game renamed should keep its new name.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    test.startTaping();
+    saveGame(false, false, "saves/save000.mm7", "Сохранение");
+
+    // The original game keeps `z.json` and rewrites only its own files, here with a new name in `header.bin`.
+    std::unique_ptr<SaveGame_MM7> save = std::make_unique<SaveGame_MM7>(); // Too big for the stack.
+    deserialize(Blob::copy(ufs->read("saves/save000.mm7")), save.get());
+    snapshot(std::string("Renamed"), &save->header.name, tags::encoding(ENCODING_WINDOWS_1252));
+    Blob renamed;
+    serialize(*save, &renamed);
+    ufs->write("saves/save000.mm7", renamed);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Renamed")));
+}
+
+GAME_TEST(Prs, Pr2338d) {
+    // Saving over a save listed under its file name should work when the file name isn't UTF-8.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    saveGame(true, false, "saves/Save \xFF.mm7"); // As an autosave, the only kind that can be written without a name.
+    test.startTaping();
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.pressGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(1);
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(3);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1");
+    game.tick(2);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Save \uFFFD")));
+}
+
+GAME_TEST(Prs, Pr2338e) {
+    // A new game should start without hirelings after a game that had one with a name that isn't ASCII.
+    auto hirelingTape = tapes.custom([] { return std::vector{pParty->pHireling1Name, pParty->pHireling2Name}; });
+    game.startNewGame();
+    pParty->pHirelings[0].name = pParty->pHireling1Name = "Ян Öberg";
+    test.startTaping();
+    game.startNewGame();
+    EXPECT_EQ(hirelingTape, tape(std::vector<std::string>{"Ян Öberg", ""}, std::vector<std::string>{"", ""}));
 }
 
 GAME_TEST(Issues, Issue2341) {
