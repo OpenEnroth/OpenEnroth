@@ -71,10 +71,13 @@ class FreeTypeFace {
     [[nodiscard]] bool isScalable() const;
     [[nodiscard]] int unitsPerEm() const;
 
+    [[nodiscard]] int strikeCount() const;
+
     /**
-     * @return                          Pixel heights of the bitmap strikes in this face, in strike index order.
+     * @return                          Pixel height of the face's first bitmap strike, the only one FontTool uses.
+     *                                  The face must have a strike.
      */
-    [[nodiscard]] std::vector<int> strikeHeights() const;
+    [[nodiscard]] int firstStrikeHeight() const;
 
     [[nodiscard]] bool hasGlyph(char32_t c) const;
 
@@ -92,10 +95,9 @@ class FreeTypeFace {
     bool setPixelSize(int ppem);
 
     /**
-     * @param index                     Index of a bitmap strike, see `strikeHeights`.
-     * @return                          Whether the strike was selected.
+     * @return                          Whether the face's first bitmap strike was selected, see `firstStrikeHeight`.
      */
-    bool selectStrike(int index);
+    bool selectFirstStrike();
 
     /**
      * @param c                         Character to render.

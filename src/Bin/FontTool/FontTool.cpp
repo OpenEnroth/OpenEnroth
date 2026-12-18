@@ -109,10 +109,16 @@ static int runRender(const FontToolOptions &options) {
         if (!face.setPixelSize(options.render.ppem))
             throw Exception("Can't render '{}' at {} pixels per em", options.input, options.render.ppem);
     } else {
-        std::vector<int> strikes = face.strikeHeights();
-        auto strike = std::ranges::find(strikes, options.render.ppem);
-        if (strike == strikes.end() || !face.selectStrike(strike - strikes.begin()))
-            throw Exception("Bitmap font '{}' has no strike of height {}", options.input, options.render.ppem);
+        if (face.strikeCount() == 0)
+            throw Exception("Bitmap font '{}' has no strikes", options.input);
+        if (face.strikeCount() > 1)
+            fmt::println(stderr, "Bitmap font '{}' has {} strikes, only the first one is used.", options.input, face.strikeCount());
+        if (face.firstStrikeHeight() != options.render.ppem) {
+            throw Exception("Bitmap font '{}' has a strike of height {}, not {}", options.input, face.firstStrikeHeight(),
+                            options.render.ppem);
+        }
+        if (!face.selectFirstStrike())
+            throw Exception("Can't select the strike of bitmap font '{}'", options.input);
     }
 
     std::u32string text = textOr(options.text, U" " + printableAscii() + range(0xA0, 0xFF) + cyrillic());

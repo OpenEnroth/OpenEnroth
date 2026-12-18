@@ -389,20 +389,17 @@ class Searcher {
 
         if (face.isScalable()) {
             searchScalable(face, &state);
-        } else {
-            std::vector<int> strikes = face.strikeHeights();
-            for (int strike = 0; strike < static_cast<int>(strikes.size()); strike++) {
-                if (!face.selectStrike(strike))
-                    continue;
-                std::vector<size_t> activeReferences;
-                for (size_t r = 0; r < _references.size(); r++)
-                    if (state.active[r])
-                        activeReferences.push_back(r);
-                searchSize(face, strikes[strike], activeReferences, &state, {
-                    {.mode = RASTER_MONO, .threshold = 1},
-                    {.mode = RASTER_MONO, .threshold = 1, .bold = true},
-                });
-            }
+        } else if (face.strikeCount() > 0 && face.selectFirstStrike()) {
+            if (face.strikeCount() > 1)
+                fmt::println(stderr, "Bitmap font '{}' has {} strikes, only the first one is searched.", path, face.strikeCount());
+            std::vector<size_t> activeReferences;
+            for (size_t r = 0; r < _references.size(); r++)
+                if (state.active[r])
+                    activeReferences.push_back(r);
+            searchSize(face, face.firstStrikeHeight(), activeReferences, &state, {
+                {.mode = RASTER_MONO, .threshold = 1},
+                {.mode = RASTER_MONO, .threshold = 1, .bold = true},
+            });
         }
 
         for (size_t r = 0; r < _references.size(); r++) {
