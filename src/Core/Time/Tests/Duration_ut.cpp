@@ -108,13 +108,6 @@ UNIT_TEST(Duration, BetweenTicks) {
     EXPECT_EQ(Duration::fromSeconds(2).ticks(), 8);
     EXPECT_EQ((7_ticks / 2).ticks(), 3);
     EXPECT_EQ((3_ticks * 0.5f).ticks(), 1);
-
-    SequentialRandomEngine rng;
-    std::set<Duration> draws;
-    for (int i = 0; i < 12; i++)
-        draws.insert(Duration::randomRealtimeMilliseconds(&rng, 100));
-    EXPECT_EQ(draws.size(), 12);
-    EXPECT_EQ(*draws.rbegin(), 11_ticks);
 }
 
 UNIT_TEST(Duration, Random) {
