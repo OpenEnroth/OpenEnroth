@@ -67,6 +67,8 @@ Font bdf::decode(const Blob &blob) {
 
         int width = bitmap.width;
         int rows = bitmap.rows;
+        if (width > 0 && rows > 0 && !bitmap.buffer) // FreeType takes a glyph with a BBX and no BITMAP section.
+            throw Exception("Cannot decode font '{}': glyph for U+{:04X} has no bitmap", blob.displayPath(), c);
         int top = ascent - slot->bitmap_top;
         if (rows > 0 && (top < 0 || top + rows > height)) {
             throw Exception("Cannot decode font '{}': glyph for U+{:04X} doesn't fit between the ascent and descent",

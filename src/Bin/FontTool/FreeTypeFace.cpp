@@ -129,6 +129,8 @@ std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, b
             return std::nullopt;
     }
     const FT_Bitmap &bitmap = converted.buffer ? converted : slot->bitmap;
+    if (bitmap.width > 0 && bitmap.rows > 0 && !bitmap.buffer)
+        return std::nullopt; // A BDF glyph with a BBX and no BITMAP section.
 
     RenderedGlyph result;
     result.left = slot->bitmap_left;

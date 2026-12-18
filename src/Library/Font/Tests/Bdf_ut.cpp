@@ -111,6 +111,11 @@ UNIT_TEST(Bdf, DecodeRejectsGlyphOutsideCell) {
     EXPECT_THROW((void) bdf::decode(tightBoxFont("BBX 2 2 1 2")), Exception);
 }
 
+UNIT_TEST(Bdf, DecodeRejectsGlyphWithoutBitmap) {
+    // A glyph with a box but no bitmap should fail to decode.
+    EXPECT_THROW((void) bdf::decode(replaced(tightBoxFont("BBX 2 2 1 -1"), "BITMAP\nC0\n40\n", "")), Exception);
+}
+
 UNIT_TEST(Bdf, NegativeAdvance) {
     // A glyph with a negative advance should come back from a round trip with an advance of zero.
     FontBuilder builder(1, 1);
