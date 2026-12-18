@@ -51,7 +51,7 @@ UNIT_TEST(Time, Calendar) {
 }
 
 UNIT_TEST(Time, Arithmetic) {
-    // Adding a duration should move a time later, and subtracting the two times should give the duration back.
+    // A duration should move a time later when added and back when subtracted, and the two times should differ by it.
     Time later = gameStartingTime + Duration::fromHours(2);
     EXPECT_EQ(later - gameStartingTime, Duration::fromHours(2));
     EXPECT_EQ(later - Duration::fromHours(2), gameStartingTime);
