@@ -145,8 +145,19 @@ struct SaveGame_MM7 {
     Blob extension; // In z.json - OE extension data.
 };
 
-void snapshot(const SaveGame &src, SaveGame_MM7 *dst);
-void reconstruct(const SaveGame_MM7 &src, SaveGame *dst);
+/**
+ * @param src                           Save to write.
+ * @param[out] dst                      Vanilla save files, plus OpenEnroth's own `z.json`.
+ * @param encoding                      Encoding to write the strings of the vanilla files in.
+ */
+void snapshot(const SaveGame &src, SaveGame_MM7 *dst, EncodingTag encoding);
+
+/**
+ * @param src                           Save files to read.
+ * @param[out] dst                      Save.
+ * @param encoding                      Encoding of the game data, the fallback for a save without `z.json`.
+ */
+void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, EncodingTag encoding);
 void serialize(const SaveGame_MM7 &src, Blob *dst);
 void deserialize(const Blob &src, SaveGame_MM7 *dst);
 
@@ -158,7 +169,7 @@ struct SaveGameLite_MM7 {
     std::string legacyNames; // Names for detecting the encoding of a save without `z.json`, raw bytes.
 };
 
-void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst);
+void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, EncodingTag encoding);
 void deserialize(const Blob &src, SaveGameLite_MM7 *dst);
 
 

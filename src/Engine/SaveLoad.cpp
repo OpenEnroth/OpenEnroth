@@ -54,7 +54,7 @@ bool loadGame(std::string_view fileName) {
     SaveGame state;
     try {
         // Blob::copy below detaches from the underlying file so subsequent saves to the same path are not blocked.
-        deserialize(Blob::copy(ufs->read(fmt::format("saves/{}", fileName))), &state, tags::via<SaveGame_MM7>);
+        deserialize(Blob::copy(ufs->read(fmt::format("saves/{}", fileName))), &state, tags::via<SaveGame_MM7>, tags::encoding(engine->resources()->encoding()));
         if (!pGames_LOD->exists(state.header.locationName))
             throw Exception("Map '{}' doesn't exist", state.header.locationName);
     } catch (const std::exception &e) {
@@ -165,7 +165,6 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     state.overlays = *pActiveOverlayList;
     state.npcData = pNPCStats->pNPCData;
     state.npcGroups = pNPCStats->pGroups;
-    state.extension.encoding = engine->resources()->encoding(); // The original game reads saves in the game data's encoding.
 
     // Populate map deltas.
     if (resetWorld) {
@@ -188,10 +187,10 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
 
         Blob uncompressed;
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-            serialize(*pIndoor, &uncompressed, tags::via<IndoorDelta_MM7>, tags::encoding(state.extension.encoding));
+            serialize(*pIndoor, &uncompressed, tags::via<IndoorDelta_MM7>, tags::encoding(engine->resources()->encoding()));
         } else {
             assert(uCurrentlyLoadedLevelType == LEVEL_OUTDOOR);
-            serialize(*pOutdoor, &uncompressed, tags::via<OutdoorDelta_MM7>, tags::encoding(state.extension.encoding));
+            serialize(*pOutdoor, &uncompressed, tags::via<OutdoorDelta_MM7>, tags::encoding(engine->resources()->encoding()));
         }
 
         std::string deltaName = currentMapName;
@@ -204,7 +203,7 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     state.thumbnail = pcx::encode(render->MakeViewportScreenshot(150, 112));
 
     Blob blob;
-    serialize(state, &blob, tags::via<SaveGame_MM7>);
+    serialize(state, &blob, tags::via<SaveGame_MM7>, tags::encoding(engine->resources()->encoding())); // The original game reads saves in the game data's encoding.
 
     // Update pMapDeltas global with new state.
     pMapDeltas = std::move(state.mapDeltas);
