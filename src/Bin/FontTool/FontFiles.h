@@ -32,8 +32,8 @@ void checkFontOutput(PathView path, bool shadow);
  * @param path                          Path to write to. A `.png` path gets a glyph sheet, a `.bdf` path gets a BDF
  *                                      font named after the file. BDF stores only the text, not the shadow.
  * @param font                          Font to write.
- * @throws Exception                    If the extension is neither, or the font has no glyphs. The file is left
- *                                      untouched then.
+ * @throws Exception                    If the extension is neither, the font has no glyphs, or it has too many for
+ *                                      FreeType to read it back from a BDF font. The file is left untouched then.
  */
 void writeFont(PathView path, const Font &font);
 

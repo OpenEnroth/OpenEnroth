@@ -94,7 +94,9 @@ UNIT_TEST(Bdf, ShadowLeftOut) {
     builder.add(U'A', GlyphMetrics(0, 2, 0), glyphImageView("\1\2" "\2\1", 2, 2));
     Font decoded = bdf::decode(bdf::encode(std::move(builder).build(), "test"));
 
-    EXPECT_EQ(decoded.image(decoded.index(U'A')), glyphImageView("\1\0" "\0\1", 2, 2));
+    int index = decoded.index(U'A');
+    ASSERT_NE(index, -1);
+    EXPECT_EQ(decoded.image(index), glyphImageView("\1\0" "\0\1", 2, 2));
 }
 
 UNIT_TEST(Bdf, DecodeRejectsUnsupportedData) {
@@ -116,6 +118,25 @@ UNIT_TEST(Bdf, DecodeRejectsSurrogates) {
     EXPECT_THROW((void) bdf::decode(replaced(tightBoxFont("BBX 2 2 1 -1"), "ENCODING 65", "ENCODING 55296")), Exception);
 }
 
+UNIT_TEST(Bdf, DecodeRejectsTooManyGlyphs) {
+    // A font with more glyphs than FreeType can index should fail to decode, instead of losing some of them.
+    std::string text = "STARTFONT 2.1\n"
+                       "FONT -Test-Test-Medium-R-Normal--1-10-72-72-P-0-ISO10646-1\n"
+                       "SIZE 1 72 72\n"
+                       "FONTBOUNDINGBOX 1 1 0 0\n"
+                       "STARTPROPERTIES 4\n"
+                       "FONT_ASCENT 1\n"
+                       "FONT_DESCENT 0\n"
+                       "CHARSET_REGISTRY \"ISO10646\"\n"
+                       "CHARSET_ENCODING \"1\"\n"
+                       "ENDPROPERTIES\n"
+                       "CHARS 65536\n";
+    for (int c = 0x10000; c < 0x20000; c++)
+        text += fmt::format("STARTCHAR u{0:X}\nENCODING {0}\nSWIDTH 1000 0\nDWIDTH 1 0\nBBX 1 1 0 0\nBITMAP\n80\nENDCHAR\n", c);
+    text += "ENDFONT\n";
+    EXPECT_THROW((void) bdf::decode(Blob::fromString(std::move(text))), Exception);
+}
+
 UNIT_TEST(Bdf, DecodeRejectsGlyphWithoutBitmap) {
     // A glyph with a box but no bitmap should fail to decode.
     EXPECT_THROW((void) bdf::decode(replaced(tightBoxFont("BBX 2 2 1 -1"), "BITMAP\nC0\n40\n", "")), Exception);
@@ -128,7 +149,9 @@ UNIT_TEST(Bdf, NegativeAdvance) {
     Blob encoded = bdf::encode(std::move(builder).build(), "test");
     EXPECT_TRUE(encoded.str().contains("DWIDTH 0 0\n"));
     Font decoded = bdf::decode(encoded);
-    EXPECT_EQ(decoded.metrics(decoded.index(U'A')), GlyphMetrics(0, 1, -1));
+    int index = decoded.index(U'A');
+    ASSERT_NE(index, -1);
+    EXPECT_EQ(decoded.metrics(index), GlyphMetrics(0, 1, -1));
 }
 
 UNIT_TEST(Bdf, FamilyName) {

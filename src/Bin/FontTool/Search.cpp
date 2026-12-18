@@ -465,7 +465,7 @@ class Searcher {
             searchSize(face, ppem, referencesAtSize, state, variants);
         }
         if (!allSizes.empty() && !anySize)
-            throw Exception("Can't set any size of font '{}': {}", path, lastError);
+            throw Exception("Can't set any size of font '{}': {}", path.displayString(), lastError);
     }
 
     /**
