@@ -141,8 +141,7 @@ void Menu::EventLoop() {
                     keyboardInputHandler->EndTextInput();
                 } else if (menu->selectedSlot().fileName.empty() && menu->selectedSlot().header.name.empty()) {
                     // Don't just save into the new save slot, ask for the save name first.
-                    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, pGUIWindow_CurrentMenu.get(),
-                                                         currentSaveEncoding);
+                    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, pGUIWindow_CurrentMenu.get());
                     continue;
                 }
                 doSavegame(menu->selectedSlot().fileName, menu->selectedSlot().header.name);

@@ -1082,12 +1082,11 @@ GAME_TEST(Issues, Issue2318) {
 }
 
 GAME_TEST(Prs, Pr2338a) {
-    // Renaming a save should take typed letters while the name fits the save's encoding.
+    // Renaming a save should start from its whole name, 19 characters in any alphabet.
     auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
     game.startNewGame();
     test.startTaping();
-    currentSaveEncoding = ENCODING_WINDOWS_1251; // As in a Russian save loaded with Russian game data.
-    saveGame(false, false, "saves/save000.mm7", "Сохранение игры"); // 15 bytes in windows-1251, 29 in UTF-8.
+    saveGame(false, false, "saves/save000.mm7", "Сохранение игры 1-2"); // 33 bytes in UTF-8.
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(2);
@@ -1095,27 +1094,41 @@ GAME_TEST(Prs, Pr2338a) {
     game.tick(2);
     game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
     game.tick(2);
-    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.pressAndReleaseKey(PlatformKey::KEY_A); // The name is already as long as it can be.
     game.tick(1);
-    EXPECT_EQ(inputTape, tape(std::string(), std::string("Сохранение игры"), std::string("Сохранение игрыa")));
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Сохранение игры 1-2")));
 }
 
 GAME_TEST(Prs, Pr2338b) {
-    // Renaming a save should show its name cut to what the current save encoding stores.
-    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    // Character names that the game data's encoding can't hold should come back whole when a save is loaded.
+    auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
     game.startNewGame();
+    pParty->pCharacters[0].name = "Святославович"; // As in a Russian save loaded with English game data.
     test.startTaping();
-    currentSaveEncoding = ENCODING_WINDOWS_1251; // As in a Russian save loaded with Russian game data.
-    saveGame(false, false, "saves/save000.mm7", "Сохранение"); // 10 bytes in windows-1251, 20 in UTF-8.
-    currentSaveEncoding = ENCODING_UTF8; // Back to how a new game saves.
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(2);
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick(2);
-    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
     game.tick(2);
-    EXPECT_EQ(inputTape, tape(std::string(), std::string("Сохранени")));
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1);
+    game.tick(2);
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(3);
+    pParty->pCharacters[0].name = "Zoltan";
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(3);
+    game.pressGuiButton("LoadMenu_Slot0");
+    game.tick(2);
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick(2);
+    game.skipLoadingScreen();
+    game.tick(2);
+    EXPECT_EQ(nameTape, tape(std::string("Святославович"), std::string("Zoltan"), std::string("Святославович")));
 }
 
 GAME_TEST(Issues, Issue2341) {

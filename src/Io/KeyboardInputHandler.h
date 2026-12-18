@@ -10,8 +10,6 @@
 
 #include "Library/Platform/Interface/PlatformEnums.h"
 
-#include "Utility/String/Encoding.h"
-
 class GUIWindow;
 
 enum class WindowInputStatus : int32_t {
@@ -51,12 +49,10 @@ class KeyboardInputHandler {
 
     /**
      * @param type                      What the input takes.
-     * @param max_string_len            Longest text the input takes, in bytes of `encoding`.
+     * @param max_string_len            Longest text the input takes, in characters.
      * @param pWindow                   Window that gets the input.
-     * @param encoding                  Encoding the text will be stored in.
      */
-    void StartTextInput(TextInputType type, int max_string_len, GUIWindow *pWindow,
-                        TextEncoding encoding = ENCODING_UTF8);
+    void StartTextInput(TextInputType type, int max_string_len, GUIWindow *pWindow);
     bool ProcessTextInput(PlatformKey key, int c);
     void EndTextInput();
 
@@ -75,7 +71,7 @@ class KeyboardInputHandler {
 
     /**
      * @param text                      UTF-8 text to put into the input. It's cut to the length limit of the last
-     *                                  `StartTextInput` call, counted in bytes of the encoding that call set.
+     *                                  `StartTextInput` call.
      */
     void SetTextInput(std::string_view text);
 
@@ -91,7 +87,6 @@ class KeyboardInputHandler {
     PlatformKey lastKeyPressed = PlatformKey::KEY_NONE;
     Duration keydelaytimer;
     int max_input_string_len = 0;
-    TextEncoding inputEncoding = ENCODING_UTF8;
     std::string pPressedKeysBuffer;
     TextInputType inputType = TEXT_INPUT_NONE;
     GUIWindow *window = nullptr;
