@@ -305,12 +305,12 @@ GAME_TEST(Issues, Issue3157a) {
     auto decorationsTape = tapes.custom([] { return decorationBillboardCount(); });
     game.startNewGame();
     test.startTaping();
-    game.teleportTo(MAP_EMERALD_ISLAND, pParty->pos, 90); // On the pier, facing the village.
+    game.tick();
     dropSwords(game, 600);
 
     ASSERT_EQ(swordsTape.frontBack(), tape(0, 600)); // Every click dropped a sword.
     EXPECT_EQ(billboardsTape.back(), 500); // The list is full, the swords that don't fit aren't drawn.
-    EXPECT_EQ(decorationsTape.frontBack(), tape(47, 47)); // Outdoors decorations go into the list before items.
+    EXPECT_EQ(decorationsTape, tape(47)); // Outdoors decorations go into the list before items.
 }
 
 GAME_TEST(Issues, Issue3157b) {
