@@ -434,12 +434,12 @@ class Searcher {
                     pixels += glyph.ink.height;
                     units += *height;
                 }
-                if (units <= 0)
-                    continue;
-                double estimate = static_cast<double>(pixels) * face.unitsPerEm() / units;
-                int ppem = static_cast<int>(std::lround(std::clamp(estimate, 4.0, 4.0 * reference.height)));
-                first = std::max(4, ppem - _options.ppemWindow);
-                last = ppem + _options.ppemWindow;
+                if (units > 0) { // A face without outlines, like a bitmap font in a TrueType file, keeps the whole range.
+                    double estimate = static_cast<double>(pixels) * face.unitsPerEm() / units;
+                    int ppem = static_cast<int>(std::lround(std::clamp(estimate, 4.0, 4.0 * reference.height)));
+                    first = std::max(4, ppem - _options.ppemWindow);
+                    last = ppem + _options.ppemWindow;
+                }
             }
             for (int ppem = first; ppem <= last; ppem++)
                 sizes[r].push_back(ppem);
