@@ -61,10 +61,31 @@ GAME_TEST(Issues, Issue125) {
 }
 
 GAME_TEST(Issues, Issue159) {
-    // Exception when entering Tidewater Caverns
-    auto mapTape = tapes.map();
-    test.playTraceFromTestData("issue_159.mm7", "issue_159.json");
-    EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_TIDEWATER_CAVERNS, MAP_TATALIA));
+    // Saving a game with a Lloyd's Beacon loaded from a save threw an exception.
+    auto beaconImageWidthTape = charTapes.custom(3, [] (const Character &character) {
+        const auto &beacon = character.vBeacons[0];
+        return beacon && beacon->image ? beacon->image->width() : 0;
+    });
+    auto saveCountTape = tapes.custom([] { return ufs->ls("saves").size(); });
+    game.startNewGame();
+    test.startTaping();
+
+    pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT);
+    game.tick(3);
+    game.pressGuiButton("LloydsBook_Slot0");
+    game.tick(2); // The book closes.
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave the new beacon.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload, the beacon now comes from the save.
+    game.skipLoadingScreen();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave the loaded beacon.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload, the picture now comes from the second quicksave.
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(saveCountTape, tape(1, 2, 3)); // The autosave, then two quicksaves.
+    EXPECT_EQ(beaconImageWidthTape, tape(0, 92)); // Lloyd's Beacon pictures are 92 pixels wide.
 }
 
 GAME_TEST(Issues, Issue163) {
