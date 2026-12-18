@@ -67,7 +67,7 @@ UNIT_TEST(Duration, Rounding) {
 }
 
 UNIT_TEST(Duration, Arithmetic) {
-    // Durations should add, subtract and scale like numbers, and dividing two durations should give a whole count.
+    // Durations should add, subtract, scale and compare like numbers, and divide into a whole count and a remainder.
     EXPECT_EQ(3_ticks + 4_ticks, 7_ticks);
     EXPECT_EQ(3_ticks - 4_ticks, Duration::fromTicks(-1));
     EXPECT_EQ(3_ticks * 2, 6_ticks);
