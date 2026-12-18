@@ -319,11 +319,12 @@ GAME_TEST(Issues, Issue3157b) {
     auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
     auto decorationsTape = tapes.custom([] { return decorationBillboardCount(); });
     game.startNewGame();
-    game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 90); // In front of Spark's house, facing away from it.
+    game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 90, -10); // In front of Spark's house, facing away from it and looking down at where the swords land.
     test.startTaping();
+    game.tick();
     dropSwords(game, 600);
 
-    ASSERT_EQ(swordsTape.frontBack(), tape(1, 600)); // Every click dropped a sword, the first tape sample is after the first.
-    EXPECT_EQ(std::ranges::max(billboardsTape), 500);
-    EXPECT_EQ(decorationsTape.frontBack(), tape(19, 8)); // Indoors decorations go into the list after items, the full list turns some away.
+    ASSERT_EQ(swordsTape.frontBack(), tape(0, 600)); // Every click dropped a sword.
+    EXPECT_EQ(billboardsTape.back(), 500); // The list is full, the swords that don't fit aren't drawn.
+    EXPECT_EQ(decorationsTape.frontBack(), tape(19, 0)); // Indoors decorations go into the list after items, so a list full of swords turns them all away.
 }
