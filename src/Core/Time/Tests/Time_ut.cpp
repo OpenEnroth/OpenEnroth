@@ -1,3 +1,5 @@
+#include <tuple>
+
 #include "Testing/Unit/UnitTest.h"
 
 #include "Core/Time/Time.h"
@@ -19,16 +21,11 @@ UNIT_TEST(Time, GameStart) {
 
 UNIT_TEST(Time, AmPm) {
     // Noon should be 12pm, and the afternoon hours should count from 1pm.
-    struct Case {
-        int hour;
-        int hourAmPm;
-        bool isPm;
-    };
-    for (const Case &c : {Case{11, 11, false}, Case{12, 12, true}, Case{13, 1, true}, Case{23, 11, true}}) {
-        CivilTime civil = Time::fromHours(c.hour).toCivilTime();
-        EXPECT_EQ(civil.hour, c.hour) << c.hour;
-        EXPECT_EQ(civil.hourAmPm, c.hourAmPm) << c.hour;
-        EXPECT_EQ(civil.isPm, c.isPm) << c.hour;
+    for (auto [hour, hourAmPm, isPm] : {std::tuple(11, 11, false), std::tuple(12, 12, true), std::tuple(13, 1, true), std::tuple(23, 11, true)}) {
+        CivilTime civil = Time::fromHours(hour).toCivilTime();
+        EXPECT_EQ(civil.hour, hour) << hour;
+        EXPECT_EQ(civil.hourAmPm, hourAmPm) << hour;
+        EXPECT_EQ(civil.isPm, isPm) << hour;
     }
 }
 
