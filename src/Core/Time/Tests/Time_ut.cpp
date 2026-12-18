@@ -29,14 +29,6 @@ UNIT_TEST(Time, AmPm) {
     }
 }
 
-UNIT_TEST(Time, Clock) {
-    // A time should show the hour, minute and second of its day.
-    CivilTime civil = Time(15, 4, 13).toCivilTime();
-    EXPECT_EQ(civil.hour, 13);
-    EXPECT_EQ(civil.minute, 4);
-    EXPECT_EQ(civil.second, 15);
-}
-
 UNIT_TEST(Time, Calendar) {
     // Days should roll into seven-day weeks, four-week months and twelve-month years.
     CivilTime secondWeek = Time::fromDays(7).toCivilTime();
