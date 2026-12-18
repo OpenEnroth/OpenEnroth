@@ -634,8 +634,6 @@ UNIT_TEST(Encoding, SingleByteEncodingsDecodeEveryByte) {
     }
 }
 
-
-
 UNIT_TEST(Encoding, TruncateUtf8) {
     // Truncation should cut between characters, and count the size in the given encoding.
     EXPECT_EQ(txt::truncateUtf8("abc", ENCODING_UTF8, 10), "abc");

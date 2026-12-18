@@ -668,7 +668,7 @@ static int genderOf(std::string_view name) {
         return entry->second;
 
     if (shouldWarnAbout(name))
-        MM_WARNING("sprintfex: unknown gender: {}", name);
+        MM_WARNING("sprintfex: unknown gender: '{}'", name);
     return 0;
 }
 
@@ -841,7 +841,7 @@ std::string sprintfex(std::string_view str) {
             pos += consumed;
         } else {
             if (shouldWarnAbout(str))
-                MM_WARNING("sprintfex: malformed token in \"{}\"", str);
+                MM_WARNING("sprintfex: malformed token in '{}'", str);
             result += '^'; // Malformed tokens are copied through verbatim.
             pos++;
         }

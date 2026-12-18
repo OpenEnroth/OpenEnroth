@@ -13,7 +13,6 @@
 
 #include "Core/Time/Time.h"
 
-
 #include "Utility/Memory/Blob.h"
 
 // Autosave file name. Note that it's not localized, unlike the autosave title displayed in-game.
