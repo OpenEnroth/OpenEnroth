@@ -47,7 +47,6 @@ static std::expected<int, std::error_code> openFile(PathView path, int flags) {
     } while (fd < 0 && errno == EINTR);
     if (fd < 0)
         return std::unexpected(lastError());
-
     return fd;
 }
 
@@ -66,7 +65,6 @@ static std::expected<void, std::error_code> checkReadable(int fd) {
         return std::unexpected(lastError());
     if (S_ISDIR(info.st_mode))
         return std::unexpected(std::make_error_code(std::errc::is_a_directory));
-
     return {};
 }
 #endif // _WINDOWS
