@@ -1,6 +1,7 @@
 #include "FontFiles.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <string>
 #include <utility>
 
@@ -14,7 +15,7 @@
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Transformations.h"
+#include "Utility/String/Format.h"
 #include "Utility/Streams/FileOutputStream.h"
 
 #include "Bin/LodTool/ArchiveReader.h"
@@ -40,8 +41,16 @@ Font readFont(PathView path, TextEncoding encoding) {
     case MAGIC_LOD_FONT_MM6_COMPACT:
         return recolorShadowOnlyGlyphs(Font::fromLodFont(lod::decodeFont(data), encoding));
     default:
-        throw Exception("'{}' is not a font", path.displayString());
+        throw Exception("'{}' is not a LOD or BDF font", path.displayString());
     }
+}
+
+static std::string bdfFamilyName(std::string_view stem) {
+    std::string result(stem);
+    for (char &c : result)
+        if (!ascii::isLower(c) && !ascii::isUpper(c) && !(c >= '0' && c <= '9'))
+            c = '_';
+    return result;
 }
 
 void writeFont(PathView path, const Font &font) {
@@ -50,10 +59,21 @@ void writeFont(PathView path, const Font &font) {
         throw Exception("Can't write a font to '{}', only .bdf and .png are supported", path.displayString());
 
     if (extension == ".png") {
+        if (font.size() == 0)
+            throw Exception("Can't draw a font without glyphs into '{}'", path.displayString());
         writeFile(path, png::encode(renderFontSheet(font)));
-    } else {
-        writeFile(path, bdf::encode(font, replaceAll(path.stem(), '-', '_')));
+        return;
     }
+
+    for (int i = 0; i < font.size(); i++) {
+        const GlyphMetrics &metrics = font.metrics(i);
+        int advance = metrics.leftSpacing + metrics.width + metrics.rightSpacing;
+        if (advance < 0) {
+            fmt::println(stderr, "U+{:04X} has an advance of {}, it's written as 0 since FreeType can't read a negative one.",
+                         static_cast<uint32_t>(font.character(i)), advance);
+        }
+    }
+    writeFile(path, bdf::encode(font, bdfFamilyName(path.stem())));
 }
 
 void writeFile(PathView path, const Blob &data) {

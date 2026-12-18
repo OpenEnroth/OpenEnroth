@@ -186,9 +186,9 @@ struct RenderScore {
     int distance = INT_MAX;
     int baseline = 0;
     int exactWidths = 0;
-    int inkOffset = 0; // Reference minus candidate ink start, in the most common spacing.
-    int extraAdvance = 0; // Reference minus candidate advance, in the most common spacing.
-    int exactSpacing = 0; // Glyphs spaced exactly that way.
+    int inkOffset = 0; // Reference minus candidate ink start, from the (ink start, advance) difference most glyphs share.
+    int extraAdvance = 0; // Reference minus candidate advance, from the same difference.
+    int exactSpacing = 0; // Number of glyphs that share that difference.
 };
 
 /**
@@ -210,8 +210,9 @@ static RenderScore scoreRender(const Reference &reference, const std::vector<con
         for (int baseline = 0; baseline <= reference.height; baseline++)
             baselines.push_back(baseline);
     } else {
-        // A glyph's ink centroid sits `cy` rows below the cell top in the reference, and `cy` rows below the
-        // bitmap top in the render, which is `top` rows above the baseline. All glyphs share the baseline.
+        // A glyph's ink centroid sits `reference.glyphs[i].ink.cy` rows below the cell top, and `candidate.ink.cy`
+        // rows below the top of the render, which is `candidate.top` rows above the baseline. Every glyph gives an
+        // estimate of the baseline row, since all glyphs share it.
         std::vector<double> estimates;
         for (size_t i = 0; i < candidates.size(); i++) {
             const CandidateGlyph &candidate = *candidates[i];
@@ -223,7 +224,7 @@ static RenderScore scoreRender(const Reference &reference, const std::vector<con
         std::ranges::nth_element(estimates, estimates.begin() + estimates.size() / 2);
         int baseline = static_cast<int>(std::lround(estimates[estimates.size() / 2]));
         for (int nearby : {baseline - 1, baseline, baseline + 1})
-            if (nearby >= 0 && nearby <= reference.height) // `render` can only put the baseline inside the glyph cell.
+            if (nearby >= 0 && nearby <= reference.height) // `FontTool render` can only put the baseline inside the glyph cell.
                 baselines.push_back(nearby);
         if (baselines.empty())
             return {};
@@ -360,7 +361,7 @@ class Searcher {
             }
         }
         if (!searched && firstError)
-            std::rethrow_exception(firstError);
+            std::rethrow_exception(firstError); // A collection counts as read when one of its faces is.
     }
 
     [[nodiscard]] std::vector<SearchMatch> matches(size_t reference) const {
@@ -392,9 +393,11 @@ class Searcher {
         } else {
             std::optional<int> height = face.selectFirstStrike();
             if (!height)
-                throw Exception("Can't select the first strike of bitmap font '{}'", path);
-            if (face.strikeCount() > 1)
-                fmt::println(stderr, "Bitmap font '{}' has {} strikes, only the first one is used.", path, face.strikeCount());
+                throw Exception("Can't select the size of bitmap font '{}'", path);
+            if (face.strikeCount() > 1) {
+                fmt::println(stderr, "Bitmap font '{}' has {} sizes, only the first one, {} pixels high, is used.", path,
+                             face.strikeCount(), *height);
+            }
             std::vector<size_t> activeReferences;
             for (size_t r = 0; r < _references.size(); r++)
                 if (state.active[r])

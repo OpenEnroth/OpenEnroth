@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <climits>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -50,13 +51,16 @@ static GrayscaleImage blankCell(int width, int height) {
     return GrayscaleImage::solid(0, width, height);
 }
 
-Font renderFont(FreeTypeFace &face, const std::u32string &characters, const RenderSettings &settings) {
+Font renderFont(FreeTypeFace &face, const std::u32string &characters, const RenderSettings &settings,
+                RenderProblems *problems) {
     FontBuilder builder(settings.height, settings.baseline);
 
     for (char32_t c : characters) {
         std::optional<RenderedGlyph> glyph = face.render(c, settings.mode, settings.oblique);
-        if (!glyph)
+        if (!glyph) {
+            (face.hasGlyph(c) ? problems->failed : problems->missing) += c;
             continue;
+        }
         InkMask mask = makeInkMask(*glyph, settings.mode == RASTER_MONO ? 1 : settings.threshold, settings.bold);
 
         if (mask.width == 0) {
@@ -68,13 +72,18 @@ Font renderFont(FreeTypeFace &face, const std::u32string &characters, const Rend
         }
 
         GrayscaleImage image = blankCell(mask.width, settings.height);
+        bool cropped = false;
         for (int y = 0; y < mask.rows; y++) {
             int cellY = settings.baseline - mask.top + y;
-            if (cellY < 0 || cellY >= settings.height)
+            if (cellY < 0 || cellY >= settings.height) {
+                cropped |= std::ranges::contains(std::span(mask.pixels).subspan(y * mask.width, mask.width), 1);
                 continue;
+            }
             for (int x = 0; x < mask.width; x++)
                 image[cellY][x] = mask.pixels[y * mask.width + x];
         }
+        if (cropped)
+            problems->cropped += c;
 
         int left = mask.left + settings.inkOffset;
         int right = mask.advance + settings.extraAdvance - left - mask.width;

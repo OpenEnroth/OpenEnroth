@@ -9,7 +9,7 @@ enum class ShadowMode {
     SHADOW_NONE,
     SHADOW_DROP, // Drop shadow, the text shifted by (1,1).
     SHADOW_OUTLINE, // Outline, the text dilated by its 4 neighbors.
-    SHADOW_ONLY, // Font has no text, its glyphs are drawn in the shadow color.
+    SHADOW_ONLY, // No shadow, the text is drawn in the shadow color.
 };
 using enum ShadowMode;
 
