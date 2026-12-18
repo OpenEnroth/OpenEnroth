@@ -33,13 +33,12 @@ static Font recolorShadowOnlyGlyphs(const Font &font) {
 
 Font readFont(PathView path, TextEncoding encoding) {
     Blob data = lod::decodeMaybeCompressed(readFileOrArchiveEntry(path));
-    if (bdf::detect(data))
-        return bdf::decode(data);
-
     switch (magic(data)) {
     case MAGIC_LOD_FONT_MM6:
     case MAGIC_LOD_FONT_MM6_COMPACT:
         return recolorShadowOnlyGlyphs(Font::fromLodFont(lod::decodeFont(data), encoding));
+    case MAGIC_BDF_FONT:
+        return bdf::decode(data);
     default:
         throw Exception("'{}' is not a LOD or BDF font", path.displayString());
     }
