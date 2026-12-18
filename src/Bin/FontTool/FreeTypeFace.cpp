@@ -4,7 +4,6 @@
 #include <cmath>
 #include <string>
 #include <utility>
-#include <vector>
 
 #include FT_BITMAP_H
 #include FT_OUTLINE_H
@@ -71,11 +70,13 @@ int FreeTypeFace::unitsPerEm() const {
     return _face->units_per_EM;
 }
 
-std::vector<int> FreeTypeFace::strikeHeights() const {
-    std::vector<int> result;
-    for (int i = 0; i < _face->num_fixed_sizes; i++)
-        result.push_back(_face->available_sizes[i].height);
-    return result;
+int FreeTypeFace::strikeCount() const {
+    return _face->num_fixed_sizes;
+}
+
+int FreeTypeFace::firstStrikeHeight() const {
+    assert(_face->num_fixed_sizes > 0);
+    return _face->available_sizes[0].height;
 }
 
 bool FreeTypeFace::hasGlyph(char32_t c) const {
@@ -100,8 +101,8 @@ bool FreeTypeFace::setPixelSize(int ppem) {
     return FT_Set_Pixel_Sizes(_face, 0, ppem) == 0;
 }
 
-bool FreeTypeFace::selectStrike(int index) {
-    return FT_Select_Size(_face, index) == 0;
+bool FreeTypeFace::selectFirstStrike() {
+    return FT_Select_Size(_face, 0) == 0;
 }
 
 std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, bool oblique) {

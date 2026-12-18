@@ -11,7 +11,7 @@
  * How to turn an outline font into a bitmap font.
  */
 struct RenderSettings {
-    int ppem = 0; // Pixels per em, or the pixel height of the strike to use for a bitmap font.
+    int ppem = 0; // Pixels per em, or the pixel height of a bitmap font's first strike.
     RasterMode mode = RASTER_MONO;
     int threshold = 128; // Coverage at or above which a pixel becomes ink.
     bool bold = false; // Emboldens the way GDI simulates bold: the glyph is drawn again one pixel to the right.
