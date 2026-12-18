@@ -11,7 +11,7 @@
 #include "Utility/System/Path.h"
 
 /**
- * How to turn an outline font into a bitmap font.
+ * How to turn an outline or bitmap font into a bitmap font.
  */
 struct RenderSettings {
     int ppem = 0; // Pixels per em, or the pixel height of a bitmap font's first strike.
@@ -56,7 +56,7 @@ InkMask makeInkMask(const RenderedGlyph &glyph, int threshold, bool bold);
 struct RenderProblems {
     std::u32string missing; // Characters the face has no glyph for.
     std::u32string failed; // Characters whose glyph FreeType couldn't render.
-    std::u32string cropped; // Characters with ink outside the glyph cell, which was cut off.
+    std::u32string cropped; // Characters whose ink reached outside the glyph cell and was cut off.
 };
 
 /**

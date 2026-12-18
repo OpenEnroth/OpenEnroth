@@ -361,8 +361,8 @@ class Searcher {
                     firstError = std::current_exception();
             }
         }
-        if (!searched && firstError)
-            std::rethrow_exception(firstError); // A collection counts as read when one of its faces is.
+        if (!searched && firstError) // A collection counts as read when one of its faces is.
+            std::rethrow_exception(firstError);
     }
 
     [[nodiscard]] std::vector<SearchMatch> matches(size_t reference) const {
@@ -435,7 +435,7 @@ class Searcher {
                     pixels += glyph.ink.height;
                     units += *height;
                 }
-                if (units > 0) { // A face without outlines, like a bitmap font in a TrueType file, keeps the --exhaustive range.
+                if (units > 0) { // A face without outlines, like a bitmap font in a TrueType file, keeps the `--exhaustive` range.
                     double estimate = static_cast<double>(pixels) * face.unitsPerEm() / units;
                     int ppem = static_cast<int>(std::lround(std::clamp(estimate, 4.0, 4.0 * reference.height)));
                     first = std::max(4, ppem - _options.ppemWindow);
