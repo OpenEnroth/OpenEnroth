@@ -3,15 +3,15 @@ name: Lint
 on:
   pull_request:
   push:
+    branches:
+      - master
   workflow_dispatch:
     inputs:
       myCommit:
         description: Commit SHA1
-        required: false
-        default: ''
         type: string
 
-# A new push into a PR auto-cancels the run for the previous one. Master and nightly unaffected.
+# A new push into a PR auto-cancels the run for the previous one. Master unaffected.
 concurrency:
   group: lint-${{github.event.pull_request.number || github.run_id}}
   cancel-in-progress: true
@@ -34,8 +34,12 @@ jobs:
       - name: 'Checkout'
         uses: actions/checkout@v7.0.1
         with:
-          submodules: recursive
           ref: ${{inputs.myCommit}}
+
+      # Fetching submodules in parallel is ~30% faster than having the checkout action clone them one at a time.
+      - name: 'Checkout submodules'
+        run: |
+          git submodule update --init --recursive --depth 1 --jobs 8
 
       # The configure step hard-errors on linux unless lld or mold is present.
       - name: 'Install mold'
@@ -59,12 +63,12 @@ jobs:
       - name: 'Install lua-language-server'
         run: |
           mkdir -p "$HOME/lua-language-server"
-          curl -fsSL -o "$RUNNER_TEMP/lls.tar.gz" "https://github.com/LuaLS/lua-language-server/releases/download/$LLS_TAG/lua-language-server-$LLS_TAG-linux-x64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/lls.tar.gz" "https://github.com/LuaLS/lua-language-server/releases/download/$LLS_TAG/lua-language-server-$LLS_TAG-linux-x64.tar.gz"
           tar xzf "$RUNNER_TEMP/lls.tar.gz" -C "$HOME/lua-language-server"
 
       - name: 'Install clang-tidy'
         run: |
-          pip install --break-system-packages "clang-tidy==$CLANG_TIDY_VERSION"
+          pipx install "clang-tidy==$CLANG_TIDY_VERSION"
 
       - name: 'Install doxygen'
         run: |

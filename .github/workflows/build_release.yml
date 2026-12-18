@@ -7,8 +7,6 @@ on:
     inputs:
       myCommit:
         description: Commit SHA1
-        required: false
-        default: ''
         type: string
   push:
     branches:
