@@ -8,7 +8,7 @@
 
 MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(TextEncoding, CASE_INSENSITIVE, {
     // Savegames store their encoding by these names in `z.json`, so the names are a part of the savegame format.
-    // These are the only encodings OpenEnroth writes savegames in.
+    // OpenEnroth writes savegames in the last two, earlier builds also wrote UTF-8.
     {ENCODING_UTF8, "UTF-8"},
     {ENCODING_WINDOWS_1251, "WINDOWS-1251"},
     {ENCODING_WINDOWS_1252, "WINDOWS-1252"},

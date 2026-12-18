@@ -16,6 +16,7 @@
 #include "Engine/SaveLoad.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Snapshots/CompositeSnapshots.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -62,7 +63,8 @@ static std::vector<SavegameSlot> loadMenuSlots() {
 
         SaveGameLite save;
         try {
-            deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
+            deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>,
+                        tags::encoding(engine->resources()->encoding()));
         } catch (const std::exception &e) {
             MM_WARNING("Couldn't load savegame '{}': {}", entry.name, e.what()); // Don't list unreadable saves.
             continue;

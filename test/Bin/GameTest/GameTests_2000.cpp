@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "Testing/Game/GameTest.h"
@@ -35,14 +36,25 @@
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
 
+#include "Library/Lod/LodReader.h"
+#include "Library/Lod/LodWriter.h"
 #include "Library/LodFormats/LodFormats.h"
 
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
 #include "Utility/Segment.h"
+#include "Utility/Streams/BlobOutputStream.h"
 
 #include "GameTestCommon.h"
+
+static std::vector<std::string> partyNames() {
+    std::vector<std::string> result;
+    for (const Character &character : pParty->pCharacters)
+        result.push_back(character.name);
+    result.push_back(pParty->pHireling1Name);
+    return result;
+}
 
 static void readScroll(EngineController &game, int characterIndex, ItemId scroll) {
     pParty->setHoldingItem(Item(scroll));
@@ -1086,7 +1098,7 @@ GAME_TEST(Prs, Pr2338a) {
     auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
     game.startNewGame();
     test.startTaping();
-    saveGame(false, false, "saves/save000.mm7", "Сохранение игры 1-2"); // 33 bytes in UTF-8.
+    saveGame(false, false, "saves/save000.mm7", "Сохранение игры 1-2");
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(2);
@@ -1100,10 +1112,12 @@ GAME_TEST(Prs, Pr2338a) {
 }
 
 GAME_TEST(Prs, Pr2338b) {
-    // Character names that the game data's encoding can't hold should come back whole when a save is loaded.
-    auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
+    // Names the game data's encoding can't hold should load back whole.
+    auto nameTape = tapes.custom([] { return partyNames(); });
     game.startNewGame();
-    pParty->pCharacters[0].name = "Святославович"; // As in a Russian save loaded with English game data.
+    pParty->pCharacters[0].name = "Jörg Святослав"; // Neither windows-1251 nor windows-1252 holds both alphabets.
+    pParty->pHireling1Name = "Ян Öberg";
+    std::vector<std::string> names = partyNames();
     test.startTaping();
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -1117,6 +1131,7 @@ GAME_TEST(Prs, Pr2338b) {
     game.pressGuiButton("SaveMenu_Save");
     game.tick(3);
     pParty->pCharacters[0].name = "Zoltan";
+    pParty->pHireling1Name = "Zoltan";
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(2);
@@ -1128,7 +1143,47 @@ GAME_TEST(Prs, Pr2338b) {
     game.tick(2);
     game.skipLoadingScreen();
     game.tick(2);
-    EXPECT_EQ(nameTape, tape(std::string("Святославович"), std::string("Zoltan"), std::string("Святославович")));
+    std::vector<std::string> renamed = names;
+    renamed[0] = renamed[4] = "Zoltan";
+    EXPECT_EQ(nameTape, tape(names, renamed, names));
+}
+
+GAME_TEST(Prs, Pr2338c) {
+    // A save the original game saved over under a new name should be listed under that name.
+    auto inputTape = tapes.custom([] { return keyboardInputHandler->GetTextInput(); });
+    game.startNewGame();
+    test.startTaping();
+    saveGame(false, false, "saves/save000.mm7", "Сохранение");
+
+    // The original game keeps `z.json` and writes only its own files, here a new name into `header.bin`.
+    LodReader reader(Blob::copy(ufs->read("saves/save000.mm7")), LOD_ALLOW_DUPLICATES);
+    Blob lod;
+    BlobOutputStream stream(&lod);
+    LodWriter writer(&stream, reader.info());
+    for (const std::string &name : reader.ls()) {
+        std::string data(reader.read(name).str());
+        if (name == "header.bin")
+            data.replace(0, 20, std::string("Renamed").append(13, '\0')); // The save name is the first field.
+        writer.write(name, Blob::fromString(std::move(data)));
+    }
+    writer.close();
+    stream.close();
+    ufs->write("saves/save000.mm7", lod);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    game.doubleClickGuiButton("SaveMenu_Slot1"); // The new save slot comes first, then the save written above.
+    game.tick(2);
+    EXPECT_EQ(inputTape, tape(std::string(), std::string("Renamed")));
+}
+
+GAME_TEST(Prs, Pr2338d) {
+    // Saving under a name that isn't valid UTF-8, as a save named after its file can be, should work.
+    game.startNewGame();
+    EXPECT_NO_THROW(saveGame(false, false, "saves/save000.mm7", "Save \xFF"));
+    EXPECT_TRUE(ufs->exists("saves/save000.mm7"));
 }
 
 GAME_TEST(Issues, Issue2341) {
