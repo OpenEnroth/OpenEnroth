@@ -384,6 +384,7 @@ class Character {
     int uPrevVoiceID = 0;
     int uPrevFace = 0;
     Duration timeToRecovery;
+    Duration owedRecovery; // Spell recovery not started yet, before the real-time multipliers. See `CastSpellInfoHelpers::chargeOwedRecovery()`.
     int uSkillPoints = 0;
     int health = 0;
     int mana = 0;

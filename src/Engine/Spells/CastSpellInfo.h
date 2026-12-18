@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <memory>
 
+#include "Core/Time/Duration.h"
+
 #include "Engine/Objects/CombinedSkillValue.h"
 #include "Engine/Pid.h"
 
@@ -26,6 +28,18 @@ void castSpell();
  * @offset 0x00427D48
  */
 void cancelSpellCastInProgress();
+
+/**
+ * Adds the recovery that a Telekinesis left owing while its screen was open onto the caster's recovery, once the game
+ * screen is back. In turn-based mode that passes the turn.
+ */
+void chargeOwedRecovery();
+
+/**
+ * @param recoveryTime                  Recovery from the spell's table.
+ * @return                              How long that recovery lasts in real time.
+ */
+Duration realtimeSpellRecovery(Duration recoveryTime);
 };  // namespace CastSpellInfoHelpers
 
 class GUIWindow;

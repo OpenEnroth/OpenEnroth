@@ -4662,6 +4662,7 @@ void Character::Zero() {
     _ranged_atk_bonus = 0;
     _ranged_dmg_bonus = 0;
     timeToRecovery = 0_ticks;
+    owedRecovery = 0_ticks;
     // Resistances
     sResFireBase = sResFireBonus = 0;
     sResAirBase = sResAirBonus = 0;

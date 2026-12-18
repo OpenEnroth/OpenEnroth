@@ -473,6 +473,7 @@ void stru262_TurnBased::_406457(int a2) {
         } else {
             v6 = pParty->pCharacters[v4].GetAttackRecoveryTime(false);
         }
+        v6 += std::exchange(pParty->pCharacters[v4].owedRecovery, 0_ticks);
         if (v6 < 30_ticks) v6 = 30_ticks;
     } else {
         v6 =
