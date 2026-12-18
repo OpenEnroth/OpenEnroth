@@ -234,11 +234,13 @@ void Chest::OnChestLeftClick() {
 
         if (pos) {
             chest->inventory.add(*pos, pParty->takeHoldingItem());
-        } else if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct()) {
-            pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
         } else {
             engine->_statusBar->setEvent(LSTR_THE_CHEST_IS_FULL);
-            pAudioPlayer->playUISound(SOUND_error);
+            if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct()) {
+                pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
+            } else {
+                pAudioPlayer->playUISound(SOUND_error);
+            }
         }
     } else {
         if (InventoryEntry entry = chest->inventory.entry(inventoryPos)) {

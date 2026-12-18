@@ -314,10 +314,12 @@ GAME_TEST(Issues, Issue3073b) {
 // 3100
 
 GAME_TEST(Issues, Issue3128a) {
-    // Dropping an item into a full chest did nothing and said nothing. The picked character should say there's no room.
+    // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full, and
+    // the picked character that there's no room.
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto soundsTape = tapes.sounds();
+    auto speechesTape = tapes.speeches();
     auto statusTape = tapes.statusBar();
     auto portraitsTape = charTapes.portraits();
     game.startNewGame();
@@ -329,9 +331,9 @@ GAME_TEST(Issues, Issue3128a) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
-    EXPECT_EQ(soundsTape.back().size(), 1); // The no room line.
+    EXPECT_EQ(speechesTape.flatten(), tape(std::pair(0, SPEECH_NO_ROOM)));
     EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
-    EXPECT_MISSES(statusTape, "The chest is full!");
+    EXPECT_CONTAINS(statusTape, "The chest is full!");
     EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
     for (int i = 1; i < 4; i++)
         EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
@@ -344,6 +346,7 @@ GAME_TEST(Issues, Issue3128b) {
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto soundsTape = tapes.sounds();
+    auto speechesTape = tapes.speeches();
     auto statusTape = tapes.statusBar();
     auto portraitsTape = charTapes.portraits();
     game.startNewGame();
@@ -359,7 +362,8 @@ GAME_TEST(Issues, Issue3128b) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
-    EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
+    EXPECT_EQ(soundsTape.back(), tape(SOUND_error));
+    EXPECT_EQ(speechesTape.flatten(), tape(std::pair(1, SPEECH_DEAD))); // Only the death cry, nobody says there's no room.
     EXPECT_CONTAINS(statusTape, "The chest is full!");
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }

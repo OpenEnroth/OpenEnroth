@@ -4480,6 +4480,8 @@ void Character::playReaction(SpeechId speech, int a3) {
             int pickedVariant = speechVariants[speech][vrng->random(speechCount)];
             int numberOfSubvariants = byte_4ECF08[pickedVariant - 1][uVoiceID];
             if (numberOfSubvariants > 0) {
+                if (engine->callObserver)
+                    engine->callObserver->notify(CALL_PLAY_SPEECH, std::pair(characterIndex(), speech));
                 pickedSoundID = vrng->random(numberOfSubvariants) + 2 * (pickedVariant + 50 * uVoiceID) + 4998;
                 pAudioPlayer->playSound((SoundId)pickedSoundID, SOUND_MODE_PID, Pid(OBJECT_Character, characterIndex()));
             }

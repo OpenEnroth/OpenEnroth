@@ -7,6 +7,7 @@
 #include <type_traits>
 
 #include "Engine/Data/HouseEnums.h"
+#include "Engine/Objects/CharacterEnums.h"
 #include "Engine/Objects/ItemEnums.h"
 #include "Engine/Objects/SpriteEnums.h"
 #include "Engine/Objects/MonsterEnums.h"
@@ -102,6 +103,11 @@ class CommonTapeRecorder {
     TestMultiTape<DoorState> doorStates(std::initializer_list<int> doorIds);
 
     TestMultiTape<SoundId> sounds();
+
+    /**
+     * @return                          Tape of the voice lines characters say, as the speaker's index and the speech.
+     */
+    TestMultiTape<std::pair<int, SpeechId>> speeches();
 
     TestMultiTape<std::string> movies();
 

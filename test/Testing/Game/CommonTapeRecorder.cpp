@@ -198,6 +198,10 @@ TestMultiTape<SoundId> CommonTapeRecorder::sounds() {
     return _controller->recordFunctionTape<SoundId>(CALL_PLAY_SOUND);
 }
 
+TestMultiTape<std::pair<int, SpeechId>> CommonTapeRecorder::speeches() {
+    return _controller->recordFunctionTape<std::pair<int, SpeechId>>(CALL_PLAY_SPEECH);
+}
+
 TestMultiTape<std::string> CommonTapeRecorder::movies() {
     return _controller->recordFunctionTape<std::string>(CALL_PLAY_MOVIE);
 }
