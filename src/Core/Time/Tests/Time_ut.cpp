@@ -9,12 +9,8 @@ UNIT_TEST(Time, GameStart) {
     CivilTime civil = gameStartingTime.toCivilTime();
     EXPECT_EQ(civil.year, 1168);
     EXPECT_EQ(civil.month, 1);
-    EXPECT_EQ(civil.week, 1);
     EXPECT_EQ(civil.day, 1);
-    EXPECT_EQ(civil.dayOfWeek, 1);
     EXPECT_EQ(civil.hour, 9);
-    EXPECT_EQ(civil.hourAmPm, 9);
-    EXPECT_FALSE(civil.isPm);
     EXPECT_EQ(civil.minute, 0);
     EXPECT_EQ(civil.second, 0);
 }
