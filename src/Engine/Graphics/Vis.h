@@ -63,6 +63,8 @@ struct Vis_SelectionList {
     void sort_object_pointers();
 
     inline void AddObject(VisObjectType type, int depth, Pid pid) {
+        if (uSize >= object_pool.size())
+            return;
         object_pool[uSize].object_type = type;
         object_pool[uSize].depth = depth;
         object_pool[uSize].object_pid = pid;

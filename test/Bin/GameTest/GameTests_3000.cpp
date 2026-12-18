@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <set>
+#include <span>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -12,9 +14,12 @@
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Viewport.h"
+#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Objects/SpriteObject.h"
 
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -22,6 +27,26 @@
 #include "Library/Serialization/Serialization.h"
 
 #include "GameTestCommon.h"
+
+static int droppedSwordCount() {
+    return static_cast<int>(std::ranges::count_if(pSpriteObjects, [](const SpriteObject &sprite) {
+        return sprite.uObjectDescID != 0 && (sprite.uAttributes & SPRITE_DROPPED_BY_PLAYER) && sprite.containing_item.itemId == ITEM_CRUDE_LONGSWORD;
+    }));
+}
+
+static int decorationBillboardCount() {
+    return static_cast<int>(std::ranges::count_if(std::span(pBillboardRenderList).first(uNumBillboardsToDraw), [](const RenderBillboard &billboard) {
+        return billboard.object_pid.type() == OBJECT_Decoration;
+    }));
+}
+
+static void dropSwords(EngineController &game, int count) {
+    for (int i = 0; i < count; i++) {
+        pParty->setHoldingItem(Item(ITEM_CRUDE_LONGSWORD));
+        game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center()); // Nothing in reach under the cursor, so the click drops the held item.
+        game.tick();
+    }
+}
 
 // 3000
 
@@ -271,4 +296,35 @@ GAME_TEST(Issues, Issue3073b) {
 
     EXPECT_EQ(hammerhandsTape, tape({true, true, true, true}, {false, false, false, false}));
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+GAME_TEST(Issues, Issue3157a) {
+    // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
+    auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
+    auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
+    auto decorationsTape = tapes.custom([] { return decorationBillboardCount(); });
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    dropSwords(game, 600);
+
+    ASSERT_EQ(swordsTape.frontBack(), tape(0, 600)); // Every click dropped a sword.
+    EXPECT_EQ(billboardsTape.back(), 500); // The list is full, the swords that don't fit aren't drawn.
+    EXPECT_EQ(decorationsTape, tape(47)); // Outdoors decorations go into the list before items.
+}
+
+GAME_TEST(Issues, Issue3157b) {
+    // Indoors the game aborted when a decoration took the last billboard slot after the dropped swords.
+    auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
+    auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
+    auto decorationsTape = tapes.custom([] { return decorationBillboardCount(); });
+    game.startNewGame();
+    game.teleportTo(MAP_STONE_CITY, Vec3f(3904, -3334, -5), 90, -10); // In front of Spark's house, facing away from it and looking down at where the swords land.
+    test.startTaping();
+    game.tick();
+    dropSwords(game, 600);
+
+    ASSERT_EQ(swordsTape.frontBack(), tape(0, 600)); // Every click dropped a sword.
+    EXPECT_EQ(billboardsTape.back(), 500); // The list is full, the swords that don't fit aren't drawn.
+    EXPECT_EQ(decorationsTape.frontBack(), tape(19, 0)); // Indoors decorations go into the list after items, so a list full of swords turns them all away.
 }

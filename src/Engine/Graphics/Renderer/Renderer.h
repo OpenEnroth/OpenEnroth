@@ -187,7 +187,7 @@ class Renderer {
 
 extern Renderer *render;
 
-extern RenderBillboard pBillboardRenderList[500];
+extern std::array<RenderBillboard, 500> pBillboardRenderList;
 extern int uNumBillboardsToDraw;
 
 extern RenderVertexSoft VertexRenderList[50];

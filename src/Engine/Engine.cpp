@@ -993,8 +993,8 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
         mouse->SetCursorImage("MICON1");
 
     // Billboards are used in hit tests, and they point at images that the next level load can free.
-    uNumBillboardsToDraw = 0; // Size of `pBillboardRenderList`.
-    render->uNumBillboardsToDraw = 0; // Size of `pBillboardRenderListD3D`.
+    uNumBillboardsToDraw = 0; // Entries used in `pBillboardRenderList`.
+    render->uNumBillboardsToDraw = 0; // Entries used in `pBillboardRenderListD3D`.
 
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Release();
