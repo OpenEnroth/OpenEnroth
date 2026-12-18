@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <cstdlib>
 #include <utility>
 
@@ -24,40 +23,28 @@
 #include "Engine/Party.h"
 #include "Engine/AttackList.h"
 
-static constexpr int DROPPED_INITIATIVE = 1001; // SortTurnQueue sorts the entries it drops to the end with this.
-
 stru262_TurnBased *pTurnEngine = new stru262_TurnBased;
 
 //----- (00404544) --------------------------------------------------------
 void stru262_TurnBased::SortTurnQueue() {
-    int active_actors;
     TurnBased_QueueElem *current_top;
     TurnBased_QueueElem *test_element;
     int i, j;
-    ObjectType p_type;
-    unsigned int p_id;
 
-    active_actors = this->pQueue.size();
-    // set non active actors in queue initiative that not allow them to
-    // paticipate
-    for (i = 0; i < this->pQueue.size(); ++i) {
-        p_type = pQueue[i].uPackedID.type();
-        p_id = pQueue[i].uPackedID.id();
-
-        if (p_type == OBJECT_Actor) {
-            pActors[p_id].attributes |= ACTOR_STAND_IN_QUEUE;
-            if (!pActors[p_id].CanAct()) {
-                --active_actors;
-                pQueue[i].actor_initiative = DROPPED_INITIATIVE;
-                pActors[p_id].ResetQueue();
-            }
-        } else if (p_type == OBJECT_Character) {
-            if (!pParty->pCharacters[p_id].CanAct()) {
-                --active_actors;
-                pQueue[i].actor_initiative = DROPPED_INITIATIVE;
-            }
+    for (const TurnBased_QueueElem &element : pQueue) {
+        if (element.uPackedID.type() == OBJECT_Actor) {
+            Actor &actor = pActors[element.uPackedID.id()];
+            actor.attributes |= ACTOR_STAND_IN_QUEUE;
+            if (!actor.CanAct())
+                actor.ResetQueue();
         }
     }
+    std::erase_if(pQueue, [](const TurnBased_QueueElem &element) {
+        if (element.uPackedID.type() == OBJECT_Actor)
+            return !pActors[element.uPackedID.id()].CanAct();
+        return element.uPackedID.type() == OBJECT_Character && !pParty->pCharacters[element.uPackedID.id()].CanAct();
+    });
+
     // sort
     for (i = 0; i + 1 < this->pQueue.size(); ++i) {
         current_top = &pQueue[i];
@@ -78,7 +65,6 @@ void stru262_TurnBased::SortTurnQueue() {
             }
         }
     }
-    this->pQueue.resize(active_actors);
     if (pQueue.empty())
         return; // All characters are dead & no monsters around.
 
@@ -106,7 +92,7 @@ void stru262_TurnBased::delayCharacterTurn(int characterIndex, Duration delay) {
 
     for (TurnBased_QueueElem &element : pQueue)
         if (element.uPackedID == Pid(OBJECT_Character, characterIndex))
-            element.actor_initiative = std::min<int64_t>(element.actor_initiative + delay.ticks(), DROPPED_INITIATIVE - 1);
+            element.actor_initiative += delay.ticks();
 }
 
 //----- (004059DB) --------------------------------------------------------
