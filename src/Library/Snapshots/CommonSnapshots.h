@@ -20,7 +20,6 @@
 #include "SnapshotConcepts.h"
 #include "SnapshotTags.h"
 
-
 //
 // Identity snapshotting.
 //

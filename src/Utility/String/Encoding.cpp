@@ -150,7 +150,6 @@ char32_t txt::encodedToChar32(char c, TextEncoding encoding) {
     return result;
 }
 
-
 std::string txt::truncateUtf8(std::string_view utf8, TextEncoding encoding, size_t maxEncodedSize) {
     if (utf8ToEncoded(utf8, encoding).size() <= maxEncodedSize)
         return std::string(utf8);
