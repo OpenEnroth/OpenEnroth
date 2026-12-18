@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <climits>
 #include <cstdint>
+#include <vector>
 
 #include "Utility/Exception.h"
 
@@ -34,6 +35,38 @@ static void drawGlyph(RgbaImage &image, int x0, int y0, int scale, GrayscaleImag
     for (int y = 0; y < glyph.height(); y++)
         for (int x = 0; x < glyph.width(); x++)
             fill(image, x0 + x, y0 + y, scale, glyphColor(glyph[y][x]));
+}
+
+/**
+ * Where the two glyphs of a character go in its cell, lined up by their pen positions.
+ */
+struct CellLayout {
+    int offsetA = 0; // Column of the first font's glyph image in the cell.
+    int offsetB = 0; // Column of the second font's glyph image in the cell.
+    int width = 0;
+};
+
+static CellLayout layoutCell(const Font &a, const Font &b, char32_t c) {
+    int indexA = a.index(c);
+    int indexB = b.index(c);
+    int leftA = indexA == -1 ? INT_MAX : a.metrics(indexA).leftSpacing;
+    int leftB = indexB == -1 ? INT_MAX : b.metrics(indexB).leftSpacing;
+    int left = std::min(leftA, leftB);
+
+    CellLayout result;
+    if (indexA != -1) {
+        result.offsetA = leftA - left;
+        result.width = std::max(result.width, result.offsetA + a.metrics(indexA).width);
+    }
+    if (indexB != -1) {
+        result.offsetB = leftB - left;
+        result.width = std::max(result.width, result.offsetB + b.metrics(indexB).width);
+    }
+    return result;
+}
+
+static bool isText(GrayscaleImageView image, int x, int y) {
+    return x >= 0 && x < image.width() && y < image.height() && image[y][x] == 1;
 }
 
 static int textExtent(const Font &font, const std::u32string &text) {
@@ -72,14 +105,14 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
     int height = std::max(a.height(), b.height());
 
     std::u32string glyphs;
+    std::vector<CellLayout> cells;
     int cellsWidth = 0;
     for (char32_t c : text) {
         if (!a.supports(c) && !b.supports(c))
             continue;
         glyphs += c;
-        int widthA = a.supports(c) ? a.metrics(a.index(c)).width : 0;
-        int widthB = b.supports(c) ? b.metrics(b.index(c)).width : 0;
-        cellsWidth += std::max(widthA, widthB) + GAP;
+        cells.push_back(layoutCell(a, b, c));
+        cellsWidth += cells.back().width + GAP;
     }
 
     int width = GAP + std::max({cellsWidth, textExtent(a, glyphs) + GAP, textExtent(b, glyphs) + GAP});
@@ -89,27 +122,25 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
     RgbaImage image = RgbaImage::solid(BACKGROUND, width * scale, rows * scale);
 
     int x = GAP;
-    for (char32_t c : glyphs) {
-        int indexA = a.index(c);
-        int indexB = b.index(c);
-        int widthA = indexA == -1 ? 0 : a.metrics(indexA).width;
-        int widthB = indexB == -1 ? 0 : b.metrics(indexB).width;
-        int cellWidth = std::max(widthA, widthB);
+    for (size_t i = 0; i < glyphs.size(); i++) {
+        int indexA = a.index(glyphs[i]);
+        int indexB = b.index(glyphs[i]);
+        const CellLayout &cell = cells[i];
 
         for (int row = 0; row < 3; row++)
             for (int y = 0; y < height; y++)
-                for (int cx = 0; cx < cellWidth; cx++)
+                for (int cx = 0; cx < cell.width; cx++)
                     fill(image, x + cx, GAP + row * (height + GAP) + y, scale, CELL);
 
         if (indexA != -1)
-            drawGlyph(image, x, GAP, scale, a.image(indexA));
+            drawGlyph(image, x + cell.offsetA, GAP, scale, a.image(indexA));
         if (indexB != -1)
-            drawGlyph(image, x, GAP + height + GAP, scale, b.image(indexB));
+            drawGlyph(image, x + cell.offsetB, GAP + height + GAP, scale, b.image(indexB));
 
         for (int y = 0; y < height; y++) {
-            for (int cx = 0; cx < cellWidth; cx++) {
-                bool hasA = indexA != -1 && cx < widthA && y < a.height() && a.image(indexA)[y][cx] == 1;
-                bool hasB = indexB != -1 && cx < widthB && y < b.height() && b.image(indexB)[y][cx] == 1;
+            for (int cx = 0; cx < cell.width; cx++) {
+                bool hasA = indexA != -1 && isText(a.image(indexA), cx - cell.offsetA, y);
+                bool hasB = indexB != -1 && isText(b.image(indexB), cx - cell.offsetB, y);
                 if (hasA || hasB) {
                     fill(image, x + cx, GAP + 2 * (height + GAP) + y, scale,
                          hasA && hasB ? WHITE : hasA ? ONLY_A : ONLY_B);
@@ -117,7 +148,7 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
             }
         }
 
-        x += cellWidth + GAP;
+        x += cell.width + GAP;
     }
 
     drawText(image, GAP, GAP + 3 * (height + GAP), scale, a, glyphs);
