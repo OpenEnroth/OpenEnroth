@@ -12,11 +12,11 @@
 #   include <io.h>
 #endif
 
+#include "Library/Font/Font.h"
+#include "Library/Font/FontSheet.h"
 #include "Library/Image/ImageFunctions.h"
 #include "Library/Image/Pcx.h"
 #include "Library/Image/Png.h"
-#include "Library/Font/Font.h"
-#include "Library/Font/FontSheet.h"
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/Magic/Magic.h"
 

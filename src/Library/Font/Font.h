@@ -104,16 +104,20 @@ class Font {
      * Converts a LOD font into a `Font`. Glyph bytes are mapped to code points with the provided encoding, so e.g.
      * `ENCODING_ISO_8859_1` keys the font by raw byte value. Bytes that don't map to a character and blank glyphs
      * other than spaces are left out. Text becomes color `1`, and the shadow color `2`. LOD fonts don't store
-     * a baseline, so it's estimated from the lowercase letters without descenders.
+     * a baseline, so it's estimated from the lowercase letters without descenders, and a font without them gets its
+     * height as the baseline.
      *
-     * @param lodFont                   LOD font. An invalid one gives an invalid `Font`.
-     * @param encoding                  Encoding (codepage) the font's glyph bytes are in.
+     * @param lodFont                   LOD font.
+     * @param encoding                  Single-byte encoding (codepage) the font's glyph bytes are in.
      * @return                          Unicode font.
      */
     [[nodiscard]] static Font fromLodFont(const LodFont &lodFont, TextEncoding encoding);
 
     /**
-     * Fonts are equal when they have the same height, baseline and glyphs, in whatever glyph index order.
+     * @param l                         First font.
+     * @param r                         Second font.
+     * @return                          Whether the fonts have the same height, baseline and glyphs, in whatever glyph
+     *                                  index order.
      */
     [[nodiscard]] friend bool operator==(const Font &l, const Font &r) {
         if (l.height() != r.height() || l.baseline() != r.baseline() || l.size() != r.size())
@@ -190,7 +194,7 @@ class Font {
     /**
      * @param index                     Glyph index, must be in `[0, size())`.
      * @return                          Glyph image, byte per pixel. Each pixel is a color index, `0` being the
-     *                                  transparent background.
+     *                                  transparent background. A zero-width glyph's image is 0x0.
      */
     [[nodiscard]] GrayscaleImageView image(int index) const {
         assert(index >= 0 && index < size());
