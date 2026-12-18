@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <climits>
+#include <expected>
 #include <span>
 #include <string>
 #include <utility>
@@ -91,4 +92,16 @@ Font renderFont(FreeTypeFace &face, const std::u32string &characters, const Rend
     }
 
     return std::move(builder).build();
+}
+
+int selectBitmapSize(FreeTypeFace &face, std::string_view path, int faceIndex) {
+    std::string name = faceIndex > 0 ? fmt::format("'{}' face {}", path, faceIndex) : fmt::format("'{}'", path);
+    std::expected<int, std::string> height = face.selectFirstStrike();
+    if (!height)
+        throw Exception("Can't select the size of bitmap font {}: {}", name, height.error());
+    if (face.strikeCount() > 1) {
+        fmt::println(stderr, "Bitmap font {} has {} sizes, only the first one, {} pixels high, is used.", name,
+                     face.strikeCount(), *height);
+    }
+    return *height;
 }

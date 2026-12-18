@@ -1,57 +1,38 @@
 #include "Bdf.h"
 
-#include <ft2build.h>
-#include FT_FREETYPE_H
-#include FT_FONT_FORMATS_H
 #include <fmt/format.h>
 
 #include <cassert>
 #include <climits>
 #include <cstdint>
 #include <algorithm>
+#include <expected>
 #include <iterator>
-#include <memory>
 #include <numeric>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "Library/Font/FontBuilder.h"
+#include "Library/Font/FreeTypeFace.h"
 
 #include "Utility/Exception.h"
-
-using FtLibraryPtr = std::unique_ptr<FT_LibraryRec_, FT_Error (*)(FT_Library)>;
-using FtFacePtr = std::unique_ptr<FT_FaceRec_, FT_Error (*)(FT_Face)>;
 
 bool bdf::detect(const Blob &blob) {
     return blob.str().starts_with("STARTFONT ");
 }
 
-static std::string errorString(FT_Error error) {
-    const char *message = FT_Error_String(error);
-    return message ? std::string(message) : fmt::format("FreeType error {}", error);
-}
-
 Font bdf::decode(const Blob &blob) {
-    FT_Library rawLibrary = nullptr;
-    [[maybe_unused]] FT_Error error = FT_Init_FreeType(&rawLibrary);
-    assert(!error); // Only fails when out of memory.
-    FtLibraryPtr library(rawLibrary, &FT_Done_FreeType);
-
-    FT_Face rawFace = nullptr;
-    if (FT_Error error = FT_New_Memory_Face(library.get(), static_cast<const FT_Byte *>(blob.data()), blob.size(), 0, &rawFace))
-        throw Exception("Cannot decode font '{}': {}", blob.displayPath(), errorString(error));
-    FtFacePtr face(rawFace, &FT_Done_Face);
-
-    if (std::string_view(FT_Get_Font_Format(face.get())) != "BDF")
+    FreeTypeLibrary library;
+    FreeTypeFace face(library, Blob::share(blob), 0);
+    if (face.format() != "BDF")
         throw Exception("Cannot decode font '{}': not a BDF font", blob.displayPath());
-    if (FT_Error error = FT_Select_Size(face.get(), 0))
-        throw Exception("Cannot decode font '{}': {}", blob.displayPath(), errorString(error));
-    if (FT_Select_Charmap(face.get(), FT_ENCODING_UNICODE))
-        throw Exception("Cannot decode font '{}': its charset isn't Unicode", blob.displayPath());
+    if (std::expected<int, std::string> strike = face.selectFirstStrike(); !strike)
+        throw Exception("Cannot decode font '{}': {}", blob.displayPath(), strike.error());
 
-    int ascent = face->size->metrics.ascender / 64;
-    int descent = -face->size->metrics.descender / 64;
+    int ascent = face.ascender();
+    int descent = face.descender();
     if (ascent < 0 || descent < 0 || ascent + descent == 0) {
         throw Exception("Cannot decode font '{}': invalid ascent {} and descent {}", blob.displayPath(), ascent,
                         descent);
@@ -59,49 +40,42 @@ Font bdf::decode(const Blob &blob) {
     int height = ascent + descent;
 
     FontBuilder builder(height, ascent);
-    FT_UInt index = 0;
-    for (FT_ULong c = FT_Get_First_Char(face.get(), &index); index != 0; c = FT_Get_Next_Char(face.get(), c, &index)) {
+    for (char32_t c : face.characters()) { // FreeType's BDF reader drops encodings past U+10FFFF.
         if (c == 0)
-            continue; // BDF fonts often keep a placeholder glyph at 0, which Font can't hold.
+            continue; // BDF fonts often keep a placeholder glyph at 0, which `Font` can't hold.
 
-        if (FT_Load_Glyph(face.get(), index, FT_LOAD_DEFAULT))
-            throw Exception("Cannot decode font '{}': invalid glyph for U+{:04X}", blob.displayPath(), c);
-
-        const FT_GlyphSlot slot = face->glyph;
-        const FT_Bitmap &bitmap = slot->bitmap;
-        if (bitmap.pixel_mode != FT_PIXEL_MODE_MONO)
+        std::optional<RenderedGlyph> glyph = face.render(c, RASTER_MONO, false);
+        if (!glyph) // Like a glyph with a `BBX` and no `BITMAP`.
+            throw Exception("Cannot decode font '{}': glyph for U+{:04X} can't be read", blob.displayPath(), static_cast<uint32_t>(c));
+        if (!glyph->mono)
             throw Exception("Cannot decode font '{}': only 1-bit BDF fonts are supported", blob.displayPath());
 
-        int width = bitmap.width;
-        int rows = bitmap.rows;
-        if (width > 0 && rows > 0 && !bitmap.buffer) // FreeType takes a glyph with a BBX and no BITMAP section.
-            throw Exception("Cannot decode font '{}': glyph for U+{:04X} has no bitmap", blob.displayPath(), c);
-        int top = ascent - slot->bitmap_top;
-        if (rows > 0 && (top < 0 || top + rows > height)) {
+        int top = ascent - glyph->top;
+        if (glyph->rows > 0 && (top < 0 || top + glyph->rows > height)) {
             throw Exception("Cannot decode font '{}': glyph for U+{:04X} doesn't fit between the ascent and descent",
-                            blob.displayPath(), c);
+                            blob.displayPath(), static_cast<uint32_t>(c));
         }
-        if (static_cast<int64_t>(width) * height > INT_MAX)
-            throw Exception("Cannot decode font '{}': glyph for U+{:04X} is too big", blob.displayPath(), c);
+        if (static_cast<int64_t>(glyph->width) * height > INT_MAX) // `Image`'s pixel count is an `int`.
+            throw Exception("Cannot decode font '{}': glyph for U+{:04X} is too big", blob.displayPath(), static_cast<uint32_t>(c));
 
-        GrayscaleImage image = GrayscaleImage::solid(0, width, width == 0 ? 0 : height);
-        for (int y = 0; y < rows; y++) {
-            const unsigned char *row = bitmap.buffer + y * bitmap.pitch;
-            for (int x = 0; x < width; x++)
-                if ((row[x / 8] >> (7 - x % 8)) & 1)
+        GrayscaleImage image = GrayscaleImage::solid(0, glyph->width, glyph->width == 0 ? 0 : height);
+        for (int y = 0; y < glyph->rows; y++)
+            for (int x = 0; x < glyph->width; x++)
+                if (glyph->coverage[y * glyph->width + x])
                     image[top + y][x] = 1;
-        }
 
-        int left = slot->bitmap_left;
-        int advance = slot->advance.x / 64;
-        builder.add(c, GlyphMetrics(left, width, advance - left - width), std::move(image)); // FreeType leaves encodings past U+10FFFF unencoded.
+        builder.add(c, GlyphMetrics(glyph->left, glyph->width, glyph->advance - glyph->left - glyph->width), std::move(image));
     }
     return std::move(builder).build();
 }
 
 Blob bdf::encode(const Font &font, std::string_view name) {
-    assert(std::ranges::none_of(name, [](char c) { return c == '-' || c == '"' || c == '\n' || c == '\r'; }));
-    assert(font && !name.contains('-'));
+    assert(font);
+
+    std::string family(name);
+    for (char &c : family)
+        if (c == '-' || c == '"' || static_cast<unsigned char>(c) < 0x20) // Dashes split the XLFD name, quotes end a property.
+            c = '_';
 
     int height = font.height();
     int descent = height - font.baseline();
@@ -125,12 +99,12 @@ Blob bdf::encode(const Font &font, std::string_view name) {
     std::string out;
     auto writer = std::back_inserter(out);
     fmt::format_to(writer, "STARTFONT 2.1\n");
-    fmt::format_to(writer, "FONT -OpenEnroth-{}-Medium-R-Normal--{}-{}-72-72-P-0-ISO10646-1\n", name, height,
+    fmt::format_to(writer, "FONT -OpenEnroth-{}-Medium-R-Normal--{}-{}-72-72-P-0-ISO10646-1\n", family, height,
                    height * 10);
     fmt::format_to(writer, "SIZE {} 72 72\n", height);
     fmt::format_to(writer, "FONTBOUNDINGBOX {} {} {} {}\n", boxRight - boxLeft, height, boxLeft, -descent);
     fmt::format_to(writer, "STARTPROPERTIES 5\n");
-    fmt::format_to(writer, "FAMILY_NAME \"{}\"\n", name);
+    fmt::format_to(writer, "FAMILY_NAME \"{}\"\n", family);
     fmt::format_to(writer, "FONT_ASCENT {}\n", font.baseline());
     fmt::format_to(writer, "FONT_DESCENT {}\n", descent);
     fmt::format_to(writer, "CHARSET_REGISTRY \"ISO10646\"\n");

@@ -1,11 +1,12 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "Library/Font/Font.h"
 
-#include "FreeTypeFace.h"
+#include "Library/Font/FreeTypeFace.h"
 
 /**
  * How to turn an outline font into a bitmap font.
@@ -66,3 +67,14 @@ struct RenderProblems {
  */
 Font renderFont(FreeTypeFace &face, const std::u32string &characters, const RenderSettings &settings,
                 RenderProblems *problems);
+
+/**
+ * Selects the size FontTool uses in a bitmap font, its first one, and warns if the font has more.
+ *
+ * @param face                          Bitmap face.
+ * @param path                          Path of the font file, for messages.
+ * @param faceIndex                     Index of the face in the file, for messages.
+ * @return                              Height of the size in pixels.
+ * @throws Exception                    If the size can't be selected.
+ */
+int selectBitmapSize(FreeTypeFace &face, std::string_view path, int faceIndex);

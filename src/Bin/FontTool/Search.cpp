@@ -23,7 +23,7 @@
 #include "Utility/ScopeGuard.h"
 #include "Utility/String/Format.h"
 
-#include "FreeTypeFace.h"
+#include "Library/Font/FreeTypeFace.h"
 
 static constexpr int MAX_GLYPH_WIDTH = 64; // Glyph rows are single `uint64_t`s.
 static constexpr int MIN_PLACEHOLDER_COUNT = 3; // A glyph image shared by this many characters is a placeholder.
@@ -389,20 +389,14 @@ class Searcher {
             return;
 
         if (face.isScalable()) {
-            searchScalable(face, &state);
+            searchScalable(face, path, &state);
         } else {
-            std::optional<int> height = face.selectFirstStrike();
-            if (!height)
-                throw Exception("Can't select the size of bitmap font '{}'", path);
-            if (face.strikeCount() > 1) {
-                fmt::println(stderr, "Bitmap font '{}' has {} sizes, only the first one, {} pixels high, is used.", path,
-                             face.strikeCount(), *height);
-            }
+            int height = selectBitmapSize(face, path, faceIndex);
             std::vector<size_t> activeReferences;
             for (size_t r = 0; r < _references.size(); r++)
                 if (state.active[r])
                     activeReferences.push_back(r);
-            searchSize(face, *height, activeReferences, &state, {
+            searchSize(face, height, activeReferences, &state, {
                 {.mode = RASTER_MONO, .threshold = 1},
                 {.mode = RASTER_MONO, .threshold = 1, .bold = true},
             });
@@ -419,7 +413,7 @@ class Searcher {
         }
     }
 
-    void searchScalable(FreeTypeFace &face, FaceState *state) {
+    void searchScalable(FreeTypeFace &face, std::string_view path, FaceState *state) {
         std::vector<std::vector<int>> sizes(_references.size()); // Reference index -> sizes to try.
         for (size_t r = 0; r < _references.size(); r++) {
             if (!state->active[r])
@@ -468,14 +462,22 @@ class Searcher {
                 variants.push_back({.mode = RASTER_GRAY, .oblique = oblique, .threshold = threshold});
         }
 
+        std::string lastError;
+        bool anySize = false;
         for (int ppem : allSizes) {
             std::vector<size_t> activeReferences;
             for (size_t r = 0; r < _references.size(); r++)
                 if (std::ranges::contains(sizes[r], ppem))
                     activeReferences.push_back(r);
-            if (face.setPixelSize(ppem))
-                searchSize(face, ppem, activeReferences, state, variants);
+            if (std::expected<void, std::string> result = face.setPixelSize(ppem); !result) {
+                lastError = result.error();
+                continue;
+            }
+            anySize = true;
+            searchSize(face, ppem, activeReferences, state, variants);
         }
+        if (!allSizes.empty() && !anySize)
+            throw Exception("Can't set any size of font '{}': {}", path, lastError);
     }
 
     void searchSize(FreeTypeFace &face, int ppem, const std::vector<size_t> &activeReferences, FaceState *state,

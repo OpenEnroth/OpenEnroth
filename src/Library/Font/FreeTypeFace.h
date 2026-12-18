@@ -1,14 +1,15 @@
 #pragma once
 
-#include <ft2build.h>
-#include FT_FREETYPE_H
-
 #include <cstdint>
+#include <expected>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "Utility/Memory/Blob.h"
+
+struct FT_LibraryRec_;
+struct FT_FaceRec_;
 
 enum class RasterMode {
     RASTER_MONO, // `FT_LOAD_TARGET_MONO`, which also hints for whole pixels, the way Windows rendered fonts in 1999.
@@ -25,6 +26,7 @@ struct RenderedGlyph {
     int width = 0;
     int rows = 0;
     int advance = 0; // Horizontal advance in whole pixels.
+    bool mono = false; // Whether FreeType gave a 1-bit bitmap.
     std::vector<uint8_t> coverage; // `rows` rows of `width` pixels, 0-255. Mono renders are 0 or 255.
 };
 
@@ -36,14 +38,17 @@ class FreeTypeLibrary {
     FreeTypeLibrary(const FreeTypeLibrary &) = delete;
     FreeTypeLibrary &operator=(const FreeTypeLibrary &) = delete;
 
-    [[nodiscard]] FT_Library get() const {
+    [[nodiscard]] FT_LibraryRec_ *get() const {
         return _library;
     }
 
  private:
-    FT_Library _library = nullptr;
+    FT_LibraryRec_ *_library = nullptr;
 };
 
+/**
+ * A font face opened with FreeType.
+ */
 class FreeTypeFace {
  public:
     /**
@@ -68,12 +73,21 @@ class FreeTypeFace {
 
     [[nodiscard]] std::string family() const;
     [[nodiscard]] std::string style() const;
+
+    /**
+     * @return                          FreeType's name for the file format, e.g. `"TrueType"` or `"BDF"`.
+     */
+    [[nodiscard]] std::string format() const;
+
     [[nodiscard]] bool isScalable() const;
     [[nodiscard]] int unitsPerEm() const;
-
     [[nodiscard]] int strikeCount() const;
-
     [[nodiscard]] bool hasGlyph(char32_t c) const;
+
+    /**
+     * @return                          Every character the face has a glyph for, in code point order.
+     */
+    [[nodiscard]] std::u32string characters() const;
 
     /**
      * @param c                         Character to look up.
@@ -84,21 +98,31 @@ class FreeTypeFace {
 
     /**
      * @param ppem                      Pixels per em to render at.
-     * @return                          Whether the size was set.
+     * @return                          Nothing, or FreeType's reason if the size can't be set.
      */
-    bool setPixelSize(int ppem);
+    std::expected<void, std::string> setPixelSize(int ppem);
 
     /**
      * Selects the face's first bitmap strike.
      *
-     * @return                          Pixel height of the strike, or `std::nullopt` if the face has no strikes or it
-     *                                  couldn't be selected.
+     * @return                          Pixel height of the strike, or FreeType's reason if it can't be selected.
      */
-    std::optional<int> selectFirstStrike();
+    std::expected<int, std::string> selectFirstStrike();
+
+    /**
+     * @return                          Ascender of the selected size, in pixels above the baseline.
+     */
+    [[nodiscard]] int ascender() const;
+
+    /**
+     * @return                          Descender of the selected size, in pixels below the baseline.
+     */
+    [[nodiscard]] int descender() const;
 
     /**
      * @param c                         Character to render.
-     * @param mode                      How to rasterize.
+     * @param mode                      How to rasterize. Gray renders of a scalable face always use its outlines,
+     *                                  mono ones use its embedded bitmaps where it has them.
      * @param oblique                   Whether to slant the outline the way FreeType and GDI simulate italics.
      * @return                          Rendered glyph, or `std::nullopt` if the face has no glyph for `c`, or it
      *                                  failed to render.
@@ -107,5 +131,5 @@ class FreeTypeFace {
 
  private:
     Blob _data; // FreeType reads the face from here, so it must outlive `_face`.
-    FT_Face _face = nullptr;
+    FT_FaceRec_ *_face = nullptr;
 };

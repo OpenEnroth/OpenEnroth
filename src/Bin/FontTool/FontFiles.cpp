@@ -45,14 +45,6 @@ Font readFont(PathView path, TextEncoding encoding) {
     }
 }
 
-static std::string bdfFamilyName(std::string_view stem) {
-    std::string result(stem);
-    for (char &c : result)
-        if (!ascii::isLower(c) && !ascii::isUpper(c) && !(c >= '0' && c <= '9'))
-            c = '_';
-    return result;
-}
-
 void writeFont(PathView path, const Font &font) {
     std::string extension = ascii::toLower(path.extension());
     if (extension != ".png" && extension != ".bdf")
@@ -73,7 +65,7 @@ void writeFont(PathView path, const Font &font) {
                          static_cast<uint32_t>(font.character(i)), advance);
         }
     }
-    writeFile(path, bdf::encode(font, bdfFamilyName(path.stem())));
+    writeFile(path, bdf::encode(font, path.stem()));
 }
 
 void writeFile(PathView path, const Blob &data) {

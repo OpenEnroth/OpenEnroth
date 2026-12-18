@@ -117,14 +117,12 @@ add_subdirectory(lambda2)
 set(ZTD_IDK_EXCLUDE_FROM_ALL ON)
 add_subdirectory(ztd_text EXCLUDE_FROM_ALL)
 
-# freetype, used by FontTool to rasterize source typefaces and to read BDF fonts, so it's only built with the tools.
-if(OE_BUILD_TOOLS AND NOT OE_BUILD_PLATFORM STREQUAL "android")
-    set(FT_DISABLE_BZIP2 ON) # We have no bzip2, so no `.pcf.bz2` fonts.
-    set(FT_DISABLE_BROTLI ON) # We have no brotli, so no `.woff2` fonts.
-    set(FT_DISABLE_HARFBUZZ ON) # We have no harfbuzz, which would improve autohinting for OpenType fonts.
-    set(FT_ENABLE_ERROR_STRINGS ON) # FontTool prints FreeType's error messages.
-    # freetype's CMakeLists ends with include(CPack), which would add package targets to our build.
-    set(CPACK_OUTPUT_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/freetype/CPackConfig.cmake)
-    set(CPACK_SOURCE_OUTPUT_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/freetype/CPackSourceConfig.cmake)
-    add_subdirectory(freetype EXCLUDE_FROM_ALL)
-endif()
+# freetype, reads BDF fonts, and rasterizes the source typefaces of game fonts for FontTool.
+set(FT_DISABLE_BZIP2 ON) # We have no bzip2, so no `.pcf.bz2` fonts.
+set(FT_DISABLE_BROTLI ON) # We have no brotli, so no `.woff2` fonts.
+set(FT_DISABLE_HARFBUZZ ON) # We have no harfbuzz, which would improve autohinting for OpenType fonts.
+set(FT_ENABLE_ERROR_STRINGS ON) # Our error messages include FreeType's.
+# freetype's CMakeLists ends with `include(CPack)`, which would add package targets to our build.
+set(CPACK_OUTPUT_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/freetype/CPackConfig.cmake)
+set(CPACK_SOURCE_OUTPUT_CONFIG_FILE ${CMAKE_CURRENT_BINARY_DIR}/freetype/CPackSourceConfig.cmake)
+add_subdirectory(freetype EXCLUDE_FROM_ALL)

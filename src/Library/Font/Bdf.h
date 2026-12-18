@@ -22,7 +22,7 @@ namespace bdf {
  * @param blob                          BDF font.
  * @return                              Decoded font, with glyphs in code point order.
  * @throws Exception                    If the data isn't a 1-bit BDF font with a Unicode charset, its ascent and
- *                                      descent are invalid, or a glyph doesn't fit between them, has no bitmap or is
+ *                                      descent are invalid, or a glyph can't be read, doesn't fit between them or is
  *                                      too big for an image.
  */
 [[nodiscard]] Font decode(const Blob &blob);
@@ -32,8 +32,8 @@ namespace bdf {
  * become ink, and other colors are left out. A negative advance is written as zero.
  *
  * @param font                          Font to encode, must be valid.
- * @param name                          Family name of the font. It goes into the XLFD name and a quoted property,
- *                                      so it can't have dashes, quotes or line breaks.
+ * @param name                          Family name of the font. Dashes, quotes and control characters in it are
+ *                                      written as underscores.
  * @return                              BDF font.
  */
 [[nodiscard]] Blob encode(const Font &font, std::string_view name);
