@@ -61,10 +61,6 @@ static std::u32string textOr(std::string_view text, std::u32string fallback) {
     return text.empty() ? std::move(fallback) : txt::encodedToUtf32(text, ENCODING_UTF8);
 }
 
-static void writePng(PathView path, const RgbaImage &image) {
-    writeFile(path, png::encode(image));
-}
-
 static int runConvert(const FontToolOptions &options) {
     writeFont(options.output, readFont(options.input, options.encoding));
     return 0;
@@ -145,7 +141,7 @@ static int runDiff(const FontToolOptions &options) {
 
     Font a = readFont(options.input, options.encoding);
     Font b = readFont(options.secondInput, options.encoding);
-    writePng(options.output, renderFontDiff(a, b, textOr(options.text, defaultText()), options.scale));
+    fs::write(options.output, png::encode(renderFontDiff(a, b, textOr(options.text, defaultText()), options.scale)));
     return 0;
 }
 

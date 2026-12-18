@@ -18,7 +18,7 @@ set(BIN_FONTTOOL_HEADERS
 if(NOT OE_BUILD_PLATFORM STREQUAL "android")
     add_executable(FontTool ${BIN_FONTTOOL_SOURCES} ${BIN_FONTTOOL_HEADERS})
     target_link_libraries(FontTool PUBLIC
-            bin_lodtool_archive
+            library_filesystem_lod
             library_font
             library_lod_formats
             library_image

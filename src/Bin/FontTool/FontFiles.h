@@ -23,5 +23,3 @@ Font readFont(PathView path, TextEncoding encoding);
  *                                      left untouched then.
  */
 void writeFont(PathView path, const Font &font);
-
-void writeFile(PathView path, const Blob &data);
