@@ -29,8 +29,8 @@
 static constexpr int MAX_GLYPH_WIDTH = 64; // Glyph rows are single `uint64_t`s.
 static constexpr int MIN_PLACEHOLDER_COUNT = 3; // A glyph image shared by this many characters is a placeholder.
 static constexpr int GRAY_THRESHOLDS[] = {64, 96, 128, 160, 192, 224};
-static constexpr int EXHAUSTIVE_PPEM_RANGE = 12;
-static constexpr int EXHAUSTIVE_MAX_OFFSET = 4;
+static constexpr int MIN_PPEM = 4; // Floor for the sizes to try, the estimate and the `--exhaustive` range can reach zero.
+static constexpr double MAX_PPEM_PER_HEIGHT = 4.0; // Caps the size estimate, which a face with tiny outlines can blow up.
 
 struct Ink {
     std::vector<uint64_t> rows;
@@ -86,7 +86,7 @@ struct ReferenceGlyph {
     int advance = 0;
 };
 
-struct Reference {
+struct PreparedReference {
     int height = 0;
     int inkPixels = 0;
     std::vector<ReferenceGlyph> glyphs;
@@ -105,8 +105,8 @@ struct CandidateGlyph {
  * @return                              Ink of the characters to match on. Characters with no ink, placeholder glyphs
  *                                      and glyphs wider than `MAX_GLYPH_WIDTH` are left out.
  */
-static Reference prepareReference(const SearchReference &reference) {
-    Reference result;
+static PreparedReference prepareReference(const SearchReference &reference) {
+    PreparedReference result;
     result.height = reference.font.height();
 
     // Bitmap fonts draw the characters they don't have as a placeholder box, and those can't be matched.
@@ -202,7 +202,7 @@ struct RenderScore {
  * @return                              Score, `distance` is `INT_MAX` if there was nothing to score or scoring
  *                                      stopped early.
  */
-static RenderScore scoreRender(const Reference &reference, const std::vector<const CandidateGlyph *> &candidates,
+static RenderScore scoreRender(const PreparedReference &reference, const std::vector<const CandidateGlyph *> &candidates,
                                bool exhaustive, int bound) {
     assert(candidates.size() == reference.glyphs.size());
 
@@ -236,13 +236,10 @@ static RenderScore scoreRender(const Reference &reference, const std::vector<con
         const Ink &referenceInk = reference.glyphs[i].ink;
         const CandidateGlyph &candidate = *candidates[i];
 
-        int firstDx = -EXHAUSTIVE_MAX_OFFSET;
-        int lastDx = EXHAUSTIVE_MAX_OFFSET;
-        if (!exhaustive) {
-            int dx = static_cast<int>(std::lround(referenceInk.cx - candidate.ink.cx));
-            firstDx = dx - 1;
-            lastDx = dx + 1;
-        }
+        int dx = static_cast<int>(std::lround(referenceInk.cx - candidate.ink.cx)); // Lines the centroids up.
+        int range = exhaustive ? EXHAUSTIVE_MAX_OFFSET : 1;
+        int firstDx = dx - range;
+        int lastDx = dx + range;
 
         int best = INT_MAX;
         for (size_t k = 0; k < baselines.size(); k++) {
@@ -318,24 +315,14 @@ class Leaderboard {
     std::vector<SearchMatch> _matches;
 };
 
-/**
- * How a face is rendered and thresholded into ink, everything about a rendering except the size.
- */
-struct RenderVariant {
-    RasterMode mode = RASTER_MONO;
-    bool oblique = false;
-    int threshold = 1;
-    bool bold = false;
-};
-
 class Searcher {
  public:
-    Searcher(const std::vector<Reference> &references, const SearchOptions &options) :
+    Searcher(const std::vector<PreparedReference> &references, const SearchOptions &options) :
         _references(references), _options(options) {
         for (size_t i = 0; i < references.size(); i++)
             _leaderboards.push_back(std::make_unique<Leaderboard>(options.top));
 
-        for (const Reference &reference : references) {
+        for (const PreparedReference &reference : references) {
             std::vector<size_t> &indices = _characterIndices.emplace_back();
             for (const ReferenceGlyph &glyph : reference.glyphs) {
                 auto pos = std::ranges::find(_characters, glyph.character);
@@ -420,8 +407,8 @@ class Searcher {
             if (!state->hasCharacters[r])
                 continue;
 
-            const Reference &reference = _references[r];
-            int first = std::max(4, reference.height - EXHAUSTIVE_PPEM_RANGE);
+            const PreparedReference &reference = _references[r];
+            int first = std::max(MIN_PPEM, reference.height - EXHAUSTIVE_PPEM_RANGE);
             int last = reference.height + EXHAUSTIVE_PPEM_RANGE;
             if (!_options.exhaustive) {
                 // Ink heights scale with the size, so the reference's ink heights over the outlines' heights in font
@@ -437,8 +424,8 @@ class Searcher {
                 }
                 if (units > 0) { // A face without outlines, like a bitmap font in a TrueType file, keeps the `--exhaustive` range.
                     double estimate = static_cast<double>(pixels) * face.unitsPerEm() / units;
-                    int ppem = static_cast<int>(std::lround(std::clamp(estimate, 4.0, 4.0 * reference.height)));
-                    first = std::max(4, ppem - _options.ppemWindow);
+                    int ppem = static_cast<int>(std::lround(std::clamp(estimate, static_cast<double>(MIN_PPEM), MAX_PPEM_PER_HEIGHT * reference.height)));
+                    first = std::max(MIN_PPEM, ppem - _options.ppemWindow);
                     last = ppem + _options.ppemWindow;
                 }
             }
@@ -453,14 +440,14 @@ class Searcher {
         auto [tail, end] = std::ranges::unique(allSizes);
         allSizes.erase(tail, end);
 
-        std::vector<RenderVariant> variants;
+        std::vector<RenderSettings> variants;
         for (bool oblique : {false, true}) {
             if (oblique && !_options.oblique)
                 continue;
-            variants.push_back({.mode = RASTER_MONO, .oblique = oblique, .threshold = 1});
-            variants.push_back({.mode = RASTER_MONO, .oblique = oblique, .threshold = 1, .bold = true});
+            variants.push_back({.mode = RASTER_MONO, .threshold = 1, .oblique = oblique});
+            variants.push_back({.mode = RASTER_MONO, .threshold = 1, .bold = true, .oblique = oblique});
             for (int threshold : GRAY_THRESHOLDS)
-                variants.push_back({.mode = RASTER_GRAY, .oblique = oblique, .threshold = threshold});
+                variants.push_back({.mode = RASTER_GRAY, .threshold = threshold, .oblique = oblique});
         }
 
         std::string lastError;
@@ -470,7 +457,7 @@ class Searcher {
             for (size_t r = 0; r < _references.size(); r++)
                 if (std::ranges::contains(sizes[r], ppem))
                     referencesAtSize.push_back(r);
-            if (std::expected<void, std::string> result = face.setPixelSize(ppem); !result) {
+            if (auto result = face.setPixelSize(ppem); !result) {
                 lastError = result.error();
                 continue;
             }
@@ -481,12 +468,22 @@ class Searcher {
             throw Exception("Can't set any size of font '{}': {}", path, lastError);
     }
 
+    /**
+     * Renders the face at one size and scores the renders against the references that try that size.
+     *
+     * @param face                      Face, with the size set.
+     * @param ppem                      The size, for the matches.
+     * @param referencesAtSize          Indices of the references to score.
+     * @param[in,out] state             Best matches in the face so far, updated with better ones.
+     * @param variants                  How to render and threshold the glyphs. Only `mode`, `threshold`, `bold` and
+     *                                  `oblique` are set.
+     */
     void searchSize(FreeTypeFace &face, int ppem, const std::vector<size_t> &referencesAtSize, FaceState *state,
-                    const std::vector<RenderVariant> &variants) {
-        std::vector<std::optional<RenderedGlyph>> rendered[2][2]; // Indexed by `RasterMode` and obliqueness.
+                    const std::vector<RenderSettings> &variants) {
+        std::vector<std::expected<RenderedGlyph, std::string>> rendered[2][2]; // Indexed by `RasterMode` and obliqueness.
         std::vector<CandidateGlyph> candidates(_characters.size());
 
-        for (const RenderVariant &variant : variants) {
+        for (const RenderSettings &variant : variants) {
             auto &glyphs = rendered[static_cast<int>(variant.mode)][variant.oblique];
             if (glyphs.empty())
                 for (char32_t c : _characters)
@@ -502,7 +499,7 @@ class Searcher {
             }
 
             for (size_t r : referencesAtSize) {
-                const Reference &reference = _references[r];
+                const PreparedReference &reference = _references[r];
                 std::vector<const CandidateGlyph *> referenceCandidates;
                 for (size_t index : _characterIndices[r])
                     referenceCandidates.push_back(&candidates[index]);
@@ -519,13 +516,10 @@ class Searcher {
                 match.distance = score.distance;
                 match.exactWidths = score.exactWidths;
                 match.exactSpacing = score.exactSpacing;
+                match.settings = variant;
                 match.settings.inkOffset = score.inkOffset;
                 match.settings.extraAdvance = score.extraAdvance;
                 match.settings.ppem = ppem;
-                match.settings.mode = variant.mode;
-                match.settings.threshold = variant.threshold;
-                match.settings.bold = variant.bold;
-                match.settings.oblique = variant.oblique;
                 match.settings.baseline = score.baseline;
                 match.settings.height = reference.height;
                 state->best[r] = std::move(match);
@@ -533,7 +527,7 @@ class Searcher {
         }
     }
 
-    const std::vector<Reference> &_references;
+    const std::vector<PreparedReference> &_references;
     const SearchOptions &_options;
     std::vector<std::unique_ptr<Leaderboard>> _leaderboards;
     std::vector<char32_t> _characters; // Union of the references' characters.
@@ -543,7 +537,7 @@ class Searcher {
 std::vector<SearchResult> searchFonts(const std::vector<SearchReference> &references,
                                       const std::vector<Path> &paths, const SearchOptions &options,
                                       std::vector<std::string> *failures) {
-    std::vector<Reference> prepared;
+    std::vector<PreparedReference> prepared;
     for (const SearchReference &reference : references) {
         prepared.push_back(prepareReference(reference));
         if (prepared.back().glyphs.empty())

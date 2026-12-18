@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <climits>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "Utility/Exception.h"
@@ -66,10 +67,10 @@ static CellLayout layoutCell(const Font &a, const Font &b, char32_t c) {
 }
 
 static bool isText(GrayscaleImageView image, int x, int y) {
-    return x >= 0 && x < image.width() && y < image.height() && image[y][x] == 1;
+    return x >= 0 && x < image.width() && y >= 0 && y < image.height() && image[y][x] == 1;
 }
 
-static int textExtent(const Font &font, const std::u32string &text) {
+static int lineExtent(const Font &font, std::u32string_view text) {
     int pen = 0;
     int result = 0;
     for (char32_t c : text) {
@@ -84,7 +85,7 @@ static int textExtent(const Font &font, const std::u32string &text) {
     return result;
 }
 
-static void drawText(RgbaImage &image, int x0, int y0, int scale, const Font &font, const std::u32string &text) {
+static void drawLine(RgbaImage &image, int x0, int y0, int scale, const Font &font, std::u32string_view text) {
     int x = x0;
     for (char32_t c : text) {
         int index = font.index(c);
@@ -101,8 +102,11 @@ static void drawText(RgbaImage &image, int x0, int y0, int scale, const Font &fo
     }
 }
 
-RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &text, int scale) {
-    int height = std::max(a.height(), b.height());
+RgbaImage renderFontDiff(const Font &a, const Font &b, std::u32string_view text, int scale) {
+    int ascent = std::max(a.baseline(), b.baseline());
+    int height = ascent + std::max(a.height() - a.baseline(), b.height() - b.baseline());
+    int topA = ascent - a.baseline(); // Row of the first font's glyph cell in the diff's cell.
+    int topB = ascent - b.baseline();
 
     std::u32string characters;
     std::vector<CellLayout> cells;
@@ -115,9 +119,11 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
         cellsWidth += cells.back().width + GAP;
     }
 
-    int width = GAP + std::max({cellsWidth, textExtent(a, characters) + GAP, textExtent(b, characters) + GAP});
+    int width = GAP + std::max({cellsWidth, lineExtent(a, characters) + GAP, lineExtent(b, characters) + GAP});
     int rows = GAP + 5 * (height + GAP);
-    if (static_cast<uint64_t>(width) * scale * rows * scale > INT_MAX / sizeof(Color))
+    uint64_t pixelWidth = static_cast<uint64_t>(width) * scale;
+    uint64_t pixelHeight = static_cast<uint64_t>(rows) * scale;
+    if (pixelWidth > INT_MAX || pixelHeight > INT_MAX || pixelWidth * pixelHeight > INT_MAX / sizeof(Color))
         throw Exception("A diff of {} characters at scale {} is too big for an image", characters.size(), scale);
     RgbaImage image = RgbaImage::solid(BACKGROUND, width * scale, rows * scale);
 
@@ -133,14 +139,14 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
                     fill(image, x + cx, GAP + row * (height + GAP) + y, scale, CELL);
 
         if (indexA != -1)
-            drawGlyph(image, x + cell.offsetA, GAP, scale, a.image(indexA));
+            drawGlyph(image, x + cell.offsetA, GAP + topA, scale, a.image(indexA));
         if (indexB != -1)
-            drawGlyph(image, x + cell.offsetB, GAP + height + GAP, scale, b.image(indexB));
+            drawGlyph(image, x + cell.offsetB, GAP + height + GAP + topB, scale, b.image(indexB));
 
         for (int y = 0; y < height; y++) {
             for (int cx = 0; cx < cell.width; cx++) {
-                bool hasA = indexA != -1 && isText(a.image(indexA), cx - cell.offsetA, y);
-                bool hasB = indexB != -1 && isText(b.image(indexB), cx - cell.offsetB, y);
+                bool hasA = indexA != -1 && isText(a.image(indexA), cx - cell.offsetA, y - topA);
+                bool hasB = indexB != -1 && isText(b.image(indexB), cx - cell.offsetB, y - topB);
                 if (hasA || hasB) {
                     fill(image, x + cx, GAP + 2 * (height + GAP) + y, scale,
                          hasA && hasB ? WHITE : hasA ? ONLY_A : ONLY_B);
@@ -151,7 +157,7 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, const std::u32string &tex
         x += cell.width + GAP;
     }
 
-    drawText(image, GAP, GAP + 3 * (height + GAP), scale, a, characters);
-    drawText(image, GAP, GAP + 4 * (height + GAP), scale, b, characters);
+    drawLine(image, GAP, GAP + 3 * (height + GAP) + topA, scale, a, characters);
+    drawLine(image, GAP, GAP + 4 * (height + GAP) + topB, scale, b, characters);
     return image;
 }

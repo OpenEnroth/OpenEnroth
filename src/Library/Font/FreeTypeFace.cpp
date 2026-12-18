@@ -4,11 +4,14 @@
 #include FT_FREETYPE_H
 #include FT_BITMAP_H
 #include FT_FONT_FORMATS_H
+#include FT_MODULE_H
 #include FT_OUTLINE_H
+#include FT_SYSTEM_H
 #include <fmt/format.h>
 
 #include <cassert>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 #include <utility>
 
@@ -22,17 +25,33 @@ static std::string errorString(FT_Error error) {
     return message ? std::string(message) : fmt::format("FreeType error {}", error);
 }
 
+static void *allocate(FT_Memory, long size) {
+    return std::malloc(size);
+}
+
+static void deallocate(FT_Memory, void *block) {
+    std::free(block);
+}
+
+static void *reallocate(FT_Memory, long, long size, void *block) {
+    return std::realloc(block, size);
+}
+
+static FT_MemoryRec_ memoryManager = {.user = nullptr, .alloc = allocate, .free = deallocate, .realloc = reallocate};
+
 FreeTypeLibrary::FreeTypeLibrary() {
-    [[maybe_unused]] FT_Error error = FT_Init_FreeType(&_library);
+    // The default modules with their default properties, whatever the `FREETYPE_PROPERTIES` environment variable
+    // says, so that renders are the same on every machine.
+    [[maybe_unused]] FT_Error error = FT_New_Library(&memoryManager, &_library);
     assert(!error); // Only fails when out of memory.
+    FT_Add_Default_Modules(_library);
 }
 
 FreeTypeLibrary::~FreeTypeLibrary() {
-    FT_Done_FreeType(_library);
+    FT_Done_Library(_library);
 }
 
 FreeTypeFace::FreeTypeFace(const FreeTypeLibrary &library, Blob data, int faceIndex) : _data(std::move(data)) {
-    // `FT_New_Face` opens paths in the ANSI code page on Windows, so faces are opened from memory instead.
     if (FT_Error error = FT_New_Memory_Face(library.get(), static_cast<const FT_Byte *>(_data.data()), _data.size(),
                                             faceIndex, &_face))
         throw Exception("Couldn't open font '{}': {}", _data.displayPath(), errorString(error));
@@ -129,10 +148,10 @@ int FreeTypeFace::descender() const {
     return -_face->size->metrics.descender / 64;
 }
 
-std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, bool oblique) {
+std::expected<RenderedGlyph, std::string> FreeTypeFace::render(char32_t c, RasterMode mode, bool oblique) {
     FT_UInt index = FT_Get_Char_Index(_face, c);
     if (index == 0)
-        return std::nullopt;
+        return std::unexpected("no glyph");
 
     FT_Matrix shear = {0x10000, oblique ? OBLIQUE_SHEAR : 0, 0, 0x10000};
     FT_Set_Transform(_face, &shear, nullptr);
@@ -142,18 +161,18 @@ std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, b
     FT_Error error = FT_Load_Glyph(_face, index, flags);
     FT_Set_Transform(_face, nullptr, nullptr);
     if (error != 0)
-        return std::nullopt;
+        return std::unexpected(errorString(error));
 
     const FT_GlyphSlot slot = _face->glyph;
     if (slot->bitmap.width > 0 && slot->bitmap.rows > 0 && !slot->bitmap.buffer) // A BDF glyph with a `BBX` and no `BITMAP`.
-        return std::nullopt;
+        return std::unexpected("no bitmap");
 
     FT_Bitmap converted;
     FT_Bitmap_Init(&converted);
     MM_AT_SCOPE_EXIT(FT_Bitmap_Done(slot->library, &converted));
     if (slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY2 || slot->bitmap.pixel_mode == FT_PIXEL_MODE_GRAY4) {
-        if (FT_Bitmap_Convert(slot->library, &slot->bitmap, &converted, 1) != 0)
-            return std::nullopt;
+        if (FT_Error convertError = FT_Bitmap_Convert(slot->library, &slot->bitmap, &converted, 1))
+            return std::unexpected(errorString(convertError));
     }
     const FT_Bitmap &bitmap = converted.buffer ? converted : slot->bitmap;
 
@@ -178,7 +197,7 @@ std::optional<RenderedGlyph> FreeTypeFace::render(char32_t c, RasterMode mode, b
                 dst[x] = bitmap.num_grays == 256 ? row[x] : row[x] * 255 / (bitmap.num_grays - 1);
                 break;
             default:
-                return std::nullopt; // Color and LCD bitmaps, nothing a 1999 bitmap font came from.
+                return std::unexpected("color and LCD bitmaps are not supported"); // Nothing a 1999 bitmap font came from.
             }
         }
     }

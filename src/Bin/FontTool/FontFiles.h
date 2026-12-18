@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <string_view>
+
 #include "Library/Font/Font.h"
 
 #include "Utility/String/Encoding.h"
@@ -16,6 +19,16 @@
 Font readFont(PathView path, TextEncoding encoding);
 
 /**
+ * Checks that `writeFont` can write a font to `path`, so a subcommand can fail before doing its work.
+ *
+ * @param path                          Output path.
+ * @param shadow                        Whether the font's shadow is redrawn, which only a `.png` glyph sheet shows.
+ * @throws Exception                    If `writeFont` would refuse the path, or `shadow` is set and the path isn't a
+ *                                      `.png`.
+ */
+void checkFontOutput(PathView path, bool shadow);
+
+/**
  * @param path                          Path to write to. A `.png` path gets a glyph sheet, a `.bdf` path gets a BDF
  *                                      font named after the file. BDF stores only the text, not the shadow.
  * @param font                          Font to write.
@@ -23,3 +36,9 @@ Font readFont(PathView path, TextEncoding encoding);
  *                                      untouched then.
  */
 void writeFont(PathView path, const Font &font);
+
+/**
+ * @param characters                    Characters to list.
+ * @return                              The characters as `U+XXXX` codes separated by spaces.
+ */
+std::string formatCharacters(std::u32string_view characters);
