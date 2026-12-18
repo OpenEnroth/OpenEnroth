@@ -27,6 +27,11 @@ bool bdf::detect(const Blob &blob) {
     return blob.str().starts_with("STARTFONT ");
 }
 
+static std::string errorString(FT_Error error) {
+    const char *message = FT_Error_String(error);
+    return message ? std::string(message) : fmt::format("FreeType error {}", error);
+}
+
 Font bdf::decode(const Blob &blob) {
     FT_Library rawLibrary = nullptr;
     [[maybe_unused]] FT_Error error = FT_Init_FreeType(&rawLibrary);
@@ -34,14 +39,16 @@ Font bdf::decode(const Blob &blob) {
     FtLibraryPtr library(rawLibrary, &FT_Done_FreeType);
 
     FT_Face rawFace = nullptr;
-    if (FT_New_Memory_Face(library.get(), static_cast<const FT_Byte *>(blob.data()), blob.size(), 0, &rawFace))
-        throw Exception("Cannot decode font '{}': not a BDF font", blob.displayPath());
+    if (FT_Error error = FT_New_Memory_Face(library.get(), static_cast<const FT_Byte *>(blob.data()), blob.size(), 0, &rawFace))
+        throw Exception("Cannot decode font '{}': {}", blob.displayPath(), errorString(error));
     FtFacePtr face(rawFace, &FT_Done_Face);
 
     if (std::string_view(FT_Get_Font_Format(face.get())) != "BDF")
         throw Exception("Cannot decode font '{}': not a BDF font", blob.displayPath());
-    if (FT_Select_Size(face.get(), 0) || FT_Select_Charmap(face.get(), FT_ENCODING_UNICODE))
-        throw Exception("Cannot decode font '{}': not a BDF font with a Unicode charset", blob.displayPath());
+    if (FT_Error error = FT_Select_Size(face.get(), 0))
+        throw Exception("Cannot decode font '{}': {}", blob.displayPath(), errorString(error));
+    if (FT_Select_Charmap(face.get(), FT_ENCODING_UNICODE))
+        throw Exception("Cannot decode font '{}': its charset isn't Unicode", blob.displayPath());
 
     int ascent = face->size->metrics.ascender / 64;
     int descent = -face->size->metrics.descender / 64;
@@ -93,6 +100,7 @@ Font bdf::decode(const Blob &blob) {
 }
 
 Blob bdf::encode(const Font &font, std::string_view name) {
+    assert(std::ranges::none_of(name, [](char c) { return c == '-' || c == '"' || c == '\n' || c == '\r'; }));
     assert(font && !name.contains('-'));
 
     int height = font.height();

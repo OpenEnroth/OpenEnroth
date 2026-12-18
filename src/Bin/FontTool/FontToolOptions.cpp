@@ -37,7 +37,7 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     convert->add_option("INPUT", result.input, "Font to convert.")->required()->option_text(" ");
     convert->add_option("OUTPUT", result.output, "Output path, the format is taken from the extension.")->required()->option_text(" ");
 
-    CLI::App *merge = app->add_subcommand("merge", "Merge fonts of the same height, the first font that has a glyph wins. Glyphs keep their place in the glyph cell.",
+    CLI::App *merge = app->add_subcommand("merge", "Merge fonts of the same height, the first font that has a glyph wins. Glyphs are copied as they are, without lining up the baselines.",
                                           result.subcommand, SUBCOMMAND_MERGE)->fallthrough();
     addEncoding(merge);
     merge->add_option("OUTPUT", result.output, "Output path, .bdf or .png.")->required()->option_text(" ");
@@ -46,9 +46,9 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     CLI::App *render = app->add_subcommand("render", "Render an outline or bitmap font into a bitmap font.",
                                            result.subcommand, SUBCOMMAND_RENDER)->fallthrough();
     render->add_option("--face-index", result.faceIndex, "Face to render, for font collections.")->check(CLI::NonNegativeNumber)->option_text("N");
-    render->add_option("--ppem", result.render.ppem, "Pixels per em, or the height of a bitmap font's first strike.")->required()->check(CLI::PositiveNumber)->option_text("N");
+    render->add_option("--ppem", result.render.ppem, "Pixels per em. For a bitmap font, its height in pixels.")->required()->check(CLI::PositiveNumber)->option_text("N");
     CLI::Option *gray = render->add_flag("--gray", result.gray, "Render anti-aliased and threshold the result, instead of rendering in mono.");
-    render->add_option("--threshold", result.render.threshold, "Coverage threshold for --gray, 1-255.")->check(CLI::Range(1, 255))->needs(gray)->option_text("N");
+    render->add_option("--threshold", result.render.threshold, "Coverage threshold for --gray, 1-255, 128 by default.")->check(CLI::Range(1, 255))->needs(gray)->option_text("N");
     render->add_flag("--bold", result.render.bold, "Embolden the way GDI does, by drawing every glyph again a pixel to the right.");
     render->add_flag("--oblique", result.render.oblique, "Slant the outlines the way FreeType and GDI simulate italics.");
     render->add_option("--baseline", result.render.baseline, "Row of the baseline in the glyph cell.")->required()->option_text("N");
@@ -58,15 +58,19 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     render->add_option("--shadow", result.shadow, "Shadow to draw: none, drop, outline, or only to draw the text in the shadow color. Only for .png output, BDF fonts store only the text.")
         ->transform(CLI::CheckedTransformer(std::map<std::string, ShadowMode>{
             {"none", SHADOW_NONE}, {"drop", SHADOW_DROP}, {"outline", SHADOW_OUTLINE}, {"only", SHADOW_ONLY}}))->option_text("MODE");
-    addText(render, "Characters to render. Defaults to printable ASCII, Latin-1 and Cyrillic.");
+    addText(render, "Characters to render. Defaults to space, printable ASCII, Latin-1 and Cyrillic.");
     render->add_option("FONT", result.input, "Font file to render.")->required()->option_text(" ");
     render->add_option("OUTPUT", result.output, "Output path, .bdf or .png.")->required()->option_text(" ");
 
-    CLI::App *diff = app->add_subcommand("diff", "Draw two fonts side by side, and their letterforms on top of each other.",
+    CLI::App *diff = app->add_subcommand(
+        "diff",
+        "Draw two fonts glyph by glyph into a .png. The rows are the first font's glyphs, the second font's glyphs, and\n"
+        "an overlay of their letterforms, white where both fonts have ink, red where only the first one does, and cyan\n"
+        "where only the second one does. Below them the characters are set as text in each font.",
                                          result.subcommand, SUBCOMMAND_DIFF)->fallthrough();
     addEncoding(diff);
-    addText(diff, "Characters to draw. Defaults to printable ASCII.");
-    diff->add_option("--scale", result.scale, "Upscaling factor.")->check(CLI::PositiveNumber)->option_text("N");
+    addText(diff, "Characters to draw. Defaults to space, printable ASCII, Latin-1 and Cyrillic, skipping the ones neither font has.");
+    diff->add_option("--scale", result.scale, "Upscaling factor, 4 by default.")->check(CLI::PositiveNumber)->option_text("N");
     diff->add_option("A", result.input, "First font.")->required()->option_text(" ");
     diff->add_option("B", result.secondInput, "Second font.")->required()->option_text(" ");
     diff->add_option("OUTPUT", result.output, "Output .png path.")->required()->option_text(" ");
@@ -74,18 +78,20 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     CLI::App *search = app->add_subcommand(
         "search",
         "Find the outline or bitmap fonts that render into the reference fonts. Distances are the number of pixels\n"
-        "that differ. A real match scores near zero, and a font that doesn't match scores in the hundreds or more.",
+        "that differ. A real match scores near zero, and a font that doesn't match scores in the hundreds or more. A\n"
+        "blank render scores the reference's ink pixels. Each match also lists how many glyphs have exactly the\n"
+        "reference's ink width, and how many are spaced exactly as its --ink-offset and --extra-advance say.",
         result.subcommand, SUBCOMMAND_SEARCH)->fallthrough();
     addEncoding(search);
     addText(search, "Characters to match on. Defaults to every printable ASCII and Cyrillic glyph a reference has.");
     search->add_option("--reference", result.references, "Bitmap font to search for, can be repeated.")->allow_extra_args(false)->required()->option_text("FONT");
     search->add_option("--list", result.listPath, "File listing candidate fonts, one path per line.")->check(CLI::ExistingFile)->option_text("FILE");
-    search->add_option("--top", result.top, "Number of matches to print per reference.")->check(CLI::PositiveNumber)->option_text("N");
-    search->add_option("--ppem-window", result.ppemWindow, "Sizes to try on either side of the estimated one.")->check(CLI::NonNegativeNumber)->option_text("N");
+    search->add_option("--top", result.top, "Number of matches to print per reference, 20 by default.")->check(CLI::PositiveNumber)->option_text("N");
+    search->add_option("--ppem-window", result.ppemWindow, "Sizes to try on either side of the estimated one, 2 by default.")->check(CLI::NonNegativeNumber)->option_text("N");
     search->add_flag("--exhaustive", result.exhaustive, "Sweep a wide range of sizes, baselines and offsets instead of estimating them. Slow, for checking the estimates.");
     search->add_flag("--oblique", result.oblique, "Also try slanted renders, the way FreeType and GDI simulate italics. Doubles the search time.");
     search->add_option("--threads", result.threads, "Number of threads, one per core by default.")->check(CLI::PositiveNumber)->option_text("N");
-    search->add_option("FONTS", result.inputs, "Candidate font files, and directories to search recursively.")->option_text(" ");
+    search->add_option("FONTS", result.inputs, "Candidate font files, and directories to search recursively for .ttf, .otf, .ttc, .otc, .tt, .pfb, .pfa, .dfont and .woff files.")->option_text(" ");
 
     app->parse(argc, argv, result.helpPrinted);
     result.render.mode = result.gray ? RASTER_GRAY : RASTER_MONO;

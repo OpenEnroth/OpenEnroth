@@ -102,7 +102,7 @@ UNIT_TEST(Bdf, DecodeRejectsUnsupportedData) {
     Blob font = tightBoxFont("BBX 2 2 1 -1");
 
     EXPECT_THROW((void) bdf::decode(Blob::fromString("garbage")), Exception);
-    EXPECT_THROW((void) bdf::decode(replaced(font, "SIZE 4 72 72", "SIZE 4 72 72 2")), Exception);
+    EXPECT_THROW((void) bdf::decode(replaced(font, "SIZE 4 72 72", "SIZE 4 72 72 2")), Exception); // 2 bits per pixel.
     EXPECT_THROW((void) bdf::decode(replaced(font, "\"ISO10646\"", "\"KOI8\"")), Exception);
 }
 

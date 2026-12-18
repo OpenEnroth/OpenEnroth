@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <optional>
@@ -53,11 +54,10 @@ static std::u32string cyrillic() {
     return U"Ё" + range(U'А', U'я') + U"ё";
 }
 
-/**
- * @param text                          UTF-8 text from the command line, can be empty.
- * @param fallback                      Text to use if `text` is empty.
- * @return                              `text` as UTF-32, or `fallback`.
- */
+static std::u32string defaultText() {
+    return U" " + printableAscii() + range(0xA0, 0xFF) + cyrillic();
+}
+
 static std::u32string textOr(std::string_view text, std::u32string fallback) {
     return text.empty() ? std::move(fallback) : txt::encodedToUtf32(text, ENCODING_UTF8);
 }
@@ -82,9 +82,10 @@ static int runMerge(const FontToolOptions &options) {
             throw Exception("Can't merge '{}' of height {} into a font of height {}", options.inputs[i],
                             fonts[i].height(), builder.height());
         }
-        if (fonts[i].baseline() != builder.baseline()) {
-            fmt::println(stderr, "Merging '{}' with the baseline at {} into a font with the baseline at {}, its glyphs "
-                         "keep their place in the glyph cell.", options.inputs[i], fonts[i].baseline(), builder.baseline());
+        if (int rise = builder.baseline() - fonts[i].baseline(); rise != 0) {
+            fmt::println(stderr, "'{}' has its baseline at row {}, the first font at row {}. Glyphs are copied as they are, "
+                         "so its text will sit {} {} {} than the rest.", options.inputs[i], fonts[i].baseline(),
+                         builder.baseline(), std::abs(rise), std::abs(rise) == 1 ? "row" : "rows", rise > 0 ? "higher" : "lower");
         }
         for (int j = 0; j < fonts[i].size(); j++)
             if (!builder.supports(fonts[i].character(j)))
@@ -110,19 +111,31 @@ static int runRender(const FontToolOptions &options) {
         if (!face.setPixelSize(options.render.ppem))
             throw Exception("Can't render '{}' at {} pixels per em", options.input, options.render.ppem);
     } else {
+        if (options.render.oblique || options.render.mode == RASTER_GRAY)
+            throw Exception("--oblique and --gray only work on outline fonts, '{}' is a bitmap font", options.input);
         std::optional<int> height = face.selectFirstStrike();
         if (!height)
-            throw Exception("Can't select the first strike of bitmap font '{}'", options.input);
-        if (face.strikeCount() > 1)
-            fmt::println(stderr, "Bitmap font '{}' has {} strikes, only the first one is used.", options.input, face.strikeCount());
-        if (*height != options.render.ppem) {
-            throw Exception("The first strike of bitmap font '{}' is {} pixels high, not {}", options.input, *height,
-                            options.render.ppem);
+            throw Exception("Can't select the size of bitmap font '{}'", options.input);
+        if (face.strikeCount() > 1) {
+            fmt::println(stderr, "Bitmap font '{}' has {} sizes, only the first one, {} pixels high, is used.", options.input,
+                         face.strikeCount(), *height);
         }
+        if (*height != options.render.ppem)
+            throw Exception("Bitmap font '{}' is {} pixels high, pass --ppem {}", options.input, *height, *height);
     }
 
-    std::u32string text = textOr(options.text, U" " + printableAscii() + range(0xA0, 0xFF) + cyrillic());
-    Font font = renderFont(face, text, options.render);
+    RenderProblems problems;
+    Font font = renderFont(face, textOr(options.text, defaultText()), options.render, &problems);
+    if (!problems.missing.empty())
+        fmt::println(stderr, "'{}' has no glyphs for: {}", options.input, txt::utf32ToEncoded(problems.missing, ENCODING_UTF8));
+    if (!problems.failed.empty())
+        fmt::println(stderr, "FreeType couldn't render the glyphs for: {}", txt::utf32ToEncoded(problems.failed, ENCODING_UTF8));
+    if (!problems.cropped.empty()) {
+        fmt::println(stderr, "Glyphs reach out of the glyph cell and were cut, check --baseline and --height: {}",
+                     txt::utf32ToEncoded(problems.cropped, ENCODING_UTF8));
+    }
+    if (font.size() == 0)
+        throw Exception("Nothing was rendered from '{}'", options.input);
 
     if (options.shadow != SHADOW_NONE)
         font = reshadow(font, options.shadow);
@@ -137,7 +150,7 @@ static int runDiff(const FontToolOptions &options) {
 
     Font a = readFont(options.input, options.encoding);
     Font b = readFont(options.secondInput, options.encoding);
-    writePng(options.output, renderFontDiff(a, b, textOr(options.text, printableAscii()), options.scale));
+    writePng(options.output, renderFontDiff(a, b, textOr(options.text, defaultText()), options.scale));
     return 0;
 }
 
@@ -154,7 +167,7 @@ static bool markVisited(const Path &path, std::set<std::filesystem::path> *visit
 
 static void collectFonts(const Path &path, std::set<std::filesystem::path> *visited, std::vector<std::string> *result) {
     if (!markVisited(path, visited))
-        return; // Already listed.
+        return;
 
     if (fs::stat(path).type != FILE_DIRECTORY) {
         result->push_back(path.str());
@@ -203,12 +216,14 @@ static int runSearch(const FontToolOptions &options) {
     fmt::println(stderr, "{} of {} font files couldn't be read.", failures.size(), paths.size());
     for (const std::string &failure : failures | std::views::take(20))
         fmt::println(stderr, "  {}", failure);
+    if (failures.size() > 20)
+        fmt::println(stderr, "  and {} more.", failures.size() - 20);
 
     for (size_t r = 0; r < references.size(); r++) {
         const SearchResult &result = results[r];
         fmt::println("\n{}: {} glyphs, {} ink pixels", references[r].name, result.glyphCount, result.inkPixels);
         for (const SearchMatch &match : result.matches) {
-            fmt::println("  {:6} {:3}/{:<3} {:3}/{:<3}  {} / {}  {}{}  {}", match.distance, match.exactWidths,
+            fmt::println("  {:6}  widths {:3}/{:<3}  spacing {:3}/{:<3}  {} / {}  {}{}  {}", match.distance, match.exactWidths,
                          result.glyphCount, match.exactSpacing, result.glyphCount, match.family, match.style,
                          match.path, match.faceIndex > 0 ? fmt::format(" --face-index {}", match.faceIndex) : "",
                          match.settings.toString());
