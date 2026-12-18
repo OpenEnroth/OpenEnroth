@@ -194,7 +194,7 @@ static int waterAnimationFrame() {
     // Frame    0       1       2       3       4       5       6       Total
     // Vanilla  1/12s   1/6s    1/6s    1/6s    1/6s    1/6s    1/12s   1s
     // OE       1/7s    1/7s    1/7s    1/7s    1/7s    1/7s    1/7s    1s
-    return static_cast<int>(std::floor(std::fmod(animTimer->time().realtimeMillisecondsFloat(), 1.0f) * 7.0f));
+    return static_cast<int>(std::floor(std::fmod(animTimer->time().realtimeSecondsFloat(), 1.0f) * 7.0f));
 }
 
 OpenGLRenderer::OpenGLRenderer(
@@ -691,9 +691,9 @@ void OpenGLRenderer::DrawIndoorSky(int uFaceID) {
         float worldviewdepth = -512.0f / newX;
 
         // offset tex coords
-        float texoffset_U = animTimer->time().realtimeMillisecondsFloat() + ((skyfinalleft * worldviewdepth) / 16.0f);
+        float texoffset_U = animTimer->time().realtimeSecondsFloat() + ((skyfinalleft * worldviewdepth) / 16.0f);
         VertexRenderList[_507D30_idx].u = texoffset_U / (pFace->GetTexture()->width());
-        float texoffset_V = animTimer->time().realtimeMillisecondsFloat() + ((skyfinalfront * worldviewdepth) / 16.0f);
+        float texoffset_V = animTimer->time().realtimeSecondsFloat() + ((skyfinalfront * worldviewdepth) / 16.0f);
         VertexRenderList[_507D30_idx].v = texoffset_V / (pFace->GetTexture()->height());
 
         // this basically acts as texture perspective correction
@@ -1446,9 +1446,9 @@ void OpenGLRenderer::DrawOutdoorSky() {
             if (worldviewdepth < 0) worldviewdepth = pCamera3D->GetFarClip();
 
             // offset tex coords
-            float texoffset_U = animTimer->time().realtimeMillisecondsFloat() + ((skyfinalleft * worldviewdepth));
+            float texoffset_U = animTimer->time().realtimeSecondsFloat() + ((skyfinalleft * worldviewdepth));
             VertexRenderList[i].u = texoffset_U / ((float) pOutdoor->sky_texture->width());
-            float texoffset_V = animTimer->time().realtimeMillisecondsFloat() + ((skyfinalfront * worldviewdepth));
+            float texoffset_V = animTimer->time().realtimeSecondsFloat() + ((skyfinalfront * worldviewdepth));
             VertexRenderList[i].v = texoffset_V / ((float) pOutdoor->sky_texture->height());
 
             VertexRenderList[i].vWorldViewPosition.x = pCamera3D->GetFarClip();

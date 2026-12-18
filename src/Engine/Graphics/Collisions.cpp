@@ -381,7 +381,7 @@ static void CollideWithDecoration(int id) {
 //
 
 bool CollisionState::PrepareAndCheckIfStationary(Duration dt) {
-    float dtf = dt ? dt.realtimeMillisecondsFloat() : gameTimer->dt().realtimeMillisecondsFloat();
+    float dtf = dt ? dt.realtimeSecondsFloat() : gameTimer->dt().realtimeSecondsFloat();
 
     this->speed = this->velocity.length();
     if (fuzzyIsNull(this->speed, COLLISIONS_EPS))

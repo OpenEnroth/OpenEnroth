@@ -21,7 +21,7 @@ float Decal::Fade_by_time() {
 
     // splats fade
     Duration delta = fadetime - gameTimer->time();
-    float result = (delta.realtimeMillisecondsFloat() + 30.0f) / 30.0f;
+    float result = (delta.realtimeSecondsFloat() + 30.0f) / 30.0f;
     if (result < 0.0f) result = 0.0f;
     return result;
 }
