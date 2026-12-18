@@ -22,7 +22,7 @@ namespace bdf {
  * @param blob                          BDF font.
  * @return                              Decoded font, with glyphs in code point order.
  * @throw Exception                     If the data isn't a 1-bit BDF font with a Unicode charset, or a glyph doesn't
- *                                      fit between the font's ascent and descent.
+ *                                      fit between the font's ascent and descent or has no bitmap.
  */
 [[nodiscard]] Font decode(const Blob &blob);
 

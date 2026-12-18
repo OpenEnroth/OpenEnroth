@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <exception>
 #include <filesystem>
+#include <optional>
 #include <ranges>
 #include <set>
 #include <string>
@@ -109,16 +110,15 @@ static int runRender(const FontToolOptions &options) {
         if (!face.setPixelSize(options.render.ppem))
             throw Exception("Can't render '{}' at {} pixels per em", options.input, options.render.ppem);
     } else {
-        if (face.strikeCount() == 0)
-            throw Exception("Bitmap font '{}' has no strikes", options.input);
+        std::optional<int> height = face.selectFirstStrike();
+        if (!height)
+            throw Exception("Can't select the first strike of bitmap font '{}'", options.input);
         if (face.strikeCount() > 1)
             fmt::println(stderr, "Bitmap font '{}' has {} strikes, only the first one is used.", options.input, face.strikeCount());
-        if (face.firstStrikeHeight() != options.render.ppem) {
-            throw Exception("Bitmap font '{}' has a strike of height {}, not {}", options.input, face.firstStrikeHeight(),
+        if (*height != options.render.ppem) {
+            throw Exception("The first strike of bitmap font '{}' is {} pixels high, not {}", options.input, *height,
                             options.render.ppem);
         }
-        if (!face.selectFirstStrike())
-            throw Exception("Can't select the strike of bitmap font '{}'", options.input);
     }
 
     std::u32string text = textOr(options.text, U" " + printableAscii() + range(0xA0, 0xFF) + cyrillic());

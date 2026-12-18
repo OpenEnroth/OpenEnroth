@@ -46,7 +46,7 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     CLI::App *render = app->add_subcommand("render", "Render an outline or bitmap font into a bitmap font.",
                                            result.subcommand, SUBCOMMAND_RENDER)->fallthrough();
     render->add_option("--face-index", result.faceIndex, "Face to render, for font collections.")->check(CLI::NonNegativeNumber)->option_text("N");
-    render->add_option("--ppem", result.render.ppem, "Pixels per em, or the strike height for a bitmap font.")->required()->check(CLI::PositiveNumber)->option_text("N");
+    render->add_option("--ppem", result.render.ppem, "Pixels per em, or the height of a bitmap font's first strike.")->required()->check(CLI::PositiveNumber)->option_text("N");
     CLI::Option *gray = render->add_flag("--gray", result.gray, "Render anti-aliased and threshold the result, instead of rendering in mono.");
     render->add_option("--threshold", result.render.threshold, "Coverage threshold for --gray, 1-255.")->check(CLI::Range(1, 255))->needs(gray)->option_text("N");
     render->add_flag("--bold", result.render.bold, "Embolden the way GDI does, by drawing every glyph again a pixel to the right.");
