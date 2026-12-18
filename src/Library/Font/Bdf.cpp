@@ -116,7 +116,7 @@ Blob bdf::encode(const Font &font, std::string_view name) {
         char32_t c = font.character(i);
         const GlyphMetrics &metrics = font.metrics(i);
         GrayscaleImageView image = font.image(i);
-        int advance = std::max(0, metrics.leftSpacing + metrics.width + metrics.rightSpacing); // FreeType reads a negative DWIDTH as zero.
+        int advance = std::max(0, metrics.leftSpacing + metrics.width + metrics.rightSpacing); // FreeType reads a negative `DWIDTH` as zero.
 
         if (c <= 0xFFFF) {
             fmt::format_to(writer, "STARTCHAR uni{:04X}\n", static_cast<uint32_t>(c));
@@ -124,7 +124,7 @@ Blob bdf::encode(const Font &font, std::string_view name) {
             fmt::format_to(writer, "STARTCHAR u{:X}\n", static_cast<uint32_t>(c));
         }
         fmt::format_to(writer, "ENCODING {}\n", static_cast<uint32_t>(c));
-        fmt::format_to(writer, "SWIDTH {} 0\n", advance * 1000 / height); // SIZE makes a point a pixel.
+        fmt::format_to(writer, "SWIDTH {} 0\n", advance * 1000 / height); // `SIZE` makes a point a pixel.
         fmt::format_to(writer, "DWIDTH {} 0\n", advance);
         fmt::format_to(writer, "BBX {} {} {} {}\n", metrics.width, metrics.width == 0 ? 0 : height,
                        metrics.leftSpacing, -descent);
