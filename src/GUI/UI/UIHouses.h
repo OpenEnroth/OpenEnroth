@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -282,8 +283,8 @@ class GUIWindow_House : public GameScreenOverlay {
     void showSpokenText(std::string_view text);
 
     /**
-     * @return                          Panel in the 3D view, 460 by 344 units, under what the speaker says, for what
-     *                                  a house shows there.
+     * @return                          Panel in the 3D view, 460 by 344 units unless `setCoveringScene()` changes it,
+     *                                  under what the speaker says, for what a house shows there.
      */
     [[nodiscard]] CanvasPanel &scene() {
         return _scene;
@@ -295,11 +296,11 @@ class GUIWindow_House : public GameScreenOverlay {
     virtual void hideSceneContent() {}
 
     /**
-     * @param size                      Size of `scene()` and of the house's panel in the 3D view. A size other than
-     *                                  `VIEW_OPENING_SIZE` is for a scene that covers the house's picture, and the
-     *                                  picture and what the speaker says don't show.
+     * @param size                      Size of `scene()` and `view()` for a scene that covers the house's picture. The
+     *                                  picture, what the speaker says and the click area of the 3D view hide under it.
+     *                                  Empty gives the house its picture back at `VIEW_OPENING_SIZE`.
      */
-    void setSceneSize(Sizei size);
+    void setCoveringScene(std::optional<Sizei> size);
 
     void learnSkillsDialogue(Color selectColor);
 

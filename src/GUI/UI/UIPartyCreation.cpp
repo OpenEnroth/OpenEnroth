@@ -256,10 +256,13 @@ class ScrollingSky : public Widget {
 
     virtual void paint() override {
         Recti area = rect();
-        int offset = static_cast<int>(std::fmod(animTimer->time().realtimeSecondsFloat() * 640.0 / 20, 640.0));
+        double scroll = std::fmod(animTimer->time().realtimeSecondsFloat() * 640.0 / 20, 640.0);
+        int units = static_cast<int>(scroll);
+        Pointi pixels(static_cast<int>((scroll - units) * render->uiTransform().scale), 0); // The rest, so that the sky moves pixel by pixel.
+        Recti all(Pointi(0, 0), _sky->size());
         render->SetUIClipRect(area);
-        render->DrawQuad2D(_sky, {area.x + offset - LEGACY_UI_SIZE.w, area.y + 2});
-        render->DrawQuad2D(_sky, {area.x + offset, area.y + 2});
+        render->DrawQuad2D(_sky, all, Recti(Pointi(area.x + units - LEGACY_UI_SIZE.w, area.y + 2), _sky->size()), colorTable.White, pixels);
+        render->DrawQuad2D(_sky, all, Recti(Pointi(area.x + units, area.y + 2), _sky->size()), colorTable.White, pixels);
         render->ResetUIClipRect();
     }
 
@@ -303,9 +306,10 @@ class PartyCreationGui : public Gui, public PopupHost {
     void draw(GUIWindow *window);
 
     /**
+     * @param anchor                    Makes no difference, party creation keeps vanilla's layout on its screen.
      * @return                          The top left corner of the 640x480 screen, which vanilla has at the origin.
      */
-    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor) const override {
+    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override {
         return _screen.rect().topLeft();
     }
 

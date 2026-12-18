@@ -1256,7 +1256,7 @@ static void drawBuffPopupWindow() {
         {PARTY_BUFF_WIZARD_EYE,             colorTable.Anakiwa}
     };
 
-    Recti frameRect(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_BOTTOM), Sizei(400, 0));
+    Recti frameRect(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_PARTY_INFO), Sizei(400, 0));
 
     stringCount = 0;
     for (SpellBuff &spellBuff : pParty->pPartyBuffs)
@@ -1430,7 +1430,7 @@ void GameUI_DrawNPCPopup(int _this) {  // PopupWindowForBenefitAndJoinText
                 box.addPicture(assets->getIcon(fmt::format("NPC{:03}", pNPC->portraitId)), {22, 36});
                 box.addTitle(arrus, {12, 12}, 376, colorTable.PaleCanary, NameAndTitle(pNPC));
                 box.addText(arrus, {100, 36}, textWidth, colorTable.White, BuildDialogueString(pText, 0, pNPC));
-                box.show(Recti(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_BOTTOM), Sizei(400, height)));
+                box.show(Recti(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_PARTY_INFO), Sizei(400, height)));
             }
         }
     }
@@ -1470,7 +1470,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             if ((signed int)pY > pViewport.y + pViewport.h - 1) {
                 int characterIndex = legacy.x / 118;
                 if (legacy.x >= 0 && characterIndex < 4) // portaits zone
-                    GameUI_CharacterQuickRecord_Draw(Recti(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_BOTTOM), Sizei(400, 200)), characterIndex);
+                    GameUI_CharacterQuickRecord_Draw(Recti(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_PORTRAITS), Sizei(400, 200)), characterIndex);
             } else if ((int)pX > pViewport.x + pViewport.w - 1) {
                 if (legacy.x < 0)
                     break;
@@ -1665,6 +1665,8 @@ void Inventory_ItemPopupAndAlchemy() {
     int pY = mousePos.y;
 
     Pointi gridPos = mapToInventoryGrid(mousePos, Pointi(14, 17));
+    if (current_screen_type == SCREEN_CHEST_INVENTORY)
+        gridPos = mapToInventoryGrid(pGUIWindow_CurrentChest->inventoryGrid().mousePoint(), Pointi(0, 0));
 
     if (pX <= 13 || pX >= 462) {   // items on the player ragdoll
         static const int glovex = 586;

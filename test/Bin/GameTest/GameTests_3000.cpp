@@ -1078,16 +1078,22 @@ GAME_TEST(Prs, Pr3087ae) {
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    auto texturesTape = tapes.hudTextures();
     game.startNewGame();
+    test.startTaping();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
     game.tick();
-    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(8, 8, 460, 344));
+    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(8, 8, 460, 344)); // Vanilla's 3D view, which the whole art fills.
+    EXPECT_CONTAINS(texturesTape.back(), "fr_inven");
+    EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
     game.resizeWindow(1920, 1080);
     game.tick();
-    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(168, 61, 460, 298));
+    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(168, 61, 460, 298)); // Trimmed, in the middle of the 780 by 404 view.
+    EXPECT_MISSES(texturesTape.back(), "fr_inven");
+    EXPECT_MISSES(texturesTape.back(), "fr_strip");
 }
 
 GAME_TEST(Prs, Pr3087af) {
@@ -1104,8 +1110,107 @@ GAME_TEST(Prs, Pr3087af) {
     test.startTaping();
     auto statusTape = tapes.statusBar();
     game.pointMouseAtActor(goblin->id);
-    game.tick();
     EXPECT_CONTAINS(statusTape, "Goblin");
+}
+
+GAME_TEST(Prs, Pr3087ag) {
+    // In the resizable interface the list of the party's buffs should open as far below the panel under the minimap as
+    // vanilla opens it.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    Pointi panel = game.guiButtonRect("Game_Hireling1").topLeft() - Pointi(23, 19); // The panel under the minimap.
+    test.startTaping();
+    auto boxesTape = tapes.popupBoxes();
+    game.pressButton(BUTTON_RIGHT, panel + Pointi(88, 140)); // Vanilla's (556, 270), among the buff icons.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(panel, Pointi(788, 185));
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 115, 400, 72))); // Vanilla's box moved by as much as the view's center and the panel.
+}
+
+GAME_TEST(Prs, Pr3087ah) {
+    // In the resizable interface a hireling's popup should open as far below the panel under the minimap as vanilla
+    // opens it.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    NPCData &healer = pParty->pHirelings[0];
+    healer.name = "Healer";
+    healer.portraitId = 1;
+    healer.profession = NPC_PROFESSION_MASTER_HEALER;
+    healer.flags = NPC_HIRED;
+    pParty->pHireling1Name = healer.name;
+    pParty->CountHirelings();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    test.startTaping();
+    auto boxesTape = tapes.popupBoxes();
+    game.hoverGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 115, 400, 130))); // Vanilla's box moved by as much as the view's center and the panel.
+}
+
+GAME_TEST(Prs, Pr3087ai) {
+    // In the resizable interface the active character's inventory next to a chest should leave out the strip under its
+    // cells when the 3D view has room to frame it, like a shop's, and keep it at 640x480.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto texturesTape = tapes.hudTextures();
+    game.startNewGame();
+    test.startTaping();
+    pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+    game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST_INVENTORY);
+    EXPECT_EQ(game.guiButtonRect("Chest_Inventory"), Recti(8, 8, 460, 344)); // Vanilla's 3D view, which the whole art fills.
+    EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("Chest_Inventory"), Recti(168, 61, 460, 298)); // Trimmed, in the middle of the 780 by 404 view.
+    EXPECT_MISSES(texturesTape.back(), "fr_strip");
+}
+
+GAME_TEST(Prs, Pr3087aj) {
+    // Right-clicking an item at the top of its cell on the trimmed inventory next to a chest should show its popup.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
+    game.resizeWindow(1920, 1080);
+    pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST_INVENTORY);
+    test.startTaping();
+    auto boxesTape = tapes.popupBoxes();
+    game.pressButton(BUTTON_RIGHT, game.guiButtonRect("Chest_Inventory").topLeft() + Pointi(22, 7)); // Inside the first cell, which starts 6 units down.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten().size(), 1);
 }
 
 GAME_TEST(Issues, Issue3130) {

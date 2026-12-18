@@ -1,5 +1,6 @@
 #include "GUI/UI/UIInventory.h"
 
+#include <initializer_list>
 #include <string>
 
 #include "Engine/Localization.h"
@@ -27,7 +28,7 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     columnTop().addChild(&_doll, {8, 0});
     columnBottom();
 
-    for (Button *button : {&_inventory.button(), &_cancel, &_doll})
+    for (Button *button : std::initializer_list<Button *>{&_inventory.grid(), &_cancel, &_doll})
         addWidgetButton(button);
 }
 

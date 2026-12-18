@@ -1,22 +1,22 @@
 #include "InventoryView.h"
 
-#include <algorithm>
-#include <span>
 #include <string>
 #include <utility>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Viewport.h"
 #include "Engine/Objects/Inventory.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/Widgets/FrameArt.h"
 
-static constexpr Sizei WHOLE_SIZE = {460, 344};
+static constexpr Sizei WHOLE_SIZE = VIEW_OPENING_SIZE;
 static constexpr int STRIP_TOP = 297; // The strip starts right under the cells.
-static constexpr int TRIMMED_TOP = 3; // The green above the cells is three units wider than beside them.
-static constexpr int TRIMMED_STRIP = 4; // As much green as beside the cells.
-static constexpr Sizei TRIMMED_SIZE = {460, STRIP_TOP - TRIMMED_TOP + TRIMMED_STRIP};
+static constexpr int TRIMMED_TOP = 3; // About three units more green above the cells than beside them.
+static constexpr int TRIMMED_STRIP = 4; // The strip's light top line and three rows of green.
+static_assert(InventoryView::TRIMMED_SIZE == Sizei(WHOLE_SIZE.w, STRIP_TOP - TRIMMED_TOP + TRIMMED_STRIP));
 
 InventoryView::InventoryView(std::string id, UIMessageType message) {
     setMouseTransparent(true);
@@ -40,21 +40,19 @@ void InventoryView::setInventory(CharacterInventory *inventory) {
 }
 
 void InventoryView::setTrimmed(bool trimmed) {
-    if (_trimmed == trimmed)
-        return;
-    _trimmed = trimmed;
-
     if (trimmed && !_trimmedArt) {
         RgbaImage &art = ui_character_inventory_background->rgba();
         RgbaImage &strip = _strip.image()->rgba();
-        RgbaImage image = RgbaImage::uninitialized(TRIMMED_SIZE);
-        for (int y = 0; y < TRIMMED_SIZE.h; y++) {
-            int artY = y + TRIMMED_TOP;
-            std::span<const Color> row = artY < STRIP_TOP ? art[artY] : strip[artY - STRIP_TOP];
-            std::ranges::copy(row, image[y].begin());
+        if (art.size() == WHOLE_SIZE && strip.width() == WHOLE_SIZE.w && strip.height() >= TRIMMED_STRIP) { // MM6 and MM8 have art of other sizes and no strip.
+            RgbaImage image = cropImage(art, Recti(Pointi(0, TRIMMED_TOP), TRIMMED_SIZE));
+            pasteImage(&image, cropImage(strip, Recti(0, 0, WHOLE_SIZE.w, TRIMMED_STRIP)), Pointi(0, STRIP_TOP - TRIMMED_TOP));
+            _trimmedArt = GraphicsImage::Create(std::move(image));
         }
-        _trimmedArt = GraphicsImage::Create(std::move(image));
     }
+    trimmed = trimmed && _trimmedArt;
+    if (_trimmed == trimmed)
+        return;
+    _trimmed = trimmed;
 
     _art.setImage(trimmed ? _trimmedArt : ui_character_inventory_background);
     _strip.setVisible(!trimmed);

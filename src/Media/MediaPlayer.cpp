@@ -739,8 +739,8 @@ void MPlayer::HouseMovieLoop() {
     if (buffer) {
         // TODO(captainurist): no need to copy here.
         RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
-        _houseMovieBackdrop = GraphicsImage::Create(blurredThumbnail(frameImage, 4));
         _houseMovieFrame = GraphicsImage::Create(std::move(frameImage));
+        _houseMovieBackdrop.reset();
     }
 }
 
@@ -748,8 +748,12 @@ GraphicsImage *MPlayer::houseMovieFrame() const {
     return pMovie_Track ? _houseMovieFrame.get() : nullptr;
 }
 
-GraphicsImage *MPlayer::houseMovieBackdrop() const {
-    return pMovie_Track ? _houseMovieBackdrop.get() : nullptr;
+GraphicsImage *MPlayer::houseMovieBackdrop() {
+    if (!pMovie_Track || !_houseMovieFrame)
+        return nullptr;
+    if (!_houseMovieBackdrop)
+        _houseMovieBackdrop = GraphicsImage::Create(blurredThumbnail(_houseMovieFrame->rgba(), 4));
+    return _houseMovieBackdrop.get();
 }
 
 std::unique_ptr<IMovie> MPlayer::loadFullScreenMovie(std::string_view movieFileName) {

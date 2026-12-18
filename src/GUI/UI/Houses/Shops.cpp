@@ -251,7 +251,7 @@ DialogueId getSkillLearnDualogueForItemClass(RandomItemType itemClass) {
 GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground), _inventory("House_Inventory", UIMSG_HouseScreenClick) {
     scene().addChild(&_shelves, {0, 0});
     scene().addChild(&_inventory, {0, 0});
-    addWidgetButton(&_inventory.button());
+    addWidgetButton(&_inventory.grid());
     hideSceneContent();
 }
 
@@ -579,9 +579,8 @@ void GUIWindow_Shop::hideSceneContent() {
 }
 
 void GUIWindow_Shop::fitView(Sizei viewSize) {
-    bool roomy = viewSize.w > VIEW_OPENING_SIZE.w || viewSize.h > VIEW_OPENING_SIZE.h;
-    _inventory.setTrimmed(_inventory.isVisible() && roomy);
-    setSceneSize(_inventory.isVisible() ? _inventory.layoutBox().minSize() : VIEW_OPENING_SIZE);
+    _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(InventoryView::TRIMMED_SIZE, viewSize));
+    setCoveringScene(_inventory.isVisible() ? std::optional(_inventory.layoutBox().minSize()) : std::nullopt);
 }
 
 void GUIWindow_Shop::mainDialogue() {

@@ -94,8 +94,10 @@ class Renderer {
      * @param dstRect                   Destination rectangle in screen pixels.
      * @param color                     Multiplicative color mask applied to the texture. Use `colorTable.White` for no
      *                                  tinting. RGB components scale the texture colors, alpha controls transparency.
+     * @param pixelOffset               How far to move the quad from `dstRect`, in window pixels.
      */
-    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color = colorTable.White) = 0;
+    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color = colorTable.White,
+                            Pointi pixelOffset = {}) = 0;
 
     /**
      * Draws part of a texture made at the interface scale, so that every texel takes one window pixel.
@@ -154,9 +156,9 @@ class Renderer {
      * Draws a glyph from a font atlas made at the interface scale, so that every atlas pixel takes one window pixel.
      *
      * @param srcRect                   Glyph in the atlas passed to `BeginTextNew()`, in atlas pixels.
-     * @param position                  Interface point whose pixel gets the glyph's top left corner.
+     * @param position                  Interface point whose pixel is the origin of `pixelOffset`.
      * @param colors                    Colors of the text and of its shadow.
-     * @param pixelOffset               How far to move the glyph from that pixel, in window pixels.
+     * @param pixelOffset               Where the glyph's top left corner goes relative to that pixel, in window pixels.
      */
     virtual void DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors, Pointi pixelOffset) = 0;
 

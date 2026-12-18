@@ -44,6 +44,10 @@ static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil>
     {PartyAlignment_Evil, "evt02-c"}
 };
 
+bool viewFrameFits(Sizei panelSize, Sizei viewSize) {
+    return panelSize.w + 2 * VIEW_FRAME_WIDTH <= viewSize.w;
+}
+
 static int floorDiv(int a, int b) {
     return a / b - (a % b != 0 && (a < 0) != (b < 0));
 }
@@ -421,7 +425,8 @@ void GameScreenGui::draw() {
     paint();
 
     if (hidesWorld()) {
-        if (GraphicsImage *backdrop = pMediaPlayer->houseMovieBackdrop()) {
+        bool room = _viewport.rect().size() != VIEW_OPENING_SIZE; // The panels cover vanilla's 3D view.
+        if (GraphicsImage *backdrop = room ? pMediaPlayer->houseMovieBackdrop() : nullptr) {
             Recti pixels = render->uiTransform().toPixels(_viewport.rect());
             render->DrawPainting(backdrop, pixels, centeredCrop(backdrop->size(), pixels.size()));
             render->FillRect(_viewport.rect(), VIEW_DIMMING);
@@ -507,8 +512,10 @@ Pointi GameScreenGui::popupOffset(PopupAnchor anchor) const {
     Recti frame = view && view->isVisible() ? view->rect() : _viewport.rect();
     Recti legacy(LEGACY_VIEWPORT.topLeft(), VIEW_OPENING_SIZE);
     int x = frame.center().x - legacy.center().x;
-    if (anchor == POPUP_ANCHOR_BOTTOM)
-        return Pointi(x, _viewport.rect().y + _viewport.rect().h - legacy.y - legacy.h);
+    if (anchor == POPUP_ANCHOR_PORTRAITS)
+        return Pointi(x, _bandPanel.offset().y);
+    if (anchor == POPUP_ANCHOR_PARTY_INFO)
+        return Pointi(x, _info.offset().y);
     return Pointi(x, frame.y - legacy.y);
 }
 
@@ -591,7 +598,7 @@ void GameScreenGui::prepareLayout(Sizei size) {
         Sizei panelSize = framed->panel->layoutBox().minSize();
         frameSize = Sizei(panelSize.w + 2 * VIEW_FRAME_WIDTH, panelSize.h + 2 * VIEW_FRAME_WIDTH);
     }
-    bool showFrame = framed != _parts.end() && frameSize.w <= viewSize.w;
+    bool showFrame = framed != _parts.end() && viewFrameFits(framed->panel->layoutBox().minSize(), viewSize);
     _viewFrame.setVisible(showFrame);
     _viewFrame.setEdges(frameSize.h <= viewSize.h ? POPUP_BORDER_ALL : POPUP_BORDER_SIDES);
     frameSize.h = std::min(frameSize.h, viewSize.h);

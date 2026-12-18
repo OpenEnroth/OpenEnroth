@@ -118,7 +118,8 @@ void Camera3D::CreateViewMatrixAndProjectionScale() {
 
     ViewMatrix = newyaw * newpitch * newroll;
 
-    // TODO(pskelton): fov calcs only need recalculating on level change or if we add config option
+    // TODO(pskelton): fov calcs only need recalculating on level change, when the view changes shape, or if we add
+    // config option
     // fov projection calcs
     float halfFovTan = std::tan(odm_fov_rad / 2.0);
     halfFovX = odm_fov_rad / 2.0;
@@ -127,7 +128,8 @@ void Camera3D::CreateViewMatrixAndProjectionScale() {
         halfFovX = blv_fov_rad / 2.0;
     }
 
-    // The angles above are vanilla's across its view. A wider view keeps vanilla's vertical angle and sees more at the sides.
+    // The angles above are vanilla's across its view. A wider view keeps vanilla's vertical angle and sees more at the
+    // sides.
     if (pViewport.w * VIEW_OPENING_SIZE.h > pViewport.h * VIEW_OPENING_SIZE.w) {
         halfFovTan *= static_cast<float>(pViewport.w * VIEW_OPENING_SIZE.h) / static_cast<float>(pViewport.h * VIEW_OPENING_SIZE.w);
         halfFovX = std::atan(halfFovTan);

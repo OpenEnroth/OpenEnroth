@@ -10,11 +10,12 @@
 struct Item;
 
 /**
- * Edge of the 3D view that a popup keeps vanilla's distance from.
+ * Part of the game screen that a popup keeps vanilla's distance from, the part the popup is about.
  */
 enum class PopupAnchor {
-    POPUP_ANCHOR_TOP,
-    POPUP_ANCHOR_BOTTOM, // For a popup about the portraits or the panels at the bottom of the right column.
+    POPUP_ANCHOR_VIEW, // The screen in the middle of the 3D view, or the 3D view itself.
+    POPUP_ANCHOR_PORTRAITS, // The band with the portraits under the 3D view.
+    POPUP_ANCHOR_PARTY_INFO, // The panel under the minimap with the hirelings and the party's buffs.
 };
 using enum PopupAnchor;
 
@@ -26,18 +27,18 @@ class PopupHost {
     virtual ~PopupHost() = default;
 
     /**
-     * @param anchor                    Edge of the 3D view that the popup keeps vanilla's distance from.
+     * @param anchor                    Part of the screen that the popup keeps vanilla's distance from.
      * @return                          How far popups move from where vanilla draws them on its 640x480 screen.
      */
     [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const = 0;
 };
 
 /**
- * @param anchor                        Edge of the 3D view that the popup keeps vanilla's distance from.
+ * @param anchor                        Part of the screen that the popup keeps vanilla's distance from.
  * @return                              `PopupHost::popupOffset()` of the active tree, or zero for a tree that isn't
  *                                      one.
  */
-[[nodiscard]] Pointi GameUI_PopupOffset(PopupAnchor anchor = POPUP_ANCHOR_TOP);
+[[nodiscard]] Pointi GameUI_PopupOffset(PopupAnchor anchor = POPUP_ANCHOR_VIEW);
 
 /**
  * Draws the popup of an item beside the mouse, after the active character tries to identify and repair it.

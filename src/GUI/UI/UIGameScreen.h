@@ -17,6 +17,14 @@
 #include "GUI/Widgets/Panel.h"
 
 class GameScreenOverlay;
+
+/**
+ * @param panelSize                     Size of a window's panel in the middle of the 3D view.
+ * @param viewSize                      Size of the 3D view.
+ * @return                              Whether the 3D view has room for the popup border around the panel, see
+ *                                      `GameScreenOverlay::setFramesView()`.
+ */
+[[nodiscard]] bool viewFrameFits(Sizei panelSize, Sizei viewSize);
 class GraphicsImage;
 
 /**
@@ -229,9 +237,12 @@ class GameScreenGui : public Gui, public PopupHost {
     [[nodiscard]] Pointi minimapPoint(Pointi point) const;
 
     /**
+     * @param anchor                    Part of the screen that the popup keeps vanilla's distance from.
      * @return                          How far popups move from where vanilla draws them. Vanilla places them against
      *                                  its 3D view, so they follow the screen in the middle of the view, or the 3D view
      *                                  itself when no screen is there: centered the same way, and as far below its top.
+     *                                  A popup about the portraits or the panel under the minimap moves down as far as
+     *                                  that part moved instead.
      */
     [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override;
 
@@ -444,7 +455,8 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @return                          Whether the 3D view is black around the window's panels, see `setHidesWorld()`.
+     * @return                          Whether the 3D view hides the world around the window's panels, see
+     *                                  `setHidesWorld()`.
      */
     [[nodiscard]] bool hidesWorld() const {
         return _hidesWorld;
@@ -475,8 +487,9 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @param hides                     Whether the 3D view is black around the window's panels instead of showing the
-     *                                  dimmed world, for a window inside a building.
+     * @param hides                     Whether the 3D view hides the world around the window's panels, for a window
+     *                                  inside a building. It shows the house movie there, blurred and dimmed, or black
+     *                                  when no movie plays.
      */
     void setHidesWorld(bool hides) {
         _hidesWorld = hides;

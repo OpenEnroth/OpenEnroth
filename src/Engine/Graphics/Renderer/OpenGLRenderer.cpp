@@ -1998,31 +1998,39 @@ void OpenGLRenderer::BeginScene2D() {
     _set_ortho_modelview();
 }
 
-void OpenGLRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) {
+void OpenGLRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) {
     assert(texture);
 
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_2D_TEXTURE, texture->name());
 
     if (_uiTransform.scale == 1.5f && srcRect.size() == dstRect.size()) {
-        drawQuad2DUpscaled(texture, srcRect, dstRect, color);
+        drawQuad2DUpscaled(texture, srcRect, dstRect, color, pixelOffset);
         return;
     }
 
+    float dstX0 = dstRect.x + pixelOffset.x / _uiTransform.scale;
+    float dstY0 = dstRect.y + pixelOffset.y / _uiTransform.scale;
+    float dstX1 = dstX0 + dstRect.w;
+    float dstY1 = dstY0 + dstRect.h;
+
     // Early out if destination is completely outside render area.
-    if (dstRect.x >= _uiTransform.size.w || dstRect.y >= _uiTransform.size.h)
+    if (dstX0 >= _uiTransform.size.w || dstY0 >= _uiTransform.size.h)
         return;
 
     // Clip destination rect against clip rect.
-    Recti clippedDst = dstRect & this->clipRect;
-    if (clippedDst.isEmpty())
+    float clipX0 = std::max(dstX0, static_cast<float>(this->clipRect.x));
+    float clipY0 = std::max(dstY0, static_cast<float>(this->clipRect.y));
+    float clipX1 = std::min(dstX1, static_cast<float>(this->clipRect.x + this->clipRect.w));
+    float clipY1 = std::min(dstY1, static_cast<float>(this->clipRect.y + this->clipRect.h));
+    if (clipX0 >= clipX1 || clipY0 >= clipY1)
         return;
 
     // Calculate how much was clipped from each side as a fraction of original size.
-    float leftClip = (clippedDst.x - dstRect.x) / float(dstRect.w);
-    float topClip = (clippedDst.y - dstRect.y) / float(dstRect.h);
-    float rightClip = (clippedDst.x + clippedDst.w - dstRect.x) / float(dstRect.w);
-    float bottomClip = (clippedDst.y + clippedDst.h - dstRect.y) / float(dstRect.h);
+    float leftClip = (clipX0 - dstX0) / float(dstRect.w);
+    float topClip = (clipY0 - dstY0) / float(dstRect.h);
+    float rightClip = (clipX1 - dstX0) / float(dstRect.w);
+    float bottomClip = (clipY1 - dstY0) / float(dstRect.h);
 
     // Convert srcRect to UV coordinates and apply proportional clipping.
     float texWidth = texture->width();
@@ -2041,10 +2049,10 @@ void OpenGLRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect
     Colorf cf = color.toColorf();
     int gltexid = texture->renderId().value();
 
-    float drawx = clippedDst.x;
-    float drawy = clippedDst.y;
-    float drawz = clippedDst.x + clippedDst.w;
-    float draww = clippedDst.y + clippedDst.h;
+    float drawx = clipX0;
+    float drawy = clipY0;
+    float drawz = clipX1;
+    float draww = clipY1;
 
     // Triangle 1: top-left, top-right, bottom-right
     TwoDVertex &vert0 = _twodVertices.emplace_back();
@@ -2108,20 +2116,17 @@ static int firstUpscaledPixel(int unit) {
     return ceilDiv(6 * unit - 3, 4);
 }
 
-void OpenGLRenderer::drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) {
-    Recti clipped = dstRect & this->clipRect;
-    if (clipped.isEmpty())
-        return;
-    int x0 = firstUpscaledPixel(clipped.x);
-    int y0 = firstUpscaledPixel(clipped.y);
-    int x1 = firstUpscaledPixel(clipped.x + clipped.w);
-    int y1 = firstUpscaledPixel(clipped.y + clipped.h);
+void OpenGLRenderer::drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) {
+    int x0 = std::max(firstUpscaledPixel(dstRect.x) + pixelOffset.x, firstUpscaledPixel(clipRect.x));
+    int y0 = std::max(firstUpscaledPixel(dstRect.y) + pixelOffset.y, firstUpscaledPixel(clipRect.y));
+    int x1 = std::min(firstUpscaledPixel(dstRect.x + dstRect.w) + pixelOffset.x, firstUpscaledPixel(clipRect.x + clipRect.w));
+    int y1 = std::min(firstUpscaledPixel(dstRect.y + dstRect.h) + pixelOffset.y, firstUpscaledPixel(clipRect.y + clipRect.h));
     if (x0 >= x1 || y0 >= y1)
         return;
 
     Pointi partOrigin = dstRect.topLeft();
     UpscaledTexture upscaled = upscaledTexture(texture, srcRect, Pointi(partOrigin.x & 1, partOrigin.y & 1));
-    Pointi upscaledOrigin(floorDiv(3 * partOrigin.x, 2), floorDiv(3 * partOrigin.y, 2));
+    Pointi upscaledOrigin = Pointi(floorDiv(3 * partOrigin.x, 2), floorDiv(3 * partOrigin.y, 2)) + pixelOffset;
 
     // Pixel i of the interface is at unit i / 1.5, which the projection maps back onto that exact pixel.
     float drawx = x0 / 1.5f;

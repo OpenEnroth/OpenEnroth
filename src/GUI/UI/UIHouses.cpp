@@ -801,18 +801,17 @@ void GUIWindow_House::showColumnMessage(std::string_view text, Color color, Colu
     columnTop().moveChild(&_message, {16, top});
 }
 
-void GUIWindow_House::setSceneSize(Sizei size) {
-    bool whole = size == VIEW_OPENING_SIZE;
-    view().setSize(size);
-    _scene.setSize(size);
-    _movie.setVisible(whole);
-    _viewButton.setVisible(whole);
-    _panel.setVisible(whole);
-}
-
 void GUIWindow_House::showSpokenText(std::string_view text) {
     if (!text.empty())
         _panel.setText(std::string(text));
+}
+
+void GUIWindow_House::setCoveringScene(std::optional<Sizei> size) {
+    view().setSize(size.value_or(VIEW_OPENING_SIZE));
+    _scene.setSize(size.value_or(VIEW_OPENING_SIZE));
+    _movie.setVisible(!size);
+    _viewButton.setVisible(!size);
+    _panel.setVisible(!size);
 }
 
 void GUIWindow_House::hideFrameContent() {
@@ -841,7 +840,7 @@ void GUIWindow_House::houseDialogManager() {
     bool transition = currentHouseNpc != -1 && houseNpcs[currentHouseNpc].type == HOUSE_TRANSITION;
     _exit.setVisible(!transition);
     _viewButton.setMessage(transition ? UIMSG_HouseTransitionConfirmation : UIMSG_HouseScreenClick, transition ? 1 : 0);
-    _viewButton.setSize(transition ? Sizei(460, 344) : Sizei(450, 320));
+    _viewButton.setSize(transition ? VIEW_OPENING_SIZE : Sizei(450, 320));
     _viewButton.setHint(transition ? houseNpcs[currentHouseNpc].label : std::string());
     _viewButton.setEnabled(pDialogueWindow != nullptr);
 

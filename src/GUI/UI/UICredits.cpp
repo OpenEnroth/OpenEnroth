@@ -49,12 +49,10 @@ bool CreditsText::scroll(float units) {
 void CreditsText::paint() {
     Recti area = rect();
     render->SetUIClipRect(area);
-    int units = static_cast<int>(_scroll);
-    int pixels = static_cast<int>((_scroll - units) * render->uiTransform().scale); // The rest of the scroll, so that the text moves pixel by pixel.
-    int top = area.y - units;
+    int pixels = static_cast<int>(_scroll * render->uiTransform().scale); // The text moves pixel by pixel.
     for (const Line &line : _lines) {
-        int y = top + line.y;
-        if (y + line.font->GetHeight() < area.y || y > area.y + area.h)
+        int y = area.y + line.y;
+        if (y - _scroll + line.font->GetHeight() < area.y || y - _scroll > area.y + area.h)
             continue;
         int x = area.x + std::max(0, (area.w - line.font->GetLineWidth(line.text)) / 2);
         line.font->drawLine(line.text, {x, y}, line.color, line.color, colorTable.Black, {0, -pixels});

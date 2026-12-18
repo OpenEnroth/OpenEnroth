@@ -44,9 +44,10 @@ class MPlayer {
 
     /**
      * @return                          Last decoded frame of the house movie shrunk and blurred, to fill the room
-     *                                  around it when scaled up, or null when no house movie plays.
+     *                                  around it when scaled up, or null when no house movie plays. It's made on the
+     *                                  first call after each frame.
      */
-    [[nodiscard]] GraphicsImage *houseMovieBackdrop() const;
+    [[nodiscard]] GraphicsImage *houseMovieBackdrop();
 
     bool IsMoviePlaying() const;
     bool StopMovie();
