@@ -104,9 +104,6 @@ class CommonTapeRecorder {
 
     TestMultiTape<SoundId> sounds();
 
-    /**
-     * @return                          Tape of the voice lines characters say, as the speaker's index and the speech.
-     */
     TestMultiTape<std::pair<int, SpeechId>> speeches();
 
     TestMultiTape<std::string> movies();

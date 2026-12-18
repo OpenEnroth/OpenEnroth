@@ -341,7 +341,7 @@ GAME_TEST(Issues, Issue3128a) {
 
 GAME_TEST(Issues, Issue3128b) {
     // Dropping an item into a full chest with a dead character picked did nothing and said nothing. The status bar
-    // should say there's no room.
+    // should say the chest is full, with the error sound.
     auto activeTape = tapes.activeCharacterIndex();
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
