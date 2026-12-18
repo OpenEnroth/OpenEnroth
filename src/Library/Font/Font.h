@@ -115,7 +115,17 @@ class Font {
     /**
      * Fonts are equal when they have the same height, baseline and glyphs, in whatever glyph index order.
      */
-    [[nodiscard]] friend bool operator==(const Font &l, const Font &r);
+    [[nodiscard]] friend bool operator==(const Font &l, const Font &r) {
+        if (l.height() != r.height() || l.baseline() != r.baseline() || l.size() != r.size())
+            return false;
+
+        for (int i = 0; i < l.size(); i++) {
+            int j = r.index(l.character(i));
+            if (j == -1 || l.metrics(i) != r.metrics(j) || l.image(i) != r.image(j))
+                return false;
+        }
+        return true;
+    }
 
     [[nodiscard]] bool operator!() const {
         return _height == 0;
