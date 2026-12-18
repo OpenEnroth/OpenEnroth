@@ -11,6 +11,10 @@
  *
  * Calls that can fail return `std::expected`, with errors as `std::error_code`s, in `std::generic_category` for `errno`
  * values and in `std::system_category` for Windows error codes.
+ *
+ * There's no `flush()`, as there's no buffer to flush. `write()` hands the data straight to the OS, so it survives a
+ * crash of the process. Nothing here calls `fsync` or `FlushFileBuffers`, so it can still be lost to a power cut or
+ * an OS crash.
  */
 class FileHandle {
  public:
