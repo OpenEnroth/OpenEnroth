@@ -2,7 +2,6 @@
 
 #include <cmath>
 #include <algorithm>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <string>
@@ -661,7 +660,7 @@ void OutdoorLocation::PrepareActorsDrawList() {
         if (pActors[i].aiState == Removed || pActors[i].aiState == Disabled)
             continue;
 
-        if (uNumBillboardsToDraw >= std::ssize(pBillboardRenderList)) {
+        if (uNumBillboardsToDraw >= pBillboardRenderList.size()) {
             MM_WARNING("Billboards Full");
             return;
         }

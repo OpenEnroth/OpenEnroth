@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cmath>
 #include <algorithm>
+#include <array>
 #include <iterator>
 #include <memory>
 #include <utility>
@@ -69,7 +70,7 @@ static constexpr int DEFAULT_AMBIENT_LIGHT_LEVEL = 0;
 
 // globals
 //TODO(pskelton): Combine and contain
-RenderBillboard pBillboardRenderList[500];
+std::array<RenderBillboard, 500> pBillboardRenderList;
 int uNumBillboardsToDraw;
 RenderVertexSoft array_73D150[20];
 RenderVertexSoft VertexRenderList[50];

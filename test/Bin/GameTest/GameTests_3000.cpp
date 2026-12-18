@@ -35,7 +35,7 @@ static int droppedSwordCount() {
 }
 
 static int decorationBillboardCount() {
-    return static_cast<int>(std::ranges::count_if(std::span(pBillboardRenderList, uNumBillboardsToDraw), [](const RenderBillboard &billboard) {
+    return static_cast<int>(std::ranges::count_if(std::span(pBillboardRenderList).first(uNumBillboardsToDraw), [](const RenderBillboard &billboard) {
         return billboard.object_pid.type() == OBJECT_Decoration;
     }));
 }
@@ -314,7 +314,7 @@ GAME_TEST(Issues, Issue3157a) {
 }
 
 GAME_TEST(Issues, Issue3157b) {
-    // Indoors the game aborted when a decoration took the last free slot in the billboard list after the dropped swords.
+    // Indoors the game aborted when a decoration took the last billboard slot after the dropped swords.
     auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
     auto swordsTape = tapes.custom([] { return droppedSwordCount(); });
     auto decorationsTape = tapes.custom([] { return decorationBillboardCount(); });

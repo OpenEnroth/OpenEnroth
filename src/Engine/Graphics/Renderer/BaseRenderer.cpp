@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <iterator>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -61,7 +60,7 @@ void BaseRenderer::SortBillboards() {
 void BaseRenderer::DrawSpriteObjects() {
     for (unsigned int i = 0; i < pSpriteObjects.size(); ++i) {
         // exit if we are at max sprites
-        if (::uNumBillboardsToDraw >= std::ssize(pBillboardRenderList)) {
+        if (::uNumBillboardsToDraw >= pBillboardRenderList.size()) {
             MM_WARNING("Billboards Full");
             break;
         }
@@ -141,6 +140,11 @@ void BaseRenderer::PrepareDecorationsRenderList_ODM() {
     BillboardFlags v38;                // [sp+88h] [bp-1Ch]@9
 
     for (unsigned int i = 0; i < pLevelDecorations.size(); ++i) {
+        if (::uNumBillboardsToDraw >= pBillboardRenderList.size()) {
+            MM_WARNING("Billboards Full");
+            return;
+        }
+
         // view cull
         if (!IsCylinderInFrustum(pLevelDecorations[i].vPosition, 512.0f)) continue;
 
@@ -325,7 +329,7 @@ void BaseRenderer::TransformBillboard(const RenderBillboard *pBillboard, int par
 bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette, const Vec3f& pos, const Vec2f& scale, BillboardFlags flags, Pid id, int sector) {
     assert(sprite != nullptr); // TODO(pskelton): replace with a warning and return false.
 
-    if (::uNumBillboardsToDraw >= std::ssize(pBillboardRenderList))
+    if (::uNumBillboardsToDraw >= pBillboardRenderList.size())
         return false;
 
     Vec3f viewspace;
