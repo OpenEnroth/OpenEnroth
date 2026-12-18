@@ -305,7 +305,7 @@ class PartyCreationGui : public Gui, public PopupHost {
     /**
      * @return                          The top left corner of the 640x480 screen, which vanilla has at the origin.
      */
-    [[nodiscard]] virtual Pointi popupOffset() const override {
+    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor) const override {
         return _screen.rect().topLeft();
     }
 

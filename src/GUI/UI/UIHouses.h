@@ -294,6 +294,13 @@ class GUIWindow_House : public GameScreenOverlay {
      */
     virtual void hideSceneContent() {}
 
+    /**
+     * @param size                      Size of `scene()` and of the house's panel in the 3D view. A size other than
+     *                                  `VIEW_OPENING_SIZE` is for a scene that covers the house's picture, and the
+     *                                  picture and what the speaker says don't show.
+     */
+    void setSceneSize(Sizei size);
+
     void learnSkillsDialogue(Color selectColor);
 
     HouseId _houseId = HOUSE_INVALID;

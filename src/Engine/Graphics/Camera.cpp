@@ -121,8 +121,17 @@ void Camera3D::CreateViewMatrixAndProjectionScale() {
     // TODO(pskelton): fov calcs only need recalculating on level change or if we add config option
     // fov projection calcs
     float halfFovTan = std::tan(odm_fov_rad / 2.0);
-    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR)
+    halfFovX = odm_fov_rad / 2.0;
+    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         halfFovTan = std::tan(blv_fov_rad / 2.0);
+        halfFovX = blv_fov_rad / 2.0;
+    }
+
+    // The angles above are vanilla's across its view. A wider view keeps vanilla's vertical angle and sees more at the sides.
+    if (pViewport.w * VIEW_OPENING_SIZE.h > pViewport.h * VIEW_OPENING_SIZE.w) {
+        halfFovTan *= static_cast<float>(pViewport.w * VIEW_OPENING_SIZE.h) / static_cast<float>(pViewport.h * VIEW_OPENING_SIZE.w);
+        halfFovX = std::atan(halfFovTan);
+    }
 
     ViewPlaneDistPixels = (double)pViewport.w * 0.5 / halfFovTan;
 
@@ -137,11 +146,8 @@ void Camera3D::CreateViewMatrixAndProjectionScale() {
 
 //----- (004374E8) --------------------------------------------------------
 void Camera3D::BuildViewFrustum() {
-    float HalfAngleX = (M_PI / 2.0) - (odm_fov_rad / 2.0);
+    float HalfAngleX = (M_PI / 2.0) - halfFovX;
     float HalfAngleY = (M_PI / 2.0) - (std::atan((pViewport.h / 2.0) / pCamera3D->ViewPlaneDistPixels));
-
-    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR)
-        HalfAngleX = (M_PI / 2.0) - (blv_fov_rad / 2.0);
 
     glm::vec3 PlaneVec(0);
 

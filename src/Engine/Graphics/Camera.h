@@ -72,6 +72,7 @@ struct Camera3D {
     float screenCenterY = 0;
     // these are the effective focal distances of the camera in screen space pixels.
     float ViewPlaneDistPixels = 0;
+    float halfFovX = 0; // Half of the horizontal field of view, in radians.
 
     // Camera field of view angles in degrees and radians
     int odm_fov_deg = 75;

@@ -34,6 +34,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     [[nodiscard]] Pointi inventoryMousePoint() const;
 
     virtual void hideSceneContent() override;
+    virtual void fitView(Sizei viewSize) override;
 
  private:
     void mainDialogue();

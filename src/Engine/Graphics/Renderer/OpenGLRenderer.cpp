@@ -2327,7 +2327,7 @@ void OpenGLRenderer::EndTextNew() {
     _textVertices.clear();
 }
 
-void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) {
+void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) {
     std::array<Colorf, 4> cf;
     for (size_t i = 0; i < cf.size(); i++) {
         cf[i] = colors[i].toColorf();
@@ -2336,18 +2336,18 @@ void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, con
             cf[i].r = 0.00392f;
     }
 
+    float drawx = dstRect.x + pixelOffset.x / _uiTransform.scale;
+    float drawy = dstRect.y + pixelOffset.y / _uiTransform.scale;
+    float drawz = drawx + dstRect.w;
+    float draww = drawy + dstRect.h;
+
     // check bounds
-    if (dstRect.x >= _uiTransform.size.w || dstRect.y >= _uiTransform.size.h)
+    if (drawx >= _uiTransform.size.w || drawy >= _uiTransform.size.h)
         return;
 
     // check for overlap
-    if (!dstRect.intersects(this->clipRect))
+    if (!Rectf(drawx, drawy, dstRect.w, dstRect.h).intersects(Rectf(this->clipRect.x, this->clipRect.y, this->clipRect.w, this->clipRect.h)))
         return;
-
-    float drawx = static_cast<float>(dstRect.x);
-    float drawy = static_cast<float>(dstRect.y);
-    float drawz = static_cast<float>(dstRect.x + dstRect.w);
-    float draww = static_cast<float>(dstRect.y + dstRect.h);
 
     float texx = static_cast<float>(srcRect.x) / _textAtlasSize.w;
     float texy = static_cast<float>(srcRect.y) / _textAtlasSize.h;
@@ -2387,17 +2387,16 @@ void OpenGLRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, con
     vert5.colors = cf;
 }
 
-void OpenGLRenderer::DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors) {
+void OpenGLRenderer::DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors, Pointi pixelOffset) {
     float scale = _uiTransform.scale;
-    Recti glyph(position, Sizei(static_cast<int>(srcRect.w / scale) + 1, static_cast<int>(srcRect.h / scale) + 1));
-    if (!glyph.intersects(this->clipRect))
-        return;
 
     // Snapped to the pixel the point is in, so that every atlas pixel lands on one window pixel.
-    float x0 = std::floor(position.x * scale) / scale;
-    float y0 = std::floor(position.y * scale) / scale;
+    float x0 = (std::floor(position.x * scale) + pixelOffset.x) / scale;
+    float y0 = (std::floor(position.y * scale) + pixelOffset.y) / scale;
     float x1 = x0 + srcRect.w / scale;
     float y1 = y0 + srcRect.h / scale;
+    if (!Rectf(x0, y0, x1 - x0, y1 - y0).intersects(Rectf(this->clipRect.x, this->clipRect.y, this->clipRect.w, this->clipRect.h)))
+        return;
 
     float texx = static_cast<float>(srcRect.x) / _textAtlasSize.w;
     float texy = static_cast<float>(srcRect.y) / _textAtlasSize.h;

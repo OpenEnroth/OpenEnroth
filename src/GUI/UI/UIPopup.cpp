@@ -225,9 +225,9 @@ void Inventory_ItemPopupAndAlchemy();
 Color GetSpellColor(SpellId spellId);
 uint64_t GetExperienceRequiredForLevel(int level);
 
-Pointi GameUI_PopupOffset() {
+Pointi GameUI_PopupOffset(PopupAnchor anchor) {
     auto *host = dynamic_cast<PopupHost *>(Gui::active());
-    return host ? host->popupOffset() : Pointi(0, 0);
+    return host ? host->popupOffset(anchor) : Pointi(0, 0);
 }
 
 /**
@@ -1256,7 +1256,7 @@ static void drawBuffPopupWindow() {
         {PARTY_BUFF_WIZARD_EYE,             colorTable.Anakiwa}
     };
 
-    Recti frameRect(Pointi(38, 60) + GameUI_PopupOffset(), Sizei(400, 0));
+    Recti frameRect(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_BOTTOM), Sizei(400, 0));
 
     stringCount = 0;
     for (SpellBuff &spellBuff : pParty->pPartyBuffs)
@@ -1430,7 +1430,7 @@ void GameUI_DrawNPCPopup(int _this) {  // PopupWindowForBenefitAndJoinText
                 box.addPicture(assets->getIcon(fmt::format("NPC{:03}", pNPC->portraitId)), {22, 36});
                 box.addTitle(arrus, {12, 12}, 376, colorTable.PaleCanary, NameAndTitle(pNPC));
                 box.addText(arrus, {100, 36}, textWidth, colorTable.White, BuildDialogueString(pText, 0, pNPC));
-                box.show(Recti(Pointi(38, 60) + GameUI_PopupOffset(), Sizei(400, height)));
+                box.show(Recti(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_BOTTOM), Sizei(400, height)));
             }
         }
     }
@@ -1470,7 +1470,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             if ((signed int)pY > pViewport.y + pViewport.h - 1) {
                 int characterIndex = legacy.x / 118;
                 if (legacy.x >= 0 && characterIndex < 4) // portaits zone
-                    GameUI_CharacterQuickRecord_Draw(Recti(Pointi(38, 60) + GameUI_PopupOffset(), Sizei(400, 200)), characterIndex);
+                    GameUI_CharacterQuickRecord_Draw(Recti(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_BOTTOM), Sizei(400, 200)), characterIndex);
             } else if ((int)pX > pViewport.x + pViewport.w - 1) {
                 if (legacy.x < 0)
                     break;

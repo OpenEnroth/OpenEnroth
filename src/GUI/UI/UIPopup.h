@@ -10,6 +10,15 @@
 struct Item;
 
 /**
+ * Edge of the 3D view that a popup keeps vanilla's distance from.
+ */
+enum class PopupAnchor {
+    POPUP_ANCHOR_TOP,
+    POPUP_ANCHOR_BOTTOM, // For a popup about the portraits or the panels at the bottom of the right column.
+};
+using enum PopupAnchor;
+
+/**
  * Widget tree of a screen that vanilla popups are drawn over.
  */
 class PopupHost {
@@ -17,16 +26,18 @@ class PopupHost {
     virtual ~PopupHost() = default;
 
     /**
+     * @param anchor                    Edge of the 3D view that the popup keeps vanilla's distance from.
      * @return                          How far popups move from where vanilla draws them on its 640x480 screen.
      */
-    [[nodiscard]] virtual Pointi popupOffset() const = 0;
+    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const = 0;
 };
 
 /**
+ * @param anchor                        Edge of the 3D view that the popup keeps vanilla's distance from.
  * @return                              `PopupHost::popupOffset()` of the active tree, or zero for a tree that isn't
  *                                      one.
  */
-[[nodiscard]] Pointi GameUI_PopupOffset();
+[[nodiscard]] Pointi GameUI_PopupOffset(PopupAnchor anchor = POPUP_ANCHOR_TOP);
 
 /**
  * Draws the popup of an item beside the mouse, after the active character tries to identify and repair it.

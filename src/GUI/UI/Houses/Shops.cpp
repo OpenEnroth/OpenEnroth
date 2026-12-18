@@ -12,6 +12,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/LocationFunctions.h"
 #include "Engine/Localization.h"
 #include "Engine/Tables/MapTable.h"
@@ -575,6 +576,12 @@ void GUIWindow_Shop::hideSceneContent() {
     _shelves.setVisible(false);
     _shelves.clear();
     _inventory.setVisible(false);
+}
+
+void GUIWindow_Shop::fitView(Sizei viewSize) {
+    bool roomy = viewSize.w > VIEW_OPENING_SIZE.w || viewSize.h > VIEW_OPENING_SIZE.h;
+    _inventory.setTrimmed(_inventory.isVisible() && roomy);
+    setSceneSize(_inventory.isVisible() ? _inventory.layoutBox().minSize() : VIEW_OPENING_SIZE);
 }
 
 void GUIWindow_Shop::mainDialogue() {

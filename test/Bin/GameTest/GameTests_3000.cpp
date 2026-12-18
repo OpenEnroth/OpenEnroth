@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <cmath>
+#include <numbers>
 #include <set>
 #include <span>
 #include <string>
@@ -71,8 +73,8 @@ static void sellInShopAt1920x1080(EngineController &game, TestController &test, 
     game.tick();
 
     Recti grid = game.guiButtonRect("House_Inventory");
-    EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
-    game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 25)); // The middle of the grid's first cell.
+    EXPECT_EQ(grid.topLeft(), Pointi(168, 61));
+    game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 22)); // The middle of the grid's first cell.
     game.tick();
 
     EXPECT_EQ(movieTape, video ? tape(false, true) : tape(false));
@@ -862,8 +864,8 @@ GAME_TEST(Prs, Pr3087t) {
 }
 
 GAME_TEST(Prs, Pr3087u) {
-    // In the resizable interface a character's quick record should open over the middle of the 3D view, where vanilla
-    // opens it over its smaller 3D view.
+    // In the resizable interface a character's quick record should open over the middle of the 3D view, as far above
+    // the portraits as vanilla opens it.
     bool newUi = engine->config->graphics.NewUi.value();
     engine->config->graphics.NewUi.setValue(true);
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
@@ -879,7 +881,7 @@ GAME_TEST(Prs, Pr3087u) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 60, 400, 162))); // Vanilla's box moved by as much as the view's center.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 120, 400, 162))); // Vanilla's box moved by as much as the view's center and bottom.
 }
 
 GAME_TEST(Prs, Pr3087v) {
@@ -1067,6 +1069,43 @@ GAME_TEST(Prs, Pr3087ad) {
     game.pressAndReleaseButton(BUTTON_LEFT, portrait.center());
     game.tick();
     EXPECT_EQ(hpTape, tape(10, 45)); // First Aid healed Zoltan up to his maximum.
+}
+
+GAME_TEST(Prs, Pr3087ae) {
+    // In the resizable interface a shop's inventory should leave out the strip under its cells when the 3D view has
+    // room to frame it, so that the green is as wide on every side, and keep it at 640x480, where it fills the 3D view.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(8, 8, 460, 344));
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(168, 61, 460, 298));
+}
+
+GAME_TEST(Prs, Pr3087af) {
+    // In the resizable interface a 3D view wider than vanilla's should see more at its sides, so that hovering a
+    // monster there names it.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    double yaw = pParty->_viewYaw * std::numbers::pi / 1024 - std::numbers::pi / 4; // To the right, past the 37.5 degrees vanilla sees on either side outdoors.
+    Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(std::cos(yaw), std::sin(yaw), 0) * 1000, MONSTER_GOBLIN_A, SPAWN_DUMMY);
+    test.startTaping();
+    auto statusTape = tapes.statusBar();
+    game.pointMouseAtActor(goblin->id);
+    game.tick();
+    EXPECT_CONTAINS(statusTape, "Goblin");
 }
 
 GAME_TEST(Issues, Issue3130) {

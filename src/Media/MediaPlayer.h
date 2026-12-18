@@ -42,6 +42,12 @@ class MPlayer {
      */
     [[nodiscard]] GraphicsImage *houseMovieFrame() const;
 
+    /**
+     * @return                          Last decoded frame of the house movie shrunk and blurred, to fill the room
+     *                                  around it when scaled up, or null when no house movie plays.
+     */
+    [[nodiscard]] GraphicsImage *houseMovieBackdrop() const;
+
     bool IsMoviePlaying() const;
     bool StopMovie();
 
@@ -53,6 +59,7 @@ class MPlayer {
     VidReader magic_list;
     std::string sInHouseMovie;
     std::unique_ptr<GraphicsImage> _houseMovieFrame;
+    std::unique_ptr<GraphicsImage> _houseMovieBackdrop;
 
     Blob LoadMovie(std::string_view video_name);
 };

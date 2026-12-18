@@ -233,7 +233,7 @@ class GameScreenGui : public Gui, public PopupHost {
      *                                  its 3D view, so they follow the screen in the middle of the view, or the 3D view
      *                                  itself when no screen is there: centered the same way, and as far below its top.
      */
-    [[nodiscard]] virtual Pointi popupOffset() const override;
+    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override;
 
     /**
      * @return                          The buttons of the game screen, for the primary window to register.
@@ -412,6 +412,13 @@ class GameScreenOverlay : public GUIWindow {
     [[nodiscard]] virtual bool belongsToWindowBelow() const {
         return false;
     }
+
+    /**
+     * Sizes the panel of `view()` for the 3D view it goes in. The game screen calls it before every layout.
+     *
+     * @param viewSize                  Size of the 3D view in units.
+     */
+    virtual void fitView(Sizei viewSize) {}
 
     /**
      * @return                          Whether the status bar shows its text while the window is on top.

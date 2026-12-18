@@ -139,7 +139,16 @@ class Renderer {
 
     virtual void BeginTextNew(Ptr<GraphicsImage> texture) = 0;
     virtual void EndTextNew() = 0;
-    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) = 0;
+
+    /**
+     * Draws a glyph from a font atlas in vanilla metrics, scaled up with the interface.
+     *
+     * @param srcRect                   Glyph in the atlas passed to `BeginTextNew()`, in atlas pixels.
+     * @param dstRect                   Where the glyph goes, in interface units.
+     * @param colors                    Colors of the text and of its shadow.
+     * @param pixelOffset               How far to move the glyph from `dstRect`, in window pixels.
+     */
+    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) = 0;
 
     /**
      * Draws a glyph from a font atlas made at the interface scale, so that every atlas pixel takes one window pixel.
@@ -147,8 +156,9 @@ class Renderer {
      * @param srcRect                   Glyph in the atlas passed to `BeginTextNew()`, in atlas pixels.
      * @param position                  Interface point whose pixel gets the glyph's top left corner.
      * @param colors                    Colors of the text and of its shadow.
+     * @param pixelOffset               How far to move the glyph from that pixel, in window pixels.
      */
-    virtual void DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors) = 0;
+    virtual void DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors, Pointi pixelOffset) = 0;
 
     virtual void DrawOutdoorBuildings() = 0;
 

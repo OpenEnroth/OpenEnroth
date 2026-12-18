@@ -801,6 +801,15 @@ void GUIWindow_House::showColumnMessage(std::string_view text, Color color, Colu
     columnTop().moveChild(&_message, {16, top});
 }
 
+void GUIWindow_House::setSceneSize(Sizei size) {
+    bool whole = size == VIEW_OPENING_SIZE;
+    view().setSize(size);
+    _scene.setSize(size);
+    _movie.setVisible(whole);
+    _viewButton.setVisible(whole);
+    _panel.setVisible(whole);
+}
+
 void GUIWindow_House::showSpokenText(std::string_view text) {
     if (!text.empty())
         _panel.setText(std::string(text));
@@ -976,7 +985,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     if (buildingType() >= HOUSE_TYPE_WEAPON_SHOP && buildingType() <= HOUSE_TYPE_MIRRORED_PATH_GUILD)
         _shopBackground = assets->getIcon(shopBackgroundNames[buildingType()]);
 
-    view().setSize({460, 344});
+    view().setSize(VIEW_OPENING_SIZE);
     setFramesView(true);
     setHidesWorld(true);
     view().addChild(&_movie, {0, 0});
@@ -984,9 +993,9 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     _viewButton.setSize({450, 320});
     view().addChild(&_viewButton, {0, 0});
     _scene.setMouseTransparent(true);
-    _scene.setSize({460, 344});
+    _scene.setSize(VIEW_OPENING_SIZE);
     view().addChild(&_scene, {0, 0});
-    view().addChild(&_panel, Recti(0, 0, 460, 344));
+    view().addChild(&_panel, Recti(Pointi(0, 0), VIEW_OPENING_SIZE));
 
     showColumnTablet();
 

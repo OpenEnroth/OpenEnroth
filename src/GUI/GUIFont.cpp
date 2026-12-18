@@ -113,12 +113,12 @@ const GUIFont::ScaledFont *GUIFont::scaledFont() {
     return _scaled.get();
 }
 
-void GUIFont::drawGlyph(char c, Pointi position, const TextColors &colors) {
+void GUIFont::drawGlyph(char c, Pointi position, const TextColors &colors, Pointi pixelOffset) {
     if (render->uiTransform().scale == 1.5f) {
         if (const ScaledFont *scaled = scaledFont()) {
             render->BeginTextNew(scaled->texture);
             Recti cell = scaled->layout[static_cast<uint8_t>(c)];
-            render->DrawTextScaled(Recti(cell.topLeft(), Sizei(scaled->font.metrics(c).width, scaled->font.height())), position, colors);
+            render->DrawTextScaled(Recti(cell.topLeft(), Sizei(scaled->font.metrics(c).width, scaled->font.height())), position, colors, pixelOffset);
             return;
         }
     }
@@ -126,7 +126,7 @@ void GUIFont::drawGlyph(char c, Pointi position, const TextColors &colors) {
     render->BeginTextNew(_texture);
     Recti cell = _layout[static_cast<uint8_t>(c)];
     Recti srcRect(cell.x, cell.y, _font.metrics(c).width, _font.height());
-    render->DrawTextNew(srcRect, Recti(position, srcRect.size()), colors);
+    render->DrawTextNew(srcRect, Recti(position, srcRect.size()), colors, pixelOffset);
 }
 
 int GUIFont::GetHeight() const {
@@ -233,7 +233,7 @@ Color GUIFont::DrawTextLine(std::string_view text, Color startColor, Color defau
     return drawLine(text, position, startColor, defaultColor, colorTable.Black);
 }
 
-Color GUIFont::drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor) {
+Color GUIFont::drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor, Pointi pixelOffset) {
     assert(startColor.a > 0);
 
     if (text.empty())
@@ -263,7 +263,7 @@ Color GUIFont::drawLine(std::string_view text, Pointi position, Color startColor
             if (i > 0)
                 x += _font.metrics(c).leftSpacing;
 
-            drawGlyph(c, {x, position.y}, {color, shadowColor});
+            drawGlyph(c, {x, position.y}, {color, shadowColor}, pixelOffset);
 
             x += charWidth;
             if (i < len - 1)
@@ -417,7 +417,7 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
             if (i > 0)
                 out_x += _font.metrics(c).leftSpacing;
 
-            drawGlyph(c, {out_x, out_y}, {draw_color, shadowColor});
+            drawGlyph(c, {out_x, out_y}, {draw_color, shadowColor}, {});
 
             out_x += _font.metrics(c).width;
             if (i < len - 1)

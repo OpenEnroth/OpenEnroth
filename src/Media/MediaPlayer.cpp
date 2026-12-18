@@ -33,6 +33,7 @@ extern "C" {
 
 #include "GUI/GUIMessageQueue.h"
 
+#include "Library/Image/ImageFunctions.h"
 #include "Library/Logger/Logger.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -738,12 +739,17 @@ void MPlayer::HouseMovieLoop() {
     if (buffer) {
         // TODO(captainurist): no need to copy here.
         RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
+        _houseMovieBackdrop = GraphicsImage::Create(blurredThumbnail(frameImage, 4));
         _houseMovieFrame = GraphicsImage::Create(std::move(frameImage));
     }
 }
 
 GraphicsImage *MPlayer::houseMovieFrame() const {
     return pMovie_Track ? _houseMovieFrame.get() : nullptr;
+}
+
+GraphicsImage *MPlayer::houseMovieBackdrop() const {
+    return pMovie_Track ? _houseMovieBackdrop.get() : nullptr;
 }
 
 std::unique_ptr<IMovie> MPlayer::loadFullScreenMovie(std::string_view movieFileName) {

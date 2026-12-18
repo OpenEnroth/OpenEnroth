@@ -99,9 +99,10 @@ class GUIFont {
      * @param startColor                Color of the text up to the first color tag.
      * @param defaultColor              Color a default color tag switches to.
      * @param shadowColor               Color of the shadow.
+     * @param pixelOffset               How far to move the line from `position`, in window pixels.
      * @return                          Color of the text at the end of the line.
      */
-    Color drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor);
+    Color drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor, Pointi pixelOffset = {});
 
     void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor);
     int DrawTextInRect(const Recti &rect, Pointi position,
@@ -146,8 +147,9 @@ class GUIFont {
      * @param c                         Character to draw.
      * @param position                  Top left corner of the glyph in vanilla metrics, in interface units.
      * @param colors                    Colors of the text and of its shadow.
+     * @param pixelOffset               How far to move the glyph from `position`, in window pixels.
      */
-    void drawGlyph(char c, Pointi position, const TextColors &colors);
+    void drawGlyph(char c, Pointi position, const TextColors &colors, Pointi pixelOffset);
 
  private:
     std::string _name;

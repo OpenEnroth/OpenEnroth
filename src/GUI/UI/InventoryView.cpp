@@ -1,24 +1,33 @@
 #include "InventoryView.h"
 
+#include <algorithm>
+#include <span>
 #include <string>
 #include <utility>
 
 #include "Engine/AssetsManager.h"
+#include "Engine/Graphics/Image.h"
 #include "Engine/Objects/Inventory.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
 
+static constexpr Sizei WHOLE_SIZE = {460, 344};
+static constexpr int STRIP_TOP = 297; // The strip starts right under the cells.
+static constexpr int TRIMMED_TOP = 3; // The green above the cells is three units wider than beside them.
+static constexpr int TRIMMED_STRIP = 4; // As much green as beside the cells.
+static constexpr Sizei TRIMMED_SIZE = {460, STRIP_TOP - TRIMMED_TOP + TRIMMED_STRIP};
+
 InventoryView::InventoryView(std::string id, UIMessageType message) {
     setMouseTransparent(true);
-    setBackground(ui_leather_mm7);
+    setSize(WHOLE_SIZE);
     _art.setImage(ui_character_inventory_background);
     addChild(&_art, {0, 0});
     _strip.setImage(assets->getIcon("fr_strip"));
-    addChild(&_strip, {0, 297});
+    addChild(&_strip, {0, STRIP_TOP});
     _grid.setId(std::move(id));
     _grid.setMessage(message);
-    _grid.setSize({460, 344});
+    _grid.setSize(WHOLE_SIZE);
     _grid.setGridOrigin({6, 9});
     _grid.setLook(INVENTORY_GRID_ALL_MARKED);
     addChild(&_grid, {0, 0});
@@ -28,4 +37,28 @@ InventoryView::~InventoryView() = default;
 
 void InventoryView::setInventory(CharacterInventory *inventory) {
     _grid.setInventory(inventory);
+}
+
+void InventoryView::setTrimmed(bool trimmed) {
+    if (_trimmed == trimmed)
+        return;
+    _trimmed = trimmed;
+
+    if (trimmed && !_trimmedArt) {
+        RgbaImage &art = ui_character_inventory_background->rgba();
+        RgbaImage &strip = _strip.image()->rgba();
+        RgbaImage image = RgbaImage::uninitialized(TRIMMED_SIZE);
+        for (int y = 0; y < TRIMMED_SIZE.h; y++) {
+            int artY = y + TRIMMED_TOP;
+            std::span<const Color> row = artY < STRIP_TOP ? art[artY] : strip[artY - STRIP_TOP];
+            std::ranges::copy(row, image[y].begin());
+        }
+        _trimmedArt = GraphicsImage::Create(std::move(image));
+    }
+
+    _art.setImage(trimmed ? _trimmedArt : ui_character_inventory_background);
+    _strip.setVisible(!trimmed);
+    setSize(trimmed ? TRIMMED_SIZE : WHOLE_SIZE);
+    _grid.setSize(trimmed ? TRIMMED_SIZE : WHOLE_SIZE);
+    _grid.setGridOrigin({6, trimmed ? 9 - TRIMMED_TOP : 9});
 }

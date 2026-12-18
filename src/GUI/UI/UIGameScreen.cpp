@@ -35,8 +35,8 @@
 
 static constexpr int COURSE_HEIGHT = 55; // Height of one course of stones in the minimap frame.
 static constexpr int MAX_COURSES = 4; // Flagstones take the rest, a taller map would dwarf the column.
-static constexpr Sizei VIEW_OPENING_SIZE = {460, 344}; // Opening of the vanilla frame around the 3D view.
 static constexpr int VIEW_FRAME_WIDTH = 7; // Width of the popup border, see `PopupBorder`.
+static constexpr Color VIEW_DIMMING(0, 0, 0, 166); // Darkens what the 3D view shows behind a window.
 
 static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil> columnTabletNames = {
     {PartyAlignment_Good, "evt02-b"},
@@ -46,6 +46,21 @@ static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil>
 
 static int floorDiv(int a, int b) {
     return a / b - (a % b != 0 && (a < 0) != (b < 0));
+}
+
+/**
+ * @param size                          Size of an image.
+ * @param aspect                        Size with the aspect ratio wanted.
+ * @return                              Largest part of the image in its middle with that aspect ratio.
+ */
+static Recti centeredCrop(Sizei size, Sizei aspect) {
+    Sizei crop = size;
+    if (size.w * aspect.h > size.h * aspect.w) {
+        crop.w = size.h * aspect.w / aspect.h;
+    } else {
+        crop.h = size.w * aspect.h / aspect.w;
+    }
+    return Recti(Pointi((size.w - crop.w) / 2, (size.h - crop.h) / 2), crop);
 }
 
 /**
@@ -406,9 +421,15 @@ void GameScreenGui::draw() {
     paint();
 
     if (hidesWorld()) {
-        render->FillRect(_viewport.rect(), Color(0, 0, 0));
+        if (GraphicsImage *backdrop = pMediaPlayer->houseMovieBackdrop()) {
+            Recti pixels = render->uiTransform().toPixels(_viewport.rect());
+            render->DrawPainting(backdrop, pixels, centeredCrop(backdrop->size(), pixels.size()));
+            render->FillRect(_viewport.rect(), VIEW_DIMMING);
+        } else {
+            render->FillRect(_viewport.rect(), Color(0, 0, 0));
+        }
     } else if (coversView()) {
-        render->FillRect(_viewport.rect(), Color(0, 0, 0, 166)); // The world behind the window, dimmed.
+        render->FillRect(_viewport.rect(), VIEW_DIMMING);
     }
     if (_viewFrame.isVisible())
         _viewFrame.paint();
@@ -481,11 +502,14 @@ Pointi GameScreenGui::minimapPoint(Pointi point) const {
     return point - _minimap.offset() - Pointi(0, centerShift);
 }
 
-Pointi GameScreenGui::popupOffset() const {
+Pointi GameScreenGui::popupOffset(PopupAnchor anchor) const {
     const Panel *view = partAt(GAME_SCREEN_VIEW);
     Recti frame = view && view->isVisible() ? view->rect() : _viewport.rect();
     Recti legacy(LEGACY_VIEWPORT.topLeft(), VIEW_OPENING_SIZE);
-    return Pointi(frame.center().x - legacy.center().x, frame.y - legacy.y);
+    int x = frame.center().x - legacy.center().x;
+    if (anchor == POPUP_ANCHOR_BOTTOM)
+        return Pointi(x, _viewport.rect().y + _viewport.rect().h - legacy.y - legacy.h);
+    return Pointi(x, frame.y - legacy.y);
 }
 
 std::vector<Button *> GameScreenGui::buttons() {
@@ -556,6 +580,9 @@ void GameScreenGui::prepareLayout(Sizei size) {
     root().setColumn(3, {.minSize = margin, .maxSize = margin});
 
     Sizei viewSize(size.w - 8 - 172 - margin, size.h - 8 - 128); // What the strips, the right column and the band leave.
+    for (const Part &part : _parts)
+        if (part.place == GAME_SCREEN_VIEW)
+            part.window->fitView(viewSize);
     auto framed = std::ranges::find_if(_parts, [](const Part &part) {
         return part.place == GAME_SCREEN_VIEW && part.window->framesView();
     });
