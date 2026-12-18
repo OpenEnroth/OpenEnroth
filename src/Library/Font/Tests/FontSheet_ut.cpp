@@ -7,7 +7,6 @@
 #include "Library/Font/Font.h"
 #include "Library/Font/FontBuilder.h"
 #include "Library/Font/FontSheet.h"
-#include "Library/Font/Tests/GlyphImages.h"
 #include "Library/Image/Palette.h"
 
 #include "Utility/Exception.h"
@@ -37,13 +36,21 @@ UNIT_TEST(FontSheet, NoGlyphs) {
 UNIT_TEST(FontSheet, Palette) {
     // Each color index should be drawn in its palette color, and color 0 should also fill the background.
     FontBuilder builder(1, 1);
-    builder.add(U'A', GlyphMetrics(0, 2, 0), glyphImageView("\1\2", 2, 1));
-    builder.add(U'B', GlyphMetrics(0, 1, 0), glyphImageView("\3", 1, 1));
-    Palette palette = Palette::grayscale();
+    builder.add(U'A', GlyphMetrics(0, 1, 0), GrayscaleImage::solid(1, 1, 1));
+    builder.add(U'B', GlyphMetrics(0, 1, 0), GrayscaleImage::solid(2, 1, 1));
+    Palette palette = Palette::solid(Color(10, 20, 30));
+    palette.colors[1] = Color(255, 0, 0);
+    palette.colors[2] = Color(0, 255, 0);
 
-    RgbaImage expected = RgbaImage::solid(palette.colors[0], 32, 1);
+    RgbaImage expected = RgbaImage::solid(palette.colors[0], 16, 1);
     expected[0][0] = palette.colors[1];
     expected[0][1] = palette.colors[2];
-    expected[0][2] = palette.colors[3];
     EXPECT_EQ(renderFontSheet(std::move(builder).build(), palette), expected);
+}
+
+UNIT_TEST(FontSheet, ZeroWidthGlyphs) {
+    // A font whose glyphs have no pixels should render into an empty image.
+    FontBuilder builder(5, 4);
+    builder.add(U' ', GlyphMetrics(0, 0, 3), GrayscaleImage());
+    EXPECT_FALSE(renderFontSheet(std::move(builder).build(), fontSheetPalette()));
 }

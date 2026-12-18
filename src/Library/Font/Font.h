@@ -67,7 +67,7 @@ struct GlyphMetrics {
  * a font glyph by glyph, or `fromData` if the data is already laid out.
  *
  * Glyphs are addressed by a dense glyph index in `[0, size())`, with `index()` translating characters into
- * glyph indices. A character is looked up once, and its index then gets its metrics and image without another lookup.
+ * glyph indices. Look a character up once with `index()`, then pass the index to `metrics()` and `image()`.
  * Being dense, glyph indices can also key per-glyph data kept outside the font, like the cells of a texture atlas.
  */
 class Font {
@@ -87,8 +87,8 @@ class Font {
      *                                  gives an invalid font, same as `Font()`.
      * @param baseline                  Distance in pixels from the top of a glyph image to the baseline, `0` to
      *                                  `height`.
-     * @param characters                Glyph index -> character. Characters must be non-zero, unique and at most
-     *                                  `U+10FFFF`.
+     * @param characters                Glyph index -> character. Characters must be unique Unicode scalar values,
+     *                                  see `unicode::isScalarValue`.
      * @param metrics                   Glyph index -> metrics, same size as `characters`. Widths must be non-negative,
      *                                  with `width * height` fitting an `int`.
      * @param offsets                   Glyph index -> offset of the glyph image in `pixels`, same size as
@@ -102,15 +102,20 @@ class Font {
 
     /**
      * Converts a LOD font into a `Font`. Glyph bytes are mapped to code points with the provided encoding, so e.g.
-     * `ENCODING_ISO_8859_1` keys the font by raw byte value. Byte 0, bytes that don't map to a character, and blank
-     * glyphs other than spaces are left out. Text becomes color `1`, and the shadow color `2`. LOD fonts don't store
+     * `ENCODING_ISO_8859_1` keys the font by raw byte value. Bytes that don't map to a character and blank glyphs
+     * other than spaces are left out. Text becomes color `1`, and the shadow color `2`. LOD fonts don't store
      * a baseline, so it's estimated from the lowercase letters without descenders.
      *
-     * @param lodFont                   LOD font.
+     * @param lodFont                   LOD font. An invalid one gives an invalid `Font`.
      * @param encoding                  Encoding (codepage) the font's glyph bytes are in.
      * @return                          Unicode font.
      */
     [[nodiscard]] static Font fromLodFont(const LodFont &lodFont, TextEncoding encoding);
+
+    /**
+     * Fonts are equal when they have the same height, baseline and glyphs, in whatever glyph index order.
+     */
+    [[nodiscard]] friend bool operator==(const Font &l, const Font &r);
 
     [[nodiscard]] bool operator!() const {
         return _height == 0;

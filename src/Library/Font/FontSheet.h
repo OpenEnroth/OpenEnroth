@@ -6,8 +6,9 @@
 class Font;
 
 /**
- * @return                              Palette that draws a font's text white, its shadow gray and its other colors
- *                                      dark gray, on black.
+ * @return                              Palette that draws color `1` white, color `2` gray and the other colors dark
+ *                                      gray, on black. In a font from `Font::fromLodFont` these are the text and the
+ *                                      shadow.
  */
 Palette fontSheetPalette();
 
@@ -17,7 +18,7 @@ Palette fontSheetPalette();
  * @param font                          Font to render.
  * @param palette                       Colors to draw the font's color indices in. Color `0` also fills the
  *                                      background.
- * @return                              Rendered glyph sheet, or an empty image if the font has no glyphs.
+ * @return                              Rendered glyph sheet, or an empty image if no glyph has any pixels.
  * @throw Exception                     If the sheet is too big for an image.
  */
 RgbaImage renderFontSheet(const Font &font, const Palette &palette);
