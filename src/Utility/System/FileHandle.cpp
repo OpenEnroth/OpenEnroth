@@ -37,7 +37,6 @@ static std::expected<HANDLE, std::error_code> openFile(PathView path, DWORD acce
     HANDLE handle = CreateFileW(path.native().c_str(), access, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, disposition, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (handle == INVALID_HANDLE_VALUE)
         return std::unexpected(lastError());
-
     return handle;
 }
 #else
