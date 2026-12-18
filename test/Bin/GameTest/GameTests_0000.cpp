@@ -61,32 +61,32 @@ GAME_TEST(Issues, Issue125) {
 }
 
 GAME_TEST(Issues, Issue159) {
-    // Entering Tidewater Caverns with a Lloyd's Beacon loaded from a save threw an exception.
-    auto mapTape = tapes.map();
+    // Saving a game with a Lloyd's Beacon loaded from a save threw an exception.
     auto beaconImageWidthTape = charTapes.custom(3, [] (const Character &character) {
         const auto &beacon = character.vBeacons[0];
         return beacon && beacon->image ? beacon->image->width() : 0;
     });
+    auto saveCountTape = tapes.custom([] { return ufs->ls("saves").size(); });
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
-    game.teleportTo(MAP_TATALIA, Vec3f(-19334, 2306, 1), 16); // At the cave entrance.
+    test.startTaping();
 
     pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
     game.pressGuiButton("Game_Character4", BUTTON_RIGHT);
     game.tick(3);
     game.pressGuiButton("LloydsBook_Slot0");
+    game.tick(2); // The book closes.
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave the new beacon.
     game.tick();
-    game.loadGame(game.saveGame());
-    test.startTaping();
-
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressGuiButton("Transition_Yes");
+    game.pressAndReleaseKey(PlatformKey::KEY_F9); // Quickload, the beacon now comes from the save.
     game.skipLoadingScreen();
-    game.loadGame(ufs->read("saves/autosave.mm7"));
+    game.pressAndReleaseKey(PlatformKey::KEY_F5); // Quicksave the loaded beacon.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.skipLoadingScreen();
 
-    EXPECT_EQ(mapTape, tape(MAP_TATALIA, MAP_TIDEWATER_CAVERNS, MAP_TATALIA));
-    EXPECT_EQ(beaconImageWidthTape, tape(92)); // Lloyd's Beacon pictures are 92 pixels wide.
+    EXPECT_EQ(saveCountTape, tape(1, 2, 3)); // The autosave, then two quicksaves.
+    EXPECT_EQ(beaconImageWidthTape, tape(0, 92)); // Lloyd's Beacon pictures are 92 pixels wide.
 }
 
 GAME_TEST(Issues, Issue163) {
