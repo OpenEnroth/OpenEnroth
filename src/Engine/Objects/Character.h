@@ -422,7 +422,7 @@ void useHeldItem(int targetCharacter);
 
 /**
  * Charges a character a potion's recovery, for handing a potion or a reagent over or for a potion mix that exploded.
- * In turn-based mode only the character whose turn it is pays, and it ends their turn.
+ * In turn-based mode it ends the turn of the character whose turn it is, and pushes anyone else's next turn back.
  *
  * @param character                     Character who acted.
  */

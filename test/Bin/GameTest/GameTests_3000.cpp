@@ -5,6 +5,7 @@
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -1593,12 +1594,17 @@ GAME_TEST(Issues, Issue3111v) {
 
 GAME_TEST(Issues, Issue3111w) {
     // In turn-based mode, a potion mix that exploded cost nothing. On the mixer's own turn it should end the turn, and
-    // in another character's pack it shouldn't touch anyone's turn or recovery.
+    // in another character's pack it should push that character's next turn back.
     for (bool ownTurn : {true, false}) {
         SCOPED_TRACE(fmt::format("ownTurn={}", ownTurn));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
-        auto queueHeadTape = tapes.custom([] { return pTurnEngine->pQueue.empty() ? Pid() : pTurnEngine->pQueue[0].uPackedID; });
+        auto queueTape = tapes.custom([] {
+            std::vector<int> result;
+            for (const TurnBased_QueueElem &element : pTurnEngine->pQueue)
+                result.push_back(element.uPackedID.id());
+            return result;
+        });
         auto bookingsTape = tapes.custom([] { return pParty->pTurnBasedCharacterRecoveryTimes; });
         auto statusTape = tapes.statusBar();
         engine->config->debug.NoActors.setValue(true);
@@ -1625,9 +1631,12 @@ GAME_TEST(Issues, Issue3111w) {
 
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
         EXPECT_CONTAINS(statusTape, "Ooops!");
-        EXPECT_EQ(queueHeadTape.size(), ownTurn ? 2 : 1); // The turn passes only after an explosion on one's own turn.
-        if (!ownTurn)
-            EXPECT_EQ(bookingsTape.size(), 1);
+        if (ownTurn) {
+            EXPECT_EQ(queueTape, tape(std::vector{0, 1, 2, 3}, std::vector{1, 2, 3, 0}));
+        } else {
+            EXPECT_EQ(queueTape, tape(std::vector{0, 1, 2, 3}, std::vector{0, 2, 3, 1}));
+            EXPECT_EQ(bookingsTape.size(), 1); // The mixer's next action keeps its own recovery.
+        }
     }
 }
 

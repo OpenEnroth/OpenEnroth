@@ -3627,8 +3627,10 @@ void chargePotionRecovery(Character &character) {
         character.SetRecoveryTime(debug_non_combat_recovery_mul * flt_debugrecmod3 * 100_ticks);
         return;
     }
-    if (pParty->readyCharacter() != &character)
-        return; // Only the turn's owner spends a booking, one for anyone else would carry over to their next action.
+    if (pParty->readyCharacter() != &character) {
+        pTurnEngine->delayCharacterTurn(character.characterIndex(), 100_ticks);
+        return;
+    }
     pParty->pTurnBasedCharacterRecoveryTimes[character.characterIndex()] = 100_ticks;
     character.SetRecoveryTime(100_ticks);
     pTurnEngine->ApplyPlayerAction();
