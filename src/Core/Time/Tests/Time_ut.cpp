@@ -21,7 +21,10 @@ UNIT_TEST(Time, GameStart) {
 
 UNIT_TEST(Time, AmPm) {
     // Noon should be 12pm, and the afternoon hours should count from 1pm.
-    for (auto [hour, hourAmPm, isPm] : {std::tuple(11, 11, false), std::tuple(12, 12, true), std::tuple(13, 1, true), std::tuple(23, 11, true)}) {
+    for (auto [hour, hourAmPm, isPm] : {std::tuple(11, 11, false),
+                                        std::tuple(12, 12, true),
+                                        std::tuple(13, 1, true),
+                                        std::tuple(23, 11, true)}) {
         CivilTime civil = Time::fromHours(hour).toCivilTime();
         EXPECT_EQ(civil.hour, hour) << hour;
         EXPECT_EQ(civil.hourAmPm, hourAmPm) << hour;
