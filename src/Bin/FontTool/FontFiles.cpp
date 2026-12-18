@@ -58,6 +58,10 @@ void writeFont(PathView path, const Font &font) {
 
     if (font.size() == 0)
         throw Exception("Can't write a font without glyphs into '{}'", path.displayString());
+    if (extension == ".bdf" && font.size() >= bdf::MAX_GLYPHS) {
+        throw Exception("Can't write a font of {} glyphs into '{}', FreeType can't read BDF fonts of {} glyphs or more",
+                        font.size(), path.displayString(), bdf::MAX_GLYPHS);
+    }
 
     if (extension == ".png") {
         fs::write(path, png::encode(renderFontSheet(font)));

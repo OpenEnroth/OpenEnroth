@@ -50,7 +50,8 @@ class FreeTypeFace {
      *                                  library must stay on one thread.
      * @param data                      Contents of a font file.
      * @param faceIndex                 Index of the face in the file, for collections like `.ttc`.
-     * @throws Exception                If the face can't be opened, or has no Unicode character map.
+     * @throws Exception                If the face can't be opened, has no Unicode character map, or is a BDF font
+     *                                  with `bdf::MAX_GLYPHS` glyphs or more.
      */
     FreeTypeFace(const FreeTypeLibrary &library, Blob data, int faceIndex);
     ~FreeTypeFace();
@@ -66,7 +67,15 @@ class FreeTypeFace {
     FreeTypeFace(const FreeTypeFace &) = delete;
     FreeTypeFace &operator=(const FreeTypeFace &) = delete;
 
+    /**
+     * @return                          Family name. Type 1 and BDF fonts store raw bytes, so whatever isn't UTF-8 in
+     *                                  it is replaced with U+FFFD.
+     */
     [[nodiscard]] std::string family() const;
+
+    /**
+     * @return                          Style name, cleaned up like `family()`.
+     */
     [[nodiscard]] std::string style() const;
 
     /**

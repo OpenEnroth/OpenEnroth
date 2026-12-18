@@ -12,11 +12,15 @@
 #include <cassert>
 #include <cmath>
 #include <cstdlib>
+#include <iterator>
 #include <string>
 #include <utility>
 
+#include "Library/Font/Bdf.h"
+
 #include "Utility/Exception.h"
 #include "Utility/ScopeGuard.h"
+#include "Utility/String/Encoding.h"
 
 static constexpr FT_Fixed OBLIQUE_SHEAR = 0x0366A; // tan(12°) in 16.16, same as `FT_GlyphSlot_Oblique`.
 
@@ -61,6 +65,13 @@ FreeTypeFace::FreeTypeFace(const FreeTypeLibrary &library, Blob data, int faceIn
         FT_Done_Face(_face);
         throw Exception("Font '{}' has no Unicode character map", _data.displayPath());
     }
+
+    // FreeType indexes BDF glyphs with 16 bits. Past that, it stops listing characters and maps them to wrong glyphs.
+    if (format() == "BDF" && std::ssize(characters()) >= bdf::MAX_GLYPHS) {
+        FT_Done_Face(_face);
+        throw Exception("Font '{}' has {} glyphs or more, FreeType can't read that many from a BDF font",
+                        _data.displayPath(), bdf::MAX_GLYPHS);
+    }
 }
 
 FreeTypeFace::~FreeTypeFace() {
@@ -78,11 +89,11 @@ int FreeTypeFace::faceCount(const FreeTypeLibrary &library, const Blob &data) {
 }
 
 std::string FreeTypeFace::family() const {
-    return _face->family_name ? _face->family_name : "";
+    return _face->family_name ? txt::encodedToUtf8(_face->family_name, ENCODING_UTF8) : "";
 }
 
 std::string FreeTypeFace::style() const {
-    return _face->style_name ? _face->style_name : "";
+    return _face->style_name ? txt::encodedToUtf8(_face->style_name, ENCODING_UTF8) : "";
 }
 
 std::string FreeTypeFace::format() const {
