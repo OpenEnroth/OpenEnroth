@@ -29,8 +29,8 @@ namespace bdf {
  * become ink, and other colors are left out. A negative advance is written as zero.
  *
  * @param font                          Font to encode, must be valid.
- * @param name                          Family name of the font. Dashes, quotes and control characters in it are
- *                                      written as underscores.
+ * @param name                          Family name of the font. Dashes, quotes, control characters and bytes that
+ *                                      aren't ASCII in it are written as underscores.
  * @return                              BDF font.
  * @throws Exception                    If the font has `FreeTypeFace::MAX_BDF_GLYPHS` glyphs or more, which `decode`
  *                                      would refuse.

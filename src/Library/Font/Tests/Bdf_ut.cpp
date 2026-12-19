@@ -155,12 +155,12 @@ UNIT_TEST(Bdf, NegativeAdvance) {
 }
 
 UNIT_TEST(Bdf, FamilyName) {
-    // Dashes, quotes and control characters in the family name should be written as underscores.
+    // Dashes, quotes, control characters and bytes that aren't ASCII in the family name should be written as underscores.
     FontBuilder builder(1, 1);
     builder.add(U'A', GlyphMetrics(0, 1, 0), glyphImageView("\1", 1, 1));
-    Blob encoded = bdf::encode(std::move(builder).build(), "a-b\"c\td");
-    EXPECT_TRUE(encoded.str().contains("FAMILY_NAME \"a_b_c_d\"\n"));
-    EXPECT_TRUE(encoded.str().contains("FONT -OpenEnroth-a_b_c_d-Medium-"));
+    Blob encoded = bdf::encode(std::move(builder).build(), "a-b\"c\tdё");
+    EXPECT_TRUE(encoded.str().contains("FAMILY_NAME \"a_b_c_d__\"\n"));
+    EXPECT_TRUE(encoded.str().contains("FONT -OpenEnroth-a_b_c_d__-Medium-"));
     EXPECT_EQ(bdf::decode(encoded).size(), 1);
 }
 
