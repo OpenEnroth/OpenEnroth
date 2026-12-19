@@ -294,11 +294,6 @@ void Chest::GrabItem(bool all) {  // new function to grab items from chest using
                 packFull = true;
                 pParty->setHoldingItem(*entry);
                 chest->inventory.take(entry);
-                if (pParty->activeCharacter().CanAct()) {
-                    pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
-                } else {
-                    pAudioPlayer->playUISound(SOUND_error);
-                }
                 break;
             }
         }
@@ -312,6 +307,11 @@ void Chest::GrabItem(bool all) {  // new function to grab items from chest using
 
     if (packFull) {
         engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
+        if (pParty->activeCharacter().CanAct()) {
+            pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
+        } else {
+            pAudioPlayer->playUISound(SOUND_error);
+        }
     } else if (grabcount > 1 || goldcount > 1) {  // found items
         engine->_statusBar->setEvent(fmt::format("You found {} item(s) and {} Gold!", grabcount, goldamount));
     } else if (grabcount == 0 && goldcount == 0) {
