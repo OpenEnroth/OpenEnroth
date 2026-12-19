@@ -21,7 +21,7 @@ add_notice(magic_enum https://github.com/Neargye/magic_enum magic_enum/LICENSE)
 add_subdirectory(cli11 EXCLUDE_FROM_ALL)
 add_notice(CLI11 https://github.com/CLIUtils/CLI11 cli11/LICENSE)
 add_subdirectory(nlohmann_json EXCLUDE_FROM_ALL)
-add_notice("JSON for Modern C++" https://github.com/nlohmann/json nlohmann_json/LICENSE.MIT nlohmann_json/LICENSES/Apache-2.0.txt) # Parts come from Google Abseil.
+add_notice("JSON for Modern C++" https://github.com/nlohmann/json nlohmann_json/LICENSE.MIT)
 add_subdirectory(mio EXCLUDE_FROM_ALL)
 add_notice(mio https://github.com/mandreyel/mio mio/LICENSE)
 add_subdirectory(imgui EXCLUDE_FROM_ALL)
@@ -45,8 +45,14 @@ FetchContent_Declare(glad_license
     DOWNLOAD_NO_EXTRACT TRUE
     TIMEOUT 60
     INACTIVITY_TIMEOUT 60)
-FetchContent_MakeAvailable(glad_license)
-add_notice(glad https://github.com/Dav1dde/glad/tree/v2.0.2 ${glad_license_SOURCE_DIR}/LICENSE)
+FetchContent_Declare(apache_license # glad's LICENSE only links the Apache License, which asks for its text in every copy.
+    URL https://raw.githubusercontent.com/apache/www-site/01b1be9fbc5cd93b6794f5653a58b9b863807f84/content/licenses/LICENSE-2.0.txt
+    URL_HASH SHA256=cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+    DOWNLOAD_NO_EXTRACT TRUE
+    TIMEOUT 60
+    INACTIVITY_TIMEOUT 60)
+FetchContent_MakeAvailable(glad_license apache_license)
+add_notice(glad https://github.com/Dav1dde/glad/tree/v2.0.2 ${glad_license_SOURCE_DIR}/LICENSE ${apache_license_SOURCE_DIR}/LICENSE-2.0.txt)
 target_include_directories(glad INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/glad/include)
 
 # luajit
