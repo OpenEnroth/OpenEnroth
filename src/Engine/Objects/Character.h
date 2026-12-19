@@ -236,12 +236,12 @@ class Character {
     void playReaction(SpeechId speech, int a3 = 0);
 
     /**
-     * There are at most four: no speech has more than two variants, and no voice more than two clips of one.
+     * There are at most six: a speech has room for three variants, and a voice for two clips of each.
      *
      * @param speech                    Speech the character would say.
      * @return                          Every sound this character's voice can play for the speech.
      */
-    gch::small_vector<SoundId, 4> speechSounds(SpeechId speech) const;
+    gch::small_vector<SoundId, 6> speechSounds(SpeechId speech) const;
 
     /**
      * @offset 0x494A25
