@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <string>
+#include <string_view>
 
 #include "Engine/Data/ResourceMask.h"
 
@@ -10,7 +11,6 @@
 #include "Library/Image/Pcx.h"
 #include "Library/Image/Png.h"
 #include "Library/Json/Json.h"
-#include "Library/LodFormats/LodFont.h"
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/LodFormats/LodImage.h"
 #include "Library/LodFormats/LodSprite.h"
@@ -104,6 +104,12 @@ static Palette grayscalePalette() {
     return result;
 }
 
+/**
+ * Every localization ships an `items.txt` with swords in it, and the Russian one calls them "меч" in windows-1251. The
+ * other localizations, English, French and German, are in windows-1252.
+ */
+static constexpr std::string_view RUSSIAN_SWORDS[] = {"\xEC\xE5\xF7", "\xCC\xE5\xF7"}; // "меч" and "Меч".
+
 ResourceManager::ResourceManager() : _tileGenerator(std::make_unique<TileGenerator>(this)) {}
 ResourceManager::~ResourceManager() = default;
 
@@ -119,6 +125,14 @@ void ResourceManager::open(float saturation, float lightness) {
     //  on exception:
     //      Error(localization->str(LSTR_MIGHT_AND_MAGIC_VII_IS_HAVING_TROUBLE), localization->str(LSTR_REINSTALL_NECESSARY));
     // but we can't use localization object here cause it's not yet initialized.
+
+    Blob items = eventsData("items.txt");
+    std::string_view itemsText = items.str();
+
+    _encoding = ENCODING_WINDOWS_1252;
+    for (std::string_view word : RUSSIAN_SWORDS)
+        if (itemsText.contains(word))
+            _encoding = ENCODING_WINDOWS_1251;
 }
 
 Blob ResourceManager::eventsData(std::string_view filename) {
@@ -126,8 +140,10 @@ Blob ResourceManager::eventsData(std::string_view filename) {
 }
 
 Blob ResourceManager::eventsText(std::string_view filename) {
-    Blob result = eventsData(filename);
-    return result.subBlob(0, result.str().find('\x1A')); // The Czech fan translation ends some of its text tables with a 0x1A.
+    Blob data = eventsData(filename);
+    std::string_view text = data.str();
+    text = text.substr(0, text.find('\x1A')); // The Czech fan translation ends some of its text tables with a 0x1A.
+    return Blob::fromString(txt::encodedToUtf8(text, _encoding));
 }
 
 RgbaImage ResourceManager::icon(std::string_view filename) {

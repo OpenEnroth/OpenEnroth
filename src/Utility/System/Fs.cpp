@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "Utility/Exception.h"
+#include "Utility/Streams/FileOutputStream.h"
 
 [[noreturn]] static void throwError(std::string_view action, PathView path, std::error_code ec) {
     throw Exception("Couldn't {} '{}': {}", action, path.displayString(), ec.message());
@@ -111,6 +112,23 @@ void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
     }
 }
 
+Blob fs::read(PathView path) {
+    checkNotEmpty("read", path);
+    try {
+        return Blob::fromFile(path);
+    } catch (const std::system_error &e) {
+        throwError("read", path, e.code());
+    }
+}
+
+void fs::write(PathView path, const Blob &data) {
+    checkNotEmpty("write", path);
+    Blob copy = Blob::copy(data); // Opening the file for writing truncates it, and `data` can be a mapping of it.
+    FileOutputStream output(path);
+    output.write(copy.data(), copy.size());
+    output.close();
+}
+
 bool fs::remove(PathView path) {
     if (path.isEmpty())
         return false;
@@ -152,6 +170,16 @@ Path fs::absolute(PathView path) {
 
     std::error_code ec;
     std::filesystem::path result = std::filesystem::absolute(toStdPath(path), ec);
+    if (ec)
+        throwError("resolve", path, ec);
+    return fromStdPath(result);
+}
+
+Path fs::canonical(PathView path) {
+    checkNotEmpty("resolve", path);
+
+    std::error_code ec;
+    std::filesystem::path result = std::filesystem::canonical(toStdPath(path), ec);
     if (ec)
         throwError("resolve", path, ec);
     return fromStdPath(result);

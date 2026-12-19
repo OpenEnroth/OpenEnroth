@@ -13,6 +13,8 @@
 
 #include "Core/Time/Time.h"
 
+#include "Utility/String/Encoding.h"
+
 #include "Utility/Memory/Blob.h"
 
 // Autosave file name. Note that it's not localized, unlike the autosave title displayed in-game.
@@ -27,6 +29,13 @@ struct SaveGameHeader {
     Time playingTime; // Game time of the save.
 };
 
+/**
+ * OpenEnroth's own save data, stored in `z.json` next to the vanilla files.
+ */
+struct SaveGameExtension {
+    TextEncoding encoding = ENCODING_UTF8; // Encoding of the strings in the vanilla files.
+};
+
 struct SaveGame {
     SaveGameHeader header;
     Party party;
@@ -36,6 +45,7 @@ struct SaveGame {
     std::array<uint16_t, 51> npcGroups;
     std::unordered_map<std::string, Blob> mapDeltas;
     Blob thumbnail;
+    SaveGameExtension extension;
 };
 
 struct SaveGameLite {
@@ -45,6 +55,13 @@ struct SaveGameLite {
 
 /** Runtime storage for map deltas from the currently loaded save. */
 extern std::unordered_map<std::string, Blob> pMapDeltas;
+
+/**
+ * Encoding of the currently loaded save. New games start out in UTF-8. A save loaded from disk keeps its encoding when
+ * that's the game data's encoding too, so that the original game can still load its own saves after we write them
+ * back. The original game doesn't understand UTF-8.
+ */
+extern TextEncoding currentSaveEncoding;
 
 void loadGame(std::string_view fileName);
 std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view title);
