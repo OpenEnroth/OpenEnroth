@@ -244,7 +244,7 @@ GAME_TEST(Issues, Issue2022) {
     EXPECT_EQ(buffTape, tape(false));
     EXPECT_EQ(scrollTape, tape(0, 1)); // Still on the cursor.
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-    EXPECT_CONTAINS(statusTape, "That player is not active");
+    EXPECT_CONTAINS(statusTape, "Roderick is still recovering");
 }
 
 GAME_TEST(Issues, Issue2061) {

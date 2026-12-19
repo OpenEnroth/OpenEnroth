@@ -27,6 +27,8 @@ class Game {
     void gameLoop();
     void closeTargetedSpellWindow();
     void onEscape();
+    void closeChest();
+    void leaveHouse();
     void onPressSpace();
 
  private:

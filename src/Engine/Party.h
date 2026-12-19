@@ -102,6 +102,13 @@ struct Party {
     void switchToNextActiveCharacter();
 
     /**
+     * @return                          Character who can act right now, or `nullptr` if nobody can. In turn-based mode
+     *                                  that's whoever the turn belongs to. In real time it's the active character if
+     *                                  they're ready, otherwise the first character who is, see `Character::isReady()`.
+     */
+    Character *readyCharacter();
+
+    /**
      * @offset 0x497FC5
      */
     bool checkPartyPerceptionAgainstCurrentMap();

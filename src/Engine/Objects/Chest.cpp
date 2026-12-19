@@ -263,6 +263,7 @@ void Chest::GrabItem(bool all) {  // new function to grab items from chest using
     int grabcount = 0;
     int goldcount = 0;
     int goldamount = 0;
+    bool packFull = false;
 
     int chestId = pGUIWindow_CurrentChest->chestId();
     Chest *chest = &vChests[chestId];
@@ -282,9 +283,15 @@ void Chest::GrabItem(bool all) {  // new function to grab items from chest using
                 grabcount++;
                 engine->_statusBar->setEvent(LSTR_YOU_FOUND_AN_ITEM_S, pItemTable->items[entry->itemId].unidentifiedName);
             } else {  // no room so set as holding item
+                packFull = true;
                 pParty->setHoldingItem(*entry);
                 chest->inventory.take(entry);
-                pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
+                if (pParty->activeCharacter().CanAct()) {
+                    pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
+                } else {
+                    engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
+                    pAudioPlayer->playUISound(SOUND_error);
+                }
                 break;
             }
         }
@@ -298,7 +305,7 @@ void Chest::GrabItem(bool all) {  // new function to grab items from chest using
 
     if (grabcount > 1 || goldcount > 1)  // found items
         engine->_statusBar->setEvent(fmt::format("You found {} item(s) and {} Gold!", grabcount, goldamount));
-    if (grabcount == 0 && goldcount == 0)
+    if (grabcount == 0 && goldcount == 0 && !packFull)
         engine->_statusBar->setEvent(LSTR_NOTHING_HERE);
 }
 

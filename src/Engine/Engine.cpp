@@ -1311,6 +1311,9 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
     maybeWakeSoloSurvivor();
     updatePartyDeathState();
     dropFocusFromIncapacitatedCharacter();
+    if (!pParty->bTurnBasedModeOn && current_screen_type == SCREEN_GAME && pParty->hasActiveCharacter() &&
+        !pParty->activeCharacter().isReady())
+        pParty->switchToNextActiveCharacter(); // Other screens can pick a recovering character, and not every way back hands the slot over.
 }
 
 void maybeWakeSoloSurvivor() {
@@ -1629,10 +1632,6 @@ void startMapTransition(const MapDestination &destination) {
 
 //----- (0044C28F) --------------------------------------------------------
 void TeleportToNWCDungeon() {
-    // return if we are already in the NWC dungeon
-    if (engine->_currentLoadedMapId == MAP_STRANGE_TEMPLE)
-        return;
-
     // start tranistion to dungeon
     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
     startMapTransition(MapDestination(pMapTable->GetMapInfo("nwc.blv"), MAP_START_POINT_PARTY));

@@ -325,12 +325,20 @@ void Menu::EventLoop() {
                 assert(false);  // Nomad: graphicsmode as it was now removed
                 continue;
 
+            case UIMSG_CloseScreenAfterUse:
+                if (current_screen_type == SCREEN_KEYBOARD_OPTIONS) {
+                    if (key_map_conflicted.empty()) {
+                        keyboardActionMapping->applyKeybindings(curr_key_map);
+                    } else {
+                        engine->_statusBar->clearEvent(); // All unsaved edits are dropped, and the warning about them.
+                    }
+                }
+                [[fallthrough]];
             case UIMSG_GameMenu_ReturnToGame:
                 // pGUIWindow_CurrentMenu->Release();
                 gameTimer->setPaused(false);
                 current_screen_type = SCREEN_GAME;
                 continue;
-
             case UIMSG_Escape:
                 confirmationState = CONFIRM_NONE;
 
