@@ -207,6 +207,15 @@ jobs:
         run: |
           ninja -v
 
+      - name: '[darwin] Check the minimum macOS version'
+        if: matrix.platform == 'darwin'
+        working-directory: build/src/Bin/OpenEnroth/OpenEnroth.app/Contents
+        run: |
+          PLIST_VERSION=$(plutil -extract LSMinimumSystemVersion raw Info.plist)
+          BINARY_VERSION=$(vtool -show-build MacOS/OpenEnroth | awk '$1 == "minos" {print $2}')
+          echo "Info.plist: $PLIST_VERSION, binary: $BINARY_VERSION"
+          [[ -n "$PLIST_VERSION" && "$PLIST_VERSION" == "$BINARY_VERSION" ]]
+
       - name: '[android] Build'
         if: matrix.platform == 'android'
         uses: burrunan/gradle-cache-action@v3.0.3
@@ -279,12 +288,6 @@ jobs:
         if: matrix.platform == 'darwin'
         run: |
           otool -L build/src/Bin/OpenEnroth/OpenEnroth.app/Contents/MacOS/OpenEnroth
-
-      - name: '[darwin] Check the minimum macOS version'
-        if: matrix.platform == 'darwin'
-        run: |
-          plutil -extract LSMinimumSystemVersion raw build/src/Bin/OpenEnroth/OpenEnroth.app/Contents/Info.plist
-          vtool -show-build build/src/Bin/OpenEnroth/OpenEnroth.app/Contents/MacOS/OpenEnroth
 
       - name: '[windows] Check dependencies'
         if: matrix.platform == 'windows'

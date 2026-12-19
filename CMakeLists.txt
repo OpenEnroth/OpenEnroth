@@ -3,7 +3,9 @@ cmake_minimum_required(VERSION 3.31 FATAL_ERROR)
 # Use upper-case <PACKAGENAME>_ROOT variables in find_package().
 cmake_policy(SET CMP0144 NEW)
 
-set(CMAKE_OSX_DEPLOYMENT_TARGET 11 CACHE STRING "Oldest macOS version to run on.") # The prebuilt dependencies target the same version.
+if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "Oldest macOS version to run on." FORCE) # Also pinned in README.md and the Dependencies repo.
+endif()
 
 project("OpenEnroth")
 
