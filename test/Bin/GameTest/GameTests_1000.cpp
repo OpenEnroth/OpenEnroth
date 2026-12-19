@@ -465,12 +465,12 @@ GAME_TEST(Issues, Issue1255) {
     auto wandTape = tapes.hasItem(ITEM_FAIRY_WAND_OF_LASHING);
     auto goldTape = tapes.gold();
     game.startNewGame();
-    test.startTaping();
     pParty->SetGold(10000);
     Item wand(ITEM_FAIRY_WAND_OF_LASHING);
     wand.SetIdentified();
     pParty->specialItemsInShops[HOUSE_MAGIC_SHOP_ERATHIA][1] = wand;
     pParty->PartyTimes.shopNextRefreshTime[HOUSE_MAGIC_SHOP_ERATHIA] = pParty->GetPlayingTime() + Duration::fromDays(1); // So that the shop keeps the wand.
+    test.startTaping();
     game.teleportTo(MAP_ERATHIA, Vec3f(-6704, 6300, 661), 512); // In front of the door of Her Majesty's Magics.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();

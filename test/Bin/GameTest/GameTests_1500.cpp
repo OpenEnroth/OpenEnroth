@@ -319,14 +319,25 @@ GAME_TEST(Issues, Issue1547) {
 }
 
 GAME_TEST(Issues, Issue1569) {
-    // Armorer offer chain mail skill learning.
-    auto screenTape = tapes.screen();
+    // Armorers didn't teach Chain.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
     auto chainTape = charTapes.hasSkill(0, SKILL_CHAIN);
     auto goldTape = tapes.gold();
-    test.playTraceFromTestData("issue_1569.mm7", "issue_1569.json");
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // Visited the shop.
-    EXPECT_EQ(chainTape, tape(false, true)); // Learned chain mail.
-    EXPECT_EQ(goldTape.delta(), -500); // And paid for it.
+    game.startNewGame();
+    pParty->SetGold(1000);
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 512); // In front of the door of Queen Catherine's Smithy.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Learn Skills.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Chain. The topic before it is hidden, Zoltan has its skill.
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS, DIALOGUE_LEARN_CHAIN));
+    EXPECT_EQ(chainTape, tape(false, true));
+    EXPECT_EQ(goldTape.delta(), -500);
 }
 
 GAME_TEST(Issues, Issue1579a) {
@@ -817,18 +828,25 @@ GAME_TEST(Issues, Issue1807) {
 }
 
 GAME_TEST(Issues, Issue1808) {
-    // Vase quest item stays in inventory.
-    auto activeCharTape = tapes.activeCharacterIndex();
+    // Lord Markham's vase stayed in the inventory after William Lasker took it for the Rogue promotion.
     auto classTape = charTapes.clazz(1);
-    auto vaseTape = charTapes.hasItem(3, ITEM_QUEST_VASE);
+    auto vaseTape = charTapes.hasItem(0, ITEM_QUEST_VASE);
     auto vasesTape = tapes.hasItem(ITEM_QUEST_VASE);
     auto goldTape = tapes.gold();
-    test.playTraceFromTestData("issue_1808.mm7", "issue_1808.json");
-    EXPECT_EQ(activeCharTape, tape(0)); // First character was active.
-    EXPECT_EQ(vaseTape, tape(true, false)); // Vase was taken from 3rd char.
-    EXPECT_EQ(vasesTape, tape(true, false)); // And it was the only vase we had.
-    EXPECT_EQ(classTape, tape(CLASS_THIEF, CLASS_ROGUE)); // 2nd char was promoted.
-    EXPECT_EQ(goldTape.delta(), +5000); // Quest reward.
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_VASE)); // His script takes it from the fourth character.
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIAN_SEWERS, Vec3f(735, 14848, 0), 0); // In front of William Lasker's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Rogue, he asks for the vase.
+    game.tick();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Rogue again, he takes it.
+    game.tick();
+    EXPECT_EQ(vaseTape, tape(true, false));
+    EXPECT_EQ(vasesTape, tape(true, false)); // It was the only vase.
+    EXPECT_EQ(classTape, tape(CLASS_THIEF, CLASS_ROGUE));
+    EXPECT_EQ(goldTape.delta(), +5000);
 }
 
 GAME_TEST(Issues, Issue1849_1831) {
@@ -1243,12 +1261,37 @@ GAME_TEST(Issues, Issue1983) {
     auto goldTape = tapes.gold();
     auto soundsTape = tapes.sounds();
     auto textsTape = tapes.allGUIWindowsText();
-    test.playTraceFromTestData("issue_1983.mm7", "issue_1983.json");
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    std::array items = {ITEM_RECIPE_BODY_RESISTANCE, ITEM_RECIPE_REJUVENATION, ITEM_RECIPE_WATER_RESISTANCE,
+                        ITEM_MESSAGE_LETTER_FROM_MR_STANTLEY_2, ITEM_SPELLBOOK_LIGHT_BOLT};
+    Character &alexis = pParty->pCharacters[3];
+    alexis.inventory.clear();
+    for (size_t i = 0; i < items.size(); i++) {
+        Item item(items[i]);
+        item.SetIdentified();
+        alexis.inventory.add(Pointi(2 * i, 0), item);
+    }
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(3960, 9932, 929), 512); // In front of the door of Emerald Enchantments.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Alexis sells.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Sell.
+    game.tick();
+    Pointi grid = game.guiButtonRect("House_Inventory").topLeft();
+    for (size_t i = 0; i < items.size(); i++) {
+        game.pressAndReleaseButton(BUTTON_LEFT, grid + Pointi(64 * i + 16, 16)); // The middle of the item's first cell.
+        game.tick();
+    }
     EXPECT_EQ(recipeTape, tape(true)); // The recipe should still be there
     EXPECT_EQ(bookTape, tape(true, false)); // The spellbook should be gone
     EXPECT_EQ(letterTape, tape(true)); // The letter should still be there
     EXPECT_CONTAINS(houseTape, HOUSE_MAGIC_SHOP_EMERALD_ISLAND);
-    EXPECT_EQ(goldTape.delta(), 365); // Sold the spellbook
+    EXPECT_EQ(goldTape.delta(), 285); // Sold the spellbook
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tried to sell unsellable items
 
     // Merchant should have reacted properly to unsellable items.
