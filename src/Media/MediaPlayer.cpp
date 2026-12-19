@@ -25,6 +25,7 @@ extern "C" {
 
 #include "Engine/Engine.h"
 #include "Engine/EngineCallObserver.h"
+#include "Engine/GameType.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -706,8 +707,14 @@ class Movie : public IMovie {
 };
 
 void MPlayer::Initialize() {
-    might_list.open(dfs->read("anims/might7.vid"));
-    magic_list.open(dfs->read("anims/magic7.vid"));
+    // MM8 installs ship these under different names (see PathResolver.cpp's `mm8ValidateList`).
+    if (gameType() == GAME_TYPE_MM8) {
+        might_list.open(dfs->read("anims/mightdod.vid"));
+        magic_list.open(dfs->read("anims/magicdod.vid"));
+    } else {
+        might_list.open(dfs->read("anims/might7.vid"));
+        magic_list.open(dfs->read("anims/magic7.vid"));
+    }
 }
 
 void MPlayer::OpenHouseMovie(std::string_view pMovieName) {

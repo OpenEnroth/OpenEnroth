@@ -1,6 +1,7 @@
 #include "EntitySnapshots.h"
 
 #include <algorithm>
+#include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -12,6 +13,7 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/GameType.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Overlays.h"
@@ -131,6 +133,36 @@ static const std::unordered_map<MapId, uint16_t> gamesLodIndexByMapId = {
     {MAP_HALL_OF_THE_PIT, 75},
 };
 static const std::unordered_map<uint16_t, MapId> mapIdByGamesLodIndex = inverted(gamesLodIndexByMapId);
+
+// The games.lod index table above holds MM7's maps only, so an MM8 map is stored as this flag plus its offset from `MAP_FIRST_MM8`.
+static constexpr uint16_t MM8_BEACON_MAP_FLAG = 0x8000;
+
+static uint16_t beaconMapIndex(MapId mapId) {
+    if (mapId >= MAP_FIRST_MM8 && mapId <= MAP_LAST_MM8)
+        return MM8_BEACON_MAP_FLAG | static_cast<uint16_t>(std::to_underlying(mapId) - std::to_underlying(MAP_FIRST_MM8));
+    return valueOr(gamesLodIndexByMapId, mapId, -1);
+}
+
+static MapId beaconMapId(uint16_t index) {
+    if (index != 0xFFFF && (index & MM8_BEACON_MAP_FLAG)) {
+        MapId mapId = static_cast<MapId>((index & ~MM8_BEACON_MAP_FLAG) + std::to_underlying(MAP_FIRST_MM8));
+        return mapId <= MAP_LAST_MM8 ? mapId : MAP_INVALID;
+    }
+    return valueOr(mapIdByGamesLodIndex, index, MAP_INVALID);
+}
+
+// MM6 and MM7 saves keep 208 autonote bits, the runtime set holds MM8's 300.
+static void snapshot(const IndexedBitset<1, 304> &src, std::array<uint8_t, 26> *dst, ReverseBitOrderTag) {
+    std::array<uint8_t, 38> wide;
+    snapshot(src, &wide, tags::reverseBits);
+    std::copy_n(wide.begin(), dst->size(), dst->begin());
+}
+
+static void reconstruct(const std::array<uint8_t, 26> &src, IndexedBitset<1, 304> *dst, ReverseBitOrderTag) {
+    std::array<uint8_t, 38> wide = {};
+    std::copy(src.begin(), src.end(), wide.begin());
+    reconstruct(wide, dst, tags::reverseBits);
+}
 
 static void snapshot(const Time &src, int64_t *dst) {
     *dst = src.ticks();
@@ -605,7 +637,10 @@ void snapshot(const Party &src, Party_MM7 *dst) {
     dst->alignment = align;
 
     snapshot(src.pPartyBuffs, &dst->partyBuffs);
-    snapshot(src.pCharacters, &dst->characters);
+    // `pCharacters` has 5 slots, but this MM7 `.dod` binary field stays fixed at 4 (real save format),
+    // so copy just the first 4 by hand, mirroring the reconstruct() side below.
+    for (size_t i = 0; i < dst->characters.size(); i++)
+        snapshot(src.pCharacters[i], &dst->characters[i]);
     snapshot(src.pHirelings, &dst->hirelings);
 
     // Vanilla stored NPC sacrifice status in NPC evt values.
@@ -633,7 +668,10 @@ void snapshot(const Party &src, Party_MM7 *dst) {
     dst->armageddonTimer = src.armageddon_timer.ticks();
     dst->armageddonDamage = src.armageddonDamage;
 
-    snapshot(src.pTurnBasedCharacterRecoveryTimes, &dst->turnBasedPlayerRecoveryTimes);
+    // `pTurnBasedCharacterRecoveryTimes` has 5 slots, this MM7 binary field has 4, as in the save format.
+    // The 5th (MM8-only) slot is not part of this struct.
+    for (size_t i = 0; i < dst->turnBasedPlayerRecoveryTimes.size(); i++)
+        snapshot(src.pTurnBasedCharacterRecoveryTimes[i], &dst->turnBasedPlayerRecoveryTimes[i]);
     snapshot(src.InTheShopFlags, &dst->inTheShopFlags);
 
     dst->fine = src.uFine;
@@ -759,10 +797,293 @@ void reconstruct(const Party_MM7 &src, Party *dst) {
     dst->armageddon_timer = Duration::fromTicks(src.armageddonTimer);
     dst->armageddonDamage = src.armageddonDamage;
 
-    reconstruct(src.turnBasedPlayerRecoveryTimes, &dst->pTurnBasedCharacterRecoveryTimes);
+    // See the matching snapshot() call above for why this isn't the generic array reconstruct.
+    for (size_t i = 0; i < src.turnBasedPlayerRecoveryTimes.size(); i++)
+        reconstruct(src.turnBasedPlayerRecoveryTimes[i], &dst->pTurnBasedCharacterRecoveryTimes[i]);
     reconstruct(src.inTheShopFlags, &dst->InTheShopFlags);
 
     dst->uFine = src.fine;
+}
+
+void reconstruct(const Party_MM8 &src, Party *dst) {
+    dst->Zero();
+
+    dst->height = src.partyHeight;
+    dst->eyeLevel = src.eyeLevel;
+    dst->radius = src.radius;
+    dst->_yawGranularity = src.yawGranularity;
+    dst->walkSpeed = src.walkSpeed;
+    dst->_yawRotationSpeed = src.yawRotationSpeed;
+    dst->jump_strength = src.jumpStrength;
+    reconstruct(src.timePlayed, &dst->playing_time);
+    reconstruct(src.lastRegenerationTime, &dst->last_regenerated);
+
+    reconstruct(src.partyTimes.bountyHuntingNextGenerationTime, &dst->PartyTimes.bountyHuntNextGenTime);
+    reconstruct(src.partyTimes.shopsNextGenerationTime, &dst->PartyTimes.shopNextRefreshTime);
+    for (size_t i = 0; i < dst->PartyTimes.guildNextRefreshTime.size(); i++)
+        reconstruct(src.partyTimes.guildsNextGenerationTime[i], &dst->PartyTimes.guildNextRefreshTime[static_cast<HouseId>(std::to_underlying(HOUSE_FIRST_MAGIC_GUILD) + i)]);
+    reconstruct(src.partyTimes.shopBanTimes, &dst->PartyTimes.shopBanTimes);
+    reconstruct(src.partyTimes.counterEventValues, &dst->PartyTimes.CounterEventValues);
+    reconstruct(src.partyTimes.historyEventTimes, &dst->PartyTimes.HistoryEventTimes);
+    reconstruct(src.partyTimes.someOtherTimes, &dst->PartyTimes._s_times);
+
+    dst->pos = src.position.toFloat();
+    dst->_viewYaw = src.viewYaw;
+    dst->_viewPitch = src.viewPitch;
+    dst->velocity = Vec3f(0, 0, src.fallSpeed);
+    dst->sPartySavedFlightZ = src.savedFlightZ;
+    dst->_6FC_water_lava_timer = Time::fromTicks(src.waterLavaTimer);
+    dst->uFallStartZ = src.fallStartZ;
+    dst->bFlying = src.flying;
+    dst->hirelingScrollPosition = src.hirelingScrollPosition;
+    dst->cNonHireFollowers = src.field_70A;
+    dst->uCurrentYear = src.currentYear;
+    dst->uCurrentMonth = src.currentMonth;
+    dst->uCurrentMonthWeek = src.currentMonthWeek;
+    dst->uCurrentDayOfMonth = src.currentDayOfMonth;
+    dst->uCurrentHour = src.currentHour;
+    dst->uCurrentMinute = src.currentMinute;
+    dst->uCurrentTimeSecond = src.currentTimeSecond;
+    dst->uNumFoodRations = src.numFoodRations;
+    dst->uNumGold = src.numGold;
+    dst->uNumGoldInBank = src.numGoldInBank;
+    dst->uNumDeaths = src.numDeaths;
+    dst->uNumPrisonTerms = src.numPrisonTerms;
+    dst->uNumBountiesCollected = src.numBountiesCollected;
+
+    reconstruct(src.monsterIdForHunting, &dst->monster_id_for_hunting);
+    reconstruct(src.monsterForHuntingKilled, &dst->monster_for_hunting_killed, tags::cast<int16_t, bool>);
+
+    dst->days_played_without_rest = src.daysPlayedWithoutRest;
+
+    reconstruct(src.questBits, &dst->_questBits, tags::reverseBits);
+    reconstruct(src.arcomageWins, &dst->pArcomageWins);
+
+    // We can't save in arena, but doing proper deserialization here anyway.
+    if (src.field_7B5_in_arena_quest == 0) {
+        dst->arenaState = ARENA_STATE_INITIAL;
+        dst->arenaLevel = ARENA_LEVEL_INVALID;
+    } else if (src.field_7B5_in_arena_quest == -1) {
+        dst->arenaState = ARENA_STATE_WON;
+        dst->arenaLevel = ARENA_LEVEL_INVALID;
+    } else {
+        dst->arenaState = ARENA_STATE_FIGHTING;
+        dst->arenaLevel = arenaLevelForDialogue(static_cast<DialogueId>(src.field_7B5_in_arena_quest));
+    }
+
+    reconstruct(src.numArenaWins, &dst->uNumArenaWins);
+
+    reconstruct(src.isArtifactFound, &dst->isArtifactGenerated);
+    reconstruct(src.autonoteBits, &dst->_autonoteBits, tags::reverseBits);
+
+    for (int slot = 0; slot < src.numPartyMembers && slot < static_cast<int>(src.playersIndexes.size()); slot++) {
+        int row = src.playersIndexes[slot];
+        if (row < 0 || row >= static_cast<int>(src.characters.size()))
+            continue;
+        reconstruct(src.characters[row], &dst->pCharacters[slot], tags::context(slot));
+        dst->pCharacters[slot].rosterId = row;
+    }
+}
+
+// `Character_MM7::activeSkills` index to `Character_MM8::activeSkills` index, -1 for a skill MM8 does not have.
+static int mm8SkillIndex(int mm7Index) {
+    if (mm7Index <= std::to_underlying(SKILL_DARK))
+        return mm7Index;
+    if (mm7Index <= std::to_underlying(SKILL_PERCEPTION))
+        return mm7Index + 3;
+    if (mm7Index <= std::to_underlying(SKILL_THIEVERY))
+        return -1;
+    if (mm7Index == std::to_underlying(SKILL_TRAP_DISARM))
+        return 31;
+    return mm7Index + 2;
+}
+
+void snapshot(const Character &src, Character_MM8 *dst) {
+    Character_MM7 mm7;
+    snapshot(src, &mm7);
+
+    dst->conditions = mm7.conditions;
+    dst->experience = mm7.experience;
+    snapshot(src.name, &dst->name);
+
+    if (src.classType >= CLASS_MM8_BASE_FIRST && src.classType <= CLASS_MM8_BASE_LAST) {
+        dst->classType = 2 * (std::to_underlying(src.classType) - std::to_underlying(CLASS_MM8_BASE_FIRST));
+    } else if (src.classType >= CLASS_MM8_PROMOTED_FIRST && src.classType <= CLASS_MM8_PROMOTED_LAST) {
+        dst->classType = 2 * (std::to_underlying(src.classType) - std::to_underlying(CLASS_MM8_PROMOTED_FIRST)) + 1;
+    }
+    dst->currentFace = mm7.currentFace;
+
+    dst->might = {mm7.might, mm7.mightBonus};
+    dst->intelligence = {mm7.intelligence, mm7.intelligenceBonus};
+    dst->personality = {mm7.personality, mm7.personalityBonus};
+    dst->endurance = {mm7.endurance, mm7.enduranceBonus};
+    dst->speed = {mm7.speed, mm7.speedBonus};
+    dst->accuracy = {mm7.accuracy, mm7.accuracyBonus};
+    dst->luck = {mm7.luck, mm7.luckBonus};
+    dst->acModifier = mm7.acModifier;
+    dst->level = mm7.level;
+    dst->levelModifier = mm7.levelModifier;
+    dst->ageModifier = mm7.ageModifier;
+
+    dst->activeSkills.fill(0);
+    for (size_t i = 0; i < mm7.activeSkills.size(); i++)
+        if (int index = mm8SkillIndex(i); index >= 0)
+            dst->activeSkills[index] = mm7.activeSkills[i];
+    dst->activeSkills[21] = src.pActiveSkills[SKILL_DARK_ELF].joined();
+    dst->activeSkills[22] = src.pActiveSkills[SKILL_VAMPIRE].joined();
+    dst->activeSkills[23] = src.pActiveSkills[SKILL_DRAGON].joined();
+    dst->activeSkills[30] = src.pActiveSkills[SKILL_REGENERATION].joined();
+
+    dst->achievedAwardsBits = mm7.achievedAwardsBits;
+    std::copy(mm7.haveSpell.begin(), mm7.haveSpell.end(), dst->haveSpell.begin());
+    dst->pureStatPotionUsed = {mm7.pureLuckUsed, mm7.pureSpeedUsed, mm7.pureIntellectUsed, mm7.pureEnduranceUsed,
+                               mm7.purePersonalityUsed, mm7.pureAccuracyUsed, mm7.pureMightUsed};
+
+    dst->inventoryItems = mm7.inventoryItems;
+    dst->unusedItems = mm7.unusedItems;
+    dst->inventoryMatrix = mm7.inventoryMatrix;
+    dst->equipment = mm7.equipment;
+
+    dst->resistanceBases = {mm7.resFireBase, mm7.resAirBase, mm7.resWaterBase, mm7.resEarthBase, mm7.resPhysicalBase, mm7.resMagicBase,
+                            mm7.resSpiritBase, mm7.resMindBase, mm7.resBodyBase, mm7.resLightBase, mm7.resDarkBase};
+    dst->resistanceBonuses = {mm7.resFireBonus, mm7.resAirBonus, mm7.resWaterBonus, mm7.resEarthBonus, mm7.resPhysicalBonus, mm7.resMagicBonus,
+                              mm7.resSpiritBonus, mm7.resMindBonus, mm7.resBodyBonus, mm7.resLightBonus, mm7.resDarkBonus};
+
+    std::copy(mm7.playerBuffs.begin(), mm7.playerBuffs.end(), dst->playerBuffs.begin());
+    for (size_t i = 0; i < mm7.mm8RacialBuffs.size(); i++)
+        snapshot(src.pCharacterBuffs[static_cast<CharacterBuff>(std::to_underlying(CHARACTER_BUFF_FIRST_MM8_RACIAL) + i)],
+                 &dst->playerBuffs[mm7.playerBuffs.size() + i]);
+
+    dst->voiceId = mm7.voiceId;
+    dst->prevVoiceId = mm7.prevVoiceId;
+    dst->prevFace = mm7.prevFace;
+    dst->timeToRecovery = mm7.timeToRecovery;
+    dst->skillPoints = mm7.skillPoints;
+    dst->health = mm7.health;
+    dst->mana = mm7.mana;
+    dst->birthYear = mm7.birthYear;
+
+    dst->lastOpenedSpellbookPage = mm7.lastOpenedSpellbookPage;
+    dst->quickSpell = mm7.quickSpell;
+    dst->playerEventBits = mm7.playerEventBits;
+    dst->portrait = mm7.portrait;
+    dst->portraitTimePassed = mm7.portraitTimePassed;
+    dst->portraitTimeLength = mm7.portraitTimeLength;
+    dst->portraitImageIndex = mm7.portraitImageIndex;
+    dst->talkAnimTime = mm7.talkAnimTime;
+    dst->talkFrameSet = mm7.talkFrameSet;
+    dst->installedBeacons = mm7.installedBeacons;
+    dst->numDivineInterventionCasts = mm7.numDivineInterventionCasts;
+    dst->numArmageddonCasts = mm7.numArmageddonCasts;
+    dst->numFireSpikeCasts = mm7.numFireSpikeCasts;
+}
+
+void snapshot(const Party &src, const Party_MM8 &original, Party_MM8 *dst) {
+    if (dst != &original)
+        *dst = original;
+    Party_MM8 &result = *dst; // The record is ~600 KB, so it is built in place.
+
+    result.partyHeight = src.height;
+    result.defaultPartyHeight = src.height;
+    result.eyeLevel = src.eyeLevel;
+    result.defaultEyeLevel = src.eyeLevel;
+    result.radius = src.radius;
+    result.yawGranularity = src._yawGranularity;
+    result.walkSpeed = src.walkSpeed;
+    result.yawRotationSpeed = src._yawRotationSpeed;
+    result.jumpStrength = src.jump_strength;
+    snapshot(src.playing_time, &result.timePlayed);
+    snapshot(src.last_regenerated, &result.lastRegenerationTime);
+
+    snapshot(src.PartyTimes.bountyHuntNextGenTime, &result.partyTimes.bountyHuntingNextGenerationTime);
+    snapshot(src.PartyTimes.shopNextRefreshTime, &result.partyTimes.shopsNextGenerationTime);
+    for (size_t i = 0; i < src.PartyTimes.guildNextRefreshTime.size(); i++)
+        snapshot(src.PartyTimes.guildNextRefreshTime[static_cast<HouseId>(std::to_underlying(HOUSE_FIRST_MAGIC_GUILD) + i)], &result.partyTimes.guildsNextGenerationTime[i]);
+    snapshot(src.PartyTimes.shopBanTimes, &result.partyTimes.shopBanTimes);
+    snapshot(src.PartyTimes.CounterEventValues, &result.partyTimes.counterEventValues);
+    snapshot(src.PartyTimes.HistoryEventTimes, &result.partyTimes.historyEventTimes);
+    snapshot(src.PartyTimes._s_times, &result.partyTimes.someOtherTimes);
+
+    result.position = src.pos.toInt();
+    result.viewYaw = src._viewYaw;
+    result.viewPitch = src._viewPitch;
+    result.prevPosition = src.pos.toInt();
+    result.viewPrevYaw = src._viewYaw;
+    result.viewPrevPitch = src._viewPitch;
+    result.prevEyeLevel = src.eyeLevel;
+    result.fallSpeed = src.velocity.z;
+    result.savedFlightZ = src.sPartySavedFlightZ;
+    result.waterLavaTimer = src._6FC_water_lava_timer.ticks(); // Can overflow and that's OK.
+    result.fallStartZ = src.uFallStartZ;
+    result.flying = src.bFlying;
+    result.hirelingScrollPosition = src.hirelingScrollPosition;
+    result.field_70A = src.cNonHireFollowers;
+    result.currentYear = src.uCurrentYear;
+    result.currentMonth = src.uCurrentMonth;
+    result.currentMonthWeek = src.uCurrentMonthWeek;
+    result.currentDayOfMonth = src.uCurrentDayOfMonth;
+    result.currentHour = src.uCurrentHour;
+    result.currentMinute = src.uCurrentMinute;
+    result.currentTimeSecond = src.uCurrentTimeSecond;
+    result.numFoodRations = src.GetFood();
+    result.numGold = src.GetGold();
+    result.numGoldInBank = src.uNumGoldInBank;
+    result.numDeaths = src.uNumDeaths;
+    result.numPrisonTerms = src.uNumPrisonTerms;
+    result.numBountiesCollected = src.uNumBountiesCollected;
+
+    snapshot(src.monster_id_for_hunting, &result.monsterIdForHunting);
+    snapshot(src.monster_for_hunting_killed, &result.monsterForHuntingKilled, tags::cast<bool, int16_t>);
+
+    result.daysPlayedWithoutRest = src.days_played_without_rest;
+
+    snapshot(src._questBits, &result.questBits, tags::reverseBits);
+    snapshot(src.pArcomageWins, &result.arcomageWins);
+
+    if (src.arenaState == ARENA_STATE_INITIAL) {
+        result.field_7B5_in_arena_quest = 0;
+    } else if (src.arenaState == ARENA_STATE_WON) {
+        result.field_7B5_in_arena_quest = -1;
+    } else {
+        result.field_7B5_in_arena_quest = std::to_underlying(dialogueForArenaLevel(src.arenaLevel));
+    }
+
+    snapshot(src.uNumArenaWins, &result.numArenaWins);
+
+    snapshot(src.isArtifactGenerated, &result.isArtifactFound);
+    snapshot(src._autonoteBits, &result.autonoteBits, tags::reverseBits);
+
+    result.numArcomageWins = src.uNumArcomageWins;
+    result.numArcomageLoses = src.uNumArcomageLoses;
+    result.turnBasedModeOn = src.bTurnBasedModeOn;
+    snapshot(src.pPartyBuffs, &result.partyBuffs);
+
+    snapshot(src.pPickedItem, &result.pickedItem, tags::context(ITEM_SLOT_INVALID));
+    result.flags = std::to_underlying(src.uFlags);
+    snapshot(src.standartItemsInShops, &result.standartItemsInShops, tags::context(ITEM_SLOT_INVALID));
+    snapshot(src.specialItemsInShops, &result.specialItemsInShops, tags::context(ITEM_SLOT_INVALID));
+    result.armageddonTimer = src.armageddon_timer.ticks();
+    result.armageddonDamage = src.armageddonDamage;
+    for (size_t i = 0; i < result.turnBasedPlayerRecoveryTimes.size(); i++)
+        snapshot(src.pTurnBasedCharacterRecoveryTimes[i], &result.turnBasedPlayerRecoveryTimes[i]);
+    snapshot(src.InTheShopFlags, &result.inTheShopFlags);
+    result.fine = src.uFine;
+
+    auto isRosterRow = [&](int row) { return row >= 0 && row < static_cast<int>(result.characters.size()); };
+
+    result.playersIndexes.fill(-1);
+    result.numPartyMembers = 0;
+    size_t memberCount = std::min<size_t>(src.activeCharacterCount(), result.playersIndexes.size());
+    for (size_t i = 0; i < memberCount; i++) {
+        int row = src.pCharacters[i].rosterId; // 0 for the champion.
+        if (!isRosterRow(row))
+            continue;
+        snapshot(src.pCharacters[i], &result.characters[row]);
+        result.playersIndexes[result.numPartyMembers++] = row;
+    }
+    for (const Character &character : src.mm8Roster.members())
+        if (isRosterRow(character.rosterId))
+            snapshot(character, &result.characters[character.rosterId]);
 }
 
 void snapshot(const CharacterConditions &src, CharacterConditions_MM7 *dst) {
@@ -807,6 +1128,8 @@ void snapshot(const Character &src, Character_MM7 *dst) {
     dst->ageModifier = src.sAgeModifier;
 
     snapshot(src.pActiveSkills, &dst->activeSkills, tags::segment<SKILL_FIRST_VISIBLE, SKILL_LAST_VISIBLE>);
+    for (Skill skill = SKILL_FIRST_MM8_ONLY; skill <= SKILL_LAST_MM8_ONLY; skill = Skill(std::to_underlying(skill) + 1))
+        dst->mm8RaceSkills[std::to_underlying(skill) - std::to_underlying(SKILL_FIRST_MM8_ONLY)] = src.pActiveSkills[skill].joined();
     snapshot(src._achievedAwardsBits, &dst->achievedAwardsBits, tags::reverseBits);
     snapshot(src.bHaveSpell, &dst->haveSpell);
 
@@ -843,7 +1166,13 @@ void snapshot(const Character &src, Character_MM7 *dst) {
     dst->resLightBonus = src.sResLightBonus;
     dst->resDarkBonus = src.sResDarkBonus;
 
-    snapshot(src.pCharacterBuffs, &dst->playerBuffs);
+    snapshot(src.pCharacterBuffs, &dst->playerBuffs, tags::segment<CHARACTER_BUFF_FIRST, CHARACTER_BUFF_LAST_MM7>);
+    for (size_t i = 0; i < dst->mm8RacialBuffs.size(); i++) {
+        const SpellBuff &buff = src.pCharacterBuffs[static_cast<CharacterBuff>(std::to_underlying(CHARACTER_BUFF_FIRST_MM8_RACIAL) + i)];
+        snapshot(buff.expireTime, &dst->mm8RacialBuffs[i].expireTime);
+        dst->mm8RacialBuffs[i].power = buff.power;
+        dst->mm8RacialBuffs[i].skillMastery = std::to_underlying(buff.skillMastery);
+    }
 
     dst->voiceId = src.uVoiceID;
     dst->prevVoiceId = src.uPrevVoiceID;
@@ -883,12 +1212,157 @@ void snapshot(const Character &src, Character_MM7 *dst) {
         dst->installedBeacons[i].partyPosZ = src.vBeacons[i]->_partyPos.z;
         dst->installedBeacons[i].partyViewYaw = src.vBeacons[i]->_partyViewYaw;
         dst->installedBeacons[i].partyViewPitch = src.vBeacons[i]->_partyViewPitch;
-        dst->installedBeacons[i].mapIndexInGamesLod = valueOr(gamesLodIndexByMapId, src.vBeacons[i]->mapId, -1);
+        dst->installedBeacons[i].mapIndexInGamesLod = beaconMapIndex(src.vBeacons[i]->mapId);
     }
 
     dst->numDivineInterventionCasts = src.uNumDivineInterventionCastsThisDay;
     dst->numArmageddonCasts = src.uNumArmageddonCasts;
     dst->numFireSpikeCasts = src.uNumFireSpikeCasts;
+}
+
+// Inverse of the class code in `snapshot(const Character &, Character_MM8 *)`: race index times two, plus one when promoted.
+static Class mm8ClassFromRecord(uint8_t code) {
+    assert(code < 16);
+    int index = code / 2;
+    return static_cast<Class>(std::to_underlying(code % 2 ? CLASS_MM8_PROMOTED_FIRST : CLASS_MM8_BASE_FIRST) + index);
+}
+
+static void reconstructBeacons(const std::array<LloydBeacon_MM7, 5> &src, Character *dst) {
+    std::ranges::fill(dst->vBeacons, std::nullopt);
+
+    for (unsigned int i = 0; i < 5; ++i) {
+        if (src[i].beaconTime != 0) {
+            LloydBeacon beacon;
+            beacon.uBeaconTime = Time::fromTicks(src[i].beaconTime);
+            beacon._partyPos.x = src[i].partyPosX;
+            beacon._partyPos.y = src[i].partyPosY;
+            beacon._partyPos.z = src[i].partyPosZ;
+            beacon._partyViewYaw = src[i].partyViewYaw;
+            beacon._partyViewPitch = src[i].partyViewPitch;
+            beacon.mapId = beaconMapId(src[i].mapIndexInGamesLod);
+            dst->vBeacons[i] = std::move(beacon);
+        }
+    }
+}
+
+void reconstruct(const Character_MM8 &src, Character *dst, ContextTag<int> characterIndex) {
+    dst->Zero();
+    reconstruct(src.conditions, &dst->conditions);
+
+    dst->experience = src.experience;
+    reconstruct(src.name, &dst->name);
+    if (src.classType < 16)
+        dst->classType = mm8ClassFromRecord(src.classType);
+    else
+        MM_WARNING("Invalid class code {} for character #{}", src.classType, *characterIndex);
+    dst->uCurrentFace = src.currentFace;
+
+    dst->_stats[ATTRIBUTE_MIGHT] = src.might.base;
+    dst->_statBonuses[ATTRIBUTE_MIGHT] = src.might.bonus;
+    dst->_stats[ATTRIBUTE_INTELLIGENCE] = src.intelligence.base;
+    dst->_statBonuses[ATTRIBUTE_INTELLIGENCE] = src.intelligence.bonus;
+    dst->_stats[ATTRIBUTE_PERSONALITY] = src.personality.base;
+    dst->_statBonuses[ATTRIBUTE_PERSONALITY] = src.personality.bonus;
+    dst->_stats[ATTRIBUTE_ENDURANCE] = src.endurance.base;
+    dst->_statBonuses[ATTRIBUTE_ENDURANCE] = src.endurance.bonus;
+    dst->_stats[ATTRIBUTE_SPEED] = src.speed.base;
+    dst->_statBonuses[ATTRIBUTE_SPEED] = src.speed.bonus;
+    dst->_stats[ATTRIBUTE_ACCURACY] = src.accuracy.base;
+    dst->_statBonuses[ATTRIBUTE_ACCURACY] = src.accuracy.bonus;
+    dst->_stats[ATTRIBUTE_LUCK] = src.luck.base;
+    dst->_statBonuses[ATTRIBUTE_LUCK] = src.luck.bonus;
+    dst->sACModifier = src.acModifier;
+    dst->uLevel = src.level;
+    dst->sLevelModifier = src.levelModifier;
+    dst->sAgeModifier = src.ageModifier;
+
+    std::array<uint16_t, 37> mm7Skills = {};
+    for (size_t i = 0; i < mm7Skills.size(); i++)
+        if (int index = mm8SkillIndex(i); index >= 0)
+            mm7Skills[i] = src.activeSkills[index];
+    reconstruct(mm7Skills, &dst->pActiveSkills, tags::segment<SKILL_FIRST_VISIBLE, SKILL_LAST_VISIBLE>);
+    dst->pActiveSkills[SKILL_DARK_ELF] = CombinedSkillValue::fromJoined(src.activeSkills[21]);
+    dst->pActiveSkills[SKILL_VAMPIRE] = CombinedSkillValue::fromJoined(src.activeSkills[22]);
+    dst->pActiveSkills[SKILL_DRAGON] = CombinedSkillValue::fromJoined(src.activeSkills[23]);
+    dst->pActiveSkills[SKILL_REGENERATION] = CombinedSkillValue::fromJoined(src.activeSkills[30]);
+
+    reconstruct(src.achievedAwardsBits, &dst->_achievedAwardsBits, tags::reverseBits);
+    // The record has 132 spell flags, the runtime keeps the 99 regular ones that come first.
+    std::array<bool, decltype(dst->bHaveSpell)::SIZE> regularSpells;
+    std::copy_n(src.haveSpell.begin(), regularSpells.size(), regularSpells.begin());
+    reconstruct(regularSpells, &dst->bHaveSpell);
+
+    dst->_pureStatPotionUsed[ATTRIBUTE_LUCK] = src.pureStatPotionUsed[0];
+    dst->_pureStatPotionUsed[ATTRIBUTE_SPEED] = src.pureStatPotionUsed[1];
+    dst->_pureStatPotionUsed[ATTRIBUTE_INTELLIGENCE] = src.pureStatPotionUsed[2];
+    dst->_pureStatPotionUsed[ATTRIBUTE_ENDURANCE] = src.pureStatPotionUsed[3];
+    dst->_pureStatPotionUsed[ATTRIBUTE_PERSONALITY] = src.pureStatPotionUsed[4];
+    dst->_pureStatPotionUsed[ATTRIBUTE_ACCURACY] = src.pureStatPotionUsed[5];
+    dst->_pureStatPotionUsed[ATTRIBUTE_MIGHT] = src.pureStatPotionUsed[6];
+
+    // The inventory reader is a friend of `CharacterInventory` for `Character_MM7` only, so the record's arrays go through one.
+    auto mm7Inventory = std::make_unique<Character_MM7>();
+    mm7Inventory->inventoryItems = src.inventoryItems;
+    mm7Inventory->inventoryMatrix = src.inventoryMatrix;
+    mm7Inventory->equipment = src.equipment;
+    reconstruct(*mm7Inventory, &dst->inventory, characterIndex);
+
+    dst->sResFireBase = src.resistanceBases[0];
+    dst->sResAirBase = src.resistanceBases[1];
+    dst->sResWaterBase = src.resistanceBases[2];
+    dst->sResEarthBase = src.resistanceBases[3];
+    dst->sResPhysicalBase = src.resistanceBases[4];
+    dst->sResMagicBase = src.resistanceBases[5];
+    dst->sResSpiritBase = src.resistanceBases[6];
+    dst->sResMindBase = src.resistanceBases[7];
+    dst->sResBodyBase = src.resistanceBases[8];
+    dst->sResLightBase = src.resistanceBases[9];
+    dst->sResDarkBase = src.resistanceBases[10];
+    dst->sResFireBonus = src.resistanceBonuses[0];
+    dst->sResAirBonus = src.resistanceBonuses[1];
+    dst->sResWaterBonus = src.resistanceBonuses[2];
+    dst->sResEarthBonus = src.resistanceBonuses[3];
+    dst->sResPhysicalBonus = src.resistanceBonuses[4];
+    dst->sResMagicBonus = src.resistanceBonuses[5];
+    dst->sResSpiritBonus = src.resistanceBonuses[6];
+    dst->sResMindBonus = src.resistanceBonuses[7];
+    dst->sResBodyBonus = src.resistanceBonuses[8];
+    dst->sResLightBonus = src.resistanceBonuses[9];
+    dst->sResDarkBonus = src.resistanceBonuses[10];
+
+    std::array<SpellBuff_MM7, 24> mm7Buffs;
+    std::copy_n(src.playerBuffs.begin(), mm7Buffs.size(), mm7Buffs.begin());
+    reconstruct(mm7Buffs, &dst->pCharacterBuffs, tags::segment<CHARACTER_BUFF_FIRST, CHARACTER_BUFF_LAST_MM7>);
+    for (size_t i = mm7Buffs.size(); i < src.playerBuffs.size(); i++) {
+        CharacterBuff buff = static_cast<CharacterBuff>(std::to_underlying(CHARACTER_BUFF_FIRST_MM8_RACIAL) + static_cast<int>(i - mm7Buffs.size()));
+        reconstruct(src.playerBuffs[i], &dst->pCharacterBuffs[buff]);
+    }
+
+    dst->uVoiceID = src.voiceId;
+    dst->uPrevVoiceID = src.prevVoiceId;
+    dst->uPrevFace = src.prevFace;
+    dst->timeToRecovery = Duration::fromTicks(src.timeToRecovery);
+    dst->uSkillPoints = src.skillPoints;
+    dst->health = src.health;
+    dst->mana = src.mana;
+    dst->uBirthYear = src.birthYear;
+
+    dst->lastOpenedSpellbookPage = static_cast<MagicSchool>(src.lastOpenedSpellbookPage);
+    dst->uQuickSpell = static_cast<SpellId>(src.quickSpell);
+
+    reconstruct(src.playerEventBits, &dst->_characterEventBits, tags::reverseBits);
+
+    dst->portrait = static_cast<PortraitId>(src.portrait);
+    dst->portraitTimePassed = Duration::fromTicks(src.portraitTimePassed);
+    dst->portraitTimeLength = Duration::fromTicks(src.portraitTimeLength);
+    dst->portraitImageIndex = src.portraitImageIndex;
+    dst->talkAnimation = TalkAnimation();
+
+    reconstructBeacons(src.installedBeacons, dst);
+
+    dst->uNumDivineInterventionCastsThisDay = src.numDivineInterventionCasts;
+    dst->uNumArmageddonCasts = src.numArmageddonCasts;
+    dst->uNumFireSpikeCasts = src.numFireSpikeCasts;
 }
 
 void reconstruct(const Character_MM7 &src, Character *dst, ContextTag<int> characterIndex) {
@@ -1019,6 +1493,56 @@ void reconstruct(const Character_MM7 &src, Character *dst, ContextTag<int> chara
     case 35:
         dst->classType = CLASS_LICH;
         break;
+    // MM8's 16 race-classes (8 base + 8 promoted), appended after MM7's classes - see `Class` in
+    // CharacterEnums.h. `Character_MM7::classType` is a `uint8_t`, wide enough to round-trip these too.
+    case 36:
+        dst->classType = CLASS_MM8_NECROMANCER;
+        break;
+    case 37:
+        dst->classType = CLASS_MM8_CLERIC;
+        break;
+    case 38:
+        dst->classType = CLASS_MM8_KNIGHT;
+        break;
+    case 39:
+        dst->classType = CLASS_MM8_TROLL;
+        break;
+    case 40:
+        dst->classType = CLASS_MM8_MINOTAUR;
+        break;
+    case 41:
+        dst->classType = CLASS_MM8_DARK_ELF;
+        break;
+    case 42:
+        dst->classType = CLASS_MM8_VAMPIRE;
+        break;
+    case 43:
+        dst->classType = CLASS_MM8_DRAGON;
+        break;
+    case 44:
+        dst->classType = CLASS_MM8_LICH;
+        break;
+    case 45:
+        dst->classType = CLASS_MM8_PRIEST_OF_LIGHT;
+        break;
+    case 46:
+        dst->classType = CLASS_MM8_CHAMPION;
+        break;
+    case 47:
+        dst->classType = CLASS_MM8_WAR_TROLL;
+        break;
+    case 48:
+        dst->classType = CLASS_MM8_MINOTAUR_LORD;
+        break;
+    case 49:
+        dst->classType = CLASS_MM8_PATRIARCH;
+        break;
+    case 50:
+        dst->classType = CLASS_MM8_NOSFERATU;
+        break;
+    case 51:
+        dst->classType = CLASS_MM8_GREAT_WYRM;
+        break;
     default:
         assert(false);
     }
@@ -1044,6 +1568,10 @@ void reconstruct(const Character_MM7 &src, Character *dst, ContextTag<int> chara
     dst->sAgeModifier = src.ageModifier;
 
     reconstruct(src.activeSkills, &dst->pActiveSkills, tags::segment<SKILL_FIRST_VISIBLE, SKILL_LAST_VISIBLE>);
+    for (Skill skill = SKILL_FIRST_MM8_ONLY; skill <= SKILL_LAST_MM8_ONLY; skill = Skill(std::to_underlying(skill) + 1)) {
+        uint16_t joined = src.mm8RaceSkills[std::to_underlying(skill) - std::to_underlying(SKILL_FIRST_MM8_ONLY)];
+        dst->pActiveSkills[skill] = gameType() == GAME_TYPE_MM8 ? CombinedSkillValue::fromJoined(joined) : CombinedSkillValue();
+    }
     reconstruct(src.achievedAwardsBits, &dst->_achievedAwardsBits, tags::reverseBits);
     reconstruct(src.haveSpell, &dst->bHaveSpell);
 
@@ -1080,7 +1608,16 @@ void reconstruct(const Character_MM7 &src, Character *dst, ContextTag<int> chara
     dst->sResLightBonus = src.resLightBonus;
     dst->sResDarkBonus = src.resDarkBonus;
 
-    reconstruct(src.playerBuffs, &dst->pCharacterBuffs);
+    reconstruct(src.playerBuffs, &dst->pCharacterBuffs, tags::segment<CHARACTER_BUFF_FIRST, CHARACTER_BUFF_LAST_MM7>);
+    for (size_t i = 0; i < src.mm8RacialBuffs.size(); i++) {
+        SpellBuff &buff = dst->pCharacterBuffs[static_cast<CharacterBuff>(std::to_underlying(CHARACTER_BUFF_FIRST_MM8_RACIAL) + i)];
+        buff = SpellBuff();
+        if (gameType() == GAME_TYPE_MM8) {
+            reconstruct(src.mm8RacialBuffs[i].expireTime, &buff.expireTime);
+            buff.power = src.mm8RacialBuffs[i].power;
+            buff.skillMastery = static_cast<Mastery>(src.mm8RacialBuffs[i].skillMastery);
+        }
+    }
 
     dst->uVoiceID = src.voiceId;
     dst->uPrevVoiceID = src.prevVoiceId;
@@ -1110,21 +1647,7 @@ void reconstruct(const Character_MM7 &src, Character *dst, ContextTag<int> chara
     dst->portraitImageIndex = src.portraitImageIndex;
     dst->talkAnimation = TalkAnimation();
 
-    std::ranges::fill(dst->vBeacons, std::nullopt);
-
-    for (unsigned int i = 0; i < 5; ++i) {
-        if (src.installedBeacons[i].beaconTime != 0) {
-            LloydBeacon beacon;
-            beacon.uBeaconTime = Time::fromTicks(src.installedBeacons[i].beaconTime);
-            beacon._partyPos.x = src.installedBeacons[i].partyPosX;
-            beacon._partyPos.y = src.installedBeacons[i].partyPosY;
-            beacon._partyPos.z = src.installedBeacons[i].partyPosZ;
-            beacon._partyViewYaw = src.installedBeacons[i].partyViewYaw;
-            beacon._partyViewPitch = src.installedBeacons[i].partyViewPitch;
-            beacon.mapId = valueOr(mapIdByGamesLodIndex, src.installedBeacons[i].mapIndexInGamesLod, MAP_INVALID);
-            dst->vBeacons[i] = std::move(beacon);
-        }
-    }
+    reconstructBeacons(src.installedBeacons, dst);
 
     dst->uNumDivineInterventionCastsThisDay = src.numDivineInterventionCasts;
     dst->uNumArmageddonCasts = src.numArmageddonCasts;
@@ -1163,9 +1686,8 @@ void reconstruct(const Character_MM7 &src, CharacterInventory *dst, ContextTag<i
                 continue;
             index--;
 
-            if (index > maxIndex) {
-                MM_WARNING("Invalid item reference in backpack for character #{}, itemId={}, index={}, pos=({},{})",
-                           *characterIndex, std::to_underlying(items[index].itemId), index, x, y);
+            if (index >= maxIndex) {
+                MM_WARNING("Invalid item reference in backpack for character #{}, index={}, pos=({},{})", *characterIndex, index, x, y);
                 continue;
             }
 
@@ -1198,9 +1720,8 @@ void reconstruct(const Character_MM7 &src, CharacterInventory *dst, ContextTag<i
             continue;
         index--;
 
-        if (index > maxIndex) {
-            MM_WARNING("Invalid item reference in equipment for character #{}, itemId={}, index={}, slot={}",
-                       *characterIndex, std::to_underlying(items[index].itemId), index, std::to_underlying(slot));
+        if (index >= maxIndex) {
+            MM_WARNING("Invalid item reference in equipment for character #{}, index={}, slot={}", *characterIndex, index, std::to_underlying(slot));
             continue;
         }
 
@@ -1287,6 +1808,17 @@ void snapshot(const MonsterData &src, MonsterData_MM7 *dst) {
 }
 
 void reconstruct(const MonsterData_MM7 &src, MonsterData *dst) {
+    dst->monsterHeight = src.monsterHeight;
+    dst->monsterRadius = src.monsterRadius;
+    dst->movementSpeed = src.movementSpeed;
+    dst->toHitRadius = src.toHitRadius;
+    dst->tintColor = Color::fromC32(src.tintColor);
+    reconstruct(src.soundSampleIds, &dst->soundSampleIds, tags::cast<uint16_t, SoundId>);
+    reconstruct(src.internalMonsterName, &dst->internalMonsterName);
+    reconstruct(src.spriteNames, &dst->spriteNames);
+}
+
+void reconstruct(const MonsterData_MM8 &src, MonsterData *dst) {
     dst->monsterHeight = src.monsterHeight;
     dst->monsterRadius = src.monsterRadius;
     dst->movementSpeed = src.movementSpeed;
@@ -1401,7 +1933,7 @@ void snapshot(const Actor &src, Actor_MM7 *dst) {
 
     snapshot(src.spriteIds, &dst->spriteIds);
     snapshot(src.soundSampleIds, &dst->soundSampleIds, tags::cast<SoundId, uint16_t>);
-    snapshot(src.buffs, &dst->buffs);
+    snapshot(src.buffs, &dst->buffs, tags::segment<ACTOR_BUFF_FIRST, ACTOR_BUFF_LAST_MM7>);
     snapshot(src.items, &dst->items, tags::context(ITEM_SLOT_INVALID));
 
     dst->group = src.group;
@@ -1419,8 +1951,6 @@ void reconstruct(const Actor_MM7 &src, Actor *dst) {
     dst->attributes = ActorAttributes(src.attributes);
     dst->hp = src.hp;
 
-    dst->monsterInfo.name.clear();
-    dst->monsterInfo.internalName.clear();
     dst->monsterInfo.level = src.monsterInfo.level;
     dst->monsterInfo.treasureDropChance = src.monsterInfo.treasureDropChance;
     dst->monsterInfo.goldDiceRolls = src.monsterInfo.goldDiceRolls;
@@ -1464,6 +1994,16 @@ void reconstruct(const Actor_MM7 &src, Actor *dst) {
     dst->monsterInfo.specialAbilityDamageDiceBonus = src.monsterInfo.specialAbilityDamageDiceBonus;
     dst->monsterInfo.numCharactersAttackedPerSpecialAbility = src.monsterInfo.numCharactersAttackedPerSpecialAbility;
     dst->monsterInfo.id = static_cast<MonsterId>(src.monsterInfo.id);
+    // `name`/`internalName` aren't real on-disk data (`Actor_MM7::name`'s own comment: MM7 status-bar
+    // names come from the data tables, not the save) - look them up the same way `EngineController::
+    // spawnMonster`'s synthetic-spawn path does (`actor->monsterInfo = pMonsterStats->infos[monster_id]`),
+    // so a save/map-loaded actor's `monsterInfo.name` isn't empty. Unit tests run this with
+    // `pMonsterStats == nullptr`, and a map or save can carry `MONSTER_INVALID` for a species with no
+    // mapping. `IndexedArray::operator[]` doesn't bounds-check.
+    if (pMonsterStats && dst->monsterInfo.id >= MONSTER_FIRST && dst->monsterInfo.id <= MONSTER_LAST) {
+        dst->monsterInfo.name = pMonsterStats->infos[dst->monsterInfo.id].name;
+        dst->monsterInfo.internalName = pMonsterStats->infos[dst->monsterInfo.id].internalName;
+    }
     dst->monsterInfo.bloodSplatOnDeath = src.monsterInfo.bloodSplatOnDeath;
     reconstruct(src.monsterInfo.spell1SkillMastery, &dst->monsterInfo.spell1SkillMastery);
     reconstruct(src.monsterInfo.spell2SkillMastery, &dst->monsterInfo.spell2SkillMastery);
@@ -1495,17 +2035,251 @@ void reconstruct(const Actor_MM7 &src, Actor *dst) {
 
     reconstruct(src.spriteIds, &dst->spriteIds);
     reconstruct(src.soundSampleIds, &dst->soundSampleIds, tags::cast<uint16_t, SoundId>);
-    reconstruct(src.buffs, &dst->buffs);
+    reconstruct(src.buffs, &dst->buffs, tags::segment<ACTOR_BUFF_FIRST, ACTOR_BUFF_LAST_MM7>);
     reconstruct(src.items, &dst->items);
 
     dst->group = src.group;
     if (src.hostilityGroup == 9999) {
         dst->hostilityGroup = MONSTER_TYPE_INVALID;
-    } else if (src.hostilityGroup == 0) {
-        dst->hostilityGroup = monsterTypeForMonsterId(dst->monsterInfo.id);
+    } else if (src.hostilityGroup == 0 ||
+               (gameType() == GAME_TYPE_MM8 && src.hostilityGroup == std::to_underlying(MONSTER_TYPE_UNUSED_RAT))) {
+        // A save can carry the UNUSED_RAT placeholder as the hostility group. Recompute it from the monster id, like the 0 case.
+        dst->hostilityGroup = hostilityMonsterTypeForMonsterId(dst->monsterInfo.id);
     } else {
         dst->hostilityGroup = static_cast<MonsterType>(src.hostilityGroup);
     }
+
+    reconstruct(src.scheduledJobs, &dst->scheduledJobs);
+
+    dst->summonerId = Pid::fromPacked(src.summonerId);
+    dst->lastCharacterIdToHit = Pid::fromPacked(src.lastCharacterIdToHit);
+    dst->uniqueNameIndex = src.uniqueNameIndex;
+}
+
+// MM8's `const.MonsterBuff` (MMExtension, Scripts/Core/ConstAndBits.lua:1112-1139) puts Berserk at 8 and ArmorHalved at 21.
+// The engine numbers Berserk 9 and ArmorHalved 8, so every buff from Berserk to Hammerhands sits one slot above MM8's.
+// Returns the index in `Actor_MM8::buffs`, which holds engine buffs `ACTOR_BUFF_FIRST` to `ACTOR_BUFF_LAST_MM7`.
+static size_t mm8BuffIndex(ActorBuff buff) {
+    int engine = std::to_underlying(buff);
+    if (buff == ACTOR_BUFF_HALVED_ARMOR)
+        return 20; // MM8 slot 21.
+    if (engine >= std::to_underlying(ACTOR_BUFF_BERSERK) && engine <= std::to_underlying(ACTOR_BUFF_HAMMERHANDS))
+        return engine - 2;
+    return engine - 1;
+}
+
+void migrateLegacyMm8Buffs(Actor_MM8 *actor) {
+    std::array<SpellBuff_MM7, 21> legacy = actor->buffs;
+    for (int i = std::to_underlying(ACTOR_BUFF_FIRST); i <= std::to_underlying(ACTOR_BUFF_LAST_MM7); i++)
+        actor->buffs[mm8BuffIndex(static_cast<ActorBuff>(i))] = legacy[i - 1];
+}
+
+void snapshot(const Actor &src, Actor_MM8 *dst) {
+    memzero(dst);
+
+    // Need to fill actor name, even though in OE we don't have this field. This is for vanilla savegame compatibility.
+    snapshot(src.GetDisplayName(), &dst->name);
+
+    dst->npcId = src.npcId;
+    dst->attributes = std::to_underlying(src.attributes);
+    dst->hp = src.hp;
+
+    dst->monsterInfo.level = src.monsterInfo.level;
+    dst->monsterInfo.treasureDropChance = src.monsterInfo.treasureDropChance;
+    dst->monsterInfo.goldDiceRolls = src.monsterInfo.goldDiceRolls;
+    dst->monsterInfo.goldDiceSides = src.monsterInfo.goldDiceSides;
+    dst->monsterInfo.treasureLevel = std::to_underlying(src.monsterInfo.treasureLevel);
+    dst->monsterInfo.treasureType = std::to_underlying(src.monsterInfo.treasureType);
+    dst->monsterInfo.flying = src.monsterInfo.flying;
+    dst->monsterInfo.movementType = std::to_underlying(src.monsterInfo.movementType);
+    dst->monsterInfo.aiType = std::to_underlying(src.monsterInfo.aiType);
+    dst->monsterInfo.hostilityType = std::to_underlying(src.monsterInfo.hostilityType);
+    dst->monsterInfo.specialAttackType = std::to_underlying(src.monsterInfo.specialAttackType);
+    dst->monsterInfo.specialAttackLevel = src.monsterInfo.specialAttackLevel;
+    dst->monsterInfo.attack1Type = std::to_underlying(src.monsterInfo.attack1Type);
+    dst->monsterInfo.attack1DamageDiceRolls = src.monsterInfo.attack1DamageDiceRolls;
+    dst->monsterInfo.attack1DamageDiceSides = src.monsterInfo.attack1DamageDiceSides;
+    dst->monsterInfo.attack1DamageBonus = src.monsterInfo.attack1DamageBonus;
+    dst->monsterInfo.attack1MissileType = std::to_underlying(src.monsterInfo.attack1MissileType);
+    dst->monsterInfo.attack2Chance = src.monsterInfo.attack2Chance;
+    dst->monsterInfo.attack2Type = std::to_underlying(src.monsterInfo.attack2Type);
+    dst->monsterInfo.attack2DamageDiceRolls = src.monsterInfo.attack2DamageDiceRolls;
+    dst->monsterInfo.attack2DamageDiceSides = src.monsterInfo.attack2DamageDiceSides;
+    dst->monsterInfo.attack2DamageBonus = src.monsterInfo.attack2DamageBonus;
+    dst->monsterInfo.attack2MissileType = std::to_underlying(src.monsterInfo.attack2MissileType);
+    dst->monsterInfo.spell1UseChance = src.monsterInfo.spell1UseChance;
+    dst->monsterInfo.spell1Id = std::to_underlying(src.monsterInfo.spell1Id);
+    dst->monsterInfo.spell2UseChance = src.monsterInfo.spell2UseChance;
+    dst->monsterInfo.spell2Id = std::to_underlying(src.monsterInfo.spell2Id);
+    // MM8 resistances are uint16_t (see `MonsterInfo_MM8`), widened here from the runtime `MonsterInfo`
+    // fields, which are still `uint8_t` - same as what `reconstruct(const Actor_MM8 &, Actor *)` narrows back.
+    dst->monsterInfo.resFire = src.monsterInfo.resFire;
+    dst->monsterInfo.resAir = src.monsterInfo.resAir;
+    dst->monsterInfo.resWater = src.monsterInfo.resWater;
+    dst->monsterInfo.resEarth = src.monsterInfo.resEarth;
+    dst->monsterInfo.resMind = src.monsterInfo.resMind;
+    dst->monsterInfo.resSpirit = src.monsterInfo.resSpirit;
+    dst->monsterInfo.resBody = src.monsterInfo.resBody;
+    dst->monsterInfo.resLight = src.monsterInfo.resLight;
+    dst->monsterInfo.resDark = src.monsterInfo.resDark;
+    dst->monsterInfo.resPhysical = src.monsterInfo.resPhysical;
+    dst->monsterInfo.specialAbilityType = std::to_underlying(src.monsterInfo.specialAbilityType);
+    dst->monsterInfo.specialAbilityDamageDiceRolls = src.monsterInfo.specialAbilityDamageDiceRolls;
+    dst->monsterInfo.specialAbilityDamageDiceSides = src.monsterInfo.specialAbilityDamageDiceSides;
+    dst->monsterInfo.specialAbilityDamageDiceBonus = src.monsterInfo.specialAbilityDamageDiceBonus;
+    dst->monsterInfo.numCharactersAttackedPerSpecialAbility = src.monsterInfo.numCharactersAttackedPerSpecialAbility;
+    dst->monsterInfo.id = std::to_underlying(src.monsterInfo.id);
+    dst->monsterInfo.bloodSplatOnDeath = src.monsterInfo.bloodSplatOnDeath;
+    snapshot(src.monsterInfo.spell1SkillMastery, &dst->monsterInfo.spell1SkillMastery);
+    snapshot(src.monsterInfo.spell2SkillMastery, &dst->monsterInfo.spell2SkillMastery);
+    dst->monsterInfo.field_3C_some_special_attack = src.monsterInfo.field_3C_some_special_attack;
+    // No `field_3E` in `MonsterInfo_MM8` - MM8 goes straight from `field_3C_some_special_attack` to `hp`.
+    dst->monsterInfo.hp = src.monsterInfo.hp;
+    dst->monsterInfo.ac = src.monsterInfo.ac;
+    dst->monsterInfo.exp = src.monsterInfo.exp;
+    dst->monsterInfo.baseSpeed = src.monsterInfo.baseSpeed;
+    dst->monsterInfo.recoveryTime = src.monsterInfo.recoveryTime.ticks();
+    dst->monsterInfo.attackPreferences = std::to_underlying(src.monsterInfo.attackPreferences);
+    dst->monsterId = std::to_underlying(src.monsterId);
+    dst->radius = src.radius;
+    dst->height = src.height;
+    dst->moveSpeed = src.moveSpeed;
+    snapshot(src.pos, &dst->pos);
+    snapshot(src.velocity, &dst->velocity);
+    dst->yawAngle = src.yawAngle;
+    dst->pitchAngle = src.pitchAngle;
+    dst->sectorId = src.sectorId;
+    dst->currentActionLength = src.currentActionLength.ticks();
+    snapshot(src.initialPosition, &dst->initialPosition);
+    snapshot(src.guardingPosition, &dst->guardingPosition);
+    dst->tetherDistance = src.tetherDistance;
+    dst->aiState = std::to_underlying(src.aiState);
+    dst->currentActionAnimation = std::to_underlying(src.currentActionAnimation);
+    dst->carriedItemId = std::to_underlying(src.carriedItemId);
+    dst->currentActionTime = src.currentActionTime.ticks();
+
+    snapshot(src.spriteIds, &dst->spriteIds);
+    snapshot(src.soundSampleIds, &dst->soundSampleIds, tags::cast<SoundId, uint16_t>);
+    for (int i = std::to_underlying(ACTOR_BUFF_FIRST); i <= std::to_underlying(ACTOR_BUFF_LAST_MM7); i++)
+        snapshot(src.buffs[static_cast<ActorBuff>(i)], &dst->buffs[mm8BuffIndex(static_cast<ActorBuff>(i))]);
+    for (int i = std::to_underlying(ACTOR_BUFF_FIRST_MM8_EXTRA); i <= std::to_underlying(ACTOR_BUFF_LAST); i++)
+        snapshot(src.buffs[static_cast<ActorBuff>(i)], &dst->buffsMM8Extra[i - std::to_underlying(ACTOR_BUFF_FIRST_MM8_EXTRA)]);
+    snapshot(src.items, &dst->items, tags::context(ITEM_SLOT_INVALID));
+
+    dst->group = src.group;
+    dst->hostilityGroup = src.hostilityGroup == MONSTER_TYPE_INVALID ? 9999 : std::to_underlying(src.hostilityGroup);
+
+    snapshot(src.scheduledJobs, &dst->scheduledJobs);
+
+    dst->summonerId = src.summonerId.packed();
+    dst->lastCharacterIdToHit = src.lastCharacterIdToHit.packed();
+    dst->uniqueNameIndex = src.uniqueNameIndex;
+}
+
+void reconstruct(const Actor_MM8 &src, Actor *dst) {
+    dst->npcId = src.npcId;
+    dst->attributes = ActorAttributes(src.attributes);
+    dst->hp = src.hp;
+
+    dst->monsterInfo.level = src.monsterInfo.level;
+    dst->monsterInfo.treasureDropChance = src.monsterInfo.treasureDropChance;
+    dst->monsterInfo.goldDiceRolls = src.monsterInfo.goldDiceRolls;
+    dst->monsterInfo.goldDiceSides = src.monsterInfo.goldDiceSides;
+    dst->monsterInfo.treasureLevel = static_cast<ItemTreasureLevel>(src.monsterInfo.treasureLevel);
+    dst->monsterInfo.treasureType = static_cast<RandomItemType>(src.monsterInfo.treasureType);
+    dst->monsterInfo.flying = src.monsterInfo.flying;
+    dst->monsterInfo.movementType = static_cast<MonsterMovementType>(src.monsterInfo.movementType);
+    dst->monsterInfo.aiType = static_cast<MonsterAiType>(src.monsterInfo.aiType);
+    dst->monsterInfo.hostilityType = static_cast<MonsterHostility>(src.monsterInfo.hostilityType);
+    dst->monsterInfo.specialAttackType = static_cast<MonsterSpecialAttack>(src.monsterInfo.specialAttackType);
+    dst->monsterInfo.specialAttackLevel = src.monsterInfo.specialAttackLevel;
+    dst->monsterInfo.attack1Type = static_cast<DamageType>(src.monsterInfo.attack1Type);
+    dst->monsterInfo.attack1DamageDiceRolls = src.monsterInfo.attack1DamageDiceRolls;
+    dst->monsterInfo.attack1DamageDiceSides = src.monsterInfo.attack1DamageDiceSides;
+    dst->monsterInfo.attack1DamageBonus = src.monsterInfo.attack1DamageBonus;
+    dst->monsterInfo.attack1MissileType = static_cast<MonsterProjectile>(src.monsterInfo.attack1MissileType);
+    dst->monsterInfo.attack2Chance = src.monsterInfo.attack2Chance;
+    dst->monsterInfo.attack2Type = static_cast<DamageType>(src.monsterInfo.attack2Type);
+    dst->monsterInfo.attack2DamageDiceRolls = src.monsterInfo.attack2DamageDiceRolls;
+    dst->monsterInfo.attack2DamageDiceSides = src.monsterInfo.attack2DamageDiceSides;
+    dst->monsterInfo.attack2DamageBonus = src.monsterInfo.attack2DamageBonus;
+    dst->monsterInfo.attack2MissileType = static_cast<MonsterProjectile>(src.monsterInfo.attack2MissileType);
+    dst->monsterInfo.spell1UseChance = src.monsterInfo.spell1UseChance;
+    dst->monsterInfo.spell1Id = static_cast<SpellId>(src.monsterInfo.spell1Id);
+    dst->monsterInfo.spell2UseChance = src.monsterInfo.spell2UseChance;
+    dst->monsterInfo.spell2Id = static_cast<SpellId>(src.monsterInfo.spell2Id);
+    // MM8 resistances are uint16_t (see `MonsterInfo_MM8`), narrowed here to match the runtime `MonsterInfo`
+    // fields, which are still `uint8_t` - same as what MM7 data always provided.
+    dst->monsterInfo.resFire = static_cast<uint8_t>(src.monsterInfo.resFire);
+    dst->monsterInfo.resAir = static_cast<uint8_t>(src.monsterInfo.resAir);
+    dst->monsterInfo.resWater = static_cast<uint8_t>(src.monsterInfo.resWater);
+    dst->monsterInfo.resEarth = static_cast<uint8_t>(src.monsterInfo.resEarth);
+    dst->monsterInfo.resMind = static_cast<uint8_t>(src.monsterInfo.resMind);
+    dst->monsterInfo.resSpirit = static_cast<uint8_t>(src.monsterInfo.resSpirit);
+    dst->monsterInfo.resBody = static_cast<uint8_t>(src.monsterInfo.resBody);
+    dst->monsterInfo.resLight = static_cast<uint8_t>(src.monsterInfo.resLight);
+    dst->monsterInfo.resDark = static_cast<uint8_t>(src.monsterInfo.resDark);
+    dst->monsterInfo.resPhysical = static_cast<uint8_t>(src.monsterInfo.resPhysical);
+    dst->monsterInfo.specialAbilityType = static_cast<MonsterSpecialAbility>(src.monsterInfo.specialAbilityType);
+    dst->monsterInfo.specialAbilityDamageDiceRolls = src.monsterInfo.specialAbilityDamageDiceRolls;
+    dst->monsterInfo.specialAbilityDamageDiceSides = src.monsterInfo.specialAbilityDamageDiceSides;
+    dst->monsterInfo.specialAbilityDamageDiceBonus = src.monsterInfo.specialAbilityDamageDiceBonus;
+    dst->monsterInfo.numCharactersAttackedPerSpecialAbility = src.monsterInfo.numCharactersAttackedPerSpecialAbility;
+    dst->monsterInfo.id = static_cast<MonsterId>(src.monsterInfo.id);
+    // See the identical `reconstruct(const Actor_MM7 &, Actor *)` comment: `name`/
+    // `internalName` aren't on-disk data, look them up via the bestiary the same way
+    // `EngineController::spawnMonster` does. Guarded the same way against a null `pMonsterStats`
+    // (unit tests) or an out-of-range id (`MONSTER_INVALID`).
+    if (pMonsterStats && dst->monsterInfo.id >= MONSTER_FIRST && dst->monsterInfo.id <= MONSTER_LAST) {
+        dst->monsterInfo.name = pMonsterStats->infos[dst->monsterInfo.id].name;
+        dst->monsterInfo.internalName = pMonsterStats->infos[dst->monsterInfo.id].internalName;
+    }
+    dst->monsterInfo.bloodSplatOnDeath = src.monsterInfo.bloodSplatOnDeath;
+    reconstruct(src.monsterInfo.spell1SkillMastery, &dst->monsterInfo.spell1SkillMastery);
+    reconstruct(src.monsterInfo.spell2SkillMastery, &dst->monsterInfo.spell2SkillMastery);
+    dst->monsterInfo.field_3C_some_special_attack = src.monsterInfo.field_3C_some_special_attack;
+    dst->monsterInfo.field_3E = 0; // No `field_3E` in MM8 data, see `MonsterInfo_MM8`.
+    dst->monsterInfo.hp = src.monsterInfo.hp;
+    dst->monsterInfo.ac = src.monsterInfo.ac;
+    dst->monsterInfo.exp = src.monsterInfo.exp;
+    dst->monsterInfo.baseSpeed = src.monsterInfo.baseSpeed;
+    dst->monsterInfo.recoveryTime = Duration::fromTicks(src.monsterInfo.recoveryTime);
+    dst->monsterInfo.attackPreferences = static_cast<MonsterAttackPreferences>(src.monsterInfo.attackPreferences);
+    dst->monsterId = static_cast<MonsterId>(src.monsterId);
+    dst->radius = src.radius;
+    dst->height = src.height;
+    dst->moveSpeed = src.moveSpeed;
+    reconstruct(src.pos, &dst->pos);
+    reconstruct(src.velocity, &dst->velocity);
+    dst->yawAngle = src.yawAngle;
+    dst->pitchAngle = src.pitchAngle;
+    dst->sectorId = src.sectorId;
+    dst->currentActionLength = Duration::fromTicks(src.currentActionLength);
+    reconstruct(src.initialPosition, &dst->initialPosition);
+    reconstruct(src.guardingPosition, &dst->guardingPosition);
+    dst->tetherDistance = src.tetherDistance;
+    dst->aiState = static_cast<AIState>(src.aiState);
+    dst->currentActionAnimation = static_cast<ActorAnimation>(src.currentActionAnimation);
+    dst->carriedItemId = static_cast<ItemId>(src.carriedItemId);
+    dst->currentActionTime = Duration::fromTicks(src.currentActionTime);
+
+    reconstruct(src.spriteIds, &dst->spriteIds);
+    reconstruct(src.soundSampleIds, &dst->soundSampleIds, tags::cast<uint16_t, SoundId>);
+    for (int i = std::to_underlying(ACTOR_BUFF_FIRST); i <= std::to_underlying(ACTOR_BUFF_LAST_MM7); i++)
+        reconstruct(src.buffs[mm8BuffIndex(static_cast<ActorBuff>(i))], &dst->buffs[static_cast<ActorBuff>(i)]);
+    for (int i = std::to_underlying(ACTOR_BUFF_FIRST_MM8_EXTRA); i <= std::to_underlying(ACTOR_BUFF_LAST); i++)
+        reconstruct(src.buffsMM8Extra[i - std::to_underlying(ACTOR_BUFF_FIRST_MM8_EXTRA)], &dst->buffs[static_cast<ActorBuff>(i)]);
+    reconstruct(src.items, &dst->items);
+
+    dst->group = src.group;
+    if (src.hostilityGroup == 9999)
+        dst->hostilityGroup = MONSTER_TYPE_INVALID;
+    else if (src.hostilityGroup == 0 ||
+             (gameType() == GAME_TYPE_MM8 && src.hostilityGroup == std::to_underlying(MONSTER_TYPE_UNUSED_RAT)))
+        // A save can carry the UNUSED_RAT placeholder as the hostility group. Recompute it from the monster id, like the 0 case.
+        dst->hostilityGroup = hostilityMonsterTypeForMonsterId(dst->monsterInfo.id);
+    else
+        dst->hostilityGroup = static_cast<MonsterType>(src.hostilityGroup);
 
     reconstruct(src.scheduledJobs, &dst->scheduledJobs);
 
@@ -1566,6 +2340,15 @@ void snapshot(const BLVSector &src, BLVSector_MM7 *dst) {
 void reconstruct(const BLVSector_MM7 &src, BLVSector *dst) {
     dst->flags = SectorFlags(src.flags);
     // Spans (floorIds, wallIds, etc.) are set up in CompositeSnapshots.cpp after sectorData is reconstructed.
+    dst->minAmbientLightLevel = src.minAmbientLightLevel;
+    dst->firstBspNode = src.firstBspNode;
+    reconstruct(src.boundingBox, &dst->boundingBox);
+}
+
+void reconstruct(const BLVSector_MM8 &src, BLVSector *dst) {
+    dst->flags = SectorFlags(src.flags);
+    // `src.eaxEnvironment` is unused in OE. Spans (floorIds, wallIds, etc.) are set up in CompositeSnapshots.cpp
+    // after sectorData is reconstructed.
     dst->minAmbientLightLevel = src.minAmbientLightLevel;
     dst->firstBspNode = src.firstBspNode;
     reconstruct(src.boundingBox, &dst->boundingBox);
@@ -1764,6 +2547,18 @@ void reconstruct(const BLVLight_MM7 &src, BLVLight *dst) {
     dst->uBrightness = src.uBrightness;
 }
 
+void reconstruct(const BLVLight_MM8 &src, BLVLight *dst) {
+    reconstruct(src.vPosition, &dst->vPosition);
+    dst->uRadius = src.uRadius;
+    dst->uRed = src.uRed;
+    dst->uGreen = src.uGreen;
+    dst->uBlue = src.uBlue;
+    dst->uType = src.uType;
+    dst->uAtributes = src.uAtributes;
+    dst->uBrightness = src.uBrightness;
+    // `src.lightId` is unused in OE.
+}
+
 void reconstruct(const OverlayData_MM7 &src, OverlayData *dst) {
     dst->uOverlayID = src.uOverlayID;
     dst->uOverlayType = src.uOverlayType;
@@ -1844,7 +2639,8 @@ void reconstruct(const ObjectData_MM7 &src, ObjectData *dst) {
 void snapshot(const MapWeather &src, MapWeather_MM7 *dst) {
     memzero(dst);
 
-    snapshot(src.skyTextureName, &dst->skyTextureName);
+    // A 12 character name ("sunsetclouds") fills the field and has no terminator.
+    memcpy(dst->skyTextureName.data(), src.skyTextureName.data(), std::min(src.skyTextureName.size(), dst->skyTextureName.size()));
     dst->weatherFlags = std::to_underlying(src.flags);
     dst->fogWeakDistance = src.fogWeakDistance;
     dst->fogStrongDistance = src.fogStrongDistance;
@@ -1866,6 +2662,13 @@ void reconstruct(const SoundInfo_MM6 &src, SoundInfo *dst) {
 
 void reconstruct(const SoundInfo_MM7 &src, SoundInfo *dst) {
     reconstruct(static_cast<const SoundInfo_MM6 &>(src), dst);
+}
+
+void reconstruct(const SoundInfo_MM8 &src, SoundInfo *dst) {
+    reconstruct(src.name, &dst->name);
+    dst->soundId = static_cast<SoundId>(src.soundId);
+    dst->type = static_cast<SoundType>(src.type);
+    dst->flags = static_cast<SoundFlags>(src.flags);
 }
 
 void snapshot(const LocationInfo &src, LocationInfo_MM7 *dst) {

@@ -2,10 +2,12 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(ENGINE_SPELLS_SOURCES
         CastSpellInfo.cpp
+        RacialSpells.cpp
         Spells.cpp)
 
 set(ENGINE_SPELLS_HEADERS
         CastSpellInfo.h
+        RacialSpells.h
         SpellBuff.h
         SpellEnums.h
         SpellEnumFunctions.h

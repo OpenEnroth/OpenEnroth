@@ -28,6 +28,8 @@
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Random/Random.h"
+#include "Engine/Objects/CharacterMM8Abilities.h"
+#include "Engine/Spells/RacialSpells.h"
 #include "Engine/Spells/Spells.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 
@@ -161,7 +163,7 @@ void CastSpellInfoHelpers::castSpell() {
             spell_targeted_at = stru_50C198.FindClosestActor(engine->config->gameplay.RangedAttackDepth.value(), 1, target_undead);
         }
 
-        pSpellSprite.spriteId = SpellSpriteMapping[pCastSpell->uSpellID];
+        pSpellSprite.spriteId = pCastSpell->uSpellID <= SPELL_LAST_WITH_SPRITE ? SpellSpriteMapping[pCastSpell->uSpellID] : racialSpellSprite(pCastSpell->uSpellID);
 
         if (pSpellSprite.spriteId != SPRITE_NULL) {
             if (spell_targeted_at.type() == OBJECT_Actor) {
@@ -190,7 +192,7 @@ void CastSpellInfoHelpers::castSpell() {
             }
         }
 
-        if (isRegularSpell(pCastSpell->uSpellID)) {
+        if (isSpellbookSpell(pCastSpell->uSpellID)) {
             if (pCastSpell->overrideSkillValue || engine->config->debug.AllMagic.value() ||
                 isSpellFreeNow(skillForSpell(pCastSpell->uSpellID))) {
                 uRequiredMana = 0;
@@ -204,7 +206,7 @@ void CastSpellInfoHelpers::castSpell() {
         // Recovery time for spell failure if it cannot be cast at all in current context
         failureRecoveryTime = recoveryTime * engine->config->gameplay.SpellFailureRecoveryMod.value();
 
-        if (isRegularSpell(pCastSpell->uSpellID) && !pPlayer->CanCastSpell(uRequiredMana)) {
+        if (isSpellbookSpell(pCastSpell->uSpellID) && !pPlayer->CanCastSpell(uRequiredMana)) {
             spellFailed(pCastSpell, LSTR_NOT_ENOUGH_SPELL_POINTS);
             continue;
         }
@@ -301,7 +303,8 @@ void CastSpellInfoHelpers::castSpell() {
                 pCastSpell->flags |= ON_CAST_NoRecoverySpell;
             }
         } else {
-            switch (pCastSpell->uSpellID) {
+            const Time spellExpireTime = pParty->GetPlayingTime() + racialSpellDuration(pCastSpell->uSpellID, spell_mastery, spell_level);
+            switch (spellEffect(pCastSpell->uSpellID)) {
                 case SPELL_FIRE_TORCH_LIGHT:
                 {
                     int spell_power;
@@ -452,7 +455,18 @@ void CastSpellInfoHelpers::castSpell() {
                 case SPELL_BODY_HARM:
                 case SPELL_LIGHT_LIGHT_BOLT:
                 case SPELL_DARK_DRAGON_BREATH:
+                case SPELL_DARK_ELF_BLIND:
+                case SPELL_DARK_ELF_DARKFIRE_BOLT:
+                case SPELL_VAMPIRE_LIFEDRAIN:
+                case SPELL_VAMPIRE_CHARM:
+                case SPELL_DRAGON_FEAR:
+                case SPELL_DRAGON_FLAME_BLAST:
                 {
+                    if (pCastSpell->uSpellID == SPELL_DRAGON_FEAR && spell_mastery >= MASTERY_MASTER) {
+                        castDragonFearAround(spell_mastery, spell_level);
+                        spell_fx_renderer->FadeScreen__like_Turn_Undead_and_mb_Armageddon(colorTable.Night, 192_ticks);
+                        break;
+                    }
                     initSpellSprite(&pSpellSprite, spell_level, spell_mastery, pCastSpell);
                     pSpellSprite.vPosition = pParty->pos + Vec3f(0, 0, pParty->height / 3);
                     pSpellSprite.uSectorID = pIndoor->GetSector(pSpellSprite.vPosition);
@@ -660,8 +674,7 @@ void CastSpellInfoHelpers::castSpell() {
                 {
                     Item *item = pParty->pCharacters[pCastSpell->targetCharacterIndex].inventory.entry(pCastSpell->targetInventoryIndex).get();
                     item->UpdateTempBonus(pParty->GetPlayingTime());
-                    if (item->itemId == ITEM_BLASTER ||
-                            item->itemId == ITEM_BLASTER_RIFLE ||
+                    if (isAncientWeapon(item->itemId) ||
                             item->IsBroken() ||
                             item->rarity() != RARITY_COMMON ||
                             item->specialEnchantment != ITEM_ENCHANTMENT_NULL ||
@@ -836,7 +849,7 @@ void CastSpellInfoHelpers::castSpell() {
                         pParty->pCharacters[pCastSpell->targetCharacterIndex].pCharacterBuffs[CHARACTER_BUFF_BLESS]
                             .Apply(pParty->GetPlayingTime() + spell_duration, spell_mastery, spell_power, 0, -1);
                     } else {
-                        for (size_t i = 0; i < pParty->pCharacters.size(); i++) {
+                        for (int i = 0; i < pParty->activeCharacterCount(); i++) {
                             pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_BLESS]
                                 .Apply(pParty->GetPlayingTime() + spell_duration, spell_mastery, spell_power, 0, -1);
                         }
@@ -1117,6 +1130,7 @@ void CastSpellInfoHelpers::castSpell() {
                 }
 
                 case SPELL_AIR_FLY:
+                case SPELL_DRAGON_FLIGHT:
                 {
                     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
                         spellFailed(pCastSpell, LSTR_CAN_NOT_CAST_FLY_INDOORS);
@@ -1256,6 +1270,39 @@ void CastSpellInfoHelpers::castSpell() {
                             spell_spray_angle_start += ONE_THIRD_PI / (shots_num - 1);
                         } while (spell_spray_angle_start <= spell_spray_angle_end);
                     }
+                    break;
+                }
+
+                case SPELL_DARK_ELF_GLAMOUR:
+                {
+                    pPlayer->pCharacterBuffs[CHARACTER_BUFF_GLAMOUR].Apply(spellExpireTime, spell_mastery, (spell_level + 5) / 2, 0, pCastSpell->casterCharacterIndex);
+                    break;
+                }
+
+                case SPELL_DARK_ELF_TRAVELERS_BOON:
+                {
+                    // Torch Light, Wizard Eye and Feather Fall as an Expert casts them, whatever the Dark Elf's own mastery.
+                    pParty->pPartyBuffs[PARTY_BUFF_FEATHER_FALL].Apply(spellExpireTime, MASTERY_EXPERT, 0, 0, pCastSpell->casterCharacterIndex);
+                    pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].Apply(spellExpireTime, MASTERY_EXPERT, 3, 0, pCastSpell->casterCharacterIndex);
+                    pParty->pPartyBuffs[PARTY_BUFF_WIZARD_EYE].Apply(spellExpireTime, MASTERY_EXPERT, 0, 0, pCastSpell->casterCharacterIndex);
+                    break;
+                }
+
+                case SPELL_VAMPIRE_LEVITATE:
+                {
+                    pPlayer->pCharacterBuffs[CHARACTER_BUFF_LEVITATE].Apply(spellExpireTime, spell_mastery, 0, 0, pCastSpell->casterCharacterIndex);
+                    break;
+                }
+
+                case SPELL_VAMPIRE_MISTFORM:
+                {
+                    pPlayer->pCharacterBuffs[CHARACTER_BUFF_MISTFORM].Apply(spellExpireTime, spell_mastery, 0, 0, pCastSpell->casterCharacterIndex);
+                    break;
+                }
+
+                case SPELL_DRAGON_WING_BUFFET:
+                {
+                    castDragonWingBuffet();
                     break;
                 }
 
@@ -1761,14 +1808,15 @@ void CastSpellInfoHelpers::castSpell() {
                         shared_life_count = 3 * spell_level;
                     }
                     int active_pl_num = 0;
-                    for (const Character &character : pParty->pCharacters) {
+                    for (int i = 0; i < pParty->activeCharacterCount(); i++) {
+                        const Character &character = pParty->pCharacters[i];
                         if (character.conditions.hasNone({CONDITION_DEAD, CONDITION_PETRIFIED, CONDITION_ERADICATED})) {
                             shared_life_count += character.health;
                             active_pl_num++;
                         }
                     }
                     int mean_life = shared_life_count / active_pl_num;
-                    for (size_t i = 0; i < pParty->pCharacters.size(); i++) {
+                    for (int i = 0; i < pParty->activeCharacterCount(); i++) {
                         if (pParty->pCharacters[i].conditions.hasNone({CONDITION_DEAD, CONDITION_PETRIFIED, CONDITION_ERADICATED})) {
                             pParty->pCharacters[i].health = mean_life;
                             if (pParty->pCharacters[i].health > pParty->pCharacters[i].GetMaxHealth())
@@ -1915,8 +1963,7 @@ void CastSpellInfoHelpers::castSpell() {
                             item.itemId = pActors[monster_id].carriedItemId;
                         } else {
                             for (const Item &actorItem : pActors[monster_id].items) {
-                                if (actorItem.itemId != ITEM_NULL &&
-                                        pItemTable->items[actorItem.itemId].type != ITEM_TYPE_GOLD) {
+                                if (actorItem.itemId != ITEM_NULL && !actorItem.isGold()) {
                                     item = actorItem;
                                 }
                             }
@@ -2716,6 +2763,24 @@ void CastSpellInfoHelpers::castSpell() {
 
                 case SPELL_DARK_SACRIFICE:
                 {
+                    if (gameType() == GAME_TYPE_MM8) { // MM8 has Dark Grasp in this slot.
+                        if (!spell_targeted_at || spell_targeted_at.type() != OBJECT_Actor) {
+                            spellFailed(pCastSpell, LSTR_SPELL_FAILED);
+                            setSpellRecovery(pCastSpell, failureRecoveryTime);
+                            continue;
+                        }
+
+                        Time graspEnd = pParty->GetPlayingTime() + Duration::fromMinutes((spell_mastery == MASTERY_GRANDMASTER ? 10 : 5) * spell_level);
+                        Actor &grasped = pActors[spell_targeted_at.id()];
+                        grasped.buffs[ACTOR_BUFF_MELEE_ONLY].Apply(graspEnd, spell_mastery, 0, 0, -1);
+                        grasped.buffs[ACTOR_BUFF_DAMAGE_HALVED].Apply(graspEnd, spell_mastery, 0, 0, -1);
+                        grasped.buffs[ACTOR_BUFF_SLOWED].Apply(graspEnd, spell_mastery, 4, 0, -1); // MM8's Dark Grasp slows by 4.
+                        grasped.buffs[ACTOR_BUFF_HALVED_ARMOR].Apply(graspEnd, spell_mastery, 0, 0, -1);
+                        grasped.attributes |= ACTOR_AGGRESSOR;
+                        spell_fx_renderer->sparklesOnActorAfterItCastsBuff(&grasped, Color());
+                        break;
+                    }
+
                     if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId)) {
                         spellFailed(pCastSpell, LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure
@@ -2794,10 +2859,10 @@ void CastSpellInfoHelpers::castSpell() {
                     }
                     int drained_health = (actorsInViewport.size() * (7 * spell_level + 25));
                     int active_pl_num = 0;
-                    for (const Character &character : pParty->pCharacters)
-                        if (character.CanAct())
+                    for (int i = 0; i < pParty->activeCharacterCount(); i++)
+                        if (pParty->pCharacters[i].CanAct())
                             active_pl_num++;
-                    for (size_t i = 0; i < pParty->pCharacters.size(); i++) {
+                    for (int i = 0; i < pParty->activeCharacterCount(); i++) {
                         if (pParty->pCharacters[i].CanAct()) {
                             pParty->pCharacters[i].health += drained_health / active_pl_num;
                             if (pParty->pCharacters[i].health > pParty->pCharacters[i].GetMaxHealth())
@@ -2941,10 +3006,10 @@ void pushSpellOrRangedAttack(SpellId spell,
         return;
 
     CombinedSkillValue checkSkill = skill_value;
-    assert(casterIndex >= 0 && casterIndex < 4);
+    assert(casterIndex >= 0 && casterIndex < std::ssize(pParty->pCharacters));
     Character *character = &pParty->pCharacters[casterIndex];
     if (!(flags & ON_CAST_TargetIsParty)) {
-        switch (spell) {
+        switch (spellEffect(spell)) {
             case SPELL_SPIRIT_FATE:
             case SPELL_BODY_FIRST_AID:
             case SPELL_DARK_REANIMATE:
@@ -2985,6 +3050,11 @@ void pushSpellOrRangedAttack(SpellId spell,
             case SPELL_DARK_SHRINKING_RAY:
             case SPELL_DARK_SHARPMETAL:
             case SPELL_DARK_DRAGON_BREATH:
+            case SPELL_DARK_ELF_BLIND:
+            case SPELL_DARK_ELF_DARKFIRE_BOLT:
+            case SPELL_VAMPIRE_LIFEDRAIN:
+            case SPELL_VAMPIRE_CHARM:
+            case SPELL_DRAGON_FLAME_BLAST:
                 if (!(flags & (ON_CAST_CastViaQuickSpell | ON_CAST_CastViaWand))) // Both find their own target.
                     flags |= ON_CAST_TargetedActor;
                 break;
@@ -2995,6 +3065,16 @@ void pushSpellOrRangedAttack(SpellId spell,
             case SPELL_DARK_CONTROL_UNDEAD:
                 if (!(flags & ON_CAST_CastViaWand)) // A wand finds its own target here, the quick spell key asks.
                     flags |= ON_CAST_TargetedActor;
+                break;
+
+            case SPELL_DRAGON_FEAR:
+                if (!checkSkill) {
+                    checkSkill = character->pActiveSkills[SKILL_DRAGON];
+                }
+                if (checkSkill.mastery() < MASTERY_MASTER && !engine->config->debug.AllMagic.value() &&
+                    !(flags & (ON_CAST_CastViaQuickSpell | ON_CAST_CastViaWand))) {
+                    flags |= ON_CAST_TargetedActor;
+                }
                 break;
 
             case SPELL_EARTH_TELEKINESIS:
@@ -3044,7 +3124,11 @@ void pushSpellOrRangedAttack(SpellId spell,
                 break;
 
             case SPELL_DARK_SACRIFICE:
-                flags |= ON_CAST_TargetedHireling;
+                if (gameType() != GAME_TYPE_MM8) {
+                    flags |= ON_CAST_TargetedHireling;
+                } else if (!(flags & (ON_CAST_CastViaQuickSpell | ON_CAST_CastViaWand))) { // Dark Grasp, aimed like Slow.
+                    flags |= ON_CAST_TargetedActor;
+                }
                 break;
             default:
                 break;

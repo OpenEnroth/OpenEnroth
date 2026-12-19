@@ -124,7 +124,7 @@ void GUIWindow_Travel::Update() {
 //----- (00444839) --------------------------------------------------------
 GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, unsigned exit_pic_id, const MapDestination &destination, std::string_view locationName,
                                                      EvtContinuation continuation)
-    : GUIWindow_Transition(WINDOW_INDOOR_ENTRY_EXIT, SCREEN_INPUT_BLV), _destination(destination), _continuation(continuation) {
+    : GUIWindow_Transition(WINDOW_INDOOR_ENTRY_EXIT, SCREEN_INPUT_BLV), _house(transitionHouse), _destination(destination), _continuation(continuation) {
     std::string hint;
 
     _transitionStringId = std::to_underlying(transitionHouse); // TODO(Nik-RE-dev): is this correct?
@@ -137,7 +137,7 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
     if (transitionHouse != HOUSE_INVALID || getSpecialTransferMessageIndex(locationName)) {
         // TODO(Nik-RE-dev): if message is special then no video when entering indoor?
         if (!getSpecialTransferMessageIndex(locationName))
-            pMediaPlayer->OpenHouseMovie(pAnimatedRooms[houseTable[transitionHouse].uAnimationID].video_name);
+            pMediaPlayer->OpenHouseMovie(animatedRoom(houseTable[transitionHouse].uAnimationID).video_name);
 
         std::string destMap = std::string(locationName);
         if (locationName[0] == '0')
@@ -146,7 +146,8 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
             hint = localization->format(LSTR_ENTER_S, pMapTable->pInfos[pMapTable->GetMapInfo(destMap)].name);
         } else {
             hint = localization->str(LSTR_EXIT_DIALOGUE);
-            playHouseSound(transitionHouse, HOUSE_SOUND_GENERAL_GREETING);
+            if (transitionHouse != HOUSE_INVALID && animatedRoom(houseTable[transitionHouse].uAnimationID).uRoomSoundId)
+                playHouseSound(transitionHouse, HOUSE_SOUND_GENERAL_GREETING);
         }
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR && pParty->hasActiveCharacter() && pParty->GetRedOrYellowAlert())
             pParty->activeCharacter().playReaction(SPEECH_LEAVE_DUNGEON);
@@ -158,7 +159,8 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
         } else {
             hint = localization->str(LSTR_EXIT_DIALOGUE);
         }
-        playHouseSound(transitionHouse, HOUSE_SOUND_GENERAL_GREETING);
+        if (transitionHouse != HOUSE_INVALID && animatedRoom(houseTable[transitionHouse].uAnimationID).uRoomSoundId)
+            playHouseSound(transitionHouse, HOUSE_SOUND_GENERAL_GREETING);
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR && pParty->hasActiveCharacter() && pParty->GetRedOrYellowAlert())
             pParty->activeCharacter().playReaction(SPEECH_LEAVE_DUNGEON);
     }

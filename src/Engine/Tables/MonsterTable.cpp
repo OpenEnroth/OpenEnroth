@@ -18,5 +18,7 @@ MonsterId MonsterTable::GetMonsterIDByName(std::string_view name) const {
 }
 
 MonsterType MonsterTable::monsterTypeByName(std::string_view name) const {
-    return monsterTypeForMonsterId(GetMonsterIDByName(fmt::format("{} A", name))); // TODO(captainurist): MM6 has no space before the tier letter.
+    // The hostility type is the species slot that `monsterIdForMonsterTypeAndTier` inverts, MM8's semantic type is not.
+    MonsterId id = GetMonsterIDByName(fmt::format("{} A", name)); // TODO(captainurist): MM6 has no space before the tier letter.
+    return id == MONSTER_INVALID ? MONSTER_TYPE_INVALID : hostilityMonsterTypeForMonsterId(id);
 }
