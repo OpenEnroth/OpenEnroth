@@ -70,21 +70,23 @@
 std::array<unsigned int, 2> pHiredNPCsIconsOffsetsX = {{489, 559}};
 std::array<unsigned int, 2> pHiredNPCsIconsOffsetsY = {{152, 152}};
 
-std::array<Pointi, 14> pPartySpellbuffsUI_XYs = {{
-    {477, 247},
-    {497, 247},
-    {522, 247},
-    {542, 247},
-    {564, 247},
-    {581, 247},
-    {614, 247},
-    {477, 279},
-    {497, 279},
-    {522, 279},
-    {542, 279},
-    {564, 279},
-    {589, 279},
-    {612, 279}
+static constexpr int INFO_PANEL_TOP = 130; // Where the info panel starts in the right column's art.
+
+static constexpr std::array<Pointi, 14> BUFF_ICON_POSITIONS = {{ // In the info panel.
+    {9, 117},
+    {29, 117},
+    {54, 117},
+    {74, 117},
+    {96, 117},
+    {113, 117},
+    {146, 117},
+    {9, 149},
+    {29, 149},
+    {54, 149},
+    {74, 149},
+    {96, 149},
+    {121, 149},
+    {144, 149}
 }};
 
 std::array<uint8_t, 14> pPartySpellbuffsUI_smthns = {
@@ -172,9 +174,6 @@ int game_ui_torchLight = -1;
 bool bFlashHistoryBook;
 bool bFlashAutonotesBook;
 bool bFlashQuestBook;
-
-static bool bookFlashState = false;
-static Time bookFlashTimer;
 
 extern InputAction currently_selected_action_for_binding;  // 506E68
 extern std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
@@ -735,40 +734,6 @@ std::string GameUI_GetMinimapHintText() {
     return result;
 }
 
-//----- (0041AD6E) --------------------------------------------------------
-void GameUI_DrawBookshelf(Pointi panelOrigin) {
-    if (bookFlashTimer > pParty->GetPlayingTime())
-        bookFlashTimer = {};
-
-    if (pParty->GetPlayingTime() - bookFlashTimer > 128_ticks) {
-        bookFlashTimer = pParty->GetPlayingTime();
-        bookFlashState = !bookFlashState;
-    }
-
-    Pointi offset = panelOrigin - Pointi(468, 0);
-    if (bookFlashState && current_screen_type != SCREEN_REST) {
-        if (bFlashQuestBook)
-            render->DrawQuad2D(game_ui_tome_quests, offset + Pointi(493, 355));
-        if (bFlashAutonotesBook)
-            render->DrawQuad2D(game_ui_tome_autonotes, offset + Pointi(527, 353));
-        if (bFlashHistoryBook)
-            render->DrawQuad2D(game_ui_tome_storyline, offset + Pointi(600, 361));
-    }
-
-    if (current_screen_type == SCREEN_BOOKS) {
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_QUEST_BOOK)
-            render->DrawQuad2D(game_ui_tome_quests, offset + Pointi(493, 355));
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_AUTONOTES_BOOK)
-            render->DrawQuad2D(game_ui_tome_autonotes, offset + Pointi(527, 353));
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_JOURNAL_BOOK)
-            render->DrawQuad2D(game_ui_tome_storyline, offset + Pointi(600, 361));
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_MAPS_BOOK)
-            render->DrawQuad2D(game_ui_tome_maps, offset + Pointi(546, 353));
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_CALENDAR_BOOK)
-            render->DrawQuad2D(game_ui_tome_calendar, offset + Pointi(570, 353));
-    }
-}
-
 std::string toCompactString(int value) {
     std::string result = value < 1000000 ? fmt::format("{}", value) : fmt::format("{:.4g}M", value * 1e-6);
     assert(result.size() <= 6);
@@ -783,7 +748,7 @@ struct RedrawnBuffIcons {
     std::unique_ptr<GraphicsImage> erasedPanel; // The panel without its painted outlines, at 1x.
     std::array<std::unique_ptr<GraphicsImage>, 14> atlases; // 126 animation frames of each icon at 1.5x.
     std::array<std::unique_ptr<GraphicsImage>, 14> offImages; // Each icon's outline at 1.5x.
-    std::array<Recti, 14> rects; // In pixels from the top left corner of the panel at 1.5x.
+    std::array<Recti, 14> rects; // In pixels from the top left corner of the info panel at 1.5x.
 };
 
 static Color buffIconLineColor(GraphicsImage *panel) {
@@ -811,7 +776,7 @@ static RedrawnBuffIcons *redrawnBuffIcons() {
     std::vector<BuffIconSource> sources;
     for (int i = 0; i < 14; i++) {
         icons.push_back(engine->resources()->rawIcon(fmt::format("isn-{:02}", i + 1)));
-        sources.push_back({icons.back().image, pPartySpellbuffsUI_XYs[i] - Pointi(468, 0)});
+        sources.push_back({icons.back().image, BUFF_ICON_POSITIONS[i] + Pointi(0, INFO_PANEL_TOP)});
     }
 
     RgbaImageView panel = game_ui_rightframe->rgba();
@@ -820,7 +785,7 @@ static RedrawnBuffIcons *redrawnBuffIcons() {
     result.erasedPanel = GraphicsImage::Create(eraseBuffIconOutlines(panel, sources, lineColor));
     for (int i = 0; i < 14; i++) {
         RedrawnBuffIcon icon = redrawBuffIcon(i, sources[i], panel, lineColor);
-        result.rects[i] = icon.rect;
+        result.rects[i] = Recti(icon.rect.topLeft() - Pointi(0, INFO_PANEL_TOP * 3 / 2), icon.rect.size());
         result.atlases[i] = GraphicsImage::Create(buffIconAtlas(icon, icons[i].palette));
         result.offImages[i] = GraphicsImage::Create(buffIconOffImage(icon, lineColor));
     }
@@ -1092,16 +1057,16 @@ void GameUI_WritePointedObjectStatusString() {
 }
 
 //----- (0044162D) --------------------------------------------------------
-void GameUI_DrawPartyBuffIcons(Pointi panelOrigin) {
+void GameUI_DrawPartyBuffIcons(Pointi infoOrigin) {
     if (RedrawnBuffIcons *redrawn = redrawnBuffIcons()) {
         for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
             if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
                 AtlasLayout layout({16, 8}, redrawn->rects[i].size());
                 int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-                render->DrawQuad2DScaled(redrawn->atlases[i], layout[frame], panelOrigin, redrawn->rects[i].topLeft());
+                render->DrawQuad2DScaled(redrawn->atlases[i], layout[frame], infoOrigin, redrawn->rects[i].topLeft());
             } else {
                 Recti all(Pointi(0, 0), redrawn->offImages[i]->size());
-                render->DrawQuad2DScaled(redrawn->offImages[i], all, panelOrigin, redrawn->rects[i].topLeft());
+                render->DrawQuad2DScaled(redrawn->offImages[i], all, infoOrigin, redrawn->rects[i].topLeft());
             }
         }
         return;
@@ -1112,7 +1077,7 @@ void GameUI_DrawPartyBuffIcons(Pointi panelOrigin) {
             std::shared_ptr<GraphicsImage> icon = party_buff_icons[i];
             AtlasLayout layout({16, 8}, {icon->width() / 16, icon->height() / 8});
             int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-            render->DrawQuad2D(icon, layout[frame], panelOrigin + pPartySpellbuffsUI_XYs[i] - Pointi(468, 0));
+            render->DrawQuad2D(icon, layout[frame], infoOrigin + BUFF_ICON_POSITIONS[i]);
         }
     }
 }
@@ -1474,13 +1439,6 @@ void GameUI_DrawMinimap(const Recti &rect, int zoom) {
     if (rotate <= 384) arrow_idx = 0;
     if (rotate < 128 || rotate > 1920) arrow_idx = 7;
     render->DrawQuad2D(game_ui_minimap_dirs[arrow_idx], {center.x - 3, center.y - 3});
-    render->ResetUIClipRect();
-}
-
-void GameUI_DrawMinimapCompass(Pointi panelOrigin) {
-    Pointi window = panelOrigin + Pointi(73, 136); // The opening of the compass in the panel.
-    render->SetUIClipRect(Recti(window, Sizei(26, game_ui_minimap_compass->height())));
-    render->DrawQuad2D(game_ui_minimap_compass, {window.x + static_cast<int>(floorf((pParty->_viewYaw * 0.1171875) + 0.5f)) - 256, window.y});
     render->ResetUIClipRect();
 }
 

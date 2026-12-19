@@ -31,12 +31,12 @@
 
 #include "Application/GameConfig.h"
 
-#include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
+#include "GUI/UI/UIGame.h"
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIHouses.h"
 
@@ -1225,6 +1225,24 @@ GAME_TEST(Prs, Pr3087ak) {
     game.tick();
 
     EXPECT_EQ(boxesTape.flatten(), tape(Recti(450, 195, 256, 64))); // Vanilla's box moved by as much as the minimap's bottom.
+}
+
+GAME_TEST(Prs, Pr3087al) {
+    // The quest book's tome should flash on the bookshelf while the book has news, and stop once the party opens it.
+    auto texturesTape = tapes.hudTextures();
+    auto flashTape = tapes.custom([] { return bFlashQuestBook; });
+    auto screenTape = tapes.screen();
+    game.startNewGame(); // The quests of Emerald Island are news.
+    test.startTaping();
+    game.tick(20); // The tome turns on and off every second of game time, about every ten frames.
+    game.pressAndReleaseKey(PlatformKey::KEY_Q);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(20);
+    auto tomeTape = texturesTape.map([](const auto &frame) { return frame.contains("ib-td1-a"); }).unique();
+    EXPECT_EQ(flashTape, tape(true, false));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
+    EXPECT_EQ(tomeTape, tape(true, false, true, false)); // On, off, the open book's tome, then off for good.
 }
 
 GAME_TEST(Issues, Issue3130) {

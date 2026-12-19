@@ -174,14 +174,6 @@ void UI_Create();
 
 // game ui
 
-/**
- * Draws the flashing tomes of the bookshelf, and the tome of the open book.
- *
- * @param panelOrigin                   Where the top left corner of the vanilla right panel is, at (468, 0) in the
- *                                      vanilla layout.
- */
-void GameUI_DrawBookshelf(Pointi panelOrigin);
-
 
 /**
  * @param value                         Food or gold.
@@ -218,17 +210,14 @@ void GameUI_DrawHireling(int slot, Pointi position);
  */
 void GameUI_DrawMinimap(const Recti &rect, int zoom);
 
-/**
- * @param panelOrigin                   Where the top left corner of the vanilla right panel is.
- */
-void GameUI_DrawMinimapCompass(Pointi panelOrigin);
-
 std::string GameUI_GetMinimapHintText();
 
 /**
- * @param panelOrigin                   Where the top left corner of the vanilla right panel is.
+ * Draws the party's buff icons, lit while their buff is on, at the places of their outlines in the art.
+ *
+ * @param infoOrigin                    Top left corner of the right column's info panel, under the minimap.
  */
-void GameUI_DrawPartyBuffIcons(Pointi panelOrigin);
+void GameUI_DrawPartyBuffIcons(Pointi infoOrigin);
 
 void GameUI_DrawFlyIcon(Pointi position);
 void GameUI_DrawWaterWalkIcon(Pointi position);

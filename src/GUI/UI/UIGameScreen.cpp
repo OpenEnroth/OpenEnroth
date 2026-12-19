@@ -146,19 +146,22 @@ Pointi HudPanel::offset() const {
     return rect().topLeft() - _legacyRect.topLeft();
 }
 
-void HudPanel::paintBackground() {
-    if (_painter)
-        _painter(rect().topLeft());
-}
-
 HintArea::HintArea(Sizei size, std::function<std::string()> hintFunction) {
     setSize(size);
     setHintFunction(std::move(hintFunction));
 }
 
+/**
+ * @param widget                        Widget without children.
+ * @param size                          Its size from now on.
+ */
+static void setFixedSize(Widget *widget, Sizei size) {
+    widget->box().setMinSize(size);
+    widget->box().setMaxSize(size);
+}
+
 void HintArea::setSize(Sizei size) {
-    box().setMinSize(size);
-    box().setMaxSize(size);
+    setFixedSize(this, size);
 }
 
 Widget *OvalButton::widgetAt(Pointi point) {
@@ -230,6 +233,41 @@ void GameViewport::placed() {
 
 void GameViewport::unplaced() {
     pViewport = LEGACY_VIEWPORT;
+}
+
+MinimapView::MinimapView() {
+    setMouseTransparent(true);
+}
+
+void MinimapView::paint() {
+    GameUI_DrawMinimap(rect(), viewparams->uMinimapZoom);
+}
+
+MinimapCompass::MinimapCompass() {
+    setMouseTransparent(true);
+}
+
+void MinimapCompass::paint() {
+    Recti rect = this->rect();
+    render->SetUIClipRect(rect);
+    render->DrawQuad2D(game_ui_minimap_compass, {rect.x + static_cast<int>(floorf((pParty->_viewYaw * 0.1171875) + 0.5f)) - 256, rect.y});
+    render->ResetUIClipRect();
+}
+
+MinimapIcons::MinimapIcons() {
+    setMouseTransparent(true);
+}
+
+void MinimapIcons::paint() {
+    GameUI_DrawTorchlightAndWizardEye(rect().topLeft());
+}
+
+PartyBuffIcons::PartyBuffIcons() {
+    setMouseTransparent(true);
+}
+
+void PartyBuffIcons::paint() {
+    GameUI_DrawPartyBuffIcons(rect().topLeft());
 }
 
 ViewportIcons::ViewportIcons() {
@@ -313,20 +351,17 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
 
     // The minimap and the compass under the frame, which reaches into the info panel, with torchlight and wizard eye
     // in the frame's top corners.
-    _minimap.setPainter([this](Pointi origin) {
-        if (pMovie_Track)
-            return;
-        if (uGameState != GAME_STATE_CHANGE_LOCATION) {
-            GameUI_DrawMinimap(Recti(origin + Pointi(20, 16), Sizei(137, 117 + COURSE_HEIGHT * _courses)), viewparams->uMinimapZoom);
-            GameUI_DrawMinimapCompass(origin + Pointi(0, COURSE_HEIGHT * _courses));
-            render->DrawQuad2D(_minimapFrame, origin);
-        }
-        GameUI_DrawTorchlightAndWizardEye(origin);
-    });
+    _minimapFrame.setComposer([this](Sizei) { return composeMinimapFrame(); });
+    _minimapFrame.setMouseTransparent(true);
+    _minimap.addChild(&_minimapView, {20, 16});
+    _minimap.addChild(&_compass, {73, 136}); // The compass's opening in the frame. It moves down with the courses.
+    _minimap.addChild(&_minimapFrame, {0, 0});
     _minimap.addChild(&_dateTime, {16, 15});
+    _minimap.addChild(&_minimapIcons, {0, 0});
 
     // The party buff icons, with the zoom buttons and the hirelings.
-    _info.setPainter([](Pointi origin) { GameUI_DrawPartyBuffIcons(origin - Pointi(0, 130)); });
+    setFixedSize(&_buffIcons, _info.legacyRect().size());
+    _info.addChild(&_buffIcons, {0, 0});
     setUpButton(&_zoomIn, "Game_ZoomIn", UIMSG_ClickZoomInBtn, INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN), game_ui_btn_zoomin);
     setUpButton(&_zoomOut, "Game_ZoomOut", UIMSG_ClickZoomOutBtn, INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT), game_ui_btn_zoomout);
     setUpButton(&_npcLeft, "Game_HirelingsLeft", UIMSG_ScrollNPCPanel, INPUT_ACTION_INVALID, "", ui_btn_npc_left);
@@ -341,29 +376,31 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _info.addChild(&_npcRight, {158, 48});
 
     // Food and gold, the bookshelf and the four buttons.
-    _lower.setPainter([](Pointi origin) { GameUI_DrawBookshelf(origin - Pointi(0, 314)); });
     _lower.addChild(&_counters, {0, 8});
     _lower.addChild(&_foodHint, {8, 8});
     _lower.addChild(&_goldHint, {87, 8});
 
+    // A tome shows checked while it flashes.
     struct TomeSpec {
         std::string_view id;
         std::shared_ptr<GraphicsImage> image;
         Pointi position;
+        Pointi imageOffset;
         UIMessageType message;
         InputAction action;
         LstrId hint;
     };
     std::array<TomeSpec, 5> tomes = {{
-        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, UIMSG_OpenQuestBook, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
-        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, UIMSG_OpenAutonotes, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
-        {"Game_MapBook", game_ui_tome_maps, {78, 39}, UIMSG_OpenMapBook, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
-        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, UIMSG_OpenCalendar, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
-        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, UIMSG_OpenHistoryBook, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
+        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, {2, 2}, UIMSG_OpenQuestBook, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
+        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, {}, UIMSG_OpenAutonotes, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
+        {"Game_MapBook", game_ui_tome_maps, {78, 39}, {}, UIMSG_OpenMapBook, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
+        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, {}, UIMSG_OpenCalendar, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
+        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, UIMSG_OpenHistoryBook, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
     }};
     for (size_t i = 0; i < tomes.size(); i++) {
         setUpButton(&_tomes[i], tomes[i].id, tomes[i].message, tomes[i].action, localization->str(tomes[i].hint), nullptr);
         _tomes[i].setSize(tomes[i].image->size());
+        _tomes[i].setCheckedImage(tomes[i].image, tomes[i].imageOffset);
         _lower.addChild(&_tomes[i], tomes[i].position);
     }
 
@@ -440,12 +477,8 @@ void GameScreenGui::draw() {
         _leftStrip.recompose();
         _band.recompose();
         _rightColumn.recompose();
-        _minimapFrame.reset();
+        _minimapFrame.recompose();
     }
-    if (_minimapFrame && _minimapFrame->height() != 148 + COURSE_HEIGHT * _courses)
-        _minimapFrame.reset();
-    if (!_minimapFrame)
-        _minimapFrame = GraphicsImage::Create(composeMinimapFrame());
 
     pParty->updateDelayedReaction();
     _status.setFont(assets->pFontLucida.get()); // The game screen is made before the fonts are loaded.
@@ -666,8 +699,29 @@ void GameScreenGui::prepareLayout(Sizei size) {
         frame.box().setMaxSize(frameSize);
     }
 
-    _minimap.setSize({172, 130 + COURSE_HEIGHT * _courses});
-    _dateTime.setSize({139, 117 + COURSE_HEIGHT * _courses});
+    int growth = COURSE_HEIGHT * _courses;
+    _minimap.setSize({172, 130 + growth});
+    _dateTime.setSize({139, 117 + growth});
+    bool showsMap = !pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION;
+    for (Widget *widget : std::initializer_list<Widget *>{&_minimapView, &_compass, &_minimapFrame})
+        widget->setVisible(showsMap);
+    _minimapIcons.setVisible(!pMovie_Track);
+    setFixedSize(&_minimapView, {137, 117 + growth});
+    setFixedSize(&_compass, {26, game_ui_minimap_compass ? game_ui_minimap_compass->height() : 0});
+    _minimap.moveChild(&_compass, {73, 136 + growth});
+    setFixedSize(&_minimapFrame, {game_ui_minimap_frame ? game_ui_minimap_frame->width() : 0, 148 + growth});
+    setFixedSize(&_minimapIcons, {172, 130 + growth});
+
+    if (_bookFlashTime > pParty->GetPlayingTime()) // The party loaded an earlier game.
+        _bookFlashTime = {};
+    if (pParty->GetPlayingTime() - _bookFlashTime > 128_ticks) {
+        _bookFlashTime = pParty->GetPlayingTime();
+        _bookFlashOn = !_bookFlashOn;
+    }
+    bool flashes = _bookFlashOn && current_screen_type != SCREEN_REST;
+    _tomes[0].setChecked(flashes && bFlashQuestBook);
+    _tomes[1].setChecked(flashes && bFlashAutonotesBook);
+    _tomes[4].setChecked(flashes && bFlashHistoryBook);
 }
 
 void GameScreenGui::finishLayout() {

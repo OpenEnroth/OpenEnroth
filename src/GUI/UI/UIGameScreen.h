@@ -74,19 +74,8 @@ class HudPanel : public CanvasPanel {
      */
     [[nodiscard]] Pointi offset() const;
 
-    /**
-     * @param painter                   Draws what's under the panel's children. Gets the panel's top left corner.
-     */
-    void setPainter(std::function<void(Pointi)> painter) {
-        _painter = std::move(painter);
-    }
-
- protected:
-    virtual void paintBackground() override;
-
  private:
     Recti _legacyRect;
-    std::function<void(Pointi)> _painter;
 };
 
 /**
@@ -166,6 +155,46 @@ class GameViewport : public Button {
 class ViewportIcons : public Widget {
  public:
     ViewportIcons();
+
+    virtual void paint() override;
+};
+
+/**
+ * The map of the minimap, with the party's arrow.
+ */
+class MinimapView : public Widget {
+ public:
+    MinimapView();
+
+    virtual void paint() override;
+};
+
+/**
+ * The compass strip in its opening under the minimap's frame. It slides as the party turns.
+ */
+class MinimapCompass : public Widget {
+ public:
+    MinimapCompass();
+
+    virtual void paint() override;
+};
+
+/**
+ * Torchlight and Wizard Eye icons in the top corners of the minimap's frame, at the widget's top corners.
+ */
+class MinimapIcons : public Widget {
+ public:
+    MinimapIcons();
+
+    virtual void paint() override;
+};
+
+/**
+ * The party's buff icons over the info panel, which the widget covers.
+ */
+class PartyBuffIcons : public Widget {
+ public:
+    PartyBuffIcons();
 
     virtual void paint() override;
 };
@@ -348,7 +377,8 @@ class GameScreenGui : public Gui, public PopupHost {
     bool _columnCovered = false;
     bool _columnTablet = false; // The frame's window in the covered column reaches down to its bottom panel.
     GraphicsImage *_skin = nullptr; // Right panel image the frame art was composed from.
-    std::unique_ptr<GraphicsImage> _minimapFrame;
+    Time _bookFlashTime; // When the flashing tomes last turned on or off.
+    bool _bookFlashOn = false;
     std::vector<Part> _parts;
 
     GridLayout _bandGrid;
@@ -366,9 +396,14 @@ class GameScreenGui : public Gui, public PopupHost {
     ViewportIcons _viewportIcons;
 
     HudPanel _minimap; // The map, the compass, the frame, torchlight and wizard eye. Grows with the courses.
+    MinimapView _minimapView;
+    MinimapCompass _compass;
+    ComposedPicture _minimapFrame; // Reaches into the info panel.
     HintArea _dateTime;
+    MinimapIcons _minimapIcons;
 
-    HudPanel _info; // Zoom buttons, hirelings, party buff icons. The compass is the minimap's, under its frame.
+    HudPanel _info; // Party buff icons, zoom buttons, hirelings. The compass is the minimap's, under its frame.
+    PartyBuffIcons _buffIcons;
     Button _zoomIn;
     Button _zoomOut;
     std::array<HirelingButton, 2> _hirelings = {HirelingButton(0), HirelingButton(1)};
