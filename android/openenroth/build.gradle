@@ -42,28 +42,37 @@ def wireSdlJarForVariant = { variant ->
     }
 }
 
+def licenseFile = file('../../LICENSE')
+if (!licenseFile.exists()) {
+    throw new GradleException("License file '$licenseFile' not found.") // A Copy task skips a missing source without an error.
+}
 def licenseAssetsDir = "$buildDir/generated/licenseAssets"
 
 def wireLicenseAssetsForVariant = { variant ->
     def Cap = variant.name.capitalize()
     def cxxDir = "$projectDir/.cxx"
+    def nativeBuild = variant.externalNativeBuildProviders.first()
+
+    // The native build of a variant runs CMake in .cxx/<build type>/<hash>/<abi>, and its objFolder is
+    // build/intermediates/cxx/<build type>/<hash>. Every ABI's build writes the same NOTICE.
+    def notice = nativeBuild.flatMap { it.objFolder }.map { objFolder ->
+        def hashFolder = objFolder.asFile
+        new File("$cxxDir/${hashFolder.parentFile.name}/${hashFolder.name}/${abis[0]}/OpenEnroth/NOTICE")
+    }
 
     def copyLicenseAssets = tasks.register("copy${Cap}LicenseAssets", Copy) {
-        dependsOn "externalNativeBuild${Cap}"
-        from file('../../LICENSE')
-        from(fileTree(dir: cxxDir, include: ['**/OpenEnroth/NOTICE'])) {
-            eachFile { path = name } // The CMake build writes the same NOTICE into the build tree of every ABI.
-        }
-        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-        includeEmptyDirs = false
-        into licenseAssetsDir
-        doLast {
-            if (!new File(destinationDir, 'NOTICE').exists()) {
-                throw new GradleException("The native build left no NOTICE under $cxxDir.")
+        dependsOn nativeBuild
+        from licenseFile
+        from notice
+        into "$licenseAssetsDir/${variant.buildType.name}"
+        doFirst {
+            if (!notice.get().exists()) {
+                throw new GradleException("The native build left no NOTICE at '${notice.get()}'.")
             }
         }
     }
     tasks.named("merge${Cap}Assets").configure { dependsOn copyLicenseAssets }
+    tasks.matching { it.name.startsWith('lint') && it.name.endsWith(Cap) }.configureEach { dependsOn copyLicenseAssets }
 }
 
 android {
@@ -119,7 +128,7 @@ android {
         abortOnError false
     }
     namespace 'org.openenroth.game'
-    sourceSets.main.assets.srcDir licenseAssetsDir
+    buildTypes.all { buildType -> sourceSets.maybeCreate(buildType.name).assets.srcDir("$licenseAssetsDir/${buildType.name}") }
     applicationVariants.all { variant ->
         tasks["merge${variant.name.capitalize()}Assets"]
             .dependsOn("externalNativeBuild${variant.name.capitalize()}")
