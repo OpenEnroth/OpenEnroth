@@ -12,6 +12,10 @@
 
 #include "Utility/String/Unicode.h"
 
+static bool isLodText(uint8_t pixel) {
+    return pixel > 1; // LOD shadow is 1, and anything above it is text, 255 in the game's fonts.
+}
+
 static int estimateBaseline(const LodFont &lodFont) {
     // The most common bottom of the text in lowercase letters without descenders. Round letters can dip a pixel
     // below the baseline, so no single letter will do.
@@ -25,7 +29,7 @@ static int estimateBaseline(const LodFont &lodFont) {
         int inkBottom = -1;
         for (int y = 0; y < image.height(); y++) {
             for (int x = 0; x < image.width(); x++) {
-                if (image[y][x] > 1) // As in `fromLodFont`, where the shadow is 1 and anything above it is text.
+                if (isLodText(image[y][x]))
                     textBottom = y;
                 if (image[y][x] != 0)
                     inkBottom = y;
@@ -85,7 +89,7 @@ Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
                 if (pixel == 0)
                     continue;
                 blank = false;
-                image[y][x] = pixel == 1 ? 2 : 1; // LOD shadow is 1, and text is 255.
+                image[y][x] = isLodText(pixel) ? 1 : 2;
             }
         }
 
@@ -97,12 +101,12 @@ Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
     return std::move(builder).build();
 }
 
-bool Font::operator==(const Font &other) const {
-    if (height() != other.height() || baseline() != other.baseline() || size() != other.size())
+bool operator==(const Font &l, const Font &r) {
+    if (l.height() != r.height() || l.baseline() != r.baseline() || l.size() != r.size())
         return false;
 
-    for (int i = 0; i < size(); i++)
-        if (character(i) != other.character(i) || metrics(i) != other.metrics(i) || image(i) != other.image(i))
+    for (int i = 0; i < l.size(); i++)
+        if (l.character(i) != r.character(i) || l.metrics(i) != r.metrics(i) || l.image(i) != r.image(i))
             return false;
     return true;
 }

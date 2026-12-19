@@ -40,7 +40,7 @@ void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&
 Font FontBuilder::build() && {
     std::vector<size_t> order(_characters.size());
     std::iota(order.begin(), order.end(), 0);
-    std::ranges::sort(order, {}, [&](size_t i) { return _characters[i]; });
+    std::ranges::sort(order, std::ranges::less(), [&](size_t i) { return _characters[i]; });
 
     std::vector<char32_t> characters;
     std::vector<GlyphMetrics> metrics;
