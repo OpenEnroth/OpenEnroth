@@ -7,6 +7,7 @@
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/String/Encoding.h"
+#include "Utility/String/Unicode.h"
 #include "Utility/Segment.h"
 
 UNIT_TEST(Encoding, Utf16InvalidUtf8) {
@@ -588,7 +589,7 @@ UNIT_TEST(Encoding, Iso8859UnmappedByteTerminates) {
     // replacement character, not loop forever. Regression test for a ztd.text bug where the single-byte decoder
     // failed to advance past an unmapped high byte, hanging any caller.
     EXPECT_EQ(txt::encodedToUtf8("\xA5", ENCODING_ISO_8859_3), "\xEF\xBF\xBD"); // U+FFFD.
-    EXPECT_EQ(txt::encodedToChar32('\xA5', ENCODING_ISO_8859_3), 0xFFFD); // Unmapped -> replacement character.
+    EXPECT_EQ(txt::encodedToChar32('\xA5', ENCODING_ISO_8859_3), unicode::REPLACEMENT_CHARACTER); // Unmapped.
 
     // A byte just below the hole still decodes fine.
     EXPECT_EQ(txt::encodedToChar32('\xA3', ENCODING_ISO_8859_3), 0x00A3); // POUND SIGN, mapped.
@@ -599,8 +600,8 @@ UNIT_TEST(Encoding, Utf8InvalidLeadByteTerminates) {
     // bit pattern, so a decoder that skips to "the next lead byte" on error can get stuck on them. Decoding one must
     // terminate with a replacement character. Regression test for a ztd.text hang.
     EXPECT_EQ(txt::encodedToUtf8("\xF5", ENCODING_UTF8), "\xEF\xBF\xBD"); // U+FFFD.
-    EXPECT_EQ(txt::encodedToChar32('\xF5', ENCODING_UTF8), 0xFFFD);
-    EXPECT_EQ(txt::encodedToChar32('\xFF', ENCODING_UTF8), 0xFFFD);
+    EXPECT_EQ(txt::encodedToChar32('\xF5', ENCODING_UTF8), unicode::REPLACEMENT_CHARACTER);
+    EXPECT_EQ(txt::encodedToChar32('\xFF', ENCODING_UTF8), unicode::REPLACEMENT_CHARACTER);
 
     // A valid ASCII byte after the bad one is still decoded.
     EXPECT_EQ(txt::encodedToUtf8("\xF5" "A", ENCODING_UTF8), "\xEF\xBF\xBD" "A");
