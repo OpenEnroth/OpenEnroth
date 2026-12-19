@@ -589,7 +589,7 @@ UNIT_TEST(Encoding, Iso8859UnmappedByteTerminates) {
     // replacement character, not loop forever. Regression test for a ztd.text bug where the single-byte decoder
     // failed to advance past an unmapped high byte, hanging any caller.
     EXPECT_EQ(txt::encodedToUtf8("\xA5", ENCODING_ISO_8859_3), "\xEF\xBF\xBD"); // U+FFFD.
-    EXPECT_EQ(txt::encodedToChar32('\xA5', ENCODING_ISO_8859_3), unicode::REPLACEMENT_CHARACTER); // Unmapped -> replacement character.
+    EXPECT_EQ(txt::encodedToChar32('\xA5', ENCODING_ISO_8859_3), unicode::REPLACEMENT_CHARACTER); // Unmapped.
 
     // A byte just below the hole still decodes fine.
     EXPECT_EQ(txt::encodedToChar32('\xA3', ENCODING_ISO_8859_3), 0x00A3); // POUND SIGN, mapped.
