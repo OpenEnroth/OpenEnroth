@@ -148,6 +148,12 @@ jobs:
             if [ "${{matrix.architecture}}" = "x86_64" ]; then
               sudo apt-get install -y libglu1-mesa-dev
             fi
+            # Libc's debug file has compressed sections, and the StackTrace unit tests name libc frames through it.
+            if [ "${{matrix.architecture}}" = "x86" ]; then
+              sudo apt-get install -y libc6-dbg:i386
+            else
+              sudo apt-get install -y libc6-dbg
+            fi
 
       - name: '[darwin] Install dependencies'
         if: matrix.platform == 'darwin'

@@ -98,8 +98,15 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
     if(NOT OE_BUILD_PLATFORM STREQUAL "windows")
         set(CPPTRACE_UNWIND_WITH_UNWIND ON)
     endif()
-    set(ENABLE_DECOMPRESSION OFF) # We don't emit compressed debug sections, and libdwarf can't export its zlib dep.
-    set(CPPTRACE_USE_EXTERNAL_ZSTD ON) # Only used for decompression, so this just stops cpptrace downloading it.
+    # Distros install separate debug files with compressed sections, Ubuntu's libc6-dbg among them, and libdwarf
+    # reads them only when built with both zlib and zstd. Compressed debug sections only exist in ELF files.
+    if(OE_BUILD_PLATFORM STREQUAL "linux")
+        set(ENABLE_DECOMPRESSION ON)
+        set(CPPTRACE_USE_EXTERNAL_ZSTD OFF) # Cpptrace downloads and builds zstd at configure time.
+    else()
+        set(ENABLE_DECOMPRESSION OFF)
+        set(CPPTRACE_USE_EXTERNAL_ZSTD ON) # Only used for decompression, so this just stops cpptrace downloading it.
+    endif()
     set(CPPTRACE_DISABLE_CXX_20_MODULES ON) # Nothing imports cpptrace, and module scanning needs a ninja generator.
     add_subdirectory(cpptrace EXCLUDE_FROM_ALL)
 endif()
