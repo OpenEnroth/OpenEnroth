@@ -36,7 +36,7 @@ class FontBuilder {
      * @param c                         Character to add the glyph for, a Unicode scalar value.
      * @param metrics                   Glyph metrics. Width in the metrics must match the image width.
      * @param image                     Glyph image, byte per pixel, of the same height as the font. Empty for a
-     *                                      zero-width glyph.
+     *                                  zero-width glyph.
      */
     void add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageView image);
     void add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&image);
