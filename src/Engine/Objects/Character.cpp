@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -4481,7 +4480,7 @@ void Character::playReaction(SpeechId speech, int a3) {
             if (speechVariants[speech][i])
                 speechCount++;
         if (speechCount) {
-            // TODO(captainurist): encapsulate the logic here.
+            // TODO(captainurist): roll the sound from speechSounds(speech).
             int pickedVariant = speechVariants[speech][vrng->random(speechCount)];
             int numberOfSubvariants = byte_4ECF08[pickedVariant - 1][uVoiceID];
             if (numberOfSubvariants > 0) {
@@ -4503,13 +4502,13 @@ void Character::playReaction(SpeechId speech, int a3) {
     }
 }
 
-std::set<SoundId> Character::speechSounds(SpeechId speech) const {
-    std::set<SoundId> result;
+gch::small_vector<SoundId, 4> Character::speechSounds(SpeechId speech) const {
+    gch::small_vector<SoundId, 4> result;
     for (int variant : speechVariants[speech]) {
         if (!variant)
             continue;
         for (int subvariant = 0; subvariant < byte_4ECF08[variant - 1][uVoiceID]; subvariant++)
-            result.insert(speechSound(variant, uVoiceID, subvariant));
+            result.push_back(speechSound(variant, uVoiceID, subvariant));
     }
     return result;
 }

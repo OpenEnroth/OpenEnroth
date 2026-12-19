@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <memory>
-#include <set>
 #include <vector>
 #include <string>
 #include <utility>
@@ -28,6 +27,7 @@
 #include "Library/Geometry/Vec.h"
 
 #include "Utility/IndexedArray.h"
+#include "Utility/SmallVector.h"
 #include "Utility/IndexedBitset.h"
 
 #include "TalkAnimation.h"
@@ -236,10 +236,12 @@ class Character {
     void playReaction(SpeechId speech, int a3 = 0);
 
     /**
-     * @param speech                    Speech to look up.
+     * There are at most four: no speech has more than two variants, and no voice more than two clips of one.
+     *
+     * @param speech                    Speech the character would say.
      * @return                          Every sound this character's voice can play for the speech.
      */
-    std::set<SoundId> speechSounds(SpeechId speech) const;
+    gch::small_vector<SoundId, 4> speechSounds(SpeechId speech) const;
 
     /**
      * @offset 0x494A25

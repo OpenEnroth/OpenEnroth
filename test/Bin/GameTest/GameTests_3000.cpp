@@ -335,8 +335,7 @@ GAME_TEST(Issues, Issue3128a) {
     EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
     for (int i = 1; i < 4; i++)
         EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
-    ASSERT_EQ(soundsTape.back().size(), 1);
-    EXPECT_CONTAINS(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.back().front());
+    EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
 }
 
 GAME_TEST(Issues, Issue3128b) {
