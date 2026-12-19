@@ -23,11 +23,11 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/ResourceManager.h"
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Tables/ChestTable.h"
-#include "Engine/Objects/SpriteObject.h"
 
 #include "Application/GameConfig.h"
 
@@ -80,14 +80,6 @@ static void sellInShopAt1920x1080(EngineController &game, TestController &test, 
     EXPECT_EQ(movieTape, video ? tape(false, true) : tape(false));
     EXPECT_EQ(swordTape, tape(true, false));
     EXPECT_GT(goldTape.delta(), 0);
-}
-
-static GUIButton *buttonById(std::string_view id) {
-    for (GUIWindow *window : lWindowList)
-        for (GUIButton *button : window->vButtons)
-            if (button->id == id)
-                return button;
-    return nullptr;
 }
 
 static int droppedSwordCount() {
