@@ -114,22 +114,11 @@ class Font {
     [[nodiscard]] static Font fromLodFont(const LodFont &lodFont, TextEncoding encoding);
 
     /**
-     * @param l                         First font.
-     * @param r                         Second font.
-     * @return                          Whether the fonts have the same height, baseline and glyphs, in whatever glyph
-     *                                  index order.
+     * @param other                     Font to compare to.
+     * @return                          Whether the fonts have the same height, baseline and glyphs, at the same glyph
+     *                                  indices.
      */
-    [[nodiscard]] friend bool operator==(const Font &l, const Font &r) {
-        if (l.height() != r.height() || l.baseline() != r.baseline() || l.size() != r.size())
-            return false;
-
-        for (int i = 0; i < l.size(); i++) {
-            int j = r.index(l.character(i));
-            if (j == -1 || l.metrics(i) != r.metrics(j) || l.image(i) != r.image(j))
-                return false;
-        }
-        return true;
-    }
+    [[nodiscard]] bool operator==(const Font &other) const;
 
     [[nodiscard]] bool operator!() const {
         return _height == 0;

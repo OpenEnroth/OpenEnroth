@@ -31,7 +31,7 @@ class FontBuilder {
 
     /**
      * Adds a glyph for the given character. The view overload copies the image, the other one takes it over. If the
-     * character already has a glyph, the old glyph is replaced, keeping its glyph index.
+     * character already has a glyph, the old glyph is replaced.
      *
      * @param c                         Character to add the glyph for, a Unicode scalar value.
      * @param metrics                   Glyph metrics. Width in the metrics must match the image width.
@@ -41,8 +41,8 @@ class FontBuilder {
     void add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&image);
 
     /**
-     * @return                          Assembled font, with glyph indices in the order the characters were first
-     *                                  added. The builder is left empty.
+     * @return                          Assembled font, with its glyphs in code point order. The builder is left
+     *                                  empty.
      */
     [[nodiscard]] Font build() &&;
 

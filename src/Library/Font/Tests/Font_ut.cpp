@@ -1,33 +1,37 @@
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Font/Font.h"
-#include "Library/Font/FontBuilder.h"
 
 
 static_assert(!std::is_copy_constructible_v<Font> && !std::is_copy_assignable_v<Font>);
 static_assert(std::is_move_constructible_v<Font> && std::is_move_assignable_v<Font>);
 
 UNIT_TEST(Font, Equality) {
-    // Fonts with the same glyphs should be equal whatever order the glyphs were added in, and a glyph with other
-    // pixels or metrics should make them differ.
+    // Fonts should be equal when they have the same glyphs at the same glyph indices, and differ when a glyph has
+    // other pixels or metrics, or sits at another index.
     auto build = [](std::u32string_view order, uint8_t colorOfA, int spacingOfA) {
-        FontBuilder builder(1, 1);
+        std::vector<char32_t> characters;
+        std::vector<GlyphMetrics> metrics;
+        std::vector<size_t> offsets;
+        std::string pixels;
         for (char32_t c : order) {
-            if (c == U'A') {
-                builder.add(c, GlyphMetrics(0, 1, spacingOfA), GrayscaleImage::solid(colorOfA, 1, 1));
-            } else {
-                builder.add(c, GlyphMetrics(0, 1, 0), GrayscaleImage::solid(2, 1, 1));
-            }
+            characters.push_back(c);
+            metrics.push_back(GlyphMetrics(0, 1, c == U'A' ? spacingOfA : 0));
+            offsets.push_back(pixels.size());
+            pixels += static_cast<char>(c == U'A' ? colorOfA : 2);
         }
-        return std::move(builder).build();
+        return Font::fromData(1, 1, std::move(characters), std::move(metrics), std::move(offsets), Blob::fromString(std::move(pixels)));
     };
 
-    EXPECT_EQ(build(U"AB", 1, 0), build(U"BA", 1, 0));
+    EXPECT_EQ(build(U"AB", 1, 0), build(U"AB", 1, 0));
+    EXPECT_NE(build(U"AB", 1, 0), build(U"BA", 1, 0));
     EXPECT_NE(build(U"AB", 1, 0), build(U"AB", 3, 0));
     EXPECT_NE(build(U"AB", 1, 0), build(U"AB", 1, 1));
 }

@@ -96,3 +96,13 @@ Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
     }
     return std::move(builder).build();
 }
+
+bool Font::operator==(const Font &other) const {
+    if (height() != other.height() || baseline() != other.baseline() || size() != other.size())
+        return false;
+
+    for (int i = 0; i < size(); i++)
+        if (character(i) != other.character(i) || metrics(i) != other.metrics(i) || image(i) != other.image(i))
+            return false;
+    return true;
+}
