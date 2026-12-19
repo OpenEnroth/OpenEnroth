@@ -32,6 +32,7 @@ UNIT_TEST(Font, Equality) {
 
     EXPECT_EQ(build(U"AB", 1, 0), build(U"AB", 1, 0));
     EXPECT_NE(build(U"AB", 1, 0), build(U"BA", 1, 0));
+    EXPECT_NE(build(U"AB", 2, 0), build(U"BA", 2, 0)); // Same glyphs, only the characters differ.
     EXPECT_NE(build(U"AB", 1, 0), build(U"AB", 3, 0));
     EXPECT_NE(build(U"AB", 1, 0), build(U"AB", 1, 1));
 }
