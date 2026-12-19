@@ -315,8 +315,6 @@ GAME_TEST(Issues, Issue3128) {
         auto portraitsTape = charTapes.portraits();
         game.startNewGame();
         test.startTaping();
-        if (deadActive)
-            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
         pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
         game.tick();
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -325,14 +323,14 @@ GAME_TEST(Issues, Issue3128) {
         Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
         while (chest.inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
         if (deadActive) {
-            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+            pParty->pCharacters[0].SetCondDeadWithBlockCheck(false); // The chest screen pauses the game, so they stay picked.
             game.tick();
         }
         pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
         game.pressAndReleaseButton(BUTTON_LEFT, 58, 50); // The chest's top left cell.
         game.tick();
 
-        EXPECT_EQ(activeTape, deadActive ? tape(0, 1) : tape(0));
+        EXPECT_EQ(activeTape, tape(0));
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
         EXPECT_CONTAINS(statusTape, "The chest is full!");
