@@ -1,18 +1,39 @@
 #pragma once
 
-#include "GUI/GUIWindow.h"
+#include <memory>
 
-class GUIWindow_Chest : public GUIWindow {
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/InventoryGrid.h"
+#include "GUI/UI/InventoryView.h"
+#include "GUI/Widgets/Button.h"
+
+/**
+ * A chest over the 3D view, with the exit button over the four buttons of the right column. The active character's
+ * inventory can take the chest's place.
+ */
+class GUIWindow_Chest : public GameScreenOverlay {
  public:
     explicit GUIWindow_Chest(int chestId);
-    virtual ~GUIWindow_Chest() {}
+    virtual ~GUIWindow_Chest() override;
 
     virtual void Update() override;
+    virtual void fitView(Sizei viewSize) override;
 
     int chestId() const {
         return _chestId;
     }
 
+    /**
+     * @return                          The grid that shows, the chest's or the active character's inventory.
+     */
+    [[nodiscard]] InventoryGrid &inventoryGrid() {
+        return _inventory.isVisible() ? _inventory.grid() : _items;
+    }
+
  private:
     int _chestId = 0;
+    std::shared_ptr<GraphicsImage> _chestArt;
+    InventoryGrid _items;
+    InventoryView _inventory;
+    Button _exit;
 };

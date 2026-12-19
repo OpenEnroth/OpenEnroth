@@ -7,6 +7,8 @@
 
 #include "Core/Time/Duration.h"
 
+#include "Library/Geometry/Point.h"
+
 class GraphicsImage;
 
 enum class TurnBasedOverlayState {
@@ -30,8 +32,10 @@ class TurnBasedOverlay {
 
     /**
      * @offset 0x00441964
+     *
+     * @param position                  Top left corner of the icon, in interface units. Vanilla has it at (394, 288).
      */
-    void draw();
+    void draw(Pointi position);
 
  private:
     const std::shared_ptr<GraphicsImage> &currentIcon() const;

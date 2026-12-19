@@ -1,5 +1,6 @@
 #include "LoadStep2State.h"
 
+#include <string>
 #include <utility>
 
 #include "Engine/AssetsManager.h"
@@ -9,7 +10,10 @@
 #include "Engine/mm7_data.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
+#include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/PopupBox.h"
+#include "GUI/UI/UIPainting.h"
 
 FsmAction LoadStep2State::enter() {
     // TODO(Gerark) This specific value ENGINE_ESCAPE_ENABLED is checked only in UIPartyCreation.
@@ -26,8 +30,9 @@ FsmAction LoadStep2State::update() {
     // We resolve this state in 2 frames. The first pass is drawing the main bkg texture and the copyrights
     // The second pass perform the loading part.
     if (_isFirstPass) {
-        render->DrawQuad2D(_fullscreenTexture, {0, 0});
-        _drawMM7CopyrightWindow();
+        PaintingPlacement placement = placePainting(_fullscreenTexture->size());
+        render->DrawPainting(_fullscreenTexture, placement.rect);
+        _drawMM7CopyrightWindow(placement);
         _isFirstPass = false;
     } else {
         engine->SecondaryInitialization();
@@ -44,16 +49,12 @@ void LoadStep2State::exit() {
     _isFirstPass = false;
 }
 
-void LoadStep2State::_drawMM7CopyrightWindow() {
+void LoadStep2State::_drawMM7CopyrightWindow(const PaintingPlacement &placement) {
+    std::string text = localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED);
     Recti window(8, 30, 624, 256);
-    window.h = assets->pFontSmallnum->CalcTextHeight(localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED), window.w, 24);
-    window.h += 2 * assets->pFontSmallnum->GetHeight() + 24;
+    window.h = assets->pFontSmallnum->CalcTextHeight(text, window.w, 24) + 2 * assets->pFontSmallnum->GetHeight() + 24;
     window.y = 470 - window.h;
-    GUIWindow::DrawMessageBox(window, "");
-
-    window.w -= 28;
-    window.x += 12;
-    window.y += 12;
-    window.h -= 12;
-    GUIWindow::DrawTitleText(assets->pFontSmallnum.get(), 0, 12, ui_mainmenu_copyright_color, localization->str(LSTR_1999_THE_3DO_COMPANY_ALL_RIGHTS_RESERVED), 3, window);
+    PopupBox box;
+    box.addTitle(assets->pFontSmallnum.get(), {12, 24}, window.w - 24, ui_mainmenu_copyright_color, std::move(text));
+    box.show(Recti(panelOverPainting(placement, window), window.size()));
 }

@@ -4,6 +4,7 @@
 #include <memory>
 #include <string>
 #include <map>
+#include <tuple>
 #include <vector>
 
 #include <glad/gl.h> // NOLINT: this is not a C system include.
@@ -58,15 +59,19 @@ class OpenGLRenderer : public BaseRenderer {
     virtual void SetUIClipRect(const Recti &rect) override;
     virtual void ResetUIClipRect() override;
 
-    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) override;
+    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) override;
+    virtual void DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) override;
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask = colorTable.White) override;
+    virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) override;
+    virtual void blurRect(const Recti &rect) override;
 
     virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                int start_opacity, int end_opacity) override;
 
     virtual void BeginTextNew(Ptr<GraphicsImage> texture) override;
     virtual void EndTextNew() override;
-    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) override;
+    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) override;
+    virtual void DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors, Pointi pixelOffset) override;
 
     virtual void DrawOutdoorBuildings() override;
 
@@ -91,7 +96,7 @@ class OpenGLRenderer : public BaseRenderer {
     virtual bool Reinitialize(bool firstInit) override;
     virtual bool ReloadShaders() override;
 
-    virtual void flushAndScale() override;
+    virtual void flush2D() override;
     virtual void swapBuffers() override;
 
     virtual void beginOverlays() override;
@@ -120,6 +125,45 @@ class OpenGLRenderer : public BaseRenderer {
     void _set_3d_projection_matrix();
     void _set_3d_modelview_matrix();
     void _set_ortho_projection(bool gameviewport = false);
+    void clearWindow();
+
+    /**
+     * Clears the window around the interface once a frame. The interface isn't cleared, as vanilla screens draw over
+     * what the last frame left there.
+     */
+    void clearBarsOnce();
+
+    /**
+     * Frees the upscaled parts of textures that weren't drawn for `UNUSED_PART_FRAMES` frames, and counts the frame.
+     */
+    void freeUnusedUpscaledParts();
+
+    struct UpscaledTexture {
+        GLuint id = 0;
+        Sizei size;
+        bool part = false; // Whether it's a part of its texture. Parts come and go with what's drawn.
+        int lastUsedFrame = 0;
+    };
+
+    static constexpr int UNUSED_PART_FRAMES = 60; // Upscaled parts not drawn for longer are freed.
+
+    void drawQuad2DUpscaled(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset);
+
+    /**
+     * @param texture                   Texture to upscale.
+     * @param sourceRect                Part of the texture to upscale, xBR doesn't look outside it.
+     * @param parity                    Parity of the unit position of the part's top left corner, per axis.
+     * @return                          The part upscaled 1.5x with xBR for the given parity, made on first use. Its
+     *                                  pixel X has its center at `(X + 0.75 - 0.5 * parity.x) / 1.5` in the part.
+     *                                  Every interface pixel samples the same global grid that way, so pieces of a
+     *                                  frame meet without seams wherever they are.
+     */
+    UpscaledTexture upscaledTexture(Ptr<GraphicsImage> texture, const Recti &sourceRect, Pointi parity);
+
+    /**
+     * Draws a single triangle that covers the viewport, for shaders that do all their work per fragment.
+     */
+    void drawViewportTriangle();
     void _set_ortho_modelview();
 
     Recti clipRect;
@@ -133,6 +177,20 @@ class OpenGLRenderer : public BaseRenderer {
     OpenGLShader billbshader;
     OpenGLShader decalshader;
     OpenGLShader forcepershader;
+    OpenGLShader xbrshader;
+    OpenGLShader paintingshader;
+
+    GLuint _emptyVertexArray = 0;
+    GLuint _upscaleFramebuffer = 0;
+    static constexpr int BLUR_LEVELS = 6; // Most halvings a blurred rectangle goes through, see `blurRect()`.
+    std::array<GLuint, BLUR_LEVELS> _blurTextures = {};
+    std::array<GLuint, BLUR_LEVELS> _blurFramebuffers = {};
+    Sizei _blurSize; // Size in pixels of the rectangle the blur's textures are made for.
+    int _windowSampleBuffers = -1; // `GL_SAMPLE_BUFFERS` of the window's framebuffer, -1 until asked.
+    std::map<std::tuple<GLuint, int, int, int, int, int, int>, UpscaledTexture> _upscaledTextures; // By source texture, rectangle and parity.
+    std::vector<LineVertex> _lineQuadVertices; // 2D lines drawn as quads, at scales other than 1x.
+    bool _barsCleared = false; // Whether the window around the interface was cleared this frame.
+    int _frameNumber = 0;
 
     // terrain shader
     OpenGLVertexBuffer<ShaderVertex> _terrainBuffer;

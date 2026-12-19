@@ -1,3 +1,4 @@
+#include <array>
 #include <memory>
 #include <string>
 
@@ -11,9 +12,15 @@
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 #include "Engine/Timer.h"
+#include "Engine/Graphics/Viewport.h"
+#include "Engine/Graphics/Renderer/UiTransform.h"
 
-#include "GUI/GUIButton.h"
+#include "GUI/GUIFont.h"
+#include "GUI/GUIMessageQueue.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIRest.h"
+
+#include "Media/Audio/AudioPlayer.h"
 
 std::shared_ptr<GraphicsImage> rest_ui_btn_4;
 std::shared_ptr<GraphicsImage> rest_ui_btn_exit;
@@ -34,8 +41,10 @@ static void prepareToLoadRestUI() {
         current_screen_type = SCREEN_GAME;
     }
     gameTimer->setPaused(true);
-    if (currentRestType != REST_HEAL)
-        new OnButtonClick({518, 450}, {0, 0}, pBtn_Rest);
+    if (currentRestType != REST_HEAL) {
+        gameScreen()->restButton().showPressed();
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    }
     remainingRestTime = Duration();
     currentRestType = REST_NONE;
 }
@@ -62,14 +71,13 @@ static void calculateRequiredFood() {
         foodRequiredToRest = 0;
 }
 
-GUIWindow_Rest::GUIWindow_Rest()
-    : GUIWindow(WINDOW_REST, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INACTIVE) {
     prepareToLoadRestUI();
     calculateRequiredFood();
-
     current_screen_type = SCREEN_REST;
 
     hourglassLoopTimer = 0_ticks;
+
     rest_ui_restmain = assets->getIcon("restmain");
     rest_ui_btn_1 = assets->getIcon("restb1");
     rest_ui_btn_2 = assets->getIcon("restb2");
@@ -79,66 +87,120 @@ GUIWindow_Rest::GUIWindow_Rest()
 
     OutdoorLocation::LoadActualSkyFrame();
 
-    pButton_RestUI_Exit = CreateButton({280, 297}, {154, 37}, BUTTON_TYPE_NORMAL, 0, UIMSG_ExitRest, 0, INPUT_ACTION_INVALID, "", {rest_ui_btn_exit});
-    pButton_RestUI_Main = CreateButton("Rest_RestAndHeal", {24, 154}, {225, 37}, BUTTON_TYPE_NORMAL, 0, UIMSG_Rest8Hour, 0, INPUT_ACTION_REST_HEAL, "", {rest_ui_btn_4});
-    pButton_RestUI_WaitUntilDawn = CreateButton("Rest_WaitTillDawn", {61, 232}, {154, 33}, BUTTON_TYPE_NORMAL, 0, UIMSG_WaitTillDawn, 0, INPUT_ACTION_REST_WAIT_TILL_DAWN, "", {rest_ui_btn_1});
-    pButton_RestUI_Wait1Hour = CreateButton("Rest_Wait1Hour", {61, 264}, {154, 33}, BUTTON_TYPE_NORMAL, 0, UIMSG_Wait1Hour, 0, INPUT_ACTION_REST_WAIT_1_HOUR, "", {rest_ui_btn_2});
-    pButton_RestUI_Wait5Minutes = CreateButton({61, 296}, {154, 33}, BUTTON_TYPE_NORMAL, 0, UIMSG_Wait5Minutes, 0, INPUT_ACTION_REST_WAIT_5_MINUTES, "", {rest_ui_btn_3});
+    view().setBackground(rest_ui_restmain);
+    view().addChild(&_sky, {8, 18});
+    view().addChild(&_hourglass, {259, 151});
+
+    GUIFont *font = assets->pFontCreate.get();
+    struct ButtonSpec {
+        Button *button;
+        std::string_view id;
+        Pointi position;
+        Sizei size;
+        UIMessageType message;
+        InputAction action;
+        std::shared_ptr<GraphicsImage> pressed;
+        std::string_view text;
+    };
+    for (const ButtonSpec &spec : { // The waits go bottom up, each wins the row it shares with the one under it.
+             ButtonSpec{&_exit, "Rest_Exit", {272, 289}, {154, 37}, UIMSG_Escape, INPUT_ACTION_INVALID, rest_ui_btn_exit,
+                        localization->str(LSTR_EXIT_REST)},
+             ButtonSpec{&_restAndHeal, "Rest_RestAndHeal", {16, 146}, {225, 37}, UIMSG_Rest8Hour, INPUT_ACTION_REST_HEAL, nullptr, {}},
+             ButtonSpec{&_wait5Minutes, "Rest_Wait5Minutes", {53, 288}, {154, 33}, UIMSG_Wait5Minutes, INPUT_ACTION_REST_WAIT_5_MINUTES,
+                        rest_ui_btn_3, localization->str(LSTR_WAIT_5_MINUTES)},
+             ButtonSpec{&_wait1Hour, "Rest_Wait1Hour", {53, 256}, {154, 33}, UIMSG_Wait1Hour, INPUT_ACTION_REST_WAIT_1_HOUR, rest_ui_btn_2,
+                        localization->str(LSTR_WAIT_1_HOUR)},
+             ButtonSpec{&_waitUntilDawn, "Rest_WaitTillDawn", {53, 224}, {154, 33}, UIMSG_WaitTillDawn, INPUT_ACTION_REST_WAIT_TILL_DAWN,
+                        rest_ui_btn_1, localization->str(LSTR_WAIT_UNTIL_DAWN)}}) {
+        spec.button->setId(std::string(spec.id));
+        spec.button->setMessage(spec.message);
+        spec.button->setAction(spec.action);
+        spec.button->setSize(spec.size);
+        spec.button->setPressedImage(spec.pressed);
+        spec.button->setText(std::string(spec.text), font);
+        spec.button->setTextColors(colorTable.Diesel, colorTable.StarkWhite, colorTable.White, colorTable.Black);
+        view().addChild(spec.button, spec.position);
+        addWidgetButton(spec.button);
+    }
+    _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
+    for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
+        wait->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Refused while the party rests and heals.
+
+    struct LabelSpec {
+        Label *label;
+        Recti box; // Box of the art that the label is centered in, or starts or ends in.
+        LabelAlignment alignment;
+    };
+    for (const LabelSpec &spec : {LabelSpec{&_restAndHealLabel, {16, 146, 171, 37}, LABEL_ALIGN_CENTER},
+                                  LabelSpec{&_foodLabel, {188, 152, 44, 25}, LABEL_ALIGN_CENTER},
+                                  LabelSpec{&_waitWithoutHealingLabel, {37, 191, 185, 30}, LABEL_ALIGN_CENTER},
+                                  LabelSpec{&_timeLabel, {341, 160, 95, font->GetHeight()}, LABEL_ALIGN_CENTER},
+                                  LabelSpec{&_dayLabel, {345, 182, 87, font->GetHeight()}, LABEL_ALIGN_LEFT},
+                                  LabelSpec{&_monthLabel, {345, 214, 87, font->GetHeight()}, LABEL_ALIGN_LEFT},
+                                  LabelSpec{&_yearLabel, {345, 246, 87, font->GetHeight()}, LABEL_ALIGN_LEFT},
+                                  LabelSpec{&_dayValue, {345, 182, 87, font->GetHeight()}, LABEL_ALIGN_RIGHT},
+                                  LabelSpec{&_monthValue, {345, 214, 87, font->GetHeight()}, LABEL_ALIGN_RIGHT},
+                                  LabelSpec{&_yearValue, {345, 246, 87, font->GetHeight()}, LABEL_ALIGN_RIGHT}}) {
+        spec.label->setFont(font);
+        spec.label->setColor(colorTable.Diesel, colorTable.StarkWhite);
+        spec.label->setAlignment(spec.alignment);
+        spec.label->setFixedWidth(spec.box.w);
+        spec.label->setFixedHeight(spec.box.h);
+        view().addChild(spec.label, spec.box.topLeft());
+    }
+    _restAndHealLabel.setText(std::string(localization->str(LSTR_REST_HEAL_8_HOURS)));
+    _waitWithoutHealingLabel.setText(std::string(localization->str(LSTR_WAIT_WITHOUT_HEALING)));
+    _dayLabel.setText(std::string(localization->str(LSTR_DAY_CAPITALIZED)));
+    _monthLabel.setText(std::string(localization->str(LSTR_MONTH)));
+    _yearLabel.setText(std::string(localization->str(LSTR_YEAR)));
+}
+
+GUIWindow_Rest::~GUIWindow_Rest() = default;
+
+GUIWindow_Rest *restMenu() {
+    assert(current_screen_type == SCREEN_REST);
+    return static_cast<GUIWindow_Rest *>(pGUIWindow_CurrentMenu.get());
 }
 
 void GUIWindow_Rest::Update() {
-    GUIButton tmp_button;
-
     int liveCharacters = 0;
     for (Character &player : pParty->pCharacters)
         if (!player.IsDead() && !player.IsEradicated() && player.health > 0)
             ++liveCharacters;
 
-    if (liveCharacters) {
-        render->DrawQuad2D(rest_ui_restmain, {8, 8});
-        render->DrawQuad2D(rest_ui_sky_frame_current, {16, 26});
-
-        hourglassLoopTimer += gameTimer->dt();
-        if (hourglassLoopTimer >= Duration::fromRealtimeSeconds(4))
-            hourglassLoopTimer = 0_ticks;
-
-        int hourglass_icon_idx = (int)floorf(((double)hourglassLoopTimer.ticks() / 512.0 * 120.0) + 0.5f) % 256 + 1;
-        if (hourglass_icon_idx >= 120)
-            hourglass_icon_idx = 1;
-
-        render->DrawQuad2D(assets->getIcon(fmt::format("hglas{:03}", hourglass_icon_idx)), {267, 159});
-
-        tmp_button.rect = Recti(24, 154, 171, 37);
-        tmp_button.pParent = pButton_RestUI_WaitUntilDawn->pParent;
-        tmp_button.DrawLabel(localization->str(LSTR_REST_HEAL_8_HOURS), assets->pFontCreate.get(), colorTable.Diesel, colorTable.StarkWhite);
-        tmp_button.pParent = 0;
-
-        auto str1 = fmt::format("\r408{}", foodRequiredToRest);
-        GUIWindow::DrawText(assets->pFontCreate.get(), {0, 164}, colorTable.Diesel, str1, pGUIWindow_CurrentMenu->frameRect, 0, colorTable.StarkWhite);
-
-        pButton_RestUI_WaitUntilDawn->DrawLabel(localization->str(LSTR_WAIT_UNTIL_DAWN), assets->pFontCreate.get(), colorTable.Diesel, colorTable.StarkWhite);
-        pButton_RestUI_Wait1Hour->DrawLabel(localization->str(LSTR_WAIT_1_HOUR), assets->pFontCreate.get(), colorTable.Diesel, colorTable.StarkWhite);
-        pButton_RestUI_Wait5Minutes->DrawLabel(localization->str(LSTR_WAIT_5_MINUTES), assets->pFontCreate.get(), colorTable.Diesel, colorTable.StarkWhite);
-        pButton_RestUI_Exit->DrawLabel(localization->str(LSTR_EXIT_REST), assets->pFontCreate.get(), colorTable.Diesel, colorTable.StarkWhite);
-        tmp_button.rect = Recti(45, 199, 185, 30);
-
-        tmp_button.pParent = pButton_RestUI_WaitUntilDawn->pParent;
-        tmp_button.DrawLabel(localization->str(LSTR_WAIT_WITHOUT_HEALING), assets->pFontCreate.get(), colorTable.Diesel, colorTable.StarkWhite);
-        tmp_button.pParent = 0;
-
-        CivilTime time = pParty->GetPlayingTime().toCivilTime();
-
-        std::string str2 = fmt::format("{}:{:02} {}", time.hourAmPm, time.minute, localization->amPm(time.isPm));
-        DrawText(assets->pFontCreate.get(), {368, 168}, colorTable.Diesel, str2, pGUIWindow_CurrentMenu->frameRect, 0, colorTable.StarkWhite);
-        std::string str3 = fmt::format("{}\r190{}", localization->str(LSTR_DAY_CAPITALIZED), time.day);
-        DrawText(assets->pFontCreate.get(), {350, 190}, colorTable.Diesel, str3, pGUIWindow_CurrentMenu->frameRect, 0, colorTable.StarkWhite);
-        std::string str4 = fmt::format("{}\r190{}", localization->str(LSTR_MONTH), time.month);
-        DrawText(assets->pFontCreate.get(), {350, 222}, colorTable.Diesel, str4, pGUIWindow_CurrentMenu->frameRect, 0, colorTable.StarkWhite);
-        std::string str5 = fmt::format("{}\r190{}", localization->str(LSTR_YEAR), time.year);
-        DrawText(assets->pFontCreate.get(), {350, 254}, colorTable.Diesel, str5, pGUIWindow_CurrentMenu->frameRect, 0, colorTable.StarkWhite);
-        if (currentRestType != REST_NONE)
-            Party::restOneFrame();
-    } else {
-        new OnCancel(pButton_RestUI_Exit->rect.topLeft(), {0, 0}, pButton_RestUI_Exit, localization->str(LSTR_EXIT_REST));
+    if (!liveCharacters) {
+        if (!_exit.isShowingPressed())
+            _exit.press();
+        GameScreenOverlay::Update();
+        return;
     }
+
+    hourglassLoopTimer += gameTimer->dt();
+    if (hourglassLoopTimer >= Duration::fromRealtimeSeconds(4))
+        hourglassLoopTimer = 0_ticks;
+    int hourglass_icon_idx = (int)floorf(((double)hourglassLoopTimer.ticks() / 512.0 * 120.0) + 0.5f) % 256 + 1;
+    if (hourglass_icon_idx >= 120)
+        hourglass_icon_idx = 1;
+    _hourglass.setImage(assets->getIcon(fmt::format("hglas{:03}", hourglass_icon_idx)));
+    _sky.setImage(rest_ui_sky_frame_current);
+
+    CivilTime time = pParty->GetPlayingTime().toCivilTime();
+    _foodLabel.setText(std::to_string(foodRequiredToRest));
+    _timeLabel.setText(fmt::format("{}:{:02} {}", time.hourAmPm, time.minute, localization->amPm(time.isPm)));
+    _dayValue.setText(std::to_string(time.day));
+    _monthValue.setText(std::to_string(time.month));
+    _yearValue.setText(std::to_string(time.year));
+
+    GameScreenOverlay::Update();
+    _sky.setImage(nullptr); // Resting swaps the frame, and the cache only evicts a frame nobody else holds.
+
+    if (currentRestType != REST_NONE)
+        Party::restOneFrame();
+}
+
+void GUIWindow_Rest::waitButtonPressed(UIMessageType message) {
+    for (Button *button : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
+        if (button->message() == message)
+            button->showPressed();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }

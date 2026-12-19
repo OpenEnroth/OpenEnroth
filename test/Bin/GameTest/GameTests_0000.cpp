@@ -454,12 +454,27 @@ GAME_TEST(Issues, Issue331) {
 }
 
 GAME_TEST(Prs, Pr347) {
-    // Testing that shops work.
+    // Shops didn't work as shops, the house table's shop types weren't read.
+    auto tridentTape = tapes.hasItem(ITEM_TRIDENT);
     auto itemsTape = tapes.totalItemCount();
     auto goldTape = tapes.gold();
-    test.playTraceFromTestData("pr_347.mm7", "pr_347.json");
-    EXPECT_GT(itemsTape.delta(), 0); // Bought smth.
-    EXPECT_LT(goldTape.delta(), 0); // Spent on items.
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    Item trident(ITEM_TRIDENT);
+    trident.SetIdentified();
+    pParty->standartItemsInShops[HOUSE_WEAPON_SHOP_EMERALD_ISLAND][0] = trident;
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_WEAPON_SHOP_EMERALD_ISLAND] = pParty->GetPlayingTime() + Duration::fromDays(1); // So that the shop keeps the trident.
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 60, 180); // On the trident, tall enough to cover this spot wherever the rack hangs it.
+    game.tick();
+    EXPECT_EQ(tridentTape, tape(false, true));
+    EXPECT_EQ(itemsTape.delta(), +1);
+    EXPECT_EQ(goldTape.delta(), -150);
 }
 
 GAME_TEST(Issues, Issue355_2520) {
@@ -485,11 +500,34 @@ GAME_TEST(Issues, Issue355_2520) {
 }
 
 GAME_TEST(Issues, Issue388) {
-    // Testing that Arcomage works.
-    // Trace enters tavern, plays arcomage, plays a couple of cards then exits and leaves tavern.
+    // Clicking Play in a tavern's Arcomage menu crashed.
     auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
     auto screenTape = tapes.screen();
-    test.playTraceFromTestData("issue_388.mm7", "issue_388.json");
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
+    test.startTaping();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Play.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.tick(); // The tavern takes keys again from the frame after the one Arcomage returns in.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the game's result.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the Arcomage menu.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the innkeeper's topics.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the tavern.
+    game.tick();
     EXPECT_EQ(arcomageTape, tape(false, true, false)); // We've played arcomage.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // And returned to game screen.
     EXPECT_EQ(pArcomageGame->_gameOver, 1); // With arcomage exit flag.

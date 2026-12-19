@@ -16,10 +16,6 @@
 std::array<AwardId, 49> word_4F0754;
 
 void GUIWindow_MercenaryGuild::houseSpecificDialogue() {
-    Recti dialog_window = this->frameRect;
-    dialog_window.x = SIDE_TEXT_BOX_POS_X;
-    dialog_window.w = SIDE_TEXT_BOX_WIDTH;
-
     /**
      * archiving this code just in case
      * I believe it is 250 gold cost for mercenary guild from mm6 and 100 for all other skill-learning house types in mm6
@@ -35,9 +31,8 @@ void GUIWindow_MercenaryGuild::houseSpecificDialogue() {
     if (_currentDialogue == DIALOGUE_MAIN) {
         if (!pParty->activeCharacter()._achievedAwardsBits[word_4F0754[2 * std::to_underlying(window_SpeakInHouse->houseId())]]) {
             // 171 looks like Mercenary Stronghold message from NPCNews.txt in MM6
-            int pTextHeight = assets->pFontArrus->CalcTextHeight(pNPCTopics[171].pText, dialog_window.w, 0);
-            DrawTitleText(assets->pFontArrus.get(), 0, (212 - pTextHeight) / 2 + 101, colorTable.PaleCanary, pNPCTopics[171].pText, 3, dialog_window);
-            pDialogueWindow->pNumPresenceButton = 0;
+            showColumnMessage(pNPCTopics[171].pText, colorTable.PaleCanary);
+            dialogue()->pNumPresenceButton = 0;
             return;
         }
         learnSkillsDialogue(colorTable.PaleCanary);

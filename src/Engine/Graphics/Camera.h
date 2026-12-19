@@ -78,6 +78,7 @@ struct Camera3D {
     float odm_fov_rad = odm_fov_deg * M_PI / 180.0f;
     int blv_fov_deg = 60;
     float blv_fov_rad = blv_fov_deg * M_PI / 180.0f;
+    float halfFovX = 0; // Half of the horizontal field of view, in radians.
 
     // game viewport aspect ratio
     float aspect = 0;

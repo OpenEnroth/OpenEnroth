@@ -53,20 +53,27 @@ void NullRenderer::ScreenFade(Color color, float t) {}
 void NullRenderer::SetUIClipRect(const Recti &rect) {}
 void NullRenderer::ResetUIClipRect() {}
 
-void NullRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color) {
+void NullRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) {
     assert(texture);
     if (engine->callObserver)
         engine->callObserver->notify(CALL_DRAW_2D_TEXTURE, texture->name());
 }
 
+void NullRenderer::DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) {}
+
 void NullRenderer::DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid, Color colourmask) {}
+
+void NullRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) {}
+
+void NullRenderer::blurRect(const Recti &rect) {}
 
 void NullRenderer::BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                  int start_opacity, int end_opacity) {}
 
 void NullRenderer::BeginTextNew(Ptr<GraphicsImage> texture) {}
 void NullRenderer::EndTextNew() {}
-void NullRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) {}
+void NullRenderer::DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) {}
+void NullRenderer::DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors, Pointi pixelOffset) {}
 
 void NullRenderer::DrawOutdoorBuildings() {}
 
@@ -100,7 +107,8 @@ void NullRenderer::DoRenderBillboards_D3D() {
 
 void NullRenderer::beginOverlays() {}
 void NullRenderer::endOverlays() {}
-void NullRenderer::flushAndScale() {}
+void NullRenderer::flush2D() {}
 void NullRenderer::swapBuffers() {
+    finishFrame(); // Before the swap, test code runs inside it and maps the mouse.
     openGLContext->swapBuffers();
 }

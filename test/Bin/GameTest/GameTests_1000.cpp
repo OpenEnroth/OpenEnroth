@@ -8,7 +8,7 @@
 #include "Testing/Game/GameTest.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIButton.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIRest.h"
@@ -448,23 +448,39 @@ GAME_TEST(Issues, Issue1251b) {
 
 GAME_TEST(Issues, Issue1253) {
     // Right clicking on a hireling asserts if there is no active character
-    auto messageBoxesTape = tapes.messageBoxes();
-    auto messageBoxesBody = tapes.allGUIWindowsText();
+    auto popupBoxesTape = tapes.popupBoxes();
+    auto textTape = tapes.allGUIWindowsText();
     test.playTraceFromTestData("issue_1253.mm7", "issue_1253.json");
-    // message box text was displayed.
-    auto flatMessageBoxes = messageBoxesTape.flatten();
-    auto flatMessageBoxesBody = messageBoxesBody.flatten();
-    EXPECT_GT(flatMessageBoxes.size(), 0);
-    EXPECT_GT(flatMessageBoxesBody.filter([](const auto& s) { return s.starts_with("Perception skill is increased by"); }).size(), 0);
+    // A popup was shown, and the text was drawn.
+    auto flatPopupBoxes = popupBoxesTape.flatten();
+    auto flatText = textTape.flatten();
+    EXPECT_GT(flatPopupBoxes.size(), 0);
+    EXPECT_GT(flatText.filter([](const auto& s) { return s.starts_with("Perception skill is increased by"); }).size(), 0);
     EXPECT_FALSE(pParty->hasActiveCharacter());
     EXPECT_EQ(current_screen_type, SCREEN_GAME);
 }
 
 GAME_TEST(Issues, Issue1255) {
-    // Cant buy green wand
+    // A wand on a shop's special shelf couldn't be clicked.
     auto wandTape = tapes.hasItem(ITEM_FAIRY_WAND_OF_LASHING);
-    test.playTraceFromTestData("issue_1255.mm7", "issue_1255.json");
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    pParty->SetGold(10000);
+    Item wand(ITEM_FAIRY_WAND_OF_LASHING);
+    wand.SetIdentified();
+    pParty->specialItemsInShops[HOUSE_MAGIC_SHOP_ERATHIA][1] = wand;
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_MAGIC_SHOP_ERATHIA] = pParty->GetPlayingTime() + Duration::fromDays(1); // So that the shop keeps the wand.
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-6704, 6300, 661), 512); // In front of the door of Her Majesty's Magics.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Special.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 117, 93); // On the wand, its picture is the second on the shelf.
+    game.tick();
+
     EXPECT_EQ(wandTape, tape(false, true));
+    EXPECT_EQ(goldTape.delta(), -3000);
 }
 
 GAME_TEST(Issues, Issue1272) {
@@ -493,9 +509,10 @@ GAME_TEST(Issues, Issue1273) {
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
 }
 
-GAME_TEST(Issues, Issue1274) {
+GAME_TEST(Issues, Issue1274a) {
     // Right clicking in guild when not member brings up skill tooltips
-    for (bool isMember : {false, true}) {
+    Pointi learning; // Where a member sees Learning, which Zoltan can learn.
+    for (bool isMember : {true, false}) {
         test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
         auto houseTape = tapes.house();
         auto textTape = tapes.allGUIWindowsText();
@@ -506,7 +523,9 @@ GAME_TEST(Issues, Issue1274) {
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
         test.startTaping();
-        game.hoverGuiButton("HouseDialogue_Option2"); // Learning, which Zoltan can learn.
+        if (isMember)
+            learning = game.guiButtonRect("HouseDialogue_Option2").center();
+        game.moveMouse(learning);
         game.tick();
         game.pressButton(BUTTON_RIGHT);
         game.tick();
@@ -514,6 +533,40 @@ GAME_TEST(Issues, Issue1274) {
         EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
         EXPECT_EQ(textTape.flatten().contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); }), isMember);
     }
+}
+
+GAME_TEST(Issues, Issue1274b) {
+    // Right clicking in guild after switching to a character who isn't a member brings up skill tooltips.
+    auto houseTape = tapes.house();
+    auto activeTape = tapes.activeCharacterIndex();
+    auto textTape = tapes.allGUIWindowsText();
+    engine->config->debug.NoMargaret.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+    pParty->pCharacters[1]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = false;
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    test.startTaping();
+    game.hoverGuiButton("HouseDialogue_Option2"); // Learning, which Zoltan and Roderick can both learn.
+    game.tick();
+    game.pressButton(BUTTON_RIGHT); // Zoltan is a member and sees the tooltip.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+    game.tick();
+    game.pressButton(BUTTON_RIGHT); // Roderick isn't, and the topics are gone.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    auto tooltipTape = textTape.map([](const auto &frame) {
+        return frame.contains([](const std::string &text) { return text.starts_with("Learning skill directly increases"); });
+    });
+    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(tooltipTape.unique(), tape(false, true, false));
 }
 
 GAME_TEST(Issues, Issue1275) {
@@ -1224,14 +1277,14 @@ GAME_TEST(Issues, Issue1464) {
 
 GAME_TEST(Issues, Issue1466) {
     // Assert in spellbook popups
-    auto messageBoxesTape = tapes.messageBoxes();
-    auto messageBoxesBody = tapes.allGUIWindowsText();
+    auto popupBoxesTape = tapes.popupBoxes();
+    auto textTape = tapes.allGUIWindowsText();
     test.playTraceFromTestData("issue_1466.mm7", "issue_1466.json");
-    // message box body text was displayed.
-    auto flatMessageBoxes = messageBoxesTape.flatten();
-    auto flatMessageBoxesBody = messageBoxesBody.flatten();
-    EXPECT_GT(flatMessageBoxes.size(), 0);
-    EXPECT_GT(flatMessageBoxesBody.filter([](const auto& s) { return s.starts_with("Inferno burns all"); }).size(), 0);
+    // A popup was shown, and the text was drawn.
+    auto flatPopupBoxes = popupBoxesTape.flatten();
+    auto flatText = textTape.flatten();
+    EXPECT_GT(flatPopupBoxes.size(), 0);
+    EXPECT_GT(flatText.filter([](const auto& s) { return s.starts_with("Inferno burns all"); }).size(), 0);
     EXPECT_FALSE(pParty->pCharacters[0].HasSkill(SKILL_FIRE));
     EXPECT_EQ(current_screen_type, SCREEN_GAME);
 }
@@ -1332,10 +1385,8 @@ GAME_TEST(Issues, Issue1478) {
     game.tick();
     EXPECT_EQ(pParty->alignment, PartyAlignment_Evil);
     // Check buttons have correct texture set.
-    const auto quickRefButton = std::ranges::find_if(pPrimaryWindow->vButtons, [](const GUIButton* but) { return but->msg == UIMSG_QuickReference; });
-    EXPECT_EQ((*quickRefButton)->vTextures[0]->name(), "ib-m3d-c");
-    const auto npcLeftButton = std::ranges::find_if(pPrimaryWindow->vButtons, [](const GUIButton* but) { return but->msg == UIMSG_ScrollNPCPanel && but->msg_param == 0; });
-    EXPECT_EQ((*npcLeftButton)->vTextures[0]->name(), "ib-npcld-c");
+    EXPECT_EQ(gameScreen()->quickReferenceButton().pressedImage()->name(), "ib-m3d-c");
+    EXPECT_EQ(gameScreen()->npcLeftButton().pressedImage()->name(), "ib-npcld-c");
 }
 
 GAME_TEST(Issues, Issue1479) {

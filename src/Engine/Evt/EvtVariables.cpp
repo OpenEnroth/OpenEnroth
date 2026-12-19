@@ -609,7 +609,6 @@ void setEvtVariable(Character &character, EvtVariable var_type, int var_value) {
             gold = grng->random(var_value) + 1;
             pParty->SetGold(gold);
             engine->_statusBar->setEvent(LSTR_YOU_HAVE_LU_GOLD, gold);
-            GameUI_DrawFoodAndGold();
             return;
         case VAR_FixedFood:
             pParty->SetFood(var_value);
@@ -619,7 +618,6 @@ void setEvtVariable(Character &character, EvtVariable var_type, int var_value) {
             food = grng->random(var_value) + 1;
             pParty->SetFood(food);
             engine->_statusBar->setEvent(LSTR_YOU_HAVE_LU_FOOD, food);
-            GameUI_DrawFoodAndGold();
             character.PlayAwardSound_Anim();
             return;
         case VAR_BaseMight:
@@ -1104,13 +1102,11 @@ void addEvtVariable(Character &character, EvtVariable var_type, signed int val) 
     switch (var_type) {
         case VAR_RandomGold:
             pParty->partyFindsGold(grng->random(val) + 1, GOLD_RECEIVE_NOSHARE_MSG);
-            GameUI_DrawFoodAndGold();
             return;
         case VAR_RandomFood:
             food = grng->random(val) + 1;
             pParty->GiveFood(food);
             engine->_statusBar->setEvent(LSTR_YOU_FIND_LU_FOOD, food);
-            GameUI_DrawFoodAndGold();
             character.PlayAwardSound();
             return;
         case VAR_Sex:
@@ -1680,7 +1676,6 @@ bool subtractEvtVariable(Character &character, EvtVariable VarNum, signed int pV
                 randGold = pParty->GetGold();
             pParty->TakeGold(randGold);
             engine->_statusBar->setEvent(LSTR_YOU_LOSE_LU_GOLD, randGold);
-            GameUI_DrawFoodAndGold();
             return true;
         case VAR_FixedFood:
             pParty->TakeFood(pValue);
@@ -1692,7 +1687,6 @@ bool subtractEvtVariable(Character &character, EvtVariable VarNum, signed int pV
                 randFood = pParty->GetFood();
             pParty->TakeFood(randFood);
             engine->_statusBar->setEvent(LSTR_YOU_LOSE_LU_FOOD, randFood);
-            GameUI_DrawFoodAndGold();
             character.PlayAwardSound_AnimSubtract();
             return true;
         case VAR_MightBonus:

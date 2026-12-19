@@ -4,19 +4,23 @@
 
 #include "GUI/GUIWindow.h"
 
-class GraphicsImage;
+class PartyCreationGui;
 
 bool PlayerCreation_Choose4Skills();
+
 bool PartyCreationUI_Loop();
 
+/**
+ * Party creation: the 640x480 screen at the interface scale in the middle of the window.
+ */
 class GUIWindow_PartyCreation : public GUIWindow {
  public:
     GUIWindow_PartyCreation();
-    virtual ~GUIWindow_PartyCreation();
+    virtual ~GUIWindow_PartyCreation() override;
 
     virtual void Update() override;
+    virtual Gui *gui() override;
 
- protected:
-    std::shared_ptr<GraphicsImage> main_menu_background;
-    std::unique_ptr<GUIFont> ui_partycreation_font;
+ private:
+    std::unique_ptr<PartyCreationGui> _gui;
 };

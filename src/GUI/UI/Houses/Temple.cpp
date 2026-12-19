@@ -24,7 +24,7 @@ void GUIWindow_Temple::mainDialogue() {
     std::vector<std::string> optionsText = {isPlayerHealableByTemple(pParty->activeCharacter()) ? healString : "",
                                             localization->str(LSTR_DONATE), localization->str(LSTR_LEARN_SKILLS)};
 
-    drawOptions(optionsText, colorTable.PaleCanary);
+    showOptions(optionsText, colorTable.PaleCanary);
 }
 
 void GUIWindow_Temple::healDialogue() {

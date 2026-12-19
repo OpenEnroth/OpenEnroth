@@ -1,9 +1,12 @@
 #include <algorithm>
+#include <cmath>
+#include <numbers>
 #include <set>
 #include <span>
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -12,6 +15,7 @@
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
+#include "Engine/Data/AwardEnumFunctions.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
@@ -20,13 +24,63 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/Resources/ResourceManager.h"
+#include "Engine/Tables/AwardTable.h"
+#include "Engine/Tables/ChestTable.h"
 
+#include "Application/GameConfig.h"
+
+#include "Engine/Localization.h"
+
+#include "GUI/GUIWindow.h"
+#include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
+#include "GUI/UI/UIGame.h"
+#include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIHouses.h"
 
+#include "Utility/ScopeGuard.h"
+
 #include "Library/Serialization/Serialization.h"
+#include "Library/TrueType/Mm7Typefaces.h"
+
+#include "Media/MediaPlayer.h"
 
 #include "GameTestCommon.h"
+
+static void sellInShopAt1920x1080(EngineController &game, TestController &test, CommonTapeRecorder &tapes, bool video) {
+    // Sells a sword in a shop at 1920x1080 through the inventory the shop shows, and checks where the inventory is.
+    bool newUi = engine->config->graphics.NewUi.value();
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto goldTape = tapes.gold();
+    auto swordTape = tapes.hasItem(ITEM_CRUDE_LONGSWORD);
+    auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
+    engine->config->graphics.NewUi.setValue(true);
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    engine->config->debug.NoVideo.setValue(!video);
+    game.resizeWindow(1920, 1080);
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Sell.
+    game.tick();
+
+    Recti grid = game.guiButtonRect("House_Inventory");
+    EXPECT_EQ(grid.topLeft(), Pointi(168, 61));
+    game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 22)); // The middle of the grid's first cell.
+    game.tick();
+
+    EXPECT_EQ(movieTape, video ? tape(false, true) : tape(false));
+    EXPECT_EQ(swordTape, tape(true, false));
+    EXPECT_GT(goldTape.delta(), 0);
+}
 
 static int droppedSwordCount() {
     return static_cast<int>(std::ranges::count_if(pSpriteObjects, [](const SpriteObject &sprite) {
@@ -296,6 +350,1025 @@ GAME_TEST(Issues, Issue3073b) {
 
     EXPECT_EQ(hammerhandsTape, tape({true, true, true, true}, {false, false, false, false}));
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+GAME_TEST(Prs, Pr3087a) {
+    // In the resizable interface the game screen should give the 3D view the room a larger window brings, keep the
+    // portraits centered, and its moved buttons should work. A window over the game screen should open at its own size
+    // in the middle of the 3D view and leave the game screen as it is.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto viewportTape = tapes.custom([] { return pViewport; });
+
+    struct Expected {
+        Sizei window;
+        Pointi quickReference;
+        Pointi hireling;
+        Pointi character;
+        Pointi exit;
+    };
+    for (const Expected &expected : {Expected{{1920, 1080}, {880, 510}, {811, 204}, {189, 443}, {551, 346}},
+                                     Expected{{1600, 900}, {986, 570}, {917, 259}, {242, 503}, {604, 376}}}) {
+        game.resizeWindow(expected.window.w, expected.window.h);
+        game.tick();
+        EXPECT_EQ(game.guiButtonRect("Game_QuickReference").topLeft(), expected.quickReference);
+        EXPECT_EQ(game.guiButtonRect("Game_Hireling1").topLeft(), expected.hireling);
+        EXPECT_EQ(game.guiButtonRect("Game_Character1").topLeft(), expected.character);
+        game.pressGuiButton("Game_QuickReference");
+        game.tick();
+        EXPECT_EQ(game.guiButtonRect("QuickReference_Exit").topLeft(), expected.exit);
+        game.pressGuiButton("QuickReference_Exit");
+        game.tick();
+    }
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME));
+    EXPECT_EQ(viewportTape, tape(Recti(8, 8, 781, 405), Recti(8, 8, 887, 465)));
+}
+
+GAME_TEST(Prs, Pr3087b) {
+    // In the resizable interface the main menu should keep its buttons on the sword, where the painting scaled to the
+    // window has it, and New Game should still open the party creation.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.goToMainMenu();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+
+    game.resizeWindow(1366, 768);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("MainMenu_NewGame"), Recti(644, 188, 85, 30));
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_PARTY_CREATION));
+}
+
+GAME_TEST(Prs, Pr3087c) {
+    // In the resizable interface the stats page should keep its size in the middle of the 3D view, and its buttons
+    // should work.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("CharacterScreen_Exit").topLeft(), Pointi(539, 346));
+    game.pressGuiButton("CharacterScreen_Exit");
+    game.tick(2); // The pressed button shows for a frame, the window closes on the next one.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087d) {
+    // In the resizable interface a button that moved past the vanilla 640x480 area should still show its hint when
+    // hovered.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    test.startTaping();
+    auto statusTape = tapes.statusBar();
+
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    ASSERT_EQ(game.guiButtonRect("Game_CastSpell").topLeft(), Pointi(796, 510));
+    game.hoverGuiButton("Game_CastSpell");
+    game.tick();
+
+    EXPECT_CONTAINS(statusTape, localization->str(LSTR_CAST_SPELL));
+}
+
+GAME_TEST(Prs, Pr3087e) {
+    // The fonts of English MM7 should be the ones their typefaces were matched to, so that text at 1.5x is rendered
+    // from the typefaces.
+    for (const Mm7Typeface &typeface : mm7Typefaces())
+        EXPECT_EQ(mm7FontFingerprint(engine->resources()->font(typeface.font)), typeface.fingerprint) << typeface.font;
+}
+
+GAME_TEST(Prs, Pr3087f) {
+    // In the resizable interface the Esc menu and its controls screen should open in the middle of the 3D view, and
+    // their buttons, toggles and sliders should work there.
+    bool newUi = engine->config->graphics.NewUi.value();
+    int soundLevel = engine->config->settings.SoundLevel.value();
+    bool walkSound = engine->config->settings.WalkSound.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT({
+        engine->config->graphics.NewUi.setValue(newUi);
+        engine->config->settings.SoundLevel.setValue(soundLevel);
+        engine->config->settings.WalkSound.setValue(walkSound);
+        game.resizeWindow(640, 480);
+    });
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto soundTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
+    auto walkSoundTape = tapes.custom([] { return engine->config->settings.WalkSound.value(); });
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("GameMenu_Controls"), Recti(401, 185, 214, 40));
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The menu handles a click after the frame it's in.
+    EXPECT_EQ(game.guiButtonRect("GameOptions_WalkSound").topLeft(), Pointi(180, 333));
+    Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+    game.pressAndReleaseButton(BUTTON_LEFT, track.x + 3 * 17 + 8, track.center().y); // The fourth step.
+    game.tick();
+    game.pressGuiButton("GameOptions_WalkSound");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the menu.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2); // The menu loop ends in the frame after it handles the key.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_MENU, SCREEN_GAME));
+    EXPECT_EQ(soundTape, tape(soundLevel, 3));
+    EXPECT_EQ(walkSoundTape, tape(walkSound, !walkSound));
+}
+
+GAME_TEST(Prs, Pr3087g) {
+    // In the resizable interface the save menu should open in the middle of the 3D view, the main menu's load menu in
+    // the middle of the window, and both should work there.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto xTape = tapes.custom([] { return pParty->pos.x; });
+    auto saveCountTape = tapes.custom([] { return ufs->exists("saves") ? ufs->ls("saves").size() : 0; });
+    ufs->remove("saves/autosave.mm7"); // So that the load menu lists only the save made here.
+    Vec3f start = pParty->pos;
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2); // The menu handles a click after the frame it's in.
+    EXPECT_EQ(game.guiButtonRect("SaveMenu_Slot0"), Recti(181, 228, 191, 18));
+    game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
+    game.tick();
+    game.pressGuiButton("SaveMenu_Save");
+    game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
+
+    game.teleportTo(MAP_EMERALD_ISLAND, start + Vec3f(500, 0, 0), 0);
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_LoadGame");
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("LoadMenu_Slot0"), Recti(263, 288, 191, 18));
+    game.pressGuiButton("LoadMenu_Slot0");
+    game.tick();
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(xTape, tape(start.x, start.x + 500, start.x));
+    EXPECT_EQ(saveCountTape, tape(0, 1));
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME, SCREEN_MENU, SCREEN_GAME, SCREEN_LOADGAME, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087h) {
+    // In the resizable interface the inventory page should keep its size in the middle of the 3D view, and its grid
+    // should take clicks where it's shown.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    test.startTaping();
+    game.resizeWindow(1920, 1080);
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_LEATHER_ARMOR));
+    game.goToInventory(0);
+    auto columnTape = tapes.custom([] {
+        for (auto entry : pParty->pCharacters[0].inventory.entries())
+            if (entry->itemId == ITEM_LEATHER_ARMOR)
+                return entry.geometry().x;
+        return -1;
+    });
+
+    Recti grid = game.guiButtonRect("CharacterScreen_InventoryGrid");
+    EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
+    Pointi armor = grid.topLeft() + Pointi(22, 25); // The middle of the grid's first cell.
+    game.pressAndReleaseButton(BUTTON_LEFT, armor); // Pick up the armor.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, armor + Pointi(5 * 32, 0)); // Put it down five cells to the right.
+    game.tick();
+
+    EXPECT_EQ(columnTape, tape(-1, 5));
+}
+
+GAME_TEST(Prs, Pr3087i) {
+    // Hovering a skill on the skills page should tell in the status bar what raising it takes.
+    game.startNewGame();
+    test.startTaping();
+    auto statusTape = tapes.statusBar();
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_S);
+    game.tick();
+    std::string swordButton = fmt::format("CharacterScreen_Skill{}", std::to_underlying(SKILL_SWORD));
+
+    game.hoverGuiButton(swordButton);
+    game.tick();
+    pParty->pCharacters[0].uSkillPoints = 10;
+    game.tick();
+
+    EXPECT_EQ(statusTape, tape(std::string(localization->str(LSTR_GAME_OPTIONS)), std::string(),
+                               localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, 2),
+                               localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, 2)));
+}
+
+GAME_TEST(Prs, Pr3087j) {
+    // In the resizable interface the character screen opened from a shop's Buy dialogue should open in the middle of
+    // the 3D view, like over the game screen.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    game.resizeWindow(1920, 1080);
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // The active character's inventory.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY));
+    EXPECT_EQ(game.guiButtonRect("CharacterScreen_InventoryGrid").topLeft(), Pointi(168, 38));
+}
+
+GAME_TEST(Prs, Pr3087k) {
+    // A wait button of the rest screen should show its pressed art when the party starts waiting, and not when the wait
+    // is refused because the party is resting and healing.
+    game.startNewGame();
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto texturesTape = tapes.hudTextures();
+    auto statusTape = tapes.statusBar();
+    game.pressAndReleaseKey(PlatformKey::KEY_R);
+    game.tick();
+    for (bool healing : {false, true}) {
+        if (healing) {
+            game.pressGuiButton("Rest_RestAndHeal");
+            game.tick();
+        }
+        game.pressGuiButton("Rest_Wait5Minutes");
+        game.tick();
+
+        if (healing) {
+            EXPECT_MISSES(texturesTape.back(), "restb3");
+            EXPECT_EQ(statusTape.back(), localization->str(LSTR_YOU_ARE_ALREADY_RESTING));
+        } else {
+            EXPECT_CONTAINS(texturesTape.back(), "restb3");
+            EXPECT_NE(statusTape.back(), localization->str(LSTR_YOU_ARE_ALREADY_RESTING));
+        }
+    }
+    EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+GAME_TEST(Prs, Pr3087l) {
+    // A key binding should change when its key's cell is clicked anywhere, its bottom row and right end included, and
+    // the action under it should keep its key.
+    game.startNewGame();
+    test.startTaping();
+    auto jumpTape = tapes.config(engine->config->keybindings.Jump);
+    auto combatTape = tapes.config(engine->config->keybindings.Combat);
+    auto leftTape = tapes.config(engine->config->keybindings.Left);
+    auto keyCell = [](int row) { return Recti(123, 142 + 21 * row, 110, 19); }; // The art's key cells, first column.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The menu handles a click after the frame it's in, here and for every click below.
+    game.pressGuiButton("GameOptions_KeyBindings");
+    game.tick(2);
+
+    Recti jump = keyCell(5); // Combat is under it.
+    game.pressAndReleaseButton(BUTTON_LEFT, jump.center().x, jump.y + jump.h - 1); // The cell's bottom row.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_J);
+    game.tick();
+    Recti left = keyCell(2);
+    game.pressAndReleaseButton(BUTTON_LEFT, left.x + left.w - 1, left.center().y); // The cell's right end.
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_K);
+    game.tick();
+    game.pressGuiButton("KeyBinding_Return");
+    game.tick(2);
+
+    EXPECT_EQ(jumpTape, tape(PlatformKey::KEY_X, PlatformKey::KEY_J));
+    EXPECT_EQ(combatTape, tape(PlatformKey::KEY_RETURN));
+    EXPECT_EQ(leftTape, tape(PlatformKey::KEY_LEFT, PlatformKey::KEY_K));
+}
+
+GAME_TEST(Prs, Pr3087m) {
+    // In the resizable interface a chest's grid should take clicks where its items are shown.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto chestItemsTape = tapes.custom([] {
+        return current_screen_type == SCREEN_CHEST ? vChests[pGUIWindow_CurrentChest->chestId()].inventory.size() : -1;
+    });
+    pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+
+    const Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+    Pointi firstCell = game.guiButtonRect("Chest_Items").topLeft() + chestTable[chest.chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft();
+    game.pressAndReleaseButton(BUTTON_LEFT, firstCell + chest.inventory.entries().front().geometry().topLeft() * 32 + Pointi(16, 16));
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
+    EXPECT_EQ(chestItemsTape, tape(-1, 9, 8));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CRUDE_BOW));
+}
+
+GAME_TEST(Prs, Pr3087n) {
+    // The awards page should show every award on its first page or once it's scrolled to the end.
+    game.startNewGame();
+    test.startTaping();
+    std::vector<std::string> texts;
+    for (AwardId award : allAwards()) {
+        const std::string &text = pAwards[award].pText;
+        if (texts.size() < 13 && !text.empty() && !text.contains('%')) { // More than a page holds.
+            pParty->pCharacters[0]._achievedAwardsBits.set(award);
+            texts.push_back(text);
+        }
+    }
+    ASSERT_EQ(texts.size(), 13);
+    auto textTape = tapes.allGUIWindowsText();
+    game.goToInventory(0);
+    game.pressGuiButton("CharacterScreen_Awards");
+    game.tick();
+    EXPECT_FALSE(std::ranges::all_of(texts, [&](const std::string &text) { return textTape.back().contains(text); }));
+    Recti track = game.guiButtonRect("CharacterScreen_AwardsScroll");
+    game.pressAndReleaseButton(BUTTON_LEFT, track.center().x, track.y + track.h - 3); // The end, above the down arrow.
+    game.tick();
+
+    for (const std::string &text : texts)
+        EXPECT_CONTAINS(textTape.flatten(), text);
+}
+
+GAME_TEST(Prs, Pr3087o) {
+    // Right-clicking the stats page's header should describe the character's class over the name, and the skill points
+    // over their count.
+    game.startNewGame();
+    test.startTaping();
+    auto textTape = tapes.allGUIWindowsText();
+    game.goToInventory(0);
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    for (Pointi point : {Pointi(60, 26), Pointi(440, 26)}) { // The name, then the skill points at the right end.
+        game.pressButton(BUTTON_RIGHT, point);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, point);
+        game.tick();
+    }
+
+    std::vector<std::string> texts = textTape.flatten();
+    auto firstSkillPoints = std::ranges::find(texts, localization->skillPointsDescription());
+    auto firstClass = std::ranges::find(texts, localization->classDescription(pParty->pCharacters[0].classType));
+    ASSERT_NE(firstClass, texts.end());
+    ASSERT_NE(firstSkillPoints, texts.end());
+    EXPECT_LT(firstClass, firstSkillPoints);
+    EXPECT_EQ(std::ranges::find(firstSkillPoints, texts.end(), localization->classDescription(pParty->pCharacters[0].classType)), texts.end());
+}
+
+GAME_TEST(Prs, Pr3087p) {
+    // The arrow keys should go through the spells of the spellbook's page, not through its tabs.
+    game.startNewGame();
+    test.startTaping();
+    auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+    auto selectedTape = tapes.custom([] { return spellbookSelectedSpell; });
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_SPELL_BOOK);
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.tick();
+
+    EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE));
+    EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_TORCH_LIGHT));
+}
+
+GAME_TEST(Prs, Pr3087q) {
+    // In the resizable interface party creation should open in the middle of the window, and its buttons should work
+    // there.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.goToMainMenu();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    test.startTaping();
+    auto boxesTape = tapes.messageBoxes();
+
+    EXPECT_EQ(game.guiButtonRect("PartyCreation_OK").topLeft(), Pointi(740, 461));
+    game.pressGuiButton("PartyCreation_Clear"); // The bonus points go back, so the party can't be accepted.
+    game.tick();
+    game.pressGuiButton("PartyCreation_OK");
+    game.tick();
+
+    EXPECT_CONTAINS(boxesTape.flatten(), localization->str(LSTR_CREATE_PARTY_CANNOT_BE_COMPLETED_UNLESS));
+}
+
+GAME_TEST(Prs, Pr3087r) {
+    // In the resizable interface a shop with its movie should open in the middle of the 3D view, and its inventory
+    // should take clicks where it's shown.
+    sellInShopAt1920x1080(game, test, tapes, true);
+}
+
+GAME_TEST(Prs, Pr3087s) {
+    // In the resizable interface a conversation should put its topics in the right column at the window's edge, where
+    // they take clicks, and show the Arena Master's last words before the fight.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.teleportTo(MAP_ARENA, Vec3f(3840, 2810, 193), 270); // In front of the Arena Master's door.
+    test.startTaping();
+    auto dialogueTape = tapes.dialogueType();
+    auto actorCountTape = tapes.custom([] { return static_cast<int>(pActors.size()); });
+    auto textTape = tapes.allGUIWindowsText();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("NpcDialogue_Option0").topLeft(), Pointi(804, 240)); // Over the text, in vanilla's box of topics moved down with the column's body.
+    game.pressGuiButton("NpcDialogue_Option0"); // Enter Arena Combat.
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option0"); // Page.
+    game.tick(2); // The Arena Master summons the monsters.
+
+    EXPECT_CONTAINS(dialogueTape, DIALOGUE_ARENA_SELECT_PAGE);
+    EXPECT_GT(actorCountTape.back(), 0);
+    EXPECT_CONTAINS(textTape.flatten(), "Please wait while I summon the monsters.  Good luck.");
+}
+
+GAME_TEST(Prs, Pr3087t) {
+    // In the resizable interface a dungeon entrance should play its movie in the middle of the 3D view, where a click
+    // enters.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    engine->config->debug.NoVideo.setValue(false);
+    pParty->_questBits.set(QBIT_BUTLER_MET); // The castle door leads inside instead of to the butler.
+    game.resizeWindow(1920, 1080);
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-18118, 12544, 480), 180); // In front of the castle door.
+    test.startTaping();
+    auto mapTape = tapes.map();
+    auto movieTape = tapes.custom([] { return pMediaPlayer->IsMoviePlaying(); });
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    Recti view = game.guiButtonRect("Transition_View");
+    EXPECT_EQ(view.topLeft(), Pointi(168, 38));
+    game.pressAndReleaseButton(BUTTON_LEFT, view.center());
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_CASTLE_HARMONDALE));
+    EXPECT_CONTAINS(movieTape, true);
+}
+
+GAME_TEST(Prs, Pr3087u) {
+    // In the resizable interface a character's quick record should open over the middle of the 3D view, as far above
+    // the portraits as vanilla opens it.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    test.startTaping();
+    auto boxesTape = tapes.popupBoxes();
+    game.hoverGuiButton("Game_Character1");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 120, 400, 162))); // Vanilla's box moved by as much as the view's center and bottom.
+}
+
+GAME_TEST(Prs, Pr3087v) {
+    // In the resizable interface an item's popup on the inventory page should open as far below the page's top as
+    // vanilla's does.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_CRUDE_LONGSWORD));
+    game.goToInventory(0);
+    test.startTaping();
+    auto boxesTape = tapes.popupBoxes();
+    Pointi sword = game.guiButtonRect("CharacterScreen_InventoryGrid").topLeft() + Pointi(22, 25); // The middle of the grid's first cell.
+    game.pressButton(BUTTON_RIGHT, sword);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, sword);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(220, 70, 384, 210))); // Right of the mouse, 32 units below the page's top.
+}
+
+GAME_TEST(Prs, Pr3087w) {
+    // In the resizable interface casting a spell on an item should show the inventory in the middle of the 3D view,
+    // where its items take clicks.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_BROADSWORD));
+    test.startTaping();
+    auto enchantmentTape = tapes.custom([] { return pParty->pCharacters[0].inventory.entry(Pointi(0, 0))->specialEnchantment; });
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA); // Opens the inventory that waits for the item.
+    game.tick();
+
+    Recti grid = game.guiButtonRect("CastSpell_InventoryGrid");
+    EXPECT_EQ(grid.topLeft(), Pointi(168, 38));
+    game.pressAndReleaseButton(BUTTON_LEFT, grid.topLeft() + Pointi(22, 25)); // The middle of the grid's first cell.
+    game.tick();
+
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+}
+
+GAME_TEST(Prs, Pr3087x) {
+    // The arrow keys and Enter should do nothing in a guild that won't talk to the active character.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = false;
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_UP);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(houseTape, tape(HOUSE_FIRE_GUILD_EMERALD_ISLAND));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+}
+
+GAME_TEST(Prs, Pr3087y) {
+    // In the resizable interface a transition without a movie should take a click anywhere on the 3D view as a yes,
+    // like vanilla's over its smaller 3D view, but not a click on the strips of the frame beside it.
+    bool newUi = engine->config->graphics.NewUi.value();
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    for (bool onView : {true, false}) {
+        SCOPED_TRACE(fmt::format("onView={}", onView));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        auto screenTape = tapes.screen();
+        engine->config->graphics.NewUi.setValue(true);
+        game.startNewGame();
+        game.resizeWindow(1920, 1080);
+        game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+        test.startTaping();
+        game.pressKey(PlatformKey::KEY_UP);
+        game.tick(10); // The party walks off the edge and the travel window opens.
+        game.releaseKey(PlatformKey::KEY_UP);
+
+        Recti view = game.guiButtonRect("Transition_View");
+        EXPECT_EQ(view, Recti(8, 8, 780, 404)); // The 3D view, without the strips of the frame above and left of it.
+        game.pressAndReleaseButton(BUTTON_LEFT, onView ? view.topLeft() + Pointi(20, 20) : Pointi(3, 200)); // Left of vanilla's centered view, or on the frame's left strip.
+        if (onView) {
+            game.skipLoadingScreen();
+        } else {
+            game.tick();
+        }
+
+        if (onView) {
+            EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+        } else {
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHANGE_LOCATION)); // The travel window stays up.
+        }
+    }
+}
+
+GAME_TEST(Prs, Pr3087z) {
+    // While the character screen is open over a shop, the shop under it shouldn't take clicks, like a click on its
+    // exit.
+    auto screenTape = tapes.screen();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
+    game.tick();
+    Pointi exit = game.guiButtonRect("House_Exit").center();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // The active character's inventory.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, exit);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_SHOP_INVENTORY));
+}
+
+GAME_TEST(Prs, Pr3087aa) {
+    // Party creation's Clear and OK buttons should play the click sound.
+    auto soundsTape = tapes.sounds();
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    test.startTaping();
+    game.pressGuiButton("PartyCreation_Clear");
+    game.tick(2); // A frame without the click in between, since the tape merges equal frames.
+    game.pressGuiButton("PartyCreation_OK"); // The bonus points are back, so the party isn't accepted.
+    game.tick();
+
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 2);
+}
+
+GAME_TEST(Prs, Pr3087ab) {
+    // In the resizable interface a shop without a movie should open in the middle of the 3D view too, and its inventory
+    // should take clicks where it's shown.
+    sellInShopAt1920x1080(game, test, tapes, false);
+}
+
+GAME_TEST(Prs, Pr3087ac) {
+    // In the resizable interface a popup in party creation should open where vanilla's does, on the screen in the
+    // middle.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.goToMainMenu();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    test.startTaping();
+    auto boxesTape = tapes.popupBoxes();
+    game.hoverGuiButton("PartyCreation_OK");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(288, 70, 384, 77))); // Vanilla's (128, 40) on the screen at (160, 30).
+}
+
+GAME_TEST(Prs, Pr3087ad) {
+    // A spell aimed at a character takes a click on the character's portrait at 1920x1080.
+    bool newUi = engine->config->graphics.NewUi.value();
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto hpTape = charTapes.hp(0);
+    engine->config->graphics.NewUi.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    pParty->pCharacters[0].health = 10;
+    Recti portrait = game.guiButtonRect("Game_Character1");
+    test.startTaping();
+    game.castQuickSpell(2, SPELL_BODY_FIRST_AID);
+    game.pressAndReleaseButton(BUTTON_LEFT, portrait.center());
+    game.tick();
+    EXPECT_EQ(hpTape, tape(10, 45)); // First Aid healed Zoltan up to his maximum.
+}
+
+GAME_TEST(Prs, Pr3087ae) {
+    // In the resizable interface a shop's inventory should leave out the strip under its cells when the 3D view has
+    // room to frame it, so that the green is as wide on every side, and keep it at 640x480, where it fills the 3D view.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    auto texturesTape = tapes.hudTextures();
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(8, 8, 460, 344)); // Vanilla's 3D view, which the whole art fills.
+    EXPECT_CONTAINS(texturesTape.back(), "fr_inven");
+    EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
+    game.resizeWindow(650, 480);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(13, 8, 460, 344)); // A view 470 wide, too narrow for the frame.
+    EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("House_Inventory"), Recti(168, 61, 460, 298)); // Trimmed, in the middle of the 780 by 404 view.
+    EXPECT_MISSES(texturesTape.back(), "fr_inven");
+    EXPECT_MISSES(texturesTape.back(), "fr_strip");
+}
+
+GAME_TEST(Prs, Pr3087af) {
+    // In the resizable interface a 3D view wider than vanilla's should see more at its sides, so that hovering a
+    // monster there names it.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    double yaw = pParty->_viewYaw * std::numbers::pi / 1024 - std::numbers::pi / 4; // To the right, past the 37.5 degrees vanilla sees on either side outdoors.
+    Actor *goblin = game.spawnMonster(pParty->pos + Vec3f(std::cos(yaw), std::sin(yaw), 0) * 1000, MONSTER_GOBLIN_A, SPAWN_DUMMY);
+    test.startTaping();
+    auto statusTape = tapes.statusBar();
+    game.pointMouseAtActor(goblin->id);
+    EXPECT_CONTAINS(statusTape, "Goblin");
+}
+
+GAME_TEST(Prs, Pr3087ag) {
+    // In the resizable interface the list of the party's buffs should move down with the panel under the minimap, as far
+    // as the panel moved from its place in vanilla.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.popupBoxes();
+    game.startNewGame();
+    test.startTaping();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    Pointi panel = game.guiButtonRect("Game_Hireling1").topLeft() - Pointi(23, 19); // The first hireling sits at (23, 19) in the panel.
+    ASSERT_EQ(panel, Pointi(788, 185)); // The right column's edge, and one course of stones over the panel.
+    game.pressButton(BUTTON_RIGHT, panel + Pointi(88, 140)); // Vanilla's (556, 270), among the buff icons.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 115, 400, 72))); // Vanilla's box moved by as much as the view's center and the panel.
+}
+
+GAME_TEST(Prs, Pr3087ah) {
+    // In the resizable interface a hireling's popup should move down with the panel under the minimap, as far as the
+    // panel moved from its place in vanilla.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.popupBoxes();
+    game.startNewGame();
+    test.startTaping();
+    NPCData &healer = pParty->pHirelings[0];
+    healer.name = "Healer";
+    healer.portraitId = 1;
+    healer.profession = NPC_PROFESSION_MASTER_HEALER;
+    healer.flags = NPC_HIRED;
+    pParty->pHireling1Name = healer.name;
+    pParty->CountHirelings();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    game.hoverGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressButton(BUTTON_RIGHT);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(198, 115, 400, 130))); // Vanilla's box moved by as much as the view's center and the panel.
+}
+
+GAME_TEST(Prs, Pr3087ai) {
+    // In the resizable interface the active character's inventory next to a chest should leave out the strip under its
+    // cells when the 3D view has room to frame it, like a shop's, and keep it at 640x480.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto texturesTape = tapes.hudTextures();
+    game.startNewGame();
+    test.startTaping();
+    pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+    game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST_INVENTORY);
+    EXPECT_EQ(game.guiButtonRect("Chest_Inventory"), Recti(8, 8, 460, 344)); // Vanilla's 3D view, which the whole art fills.
+    EXPECT_CONTAINS(texturesTape.back(), "fr_strip");
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    EXPECT_EQ(game.guiButtonRect("Chest_Inventory"), Recti(168, 61, 460, 298)); // Trimmed, in the middle of the 780 by 404 view.
+    EXPECT_MISSES(texturesTape.back(), "fr_strip");
+}
+
+GAME_TEST(Prs, Pr3087aj) {
+    // Right-clicking an item at the top of its cell on the trimmed inventory next to a chest should show its popup.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.popupBoxes();
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS));
+    game.resizeWindow(1920, 1080);
+    pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST_INVENTORY);
+    game.pressButton(BUTTON_RIGHT, game.guiButtonRect("Chest_Inventory").topLeft() + Pointi(22, 7)); // Inside the first cell, which starts 6 units down.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(220, 93, 384, 155))); // The potion's popup, beside the mouse.
+}
+
+GAME_TEST(Prs, Pr3087ak) {
+    // In the resizable interface the minimap's hint should keep vanilla's place beside the bottom of the minimap.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.popupBoxes();
+    game.startNewGame();
+    test.startTaping();
+    game.resizeWindow(1920, 1080);
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, Pointi(840, 60)); // Vanilla's (520, 60), on the minimap at the right column's edge.
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(450, 195, 256, 64))); // Vanilla's box moved by as much as the minimap's bottom.
+}
+
+GAME_TEST(Prs, Pr3087al) {
+    // The quest book's tome should flash on the bookshelf while the book has news, and stop once the party opens it.
+    auto texturesTape = tapes.hudTextures();
+    auto flashTape = tapes.custom([] { return bFlashQuestBook; });
+    auto screenTape = tapes.screen();
+    game.startNewGame(); // The quests of Emerald Island are news.
+    test.startTaping();
+    game.tick(11); // The tome turns on or off once more than a real second has passed, every eleventh frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_Q);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(11); // The tome stays off for a whole flash period.
+    auto tomeTape = texturesTape.map([](const auto &frame) { return frame.contains("ib-td1-a"); }).unique();
+    EXPECT_EQ(flashTape, tape(true, false));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
+    EXPECT_EQ(tomeTape, tape(true, false, true, false)); // On, off, the open book's tome, then off for good.
+}
+
+GAME_TEST(Prs, Pr3087am) {
+    // In the resizable interface the paperdoll should take clicks and right clicks on the item drawn under the mouse,
+    // on the doll and on the close-up of the hands.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto textsTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    test.startTaping();
+    game.resizeWindow(1920, 1080);
+    Item sword(ITEM_BROADSWORD);
+    sword.SetIdentified();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, sword);
+    Item ring(ITEM_BRASS_RING);
+    ring.SetIdentified();
+    pParty->pCharacters[0].inventory.equip(ringSlot(0), ring);
+    game.goToInventory(0);
+    Pointi doll = game.guiButtonRect("CharacterScreen_Paperdoll").topLeft();
+    Pointi swordPoint = doll + Pointi(45, 95); // On the sword in the doll's hand.
+    game.pressButton(BUTTON_RIGHT, swordPoint);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, swordPoint);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, swordPoint);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, swordPoint); // Back into the hand.
+    game.tick();
+    game.pressGuiButton("CharacterScreen_Detail"); // The close-up of the hands.
+    game.tick();
+    Pointi ringPoint = doll + Pointi(30, 218); // The middle of the first ring's cell.
+    game.pressButton(BUTTON_RIGHT, ringPoint);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, ringPoint);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, ringPoint);
+    game.tick();
+
+    EXPECT_CONTAINS(textsTape.flatten(), "Broadsword"); // The sword's popup.
+    EXPECT_CONTAINS(textsTape.flatten(), "Brass Ring"); // The ring's popup.
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BROADSWORD, ITEM_NULL, ITEM_BRASS_RING));
+}
+
+GAME_TEST(Prs, Pr3087an) {
+    // In the resizable interface a right click on a building on the map book's map should show its name.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.messageBoxes();
+    game.startNewGame();
+    test.startTaping();
+    game.resizeWindow(1920, 1080);
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+    Pointi tavern = game.guiButtonRect("MapBook_ZoomIn").topLeft() + Pointi(-111, 148); // On Two Palms Tavern on the map.
+    game.pressButton(BUTTON_RIGHT, tavern);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, tavern);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape("Two Palms Tavern"));
+}
+
+GAME_TEST(Prs, Pr3087ao) {
+    // A click on the lowest rows of a skill's text in party creation took off the skill under it.
+    auto skillsTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].GetSkillIdxByOrder(2), pParty->pCharacters[0].GetSkillIdxByOrder(3)); });
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(); // The pressed button shows for a frame.
+    test.startTaping();
+    game.tick(); // The party creation opens.
+    game.pressAndReleaseButton(BUTTON_LEFT, 83, 358); // The lowest row of the first character's third skill.
+    game.tick();
+
+    EXPECT_EQ(skillsTape, tape(std::pair(SKILL_BOW, SKILL_ARMSMASTER), std::pair(SKILL_ARMSMASTER, SKILL_INVALID)));
+}
+
+GAME_TEST(Prs, Pr3087ap) {
+    // The inventory key pressed with the key of a quick spell cast on an item opened the character screen over the
+    // spell's window, and after Escape a click on that window's paperdoll crashed.
+    auto screenTape = tapes.screen();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[3].uQuickSpell = SPELL_FIRE_FIRE_AURA;
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_S);
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick(2); // The keys post their messages for the next frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 521, 95); // Where the window's paperdoll was.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
+}
+
+GAME_TEST(Issues, Issue3130) {
+    // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
+    game.startNewGame();
+    Chest &chest = vChests[6];
+    chest.chestTypeId = 2; // MM7 ships only type 0 chests, MM6 has type 2 ones.
+    chest.inventory.clear();
+    Item cureWounds(ITEM_POTION_CURE_WOUNDS);
+    cureWounds.SetIdentified();
+    Item magic(ITEM_POTION_MAGIC);
+    magic.SetIdentified();
+    chest.inventory.add(Pointi(0, 0), cureWounds);
+    chest.inventory.add(Pointi(1, 0), magic);
+    pParty->pos = Vec3f(8600, 5200, 1); // Next to the chest.
+    game.tick();
+    test.startTaping();
+    auto textTape = tapes.allGUIWindowsText();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+
+    Pointi potion = chestTable[2].inventoryOffset + Pointi(32 + 16, 16); // The middle of the magic potion's cell.
+    game.pressButton(BUTTON_RIGHT, potion);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, potion);
+    EXPECT_CONTAINS(textTape.flatten(), "Magic Potion");
+    EXPECT_MISSES(textTape.flatten(), "Cure Wounds");
 }
 
 GAME_TEST(Issues, Issue3157a) {

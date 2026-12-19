@@ -113,6 +113,7 @@ class Engine {
     void drawHUD();
     void drawOverlay();
     void DrawGUI();
+
     void ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
     void SecondaryInitialization();
     void _461103_load_level_sub();
@@ -228,7 +229,6 @@ void initLevelStrings(const Blob &blob);
 std::string levelString(int index);
 
 void loadMapEventsAndStrings(MapId mapid);
-bool _44100D_should_alter_right_panel();
 
 /**
  * Stops all sounds, autosaves if the party is leaving the current map, and flags the game loop to load the target

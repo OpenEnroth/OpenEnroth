@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <list>
 #include <memory>
+#include <span>
 #include <vector>
 #include <string>
 
@@ -35,6 +36,8 @@ class Mouse;
 
 class GUIFont;
 class GUIButton;
+class Gui;
+class Button;
 class GUIWindow_House;
 class GUIWindow_Chest;
 class GUIWindow_MessageScroll;
@@ -49,8 +52,6 @@ struct Item;
 // TODO(pskelton): move to button
 enum class ButtonType {
     BUTTON_TYPE_NORMAL = 0,
-    BUTTON_TYPE_CHARACTER,
-    BUTTON_TYPE_SKILLS,
 };
 using enum ButtonType;
 
@@ -64,14 +65,35 @@ class GUIWindow {
     GUIWindow& operator=(const GUIWindow& other) = delete;
 
     GUIButton *CreateButton(Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
-                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {},
-                            std::vector<std::shared_ptr<GraphicsImage>> textures = {});
+                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {});
 
     GUIButton *CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
-                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {},
-                            std::vector<std::shared_ptr<GraphicsImage>> textures = {});
+                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {});
 
-    void CreateCharacterButtons();
+    /**
+     * @return                          Widget tree of this window, or null for a window that only draws over whatever
+     *                                  screen is under it, in that screen's layout, like a popup.
+     */
+    virtual Gui *gui() {
+        return nullptr;
+    }
+
+    /**
+     * @param button                    Widget button of this window. Its hotkey works while the window is open, and
+     *                                  tests find it by id. It has to live as long as the window.
+     */
+    void addWidgetButton(Button *button);
+
+    [[nodiscard]] std::span<Button *const> widgetButtons() const {
+        return _widgetButtons;
+    }
+
+    /**
+     * Forgets the window's widget buttons, for a window that makes new ones.
+     */
+    void removeWidgetButtons() {
+        _widgetButtons.clear();
+    }
 
     bool Contains(unsigned int x, unsigned int y);
 
@@ -81,19 +103,23 @@ class GUIWindow {
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
     static void DrawTitleText(GUIFont *font, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect);
     static void DrawFlashingInputCursor(int uX, int uY, GUIFont *a2, Recti frameRect);
-    static void DrawShops_next_generation_time_string(Duration time, Recti frameRect);
-    // TODO(pskelton): string_view or ref?
-    static void DrawMessageBox(Recti& frameRect, std::string hint);
-
-    /**
-     * Draws the dialogue panel with background, e.g. for showing Arcomage rules in a tavern. Automatically switches
-     * to smaller font if text is too tall.
-     *
-     * @param text                  Text to display in the panel. If empty, nothing is drawn.
-     */
-    void DrawDialoguePanel(std::string_view text);
 
     GUIButton *GetControl(unsigned int uID);
+
+    /**
+     * Posts the message of a control of the keyboard group, see `setKeyboardControlGroup()`. The controls are the
+     * window's widget buttons when it has any, its `vButtons` otherwise.
+     *
+     * @param index                     Index of the control.
+     */
+    void postControlMessage(int index);
+
+    /**
+     * @param index                     Index of a control of the keyboard group.
+     * @param point                     Mouse position.
+     * @return                          Whether the control takes the mouse at the point.
+     */
+    [[nodiscard]] bool controlContains(int index, Pointi point);
 
     /**
      * @offset 0x41D08F
@@ -118,90 +144,18 @@ class GUIWindow {
     std::vector<GUIButton*> vButtons;
 
     std::shared_ptr<Io::Mouse> mouse = nullptr;
-};
-
-class OnButtonClick : public GUIWindow {
- public:
-    OnButtonClick(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}, bool playSound = true) :
-        GUIWindow(WINDOW_PRESSED_BUTTON, position, dimensions, hint),
-        _playSound(playSound),
-        _button(button)
-    {}
-
-    virtual void Update() override;
 
  private:
-    bool _playSound = false;
-    GUIButton *_button = nullptr;
-};
-
-class OnButtonClick3 : public GUIWindow {
- public:
-    OnButtonClick3(WindowType windowType, Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(windowType, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnSaveLoad : public GUIWindow {
- public:
-    OnSaveLoad(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_SAVE_LOAD_BUTTON, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnCancel : public GUIWindow {
- public:
-    OnCancel(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_GENERIC_CANCEL, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnCancel2 : public GUIWindow {
- public:
-    OnCancel2(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_EXIT_CHARACTER_WINDOW, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
- private:
-    GUIButton *_button = nullptr;
-};
-
-class OnCancel3 : public GUIWindow {
- public:
-    OnCancel3(Pointi position, Sizei dimensions, GUIButton *button, std::string_view hint = {}) :
-        GUIWindow(WINDOW_LOAD_GAME_CANCEL_BUTTON, position, dimensions, hint),
-        _button(button)
-    {}
-
-    virtual void Update() override;
-
- private:
-    GUIButton *_button = nullptr;
+    std::vector<Button *> _widgetButtons;
 };
 
 extern WindowType current_character_screen_window;
 extern std::list<GUIWindow*> lWindowList;
+
+/**
+ * @return                              The topmost window that has a widget tree, or null when there is none.
+ */
+[[nodiscard]] GUIWindow *topScreenWindow();
 
 class WindowManager {
  public:
@@ -213,23 +167,41 @@ class WindowManager {
 
 extern WindowManager windowManager;
 
-void draw_leather();
 
 // main menu ui
 void MainMenuUI_LoadFontsAndSomeStuff();
 void UI_Create();
 
 // game ui
-void GameUI_DrawRightPanel();
-void GameUI_DrawRightPanelFrames();
-void GameUI_DrawRightPanelItems();
-void GameUI_DrawFoodAndGold();
-void GameUI_DrawLifeManaBars();
-void GameUI_DrawHiredNPCs();
-void GameUI_DrawPortraits();
+
 
 /**
- * @param rect                          Screen rect to draw the minimap at.
+ * @param value                         Food or gold.
+ * @return                              The value in at most six characters, like the counters of the right column show
+ *                                      it.
+ */
+[[nodiscard]] std::string toCompactString(int value);
+
+/**
+ * Draws a character's place on the band: the buff icons, the portrait, the alert, the health and mana bars and the
+ * selection frame.
+ *
+ * @param index                         Index of the character.
+ * @param origin                        Top left corner of the place. In the vanilla layout it's 11 units left of the
+ *                                      portrait and at y 380.
+ */
+void GameUI_DrawCharacterSlot(int index, Pointi origin);
+
+/**
+ * @param slot                          0 or 1, counted from the hireling scroll position.
+ * @param position                      Top left corner of the portrait.
+ */
+void GameUI_DrawHireling(int slot, Pointi position);
+
+/**
+ * Draws the map, its lines and the party's arrow. The compass and the frame are drawn separately.
+ *
+ * @param rect                          Screen rect to draw the minimap at, 137x117 in the vanilla layout.
  * @param zoom                          The number of screen pixels a location map should take. Default outdoor zoom
  *                                      level is 512, so that means that an outdoor location map would take 512x512
  *                                      pixels on screen if not cropped. For indoor locations, this is the number of
@@ -237,17 +209,43 @@ void GameUI_DrawPortraits();
  *                                      take. Note that outdoor location size is 2^16x2^16 in in-game coordinates.
  */
 void GameUI_DrawMinimap(const Recti &rect, int zoom);
-std::string GameUI_GetMinimapHintText();
-void GameUI_DrawPartySpells();
-void GameUI_DrawTorchlightAndWizardEye();
-void GameUI_DrawCharacterSelectionFrame();
+
+/**
+ * @param offset                        Point of the minimap from its center, in units.
+ * @return                              Name of the building there outdoors, or of the map.
+ */
+std::string GameUI_GetMinimapHintText(Pointi offset);
+
+/**
+ * Draws the party's buff icons, lit while their buff is on, at the places of their outlines in the art.
+ *
+ * @param infoOrigin                    Top left corner of the right column's info panel, under the minimap.
+ */
+void GameUI_DrawPartyBuffIcons(Pointi infoOrigin);
+
+void GameUI_DrawFlyIcon(Pointi position);
+void GameUI_DrawWaterWalkIcon(Pointi position);
+
+/**
+ * @param panelOrigin                   Where the top left corner of the vanilla right panel is. Torchlight is drawn
+ *                                      there and wizard eye 138 units to the right.
+ */
+void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin);
+
+[[nodiscard]] std::string GameUI_DateTimeText();
+[[nodiscard]] std::string GameUI_HealthManaText(int characterIndex);
+[[nodiscard]] std::string GameUI_CharacterStatusText(int characterIndex);
+[[nodiscard]] std::string GameUI_FoodText();
+[[nodiscard]] std::string GameUI_FundsText();
+
+/**
+ * @param time                          Time span.
+ * @return                              The span in days and hours, with minutes when it's under a day and seconds
+ *                                      when it's under an hour, like "2 Days 3 Hours".
+ */
+[[nodiscard]] std::string MakeDateTimeString(Duration time);
 
 // character ui
-void CharacterUI_InventoryTab_Draw(Character *player, bool a2);
-void CharacterUI_DrawPaperdoll(Character *player);
-void CharacterUI_DrawPaperdollWithRingOverlay(Character *player);
-void CharacterUI_ReleaseButtons();
-void CharacterUI_DrawPickedItemUnderlay(Vec2i offset);
 
 /**
  * @offset 0x417AD4
@@ -258,10 +256,14 @@ void GUI_UpdateWindows();
 Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
-GUIButton *GUI_HandleHotkey(PlatformKey hotkey);
+/**
+ * Presses the button of the topmost window whose hotkey the key is.
+ *
+ * @param hotkey                        Key that was pressed.
+ * @return                              Whether a button was pressed.
+ */
+bool GUI_HandleHotkey(PlatformKey hotkey);
 void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
-void DrawBuff_remaining_time_string(int uY, Recti window,
-                                    Duration remaining_time, GUIFont *Font);
 void SetUserInterface(PartyAlignment alignment);
 void CreateMsgScrollWindow(ItemId mscroll_id);
 void CreateScrollWindow();

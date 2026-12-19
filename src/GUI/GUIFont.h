@@ -9,6 +9,8 @@
 #include "Library/Geometry/Point.h"
 #include "Library/LodFormats/LodFont.h"
 
+#include "Engine/Graphics/Renderer/Renderer.h"
+
 class GraphicsImage;
 
 /**
@@ -88,6 +90,20 @@ class GUIFont {
      */
     Color DrawTextLine(std::string_view text, Color startColor, Color defaultColor, Pointi position);
 
+    /**
+     * Draws one line of text. Color tags are followed, tabs and right-justify markers are skipped, and the line ends at
+     * a line feed.
+     *
+     * @param text                      Line of text.
+     * @param position                  Top left corner of the line, in interface units.
+     * @param startColor                Color of the text up to the first color tag.
+     * @param defaultColor              Color a default color tag switches to.
+     * @param shadowColor               Color of the shadow.
+     * @param pixelOffset               How far to move the line from `position`, in window pixels.
+     * @return                          Color of the text at the end of the line.
+     */
+    Color drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor, Pointi pixelOffset = {});
+
     void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor);
     int DrawTextInRect(const Recti &rect, Pointi position,
                        Color color, std::string_view text, int rect_width,
@@ -95,19 +111,52 @@ class GUIFont {
 
     std::string WrapText(std::string_view inString, int width, int uX, bool return_on_carriage = false);
 
-    void DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY,
-                          unsigned int w, unsigned int h, Color firstColor,
-                          Color secondColor, Color shadowColor, std::string_view pString,
-                          RgbaImage *image);
     int GetStringHeightWithSecondFont(GUIFont *secondFont, std::string_view text_str, int width, int x);
 
- private:
+    /**
+     * Wraps text set in two fonts, like the credits: a line that starts with `_` is in the second font.
+     *
+     * @param inString                  Text to wrap.
+     * @param pFontSecond               Font of the lines that start with `_`.
+     * @param width                     Width to wrap at.
+     * @param x                         Where the first line starts.
+     * @return                          The text with line feeds where it wraps.
+     */
     std::string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
-    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
 
  private:
+    /**
+     * The font drawn again from its typeface at 1.5x, for an interface at 1.5x, where scaling the bitmap would make
+     * every other pixel column twice as wide.
+     */
+    struct ScaledFont {
+        LodFont font;
+        AtlasLayout layout;
+        std::unique_ptr<GraphicsImage> texture;
+    };
+
+    /**
+     * @return                          This font at 1.5x, made on first use, or null when it can't be made because no
+     *                                  typeface path is set or the typeface isn't there.
+     */
+    [[nodiscard]] const ScaledFont *scaledFont();
+
+    /**
+     * Draws a glyph, from the 1.5x font when the interface is at 1.5x and the font can be made.
+     *
+     * @param c                         Character to draw.
+     * @param position                  Top left corner of the glyph in vanilla metrics, in interface units.
+     * @param colors                    Colors of the text and of its shadow.
+     * @param pixelOffset               How far to move the glyph from `position`, in window pixels.
+     */
+    void drawGlyph(char c, Pointi position, const TextColors &colors, Pointi pixelOffset);
+
+ private:
+    std::string _name;
     LodFont _font;
     AtlasLayout _layout;
     std::unique_ptr<GraphicsImage> _texture;
+    std::unique_ptr<ScaledFont> _scaled;
+    bool _scaledTried = false;
 };
 

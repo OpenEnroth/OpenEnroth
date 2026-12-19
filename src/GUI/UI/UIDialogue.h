@@ -2,12 +2,21 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "Engine/PartyEnums.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/DialogueOptionList.h"
+#include "GUI/UI/DialoguePanel.h"
+#include "GUI/UI/NpcPortrait.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/Picture.h"
 
 class Actor;
+struct NPCData;
 
 enum class DialogWindowType {
     /** This one doesn't seem to be used on MM7, only creates the profession details & hire/fire topics. */
@@ -18,10 +27,14 @@ enum class DialogWindowType {
 };
 using enum DialogWindowType;
 
-class GUIWindow_Dialogue : public GUIWindow {
+/**
+ * Conversation with an NPC outside a house: the NPC's portrait and topics in the right column, and what the NPC says
+ * at the bottom of the 3D view, over the world.
+ */
+class GUIWindow_Dialogue : public GameScreenOverlay {
  public:
     explicit GUIWindow_Dialogue(DialogWindowType type);
-    virtual ~GUIWindow_Dialogue();
+    virtual ~GUIWindow_Dialogue() override;
 
     void setDisplayedDialogueType(DialogueId type) {
         _displayedDialogue = type;
@@ -31,11 +44,32 @@ class GUIWindow_Dialogue : public GUIWindow {
         return _displayedDialogue;
     }
 
+    /**
+     * Replaces the topics, for a branch of the NPC's script.
+     *
+     * @param topics                    New topics.
+     */
+    void setTopics(const std::vector<DialogueId> &topics);
+
+    /**
+     * Paints what the NPC says at once, for a frame that the game draws outside its loop.
+     *
+     * @param text                      What the NPC says.
+     */
+    void paintSpokenText(std::string_view text);
+
     virtual void Update() override;
 
- protected:
+ private:
+    [[nodiscard]] std::string spokenText(NPCData *npc) const;
+
+ private:
     DialogueId _displayedDialogue = DIALOGUE_MAIN;
-    std::shared_ptr<GraphicsImage> _dialogueBackground;
+    NpcPortrait _portrait;
+    Label _name;
+    DialogueOptionList _options;
+    Button _exit;
+    DialoguePanel _panel;
 };
 
 void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor = nullptr);
@@ -44,4 +78,3 @@ void selectNPCDialogueOption(DialogueId option);
 
 extern int speakingNpcId;
 
-const std::shared_ptr<GraphicsImage> &dialogueBackground(PartyAlignment alignment);

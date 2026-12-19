@@ -40,6 +40,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UISaveLoad.h"
+#include "GUI/Widgets/Button.h"
 
 #include "Library/Platform/Interface/Platform.h"
 
@@ -78,7 +79,7 @@ static int lloydsBookSlotCount() {
     // Zero when the Lloyd's Beacon book isn't open.
     if (!pGUIWindow_CurrentMenu || pGUIWindow_CurrentMenu->eWindowType != WINDOW_LLOYDS_BEACON)
         return 0;
-    return std::ranges::count_if(pGUIWindow_CurrentMenu->vButtons, [](std::string_view id) { return id.starts_with("LloydsBook_Slot"); }, &GUIButton::id);
+    return std::ranges::count_if(pGUIWindow_CurrentMenu->widgetButtons(), [](std::string_view id) { return id.starts_with("LloydsBook_Slot"); }, &Button::id);
 }
 
 // 2500
@@ -1260,10 +1261,10 @@ GAME_TEST(Issues, Issue2868b) {
         EXPECT_EQ(questTape, killQueens ? tape(false, true, false) : tape(false, true));
         EXPECT_EQ(experienceTape.delta(), killQueens ? 4 * 5000 : 0);
         if (killQueens) {
-            EXPECT_CONTAINS(textTape.flatten(), "They're gone?  Routed back into the connecting\ntunnels to Nighon!  Excellent!  We can get back to\n"
-                                                "mining immediately!  Thank you so much for your\nhelp; take this as a reward for your services.");
+            EXPECT_CONTAINS(textTape.flatten(), "They're gone?  Routed back into the connecting tunnels to Nighon!  Excellent!  We can get back to "
+                                                "mining immediately!  Thank you so much for your help; take this as a reward for your services.");
         } else {
-            EXPECT_CONTAINS(textTape.flatten(), "There are still troglodytes roaming the lower mine\nlevels.  Please remove them!");
+            EXPECT_CONTAINS(textTape.flatten(), "There are still troglodytes roaming the lower mine levels.  Please remove them!");
         }
     }
 }

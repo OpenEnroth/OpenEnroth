@@ -23,6 +23,8 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Widget.h"
 
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
@@ -216,7 +218,8 @@ void GameWindowHandler::OnMouseRightClick(Pointi position) {
     if (current_screen_type == SCREEN_VIDEO || GetCurrentMenuID() == MENU_MAIN)
         return; // No popup mode on these screens.
 
-    if (position.x < 1 || position.y < 1 || position.x > 638 || position.y > 478) {
+    Sizei size = render->presentedUiTransform().size;
+    if (position.x < 1 || position.y < 1 || position.x > size.w - 2 || position.y > size.h - 2) {
         back_to_game(); // Explicit cancel via edge of screen.
         return;
     }
@@ -237,9 +240,13 @@ void GameWindowHandler::OnMouseRightClick(Pointi position) {
 void GameWindowHandler::OnMouseLeftUp() {
     if (pArcomageGame->_gameInProgress) {
         ArcomageGame::OnMouseClick(0, 0);
-    } else if (!isHoldingMouseRightButton()) {
-        back_to_game();
+        return;
     }
+
+    if (Gui *gui = Gui::active())
+        gui->mouseRelease({.button = BUTTON_LEFT, .position = mouse->position()});
+    if (!isHoldingMouseRightButton())
+        back_to_game();
 }
 
 void GameWindowHandler::OnMouseRightUp() {

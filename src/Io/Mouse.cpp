@@ -23,6 +23,8 @@
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIGameOver.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Widget.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -119,6 +121,7 @@ void Io::Mouse::DrawCursor() {
 
     // for party held item
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
+        render->EndTextNew(); // The held item goes over the text drawn so far.
         DrawPickedItem();
         // TODO(pskelton): consider this in future - hide cursor when holding item
         //platform->setCursorShown(false);
@@ -233,6 +236,12 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
         if (pGUIWindow_CastTargetedSpell)
             checkWindowList = &targetedSpellUI; // Block regular UI if targeted spell casting is active.
         for (GUIWindow *win : *checkWindowList) {
+            // A window shown through the active widget tree gets the press at its place among the windows.
+            if (Gui *gui = win->gui(); gui && gui == Gui::active() && (!pGUIWindow_CastTargetedSpell || pGUIWindow_CastTargetedSpell->hasParts()) &&
+                gui->mousePress({.button = BUTTON_LEFT, .position = mousePos, .isDoubleClick = isDoubleClick})) {
+                return;
+            }
+
             if (win->Contains(x, y)) {
                 for (GUIButton *control : win->vButtons) {
                     if (control->uButtonType == BUTTON_TYPE_NORMAL) {
@@ -241,24 +250,6 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
                             engine->_messageQueue->clear();
                             engine->_messageQueue->addMessageCurrentFrame(
                                 control->msg, control->msg_param, isDoubleClick);
-                            return;
-                        }
-                        continue;
-                    }
-                    if (control->uButtonType == BUTTON_TYPE_CHARACTER) {  // adventurers portraits click
-                        if (control->containsOval(mousePos)) {
-                            control->field_2C_is_pushed = true;
-                            engine->_messageQueue->clear();
-                            engine->_messageQueue->addMessageCurrentFrame(control->msg, control->msg_param, 0);
-                            return;
-                        }
-                        continue;
-                    }
-                    if (control->uButtonType == BUTTON_TYPE_SKILLS) {  // clicking skills
-                        if (control->Contains(x, y)) {
-                            control->field_2C_is_pushed = true;
-                            engine->_messageQueue->clear();
-                            engine->_messageQueue->addMessageCurrentFrame(control->msg, control->msg_param, 0);
                             return;
                         }
                         continue;
@@ -332,6 +323,8 @@ bool UI_OnKeyDown(PlatformKey key) {
     for (GUIWindow *win : lWindowList) {
         if (!win->receives_keyboard_input)
             continue;
+        if (win->pNumPresenceButton <= 0)
+            break; // Nothing to select, like in a guild that won't talk to the active character.
 
         if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_LEFT, key)) {
             if (win->pCurrentPosActiveItem - win->pStartingPosActiveItem - win->_selectStep >= 0) {
@@ -339,10 +332,8 @@ bool UI_OnKeyDown(PlatformKey key) {
                 if (current_screen_type == SCREEN_PARTY_CREATION)
                     pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             }
-            if (win->_msgOnKeyboardSelect) {
-                GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
-                engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
-            }
+            if (win->_msgOnKeyboardSelect)
+                win->postControlMessage(win->pCurrentPosActiveItem);
             break;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_RIGHT, key)) {
             int newPos = win->pCurrentPosActiveItem + win->_selectStep;
@@ -351,10 +342,8 @@ bool UI_OnKeyDown(PlatformKey key) {
                 if (current_screen_type == SCREEN_PARTY_CREATION)
                     pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             }
-            if (win->_msgOnKeyboardSelect) {
-                GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
-                engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
-            }
+            if (win->_msgOnKeyboardSelect)
+                win->postControlMessage(win->pCurrentPosActiveItem);
             break;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)) {
             int v17 = win->pStartingPosActiveItem;
@@ -364,21 +353,16 @@ bool UI_OnKeyDown(PlatformKey key) {
             } else {
                 win->pCurrentPosActiveItem = v18 + 1;
             }
-            if (win->_msgOnKeyboardSelect) {
-                GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
-                engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
-            }
+            if (win->_msgOnKeyboardSelect)
+                win->postControlMessage(win->pCurrentPosActiveItem);
             return true;
         } else if (key == PlatformKey::KEY_SELECT) {
             Pointi mousePos = EngineIocContainer::ResolveMouse()->position();
-            int uClickX = mousePos.x;
-            int uClickY = mousePos.y;
             int v4 = win->pStartingPosActiveItem;
             int v28 = v4 + win->pNumPresenceButton;
             if (v4 < v4 + win->pNumPresenceButton) {
                 while (true) {
-                    GUIButton *pButton = win->GetControl(v4);
-                    if (pButton->Contains(uClickX, uClickY))  // test for StatsTab in PlayerCreation Window
+                    if (win->controlContains(v4, mousePos))  // test for StatsTab in PlayerCreation Window
                         break;
                     ++v4;
                     if (v4 >= v28)
@@ -397,25 +381,17 @@ bool UI_OnKeyDown(PlatformKey key) {
             } else {
                 win->pCurrentPosActiveItem = v22 - 1;
             }
-            if (win->_msgOnKeyboardSelect) {
-                GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
-                engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
-            }
+            if (win->_msgOnKeyboardSelect)
+                win->postControlMessage(win->pCurrentPosActiveItem);
             return true;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
-            GUIButton *pButton = win->GetControl(win->pCurrentPosActiveItem);
-            engine->_messageQueue->addMessageCurrentFrame(pButton->msg, pButton->msg_param, 0);
+            win->postControlMessage(win->pCurrentPosActiveItem);
         } else if (key == PlatformKey::KEY_PAGEDOWN) { // not button event from user, but a call from GUI_UpdateWindows to track mouse
             if (!win->_msgOnKeyboardSelect) {
                 Pointi mousePos = EngineIocContainer::ResolveMouse()->position();
-                int uClickX = mousePos.x;
-                int uClickY = mousePos.y;
                 int v29 = win->pStartingPosActiveItem + win->pNumPresenceButton;
                 for (int v4 = win->pStartingPosActiveItem; v4 < v29; ++v4) {
-                    GUIButton *pButton = win->GetControl(v4);
-                    if (!pButton)
-                        continue;
-                    if (pButton->Contains(uClickX, uClickY)) {
+                    if (win->controlContains(v4, mousePos)) {
                         win->pCurrentPosActiveItem = v4;
                         return true;
                     }

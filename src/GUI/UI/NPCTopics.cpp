@@ -26,6 +26,8 @@
 #include "Engine/Random/Random.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/UI/UIDialogue.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -275,6 +277,7 @@ void prepareArenaFight(ArenaLevel level) {
     pParty->arenaLevel = level;
 
     // TODO(pskelton): This doesnt work properly and we dont want draw calls here
+    updateUiPresentation();
     render->BeginScene3D();
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
         pIndoor->Draw();
@@ -283,7 +286,8 @@ void prepareArenaFight(ArenaLevel level) {
     }
     render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
     render->BeginScene2D();
-    pDialogueWindow->DrawDialoguePanel(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
+    if (current_screen_type == SCREEN_NPC_DIALOGUE) // Only a street conversation has a panel of its own to paint.
+        static_cast<GUIWindow_Dialogue *>(pDialogueWindow.get())->paintSpokenText(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
     render->Present();
 
     teleportPartyToArena();

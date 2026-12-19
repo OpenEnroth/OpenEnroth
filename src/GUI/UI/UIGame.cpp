@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <string>
 #include <utility>
+#include <vector>
 #include <memory>
+#include <optional>
 
 #include "GUI/UI/UIGame.h"
 
@@ -25,6 +27,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Localization.h"
 #include "Engine/MapEnumFunctions.h"
 #include "Engine/Tables/MapTable.h"
@@ -44,8 +47,12 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/LloydsBook.h"
+#include "GUI/UI/BuffIconRedraw.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UiPresentation.h"
+#include "GUI/Widgets/Gui.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpellbook.h"
@@ -56,31 +63,30 @@
 #include "Core/Serialization/PlatformKeySerialization.h"
 
 #include "Utility/Math/TrigLut.h"
+#include "Utility/String/Ascii.h"
 
 #include "Library/Logger/Logger.h"
-
-std::array<int, 4> pHealthBarPos = {{23, 138, 251, 366}}; // was 22, 137
-std::array<int, 4> pManaBarPos = {{102, 217, 331, 447}};
-extern const int pHealthManaBarYPos = 402;
 
 std::array<unsigned int, 2> pHiredNPCsIconsOffsetsX = {{489, 559}};
 std::array<unsigned int, 2> pHiredNPCsIconsOffsetsY = {{152, 152}};
 
-std::array<Pointi, 14> pPartySpellbuffsUI_XYs = {{
-    {477, 247},
-    {497, 247},
-    {522, 247},
-    {542, 247},
-    {564, 247},
-    {581, 247},
-    {614, 247},
-    {477, 279},
-    {497, 279},
-    {522, 279},
-    {542, 279},
-    {564, 279},
-    {589, 279},
-    {612, 279}
+static constexpr int INFO_PANEL_TOP = 130; // Where the info panel starts in the right column's art.
+
+static constexpr std::array<Pointi, 14> BUFF_ICON_POSITIONS = {{ // In the info panel.
+    {9, 117},
+    {29, 117},
+    {54, 117},
+    {74, 117},
+    {96, 117},
+    {113, 117},
+    {146, 117},
+    {9, 149},
+    {29, 149},
+    {54, 149},
+    {74, 149},
+    {96, 149},
+    {121, 149},
+    {144, 149}
 }};
 
 std::array<uint8_t, 14> pPartySpellbuffsUI_smthns = {
@@ -169,45 +175,59 @@ bool bFlashHistoryBook;
 bool bFlashAutonotesBook;
 bool bFlashQuestBook;
 
-static bool bookFlashState = false;
-static Time bookFlashTimer;
-
 extern InputAction currently_selected_action_for_binding;  // 506E68
 extern std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
 extern std::unordered_map<InputAction, PlatformKey> curr_key_map;
 
 
-GUIWindow_GameMenu::GUIWindow_GameMenu()
-    : GUIWindow(WINDOW_GAME_MENU, {0, 0}, render->GetRenderDimensions()) {
-    game_ui_menu_options = assets->getIcon("options");
-    game_ui_menu_new = assets->getIcon("new1");
-    game_ui_menu_load = assets->getIcon("load1");
-    game_ui_menu_save = assets->getIcon("save1");
-    game_ui_menu_controls = assets->getIcon("controls1");
-    game_ui_menu_resume = assets->getIcon("resume1");
-    game_ui_menu_quit = assets->getIcon("quit1");
+/**
+ * @param button                        Button to set up.
+ * @param id                            Id for tests, or empty.
+ * @param message                       Message the button posts.
+ * @param param                         Parameter of the message.
+ * @param action                        Hotkey action.
+ * @param hint                          Status bar text.
+ */
+static void setUpMenuButton(Button *button, std::string_view id, UIMessageType message, int param, InputAction action,
+                            std::string_view hint) {
+    button->setId(std::string(id));
+    button->setMessage(message, param);
+    button->setAction(action);
+    button->setHint(std::string(hint));
+}
 
-    pBtn_NewGame = CreateButton({0x13u, 0x9Bu}, {0xD6u, 0x28u}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_StartNewGame, 0, INPUT_ACTION_NEW_GAME, localization->str(LSTR_NEW_GAME), {game_ui_menu_new});
-    pBtn_SaveGame = CreateButton("GameMenu_SaveGame", {0x13u, 0xD1u}, {0xD6u, 0x28u}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_Game_OpenSaveGameDialog, 0, INPUT_ACTION_SAVE_GAME, localization->str(LSTR_SAVE_GAME), {game_ui_menu_save});
-    pBtn_LoadGame = CreateButton("GameMenu_LoadGame", {19, 263}, {0xD6u, 0x28u}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_Game_OpenLoadGameDialog, 0, INPUT_ACTION_LOAD_GAME, localization->str(LSTR_LOAD_GAME), {game_ui_menu_load});
-    pBtn_GameControls = CreateButton({241, 155}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_Game_OpenOptionsDialog, 0, INPUT_ACTION_OPEN_OPTIONS, localization->str(LSTR_SOUND_KEYBOARD_GAME_OPTIONS), {game_ui_menu_controls});
-    pBtn_QuitGame = CreateButton("GameMenu_Quit", {241, 209}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_Quit, 0, INPUT_ACTION_EXIT_GAME, localization->str(LSTR_QUIT), {game_ui_menu_quit});
-    pBtn_Resume = CreateButton({241, 263}, {214, 40}, BUTTON_TYPE_NORMAL, 0,
-        UIMSG_GameMenu_ReturnToGame, 0, INPUT_ACTION_BACK_TO_GAME, localization->str(LSTR_RETURN_TO_GAME), {game_ui_menu_resume});
+GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, CHARACTERS_INACTIVE) {
+    setViewFrame(VIEW_FRAME_STONE);
+    game_ui_menu_options = assets->getIcon("options");
+    view().setBackground(game_ui_menu_options);
+
+    struct Spec {
+        Button *button;
+        std::string_view id;
+        Pointi position;
+        UIMessageType message;
+        InputAction action;
+        LstrId hint;
+    };
+    // In the order the arrow keys go through them.
+    for (const Spec &spec : {Spec{&_newGame, "GameMenu_NewGame", {11, 147}, UIMSG_StartNewGame, INPUT_ACTION_NEW_GAME, LSTR_NEW_GAME},
+                             Spec{&_saveGame, "GameMenu_SaveGame", {11, 201}, UIMSG_Game_OpenSaveGameDialog, INPUT_ACTION_SAVE_GAME, LSTR_SAVE_GAME},
+                             Spec{&_loadGame, "GameMenu_LoadGame", {11, 255}, UIMSG_Game_OpenLoadGameDialog, INPUT_ACTION_LOAD_GAME, LSTR_LOAD_GAME},
+                             Spec{&_controls, "GameMenu_Controls", {233, 147}, UIMSG_Game_OpenOptionsDialog, INPUT_ACTION_OPEN_OPTIONS,
+                                  LSTR_SOUND_KEYBOARD_GAME_OPTIONS},
+                             Spec{&_quit, "GameMenu_Quit", {233, 201}, UIMSG_Quit, INPUT_ACTION_EXIT_GAME, LSTR_QUIT},
+                             Spec{&_resume, "GameMenu_Resume", {233, 255}, UIMSG_GameMenu_ReturnToGame, INPUT_ACTION_BACK_TO_GAME,
+                                  LSTR_RETURN_TO_GAME}}) {
+        setUpMenuButton(spec.button, spec.id, spec.message, 0, spec.action, localization->str(spec.hint));
+        spec.button->setSize({214, 40});
+        view().addChild(spec.button, spec.position);
+        addWidgetButton(spec.button);
+    }
 
     setKeyboardControlGroup(6, false, 0, 0);
 }
 
-void GUIWindow_GameMenu::Update() {
-    // -----------------------------------
-    // 004156F0 GUI_UpdateWindows --- part
-    render->DrawQuad2D(game_ui_menu_options, pViewport.topLeft());
-}
+GUIWindow_GameMenu::~GUIWindow_GameMenu() = default;
 
 //----- (00491CB5) --------------------------------------------------------
 void GameUI_LoadPlayerPortraitsAndVoices() {
@@ -269,36 +289,52 @@ static Color GameMenuUI_GetKeyBindingColor(InputAction action) {
     return ui_gamemenu_keys_key_default_color;
 }
 
-GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
-    : GUIWindow(WINDOW_KEY_MAPPING_OPTIONS, {0, 0}, render->GetPresentDimensions()) {
+GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDOW_KEY_MAPPING_OPTIONS, CHARACTERS_INACTIVE) {
+    setViewFrame(VIEW_FRAME_STONE);
     game_ui_options_controls[0] = assets->getIcon("optkb");
     game_ui_options_controls[1] = assets->getIcon("optkb_h");
     game_ui_options_controls[2] = assets->getIcon("resume1");
     game_ui_options_controls[3] = assets->getIcon("optkb_1");
     game_ui_options_controls[4] = assets->getIcon("optkb_2");
+    view().setBackground(game_ui_options_controls[0]);
 
-    CreateButton({241, 302}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0);
+    setUpMenuButton(&_return, "KeyBinding_Return", UIMSG_Escape, 0, INPUT_ACTION_INVALID, "");
+    _return.setSize({214, 40});
+    view().addChild(&_return, {233, 294});
+    setUpMenuButton(&_page2, "", UIMSG_SelectKeyPage2, 0, INPUT_ACTION_INVALID, "");
+    _page2.setSize({108, 20});
+    view().addChild(&_page2, {119, 294});
+    setUpMenuButton(&_page1, "", UIMSG_SelectKeyPage1, 0, INPUT_ACTION_INVALID, "");
+    _page1.setSize({108, 20});
+    view().addChild(&_page1, {11, 294}); // Wins the column it shares with the second page's button.
+    setUpMenuButton(&_options, "", UIMSG_Game_OpenOptionsDialog, 0, INPUT_ACTION_INVALID, "");
+    _options.setSize({108, 20});
+    view().addChild(&_options, {11, 316});
+    setUpMenuButton(&_default, "KeyBinding_Default", UIMSG_ResetKeyMapping, 0, INPUT_ACTION_INVALID, "");
+    _default.setSize({108, 20});
+    view().addChild(&_default, {119, 316}); // Wins the column it shares with the options button.
+    for (Button *button : {&_return, &_page1, &_page2, &_default, &_options})
+        addWidgetButton(button);
 
-    CreateButton({19, 302}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectKeyPage1, 0);
-    CreateButton({127, 302}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_SelectKeyPage2, 0);
-    CreateButton("KeyBinding_Default", {127, 324}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_ResetKeyMapping, 0);
-    CreateButton({19, 324}, {108, 20}, BUTTON_TYPE_NORMAL, 0, UIMSG_Game_OpenOptionsDialog, 0);
+    // The art has a cell for each action's name and its key, 19 units high on a pitch of 21. A key's cell is its
+    // button, and the names sit 4 units inside their cells.
+    for (int i = 0; i < 2 * ROWS; i++) {
+        int column = i / ROWS;
+        int row = i % ROWS;
+        Pointi actionCell(11 + 223 * column, 134 + 21 * row);
+        Pointi keyCell(115 + 223 * column, 134 + 21 * row);
+        setUpMenuButton(&_keys[i], "", UIMSG_ChangeKeyButton, i, INPUT_ACTION_INVALID, "");
+        _keys[i].setSize({110, 19});
+        view().addChild(&_keys[i], keyCell);
+        addWidgetButton(&_keys[i]);
 
-    CreateButton({129, 148}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 0);
-    CreateButton({129, 167}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 1);
-    CreateButton({129, 186}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 2);
-    CreateButton({129, 205}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 3);
-    CreateButton({129, 224}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 4);
-    CreateButton({129, 243}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 5);
-    CreateButton({129, 262}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 6);
-
-    CreateButton({350, 148}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 7);
-    CreateButton({350, 167}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 8);
-    CreateButton({350, 186}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 9);
-    CreateButton({350, 205}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 10);
-    CreateButton({350, 224}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 11);
-    CreateButton({350, 243}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 12);
-    CreateButton({350, 262}, {70, 19}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeKeyButton, 13);
+        for (Label *label : {&_actionNames[i], &_keyNames[i]}) {
+            label->setFont(assets->pFontLucida.get());
+            label->setFixedHeight(19);
+        }
+        view().addChild(&_actionNames[i], actionCell + Pointi(4, 0));
+        view().addChild(&_keyNames[i], keyCell + Pointi(4, 0));
+    }
 
     currently_selected_action_for_binding = INPUT_ACTION_INVALID;
     KeyboardPageNum = 1;
@@ -307,11 +343,10 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
     curr_key_map = keyboardActionMapping->currentKeybindings(KEYBINDINGS_CONFIGURABLE);
 }
 
+GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() = default;
+
 //----- (004142D3) --------------------------------------------------------
 void GUIWindow_GameKeyBindings::Update() {
-    // int v4;  // ecx@7
-    // int v5;  // eax@8
-
     if (pGUIWindow_CurrentMenu->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         InputAction action = currently_selected_action_for_binding;
         PlatformKey newKey = keyboardInputHandler->LastPressedKey();
@@ -341,30 +376,24 @@ void GUIWindow_GameKeyBindings::Update() {
         keyboardInputHandler->EndTextInput();
         currently_selected_action_for_binding = INPUT_ACTION_INVALID;
     }
-    render->DrawQuad2D(game_ui_options_controls[0], {8, 8});  // draw base texture
 
-    int base_controls_offset = 0;
-    if (KeyboardPageNum == 1) {
-        render->DrawQuad2D(game_ui_options_controls[3], {19, 302});
-    } else {
-        base_controls_offset = 14;
-        render->DrawQuad2D(game_ui_options_controls[4], {127, 302});
+    _page1.setImage(KeyboardPageNum == 1 ? game_ui_options_controls[3] : nullptr);
+    _page2.setImage(KeyboardPageNum == 1 ? nullptr : game_ui_options_controls[4]);
+
+    int firstAction = KeyboardPageNum == 1 ? 0 : 2 * ROWS;
+    for (int i = 0; i < 2 * ROWS; i++) {
+        InputAction action = static_cast<InputAction>(firstAction + i);
+        _actionNames[i].setText(GetDisplayName(action));
+        _actionNames[i].setColor(ui_gamemenu_keys_action_name_color);
+        _keyNames[i].setText(GetDisplayName(curr_key_map[action]));
+        _keyNames[i].setColor(GameMenuUI_GetKeyBindingColor(action));
     }
 
-    for (int i = 0; i < 7; ++i) {
-        InputAction action1 = (InputAction)(base_controls_offset + i);
-        DrawText(assets->pFontLucida.get(), {23, 142 + i * 21}, ui_gamemenu_keys_action_name_color, GetDisplayName(action1), pGUIWindow_CurrentMenu->frameRect);
-        DrawText(assets->pFontLucida.get(), {127, 142 + i * 21}, GameMenuUI_GetKeyBindingColor(action1), GetDisplayName(curr_key_map[action1]), pGUIWindow_CurrentMenu->frameRect);
-
-        int j = i + 7;
-        InputAction action2 = (InputAction)(base_controls_offset + j);
-        DrawText(assets->pFontLucida.get(), {247, 142 + i * 21}, ui_gamemenu_keys_action_name_color, GetDisplayName(action2), pGUIWindow_CurrentMenu->frameRect);
-        DrawText(assets->pFontLucida.get(), {350, 142 + i * 21}, GameMenuUI_GetKeyBindingColor(action2), GetDisplayName(curr_key_map[action2]), pGUIWindow_CurrentMenu->frameRect);
-    }
+    GameScreenOverlay::Update();
 }
 
-GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions()
-    : GUIWindow(WINDOW_VIDEO_OPTIONS, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WINDOW_VIDEO_OPTIONS, CHARACTERS_INACTIVE) {
+    setViewFrame(VIEW_FRAME_STONE);
     // -------------------------------------
     // GameMenuUI_OptionsVideo_Load --- part
     game_ui_menu_options_video_background = assets->getIcon("optvid");
@@ -382,64 +411,78 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions()
     game_ui_menu_options_video_gamma_positions[7] = assets->getIcon("convol80");
     game_ui_menu_options_video_gamma_positions[8] = assets->getIcon("convol90");
     game_ui_menu_options_video_gamma_positions[9] = assets->getIcon("convol00");
-    // not_available_bloodsplats_texture_id =
-    // pIcons_LOD->LoadTexture("opvdG-bs", TEXTURE_16BIT_PALETTE);
-    // not_available_us_colored_lights_texture_id =
-    // pIcons_LOD->LoadTexture("opvdG-cl", TEXTURE_16BIT_PALETTE);
-    // not_available_tinting_texture_id = pIcons_LOD->LoadTexture("opvdG-tn",
-    // TEXTURE_16BIT_PALETTE);
+    view().setBackground(game_ui_menu_options_video_background);
 
-    CreateButton({0xF1u, 0x12Eu}, {0xD6u, 0x28u}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0);
+    setUpMenuButton(&_return, "", UIMSG_Escape, 0, INPUT_ACTION_INVALID, "");
+    _return.setSize({214, 40});
+    view().addChild(&_return, {233, 294});
 
-    // gamma buttons
-    pBtn_SliderLeft = CreateButton({21, 161}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeGammaLevel, 4, INPUT_ACTION_INVALID, "", { options_menu_skin.uTextureID_ArrowLeft }); // -
-    CreateButton({42, 160}, {170, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeGammaLevel, 0);
-    pBtn_SliderRight = CreateButton({213, 161}, {17, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeGammaLevel, 5, INPUT_ACTION_INVALID, "", { options_menu_skin.uTextureID_ArrowRight }); // +
+    setUpMenuButton(&_gammaLeft, "", UIMSG_ChangeGammaLevel, 4, INPUT_ACTION_INVALID, "");
+    _gammaLeft.setSize({17, 17});
+    _gammaLeft.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
+    view().addChild(&_gammaLeft, {13, 153});
+    setUpMenuButton(&_gamma, "", UIMSG_ChangeGammaLevel, 0, INPUT_ACTION_INVALID, "");
+    _gamma.setSize({170, 17});
+    _gamma.setStepWidth(17);
+    view().addChild(&_gamma, {34, 152});
+    setUpMenuButton(&_gammaRight, "", UIMSG_ChangeGammaLevel, 5, INPUT_ACTION_INVALID, "");
+    _gammaRight.setSize({17, 17});
+    _gammaRight.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
+    view().addChild(&_gammaRight, {205, 153});
 
-    // if ( render->pRenderD3D )
-    {
-        CreateButton({0x13u, 0x118u}, {0xD6u, 0x12u}, BUTTON_TYPE_NORMAL, 0, UIMSG_ToggleBloodsplats, 0);
-        CreateButton({0x13u, 0x12Eu}, {0xD6u, 0x12u}, BUTTON_TYPE_NORMAL, 0, UIMSG_ToggleColoredLights, 0);
-        CreateButton({0x13u, 0x144u}, {0xD6u, 0x12u}, BUTTON_TYPE_NORMAL, 0, UIMSG_ToggleTint, 0);
+    struct Toggle {
+        Button *button;
+        const std::shared_ptr<GraphicsImage> &image;
+        UIMessageType message;
+        int y;
+    };
+    for (const Toggle &toggle : {Toggle{&_bloodSplats, game_ui_menu_options_video_bloodsplats, UIMSG_ToggleBloodsplats, 272},
+                                 Toggle{&_coloredLights, game_ui_menu_options_video_coloredlights, UIMSG_ToggleColoredLights, 294},
+                                 Toggle{&_tinting, game_ui_menu_options_video_tinting, UIMSG_ToggleTint, 316}}) {
+        setUpMenuButton(toggle.button, "", toggle.message, 0, INPUT_ACTION_INVALID, "");
+        toggle.button->setSize({214, 18});
+        toggle.button->setCheckedImage(toggle.image, {1, 1}); // The art of an effect that's on sits a unit inside.
+        view().addChild(toggle.button, {11, toggle.y});
     }
+
+    for (Button *button : std::initializer_list<Button *>{&_return, &_gammaLeft, &_gamma, &_gammaRight, &_bloodSplats,
+                                                         &_coloredLights, &_tinting})
+        addWidgetButton(button);
+
+    view().addChild(&_gammaPreview, {266, 161});
+
+    _gammaText.setFont(assets->pFontSmallnum.get());
+    _gammaText.setWordWrap(true);
+    _gammaText.setFixedWidth(211);
+    _gammaText.setAlignment(LABEL_ALIGN_CENTER);
+    _gammaText.setColor(ui_gamemenu_video_gamma_title_color);
+    _gammaText.setText(localization->str(LSTR_GAMMA_CONTROLS_THE_RELATIVE_BRIGHTNESS));
+    view().addChild(&_gammaText, {14, 182});
 
     // update gamma preview
     gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 }
 
+GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
+
 //----- (00414D9A) --------------------------------------------------------
 void GUIWindow_GameVideoOptions::Update() {
-    // -----------------------------------
-    // 004156F0 GUI_UpdateWindows --- part
-    int gammalevel = engine->config->graphics.Gamma.value();
+    int gammaLevel = engine->config->graphics.Gamma.value();
+    _gamma.setKnob(game_ui_menu_options_video_gamma_positions[gammaLevel], {0, 2});
+    _gamma.setStep(gammaLevel);
+    _gammaPreview.setImage(gamma_preview_image);
 
-    render->DrawQuad2D(game_ui_menu_options_video_background, {8, 8});  // draw base texture
-    // if ( !render->bWindowMode && render->IsGammaSupported() )
-    {
-        render->DrawQuad2D(game_ui_menu_options_video_gamma_positions[gammalevel], {17 * gammalevel + 42, 162});
+    _bloodSplats.setChecked(engine->config->graphics.BloodSplats.value());
+    _coloredLights.setChecked(engine->config->graphics.ColoredLights.value());
+    _tinting.setChecked(engine->config->graphics.Tinting.value());
 
-        if (gamma_preview_image)
-            render->DrawQuad2D(gamma_preview_image, {274, 169});
-
-        Recti msg_window(22, 190, 211, 79);
-        DrawTitleText(
-            assets->pFontSmallnum.get(), 0, 0, ui_gamemenu_video_gamma_title_color,
-            localization->str(LSTR_GAMMA_CONTROLS_THE_RELATIVE_BRIGHTNESS), 3, msg_window
-        );
-    }
-
-    if (engine->config->graphics.BloodSplats.value())
-        render->DrawQuad2D(game_ui_menu_options_video_bloodsplats, {20, 281});
-    if (engine->config->graphics.ColoredLights.value())
-        render->DrawQuad2D(game_ui_menu_options_video_coloredlights, {20, 303});
-    if (engine->config->graphics.Tinting.value())
-        render->DrawQuad2D(game_ui_menu_options_video_tinting, {20, 325});
+    GameScreenOverlay::Update();
 }
 
 OptionsMenuSkin options_menu_skin;  // 507C60
 
-GUIWindow_GameOptions::GUIWindow_GameOptions()
-    : GUIWindow(WINDOW_GAME_OPTIONS, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_OPTIONS, CHARACTERS_INACTIVE) {
+    setViewFrame(VIEW_FRAME_STONE);
     options_menu_skin.uTextureID_Background = assets->getIcon("ControlBG");
     options_menu_skin.uTextureID_TurnSpeed[2] = assets->getIcon("con_16x");
     options_menu_skin.uTextureID_TurnSpeed[1] = assets->getIcon("con_32x");
@@ -461,76 +504,102 @@ GUIWindow_GameOptions::GUIWindow_GameOptions()
     options_menu_skin.uTextureID_ShowDamage = assets->getIcon("option02");
     options_menu_skin.uTextureID_WalkSound = assets->getIcon("option01");
 
-    CreateButton({22, 270}, options_menu_skin.uTextureID_TurnSpeed[2]->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_SetTurnSpeed, 0x80);
-    CreateButton({93, 270}, options_menu_skin.uTextureID_TurnSpeed[1]->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_SetTurnSpeed, 0x40u);
-    CreateButton({164, 270}, options_menu_skin.uTextureID_TurnSpeed[0]->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_SetTurnSpeed, 0);
+    view().setBackground(game_ui_menu_options);
+    _background.setImage(options_menu_skin.uTextureID_Background);
+    view().addChild(&_background, {0, 124});
 
-    CreateButton({20, 303}, options_menu_skin.uTextureID_WalkSound->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_ToggleWalkSound, 0);
-    CreateButton({128, 303}, options_menu_skin.uTextureID_ShowDamage->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_ToggleShowDamage, 0);
-    CreateButton({20, 325}, options_menu_skin.uTextureID_AlwaysRun->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_ToggleAlwaysRun, 0);
-    CreateButton({128, 325}, options_menu_skin.uTextureID_FlipOnExit->size(), BUTTON_TYPE_NORMAL, 0,
-                 UIMSG_ToggleFlipOnExit, 0);
-
-    pBtn_SliderLeft = CreateButton({243, 162}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeSoundVolume, 4, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowLeft});
-    pBtn_SliderRight = CreateButton({435, 162}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeSoundVolume, 5, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowRight});
-    CreateButton({263, 162}, {172, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeSoundVolume, 0);
-
-    pBtn_SliderLeft = CreateButton({243, 216}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeMusicVolume, 4, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowLeft});
-    pBtn_SliderRight = CreateButton({435, 216}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeMusicVolume, 5, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowRight});
-    CreateButton({263, 216}, {172, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeMusicVolume, 0);
-
-    pBtn_SliderLeft = CreateButton({243, 270}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeVoiceVolume, 4, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowLeft});
-    pBtn_SliderRight = CreateButton({435, 270}, {16, 16}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeVoiceVolume, 5, INPUT_ACTION_INVALID, "",
-        {options_menu_skin.uTextureID_ArrowRight});
-    CreateButton({263, 270}, {172, 17}, BUTTON_TYPE_NORMAL, 0, UIMSG_ChangeVoiceVolume, 0);
-
-    CreateButton({241, 302}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
-    CreateButton({19, 140}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS);
-    CreateButton({19, 194}, {214, 40}, BUTTON_TYPE_NORMAL, 0, UIMSG_OpenVideoOptions, 0, INPUT_ACTION_OPEN_OPTIONS);
-}
-
-void GUIWindow_GameOptions::Update() {
-    render->DrawQuad2D(game_ui_menu_options, {8, 8});
-    render->DrawQuad2D(options_menu_skin.uTextureID_Background, {8, 132});
-
-    switch ((int) engine->config->settings.TurnSpeed.value()) {
-        case 64:
-            render->DrawQuad2D(options_menu_skin.uTextureID_TurnSpeed[1], {BtnTurnCoord[1], 270});
-            break;
-        case 128:
-            render->DrawQuad2D(options_menu_skin.uTextureID_TurnSpeed[2], {BtnTurnCoord[2], 270});
-            break;
-        default:
-            render->DrawQuad2D(options_menu_skin.uTextureID_TurnSpeed[0], {BtnTurnCoord[0], 270});
-            break;
+    std::array<int, 3> turnSpeeds = {128, 64, 0};
+    std::array<int, 3> turnSpeedX = {14, 85, 156};
+    for (int i = 0; i < 3; i++) {
+        setUpMenuButton(&_turnSpeeds[i], "", UIMSG_SetTurnSpeed, turnSpeeds[i], INPUT_ACTION_INVALID, "");
+        _turnSpeeds[i].setSize(options_menu_skin.uTextureID_TurnSpeed[2 - i]->size());
+        _turnSpeeds[i].setCheckedImage(options_menu_skin.uTextureID_TurnSpeed[2 - i]);
+        view().addChild(&_turnSpeeds[i], {turnSpeedX[i], 262});
     }
 
-    if (engine->config->settings.WalkSound.value())
-        render->DrawQuad2D(options_menu_skin.uTextureID_WalkSound, {20, 303});
-    if (engine->config->settings.ShowHits.value())
-        render->DrawQuad2D(options_menu_skin.uTextureID_ShowDamage, {128, 303});
-    if (engine->config->settings.FlipOnExit.value())
-        render->DrawQuad2D(options_menu_skin.uTextureID_FlipOnExit, {128, 325});
-    if (engine->config->settings.AlwaysRun.value())
-        render->DrawQuad2D(options_menu_skin.uTextureID_AlwaysRun, {20, 325});
+    struct Toggle {
+        Button *button;
+        std::string_view id;
+        const std::shared_ptr<GraphicsImage> &image;
+        UIMessageType message;
+        Pointi position;
+    };
+    for (const Toggle &toggle : {Toggle{&_walkSound, "GameOptions_WalkSound", options_menu_skin.uTextureID_WalkSound, UIMSG_ToggleWalkSound, {12, 295}},
+                                 Toggle{&_showDamage, "GameOptions_ShowDamage", options_menu_skin.uTextureID_ShowDamage, UIMSG_ToggleShowDamage, {120, 295}},
+                                 Toggle{&_alwaysRun, "GameOptions_AlwaysRun", options_menu_skin.uTextureID_AlwaysRun, UIMSG_ToggleAlwaysRun, {12, 317}},
+                                 Toggle{&_flipOnExit, "GameOptions_FlipOnExit", options_menu_skin.uTextureID_FlipOnExit, UIMSG_ToggleFlipOnExit, {120, 317}}}) {
+        setUpMenuButton(toggle.button, toggle.id, toggle.message, 0, INPUT_ACTION_INVALID, "");
+        toggle.button->setSize(toggle.image->size());
+        toggle.button->setCheckedImage(toggle.image);
+        view().addChild(toggle.button, toggle.position);
+    }
 
-    render->DrawQuad2D(options_menu_skin.uTextureID_SoundLevels[engine->config->settings.SoundLevel.value()],
-        {265 + 17 * engine->config->settings.SoundLevel.value(), 162});
-    render->DrawQuad2D(options_menu_skin.uTextureID_SoundLevels[engine->config->settings.MusicLevel.value()],
-        {265 + 17 * engine->config->settings.MusicLevel.value(), 216});
-    render->DrawQuad2D(options_menu_skin.uTextureID_SoundLevels[engine->config->settings.VoiceLevel.value()],
-        {265 + 17 * engine->config->settings.VoiceLevel.value(), 270});
+    struct Volume {
+        VolumeControl *control;
+        std::string_view id;
+        UIMessageType message;
+        int y;
+    };
+    for (const Volume &volume : {Volume{&_sound, "GameOptions_SoundVolume", UIMSG_ChangeSoundVolume, 154},
+                                 Volume{&_music, "GameOptions_MusicVolume", UIMSG_ChangeMusicVolume, 208},
+                                 Volume{&_voice, "GameOptions_VoiceVolume", UIMSG_ChangeVoiceVolume, 262}}) {
+        VolumeControl &control = *volume.control;
+        setUpMenuButton(&control.track, volume.id, volume.message, 0, INPUT_ACTION_INVALID, "");
+        control.track.setSize({172, 17});
+        control.track.setStepWidth(17);
+        view().addChild(&control.track, {255, volume.y}); // The right arrow wins the column they share.
+        setUpMenuButton(&control.left, "", volume.message, 4, INPUT_ACTION_INVALID, "");
+        control.left.setSize({16, 16});
+        control.left.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
+        view().addChild(&control.left, {235, volume.y});
+        setUpMenuButton(&control.right, "", volume.message, 5, INPUT_ACTION_INVALID, "");
+        control.right.setSize({16, 16});
+        control.right.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
+        view().addChild(&control.right, {427, volume.y});
+    }
+
+    setUpMenuButton(&_return, "", UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
+    _return.setSize({214, 40});
+    view().addChild(&_return, {233, 294});
+    setUpMenuButton(&_keyBindings, "GameOptions_KeyBindings", UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS, "");
+    _keyBindings.setSize({214, 40});
+    view().addChild(&_keyBindings, {11, 132});
+    setUpMenuButton(&_video, "", UIMSG_OpenVideoOptions, 0, INPUT_ACTION_OPEN_OPTIONS, "");
+    _video.setSize({214, 40});
+    view().addChild(&_video, {11, 186});
+
+    for (Button &button : _turnSpeeds)
+        addWidgetButton(&button);
+    for (Button *button : {&_walkSound, &_showDamage, &_alwaysRun, &_flipOnExit})
+        addWidgetButton(button);
+    for (VolumeControl *control : {&_sound, &_music, &_voice})
+        for (Button *button : std::initializer_list<Button *>{&control->left, &control->right, &control->track})
+            addWidgetButton(button);
+    for (Button *button : {&_return, &_keyBindings, &_video})
+        addWidgetButton(button);
+}
+
+GUIWindow_GameOptions::~GUIWindow_GameOptions() = default;
+
+void GUIWindow_GameOptions::Update() {
+    int turnSpeed = engine->config->settings.TurnSpeed.value();
+    int selectedTurnSpeed = turnSpeed == 128 ? 0 : turnSpeed == 64 ? 1 : 2;
+    for (int i = 0; i < 3; i++)
+        _turnSpeeds[i].setChecked(i == selectedTurnSpeed);
+
+    _walkSound.setChecked(engine->config->settings.WalkSound.value());
+    _showDamage.setChecked(engine->config->settings.ShowHits.value());
+    _flipOnExit.setChecked(engine->config->settings.FlipOnExit.value());
+    _alwaysRun.setChecked(engine->config->settings.AlwaysRun.value());
+
+    for (auto [control, level] : {std::pair{&_sound, engine->config->settings.SoundLevel.value()},
+                                  std::pair{&_music, engine->config->settings.MusicLevel.value()},
+                                  std::pair{&_voice, engine->config->settings.VoiceLevel.value()}}) {
+        control->track.setKnob(options_menu_skin.uTextureID_SoundLevels[level], {2, 0});
+        control->track.setStep(level);
+    }
+
+    GameScreenOverlay::Update();
 }
 
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
@@ -612,23 +681,18 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
     }
 }
 
-std::string GameUI_GetMinimapHintText() {
+std::string GameUI_GetMinimapHintText(Pointi offset) {
     double v3;            // st7@1
     int v7;               // eax@4
     int global_coord_X;   // [sp+10h] [bp-1Ch]@1
     int global_coord_Y;   // [sp+14h] [bp-18h]@1
-    int pY;      // [sp+1Ch] [bp-10h]@1
-    int pX;      // [sp+28h] [bp-4h]@1
 
     std::string result;
-    Pointi mousePos = mouse->position();
-    pX = mousePos.x;
-    pY = mousePos.y;
     v3 = 1.0 / (float)((signed int)viewparams->uMinimapZoom * 0.000015258789);
     global_coord_X =
-        (int64_t)((double)(pX - 557) * v3 + (double)pParty->pos.x);
+        (int64_t)((double)offset.x * v3 + (double)pParty->pos.x);
     global_coord_Y =
-        (int64_t)((double)pParty->pos.y - (double)(pY - 74) * v3);
+        (int64_t)((double)pParty->pos.y - (double)offset.y * v3);
     if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR ||
         pOutdoor->pBModels.empty()) {
         if (engine->_currentLoadedMapId == MAP_INVALID) {
@@ -665,132 +729,79 @@ std::string GameUI_GetMinimapHintText() {
     return result;
 }
 
-//----- (0041AD6E) --------------------------------------------------------
-void GameUI_DrawRightPanelItems() {
-    if (bookFlashTimer > pParty->GetPlayingTime())
-        bookFlashTimer = {};
-
-    if (pParty->GetPlayingTime() - bookFlashTimer > 128_ticks) {
-        bookFlashTimer = pParty->GetPlayingTime();
-        bookFlashState = !bookFlashState;
-    }
-
-    if (bookFlashState && current_screen_type != SCREEN_REST) {
-        if (bFlashQuestBook)
-            render->DrawQuad2D(game_ui_tome_quests, {493, 355});
-        if (bFlashAutonotesBook)
-            render->DrawQuad2D(game_ui_tome_autonotes, {527, 353});
-        if (bFlashHistoryBook)
-            render->DrawQuad2D(game_ui_tome_storyline, {600, 361});
-    }
-
-    if (current_screen_type ==  SCREEN_BOOKS) {
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_QUEST_BOOK)
-            render->DrawQuad2D(game_ui_tome_quests, {493, 355});
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_AUTONOTES_BOOK)
-            render->DrawQuad2D(game_ui_tome_autonotes, {527, 353});
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_JOURNAL_BOOK)
-            render->DrawQuad2D(game_ui_tome_storyline, {600, 361});
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_MAPS_BOOK)
-            render->DrawQuad2D(game_ui_tome_maps, {546, 353});
-        if (pGUIWindow_CurrentMenu->eWindowType == WINDOW_CALENDAR_BOOK)
-            render->DrawQuad2D(game_ui_tome_calendar, {570, 353});
-    }
-}
-
-static std::string toCompactString(int value) {
+std::string toCompactString(int value) {
     std::string result = value < 1000000 ? fmt::format("{}", value) : fmt::format("{:.4g}M", value * 1e-6);
     assert(result.size() <= 6);
     return result;
 }
 
-//----- (0041AEBB) --------------------------------------------------------
-void GameUI_DrawFoodAndGold() {
-    int text_y;  // esi@2
+/**
+ * Buff icons of the right panel redrawn at 1.5x for the current skin, see `BuffIconRedraw.h`.
+ */
+struct RedrawnBuffIcons {
+    GraphicsImage *panel = nullptr; // The panel these were made from.
+    std::unique_ptr<GraphicsImage> erasedPanel; // The panel without its painted outlines, at 1x.
+    std::array<std::unique_ptr<GraphicsImage>, 14> atlases; // 126 animation frames of each icon at 1.5x.
+    std::array<std::unique_ptr<GraphicsImage>, 14> offImages; // Each icon's outline at 1.5x.
+    std::array<Recti, 14> rects; // In pixels from the top left corner of the info panel at 1.5x.
+};
 
-    if (uGameState != GAME_STATE_FINAL_WINDOW) {
-        text_y = _44100D_should_alter_right_panel() != 0 ? 381 : 322;
+static Color buffIconLineColor(GraphicsImage *panel) {
+    std::string name = ascii::toLower(panel->name());
+    if (name.contains("ib-r-b"))
+        return Color(95, 178, 215);
+    if (name.contains("ib-r-c"))
+        return Color(122, 31, 31);
+    return Color(82, 60, 15);
+}
 
-        GUIWindow::DrawText(assets->pFontSmallnum.get(), {0, text_y}, uGameUIFontMain, fmt::format("\r087{}", toCompactString(pParty->GetFood())), pPrimaryWindow->frameRect, 0, uGameUIFontShadow);
-        GUIWindow::DrawText(assets->pFontSmallnum.get(), {0, text_y}, uGameUIFontMain, fmt::format("\r028{}", toCompactString(pParty->GetGold())), pPrimaryWindow->frameRect, 0, uGameUIFontShadow);
-        // force to render all queued text now so it wont be delayed and drawn over things it isn't supposed to, like item in hand or nuklear
-        render->EndTextNew();
+/**
+ * @return                              The redrawn buff icons when the interface is at 1.5x, made on first use for the
+ *                                      current skin, or null at any other scale.
+ */
+static RedrawnBuffIcons *redrawnBuffIcons() {
+    static RedrawnBuffIcons result;
+
+    if (render->uiTransform().scale != 1.5f)
+        return nullptr;
+    if (result.panel == game_ui_rightframe.get())
+        return &result;
+
+    std::vector<LodImage> icons;
+    std::vector<BuffIconSource> sources;
+    for (int i = 0; i < 14; i++) {
+        icons.push_back(engine->resources()->rawIcon(fmt::format("isn-{:02}", i + 1)));
+        sources.push_back({icons.back().image, BUFF_ICON_POSITIONS[i] + Pointi(0, INFO_PANEL_TOP)});
     }
-}
 
-//----- (0041B0C9) --------------------------------------------------------
-void GameUI_DrawLifeManaBars() {
-    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-        if (pParty->pCharacters[i].health > 0) {
-            int v17 = 0;
-            if (i == 2 || i == 3) v17 = 2;
-            double hpFillRatio = (double)pParty->pCharacters[i].health / (double)pParty->pCharacters[i].GetMaxHealth();
-
-            std::shared_ptr<GraphicsImage> pTextureHealth = game_ui_bar_green;
-            if (hpFillRatio > 0.5) {
-                if (hpFillRatio > 1.0)
-                    hpFillRatio = 1.0;
-            } else if (hpFillRatio > 0.25) {
-                pTextureHealth = game_ui_bar_yellow;
-            } else if (hpFillRatio > 0.0) {
-                pTextureHealth = game_ui_bar_red;
-            }
-            if (hpFillRatio > 0.0) {
-                int height = pTextureHealth->height() * hpFillRatio;
-                render->SetUIClipRect(Recti(
-                    v17 + pHealthBarPos[i],
-                    pTextureHealth->height() - height + pHealthManaBarYPos,
-                    pTextureHealth->width(),
-                    height));
-                render->DrawQuad2D(pTextureHealth, {v17 + pHealthBarPos[i], pHealthManaBarYPos});
-                render->ResetUIClipRect();
-            }
-        }
-        if (pParty->pCharacters[i].mana > 0) {
-            double mpFillRatio = (double)pParty->pCharacters[i].mana / (double)pParty->pCharacters[i].GetMaxMana();
-            if (mpFillRatio > 1.0)
-                mpFillRatio = 1.0;
-            int v17 = 0;
-            if (i == 2) v17 = 1;
-            int height = mpFillRatio * game_ui_bar_blue->height();
-            render->SetUIClipRect(Recti(
-                v17 + pManaBarPos[i],
-                game_ui_bar_blue->height() - height + pHealthManaBarYPos,
-                game_ui_bar_blue->width(), height));
-            render->DrawQuad2D(game_ui_bar_blue, {v17 + pManaBarPos[i], pHealthManaBarYPos});
-            render->ResetUIClipRect();
-        }
+    RgbaImageView panel = game_ui_rightframe->rgba();
+    Color lineColor = buffIconLineColor(game_ui_rightframe.get());
+    result.panel = game_ui_rightframe.get();
+    result.erasedPanel = GraphicsImage::Create(eraseBuffIconOutlines(panel, sources, lineColor));
+    for (int i = 0; i < 14; i++) {
+        RedrawnBuffIcon icon = redrawBuffIcon(i, sources[i], panel, lineColor);
+        result.rects[i] = Recti(icon.rect.topLeft() - Pointi(0, INFO_PANEL_TOP * 3 / 2), icon.rect.size());
+        result.atlases[i] = GraphicsImage::Create(buffIconAtlas(icon, icons[i].palette));
+        result.offImages[i] = GraphicsImage::Create(buffIconOffImage(icon, lineColor));
     }
+    return &result;
 }
 
-//----- (0041B3B6) --------------------------------------------------------
-void GameUI_DrawRightPanel() {
-    render->DrawQuad2D(game_ui_right_panel_frame, {pViewport.x + pViewport.w - 1, 0});
-}
-
-//----- (0041B3E2) --------------------------------------------------------
-void GameUI_DrawRightPanelFrames() {
-    render->DrawQuad2D(game_ui_topframe, {0, 0});
-    render->DrawQuad2D(game_ui_leftframe, {0, 8});
-    render->DrawQuad2D(game_ui_rightframe, {468, 0});
-    render->DrawQuad2D(game_ui_bottomframe, {0, 352});
-    GameUI_DrawRightPanelItems();
-
-    // render->EndScene();
-    // render->Present();
+GraphicsImage *GameUI_RightPanelImage() {
+    if (RedrawnBuffIcons *redrawn = redrawnBuffIcons())
+        return redrawn->erasedPanel.get();
+    return game_ui_rightframe.get();
 }
 
 void GameUI_WritePointedObjectStatusString() {
     // GUIWindow *pWindow;                // edi@7
     // GUIButton *pButton;                // ecx@11
-    int requiredSkillpoints;           // ecx@19
     UIMessageType pMessageType1;  // esi@24
     int invmatrixindex;                // eax@41
     // int v16;                           // ecx@46
     Vis_PIDAndDepth pickedObject;        // eax@55
     signed int pickedObjectID = 0;     // ecx@63
     BLVFace *pFace;                    // eax@69
-    UIMessageType pMessageType2;  // esi@110
     UIMessageType pMessageType3;  // edx@117
     int pX;                   // [sp+D4h] [bp-Ch]@1
     int pY;                   // [sp+D8h] [bp-8h]@1
@@ -800,23 +811,31 @@ void GameUI_WritePointedObjectStatusString() {
     Pointi mousePos = mouse->position();
     pX = mousePos.x;
     pY = mousePos.y;
-    Sizei renDims = render->GetRenderDimensions();
+    Sizei renDims = render->presentedUiTransform().size;
     if (pX < 0 || pX > renDims.w - 1 || pY < 0 || pY > renDims.h - 1)
         return;
 
-    auto shouldMirror = [&](GUIWindow *pWindow) -> bool {
-        if (pWindow->eWindowType != WINDOW_DIALOGUE)
-            return true;
-        if (current_screen_type == SCREEN_NPC_DIALOGUE)
-            return true;
-        if (current_screen_type == SCREEN_HOUSE && currentHouseNpc != -1 && currentHouseNpc < (int)houseNpcs.size())
-            return houseNpcs[currentHouseNpc].type == HOUSE_NPC;
-        return false;
-    };
+    relayoutPresentedGui();
+    if (Gui *gui = Gui::active()) {
+        GUIWindow *top = topScreenWindow();
+        if (top && top->gui() == gui) {
+            if (std::string hint = gui->hint(mousePos); !hint.empty()) {
+                engine->_statusBar->setPermanent(hint);
+                uLastPointedObjectID = Pid::dummy();
+                return;
+            }
+        }
+    }
+
+    if (current_screen_type != SCREEN_GAME) {
+        Pointi legacyMouse = GameUI_LegacyPoint(mousePos); // The vanilla code below works in vanilla coordinates.
+        pX = legacyMouse.x;
+        pY = legacyMouse.y;
+        renDims = LEGACY_UI_SIZE;
+    }
 
     if (current_screen_type == SCREEN_GAME) {
-        if (pX <= (renDims.w - 1) * 0.73125 &&
-            pY <= (renDims.h - 1) * 0.73125) {
+        if (pX <= pViewport.x + pViewport.w - 2 && pY <= pViewport.y + pViewport.h - 3) {
             if (!pViewport.contains(Pointi(pX, pY))) {
                 if (uLastPointedObjectID)
                     engine->_statusBar->clearPermanent();
@@ -949,40 +968,10 @@ void GameUI_WritePointedObjectStatusString() {
                     switch (pButton->uButtonType) {
                         case BUTTON_TYPE_NORMAL:  // for dialogue window
                             if (pButton->Contains(pX, pY)) {
-                                if (shouldMirror(pWindow))
-                                    engine->_statusBar->setPermanent(pButton->label);
+                                engine->_statusBar->setPermanent(pButton->label);
                                 pMessageType1 = (UIMessageType)pButton->uData;
                                 if (pMessageType1)
                                     GameUI_handleHintMessage(pMessageType1, pButton->msg_param);
-
-                                uLastPointedObjectID = Pid::dummy();
-                                return;
-                            }
-                            break;
-                        case BUTTON_TYPE_CHARACTER:  // hovering over portraits
-                            if (pButton->containsOval(mousePos)) {
-                                engine->_statusBar->setPermanent(pButton->label);  // for character name
-                                pMessageType2 = (UIMessageType)pButton->uData;
-                                if (pMessageType2 != 0)
-                                    GameUI_handleHintMessage(pMessageType2, pButton->msg_param);
-
-                                uLastPointedObjectID = Pid::dummy();
-                                return;
-                            }
-                            break;
-                        case BUTTON_TYPE_SKILLS:  // hovering over buttons
-                            if (pButton->Contains(pX, pY)) {
-                                Skill skill = static_cast<Skill>(pButton->msg_param);
-                                int skillLevel = pParty->activeCharacter().getSkillValue(skill).level();
-                                requiredSkillpoints = skillLevel + 1;
-
-                                if (skills_max_level[skill] <= skillLevel) {
-                                    engine->_statusBar->setPermanent(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL);
-                                } else if (pParty->activeCharacter().uSkillPoints < requiredSkillpoints) {
-                                    engine->_statusBar->setPermanent(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillpoints - pParty->activeCharacter().uSkillPoints);
-                                } else {
-                                    engine->_statusBar->setPermanent(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillpoints);
-                                }
 
                                 uLastPointedObjectID = Pid::dummy();
                                 return;
@@ -1052,41 +1041,6 @@ void GameUI_WritePointedObjectStatusString() {
                             return;
                         }
                         break;
-                    case BUTTON_TYPE_CHARACTER:  // hovering over portraits
-                        if (pButton->containsOval(mousePos)) {
-                            engine->_statusBar->setPermanent(pButton->label);  // for character name
-                            pMessageType2 = (UIMessageType)pButton->uData;
-                            if (pMessageType2 != 0)
-                                GameUI_handleHintMessage(pMessageType2, pButton->msg_param);
-                            uLastPointedObjectID = Pid::dummy();
-                            return;
-                        }
-                        break;
-                    case BUTTON_TYPE_SKILLS:
-                        // is this one needed?
-                        assert(false);  // how does this work?
-                             /*                if (pX >= pButton->uX && pX <=
-                             pButton->uZ
-                             && pY >= pButton->uY && pY <= pButton->uW)
-                             {
-                             requiredSkillpoints =
-                             (pParty->activeCharacter().pActiveSkills[pButton->msg_param]
-                             & 0x3F) + 1;
-
-                             std::string str;
-                             if (pParty->activeCharacter().uSkillPoints <
-                             requiredSkillpoints)      str =
-                             localization->formatString(
-                             LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillpoints -
-                             pParty->activeCharacter().uSkillPoints);
-                             else      str =
-                             localization->formatString(
-                             LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillpoints);
-                             engine->_statusBar->setPermanent(str);
-                             uLastPointedObjectID = 1;
-                             return;
-                             }*/
-                        break;
                 }
             }
         }
@@ -1097,139 +1051,145 @@ void GameUI_WritePointedObjectStatusString() {
     uLastPointedObjectID = Pid();
 }
 
-//----- (0044158F) --------------------------------------------------------
-void GameUI_DrawCharacterSelectionFrame() {
-    if (pParty->hasActiveCharacter())
-        render->DrawQuad2D(game_ui_player_selection_frame,
-            {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pParty->activeCharacterIndex()] - 9, 380});
-}
-
 //----- (0044162D) --------------------------------------------------------
-void GameUI_DrawPartySpells() {
+void GameUI_DrawPartyBuffIcons(Pointi infoOrigin) {
+    if (RedrawnBuffIcons *redrawn = redrawnBuffIcons()) {
+        for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
+            if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
+                AtlasLayout layout({16, 8}, redrawn->rects[i].size());
+                int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
+                render->DrawQuad2DScaled(redrawn->atlases[i], layout[frame], infoOrigin, redrawn->rects[i].topLeft());
+            } else {
+                Recti all(Pointi(0, 0), redrawn->offImages[i]->size());
+                render->DrawQuad2DScaled(redrawn->offImages[i], all, infoOrigin, redrawn->rects[i].topLeft());
+            }
+        }
+        return;
+    }
+
     for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
         if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
             std::shared_ptr<GraphicsImage> icon = party_buff_icons[i];
             AtlasLayout layout({16, 8}, {icon->width() / 16, icon->height() / 8});
             int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-            render->DrawQuad2D(icon, layout[frame], pPartySpellbuffsUI_XYs[i]);
+            render->DrawQuad2D(icon, layout[frame], infoOrigin + BUFF_ICON_POSITIONS[i]);
         }
-    }
-
-    if (current_screen_type == SCREEN_GAME || current_screen_type == SCREEN_NPC_DIALOGUE) {
-        // Flight / water walk animation is purposefully slowed down compared to what's in the data files.
-        Duration frameTime = animTimer->time() * 50 / 128;
-
-        std::shared_ptr<GraphicsImage> spell_texture;  // [sp-4h] [bp-1Ch]@12
-
-        if (pParty->FlyActive()) {
-            if (pParty->bFlying) {
-                spell_texture = pIconsFrameTable->animationFrame(uIconIdx_FlySpell, frameTime);
-            } else {
-                spell_texture = pIconsFrameTable->animationFrame(uIconIdx_FlySpell, 0_ticks);
-            }
-            render->DrawQuad2D(spell_texture, {8, 8});
-        }
-
-        if (pParty->WaterWalkActive()) {
-            if (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER) {
-                spell_texture = pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, frameTime);
-            } else {
-                spell_texture = pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, 0_ticks);
-            }
-            render->DrawQuad2D(spell_texture, {396, 8});
-        }
-    }
-
-    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-        if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_HAMMERHANDS].Active())
-            render->DrawQuad2D(game_ui_playerbuff_hammerhands, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 427});
-        if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_BLESS].Active())
-            render->DrawQuad2D(game_ui_playerbuff_bless, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 393});
-        if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active())
-            render->DrawQuad2D(game_ui_playerbuff_preservation, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 410});
-        if (pParty->pCharacters[i].pCharacterBuffs[CHARACTER_BUFF_PAIN_REFLECTION].Active())
-            render->DrawQuad2D(game_ui_playerbuff_pain_reflection, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 72, 444});
     }
 }
 
-//----- (004921C1) --------------------------------------------------------
-void GameUI_DrawPortraits() {
-    std::shared_ptr<GraphicsImage> pPortrait;                 // [sp-4h] [bp-1Ch]@27
+/**
+ * @return                              Time of the Fly and Water Walk animations, or nothing on screens that don't
+ *                                      show them.
+ */
+static std::optional<Duration> flyAndWaterWalkFrameTime() {
+    if (current_screen_type != SCREEN_GAME && current_screen_type != SCREEN_NPC_DIALOGUE)
+        return std::nullopt;
+    return animTimer->time() * 50 / 128; // Purposefully slower than what's in the data files.
+}
 
-    pParty->updateDelayedReaction();
+void GameUI_DrawFlyIcon(Pointi position) {
+    std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
+    if (!frameTime || !pParty->FlyActive())
+        return;
 
-    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-        Character *pPlayer = &pParty->pCharacters[i];
-        if (pPlayer->IsEradicated()) {
-            pPortrait = game_ui_player_face_eradicated;
-            if (pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active()) {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 387}, colorTable.MediumGrey); // was 388
-            } else {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 1, 387}); // was 388
-            }
-            continue;
-        }
-        if (pPlayer->IsDead()) {
-            pPortrait = game_ui_player_face_dead;
-            if (pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active()) {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 388}, colorTable.MediumGrey);
-            } else {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 1, 388});
-            }
-            continue;
-        }
+    Duration time = pParty->bFlying ? *frameTime : 0_ticks;
+    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_FlySpell, time), position);
+}
 
+void GameUI_DrawWaterWalkIcon(Pointi position) {
+    std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
+    if (!frameTime || !pParty->WaterWalkActive())
+        return;
+
+    Duration time = (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER) ? *frameTime : 0_ticks;
+    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, time), position);
+}
+
+void GameUI_DrawCharacterSlot(int index, Pointi origin) {
+    Character &character = pParty->pCharacters[index];
+    bool invisible = pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active();
+
+    if (character.pCharacterBuffs[CHARACTER_BUFF_BLESS].Active())
+        render->DrawQuad2D(game_ui_playerbuff_bless, origin + Pointi(83, 13));
+    if (character.pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active())
+        render->DrawQuad2D(game_ui_playerbuff_preservation, origin + Pointi(83, 30));
+    if (character.pCharacterBuffs[CHARACTER_BUFF_HAMMERHANDS].Active())
+        render->DrawQuad2D(game_ui_playerbuff_hammerhands, origin + Pointi(83, 47));
+    if (character.pCharacterBuffs[CHARACTER_BUFF_PAIN_REFLECTION].Active())
+        render->DrawQuad2D(game_ui_playerbuff_pain_reflection, origin + Pointi(83, 64));
+
+    // An invisible party's faces are gray and a unit to the left.
+    Pointi facePosition = origin + Pointi(invisible ? 11 : 12, 8);
+    std::shared_ptr<GraphicsImage> face;
+    if (character.IsEradicated()) {
+        face = game_ui_player_face_eradicated;
+        facePosition.y--;
+    } else if (character.IsDead()) {
+        face = game_ui_player_face_dead;
+    } else {
         int faceTextureIndex = 1;
-        if (pPlayer->portrait == PORTRAIT_TALK) {
-            faceTextureIndex = pPlayer->talkAnimation.currentFrameIndex();
+        if (character.portrait == PORTRAIT_TALK) {
+            faceTextureIndex = character.talkAnimation.currentFrameIndex();
         } else {
-            faceTextureIndex = pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(pPlayer->portrait),
-                                                                        pPlayer->portraitTimePassed);
+            faceTextureIndex = pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(character.portrait),
+                                                                        character.portraitTimePassed);
         }
-        if (true /* || pPlayer->uExpressionImageIndex != pFrame->uTextureID - 1*/) {
-            pPlayer->portraitImageIndex = faceTextureIndex - 1;
-            pPortrait = game_ui_player_faces[i][pPlayer->portraitImageIndex];  // pFace = (Texture_MM7*)game_ui_player_faces[i][pFrame->uTextureID];
-            if (pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active()) {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i], 388}, colorTable.MediumGrey);
-            } else {
-                render->DrawQuad2D(pPortrait, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] + 1, 388});
-            }
-            continue;
-        }
+        character.portraitImageIndex = faceTextureIndex - 1;
+        face = game_ui_player_faces[index][character.portraitImageIndex];
     }
+    if (invisible) {
+        render->DrawQuad2D(face, facePosition, colorTable.MediumGrey);
+    } else {
+        render->DrawQuad2D(face, facePosition);
+    }
+
+    bool alert = false;
     if (pParty->bTurnBasedModeOn) {
-        if (pTurnEngine->turn_stage != TE_WAIT) {
-            if (pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
-                for (unsigned i = 0; i < pTurnEngine->pQueue.size(); ++i) {
-                    if (pTurnEngine->pQueue[i].uPackedID.type() != OBJECT_Character)
-                        break;
-
-                    std::shared_ptr<GraphicsImage> alert_texture = game_ui_player_alert_green;
-                    if (pParty->GetRedAlert()) {
-                        alert_texture = game_ui_player_alert_red;
-                    } else if (pParty->GetYellowAlert()) {
-                        alert_texture = game_ui_player_alert_yellow;
-                    }
-
-                    render->DrawQuad2D(alert_texture,
-                        {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[pTurnEngine->pQueue[i].uPackedID.id()] - 4, 384}); // was 385
-                }
+        if (pTurnEngine->turn_stage != TE_WAIT && pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
+            for (const TurnBased_QueueElem &element : pTurnEngine->pQueue) {
+                if (element.uPackedID.type() != OBJECT_Character)
+                    break;
+                alert |= element.uPackedID.id() == index;
             }
         }
     } else {
-        for (int i = 0; i < pParty->pCharacters.size(); ++i) {
-            if (pParty->pCharacters[i].CanAct() && !pParty->pCharacters[i].timeToRecovery) {
-                std::shared_ptr<GraphicsImage> alert_texture = game_ui_player_alert_green;
-                if (pParty->GetRedAlert()) {
-                    alert_texture = game_ui_player_alert_red;
-                } else if (pParty->GetYellowAlert()) {
-                    alert_texture = game_ui_player_alert_yellow;
-                }
-
-                render->DrawQuad2D(alert_texture, {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 4, 384}); // was 385
-            }
-        }
+        alert = character.CanAct() && !character.timeToRecovery;
     }
+    if (alert) {
+        std::shared_ptr<GraphicsImage> alertTexture = game_ui_player_alert_green;
+        if (pParty->GetRedAlert()) {
+            alertTexture = game_ui_player_alert_red;
+        } else if (pParty->GetYellowAlert()) {
+            alertTexture = game_ui_player_alert_yellow;
+        }
+        render->DrawQuad2D(alertTexture, origin + Pointi(7, 4));
+    }
+
+    if (character.health > 0) {
+        double hpFillRatio = std::min(1.0, static_cast<double>(character.health) / character.GetMaxHealth());
+        std::shared_ptr<GraphicsImage> healthBar = game_ui_bar_green;
+        if (hpFillRatio <= 0.25) {
+            healthBar = game_ui_bar_red;
+        } else if (hpFillRatio <= 0.5) {
+            healthBar = game_ui_bar_yellow;
+        }
+        int height = healthBar->height() * hpFillRatio;
+        Pointi position = origin + Pointi(0, 22);
+        render->SetUIClipRect(Recti(position.x, position.y + healthBar->height() - height, healthBar->width(), height));
+        render->DrawQuad2D(healthBar, position);
+        render->ResetUIClipRect();
+    }
+    if (character.mana > 0) {
+        double mpFillRatio = std::min(1.0, static_cast<double>(character.mana) / character.GetMaxMana());
+        int height = mpFillRatio * game_ui_bar_blue->height();
+        Pointi position = origin + Pointi(79, 22);
+        render->SetUIClipRect(Recti(position.x, position.y + game_ui_bar_blue->height() - height, game_ui_bar_blue->width(), height));
+        render->DrawQuad2D(game_ui_bar_blue, position);
+        render->ResetUIClipRect();
+    }
+
+    if (pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == index)
+        render->DrawQuad2D(game_ui_player_selection_frame, origin + Pointi(2, 0));
 }
 
 //----- (00441D38) --------------------------------------------------------
@@ -1286,15 +1246,16 @@ void GameUI_DrawMinimap(const Recti &rect, int zoom) {
             int starty16 = partyy16 - (rect.h << 16) / (2 * zoom) * imageWidth;
 
             // TODO(pskelton): could stretch texture rather than rescale
-            assert(rect.w == 137 && rect.h == 117);
-
             RgbaImage minimapImage = RgbaImage::solid(Color(), rect.size());
+            const RgbaImage &source = viewparams->location_minimap->rgba();
             int step16 = (1 << 16) * imageWidth / zoom;
             for (int dstY = 0, srcY16 = starty16; dstY < rect.h; ++dstY, srcY16 += step16) {
                 std::span<Color> dstLine = minimapImage[dstY];
-                std::span<const Color> srcLine = viewparams->location_minimap->rgba()[srcY16 >> 16];
+                // A map taller than vanilla's reaches past the edge of the image near the map's edge, where the edge
+                // row is repeated.
+                std::span<const Color> srcLine = source[std::clamp(srcY16 >> 16, 0, source.height() - 1)];
                 for (int dstX = 0, srcX16 = startx16; dstX < rect.w; ++dstX, srcX16 += step16)
-                    dstLine[dstX] = srcLine[srcX16 >> 16];
+                    dstLine[dstX] = srcLine[std::clamp(srcX16 >> 16, 0, source.width() - 1)];
             }
 
             // draw image
@@ -1473,15 +1434,11 @@ void GameUI_DrawMinimap(const Recti &rect, int zoom) {
     if (rotate <= 384) arrow_idx = 0;
     if (rotate < 128 || rotate > 1920) arrow_idx = 7;
     render->DrawQuad2D(game_ui_minimap_dirs[arrow_idx], {center.x - 3, center.y - 3});
-
-    render->SetUIClipRect(Recti(541, 0, 26, 480));
-    render->DrawQuad2D(game_ui_minimap_compass, {static_cast<int>(floorf((pParty->_viewYaw * 0.1171875) + 0.5f) + 285), 136});
     render->ResetUIClipRect();
-    render->DrawQuad2D(game_ui_minimap_frame, {468, 0});
 }
 
 //----- (00441498) --------------------------------------------------------
-void GameUI_DrawTorchlightAndWizardEye() {
+void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin) {
     if (current_screen_type == SCREEN_GAME ||
         current_screen_type == SCREEN_MENU ||
         current_screen_type == SCREEN_OPTIONS ||
@@ -1495,33 +1452,30 @@ void GameUI_DrawTorchlightAndWizardEye() {
         current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ||
         current_screen_type == SCREEN_QUICK_REFERENCE) {
         if (pParty->TorchlightActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_torchLight, animTimer->time()), {468, 0});
+            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_torchLight, animTimer->time()), panelOrigin);
         if (pParty->wizardEyeActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), {606, 0});
+            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), panelOrigin + Pointi(138, 0));
     }
 }
 
 //----- (00491F87) --------------------------------------------------------
-void GameUI_DrawHiredNPCs() {
-    signed int uFrameID;            // [sp+24h] [bp-18h]@19
+void GameUI_DrawHireling(int slot, Pointi position) {
+    if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId))
+        return;
 
-    if (!isHirelingsBlockedOnMap(engine->_currentLoadedMapId)) {
-        FlatHirelings buf;
-        buf.Prepare();
+    FlatHirelings buf;
+    buf.Prepare();
+    int i = pParty->hirelingScrollPosition + slot;
+    if (i >= buf.Size())
+        return;
 
-        for (int i = pParty->hirelingScrollPosition, count = 0; i < buf.Size() && count < 2; i++, count++) {
-            std::string pContainer = fmt::format("NPC{:03}", buf.Get(i)->portraitId);
-            int npcX = pHiredNPCsIconsOffsetsX[count];
-            int npcY = pHiredNPCsIconsOffsetsY[count];
-            render->DrawQuad2D(assets->getIcon(pContainer), {npcX, npcY});
+    render->DrawQuad2D(assets->getIcon(fmt::format("NPC{:03}", buf.Get(i)->portraitId)), position);
 
-            // Dark sacrifice animation.
-            if (!buf.IsFollower(i) && buf.GetSacrificeStatus(i)->inProgress) {
-                render->DrawQuad2D(
-                    pIconsFrameTable->animationFrame(pIconsFrameTable->animationId("spell96"), buf.GetSacrificeStatus(i)->elapsedTime),
-                    {npcX, npcY});
-            }
-        }
+    // Dark sacrifice animation.
+    if (!buf.IsFollower(i) && buf.GetSacrificeStatus(i)->inProgress) {
+        render->DrawQuad2D(
+            pIconsFrameTable->animationFrame(pIconsFrameTable->animationId("spell96"), buf.GetSacrificeStatus(i)->elapsedTime),
+            position);
     }
 }
 
@@ -1596,84 +1550,57 @@ std::string GetReputationString(int reputation) {
     }
 }
 
+std::string GameUI_DateTimeText() {
+    CivilTime time = pParty->GetPlayingTime().toCivilTime();
+    return fmt::format(
+        "{}:{:02}{} {} {} {} {}",
+        time.hourAmPm,
+        time.minute,
+        localization->amPm(time.isPm),
+        localization->dayName(time.dayOfWeek - 1),
+        time.day,
+        localization->monthName(time.month - 1),
+        time.year);
+}
+
+std::string GameUI_HealthManaText(int characterIndex) {
+    Character *character = &pParty->pCharacters[characterIndex];
+    return fmt::format("{} / {} {}    {} / {} {}",
+        character->GetHealth(), character->GetMaxHealth(), localization->str(LSTR_HIT_POINTS),
+        character->GetMana(), character->GetMaxMana(), localization->str(LSTR_SPELL_POINTS));
+}
+
+std::string GameUI_CharacterStatusText(int characterIndex) {
+    Character *character = &pParty->pCharacters[characterIndex];
+    return fmt::format("{}: {}", NameAndTitle(character->name, character->classType),
+        localization->characterConditionName(character->GetMajorConditionIdx()));
+}
+
+std::string GameUI_FoodText() {
+    return localization->format(LSTR_YOU_HAVE_LU_FOOD, pParty->GetFood());
+}
+
+std::string GameUI_FundsText() {
+    return localization->format(LSTR_YOU_HAVE_D_TOTAL_GOLD_D_IN_THE_BANK, pParty->GetGold() + pParty->uNumGoldInBank, pParty->uNumGoldInBank);
+}
+
 void GameUI_handleHintMessage(UIMessageType type, int param) {
     switch (type) {
-        case UIMSG_HintSelectRemoveQuickSpellBtn: {
-            if (spellbookSelectedSpell != SPELL_NONE && spellbookSelectedSpell != pParty->activeCharacter().uQuickSpell) {
-                engine->_statusBar->setPermanent(LSTR_SET_S_AS_THE_READY_SPELL, pSpellStats->pInfos[spellbookSelectedSpell].name);
-            } else if (pParty->activeCharacter().uQuickSpell != SPELL_NONE) {
-                engine->_statusBar->setPermanent(LSTR_CLICK_HERE_TO_REMOVE_YOUR_QUICK_SPELL);
-            } else {
-                engine->_statusBar->setPermanent(LSTR_SELECT_A_SPELL_THEN_CLICK_HERE_TO_SET_A);
-            }
+        case UIMSG_ShowStatus_DateTime:
+            engine->_statusBar->setPermanent(GameUI_DateTimeText());
             break;
-        }
 
-        case UIMSG_Spellbook_ShowHightlightedSpellInfo: {
-            if (!pParty->hasActiveCharacter())
-                break;
-            SpellId selectedSpell = static_cast<SpellId>(param);
-            if (isHoldingMouseRightButton())
-                dword_507B00_spell_info_to_draw_in_popup = selectedSpell;
-            if (spellbookSelectedSpell == selectedSpell) {
-                engine->_statusBar->setPermanent(LSTR_CAST_S, pSpellStats->pInfos[selectedSpell].name);
-            } else {
-                engine->_statusBar->setPermanent(LSTR_SELECT_S, pSpellStats->pInfos[selectedSpell].name);
-            }
+        case UIMSG_ShowStatus_Player:
+            engine->_statusBar->setPermanent(GameUI_CharacterStatusText(param));
             break;
-        }
 
-        case UIMSG_ShowStatus_DateTime: {
-            CivilTime time = pParty->GetPlayingTime().toCivilTime();
-            std::string status = fmt::format(
-                "{}:{:02}{} {} {} {} {}",
-                time.hourAmPm,
-                time.minute,
-                localization->amPm(time.isPm),
-                localization->dayName(time.dayOfWeek - 1),
-                time.day,
-                localization->monthName(time.month - 1),
-                time.year);
-            engine->_statusBar->setPermanent(status);
+        case UIMSG_ShowStatus_Food:
+            engine->_statusBar->setPermanent(GameUI_FoodText());
             break;
-        }
 
-        case UIMSG_ShowStatus_ManaHP: {
-            Character* character = &pParty->pCharacters[param - 1];
-            engine->_statusBar->setPermanent(fmt::format("{} / {} {}    {} / {} {}",
-                character->GetHealth(), character->GetMaxHealth(), localization->str(LSTR_HIT_POINTS),
-                character->GetMana(), character->GetMaxMana(), localization->str(LSTR_SPELL_POINTS)));
+        case UIMSG_ShowStatus_Funds:
+            engine->_statusBar->setPermanent(GameUI_FundsText());
             break;
-        }
-
-        case UIMSG_ShowStatus_Player: {
-            Character* character = &pParty->pCharacters[param];
-            engine->_statusBar->setPermanent(fmt::format("{}: {}", NameAndTitle(character->name, character->classType),
-                localization->characterConditionName(character->GetMajorConditionIdx())));
-            break;
-        }
-
-        case UIMSG_ShowStatus_Food: {
-            engine->_statusBar->setPermanent(LSTR_YOU_HAVE_LU_FOOD, pParty->GetFood());
-            break;
-        }
-
-        case UIMSG_ShowStatus_Funds: {
-            engine->_statusBar->setPermanent(LSTR_YOU_HAVE_D_TOTAL_GOLD_D_IN_THE_BANK, pParty->GetGold() + pParty->uNumGoldInBank, pParty->uNumGoldInBank);
-            break;
-        }
-
-        case UIMSG_HintBeaconSlot: {
-            if (pGUIWindow_CurrentMenu)
-                (dynamic_cast<GUIWindow_LloydsBook*>(pGUIWindow_CurrentMenu.get()))->hintBeaconSlot(param);
-            break;
-        }
-
-        case UIMSG_HintTownPortal: {
-            if (pGUIWindow_CurrentMenu)
-                (dynamic_cast<GUIWindow_TownPortalBook*>(pGUIWindow_CurrentMenu.get()))->hintTown(param);
-            break;
-        }
 
         case UIMSG_7A: {
             // unknown

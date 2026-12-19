@@ -444,12 +444,6 @@ class GameConfig : public Config {
 
         Int Gamma = {this, "gamma", 4, &ValidateGamma, "Gamma level, can be used to adjust brightness."};
 
-        Int HouseMovieX1 = {this, "house_movie_x1", 8, "Viewport top-left offset for in-house movies."};
-        Int HouseMovieY1 = {this, "house_movie_y1", 8, "Viewport top-left offset for in-house movies."};
-
-        Int HouseMovieX2 = {this, "house_movie_x2", 172, "Viewport bottom-right offset for in-house movies."};
-        Int HouseMovieY2 = {this, "house_movie_y2", 128, "Viewport bottom-right offset for in-house movies."};
-
         Int MaxVisibleSectors = {this, "maxvisiblesectors", 10, &ValidateMaxSectors, "Max number of BSP sectors to display."};
 
         Bool SeasonsChange = {this, "seasons_change", true,
@@ -468,21 +462,16 @@ class GameConfig : public Config {
         Int TorchlightFlicker = {this, "torchlight_flicker", 0, &ValidateTorchlight,
                                  "Torchlight lighting flicker effect distance. Use 0 to disable flicker."};
 
+        String TrueTypeFontPath = {this, "truetype_font_path", "",
+                                   "Folder with the typefaces that MM7's English fonts were rendered from. When set, text at 1.5x is "
+                                   "rendered from these instead of scaling the game's fonts, if the game's fonts are the English "
+                                   "ones. Leave empty to scale the game's fonts."};
+
         Bool VSync = {this, "vsync", false, "Enable synchronization of framerate with monitor vertical refresh rate."};
 
-        Int ViewPortX1 = {this, "viewport_x1", 8, "Viewport top-left offset."};
-        Int ViewPortY1 = {this, "viewport_y1", 8, "Viewport top-left offset."};
-
-        Int ViewPortX2 = {this, "viewport_x2", 172, "Viewport bottom-right offset."};
-        Int ViewPortY2 = {this, "viewport_y2", 128, "Viewport bottom-right offset."};
-
-        Int RenderWidth = {this, "render_width", 640, &ValidateRenderWidth, "Internal rendered resolution width"};
-        Int RenderHeight = {this, "render_height", 480, &ValidateRenderHeight, "Internal rendered resolution height"};
-
-        // TODO(captainurist): #enum, will need to support cycleIncrement for enums entries.
-        Int RenderFilter = {this, "render_filter", 2, &ValidateRenderFilter,
-                            "Filtering method when scaling rendered framebuffer to window dimensions if they differ."
-                            " 0 - disabled (render dimensions will always match window dimensions), 1 - linear filter, 2 - nearest filter"};
+        Bool NewUi = {this, "new_ui", false,
+            "Draw the screens that have been ported to the resizable interface with it. The other screens are always "
+            "drawn at 640x480 scaled up to fit the window."};
 
         Float Saturation = {this, "saturation", 0.65f, "Colour saturation multiplier for textures and palettes"};
         Float Lightness = {this, "lightness", 1.1f, "Colour lightness multiplier for textures and palettes"};
@@ -509,21 +498,6 @@ class GameConfig : public Config {
                 return 0;
 
             return distance;
-        }
-        static int ValidateRenderWidth(int dimension) {
-            if (dimension < 640)
-                return 640;
-
-            return dimension;
-        }
-        static int ValidateRenderHeight(int dimension) {
-            if (dimension < 480)
-                return 480;
-
-            return dimension;
-        }
-        static int ValidateRenderFilter(int filter) {
-            return std::clamp(filter, 0, 2);
         }
     };
 

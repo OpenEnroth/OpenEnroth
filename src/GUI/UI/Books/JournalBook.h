@@ -10,6 +10,12 @@ struct GUIWindow_JournalBook : public GUIWindow_Book {
     virtual void Update() override;
 
  private:
+    void showPage();
+
+ private:
+    Button *_previous = nullptr;
+    Button *_next = nullptr;
+    Label _page;
     int _currentIdx = 0;
     std::vector<int> _journalIdx;
     std::vector<int> _journalEntryPage;

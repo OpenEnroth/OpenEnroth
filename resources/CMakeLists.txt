@@ -54,12 +54,16 @@ set(RESOURCE_SOURCES
         shaders/gllinesshader.vert
         shaders/gloutbuild.frag
         shaders/gloutbuild.vert
+        shaders/glpaintingshader.frag
+        shaders/glpaintingshader.vert
         shaders/glterrain.frag
         shaders/glterrain.vert
         shaders/gltextshader.frag
         shaders/gltextshader.vert
         shaders/gltwodshader.frag
         shaders/gltwodshader.vert
+        shaders/glxbrshader.frag
+        shaders/glxbrshader.vert
         shaders/lighting.glsl
         shaders/precision.glsl)
 

@@ -47,7 +47,7 @@ void GUIWindow_Training::mainDialogue() {
 
     std::vector<std::string> optionsText = {trainText, localization->str(LSTR_LEARN_SKILLS)};
 
-    drawOptions(optionsText, colorTable.Sunflower);
+    showOptions(optionsText, colorTable.Sunflower);
 }
 
 void GUIWindow_Training::trainDialogue() {

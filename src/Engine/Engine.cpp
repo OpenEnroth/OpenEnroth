@@ -77,9 +77,13 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIPopup.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIMessageScroll.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/Overlay/OverlaySystem.h"
 
@@ -147,14 +151,8 @@ void Engine::drawWorld() {
     pCamera3D->CreateViewMatrixAndProjectionScale();
     pCamera3D->BuildViewFrustum();
 
-    if (pMovie_Track) {
-        /*if ( !render->pRenderD3D )
-        {
-        render->BeginScene3D();
-        pMouse->DrawCursorToTarget();
-        render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
-        }*/
-    } else {
+    GameScreenGui *screen = gameScreen();
+    if (!pMovie_Track || (screen && screen->showsWorldAroundView())) { // A house movie covers a 3D view of its size.
         render->BeginScene3D();
 
         // if ( !render->pRenderD3D )
@@ -191,9 +189,10 @@ void Engine::drawHUD() {
 
 //----- (0044103C) --------------------------------------------------------
 void Engine::Draw() {
+    updateUiPresentation();
     drawWorld();
     drawHUD();
-    render->flushAndScale();
+    render->flush2D();
     drawOverlay();
     render->swapBuffers();
 }
@@ -202,25 +201,8 @@ void Engine::Draw() {
 void Engine::DrawGUI() {
     render->ResetUIClipRect();
 
-    GameUI_DrawRightPanelFrames();
-    _statusBar->draw();
-
-    if (!pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION)  // ! pVideoPlayer->pSmackerMovie)
-        GameUI_DrawMinimap(Recti(488, 16, 137, 117), viewparams->uMinimapZoom);
-
-    GameUI_DrawPartySpells();
-    GameUI_DrawHiredNPCs();
-
-    GameUI_DrawPortraits();
-    GameUI_DrawLifeManaBars();
-    GameUI_DrawCharacterSelectionFrame();
-    if (_44100D_should_alter_right_panel()) GameUI_DrawRightPanel();
-
-    if (!pMovie_Track) {
-        spell_fx_renedrer->DrawPlayerBuffAnims();
-        turnBasedOverlay.draw();
-        GameUI_DrawTorchlightAndWizardEye();
-    }
+    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
+        screen->draw();
 
     // TODO(captainurist): function-local statics, move the FPS counter state into Engine.
     static bool render_framerate = false;
@@ -1012,7 +994,6 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     pParty->armageddon_timer = 0_ticks;
 
     windowManager.DeleteAllVisibleWindows();
-    equipmentHitMap.clear();
 }
 
 //----- (00461103) --------------------------------------------------------
@@ -1600,16 +1581,6 @@ void loadMapEventsAndStrings(MapId mapid) {
     initLevelStrings(engine->resources()->eventsData(fmt::format("{}.str", mapNameWithoutExt)));
 
     engine->_localEventMap = EvtProgram::load(engine->resources()->eventsData(fmt::format("{}.evt", mapNameWithoutExt)));
-}
-
-bool _44100D_should_alter_right_panel() {
-    return current_screen_type == SCREEN_NPC_DIALOGUE ||
-           current_screen_type == SCREEN_CHARACTERS ||
-           current_screen_type == SCREEN_HOUSE ||
-           current_screen_type == SCREEN_SHOP_INVENTORY ||
-           current_screen_type == SCREEN_CHANGE_LOCATION ||
-           current_screen_type == SCREEN_INPUT_BLV ||
-           current_screen_type == SCREEN_CASTING;
 }
 
 // TODO(captainurist): six more sites set _pendingTransition and uGameState by hand, route them through here.

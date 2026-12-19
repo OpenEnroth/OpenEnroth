@@ -1,5 +1,6 @@
 #include "GUI/GUIWindow.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <string>
 #include <sstream>
@@ -41,6 +42,9 @@
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/UI/UIChest.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
@@ -51,10 +55,6 @@
 
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Logger/Logger.h"
-
-extern std::array<int, 4> pHealthBarPos;
-extern std::array<int, 4> pManaBarPos;
-extern const int pHealthManaBarYPos;
 
 std::unique_ptr<GUIWindow> pPrimaryWindow;
 std::unique_ptr<GUIWindow> pGUIWindow_CurrentMenu;
@@ -134,6 +134,9 @@ MenuType GetCurrentMenuID() {
 }
 
 bool PauseGameDrawing() {
+    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()); screen && screen->showsWorldAroundView())
+        return false;
+
     if (current_screen_type != SCREEN_GAME &&
         current_screen_type != SCREEN_NPC_DIALOGUE &&
         current_screen_type != SCREEN_CHANGE_LOCATION) {
@@ -143,23 +146,34 @@ bool PauseGameDrawing() {
     return false;
 }
 
-GUIButton *GUI_HandleHotkey(PlatformKey hotkey) {
+bool GUI_HandleHotkey(PlatformKey hotkey) {
     for (GUIWindow *pWindow : lWindowList) {
         for (GUIButton *result : pWindow->vButtons) {
             if (result->action != INPUT_ACTION_INVALID && keyboardActionMapping->isBound(result->action, hotkey)) {
                 engine->_messageQueue->addMessageCurrentFrame(result->msg, result->msg_param, 0);
-                return result;
+                return true;
+            }
+        }
+        for (Button *button : pWindow->widgetButtons()) {
+            if (button->action() != INPUT_ACTION_INVALID && button->isVisible() &&
+                keyboardActionMapping->isBound(button->action(), hotkey)) {
+                button->press();
+                return true;
             }
         }
 
-        int width = render->GetPresentDimensions().w;
+        int width = render->GetRenderDimensions().w;
         // TODO(captainurist): Sus. Comparing height to width?
         if (pWindow->frameRect.x == 0 && pWindow->frameRect.y == 0 &&
             pWindow->frameRect.w == width && pWindow->frameRect.h == width) {
             break;
         }
     }
-    return 0;
+    return false;
+}
+
+void GUIWindow::addWidgetButton(Button *button) {
+    _widgetButtons.push_back(button);
 }
 
 void GUIWindow::setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition) {
@@ -197,58 +211,22 @@ GUIButton *GUIWindow::GetControl(unsigned int uID) {
     return vButtons[uID];
 }
 
-// TODO(pskelton): this function may modify frameRect - extract out
-void GUIWindow::DrawMessageBox(Recti& frameRect, std::string sHint) {
-    // TODO(pskelton): Derived Messagebox types for different kinds of popup boxes
-    if (engine->callObserver)
-        engine->callObserver->notify(CALL_DRAW_MESSAGE_BOX, sHint);
-
-    Sizei renDims = render->GetRenderDimensions();
-
-    Pointi cursor = EngineIocContainer::ResolveMouse()->position();
-    if (frameRect.x >= 0) {
-        if (frameRect.w + frameRect.x > renDims.w) {
-            frameRect.x = renDims.w - frameRect.w;
-            frameRect.y = cursor.y + 30;
-        }
+void GUIWindow::postControlMessage(int index) {
+    if (!_widgetButtons.empty()) {
+        assert(index >= 0 && index < std::ssize(_widgetButtons));
+        Button *button = _widgetButtons[index];
+        engine->_messageQueue->addMessageCurrentFrame(button->message(), button->param(), 0);
     } else {
-        frameRect.x = 0;
-        frameRect.y = cursor.y + 30;
+        GUIButton *button = GetControl(index);
+        engine->_messageQueue->addMessageCurrentFrame(button->msg, button->msg_param, 0);
     }
+}
 
-    if (frameRect.y >= 0) {
-        if (frameRect.y + frameRect.h > renDims.h)
-            frameRect.y = cursor.y - frameRect.h - 30;
-    } else {
-        frameRect.y = cursor.y + 30;
-    }
-    if (frameRect.y < 0)
-        frameRect.y = 0;
-    if (frameRect.x < 0)
-        frameRect.x = 0;
-
-    Recti current_window = frameRect;
-    current_window.x += 12;
-    current_window.w -= 28;
-    current_window.y += 12;
-    current_window.h -= 12;
-    unsigned int uBoxHeight;
-    if (!sHint.empty()) {
-        uBoxHeight = assets->pFontLucida->CalcTextHeight(sHint, current_window.w, 0) + 24;
-    } else {
-        uBoxHeight = frameRect.h;
-    }
-    if (uBoxHeight < 64)
-        uBoxHeight = 64;
-    if ((int)(uBoxHeight + frameRect.y) > 479)
-        uBoxHeight = 479 - frameRect.y;
-    DrawPopupWindow(frameRect.x, frameRect.y, frameRect.w, uBoxHeight);
-    if (!sHint.empty()) {
-        DrawTitleText(
-            assets->pFontLucida.get(),
-            0, (int)(uBoxHeight - assets->pFontLucida->CalcTextHeight(sHint, current_window.w, 0)) / 2 - 14,
-            colorTable.White, sHint, 3, current_window);
-    }
+bool GUIWindow::controlContains(int index, Pointi point) {
+    if (!_widgetButtons.empty())
+        return index < _widgetButtons.size() && _widgetButtons[index]->isVisible() && _widgetButtons[index]->hitRect().contains(point);
+    GUIButton *button = GetControl(index);
+    return button && button->Contains(point.x, point.y);
 }
 
 std::string MakeDateTimeString(Duration time) {
@@ -289,14 +267,6 @@ std::string MakeDateTimeString(Duration time) {
     return str;
 }
 
-//----- (004B1854) --------------------------------------------------------
-void GUIWindow::DrawShops_next_generation_time_string(Duration time, Recti frameRect) {
-    auto str = MakeDateTimeString(time);
-    DrawTitleText(assets->pFontArrus.get(), 0,
-                  (212 - assets->pFontArrus->CalcTextHeight(str, frameRect.w, 0)) / 2 + 101, colorTable.PaleCanary,
-                  localization->str(LSTR_PLEASE_TRY_BACK_IN) + str, 3, frameRect);
-}
-
 //----- (0044D406) --------------------------------------------------------
 void GUIWindow::DrawTitleText(GUIFont *pFont, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect) {
     if (engine->callObserver)
@@ -313,26 +283,6 @@ void GUIWindow::DrawTitleText(GUIFont *pFont, int horizontalMargin, int vertical
         lastcolor = pFont->DrawTextLine(line, lastcolor, color, {x + x_offset, y});
         y += pFont->GetHeight() - lineSpacing;
     }
-}
-
-void GUIWindow::DrawDialoguePanel(std::string_view text) {
-    if (text.empty())
-        return;
-
-    int frameWidth = pViewport.w;
-    int indent = 12;
-
-    GUIFont *font = assets->pFontArrus.get();
-    int textHeight = font->CalcTextHeight(text, frameWidth, indent) + 7;
-    if (352 - textHeight < 8) {
-        font = assets->pFontCreate.get();
-        textHeight = font->CalcTextHeight(text, frameWidth, indent) + 7;
-    }
-
-    int leatherWidth = ui_leather_mm7->width();
-    render->DrawQuad2D(ui_leather_mm7, Recti(0, 0, leatherWidth, textHeight), Recti(8, 352 - textHeight, leatherWidth, textHeight));
-    render->DrawQuad2D(_591428_endcap, {8, 347 - textHeight});
-    DrawText(font, {indent, 354 - textHeight}, colorTable.White, font->WrapText(text, frameWidth, indent), frameRect);
 }
 
 //----- (0044CE08) --------------------------------------------------------
@@ -352,8 +302,7 @@ int GUIWindow::DrawTextInRect(GUIFont *pFont, Pointi position,
 GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
                                    ButtonType uButtonType, int uData, UIMessageType msg,
                                    unsigned int msg_param, InputAction action,
-                                   std::string_view label,
-                                   std::vector<std::shared_ptr<GraphicsImage>> textures) {
+                                   std::string_view label) {
     GUIButton *pButton = new GUIButton();
 
     pButton->pParent = this;
@@ -368,7 +317,6 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
     pButton->msg_param = msg_param;
     pButton->action = action;
     pButton->label = label;
-    pButton->vTextures = std::move(textures);
 
     vButtons.push_back(pButton);
 
@@ -376,31 +324,15 @@ GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
 }
 
 GUIButton *GUIWindow::CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
-                        UIMessageType msg, unsigned int msg_param, InputAction action, std::string_view label,
-                        std::vector<std::shared_ptr<GraphicsImage>> textures) {
-    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label, std::move(textures));
+                        UIMessageType msg, unsigned int msg_param, InputAction action, std::string_view label) {
+    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label);
     result->id = std::move(id);
     return result;
 }
 
-void GUIWindow::CreateCharacterButtons() {
-    CreateButton("Game_Character1", { 29, 383 }, { 63, 81 }, BUTTON_TYPE_CHARACTER, 94, UIMSG_SelectCharacter, 0, INPUT_ACTION_SELECT_CHAR_1);  // buttons for portraits
-    CreateButton("Game_Character2", { 145, 383 }, { 63, 81 }, BUTTON_TYPE_CHARACTER, 94, UIMSG_SelectCharacter, 1, INPUT_ACTION_SELECT_CHAR_2);
-    CreateButton("Game_Character3", { 260, 383 }, { 63, 81 }, BUTTON_TYPE_CHARACTER, 94, UIMSG_SelectCharacter, 2, INPUT_ACTION_SELECT_CHAR_3);
-    CreateButton("Game_Character4", { 375, 383 }, { 63, 81 }, BUTTON_TYPE_CHARACTER, 94, UIMSG_SelectCharacter, 3, INPUT_ACTION_SELECT_CHAR_4);
-
-    CreateButton({ pHealthBarPos[0], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 1);  // buttons for HP
-    CreateButton({ pHealthBarPos[1], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 2);
-    CreateButton({ pHealthBarPos[2], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 3);
-    CreateButton({ pHealthBarPos[3], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 4);
-
-    CreateButton({ pManaBarPos[0], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 1);  // buttons for SP
-    CreateButton({ pManaBarPos[1], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 2);
-    CreateButton({ pManaBarPos[2], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 3);
-    CreateButton({ pManaBarPos[3], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 4);
-}
-
 bool GUIWindow::Contains(unsigned int x, unsigned int y) {
+    if (Gui *gui = this->gui(); gui && gui == Gui::active())
+        return gui->root().geometry().contains(Pointi(x, y)); // The tree fills the interface.
     return frameRect.contains(Pointi(x, y));
 }
 
@@ -433,79 +365,6 @@ void DialogueEnding() {
     gameTimer->setPaused(false);
 }
 
-void OnButtonClick::Update() {
-    if (_playSound)
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    delete this;
-}
-
-void OnButtonClick3::Update() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    delete this;
-}
-
-void OnSaveLoad::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    if (current_screen_type == SCREEN_SAVEGAME) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
-    } else {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
-    }
-
-    delete this;
-}
-
-void OnCancel::Update() {
-    if (sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel2::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    render->DrawQuad2D(_button->vTextures[1], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
-void OnCancel3::Update() {
-    if (!sHint.empty())
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-    render->DrawQuad2D(_button->vTextures[0], frameRect.topLeft());
-    if (!sHint.empty())
-        _button->DrawLabel(sHint, assets->pFontCreate.get(), colorTable.White);
-
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-
-    delete this;
-}
-
 void GUI_UpdateWindows() {
     if (GetCurrentMenuID() != MENU_CREATEPARTY) {
         extern bool UI_OnKeyDown(PlatformKey key);
@@ -517,11 +376,10 @@ void GUI_UpdateWindows() {
 
     std::list<GUIWindow *> tmpWindowList(lWindowList);
     tmpWindowList.reverse();  // new windows are push front - but front should be drawn last?? testing
-    for (GUIWindow *pWindow : tmpWindowList)
+    for (GUIWindow *pWindow : tmpWindowList) {
         pWindow->Update();
-
-    if (GetCurrentMenuID() == MENU_NONE)
-        GameUI_DrawFoodAndGold();
+        render->flush2D(); // Text is drawn after the quads, so the window's text goes out before the next window.
+    }
 
     if (isHoldingMouseRightButton()) {
         std::shared_ptr<Io::Mouse> mouse = EngineIocContainer::ResolveMouse();
@@ -694,10 +552,6 @@ void SetUserInterface(PartyAlignment align) {
     }
 
     UI_Create();
-}
-
-void DrawBuff_remaining_time_string(int uY, Recti window, Duration remaining_time, GUIFont *Font) {
-    GUIWindow::DrawText(Font, {32, uY}, colorTable.White, "\r020" + MakeDateTimeString(remaining_time), window);
 }
 
 bool isHoldingMouseRightButton() {
@@ -1033,73 +887,24 @@ void UI_Create() {
     dialogue_ui_x_ok_u = assets->getIcon("x_ok_u");
     ui_buttyes2 = assets->getIcon("BUTTYES2");
 
-    pPrimaryWindow = std::make_unique<GUIWindow>(WINDOW_GAME_UI, Pointi{0, 0}, render->GetRenderDimensions());
-    pPrimaryWindow->CreateButton("Game_Viewport", {7, 8}, {460, 343}, BUTTON_TYPE_NORMAL, 0, UIMSG_MouseLeftClickInGame, 0);
-
-    pPrimaryWindow->CreateCharacterButtons();
-
+    auto primaryWindow = std::make_unique<GUIWindow_GameUi>();
+    GUIWindow_GameUi *gameUi = primaryWindow.get();
+    pPrimaryWindow = std::move(primaryWindow);
     game_ui_tome_quests = assets->getIcon("ib-td1-A");
-    pBtn_Quests = pPrimaryWindow->CreateButton({491, 353}, game_ui_tome_quests->size(), BUTTON_TYPE_NORMAL, 0,
-                                               UIMSG_OpenQuestBook, 0, INPUT_ACTION_OPEN_QUESTS,
-                                               localization->str(LSTR_CURRENT_QUESTS), { game_ui_tome_quests });
-
     game_ui_tome_autonotes = assets->getIcon("ib-td2-A");
-    pBtn_Autonotes = pPrimaryWindow->CreateButton({527, 353}, game_ui_tome_autonotes->size(), BUTTON_TYPE_NORMAL, 0,
-                                                  UIMSG_OpenAutonotes, 0, INPUT_ACTION_OPEN_AUTONOTES,
-                                                  localization->str(LSTR_AUTO_NOTES), { game_ui_tome_autonotes });
-
     game_ui_tome_maps = assets->getIcon("ib-td3-A");
-    pBtn_Maps = pPrimaryWindow->CreateButton({546, 353}, game_ui_tome_maps->size(), BUTTON_TYPE_NORMAL, 0,
-                                             UIMSG_OpenMapBook, 0, INPUT_ACTION_OPEN_MAP,
-                                             localization->str(LSTR_MAPS), { game_ui_tome_maps });
-
     game_ui_tome_calendar = assets->getIcon("ib-td4-A");
-    pBtn_Calendar = pPrimaryWindow->CreateButton({570, 353}, game_ui_tome_calendar->size(), BUTTON_TYPE_NORMAL, 0,
-                                                 UIMSG_OpenCalendar, 0, INPUT_ACTION_OPEN_CALENDAR,
-                                                 localization->str(LSTR_CALENDAR), { game_ui_tome_calendar });
-
     game_ui_tome_storyline = assets->getIcon("ib-td5-A");
-    pBtn_History = pPrimaryWindow->CreateButton({600, 361}, game_ui_tome_storyline->size(), BUTTON_TYPE_NORMAL, 0,
-                                                UIMSG_OpenHistoryBook, 0, INPUT_ACTION_OPEN_HISTORY,
-                                                localization->str(LSTR_HISTORY), { game_ui_tome_storyline }
-    );
 
     bFlashAutonotesBook = false;
     bFlashQuestBook = false;
     bFlashHistoryBook = false;
 
-    pBtn_ZoomIn = pPrimaryWindow->CreateButton({519, 136}, game_ui_btn_zoomin->size(), BUTTON_TYPE_NORMAL, 0,
-                                               UIMSG_ClickZoomInBtn, 0, INPUT_ACTION_ZOOM_IN,
-                                               localization->str(LSTR_ZOOM_IN), { game_ui_btn_zoomin }
-    );
-
-    pBtn_ZoomOut = pPrimaryWindow->CreateButton({574, 136}, game_ui_btn_zoomout->size(), BUTTON_TYPE_NORMAL, 0,
-                                                UIMSG_ClickZoomOutBtn, 0, INPUT_ACTION_ZOOM_OUT,
-                                                localization->str(LSTR_ZOOM_OUT), { game_ui_btn_zoomout });
-
-    pPrimaryWindow->CreateButton({484, 15}, {138, 116}, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_DateTime, UIMSG_0, 0);
-    pPrimaryWindow->CreateButton("Game_Hireling1", {491, 149}, {64, 74}, BUTTON_TYPE_NORMAL, 0, UIMSG_StartHireling1Dialogue, 0, INPUT_ACTION_SELECT_NPC_1);
-    pPrimaryWindow->CreateButton("Game_Hireling2", {561, 149}, {64, 74}, BUTTON_TYPE_NORMAL, 0, UIMSG_StartHireling2Dialogue, 0, INPUT_ACTION_SELECT_NPC_2);
-    pPrimaryWindow->CreateButton({476, 322}, {77, 17}, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_Food, UIMSG_0, 0);
-    pPrimaryWindow->CreateButton({555, 322}, {77, 17}, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_Funds, UIMSG_0, 0);
-
-    pBtn_CastSpell = pPrimaryWindow->CreateButton("Game_CastSpell", {476, 450}, game_ui_btn_cast->size(), BUTTON_TYPE_NORMAL, 0,
-                                                  UIMSG_SpellBookWindow, 0, INPUT_ACTION_OPEN_SPELLBOOK,
-                                                  localization->str(LSTR_CAST_SPELL), { game_ui_btn_cast });
-    pBtn_Rest = pPrimaryWindow->CreateButton("Game_Rest", {518, 450}, game_ui_btn_rest->size(), BUTTON_TYPE_NORMAL, 0,
-                                             UIMSG_RestWindow, 0, INPUT_ACTION_REST,
-                                             localization->str(LSTR_REST), { game_ui_btn_rest });
-    pBtn_QuickReference = pPrimaryWindow->CreateButton({560, 450}, game_ui_btn_quickref->size(), BUTTON_TYPE_NORMAL, 0,
-                                                       UIMSG_QuickReference, 0, INPUT_ACTION_OPEN_QUICK_REFERENCE,
-                                                       localization->str(LSTR_QUICK_REFERENCE), { game_ui_btn_quickref });
-    pBtn_GameSettings = pPrimaryWindow->CreateButton({602, 450}, game_ui_btn_settings->size(), BUTTON_TYPE_NORMAL, 0,
-                                                     UIMSG_GameMenuButton, 0, INPUT_ACTION_INVALID,
-                                                     localization->str(LSTR_GAME_OPTIONS), { game_ui_btn_settings });
-    pBtn_NPCLeft = pPrimaryWindow->CreateButton({469, 178}, ui_btn_npc_left->size(), BUTTON_TYPE_NORMAL, 0,
-                                                UIMSG_ScrollNPCPanel, 0, INPUT_ACTION_INVALID, "", {ui_btn_npc_left });
-    pBtn_NPCRight = pPrimaryWindow->CreateButton({626, 178}, ui_btn_npc_right->size(), BUTTON_TYPE_NORMAL, 0,
-                                                 UIMSG_ScrollNPCPanel, 1, INPUT_ACTION_INVALID, "", {ui_btn_npc_right });
-
     LoadPartyBuffIcons();
+    gameUi->createGui();
 }
 
+GUIWindow *topScreenWindow() {
+    auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return window->gui() != nullptr; });
+    return top == lWindowList.end() ? nullptr : *top;
+}

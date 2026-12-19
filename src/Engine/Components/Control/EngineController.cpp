@@ -12,6 +12,8 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIButton.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Gui.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -187,12 +189,11 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Platfor
 }
 
 void EngineController::pressGuiButton(std::string_view buttonId, PlatformMouseButton button) {
-    pressAndReleaseButton(button, existingButton(buttonId)->rect.center());
+    pressAndReleaseButton(button, guiButtonRect(buttonId).center());
 }
 
 void EngineController::doubleClickGuiButton(std::string_view buttonId) {
-    GUIButton *button = existingButton(buttonId);
-    Pointi center = button->rect.center();
+    Pointi center = guiButtonRect(buttonId).center();
     pressAndReleaseButton(BUTTON_LEFT, center.x, center.y);
     tick(1);
     pressButton(BUTTON_LEFT, center.x, center.y, true);
@@ -200,7 +201,7 @@ void EngineController::doubleClickGuiButton(std::string_view buttonId) {
 }
 
 void EngineController::hoverGuiButton(std::string_view buttonId) {
-    moveMouse(existingButton(buttonId)->rect.center());
+    moveMouse(guiButtonRect(buttonId).center());
 }
 
 void EngineController::goToGame() {
@@ -502,7 +503,18 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
     postEvent(std::move(event));
 }
 
-GUIButton *EngineController::existingButton(std::string_view buttonId) {
+Recti EngineController::guiButtonRect(std::string_view buttonId) {
+    for (GUIWindow *window : lWindowList) {
+        for (Button *button : window->widgetButtons()) {
+            if (button->id() != buttonId || !button->isVisible())
+                continue;
+            Gui *gui = Gui::active();
+            if (!gui || gui->widgetAt(button->rect().center()) != button)
+                throw Exception("GUI button '{}' is covered or not in the shown screen", buttonId);
+            return button->rect();
+        }
+    }
+
     auto findButton = [](std::string_view buttonId) -> GUIButton * {
         for (GUIWindow *window : lWindowList)
             for (GUIButton *button : window->vButtons)
@@ -531,7 +543,7 @@ GUIButton *EngineController::existingButton(std::string_view buttonId) {
 
     checkButton(result);
 
-    return result;
+    return result->rect;
 }
 
 void EngineController::pointMouseAt(Pid target) {
@@ -565,17 +577,21 @@ void EngineController::pointMouseAt(Pid target) {
     Pointi screenPos = pCamera3D->Project(viewPos).toInt();
 
     // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside the
-    // viewport button are skipped, because a pick still works there but a click doesn't reach the game.
-    auto viewport = std::ranges::find(pPrimaryWindow->vButtons, "Game_Viewport", &GUIButton::id);
-    if (viewport == pPrimaryWindow->vButtons.end())
-        throw Exception("GUI button 'Game_Viewport' not found");
+    // viewport button are skipped, because a pick still works there but a click doesn't reach the game. A window that
+    // waits for a spell's target takes the clicks on the 3D view with a button of its own.
+    bool targeting = std::ranges::any_of(lWindowList, [](GUIWindow *window) {
+        return std::ranges::any_of(window->widgetButtons(), [](Button *button) {
+            return button->id() == "CastSpell_View" && button->isVisible();
+        });
+    });
+    Recti viewport = guiButtonRect(targeting ? "CastSpell_View" : "Game_Viewport");
     auto pickAt = [](Pointi point) {
         return engine->PickMouse(engine->config->gameplay.RangedAttackDepth.value(), point.x, point.y, &vis_anything_filter, &vis_face_filter).pid;
     };
     std::vector<Pointi> points = {screenPos};
     for (int distance = 5; distance <= 50; distance += 5)
         points.insert(points.end(), {screenPos - Pointi(0, distance), screenPos + Pointi(0, distance), screenPos - Pointi(distance, 0), screenPos + Pointi(distance, 0)});
-    auto point = std::ranges::find_if(points, [&](Pointi point) { return (*viewport)->Contains(point) && pickAt(point) == target; });
+    auto point = std::ranges::find_if(points, [&](Pointi point) { return viewport.contains(point) && pickAt(point) == target; });
     if (point == points.end())
         throw Exception("Failed to point mouse at {}", targetName);
 

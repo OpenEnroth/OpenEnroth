@@ -1,0 +1,63 @@
+#include "InventoryView.h"
+
+#include <string>
+#include <utility>
+
+#include "Engine/AssetsManager.h"
+#include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Viewport.h"
+#include "Engine/Objects/Inventory.h"
+
+#include "GUI/GUIWindow.h"
+#include "GUI/UI/UICharacter.h"
+#include "GUI/Widgets/FrameArt.h"
+
+static constexpr Sizei WHOLE_SIZE = VIEW_OPENING_SIZE;
+static constexpr int STRIP_TOP = 297; // The strip starts right under the cells.
+static constexpr int TRIMMED_TOP = 3; // About three units more green above the cells than beside them.
+static constexpr int TRIMMED_STRIP = 4; // The strip's light top line and three rows of green.
+static_assert(InventoryView::TRIMMED_SIZE == Sizei(WHOLE_SIZE.w, STRIP_TOP - TRIMMED_TOP + TRIMMED_STRIP));
+
+InventoryView::InventoryView(std::string id, UIMessageType message) {
+    setMouseTransparent(true);
+    setBackground(ui_leather_mm7); // Shows around MM6's smaller art.
+    _art.setImage(ui_character_inventory_background);
+    addChild(&_art, {0, 0});
+    _strip.setImage(assets->getIcon("fr_strip"));
+    addChild(&_strip, {0, STRIP_TOP});
+    _grid.setId(std::move(id));
+    _grid.setMessage(message);
+    _grid.setSize(WHOLE_SIZE);
+    _grid.setGridOrigin({6, 9});
+    _grid.setLook(INVENTORY_GRID_ALL_MARKED);
+    addChild(&_grid, {0, 0});
+}
+
+InventoryView::~InventoryView() = default;
+
+void InventoryView::setInventory(CharacterInventory *inventory) {
+    _grid.setInventory(inventory);
+}
+
+void InventoryView::setTrimmed(bool trimmed) {
+    if (trimmed && !_trimmedArt) {
+        RgbaImage &art = ui_character_inventory_background->rgba();
+        RgbaImage &strip = _strip.image()->rgba();
+        if (art.size() == WHOLE_SIZE && strip.width() == WHOLE_SIZE.w && strip.height() >= TRIMMED_STRIP) { // MM6 and MM8 have art of other sizes and no strip.
+            RgbaImage image = cropImage(art, Recti(Pointi(0, TRIMMED_TOP), TRIMMED_SIZE));
+            pasteImage(&image, cropImage(strip, Recti(0, 0, WHOLE_SIZE.w, TRIMMED_STRIP)), Pointi(0, STRIP_TOP - TRIMMED_TOP));
+            _trimmedArt = GraphicsImage::Create(std::move(image));
+        }
+    }
+    trimmed = trimmed && _trimmedArt;
+    if (_trimmed == trimmed)
+        return;
+    _trimmed = trimmed;
+
+    _art.setImage(trimmed ? _trimmedArt : ui_character_inventory_background);
+    _strip.setVisible(!trimmed);
+    setBackground(trimmed ? nullptr : ui_leather_mm7);
+    setSize(trimmed ? TRIMMED_SIZE : WHOLE_SIZE);
+    _grid.setSize(trimmed ? TRIMMED_SIZE : WHOLE_SIZE);
+    _grid.setGridOrigin({6, trimmed ? 9 - TRIMMED_TOP : 9});
+}

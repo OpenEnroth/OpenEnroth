@@ -8,7 +8,6 @@
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UISaveLoad.h"
-#include "Io/Mouse.h"
 
 LoadSlotState::LoadSlotState() = default;
 LoadSlotState::~LoadSlotState() = default;
@@ -39,10 +38,6 @@ FsmAction LoadSlotState::update() {
             _uiLoadSaveSlot->slotClicked(param1, param2);
             break;
         }
-        case UIMSG_SaveLoadBtn: {
-            _uiLoadSaveSlot->loadButtonPressed();
-            break;
-        }
         case UIMSG_DownArrow: {
             _uiLoadSaveSlot->downArrowPressed();
             break;
@@ -52,7 +47,7 @@ FsmAction LoadSlotState::update() {
             break;
         }
         case UIMSG_Cancel: {
-            _uiLoadSaveSlot->cancelButtonPressed();
+            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
             break;
         }
         case UIMSG_Escape: {
@@ -62,7 +57,7 @@ FsmAction LoadSlotState::update() {
             return FsmAction::transition("back");
         }
         case UIMSG_SaveLoadScroll: {
-            _uiLoadSaveSlot->scrollWithMouse(mouse->position());
+            _uiLoadSaveSlot->scrollTo(param2);
             break;
         }
         case UIMSG_QuickLoad: {

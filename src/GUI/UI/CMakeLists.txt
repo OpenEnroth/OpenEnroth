@@ -1,8 +1,17 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
+        BuffIconRedraw.cpp
+        DialogueOptionList.cpp
+        DialoguePanel.cpp
+        HouseMovieView.cpp
+        InventoryGrid.cpp
+        InventoryView.cpp
         ItemGrid.cpp
         NPCTopics.cpp
+        NpcPortrait.cpp
+        ParchmentBox.cpp
+        PopupBox.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -11,10 +20,12 @@ set(GUI_UI_SOURCES
         UIDialogue.cpp
         UIBranchlessDialogue.cpp
         UIGame.cpp
+        UIGameScreen.cpp
         UIGameOver.cpp
         UIHouses.cpp
         UIInventory.cpp
         UIMainMenu.cpp
+        UIPainting.cpp
         UIPartyCreation.cpp
         UIPopup.cpp
         UIQuickReference.cpp
@@ -26,8 +37,17 @@ set(GUI_UI_SOURCES
         UIMessageScroll.cpp)
 
 set(GUI_UI_HEADERS
+        BuffIconRedraw.h
+        DialogueOptionList.h
+        DialoguePanel.h
+        HouseMovieView.h
+        InventoryGrid.h
+        InventoryView.h
         ItemGrid.h
         NPCTopics.h
+        NpcPortrait.h
+        ParchmentBox.h
+        PopupBox.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h
@@ -36,11 +56,13 @@ set(GUI_UI_HEADERS
         UIDialogue.h
         UIBranchlessDialogue.h
         UIGame.h
+        UIGameScreen.h
         UIGameOver.h
         UIHouseEnums.h
         UIHouses.h
         UIInventory.h
         UIMainMenu.h
+        UIPainting.h
         UIPartyCreation.h
         UIPopup.h
         UIQuickReference.h
@@ -58,9 +80,11 @@ target_link_libraries(gui_ui
         PUBLIC
         gui_ui_books
         gui_ui_houses
+        gui_widgets
         arcomage
         core_serialization
         engine_spells
+        library_pixel_art
         utility)
 
 add_subdirectory(Books)

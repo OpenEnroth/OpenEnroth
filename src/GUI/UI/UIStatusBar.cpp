@@ -1,6 +1,8 @@
 #include "UIStatusBar.h"
 
+#include <optional>
 #include <string>
+#include <utility>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/EngineGlobals.h"
@@ -21,17 +23,16 @@ const std::string &StatusBar::get() {
     }
 }
 
-void StatusBar::draw() {
-    render->DrawQuad2D(game_ui_statusbar, {0, 352});
-
-    const std::string &status = get();
-    if (status.length() > 0)
-        GUIWindow::DrawText(assets->pFontLucida.get(), { assets->pFontLucida->AlignText_Center(450, status) + 11, 357}, uGameUIFontMain, status, pPrimaryWindow->frameRect, 0, uGameUIFontShadow);
+void StatusBar::setForced(std::string_view str, Color color) {
+    _forced = ForcedText{std::string(str), color};
 }
 
-void StatusBar::drawForced(std::string_view str, Color color) {
-    render->DrawQuad2D(game_ui_statusbar, {0, 352});
-    GUIWindow::DrawText(assets->pFontLucida.get(), { assets->pFontLucida->AlignText_Center(450, str) + 11, 357}, color, str, pPrimaryWindow->frameRect);
+std::optional<StatusBar::ForcedText> StatusBar::takeForced() {
+    return std::exchange(_forced, std::nullopt);
+}
+
+void StatusBar::clearForced() {
+    _forced.reset();
 }
 
 void StatusBar::update() {
@@ -52,6 +53,7 @@ void StatusBar::clearPermanent() {
 void StatusBar::clearAll() {
     _statusString.clear();
     clearEvent();
+    clearForced();
 }
 
 void StatusBar::setEvent(std::string_view str) {

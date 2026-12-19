@@ -37,7 +37,12 @@ struct Chest {
     static bool open(int uChestID, Pid objectPid);
     static void toggleFlag(int uChestID, ChestFlag uFlag, bool bValue);
     static bool ChestUI_WritePointedObjectStatusString();
-    static void OnChestLeftClick();
+    /**
+     * Takes an item from the chest or puts the held one in.
+     *
+     * @param gridPoint                 Mouse position relative to the top left corner of the chest's first cell.
+     */
+    static void OnChestLeftClick(Pointi gridPoint);
     static void GrabItem(bool all = false);
 
     uint16_t chestTypeId = 0;

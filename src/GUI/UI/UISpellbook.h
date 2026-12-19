@@ -2,25 +2,36 @@
 
 #include <array>
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "Engine/Spells/SpellEnums.h"
 
-#include "GUI/GUIWindow.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
 
-class GUIWindow_Spellbook : public GUIWindow {
+/**
+ * The active character's spellbook over the 3D view, a page per magic school, with the buttons that set the quick
+ * spell and close the book over the four buttons of the right column.
+ */
+class GUIWindow_Spellbook : public GameScreenOverlay {
  public:
     GUIWindow_Spellbook();
-    virtual ~GUIWindow_Spellbook();
+    virtual ~GUIWindow_Spellbook() override;
 
     virtual void Update() override;
 
     void openSpellbookPage(MagicSchool page);
 
+    /**
+     * @return                          The spell whose icon is under the mouse, or `SPELL_NONE`.
+     */
+    [[nodiscard]] SpellId hoveredSpell() const;
+
  protected:
     void loadSpellbook();
     void openSpellbook();
     void initializeTextures();
-    void drawCurrentSchoolBackground();
     void onCloseSpellBook();
     void onCloseSpellBookPage();
 
@@ -34,6 +45,19 @@ class GUIWindow_Spellbook : public GUIWindow {
 
     std::array<std::shared_ptr<GraphicsImage>, 12> SBPageCSpellsTextureList;
     std::array<std::shared_ptr<GraphicsImage>, 12> SBPageSSpellsTextureList;
+
+ private:
+    /**
+     * @return                          Status bar text of the button that sets or removes the quick spell.
+     */
+    [[nodiscard]] static std::string quickSpellHint();
+
+ private:
+    std::vector<std::unique_ptr<Button>> _spells; // Of the open page.
+    Button _nextPage; // Only a hotkey.
+    std::vector<std::unique_ptr<Button>> _schools;
+    Button _quickSpell;
+    Button _close;
 };
 
 extern SpellId spellbookSelectedSpell;

@@ -25,8 +25,10 @@
 #include "GUI/GUIButton.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/UiPresentation.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Utility/MapAccess.h"
@@ -106,21 +108,16 @@ void Menu::EventLoop() {
                 continue;
 
             case UIMSG_ArrowUp:
-                saveLoadMenu()->scrollUp();
-                new OnButtonClick({215, 199}, {17, 17}, pBtnArrowUp);
+                saveLoadMenu()->upArrowPressed();
                 continue;
 
             case UIMSG_DownArrow:
-                saveLoadMenu()->scrollDown();
-                new OnButtonClick({215, 323}, {17, 17}, pBtnDownArrow);
+                saveLoadMenu()->downArrowPressed();
                 continue;
 
             case UIMSG_Cancel:
-                new OnCancel({350, 302}, {106, 42}, pBtnCancel);
-                continue;
-
-            case UIMSG_SaveLoadBtn:
-                new OnSaveLoad({241, 302}, {106, 42}, pBtnLoadSlot);
+                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 continue;
             case UIMSG_SelectLoadSlot:
                 saveLoadMenu()->slotClicked(param, param2);
@@ -159,7 +156,7 @@ void Menu::EventLoop() {
                 continue;
             }
             case UIMSG_SaveLoadScroll:
-                saveLoadMenu()->scrollWithMouse(mouse->position());
+                saveLoadMenu()->scrollTo(param2);
                 continue;
             case UIMSG_Game_OpenOptionsDialog:  // Open
             {
@@ -221,13 +218,10 @@ void Menu::EventLoop() {
                 int gammalevel = engine->config->graphics.Gamma.value();
                 if (param == 4) {
                     gammalevel--;
-                    new OnButtonClick({21, 161}, {0, 0}, pBtn_SliderLeft, std::string(), false);
                 } else if (param == 5) {
                     gammalevel++;
-                    new OnButtonClick({213, 161}, {0, 0}, pBtn_SliderRight, std::string(), false);
                 } else {
-                    Pointi pt = mouse->position();
-                    gammalevel = (pt.x - 42) / 17;
+                    gammalevel = param2; // The step of the track that was clicked.
                 }
 
                 engine->config->graphics.Gamma.setValue(gammalevel);
@@ -250,13 +244,10 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.MusicLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 216}, {0, 0}, pBtn_SliderLeft, std::string(), false);
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 216}, {0, 0}, pBtn_SliderRight, std::string(), false);
                 } else {
-                    Pointi pt = mouse->position();
-                    new_level = (pt.x - 263) / 17;  // for mouse
+                    new_level = param2; // The step of the track that was clicked.
                 }
 
                 engine->config->settings.MusicLevel.setValue(new_level);
@@ -269,13 +260,10 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.SoundLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 162}, {0, 0}, pBtn_SliderLeft, std::string(), false);
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 162}, {0, 0}, pBtn_SliderRight, std::string(), false);
                 } else {
-                    Pointi pt = mouse->position();
-                    new_level = (pt.x - 263) / 17;
+                    new_level = param2; // The step of the track that was clicked.
                 }
 
                 engine->config->settings.SoundLevel.setValue(new_level);
@@ -300,13 +288,10 @@ void Menu::EventLoop() {
                 int new_level = engine->config->settings.VoiceLevel.value();
                 if (param == 4) {
                     new_level -= 1;
-                    new OnButtonClick({243, 270}, {0, 0}, pBtn_SliderLeft, std::string(), false);
                 } else if (param == 5) {
                     new_level += 1;
-                    new OnButtonClick({435, 270}, {0, 0}, pBtn_SliderRight, std::string(), false);
                 } else {
-                    Pointi pt = mouse->position();
-                    new_level = (pt.x - 263) / 17;
+                    new_level = param2; // The step of the track that was clicked.
                 }
 
                 engine->config->settings.VoiceLevel.setValue(new_level);
@@ -391,10 +376,12 @@ void Menu::MenuLoop() {
         MessageLoopWithWait();
 
         GameUI_WritePointedObjectStatusString();
+        updateUiPresentation();
+        if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()); screen && screen->showsWorldAroundView())
+            engine->drawWorld();
         render->BeginScene2D();
         engine->DrawGUI();
         GUI_UpdateWindows();
-        engine->_statusBar->draw();
         mouse->DrawCursor();
         render->Present();
 

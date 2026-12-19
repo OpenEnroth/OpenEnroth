@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "Renderer.h"
+#include "UiTransform.h"
 
 #include "Utility/Ptr.h"
 
@@ -41,14 +42,25 @@ class BaseRenderer : public Renderer {
     virtual Pointi MapToRender(Pointi position) override;
     virtual Pointi MapToPresent(Pointi position) override;
 
+    virtual const UiTransform &uiTransform() const override;
+    virtual const UiTransform &presentedUiTransform() const override;
+    virtual void setUiTransform(const UiTransform &transform) override;
+
  protected:
+    /**
+     * Called when a frame is complete, right before it's swapped onto the screen. Mouse positions are mapped with the
+     * transform of that frame from then on, and the next frame starts with the vanilla layout.
+     */
+    void finishFrame();
+
     unsigned int NextBillboardIndex();
     void SortBillboards();
     void TransformBillboard(const RenderBillboard *pBillboard, int parent);
 
  protected:
-    Sizei outputRender = {0, 0};
-    Sizei outputPresent = {0, 0};
+    Sizei outputPresent = {0, 0}; // Window size in pixels.
+    UiTransform _uiTransform;
+    UiTransform _presentedUiTransform; // Transform of the frame on screen.
 
  private:
     void updateRenderDimensions();

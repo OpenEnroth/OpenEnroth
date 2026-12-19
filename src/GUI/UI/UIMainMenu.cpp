@@ -1,7 +1,11 @@
 #include "GUI/UI/UIMainMenu.h"
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "Engine/EngineGlobals.h"
 #include "Engine/Localization.h"
@@ -10,82 +14,198 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 
+#include "GUI/UI/UIPainting.h"
 #include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/Widgets/FrameArt.h"
+#include "GUI/Widgets/Widget.h"
 
 #include "Io/Mouse.h"
 
-GUIWindow_MainMenu::GUIWindow_MainMenu() :
-    GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
-    main_menu_background = assets->getIcon("title.pcx");
+#include "Media/Audio/AudioPlayer.h"
 
-    ui_mainmenu_new = assets->getIcon("title_new");
-    ui_mainmenu_load = assets->getIcon("title_load");
-    ui_mainmenu_credits = assets->getIcon("title_cred");
-    ui_mainmenu_exit = assets->getIcon("title_exit");
-
-    pBtnNew = CreateButton("MainMenu_NewGame", {495, 172}, ui_mainmenu_new->size(), BUTTON_TYPE_NORMAL, 0,
-                           UIMSG_MainMenu_ShowPartyCreationWnd, 0, INPUT_ACTION_NEW_GAME, "", {ui_mainmenu_new});
-    pBtnLoad = CreateButton("MainMenu_LoadGame", {495, 227}, ui_mainmenu_load->size(), BUTTON_TYPE_NORMAL, 0,
-                            UIMSG_MainMenu_ShowLoadWindow, 1, INPUT_ACTION_LOAD_GAME, "", {ui_mainmenu_load});
-    pBtnCredits = CreateButton("MainMenu_Credits", {495, 282}, ui_mainmenu_credits->size(), BUTTON_TYPE_NORMAL, 0,
-                               UIMSG_ShowCredits, 2, INPUT_ACTION_SHOW_CREDITS, "", {ui_mainmenu_credits});
-    pBtnExit = CreateButton("MainMenu_ExitGame", {495, 337}, ui_mainmenu_exit->size(), BUTTON_TYPE_NORMAL, 0,
-                            UIMSG_ExitToWindows, 3, INPUT_ACTION_EXIT_GAME, "", {ui_mainmenu_exit});
-}
-
-GUIWindow_MainMenu::~GUIWindow_MainMenu() {
-    assets->evict(std::move(main_menu_background));
-}
-
-void GUIWindow_MainMenu::Update() {
-    render->DrawQuad2D(main_menu_background, {0, 0});
-
-    Pointi pt = mouse->position();
-
-    std::shared_ptr<GraphicsImage> pTexture;
-    for (GUIButton *pButton : vButtons) {
-        if (pButton->Contains(pt.x, pt.y)) {
-            auto pControlParam = pButton->msg_param;
-            int pY = 0;
-            switch (pControlParam) {  // backlight for buttons
-                case 0:
-                    pTexture = assets->getIcon("title_new");
-                    pY = 172;
-                    break;
-                case 1:
-                    pTexture = assets->getIcon("title_load");
-                    pY = 227;
-                    break;
-                case 2:
-                    pTexture = assets->getIcon("title_cred");
-                    pY = 282;
-                    break;
-                case 3:
-                    pTexture = assets->getIcon("title_exit");
-                    pY = 337;
-                    break;
-            }
-            render->DrawQuad2D(pTexture, {495, pY});
+/**
+ * Sets every pixel of a mask that touches a pixel with the given value, in the four directions, to that value. Pixels
+ * outside the image don't count.
+ *
+ * @param mask                          Mask to change, `width` pixels per row.
+ * @param width                         Width of the mask.
+ * @param value                         Value that spreads.
+ */
+static void spreadMask(std::vector<bool> *mask, int width, bool value) {
+    int height = mask->size() / width;
+    std::vector<bool> source = *mask;
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            auto at = [&](int nx, int ny) {
+                return source[ny * width + nx] == value;
+            };
+            bool touches = (x > 0 && at(x - 1, y)) || (x + 1 < width && at(x + 1, y)) ||
+                           (y > 0 && at(x, y - 1)) || (y + 1 < height && at(x, y + 1));
+            if (touches)
+                (*mask)[y * width + x] = value;
         }
     }
 }
 
-void GUIWindow_MainMenu::processMessage(UIMessageType message) {
-    // Play the sound and change visual connected to the related button
+static void dilateMask(std::vector<bool> *mask, int width) {
+    spreadMask(mask, width, true);
+}
+
+static void erodeMask(std::vector<bool> *mask, int width) {
+    spreadMask(mask, width, false);
+}
+
+/**
+ * Cuts the sword with its buttons out of the title picture as its difference from the clean painting. A pixel that
+ * the title only darkens is the sword's soft shadow and becomes translucent black.
+ *
+ * @param title                         The title picture with the sword.
+ * @param painting                      The same painting without it, of the same size.
+ * @return                              The sword over transparency, at the size of the title.
+ */
+static RgbaImage cutOutSword(RgbaImageView title, RgbaImageView painting) {
+    int width = title.width();
+    int height = title.height();
+    std::vector<bool> differs(width * height);
+    std::vector<bool> core(width * height);
+    std::vector<float> darkening(width * height);
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            Color t = title[y][x];
+            Color c = painting[y][x];
+            size_t i = y * width + x;
+            differs[i] = t.r != c.r || t.g != c.g || t.b != c.b;
+            float factor = std::clamp((t.r + t.g + t.b) / (c.r + c.g + c.b + 1e-3f), 0.0f, 1.0f);
+            float error = std::max({std::abs(c.r * factor - t.r), std::abs(c.g * factor - t.g), std::abs(c.b * factor - t.b)});
+            core[i] = error > 28; // Not explained by darkening alone.
+            darkening[i] = factor;
+        }
+    }
+
+    // Closes the gaps in the opaque part, so that its thin lines don't come out as shadow.
+    for (int i = 0; i < 3; i++)
+        dilateMask(&core, width);
+    for (int i = 0; i < 3; i++)
+        erodeMask(&core, width);
+
+    RgbaImage result = RgbaImage::solid(Color(0, 0, 0, 0), width, height);
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            size_t i = y * width + x;
+            if (!differs[i])
+                continue;
+            if (core[i]) {
+                result[y][x] = title[y][x];
+                result[y][x].a = 255;
+            } else {
+                result[y][x] = Color(0, 0, 0, static_cast<uint8_t>((1.0f - darkening[i]) * 255));
+            }
+        }
+    }
+    return result;
+}
+
+static Recti opaqueBounds(RgbaImageView image) {
+    int x0 = image.width(), y0 = image.height(), x1 = 0, y1 = 0;
+    for (int y = 0; y < image.height(); y++) {
+        for (int x = 0; x < image.width(); x++) {
+            if (image[y][x].a == 0)
+                continue;
+            x0 = std::min(x0, x);
+            y0 = std::min(y0, y);
+            x1 = std::max(x1, x + 1);
+            y1 = std::max(y1, y + 1);
+        }
+    }
+    return x0 < x1 ? Recti(x0, y0, x1 - x0, y1 - y0) : Recti();
+}
+
+MainMenuGui::MainMenuGui() {
+    _title = assets->getIcon("title.pcx");
+    _painting = assets->getIcon("mm6title.pcx");
+
+    RgbaImage sword = cutOutSword(_title->rgba(), _painting->rgba());
+    _swordRect = opaqueBounds(sword);
+    _sword = GraphicsImage::Create(cropImage(sword, _swordRect));
+
+    _swordPanel.setSize(_swordRect.size());
+
+    struct ButtonSpec {
+        std::string_view id;
+        std::string_view image;
+        Pointi position; // On the title.
+        UIMessageType message;
+        InputAction action;
+    };
+    static constexpr std::array<ButtonSpec, 4> specs = {{
+        {"MainMenu_NewGame", "title_new", {495, 172}, UIMSG_MainMenu_ShowPartyCreationWnd, INPUT_ACTION_NEW_GAME},
+        {"MainMenu_LoadGame", "title_load", {495, 227}, UIMSG_MainMenu_ShowLoadWindow, INPUT_ACTION_LOAD_GAME},
+        {"MainMenu_Credits", "title_cred", {495, 282}, UIMSG_ShowCredits, INPUT_ACTION_SHOW_CREDITS},
+        {"MainMenu_ExitGame", "title_exit", {495, 337}, UIMSG_ExitToWindows, INPUT_ACTION_EXIT_GAME},
+    }};
+
+    for (size_t i = 0; i < specs.size(); i++) {
+        std::shared_ptr<GraphicsImage> image = assets->getIcon(specs[i].image);
+        _buttons[i].setId(std::string(specs[i].id));
+        _buttons[i].setMessage(specs[i].message, static_cast<int>(i));
+        _buttons[i].setAction(specs[i].action);
+        _buttons[i].setHoverImage(image);
+        _buttons[i].setPressedImage(image);
+        _swordPanel.addChild(&_buttons[i], specs[i].position - _swordRect.topLeft());
+    }
+
+    root().addChild(&_swordPanel.layoutBox(), 1, 1);
+    root().setColumn(2, {.stretch = 1});
+    root().setRow(2, {.stretch = 1});
+    addWidget(&_swordPanel);
+}
+
+MainMenuGui::~MainMenuGui() = default;
+
+void MainMenuGui::draw() {
+    // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
+    PaintingPlacement placement = placePainting(_painting->size());
+    if (placement.factor == 1.0f && render->uiTransform().scale == 1.0f) {
+        render->DrawPainting(_title, placement.rect);
+    } else {
+        render->DrawPainting(_painting, placement.rect);
+        render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
+    }
+    paint();
+}
+
+void MainMenuGui::prepareLayout(Sizei size) {
+    Pointi position = panelOverPainting(placePainting(_painting->size()), _swordRect);
+    root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
+    root().setRow(0, {.minSize = position.y, .maxSize = position.y});
+}
+
+GUIWindow_MainMenu::GUIWindow_MainMenu() :
+    GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
+    _gui = std::make_unique<MainMenuGui>();
+    for (Button &button : _gui->buttons())
+        addWidgetButton(&button);
+}
+
+GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
+
+void GUIWindow_MainMenu::Update() {
+    _gui->draw();
+}
+
+Gui *GUIWindow_MainMenu::gui() {
+    return _gui.get();
+}
+
+void GUIWindow_MainMenu::playClickSound(UIMessageType message) {
     switch (message) {
     case UIMSG_MainMenu_ShowPartyCreationWnd:
-        new OnButtonClick({ 495, 172 }, { 0, 0 }, pBtnNew);
-        break;
     case UIMSG_MainMenu_ShowLoadWindow:
-        new OnButtonClick({ 495, 227 }, { 0, 0 }, pBtnLoad);
-        break;
     case UIMSG_ShowCredits:
-        new OnButtonClick({ 495, 282 }, { 0, 0 }, pBtnCredits);
-        break;
     case UIMSG_ExitToWindows:
-        new OnButtonClick({ 495, 337 }, { 0, 0 }, pBtnExit);
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
         break;
     default:
         break;

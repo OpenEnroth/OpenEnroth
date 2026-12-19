@@ -37,7 +37,7 @@ void GUIWindow_Tavern::mainDialogue() {
     if (houseId() != HOUSE_TAVERN_EMERALD_ISLAND)
         optionsText.push_back(localization->str(LSTR_PLAY_ARCOMAGE));
 
-    drawOptions(optionsText, colorTable.PaleCanary);
+    showOptions(optionsText, colorTable.PaleCanary);
 }
 
 void GUIWindow_Tavern::arcomageMainDialogue() {
@@ -48,22 +48,18 @@ void GUIWindow_Tavern::arcomageMainDialogue() {
     if (pParty->hasItem(ITEM_QUEST_ARCOMAGE_DECK))
         optionsText.push_back(localization->str(LSTR_PLAY));
 
-    drawOptions(optionsText, colorTable.PaleCanary);
+    showOptions(optionsText, colorTable.PaleCanary);
 }
 
 void GUIWindow_Tavern::arcomageRulesDialogue() {
-    DrawDialoguePanel(pNPCTopics[354].pText);
+    showSpokenText(pNPCTopics[354].pText);
 }
 
 void GUIWindow_Tavern::arcomageVictoryCondDialogue() {
-    DrawDialoguePanel(pNPCTopics[arcomageTopicForTavern(houseId())].pText);
+    showSpokenText(pNPCTopics[arcomageTopicForTavern(houseId())].pText);
 }
 
 void GUIWindow_Tavern::arcomageResultDialogue() {
-    Recti dialog_window = this->frameRect;
-    dialog_window.x = SIDE_TEXT_BOX_POS_X;
-    dialog_window.w = SIDE_TEXT_BOX_WIDTH;
-
     if (!pParty->hasItem(ITEM_QUEST_ARCOMAGE_DECK)) {
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
         return;
@@ -81,8 +77,7 @@ void GUIWindow_Tavern::arcomageResultDialogue() {
     } else {
         pText = localization->str(LSTR_A_TIE);
     }
-    int vertMargin = (SIDE_TEXT_BOX_BODY_TEXT_HEIGHT - assets->pFontArrus->CalcTextHeight(pText, dialog_window.w, 0)) / 2 + SIDE_TEXT_BOX_BODY_TEXT_OFFSET;
-    DrawTitleText(assets->pFontArrus.get(), 0, vertMargin, colorTable.PaleCanary, pText, 3, dialog_window);
+    showColumnMessage(pText, colorTable.PaleCanary, COLUMN_MESSAGE_REPLY);
 }
 
 void GUIWindow_Tavern::restDialogue() {

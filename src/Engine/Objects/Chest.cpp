@@ -26,6 +26,7 @@
 #include "Engine/Tables/ChestTable.h"
 
 #include "GUI/UI/UIChest.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/ItemGrid.h"
 
@@ -141,7 +142,7 @@ bool Chest::open(int uChestID, Pid objectPid) {
 bool Chest::ChestUI_WritePointedObjectStatusString() {
     Chest *chest = &vChests[pGUIWindow_CurrentChest->chestId()];
 
-    Pointi mousePos = mouse->position();
+    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
     // TODO(captainurist): need to use mouse->pickedItemOffset here?
     Pointi inventoryPos = mapToInventoryGrid(mousePos, chestTable[chest->chestTypeId].inventoryOffset);
 
@@ -217,12 +218,11 @@ void Chest::toggleFlag(int uChestID, ChestFlag uFlag, bool bValue) {
     }
 }
 
-void Chest::OnChestLeftClick() {
+void Chest::OnChestLeftClick(Pointi gridPoint) {
     int uChestID = pGUIWindow_CurrentChest->chestId();
     Chest *chest = &vChests[uChestID];
 
-    Pointi mousePos = mouse->position();
-    Pointi inventoryPos = mapToInventoryGrid(mousePos + mouse->pickedItemOffset, chestTable[chest->chestTypeId].inventoryOffset, &pParty->pPickedItem);
+    Pointi inventoryPos = mapToInventoryGrid(gridPoint + mouse->pickedItemOffset, Pointi(0, 0), &pParty->pPickedItem);
 
     if (pParty->pPickedItem.itemId != ITEM_NULL) {  // item held
         std::optional<Pointi> pos;
@@ -241,7 +241,7 @@ void Chest::OnChestLeftClick() {
             if (item.isGold()) {
                 pParty->partyFindsGold(item.goldAmount, GOLD_RECEIVE_SHARE);
             } else {
-                Pointi offset = mousePos + mouse->pickedItemOffset - chestTable[chest->chestTypeId].inventoryOffset - (inventoryPos * 32);
+                Pointi offset = gridPoint + mouse->pickedItemOffset - (inventoryPos * 32);
 
                 std::shared_ptr<GraphicsImage> tex = assets->getIcon(item.GetIconName());
                 offset -= Pointi(itemOffset(tex->width()), itemOffset(tex->height()));

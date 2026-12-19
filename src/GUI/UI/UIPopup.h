@@ -3,9 +3,57 @@
 #include <memory>
 #include <string>
 
+#include "Engine/Objects/ItemEnums.h"
+
 #include "Library/Geometry/Point.h"
 
-void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);
+struct Item;
+
+/**
+ * Part of the game screen that a popup keeps vanilla's distance from, the part the popup is about.
+ */
+enum class PopupAnchor {
+    POPUP_ANCHOR_VIEW, // The screen in the middle of the 3D view, or the 3D view itself.
+    POPUP_ANCHOR_PORTRAITS, // The band with the portraits under the 3D view.
+    POPUP_ANCHOR_PARTY_INFO, // The panel under the minimap with the hirelings and the party's buffs.
+    POPUP_ANCHOR_MINIMAP, // The minimap, the popup keeps its place beside the map's bottom.
+};
+using enum PopupAnchor;
+
+/**
+ * Widget tree of a screen that vanilla popups are drawn over.
+ */
+class PopupHost {
+ public:
+    virtual ~PopupHost() = default;
+
+    /**
+     * @param anchor                    Part of the screen that the popup keeps vanilla's distance from.
+     * @return                          How far popups move from where vanilla draws them on its 640x480 screen.
+     */
+    [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const = 0;
+};
+
+/**
+ * @param anchor                        Part of the screen that the popup keeps vanilla's distance from.
+ * @return                              `PopupHost::popupOffset()` of the active tree, or zero for a tree that isn't
+ *                                      one.
+ */
+[[nodiscard]] Pointi GameUI_PopupOffset(PopupAnchor anchor = POPUP_ANCHOR_VIEW);
+
+/**
+ * Draws the popup of an item beside the mouse, after the active character tries to identify and repair it.
+ *
+ * @param inspect_item                  Item to show.
+ */
+void GameUI_DrawItemInfo(Item *inspect_item);
+
+/**
+ * Draws the popup that describes the spell a spellbook teaches.
+ *
+ * @param spellbook                     The spellbook.
+ */
+void showSpellbookInfo(ItemId spellbook);
 
 /**
  * If `mousePos` is over a character portrait, uses the picked item on that character and return true. Note that using

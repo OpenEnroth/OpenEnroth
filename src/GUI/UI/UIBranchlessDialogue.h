@@ -7,11 +7,17 @@
 #include "Engine/Evt/EvtEnums.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/DialoguePanel.h"
+#include "GUI/UI/UIGameScreen.h"
 
-class GUIWindow_BranchlessDialogue : public GUIWindow {
+/**
+ * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by any key. The status bar
+ * is empty while it's shown.
+ */
+class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
  public:
     GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation);
-    virtual ~GUIWindow_BranchlessDialogue();
+    virtual ~GUIWindow_BranchlessDialogue() override;
 
     virtual void Update() override;
 
@@ -26,6 +32,7 @@ class GUIWindow_BranchlessDialogue : public GUIWindow {
  private:
     EvtOpcode _opcode = EVENT_Invalid;
     std::optional<EvtContinuation> _continuation;
+    DialoguePanel _panel;
 };
 
 /**

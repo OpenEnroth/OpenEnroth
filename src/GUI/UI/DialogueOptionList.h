@@ -1,0 +1,101 @@
+#pragma once
+
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "GUI/GUIEnums.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/Panel.h"
+
+#include "Library/Color/Color.h"
+
+/**
+ * How the options of a dialogue are stacked in the text box of the right column.
+ */
+enum class DialogueOptionSpacing {
+    DIALOGUE_OPTIONS_SPREAD,        // Centered in the box with up to 32 units between them, like a menu.
+    DIALOGUE_OPTIONS_DENSE,         // One after another from the top shift down, like a list of prices.
+};
+using enum DialogueOptionSpacing;
+
+/**
+ * Where the options of a house or an NPC dialogue go and how they look.
+ */
+struct DialogueOptionStyle {
+    int gap = 6;                    // Units between an option's text and the next option's spacing, when spread.
+    int buttonMargin = 6;           // Units that an option's button is taller than its text, half above and half below.
+    bool emptyOptionsTakeRoom = false; // Whether an option without text still takes a row, with a button.
+    Color color;                    // Color of an option that isn't selected.
+    Color selectedColor;            // Color of the option that keyboard navigation or the mouse is on.
+    bool textAsHint = false;        // Whether the status bar shows an option's text while the mouse is over it.
+};
+
+/**
+ * Options of a dialogue in the text box of the right column, each a button with its text wrapped in the box. The
+ * panel is 172 by 352 units, the size of vanilla's top part of the column. The text is centered in the 144 units of
+ * the box from x 16, and the buttons cover the same 144 units, as tall as the text and a margin and centered on the
+ * text.
+ */
+class DialogueOptionList : public CanvasPanel {
+ public:
+    DialogueOptionList();
+    virtual ~DialogueOptionList() override;
+
+    /**
+     * Replaces the options.
+     *
+     * @param idPrefix                  Ids of the buttons are the prefix and the option's index.
+     * @param message                   Message the buttons post.
+     * @param params                    Parameters of the message, one per option.
+     */
+    void setOptions(std::string_view idPrefix, UIMessageType message, const std::vector<int> &params);
+
+    /**
+     * @return                          Buttons of the options in their order.
+     */
+    [[nodiscard]] std::vector<Button *> buttons();
+
+    [[nodiscard]] int size() const {
+        return static_cast<int>(_options.size());
+    }
+
+    [[nodiscard]] int param(int index) const {
+        return _options[index]->button.param();
+    }
+
+    /**
+     * @param index                     Option to change.
+     * @param param                     New parameter of its message, zero for an option that does nothing.
+     */
+    void setParam(int index, int param);
+
+    /**
+     * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room,
+     * unless the style's `emptyOptionsTakeRoom` says so.
+     *
+     * @param texts                     Text of each option.
+     * @param selected                  Index of the selected option, or -1 for none.
+     * @param style                     Margins and colors of the options.
+     * @param spacing                   How the options are stacked.
+     * @param topShift                  Units the options start further down. With dense spacing, the y where the
+     *                                  first option starts.
+     */
+    void update(const std::vector<std::string> &texts, int selected, const DialogueOptionStyle &style,
+                DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD, int topShift = 0);
+
+    /**
+     * Hides the options and their buttons until the next `update()`.
+     */
+    void hide();
+
+ private:
+    struct Option {
+        Button button;
+        Label label;
+    };
+
+    std::vector<std::unique_ptr<Option>> _options;
+};

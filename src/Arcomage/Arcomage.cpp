@@ -18,6 +18,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UiPresentation.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
@@ -1283,7 +1284,13 @@ char PlayerTurn(int player_num) {
     return num_actions_left > 0;
 }
 
+static void setBoardTransform() {
+    updateWholeScaleUiPresentation();
+    render->ClearTarget();
+}
+
 void DrawGameUI(int animation_stage) {
+    setBoardTransform();
     render->BeginScene2D();
     // draw background
     render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});
@@ -2831,6 +2838,7 @@ void ArcomageGame::PrepareArcomage() {
     // stop all audio
 
     // load in background pic and render
+    setBoardTransform();
     render->BeginScene2D();
     pArcomageGame->pGameBackground = assets->getIcon("layout.pcx");
     render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});

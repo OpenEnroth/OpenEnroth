@@ -3078,19 +3078,18 @@ void pushSpellOrRangedAttack(SpellId spell,
     // TODO: if no more place for spells in queue then spell is just ignored?
     //       Need assert?
     if (result != -1 && pGUIWindow_CastTargetedSpell == nullptr) {
-        Sizei renDims = render->GetRenderDimensions();
         if (flags & ON_CAST_TargetedCharacter) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Character>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
+            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Character>(&pCastSpellInfo[result]);
             pParty->placeHeldItemInInventoryOrDrop();
             return;
         }
         if (flags & ON_CAST_TargetedActor) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Actor>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
+            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Actor>(&pCastSpellInfo[result]);
             pParty->placeHeldItemInInventoryOrDrop();
             return;
         }
         if (flags & ON_CAST_TargetedTelekinesis) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Telekinesis>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
+            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Telekinesis>(&pCastSpellInfo[result]);
             pParty->placeHeldItemInInventoryOrDrop();
             return;
         }
@@ -3102,12 +3101,12 @@ void pushSpellOrRangedAttack(SpellId spell,
             return;
         }
         if (flags & ON_CAST_TargetedActorOrCharacter) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_ActorOrCharacter>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
+            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_ActorOrCharacter>(&pCastSpellInfo[result]);
             pParty->placeHeldItemInInventoryOrDrop();
             return;
         }
         if (flags & ON_CAST_TargetedHireling) {
-            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Hirelings>(Pointi(0, 0), renDims, &pCastSpellInfo[result]);
+            pGUIWindow_CastTargetedSpell = std::make_unique<TargetedSpellUI_Hirelings>(&pCastSpellInfo[result]);
             // Next line was added to do something with picked item on Sacrifice cast
             pParty->placeHeldItemInInventoryOrDrop();
             return;

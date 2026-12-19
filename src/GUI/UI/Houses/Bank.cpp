@@ -16,29 +16,17 @@
 #include "Io/KeyboardActionMapping.h"
 
 void GUIWindow_Bank::mainDialogue() {
-    Recti bank_window = this->frameRect;
-    bank_window.x = SIDE_TEXT_BOX_POS_X;
-    bank_window.w = SIDE_TEXT_BOX_WIDTH;
-
     std::vector<std::string> optionsText = {localization->str(LSTR_DEPOSIT), localization->str(LSTR_WITHDRAW)};
-    std::string balance_str = fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank);
-    DrawTitleText(assets->pFontArrus.get(), 0, 220, colorTable.PaleCanary, balance_str, 3, bank_window);
-
-    drawOptions(optionsText, colorTable.PaleCanary, 146, true);
+    showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
+    showOptions(optionsText, colorTable.PaleCanary, 146, DIALOGUE_OPTIONS_DENSE);
 }
 
 void GUIWindow_Bank::putGoldDialogue() {
-    Recti bank_window = this->frameRect;
-    bank_window.x = SIDE_TEXT_BOX_POS_X;
-    bank_window.w = SIDE_TEXT_BOX_WIDTH;
-    DrawTitleText(assets->pFontArrus.get(), 0, 220, colorTable.PaleCanary,
-                              fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), 3, bank_window);
+    showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
 
     if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
-        DrawTitleText(assets->pFontArrus.get(), 0, 146, colorTable.PaleCanary,
-                                  fmt::format("{}\n{}", localization->str(LSTR_DEPOSIT), localization->str(LSTR_HOW_MUCH)), 3, bank_window);
-        DrawTitleText(assets->pFontArrus.get(), 0, 186, colorTable.White, keyboardInputHandler->GetTextInput(), 3, bank_window);
-        DrawFlashingInputCursor(assets->pFontArrus->GetLineWidth(keyboardInputHandler->GetTextInput()) / 2 + 80, 185, assets->pFontArrus.get(), bank_window);
+        showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_DEPOSIT), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
+        showColumnInput();
         return;
     }
     if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
@@ -67,17 +55,11 @@ void GUIWindow_Bank::putGoldDialogue() {
 }
 
 void GUIWindow_Bank::getGoldDialogue() {
-    Recti bank_window = this->frameRect;
-    bank_window.x = SIDE_TEXT_BOX_POS_X;
-    bank_window.w = SIDE_TEXT_BOX_WIDTH;
-    DrawTitleText(assets->pFontArrus.get(), 0, 220, colorTable.PaleCanary,
-                              fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), 3, bank_window);
+    showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
 
     if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
-        DrawTitleText(assets->pFontArrus.get(), 0, 146, colorTable.PaleCanary,
-                                  fmt::format("{}\n{}", localization->str(LSTR_WITHDRAW), localization->str(LSTR_HOW_MUCH)), 3, bank_window);
-        DrawTitleText(assets->pFontArrus.get(), 0, 186, colorTable.White, keyboardInputHandler->GetTextInput(), 3, bank_window);
-        DrawFlashingInputCursor(assets->pFontArrus->GetLineWidth(keyboardInputHandler->GetTextInput()) / 2 + 80, 185, assets->pFontArrus.get(), bank_window);
+        showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_WITHDRAW), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
+        showColumnInput();
         return;
     } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         keyboard_input_status = WINDOW_INPUT_NONE;

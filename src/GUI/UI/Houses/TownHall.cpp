@@ -26,44 +26,27 @@
 #include "Engine/AssetsManager.h"
 
 void GUIWindow_TownHall::mainDialogue() {
-    Recti townHall_window = this->frameRect;
-    townHall_window.x = SIDE_TEXT_BOX_POS_X;
-    townHall_window.w = SIDE_TEXT_BOX_WIDTH;
-
     std::vector<std::string> optionsText = {localization->str(LSTR_BOUNTY_HUNT)};
-    std::string fine_str = fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine);
-    DrawTitleText(assets->pFontArrus.get(), 0, 260, colorTable.PaleCanary, fine_str, 3, townHall_window);
+    showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
     if (pParty->uFine > 0)
         optionsText.push_back(localization->str(LSTR_PAY_FINE));
 
-    drawOptions(optionsText, colorTable.PaleCanary, 170, true);
+    showOptions(optionsText, colorTable.PaleCanary, 170, DIALOGUE_OPTIONS_DENSE);
 }
 
 void GUIWindow_TownHall::bountyHuntDialogue() {
-    Recti townHall_window = this->frameRect;
-    townHall_window.x = SIDE_TEXT_BOX_POS_X;
-    townHall_window.w = SIDE_TEXT_BOX_WIDTH;
-
-    std::string fine_str = fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine);
-    DrawTitleText(assets->pFontArrus.get(), 0, 260, colorTable.PaleCanary, fine_str, 3, townHall_window);
+    showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
 
     current_npc_text = bountyHuntingText();
-    DrawDialoguePanel(current_npc_text);
+    showSpokenText(current_npc_text);
 }
 
 void GUIWindow_TownHall::payFineDialogue() {
-    Recti townHall_window = this->frameRect;
-    townHall_window.x = SIDE_TEXT_BOX_POS_X;
-    townHall_window.w = SIDE_TEXT_BOX_WIDTH;
-
-    std::string fine_str = fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine);
-    DrawTitleText(assets->pFontArrus.get(), 0, 260, colorTable.PaleCanary, fine_str, 3, townHall_window);
+    showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
 
     if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
-        DrawTitleText(assets->pFontArrus.get(), 0, 146, colorTable.PaleCanary,
-                                      fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)), 3, townHall_window);
-        DrawTitleText(assets->pFontArrus.get(), 0, 186, colorTable.White, keyboardInputHandler->GetTextInput(), 3, townHall_window);
-        DrawFlashingInputCursor(assets->pFontArrus->GetLineWidth(keyboardInputHandler->GetTextInput()) / 2 + 80, 185, assets->pFontArrus.get(), townHall_window);
+        showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
+        showColumnInput();
         return;
     } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);

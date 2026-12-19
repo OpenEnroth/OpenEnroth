@@ -20,12 +20,13 @@
 #include "Io/KeyboardInputHandler.h"
 
 GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
-    : GUIWindow(WINDOW_GREETING_NPC, {0, 0}, render->GetRenderDimensions()), _opcode(opcode), _continuation(continuation) {
+    : GameScreenOverlay(WINDOW_GREETING_NPC, CHARACTERS_ACTIVE), _opcode(opcode), _continuation(continuation) {
     prev_screen_type = current_screen_type;
     keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, this);
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 
-    CreateCharacterButtons();
+    world().addChild(&_panel, 0, 0);
+    setShowsStatusText(false);
 }
 
 GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() {
@@ -37,8 +38,8 @@ void GUIWindow_BranchlessDialogue::Update() {
     if (current_npc_text.length() > 0 && branchless_dialogue_str.empty())
         branchless_dialogue_str = current_npc_text;
 
-    pGUIWindow_BranchlessDialogue->DrawDialoguePanel(branchless_dialogue_str);
-    render->DrawQuad2D(game_ui_statusbar, {0, 352});
+    _panel.setText(branchless_dialogue_str);
+    GameScreenOverlay::Update();
 
     // TODO(Nik-RE-dev): this code related to text input in MM6/MM8, revisit
     // this functionality when it's time to support it.

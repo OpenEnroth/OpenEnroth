@@ -9,6 +9,16 @@
 
 class GraphicsImage;
 
+/**
+ * Rectangle of the 3D view in the vanilla interface, in interface units.
+ */
+inline constexpr Recti LEGACY_VIEWPORT = {8, 8, 461, 345};
+
+/**
+ * Opening of the vanilla frame around the 3D view, `LEGACY_VIEWPORT` without its last row and column.
+ */
+inline constexpr Sizei VIEW_OPENING_SIZE = {460, 344};
+
 extern Recti pViewport;
 
 struct ViewingParams {

@@ -12,6 +12,7 @@
 #include "Utility/Ptr.h"
 
 #include "TextureRenderId.h"
+#include "UiTransform.h"
 #include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/RenderEntities.h"
 
@@ -90,15 +91,55 @@ class Renderer {
      *
      * @param texture                   The texture to draw.
      * @param srcRect                   Source rectangle in texture pixel coordinates.
-     * @param dstRect                   Destination rectangle in screen pixels.
+     * @param dstRect                   Destination rectangle in interface units.
      * @param color                     Multiplicative color mask applied to the texture. Use `colorTable.White` for no
      *                                  tinting. RGB components scale the texture colors, alpha controls transparency.
+     * @param pixelOffset               How far to move the quad from `dstRect`, in window pixels.
      */
-    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color = colorTable.White) = 0;
+    virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color = colorTable.White,
+                            Pointi pixelOffset = {}) = 0;
+
+    /**
+     * Draws part of a texture made at the interface scale, so that every texel takes one window pixel.
+     *
+     * @param texture                   Texture to draw from.
+     * @param srcRect                   Part of the texture, in texels.
+     * @param position                  Interface point whose pixel is the origin of `pixelOffset`.
+     * @param pixelOffset               Where the top left corner of `srcRect` goes relative to that pixel, in window
+     *                                  pixels.
+     */
+    virtual void DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) = 0;
     void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi dstPoint, Color color = colorTable.White);
     void DrawQuad2D(Ptr<GraphicsImage> texture, Pointi dstPoint, Color color = colorTable.White);
 
     void FillRect(const Recti &rect, Color color);
+
+    /**
+     * Draws a part of an image smoothly scaled into a rectangle of the window and blended by the image's alpha, for
+     * a painting or a part of one at whatever factor fits. Unlike the other 2D calls this one takes window pixels and
+     * is drawn right away.
+     *
+     * @param image                     Image to draw.
+     * @param pixelRect                 Rectangle in window pixels.
+     * @param sourceRect                Part of the image in its pixels.
+     */
+    virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) = 0;
+
+    /**
+     * Draws a whole image smoothly scaled into a rectangle of the window, see the overload above.
+     *
+     * @param image                     Image to draw.
+     * @param pixelRect                 Rectangle in window pixels.
+     */
+    void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect);
+
+    /**
+     * Blurs what's drawn so far in a rectangle, in place, where the renderer can. The blur grows with the interface
+     * scale.
+     *
+     * @param rect                      Rectangle in interface units.
+     */
+    virtual void blurRect(const Recti &rect) = 0;
 
     // TODO(captainurist): DrawImage uses palette, should be refactored to use a separate palette shader.
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask32 = colorTable.White) = 0;
@@ -108,7 +149,26 @@ class Renderer {
 
     virtual void BeginTextNew(Ptr<GraphicsImage> texture) = 0;
     virtual void EndTextNew() = 0;
-    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors) = 0;
+
+    /**
+     * Draws a glyph from a font atlas in vanilla metrics, scaled up with the interface.
+     *
+     * @param srcRect                   Glyph in the atlas passed to `BeginTextNew()`, in atlas pixels.
+     * @param dstRect                   Where the glyph goes, in interface units.
+     * @param colors                    Colors of the text and of its shadow.
+     * @param pixelOffset               How far to move the glyph from `dstRect`, in window pixels.
+     */
+    virtual void DrawTextNew(const Recti &srcRect, const Recti &dstRect, const TextColors &colors, Pointi pixelOffset) = 0;
+
+    /**
+     * Draws a glyph from a font atlas made at the interface scale, so that every atlas pixel takes one window pixel.
+     *
+     * @param srcRect                   Glyph in the atlas passed to `BeginTextNew()`, in atlas pixels.
+     * @param position                  Interface point whose pixel is the origin of `pixelOffset`.
+     * @param colors                    Colors of the text and of its shadow.
+     * @param pixelOffset               Where the glyph's top left corner goes relative to that pixel, in window pixels.
+     */
+    virtual void DrawTextScaled(const Recti &srcRect, Pointi position, const TextColors &colors, Pointi pixelOffset) = 0;
 
     virtual void DrawOutdoorBuildings() = 0;
 
@@ -120,7 +180,8 @@ class Renderer {
     virtual void DrawOutdoorTerrain() = 0;
 
     /**
-     * Takes a screenshot of the game viewport, w/o the UI elements.
+     * Takes a screenshot of the game viewport, w/o the UI elements. A viewport with other proportions than vanilla's is
+     * cropped to its middle part with vanilla's proportions.
      *
      * @param width                         Required width
      * @param height                        Required height.
@@ -145,16 +206,54 @@ class Renderer {
 
     virtual void DrawTwodVerts() = 0;
 
+    /**
+     * @return                          Size of the interface in units, see `uiTransform()`.
+     */
     virtual Sizei GetRenderDimensions() = 0;
+
+    /**
+     * @return                          Window size in pixels.
+     */
     virtual Sizei GetPresentDimensions() = 0;
+
+    /**
+     * @param position                  Window pixel.
+     * @return                          Point in interface units of the frame on screen.
+     */
     virtual Pointi MapToRender(Pointi position) = 0;
+
+    /**
+     * @param position                  Point in interface units of the frame on screen.
+     * @return                          Window pixel inside that unit.
+     */
     virtual Pointi MapToPresent(Pointi position) = 0;
+
+    /**
+     * @return                          Where the interface goes in the window. Every 2D call takes interface
+     *                                  units, and so does `pViewport`.
+     */
+    virtual const UiTransform &uiTransform() const = 0;
+
+    /**
+     * @return                          Transform of the frame on screen, the one mouse positions are mapped with.
+     *                                  Between frames it's the transform code that hit-tests the mouse has to use.
+     */
+    virtual const UiTransform &presentedUiTransform() const = 0;
+
+    /**
+     * Sets where the interface goes in the window for the frame being drawn. Every frame starts with
+     * `legacyUiTransform()`, so a frame that uses another transform sets it before `BeginScene2D()` and
+     * `BeginScene3D()`.
+     *
+     * @param transform                 New transform.
+     */
+    virtual void setUiTransform(const UiTransform &transform) = 0;
 
     virtual bool Reinitialize(bool firstInit = false) = 0;
     virtual bool ReloadShaders() = 0;
     virtual void DoRenderBillboards_D3D() = 0;
 
-    virtual void flushAndScale() = 0;
+    virtual void flush2D() = 0;
     virtual void swapBuffers() = 0;
     virtual void beginOverlays() = 0;
     virtual void endOverlays() = 0;

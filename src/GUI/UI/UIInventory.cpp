@@ -1,24 +1,39 @@
 #include "GUI/UI/UIInventory.h"
 
-#include "Engine/Localization.h"
+#include <initializer_list>
+#include <string>
 
-#include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/Localization.h"
 #include "Engine/Party.h"
 
 #include "GUI/GUIButton.h"
+#include "GUI/UI/UICharacter.h"
 
-#include "Io/KeyboardInputHandler.h"
-
-GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(Pointi position, Sizei dimensions, CastSpellInfo *spellInfo, std::string_view hint) :
-    TargetedSpellUI(WINDOW_CAST_SPELL_IN_INVENTORY, position, dimensions, spellInfo, hint) {
-    pBtn_ExitCancel = CreateButton({392, 318}, {75, 33}, BUTTON_TYPE_NORMAL, 0, UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_CANCEL), {ui_buttdesc2});
+GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo) :
+    TargetedSpellUI(WINDOW_CAST_SPELL_IN_INVENTORY, spellInfo, CHARACTERS_ACTIVE), _inventory("CastSpell_InventoryGrid", UIMSG_InventoryLeftClick) {
     current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
     current_screen_type = SCREEN_CASTING;
+
+    view().setSize({460, 344});
+    view().addChild(&_inventory, {0, 0});
+    _cancel.setId("CastSpell_Cancel");
+    _cancel.setMessage(UIMSG_Escape);
+    _cancel.setHint(std::string(localization->str(LSTR_CANCEL)));
+    _cancel.setImage(dialogue_ui_x_x_u);
+    view().addChild(&_cancel, {384, 310});
+
+    CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
+    _paperdoll.addTo(dollWindow, columnTop(), "CastSpell_Paperdoll");
+    columnBottom();
+
+    for (Button *button : std::initializer_list<Button *>{&_inventory.grid(), &_cancel, &_paperdoll.clickArea()})
+        addWidgetButton(button);
 }
 
+GUIWindow_Inventory_CastSpell::~GUIWindow_Inventory_CastSpell() = default;
+
 void GUIWindow_Inventory_CastSpell::Update() {
-    draw_leather();
-    CharacterUI_InventoryTab_Draw(&pParty->activeCharacter(), true);
-    CharacterUI_DrawPaperdoll(&pParty->activeCharacter());
-    render->DrawQuad2D(dialogue_ui_x_x_u, pBtn_ExitCancel->rect.topLeft());
+    _inventory.setInventory(&pParty->activeCharacter().inventory);
+    _paperdoll.setCharacter(&pParty->activeCharacter());
+    GameScreenOverlay::Update();
 }

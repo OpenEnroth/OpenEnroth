@@ -1,14 +1,25 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/MapEnums.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/DialogueOptionList.h"
+#include "GUI/UI/DialoguePanel.h"
+#include "GUI/UI/HouseMovieView.h"
+#include "GUI/UI/NpcPortrait.h"
+#include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/Picture.h"
 
 #include "Utility/IndexedArray.h"
 
@@ -16,12 +27,17 @@
 
 // Right hand side dialogue writing constants
 constexpr int SIDE_TEXT_BOX_WIDTH = 144;
-constexpr int SIDE_TEXT_BOX_POS_X = 484;
-constexpr int SIDE_TEXT_BOX_POS_Z = 334;
 constexpr int SIDE_TEXT_BOX_POS_Y = 113;
-constexpr int SIDE_TEXT_BOX_BODY_TEXT_HEIGHT = 174;
-constexpr int SIDE_TEXT_BOX_BODY_TEXT_OFFSET = 138;
-constexpr int SIDE_TEXT_BOX_MAX_SPACING = 32;
+
+/**
+ * Box in the right column of a house that a message is centered in, where vanilla centers it.
+ */
+enum class ColumnMessageBox {
+    COLUMN_MESSAGE_NOTICE,          // Notices like "Please try back in", and the question of a dungeon entrance.
+    COLUMN_MESSAGE_REPLY,           // Under the speaker's name, for what the speaker says about an item or a service.
+    COLUMN_MESSAGE_WHOLE_COLUMN,    // All of vanilla's column under the title, in a house that shows nobody.
+};
+using enum ColumnMessageBox;
 
 void BackToHouseMenu();
 
@@ -92,15 +108,71 @@ struct HouseNpcDesc {
     HouseNpcType type = HOUSE_PROPRIETOR;
     std::string label = "";
     std::shared_ptr<GraphicsImage> icon;
-    GUIButton *button = nullptr;
     MapId targetMapID = MAP_INVALID;
     NPCData *npc = nullptr;
 };
 
-class GUIWindow_House : public GUIWindow {
+/**
+ * Topics of a conversation in a house, over the house's window. It keeps the keyboard's place in the topics. The
+ * house's window gives the topics their texts in its `Update()`, which comes first because the house is under its
+ * conversation. The house's exit steps the conversation back, and ends it from its main topics.
+ */
+class GUIWindow_HouseDialogue : public GameScreenOverlay {
+ public:
+    GUIWindow_HouseDialogue();
+    virtual ~GUIWindow_HouseDialogue() override;
+
+    [[nodiscard]] virtual bool belongsToWindowBelow() const override {
+        return true;
+    }
+
+    /**
+     * Replaces the topics.
+     *
+     * @param idPrefix                  Ids of the topics' buttons are the prefix and the topic's index.
+     * @param message                   Message the topics post with their topic.
+     * @param topics                    The topics.
+     */
+    void setTopics(std::string_view idPrefix, UIMessageType message, const std::vector<DialogueId> &topics);
+
+    [[nodiscard]] DialogueOptionList &options() {
+        return _options;
+    }
+
+ private:
+    DialogueOptionList _options;
+};
+
+/**
+ * Question whether to go through a house into a dungeon, with Yes and No over the four buttons and the dungeon's
+ * picture as a button that says yes. The house's window shows the dungeon's name and picture.
+ */
+class GUIWindow_HouseTransition : public GameScreenOverlay {
+ public:
+    /**
+     * @param hint                      Status bar text over the controls that say yes.
+     */
+    explicit GUIWindow_HouseTransition(std::string_view hint);
+    virtual ~GUIWindow_HouseTransition() override;
+
+    [[nodiscard]] virtual bool belongsToWindowBelow() const override {
+        return true;
+    }
+
+ private:
+    Button _yes;
+    Button _no;
+    Button _portrait;
+};
+
+/**
+ * Inside a house: the house's movie in the middle of the 3D view, with what the speaker says at its bottom. The right
+ * column has the house's name, the people to talk to, and once one is picked, the conversation.
+ */
+class GUIWindow_House : public GameScreenOverlay {
  public:
     explicit GUIWindow_House(HouseId houseId);
-    virtual ~GUIWindow_House();
+    virtual ~GUIWindow_House() override;
 
     virtual void Update() override;
 
@@ -120,6 +192,28 @@ class GUIWindow_House : public GUIWindow {
         _currentDialogue = dialogue;
     }
 
+    /**
+     * @return                          The conversation window with topics that the house opened, or null when none
+     *                                  is open.
+     */
+    [[nodiscard]] GUIWindow_HouseDialogue *dialogue() const {
+        return _dialogue;
+    }
+
+    /**
+     * Opens a conversation window without topics in `pDialogueWindow`, or empties the one that is open.
+     *
+     * @return                          The conversation window.
+     */
+    GUIWindow_HouseDialogue &openDialogue();
+
+    /**
+     * Lets the house know that its conversation window is going away.
+     *
+     * @param dialogue                  The window being destroyed.
+     */
+    void forgetDialogue(GUIWindow_HouseDialogue *dialogue);
+
     void houseDialogManager();
     void houseNPCDialogue();
     void initializeProprietorDialogue();
@@ -129,8 +223,24 @@ class GUIWindow_House : public GUIWindow {
     void reinitDialogueWindow();
     bool checkIfPlayerCanInteract();
 
-    void drawOptions(std::vector<std::string> &optionsText, Color selectColor,
-                     int topOptionShift = 0, bool denseSpacing = false) const;
+    /**
+     * Gives the topics of the conversation their texts for the frame being drawn.
+     *
+     * @param optionsText               Text of each topic, empty for one that isn't shown.
+     * @param selectColor               Color of the topic that keyboard navigation or the mouse is on.
+     * @param topOptionShift            Units the topics start further down. With dense spacing, the y where the
+     *                                  first topic starts.
+     * @param spacing                   How the topics are stacked.
+     */
+    void showOptions(const std::vector<std::string> &optionsText, Color selectColor, int topOptionShift = 0,
+                     DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
+
+    /**
+     * Shows the popup of the item under the mouse, while the right button is held, when the house shows items.
+     *
+     * @offset 0x4B1A2D
+     */
+    virtual void showItemPopup();
 
     virtual void houseDialogueOptionSelected(DialogueId option);
     virtual void houseSpecificDialogue();
@@ -139,21 +249,90 @@ class GUIWindow_House : public GUIWindow {
     virtual void houseScreenClick();
     virtual void playHouseGoodbyeSpeech();
 
- private:
-    void drawNpcHouseNameAndTitle(NPCData *npcData);
-    void drawNpcHouseGreetingMessage(NPCData *npcData);
-    void drawNpcHouseDialogueOptions(NPCData *npcData) const;
-    void drawNpcHouseDialogueResponse();
-
  protected:
+    /**
+     * Shows a line of text centered in the right column's text box for the frame being drawn.
+     *
+     * @param y                         Top of the text in vanilla's column, see `GameScreenOverlay::columnBody()`.
+     * @param text                      The text, which can wrap.
+     * @param color                     Color of the text.
+     */
+    void showColumnLine(int y, std::string_view text, Color color);
+
+    /**
+     * Shows the number the player types, with a flashing cursor, for the frame being drawn.
+     */
+    void showColumnInput();
+
+    /**
+     * Shows a text centered in a box of the right column for the frame being drawn.
+     *
+     * @param text                      The text.
+     * @param color                     Color of the text.
+     * @param box                       Box the text is centered in.
+     * @param font                      Font of the text, Arrus when null.
+     */
+    void showColumnMessage(std::string_view text, Color color, ColumnMessageBox box = COLUMN_MESSAGE_NOTICE, GUIFont *font = nullptr);
+
+    /**
+     * Shows what the speaker says at the bottom of the 3D view for the frame being drawn. An empty text leaves the
+     * panel as it is.
+     *
+     * @param text                      What the speaker says.
+     */
+    void showSpokenText(std::string_view text);
+
+    /**
+     * @return                          Panel in the 3D view, 460 by 344 units unless `setCoveringScene()` changes it,
+     *                                  under what the speaker says, for what a house shows there.
+     */
+    [[nodiscard]] CanvasPanel &scene() {
+        return _scene;
+    }
+
+    /**
+     * Hides what the house shows in `scene()`, before the frame's dialogue shows what it needs.
+     */
+    virtual void hideSceneContent() {}
+
+    /**
+     * @param size                      Size of `scene()` and `view()` for a scene that covers the house's picture. The
+     *                                  picture, what the speaker says and the click area of the 3D view hide under it.
+     *                                  Empty gives them back, at `VIEW_OPENING_SIZE`.
+     */
+    void setCoveringScene(std::optional<Sizei> size);
+
     void learnSkillsDialogue(Color selectColor);
 
     HouseId _houseId = HOUSE_INVALID;
     DialogueId _currentDialogue = DIALOGUE_NULL;
-    std::shared_ptr<GraphicsImage> _dialogueBackground;
     std::shared_ptr<GraphicsImage> _shopBackground; // Only shops and guilds have one.
-    int _savedButtonsNum = 0;
     bool _transactionPerformed = false;
+
+ private:
+    void hideFrameContent();
+
+    void showNpcHouseNameAndTitle(NPCData *npcData);
+    void showNpcHouseGreetingMessage(NPCData *npcData);
+    void showNpcHouseDialogueOptions(NPCData *npcData);
+
+ private:
+    GUIWindow_HouseDialogue *_dialogue = nullptr; // Owned by `pDialogueWindow`, forgets itself when destroyed.
+    Label _title;
+    std::array<NpcPortrait, 6> _portraits;
+    std::array<Label, 6> _portraitNames;
+    NpcPortrait _speaker;
+    Label _speakerName;
+    std::array<Label, 3> _lines;
+    int _shownLines = 0;
+    Label _input;
+    Label _cursor;
+    Label _message;
+    Button _exit;
+    Button _viewButton; // The 3D view, which a conversation can take clicks on.
+    HouseMovieView _movie;
+    CanvasPanel _scene;
+    DialoguePanel _panel;
 };
 
 // Originally was a packed struct.

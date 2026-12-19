@@ -15,11 +15,11 @@ class GUIWindow_MessageScroll : public GUIWindow {
         assert(isMessageScroll(scroll_type));
 
         this->scroll_type = scroll_type;
-        CreateCharacterButtons();
     }
     virtual ~GUIWindow_MessageScroll() {}
 
     virtual void Update() override;
+
 
     ItemId scroll_type = ITEM_NULL;
 };
