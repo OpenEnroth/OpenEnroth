@@ -27,19 +27,12 @@ static std::string testRandomString() {
     return result;
 }
 
-static Palette testPalette() {
-    Palette result;
-    for (int i = 0; i < 256; i++)
-        result.colors[i] = Color(i, i, i);
-    return result;
-}
-
 static LodImage testImage() {
     LodImage result;
     result.image = GrayscaleImage::solid(0, 4, 2);
     for (int i = 0; i < 8; i++)
         result.image.pixels()[i] = i;
-    result.palette = testPalette();
+    result.palette = Palette::grayscale();
     result.zeroIsTransparent = true;
     return result;
 }
@@ -223,11 +216,11 @@ UNIT_TEST(LodFormats, ImageMm6_PowerOf2Sides) {
 UNIT_TEST(LodFormats, PaletteMm6) {
     // A palette should be recognized whatever its header's paletteId holds, like MM8's pal857 that has its own number.
     for (int16_t paletteId : {0, 857}) {
-        std::string entry(lod::encodePaletteMm6(testPalette()).str());
+        std::string entry(lod::encodePaletteMm6(Palette::grayscale()).str());
         memcpy(entry.data() + offsetof(LodImageHeader_MM6, paletteId), &paletteId, sizeof(paletteId));
 
         EXPECT_TRUE(lod::detectPaletteMm6(Blob::fromString(entry)));
-        EXPECT_EQ(lod::decodePalette(Blob::fromString(entry)), testPalette());
+        EXPECT_EQ(lod::decodePalette(Blob::fromString(entry)), Palette::grayscale());
     }
 }
 
