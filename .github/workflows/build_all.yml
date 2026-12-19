@@ -58,7 +58,7 @@ jobs:
           - {target: windows_x86_64,    runner: windows-2025, platform: windows, architecture: x86_64,    ccache_size: 400M, release_os: Windows, release_extension: zip}
           - {target: darwin_arm64,      runner: macos-26,     platform: darwin,  architecture: arm64,     ccache_size: 400M, release_os: macOS,   release_extension: dmg, cmake_args: -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11}
           - {target: darwin_x86_64,     runner: macos-26,     platform: darwin,  architecture: x86_64,    ccache_size: 400M, release_os: macOS,   release_extension: dmg, cmake_args: -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11}
-          - {target: linux_x86,         runner: ubuntu-26.04, platform: linux,   architecture: x86,       ccache_size: 400M, release_os: Linux,   cmake_args: -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32}
+          - {target: linux_x86,         runner: ubuntu-26.04, platform: linux,   architecture: x86,       ccache_size: 400M, release_os: Linux,   cmake_args: -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_ASM_FLAGS=-m32}
           - {target: linux_x86_64,      runner: ubuntu-26.04, platform: linux,   architecture: x86_64,    ccache_size: 400M, release_os: Linux}
           - {target: android_universal, runner: ubuntu-26.04, platform: android, architecture: universal, ccache_size: 800M, release_os: Android, release_extension: apk}
           # Listing Sanitizers above would cross it with every target, and one job is all we want. A job that an include
@@ -139,14 +139,23 @@ jobs:
             sudo apt-get install -y lld
             if [ "${{matrix.architecture}}" = "x86" ]; then
               # gcc-multilib is the 32-bit libgcc and libstdc++ that the -m32 build compiles against.
-              sudo apt-get install -y gcc-multilib g++-multilib libglu1-mesa-dev:i386
+              sudo apt-get install -y gcc-multilib g++-multilib
               # Luajit generates its interpreter with minilua, which luajit-cmake builds as a separate host
               # tool only when cross-compiling. An -m32 build isn't cross-compiling, so minilua is built
               # 32-bit as well, and the libm it links against has to be 32-bit too.
               sudo apt-get install -y libc6-dev:i386
             fi
-            if [ "${{matrix.architecture}}" = "x86_64" ]; then
+            # libglu1-mesa-dev pulls in what find_package(OpenGL) uses.
+            if [ "${{matrix.architecture}}" = "x86" ]; then
+              sudo apt-get install -y libglu1-mesa-dev:i386
+            else
               sudo apt-get install -y libglu1-mesa-dev
+            fi
+            # Libc's debug file has compressed sections, and the StackTrace unit tests name libc frames through it.
+            if [ "${{matrix.architecture}}" = "x86" ]; then
+              sudo apt-get install -y libc6-dbg:i386
+            else
+              sudo apt-get install -y libc6-dbg
             fi
 
       - name: '[darwin] Install dependencies'
