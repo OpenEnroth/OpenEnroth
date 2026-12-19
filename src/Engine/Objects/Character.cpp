@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -4466,6 +4467,10 @@ void Character::tickRegeneration(int tick5, const RegenData &rData) {
     }
 }
 
+static SoundId speechSound(int variant, int voiceId, int subvariant) {
+    return static_cast<SoundId>(subvariant + 2 * (variant + 50 * voiceId) + 4998);
+}
+
 void Character::playReaction(SpeechId speech, int a3) {
     int speechCount = 0;
     int portraitCount = 0;
@@ -4480,9 +4485,7 @@ void Character::playReaction(SpeechId speech, int a3) {
             int pickedVariant = speechVariants[speech][vrng->random(speechCount)];
             int numberOfSubvariants = byte_4ECF08[pickedVariant - 1][uVoiceID];
             if (numberOfSubvariants > 0) {
-                if (engine->callObserver)
-                    engine->callObserver->notify(CALL_PLAY_SPEECH, std::pair(characterIndex(), speech));
-                pickedSoundID = vrng->random(numberOfSubvariants) + 2 * (pickedVariant + 50 * uVoiceID) + 4998;
+                pickedSoundID = std::to_underlying(speechSound(pickedVariant, uVoiceID, vrng->random(numberOfSubvariants)));
                 pAudioPlayer->playSound((SoundId)pickedSoundID, SOUND_MODE_PID, Pid(OBJECT_Character, characterIndex()));
             }
         }
@@ -4498,6 +4501,17 @@ void Character::playReaction(SpeechId speech, int a3) {
             expressionDuration = Duration::fromRealtimeMilliseconds(1000 * pAudioPlayer->getSoundLength(static_cast<SoundId>(pickedSoundID))); // Was (sLastTrackLengthMS << 7) / 1000;
         playEmotion(portrait, expressionDuration);
     }
+}
+
+std::set<SoundId> Character::speechSounds(SpeechId speech) const {
+    std::set<SoundId> result;
+    for (int variant : speechVariants[speech]) {
+        if (!variant)
+            continue;
+        for (int subvariant = 0; subvariant < byte_4ECF08[variant - 1][uVoiceID]; subvariant++)
+            result.insert(speechSound(variant, uVoiceID, subvariant));
+    }
+    return result;
 }
 
 void Character::playEmotion(PortraitId newPortrait, Duration duration) {

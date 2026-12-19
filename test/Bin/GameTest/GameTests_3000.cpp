@@ -319,7 +319,6 @@ GAME_TEST(Issues, Issue3128a) {
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto soundsTape = tapes.sounds();
-    auto speechesTape = tapes.speeches();
     auto statusTape = tapes.statusBar();
     auto portraitsTape = charTapes.portraits();
     game.startNewGame();
@@ -331,7 +330,8 @@ GAME_TEST(Issues, Issue3128a) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
-    EXPECT_EQ(speechesTape.flatten(), tape(std::pair(0, SPEECH_NO_ROOM)));
+    ASSERT_EQ(soundsTape.back().size(), 1);
+    EXPECT_CONTAINS(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.back().front());
     EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
     EXPECT_CONTAINS(statusTape, "The chest is full!");
     EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
@@ -346,7 +346,6 @@ GAME_TEST(Issues, Issue3128b) {
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto soundsTape = tapes.sounds();
-    auto speechesTape = tapes.speeches();
     auto statusTape = tapes.statusBar();
     auto portraitsTape = charTapes.portraits();
     game.startNewGame();
@@ -362,8 +361,7 @@ GAME_TEST(Issues, Issue3128b) {
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
-    EXPECT_EQ(soundsTape.back(), tape(SOUND_error));
-    EXPECT_EQ(speechesTape.flatten(), tape(std::pair(1, SPEECH_DEAD))); // Only the death cry, nobody says there's no room.
+    EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
     EXPECT_CONTAINS(statusTape, "The chest is full!");
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }

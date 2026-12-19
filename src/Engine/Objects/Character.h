@@ -2,12 +2,14 @@
 
 #include <cstdint>
 #include <memory>
+#include <set>
 #include <vector>
 #include <string>
 #include <utility>
 
 #include "Inventory.h"
 #include "Engine/Data/AwardEnums.h"
+#include "Engine/Data/SoundEnums.h"
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Objects/NPCEnums.h"
 #include "Engine/Objects/ActorEnums.h"
@@ -232,6 +234,12 @@ class Character {
      * @offset 0x4948B1
      */
     void playReaction(SpeechId speech, int a3 = 0);
+
+    /**
+     * @param speech                    Speech to look up.
+     * @return                          Every sound this character's voice can play for the speech.
+     */
+    std::set<SoundId> speechSounds(SpeechId speech) const;
 
     /**
      * @offset 0x494A25
