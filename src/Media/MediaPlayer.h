@@ -43,9 +43,10 @@ class MPlayer {
     [[nodiscard]] GraphicsImage *houseMovieFrame() const;
 
     /**
-     * @return                          Last decoded frame of the house movie shrunk and blurred, to fill the room
-     *                                  around it when scaled up, or null when no house movie plays. It's made on the
-     *                                  first call after each new frame of the movie.
+     * @return                          A still of the house movie shrunk and blurred, to fill the room around it when
+     *                                  scaled up, or null when no house movie plays. It's made from the frame decoded
+     *                                  last at the first call after `OpenHouseMovie()`, and kept while that movie
+     *                                  plays.
      */
     [[nodiscard]] GraphicsImage *houseMovieBackdrop();
 

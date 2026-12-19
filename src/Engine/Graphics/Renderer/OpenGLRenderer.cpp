@@ -2272,6 +2272,56 @@ void OpenGLRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRe
     glViewport(0, 0, outputPresent.w, outputPresent.h);
 }
 
+void OpenGLRenderer::BlurRect(const Recti &rect) {
+    DrawTwodVerts();
+    EndTextNew();
+
+    Recti pixels = _uiTransform.toPixels(rect);
+    auto levelSize = [&](int level) { return Sizei(std::max(1, pixels.w >> (level + 1)), std::max(1, pixels.h >> (level + 1))); };
+    if (_blurSize != pixels.size()) {
+        _blurSize = pixels.size();
+        for (int i = 0; i < BLUR_LEVELS; i++) {
+            if (!_blurTextures[i]) {
+                glGenTextures(1, &_blurTextures[i]);
+                glGenFramebuffers(1, &_blurFramebuffers[i]);
+            }
+            Sizei size = levelSize(i);
+            glBindTexture(GL_TEXTURE_2D, _blurTextures[i]);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size.w, size.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glBindFramebuffer(GL_FRAMEBUFFER, _blurFramebuffers[i]);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _blurTextures[i], 0);
+            GL_Check_Framebuffer(__FUNCTION__);
+        }
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
+
+    // Halving the picture with linear filtering again and again, then doubling it back the same way, blurs it. The
+    // blur is about as many window pixels wide as the smallest level shrinks it, two to the power of the levels.
+    int levels = std::min(BLUR_LEVELS, 4 + static_cast<int>(std::log2(std::max(1.0f, _uiTransform.scale))));
+    Recti window(pixels.x, outputPresent.h - pixels.y - pixels.h, pixels.w, pixels.h); // GL counts rows from the bottom.
+    auto blit = [](GLuint from, const Recti &source, GLuint to, const Recti &target) {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, from);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, to);
+        glBlitFramebuffer(source.x, source.y, source.x + source.w, source.y + source.h,
+                          target.x, target.y, target.x + target.w, target.y + target.h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    };
+    auto level = [&](int i) { return Recti(Pointi(0, 0), levelSize(i)); };
+    glDisable(GL_SCISSOR_TEST);
+    blit(0, window, _blurFramebuffers[0], level(0));
+    for (int i = 1; i < levels; i++)
+        blit(_blurFramebuffers[i - 1], level(i - 1), _blurFramebuffers[i], level(i));
+    for (int i = levels - 1; i > 0; i--)
+        blit(_blurFramebuffers[i], level(i), _blurFramebuffers[i - 1], level(i - 1));
+    blit(_blurFramebuffers[0], level(0), 0, window);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glEnable(GL_SCISSOR_TEST);
+}
+
 void OpenGLRenderer::BeginTextNew(Ptr<GraphicsImage> texture) {
     // draw any images in buffer
     if (!_twodVertices.empty())

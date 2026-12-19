@@ -114,7 +114,7 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     if (pMovie_Track) {
         _viewButton.setSize({460, 344});
         view().setSize({460, 344});
-        setFramesView(true);
+        setViewFrame(VIEW_FRAME_STONE);
         setHidesWorld(true);
         view().addChild(&_movie, {0, 0});
         view().addChild(&_viewButton, {0, 0});

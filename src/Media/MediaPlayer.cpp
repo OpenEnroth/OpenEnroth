@@ -711,6 +711,7 @@ void MPlayer::OpenHouseMovie(std::string_view pMovieName) {
         return;
     pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
     sInHouseMovie = pMovieName;
+    _houseMovieBackdrop.reset();
 }
 
 void MPlayer::HouseMovieLoop() {
@@ -741,7 +742,6 @@ void MPlayer::HouseMovieLoop() {
         // TODO(captainurist): no need to copy here.
         RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
         _houseMovieFrame = GraphicsImage::Create(std::move(frameImage));
-        _houseMovieBackdrop.reset();
     }
 }
 

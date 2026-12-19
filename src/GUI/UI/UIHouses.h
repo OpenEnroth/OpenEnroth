@@ -139,6 +139,10 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
         return _options;
     }
 
+    virtual void fitColumn(int height) override {
+        _options.setHeight(height);
+    }
+
  private:
     DialogueOptionList _options;
 };

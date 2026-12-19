@@ -126,6 +126,13 @@ class Renderer {
     virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) = 0;
 
     /**
+     * Blurs what's drawn so far in a rectangle, in place. The blur grows with the interface scale.
+     *
+     * @param rect                      Rectangle in interface units.
+     */
+    virtual void BlurRect(const Recti &rect) = 0;
+
+    /**
      * Draws a whole image smoothly scaled into a rectangle of the window, see the overload above.
      *
      * @param image                     Image to draw.

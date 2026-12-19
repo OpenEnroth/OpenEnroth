@@ -112,6 +112,7 @@ GUIWindow_SaveLoad *saveLoadMenu() {
 }
 
 GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
+    setViewFrame(VIEW_FRAME_STONE);
     bool save = type == WINDOW_SAVE;
     std::string_view prefix = save ? "SaveMenu" : "LoadMenu";
 

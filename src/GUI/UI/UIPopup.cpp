@@ -286,9 +286,12 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     // added so window is correct size with broken items
     iteminfo_window.h = inspect_item_image->height() + itemYspacing + 54;
 
-    // The picture is centered in its column inside the border, 12 to 100. A wider one ends at the column's right side.
+    // The picture is centered in its column inside the border, 88 units wide or as wide as a wider picture, and the
+    // text starts right of the column.
     int imageWidth = inspect_item_image->width();
-    int pictureX = imageWidth <= 88 ? 12 + (88 - imageWidth) / 2 : 100 - imageWidth;
+    int column = std::max(88, imageWidth);
+    int pictureX = 12 + (column - imageWidth) / 2;
+    int textX = 12 + column;
     auto pictureY = [&](int boxHeight) { return 12 + (boxHeight - 24 - inspect_item_image->height()) / 2; };
 
     if (!pItemTable->items[inspect_item->itemId].identifyAndRepairDifficulty)
@@ -344,9 +347,9 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
             picture.setTint(colorTable.Red);
         std::string status = localization->str(inspect_item->IsBroken() ? LSTR_BROKEN_ITEM : LSTR_NOT_IDENTIFIED);
         int width = iteminfo_window.w - 24;
-        int statusHeight = arrus->CalcTextHeight(status, width - 88, 0);
+        int statusHeight = arrus->CalcTextHeight(status, width - column, 0);
         box.addTitle(arrus, {12, 12}, width, colorTable.PaleCanary, inspect_item->GetDisplayName());
-        box.addTitle(arrus, {100, 12 + (iteminfo_window.h - 24 - statusHeight) / 2}, width - 88, colorTable.TorchRed, status);
+        box.addTitle(arrus, {textX, 12 + (iteminfo_window.h - 24 - statusHeight) / 2}, width - column, colorTable.TorchRed, status);
         box.show(iteminfo_window);
         return;
     }
@@ -433,9 +436,9 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     int textHeight = 3 * (arrus->GetHeight() + 8);
     for (const std::string &s : text)
         if (!s.empty())
-            textHeight += comic->CalcTextHeight(s, width, 100) + 3;
+            textHeight += comic->CalcTextHeight(s, width, textX) + 3;
     if (!description.empty())
-        textHeight += assets->pFontSmallnum->CalcTextHeight(description, width, 100);
+        textHeight += assets->pFontSmallnum->CalcTextHeight(description, width, textX);
     iteminfo_window.h = std::max(inspect_item_image->height() + itemYspacing + 54, textHeight);
     if (hasTempBonus)
         iteminfo_window.h += comic->GetHeight();
@@ -448,16 +451,16 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     int y = nameShift + 35;
     for (const std::string &s : text) {
         if (!s.empty()) {
-            box.addText(comic, {100, y}, width - 100, colorTable.White, s);
-            y += comic->CalcTextHeight(s, width, 100) + 3;
+            box.addText(comic, {textX, y}, width - textX, colorTable.White, s);
+            y += comic->CalcTextHeight(s, width, textX) + 3;
         }
     }
     if (!description.empty())
-        box.addText(assets->pFontSmallnum.get(), {100, y}, width - 100, colorTable.White, description);
+        box.addText(assets->pFontSmallnum.get(), {textX, y}, width - textX, colorTable.White, description);
     box.addTitle(arrus, {12, 12}, titleWidth, colorTable.PaleCanary, name);
 
     if (GoldAmount) {
-        box.addText(comic, {100, height - comic->GetHeight()}, width - 100, colorTable.White,
+        box.addText(comic, {textX, height - comic->GetHeight()}, width - textX, colorTable.White,
                     fmt::format("{}: {}", localization->str(LSTR_VALUE), GoldAmount));
     } else {
         if (hasTempBonus) {
@@ -489,11 +492,11 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
             if (formatting)
                 txt4 += fmt::format(" {}:mn", d.minutes);
 
-            box.addText(comic, {100, height - 2 * comic->GetHeight()}, width - 100, colorTable.White, txt4);
+            box.addText(comic, {textX, height - 2 * comic->GetHeight()}, width - textX, colorTable.White, txt4);
         }
 
         std::string txt2 = fmt::format("{}: {}", localization->str(LSTR_VALUE), inspect_item->GetValue());
-        box.addText(comic, {100, height - comic->GetHeight()}, width - 100, colorTable.White, txt2);
+        box.addText(comic, {textX, height - comic->GetHeight()}, width - textX, colorTable.White, txt2);
 
         std::string txt3;
         if (inspect_item->flags & ITEM_STOLEN) {
@@ -502,7 +505,7 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
             txt3 = localization->str(LSTR_HARDENED);
         }
         if (!txt3.empty()) {
-            int x = comic->GetLineWidth(txt2) + 132;
+            int x = textX + comic->GetLineWidth(txt2) + 32;
             box.addText(comic, {x, height - comic->GetHeight()}, width - x, colorTable.Red, txt3);
         }
     }

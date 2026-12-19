@@ -60,6 +60,10 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
 
     virtual void Update() override;
 
+    virtual void fitColumn(int height) override {
+        _options.setHeight(height);
+    }
+
  private:
     [[nodiscard]] std::string spokenText(NPCData *npc) const;
 

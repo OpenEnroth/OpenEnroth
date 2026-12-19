@@ -36,6 +36,7 @@
 static constexpr int COURSE_HEIGHT = 55; // Height of one course of stones in the minimap frame.
 static constexpr int MAX_COURSES = 4; // Flagstones take the rest, a taller map would dwarf the column.
 static constexpr int VIEW_FRAME_WIDTH = 7; // Width of the popup border, see `PopupBorder`.
+static constexpr int CHAIN_FRAME_WIDTH = 10; // Width of the chain around Town Portal's map.
 static constexpr Color VIEW_DIMMING(0, 0, 0, 166); // Darkens what the 3D view shows behind a window.
 
 static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil> columnTabletNames = {
@@ -44,8 +45,43 @@ static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil>
     {PartyAlignment_Evil, "evt02-c"}
 };
 
-bool viewFrameFits(Sizei panelSize, Sizei viewSize) {
-    return panelSize.w + 2 * VIEW_FRAME_WIDTH <= viewSize.w;
+/**
+ * @param style                         Border around a window's panel.
+ * @return                              Its width on every side, in units.
+ */
+static int viewFrameWidth(ViewFrameStyle style) {
+    return style == VIEW_FRAME_CHAIN ? CHAIN_FRAME_WIDTH : VIEW_FRAME_WIDTH;
+}
+
+bool viewFrameFits(ViewFrameStyle style, Sizei panelSize, Sizei viewSize) {
+    return style != VIEW_FRAME_NONE && panelSize.w + 2 * viewFrameWidth(style) <= viewSize.w;
+}
+
+/**
+ * @param size                          Size of the border's outside.
+ * @param edges                         Which of its edges to make.
+ * @return                              The gold chain around Town Portal's map grown to the size: its corners as they
+ *                                      are, and its edges cut between them and mirrored to length. The inside is
+ *                                      transparent.
+ */
+static RgbaImage composeChainFrame(Sizei size, PopupBorderEdges edges) {
+    RgbaImageView art = assets->getIcon("townport")->rgba();
+    int b = CHAIN_FRAME_WIDTH;
+    int w = art.width();
+    int h = art.height();
+    RgbaImage result = RgbaImage::solid(Color(0, 0, 0, 0), size);
+    int top = edges == POPUP_BORDER_ALL ? b : 0;
+    pasteImage(&result, mirrorTile(cropImage(art, Recti(0, b, b, h - 2 * b)), Sizei(b, size.h - 2 * top)), Pointi(0, top));
+    pasteImage(&result, mirrorTile(cropImage(art, Recti(w - b, b, b, h - 2 * b)), Sizei(b, size.h - 2 * top)), Pointi(size.w - b, top));
+    if (edges == POPUP_BORDER_SIDES)
+        return result;
+    pasteImage(&result, mirrorTile(cropImage(art, Recti(b, 0, w - 2 * b, b)), Sizei(size.w - 2 * b, b)), Pointi(b, 0));
+    pasteImage(&result, mirrorTile(cropImage(art, Recti(b, h - b, w - 2 * b, b)), Sizei(size.w - 2 * b, b)), Pointi(b, size.h - b));
+    pasteImage(&result, cropImage(art, Recti(0, 0, b, b)), Pointi(0, 0));
+    pasteImage(&result, cropImage(art, Recti(w - b, 0, b, b)), Pointi(size.w - b, 0));
+    pasteImage(&result, cropImage(art, Recti(0, h - b, b, b)), Pointi(0, size.h - b));
+    pasteImage(&result, cropImage(art, Recti(w - b, h - b, b, b)), Pointi(size.w - b, size.h - b));
+    return result;
 }
 
 static int floorDiv(int a, int b) {
@@ -374,6 +410,9 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         grid->setColumn(2, {.stretch = 1});
     }
     _viewFrameGrid.addChild(&_viewFrame.box(), 1, 1);
+    _chainFrame.setVisible(false);
+    _chainFrame.setComposer([this](Sizei size) { return composeChainFrame(size, _chainEdges); });
+    _viewFrameGrid.addChild(&_chainFrame.box(), 1, 1);
 
     root().addChild(&_topStrip.box(), 0, 0, 1, 2);
     root().addChild(&_leftStrip.box(), 1, 0);
@@ -433,10 +472,14 @@ void GameScreenGui::draw() {
             render->FillRect(_viewport.rect(), Color(0, 0, 0));
         }
     } else if (coversView()) {
+        if (viewIsLarger()) // The panels cover vanilla's 3D view.
+            render->BlurRect(_viewport.rect());
         render->FillRect(_viewport.rect(), VIEW_DIMMING);
     }
     if (_viewFrame.isVisible())
         _viewFrame.paint();
+    if (_chainFrame.isVisible())
+        _chainFrame.paint();
 
     if (_columnCovered && !pMovie_Track)
         GameUI_DrawTorchlightAndWizardEye(partAt(GAME_SCREEN_COLUMN_TOP)->rect().topLeft());
@@ -577,8 +620,10 @@ void GameScreenGui::prepareLayout(Sizei size) {
         for (Widget *panel : std::initializer_list<Widget *>{&_minimap, &_info, &_lower})
             panel->setVisible(!columnCovered);
     }
-    for (const Part &part : _parts)
+    for (const Part &part : _parts) {
         part.window->setColumnHeight(size.h - 128);
+        part.window->fitColumn(size.h - 128);
+    }
 
     float scale = render->uiTransform().scale;
     _courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
@@ -596,21 +641,29 @@ void GameScreenGui::prepareLayout(Sizei size) {
         if (part.place == GAME_SCREEN_VIEW)
             part.window->fitView(viewSize);
     auto framed = std::ranges::find_if(_parts, [](const Part &part) {
-        return part.place == GAME_SCREEN_VIEW && part.window->framesView();
+        return part.place == GAME_SCREEN_VIEW && part.window->viewFrame() != VIEW_FRAME_NONE;
     });
+    ViewFrameStyle style = VIEW_FRAME_NONE;
     Sizei frameSize;
-    bool showFrame = false;
-    if (framed != _parts.end()) {
+    if (framed != _parts.end() && viewFrameFits(framed->window->viewFrame(), framed->panel->layoutBox().minSize(), viewSize)) {
+        style = framed->window->viewFrame();
+        int width = viewFrameWidth(style);
         Sizei panelSize = framed->panel->layoutBox().minSize();
-        frameSize = Sizei(panelSize.w + 2 * VIEW_FRAME_WIDTH, panelSize.h + 2 * VIEW_FRAME_WIDTH);
-        showFrame = viewFrameFits(panelSize, viewSize);
+        frameSize = Sizei(panelSize.w + 2 * width, panelSize.h + 2 * width);
     }
-    _viewFrame.setVisible(showFrame);
-    _viewFrame.setEdges(frameSize.h <= viewSize.h ? POPUP_BORDER_ALL : POPUP_BORDER_SIDES);
+    PopupBorderEdges edges = frameSize.h <= viewSize.h ? POPUP_BORDER_ALL : POPUP_BORDER_SIDES;
     frameSize.h = std::min(frameSize.h, viewSize.h);
-    if (showFrame) {
-        _viewFrame.box().setMinSize(frameSize);
-        _viewFrame.box().setMaxSize(frameSize);
+    _viewFrame.setVisible(style == VIEW_FRAME_STONE);
+    _viewFrame.setEdges(edges);
+    _chainFrame.setVisible(style == VIEW_FRAME_CHAIN);
+    if (_chainEdges != edges) {
+        _chainEdges = edges;
+        _chainFrame.recompose();
+    }
+    Widget &frame = style == VIEW_FRAME_CHAIN ? static_cast<Widget &>(_chainFrame) : static_cast<Widget &>(_viewFrame);
+    if (style != VIEW_FRAME_NONE) {
+        frame.box().setMinSize(frameSize);
+        frame.box().setMaxSize(frameSize);
     }
 
     _minimap.setSize({172, 130 + COURSE_HEIGHT * _courses});

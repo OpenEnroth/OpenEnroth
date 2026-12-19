@@ -579,7 +579,7 @@ void GUIWindow_Shop::hideSceneContent() {
 }
 
 void GUIWindow_Shop::fitView(Sizei viewSize) {
-    _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(InventoryView::TRIMMED_SIZE, viewSize));
+    _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(VIEW_FRAME_STONE, InventoryView::TRIMMED_SIZE, viewSize));
     setCoveringScene(_inventory.isVisible() ? std::optional(_inventory.layoutBox().minSize()) : std::nullopt);
 }
 

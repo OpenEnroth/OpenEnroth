@@ -23,7 +23,7 @@ class GraphicsImage;
  * Where a window over the game screen puts a panel.
  */
 enum class GameScreenPlace {
-    GAME_SCREEN_VIEW, // In the middle of the 3D view at the panel's size, over the dimmed world.
+    GAME_SCREEN_VIEW, // In the middle of the 3D view at the panel's size, over the blurred and dimmed world.
     GAME_SCREEN_LOWER, // Over the panel with food, gold, the bookshelf and the four buttons.
     GAME_SCREEN_COLUMN_TOP, // At the top of the right column, which then shows the paperdoll's frame instead of the minimap and the panels.
     GAME_SCREEN_COLUMN_BOTTOM, // At the bottom of that column, where food and gold are.
@@ -36,13 +36,23 @@ enum class GameScreenPlace {
 using enum GameScreenPlace;
 
 /**
+ * Border around a window's panel in the middle of the 3D view, see `GameScreenOverlay::setViewFrame()`.
+ */
+enum class ViewFrameStyle {
+    VIEW_FRAME_NONE,
+    VIEW_FRAME_STONE, // The stone border of popups, 7 units thick.
+    VIEW_FRAME_CHAIN, // The gold chain around Town Portal's map, 10 units thick.
+};
+using enum ViewFrameStyle;
+
+/**
+ * @param style                         Border around the panel.
  * @param panelSize                     Size of a window's panel in the middle of the 3D view.
  * @param viewSize                      Size of the 3D view.
- * @return                              Whether the 3D view is wide enough for the popup border around the panel. A
- *                                      view too low for it gets the border's sides, see
- *                                      `GameScreenOverlay::setFramesView()`.
+ * @return                              Whether the 3D view is wide enough for the border around the panel. A view too
+ *                                      low for it gets the border's sides, see `GameScreenOverlay::setViewFrame()`.
  */
-[[nodiscard]] bool viewFrameFits(Sizei panelSize, Sizei viewSize);
+[[nodiscard]] bool viewFrameFits(ViewFrameStyle style, Sizei panelSize, Sizei viewSize);
 
 /**
  * Panel of the game screen made from a piece of the vanilla frame, with its controls where the art has them. It knows
@@ -350,6 +360,8 @@ class GameScreenGui : public Gui, public PopupHost {
     ComposedPicture _band;
     ComposedPicture _rightColumn;
     PopupBorder _viewFrame; // Around a window's panel in the 3D view, only its sides when the view is too low for it.
+    ComposedPicture _chainFrame; // The same for a window with Town Portal's chain.
+    PopupBorderEdges _chainEdges = POPUP_BORDER_ALL;
     GameViewport _viewport;
     ViewportIcons _viewportIcons;
 
@@ -439,6 +451,13 @@ class GameScreenOverlay : public GUIWindow {
     virtual void fitView(Sizei viewSize) {}
 
     /**
+     * Sizes the window's panels in the right column for its height. The game screen calls it before every layout.
+     *
+     * @param height                    Height of the column above its bottom panel, 352 units in vanilla.
+     */
+    virtual void fitColumn(int height) {}
+
+    /**
      * @return                          Whether the status bar shows its text while the window is on top.
      */
     [[nodiscard]] bool showsStatusText() const {
@@ -454,11 +473,10 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @return                          Whether the panel in the middle of the 3D view gets the border of popups, see
-     *                                  `setFramesView()`.
+     * @return                          Border around the panel in the middle of the 3D view, see `setViewFrame()`.
      */
-    [[nodiscard]] bool framesView() const {
-        return _framesView;
+    [[nodiscard]] ViewFrameStyle viewFrame() const {
+        return _viewFrame;
     }
 
     /**
@@ -485,18 +503,19 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel &view();
 
     /**
-     * @param frames                    Whether the panel of `view()` gets the border of popups, for art that vanilla
-     *                                  framed with the 3D view's edges. It shows when the 3D view is wide enough for
-     *                                  it, and only its sides when the view is too low for the rest.
+     * @param style                     Border around the panel of `view()`, for art that vanilla framed with the 3D
+     *                                  view's edges. It shows when the 3D view is wide enough for it, and only its
+     *                                  sides when the view is too low for the rest.
      */
-    void setFramesView(bool frames) {
-        _framesView = frames;
+    void setViewFrame(ViewFrameStyle style) {
+        _viewFrame = style;
     }
 
     /**
      * @param hides                     Whether the 3D view hides the world around the window's panels, for a window
-     *                                  inside a building. It shows the house movie there, blurred and dimmed, or black
-     *                                  when no movie plays.
+     *                                  inside a building. It shows a still of the house movie there, blurred and
+     *                                  dimmed, or black when no movie plays. Otherwise the world shows there, blurred
+     *                                  and dimmed too.
      */
     void setHidesWorld(bool hides) {
         _hidesWorld = hides;
@@ -575,7 +594,7 @@ class GameScreenOverlay : public GUIWindow {
  private:
     CharacterInput _characters = CHARACTERS_INACTIVE;
     bool _showsStatusText = true;
-    bool _framesView = false;
+    ViewFrameStyle _viewFrame = VIEW_FRAME_NONE;
     bool _hidesWorld = false;
     CanvasPanel _view;
     CanvasPanel _lower;

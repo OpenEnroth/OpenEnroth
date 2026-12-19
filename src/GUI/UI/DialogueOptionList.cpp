@@ -14,10 +14,8 @@
 static constexpr int TEXT_X = 16;
 static constexpr int TEXT_WIDTH = 144;
 static constexpr int BODY_TOP = 138;
-static constexpr int BODY_HEIGHT = 174;
+static constexpr int BODY_BOTTOM_MARGIN = 40; // Vanilla's box ends at 312 of the column's 352 units.
 static constexpr int MAX_SPACING = 32;
-static constexpr int BUTTON_X = 12;
-static constexpr int BUTTON_WIDTH = 140;
 
 DialogueOptionList::DialogueOptionList() {
     setMouseTransparent(true);
@@ -36,7 +34,7 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, UIMessageType mes
         option.label.setWordWrap(true);
         option.label.setFixedWidth(TEXT_WIDTH);
         option.label.setAlignment(LABEL_ALIGN_CENTER);
-        addChild(&option.button, {BUTTON_X, 0});
+        addChild(&option.button, {TEXT_X, 0});
         addChild(&option.label, {TEXT_X, 0});
         option.button.setVisible(false);
         option.label.setVisible(false);
@@ -53,6 +51,11 @@ std::vector<Button *> DialogueOptionList::buttons() {
 void DialogueOptionList::setParam(int index, int param) {
     Button &button = _options[index]->button;
     button.setMessage(button.message(), param);
+}
+
+void DialogueOptionList::setHeight(int height) {
+    _height = height;
+    setSize({172, height});
 }
 
 void DialogueOptionList::update(const std::vector<std::string> &texts, int selected, const DialogueOptionStyle &style,
@@ -75,7 +78,7 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
     int y = topShift;
     int gap = 0;
     if (spacing == DIALOGUE_OPTIONS_SPREAD) {
-        int boxHeight = BODY_HEIGHT - topShift;
+        int boxHeight = _height - BODY_BOTTOM_MARGIN - BODY_TOP - topShift;
         int between = style.gap - 1; // Between an option's text and the next option, besides the gap.
         gap = std::min(MAX_SPACING, (boxHeight - allTextHeight) / std::max(count, 1));
         if (count > 1)
@@ -94,8 +97,8 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
             continue;
 
         int textHeight = font->CalcTextHeight(texts[i], TEXT_WIDTH, 0);
-        option.button.setSize({BUTTON_WIDTH, textHeight + style.buttonMargin});
-        moveChild(&option.button, {BUTTON_X, y});
+        option.button.setSize({TEXT_WIDTH, textHeight + style.buttonMargin - 1}); // A button takes the row under it too.
+        moveChild(&option.button, {TEXT_X, y - style.buttonMargin / 2});
         option.label.setText(texts[i]);
         option.button.setHint(style.textAsHint ? texts[i] : std::string());
         option.label.setColor(i == selected ? style.selectedColor : style.color);

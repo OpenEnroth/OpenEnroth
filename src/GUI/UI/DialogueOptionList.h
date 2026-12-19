@@ -26,7 +26,7 @@ using enum DialogueOptionSpacing;
  */
 struct DialogueOptionStyle {
     int gap = 6;                    // Units between an option's text and the next option's spacing, when spread.
-    int buttonMargin = 6;           // Units that an option's button reaches below its text.
+    int buttonMargin = 6;           // Units that an option's button is taller than its text, half above and half below.
     bool emptyOptionsTakeRoom = false; // Whether an option without text still takes a row, with a button.
     Color color;                    // Color of an option that isn't selected.
     Color selectedColor;            // Color of the option that keyboard navigation or the mouse is on.
@@ -35,8 +35,9 @@ struct DialogueOptionStyle {
 
 /**
  * Options of a dialogue in the text box of the right column, each a button with its text wrapped in the box. The
- * panel is 172 by 352 units, the size of vanilla's top part of the column. The text is centered in the 144 units of
- * the box from x 16, and the buttons are 140 units wide from x 12, as tall as the text and a margin.
+ * panel is 172 units wide and as tall as the top part of the column, 352 units in vanilla. The text is centered in the
+ * 144 units of the box from x 16, and the buttons cover the same 144 units, as tall as the text and a margin and
+ * centered on the text.
  */
 class DialogueOptionList : public CanvasPanel {
  public:
@@ -72,6 +73,12 @@ class DialogueOptionList : public CanvasPanel {
     void setParam(int index, int param);
 
     /**
+     * @param height                    Height of the top part of the column. Spread options are centered in what's
+     *                                  left of it under the header and above the bottom 40 units, as in vanilla's 352.
+     */
+    void setHeight(int height);
+
+    /**
      * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room,
      * unless the style's `emptyOptionsTakeRoom` says so.
      *
@@ -97,4 +104,5 @@ class DialogueOptionList : public CanvasPanel {
     };
 
     std::vector<std::unique_ptr<Option>> _options;
+    int _height = 352;
 };

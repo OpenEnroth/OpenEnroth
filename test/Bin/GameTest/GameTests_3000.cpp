@@ -819,7 +819,7 @@ GAME_TEST(Prs, Pr3087s) {
     auto textTape = tapes.allGUIWindowsText();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    EXPECT_EQ(game.guiButtonRect("NpcDialogue_Option0").topLeft(), Pointi(800, 210));
+    EXPECT_EQ(game.guiButtonRect("NpcDialogue_Option0").topLeft(), Pointi(804, 240)); // Over the text, in the middle of the box the tall column leaves.
     game.pressGuiButton("NpcDialogue_Option0"); // Enter Arena Combat.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // Page.
