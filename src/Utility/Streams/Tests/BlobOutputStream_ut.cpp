@@ -1,3 +1,4 @@
+#include <set>
 #include <string>
 
 #include "Testing/Unit/UnitTest.h"

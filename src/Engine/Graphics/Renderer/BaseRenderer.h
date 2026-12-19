@@ -33,6 +33,7 @@ class BaseRenderer : public Renderer {
     virtual void DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() override;
 
     virtual std::vector<Actor*> getActorsInViewport(int pDepth) override;
+    virtual std::vector<SpriteObject*> getSpriteObjectsInViewport(int pDepth) override;
 
     virtual bool Reinitialize(bool firstInit) override;
 

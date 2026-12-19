@@ -42,6 +42,8 @@ void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor = nullp
 
 void selectNPCDialogueOption(DialogueId option);
 
+std::string npcDialoguePanelText(DialogueId displayed);
+
 extern int speakingNpcId;
 
 const std::shared_ptr<GraphicsImage> &dialogueBackground(PartyAlignment alignment);
