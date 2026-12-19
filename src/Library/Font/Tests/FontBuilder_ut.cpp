@@ -35,6 +35,20 @@ UNIT_TEST(FontBuilder, Add) {
     EXPECT_EQ(font.image(font.index(U'A' + 0x10000)), supplementaryImage);
 }
 
+UNIT_TEST(FontBuilder, CodePointOrder) {
+    // The built font should have its glyphs in code point order, whatever order they were added in.
+    FontBuilder builder(1, 1);
+    for (char32_t c : {U'\u20AC', U'B', U'\u00A0', U'A'})
+        builder.add(c, GlyphMetrics(0, 1, 0), GrayscaleImage::solid(1, 1, 1));
+
+    Font font = std::move(builder).build();
+    ASSERT_EQ(font.size(), 4);
+    EXPECT_EQ(font.character(0), U'A');
+    EXPECT_EQ(font.character(1), U'B');
+    EXPECT_EQ(font.character(2), U'\u00A0');
+    EXPECT_EQ(font.character(3), U'\u20AC');
+}
+
 UNIT_TEST(FontBuilder, ZeroWidth) {
     // A zero-width glyph should go into the font like any other.
     FontBuilder builder(2, 2);
