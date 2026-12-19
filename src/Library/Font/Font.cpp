@@ -25,7 +25,7 @@ static int estimateBaseline(const LodFont &lodFont) {
         int inkBottom = -1;
         for (int y = 0; y < image.height(); y++) {
             for (int x = 0; x < image.width(); x++) {
-                if (image[y][x] == 255)
+                if (image[y][x] > 1) // As in `fromLodFont`, where the shadow is 1 and anything above it is text.
                     textBottom = y;
                 if (image[y][x] != 0)
                     inkBottom = y;
