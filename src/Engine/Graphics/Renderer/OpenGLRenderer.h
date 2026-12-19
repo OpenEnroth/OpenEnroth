@@ -63,7 +63,7 @@ class OpenGLRenderer : public BaseRenderer {
     virtual void DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) override;
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask = colorTable.White) override;
     virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) override;
-    virtual void BlurRect(const Recti &rect) override;
+    virtual void blurRect(const Recti &rect) override;
 
     virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                int start_opacity, int end_opacity) override;
@@ -182,10 +182,11 @@ class OpenGLRenderer : public BaseRenderer {
 
     GLuint _emptyVertexArray = 0;
     GLuint _upscaleFramebuffer = 0;
-    static constexpr int BLUR_LEVELS = 6; // Most halvings a blurred rectangle goes through, see `BlurRect()`.
+    static constexpr int BLUR_LEVELS = 6; // Most halvings a blurred rectangle goes through, see `blurRect()`.
     std::array<GLuint, BLUR_LEVELS> _blurTextures = {};
     std::array<GLuint, BLUR_LEVELS> _blurFramebuffers = {};
     Sizei _blurSize; // Size in pixels of the rectangle the blur's textures are made for.
+    int _windowSampleBuffers = -1; // `GL_SAMPLE_BUFFERS` of the window's framebuffer, -1 until asked.
     std::map<std::tuple<GLuint, int, int, int, int, int, int>, UpscaledTexture> _upscaledTextures; // By source texture, rectangle and parity.
     std::vector<LineVertex> _lineQuadVertices; // 2D lines drawn as quads, at scales other than 1x.
     bool _barsCleared = false; // Whether the window around the interface was cleared this frame.

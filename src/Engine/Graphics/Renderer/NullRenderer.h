@@ -40,7 +40,7 @@ class NullRenderer : public BaseRenderer {
     virtual void DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) override;
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask = colorTable.White) override;
     virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) override;
-    virtual void BlurRect(const Recti &rect) override;
+    virtual void blurRect(const Recti &rect) override;
 
     virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t,
                                int start_opacity, int end_opacity) override;

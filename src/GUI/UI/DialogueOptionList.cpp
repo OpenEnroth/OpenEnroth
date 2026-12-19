@@ -14,7 +14,7 @@
 static constexpr int TEXT_X = 16;
 static constexpr int TEXT_WIDTH = 144;
 static constexpr int BODY_TOP = 138;
-static constexpr int BODY_BOTTOM_MARGIN = 40; // Vanilla's box ends at 312 of the column's 352 units.
+static constexpr int BODY_HEIGHT = 174;
 static constexpr int MAX_SPACING = 32;
 
 DialogueOptionList::DialogueOptionList() {
@@ -53,11 +53,6 @@ void DialogueOptionList::setParam(int index, int param) {
     button.setMessage(button.message(), param);
 }
 
-void DialogueOptionList::setHeight(int height) {
-    _height = height;
-    setSize({172, height});
-}
-
 void DialogueOptionList::update(const std::vector<std::string> &texts, int selected, const DialogueOptionStyle &style,
                                 DialogueOptionSpacing spacing, int topShift) {
     assert(texts.size() == _options.size());
@@ -78,7 +73,7 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
     int y = topShift;
     int gap = 0;
     if (spacing == DIALOGUE_OPTIONS_SPREAD) {
-        int boxHeight = _height - BODY_BOTTOM_MARGIN - BODY_TOP - topShift;
+        int boxHeight = BODY_HEIGHT - topShift;
         int between = style.gap - 1; // Between an option's text and the next option, besides the gap.
         gap = std::min(MAX_SPACING, (boxHeight - allTextHeight) / std::max(count, 1));
         if (count > 1)
@@ -97,7 +92,7 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
             continue;
 
         int textHeight = font->CalcTextHeight(texts[i], TEXT_WIDTH, 0);
-        option.button.setSize({TEXT_WIDTH, textHeight + style.buttonMargin - 1}); // A button takes the row under it too.
+        option.button.setSize({TEXT_WIDTH - 1, textHeight + style.buttonMargin - 1}); // A button takes the column and the row after it too.
         moveChild(&option.button, {TEXT_X, y - style.buttonMargin / 2});
         option.label.setText(texts[i]);
         option.button.setHint(style.textAsHint ? texts[i] : std::string());

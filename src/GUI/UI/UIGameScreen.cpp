@@ -35,7 +35,7 @@
 
 static constexpr int COURSE_HEIGHT = 55; // Height of one course of stones in the minimap frame.
 static constexpr int MAX_COURSES = 4; // Flagstones take the rest, a taller map would dwarf the column.
-static constexpr int VIEW_FRAME_WIDTH = 7; // Width of the popup border, see `PopupBorder`.
+static constexpr int STONE_FRAME_WIDTH = 7; // Width of the popup border, see `PopupBorder`.
 static constexpr int CHAIN_FRAME_WIDTH = 10; // Width of the chain around Town Portal's map.
 static constexpr Color VIEW_DIMMING(0, 0, 0, 166); // Darkens what the 3D view shows behind a window.
 
@@ -45,12 +45,8 @@ static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil>
     {PartyAlignment_Evil, "evt02-c"}
 };
 
-/**
- * @param style                         Border around a window's panel.
- * @return                              Its width on every side, in units.
- */
 static int viewFrameWidth(ViewFrameStyle style) {
-    return style == VIEW_FRAME_CHAIN ? CHAIN_FRAME_WIDTH : VIEW_FRAME_WIDTH;
+    return style == VIEW_FRAME_CHAIN ? CHAIN_FRAME_WIDTH : STONE_FRAME_WIDTH;
 }
 
 bool viewFrameFits(ViewFrameStyle style, Sizei panelSize, Sizei viewSize) {
@@ -151,10 +147,6 @@ HintArea::HintArea(Sizei size, std::function<std::string()> hintFunction) {
     setHintFunction(std::move(hintFunction));
 }
 
-/**
- * @param widget                        Widget without children.
- * @param size                          Its size from now on.
- */
 static void setFixedSize(Widget *widget, Sizei size) {
     widget->box().setMinSize(size);
     widget->box().setMaxSize(size);
@@ -235,8 +227,24 @@ void GameViewport::unplaced() {
     pViewport = LEGACY_VIEWPORT;
 }
 
+ViewportIcons::ViewportIcons() {
+    setMouseTransparent(true);
+}
+
+void ViewportIcons::paint() {
+    Recti view = rect();
+    GameUI_DrawFlyIcon(view.topLeft());
+    GameUI_DrawWaterWalkIcon(Pointi(view.x + view.w - 72, view.y));
+    if (!pMovie_Track)
+        turnBasedOverlay.draw(Pointi(view.x + view.w - 74, view.y + view.h - 64));
+}
+
 MinimapView::MinimapView() {
     setMouseTransparent(true);
+}
+
+std::string MinimapView::hintAt(Pointi point) const {
+    return GameUI_GetMinimapHintText(point - Pointi(rect().w / 2, rect().h / 2)); // The map is drawn around the middle.
 }
 
 void MinimapView::paint() {
@@ -268,18 +276,6 @@ PartyBuffIcons::PartyBuffIcons() {
 
 void PartyBuffIcons::paint() {
     GameUI_DrawPartyBuffIcons(rect().topLeft());
-}
-
-ViewportIcons::ViewportIcons() {
-    setMouseTransparent(true);
-}
-
-void ViewportIcons::paint() {
-    Recti view = rect();
-    GameUI_DrawFlyIcon(view.topLeft());
-    GameUI_DrawWaterWalkIcon(Pointi(view.x + view.w - 72, view.y));
-    if (!pMovie_Track)
-        turnBasedOverlay.draw(Pointi(view.x + view.w - 74, view.y + view.h - 64));
 }
 
 /**
@@ -345,13 +341,13 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _band.box().setMinSize({468, 128});
     _band.box().setMaxSize({MAX_LAYOUT_SIZE, 128});
     _rightColumn.setComposer([this](Sizei size) { return composeRightColumn(size); });
-    _viewFrame.setVisible(false);
+    _stoneFrame.setVisible(false);
     _rightColumn.box().setMinSize({172, 480});
     _rightColumn.box().setMaxSize({172, MAX_LAYOUT_SIZE});
 
     // The minimap and the compass under the frame, which reaches into the info panel, with torchlight and wizard eye
     // in the frame's top corners.
-    _minimapFrame.setComposer([this](Sizei) { return composeMinimapFrame(); });
+    _minimapFrame.setComposer([](Sizei size) { return growMinimapArea(game_ui_minimap_frame->rgba(), (size.h - 148) / COURSE_HEIGHT); });
     _minimapFrame.setMouseTransparent(true);
     _minimap.addChild(&_minimapView, {20, 16});
     _minimap.addChild(&_compass, {73, 136}); // The compass's opening in the frame. It moves down with the courses.
@@ -380,27 +376,28 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _lower.addChild(&_foodHint, {8, 8});
     _lower.addChild(&_goldHint, {87, 8});
 
-    // A tome shows checked while it flashes.
     struct TomeSpec {
         std::string_view id;
         std::shared_ptr<GraphicsImage> image;
         Pointi position;
         Pointi imageOffset;
+        const bool *flashes; // Whether the book has news, or null for a book that never has.
         UIMessageType message;
         InputAction action;
         LstrId hint;
     };
     std::array<TomeSpec, 5> tomes = {{
-        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, {2, 2}, UIMSG_OpenQuestBook, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
-        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, {}, UIMSG_OpenAutonotes, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
-        {"Game_MapBook", game_ui_tome_maps, {78, 39}, {}, UIMSG_OpenMapBook, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
-        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, {}, UIMSG_OpenCalendar, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
-        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, UIMSG_OpenHistoryBook, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
+        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, {2, 2}, &bFlashQuestBook, UIMSG_OpenQuestBook, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
+        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, {}, &bFlashAutonotesBook, UIMSG_OpenAutonotes, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
+        {"Game_MapBook", game_ui_tome_maps, {78, 39}, {}, nullptr, UIMSG_OpenMapBook, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
+        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, {}, nullptr, UIMSG_OpenCalendar, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
+        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, &bFlashHistoryBook, UIMSG_OpenHistoryBook, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
     }};
     for (size_t i = 0; i < tomes.size(); i++) {
         setUpButton(&_tomes[i], tomes[i].id, tomes[i].message, tomes[i].action, localization->str(tomes[i].hint), nullptr);
         _tomes[i].setSize(tomes[i].image->size());
-        _tomes[i].setCheckedImage(tomes[i].image, tomes[i].imageOffset);
+        _tomes[i].setCheckedImage(tomes[i].image, tomes[i].imageOffset); // Shown while the tome flashes.
+        _tomeFlashes[i] = tomes[i].flashes;
         _lower.addChild(&_tomes[i], tomes[i].position);
     }
 
@@ -446,7 +443,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         grid->setColumn(0, {.stretch = 1});
         grid->setColumn(2, {.stretch = 1});
     }
-    _viewFrameGrid.addChild(&_viewFrame.box(), 1, 1);
+    _viewFrameGrid.addChild(&_stoneFrame.box(), 1, 1);
     _chainFrame.setVisible(false);
     _chainFrame.setComposer([this](Sizei size) { return composeChainFrame(size, _chainEdges); });
     _viewFrameGrid.addChild(&_chainFrame.box(), 1, 1);
@@ -492,6 +489,16 @@ void GameScreenGui::draw() {
     }
     _npcRight.setPressedImage(ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
 
+    if (_bookFlashTime > pParty->GetPlayingTime()) // The party loaded an earlier game.
+        _bookFlashTime = {};
+    if (pParty->GetPlayingTime() - _bookFlashTime > 128_ticks) {
+        _bookFlashTime = pParty->GetPlayingTime();
+        _bookFlashOn = !_bookFlashOn;
+    }
+    bool flashing = _bookFlashOn && current_screen_type != SCREEN_REST;
+    for (size_t i = 0; i < _tomes.size(); i++)
+        _tomes[i].setChecked(flashing && _tomeFlashes[i] && *_tomeFlashes[i]);
+
     if (!_columnCovered)
         _rightColumn.paint();
     paint();
@@ -506,11 +513,11 @@ void GameScreenGui::draw() {
         }
     } else if (coversView()) {
         if (viewIsLarger()) // The panels cover vanilla's 3D view.
-            render->BlurRect(_viewport.rect());
+            render->blurRect(_viewport.rect());
         render->FillRect(_viewport.rect(), VIEW_DIMMING);
     }
-    if (_viewFrame.isVisible())
-        _viewFrame.paint();
+    if (_stoneFrame.isVisible())
+        _stoneFrame.paint();
     if (_chainFrame.isVisible())
         _chainFrame.paint();
 
@@ -571,7 +578,8 @@ Pointi GameScreenGui::legacyPoint(Pointi point) const {
         return point; // Everything is where vanilla has it.
 
     if (_minimap.isVisible() && _minimap.rect().contains(point)) {
-        Pointi result = minimapPoint(point);
+        int centerShift = (117 + COURSE_HEIGHT * _courses) / 2 - 117 / 2; // How far the tall map's center moved down.
+        Pointi result = point - _minimap.offset() - Pointi(0, centerShift);
         result.y = std::clamp(result.y, 0, _minimap.legacyRect().h - 1); // The whole tall map is the vanilla map.
         return result;
     }
@@ -581,9 +589,29 @@ Pointi GameScreenGui::legacyPoint(Pointi point) const {
     return Pointi(-1, -1);
 }
 
-Pointi GameScreenGui::minimapPoint(Pointi point) const {
-    int centerShift = (117 + COURSE_HEIGHT * _courses) / 2 - 117 / 2; // How far the tall map's center moved down.
-    return point - _minimap.offset() - Pointi(0, centerShift);
+std::optional<int> GameScreenGui::characterAt(Pointi point) const {
+    if (!_bandPanel.isVisible() || !_bandPanel.rect().contains(point))
+        return std::nullopt;
+    return (point.x - _bandPanel.rect().x) / 118;
+}
+
+bool GameScreenGui::isOverBuffIcons(Pointi point) const {
+    return _info.isVisible() && Recti(_info.rect().topLeft() + Pointi(8, 110), Sizei(161, 61)).contains(point);
+}
+
+std::optional<int> GameScreenGui::hirelingAt(Pointi point) const {
+    if (!_info.isVisible())
+        return std::nullopt;
+    for (int i = 0; i < 2; i++)
+        if (Recti(_info.rect().topLeft() + Pointi(17 + 81 * i, 26), Sizei(64, 74)).contains(point))
+            return i;
+    return std::nullopt;
+}
+
+std::optional<std::string> GameScreenGui::minimapHintAt(Pointi point) const {
+    if (!_minimap.isVisible() || !_minimap.rect().contains(point))
+        return std::nullopt;
+    return _minimapView.hintAt(point - _minimapView.rect().topLeft());
 }
 
 Pointi GameScreenGui::popupOffset(PopupAnchor anchor) const {
@@ -655,7 +683,6 @@ void GameScreenGui::prepareLayout(Sizei size) {
     }
     for (const Part &part : _parts) {
         part.window->setColumnHeight(size.h - 128);
-        part.window->fitColumn(size.h - 128);
     }
 
     float scale = render->uiTransform().scale;
@@ -686,14 +713,14 @@ void GameScreenGui::prepareLayout(Sizei size) {
     }
     PopupBorderEdges edges = frameSize.h <= viewSize.h ? POPUP_BORDER_ALL : POPUP_BORDER_SIDES;
     frameSize.h = std::min(frameSize.h, viewSize.h);
-    _viewFrame.setVisible(style == VIEW_FRAME_STONE);
-    _viewFrame.setEdges(edges);
+    _stoneFrame.setVisible(style == VIEW_FRAME_STONE);
+    _stoneFrame.setEdges(edges);
     _chainFrame.setVisible(style == VIEW_FRAME_CHAIN);
     if (_chainEdges != edges) {
         _chainEdges = edges;
         _chainFrame.recompose();
     }
-    Widget &frame = style == VIEW_FRAME_CHAIN ? static_cast<Widget &>(_chainFrame) : static_cast<Widget &>(_viewFrame);
+    Widget &frame = style == VIEW_FRAME_CHAIN ? static_cast<Widget &>(_chainFrame) : static_cast<Widget &>(_stoneFrame);
     if (style != VIEW_FRAME_NONE) {
         frame.box().setMinSize(frameSize);
         frame.box().setMaxSize(frameSize);
@@ -711,17 +738,6 @@ void GameScreenGui::prepareLayout(Sizei size) {
     _minimap.moveChild(&_compass, {73, 136 + growth});
     setFixedSize(&_minimapFrame, {game_ui_minimap_frame ? game_ui_minimap_frame->width() : 0, 148 + growth});
     setFixedSize(&_minimapIcons, {172, 130 + growth});
-
-    if (_bookFlashTime > pParty->GetPlayingTime()) // The party loaded an earlier game.
-        _bookFlashTime = {};
-    if (pParty->GetPlayingTime() - _bookFlashTime > 128_ticks) {
-        _bookFlashTime = pParty->GetPlayingTime();
-        _bookFlashOn = !_bookFlashOn;
-    }
-    bool flashes = _bookFlashOn && current_screen_type != SCREEN_REST;
-    _tomes[0].setChecked(flashes && bFlashQuestBook);
-    _tomes[1].setChecked(flashes && bFlashAutonotesBook);
-    _tomes[4].setChecked(flashes && bFlashHistoryBook);
 }
 
 void GameScreenGui::finishLayout() {
@@ -859,10 +875,6 @@ RgbaImage GameScreenGui::composeRightColumn(Sizei size) const {
     return result;
 }
 
-RgbaImage GameScreenGui::composeMinimapFrame() const {
-    return growMinimapArea(game_ui_minimap_frame->rgba(), _courses);
-}
-
 GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters) :
     GUIWindow(type, {0, 0}, render->GetRenderDimensions()),
     _characters(characters) {}
@@ -888,10 +900,12 @@ void GameScreenOverlay::Update() {
 }
 
 void GameScreenOverlay::setColumnHeight(int height) {
+    _columnHeight = height;
     _columnTop.setSize({172, height});
     _columnWindow.setSize({172, height});
     _tablet.box().setMinSize({161, height + 2}); // Vanilla's tablet is two units taller than the column's window.
     _tablet.box().setMaxSize({161, height + 2});
+    fitColumn(height);
 }
 
 CanvasPanel &GameScreenOverlay::view() {
@@ -996,9 +1010,5 @@ Pointi GameUI_LegacyPoint(Pointi point) {
     return point;
 }
 
-Pointi GameUI_MinimapPoint(Pointi point) {
-    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
-        return screen->minimapPoint(point);
-    return point;
-}
+
 

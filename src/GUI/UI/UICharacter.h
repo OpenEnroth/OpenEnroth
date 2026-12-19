@@ -19,9 +19,9 @@
 #include "GUI/Widgets/ScrollBar.h"
 
 /**
- * A character's paperdoll: the doll in its equipment, or with `bRingsShownInCharScreen` the close-up of its hands with
- * the rings, the amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point
- * the way it was last drawn.
+ * A character's paperdoll: the doll in its equipment, or the close-up of its hands with the rings, the amulet and the
+ * gauntlets. The widget is the doll's background picture, and it tells what's at a point the way it was last drawn.
+ * Clicks go to a button over it, `clickArea()`.
  */
 class Paperdoll : public Widget {
  public:
@@ -29,15 +29,34 @@ class Paperdoll : public Widget {
     virtual ~Paperdoll() override;
 
     /**
-     * @param size                      Size of the doll's background picture.
+     * Puts the paperdoll under the frame of a window's right column, and its click area over the frame. Call after
+     * `CharacterUI_LoadPaperdollTextures()`.
+     *
+     * @param columnWindow              The window's panel under the column's frame.
+     * @param columnTop                 The window's panel at the top of the column.
+     * @param clickId                   Id of the click area, for tests.
      */
-    void setSize(Sizei size);
+    void addTo(CanvasPanel &columnWindow, CanvasPanel &columnTop, std::string_view clickId);
+
+    [[nodiscard]] Button &clickArea() {
+        return _clickArea;
+    }
 
     /**
      * @param character                 Character whose paperdoll to draw.
      */
     void setCharacter(Character *character) {
         _character = character;
+    }
+
+    /**
+     * @param shown                     Whether to show the close-up of the hands.
+     */
+    void setRingsShown(bool shown) {
+        _ringsShown = shown;
+    }
+    [[nodiscard]] bool ringsShown() const {
+        return _ringsShown;
     }
 
     /**
@@ -64,7 +83,10 @@ class Paperdoll : public Widget {
 
  private:
     Character *_character = nullptr;
-    HitMap<int> _items; // Inventory indices of the items on the doll, in units from the widget's top left corner.
+    bool _ringsShown = false;
+    bool _drawnWithRings = false; // What the last paint showed, which `slotAt()` answers for.
+    HitMap<int> _hitMap; // Inventory indices of the items on the doll, in units from the widget's top left corner.
+    Button _clickArea;
 };
 
 /**
@@ -209,7 +231,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 
     InventoryGrid _inventory;
     Paperdoll _paperdoll;
-    Button _doll;
     Button _detail;
 };
 
@@ -224,7 +245,6 @@ GUIWindow_CharacterRecord *characterRecord();
  */
 Paperdoll *shownPaperdoll();
 
-
 class GraphicsImage;
 extern std::shared_ptr<GraphicsImage> ui_character_skills_background;
 extern std::shared_ptr<GraphicsImage> ui_character_awards_background;
@@ -233,4 +253,3 @@ extern std::shared_ptr<GraphicsImage> ui_character_inventory_background;
 extern std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
 
 extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
-

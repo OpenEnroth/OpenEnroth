@@ -286,11 +286,9 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     // added so window is correct size with broken items
     iteminfo_window.h = inspect_item_image->height() + itemYspacing + 54;
 
-    // The picture is centered in its column inside the border, 88 units wide or as wide as a wider picture, and the
-    // text starts right of the column.
     int imageWidth = inspect_item_image->width();
     int column = std::max(88, imageWidth);
-    int pictureX = 12 + (column - imageWidth) / 2;
+    int pictureX = 12 + (column - imageWidth) / 2; // Right of the border's 12 units.
     int textX = 12 + column;
     auto pictureY = [&](int boxHeight) { return 12 + (boxHeight - 24 - inspect_item_image->height()) / 2; };
 
@@ -1482,30 +1480,18 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         case SCREEN_GAME: {
             if (GetCurrentMenuID() > MENU_MAIN) break;
 
-            Pointi legacy = GameUI_LegacyPoint(Pointi(pX, pY));
+            GameScreenGui *screen = gameScreen();
+            Pointi point(pX, pY);
             if ((signed int)pY > pViewport.y + pViewport.h - 1) {
-                int characterIndex = legacy.x / 118;
-                if (legacy.x >= 0 && characterIndex < 4) // portaits zone
-                    GameUI_CharacterQuickRecord_Draw(Recti(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_PORTRAITS), Sizei(400, 200)), characterIndex);
+                if (std::optional<int> character = screen->characterAt(point))
+                    GameUI_CharacterQuickRecord_Draw(Recti(Pointi(38, 60) + GameUI_PopupOffset(POPUP_ANCHOR_PORTRAITS), Sizei(400, 200)), *character);
             } else if ((int)pX > pViewport.x + pViewport.w - 1) {
-                if (legacy.x < 0)
-                    break;
-                pX = legacy.x;
-                pY = legacy.y;
-                if (pY >= 130) {
-                    if (pX >= 476 && pX <= 636 && pY >= 240 && pY <= 300) {  // buff_tooltip zone
-                        drawBuffPopupWindow();
-                    } else if ((int)pX < 485 || (int)pX > 548 ||
-                               (int)pY < 156 || (int)pY > 229) {  // NPC zone
-                        if (!((signed int)pX < 566 || (signed int)pX > 629 ||
-                              (signed int)pY < 156 || (signed int)pY > 229)) {
-                            GameUI_DrawNPCPopup(1);  // NPC 2
-                        }
-                    } else {
-                        GameUI_DrawNPCPopup(0);  // NPC 1
-                    }
-                } else {  // minimap zone
-                    showMessageBox(Recti(Pointi(130, 140) + GameUI_PopupOffset(POPUP_ANCHOR_MINIMAP), Sizei(256, 64)), GameUI_GetMinimapHintText());
+                if (screen->isOverBuffIcons(point)) {
+                    drawBuffPopupWindow();
+                } else if (std::optional<int> hireling = screen->hirelingAt(point)) {
+                    GameUI_DrawNPCPopup(*hireling);
+                } else if (std::optional<std::string> hint = screen->minimapHintAt(point)) {
+                    showMessageBox(Recti(Pointi(130, 140) + GameUI_PopupOffset(POPUP_ANCHOR_MINIMAP), Sizei(256, 64)), *hint);
                 }
             } else {  // game zone
                 // if ( render->pRenderD3D )
@@ -1535,14 +1521,17 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         case SCREEN_CHARACTERS:
         case SCREEN_SHOP_INVENTORY:
         case SCREEN_CHEST_INVENTORY: {
+            Paperdoll *paperdoll = shownPaperdoll();
+            if (paperdoll && paperdoll->rect().contains(Pointi(pX, pY)) && current_screen_type != SCREEN_SHOP_INVENTORY) {
+                Inventory_ItemPopupAndAlchemy();
+                break;
+            }
             Pointi legacy = GameUI_LegacyPoint(Pointi(pX, pY));
             if (legacy.x < 0)
                 break;
             pX = legacy.x;
             pY = legacy.y;
-            if ((signed int)pX > 467 && current_screen_type != SCREEN_SHOP_INVENTORY) {
-                Inventory_ItemPopupAndAlchemy();
-            } else if ((signed int)pY >= 345) {
+            if ((signed int)pY >= 345) {
                 break;
             } else if (current_character_screen_window ==
                      WINDOW_CHARACTER_STATS) {  // 2DEvent -
@@ -1672,14 +1661,11 @@ void Inventory_ItemPopupAndAlchemy() {
 
     InventoryEntry entry;
 
-    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
     Pointi gridPos = mapToInventoryGrid(inventoryMousePoint(), Pointi(0, 0));
 
-    if (mousePos.x <= 13 || mousePos.x >= 462) { // Vanilla's frame strips and right column, where the paperdoll is.
-        if (Paperdoll *paperdoll = shownPaperdoll()) {
-            if (ItemSlot slot = paperdoll->slotAt(paperdoll->mousePoint()); slot != ITEM_SLOT_INVALID)
-                entry = pParty->activeCharacter().inventory.entry(slot);
-        }
+    if (Paperdoll *paperdoll = shownPaperdoll(); paperdoll && paperdoll->rect().contains(mouse->position())) {
+        if (ItemSlot slot = paperdoll->slotAt(paperdoll->mousePoint()); slot != ITEM_SLOT_INVALID)
+            entry = pParty->activeCharacter().inventory.entry(slot);
     } else {
         entry = pParty->activeCharacter().inventory.entry(gridPos);
     }

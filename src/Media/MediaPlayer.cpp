@@ -711,6 +711,8 @@ void MPlayer::OpenHouseMovie(std::string_view pMovieName) {
         return;
     pMovie_Track = std::dynamic_pointer_cast<IMovie>(pMovie);
     sInHouseMovie = pMovieName;
+    _houseMovieBuffer = Blob();
+    _houseMovieFrame.reset();
     _houseMovieBackdrop.reset();
 }
 

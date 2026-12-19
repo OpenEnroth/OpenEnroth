@@ -681,23 +681,18 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
     }
 }
 
-std::string GameUI_GetMinimapHintText() {
+std::string GameUI_GetMinimapHintText(Pointi offset) {
     double v3;            // st7@1
     int v7;               // eax@4
     int global_coord_X;   // [sp+10h] [bp-1Ch]@1
     int global_coord_Y;   // [sp+14h] [bp-18h]@1
-    int pY;      // [sp+1Ch] [bp-10h]@1
-    int pX;      // [sp+28h] [bp-4h]@1
 
     std::string result;
-    Pointi mousePos = GameUI_MinimapPoint(mouse->position());
-    pX = mousePos.x;
-    pY = mousePos.y;
     v3 = 1.0 / (float)((signed int)viewparams->uMinimapZoom * 0.000015258789);
     global_coord_X =
-        (int64_t)((double)(pX - 557) * v3 + (double)pParty->pos.x);
+        (int64_t)((double)offset.x * v3 + (double)pParty->pos.x);
     global_coord_Y =
-        (int64_t)((double)pParty->pos.y - (double)(pY - 74) * v3);
+        (int64_t)((double)pParty->pos.y - (double)offset.y * v3);
     if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR ||
         pOutdoor->pBModels.empty()) {
         if (engine->_currentLoadedMapId == MAP_INVALID) {

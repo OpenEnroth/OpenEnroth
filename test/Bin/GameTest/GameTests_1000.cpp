@@ -461,7 +461,7 @@ GAME_TEST(Issues, Issue1253) {
 }
 
 GAME_TEST(Issues, Issue1255) {
-    // A Fairy Wand of Lashing on the special shelf of Her Majesty's Magics couldn't be clicked, so it couldn't be bought.
+    // A wand on a shop's special shelf couldn't be clicked.
     auto wandTape = tapes.hasItem(ITEM_FAIRY_WAND_OF_LASHING);
     auto goldTape = tapes.gold();
     game.startNewGame();
@@ -480,7 +480,7 @@ GAME_TEST(Issues, Issue1255) {
     game.tick();
 
     EXPECT_EQ(wandTape, tape(false, true));
-    EXPECT_LT(goldTape.delta(), 0);
+    EXPECT_EQ(goldTape.delta(), -3000);
 }
 
 GAME_TEST(Issues, Issue1272) {

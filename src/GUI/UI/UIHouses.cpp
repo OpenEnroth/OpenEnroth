@@ -775,15 +775,16 @@ void GUIWindow_House::showColumnLine(int y, std::string_view text, Color color) 
     line.setText(std::string(text));
     line.setColor(color);
     line.setVisible(true);
-    columnTop().moveChild(&line, {16, y});
+    columnTop().moveChild(&line, {16, y + columnBodyShift()});
 }
 
 void GUIWindow_House::showColumnInput() {
     const std::string &text = keyboardInputHandler->GetTextInput();
     _input.setText(text);
     _input.setVisible(true);
+    columnTop().moveChild(&_input, {16, 186 + columnBodyShift()});
     _cursor.setVisible(platform->tickCount() % 1000 > 500);
-    columnTop().moveChild(&_cursor, {16 + (SIDE_TEXT_BOX_WIDTH + assets->pFontArrus->GetLineWidth(text)) / 2, 185}); // Right after the centered number.
+    columnTop().moveChild(&_cursor, {16 + (SIDE_TEXT_BOX_WIDTH + assets->pFontArrus->GetLineWidth(text)) / 2, 185 + columnBodyShift()}); // Right after the centered number.
 }
 
 void GUIWindow_House::showColumnMessage(std::string_view text, Color color, ColumnMessageBox box, GUIFont *font) {
@@ -798,7 +799,7 @@ void GUIWindow_House::showColumnMessage(std::string_view text, Color color, Colu
     _message.setColor(color);
     _message.setFixedHeight(height);
     _message.setVisible(true);
-    columnTop().moveChild(&_message, {16, top});
+    columnTop().moveChild(&_message, {16, top + columnBodyShift()});
 }
 
 void GUIWindow_House::showSpokenText(std::string_view text) {

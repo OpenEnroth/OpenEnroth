@@ -454,7 +454,7 @@ GAME_TEST(Issues, Issue331) {
 }
 
 GAME_TEST(Prs, Pr347) {
-    // Buying an item off a weapon shop's rack should take the gold and put the item in the inventory.
+    // Shops didn't work as shops.
     auto tridentTape = tapes.hasItem(ITEM_TRIDENT);
     auto itemsTape = tapes.totalItemCount();
     auto goldTape = tapes.gold();
@@ -470,11 +470,11 @@ GAME_TEST(Prs, Pr347) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 60, 180); // On the trident. A picture as tall covers this spot at any height on the rack.
+    game.pressAndReleaseButton(BUTTON_LEFT, 60, 180); // On the trident, tall enough to cover this spot wherever the rack hangs it.
     game.tick();
     EXPECT_EQ(tridentTape, tape(false, true));
     EXPECT_EQ(itemsTape.delta(), +1);
-    EXPECT_LT(goldTape.delta(), 0);
+    EXPECT_EQ(goldTape.delta(), -150);
 }
 
 GAME_TEST(Issues, Issue355_2520) {

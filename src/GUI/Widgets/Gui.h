@@ -107,7 +107,7 @@ class Gui {
     [[nodiscard]] std::string hint(Pointi point) const;
 
     /**
-     * Lays the tree out at the given size when the size or the tree has changed, then lets every widget know.
+     * Lays the tree out at the given size, then lets every widget know.
      *
      * @param size                      Size of the interface in units.
      */

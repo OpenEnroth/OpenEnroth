@@ -10,6 +10,7 @@
 
 #include "Testing/Game/GameTest.h"
 
+#include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
@@ -33,6 +34,7 @@
 
 #include "Engine/Localization.h"
 
+#include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
@@ -819,7 +821,7 @@ GAME_TEST(Prs, Pr3087s) {
     auto textTape = tapes.allGUIWindowsText();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    EXPECT_EQ(game.guiButtonRect("NpcDialogue_Option0").topLeft(), Pointi(804, 240)); // Over the text, in the middle of the box the tall column leaves.
+    EXPECT_EQ(game.guiButtonRect("NpcDialogue_Option0").topLeft(), Pointi(804, 240)); // Over the text, the topics centered in the taller tablet.
     game.pressGuiButton("NpcDialogue_Option0"); // Enter Arena Combat.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // Page.
@@ -1234,11 +1236,11 @@ GAME_TEST(Prs, Pr3087al) {
     auto screenTape = tapes.screen();
     game.startNewGame(); // The quests of Emerald Island are news.
     test.startTaping();
-    game.tick(20); // The tome turns on and off every second of game time, about every ten frames.
+    game.tick(11); // The tome turns on and off once a real second, every ten frames.
     game.pressAndReleaseKey(PlatformKey::KEY_Q);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(20);
+    game.tick(11); // A tome that still flashed would turn on in this time.
     auto tomeTape = texturesTape.map([](const auto &frame) { return frame.contains("ib-td1-a"); }).unique();
     EXPECT_EQ(flashTape, tape(true, false));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
@@ -1254,15 +1256,17 @@ GAME_TEST(Prs, Pr3087am) {
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto textsTape = tapes.allGUIWindowsText();
     game.startNewGame();
+    test.startTaping();
     game.resizeWindow(1920, 1080);
     Item sword(ITEM_BROADSWORD);
     sword.SetIdentified();
     pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, sword);
-    pParty->pCharacters[0].inventory.equip(ringSlot(0), Item(ITEM_BRASS_RING));
+    Item ring(ITEM_BRASS_RING);
+    ring.SetIdentified();
+    pParty->pCharacters[0].inventory.equip(ringSlot(0), ring);
     game.goToInventory(0);
-    test.startTaping();
     Pointi doll = game.guiButtonRect("CharacterScreen_Paperdoll").topLeft();
-    Pointi swordPoint = doll + Pointi(45, 95); // At (521, 95) in vanilla's layout.
+    Pointi swordPoint = doll + Pointi(45, 95); // On the sword in the doll's hand.
     game.pressButton(BUTTON_RIGHT, swordPoint);
     game.tick();
     game.releaseButton(BUTTON_RIGHT, swordPoint);
@@ -1273,10 +1277,16 @@ GAME_TEST(Prs, Pr3087am) {
     game.tick();
     game.pressGuiButton("CharacterScreen_Detail"); // The close-up of the hands.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, doll + Pointi(30, 218)); // The middle of the first ring's cell.
+    Pointi ringPoint = doll + Pointi(30, 218); // The middle of the first ring's cell.
+    game.pressButton(BUTTON_RIGHT, ringPoint);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, ringPoint);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, ringPoint);
     game.tick();
 
-    EXPECT_CONTAINS(textsTape.flatten(), "Broadsword");
+    EXPECT_CONTAINS(textsTape.flatten(), "Broadsword"); // The sword's popup.
+    EXPECT_CONTAINS(textsTape.flatten(), "Brass Ring"); // The ring's popup.
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BROADSWORD, ITEM_NULL, ITEM_BRASS_RING));
 }
 
@@ -1287,17 +1297,32 @@ GAME_TEST(Prs, Pr3087an) {
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
     auto boxesTape = tapes.messageBoxes();
     game.startNewGame();
+    test.startTaping();
     game.resizeWindow(1920, 1080);
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.tick();
-    test.startTaping();
-    Pointi tavern = game.guiButtonRect("MapBook_ZoomIn").topLeft() + Pointi(-111, 148); // At (295, 157) in vanilla's layout.
+    Pointi tavern = game.guiButtonRect("MapBook_ZoomIn").topLeft() + Pointi(-111, 148); // On Two Palms Tavern on the map.
     game.pressButton(BUTTON_RIGHT, tavern);
     game.tick();
     game.releaseButton(BUTTON_RIGHT, tavern);
     game.tick();
 
     EXPECT_EQ(boxesTape.flatten(), tape("Two Palms Tavern"));
+}
+
+GAME_TEST(Prs, Pr3087ao) {
+    // A click on the lowest rows of a skill's text in party creation should take that skill off, not the one under it.
+    auto skillsTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].GetSkillIdxByOrder(2), pParty->pCharacters[0].GetSkillIdxByOrder(3)); });
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(); // The pressed button shows for a frame.
+    test.startTaping();
+    game.tick(); // The party creation opens.
+    int row = assets->pFontCreate->GetHeight() - 2;
+    game.pressAndReleaseButton(BUTTON_LEFT, 83, 310 + 3 * row); // The lowest row of the first character's third skill.
+    game.tick();
+
+    EXPECT_EQ(skillsTape, tape(std::pair(SKILL_BOW, SKILL_ARMSMASTER), std::pair(SKILL_ARMSMASTER, SKILL_INVALID)));
 }
 
 GAME_TEST(Issues, Issue3130) {

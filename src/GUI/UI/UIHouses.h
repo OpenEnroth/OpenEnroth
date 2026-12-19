@@ -140,7 +140,7 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
     }
 
     virtual void fitColumn(int height) override {
-        _options.setHeight(height);
+        columnTop().moveChild(&_options, {0, columnBodyShift()});
     }
 
  private:

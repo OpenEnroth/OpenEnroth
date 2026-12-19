@@ -1,8 +1,10 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -49,8 +51,9 @@ using enum ViewFrameStyle;
  * @param style                         Border around the panel.
  * @param panelSize                     Size of a window's panel in the middle of the 3D view.
  * @param viewSize                      Size of the 3D view.
- * @return                              Whether the 3D view is wide enough for the border around the panel. A view too
- *                                      low for it gets the border's sides, see `GameScreenOverlay::setViewFrame()`.
+ * @return                              Whether the 3D view is wide enough for the border around the panel, false for
+ *                                      no border. A view too low for it gets the border's sides, see
+ *                                      `GameScreenOverlay::setViewFrame()`.
  */
 [[nodiscard]] bool viewFrameFits(ViewFrameStyle style, Sizei panelSize, Sizei viewSize);
 
@@ -160,11 +163,18 @@ class ViewportIcons : public Widget {
 };
 
 /**
- * The map of the minimap, with the party's arrow.
+ * The map of the minimap, with the party's arrow and the dots of what's around it.
  */
 class MinimapView : public Widget {
  public:
     MinimapView();
+
+    /**
+     * @param point                     Point in units from the widget's top left corner. Points past the map's edges
+     *                                  are on the map's scale too.
+     * @return                          Hint for that point of the map.
+     */
+    [[nodiscard]] std::string hintAt(Pointi point) const;
 
     virtual void paint() override;
 };
@@ -263,18 +273,39 @@ class GameScreenGui : public Gui, public PopupHost {
 
     /**
      * @param point                     Point in interface units.
+     * @return                          Character whose 118-unit slice of the band is at the point, sliced like
+     *                                  vanilla's, or nothing.
+     */
+    [[nodiscard]] std::optional<int> characterAt(Pointi point) const;
+
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Whether the point is in vanilla's area of the buff popup, around the party buff
+     *                                  icons.
+     */
+    [[nodiscard]] bool isOverBuffIcons(Pointi point) const;
+
+    /**
+     * @param point                     Point in interface units.
+     * @return                          0 or 1 for the hireling portrait whose area of the popup is at the point, or
+     *                                  nothing.
+     */
+    [[nodiscard]] std::optional<int> hirelingAt(Pointi point) const;
+
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Hint of the minimap for the point, or nothing when it isn't on the minimap.
+     */
+    [[nodiscard]] std::optional<std::string> minimapHintAt(Pointi point) const;
+
+    /**
+     * @param point                     Point in interface units.
      * @return                          The point of the vanilla 640x480 layout that shows the same part of a panel,
      *                                  for code that hit-tests against literal coordinates. A point over the tall
      *                                  minimap lands on the vanilla map, a point outside every panel is `(-1, -1)`.
      */
     [[nodiscard]] Pointi legacyPoint(Pointi point) const;
 
-    /**
-     * @param point                     Point in interface units.
-     * @return                          The vanilla 640x480 point that is as far from the vanilla map's center as
-     *                                  `point` is from the center of the tall map, for the map's own coordinates.
-     */
-    [[nodiscard]] Pointi minimapPoint(Pointi point) const;
 
     /**
      * @param anchor                    Part of the screen that the popup keeps vanilla's distance from.
@@ -369,7 +400,6 @@ class GameScreenGui : public Gui, public PopupHost {
 
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
     [[nodiscard]] RgbaImage composeRightColumn(Sizei size) const;
-    [[nodiscard]] RgbaImage composeMinimapFrame() const;
 
  private:
     GUIWindow *_primaryWindow = nullptr;
@@ -389,7 +419,7 @@ class GameScreenGui : public Gui, public PopupHost {
     ComposedPicture _leftStrip;
     ComposedPicture _band;
     ComposedPicture _rightColumn;
-    PopupBorder _viewFrame; // Around a window's panel in the 3D view, only its sides when the view is too low for it.
+    PopupBorder _stoneFrame; // Around a window's panel in the 3D view, only its sides when the view is too low for it.
     ComposedPicture _chainFrame; // The same for a window with Town Portal's chain.
     PopupBorderEdges _chainEdges = POPUP_BORDER_ALL;
     GameViewport _viewport;
@@ -415,6 +445,7 @@ class GameScreenGui : public Gui, public PopupHost {
     HintArea _foodHint;
     HintArea _goldHint;
     std::array<Button, 5> _tomes;
+    std::array<const bool *, 5> _tomeFlashes = {}; // Whether each tome's book has news, or null.
     Button _castSpell;
     Button _rest;
     Button _quickReference;
@@ -486,7 +517,7 @@ class GameScreenOverlay : public GUIWindow {
     virtual void fitView(Sizei viewSize) {}
 
     /**
-     * Sizes the window's panels in the right column for its height. The game screen calls it before every layout.
+     * Fits what the window put in the right column to the column's height. `setColumnHeight()` calls it.
      *
      * @param height                    Height of the column above its bottom panel, 352 units in vanilla.
      */
@@ -528,6 +559,14 @@ class GameScreenOverlay : public GUIWindow {
      * @param height                    Height of the column above its bottom panel.
      */
     void setColumnHeight(int height);
+
+    /**
+     * @return                          How far down what vanilla put in the 352 units of the column goes to stay
+     *                                  centered in a taller column.
+     */
+    [[nodiscard]] int columnBodyShift() const {
+        return std::max(0, (_columnHeight - 352) / 2);
+    }
 
  protected:
     /**
@@ -629,6 +668,7 @@ class GameScreenOverlay : public GUIWindow {
  private:
     CharacterInput _characters = CHARACTERS_INACTIVE;
     bool _showsStatusText = true;
+    int _columnHeight = 352;
     ViewFrameStyle _viewFrame = VIEW_FRAME_NONE;
     bool _hidesWorld = false;
     CanvasPanel _view;
@@ -680,10 +720,4 @@ class GUIWindow_GameUi : public GUIWindow {
  */
 [[nodiscard]] Pointi GameUI_LegacyPoint(Pointi point);
 
-/**
- * @param point                         Mouse position in interface units.
- * @return                              The vanilla point for the map's own coordinates, see
- *                                      `GameScreenGui::minimapPoint()`, or `point` when the game screen isn't shown.
- */
-[[nodiscard]] Pointi GameUI_MinimapPoint(Pointi point);
 

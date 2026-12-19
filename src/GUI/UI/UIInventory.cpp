@@ -22,15 +22,10 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     _cancel.setImage(dialogue_ui_x_x_u);
     view().addChild(&_cancel, {384, 310});
 
-    _paperdoll.setSize(ui_character_inventory_paperdoll_background->size());
-    columnWindow().addChild(&_paperdoll, {-1, 0}); // The doll's background starts a unit left of the column.
-    _doll.setId("CastSpell_Paperdoll");
-    _doll.setMessage(UIMSG_ClickPaperdoll);
-    _doll.setSize({164, 345});
-    columnTop().addChild(&_doll, {8, 0});
+    _paperdoll.addTo(columnWindow(), columnTop(), "CastSpell_Paperdoll");
     columnBottom();
 
-    for (Button *button : std::initializer_list<Button *>{&_inventory.grid(), &_cancel, &_doll})
+    for (Button *button : std::initializer_list<Button *>{&_inventory.grid(), &_cancel, &_paperdoll.clickArea()})
         addWidgetButton(button);
 }
 

@@ -54,7 +54,7 @@ void GUIWindow_Chest::Update() {
 }
 
 void GUIWindow_Chest::fitView(Sizei viewSize) {
-    _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(VIEW_FRAME_STONE, InventoryView::TRIMMED_SIZE, viewSize));
+    _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(viewFrame(), InventoryView::TRIMMED_SIZE, viewSize));
     if (_inventory.isVisible()) {
         view().setBackground(nullptr);
         view().setSize(_inventory.layoutBox().minSize());

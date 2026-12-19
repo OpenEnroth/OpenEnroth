@@ -31,6 +31,60 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y);
 
 static constexpr Recti MAP_RECT(89, 41, 264, 264); // The map on the pages.
 
+static Vec2f mapBookCenter() {
+    if (viewparams->uMapBookMapZoom == 384)
+        return Vec2f(viewparams->indoor_center_x, viewparams->indoor_center_y);
+    return Vec2f(viewparams->sViewCenterX, viewparams->sViewCenterY);
+}
+
+BookMapView::BookMapView() {
+    setMouseTransparent(true);
+}
+
+std::string BookMapView::hintAt(Pointi point) const {
+    Vec2f mapCenter = mapBookCenter();
+    double v20 = mapCenter.x;
+    double v21 = mapCenter.y;
+
+    Pointi center(rect().w / 2, rect().h / 2);
+    double v0 = 1.0 / (float)((signed int)viewparams->uMapBookMapZoom * 0.000015258789);
+
+    int global_coord_X = (int64_t)((double)(point.x - center.x) * v0 + (double)v20);
+    int global_coord_Y = (int64_t)((double)v21 - (double)(point.y - center.y) * v0);
+
+    std::string result;
+
+    int map_tile_X = std::abs(global_coord_X + maxPartyAxisDistance) / 512;
+    int map_tile_Y = std::abs(global_coord_Y - maxPartyAxisDistance) / 512;
+    if (pOutdoor->IsMapCellFullyRevealed(map_tile_X, map_tile_Y) &&
+        uCurrentlyLoadedLevelType == LEVEL_OUTDOOR &&
+        !pOutdoor->pBModels.empty()) {
+        for (BSPModel &model : pOutdoor->pBModels) {
+            if (Vec2i((int)model.boundingCenter.x - global_coord_X,
+                      (int)model.boundingCenter.y - global_coord_Y).length() < model.boundingRadius) {
+                for (int faceId : model.faces) {
+                    BLVFace &face = pOutdoor->faces[faceId];
+                    if (face.eventId) {
+                        if (!(face.attributes & FACE_EVENT_IS_HINT)) {
+                            std::string hintString = getEventHintString(face.eventId);
+                            if (!hintString.empty())
+                                result = hintString;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return result;
+}
+
+void BookMapView::paint() {
+    Recti rect = this->rect();
+    DrawBook_Map_sub(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
+    render->ResetUIClipRect();
+}
+
 GUIWindow_MapBook::GUIWindow_MapBook() :
     GUIWindow_Book(WINDOW_MAPS_BOOK, assets->getIcon("sbmap"), game_ui_tome_maps, {546, 353}) {
     viewparams->sViewCenterX = pParty->pos.x;
@@ -130,15 +184,6 @@ std::string GUIWindow_MapBook::hintUnderMouse() {
     return _map.hintAt(mouse->position() - _map.rect().topLeft());
 }
 
-BookMapView::BookMapView() {
-    setMouseTransparent(true);
-}
-
-void BookMapView::paint() {
-    Recti rect = this->rect();
-    DrawBook_Map_sub(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
-    render->ResetUIClipRect();
-}
 
 //----- (00442955) --------------------------------------------------------
 void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
@@ -148,10 +193,7 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
 
     render->SetUIClipRect(Recti(tl_x, tl_y, br_x - tl_x, br_y - tl_y));
 
-    Vec2f center(viewparams->sViewCenterX, viewparams->sViewCenterY);
-
-    if (viewparams->uMapBookMapZoom == 384)
-        center = Vec2f(viewparams->indoor_center_x, viewparams->indoor_center_y);
+    Vec2f center = mapBookCenter();
 
     if (uCurrentlyLoadedLevelType != LEVEL_INDOOR) {  // outdoors
         int screenWidth = br_x - tl_x + 1;
@@ -298,45 +340,4 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
         }
         render->EndLines2D();
     }
-}
-
-std::string BookMapView::hintAt(Pointi point) const {
-    int v20 = viewparams->sViewCenterX;
-    int v21 = viewparams->sViewCenterY;
-    if (viewparams->uMapBookMapZoom == 384) {
-        v20 = viewparams->indoor_center_x;
-        v21 = viewparams->indoor_center_y;
-    }
-
-    Pointi center(rect().w / 2, rect().h / 2);
-    double v0 = 1.0 / (float)((signed int)viewparams->uMapBookMapZoom * 0.000015258789);
-
-    int global_coord_X = (int64_t)((double)(point.x - center.x) * v0 + (double)v20);
-    int global_coord_Y = (int64_t)((double)v21 - (double)(point.y - center.y) * v0);
-
-    std::string result;
-
-    int map_tile_X = std::abs(global_coord_X + maxPartyAxisDistance) / 512;
-    int map_tile_Y = std::abs(global_coord_Y - maxPartyAxisDistance) / 512;
-    if (pOutdoor->IsMapCellFullyRevealed(map_tile_X, map_tile_Y) &&
-        uCurrentlyLoadedLevelType == LEVEL_OUTDOOR &&
-        !pOutdoor->pBModels.empty()) {
-        for (BSPModel &model : pOutdoor->pBModels) {
-            if (Vec2i((int)model.boundingCenter.x - global_coord_X,
-                      (int)model.boundingCenter.y - global_coord_Y).length() < model.boundingRadius) {
-                for (int faceId : model.faces) {
-                    BLVFace &face = pOutdoor->faces[faceId];
-                    if (face.eventId) {
-                        if (!(face.attributes & FACE_EVENT_IS_HINT)) {
-                            std::string hintString = getEventHintString(face.eventId);
-                            if (!hintString.empty())
-                                result = hintString;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    return result;
 }

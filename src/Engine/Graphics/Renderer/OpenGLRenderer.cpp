@@ -2272,9 +2272,14 @@ void OpenGLRenderer::DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRe
     glViewport(0, 0, outputPresent.w, outputPresent.h);
 }
 
-void OpenGLRenderer::BlurRect(const Recti &rect) {
+void OpenGLRenderer::blurRect(const Recti &rect) {
     DrawTwodVerts();
     EndTextNew();
+
+    if (_windowSampleBuffers < 0)
+        glGetIntegerv(GL_SAMPLE_BUFFERS, &_windowSampleBuffers);
+    if (_windowSampleBuffers > 0)
+        return; // GL can't blit a multisampled framebuffer to another size, and drivers can force multisampling.
 
     Recti pixels = _uiTransform.toPixels(rect);
     auto levelSize = [&](int level) { return Sizei(std::max(1, pixels.w >> (level + 1)), std::max(1, pixels.h >> (level + 1))); };

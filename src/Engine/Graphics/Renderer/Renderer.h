@@ -126,19 +126,19 @@ class Renderer {
     virtual void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect, const Recti &sourceRect) = 0;
 
     /**
-     * Blurs what's drawn so far in a rectangle, in place. The blur grows with the interface scale.
-     *
-     * @param rect                      Rectangle in interface units.
-     */
-    virtual void BlurRect(const Recti &rect) = 0;
-
-    /**
      * Draws a whole image smoothly scaled into a rectangle of the window, see the overload above.
      *
      * @param image                     Image to draw.
      * @param pixelRect                 Rectangle in window pixels.
      */
     void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect);
+
+    /**
+     * Blurs what's drawn so far in a rectangle, in place. The blur grows with the interface scale.
+     *
+     * @param rect                      Rectangle in interface units.
+     */
+    virtual void blurRect(const Recti &rect) = 0;
 
     // TODO(captainurist): DrawImage uses palette, should be refactored to use a separate palette shader.
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask32 = colorTable.White) = 0;

@@ -210,7 +210,11 @@ void GameUI_DrawHireling(int slot, Pointi position);
  */
 void GameUI_DrawMinimap(const Recti &rect, int zoom);
 
-std::string GameUI_GetMinimapHintText();
+/**
+ * @param offset                        Point of the minimap from its center, in units.
+ * @return                              Name of the building there outdoors, or of the map.
+ */
+std::string GameUI_GetMinimapHintText(Pointi offset);
 
 /**
  * Draws the party's buff icons, lit while their buff is on, at the places of their outlines in the art.

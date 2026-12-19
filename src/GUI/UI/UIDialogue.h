@@ -61,7 +61,7 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
     virtual void Update() override;
 
     virtual void fitColumn(int height) override {
-        _options.setHeight(height);
+        columnTop().moveChild(&_options, {0, columnBodyShift()});
     }
 
  private:

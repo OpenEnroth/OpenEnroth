@@ -517,7 +517,7 @@ PartyCreationGui::PartyCreationGui() {
                 button.setId(fmt::format("PartyCreation_RemoveSkill{}_{}", k + 1, i));
             button.setMessage(skillMessages[k], i);
             button.setSize({150, row});
-            _screen.addChild(&button, {8 + 158 * i, 308 + k * row});
+            _screen.addChild(&button, {8 + 158 * i, 311 + k * row}); // On the skill's text.
         }
     }
     static constexpr std::array<int, 9> classParams = {0, 0xC, 0x14, 0x18, 0x1C, 0x20, 0x10, 8, 4};

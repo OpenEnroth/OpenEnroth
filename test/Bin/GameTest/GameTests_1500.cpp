@@ -828,13 +828,13 @@ GAME_TEST(Issues, Issue1807) {
 }
 
 GAME_TEST(Issues, Issue1808) {
-    // Lord Markham's vase stayed in the inventory after William Lasker took it for the Rogue promotion.
+    // The vase stayed in the inventory after the Rogue promotion.
     auto classTape = charTapes.clazz(1);
-    auto vaseTape = charTapes.hasItem(0, ITEM_QUEST_VASE);
+    auto vaseTape = charTapes.hasItem(2, ITEM_QUEST_VASE);
     auto vasesTape = tapes.hasItem(ITEM_QUEST_VASE);
     auto goldTape = tapes.gold();
     game.startNewGame();
-    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_VASE)); // His script takes it from the fourth character.
+    pParty->pCharacters[2].inventory.add(Item(ITEM_QUEST_VASE)); // Neither the active character nor the fourth, whom his script names.
     test.startTaping();
     game.teleportTo(MAP_ERATHIAN_SEWERS, Vec3f(735, 14848, 0), 0); // In front of William Lasker's door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -1255,6 +1255,8 @@ GAME_TEST(Issues, Issue1977) {
 GAME_TEST(Issues, Issue1983) {
     // It was possible to sell recipes at a magic shop, not only at the alchemist as intended.
     auto recipeTape = tapes.hasItem(ITEM_RECIPE_REJUVENATION);
+    auto bodyRecipeTape = tapes.hasItem(ITEM_RECIPE_BODY_RESISTANCE);
+    auto waterRecipeTape = tapes.hasItem(ITEM_RECIPE_WATER_RESISTANCE);
     auto bookTape = tapes.hasItem(ITEM_SPELLBOOK_LIGHT_BOLT);
     auto letterTape = tapes.hasItem(ITEM_MESSAGE_LETTER_FROM_MR_STANTLEY_2);
     auto houseTape = tapes.house();
@@ -1287,7 +1289,9 @@ GAME_TEST(Issues, Issue1983) {
         game.pressAndReleaseButton(BUTTON_LEFT, grid + Pointi(64 * i + 16, 16)); // The middle of the item's first cell.
         game.tick();
     }
-    EXPECT_EQ(recipeTape, tape(true)); // The recipe should still be there
+    EXPECT_EQ(recipeTape, tape(true)); // The recipes should still be there
+    EXPECT_EQ(bodyRecipeTape, tape(true));
+    EXPECT_EQ(waterRecipeTape, tape(true));
     EXPECT_EQ(bookTape, tape(true, false)); // The spellbook should be gone
     EXPECT_EQ(letterTape, tape(true)); // The letter should still be there
     EXPECT_CONTAINS(houseTape, HOUSE_MAGIC_SHOP_EMERALD_ISLAND);
