@@ -1245,6 +1245,41 @@ GAME_TEST(Prs, Pr3087al) {
     EXPECT_EQ(tomeTape, tape(true, false, true, false)); // On, off, the open book's tome, then off for good.
 }
 
+GAME_TEST(Prs, Pr3087am) {
+    // In the resizable interface the paperdoll should take clicks and right clicks on the item drawn under the mouse,
+    // on the doll and on the close-up of the hands.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto textsTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    Item sword(ITEM_BROADSWORD);
+    sword.SetIdentified();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, sword);
+    pParty->pCharacters[0].inventory.equip(ringSlot(0), Item(ITEM_BRASS_RING));
+    game.goToInventory(0);
+    test.startTaping();
+    Pointi doll = game.guiButtonRect("CharacterScreen_Paperdoll").topLeft();
+    Pointi swordPoint = doll + Pointi(45, 95); // At (521, 95) in vanilla's layout.
+    game.pressButton(BUTTON_RIGHT, swordPoint);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, swordPoint);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, swordPoint);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, swordPoint); // Back into the hand.
+    game.tick();
+    game.pressGuiButton("CharacterScreen_Detail"); // The close-up of the hands.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, doll + Pointi(30, 218)); // The middle of the first ring's cell.
+    game.tick();
+
+    EXPECT_CONTAINS(textsTape.flatten(), "Broadsword");
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BROADSWORD, ITEM_NULL, ITEM_BRASS_RING));
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();

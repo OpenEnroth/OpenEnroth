@@ -19,6 +19,55 @@
 #include "GUI/Widgets/ScrollBar.h"
 
 /**
+ * A character's paperdoll: the doll in its equipment, or with `bRingsShownInCharScreen` the close-up of its hands with
+ * the rings, the amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point
+ * the way it was last drawn.
+ */
+class Paperdoll : public Widget {
+ public:
+    Paperdoll();
+    virtual ~Paperdoll() override;
+
+    /**
+     * @param size                      Size of the doll's background picture.
+     */
+    void setSize(Sizei size);
+
+    /**
+     * @param character                 Character whose paperdoll to draw.
+     */
+    void setCharacter(Character *character) {
+        _character = character;
+    }
+
+    /**
+     * @return                          Mouse position in units from the widget's top left corner.
+     */
+    [[nodiscard]] Pointi mousePoint() const;
+
+    /**
+     * @param point                     Point in units from the widget's top left corner.
+     * @return                          Slot of the equipped item drawn at the point. On the close-up of the hands it's
+     *                                  the slot of the ring, amulet or gauntlets cell at the point, empty or not.
+     *                                  `ITEM_SLOT_INVALID` when there's none.
+     */
+    [[nodiscard]] ItemSlot slotAt(Pointi point) const;
+
+    /**
+     * @param point                     Point in units from the widget's top left corner.
+     * @return                          Whether the point is over the doll's left hand, where a dagger or a sword
+     *                                  dropped on the doll goes into the off hand.
+     */
+    [[nodiscard]] static bool isOverOffHand(Pointi point);
+
+    virtual void paint() override;
+
+ private:
+    Character *_character = nullptr;
+    HitMap<int> _items; // Inventory indices of the items on the doll, in units from the widget's top left corner.
+};
+
+/**
  * The character screen over the game screen: the stats, skills, inventory or awards page in the middle of the 3D
  * view, and the paperdoll in the right column. It also shows the inventory over shops.
  */
@@ -44,6 +93,10 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 
     [[nodiscard]] InventoryGrid &inventoryGrid() {
         return _inventory;
+    }
+
+    [[nodiscard]] Paperdoll &paperdoll() {
+        return _paperdoll;
     }
 
     /**
@@ -106,11 +159,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void fillAwardsData();
     std::string getAchievedAwardsString(int idx);
 
-    /**
-     * @return                          How far the paperdoll is from its vanilla place.
-     */
-    [[nodiscard]] Pointi paperdollOffset();
-
     void placeDetailButton();
 
  private:
@@ -160,6 +208,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     ScrollBar _awardsScroll;
 
     InventoryGrid _inventory;
+    Paperdoll _paperdoll;
     Button _doll;
     Button _detail;
 };
@@ -169,7 +218,12 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
  */
 GUIWindow_CharacterRecord *characterRecord();
 
-bool ringscreenactive();
+/**
+ * @return                              Paperdoll of the open character screen or of the window that waits for the item
+ *                                      a spell is cast on, or null when neither is open.
+ */
+Paperdoll *shownPaperdoll();
+
 
 class GraphicsImage;
 extern std::shared_ptr<GraphicsImage> ui_character_skills_background;
@@ -180,4 +234,3 @@ extern std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_backgroun
 
 extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
-extern HitMap<int> equipmentHitMap;

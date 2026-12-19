@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GUI/UI/InventoryView.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/Widgets/Button.h"
 
@@ -24,8 +25,13 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
         return _inventory.mousePoint();
     }
 
+    [[nodiscard]] Paperdoll &paperdoll() {
+        return _paperdoll;
+    }
+
  private:
     InventoryView _inventory;
     Button _cancel;
+    Paperdoll _paperdoll;
     Button _doll;
 };

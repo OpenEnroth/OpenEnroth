@@ -49,7 +49,7 @@
 
 void CharacterUI_LoadPaperdollTextures();
 
-static void CharacterUI_DrawItem(Pointi offset, int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, bool doZDraw = false);
+static void CharacterUI_DrawItem(Pointi origin, int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, HitMap<int> *items = nullptr);
 
 /**
  * Prepare textures of character doll with wetsuit on.
@@ -66,8 +66,6 @@ static void WetsuitOn(int characterIndex);
  * @offset 0x43F0BD
  */
 static void WetsuitOff(int characterIndex);
-
-HitMap<int> equipmentHitMap;
 
 int bRingsShownInCharScreen;  // 5118E0
 
@@ -409,8 +407,12 @@ const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdo
     {BODY_TYPE_DWARF_FEMALE, {0x7B, 0xD8}},
 };
 
-int pPaperdoll_BodyX = 481;                  // 004E4C28
-int pPaperdoll_BodyY = 0;                    // 004E4C2C
+static constexpr int pPaperdoll_BodyX = 14; // From the paperdoll's left edge. 004E4C28 holds 481, from the screen's.
+static constexpr int pPaperdoll_BodyY = 0; // 004E4C2C
+
+static constexpr std::array<Pointi, 6> RING_CELLS = {{{23, 202}, {71, 202}, {117, 202}, {23, 250}, {71, 250}, {117, 250}}}; // On the close-up of the hands.
+static constexpr Pointi AMULET_CELL = {26, 91}; // Two cells tall.
+static constexpr Pointi GAUNTLETS_CELL = {119, 88}; // Two cells tall.
 const IndexedArray<std::array<std::array<int, 2>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Armor_Coord = {  // 4E4E30
     {BODY_TYPE_HUMAN_MALE, {{
         {0x2C, 0x67}, {0x30, 0x69}, {0x2D, 0x67}, {0x2C, 0x64}, {0x14, 0x66}, {0x22, 0x67}, {0x20, 0x66}, {0x25, 0x66},
@@ -618,10 +620,13 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     for (Button *button : std::initializer_list<Button *>{&_around, &_inventory})
         addWidgetButton(button);
 
+    _paperdoll.setSize(ui_character_inventory_paperdoll_background->size());
+    columnWindow().addChild(&_paperdoll, {-1, 0}); // The doll's background starts a unit left of the column.
     _doll.setId("CharacterScreen_Paperdoll");
     _doll.setMessage(UIMSG_ClickPaperdoll);
     _doll.setSize({164, 345});
     columnTop().addChild(&_doll, {8, 0});
+    _detail.setId("CharacterScreen_Detail");
     _detail.setMessage(UIMSG_ChangeDetaliz);
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();
@@ -633,6 +638,14 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
 }
 
 GUIWindow_CharacterRecord::~GUIWindow_CharacterRecord() = default;
+
+Paperdoll *shownPaperdoll() {
+    if (current_screen_type == SCREEN_CASTING)
+        return &static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->paperdoll();
+    if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == WINDOW_CHARACTER_RECORD)
+        return &characterRecord()->paperdoll();
+    return nullptr;
+}
 
 GUIWindow_CharacterRecord *characterRecord() {
     assert(pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == WINDOW_CHARACTER_RECORD);
@@ -772,10 +785,6 @@ void GUIWindow_CharacterRecord::placeDetailButton() {
     }
 }
 
-Pointi GUIWindow_CharacterRecord::paperdollOffset() {
-    return columnTop().rect().topLeft() - Pointi(468, 0);
-}
-
 void GUIWindow_CharacterRecord::Update() {
     if (!pParty->hasActiveCharacter())
         return;
@@ -817,12 +826,7 @@ void GUIWindow_CharacterRecord::Update() {
     if (page != WINDOW_CHARACTER_SKILLS)
         releaseSkillRows();
 
-    if (bRingsShownInCharScreen) {
-        CharacterUI_DrawPaperdollWithRingOverlay(player, paperdollOffset());
-    } else {
-        CharacterUI_DrawPaperdoll(player, paperdollOffset());
-    }
-    gameScreen()->paintColumnFrame(); // The paperdoll shows through the window of the frame.
+    _paperdoll.setCharacter(player);
 
     GameScreenOverlay::Update();
 }
@@ -932,7 +936,14 @@ int GetSizeInInventorySlots(int uNumPixels) {
 }
 
 //----- (0043CC7C) --------------------------------------------------------
-void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
+/**
+ * Draws a paperdoll's doll and its equipment.
+ *
+ * @param player                        Character whose paperdoll it is.
+ * @param origin                        Top left corner of the paperdoll.
+ * @param items                         Hit map to add the drawn items to, or null.
+ */
+static void CharacterUI_DrawPaperdoll(Character *player, Pointi origin, HitMap<int> *items) {
     int index;
     int item_X;
     int item_Y;
@@ -942,9 +953,8 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
 
     int uPlayerID = pParty->getCharacterIdInParty(player);
 
-    equipmentHitMap.clear();
     render->ResetUIClipRect();
-    render->DrawQuad2D(ui_character_inventory_paperdoll_background, offset + Pointi(467, 0));
+    render->DrawQuad2D(ui_character_inventory_paperdoll_background, origin);
 
     InventoryEntry itemMainHand = player->inventory.entry(ITEM_SLOT_MAIN_HAND);
     InventoryEntry itemOffHand = player->inventory.entry(ITEM_SLOT_OFF_HAND);
@@ -953,16 +963,16 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
     // Aqua-Lung
     if (player->hasUnderwaterSuitEquipped()) {
         // TODO(captainurist): need to also z-draw arms and wrists.
-        render->DrawQuad2D(paperdoll_dbods[uPlayerID], offset + Pointi(pPaperdoll_BodyX, pPaperdoll_BodyY));
-        if (!bRingsShownInCharScreen)
-            equipmentHitMap.add({pPaperdoll_BodyX, pPaperdoll_BodyY}, paperdoll_dbods[uPlayerID], player->inventory.entry(ITEM_SLOT_ARMOUR).index());
+        render->DrawQuad2D(paperdoll_dbods[uPlayerID], origin + Pointi(pPaperdoll_BodyX, pPaperdoll_BodyY));
+        if (items)
+            items->add({pPaperdoll_BodyX, pPaperdoll_BodyY}, paperdoll_dbods[uPlayerID], player->inventory.entry(ITEM_SLOT_ARMOUR).index());
 
         // hands aren't in two handed grip pose
         if (!bTwoHandedGrip) {
             item_X = pPaperdoll_BodyX + pPaperdoll_LeftHand[bodyType][0];
             item_Y = pPaperdoll_BodyY + pPaperdoll_LeftHand[bodyType][1];
 
-            render->DrawQuad2D(paperdoll_dlads[uPlayerID], offset + Pointi(item_X, item_Y));
+            render->DrawQuad2D(paperdoll_dlads[uPlayerID], origin + Pointi(item_X, item_Y));
         }
 
         // main hand's item
@@ -974,7 +984,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
             if (itemMainHand->itemId == ITEM_BLASTER)
                 texture = assets->getIcon("item64v1");
 
-            CharacterUI_DrawItem(offset, item_X, item_Y, itemMainHand.get(), itemMainHand.index(), texture, !bRingsShownInCharScreen);
+            CharacterUI_DrawItem(origin, item_X, item_Y, itemMainHand.get(), itemMainHand.index(), texture, items);
         }
     } else {
         // bow
@@ -982,7 +992,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
             item_X = pPaperdoll_BodyX + paperdoll_Weapon[bodyType][2][0] - pItemTable->items[bow->itemId].paperdollAnchorOffset.x;
             item_Y = pPaperdoll_BodyY + paperdoll_Weapon[bodyType][2][1] - pItemTable->items[bow->itemId].paperdollAnchorOffset.y;
 
-            CharacterUI_DrawItem(offset, item_X, item_Y, bow.get(), bow.index(), nullptr, !bRingsShownInCharScreen);
+            CharacterUI_DrawItem(origin, item_X, item_Y, bow.get(), bow.index(), nullptr, items);
         }
 
         // cloak
@@ -993,12 +1003,12 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
                 item_Y = pPaperdoll_BodyY + paperdoll_Cloak[bodyType][index][1];
 
                 std::shared_ptr<GraphicsImage> texture = paperdoll_cloak_texture[bodyType][index];
-                CharacterUI_DrawItem(offset, item_X, item_Y, cloak.get(), cloak.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(origin, item_X, item_Y, cloak.get(), cloak.index(), texture, items);
             }
         }
 
         // paperdoll
-        render->DrawQuad2D(paperdoll_dbods[uPlayerID], offset + Pointi(pPaperdoll_BodyX, pPaperdoll_BodyY));
+        render->DrawQuad2D(paperdoll_dbods[uPlayerID], origin + Pointi(pPaperdoll_BodyX, pPaperdoll_BodyY));
 
         // armor
         if (InventoryEntry armor = player->inventory.entry(ITEM_SLOT_ARMOUR)) {
@@ -1008,7 +1018,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
                 item_Y = pPaperdoll_BodyY + paperdoll_Armor_Coord[bodyType][index][1];
 
                 std::shared_ptr<GraphicsImage> texture = paperdoll_armor_texture[bodyType][index][0];
-                CharacterUI_DrawItem(offset, item_X, item_Y, armor.get(), armor.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(origin, item_X, item_Y, armor.get(), armor.index(), texture, items);
             }
         }
 
@@ -1026,7 +1036,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
                     texture = paperdoll_boots_texture[bodyType][index];
                 }
 
-                CharacterUI_DrawItem(offset, item_X, item_Y, boots.get(), boots.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(origin, item_X, item_Y, boots.get(), boots.index(), texture, items);
             }
         }
 
@@ -1034,11 +1044,11 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
         if (!bTwoHandedGrip) {
             item_X = pPaperdoll_BodyX + pPaperdoll_LeftHand[bodyType][0];
             item_Y = pPaperdoll_BodyY + pPaperdoll_LeftHand[bodyType][1];
-            render->DrawQuad2D(paperdoll_dlads[uPlayerID], offset + Pointi(item_X, item_Y));
+            render->DrawQuad2D(paperdoll_dlads[uPlayerID], origin + Pointi(item_X, item_Y));
         } else {
             item_X = pPaperdoll_BodyX + pPaperdoll_SecondLeftHand[bodyType][0];
             item_Y = pPaperdoll_BodyY + pPaperdoll_SecondLeftHand[bodyType][1];
-            render->DrawQuad2D(paperdoll_dlaus[uPlayerID], offset + Pointi(item_X, item_Y));
+            render->DrawQuad2D(paperdoll_dlaus[uPlayerID], origin + Pointi(item_X, item_Y));
         }
 
         // belt
@@ -1054,7 +1064,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
                     texture = paperdoll_belt_texture[humanBodyType(bodyType)][index];
                 }
 
-                CharacterUI_DrawItem(offset, item_X, item_Y, belt.get(), belt.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(origin, item_X, item_Y, belt.get(), belt.index(), texture, items);
             }
         }
 
@@ -1077,7 +1087,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
                 }
 
                 if (texture)
-                    CharacterUI_DrawItem(offset, item_X, item_Y, armor.get(), armor.index(), texture, !bRingsShownInCharScreen);
+                    CharacterUI_DrawItem(origin, item_X, item_Y, armor.get(), armor.index(), texture, items);
             }
         }
 
@@ -1091,7 +1101,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
                     item_Y = pPaperdoll_BodyY + paperdoll_CloakCollar[bodyType][index][1];
 
                     std::shared_ptr<GraphicsImage> texture = paperdoll_cloak_collar_texture[bodyType][index];
-                    CharacterUI_DrawItem(offset, item_X, item_Y, cloak.get(), cloak.index(), texture, !bRingsShownInCharScreen);
+                    CharacterUI_DrawItem(origin, item_X, item_Y, cloak.get(), cloak.index(), texture, items);
                 }
             }
         }
@@ -1101,7 +1111,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
             item_X = pPaperdoll_BodyX + pPaperdoll_Beards[2 * player->uCurrentFace - 24];
             item_Y = pPaperdoll_BodyY + pPaperdoll_Beards[2 * player->uCurrentFace - 23];
 
-            render->DrawQuad2D(paperdoll_dbrds[player->uCurrentFace], offset + Pointi(item_X, item_Y));
+            render->DrawQuad2D(paperdoll_dbrds[player->uCurrentFace], origin + Pointi(item_X, item_Y));
         }
 
         // helm
@@ -1118,7 +1128,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
                     texture = paperdoll_dbrds[11];
                 }
 
-                CharacterUI_DrawItem(offset, item_X, item_Y, helm.get(), helm.index(), texture, !bRingsShownInCharScreen);
+                CharacterUI_DrawItem(origin, item_X, item_Y, helm.get(), helm.index(), texture, items);
             }
         }
 
@@ -1131,7 +1141,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
             if (itemMainHand->itemId == ITEM_BLASTER)
                 texture = assets->getIcon("item64v1");
 
-            CharacterUI_DrawItem(offset, item_X, item_Y, itemMainHand.get(), itemMainHand.index(), texture, !bRingsShownInCharScreen);
+            CharacterUI_DrawItem(origin, item_X, item_Y, itemMainHand.get(), itemMainHand.index(), texture, items);
         }
 
         // offhand's item
@@ -1166,7 +1176,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
                 }
             }
 
-            CharacterUI_DrawItem(offset, item_X, item_Y, itemOffHand.get(), itemOffHand.index(), nullptr, !bRingsShownInCharScreen);
+            CharacterUI_DrawItem(origin, item_X, item_Y, itemOffHand.get(), itemOffHand.index(), nullptr, items);
         }
     }
 
@@ -1175,7 +1185,7 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
         item_X = pPaperdoll_BodyX + pPaperdoll_RightHand[bodyType][0];
         item_Y = pPaperdoll_BodyY + pPaperdoll_RightHand[bodyType][1];
 
-        render->DrawQuad2D(paperdoll_drhs[uPlayerID], offset + Pointi(item_X, item_Y));
+        render->DrawQuad2D(paperdoll_drhs[uPlayerID], origin + Pointi(item_X, item_Y));
     }
 
     // offhand's wrist
@@ -1183,55 +1193,94 @@ void CharacterUI_DrawPaperdoll(Character *player, Pointi offset) {
         item_X = pPaperdoll_BodyX + pPaperdoll_SecondLeftHand[bodyType][0];
         item_Y = pPaperdoll_BodyY + pPaperdoll_SecondLeftHand[bodyType][1];
 
-        render->DrawQuad2D(paperdoll_dlhus[uPlayerID], offset + Pointi(item_X, item_Y));
+        render->DrawQuad2D(paperdoll_dlhus[uPlayerID], origin + Pointi(item_X, item_Y));
     } else if (!itemOffHand || itemOffHand && !itemOffHand->isShield()) {
         item_X = pPaperdoll_BodyX + pPaperdollLeftEmptyHand[bodyType][0];
         item_Y = pPaperdoll_BodyY + pPaperdollLeftEmptyHand[bodyType][1];
-        render->DrawQuad2D(paperdoll_dlhs[uPlayerID], offset + Pointi(item_X, item_Y));
+        render->DrawQuad2D(paperdoll_dlhs[uPlayerID], origin + Pointi(item_X, item_Y));
     }
 
     // magnifying glass
     if (!bRingsShownInCharScreen)
-        render->DrawQuad2D(ui_character_inventory_magnification_glass, offset + Pointi(603, 299));
-
-    render->DrawQuad2D(game_ui_right_panel_frame, offset + Pointi(468, 0));
+        render->DrawQuad2D(ui_character_inventory_magnification_glass, origin + Pointi(136, 299));
 }
 
-static void CharacterUI_DrawItem(Pointi offset, int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture, bool doZDraw) {
+static void CharacterUI_DrawItem(Pointi origin, int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture, HitMap<int> *items) {
     if (!item_texture)
         item_texture = assets->getIcon(item->GetIconName());
 
     // TODO(captainurist): after my changes id==0 is a valid item id
-    drawInventoryItem(offset + Pointi(x, y), item, item_texture, engine->config->gameplay.ShowUndentifiedItem.value() || id);
+    drawInventoryItem(origin + Pointi(x, y), item, item_texture, engine->config->gameplay.ShowUndentifiedItem.value() || id);
 
-    if (doZDraw)
-        equipmentHitMap.add({x, y}, item_texture, id);
+    if (items)
+        items->add({x, y}, item_texture, id);
 }
 
 //----- (0043E825) --------------------------------------------------------
-void CharacterUI_DrawPaperdollWithRingOverlay(Character *player, Pointi offset) {
-    CharacterUI_DrawPaperdoll(player, offset);
+/**
+ * Draws the close-up of a character's hands over the paperdoll, with the rings, the amulet and the gauntlets.
+ *
+ * @param player                        Character whose paperdoll it is.
+ * @param origin                        Top left corner of the paperdoll.
+ */
+static void CharacterUI_DrawRings(Character *player, Pointi origin) {
+    render->DrawQuad2D(ui_character_inventory_paperdoll_rings_background, origin + Pointi(6, 0));
 
-    render->DrawQuad2D(ui_character_inventory_paperdoll_rings_background, offset + Pointi(473, 0));
-    render->DrawQuad2D(game_ui_right_panel_frame, offset + Pointi(468, 0));
-
-    for (unsigned i = 0; i < 6; ++i) {
-        InventoryEntry entry = player->inventory.entry(ringSlot(i));
-        if (!entry)
-            continue;
-
-        static constexpr int pPaperdollRingsX[6] = {0x1EA, 0x21A, 0x248, 0x1EA, 0x21A, 0x248};
-        static constexpr int pPaperdollRingsY[6] = {0x0CA, 0x0CA, 0x0CA, 0x0FA, 0x0FA, 0x0FA};
-
-        CharacterUI_DrawItem(
-            offset, pPaperdollRingsX[i], pPaperdollRingsY[i],
-            entry.get(),
-            entry.index());
-    }
+    for (int i = 0; i < 6; ++i)
+        if (InventoryEntry entry = player->inventory.entry(ringSlot(i)))
+            CharacterUI_DrawItem(origin, RING_CELLS[i].x, RING_CELLS[i].y, entry.get(), entry.index());
     if (InventoryEntry entry = player->inventory.entry(ITEM_SLOT_AMULET))
-        CharacterUI_DrawItem(offset, 493, 91, entry.get(), entry.index());
+        CharacterUI_DrawItem(origin, AMULET_CELL.x, AMULET_CELL.y, entry.get(), entry.index());
     if (InventoryEntry entry = player->inventory.entry(ITEM_SLOT_GAUNTLETS))
-        CharacterUI_DrawItem(offset, 586, 88, entry.get(), entry.index());
+        CharacterUI_DrawItem(origin, GAUNTLETS_CELL.x, GAUNTLETS_CELL.y, entry.get(), entry.index());
+}
+
+Paperdoll::Paperdoll() {
+    setMouseTransparent(true);
+}
+
+Paperdoll::~Paperdoll() = default;
+
+void Paperdoll::setSize(Sizei size) {
+    box().setMinSize(size);
+    box().setMaxSize(size);
+}
+
+Pointi Paperdoll::mousePoint() const {
+    return mouse->position() - rect().topLeft();
+}
+
+ItemSlot Paperdoll::slotAt(Pointi point) const {
+    if (!_character)
+        return ITEM_SLOT_INVALID;
+    if (!bRingsShownInCharScreen) {
+        InventoryConstEntry entry = std::as_const(_character->inventory).entry(_items.query(point, -1));
+        return entry ? entry.slot() : ITEM_SLOT_INVALID;
+    }
+
+    auto inCell = [&](Pointi cell, int rows) { return Recti(cell, Sizei(33, 32 * rows + 1)).contains(point); }; // Vanilla's cells were closed intervals.
+    ItemSlot result = ITEM_SLOT_INVALID;
+    if (inCell(AMULET_CELL, 2))
+        result = ITEM_SLOT_AMULET;
+    if (inCell(GAUNTLETS_CELL, 2))
+        result = ITEM_SLOT_GAUNTLETS;
+    for (int i = 0; i < 6; ++i)
+        if (inCell(RING_CELLS[i], 1))
+            result = ringSlot(i);
+    return result;
+}
+
+bool Paperdoll::isOverOffHand(Pointi point) {
+    return point.x >= 93;
+}
+
+void Paperdoll::paint() {
+    if (!_character)
+        return;
+    _items.clear();
+    CharacterUI_DrawPaperdoll(_character, rect().topLeft(), bRingsShownInCharScreen ? nullptr : &_items);
+    if (bRingsShownInCharScreen)
+        CharacterUI_DrawRings(_character, rect().topLeft());
 }
 
 //----- (0043BCA7) --------------------------------------------------------
@@ -1628,20 +1677,8 @@ void WetsuitOff(int characterIndex) {
 
 //----- (00468F8A) --------------------------------------------------------
 void OnPaperdollLeftClick() {
-    Pointi legacyMouse = GameUI_LegacyPoint(mouse->position());
-    int mousex = legacyMouse.x;
-    int mousey = legacyMouse.y;
-
-    static constexpr int RingsX[6] = {0x1EA, 0x21A, 0x248, 0x1EA, 0x21A, 0x248};
-    static constexpr int RingsY[6] = {0x0CA, 0x0CA, 0x0CA, 0x0FA, 0x0FA, 0x0FA};
-
-    static constexpr int glovex = 586;
-    static constexpr int glovey = 88;
-
-    static constexpr int amuletx = 493;
-    static constexpr int amulety = 91;
-
-    int cellSize = 32;
+    const Paperdoll &paperdoll = *shownPaperdoll();
+    Pointi point = paperdoll.mousePoint();
     ItemSlot pos = ITEM_SLOT_INVALID;
 
     // uint16_t v5; // ax@7
@@ -1770,14 +1807,8 @@ void OnPaperdollLeftClick() {
                     return;
 
                 } else {  // rings displayed if in ring area
-                    for (int i = 0; i < 6; ++i) {
-                        if (mousex >= RingsX[i] &&
-                            mousex <= (RingsX[i] + cellSize) &&
-                            mousey >= RingsY[i] &&
-                            mousey <= (RingsY[i] + cellSize)) {  // check against ring slots
-                            pos = ringSlot(i);
-                        }
-                    }
+                    if (ItemSlot slot = paperdoll.slotAt(point); std::ranges::contains(allRingSlots(), slot))
+                        pos = slot;
 
                     if (pos != ITEM_SLOT_INVALID) {  // we have a position to aim for
                         InventoryEntry entry = pParty->activeCharacter().inventory.entry(pos);
@@ -1841,7 +1872,7 @@ void OnPaperdollLeftClick() {
                 // dagger at expert or sword at master in left hand
                 if (pSkillType == SKILL_DAGGER && (pParty->activeCharacter().getActualSkillValue(SKILL_DAGGER).mastery() >= MASTERY_EXPERT)
                     || pSkillType == SKILL_SWORD && (pParty->activeCharacter().getActualSkillValue(SKILL_SWORD).mastery() >= MASTERY_MASTER)) {
-                    if (mousex >= 560) {
+                    if (Paperdoll::isOverOffHand(point)) {
                         if (!twohandedequip) {
                             if (shieldequip) {
                                 Item tmp = pParty->activeCharacter().inventory.take(shieldequip);
@@ -1919,27 +1950,7 @@ void OnPaperdollLeftClick() {
 
     // check if on rings screen - it doesnt use zbuffer
     if (bRingsShownInCharScreen) {
-        // assume slot width 32 as per inventory
-        if (mousex < 490 || mousex > 618) return;
-
-        if (mousey < 88 || mousey > 282) return;
-
-        if (mousex >= amuletx && mousex <= (amuletx + cellSize) &&
-            mousey >= amulety && mousey <= (amulety + 2 * cellSize)) {
-            pos = ITEM_SLOT_AMULET;
-        }
-
-        if (mousex >= glovex && mousex <= (glovex + cellSize) &&
-            mousey >= glovey && mousey <= (glovey + 2 * cellSize)) {
-            pos = ITEM_SLOT_GAUNTLETS;
-        }
-
-        for (int i = 0; i < 6; ++i) {
-            if (mousex >= RingsX[i] && mousex <= (RingsX[i] + cellSize) &&
-                mousey >= RingsY[i] && mousey <= (RingsY[i] + cellSize)) {
-                pos = ringSlot(i);
-            }
-        }
+        pos = paperdoll.slotAt(point);
 
         InventoryEntry entry;
         if (pos != ITEM_SLOT_INVALID)
@@ -1983,8 +1994,10 @@ void OnPaperdollLeftClick() {
         // player->pEquipment.uGlove);
 
     } else {  // z picking as before
-        int v34 = equipmentHitMap.query(GameUI_LegacyPoint(mouse->position()), -1);
-        InventoryEntry entry = pParty->activeCharacter().inventory.entry(v34);
+        pos = paperdoll.slotAt(point);
+        InventoryEntry entry;
+        if (pos != ITEM_SLOT_INVALID)
+            entry = pParty->activeCharacter().inventory.entry(pos);
 
         if (entry) {
             pEquipType = entry->type();
@@ -2019,4 +2032,3 @@ void OnPaperdollLeftClick() {
     }
 }
 
-bool ringscreenactive() { return bRingsShownInCharScreen; }

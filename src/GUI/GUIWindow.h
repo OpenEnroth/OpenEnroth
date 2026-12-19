@@ -242,18 +242,6 @@ void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin);
 [[nodiscard]] std::string MakeDateTimeString(Duration time);
 
 // character ui
-/**
- * Draws the paperdoll and fills `equipmentHitMap` in vanilla coordinates.
- *
- * @param player                        Character whose paperdoll it is.
- * @param offset                        Of the paperdoll from its vanilla place.
- */
-void CharacterUI_DrawPaperdoll(Character *player, Pointi offset);
-/**
- * @param player                        Character whose paperdoll it is.
- * @param offset                        Of the paperdoll from its vanilla place.
- */
-void CharacterUI_DrawPaperdollWithRingOverlay(Character *player, Pointi offset);
 
 /**
  * @offset 0x417AD4

@@ -994,7 +994,6 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     pParty->armageddon_timer = 0_ticks;
 
     windowManager.DeleteAllVisibleWindows();
-    equipmentHitMap.clear();
 }
 
 //----- (00461103) --------------------------------------------------------

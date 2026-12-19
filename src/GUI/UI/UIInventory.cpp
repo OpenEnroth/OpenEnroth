@@ -22,6 +22,8 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     _cancel.setImage(dialogue_ui_x_x_u);
     view().addChild(&_cancel, {384, 310});
 
+    _paperdoll.setSize(ui_character_inventory_paperdoll_background->size());
+    columnWindow().addChild(&_paperdoll, {-1, 0}); // The doll's background starts a unit left of the column.
     _doll.setId("CastSpell_Paperdoll");
     _doll.setMessage(UIMSG_ClickPaperdoll);
     _doll.setSize({164, 345});
@@ -36,7 +38,6 @@ GUIWindow_Inventory_CastSpell::~GUIWindow_Inventory_CastSpell() = default;
 
 void GUIWindow_Inventory_CastSpell::Update() {
     _inventory.setInventory(&pParty->activeCharacter().inventory);
-    CharacterUI_DrawPaperdoll(&pParty->activeCharacter(), columnTop().rect().topLeft() - Pointi(468, 0));
-    gameScreen()->paintColumnFrame(); // The paperdoll shows through the window of the frame.
+    _paperdoll.setCharacter(&pParty->activeCharacter());
     GameScreenOverlay::Update();
 }

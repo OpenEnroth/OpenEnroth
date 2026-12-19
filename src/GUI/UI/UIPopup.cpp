@@ -1673,56 +1673,13 @@ void Inventory_ItemPopupAndAlchemy() {
 
     InventoryEntry entry;
 
-    static const std::array<int, 6> ringsX = {0x1EA, 0x21A, 0x248, 0x1EA, 0x21A, 0x248};
-    static const std::array<int, 6> ringsY = {0x0CA, 0x0CA, 0x0CA, 0x0FA, 0x0FA, 0x0FA};
-
-    Pointi mousePos = GameUI_LegacyPoint(mouse->position()); // The code below works in vanilla coordinates.
-    int pX = mousePos.x;
-    int pY = mousePos.y;
-
+    Pointi mousePos = GameUI_LegacyPoint(mouse->position());
     Pointi gridPos = mapToInventoryGrid(inventoryMousePoint(), Pointi(0, 0));
 
-    if (pX <= 13 || pX >= 462) {   // items on the player ragdoll
-        static const int glovex = 586;
-        static const int glovey = 88;
-
-        static const int amuletx = 493;
-        static const int amulety = 91;
-
-        static const int slotSize = 32;
-
-        if (!ringscreenactive()) { // rings not displayed
-            int item_pid = equipmentHitMap.query({pX, pY}, -1);
-            entry = pParty->activeCharacter().inventory.entry(item_pid);
-        } else {  // rings displayed
-            ItemSlot pos = ITEM_SLOT_INVALID;
-            Pointi legacyMouse = GameUI_LegacyPoint(mouse->position());
-
-            if (legacyMouse.x < 490 || legacyMouse.x > 618)
-                return;
-
-            if (legacyMouse.y < 88 || legacyMouse.y > 282)
-                return;
-
-            if (legacyMouse.x >= amuletx && legacyMouse.x <= (amuletx + slotSize) &&
-                legacyMouse.y >= amulety && legacyMouse.y <= (amulety + 2 * slotSize)) {
-                pos = ITEM_SLOT_AMULET;
-            }
-
-            if (legacyMouse.x >= glovex && legacyMouse.x <= (glovex + slotSize) &&
-                legacyMouse.y >= glovey && legacyMouse.y <= (glovey + 2 * slotSize)) {
-                pos = ITEM_SLOT_GAUNTLETS;
-            }
-
-            for (int i = 0; i < 6; ++i) {
-                if (legacyMouse.x >= ringsX[i] && legacyMouse.x <= (ringsX[i] + slotSize) &&
-                    legacyMouse.y >= ringsY[i] && legacyMouse.y <= (ringsY[i] + slotSize)) {
-                    pos = ringSlot(i);
-                }
-            }
-
-            if (pos != ITEM_SLOT_INVALID)
-                entry = pParty->activeCharacter().inventory.entry(pos);
+    if (mousePos.x <= 13 || mousePos.x >= 462) { // Vanilla's frame strips and right column, where the paperdoll is.
+        if (Paperdoll *paperdoll = shownPaperdoll()) {
+            if (ItemSlot slot = paperdoll->slotAt(paperdoll->mousePoint()); slot != ITEM_SLOT_INVALID)
+                entry = pParty->activeCharacter().inventory.entry(slot);
         }
     } else {
         entry = pParty->activeCharacter().inventory.entry(gridPos);
