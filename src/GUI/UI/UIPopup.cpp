@@ -1523,11 +1523,10 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             break;
         }
         case SCREEN_BOOKS: {
-            Pointi legacy = GameUI_LegacyPoint(mousePos); // The map book's hint works in vanilla coordinates.
-            if (pGUIWindow_CurrentMenu->eWindowType != WINDOW_MAPS_BOOK || !LEGACY_VIEWPORT.contains(legacy))
+            if (pGUIWindow_CurrentMenu->eWindowType != WINDOW_MAPS_BOOK)
                 break;
 
-            auto hint = GetMapBookHintText(legacy.x, legacy.y);
+            std::string hint = static_cast<GUIWindow_MapBook *>(pGUIWindow_CurrentMenu.get())->hintUnderMouse();
             if (!hint.empty()) {
                 showMessageBox(Recti(pX + 5, pY + 5, assets->pFontArrus->GetLineWidth(hint) + 32, 64), hint);
             }

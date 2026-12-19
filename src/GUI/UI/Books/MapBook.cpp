@@ -20,6 +20,8 @@
 
 #include "GUI/UI/UIGame.h"
 
+#include "Io/Mouse.h"
+
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Utility/Math/TrigLut.h"
@@ -60,9 +62,18 @@ GUIWindow_MapBook::GUIWindow_MapBook() :
                      ui_book_button5_on, {397, 188}, ui_book_button5_off, {408, 188});
     _left = &addTab({397, 226}, {50, 34}, BOOK_SCROLL_LEFT, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_LEFT),
                     ui_book_button6_on, {397, 226}, ui_book_button6_off, {408, 226});
+    _zoomIn->setId("MapBook_ZoomIn");
+    _zoomOut->setId("MapBook_ZoomOut");
+    _up->setId("MapBook_Up");
+    _down->setId("MapBook_Down");
+    _right->setId("MapBook_Right");
+    _left->setId("MapBook_Left");
 
     _frame.setImage(ui_book_map_frame);
     view().addChild(&_frame, {67, 14});
+    _map.box().setMinSize(MAP_RECT.size());
+    _map.box().setMaxSize(MAP_RECT.size());
+    view().addChild(&_map, MAP_RECT.topLeft());
 
     // The map's name and the party's coordinates are centered on the map.
     _coordinates.setFont(assets->pFontComic.get());
@@ -111,8 +122,21 @@ void GUIWindow_MapBook::Update() {
     _coordinates.setText(localization->format(LSTR_X_D_Y_D, static_cast<int>(pParty->pos.x), static_cast<int>(pParty->pos.y)));
 
     GUIWindow_Book::Update();
-    Pointi origin = this->origin();
-    DrawBook_Map_sub(origin.x + MAP_RECT.x, origin.y + MAP_RECT.y, origin.x + MAP_RECT.x + MAP_RECT.w, origin.y + MAP_RECT.y + MAP_RECT.h);
+}
+
+std::string GUIWindow_MapBook::hintUnderMouse() {
+    if (!view().rect().contains(mouse->position()))
+        return {};
+    return _map.hintAt(mouse->position() - _map.rect().topLeft());
+}
+
+BookMapView::BookMapView() {
+    setMouseTransparent(true);
+}
+
+void BookMapView::paint() {
+    Recti rect = this->rect();
+    DrawBook_Map_sub(rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
     render->ResetUIClipRect();
 }
 
@@ -276,7 +300,7 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
     }
 }
 
-std::string GetMapBookHintText(int mouse_x, int mouse_y) {
+std::string BookMapView::hintAt(Pointi point) const {
     int v20 = viewparams->sViewCenterX;
     int v21 = viewparams->sViewCenterY;
     if (viewparams->uMapBookMapZoom == 384) {
@@ -284,13 +308,11 @@ std::string GetMapBookHintText(int mouse_x, int mouse_y) {
         v21 = viewparams->indoor_center_y;
     }
 
-    unsigned int pX = mouse_x;
-    unsigned int pY = mouse_y;
-
+    Pointi center(rect().w / 2, rect().h / 2);
     double v0 = 1.0 / (float)((signed int)viewparams->uMapBookMapZoom * 0.000015258789);
 
-    int global_coord_X = (int64_t)((double)(pX - 229.) * v0 + (double)v20);
-    int global_coord_Y = (int64_t)((double)v21 - (double)(pY - 181.) * v0);
+    int global_coord_X = (int64_t)((double)(point.x - center.x) * v0 + (double)v20);
+    int global_coord_Y = (int64_t)((double)v21 - (double)(point.y - center.y) * v0);
 
     std::string result;
 

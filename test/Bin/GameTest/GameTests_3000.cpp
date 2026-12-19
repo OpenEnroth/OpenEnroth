@@ -1280,6 +1280,26 @@ GAME_TEST(Prs, Pr3087am) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BROADSWORD, ITEM_NULL, ITEM_BRASS_RING));
 }
 
+GAME_TEST(Prs, Pr3087an) {
+    // In the resizable interface a right click on a building on the map book's map should show its name.
+    bool newUi = engine->config->graphics.NewUi.value();
+    engine->config->graphics.NewUi.setValue(true);
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto boxesTape = tapes.messageBoxes();
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+    test.startTaping();
+    Pointi tavern = game.guiButtonRect("MapBook_ZoomIn").topLeft() + Pointi(-111, 148); // At (295, 157) in vanilla's layout.
+    game.pressButton(BUTTON_RIGHT, tavern);
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, tavern);
+    game.tick();
+
+    EXPECT_EQ(boxesTape.flatten(), tape("Two Palms Tavern"));
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();
