@@ -114,6 +114,7 @@ if(OE_BUILD_TESTS)
             String/Tests/TransparentFunctors_ut.cpp
             String/Tests/Ascii_ut.cpp
             String/Tests/Encoding_ut.cpp
+            String/Tests/Unicode_ut.cpp
             System/Tests/Fs_ut.cpp
             System/Tests/Path_ut.cpp
             System/Tests/Process_ut.cpp
