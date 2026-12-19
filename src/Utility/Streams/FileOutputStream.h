@@ -1,13 +1,11 @@
 #pragma once
 
-#include <cstdio>
 #include <memory>
 
+#include "Utility/System/FileHandle.h"
 #include "Utility/System/Path.h"
 
 #include "OutputStream.h"
-
-// TODO(captainurist): just use raw file io, not FILE*
 
 /**
  * Output stream that writes to a file.
@@ -45,7 +43,7 @@ class FileOutputStream : public OutputStream {
     void writeFile(const void *data, size_t size);
 
  private:
-    FILE *_file = nullptr;
+    FileHandle _handle;
     std::unique_ptr<char[]> _buf;
     size_t _bufSize = 0;
     bool _writeFailed = false;

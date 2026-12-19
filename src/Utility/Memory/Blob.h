@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstdio>
+#include <cstddef>
 #include <utility>
 #include <memory>
 #include <string_view>
@@ -110,14 +110,6 @@ class Blob final {
      * @return                          Non-owning blob view into the provided memory region.
      */
     [[nodiscard]] static Blob view(std::string_view data);
-
-    /**
-     * @param file                      File to read from.
-     * @param size                      Number of bytes to read.
-     * @return                          Blob that owns the data that was read from the provided file.
-     * @throws Exception                If the provided number of bytes couldn't be read.
-     */
-    [[nodiscard]] static Blob read(FILE *file, size_t size);
 
     /**
      * @param stream                    Stream to read from.

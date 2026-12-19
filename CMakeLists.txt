@@ -199,6 +199,12 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR (CMAKE_CXX_COMPILER_ID STREQUAL 
     endif()
 endif()
 
+# 32-bit glibc defaults to 32-bit off_t, ino_t and time_t. Then open fails with EOVERFLOW on files of 2 GiB or more, and
+# fstat also on inode numbers and timestamps that don't fit into 32 bits. 64-bit glibc ignores these.
+if(OE_BUILD_PLATFORM STREQUAL "linux")
+    add_compile_definitions(_FILE_OFFSET_BITS=64 _TIME_BITS=64)
+endif()
+
 # We're getting linker errors on Android if we don't pass -Bsymbolic.
 # See https://github.com/google/ExoPlayer/issues/9933#issuecomment-1029775358.
 if(OE_BUILD_PLATFORM STREQUAL "android")
