@@ -47,17 +47,18 @@ if (!licenseFile.exists()) {
     throw new GradleException("License file '$licenseFile' not found.") // A Copy task skips a missing source without an error.
 }
 def licenseAssetsDir = "$buildDir/generated/licenseAssets"
+def noticeAbi = findProperty('android.injected.build.abi')?.split(',')?.find { it in abis } ?: abis[0] // Android Studio's Run builds only this one.
 
 def wireLicenseAssetsForVariant = { variant ->
     def Cap = variant.name.capitalize()
     def cxxDir = "$projectDir/.cxx"
     def nativeBuild = variant.externalNativeBuildProviders.first()
 
-    // The native build of a variant runs CMake in .cxx/<build type>/<hash>/<abi>, and its objFolder is
-    // build/intermediates/cxx/<build type>/<hash>. Every ABI's build writes the same NOTICE.
+    // The native build of a variant runs CMake in .cxx/<CMake build type>/<hash>/<abi>, and its objFolder is
+    // build/intermediates/cxx/<CMake build type>/<hash>.
     def notice = nativeBuild.flatMap { it.objFolder }.map { objFolder ->
         def hashFolder = objFolder.asFile
-        new File("$cxxDir/${hashFolder.parentFile.name}/${hashFolder.name}/${abis[0]}/OpenEnroth/NOTICE")
+        new File("$cxxDir/${hashFolder.parentFile.name}/${hashFolder.name}/$noticeAbi/OpenEnroth/NOTICE") // Every ABI's build writes the same NOTICE.
     }
 
     def copyLicenseAssets = tasks.register("copy${Cap}LicenseAssets", Copy) {
