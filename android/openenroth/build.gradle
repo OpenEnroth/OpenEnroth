@@ -42,7 +42,29 @@ def wireSdlJarForVariant = { variant ->
     }
 }
 
-def licenseAssetsDir = "$buildDir/generated/licenseAssets" // The CMake build copies LICENSE and NOTICE here.
+def licenseAssetsDir = "$buildDir/generated/licenseAssets"
+
+def wireLicenseAssetsForVariant = { variant ->
+    def Cap = variant.name.capitalize()
+    def cxxDir = "$projectDir/.cxx"
+
+    def copyLicenseAssets = tasks.register("copy${Cap}LicenseAssets", Copy) {
+        dependsOn "externalNativeBuild${Cap}"
+        from file('../../LICENSE')
+        from(fileTree(dir: cxxDir, include: ['**/OpenEnroth/NOTICE'])) {
+            eachFile { path = name } // The CMake build writes the same NOTICE into the build tree of every ABI.
+        }
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        includeEmptyDirs = false
+        into licenseAssetsDir
+        doLast {
+            if (!new File(destinationDir, 'NOTICE').exists()) {
+                throw new GradleException("The native build left no NOTICE under $cxxDir.")
+            }
+        }
+    }
+    tasks.named("merge${Cap}Assets").configure { dependsOn copyLicenseAssets }
+}
 
 android {
     def keyStorePath = System.getenv("SIGNING_KEYSTORE") ?: "keystore.jks"
@@ -78,7 +100,7 @@ android {
         versionName "1.0"
         externalNativeBuild {
             cmake {
-                arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF", "-DOE_ANDROID_LICENSE_ASSETS_DIR=$licenseAssetsDir"
+                arguments "-DANDROID_STL=c++_static", "-DOE_BUILD_TESTS=OFF"
                 abiFilters(*abis)
                 targets "main"
             }
@@ -126,7 +148,10 @@ android {
     }
 
     if (buildAsApplication) {
-        applicationVariants.all { v -> wireSdlJarForVariant(v) }
+        applicationVariants.all { v ->
+            wireSdlJarForVariant(v)
+            wireLicenseAssetsForVariant(v)
+        }
     }
     if (buildAsLibrary) {
         libraryVariants.all { v -> wireSdlJarForVariant(v) }
