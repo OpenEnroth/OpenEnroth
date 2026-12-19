@@ -46,7 +46,7 @@ FetchContent_Declare(glad_license
     TIMEOUT 60
     INACTIVITY_TIMEOUT 60)
 FetchContent_Declare(apache_license # glad's LICENSE only links the Apache License, which asks for its text in every copy.
-    URL https://raw.githubusercontent.com/apache/www-site/01b1be9fbc5cd93b6794f5653a58b9b863807f84/content/licenses/LICENSE-2.0.txt
+    URL https://www.apache.org/licenses/LICENSE-2.0.txt
     URL_HASH SHA256=cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     DOWNLOAD_NO_EXTRACT TRUE
     TIMEOUT 60
