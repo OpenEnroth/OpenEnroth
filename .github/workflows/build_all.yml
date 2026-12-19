@@ -22,7 +22,7 @@ concurrency:
 
 env:
   NDK_VERSION: '28.1.13356709' # Also pinned in .devcontainer/Dockerfile, android/openenroth/build.gradle, HACKING.md and the Dependencies repo.
-  XCODE_VERSION: '26.0.1' # Also pinned in HACKING.md.
+  XCODE_VERSION: '26.0.1' # Also pinned in HACKING.md and the Dependencies repo.
   JAVA_VERSION: '17' # Also pinned in .devcontainer/Dockerfile, HACKING.md and the Dependencies repo.
   DMGBUILD_VERSION: '2.0.0' # Also pinned in HACKING.md.
   # This is required for ccache to work for android build, otherwise we get 100% cache misses.
