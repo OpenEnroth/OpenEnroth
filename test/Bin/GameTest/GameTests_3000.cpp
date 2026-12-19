@@ -410,3 +410,80 @@ GAME_TEST(Issues, Issue3157b) {
     EXPECT_EQ(billboardsTape.back(), 500); // The list is full, the swords that don't fit aren't drawn.
     EXPECT_EQ(decorationsTape.frontBack(), tape(19, 0)); // Indoors decorations go into the list after items, so a list full of swords turns them all away.
 }
+
+GAME_TEST(Issues, Issue3158a) {
+    // A character who couldn't act said there was no room when an item was dropped on another such character with a
+    // full pack. The status bar should say the pack is full, with the picked character's no room line, or the error
+    // sound when they can't act either.
+    for (bool deadActive : {true, false}) {
+        SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        auto statusTape = tapes.statusBar();
+        game.startNewGame();
+        test.startTaping();
+        if (deadActive)
+            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+        pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
+        while (pParty->pCharacters[2].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
+        pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest, where anyone can be picked.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+        game.tick();
+        pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3); // Drops the armor on the third character, then picks them.
+        game.tick();
+
+        EXPECT_EQ(activeTape, tape(0, 1, 2));
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
+        EXPECT_CONTAINS(statusTape, "Pack is Full!");
+        if (deadActive) {
+            EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
+        } else {
+            ASSERT_EQ(soundsTape.back().size(), 1);
+            EXPECT_CONTAINS(pParty->pCharacters[1].speechSounds(SPEECH_NO_ROOM), soundsTape.back().front());
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3158b) {
+    // On the chest screen, a character who couldn't act said there was no room when Space took an item their full
+    // pack couldn't hold. The status bar should say the pack is full, with their no room line, or the error sound
+    // when they can't act.
+    for (bool deadActive : {true, false}) {
+        SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        auto statusTape = tapes.statusBar();
+        game.startNewGame();
+        test.startTaping();
+        if (deadActive)
+            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+        while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
+        pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest, where anyone can be picked.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes the chest's first item.
+        game.tick();
+
+        EXPECT_EQ(activeTape, tape(0, 1));
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CRUDE_BOW));
+        EXPECT_CONTAINS(statusTape, "Pack is Full!");
+        EXPECT_MISSES(statusTape, "Nothing here");
+        if (deadActive) {
+            EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
+        } else {
+            ASSERT_EQ(soundsTape.back().size(), 1);
+            EXPECT_CONTAINS(pParty->pCharacters[1].speechSounds(SPEECH_NO_ROOM), soundsTape.back().front());
+        }
+    }
+}
