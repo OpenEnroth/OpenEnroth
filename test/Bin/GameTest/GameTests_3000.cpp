@@ -380,11 +380,10 @@ GAME_TEST(Issues, Issue3157b) {
 
 GAME_TEST(Issues, Issue3158a) {
     // A character who couldn't act said there was no room when an item was dropped on the portrait of a character with
-    // a full pack. The status bar should say the pack is full, and the one of the two who can act should say there's no
-    // room, the full pack's owner first, or the error sound should play.
-    struct Case { bool ownerDead; bool pickedDead; int speaker; };
-    for (Case c : {Case{true, true, -1}, Case{true, false, 1}, Case{false, true, 2}}) {
-        SCOPED_TRACE(fmt::format("ownerDead={} pickedDead={}", c.ownerDead, c.pickedDead));
+    // a full pack. The status bar should say the pack is full, and the pack's owner should say there's no room, or the
+    // picked character if the owner can't act, or the error sound should play if neither can.
+    for (auto [ownerDead, pickedDead, speaker] : {std::tuple(false, false, 2), std::tuple(false, true, 2), std::tuple(true, false, 1), std::tuple(true, true, -1)}) {
+        SCOPED_TRACE(fmt::format("ownerDead={} pickedDead={}", ownerDead, pickedDead));
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
         auto screenTape = tapes.screen();
@@ -394,9 +393,9 @@ GAME_TEST(Issues, Issue3158a) {
         auto portraitsTape = charTapes.portraits();
         game.startNewGame();
         test.startTaping();
-        if (c.pickedDead)
+        if (pickedDead)
             pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
-        if (c.ownerDead)
+        if (ownerDead)
             pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
         while (pParty->pCharacters[2].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the character screen, where anyone can be picked.
@@ -411,14 +410,19 @@ GAME_TEST(Issues, Issue3158a) {
         EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
         EXPECT_CONTAINS(statusTape, "Pack is Full!");
-        if (c.speaker < 0) {
+        if (speaker < 0) {
             EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
             EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
-            for (int i = 0; i < 4; i++)
-                EXPECT_EQ(portraitsTape.slice(i).contains(PORTRAIT_NO), i == c.speaker);
-            EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[c.speaker].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
+            for (int i = 0; i < 4; i++) {
+                if (i == speaker) {
+                    EXPECT_CONTAINS(portraitsTape.slice(i), PORTRAIT_NO);
+                } else {
+                    EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
+                }
+            }
+            EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[speaker].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
         }
     }
 }
@@ -441,8 +445,9 @@ GAME_TEST(Issues, Issue3158b) {
         while (pParty->pCharacters[0].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
         pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
+        ASSERT_EQ(current_screen_type, SCREEN_CHEST);
         if (deadActive) {
             pParty->pCharacters[0].SetCondDeadWithBlockCheck(false); // The chest screen pauses the game, so they stay picked.
             game.tick();
@@ -459,8 +464,9 @@ GAME_TEST(Issues, Issue3158b) {
             EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
-            for (int i = 0; i < 4; i++)
-                EXPECT_EQ(portraitsTape.slice(i).contains(PORTRAIT_NO), i == 0);
+            EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
+            for (int i = 1; i < 4; i++)
+                EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
             EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
         }
     }
@@ -473,19 +479,22 @@ GAME_TEST(Issues, Issue3158c) {
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto soundsTape = tapes.sounds();
     auto statusTape = tapes.statusBar();
+    auto portraitsTape = charTapes.portraits();
     game.startNewGame();
     test.startTaping();
     pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
     while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
     pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
-    for (int i : {0, 2, 3})
-        pParty->pCharacters[i].SetRecoveryTime(Duration::fromRealtimeSeconds(10)); // Everyone who can act is recovering.
-    game.tick();
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Everyone who can act swings at the air and starts recovering.
+        game.tick();
+    }
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Tries to drop the armor on the dead second character.
     game.tick();
 
-    EXPECT_EQ(activeTape, tape(-1));
+    EXPECT_EQ(activeTape, tape(2, 3, -1));
     EXPECT_EQ(heldTape, tape(ITEM_LEATHER_ARMOR));
     EXPECT_CONTAINS(statusTape, "Pack is Full!");
     EXPECT_EQ(soundsTape.back(), tape(SOUND_error));
+    EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }
