@@ -56,7 +56,7 @@ InkMask makeInkMask(const RenderedGlyph &glyph, int threshold, bool bold);
  */
 struct RenderProblems {
     std::u32string missing; // Characters the face has no glyph for.
-    std::map<std::string, std::u32string> failed; // FreeType's reason -> characters it couldn't render for it.
+    std::map<std::string, std::u32string> failed; // Reason -> characters that couldn't be rendered for it.
     std::u32string cropped; // Characters whose ink reached outside the glyph cell and was cut off.
 };
 

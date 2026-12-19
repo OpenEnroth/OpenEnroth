@@ -16,8 +16,6 @@
 #include <string>
 #include <utility>
 
-#include "Library/Font/Bdf.h"
-
 #include "Utility/Exception.h"
 #include "Utility/ScopeGuard.h"
 #include "Utility/String/Encoding.h"
@@ -66,11 +64,9 @@ FreeTypeFace::FreeTypeFace(const FreeTypeLibrary &library, Blob data, int faceIn
         throw Exception("Font '{}' has no Unicode character map", _data.displayPath());
     }
 
-    // FreeType indexes BDF glyphs with 16 bits. Past that, it stops listing characters and maps them to wrong glyphs.
-    if (format() == "BDF" && std::ssize(characters()) >= bdf::MAX_GLYPHS) {
+    if (format() == "BDF" && std::ssize(characters()) >= MAX_BDF_GLYPHS) {
         FT_Done_Face(_face);
-        throw Exception("Font '{}' has {} glyphs or more, FreeType can't read that many from a BDF font",
-                        _data.displayPath(), bdf::MAX_GLYPHS);
+        throw Exception("Can't read BDF font '{}', it has {} glyphs or more", _data.displayPath(), MAX_BDF_GLYPHS);
     }
 }
 

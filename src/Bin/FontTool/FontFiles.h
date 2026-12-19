@@ -1,9 +1,11 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <string_view>
 
 #include "Library/Font/Font.h"
+#include "Library/Font/Shadow.h"
 
 #include "Utility/String/Encoding.h"
 #include "Utility/System/Path.h"
@@ -22,11 +24,11 @@ Font readFont(PathView path, TextEncoding encoding);
  * Checks that `writeFont` can write a font to `path`, so a subcommand can fail before doing its work.
  *
  * @param path                          Output path.
- * @param shadow                        Whether the font's shadow is redrawn, which only a `.png` glyph sheet shows.
- * @throws Exception                    If `writeFont` would refuse the path, or `shadow` is set and the path isn't a
- *                                      `.png`.
+ * @param shadow                        Shadow to redraw, if any. Only a `.png` glyph sheet shows a shadow.
+ * @throws Exception                    If `writeFont` would refuse the path, or `shadow` draws a shadow and the path
+ *                                      isn't a `.png`.
  */
-void checkFontOutput(PathView path, bool shadow);
+void checkFontOutput(PathView path, std::optional<ShadowMode> shadow);
 
 /**
  * @param path                          Path to write to. A `.png` path gets a glyph sheet, a `.bdf` path gets a BDF

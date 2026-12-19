@@ -29,10 +29,12 @@
 static constexpr int MAX_GLYPH_WIDTH = 64; // Glyph rows are single `uint64_t`s.
 static constexpr int MIN_PLACEHOLDER_COUNT = 3; // A glyph image shared by this many characters is a placeholder.
 static constexpr int GRAY_THRESHOLDS[] = {64, 96, 128, 160, 192, 224};
-static constexpr int MIN_PPEM = 4; // Floor for the sizes to try, the estimate and the `--exhaustive` range can reach zero.
 static constexpr double MAX_PPEM_PER_HEIGHT = 4.0; // Caps the size estimate, which a face with tiny outlines can blow up.
 
-struct Ink {
+/**
+ * Ink of a glyph image packed into one `uint64_t` per row, for scoring by bit operations.
+ */
+struct InkBits {
     std::vector<uint64_t> rows;
     int pixels = 0;
     double cx = 0; // Centroid.
@@ -49,10 +51,10 @@ struct Ink {
  * @return                              Ink of the image.
  */
 template<class Pixel>
-static Ink makeInk(int width, int rows, Pixel &&pixel) {
+static InkBits makeInkBits(int width, int rows, Pixel &&pixel) {
     assert(width <= MAX_GLYPH_WIDTH);
 
-    Ink result;
+    InkBits result;
     result.rows.assign(rows, 0);
     int minX = INT_MAX, maxX = -1, minY = INT_MAX, maxY = -1;
     for (int y = 0; y < rows; y++) {
@@ -81,7 +83,7 @@ static Ink makeInk(int width, int rows, Pixel &&pixel) {
 
 struct ReferenceGlyph {
     char32_t character = 0;
-    Ink ink;
+    InkBits ink;
     int inkStart = 0; // From the pen position to the leftmost ink column.
     int advance = 0;
 };
@@ -95,7 +97,7 @@ struct PreparedReference {
 struct CandidateGlyph {
     int top = 0;
     bool tooWide = false; // Wider than `MAX_GLYPH_WIDTH`, scored as all wrong.
-    Ink ink;
+    InkBits ink;
     int inkStart = 0; // From the pen position to the leftmost ink column.
     int advance = 0;
 };
@@ -128,7 +130,7 @@ static PreparedReference prepareReference(const SearchReference &reference) {
 
         ReferenceGlyph glyph;
         glyph.character = c;
-        glyph.ink = makeInk(image.width(), image.height(), [&](int x, int y) { return image[y][x] == 1; });
+        glyph.ink = makeInkBits(image.width(), image.height(), [&](int x, int y) { return image[y][x] == 1; });
         if (glyph.ink.pixels == 0)
             continue; // Spaces have nothing to match on.
         const GlyphMetrics &metrics = reference.font.metrics(index);
@@ -151,7 +153,7 @@ static CandidateGlyph makeCandidateGlyph(const InkMask &mask) {
         result.ink.pixels = std::ranges::count(mask.pixels, 1);
         return result;
     }
-    result.ink = makeInk(mask.width, mask.rows, [&](int x, int y) { return mask.pixels[y * mask.width + x] != 0; });
+    result.ink = makeInkBits(mask.width, mask.rows, [&](int x, int y) { return mask.pixels[y * mask.width + x] != 0; });
     result.inkStart = mask.left + result.ink.left;
     return result;
 }
@@ -163,7 +165,7 @@ static CandidateGlyph makeCandidateGlyph(const InkMask &mask) {
  * @param dx                            Cell column of the candidate's first column.
  * @return                              Number of pixels that differ.
  */
-static int distance(const Ink &reference, const Ink &candidate, int dy, int dx) {
+static int distance(const InkBits &reference, const InkBits &candidate, int dy, int dx) {
     int overlap = 0;
     for (int y = 0; y < static_cast<int>(candidate.rows.size()); y++) {
         int cellY = y + dy;
@@ -233,7 +235,7 @@ static RenderScore scoreRender(const PreparedReference &reference, const std::ve
 
     std::vector<int> distances(baselines.size(), 0);
     for (size_t i = 0; i < candidates.size(); i++) {
-        const Ink &referenceInk = reference.glyphs[i].ink;
+        const InkBits &referenceInk = reference.glyphs[i].ink;
         const CandidateGlyph &candidate = *candidates[i];
 
         int dx = static_cast<int>(std::lround(referenceInk.cx - candidate.ink.cx)); // Lines the centroids up.

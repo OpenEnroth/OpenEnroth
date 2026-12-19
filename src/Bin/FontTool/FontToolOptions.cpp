@@ -43,14 +43,15 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
         command->add_option("--shadow", result.shadow, std::string(description))
             ->transform(CLI::CheckedTransformer(modes))->option_text("MODE");
     };
-    std::string shadowHelp = "Redraw the shadow: none, drop, outline, or only to draw the text in the shadow color. "
-                             "Only for .png output, BDF fonts store only the text.";
+    std::string shadowModes = "none, drop, outline, or only to draw the text in the shadow color. Only for .png output, BDF fonts "
+                              "store only the text.";
+    std::string shadowHelp = "Redraw the shadow: " + shadowModes;
 
     CLI::App *convert = app->add_subcommand("convert", "Convert a font to .bdf, or render its glyphs into a .png sheet.",
                                             result.subcommand, SUBCOMMAND_CONVERT)->fallthrough();
     addEncoding(convert);
     addShadow(convert, shadows, shadowHelp);
-    convert->add_option("INPUT", result.input, "Font to convert.")->required()->option_text(" ");
+    convert->add_option("INPUT", result.input, "LOD or BDF font to convert.")->required()->option_text(" ");
     convert->add_option("OUTPUT", result.output, "Output path, .bdf or .png.")->required()->option_text(" ");
 
     CLI::App *merge = app->add_subcommand("merge",
@@ -60,7 +61,7 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     addEncoding(merge);
     addShadow(merge, shadows, shadowHelp);
     merge->positionals_at_end(); // Lets the last argument go to OUTPUT after INPUTS takes the rest.
-    merge->add_option("INPUTS", result.inputs, "Fonts to merge.")->required()->option_text(" ");
+    merge->add_option("INPUTS", result.inputs, "LOD or BDF fonts to merge.")->required()->option_text(" ");
     merge->add_option("OUTPUT", result.output, "Output path, .bdf or .png.")->required()->option_text(" ");
 
     CLI::App *render = app->add_subcommand("render", "Render an outline or bitmap font into a bitmap font.",
@@ -76,7 +77,7 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     render->add_option("--height", result.render.height, "Height of the glyph cell.")->required()->check(CLI::PositiveNumber)->option_text("N");
     render->add_option("--ink-offset", result.render.inkOffset, "Move every glyph right by this many pixels, keeping the advance.")->option_text("N");
     render->add_option("--extra-advance", result.render.extraAdvance, "Add this many pixels to every glyph's advance.")->option_text("N");
-    addShadow(render, shadows, "Shadow to draw: none, drop, outline, or only to draw the text in the shadow color. Only for .png output, BDF fonts store only the text.");
+    addShadow(render, shadows, "Shadow to draw: " + shadowModes);
     addText(render, "Characters to render. Defaults to every character cp1252 and cp1251 have, which is what the game's fonts can hold.");
     render->add_option("FONT", result.input, "Font file to render.")->required()->option_text(" ");
     render->add_option("OUTPUT", result.output, "Output path, .bdf or .png.")->required()->option_text(" ");
@@ -93,8 +94,8 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     diffShadows.erase("only"); // The overlay compares the text, and `only` leaves none.
     addShadow(diff, diffShadows, "Redraw both fonts' shadows: none, drop or outline.");
     diff->add_option("--scale", result.scale, "Upscaling factor, 4 by default.")->check(CLI::PositiveNumber)->option_text("N");
-    diff->add_option("A", result.input, "First font.")->required()->option_text(" ");
-    diff->add_option("B", result.secondInput, "Second font.")->required()->option_text(" ");
+    diff->add_option("A", result.input, "First LOD or BDF font.")->required()->option_text(" ");
+    diff->add_option("B", result.secondInput, "Second LOD or BDF font.")->required()->option_text(" ");
     diff->add_option("OUTPUT", result.output, "Output .png path.")->required()->option_text(" ");
 
     CLI::App *search = app->add_subcommand(
@@ -103,18 +104,20 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
         "that differ. A real match scores near zero, and a font that doesn't match scores in the hundreds or more. The\n"
         "ink pixels printed for each reference are the distance a blank render would score. Each match also lists how\n"
         "many glyphs have exactly the reference's ink width, and how many are spaced exactly as the match's\n"
-        "--ink-offset and --extra-advance say. The settings leave those two out when they're 0.",
+        "--ink-offset and --extra-advance say. The render options printed for a match leave those two out when they're 0.",
         result.subcommand, SUBCOMMAND_SEARCH)->fallthrough();
     addEncoding(search);
     addText(search, "Characters to match on. Defaults to every printable ASCII character and Russian letter a reference has.");
-    search->add_option("--reference", result.references, "Bitmap font to search for, can be repeated.")->allow_extra_args(false)->required()->option_text("FONT");
-    search->add_option("--list", result.listPath, "File listing candidate fonts and directories, one path per line.")->check(CLI::ExistingFile)->option_text("FILE");
+    search->add_option("--reference", result.references, "LOD or BDF font to search for, can be repeated.")->allow_extra_args(false)->required()->option_text("FONT");
+    search->add_option("--list", result.listPath, "File listing candidate fonts and directories, one path per line, relative to the current directory.")->check(CLI::ExistingFile)->option_text("FILE");
     search->add_option("--top", result.search.top, "Number of matches to print per reference, 20 by default.")->check(CLI::PositiveNumber)->option_text("N");
-    search->add_option("--ppem-window", result.search.ppemWindow, "Sizes to try on either side of the estimated one, 2 by default.")->check(CLI::NonNegativeNumber)->option_text("N");
+    CLI::Option *ppemWindow = search->add_option("--ppem-window", result.search.ppemWindow, "Sizes to try on either side of the estimated one, 2 by default.")
+        ->check(CLI::NonNegativeNumber)->option_text("N");
     search->add_flag("--exhaustive", result.search.exhaustive,
-                     fmt::format("Try every size within {} pixels of the reference's height and every baseline instead of estimating them, "
-                                 "and place glyphs up to {} pixels left and right of their estimated spots instead of 1. Slow, for checking "
-                                 "the estimates.", EXHAUSTIVE_PPEM_RANGE, EXHAUSTIVE_MAX_OFFSET));
+                     fmt::format("Try every size of at least {} pixels per em within {} pixels of the reference's height and every baseline "
+                                 "instead of estimating them, and place glyphs up to {} pixels left and right of their estimated spots instead "
+                                 "of 1. Slow, for checking the estimates.", MIN_PPEM, EXHAUSTIVE_PPEM_RANGE, EXHAUSTIVE_MAX_OFFSET))
+        ->excludes(ppemWindow);
     search->add_flag("--oblique", result.search.oblique, "Also try slanted renders of outline fonts, the way FreeType and GDI simulate italics. Doubles the search time.");
     search->add_option("--threads", result.search.threads, "Number of threads, one per core by default.")->check(CLI::PositiveNumber)->option_text("N");
     search->add_option("FONTS", result.inputs, fmt::format("Candidate font files, and directories to search recursively for {} files.",

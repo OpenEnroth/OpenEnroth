@@ -9,19 +9,20 @@
 
 #include "Render.h"
 
+inline constexpr int MIN_PPEM = 4; // Floor for the sizes to try, the estimate and the `--exhaustive` range can reach zero.
 inline constexpr int EXHAUSTIVE_PPEM_RANGE = 12; // `--exhaustive` tries sizes this far from the reference's height.
 inline constexpr int EXHAUSTIVE_MAX_OFFSET = 4; // `--exhaustive` places glyphs this far left and right of their estimated spots.
 
 struct SearchReference {
     std::string name;
     Font font;
-    std::u32string characters; // Characters to match on. Ones the font has no ink for are skipped.
+    std::u32string characters; // Characters to match on. Ones the font lacks, or draws blank, too wide or as a placeholder, are skipped.
 };
 
 struct SearchOptions {
     int top = 20; // Number of best matches to keep per reference.
     int ppemWindow = 2; // Sizes to try on either side of the estimated one.
-    bool exhaustive = false; // Sweep a range of sizes, baselines and offsets instead of estimating them.
+    bool exhaustive = false; // Sweep sizes and baselines instead of estimating them, and place glyphs further from their estimates.
     bool oblique = false; // Also try slanted renders of outline faces.
     int threads = 0; // Zero means one per core.
 };

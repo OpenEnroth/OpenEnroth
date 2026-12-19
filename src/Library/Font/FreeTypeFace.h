@@ -46,12 +46,19 @@ class FreeTypeLibrary {
 class FreeTypeFace {
  public:
     /**
+     * Number of glyphs at which a BDF font is refused. FreeType numbers BDF glyphs from 1 in 16 bits, and lists only
+     * this many characters of a font with more, so a font with exactly this many can't be told apart from one that
+     * lost glyphs.
+     */
+    static constexpr int MAX_BDF_GLYPHS = 0xFFFF;
+
+    /**
      * @param library                   Library to open the face with. It must outlive the face, and faces of one
      *                                  library must stay on one thread.
      * @param data                      Contents of a font file.
      * @param faceIndex                 Index of the face in the file, for collections like `.ttc`.
      * @throws Exception                If the face can't be opened, has no Unicode character map, or is a BDF font
-     *                                  with `bdf::MAX_GLYPHS` glyphs or more.
+     *                                  with `MAX_BDF_GLYPHS` glyphs or more.
      */
     FreeTypeFace(const FreeTypeLibrary &library, Blob data, int faceIndex);
     ~FreeTypeFace();
@@ -68,8 +75,8 @@ class FreeTypeFace {
     FreeTypeFace &operator=(const FreeTypeFace &) = delete;
 
     /**
-     * @return                          Family name. Type 1 and BDF fonts store raw bytes, so whatever isn't UTF-8 in
-     *                                  it is replaced with U+FFFD.
+     * @return                          Family name. Type 1, BDF and PCF fonts store raw bytes, so whatever isn't UTF-8
+     *                                  in it is replaced with U+FFFD.
      */
     [[nodiscard]] std::string family() const;
 
