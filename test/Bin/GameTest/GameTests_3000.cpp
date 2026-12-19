@@ -330,13 +330,13 @@ GAME_TEST(Issues, Issue3128a) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
-    ASSERT_EQ(soundsTape.back().size(), 1);
-    EXPECT_CONTAINS(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.back().front());
     EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
     EXPECT_CONTAINS(statusTape, "The chest is full!");
     EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
     for (int i = 1; i < 4; i++)
         EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
+    ASSERT_EQ(soundsTape.back().size(), 1);
+    EXPECT_CONTAINS(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.back().front());
 }
 
 GAME_TEST(Issues, Issue3128b) {
