@@ -90,7 +90,7 @@ Sizei ViewingParams::GetMapViewMinMaxY() {
 
 //----- (00443343) --------------------------------------------------------
 void ViewingParams::InitGrayPalette() {
-    for (unsigned short i = 0; i < 256; ++i) pPalette[i] = Color(i, i, i);
+    pPalette = Palette::grayscale();
 }
 
 //----- (00443365) --------------------------------------------------------

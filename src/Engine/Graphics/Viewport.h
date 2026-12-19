@@ -6,6 +6,7 @@
 #include "Library/Color/Color.h"
 #include "Library/Geometry/Rect.h"
 #include "Library/Geometry/Size.h"
+#include "Library/Image/Palette.h"
 
 class GraphicsImage;
 
@@ -39,7 +40,7 @@ struct ViewingParams {
     std::shared_ptr<GraphicsImage> location_minimap;  // unsigned int uTextureID_LocationMap; ::40
     int draw_sw_outlines = 0;
     int draw_d3d_outlines = 0;
-    Color pPalette[256] {};
+    Palette pPalette;
 };
 
 extern std::unique_ptr<ViewingParams> viewparams;
