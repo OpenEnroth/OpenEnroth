@@ -303,7 +303,7 @@ GAME_TEST(Issues, Issue3073b) {
 
 GAME_TEST(Issues, Issue3128) {
     // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full, and
-    // the picked character that there's no room, or the error sound should play when they can't act.
+    // the picked character should say there's no room, or the error sound should play if they can't act.
     for (bool deadActive : {false, true}) {
         SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
         test.prepareForNextTest();
