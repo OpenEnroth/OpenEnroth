@@ -2,6 +2,18 @@
 
 namespace unicode {
 
+inline constexpr char32_t MAX_CODE_POINT = U'\U0010FFFF';
+inline constexpr char32_t REPLACEMENT_CHARACTER = U'\uFFFD';
+
+/**
+ * @param c                             Unicode code point.
+ * @return                              Whether `c` is a Unicode scalar value, a code point up to `MAX_CODE_POINT`
+ *                                      that isn't a surrogate.
+ */
+constexpr bool isScalarValue(char32_t c) {
+    return c <= MAX_CODE_POINT && (c < 0xD800 || c > 0xDFFF);
+}
+
 /**
  * Check if a Unicode code point is a whitespace character.
  *
