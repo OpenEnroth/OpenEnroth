@@ -1410,6 +1410,8 @@ void Game::processQueuedMessages() {
                 break;
 
             case UIMSG_OpenInventory: {
+                if (current_screen_type != SCREEN_GAME)
+                    break; // Another key of the same frame opened a screen, like a quick spell's item window.
                 if (pParty->hasActiveCharacter()) {
                     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
                     characterRecord()->ShowInventoryTab();

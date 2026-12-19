@@ -19,9 +19,9 @@
 #include "GUI/Widgets/ScrollBar.h"
 
 /**
- * A character's paperdoll: the doll in its equipment, or the close-up of its hands with the rings, the amulet and the
- * gauntlets. The widget is the doll's background picture, and it tells what's at a point the way it was last drawn.
- * Clicks go to a button over it, `clickArea()`.
+ * A character's paperdoll: the doll in its equipment, or the ring view, the close-up of its hands with the rings, the
+ * amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point the way it was
+ * last drawn. Clicks go to a button over it, `clickArea()`.
  */
 class Paperdoll : public Widget {
  public:
@@ -50,13 +50,13 @@ class Paperdoll : public Widget {
     }
 
     /**
-     * @param shown                     Whether to show the close-up of the hands.
+     * @param shown                     Whether to show the ring view, the close-up of the hands.
      */
-    void setRingsShown(bool shown) {
-        _ringsShown = shown;
+    void setRingViewShown(bool shown) {
+        _ringViewShown = shown;
     }
-    [[nodiscard]] bool ringsShown() const {
-        return _ringsShown;
+    [[nodiscard]] bool isRingViewShown() const {
+        return _ringViewShown;
     }
 
     /**
@@ -83,8 +83,7 @@ class Paperdoll : public Widget {
 
  private:
     Character *_character = nullptr;
-    bool _ringsShown = false;
-    bool _drawnWithRings = false; // What the last paint showed, which `slotAt()` answers for.
+    bool _ringViewShown = false;
     HitMap<int> _hitMap; // Inventory indices of the items on the doll, in units from the widget's top left corner.
     Button _clickArea;
 };

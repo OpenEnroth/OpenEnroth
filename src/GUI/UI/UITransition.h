@@ -35,10 +35,6 @@ class GUIWindow_Transition : public GameScreenOverlay {
     GUIWindow_Transition(WindowType windowType, ScreenType screenType);
     virtual ~GUIWindow_Transition() override;
 
-    virtual void fitColumn(int height) override {
-        columnTop().moveChild(&_text, {16, 101 + columnBodyShift()});
-    }
-
  protected:
     /**
      * Builds the window's widgets.

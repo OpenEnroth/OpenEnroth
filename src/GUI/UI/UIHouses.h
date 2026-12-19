@@ -35,7 +35,7 @@ constexpr int SIDE_TEXT_BOX_POS_Y = 113;
 enum class ColumnMessageBox {
     COLUMN_MESSAGE_NOTICE,          // Notices like "Please try back in", and the question of a dungeon entrance.
     COLUMN_MESSAGE_REPLY,           // Under the speaker's name, for what the speaker says about an item or a service.
-    COLUMN_MESSAGE_WHOLE_COLUMN,    // The whole column, in a house that shows nobody.
+    COLUMN_MESSAGE_WHOLE_COLUMN,    // All of vanilla's column under the title, in a house that shows nobody.
 };
 using enum ColumnMessageBox;
 
@@ -137,10 +137,6 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
 
     [[nodiscard]] DialogueOptionList &options() {
         return _options;
-    }
-
-    virtual void fitColumn(int height) override {
-        columnTop().moveChild(&_options, {0, columnBodyShift()});
     }
 
  private:
@@ -257,7 +253,7 @@ class GUIWindow_House : public GameScreenOverlay {
     /**
      * Shows a line of text centered in the right column's text box for the frame being drawn.
      *
-     * @param y                         Top of the text in the column.
+     * @param y                         Top of the text in vanilla's column, see `GameScreenOverlay::columnBody()`.
      * @param text                      The text, which can wrap.
      * @param color                     Color of the text.
      */

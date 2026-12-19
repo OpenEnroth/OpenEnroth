@@ -111,7 +111,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     _name.setFixedWidth(146);
     _name.setAlignment(LABEL_ALIGN_CENTER);
     columnTop().addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
-    columnTop().addChild(&_options, {0, 0});
+    columnBody().addChild(&_options, {0, 0});
 
     _exit.setId("NpcDialogue_Exit");
     _exit.setMessage(UIMSG_Escape);

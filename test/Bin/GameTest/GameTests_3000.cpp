@@ -10,7 +10,6 @@
 
 #include "Testing/Game/GameTest.h"
 
-#include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
@@ -34,7 +33,6 @@
 
 #include "Engine/Localization.h"
 
-#include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
@@ -821,7 +819,7 @@ GAME_TEST(Prs, Pr3087s) {
     auto textTape = tapes.allGUIWindowsText();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    EXPECT_EQ(game.guiButtonRect("NpcDialogue_Option0").topLeft(), Pointi(804, 240)); // Over the text, the topics centered in the taller tablet.
+    EXPECT_EQ(game.guiButtonRect("NpcDialogue_Option0").topLeft(), Pointi(804, 240)); // Over the text, in vanilla's box of topics moved down with the column's body.
     game.pressGuiButton("NpcDialogue_Option0"); // Enter Arena Combat.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // Page.
@@ -1236,11 +1234,11 @@ GAME_TEST(Prs, Pr3087al) {
     auto screenTape = tapes.screen();
     game.startNewGame(); // The quests of Emerald Island are news.
     test.startTaping();
-    game.tick(11); // The tome turns on and off once a real second, every ten frames.
+    game.tick(11); // The tome turns on or off once more than a real second has passed, every eleventh frame.
     game.pressAndReleaseKey(PlatformKey::KEY_Q);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(11); // A tome that still flashed would turn on in this time.
+    game.tick(11); // The tome stays off for a whole flash period.
     auto tomeTape = texturesTape.map([](const auto &frame) { return frame.contains("ib-td1-a"); }).unique();
     EXPECT_EQ(flashTape, tape(true, false));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
@@ -1311,18 +1309,38 @@ GAME_TEST(Prs, Pr3087an) {
 }
 
 GAME_TEST(Prs, Pr3087ao) {
-    // A click on the lowest rows of a skill's text in party creation should take that skill off, not the one under it.
+    // A click on the lowest rows of a skill's text in party creation took off the skill under it.
     auto skillsTape = tapes.custom([] { return std::pair(pParty->pCharacters[0].GetSkillIdxByOrder(2), pParty->pCharacters[0].GetSkillIdxByOrder(3)); });
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(); // The pressed button shows for a frame.
     test.startTaping();
     game.tick(); // The party creation opens.
-    int row = assets->pFontCreate->GetHeight() - 2;
-    game.pressAndReleaseButton(BUTTON_LEFT, 83, 310 + 3 * row); // The lowest row of the first character's third skill.
+    game.pressAndReleaseButton(BUTTON_LEFT, 83, 358); // The lowest row of the first character's third skill.
     game.tick();
 
     EXPECT_EQ(skillsTape, tape(std::pair(SKILL_BOW, SKILL_ARMSMASTER), std::pair(SKILL_ARMSMASTER, SKILL_INVALID)));
+}
+
+GAME_TEST(Prs, Pr3087ap) {
+    // The inventory key pressed with the key of a quick spell cast on an item opened the character screen over the
+    // spell's window, and after Escape a click on that window's paperdoll crashed.
+    auto screenTape = tapes.screen();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[3].uQuickSpell = SPELL_FIRE_FIRE_AURA;
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_S);
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick(2); // The keys post their messages for the next frame.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 521, 95); // Where the window's paperdoll was.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
 }
 
 GAME_TEST(Issues, Issue3130) {

@@ -134,7 +134,8 @@ class Renderer {
     void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect);
 
     /**
-     * Blurs what's drawn so far in a rectangle, in place. The blur grows with the interface scale.
+     * Blurs what's drawn so far in a rectangle, in place, where the renderer can. The blur grows with the interface
+     * scale.
      *
      * @param rect                      Rectangle in interface units.
      */

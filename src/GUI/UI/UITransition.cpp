@@ -90,7 +90,7 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     _text.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
     _text.setFixedHeight(212);
     columnTop().addChild(&_title, {25, 4});
-    columnTop().addChild(&_text, {16, 101});
+    columnBody().addChild(&_text, {16, 101});
 
     _no.setId("Transition_No");
     _no.setMessage(cancelMsg);

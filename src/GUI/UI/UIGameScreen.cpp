@@ -258,7 +258,9 @@ MinimapCompass::MinimapCompass() {
 void MinimapCompass::paint() {
     Recti rect = this->rect();
     render->SetUIClipRect(rect);
-    render->DrawQuad2D(game_ui_minimap_compass, {rect.x + static_cast<int>(floorf((pParty->_viewYaw * 0.1171875) + 0.5f)) - 256, rect.y});
+    Recti strip(Pointi(rect.x - 256, rect.y), game_ui_minimap_compass->size());
+    Pointi slide(std::lround(pParty->_viewYaw * 0.1171875 * render->uiTransform().scale), 0); // In pixels, so that it slides smoothly at any scale.
+    render->DrawQuad2D(game_ui_minimap_compass, Recti(Pointi(0, 0), strip.size()), strip, colorTable.White, slide);
     render->ResetUIClipRect();
 }
 
@@ -381,7 +383,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         std::shared_ptr<GraphicsImage> image;
         Pointi position;
         Pointi imageOffset;
-        const bool *flashes; // Whether the book has news, or null for a book that never has.
+        const bool *flashes; // Whether the tome flashes, or null for one that never does.
         UIMessageType message;
         InputAction action;
         LstrId hint;
@@ -573,22 +575,6 @@ void GameScreenGui::paintColumnFrame() {
     _rightColumn.paint();
 }
 
-Pointi GameScreenGui::legacyPoint(Pointi point) const {
-    if (root().geometry().size() == LEGACY_UI_SIZE)
-        return point; // Everything is where vanilla has it.
-
-    if (_minimap.isVisible() && _minimap.rect().contains(point)) {
-        int centerShift = (117 + COURSE_HEIGHT * _courses) / 2 - 117 / 2; // How far the tall map's center moved down.
-        Pointi result = point - _minimap.offset() - Pointi(0, centerShift);
-        result.y = std::clamp(result.y, 0, _minimap.legacyRect().h - 1); // The whole tall map is the vanilla map.
-        return result;
-    }
-    for (const LegacyRegion &region : legacyRegions())
-        if (region.rect.contains(point))
-            return point - region.rect.topLeft() + region.legacyRect.topLeft();
-    return Pointi(-1, -1);
-}
-
 std::optional<int> GameScreenGui::characterAt(Pointi point) const {
     if (!_bandPanel.isVisible() || !_bandPanel.rect().contains(point))
         return std::nullopt;
@@ -603,7 +589,7 @@ std::optional<int> GameScreenGui::hirelingAt(Pointi point) const {
     if (!_info.isVisible())
         return std::nullopt;
     for (int i = 0; i < 2; i++)
-        if (Recti(_info.rect().topLeft() + Pointi(17 + 81 * i, 26), Sizei(64, 74)).contains(point))
+        if (_hirelings[i].hitRect().contains(point))
             return i;
     return std::nullopt;
 }
@@ -612,6 +598,16 @@ std::optional<std::string> GameScreenGui::minimapHintAt(Pointi point) const {
     if (!_minimap.isVisible() || !_minimap.rect().contains(point))
         return std::nullopt;
     return _minimapView.hintAt(point - _minimapView.rect().topLeft());
+}
+
+Pointi GameScreenGui::legacyPoint(Pointi point) const {
+    if (root().geometry().size() == LEGACY_UI_SIZE)
+        return point; // Everything is where vanilla has it.
+
+    for (const LegacyRegion &region : legacyRegions())
+        if (region.rect.contains(point))
+            return point - region.rect.topLeft() + region.legacyRect.topLeft();
+    return Pointi(-1, -1);
 }
 
 Pointi GameScreenGui::popupOffset(PopupAnchor anchor) const {
@@ -900,12 +896,12 @@ void GameScreenOverlay::Update() {
 }
 
 void GameScreenOverlay::setColumnHeight(int height) {
-    _columnHeight = height;
     _columnTop.setSize({172, height});
     _columnWindow.setSize({172, height});
     _tablet.box().setMinSize({161, height + 2}); // Vanilla's tablet is two units taller than the column's window.
     _tablet.box().setMaxSize({161, height + 2});
-    fitColumn(height);
+    if (_columnBody.parent())
+        _columnTop.moveChild(&_columnBody, {0, std::max(0, (height - 352) / 2)});
 }
 
 CanvasPanel &GameScreenOverlay::view() {
@@ -936,6 +932,15 @@ CanvasPanel &GameScreenOverlay::columnTop() {
     _columnTop.setMouseTransparent(true);
     addPart(&_columnTop, GAME_SCREEN_COLUMN_TOP);
     return _columnTop;
+}
+
+CanvasPanel &GameScreenOverlay::columnBody() {
+    if (!_columnBody.parent()) {
+        _columnBody.setMouseTransparent(true);
+        _columnBody.setSize({172, 352});
+        columnTop().addChild(&_columnBody, {0, 0});
+    }
+    return _columnBody;
 }
 
 CanvasPanel &GameScreenOverlay::columnBottom() {
@@ -1009,6 +1014,3 @@ Pointi GameUI_LegacyPoint(Pointi point) {
         return screen->legacyPoint(point);
     return point;
 }
-
-
-

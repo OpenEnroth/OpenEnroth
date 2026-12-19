@@ -775,16 +775,15 @@ void GUIWindow_House::showColumnLine(int y, std::string_view text, Color color) 
     line.setText(std::string(text));
     line.setColor(color);
     line.setVisible(true);
-    columnTop().moveChild(&line, {16, y + columnBodyShift()});
+    columnBody().moveChild(&line, {16, y});
 }
 
 void GUIWindow_House::showColumnInput() {
     const std::string &text = keyboardInputHandler->GetTextInput();
     _input.setText(text);
     _input.setVisible(true);
-    columnTop().moveChild(&_input, {16, 186 + columnBodyShift()});
     _cursor.setVisible(platform->tickCount() % 1000 > 500);
-    columnTop().moveChild(&_cursor, {16 + (SIDE_TEXT_BOX_WIDTH + assets->pFontArrus->GetLineWidth(text)) / 2, 185 + columnBodyShift()}); // Right after the centered number.
+    columnBody().moveChild(&_cursor, {16 + (SIDE_TEXT_BOX_WIDTH + assets->pFontArrus->GetLineWidth(text)) / 2, 185}); // Right after the centered number.
 }
 
 void GUIWindow_House::showColumnMessage(std::string_view text, Color color, ColumnMessageBox box, GUIFont *font) {
@@ -799,7 +798,7 @@ void GUIWindow_House::showColumnMessage(std::string_view text, Color color, Colu
     _message.setColor(color);
     _message.setFixedHeight(height);
     _message.setVisible(true);
-    columnTop().moveChild(&_message, {16, top + columnBodyShift()});
+    columnBody().moveChild(&_message, {16, top});
 }
 
 void GUIWindow_House::showSpokenText(std::string_view text) {
@@ -858,7 +857,7 @@ void GUIWindow_House::houseDialogManager() {
         _portraits[i].setPortrait(houseNpcs[i].icon);
         _portraits[i].button().setHint(houseNpcs[i].label);
         Pointi pos = {pNPCPortraits_x[houseNpcs.size() - 1][i], pNPCPortraits_y[houseNpcs.size() - 1][i]};
-        columnTop().moveChild(&_portraits[i], pos - Pointi(468 + 4, 4));
+        columnBody().moveChild(&_portraits[i], pos - Pointi(468 + 4, 4));
     }
     _speaker.setVisible(!choosing);
 
@@ -886,7 +885,7 @@ void GUIWindow_House::houseDialogManager() {
                 break;
             }
             _portraitNames[i].setVisible(true);
-            columnTop().moveChild(&_portraitNames[i], {16, yPos});
+            columnBody().moveChild(&_portraitNames[i], {16, yPos});
         }
         return;
     }
@@ -1011,11 +1010,11 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
         button.setId(fmt::format("House_Npc{}", i));
         button.setMessage(UIMSG_ClickHouseNPCPortrait, i);
         addWidgetButton(&button);
-        columnTop().addChild(&_portraits[i], {0, 0});
+        columnBody().addChild(&_portraits[i], {0, 0});
         _portraitNames[i].setFont(create);
         _portraitNames[i].setColor(colorTable.EasternBlue);
         _portraitNames[i].setFixedWidth(146);
-        columnTop().addChild(&_portraitNames[i], {16, 0});
+        columnBody().addChild(&_portraitNames[i], {16, 0});
     }
     _speaker.button().setEnabled(false);
     columnTop().addChild(&_speaker, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
@@ -1027,18 +1026,18 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     for (Label &line : _lines) {
         line.setFont(assets->pFontArrus.get());
         line.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
-        columnTop().addChild(&line, {16, 0});
+        columnBody().addChild(&line, {16, 0});
     }
     _input.setFont(assets->pFontArrus.get());
     _input.setColor(colorTable.White);
     _input.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
-    columnTop().addChild(&_input, {16, 186});
+    columnBody().addChild(&_input, {16, 186});
     _cursor.setFont(assets->pFontArrus.get());
     _cursor.setColor(colorTable.White);
     _cursor.setText("_");
-    columnTop().addChild(&_cursor, {16, 185});
+    columnBody().addChild(&_cursor, {16, 185});
     _message.setFixedWidth(SIDE_TEXT_BOX_WIDTH);
-    columnTop().addChild(&_message, {16, 0});
+    columnBody().addChild(&_message, {16, 0});
     for (Label *label : std::initializer_list<Label *>{&_title, &_speakerName, &_input, &_message, &_lines[0], &_lines[1], &_lines[2],
                                                        &_portraitNames[0], &_portraitNames[1], &_portraitNames[2], &_portraitNames[3],
                                                        &_portraitNames[4], &_portraitNames[5]}) {
@@ -1082,7 +1081,7 @@ GUIWindow_House::~GUIWindow_House() {
 }
 
 GUIWindow_HouseDialogue::GUIWindow_HouseDialogue() : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
-    columnTop().addChild(&_options, {0, 0});
+    columnBody().addChild(&_options, {0, 0});
 }
 
 GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() {

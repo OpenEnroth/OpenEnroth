@@ -829,6 +829,7 @@ GAME_TEST(Issues, Issue1807) {
 
 GAME_TEST(Issues, Issue1808) {
     // The vase stayed in the inventory after the Rogue promotion.
+    auto activeCharTape = tapes.activeCharacterIndex();
     auto classTape = charTapes.clazz(1);
     auto vaseTape = charTapes.hasItem(2, ITEM_QUEST_VASE);
     auto vasesTape = tapes.hasItem(ITEM_QUEST_VASE);
@@ -843,6 +844,7 @@ GAME_TEST(Issues, Issue1808) {
     game.tick();
     game.pressGuiButton("HouseNpcDialogue_Option0"); // Rogue again, he takes it.
     game.tick();
+    EXPECT_EQ(activeCharTape, tape(0));
     EXPECT_EQ(vaseTape, tape(true, false));
     EXPECT_EQ(vasesTape, tape(true, false)); // It was the only vase.
     EXPECT_EQ(classTape, tape(CLASS_THIEF, CLASS_ROGUE));
@@ -1289,7 +1291,8 @@ GAME_TEST(Issues, Issue1983) {
         game.pressAndReleaseButton(BUTTON_LEFT, grid + Pointi(64 * i + 16, 16)); // The middle of the item's first cell.
         game.tick();
     }
-    EXPECT_EQ(recipeTape, tape(true)); // The recipes should still be there
+    // The recipes should still be there.
+    EXPECT_EQ(recipeTape, tape(true));
     EXPECT_EQ(bodyRecipeTape, tape(true));
     EXPECT_EQ(waterRecipeTape, tape(true));
     EXPECT_EQ(bookTape, tape(true, false)); // The spellbook should be gone

@@ -22,7 +22,8 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     _cancel.setImage(dialogue_ui_x_x_u);
     view().addChild(&_cancel, {384, 310});
 
-    _paperdoll.addTo(columnWindow(), columnTop(), "CastSpell_Paperdoll");
+    CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
+    _paperdoll.addTo(dollWindow, columnTop(), "CastSpell_Paperdoll");
     columnBottom();
 
     for (Button *button : std::initializer_list<Button *>{&_inventory.grid(), &_cancel, &_paperdoll.clickArea()})

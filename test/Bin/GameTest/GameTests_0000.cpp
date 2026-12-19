@@ -454,7 +454,7 @@ GAME_TEST(Issues, Issue331) {
 }
 
 GAME_TEST(Prs, Pr347) {
-    // Shops didn't work as shops.
+    // Shops didn't work as shops, the house table's shop types weren't read.
     auto tridentTape = tapes.hasItem(ITEM_TRIDENT);
     auto itemsTape = tapes.totalItemCount();
     auto goldTape = tapes.gold();

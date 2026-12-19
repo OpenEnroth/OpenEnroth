@@ -1,6 +1,5 @@
 #pragma once
 
-#include <algorithm>
 #include <array>
 #include <functional>
 #include <memory>
@@ -240,7 +239,6 @@ class GameScreenGui : public Gui, public PopupHost {
 
     void draw();
 
-
     /**
      * @return                          Whether the world shows around a window's panel that covers the 3D view, which
      *                                  happens when the 3D view is larger than it and no window hides the world.
@@ -287,8 +285,7 @@ class GameScreenGui : public Gui, public PopupHost {
 
     /**
      * @param point                     Point in interface units.
-     * @return                          0 or 1 for the hireling portrait whose area of the popup is at the point, or
-     *                                  nothing.
+     * @return                          0 or 1 for the hireling portrait at the point, or nothing.
      */
     [[nodiscard]] std::optional<int> hirelingAt(Pointi point) const;
 
@@ -301,11 +298,10 @@ class GameScreenGui : public Gui, public PopupHost {
     /**
      * @param point                     Point in interface units.
      * @return                          The point of the vanilla 640x480 layout that shows the same part of a panel,
-     *                                  for code that hit-tests against literal coordinates. A point over the tall
-     *                                  minimap lands on the vanilla map, a point outside every panel is `(-1, -1)`.
+     *                                  for code that hit-tests against literal coordinates. A point outside every
+     *                                  panel is `(-1, -1)`.
      */
     [[nodiscard]] Pointi legacyPoint(Pointi point) const;
-
 
     /**
      * @param anchor                    Part of the screen that the popup keeps vanilla's distance from.
@@ -445,7 +441,7 @@ class GameScreenGui : public Gui, public PopupHost {
     HintArea _foodHint;
     HintArea _goldHint;
     std::array<Button, 5> _tomes;
-    std::array<const bool *, 5> _tomeFlashes = {}; // Whether each tome's book has news, or null.
+    std::array<const bool *, 5> _tomeFlashes = {}; // Whether each tome flashes, or null for one that never does.
     Button _castSpell;
     Button _rest;
     Button _quickReference;
@@ -517,13 +513,6 @@ class GameScreenOverlay : public GUIWindow {
     virtual void fitView(Sizei viewSize) {}
 
     /**
-     * Fits what the window put in the right column to the column's height. `setColumnHeight()` calls it.
-     *
-     * @param height                    Height of the column above its bottom panel, 352 units in vanilla.
-     */
-    virtual void fitColumn(int height) {}
-
-    /**
      * @return                          Whether the status bar shows its text while the window is on top.
      */
     [[nodiscard]] bool showsStatusText() const {
@@ -554,19 +543,12 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * Sizes the window's panels at the top of the right column, and its tablet, for the game screen's layout.
+     * Sizes the window's panels at the top of the right column, and its tablet, for the game screen's layout, and
+     * centers `columnBody()` in the column.
      *
      * @param height                    Height of the column above its bottom panel.
      */
     void setColumnHeight(int height);
-
-    /**
-     * @return                          How far down what vanilla put in the 352 units of the column goes to stay
-     *                                  centered in a taller column.
-     */
-    [[nodiscard]] int columnBodyShift() const {
-        return std::max(0, (_columnHeight - 352) / 2);
-    }
 
  protected:
     /**
@@ -625,6 +607,13 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel &columnTop();
 
     /**
+     * @return                          Panel of vanilla's 352 units of the column in `columnTop()`, moved down to stay
+     *                                  centered in a taller column. What vanilla put under the column's header goes
+     *                                  there, at vanilla's positions. Only its children take the mouse.
+     */
+    CanvasPanel &columnBody();
+
+    /**
      * @return                          Panel at the bottom of the right column, 172 by 128 units, with the food and
      *                                  gold counters. It goes on the screen with the first call, and only its children
      *                                  take the mouse.
@@ -668,7 +657,6 @@ class GameScreenOverlay : public GUIWindow {
  private:
     CharacterInput _characters = CHARACTERS_INACTIVE;
     bool _showsStatusText = true;
-    int _columnHeight = 352;
     ViewFrameStyle _viewFrame = VIEW_FRAME_NONE;
     bool _hidesWorld = false;
     CanvasPanel _view;
@@ -676,6 +664,7 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel _band;
     CanvasPanel _info;
     CanvasPanel _columnTop;
+    CanvasPanel _columnBody;
     CanvasPanel _columnBottom;
     CanvasPanel _columnWindow;
     GridPanel _viewArea;
@@ -719,5 +708,3 @@ class GUIWindow_GameUi : public GUIWindow {
  *                                      see `GameScreenGui::legacyPoint()`, or `point` otherwise.
  */
 [[nodiscard]] Pointi GameUI_LegacyPoint(Pointi point);
-
-

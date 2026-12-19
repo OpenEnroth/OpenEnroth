@@ -265,7 +265,6 @@ class ScrollingSky : public Widget {
         render->ResetUIClipRect();
     }
 
-
  private:
     std::shared_ptr<GraphicsImage> _sky;
 };

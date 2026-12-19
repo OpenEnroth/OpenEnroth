@@ -28,10 +28,9 @@
 
 void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y);
 
-
 static constexpr Recti MAP_RECT(89, 41, 264, 264); // The map on the pages.
 
-static Vec2f mapBookCenter() {
+static Vec2f mapBookWorldCenter() {
     if (viewparams->uMapBookMapZoom == 384)
         return Vec2f(viewparams->indoor_center_x, viewparams->indoor_center_y);
     return Vec2f(viewparams->sViewCenterX, viewparams->sViewCenterY);
@@ -42,15 +41,13 @@ BookMapView::BookMapView() {
 }
 
 std::string BookMapView::hintAt(Pointi point) const {
-    Vec2f mapCenter = mapBookCenter();
-    double v20 = mapCenter.x;
-    double v21 = mapCenter.y;
+    Vec2f worldCenter = mapBookWorldCenter();
 
     Pointi center(rect().w / 2, rect().h / 2);
     double v0 = 1.0 / (float)((signed int)viewparams->uMapBookMapZoom * 0.000015258789);
 
-    int global_coord_X = (int64_t)((double)(point.x - center.x) * v0 + (double)v20);
-    int global_coord_Y = (int64_t)((double)v21 - (double)(point.y - center.y) * v0);
+    int global_coord_X = (int64_t)((double)(point.x - center.x) * v0 + (double)worldCenter.x);
+    int global_coord_Y = (int64_t)((double)worldCenter.y - (double)(point.y - center.y) * v0);
 
     std::string result;
 
@@ -184,7 +181,6 @@ std::string GUIWindow_MapBook::hintUnderMouse() {
     return _map.hintAt(mouse->position() - _map.rect().topLeft());
 }
 
-
 //----- (00442955) --------------------------------------------------------
 void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
     // TODO(captainurist): this needs to be merged with GameUI_DrawMinimap
@@ -193,7 +189,7 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
 
     render->SetUIClipRect(Recti(tl_x, tl_y, br_x - tl_x, br_y - tl_y));
 
-    Vec2f center = mapBookCenter();
+    Vec2f center = mapBookWorldCenter();
 
     if (uCurrentlyLoadedLevelType != LEVEL_INDOOR) {  // outdoors
         int screenWidth = br_x - tl_x + 1;

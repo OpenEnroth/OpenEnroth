@@ -67,7 +67,6 @@ static void WetsuitOn(int characterIndex);
  */
 static void WetsuitOff(int characterIndex);
 
-
 Color ui_mainmenu_copyright_color;
 
 Color ui_character_tooltip_header_default_color;
@@ -618,7 +617,8 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     for (Button *button : std::initializer_list<Button *>{&_around, &_inventory})
         addWidgetButton(button);
 
-    _paperdoll.addTo(columnWindow(), columnTop(), "CharacterScreen_Paperdoll");
+    CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
+    _paperdoll.addTo(dollWindow, columnTop(), "CharacterScreen_Paperdoll");
     _detail.setId("CharacterScreen_Detail");
     _detail.setMessage(UIMSG_ChangeDetaliz);
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
@@ -767,7 +767,7 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
 void GUIWindow_CharacterRecord::placeDetailButton() {
     if (_detail.parent())
         _detail.parent()->removeChild(&_detail);
-    if (_paperdoll.ringsShown()) {
+    if (_paperdoll.isRingViewShown()) {
         _detail.setImage(ui_exit_cancel_button_background); // The Close bar of the ring view.
         _detail.setSize(ui_exit_cancel_button_background->size());
         columnBottom().addChild(&_detail, {3, 93}); // Over the four buttons of the right column, at (471, 445) in vanilla coordinates.
@@ -850,7 +850,7 @@ void GUIWindow_CharacterRecord::ShowAwardsTab() {
 }
 
 void GUIWindow_CharacterRecord::ToggleRingsOverlay() {
-    _paperdoll.setRingsShown(!_paperdoll.ringsShown());
+    _paperdoll.setRingViewShown(!_paperdoll.isRingViewShown());
     placeDetailButton();
 }
 
@@ -933,10 +933,10 @@ int GetSizeInInventorySlots(int uNumPixels) {
  *
  * @param player                        Character whose paperdoll it is.
  * @param origin                        Top left corner of the paperdoll.
- * @param ringsShown                    Whether the close-up of the hands goes over the doll.
+ * @param ringViewShown                 Whether the ring view goes over the doll, which then has no magnifying glass.
  * @param hitMap                        Hit map to add the drawn items to, or null.
  */
-static void CharacterUI_DrawPaperdoll(Character *player, Pointi origin, bool ringsShown, HitMap<int> *hitMap) {
+static void CharacterUI_DrawPaperdoll(Character *player, Pointi origin, bool ringViewShown, HitMap<int> *hitMap) {
     int index;
     int item_X;
     int item_Y;
@@ -1194,7 +1194,7 @@ static void CharacterUI_DrawPaperdoll(Character *player, Pointi origin, bool rin
     }
 
     // magnifying glass
-    if (!ringsShown)
+    if (!ringViewShown)
         render->DrawQuad2D(ui_character_inventory_magnification_glass, origin + Pointi(136, 299));
 }
 
@@ -1235,6 +1235,7 @@ Paperdoll::Paperdoll() {
 Paperdoll::~Paperdoll() = default;
 
 void Paperdoll::addTo(CanvasPanel &columnWindow, CanvasPanel &columnTop, std::string_view clickId) {
+    assert(ui_character_inventory_paperdoll_background);
     Sizei size = ui_character_inventory_paperdoll_background->size();
     box().setMinSize(size);
     box().setMaxSize(size);
@@ -1252,7 +1253,7 @@ Pointi Paperdoll::mousePoint() const {
 ItemSlot Paperdoll::slotAt(Pointi point) const {
     if (!_character)
         return ITEM_SLOT_INVALID;
-    if (!_drawnWithRings) {
+    if (!_ringViewShown) {
         InventoryConstEntry entry = std::as_const(_character->inventory).entry(_hitMap.query(point, -1));
         return entry ? entry.slot() : ITEM_SLOT_INVALID;
     }
@@ -1277,9 +1278,8 @@ void Paperdoll::paint() {
     if (!_character)
         return;
     _hitMap.clear();
-    _drawnWithRings = _ringsShown;
-    CharacterUI_DrawPaperdoll(_character, rect().topLeft(), _ringsShown, _ringsShown ? nullptr : &_hitMap);
-    if (_ringsShown)
+    CharacterUI_DrawPaperdoll(_character, rect().topLeft(), _ringViewShown, _ringViewShown ? nullptr : &_hitMap);
+    if (_ringViewShown)
         CharacterUI_DrawRingView(_character, rect().topLeft());
 }
 
@@ -1679,7 +1679,7 @@ void WetsuitOff(int characterIndex) {
 void OnPaperdollLeftClick() {
     const Paperdoll *shown = shownPaperdoll();
     if (!shown)
-        return; // The window with the doll is under another one that has none.
+        return;
     const Paperdoll &paperdoll = *shown;
     Pointi point = paperdoll.mousePoint();
     ItemSlot pos = ITEM_SLOT_INVALID;
@@ -1789,7 +1789,7 @@ void OnPaperdollLeftClick() {
                     return;
                 }
 
-                if (!paperdoll.ringsShown()) {  // rings not displayd
+                if (!paperdoll.isRingViewShown()) {
                     for (ItemSlot equippos : allRingSlots()) {
                         if (pParty->activeCharacter().inventory.canEquip(equippos)) {
                             pParty->activeCharacter().inventory.equip(equippos, pParty->takeHoldingItem());
@@ -1952,7 +1952,7 @@ void OnPaperdollLeftClick() {
     // no hold item
 
     // check if on rings screen - it doesnt use zbuffer
-    if (paperdoll.ringsShown()) {
+    if (paperdoll.isRingViewShown()) {
         pos = paperdoll.slotAt(point);
 
         InventoryEntry entry;
