@@ -79,9 +79,11 @@ Blob bdf::encode(const Font &font, std::string_view name) {
     if (font.size() >= FreeTypeFace::MAX_BDF_GLYPHS)
         throw Exception("Can't encode a font of {} glyphs, BDF fonts can have at most {}", font.size(), FreeTypeFace::MAX_BDF_GLYPHS - 1);
 
+    // Dashes split the XLFD name, and quotes end a property. FreeType's reader ends a line at any byte below a space,
+    // and where `char` is signed that includes every byte of 0x80 or more.
     std::string family(name);
     for (char &c : family)
-        if (c == '-' || c == '"' || static_cast<unsigned char>(c) < 0x20) // Dashes split the XLFD name, quotes end a property.
+        if (c == '-' || c == '"' || static_cast<unsigned char>(c) < 0x20 || static_cast<unsigned char>(c) >= 0x80)
             c = '_';
 
     int height = font.height();

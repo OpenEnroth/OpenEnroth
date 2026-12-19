@@ -4,8 +4,10 @@
 
 #include "Library/Font/FreeTypeFace.h"
 
+#include "Utility/String/Encoding.h"
+
 UNIT_TEST(FreeTypeFace, FamilyNameNotUtf8) {
-    // A family name that isn't UTF-8 should come back with U+FFFD in place of its bad bytes.
+    // A family name that isn't UTF-8 should come back as UTF-8.
     std::string bdf =
         "STARTFONT 2.1\n"
         "FONT -Test-Test-Medium-R-Normal--1-10-72-72-P-0-ISO10646-1\n"
@@ -30,5 +32,7 @@ UNIT_TEST(FreeTypeFace, FamilyNameNotUtf8) {
         "ENDFONT\n";
     FreeTypeLibrary library;
     FreeTypeFace face(library, Blob::fromString(bdf), 0);
-    EXPECT_EQ(face.family(), "Caf\uFFFD");
+    std::string family = face.family();
+    EXPECT_TRUE(family == "Caf\uFFFD" || family == "Caf"); // FreeType ends a BDF line at the bad byte where `char` is signed.
+    EXPECT_EQ(txt::encodedToUtf8(family, ENCODING_UTF8), family);
 }
