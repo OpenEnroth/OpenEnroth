@@ -438,19 +438,19 @@ GAME_TEST(Issues, Issue3158b) {
         auto portraitsTape = charTapes.portraits();
         game.startNewGame();
         test.startTaping();
-        if (deadActive)
-            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
-        while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
+        while (pParty->pCharacters[0].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
         pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest, where anyone can be picked.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
         game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
-        game.tick();
+        if (deadActive) {
+            pParty->pCharacters[0].SetCondDeadWithBlockCheck(false); // The chest screen pauses the game, so they stay picked.
+            game.tick();
+        }
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes the chest's first item.
         game.tick();
 
-        EXPECT_EQ(activeTape, tape(0, 1));
+        EXPECT_EQ(activeTape, tape(0));
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CRUDE_BOW));
         EXPECT_CONTAINS(statusTape, "Pack is Full!");
@@ -460,8 +460,8 @@ GAME_TEST(Issues, Issue3158b) {
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
             for (int i = 0; i < 4; i++)
-                EXPECT_EQ(portraitsTape.slice(i).contains(PORTRAIT_NO), i == 1);
-            EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[1].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
+                EXPECT_EQ(portraitsTape.slice(i).contains(PORTRAIT_NO), i == 0);
+            EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
         }
     }
 }
