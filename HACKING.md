@@ -45,7 +45,7 @@ To build for 32-bit x86 on Ubuntu, run these from the cloned repository instead:
 $ sudo dpkg --add-architecture i386
 $ sudo apt update
 $ sudo apt install lld gcc-multilib g++-multilib libglu1-mesa-dev:i386 libc6-dev:i386
-$ cmake -B build-x86 -S . -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32
+$ cmake -B build-x86 -S . -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS=-m32 -DCMAKE_CXX_FLAGS=-m32 -DCMAKE_ASM_FLAGS=-m32
 $ cmake --build build-x86
 ```
 
