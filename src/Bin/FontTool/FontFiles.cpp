@@ -44,24 +44,20 @@ Font readFont(PathView path, TextEncoding encoding) {
     }
 }
 
-void checkFontOutput(PathView path, bool shadow) {
+void checkFontOutput(PathView path, std::optional<ShadowMode> shadow) {
     std::string extension = ascii::toLower(path.extension());
     if (extension != ".png" && extension != ".bdf")
         throw Exception("Can't write a font to '{}', only .bdf and .png are supported", path.displayString());
-    if (shadow && extension != ".png")
+    if (shadow && *shadow != SHADOW_NONE && extension != ".png")
         throw Exception("--shadow only works with .png output, BDF fonts store only the text");
 }
 
 void writeFont(PathView path, const Font &font) {
-    checkFontOutput(path, false);
+    checkFontOutput(path, std::nullopt);
     std::string extension = ascii::toLower(path.extension());
 
     if (font.size() == 0)
         throw Exception("Can't write a font without glyphs into '{}'", path.displayString());
-    if (extension == ".bdf" && font.size() >= bdf::MAX_GLYPHS) {
-        throw Exception("Can't write a font of {} glyphs into '{}', FreeType can't read BDF fonts of {} glyphs or more",
-                        font.size(), path.displayString(), bdf::MAX_GLYPHS);
-    }
 
     if (extension == ".png") {
         fs::write(path, png::encode(renderFontSheet(font)));

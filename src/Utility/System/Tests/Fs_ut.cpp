@@ -113,6 +113,26 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_THROW(fs::mkdirs(""), Exception);
     EXPECT_THROW((void) fs::absolute(""), Exception);
     EXPECT_THROW((void) fs::canonical(""), Exception);
+    EXPECT_THROW((void) fs::read(""), Exception);
+    EXPECT_THROW(fs::write("", Blob::fromString("lol")), Exception);
+}
+
+UNIT_TEST(Fs, ReadErrors) {
+    // A missing file and a directory should fail to read with an `Exception`, like the other `fs` functions.
+    ScopedTestFolder dir("tmp_fs_read_errors");
+    EXPECT_THROW((void) fs::read("tmp_fs_read_errors/missing"), Exception);
+    EXPECT_THROW((void) fs::read("tmp_fs_read_errors"), Exception);
+}
+
+UNIT_TEST(Fs, WriteOwnMapping) {
+    // Writing a file from a mapping of itself should keep its contents, or fail without touching them.
+    ScopedTestFile file("tmp_fs_own_mapping.txt", "lol");
+    Blob data = fs::read("tmp_fs_own_mapping.txt");
+    try {
+        fs::write("tmp_fs_own_mapping.txt", data);
+    } catch (const Exception &) {} // Windows won't open a file for writing while a mapping of it is open.
+    data = Blob();
+    EXPECT_EQ(fs::read("tmp_fs_own_mapping.txt").str(), "lol");
 }
 
 UNIT_TEST(Fs, Tmp) {

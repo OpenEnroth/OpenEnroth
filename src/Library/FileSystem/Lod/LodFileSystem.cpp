@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
+#include "Library/FileSystem/Interface/NormalPath.h"
 #include "Library/Logger/Logger.h"
 
 #include "Utility/Exception.h"
@@ -15,7 +16,8 @@
 #include "Utility/System/Fs.h"
 
 static bool isFileName(std::string_view name) {
-    return !name.empty() && name != "." && name != ".." && name.find_first_of("/\\") == std::string_view::npos;
+    NormalPath path(name);
+    return !name.empty() && !name.contains('/') && path.str() == name && path.isAccessible();
 }
 
 LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {

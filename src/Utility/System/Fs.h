@@ -66,7 +66,7 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 /**
  * @param path                          Path to a file.
  * @return                              Contents of the file, as a memory mapping of it.
- * @throws std::runtime_error           If the file can't be read.
+ * @throws Exception                    If the file can't be read, and for an empty path.
  */
 [[nodiscard]] Blob read(PathView path);
 
@@ -74,8 +74,9 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
  * Writes the file at `path`, replacing what was there.
  *
  * @param path                          Path to a file. Its directory must exist.
- * @param data                          Data to write. Can be a mapping of the file at `path`.
- * @throws Exception                    On errors.
+ * @param data                          Data to write. Can be a mapping of the file at `path`, though Windows won't
+ *                                      open a file for writing while a mapping of it is open.
+ * @throws Exception                    On errors, and for an empty path.
  */
 void write(PathView path, const Blob &data);
 

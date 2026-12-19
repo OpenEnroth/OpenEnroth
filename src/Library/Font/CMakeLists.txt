@@ -26,6 +26,7 @@ if(OE_BUILD_TESTS)
             Tests/Font_ut.cpp
             Tests/FontBuilder_ut.cpp
             Tests/FontSheet_ut.cpp
+            Tests/FreeTypeFace_ut.cpp
             Tests/GlyphImages.h
             Tests/Shadow_ut.cpp)
 

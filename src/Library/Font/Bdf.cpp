@@ -76,6 +76,8 @@ Font bdf::decode(const Blob &blob) {
 
 Blob bdf::encode(const Font &font, std::string_view name) {
     assert(font);
+    if (font.size() >= FreeTypeFace::MAX_BDF_GLYPHS)
+        throw Exception("Can't encode a font of {} glyphs, BDF fonts can have at most {}", font.size(), FreeTypeFace::MAX_BDF_GLYPHS - 1);
 
     std::string family(name);
     for (char &c : family)

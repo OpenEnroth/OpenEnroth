@@ -8,8 +8,6 @@
 
 namespace bdf {
 
-inline constexpr int MAX_GLYPHS = 0xFFFF; // FreeType can't read a BDF font with this many glyphs or more.
-
 [[nodiscard]] bool detect(const Blob &blob);
 
 /**
@@ -19,10 +17,10 @@ inline constexpr int MAX_GLYPHS = 0xFFFF; // FreeType can't read a BDF font with
  *
  * @param blob                          BDF font.
  * @return                              Decoded font, with glyphs in code point order.
- * @throws Exception                    If the data isn't a 1-bit BDF font with a Unicode charset, its ascent and
- *                                      descent are invalid, it has `MAX_GLYPHS` glyphs or more, or a glyph for a
- *                                      surrogate, or a glyph can't be read, doesn't fit between them or is too big
- *                                      for an image.
+ * @throws Exception                    If the data isn't a 1-bit BDF font with a Unicode charset, has
+ *                                      `FreeTypeFace::MAX_BDF_GLYPHS` glyphs or more or a glyph for a surrogate, its
+ *                                      ascent and descent are invalid, or a glyph can't be read, doesn't fit between
+ *                                      them or is too big for an image.
  */
 [[nodiscard]] Font decode(const Blob &blob);
 
@@ -34,6 +32,8 @@ inline constexpr int MAX_GLYPHS = 0xFFFF; // FreeType can't read a BDF font with
  * @param name                          Family name of the font. Dashes, quotes and control characters in it are
  *                                      written as underscores.
  * @return                              BDF font.
+ * @throws Exception                    If the font has `FreeTypeFace::MAX_BDF_GLYPHS` glyphs or more, which `decode`
+ *                                      would refuse.
  */
 [[nodiscard]] Blob encode(const Font &font, std::string_view name);
 

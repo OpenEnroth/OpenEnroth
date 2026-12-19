@@ -113,10 +113,16 @@ void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
 }
 
 Blob fs::read(PathView path) {
-    return Blob::fromFile(path);
+    checkNotEmpty("read", path);
+    try {
+        return Blob::fromFile(path);
+    } catch (const std::system_error &e) {
+        throwError("read", path, e.code());
+    }
 }
 
 void fs::write(PathView path, const Blob &data) {
+    checkNotEmpty("write", path);
     Blob copy = Blob::copy(data); // Opening the file for writing truncates it, and `data` can be a mapping of it.
     FileOutputStream output(path);
     output.write(copy.data(), copy.size());
