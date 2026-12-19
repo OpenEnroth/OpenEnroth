@@ -22,7 +22,7 @@ else()
         # Set apple plist items and icon
         set(MACOSX_BUNDLE_BUNDLE_NAME "OpenEnroth")
         set(MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
-        set(MACOSX_BUNDLE_COPYRIGHT "GPLv3")
+        set(MACOSX_BUNDLE_COPYRIGHT "Copyright (c) OpenEnroth contributors, MIT License")
         set(MACOSX_BUNDLE_GUI_IDENTIFIER "OpenEnroth")
         set(MACOSX_BUNDLE_ICON_FILE "OpenEnroth")  # Legacy .icns for pre-Tahoe macOS
         set(MACOSX_BUNDLE_INFO_STRING "Open reimplementation of Might and Magic 6 7 8 game engine.")
@@ -37,7 +37,10 @@ else()
         set(OpenEnroth_ASSETS_CAR ${CMAKE_CURRENT_SOURCE_DIR}/Assets.car)
         set_source_files_properties(${OpenEnroth_ASSETS_CAR} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 
-        add_executable(OpenEnroth MACOSX_BUNDLE ${OpenEnroth_ICON} ${OpenEnroth_ASSETS_CAR} ${BIN_OPENENROTH_HEADERS} ${BIN_OPENENROTH_SOURCES})
+        set(OpenEnroth_LICENSE ${PROJECT_SOURCE_DIR}/LICENSE)
+        set_source_files_properties(${OpenEnroth_LICENSE} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
+
+        add_executable(OpenEnroth MACOSX_BUNDLE ${OpenEnroth_ICON} ${OpenEnroth_ASSETS_CAR} ${OpenEnroth_LICENSE} ${BIN_OPENENROTH_HEADERS} ${BIN_OPENENROTH_SOURCES})
         set_target_properties(OpenEnroth PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in)
 
         # Can't make install on OSX due to signing, dmg generation, etc
