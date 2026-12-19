@@ -21,6 +21,7 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 
+#include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
 
@@ -296,6 +297,54 @@ GAME_TEST(Issues, Issue3073b) {
 
     EXPECT_EQ(hammerhandsTape, tape({true, true, true, true}, {false, false, false, false}));
     EXPECT_EQ(screenTape, tape(SCREEN_REST));
+}
+
+// 3100
+
+GAME_TEST(Issues, Issue3128) {
+    // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full, and
+    // the picked character should say there's no room, or the error sound should play if they can't act.
+    for (bool deadActive : {false, true}) {
+        SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto screenTape = tapes.screen();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        auto statusTape = tapes.statusBar();
+        auto portraitsTape = charTapes.portraits();
+        game.startNewGame();
+        test.startTaping();
+        pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        ASSERT_EQ(current_screen_type, SCREEN_CHEST);
+        Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+        while (chest.inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
+        if (deadActive) {
+            pParty->pCharacters[0].SetCondDeadWithBlockCheck(false); // The chest screen pauses the game, so they stay picked.
+            game.tick();
+        }
+        pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
+        game.pressAndReleaseButton(BUTTON_LEFT, 58, 50); // The chest's top left cell.
+        game.tick();
+
+        EXPECT_EQ(activeTape, tape(0));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
+        EXPECT_CONTAINS(statusTape, "The chest is full!");
+        if (deadActive) {
+            EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
+            EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
+        } else {
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+            EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
+            for (int i = 1; i < 4; i++)
+                EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
+            EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
+        }
+    }
 }
 
 GAME_TEST(Issues, Issue3157a) {
