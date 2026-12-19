@@ -148,6 +148,7 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR (CMAKE_CXX_COMPILER_ID STREQUAL "Cla
 
     if(OE_BUILD_ARCHITECTURE STREQUAL "x86")
         add_compile_options(-msse2 -mfpmath=sse -march=pentium4) # Don't use x87 fpu in 32-bit builds.
+        add_compile_options($<$<COMPILE_LANGUAGE:ASM>:-m32>) # Assembler sources, like zstd's, don't get the -m32 in CMAKE_C_FLAGS.
     endif()
 
     # Don't set errno for math functions. This is the default on Darwin, so makes sense to pass this flag everywhere.
