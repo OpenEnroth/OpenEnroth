@@ -139,13 +139,16 @@ jobs:
             sudo apt-get install -y lld
             if [ "${{matrix.architecture}}" = "x86" ]; then
               # gcc-multilib is the 32-bit libgcc and libstdc++ that the -m32 build compiles against.
-              sudo apt-get install -y gcc-multilib g++-multilib libglu1-mesa-dev:i386
+              sudo apt-get install -y gcc-multilib g++-multilib
               # Luajit generates its interpreter with minilua, which luajit-cmake builds as a separate host
               # tool only when cross-compiling. An -m32 build isn't cross-compiling, so minilua is built
               # 32-bit as well, and the libm it links against has to be 32-bit too.
               sudo apt-get install -y libc6-dev:i386
             fi
-            if [ "${{matrix.architecture}}" = "x86_64" ]; then
+            # libglu1-mesa-dev pulls in libgl-dev, the GL headers and library that find_package(OpenGL) looks for.
+            if [ "${{matrix.architecture}}" = "x86" ]; then
+              sudo apt-get install -y libglu1-mesa-dev:i386
+            else
               sudo apt-get install -y libglu1-mesa-dev
             fi
             # Libc's debug file has compressed sections, and the StackTrace unit tests name libc frames through it.
