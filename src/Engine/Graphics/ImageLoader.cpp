@@ -49,8 +49,7 @@ RgbaImage Buff_LOD_Loader::loadRgba() {
     RgbaImage result = RgbaImage::uninitialized(layout.geometry().size());
 
     for (int i = 0; i < 126; i++) {
-        Palette palette;
-        palette.colors.fill(Color(0, 0, 0, 0));
+        Palette palette = Palette::solid(Color(0, 0, 0, 0));
         for (int index = 0; index <= 63; index++) {
             int remap = (index + i) % (2 * 63);
             if (remap >= 63)

@@ -1344,7 +1344,7 @@ void GameUI_DrawMinimap(const Recti &rect, int zoom) {
 
                     LineGreyDim = std::abs(pOutline->sZ - pParty->pos.z) / 8;
                     if (LineGreyDim > 100) LineGreyDim = 100;
-                    render->RasterLine2D(linea, lineb, viewparams->pPalette[-LineGreyDim + 200]);
+                    render->RasterLine2D(linea, lineb, viewparams->pPalette.colors[-LineGreyDim + 200]);
                 }
             }
         }

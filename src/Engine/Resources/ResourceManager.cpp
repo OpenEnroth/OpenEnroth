@@ -97,13 +97,6 @@ static Color processTransparentPixel(const GrayscaleImage &image, const Palette 
     return Color(static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), 0);
 }
 
-static Palette grayscalePalette() {
-    Palette result;
-    for (int i = 0; i < 256; i++)
-        result.colors[i] = Color(i, i, i, 255);
-    return result;
-}
-
 ResourceManager::ResourceManager() : _tileGenerator(std::make_unique<TileGenerator>(this)) {}
 ResourceManager::~ResourceManager() = default;
 
@@ -239,7 +232,7 @@ LodFont ResourceManager::font(std::string_view filename) {
 Palette ResourceManager::palette(int paletteId) {
     std::string name = fmt::format("pal{:03}", paletteId);
     if (!_bitmapsLodReader.exists(name))
-        return grayscalePalette();
+        return Palette::grayscale();
 
     Palette result = lod::decodePalette(_bitmapsLodReader.read(name));
     desaturate(result.colors);
