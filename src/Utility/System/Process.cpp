@@ -20,7 +20,7 @@
 [[noreturn]] static void throwFromSubprocessError(int error, std::string_view displayString) {
 #ifdef _WINDOWS
     if (unsigned long lastError = GetLastError()) // subprocess.h leaves the reason here, its error code is coarser.
-        throw Exception("{}: {}", displayString, std::system_category().message(static_cast<int>(lastError)));
+        Exception::throwFromErrorCode(std::error_code(static_cast<int>(lastError), std::system_category()), displayString);
 #else
     if (errno != 0)
         Exception::throwFromErrno(displayString); // subprocess.h leaves the reason in errno, its error code is coarser.

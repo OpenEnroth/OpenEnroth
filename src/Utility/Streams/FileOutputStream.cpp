@@ -1,13 +1,13 @@
 #include "FileOutputStream.h"
 
 #include <cassert>
-#include <cstdio>
+#include <expected>
 #include <memory>
 #include <string>
+#include <system_error>
 
 #include "Utility/Exception.h"
 #include "Utility/ScopeGuard.h"
-#include "Utility/Memory/FileDeleter.h"
 #include "Utility/System/Fs.h"
 
 FileOutputStream::FileOutputStream(PathView path, size_t bufferSize) {
@@ -25,20 +25,9 @@ void FileOutputStream::open(PathView path, size_t bufferSize) {
 
     std::string displayString = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
 
-    // Wide fopen on Windows - the narrow one converts the path per the C locale.
-#ifdef _WINDOWS
-    std::unique_ptr<FILE, FileDeleter> file(_wfopen(path.native().c_str(), L"wb"));
-#else
-    std::unique_ptr<FILE, FileDeleter> file(fopen(path.native().c_str(), "wb"));
-#endif
-    if (!file)
-        Exception::throwFromErrno(displayString);
+    if (auto opened = _handle.openForWriting(path); !opened)
+        Exception::throwFromErrorCode(opened.error(), displayString);
 
-    // Disable libc buffering, we manage our own buffer.
-    if (setvbuf(file.get(), nullptr, _IONBF, 0) != 0)
-        Exception::throwFromErrno(displayString);
-
-    _file = file.release();
     _bufSize = bufferSize;
     base_type::open({}, displayString);
 }
@@ -67,15 +56,12 @@ void FileOutputStream::_overflow(Buffer *buffer, const void *data, size_t size) 
 void FileOutputStream::_flush(Buffer *buffer) {
     writeFile(buffer->start(), buffer->used());
     buffer->commit();
-    if (fflush(_file) != 0)
-        Exception::throwFromErrno(displayPath());
 }
 
 void FileOutputStream::_close(Buffer *buffer, bool canThrow) {
     assert(isOpen());
 
     MM_AT_SCOPE_EXIT({
-        _file = nullptr;
         _buf.reset();
         _bufSize = 0;
         _writeFailed = false;
@@ -85,22 +71,22 @@ void FileOutputStream::_close(Buffer *buffer, bool canThrow) {
     try {
         writeFile(buffer->start(), buffer->used());
     } catch (...) {
-        fclose(_file);
+        (void) _handle.close();
         if (canThrow)
             throw;
         return;
     }
 
-    if (fclose(_file) != 0 && canThrow) // TODO(captainurist): !canThrow => log OR attach
-        Exception::throwFromErrno(displayPath());
+    if (auto closed = _handle.close(); !closed && canThrow) // TODO(captainurist): !canThrow => log OR attach
+        Exception::throwFromErrorCode(closed.error(), displayPath());
 }
 
 void FileOutputStream::writeFile(const void *data, size_t size) {
     if (_writeFailed)
         throw Exception("Cannot write into '{}': an earlier write failed", displayPath());
 
-    if (size > 0 && fwrite(data, size, 1, _file) != 1) {
-        _writeFailed = true; // A failed fwrite can leave a part of the data in the file, writing it again would duplicate that.
-        Exception::throwFromErrno(displayPath());
+    if (auto written = _handle.write(data, size); !written) {
+        _writeFailed = true; // A failed write can leave a part of the data in the file, writing it again would duplicate that.
+        Exception::throwFromErrorCode(written.error(), displayPath());
     }
 }
