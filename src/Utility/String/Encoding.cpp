@@ -7,6 +7,8 @@
 
 #include <ztd/text.hpp>
 
+#include "Utility/String/Unicode.h"
+
 template<typename Callback>
 static auto dispatchEncoding(TextEncoding encoding, Callback callback) {
     switch (encoding) {
@@ -131,7 +133,7 @@ std::string txt::utf32ToEncoded(std::u32string_view str, TextEncoding encoding) 
 char32_t txt::encodedToChar32(char c, TextEncoding encoding) {
     // Same replacement semantics as `encodedToUtf32`: a byte that's not mapped in the source encoding, or is an
     // incomplete part of a multi-byte sequence, decodes into the replacement character.
-    char32_t result = 0xFFFD;
+    char32_t result = unicode::REPLACEMENT_CHARACTER;
     dispatchEncoding(encoding == ENCODING_BYTES ? ENCODING_UTF8 : encoding, [&](auto enc) {
         // Size the buffer so that decoding never overflows it, then require exactly one code point. A byte decodes
         // into a single code point in all of the supported encodings; if a future one produced several, this asserts

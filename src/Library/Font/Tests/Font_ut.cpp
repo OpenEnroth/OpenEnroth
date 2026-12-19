@@ -1,0 +1,51 @@
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+#include "Testing/Unit/UnitTest.h"
+
+#include "Library/Font/Font.h"
+
+
+static_assert(!std::is_copy_constructible_v<Font> && !std::is_copy_assignable_v<Font>);
+static_assert(std::is_move_constructible_v<Font> && std::is_move_assignable_v<Font>);
+
+UNIT_TEST(Font, Equality) {
+    // Fonts should be equal when they have the same glyphs at the same glyph indices, and differ when a glyph has
+    // other pixels or metrics, or sits at another index.
+    auto build = [](std::u32string_view order, uint8_t colorOfA, int spacingOfA) {
+        std::vector<char32_t> characters;
+        std::vector<GlyphMetrics> metrics;
+        std::vector<size_t> offsets;
+        std::string pixels;
+        for (char32_t c : order) {
+            characters.push_back(c);
+            metrics.push_back(GlyphMetrics(0, 1, c == U'A' ? spacingOfA : 0));
+            offsets.push_back(pixels.size());
+            pixels += static_cast<char>(c == U'A' ? colorOfA : 2);
+        }
+        return Font::fromData(1, 1, std::move(characters), std::move(metrics), std::move(offsets), Blob::fromString(std::move(pixels)));
+    };
+
+    EXPECT_EQ(build(U"AB", 1, 0), build(U"AB", 1, 0));
+    EXPECT_NE(build(U"AB", 1, 0), build(U"BA", 1, 0));
+    EXPECT_NE(build(U"AB", 2, 0), build(U"BA", 2, 0)); // Same images and metrics at each index, only the characters differ.
+    EXPECT_NE(build(U"AB", 1, 0), build(U"AB", 3, 0));
+    EXPECT_NE(build(U"AB", 1, 0), build(U"AB", 1, 1));
+}
+
+UNIT_TEST(Font, Invalid) {
+    // A default-constructed font should be invalid and support no characters.
+    Font font;
+
+    EXPECT_FALSE(static_cast<bool>(font));
+    EXPECT_TRUE(!font);
+    EXPECT_EQ(font.height(), 0);
+    EXPECT_EQ(font.baseline(), 0);
+    EXPECT_EQ(font.size(), 0);
+    EXPECT_FALSE(font.supports(U'A'));
+    EXPECT_EQ(font.index(U'A'), -1);
+}
