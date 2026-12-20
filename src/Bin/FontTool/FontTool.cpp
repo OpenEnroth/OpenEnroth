@@ -22,6 +22,7 @@
 #include "Utility/String/Format.h"
 #include "Utility/String/Split.h"
 #include "Utility/String/Transformations.h"
+#include "Utility/String/Unicode.h"
 #include "Utility/System/Fs.h"
 #include "Utility/Exception.h"
 #include "Utility/UnicodeCrt.h"
@@ -60,7 +61,7 @@ static std::u32string charactersOfGameEncodings() {
     for (TextEncoding encoding : {ENCODING_WINDOWS_1252, ENCODING_WINDOWS_1251}) {
         for (int byte = 0x20; byte <= 0xFF; byte++) {
             char32_t c = txt::encodedToChar32(static_cast<char>(byte), encoding);
-            if (c != U'\uFFFD' && c != U'\x7F' && (c < 0x80 || c >= 0xA0)) // Skip unmapped bytes and control codes.
+            if (c != unicode::REPLACEMENT_CHARACTER && c != U'\x7F' && (c < 0x80 || c >= 0xA0)) // Skip unmapped bytes and control codes.
                 result += c;
         }
     }

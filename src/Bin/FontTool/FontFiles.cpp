@@ -60,7 +60,7 @@ void writeFont(PathView path, const Font &font) {
         throw Exception("Can't write a font without glyphs into '{}'", path.displayString());
 
     if (extension == ".png") {
-        fs::write(path, png::encode(renderFontSheet(font)));
+        fs::write(path, png::encode(renderFontSheet(font, fontSheetPalette())));
         return;
     }
 

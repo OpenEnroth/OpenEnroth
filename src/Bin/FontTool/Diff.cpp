@@ -6,25 +6,16 @@
 #include <string>
 #include <vector>
 
+#include "Library/Font/FontSheet.h"
+#include "Library/Image/Palette.h"
+
 #include "Utility/Exception.h"
 
 static constexpr Color BACKGROUND = Color(32, 32, 48, 255);
-static constexpr Color CELL = Color(0, 0, 0, 255);
 static constexpr Color WHITE = Color(255, 255, 255, 255);
-static constexpr Color GRAY = Color(128, 128, 128, 255);
-static constexpr Color DARK_GRAY = Color(64, 64, 64, 255);
 static constexpr Color ONLY_A = Color(255, 64, 64, 255);
 static constexpr Color ONLY_B = Color(64, 224, 255, 255);
 static constexpr int GAP = 2;
-
-static Color glyphColor(uint8_t index) {
-    switch (index) {
-    case 0: return CELL;
-    case 1: return WHITE;
-    case 2: return GRAY;
-    default: return DARK_GRAY;
-    }
-}
 
 static void fill(RgbaImage &image, int x, int y, int scale, Color color) {
     for (int dy = 0; dy < scale; dy++)
@@ -32,10 +23,10 @@ static void fill(RgbaImage &image, int x, int y, int scale, Color color) {
             image[y * scale + dy][x * scale + dx] = color;
 }
 
-static void drawGlyph(RgbaImage &image, int x0, int y0, int scale, GrayscaleImageView glyph) {
+static void drawGlyph(RgbaImage &image, int x0, int y0, int scale, GrayscaleImageView glyph, const Palette &palette) {
     for (int y = 0; y < glyph.height(); y++)
         for (int x = 0; x < glyph.width(); x++)
-            fill(image, x0 + x, y0 + y, scale, glyphColor(glyph[y][x]));
+            fill(image, x0 + x, y0 + y, scale, palette.colors[glyph[y][x]]);
 }
 
 /**
@@ -85,7 +76,8 @@ static int lineExtent(const Font &font, std::u32string_view text) {
     return result;
 }
 
-static void drawLine(RgbaImage &image, int x0, int y0, int scale, const Font &font, std::u32string_view text) {
+static void drawLine(RgbaImage &image, int x0, int y0, int scale, const Font &font, std::u32string_view text,
+                     const Palette &palette) {
     int x = x0;
     for (char32_t c : text) {
         int index = font.index(c);
@@ -97,12 +89,13 @@ static void drawLine(RgbaImage &image, int x0, int y0, int scale, const Font &fo
         for (int y = 0; y < glyph.height(); y++)
             for (int gx = 0; gx < glyph.width(); gx++)
                 if (glyph[y][gx] != 0 && x + gx >= 0)
-                    fill(image, x + gx, y0 + y, scale, glyphColor(glyph[y][gx]));
+                    fill(image, x + gx, y0 + y, scale, palette.colors[glyph[y][gx]]);
         x += metrics.width + metrics.rightSpacing;
     }
 }
 
 RgbaImage renderFontDiff(const Font &a, const Font &b, std::u32string_view text, int scale) {
+    Palette palette = fontSheetPalette();
     int ascent = std::max(a.baseline(), b.baseline());
     int height = ascent + std::max(a.height() - a.baseline(), b.height() - b.baseline());
     int topA = ascent - a.baseline(); // Row of the first font's glyph cell in the diff's cell.
@@ -136,12 +129,12 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, std::u32string_view text,
         for (int row = 0; row < 3; row++)
             for (int y = 0; y < height; y++)
                 for (int cx = 0; cx < cell.width; cx++)
-                    fill(image, x + cx, GAP + row * (height + GAP) + y, scale, CELL);
+                    fill(image, x + cx, GAP + row * (height + GAP) + y, scale, palette.colors[0]);
 
         if (indexA != -1)
-            drawGlyph(image, x + cell.offsetA, GAP + topA, scale, a.image(indexA));
+            drawGlyph(image, x + cell.offsetA, GAP + topA, scale, a.image(indexA), palette);
         if (indexB != -1)
-            drawGlyph(image, x + cell.offsetB, GAP + height + GAP + topB, scale, b.image(indexB));
+            drawGlyph(image, x + cell.offsetB, GAP + height + GAP + topB, scale, b.image(indexB), palette);
 
         for (int y = 0; y < height; y++) {
             for (int cx = 0; cx < cell.width; cx++) {
@@ -157,7 +150,7 @@ RgbaImage renderFontDiff(const Font &a, const Font &b, std::u32string_view text,
         x += cell.width + GAP;
     }
 
-    drawLine(image, GAP, GAP + 3 * (height + GAP) + topA, scale, a, characters);
-    drawLine(image, GAP, GAP + 4 * (height + GAP) + topB, scale, b, characters);
+    drawLine(image, GAP, GAP + 3 * (height + GAP) + topA, scale, a, characters, palette);
+    drawLine(image, GAP, GAP + 4 * (height + GAP) + topB, scale, b, characters, palette);
     return image;
 }

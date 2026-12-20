@@ -17,6 +17,7 @@
 #include "Library/Font/FreeTypeFace.h"
 
 #include "Utility/Exception.h"
+#include "Utility/String/Unicode.h"
 
 bool bdf::detect(const Blob &blob) {
     return blob.str().starts_with("STARTFONT ");
@@ -41,8 +42,8 @@ Font bdf::decode(const Blob &blob) {
     FontBuilder builder(height, ascent);
     for (char32_t c : face.characters()) { // FreeType's BDF reader drops encodings past U+10FFFF.
         if (c == 0)
-            continue; // BDF fonts often keep a placeholder glyph at 0, which `Font` can't hold.
-        if (c >= 0xD800 && c <= 0xDFFF) {
+            continue; // BDF fonts often keep a placeholder glyph at 0, which isn't a character to draw.
+        if (!unicode::isScalarValue(c)) {
             throw Exception("Cannot decode font '{}': U+{:04X} is a surrogate, not a character", blob.displayPath(),
                             static_cast<uint32_t>(c));
         }
