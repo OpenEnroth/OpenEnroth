@@ -41,7 +41,7 @@ inline void testInPlaceMixed(InputStream *input, std::string_view data) {
     int rounds = 0;
     while (consume(data.size()) > 0) { // Takes everything buffered, so that the next call has to refill.
         consume(50);
-        char c;
+        char c = 0;
         result.append(&c, input->read(&c, 1));
         rounds++;
     }
