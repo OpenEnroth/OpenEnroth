@@ -18,8 +18,13 @@ static std::string errorMessage(std::error_code error) {
     if (error.category() == std::system_category()) {
         // std::system_category formats with FormatMessageA, which gives the ANSI code page and not UTF-8.
         wchar_t *buffer = nullptr;
-        DWORD length = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr,
-                                      static_cast<DWORD>(error.value()), 0, reinterpret_cast<wchar_t *>(&buffer), 0, nullptr);
+        DWORD length = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+                                      nullptr,
+                                      static_cast<DWORD>(error.value()),
+                                      0,
+                                      reinterpret_cast<wchar_t *>(&buffer),
+                                      0,
+                                      nullptr);
         MM_AT_SCOPE_EXIT(LocalFree(buffer));
         std::wstring_view message(buffer, length);
         message = message.substr(0, message.find_last_not_of(L" \t\r\n") + 1); // The message ends with a line break. MSVC's system_category trims trailing whitespace from it too.

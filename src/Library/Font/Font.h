@@ -97,8 +97,12 @@ class Font {
      *                                  each. Each pixel is a color index, `0` being the transparent background.
      * @return                          Font that takes ownership of the provided data.
      */
-    [[nodiscard]] static Font fromData(int height, int baseline, std::vector<char32_t> characters,
-                                       std::vector<GlyphMetrics> metrics, std::vector<size_t> offsets, Blob pixels);
+    [[nodiscard]] static Font fromData(int height,
+                                       int baseline,
+                                       std::vector<char32_t> characters,
+                                       std::vector<GlyphMetrics> metrics,
+                                       std::vector<size_t> offsets,
+                                       Blob pixels);
 
     /**
      * Converts a LOD font into a `Font`. The byte each glyph is stored under is mapped to a code point with the
@@ -181,9 +185,12 @@ class Font {
      */
     [[nodiscard]] GrayscaleImageView image(int index) const {
         assert(index >= 0 && index < size());
-        return GrayscaleImageView(static_cast<const uint8_t *>(_pixels.data()) + _offsets[index], _metrics[index].width,
+        return GrayscaleImageView(static_cast<const uint8_t *>(_pixels.data()) + _offsets[index],
+                                  _metrics[index].width,
                                   _height);
     }
+
+    friend bool operator==(const Font &l, const Font &r);
 
  private:
     int _height = 0;
@@ -194,11 +201,3 @@ class Font {
     std::vector<size_t> _offsets; // Glyph index -> offset of the glyph image in `_pixels`.
     Blob _pixels;
 };
-
-/**
- * @param l                             First font.
- * @param r                             Second font.
- * @return                              Whether the fonts have the same height, baseline and glyphs, at the same glyph
- *                                      indices.
- */
-[[nodiscard]] bool operator==(const Font &l, const Font &r);

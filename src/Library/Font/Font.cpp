@@ -45,8 +45,12 @@ static int estimateBaseline(const LodFont &lodFont) {
     return *mostCommon == 0 ? lodFont.height() : static_cast<int>(mostCommon - baselineVotes.begin());
 }
 
-Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
-                    std::vector<size_t> offsets, Blob pixels) {
+Font Font::fromData(int height,
+                    int baseline,
+                    std::vector<char32_t> characters,
+                    std::vector<GlyphMetrics> metrics,
+                    std::vector<size_t> offsets,
+                    Blob pixels) {
     assert(height > 0 || (height == 0 && characters.empty()));
     assert(baseline >= 0 && baseline <= height);
     assert(characters.size() == metrics.size() && characters.size() == offsets.size());
