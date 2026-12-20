@@ -23,8 +23,6 @@ class BaseRenderer : public Renderer {
     virtual void TransformBillboards() override;
     virtual bool AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette, const Vec3f& pos, const Vec2f& scale, BillboardFlags flags, Pid id, int sector = 0) override;
 
-    virtual void DrawSpriteObjects() override;
-    virtual void PrepareDecorationsRenderList_ODM() override;
     virtual void MakeParticleBillboardAndPush(const Particle& p) override;
 
     virtual void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) override;

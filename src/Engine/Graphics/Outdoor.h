@@ -35,6 +35,8 @@ struct OutdoorLocation {
     // int New_SKY_NIGHT_ID;
     void ExecDraw();
     void PrepareActorsDrawList();
+    void PrepareDecorationsRenderList_ODM();
+    void DrawSpriteObjects();
     void CreateDebugLocation();
     void Release();
     void Load(std::string_view filename, int days_played, int respawn_interval_days, bool *outdoors_was_respawned);

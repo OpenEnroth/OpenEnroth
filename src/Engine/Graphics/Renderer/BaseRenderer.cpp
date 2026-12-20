@@ -2,34 +2,26 @@
 
 #include <algorithm>
 #include <cassert>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
 #include "Engine/Engine.h"
 #include "Engine/SpellFxRenderer.h"
-#include "Engine/Party.h"
 
 #include "Engine/Objects/Actor.h"
-#include "Engine/Objects/SpriteObject.h"
 
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Lighting.h"
-#include "Engine/Graphics/LightsStack.h"
 #include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Sprites.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/ParticleEngine.h"
-#include "Engine/Objects/Decoration.h"
-#include "Engine/Tables/DecorationTable.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/EngineGlobals.h"
 
 #include "Library/Logger/Logger.h"
 
-#include "Utility/Math/TrigLut.h"
 #include "Utility/Memory/MemSet.h"
 
 void BaseRenderer::Initialize() {
@@ -54,177 +46,6 @@ void BaseRenderer::SortBillboards() {
         });
 }
 
-
-// TODO: Move this to sprites ?
-// combined with IndoorLocation::PrepareItemsRenderList_BLV() (0044028F)
-void BaseRenderer::DrawSpriteObjects() {
-    for (unsigned int i = 0; i < pSpriteObjects.size(); ++i) {
-        // exit if we are at max sprites
-        if (::uNumBillboardsToDraw >= pBillboardRenderList.size()) {
-            MM_WARNING("Billboards Full");
-            break;
-        }
-
-        SpriteObject *object = &pSpriteObjects[i];
-        if (!object->uObjectDescID)  // item probably pciked up - this also gets wiped at end of sprite anims/ particle effects
-            continue;
-        if (!object->HasSprite())
-            continue;
-
-        // view culling
-        if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-            bool onlist = false;
-            for (unsigned j = 0; j < pBspRenderer->uNumVisibleNotEmptySectors; j++) {
-                if (pBspRenderer->pVisibleSectorIDs_toDrawDecorsActorsEtcFrom[j] == object->uSectorID) {
-                    onlist = true;
-                    break;
-                }
-            }
-            if (!onlist) continue;
-        } else {
-            if (!IsCylinderInFrustum(object->vPosition, 512.0f)) continue;
-        }
-
-        // render as sprte 500 - 9081
-        if (spell_fx_renderer->RenderAsSprite(object) ||
-            ((object->spriteId < SPRITE_SPELL_FIRE_TORCH_LIGHT || object->spriteId >= SPRITE_10000) && // Not a spell sprite.
-             (object->spriteId < SPRITE_PROJECTILE_AIR_BOLT || object->spriteId >= SPRITE_OBJECT_EXPLODE) && // Not a projectile.
-             (object->spriteId < SPRITE_TRAP_FIRE || object->spriteId > SPRITE_TRAP_BODY))) { // Not a trap.
-            SpriteFrame *frame = object->spriteFrame();
-            if (frame->spriteName == "null" || frame->textureName == "null") {
-                MM_TRACE("Trying to draw sprite with null frame");
-                continue;
-            }
-
-            // sprite angle to camera
-            unsigned int angle = TrigLUT.atan2(object->vPosition.x - pCamera3D->vCameraPos.x, object->vPosition.y - pCamera3D->vCameraPos.y);
-            int octant = ((TrigLUT.uIntegerPi + (TrigLUT.uIntegerPi >> 3) + object->uFacing - angle) >> 8) & 7;
-
-            if (!frame->sprites[octant]) {
-                MM_TRACE("Trying to draw sprite with missing octant texture");
-                continue;
-            }
-
-            Vec3f posMod = object->vPosition;
-            // centre sprite
-            if (frame->flags & SPRITE_FRAME_CENTER)
-                posMod.z -= (frame->scale * frame->sprites[octant]->height()) / 2;
-
-            BillboardFlags setflags = billboardFlagsForSprite(frame->flags, octant);
-
-            // lighting
-            int lightradius = frame->glowRadius * object->field_22_glow_radius_multiplier;
-
-            Color color = pSpriteObjects[i].GetParticleTrailColor();
-            if (color.r == 0) color.r = 0xFF;
-            if (color.g == 0) color.g = 0xFF;
-            if (color.b == 0) color.b = 0xFF;
-            if (lightradius) {
-                pMobileLightsStack->AddLight(object->vPosition,
-                                             object->uSectorID, lightradius, color, _4E94D3_light_type);
-            }
-
-            if (render->AddBillboardIfVisible(frame->sprites[octant], frame->paletteId, posMod, { frame->scale, frame->scale }, setflags, Pid(OBJECT_Sprite, i), object->uSectorID))
-                object->uAttributes |= SPRITE_VISIBLE;
-        }
-    }
-}
-
-// TODO(pskelton): Move to outdoors - clean up
-void BaseRenderer::PrepareDecorationsRenderList_ODM() {
-    Duration v6;        // edi@9
-    int v7;                 // eax@9
-    SpriteFrame *frame;     // eax@9
-    int v13;                // ecx@9
-    Color color;
-    BillboardFlags v38;                // [sp+88h] [bp-1Ch]@9
-
-    for (unsigned int i = 0; i < pLevelDecorations.size(); ++i) {
-        if (::uNumBillboardsToDraw >= pBillboardRenderList.size()) {
-            MM_WARNING("Billboards Full");
-            return;
-        }
-
-        // view cull
-        if (!IsCylinderInFrustum(pLevelDecorations[i].vPosition, 512.0f)) continue;
-
-        // LevelDecoration *decor = &pLevelDecorations[i];
-        if ((!(pLevelDecorations[i].uFlags & LEVEL_DECORATION_OBELISK_CHEST) ||
-            pLevelDecorations[i].IsObeliskChestActive()) &&
-            !(pLevelDecorations[i].uFlags & LEVEL_DECORATION_INVISIBLE)) {
-            const DecorationData *decor_desc = pDecorationTable->decoration(pLevelDecorations[i].uDecorationDescID);
-            if (!(decor_desc->uFlags & DECORATION_DATA_EMITS_FIRE)) {
-                if (!(decor_desc->uFlags & (DECORATION_DATA_MARKER | DECORATION_DATA_DONT_DRAW))) {
-                    v6 = animTimer->time();
-                    v7 = std::abs(pLevelDecorations[i].vPosition.x +
-                        pLevelDecorations[i].vPosition.y);
-
-                    frame = pSpriteFrameTable->GetFrame(decor_desc->uSpriteID,
-                        v6 + Duration::fromTicks(v7));
-
-                    if (config->graphics.SeasonsChange.value())
-                        frame = LevelDecorationChangeSeason(decor_desc, v6 + Duration::fromTicks(v7), pParty->uCurrentMonth);
-
-                    if (!frame || frame->textureName == "null" || frame->sprites[0] == NULL)
-                        continue;
-
-                    // v8 = pSpriteFrameTable->GetFrame(decor_desc->uSpriteID,
-                    // v6 + v7);
-
-                    int v10 = TrigLUT.atan2(pLevelDecorations[i].vPosition.x - pCamera3D->vCameraPos.x,
-                                            pLevelDecorations[i].vPosition.y - pCamera3D->vCameraPos.y);
-                    v13 = ((signed int)(TrigLUT.uIntegerPi +
-                        ((signed int)TrigLUT.uIntegerPi >>
-                            3) +
-                        pLevelDecorations[i]._yawAngle -
-                        (int64_t)v10) >>
-                        8) &
-                        7;
-                    int v37 = v13;
-
-
-                    if (engine->config->graphics.AddMoreLights.value()) {
-                        // This is an attempt to make the game look more nice.
-                        // In MM7 data some sprites like a "cauldron" do not emit light.
-                        // In MM8 pedestals and campfires have large radius and bright color (too bright actually).
-                        // The following changes makes OpenEnroth look more like MM8.
-                        // OpenEnroth do not support mods and data patches right now. TODO(pskelton): data patch
-                        // So the changes are in C++ code. But it better be placed in lua scripts or binary data patches.
-                        static const std::unordered_set<DecorationId> lightEmittingDecorations = {
-                            DECORATION_CAMPFIRE_5, DECORATION_CAULDRON_6, DECORATION_BARREL_27, DECORATION_BURNED_OUT_FIRE_222, DECORATION_FIRE_184, DECORATION_MUSHROOM_187,
-                            DECORATION_MUSHROOM_190, DECORATION_BEACON_FIRE_206, DECORATION_BEACON_FIRE_207, DECORATION_BEACON_FIRE_208, DECORATION_BEACON_FIRE_209,
-                            DECORATION_MAGIC_PEDASTAL_210, DECORATION_MAGIC_PEDASTAL_211, DECORATION_MAGIC_PEDASTAL_212, DECORATION_MAGIC_PEDASTAL_213, DECORATION_MAGIC_PEDASTAL_214,
-                            DECORATION_MAGIC_PEDASTAL_215, DECORATION_MAGIC_PEDASTAL_216, DECORATION_MAGIC_PEDASTAL_217, DECORATION_MAGIC_PEDASTAL_218, DECORATION_MAGIC_PEDASTAL_219,
-                            DECORATION_MAGIC_PEDASTAL_220, DECORATION_MAGIC_PEDASTAL_221
-                        };
-
-                        if (lightEmittingDecorations.contains(pLevelDecorations[i].uDecorationDescID))
-                             frame->glowRadius = engine->config->graphics.DefaultLightRadius.value();
-                    }
-
-                    Color defaultLightColor = engine->config->graphics.DefaultLightColor.value();
-                    if (frame->glowRadius) {
-                        color = defaultLightColor;
-                        if (render->config->graphics.ColoredLights.value()) {
-                            color = decor_desc->uColoredLight;
-                            // to avoid black lights
-                            if (color == Color(0, 0, 0))
-                                color = defaultLightColor;
-                        }
-                        pStationaryLightsStack->AddLight(pLevelDecorations[i].vPosition + Vec3f(0, 0, decor_desc->uDecorationHeight / 2),
-                            frame->glowRadius, color, _4E94D0_light_type);
-                    }
-
-
-                    render->AddBillboardIfVisible(frame->sprites[(int64_t)v37], frame->paletteId, pLevelDecorations[i].vPosition, { frame->scale, frame->scale },
-                        v38, Pid(OBJECT_Decoration, i));
-                }
-            } else {
-                spell_fx_renderer->addFireParticle(pLevelDecorations[i].vPosition);
-            }
-        }
-    }
-}
 
 void BaseRenderer::TransformBillboards() {
     for (unsigned int i = 0; i < ::uNumBillboardsToDraw; ++i) {
