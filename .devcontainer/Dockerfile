@@ -15,6 +15,8 @@ ARG DOXYGEN_VERSION=1.18.0
 ARG LLS_VERSION=3.19.2
 # Also pinned in .github/workflows/lint.yml and HACKING.md.
 ARG CLANG_TIDY_VERSION=23.1.6
+# Also pinned in .github/workflows/lint.yml and HACKING.md.
+ARG ACTIONLINT_VERSION=1.7.12
 # Also pinned in .github/workflows/build_all.yml, HACKING.md and the Dependencies repo.
 ARG JAVA_VERSION=17
 # Also pinned in android/openenroth/build.gradle, .github/workflows/build_all.yml, HACKING.md and the Dependencies repo.
@@ -86,6 +88,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   xvfb \
   mesa-utils \
   ccache \
+  shellcheck \
   linux-perf \
   valgrind
 
@@ -153,6 +156,12 @@ RUN ARCH=$(dpkg --print-architecture) && \
 
 # Install clang-tidy and run-clang-tidy for the check_tidy target.
 RUN pip install --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
+
+# Install actionlint for the workflow check.
+RUN ARCH=$(dpkg --print-architecture) && \
+  wget -qO /tmp/actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_${ARCH}.tar.gz" && \
+  tar xzf /tmp/actionlint.tar.gz -C /usr/local/bin actionlint && \
+  rm /tmp/actionlint.tar.gz
 
 # Install the JDK and sdkmanager for the Android build.
 RUN apt-get update && apt-get install -y --no-install-recommends "openjdk-${JAVA_VERSION}-jdk-headless" sdkmanager

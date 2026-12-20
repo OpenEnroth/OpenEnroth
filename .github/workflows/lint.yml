@@ -20,6 +20,7 @@ env:
   LLS_TAG: '3.19.2' # Also pinned in .devcontainer/Dockerfile and HACKING.md.
   CLANG_TIDY_VERSION: '23.1.6' # Also pinned in .devcontainer/Dockerfile and HACKING.md.
   DOXYGEN_VERSION: '1.18.0' # Also pinned in .devcontainer/Dockerfile and HACKING.md.
+  ACTIONLINT_VERSION: '1.7.12' # Also pinned in .devcontainer/Dockerfile and HACKING.md.
   MOLD_VERSION: '3.0.0'
 
 defaults:
@@ -76,6 +77,12 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/doxygen.tar.gz" "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_VERSION//./_}/doxygen-$DOXYGEN_VERSION.linux.bin.tar.gz"
           tar xzf "$RUNNER_TEMP/doxygen.tar.gz" --strip-components=2 -C "$HOME/doxygen" "doxygen-$DOXYGEN_VERSION/bin/doxygen"
 
+      - name: 'Install actionlint'
+        run: |
+          mkdir -p "$HOME/actionlint"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/actionlint.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          tar xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$HOME/actionlint" actionlint
+
       # clang-tidy needs the dependency headers and a compile commands database, so this is a full configure.
       # The cpp style, lua style and clang-tidy checks all run off it.
       - name: 'Configure'
@@ -101,7 +108,7 @@ jobs:
         run: |
           ninja check_tidy
 
-      # The shader and doxygen checks need no build tree, so they run regardless of how the configure went.
+      # The shader, doxygen and workflow checks need no build tree, so they run regardless of how the configure went.
       - name: 'Check shaders'
         if: ${{!cancelled()}}
         run: |
@@ -117,3 +124,9 @@ jobs:
         if: ${{!cancelled()}}
         run: |
           "$HOME/doxygen/doxygen" Doxyfile
+
+      # actionlint also runs shellcheck, which the runner image ships, over every run: script.
+      - name: 'Check workflows'
+        if: ${{!cancelled()}}
+        run: |
+          "$HOME/actionlint/actionlint"
