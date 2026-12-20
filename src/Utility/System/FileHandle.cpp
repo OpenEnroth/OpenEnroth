@@ -211,3 +211,19 @@ std::expected<void, std::error_code> FileHandle::write(const void *data, size_t 
     }
     return {};
 }
+
+std::expected<void, std::error_code> FileHandle::seek(size_t offset) noexcept {
+    assert(isOpen());
+
+#ifdef _WINDOWS
+    LARGE_INTEGER distance = {};
+    distance.QuadPart = static_cast<LONGLONG>(offset);
+    if (!SetFilePointerEx(_handle, distance, nullptr, FILE_BEGIN))
+        return std::unexpected(lastError());
+#else
+    if (lseek(_handle, static_cast<off_t>(offset), SEEK_SET) < 0)
+        return std::unexpected(lastError());
+#endif
+
+    return {};
+}

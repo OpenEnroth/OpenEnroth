@@ -58,8 +58,20 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         // Large read: read directly into the destination.
         return readFile(data, size);
     } else {
-        // Large skip: read and drop, so that it goes exactly as far as a read would.
-        // TODO(captainurist): seek in a regular file instead of reading through it.
+        // Large skip: seek, stopping at the end of the file as a read would.
+        auto fileSize = _handle.size(); // Read again, as the file can grow or shrink after it's opened.
+        if (!fileSize)
+            Exception::throwFromErrorCode(fileSize.error(), displayPath());
+
+        if (*fileSize != static_cast<size_t>(-1)) {
+            size_t offset = position(); // The buffer is drained, so this is the offset in the file.
+            size_t bytesSkipped = std::min(size, *fileSize - std::min(offset, *fileSize));
+            if (auto moved = _handle.seek(offset + bytesSkipped); !moved)
+                Exception::throwFromErrorCode(moved.error(), displayPath());
+            return bytesSkipped;
+        }
+
+        // An unsized stream has no end to stop at, so read and drop.
         size_t bytesSkipped = 0;
         while (bytesSkipped < size) {
             size_t chunkSize = std::min(size - bytesSkipped, _bufSize);

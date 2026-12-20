@@ -76,6 +76,14 @@ class FileHandle {
      */
     [[nodiscard]] std::expected<void, std::error_code> write(const void *data, size_t size) noexcept;
 
+    /**
+     * Moves the position that the next read or write starts at.
+     *
+     * @param offset                    New position, in bytes from the beginning of the file.
+     * @return                          Nothing on success, or the error.
+     */
+    [[nodiscard]] std::expected<void, std::error_code> seek(size_t offset) noexcept;
+
  private:
 #ifdef _WINDOWS
     using NativeHandle = void *; // A `HANDLE`, without <Windows.h> in the header.
