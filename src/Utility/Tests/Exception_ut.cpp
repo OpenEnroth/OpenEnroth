@@ -28,7 +28,7 @@ UNIT_TEST(Exception, ThrowFromWin32Error) {
     }
 
     EXPECT_TRUE(message.starts_with("file.txt: "));
-    EXPECT_NE(message, "file.txt: " + std::generic_category().message(ERROR_FILE_NOT_FOUND));
+    EXPECT_NE(message, "file.txt: " + std::generic_category().message(ERROR_FILE_NOT_FOUND)); // Windows' text, not the errno text for the same number.
     ASSERT_GT(message.size(), std::string_view("file.txt: ").size());
     EXPECT_FALSE(std::string_view(" \t\r\n").contains(message.back()));
 }
