@@ -5,7 +5,6 @@
 #include <utility>
 #include <algorithm>
 #include <vector>
-#include <memory>
 
 #ifdef _WINDOWS
 #   include <fcntl.h>
@@ -27,7 +26,6 @@
 #include "Utility/System/Fs.h"
 #include "Utility/Exception.h"
 #include "Utility/UnicodeCrt.h"
-
 
 static bool isArchive(MagicFileFormat format) {
     return format == MAGIC_LOD || format == MAGIC_VID || format == MAGIC_SND;

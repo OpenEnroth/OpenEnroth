@@ -6,12 +6,15 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/FileSystem/Lod/LodFileSystem.h"
+#include "Library/Logger/BufferLogSink.h"
+#include "Library/Logger/Logger.h"
 #include "Library/Lod/LodWriter.h"
 
 #include "Utility/Streams/BlobOutputStream.h"
+#include "Utility/System/Fs.h"
 #include "Utility/Exception.h"
 
-static Blob testLod(std::initializer_list<std::pair<std::string, std::string>> entries) {
+static Blob makeLodBlob(std::initializer_list<std::pair<std::string, std::string>> entries) {
     LodInfo info;
     info.version = LOD_VERSION_MM7;
     info.rootName = "icons";
@@ -28,7 +31,7 @@ static Blob testLod(std::initializer_list<std::pair<std::string, std::string>> e
 
 UNIT_TEST(LodFileSystem, Entries) {
     // The archive's entries should show up as files in the root directory, read as stored.
-    LodFileSystem fs(testLod({{"a.fnt", "first"}, {"b.fnt", "second"}}));
+    LodFileSystem fs(makeLodBlob({{"a.fnt", "first"}, {"b.fnt", "second"}}));
 
     std::vector<DirectoryEntry> entries = fs.ls("");
     ASSERT_EQ(entries.size(), 2);
@@ -40,15 +43,29 @@ UNIT_TEST(LodFileSystem, Entries) {
     EXPECT_EQ(fs.stat(""), FileStat(FILE_DIRECTORY, 0));
     EXPECT_FALSE(fs.exists("c.fnt"));
     EXPECT_FALSE(fs.exists("a.fnt/b.fnt"));
-    EXPECT_ANY_THROW((void) fs.read("c.fnt"));
+    EXPECT_THROW((void) fs.read("c.fnt"), Exception);
 }
 
 UNIT_TEST(LodFileSystem, BadNames) {
     // Entries whose names aren't file names should be left out, since paths can't name them.
-    LodFileSystem fs(testLod({{"..", "dots"}, {"a/b", "slash"}, {"a\\b", "backslash"}, {"c.fnt", "good"}}));
+    BufferLogSink sink;
+    Logger logger(LOG_TRACE, &sink);
+    LodFileSystem fs(makeLodBlob({{"..", "dots"}, {"a/b", "slash"}, {"a\\b", "backslash"}, {"c.fnt", "good"}}));
     EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({DirectoryEntry("c.fnt", FILE_REGULAR)}));
     EXPECT_FALSE(fs.exists("a/b"));
     EXPECT_FALSE(fs.exists("a"));
+}
+
+UNIT_TEST(LodFileSystem, ReadFileOrArchiveEntry) {
+    // A path should read a plain file as it is, and an entry when it goes on into an archive.
+    ScopedTestFolder dir("tmp_lodfs");
+    Blob lod = makeLodBlob({{"a.fnt", "first"}});
+    fs::write("tmp_lodfs/test.lod", lod);
+    EXPECT_EQ(readFileOrArchiveEntry("tmp_lodfs/test.lod").str(), lod.str());
+    EXPECT_EQ(readFileOrArchiveEntry("tmp_lodfs/test.lod/a.fnt").str(), "first");
+    EXPECT_THROW((void) readFileOrArchiveEntry("tmp_lodfs/test.lod/b.fnt"), Exception);
+    EXPECT_THROW((void) readFileOrArchiveEntry("tmp_lodfs"), Exception);
+    EXPECT_THROW((void) readFileOrArchiveEntry("tmp_lodfs/missing.lod/a.fnt"), Exception);
 }
 
 UNIT_TEST(LodFileSystem, NotAnArchive) {

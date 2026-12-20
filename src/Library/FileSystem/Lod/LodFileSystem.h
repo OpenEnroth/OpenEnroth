@@ -15,7 +15,7 @@
 
 /**
  * Read-only view over a LOD, VID or SND archive, with the archive's entries as files in the root directory. Entries
- * whose names aren't a single path component are left out with a warning.
+ * whose names no path could name are left out with a warning. Lookups ignore case, as the archive readers do.
  */
 class LodFileSystem : public ReadOnlyFileSystem {
  public:
@@ -36,6 +36,7 @@ class LodFileSystem : public ReadOnlyFileSystem {
 
  private:
     std::variant<LodReader, VidReader, SndReader> _reader;
+    std::vector<std::string> _names; // Entries that paths can name.
     std::string _displayName;
 };
 

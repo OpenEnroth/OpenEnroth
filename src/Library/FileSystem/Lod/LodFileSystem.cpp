@@ -31,9 +31,13 @@ LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {
         throw Exception("File '{}' is not a LOD, VID or SND archive", data.displayPath());
     }
 
-    for (const std::string &name : std::visit([](const auto &reader) { return reader.ls(); }, _reader))
-        if (!isFileName(name))
+    for (std::string &name : std::visit([](const auto &reader) { return reader.ls(); }, _reader)) {
+        if (isFileName(name)) {
+            _names.push_back(std::move(name));
+        } else {
             MM_WARNING("Entry '{}' in '{}' can't be read, its name isn't a file name", name, _displayName);
+        }
+    }
 }
 
 LodFileSystem::~LodFileSystem() = default;
@@ -52,9 +56,8 @@ void LodFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *entrie
     if (!path.isEmpty())
         FileSystemException::raise(this, _exists(path) ? FS_LS_FAILED_PATH_IS_FILE : FS_LS_FAILED_PATH_DOESNT_EXIST, path);
 
-    for (const std::string &name : std::visit([](const auto &reader) { return reader.ls(); }, _reader))
-        if (isFileName(name))
-            entries->push_back(DirectoryEntry(name, FILE_REGULAR));
+    for (const std::string &name : _names)
+        entries->push_back(DirectoryEntry(name, FILE_REGULAR));
 }
 
 Blob LodFileSystem::_read(NormalPathView path) const {
