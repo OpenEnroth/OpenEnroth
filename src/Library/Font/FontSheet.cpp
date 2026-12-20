@@ -5,6 +5,7 @@
 #include <limits>
 
 #include "Library/Font/Font.h"
+#include "Library/Image/Palette.h"
 
 #include "Utility/Exception.h"
 
@@ -28,6 +29,7 @@ RgbaImage renderFontSheet(const Font &font, const Palette &palette) {
         int x0 = (i % columns) * cellWidth;
         int y0 = (i / columns) * rowHeight;
 
+        // TODO(captainurist): add a blit function for drawing an image into another through a palette.
         GrayscaleImageView glyph = font.image(i);
         for (int y = 0; y < glyph.height(); y++)
             for (int x = 0; x < glyph.width(); x++)
