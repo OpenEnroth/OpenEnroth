@@ -1207,10 +1207,23 @@ GAME_TEST(Issues, Issue906_773) {
 }
 
 GAME_TEST(Issues, Issue929) {
-    // Test that blaster sells for 1 gold and selling not asserts
+    // Pointing at a blaster in a weapon shop's sell mode asserted, a blaster has no value.
     auto goldTape = tapes.gold();
     auto itemsTape = tapes.totalItemCount();
-    test.playTraceFromTestData("issue_929.mm7", "issue_929.json");
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_BLASTER));
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Sell.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 36, 42); // The blaster, in the inventory grid's top left cell.
+    game.tick();
     EXPECT_EQ(goldTape.delta(), +1);
     EXPECT_EQ(itemsTape.delta(), -1);
 }
