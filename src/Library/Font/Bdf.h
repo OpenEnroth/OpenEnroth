@@ -13,7 +13,7 @@ namespace bdf {
 /**
  * Decodes a 1-bit BDF font with a Unicode charset. The font is `FONT_ASCENT` plus `FONT_DESCENT` pixels high, with
  * the baseline `FONT_ASCENT` pixels from the top, and every glyph image that isn't empty is as tall as the font. Ink
- * becomes color `1`.
+ * becomes color `1`. A glyph at encoding 0 is kept as U+0000, even where a font keeps a placeholder there.
  *
  * @param blob                          BDF font.
  * @return                              Decoded font, with glyphs in code point order.

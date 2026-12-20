@@ -65,11 +65,11 @@ UNIT_TEST(Bdf, EncodeOrderAndBoundingBox) {
     // Glyphs should be written in code point order whatever their order in the font, under a bounding box that holds
     // all of them.
     std::string pixels("\0\0\1" "\1\0\0" "\0\1\0" "\1\0" "\1\1" "\0\1", 15);
-    Font font = Font::fromData(3, 2, {U'B', U'A'}, {GlyphMetrics(-1, 3, 0), GlyphMetrics(0, 2, 1)}, {0, 9},
+    Font font = Font::fromData(3, 2, {U'B', U'A'}, {GlyphMetrics(-1, 3, 0), GlyphMetrics(1, 2, 0)}, {0, 9},
                                Blob::fromString(std::move(pixels)));
     std::string text(bdf::encode(font, "test").str());
     EXPECT_LT(text.find("ENCODING 65\n"), text.find("ENCODING 66\n"));
-    EXPECT_TRUE(text.contains("FONTBOUNDINGBOX 3 3 -1 -1\n"));
+    EXPECT_TRUE(text.contains("FONTBOUNDINGBOX 4 3 -1 -1\n")); // B's left edge and A's right edge.
 }
 
 UNIT_TEST(Bdf, DecodeTightBox) {
@@ -150,7 +150,8 @@ UNIT_TEST(Bdf, NegativeAdvance) {
 }
 
 UNIT_TEST(Bdf, FamilyName) {
-    // Dashes, quotes, control characters and bytes that aren't ASCII in the family name should be written as underscores.
+    // Dashes, quotes, control characters and bytes that aren't ASCII in the family name should be written as
+    // underscores.
     FontBuilder builder(1, 1);
     builder.add(U'A', GlyphMetrics(0, 1, 0), glyphImageView("\1", 1, 1));
     Blob encoded = bdf::encode(std::move(builder).build(), "a-b\"c\tdё");
