@@ -319,14 +319,25 @@ GAME_TEST(Issues, Issue1547) {
 }
 
 GAME_TEST(Issues, Issue1569) {
-    // Armorer offer chain mail skill learning.
-    auto screenTape = tapes.screen();
+    // Armorers didn't teach Chain.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
     auto chainTape = charTapes.hasSkill(0, SKILL_CHAIN);
     auto goldTape = tapes.gold();
-    test.playTraceFromTestData("issue_1569.mm7", "issue_1569.json");
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // Visited the shop.
-    EXPECT_EQ(chainTape, tape(false, true)); // Learned chain mail.
-    EXPECT_EQ(goldTape.delta(), -500); // And paid for it.
+    game.startNewGame();
+    pParty->SetGold(1000);
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-15948, 4020, 769), 90); // In front of the door of Queen Catherine's Smithy.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Learn Skills.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Chain. The topic before it is hidden, Zoltan has its skill.
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS, DIALOGUE_LEARN_CHAIN));
+    EXPECT_EQ(chainTape, tape(false, true));
+    EXPECT_EQ(goldTape.delta(), -500);
 }
 
 GAME_TEST(Issues, Issue1579a) {
