@@ -8,10 +8,6 @@
 
 #include "Utility/Exception.h"
 
-Palette fontSheetPalette() {
-    return Palette::fromColors({Color(0, 0, 0), Color(255, 255, 255), Color(128, 128, 128)}, Color(64, 64, 64));
-}
-
 RgbaImage renderFontSheet(const Font &font, const Palette &palette) {
     int cellWidth = 0;
     for (int i = 0; i < font.size(); i++)

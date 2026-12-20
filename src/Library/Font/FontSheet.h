@@ -6,13 +6,6 @@
 class Font;
 
 /**
- * @return                              Palette that draws color `0` black, `1` white, `2` gray and the rest dark
- *                                      gray. A font from `Font::fromLodFont` draws its text in `1` and its shadow in
- *                                      `2`.
- */
-Palette fontSheetPalette();
-
-/**
  * Renders all glyphs of a font into a grid, sixteen to a row, in glyph index order.
  *
  * @param font                          Font to render.
