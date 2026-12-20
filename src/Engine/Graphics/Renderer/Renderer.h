@@ -114,9 +114,6 @@ class Renderer {
 
     virtual void DrawOutdoorSky() = 0;
 
-    virtual void PrepareDecorationsRenderList_ODM() = 0;
-    virtual void DrawSpriteObjects() = 0;
-
     virtual void DrawOutdoorTerrain() = 0;
 
     /**

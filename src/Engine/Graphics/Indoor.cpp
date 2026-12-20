@@ -150,7 +150,7 @@ void PrepareDrawLists_BLV() {
 
     pBspRenderer->Render();
 
-    render->DrawSpriteObjects();
+    pOutdoor->DrawSpriteObjects();
     pOutdoor->PrepareActorsDrawList();
 
      for (unsigned i = 0; i < pBspRenderer->uNumVisibleNotEmptySectors; ++i) {
