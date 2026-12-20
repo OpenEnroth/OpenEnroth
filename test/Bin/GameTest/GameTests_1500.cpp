@@ -332,7 +332,7 @@ GAME_TEST(Issues, Issue1569) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option3"); // Learn Skills.
     game.tick();
-    game.pressGuiButton("HouseDialogue_Option1"); // Chain. The topic before it is hidden, Zoltan has its skill.
+    game.pressGuiButton("HouseDialogue_Option1"); // Chain. Leather's topic before it is hidden because Zoltan has the skill.
     game.tick();
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS, DIALOGUE_LEARN_CHAIN));
