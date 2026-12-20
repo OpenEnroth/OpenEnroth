@@ -57,11 +57,7 @@ Font FontBuilder::build() && {
     for (size_t j = 0; j < order.size(); j++)
         std::ranges::copy(_images[order[j]].pixels(), pixels.get() + offsets[j]);
 
-    Font result = Font::fromData(_height,
-                                 _baseline,
-                                 std::move(characters),
-                                 std::move(metrics),
-                                 std::move(offsets),
+    Font result = Font::fromData(_height, _baseline, std::move(characters), std::move(metrics), std::move(offsets),
                                  Blob::fromMalloc(std::move(pixels), size));
     *this = FontBuilder(_height, _baseline);
     return result;

@@ -82,35 +82,15 @@ class Font {
     Font &operator=(const Font &) = delete;
     Font &operator=(Font &&) = default;
 
-    /**
-     * @param height                    Font height in pixels. Must be positive, or zero with no characters, which
-     *                                  gives an invalid font, same as `Font()`.
-     * @param baseline                  Distance in pixels from the top of a glyph image to the baseline, in
-     *                                  `[0, height]`.
-     * @param characters                Glyph index -> character. Characters must be unique Unicode scalar values,
-     *                                  see `unicode::isScalarValue`.
-     * @param metrics                   Glyph index -> metrics, same size as `characters`. Widths must be non-negative,
-     *                                  with `width * height` fitting an `int`.
-     * @param offsets                   Glyph index -> offset of the glyph image in `pixels`, same size as
-     *                                  `characters`.
-     * @param pixels                    Glyph images, byte per pixel, row-major, `metrics[i].width * height` bytes
-     *                                  each. Each pixel is a color index, `0` being the transparent background.
-     * @return                          Font that takes ownership of the provided data.
-     */
-    [[nodiscard]] static Font fromData(int height,
-                                       int baseline,
-                                       std::vector<char32_t> characters,
-                                       std::vector<GlyphMetrics> metrics,
-                                       std::vector<size_t> offsets,
-                                       Blob pixels);
+    [[nodiscard]] static Font fromData(int height, int baseline, std::vector<char32_t> characters,
+                                       std::vector<GlyphMetrics> metrics, std::vector<size_t> offsets, Blob pixels);
 
     /**
      * Converts a LOD font into a `Font`. The byte each glyph is stored under is mapped to a code point with the
-     * provided encoding, so e.g. `ENCODING_ISO_8859_1` keys the font by raw byte value. The glyphs are in code point
-     * order, like in any font `FontBuilder` builds. Bytes that don't map to a character and blank glyphs other than
-     * spaces are left out. Text becomes color `1`, and the shadow color `2`. LOD fonts don't store
-     * a baseline, so it's estimated from the lowercase letters without descenders, and a font without them gets its
-     * height as the baseline.
+     * provided encoding, so e.g. `ENCODING_ISO_8859_1` keys the font by raw byte value. Bytes that don't map to a
+     * character and blank glyphs other than spaces are left out. Text becomes color `1`, and the shadow color `2`. LOD
+     * fonts don't store a baseline, so it's estimated from the lowercase letters without descenders, and a font without
+     * them gets its height as the baseline.
      *
      * @param lodFont                   LOD font.
      * @param encoding                  Single-byte encoding (codepage) the font's glyph bytes are in.
