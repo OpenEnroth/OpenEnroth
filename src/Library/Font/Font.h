@@ -85,8 +85,8 @@ class Font {
     /**
      * @param height                    Font height in pixels. Must be positive, or zero with no characters, which
      *                                  gives an invalid font, same as `Font()`.
-     * @param baseline                  Distance in pixels from the top of a glyph image to the baseline, `0` to
-     *                                  `height`.
+     * @param baseline                  Distance in pixels from the top of a glyph image to the baseline, in
+     *                                  `[0, height]`.
      * @param characters                Glyph index -> character. Characters must be unique Unicode scalar values,
      *                                  see `unicode::isScalarValue`.
      * @param metrics                   Glyph index -> metrics, same size as `characters`. Widths must be non-negative,

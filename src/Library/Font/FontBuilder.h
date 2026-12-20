@@ -12,8 +12,8 @@ class FontBuilder {
  public:
     /**
      * @param height                    Font height in pixels. Must be positive.
-     * @param baseline                  Distance in pixels from the top of a glyph image to the baseline, `0` to
-     *                                  `height`.
+     * @param baseline                  Distance in pixels from the top of a glyph image to the baseline, in
+     *                                  `[0, height]`.
      */
     FontBuilder(int height, int baseline);
 
