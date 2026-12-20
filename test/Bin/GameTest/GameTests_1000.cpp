@@ -461,23 +461,27 @@ GAME_TEST(Issues, Issue1253) {
 }
 
 GAME_TEST(Issues, Issue1255) {
-    // A wand on a shop's special shelf couldn't be clicked.
+    // The green wand in a magic shop couldn't be bought.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
     auto wandTape = tapes.hasItem(ITEM_FAIRY_WAND_OF_LASHING);
     auto goldTape = tapes.gold();
     game.startNewGame();
     pParty->SetGold(10000);
-    Item wand(ITEM_FAIRY_WAND_OF_LASHING);
+    Item wand(ITEM_FAIRY_WAND_OF_LASHING); // Its picture is taller than the room above the top shelf.
     wand.SetIdentified();
     pParty->specialItemsInShops[HOUSE_MAGIC_SHOP_ERATHIA][1] = wand;
-    pParty->PartyTimes.shopNextRefreshTime[HOUSE_MAGIC_SHOP_ERATHIA] = pParty->GetPlayingTime() + Duration::fromDays(1); // So that the shop keeps the wand.
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_MAGIC_SHOP_ERATHIA] = pParty->GetPlayingTime() + Duration::fromDays(1); // Opening Special would restock the shop otherwise.
     test.startTaping();
     game.teleportTo(MAP_ERATHIA, Vec3f(-6704, 6300, 661), 90); // In front of the door of Her Majesty's Magics.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("HouseDialogue_Option1"); // Special.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 117, 93); // On the wand, its picture is the second on the shelf.
+    game.pressAndReleaseButton(BUTTON_LEFT, 117, 93); // The wand, second on the top shelf.
     game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_MAGIC_SHOP_ERATHIA));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_SPECIAL));
     EXPECT_EQ(wandTape, tape(false, true));
     EXPECT_EQ(goldTape.delta(), -3000);
 }
