@@ -15,7 +15,6 @@
 #include "Engine/Engine.h"
 
 #include "GUI/UI/UIPainting.h"
-#include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/Widgets/FrameArt.h"

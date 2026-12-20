@@ -34,7 +34,6 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/NPCTable.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGame.h"

@@ -1,11 +1,9 @@
 #pragma once
 
 #include <array>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "GUI/GUIWindow.h"
@@ -18,10 +16,10 @@
 #include "GUI/UI/GameScreen/MinimapIcons.h"
 #include "GUI/UI/GameScreen/MinimapView.h"
 #include "GUI/UI/GameScreen/PartyBuffIcons.h"
+#include "GUI/UI/GameScreen/ViewFrame.h"
 #include "GUI/UI/GameScreen/ViewportIcons.h"
 #include "GUI/UI/PopupBox.h"
 #include "GUI/UI/UIPopup.h"
-#include "GUI/UI/ViewFrame.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/ComposedPicture.h"
 #include "GUI/Widgets/Gui.h"
@@ -29,6 +27,7 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/GridPanel.h"
+#include "GUI/Widgets/Picture.h"
 
 class GameScreenOverlay;
 class GraphicsImage;
@@ -37,7 +36,7 @@ class GraphicsImage;
  * Where a window over the game screen puts a panel.
  */
 enum class GameScreenPlace {
-    GAME_SCREEN_VIEW, // In the middle of the 3D view at the panel's size, over the blurred and dimmed world.
+    GAME_SCREEN_VIEW, // In the middle of the 3D view at the panel's size, over the blurred and dimmed world or backdrop.
     GAME_SCREEN_LOWER, // Over the panel with food, gold, the bookshelf and the four buttons.
     GAME_SCREEN_COLUMN_TOP, // At the top of the right column, which then shows the paperdoll's frame instead of the minimap and the panels.
     GAME_SCREEN_COLUMN_BOTTOM, // At the bottom of that column, where food and gold are.
@@ -213,7 +212,7 @@ class GameScreenGui : public Gui, public PopupHost {
 
     /**
      * @return                          Picture to show in the 3D view around the windows' panels, from the topmost
-     *                                  window that has one, or null.
+     *                                  window that hides the world and has one, or null.
      */
     [[nodiscard]] GraphicsImage *viewBackdrop() const;
 
@@ -267,9 +266,13 @@ class GameScreenGui : public Gui, public PopupHost {
     FoodAndGoldCounters _counters;
     HintArea _foodHint;
     HintArea _goldHint;
-    std::array<Button, 5> _tomes;
-    std::array<const bool *, 5> _tomeFlashes = {}; // Whether each tome flashes, or null for one that never does.
-    std::array<WindowType, 5> _tomeBooks = {}; // The book of each tome, whose tome is pulled out while it's open.
+    struct Tome {
+        Button button; // Shows the tome pulled out while it flashes.
+        Picture pulledOut; // The tome pulled out while its book is open, over the other tomes.
+        const bool *flashes = nullptr; // Whether the tome flashes, or null for one that never does.
+        WindowType book = WINDOW_NULL;
+    };
+    std::array<Tome, 5> _tomes;
     Button _castSpell;
     Button _rest;
     Button _quickReference;
@@ -356,10 +359,10 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @return                          Border around the panel in the middle of the 3D view, see `setViewFrame()`.
+     * @return                          Border around the panel in the middle of the 3D view, see `setViewFrameStyle()`.
      */
-    [[nodiscard]] ViewFrameStyle viewFrame() const {
-        return _viewFrame;
+    [[nodiscard]] ViewFrameStyle viewFrameStyle() const {
+        return _viewFrameStyle;
     }
 
     /**
@@ -371,11 +374,12 @@ class GameScreenOverlay : public GUIWindow {
     }
 
     /**
-     * @return                          Picture that fills the 3D view around the window's panels instead of the world,
-     *                                  blurred and dimmed, when the view is larger than vanilla's, or null. A window
-     *                                  that hides the world shows the house movie's still there.
+     * @return                          Picture that fills the 3D view around the window's panels when the window hides
+     *                                  the world, or null for black there.
      */
-    [[nodiscard]] virtual GraphicsImage *viewBackdrop();
+    [[nodiscard]] virtual GraphicsImage *viewBackdrop() {
+        return nullptr;
+    }
 
     /**
      * Sizes the window's panels at the top of the right column, and its tablet, for the game screen's layout, and
@@ -398,15 +402,15 @@ class GameScreenOverlay : public GUIWindow {
      *                                  view's edges. It shows when the 3D view is wide enough for it, and only its
      *                                  sides when the view is too low for the rest.
      */
-    void setViewFrame(ViewFrameStyle style) {
-        _viewFrame = style;
+    void setViewFrameStyle(ViewFrameStyle style) {
+        _viewFrameStyle = style;
     }
 
     /**
-     * @param hides                     Whether the 3D view hides the world around the window's panels, for a window
-     *                                  inside a building. It shows a still of the house movie there, blurred and
-     *                                  dimmed, or black when no movie plays. Otherwise the world shows there, blurred
-     *                                  and dimmed too.
+     * @param hides                     Whether the 3D view hides the world around the window's panels. When the view
+     *                                  is larger than vanilla's, it shows the window's `viewBackdrop()` there, or black
+     *                                  when there's none. Otherwise the world shows there. Either is dimmed, and
+     *                                  blurred with `Renderer::blurRect()`.
      */
     void setHidesWorld(bool hides) {
         _hidesWorld = hides;
@@ -492,7 +496,7 @@ class GameScreenOverlay : public GUIWindow {
  private:
     CharacterInput _characters = CHARACTERS_INACTIVE;
     bool _showsStatusText = true;
-    ViewFrameStyle _viewFrame = VIEW_FRAME_NONE;
+    ViewFrameStyle _viewFrameStyle = VIEW_FRAME_NONE;
     bool _hidesWorld = false;
     CanvasPanel _view;
     CanvasPanel _lower;

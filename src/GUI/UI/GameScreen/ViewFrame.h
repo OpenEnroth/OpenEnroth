@@ -6,7 +6,7 @@
 #include "Library/Geometry/Size.h"
 
 /**
- * Border around a window's panel in the middle of the 3D view, see `GameScreenOverlay::setViewFrame()`.
+ * Border around a window's panel in the middle of the 3D view, see `GameScreenOverlay::setViewFrameStyle()`.
  */
 enum class ViewFrameStyle {
     VIEW_FRAME_NONE,
@@ -20,31 +20,27 @@ using enum ViewFrameStyle;
  * @param panelSize                     Size of a window's panel in the middle of the 3D view.
  * @param viewSize                      Size of the 3D view.
  * @return                              Whether the 3D view is wide enough for the border around the panel, false for
- *                                      no border. A view too low for it gets the border's sides, see
- *                                      `GameScreenOverlay::setViewFrame()`.
+ *                                      no border. A view too low for it gets the border's sides, see `ViewFrame`.
  */
 [[nodiscard]] bool viewFrameFits(ViewFrameStyle style, Sizei panelSize, Sizei viewSize);
 
 /**
- * @param style                         Border around a window's panel.
- * @return                              The border's thickness on every side, in units.
- */
-[[nodiscard]] int viewFrameWidth(ViewFrameStyle style);
-
-/**
- * Border around a window's panel in the 3D view, in one of the styles of `ViewFrameStyle`, grown to the widget's size.
- * The edges say whether it has all four sides or only the left and the right one.
+ * Border around a window's panel in the 3D view, in one of the styles of `ViewFrameStyle`. When the view is too low
+ * for the whole border, it has only its left and right sides, from the view's top to its bottom.
  */
 class ViewFrame : public ComposedPicture {
  public:
     ViewFrame();
     virtual ~ViewFrame() override;
 
-    void setStyle(ViewFrameStyle style) {
-        _style = style;
-    }
-
-    void setEdges(PopupBorderEdges edges);
+    /**
+     * Sizes the border to go around a window's panel, or hides it when the 3D view isn't wide enough for it.
+     *
+     * @param style                     Border around the panel, `VIEW_FRAME_NONE` for none.
+     * @param panelSize                 Size of the panel in the middle of the 3D view.
+     * @param viewSize                  Size of the 3D view.
+     */
+    void fit(ViewFrameStyle style, Sizei panelSize, Sizei viewSize);
 
     virtual void paint() override;
 

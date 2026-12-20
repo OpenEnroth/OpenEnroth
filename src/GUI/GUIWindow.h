@@ -35,7 +35,6 @@ class Mouse;
 } // namespace Io
 
 class GUIFont;
-class GUIButton;
 class Gui;
 class Button;
 class GUIWindow_House;
@@ -49,12 +48,6 @@ class GraphicsImage;
 class TargetedSpellUI;
 struct Item;
 
-// TODO(pskelton): move to button
-enum class ButtonType {
-    BUTTON_TYPE_NORMAL = 0,
-};
-using enum ButtonType;
-
 class GUIWindow {
  public:
     GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::string_view hint = {});
@@ -63,12 +56,6 @@ class GUIWindow {
     // no copying
     GUIWindow(const GUIWindow& other) = delete;
     GUIWindow& operator=(const GUIWindow& other) = delete;
-
-    GUIButton *CreateButton(Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
-                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {});
-
-    GUIButton *CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
-                            UIMessageType msg, unsigned int msg_param, InputAction action = INPUT_ACTION_INVALID, std::string_view label = {});
 
     /**
      * @return                          Widget tree of this window, or null for a window that only draws over whatever
@@ -97,18 +84,12 @@ class GUIWindow {
 
     bool Contains(unsigned int x, unsigned int y);
 
-    int DrawTextInRect(GUIFont *font, Pointi position, Color color, std::string_view text, int rect_width, int reverse_text);
-
     static void InitializeGUI();
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
-    static void DrawTitleText(GUIFont *font, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect);
-    static void DrawFlashingInputCursor(int uX, int uY, GUIFont *a2, Recti frameRect);
-
-    GUIButton *GetControl(unsigned int uID);
 
     /**
      * Posts the message of a control of the keyboard group, see `setKeyboardControlGroup()`. The controls are the
-     * window's widget buttons when it has any, its `vButtons` otherwise.
+     * window's widget buttons.
      *
      * @param index                     Index of the control.
      */
@@ -127,8 +108,6 @@ class GUIWindow {
     void setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition);
 
     virtual void Update() {}
-    void DeleteButtons();
-
 
     Recti frameRect;
     WindowType eWindowType = WINDOW_NULL;
@@ -141,7 +120,6 @@ class GUIWindow {
     WindowInputStatus keyboard_input_status = WINDOW_INPUT_NONE;
     bool receives_keyboard_input = false;
     std::string sHint;
-    std::vector<GUIButton*> vButtons;
 
     std::shared_ptr<Io::Mouse> mouse = nullptr;
 
@@ -167,13 +145,11 @@ class WindowManager {
 
 extern WindowManager windowManager;
 
-
 // main menu ui
 void MainMenuUI_LoadFontsAndSomeStuff();
 void UI_Create();
 
 // game ui
-
 
 /**
  * @param value                         Food or gold.
@@ -181,62 +157,6 @@ void UI_Create();
  *                                      it.
  */
 [[nodiscard]] std::string toCompactString(int value);
-
-/**
- * Draws a character's place on the band: the buff icons, the portrait, the alert, the health and mana bars and the
- * selection frame.
- *
- * @param index                         Index of the character.
- * @param origin                        Top left corner of the place. In the vanilla layout it's 11 units left of the
- *                                      portrait and at y 380.
- */
-void GameUI_DrawCharacterSlot(int index, Pointi origin);
-
-/**
- * @param slot                          0 or 1, counted from the hireling scroll position.
- * @param position                      Top left corner of the portrait.
- */
-void GameUI_DrawHireling(int slot, Pointi position);
-
-/**
- * Draws the map, its lines and the party's arrow. The compass and the frame are drawn separately.
- *
- * @param rect                          Screen rect to draw the minimap at, 137x117 in the vanilla layout.
- * @param zoom                          The number of screen pixels a location map should take. Default outdoor zoom
- *                                      level is 512, so that means that an outdoor location map would take 512x512
- *                                      pixels on screen if not cropped. For indoor locations, this is the number of
- *                                      screen pixels an indoor location the size of a regular outdoor location would
- *                                      take. Note that outdoor location size is 2^16x2^16 in in-game coordinates.
- */
-void GameUI_DrawMinimap(const Recti &rect, int zoom);
-
-/**
- * @param offset                        Point of the minimap from its center, in units.
- * @return                              Name of the building there outdoors, or of the map.
- */
-std::string GameUI_GetMinimapHintText(Pointi offset);
-
-/**
- * Draws the party's buff icons, lit while their buff is on, at the places of their outlines in the art.
- *
- * @param infoOrigin                    Top left corner of the right column's info panel, under the minimap.
- */
-void GameUI_DrawPartyBuffIcons(Pointi infoOrigin);
-
-void GameUI_DrawFlyIcon(Pointi position);
-void GameUI_DrawWaterWalkIcon(Pointi position);
-
-/**
- * @param panelOrigin                   Where the top left corner of the vanilla right panel is. Torchlight is drawn
- *                                      there and wizard eye 138 units to the right.
- */
-void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin);
-
-[[nodiscard]] std::string GameUI_DateTimeText();
-[[nodiscard]] std::string GameUI_HealthManaText(int characterIndex);
-[[nodiscard]] std::string GameUI_CharacterStatusText(int characterIndex);
-[[nodiscard]] std::string GameUI_FoodText();
-[[nodiscard]] std::string GameUI_FundsText();
 
 /**
  * @param time                          Time span.
@@ -281,7 +201,6 @@ bool isHoldingMouseRightButton();
 std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *npc,
                                 Item *item = nullptr, HouseId houseId = HOUSE_INVALID, ShopScreen shop_screen = SHOP_SCREEN_INVALID,
                                 Time *a6 = nullptr);
-
 
 extern std::unique_ptr<GUIWindow> pPrimaryWindow;
 extern std::unique_ptr<GUIWindow> pGUIWindow_CurrentMenu;

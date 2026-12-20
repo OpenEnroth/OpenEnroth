@@ -35,7 +35,6 @@
 
 #include "Io/Mouse.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/MonsterDoll.h"

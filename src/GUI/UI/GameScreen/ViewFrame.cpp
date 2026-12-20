@@ -1,14 +1,18 @@
 #include "ViewFrame.h"
 
+#include <algorithm>
+#include <cassert>
+
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
 
 #include "GUI/Widgets/FrameArt.h"
 
-static constexpr int STONE_FRAME_WIDTH = 7; // Width of the popup border, see `PopupBorder`.
+static constexpr int STONE_FRAME_WIDTH = 7; // See `drawPopupBorder()`.
 static constexpr int CHAIN_FRAME_WIDTH = 10; // Width of the chain around Town Portal's map.
 
-int viewFrameWidth(ViewFrameStyle style) {
+static int viewFrameWidth(ViewFrameStyle style) {
+    assert(style != VIEW_FRAME_NONE);
     return style == VIEW_FRAME_CHAIN ? CHAIN_FRAME_WIDTH : STONE_FRAME_WIDTH;
 }
 
@@ -49,11 +53,20 @@ ViewFrame::ViewFrame() : ComposedPicture([this](Sizei size) { return composeChai
 
 ViewFrame::~ViewFrame() = default;
 
-void ViewFrame::setEdges(PopupBorderEdges edges) {
-    if (_edges == edges)
+void ViewFrame::fit(ViewFrameStyle style, Sizei panelSize, Sizei viewSize) {
+    _style = viewFrameFits(style, panelSize, viewSize) ? style : VIEW_FRAME_NONE;
+    setVisible(_style != VIEW_FRAME_NONE);
+    if (_style == VIEW_FRAME_NONE)
         return;
-    _edges = edges;
-    recompose();
+
+    int width = viewFrameWidth(_style);
+    Sizei size(panelSize.w + 2 * width, panelSize.h + 2 * width);
+    PopupBorderEdges edges = size.h <= viewSize.h ? POPUP_BORDER_ALL : POPUP_BORDER_SIDES;
+    if (_edges != edges) {
+        _edges = edges;
+        recompose();
+    }
+    box().setFixedSize(Sizei(size.w, std::min(size.h, viewSize.h)));
 }
 
 void ViewFrame::paint() {

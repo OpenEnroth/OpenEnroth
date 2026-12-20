@@ -6,7 +6,6 @@
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/UI/UICharacter.h"
 
 GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo) :

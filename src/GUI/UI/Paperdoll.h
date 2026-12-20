@@ -84,7 +84,7 @@ class Paperdoll : public Widget {
 };
 
 /**
- * Loads the paperdolls of the party's characters, and the pictures of the character screen's tabs and arrows.
+ * Loads the paperdolls of the party's characters.
  */
 void CharacterUI_LoadPaperdollTextures();
 
@@ -103,6 +103,3 @@ void WetsuitOn(int characterIndex);
  * @offset 0x43F0BD
  */
 void WetsuitOff(int characterIndex);
-
-extern std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
-extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;

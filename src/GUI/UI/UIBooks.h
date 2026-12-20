@@ -42,7 +42,7 @@ inline constexpr Recti BOOK_PARCHMENT(12, 0, 388, 345);
 
 /**
  * A book over the 3D view: the pages in the middle of the view and the exit button over the four buttons of the right
- * column. The game screen pulls the book's tome out on the bookshelf.
+ * column.
  */
 class GUIWindow_Book : public GameScreenOverlay {
  public:

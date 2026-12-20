@@ -19,7 +19,6 @@
 #include "Engine/Tables/TransitionTable.h"
 #include "Engine/mm7_data.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
@@ -114,7 +113,7 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     if (pMovie_Track) {
         _viewButton.setSize({460, 344});
         view().setSize({460, 344});
-        setViewFrame(VIEW_FRAME_STONE);
+        setViewFrameStyle(VIEW_FRAME_STONE);
         setHidesWorld(true);
         view().addChild(&_movie, {0, 0});
         view().addChild(&_viewButton, {0, 0});

@@ -6,7 +6,6 @@
 #include <memory>
 #include <span>
 #include <string>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -16,7 +15,6 @@
 #include "Engine/Objects/Character.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Objects/ItemEnumFunctions.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Localization.h"
@@ -25,16 +23,13 @@
 #include "Engine/Data/AwardEnumFunctions.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Timer.h"
-#include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Spells/Spells.h"
 #include "Engine/Data/AwardEnums.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIButton.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/GUIMessageQueue.h"
-#include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UIInventory.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Gui.h"
@@ -43,9 +38,6 @@
 #include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"
-
-#include "Utility/IndexedArray.h"
-#include "Utility/MapAccess.h"
 
 Color ui_mainmenu_copyright_color;
 
@@ -210,6 +202,10 @@ static void setUpLabel(Label &label, GUIFont *font, LabelAlignment alignment, Si
 GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameScreenOverlay(WINDOW_CHARACTER_RECORD, CHARACTERS_ACTIVE) {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
+    ui_ar_up_up = assets->getIcon("ar_up_up");
+    ui_ar_up_dn = assets->getIcon("ar_up_dn");
+    ui_ar_dn_up = assets->getIcon("ar_dn_up");
+    ui_ar_dn_dn = assets->getIcon("ar_dn_dn");
     current_screen_type = screen;
     ui_character_skills_background = assets->getIcon("fr_skill");
     ui_character_awards_background = assets->getIcon("fr_award");
@@ -238,22 +234,22 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
         UIMessageType message;
         InputAction action;
         LstrId hint;
-        int image;
-        std::string_view checkedImage;
+        std::string_view pressedImage;
+        bool checkable; // Shows pressed while its page is open.
     };
-    for (const Tab &tab : {Tab{&_statsTab, "CharacterScreen_Stats", 12, UIMSG_ClickStatsBtn, INPUT_ACTION_OPEN_STATS, LSTR_STATS, 9, "ib-cd1-d"},
-                           Tab{&_skillsTab, "CharacterScreen_Skills", 102, UIMSG_ClickSkillsBtn, INPUT_ACTION_OPEN_SKILLS, LSTR_SKILLS, 7, "ib-cd2-d"},
-                           Tab{&_inventoryTab, "CharacterScreen_Inventory", 192, UIMSG_ClickInventoryBtn, INPUT_ACTION_OPEN_INVENTORY, LSTR_INVENTORY, 5,
-                               "ib-cd3-d"},
-                           Tab{&_awardsTab, "CharacterScreen_Awards", 282, UIMSG_ClickAwardsBtn, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, 3, "ib-cd4-d"},
-                           Tab{&_exit, "CharacterScreen_Exit", 371, UIMSG_Escape, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, 1, {}}}) {
+    for (const Tab &tab : {Tab{&_statsTab, "CharacterScreen_Stats", 12, UIMSG_ClickStatsBtn, INPUT_ACTION_OPEN_STATS, LSTR_STATS, "ib-cd1-d", true},
+                           Tab{&_skillsTab, "CharacterScreen_Skills", 102, UIMSG_ClickSkillsBtn, INPUT_ACTION_OPEN_SKILLS, LSTR_SKILLS, "ib-cd2-d", true},
+                           Tab{&_inventoryTab, "CharacterScreen_Inventory", 192, UIMSG_ClickInventoryBtn, INPUT_ACTION_OPEN_INVENTORY, LSTR_INVENTORY,
+                               "ib-cd3-d", true},
+                           Tab{&_awardsTab, "CharacterScreen_Awards", 282, UIMSG_ClickAwardsBtn, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, "ib-cd4-d", true},
+                           Tab{&_exit, "CharacterScreen_Exit", 371, UIMSG_Escape, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, "ib-cd5-d", false}}) {
         tab.button->setId(std::string(tab.id));
         tab.button->setMessage(tab.message);
         tab.button->setAction(tab.action);
         tab.button->setHint(localization->str(tab.hint));
-        tab.button->setPressedImage(paperdoll_dbrds[tab.image]);
-        if (!tab.checkedImage.empty())
-            tab.button->setCheckedImage(assets->getIcon(tab.checkedImage));
+        tab.button->setPressedImage(assets->getIcon(tab.pressedImage));
+        if (tab.checkable)
+            tab.button->setCheckedImage(assets->getIcon(tab.pressedImage));
         view().addChild(tab.button, {tab.x, 308});
         addWidgetButton(tab.button);
     }

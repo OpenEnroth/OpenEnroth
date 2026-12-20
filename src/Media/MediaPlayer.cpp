@@ -33,7 +33,6 @@ extern "C" {
 
 #include "GUI/GUIMessageQueue.h"
 
-#include "Library/Image/ImageFunctions.h"
 #include "Library/Logger/Logger.h"
 
 #include "Media/Audio/AudioPlayer.h"

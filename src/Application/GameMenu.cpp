@@ -22,7 +22,6 @@
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIGameScreen.h"

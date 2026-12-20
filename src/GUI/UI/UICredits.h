@@ -1,16 +1,10 @@
 #pragma once
 
 #include <memory>
-#include <string>
-#include <string_view>
-#include <vector>
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/CreditsText.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/Widget.h"
-
-#include "Library/Color/Color.h"
 
 class GUIFont;
 

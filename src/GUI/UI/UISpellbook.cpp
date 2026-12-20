@@ -96,7 +96,7 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     _nextPage.setMessage(UIMSG_SpellBook_PressTab);
     _nextPage.setAction(INPUT_ACTION_NEXT_CHAR);
     view().addChild(&_nextPage, {0, 0});
-    setViewFrame(VIEW_FRAME_CHAIN);
+    setViewFrameStyle(VIEW_FRAME_CHAIN);
 
     _quickSpell.setMessage(UIMSG_ClickInstallRemoveQuickSpellBtn);
     _quickSpell.setHintFunction(&quickSpellHint);

@@ -1,18 +1,10 @@
 #include "MapBook.h"
 
-#include <bit>
-#include <memory>
 #include <string>
 #include <utility>
 
 #include "Engine/AssetsManager.h"
-#include "Engine/Evt/Processor.h"
-#include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Indoor.h"
-#include "Engine/Objects/Decoration.h"
-#include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Image.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/Tables/MapTable.h"
@@ -23,8 +15,6 @@
 #include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"
-
-#include "Utility/Math/TrigLut.h"
 
 static constexpr Recti MAP_RECT(89, 41, 264, 264); // The map on the pages.
 

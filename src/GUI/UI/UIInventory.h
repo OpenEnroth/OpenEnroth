@@ -1,7 +1,7 @@
 #pragma once
 
 #include "GUI/UI/InventoryView.h"
-#include "GUI/UI/UICharacter.h"
+#include "GUI/UI/Paperdoll.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/Widgets/Button.h"
 

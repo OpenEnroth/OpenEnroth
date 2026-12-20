@@ -1,12 +1,10 @@
 #include "GUI/UI/UIGameOver.h"
 
 #include <algorithm>
-#include <cassert>
 #include <memory>
 #include <string>
 #include <utility>
 
-#include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 
 #include "Engine/AssetsManager.h"
@@ -15,7 +13,6 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Localization.h"
-#include "Engine/Party.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Timer.h"
 #include "Engine/mm7_data.h"
@@ -24,10 +21,9 @@
 
 #include "Application/GameOver.h"
 
-#include "Core/Time/Time.h"
-
 #include "Library/Image/Pcx.h"
 
+static constexpr Pointi TEXT_POSITION(84, 60); // On the certificate, in its pixels. The text is centered on the art's axis at x 318.5.
 static constexpr Pointi BOX_POSITION(120, 140); // On the certificate, in its pixels.
 static constexpr int BOX_WIDTH = 400;
 
@@ -39,7 +35,7 @@ GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _ga
 void GUIWindow_GameOver::GameOverGui::prepareLayout(Sizei size) {
     PaintingPlacement placement = placePainting(_gameOver->_art->size());
     _gameOver->_canvas.setSize(size);
-    _gameOver->_canvas.moveChild(&_gameOver->_text, panelOverPainting(placement, Recti(CERTIFICATE_TEXT_FRAME.topLeft(), _gameOver->_text.layoutBox().minSize())));
+    _gameOver->_canvas.moveChild(&_gameOver->_text, panelOverPainting(placement, Recti(TEXT_POSITION, _gameOver->_text.layoutBox().minSize())));
     _gameOver->_canvas.moveChild(&_gameOver->_box, panelOverPainting(placement, Recti(BOX_POSITION, _gameOver->_box.layoutBox().minSize())));
 }
 
@@ -96,7 +92,7 @@ void GUIWindow_GameOver::saveCertificate() {
     render->Present();
     render->BeginScene2D();
     render->DrawQuad2D(_art, {0, 0});
-    _text.layoutBox().layout(Recti(CERTIFICATE_TEXT_FRAME.topLeft(), _text.layoutBox().minSize()));
+    _text.layoutBox().layout(Recti(TEXT_POSITION, _text.layoutBox().minSize()));
     _text.paint();
     render->flush2D();
 

@@ -19,7 +19,6 @@
 #include "Engine/Graphics/Viewport.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIButton.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"

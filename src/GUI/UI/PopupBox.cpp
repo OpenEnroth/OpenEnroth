@@ -11,6 +11,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/GUIFont.h"
+#include "GUI/UI/PopupBorder.h"
 #include "GUI/UI/UIPopup.h"
 
 #include "Io/Mouse.h"

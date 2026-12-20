@@ -11,7 +11,6 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIButton.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 
@@ -515,35 +514,7 @@ Recti EngineController::guiButtonRect(std::string_view buttonId) {
         }
     }
 
-    auto findButton = [](std::string_view buttonId) -> GUIButton * {
-        for (GUIWindow *window : lWindowList)
-            for (GUIButton *button : window->vButtons)
-                if (button->id == buttonId)
-                    return button;
-        return nullptr;
-    };
-
-    GUIButton *result = findButton(buttonId);
-    if (!result)
-        throw Exception("GUI button '{}' not found", buttonId);
-
-    auto checkButton = [](GUIButton *button) {
-        Pointi point = button->rect.center();
-
-        for (GUIWindow *window : lWindowList) {
-            for (GUIButton *otherButton : window->vButtons) {
-                if (otherButton->Contains(point)) {
-                    if (button != otherButton)
-                        throw Exception("Coundn't press GUI button '{}' because it's overlapping with another GUI button", button->id);
-                    return;
-                }
-            }
-        }
-    };
-
-    checkButton(result);
-
-    return result->rect;
+    throw Exception("GUI button '{}' not found", buttonId);
 }
 
 void EngineController::pointMouseAt(Pid target) {

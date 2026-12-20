@@ -1,5 +1,6 @@
 #include "BookMapView.h"
 
+#include <bit>
 #include <cmath>
 #include <memory>
 #include <string>

@@ -19,7 +19,7 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
     initializeFonts();
     view().setBackground(std::move(background));
     if (type != WINDOW_TOWN_PORTAL)
-        setViewFrame(VIEW_FRAME_CHAIN); // Town Portal's map has the chain of its own.
+        setViewFrameStyle(VIEW_FRAME_CHAIN); // Town Portal's map has the chain of its own.
 
     _exit.setMessage(UIMSG_Escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));

@@ -21,7 +21,6 @@
 
 #include "Utility/IndexedArray.h"
 
-class GUIButton;
 class Actor;
 class GraphicsImage;
 

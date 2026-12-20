@@ -36,7 +36,3 @@ void drawPopupBorder(const Recti &area, PopupBorderEdges edges) {
     }
     render->ResetUIClipRect();
 }
-
-void PopupBorder::paint() {
-    drawPopupBorder(rect(), _edges);
-}

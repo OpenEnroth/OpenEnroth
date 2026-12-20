@@ -51,7 +51,6 @@
 #include "Engine/MapEnumFunctions.h"
 #include "Engine/Tables/MapTable.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UiPresentation.h"

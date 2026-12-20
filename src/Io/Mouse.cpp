@@ -17,7 +17,6 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/AssetsManager.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
@@ -243,18 +242,6 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
             }
 
             if (win->Contains(x, y)) {
-                for (GUIButton *control : win->vButtons) {
-                    if (control->uButtonType == BUTTON_TYPE_NORMAL) {
-                        if (control->Contains(x, y)) {
-                            control->field_2C_is_pushed = true;
-                            engine->_messageQueue->clear();
-                            engine->_messageQueue->addMessageCurrentFrame(
-                                control->msg, control->msg_param, isDoubleClick);
-                            return;
-                        }
-                        continue;
-                    }
-                }
                 // absorb event if its within this windows boundary
                 // prevent hidden buttons being pressed
                 break;

@@ -1,16 +1,12 @@
 #pragma once
 
-#include <array>
 #include <memory>
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/CertificateText.h"
 #include "GUI/UI/ParchmentBox.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/CanvasPanel.h"
-
-class GUIFont;
 
 /**
  * The winner's certificate: its art filling the interface's area like a painting, and the text and the message box at

@@ -176,6 +176,10 @@ class GUIWindow_House : public GameScreenOverlay {
 
     virtual void Update() override;
 
+    [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
+        return _movie.still();
+    }
+
     HouseType buildingType() const {
         return houseTable[houseId()].uType;
     }

@@ -29,7 +29,6 @@
 #include "Engine/Timer.h"
 #include "Engine/Tables/MapTable.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
@@ -124,7 +123,6 @@ constinit const IndexedArray<Color, CHARACTER_BUFF_FIRST, CHARACTER_BUFF_LAST> u
     {CHARACTER_BUFF_WATER_WALK,         colorTable.AzureRadiance},
 };
 
-
 void SetCurrentMenuID(MenuType uMenu) {
     sCurrentMenuID = uMenu;
 }
@@ -148,12 +146,6 @@ bool PauseGameDrawing() {
 
 bool GUI_HandleHotkey(PlatformKey hotkey) {
     for (GUIWindow *pWindow : lWindowList) {
-        for (GUIButton *result : pWindow->vButtons) {
-            if (result->action != INPUT_ACTION_INVALID && keyboardActionMapping->isBound(result->action, hotkey)) {
-                engine->_messageQueue->addMessageCurrentFrame(result->msg, result->msg_param, 0);
-                return true;
-            }
-        }
         for (Button *button : pWindow->widgetButtons()) {
             if (button->action() != INPUT_ACTION_INVALID && button->isVisible() &&
                 keyboardActionMapping->isBound(button->action(), hotkey)) {
@@ -193,40 +185,19 @@ void GUIWindow::setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int 
 }
 
 GUIWindow::~GUIWindow() {
-    DeleteButtons();
     lWindowList.remove(this);
     // TODO(captainurist): logger can be NULL here if we're called from cxa_finalize.
     MM_TRACE("Release window: {}", toString(eWindowType));
 }
 
-void GUIWindow::DeleteButtons() {
-    while (vButtons.size())
-        vButtons.front()->Release();
-}
-
-GUIButton *GUIWindow::GetControl(unsigned int uID) {
-    if (uID >= vButtons.size())
-        return nullptr;
-
-    return vButtons[uID];
-}
-
 void GUIWindow::postControlMessage(int index) {
-    if (!_widgetButtons.empty()) {
-        assert(index >= 0 && index < std::ssize(_widgetButtons));
-        Button *button = _widgetButtons[index];
-        engine->_messageQueue->addMessageCurrentFrame(button->message(), button->param(), 0);
-    } else {
-        GUIButton *button = GetControl(index);
-        engine->_messageQueue->addMessageCurrentFrame(button->msg, button->msg_param, 0);
-    }
+    assert(index >= 0 && index < std::ssize(_widgetButtons));
+    Button *button = _widgetButtons[index];
+    engine->_messageQueue->addMessageCurrentFrame(button->message(), button->param(), 0);
 }
 
 bool GUIWindow::controlContains(int index, Pointi point) {
-    if (!_widgetButtons.empty())
-        return index < _widgetButtons.size() && _widgetButtons[index]->isVisible() && _widgetButtons[index]->hitRect().contains(point);
-    GUIButton *button = GetControl(index);
-    return button && button->Contains(point.x, point.y);
+    return index >= 0 && index < std::ssize(_widgetButtons) && _widgetButtons[index]->isVisible() && _widgetButtons[index]->hitRect().contains(point);
 }
 
 std::string MakeDateTimeString(Duration time) {
@@ -267,67 +238,11 @@ std::string MakeDateTimeString(Duration time) {
     return str;
 }
 
-//----- (0044D406) --------------------------------------------------------
-void GUIWindow::DrawTitleText(GUIFont *pFont, int horizontalMargin, int verticalMargin, Color color, std::string_view text, int lineSpacing, Recti frameRect) {
-    if (engine->callObserver)
-        engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, std::string(text));
-    int width = frameRect.w - horizontalMargin;
-    std::string resString = pFont->WrapText(text, frameRect.w, horizontalMargin);
-    std::istringstream stream(resString);
-    std::string line;
-    int x = horizontalMargin + frameRect.x;
-    int y = verticalMargin + frameRect.y;
-    Color lastcolor = color;
-    while (std::getline(stream, line)) {
-        int x_offset = pFont->AlignText_Center(width, line);
-        lastcolor = pFont->DrawTextLine(line, lastcolor, color, {x + x_offset, y});
-        y += pFont->GetHeight() - lineSpacing;
-    }
-}
-
 //----- (0044CE08) --------------------------------------------------------
 void GUIWindow::DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY, Color shadowColor) {
     if (engine->callObserver)
         engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, std::string(text));
     font->DrawText(frameRect, position, color, text, maxY, shadowColor);
-}
-
-//----- (0044CB4F) --------------------------------------------------------
-int GUIWindow::DrawTextInRect(GUIFont *pFont, Pointi position,
-                              Color uColor, std::string_view text, int rect_width,
-                              int reverse_text) {
-    return pFont->DrawTextInRect(frameRect, position, uColor, text, rect_width, reverse_text);
-}
-
-GUIButton *GUIWindow::CreateButton(Pointi position, Sizei dimensions,
-                                   ButtonType uButtonType, int uData, UIMessageType msg,
-                                   unsigned int msg_param, InputAction action,
-                                   std::string_view label) {
-    GUIButton *pButton = new GUIButton();
-
-    pButton->pParent = this;
-
-    // Original code used closed intervals [uX, uZ] where uZ = uX + uWidth, so the button covered
-    // uWidth + 1 pixels. With standard half-open Rect semantics [x, x+w), we store w + 1 to match.
-    pButton->rect = Recti(position.x + frameRect.x, position.y + frameRect.y, dimensions.w + 1, dimensions.h + 1);
-    pButton->uButtonType = uButtonType;
-    pButton->field_2C_is_pushed = false;
-    pButton->uData = uData;
-    pButton->msg = msg;
-    pButton->msg_param = msg_param;
-    pButton->action = action;
-    pButton->label = label;
-
-    vButtons.push_back(pButton);
-
-    return pButton;
-}
-
-GUIButton *GUIWindow::CreateButton(std::string id, Pointi position, Sizei dimensions, ButtonType uButtonType, int uData,
-                        UIMessageType msg, unsigned int msg_param, InputAction action, std::string_view label) {
-    GUIButton *result = CreateButton(position, dimensions, uButtonType, uData, msg, msg_param, action, label);
-    result->id = std::move(id);
-    return result;
 }
 
 bool GUIWindow::Contains(unsigned int x, unsigned int y) {
@@ -339,12 +254,6 @@ bool GUIWindow::Contains(unsigned int x, unsigned int y) {
 void GUIWindow::InitializeGUI() {
     SetUserInterface(PartyAlignment::PartyAlignment_Neutral);
     MainMenuUI_LoadFontsAndSomeStuff();
-}
-
-void GUIWindow::DrawFlashingInputCursor(int uX, int uY, GUIFont *a2, Recti frameRect) {
-    // TODO(pskelton): check tickcount usage here
-    if (platform->tickCount() % 1000 > 500)
-        DrawText(a2, {uX, uY}, colorTable.White, "_", frameRect);
 }
 
 GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::string_view hint): eWindowType(windowType) {

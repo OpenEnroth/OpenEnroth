@@ -6,16 +6,6 @@ set(GUI_UI_SOURCES
         CreditsText.cpp
         DialogueOptionList.cpp
         DialoguePanel.cpp
-        GameScreen/CharacterSlot.cpp
-        GameScreen/FoodAndGoldCounters.cpp
-        GameScreen/GameViewport.cpp
-        GameScreen/HirelingButton.cpp
-        GameScreen/HudPanel.cpp
-        GameScreen/MinimapCompass.cpp
-        GameScreen/MinimapIcons.cpp
-        GameScreen/MinimapView.cpp
-        GameScreen/PartyBuffIcons.cpp
-        GameScreen/ViewportIcons.cpp
         HouseMovieView.cpp
         InventoryGrid.cpp
         InventoryView.cpp
@@ -51,8 +41,7 @@ set(GUI_UI_SOURCES
         UISpell.cpp
         UIStatusBar.cpp
         UITransition.cpp
-        UIMessageScroll.cpp
-        ViewFrame.cpp)
+        UIMessageScroll.cpp)
 
 set(GUI_UI_HEADERS
         BuffIconRedraw.h
@@ -60,16 +49,6 @@ set(GUI_UI_HEADERS
         CreditsText.h
         DialogueOptionList.h
         DialoguePanel.h
-        GameScreen/CharacterSlot.h
-        GameScreen/FoodAndGoldCounters.h
-        GameScreen/GameViewport.h
-        GameScreen/HirelingButton.h
-        GameScreen/HudPanel.h
-        GameScreen/MinimapCompass.h
-        GameScreen/MinimapIcons.h
-        GameScreen/MinimapView.h
-        GameScreen/PartyBuffIcons.h
-        GameScreen/ViewportIcons.h
         HouseMovieView.h
         InventoryGrid.h
         InventoryView.h
@@ -106,8 +85,7 @@ set(GUI_UI_HEADERS
         UISpell.h
         UIStatusBar.h
         UITransition.h
-        UIMessageScroll.h
-        ViewFrame.h)
+        UIMessageScroll.h)
 
 add_library(gui_ui STATIC ${GUI_UI_SOURCES} ${GUI_UI_HEADERS})
 target_check_style(gui_ui)
@@ -115,6 +93,7 @@ target_check_style(gui_ui)
 target_link_libraries(gui_ui
         PUBLIC
         gui_ui_books
+        gui_ui_gamescreen
         gui_ui_houses
         gui_widgets
         arcomage
@@ -124,4 +103,5 @@ target_link_libraries(gui_ui
         utility)
 
 add_subdirectory(Books)
+add_subdirectory(GameScreen)
 add_subdirectory(Houses)

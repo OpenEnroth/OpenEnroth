@@ -173,7 +173,6 @@ int GUIFont::GetTextLenLimitedByWidth(std::string_view str, int maxWidth, int& r
     return len;
 }
 
-
 int GUIFont::CalcTextHeight(std::string_view str, int width, int x) {
     if (str.empty())
         return 0;
@@ -426,35 +425,6 @@ void GUIFont::DrawText(const Recti &rect, Pointi position, Color defaultColor, s
         }
     }
     // render->EndTextNew();
-}
-
-int GUIFont::DrawTextInRect(const Recti &rect, Pointi position, Color color, std::string_view text, int rect_width, int reverse_text) {
-    assert(color.a > 0);
-
-    char buf[4096];
-    assert(text.length() < sizeof(buf));
-    strncpy(buf, text.data(), text.size());
-    buf[text.size()] = '\0';
-
-    size_t pNumLen = strlen(buf);
-    if (pNumLen == 0) return 0;
-
-    unsigned int pLineWidth = GetLineWidth(buf);
-    if (pLineWidth < rect_width) {
-        DrawText(rect, position, color, buf, 0, colorTable.Black);
-        return pLineWidth;
-    } else {
-        int resultWidth = 0;
-        int textLen = GetTextLenLimitedByWidth(text, rect_width, resultWidth);
-        if (0 <= textLen && textLen < sizeof(buf)) {
-            buf[textLen] = '\0';
-            DrawText(rect, position, color, buf, 0, colorTable.Black);
-            return rect_width;
-        } else {
-            assert(false);
-            return 0;
-        }
-    }
 }
 
 std::string GUIFont::FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x) {

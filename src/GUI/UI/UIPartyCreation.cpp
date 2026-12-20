@@ -2,7 +2,6 @@
 #include <algorithm>
 #include <vector>
 #include <tuple>
-#include <cmath>
 #include <array>
 #include <memory>
 #include <string>
@@ -23,7 +22,6 @@
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Timer.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPartyCreation.h"

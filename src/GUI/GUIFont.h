@@ -105,9 +105,6 @@ class GUIFont {
     Color drawLine(std::string_view text, Pointi position, Color startColor, Color defaultColor, Color shadowColor, Pointi pixelOffset = {});
 
     void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::string_view text, int maxY, Color shadowColor);
-    int DrawTextInRect(const Recti &rect, Pointi position,
-                       Color color, std::string_view text, int rect_width,
-                       int reverse_text);
 
     std::string WrapText(std::string_view inString, int width, int uX, bool return_on_carriage = false);
 

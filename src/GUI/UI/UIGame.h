@@ -15,7 +15,6 @@ void GameUI_ReloadPlayerPortraits(int player_id, int face_id);
 void GameUI_WritePointedObjectStatusString();
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID);
 void buttonbox(int x, int y, std::string_view text, int col);
-void GameUI_handleHintMessage(UIMessageType type, int param);
 
 /**
  * The menu that Esc opens over the game.
@@ -126,12 +125,6 @@ extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_red;
 extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_background;
 extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_left;
 extern std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_right;
-
-/**
- * @return                              Image of the right panel to draw. At 1.5x the buff icon outlines painted into it
- *                                      are taken out, they are redrawn at window resolution.
- */
-GraphicsImage *GameUI_RightPanelImage();
 
 extern std::shared_ptr<GraphicsImage> game_ui_minimap_frame;    // 5079D8
 extern std::shared_ptr<GraphicsImage> game_ui_minimap_compass;  // 5079B4

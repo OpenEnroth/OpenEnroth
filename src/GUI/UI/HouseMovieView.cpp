@@ -12,6 +12,10 @@ HouseMovieView::HouseMovieView() {
 
 HouseMovieView::~HouseMovieView() = default;
 
+GraphicsImage *HouseMovieView::still() const {
+    return pMediaPlayer->houseMovieStill();
+}
+
 void HouseMovieView::paint() {
     if (GraphicsImage *frame = pMediaPlayer->houseMovieFrame())
         render->DrawPainting(frame, render->uiTransform().toPixels(rect()));

@@ -6,7 +6,6 @@
 
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIButton.h"
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Localization.h"

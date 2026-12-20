@@ -18,7 +18,8 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     GameScreenOverlay(WINDOW_CHEST, CHARACTERS_ACTIVE), _chestId(chestId), _inventory("Chest_Inventory", UIMSG_CHEST_ClickItem) {
     _chestArt = assets->getIcon(chestTable[vChests[chestId].chestTypeId].textureName);
     view().setBackground(_chestArt);
-    setViewFrame(VIEW_FRAME_STONE);
+    setViewFrameStyle(VIEW_FRAME_STONE);
+    setHidesWorld(true);
     _items.setId("Chest_Items");
     _items.setMessage(UIMSG_CHEST_ClickItem);
     _items.setSize(VIEW_OPENING_SIZE);
@@ -54,7 +55,7 @@ void GUIWindow_Chest::Update() {
 }
 
 void GUIWindow_Chest::fitView(Sizei viewSize) {
-    _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(viewFrame(), InventoryView::TRIMMED_SIZE, viewSize));
+    _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(viewFrameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
     if (_inventory.isVisible()) {
         view().setBackground(nullptr);
         view().setSize(_inventory.layoutBox().minSize());

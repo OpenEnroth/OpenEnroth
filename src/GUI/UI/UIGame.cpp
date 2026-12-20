@@ -16,38 +16,26 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Evt/Processor.h"
-#include "Engine/Graphics/BSPModel.h"
-#include "Engine/Tables/DecorationTable.h"
 #include "Engine/Objects/Decoration.h"
+#include "Engine/Tables/DecorationTable.h"
+#include "Engine/Tables/ObjectTable.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/AtlasLayout.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/Sprites.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Resources/ResourceManager.h"
 #include "Engine/Localization.h"
-#include "Engine/MapEnumFunctions.h"
-#include "Engine/Tables/MapTable.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
-#include "Engine/Tables/ObjectTable.h"
 #include "Engine/Objects/SpriteObject.h"
-#include "Engine/Objects/NPC.h"
 #include "Engine/Party.h"
 #include "Engine/Spells/Spells.h"
-#include "Engine/Tables/IconFrameTable.h"
-#include "Engine/Tables/PortraitFrameTable.h"
 #include "Engine/Timer.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/LloydsBook.h"
-#include "GUI/UI/BuffIconRedraw.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGameScreen.h"
@@ -61,43 +49,6 @@
 #include "Io/Mouse.h"
 
 #include "Core/Serialization/PlatformKeySerialization.h"
-
-#include "Utility/Math/TrigLut.h"
-#include "Utility/String/Ascii.h"
-
-#include "Library/Logger/Logger.h"
-
-std::array<unsigned int, 2> pHiredNPCsIconsOffsetsX = {{489, 559}};
-std::array<unsigned int, 2> pHiredNPCsIconsOffsetsY = {{152, 152}};
-
-static constexpr int INFO_PANEL_TOP = 130; // Where the info panel starts in the right column's art.
-
-static constexpr std::array<Pointi, 14> BUFF_ICON_POSITIONS = {{ // In the info panel.
-    {9, 117},
-    {29, 117},
-    {54, 117},
-    {74, 117},
-    {96, 117},
-    {113, 117},
-    {146, 117},
-    {9, 149},
-    {29, 149},
-    {54, 149},
-    {74, 149},
-    {96, 149},
-    {121, 149},
-    {144, 149}
-}};
-
-std::array<uint8_t, 14> pPartySpellbuffsUI_smthns = {
-    {14, 1, 10, 4, 7, 2, 9, 3, 6, 15, 8, 3, 12, 0}};
-
-std::array<PartyBuff, 14> spellBuffsAtRightPanel = {
-    {PARTY_BUFF_FEATHER_FALL, PARTY_BUFF_RESIST_FIRE, PARTY_BUFF_RESIST_AIR,
-     PARTY_BUFF_RESIST_WATER, PARTY_BUFF_RESIST_MIND, PARTY_BUFF_RESIST_EARTH,
-     PARTY_BUFF_RESIST_BODY, PARTY_BUFF_HEROISM, PARTY_BUFF_HASTE,
-     PARTY_BUFF_SHIELD, PARTY_BUFF_STONE_SKIN, PARTY_BUFF_PROTECTION_FROM_MAGIC,
-     PARTY_BUFF_IMMOLATION, PARTY_BUFF_DAY_OF_GODS}};
 
 std::array<int, 8> BtnTurnCoord = {
     {0xA4, 0x5D, 0x16, 0xB, 0x5, 0xD, 0x7, 0x3B}};
@@ -179,7 +130,6 @@ extern InputAction currently_selected_action_for_binding;  // 506E68
 extern std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
 extern std::unordered_map<InputAction, PlatformKey> curr_key_map;
 
-
 /**
  * @param button                        Button to set up.
  * @param id                            Id for tests, or empty.
@@ -197,7 +147,7 @@ static void setUpMenuButton(Button *button, std::string_view id, UIMessageType m
 }
 
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, CHARACTERS_INACTIVE) {
-    setViewFrame(VIEW_FRAME_STONE);
+    setViewFrameStyle(VIEW_FRAME_STONE);
     game_ui_menu_options = assets->getIcon("options");
     view().setBackground(game_ui_menu_options);
 
@@ -290,7 +240,7 @@ static Color GameMenuUI_GetKeyBindingColor(InputAction action) {
 }
 
 GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDOW_KEY_MAPPING_OPTIONS, CHARACTERS_INACTIVE) {
-    setViewFrame(VIEW_FRAME_STONE);
+    setViewFrameStyle(VIEW_FRAME_STONE);
     game_ui_options_controls[0] = assets->getIcon("optkb");
     game_ui_options_controls[1] = assets->getIcon("optkb_h");
     game_ui_options_controls[2] = assets->getIcon("resume1");
@@ -393,7 +343,7 @@ void GUIWindow_GameKeyBindings::Update() {
 }
 
 GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WINDOW_VIDEO_OPTIONS, CHARACTERS_INACTIVE) {
-    setViewFrame(VIEW_FRAME_STONE);
+    setViewFrameStyle(VIEW_FRAME_STONE);
     // -------------------------------------
     // GameMenuUI_OptionsVideo_Load --- part
     game_ui_menu_options_video_background = assets->getIcon("optvid");
@@ -482,7 +432,7 @@ void GUIWindow_GameVideoOptions::Update() {
 OptionsMenuSkin options_menu_skin;  // 507C60
 
 GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_OPTIONS, CHARACTERS_INACTIVE) {
-    setViewFrame(VIEW_FRAME_STONE);
+    setViewFrameStyle(VIEW_FRAME_STONE);
     options_menu_skin.uTextureID_Background = assets->getIcon("ControlBG");
     options_menu_skin.uTextureID_TurnSpeed[2] = assets->getIcon("con_16x");
     options_menu_skin.uTextureID_TurnSpeed[1] = assets->getIcon("con_32x");
@@ -681,128 +631,19 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
     }
 }
 
-std::string GameUI_GetMinimapHintText(Pointi offset) {
-    double v3;            // st7@1
-    int v7;               // eax@4
-    int global_coord_X;   // [sp+10h] [bp-1Ch]@1
-    int global_coord_Y;   // [sp+14h] [bp-18h]@1
-
-    std::string result;
-    v3 = 1.0 / (float)((signed int)viewparams->uMinimapZoom * 0.000015258789);
-    global_coord_X =
-        (int64_t)((double)offset.x * v3 + (double)pParty->pos.x);
-    global_coord_Y =
-        (int64_t)((double)pParty->pos.y - (double)offset.y * v3);
-    if (uCurrentlyLoadedLevelType != LEVEL_OUTDOOR ||
-        pOutdoor->pBModels.empty()) {
-        if (engine->_currentLoadedMapId == MAP_INVALID) {
-            result = "No Maze Info for this maze on file!";
-        } else {
-            result = pMapTable->pInfos[engine->_currentLoadedMapId].name;
-        }
-    } else {
-        for (BSPModel &model : pOutdoor->pBModels) {
-            v7 = Vec2i((int)model.boundingCenter.x - global_coord_X,
-                       (int)model.boundingCenter.y - global_coord_Y).length();
-            if (v7 < 2 * model.boundingRadius) {
-                for (int faceId : model.faces) {
-                    BLVFace &face = pOutdoor->faces[faceId];
-                    if (face.eventId) {
-                        if (!(face.attributes & FACE_EVENT_IS_HINT)) {
-                            std::string hintString = getEventHintString(face.eventId);
-                            if (!hintString.empty())
-                                result = hintString;
-                        }
-                    }
-                }
-                if (!result.empty())
-                    return result;
-            }
-        }
-        if (engine->_currentLoadedMapId == MAP_INVALID) {
-            result = "No Maze Info for this maze on file!";
-        } else {
-            result = pMapTable->pInfos[engine->_currentLoadedMapId].name;
-        }
-        return result;
-    }
-    return result;
-}
-
 std::string toCompactString(int value) {
     std::string result = value < 1000000 ? fmt::format("{}", value) : fmt::format("{:.4g}M", value * 1e-6);
     assert(result.size() <= 6);
     return result;
 }
 
-/**
- * Buff icons of the right panel redrawn at 1.5x for the current skin, see `BuffIconRedraw.h`.
- */
-struct RedrawnBuffIcons {
-    GraphicsImage *panel = nullptr; // The panel these were made from.
-    std::unique_ptr<GraphicsImage> erasedPanel; // The panel without its painted outlines, at 1x.
-    std::array<std::unique_ptr<GraphicsImage>, 14> atlases; // 126 animation frames of each icon at 1.5x.
-    std::array<std::unique_ptr<GraphicsImage>, 14> offImages; // Each icon's outline at 1.5x.
-    std::array<Recti, 14> rects; // In pixels from the top left corner of the info panel at 1.5x.
-};
-
-static Color buffIconLineColor(GraphicsImage *panel) {
-    std::string name = ascii::toLower(panel->name());
-    if (name.contains("ib-r-b"))
-        return Color(95, 178, 215);
-    if (name.contains("ib-r-c"))
-        return Color(122, 31, 31);
-    return Color(82, 60, 15);
-}
-
-/**
- * @return                              The redrawn buff icons when the interface is at 1.5x, made on first use for the
- *                                      current skin, or null at any other scale.
- */
-static RedrawnBuffIcons *redrawnBuffIcons() {
-    static RedrawnBuffIcons result;
-
-    if (render->uiTransform().scale != 1.5f)
-        return nullptr;
-    if (result.panel == game_ui_rightframe.get())
-        return &result;
-
-    std::vector<LodImage> icons;
-    std::vector<BuffIconSource> sources;
-    for (int i = 0; i < 14; i++) {
-        icons.push_back(engine->resources()->rawIcon(fmt::format("isn-{:02}", i + 1)));
-        sources.push_back({icons.back().image, BUFF_ICON_POSITIONS[i] + Pointi(0, INFO_PANEL_TOP)});
-    }
-
-    RgbaImageView panel = game_ui_rightframe->rgba();
-    Color lineColor = buffIconLineColor(game_ui_rightframe.get());
-    result.panel = game_ui_rightframe.get();
-    result.erasedPanel = GraphicsImage::Create(eraseBuffIconOutlines(panel, sources, lineColor));
-    for (int i = 0; i < 14; i++) {
-        RedrawnBuffIcon icon = redrawBuffIcon(i, sources[i], panel, lineColor);
-        result.rects[i] = Recti(icon.rect.topLeft() - Pointi(0, INFO_PANEL_TOP * 3 / 2), icon.rect.size());
-        result.atlases[i] = GraphicsImage::Create(buffIconAtlas(icon, icons[i].palette));
-        result.offImages[i] = GraphicsImage::Create(buffIconOffImage(icon, lineColor));
-    }
-    return &result;
-}
-
-GraphicsImage *GameUI_RightPanelImage() {
-    if (RedrawnBuffIcons *redrawn = redrawnBuffIcons())
-        return redrawn->erasedPanel.get();
-    return game_ui_rightframe.get();
-}
-
 void GameUI_WritePointedObjectStatusString() {
     // GUIWindow *pWindow;                // edi@7
-    // GUIButton *pButton;                // ecx@11
-    UIMessageType pMessageType1;  // esi@24
     int invmatrixindex;                // eax@41
     // int v16;                           // ecx@46
     Vis_PIDAndDepth pickedObject;        // eax@55
     signed int pickedObjectID = 0;     // ecx@63
     BLVFace *pFace;                    // eax@69
-    UIMessageType pMessageType3;  // edx@117
     int pX;                   // [sp+D4h] [bp-Ch]@1
     int pY;                   // [sp+D8h] [bp-8h]@1
 
@@ -963,24 +804,6 @@ void GameUI_WritePointedObjectStatusString() {
         // else if inventory
 
         for (GUIWindow *pWindow : lWindowList) {
-            if (pWindow->Contains(pX, pY)) {
-                for (GUIButton *pButton : pWindow->vButtons) {
-                    switch (pButton->uButtonType) {
-                        case BUTTON_TYPE_NORMAL:  // for dialogue window
-                            if (pButton->Contains(pX, pY)) {
-                                engine->_statusBar->setPermanent(pButton->label);
-                                pMessageType1 = (UIMessageType)pButton->uData;
-                                if (pMessageType1)
-                                    GameUI_handleHintMessage(pMessageType1, pButton->msg_param);
-
-                                uLastPointedObjectID = Pid::dummy();
-                                return;
-                            }
-                            break;
-                    }
-                }
-            }
-
             // ?? if we get here nothing is curos over??
             if (uLastPointedObjectID)  // not found so reset
                 engine->_statusBar->clearPermanent();
@@ -1022,461 +845,9 @@ void GameUI_WritePointedObjectStatusString() {
         //}
     }
 
-    // no windows active -outside of game screen area only
-    if (!lWindowList.empty()) {
-        GUIWindow *win = lWindowList.back();
-        if (win->Contains(pX, pY)) {
-            // TODO(pskelton): this looks duplicated extract
-            for (GUIButton *pButton : win->vButtons) {
-                switch (pButton->uButtonType) {
-                    case BUTTON_TYPE_NORMAL:
-                        if (pButton->Contains(mousePos)) {
-                            pMessageType3 = (UIMessageType)pButton->uData;
-                            if (pMessageType3 == 0) {  // For books
-                                engine->_statusBar->setPermanent(pButton->label);
-                            } else {
-                                GameUI_handleHintMessage(pMessageType3, pButton->msg_param);
-                            }
-                            uLastPointedObjectID = Pid::dummy();
-                            return;
-                        }
-                        break;
-                }
-            }
-        }
-    }
-
     if (uLastPointedObjectID)
         engine->_statusBar->clearPermanent();
     uLastPointedObjectID = Pid();
-}
-
-//----- (0044162D) --------------------------------------------------------
-void GameUI_DrawPartyBuffIcons(Pointi infoOrigin) {
-    if (RedrawnBuffIcons *redrawn = redrawnBuffIcons()) {
-        for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
-            if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
-                AtlasLayout layout({16, 8}, redrawn->rects[i].size());
-                int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-                render->DrawQuad2DScaled(redrawn->atlases[i], layout[frame], infoOrigin, redrawn->rects[i].topLeft());
-            } else {
-                Recti all(Pointi(0, 0), redrawn->offImages[i]->size());
-                render->DrawQuad2DScaled(redrawn->offImages[i], all, infoOrigin, redrawn->rects[i].topLeft());
-            }
-        }
-        return;
-    }
-
-    for (int i = 0; i < spellBuffsAtRightPanel.size(); ++i) {
-        if (pParty->pPartyBuffs[spellBuffsAtRightPanel[i]].Active()) {
-            std::shared_ptr<GraphicsImage> icon = party_buff_icons[i];
-            AtlasLayout layout({16, 8}, {icon->width() / 16, icon->height() / 8});
-            int frame = (animTimer->time().realtimeMilliseconds() / 20 + 20 * pPartySpellbuffsUI_smthns[i]) % 126;
-            render->DrawQuad2D(icon, layout[frame], infoOrigin + BUFF_ICON_POSITIONS[i]);
-        }
-    }
-}
-
-/**
- * @return                              Time of the Fly and Water Walk animations, or nothing on screens that don't
- *                                      show them.
- */
-static std::optional<Duration> flyAndWaterWalkFrameTime() {
-    if (current_screen_type != SCREEN_GAME && current_screen_type != SCREEN_NPC_DIALOGUE)
-        return std::nullopt;
-    return animTimer->time() * 50 / 128; // Purposefully slower than what's in the data files.
-}
-
-void GameUI_DrawFlyIcon(Pointi position) {
-    std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
-    if (!frameTime || !pParty->FlyActive())
-        return;
-
-    Duration time = pParty->bFlying ? *frameTime : 0_ticks;
-    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_FlySpell, time), position);
-}
-
-void GameUI_DrawWaterWalkIcon(Pointi position) {
-    std::optional<Duration> frameTime = flyAndWaterWalkFrameTime();
-    if (!frameTime || !pParty->WaterWalkActive())
-        return;
-
-    Duration time = (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER) ? *frameTime : 0_ticks;
-    render->DrawQuad2D(pIconsFrameTable->animationFrame(uIconIdx_WaterWalk, time), position);
-}
-
-void GameUI_DrawCharacterSlot(int index, Pointi origin) {
-    Character &character = pParty->pCharacters[index];
-    bool invisible = pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Active();
-
-    if (character.pCharacterBuffs[CHARACTER_BUFF_BLESS].Active())
-        render->DrawQuad2D(game_ui_playerbuff_bless, origin + Pointi(83, 13));
-    if (character.pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active())
-        render->DrawQuad2D(game_ui_playerbuff_preservation, origin + Pointi(83, 30));
-    if (character.pCharacterBuffs[CHARACTER_BUFF_HAMMERHANDS].Active())
-        render->DrawQuad2D(game_ui_playerbuff_hammerhands, origin + Pointi(83, 47));
-    if (character.pCharacterBuffs[CHARACTER_BUFF_PAIN_REFLECTION].Active())
-        render->DrawQuad2D(game_ui_playerbuff_pain_reflection, origin + Pointi(83, 64));
-
-    // An invisible party's faces are gray and a unit to the left.
-    Pointi facePosition = origin + Pointi(invisible ? 11 : 12, 8);
-    std::shared_ptr<GraphicsImage> face;
-    if (character.IsEradicated()) {
-        face = game_ui_player_face_eradicated;
-        facePosition.y--;
-    } else if (character.IsDead()) {
-        face = game_ui_player_face_dead;
-    } else {
-        int faceTextureIndex = 1;
-        if (character.portrait == PORTRAIT_TALK) {
-            faceTextureIndex = character.talkAnimation.currentFrameIndex();
-        } else {
-            faceTextureIndex = pPortraitFrameTable->animationFrameIndex(pPortraitFrameTable->animationId(character.portrait),
-                                                                        character.portraitTimePassed);
-        }
-        character.portraitImageIndex = faceTextureIndex - 1;
-        face = game_ui_player_faces[index][character.portraitImageIndex];
-    }
-    if (invisible) {
-        render->DrawQuad2D(face, facePosition, colorTable.MediumGrey);
-    } else {
-        render->DrawQuad2D(face, facePosition);
-    }
-
-    bool alert = false;
-    if (pParty->bTurnBasedModeOn) {
-        if (pTurnEngine->turn_stage != TE_WAIT && pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
-            for (const TurnBased_QueueElem &element : pTurnEngine->pQueue) {
-                if (element.uPackedID.type() != OBJECT_Character)
-                    break;
-                alert |= element.uPackedID.id() == index;
-            }
-        }
-    } else {
-        alert = character.CanAct() && !character.timeToRecovery;
-    }
-    if (alert) {
-        std::shared_ptr<GraphicsImage> alertTexture = game_ui_player_alert_green;
-        if (pParty->GetRedAlert()) {
-            alertTexture = game_ui_player_alert_red;
-        } else if (pParty->GetYellowAlert()) {
-            alertTexture = game_ui_player_alert_yellow;
-        }
-        render->DrawQuad2D(alertTexture, origin + Pointi(7, 4));
-    }
-
-    if (character.health > 0) {
-        double hpFillRatio = std::min(1.0, static_cast<double>(character.health) / character.GetMaxHealth());
-        std::shared_ptr<GraphicsImage> healthBar = game_ui_bar_green;
-        if (hpFillRatio <= 0.25) {
-            healthBar = game_ui_bar_red;
-        } else if (hpFillRatio <= 0.5) {
-            healthBar = game_ui_bar_yellow;
-        }
-        int height = healthBar->height() * hpFillRatio;
-        Pointi position = origin + Pointi(0, 22);
-        render->SetUIClipRect(Recti(position.x, position.y + healthBar->height() - height, healthBar->width(), height));
-        render->DrawQuad2D(healthBar, position);
-        render->ResetUIClipRect();
-    }
-    if (character.mana > 0) {
-        double mpFillRatio = std::min(1.0, static_cast<double>(character.mana) / character.GetMaxMana());
-        int height = mpFillRatio * game_ui_bar_blue->height();
-        Pointi position = origin + Pointi(79, 22);
-        render->SetUIClipRect(Recti(position.x, position.y + game_ui_bar_blue->height() - height, game_ui_bar_blue->width(), height));
-        render->DrawQuad2D(game_ui_bar_blue, position);
-        render->ResetUIClipRect();
-    }
-
-    if (pParty->hasActiveCharacter() && pParty->activeCharacterIndex() == index)
-        render->DrawQuad2D(game_ui_player_selection_frame, origin + Pointi(2, 0));
-}
-
-//----- (00441D38) --------------------------------------------------------
-void GameUI_DrawMinimap(const Recti &rect, int zoom) {
-    // signed int pW;   // ebx@23
-    int LineGreyDim;         // eax@23
-    //double startx;      // st7@30
-    // signed int ypix;  // eax@37
-    // uint16_t *v28; // ecx@37
-    // signed int xpix;       // edi@40
-    int pPoint_X;         // edi@72
-    int pPoint_Y;         // ebx@72
-    // unsigned int lPitch;  // [sp+20h] [bp-34h]@1
-    // signed int pY;        // [sp+20h] [bp-34h]@23
-    // signed int pX;        // [sp+24h] [bp-30h]@23
-    signed int xpixoffset16;       // [sp+24h] [bp-30h]@37
-    signed int ypixoffset16;    // [sp+28h] [bp-2Ch]@37
-    // int map_scale;              // [sp+2Ch] [bp-28h]@30
-    // signed int pZ;        // [sp+60h] [bp+Ch]@23
-    //double starty;            // [sp+60h] [bp+Ch]@30
-    Color pColor;
-
-    Pointi center = rect.center();
-    render->SetUIClipRect(rect);
-
-    bool bWizardEyeActive = pParty->wizardEyeActive();
-    Mastery uWizardEyeSkillLevel = pParty->wizardEyeSkillLevel();
-    if (CheckHiredNPCSpeciality(NPC_PROFESSION_CARTOGRAPHER)) {
-        bWizardEyeActive = true;
-        uWizardEyeSkillLevel = uWizardEyeSkillLevel > MASTERY_EXPERT ? uWizardEyeSkillLevel : MASTERY_EXPERT;
-    }
-
-    if (engine->config->debug.WizardEye.value()) {
-        bWizardEyeActive = true;
-        uWizardEyeSkillLevel = MASTERY_MASTER;
-    }
-
-    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-        // TODO(captainurist): function-local static that owns a texture, make it a member.
-        static std::unique_ptr<GraphicsImage> minimaptemp;
-
-        bool partymoved = true;  // TODO(pskelton): actually check for party movement
-
-        if (partymoved) {
-            int imageWidth = viewparams->location_minimap->width(); // Assume a square image.
-
-            // Party position in fixpoint image coordinates.
-            // Map is 2^16 by 2^16 in in-game coords, but (0, 0) is in the center of the map.
-            int partyx16 = static_cast<int>(pParty->pos.x + 32768) * imageWidth;
-            int partyy16 = static_cast<int>(32768 - pParty->pos.y) * imageWidth;
-
-            // Top-left corner position in fixpoint image coordinates.
-            int startx16 = partyx16 - (rect.w << 16) / (2 * zoom) * imageWidth;
-            int starty16 = partyy16 - (rect.h << 16) / (2 * zoom) * imageWidth;
-
-            // TODO(pskelton): could stretch texture rather than rescale
-            RgbaImage minimapImage = RgbaImage::solid(Color(), rect.size());
-            const RgbaImage &source = viewparams->location_minimap->rgba();
-            int step16 = (1 << 16) * imageWidth / zoom;
-            for (int dstY = 0, srcY16 = starty16; dstY < rect.h; ++dstY, srcY16 += step16) {
-                std::span<Color> dstLine = minimapImage[dstY];
-                // A map taller than vanilla's reaches past the edge of the image near the map's edge, where the edge
-                // row is repeated.
-                std::span<const Color> srcLine = source[std::clamp(srcY16 >> 16, 0, source.height() - 1)];
-                for (int dstX = 0, srcX16 = startx16; dstX < rect.w; ++dstX, srcX16 += step16)
-                    dstLine[dstX] = srcLine[std::clamp(srcX16 >> 16, 0, source.width() - 1)];
-            }
-
-            // draw image
-            minimaptemp = GraphicsImage::Create(std::move(minimapImage));
-            render->DrawQuad2D(minimaptemp, rect.topLeft());
-        } else {
-            // no need to update map - just redraw
-            render->DrawQuad2D(minimaptemp, rect.topLeft());
-        }
-        render->BeginLines2D();
-    } else if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        render->FillRect(rect, colorTable.NavyBlue);
-        uNumBlueFacesInBLVMinimap = 0;
-        render->BeginLines2D();
-        for (unsigned i = 0; i < (unsigned)pIndoor->mapOutlines.size(); ++i) {
-            BLVMapOutline *pOutline = &pIndoor->mapOutlines[i];
-
-            if (pIndoor->faces[pOutline->uFace1ID].Visible() &&
-                pIndoor->faces[pOutline->uFace2ID].Visible()) {
-                if (pOutline->uFlags & 1 || pIndoor->faces[pOutline->uFace1ID].attributes & FACE_SeenByParty ||
-                    pIndoor->faces[pOutline->uFace2ID].attributes & FACE_SeenByParty) {
-                    pOutline->uFlags = pOutline->uFlags | 1;
-                    pIndoor->_visible_outlines[i >> 3] |= 1 << (7 - i % 8);
-
-                    // Outdoor map size is 65536 x 65536, so we're normalizing the coords the same way it's done for
-                    // outdoor maps.
-                    Vec2f Vert1 = (pIndoor->vertices[pIndoor->mapOutlines[i].uVertex1ID] - pParty->pos).xy() / 65536.0f;
-                    Vec2f Vert2 = (pIndoor->vertices[pIndoor->mapOutlines[i].uVertex2ID] - pParty->pos).xy() / 65536.0f;
-
-                    // In-game VS screen-space Y are flipped.
-                    Vert1.y = -Vert1.y;
-                    Vert2.y = -Vert2.y;
-
-                    Vec2i linea = center + (zoom * Vert1).toInt();
-                    Vec2i lineb = center + (zoom * Vert2).toInt();
-
-                    if (bWizardEyeActive && uWizardEyeSkillLevel >= MASTERY_MASTER &&
-                        (pIndoor->faces[pOutline->uFace1ID].Clickable() ||
-                            pIndoor->faces[pOutline->uFace2ID].Clickable()) &&
-                        (pIndoor->faces[pOutline->uFace1ID].eventId ||
-                            pIndoor->faces[pOutline->uFace2ID].eventId)) {
-                        if (uNumBlueFacesInBLVMinimap < 49) {
-                            pBlueFacesInBLVMinimapIDs[uNumBlueFacesInBLVMinimap++] = i;
-                            continue;
-                        }
-                    }
-
-                    LineGreyDim = std::abs(pOutline->sZ - pParty->pos.z) / 8;
-                    if (LineGreyDim > 100) LineGreyDim = 100;
-                    render->RasterLine2D(linea, lineb, viewparams->pPalette[-LineGreyDim + 200]);
-                }
-            }
-        }
-
-        for (unsigned i = 0; i < uNumBlueFacesInBLVMinimap; ++i) {
-            BLVMapOutline *pOutline = &pIndoor->mapOutlines[pBlueFacesInBLVMinimapIDs[i]];
-            int pX = center.x + zoom * (pIndoor->vertices[pOutline->uVertex1ID].x - pParty->pos.x) / 65536.0f;
-            int pY = center.y - zoom * (pIndoor->vertices[pOutline->uVertex1ID].y - pParty->pos.y) / 65536.0f;
-            int pZ = center.x + zoom * (pIndoor->vertices[pOutline->uVertex2ID].x - pParty->pos.x) / 65536.0f;
-            int pW = center.y - zoom * (pIndoor->vertices[pOutline->uVertex2ID].y - pParty->pos.y) / 65536.0f;
-            render->RasterLine2D(Pointi(pX, pY), Pointi(pZ, pW), ui_game_minimap_outline_color);
-        }
-    }
-
-    // opengl needs slightly modified lines to show up properly
-    int lineadj = 1;
-
-    // draw objects on the minimap
-    if (bWizardEyeActive) {
-        if (uWizardEyeSkillLevel >= MASTERY_EXPERT) {
-            for (unsigned i = 0; i < pSpriteObjects.size(); ++i) {
-                if (pSpriteObjects[i].spriteId == SPRITE_NULL || !pSpriteObjects[i].uObjectDescID)
-                    continue;
-                // if (uWizardEyeSkillLevel == 1
-                pPoint_X = center.x + (pSpriteObjects[i].vPosition.x - pParty->pos.x) * zoom / 65536.0f;
-                pPoint_Y = center.y - (pSpriteObjects[i].vPosition.y - pParty->pos.y) * zoom / 65536.0f;
-                // if ( pPoint_X >= render->raster_clip_x && pPoint_X <=
-                // render->raster_clip_z &&
-                //     pPoint_Y >= render->raster_clip_y && pPoint_Y <=
-                //     render->raster_clip_w)
-                {
-                    if (pObjectTable->pObjects[pSpriteObjects[i].uObjectDescID]
-                            .uFlags &
-                        OBJECT_DESC_UNPICKABLE) {
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y), Pointi(pPoint_X + 1, pPoint_Y + 1),
-                                             ui_game_minimap_projectile_color);
-                    } else if (zoom > 512) {
-                        render->RasterLine2D(Pointi(pPoint_X - 2, pPoint_Y), Pointi(pPoint_X - 2, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 1), Pointi(pPoint_X - 1, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 2), Pointi(pPoint_X, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X + 1, pPoint_Y - 1), Pointi(pPoint_X + 1, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X + 2, pPoint_Y), Pointi(pPoint_X + 2, pPoint_Y + 1 + lineadj),
-                                             ui_game_minimap_treasure_color);
-                    } else {
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 1), Pointi(pPoint_X - 1, pPoint_Y + lineadj),
-                                             ui_game_minimap_treasure_color);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 1), Pointi(pPoint_X, pPoint_Y + lineadj),
-                                             ui_game_minimap_treasure_color);
-                    }
-                }
-            }
-        }
-        for (const Actor &actor : pActors) {
-            if (actor.aiState != Removed &&
-                actor.aiState != Disabled &&
-                (actor.aiState == Dead || actor.ActorNearby())) {
-                pPoint_X = center.x + (actor.pos.x - pParty->pos.x) * zoom / 65536.0f;
-                pPoint_Y = center.y - (actor.pos.y - pParty->pos.y) * zoom / 65536.0f;
-                // if ( pPoint_X >= render->raster_clip_x && pPoint_X <=
-                // render->raster_clip_z
-                //  && pPoint_Y >= render->raster_clip_y && pPoint_Y <=
-                //  render->raster_clip_w )
-                {
-                    pColor = ui_game_minimap_actor_friendly_color;
-                    if (actor.attributes & ACTOR_HOSTILE)
-                        pColor = ui_game_minimap_actor_hostile_color;
-                    if (actor.aiState == Dead)
-                        pColor = ui_game_minimap_actor_corpse_color;
-                    if (zoom > 1024) {
-                        render->RasterLine2D(Pointi(pPoint_X - 2, pPoint_Y - 1), Pointi(pPoint_X - 2, pPoint_Y + 1 + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 2), Pointi(pPoint_X - 1, pPoint_Y + 2 + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 2), Pointi(pPoint_X, pPoint_Y + 2 + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X + 1, pPoint_Y - 2), Pointi(pPoint_X + 1, pPoint_Y + 2 + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X + 2, pPoint_Y - 1), Pointi(pPoint_X + 2, pPoint_Y + 1 + lineadj),
-                                             pColor);
-                    } else {
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 1), Pointi(pPoint_X - 1, pPoint_Y + lineadj),
-                                             pColor);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 1), Pointi(pPoint_X, pPoint_Y + lineadj),
-                                             pColor);
-                    }
-                }
-            }
-        }
-        for (unsigned i = 0; i < (signed int)pLevelDecorations.size(); ++i) {
-            if (pLevelDecorations[i].uFlags & LEVEL_DECORATION_VISIBLE_ON_MAP) {
-                pPoint_X = center.x + (pLevelDecorations[i].vPosition.x - pParty->pos.x) * zoom / 65536.0f;
-                pPoint_Y = center.y - (pLevelDecorations[i].vPosition.y - pParty->pos.y) * zoom / 65536.0f;
-
-                // if ( pPoint_X >= render->raster_clip_x && pPoint_X <=
-                // render->raster_clip_z
-                //  && pPoint_Y >= render->raster_clip_y && pPoint_Y <=
-                //  render->raster_clip_w )
-                {
-                    if ((signed int)zoom > 512) {
-                        render->RasterLine2D(Pointi(pPoint_X - 1, pPoint_Y - 1), Pointi(pPoint_X - 1, pPoint_Y + 1), ui_game_minimap_decoration_color_1);
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y - 1), Pointi(pPoint_X, pPoint_Y + 1), ui_game_minimap_decoration_color_1);
-                        render->RasterLine2D(Pointi(pPoint_X + 1, pPoint_Y - 1), Pointi(pPoint_X + 1, pPoint_Y + 1), ui_game_minimap_decoration_color_1);
-                    } else {
-                        render->RasterLine2D(Pointi(pPoint_X, pPoint_Y), Pointi(pPoint_X, pPoint_Y), ui_game_minimap_decoration_color_1);
-                    }
-                }
-            }
-        }
-    }
-
-    render->EndLines2D();
-
-    // draw arrow on the minimap(include. Ritor1)
-    unsigned arrow_idx;
-    int rotate = pParty->_viewYaw & TrigLUT.uDoublePiMask;
-    if (rotate <= 1920) arrow_idx = 6;
-    if (rotate < 1664) arrow_idx = 5;
-    if (rotate <= 1408) arrow_idx = 4;
-    if (rotate < 1152) arrow_idx = 3;
-    if (rotate <= 896) arrow_idx = 2;
-    if (rotate < 640) arrow_idx = 1;
-    if (rotate <= 384) arrow_idx = 0;
-    if (rotate < 128 || rotate > 1920) arrow_idx = 7;
-    render->DrawQuad2D(game_ui_minimap_dirs[arrow_idx], {center.x - 3, center.y - 3});
-    render->ResetUIClipRect();
-}
-
-//----- (00441498) --------------------------------------------------------
-void GameUI_DrawTorchlightAndWizardEye(Pointi panelOrigin) {
-    if (current_screen_type == SCREEN_GAME ||
-        current_screen_type == SCREEN_MENU ||
-        current_screen_type == SCREEN_OPTIONS ||
-        current_screen_type == SCREEN_REST ||
-        current_screen_type == SCREEN_SPELL_BOOK ||
-        current_screen_type == SCREEN_CHEST ||
-        current_screen_type == SCREEN_SAVEGAME ||
-        current_screen_type == SCREEN_LOADGAME ||
-        current_screen_type == SCREEN_CHEST_INVENTORY ||
-        current_screen_type == SCREEN_BOOKS ||
-        current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG ||
-        current_screen_type == SCREEN_QUICK_REFERENCE) {
-        if (pParty->TorchlightActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_torchLight, animTimer->time()), panelOrigin);
-        if (pParty->wizardEyeActive())
-            render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), panelOrigin + Pointi(138, 0));
-    }
-}
-
-//----- (00491F87) --------------------------------------------------------
-void GameUI_DrawHireling(int slot, Pointi position) {
-    if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId))
-        return;
-
-    FlatHirelings buf;
-    buf.Prepare();
-    int i = pParty->hirelingScrollPosition + slot;
-    if (i >= buf.Size())
-        return;
-
-    render->DrawQuad2D(assets->getIcon(fmt::format("NPC{:03}", buf.Get(i)->portraitId)), position);
-
-    // Dark sacrifice animation.
-    if (!buf.IsFollower(i) && buf.GetSacrificeStatus(i)->inProgress) {
-        render->DrawQuad2D(
-            pIconsFrameTable->animationFrame(pIconsFrameTable->animationId("spell96"), buf.GetSacrificeStatus(i)->elapsedTime),
-            position);
-    }
 }
 
 //----- (004178FE) --------------------------------------------------------
@@ -1550,67 +921,3 @@ std::string GetReputationString(int reputation) {
     }
 }
 
-std::string GameUI_DateTimeText() {
-    CivilTime time = pParty->GetPlayingTime().toCivilTime();
-    return fmt::format(
-        "{}:{:02}{} {} {} {} {}",
-        time.hourAmPm,
-        time.minute,
-        localization->amPm(time.isPm),
-        localization->dayName(time.dayOfWeek - 1),
-        time.day,
-        localization->monthName(time.month - 1),
-        time.year);
-}
-
-std::string GameUI_HealthManaText(int characterIndex) {
-    Character *character = &pParty->pCharacters[characterIndex];
-    return fmt::format("{} / {} {}    {} / {} {}",
-        character->GetHealth(), character->GetMaxHealth(), localization->str(LSTR_HIT_POINTS),
-        character->GetMana(), character->GetMaxMana(), localization->str(LSTR_SPELL_POINTS));
-}
-
-std::string GameUI_CharacterStatusText(int characterIndex) {
-    Character *character = &pParty->pCharacters[characterIndex];
-    return fmt::format("{}: {}", NameAndTitle(character->name, character->classType),
-        localization->characterConditionName(character->GetMajorConditionIdx()));
-}
-
-std::string GameUI_FoodText() {
-    return localization->format(LSTR_YOU_HAVE_LU_FOOD, pParty->GetFood());
-}
-
-std::string GameUI_FundsText() {
-    return localization->format(LSTR_YOU_HAVE_D_TOTAL_GOLD_D_IN_THE_BANK, pParty->GetGold() + pParty->uNumGoldInBank, pParty->uNumGoldInBank);
-}
-
-void GameUI_handleHintMessage(UIMessageType type, int param) {
-    switch (type) {
-        case UIMSG_ShowStatus_DateTime:
-            engine->_statusBar->setPermanent(GameUI_DateTimeText());
-            break;
-
-        case UIMSG_ShowStatus_Player:
-            engine->_statusBar->setPermanent(GameUI_CharacterStatusText(param));
-            break;
-
-        case UIMSG_ShowStatus_Food:
-            engine->_statusBar->setPermanent(GameUI_FoodText());
-            break;
-
-        case UIMSG_ShowStatus_Funds:
-            engine->_statusBar->setPermanent(GameUI_FundsText());
-            break;
-
-        case UIMSG_7A: {
-            // unknown
-            // button msg UIMSG_InventoryLeftClick
-            break;
-        }
-
-        default: {
-            MM_WARNING("GameUI_handleHintMessage - Unhandled message type: {}", static_cast<int>(type));
-            break;
-        }
-    }
-}

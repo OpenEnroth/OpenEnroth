@@ -17,13 +17,10 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Graphics/TurnBasedOverlay.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
-#include "Engine/SpellFxRenderer.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -114,14 +111,35 @@ static void setUpButton(Button *button, std::string_view id, UIMessageType messa
     button->setPressedImage(std::move(pressedImage));
 }
 
+static std::string dateTimeText() {
+    CivilTime time = pParty->GetPlayingTime().toCivilTime();
+    return fmt::format(
+        "{}:{:02}{} {} {} {} {}",
+        time.hourAmPm,
+        time.minute,
+        localization->amPm(time.isPm),
+        localization->dayName(time.dayOfWeek - 1),
+        time.day,
+        localization->monthName(time.month - 1),
+        time.year);
+}
+
+static std::string foodText() {
+    return localization->format(LSTR_YOU_HAVE_LU_FOOD, pParty->GetFood());
+}
+
+static std::string fundsText() {
+    return localization->format(LSTR_YOU_HAVE_D_TOTAL_GOLD_D_IN_THE_BANK, pParty->GetGold() + pParty->uNumGoldInBank, pParty->uNumGoldInBank);
+}
+
 GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _primaryWindow(primaryWindow),
     _minimap({468, 0, 172, 130}),
-    _dateTime({139, 117}, GameUI_DateTimeText),
+    _dateTime({139, 117}, dateTimeText),
     _info({468, 130, 172, 184}),
     _lower({468, 314, 172, 166}),
-    _foodHint({78, 18}, GameUI_FoodText),
-    _goldHint({78, 18}, GameUI_FundsText),
+    _foodHint({78, 18}, foodText),
+    _goldHint({78, 18}, fundsText),
     _bandPanel({0, 352, 468, 128}) {
     _topStrip.setComposer([](Sizei size) { return mirrorTile(game_ui_topframe->rgba(), size); });
     _topStrip.box().setMinSize({468, 8});
@@ -171,8 +189,8 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         std::string_view id;
         std::shared_ptr<GraphicsImage> image;
         Pointi position;
-        Pointi imageOffset;
-        const bool *flashes; // Whether the tome flashes, or null for one that never does.
+        Pointi imageOffset; // Of the tome pulled out.
+        const bool *flashes;
         WindowType book;
         UIMessageType message;
         InputAction action;
@@ -186,13 +204,18 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, &bFlashHistoryBook, WINDOW_JOURNAL_BOOK, UIMSG_OpenHistoryBook, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
     }};
     for (size_t i = 0; i < tomes.size(); i++) {
-        setUpButton(&_tomes[i], tomes[i].id, tomes[i].message, tomes[i].action, localization->str(tomes[i].hint), nullptr);
-        _tomes[i].setSize(tomes[i].image->size());
-        _tomes[i].setCheckedImage(tomes[i].image, tomes[i].imageOffset); // Shown while the tome flashes or its book is open.
-        _tomeFlashes[i] = tomes[i].flashes;
-        _tomeBooks[i] = tomes[i].book;
-        _lower.addChild(&_tomes[i], tomes[i].position);
+        Tome &tome = _tomes[i];
+        setUpButton(&tome.button, tomes[i].id, tomes[i].message, tomes[i].action, localization->str(tomes[i].hint), nullptr);
+        tome.button.setSize(tomes[i].image->size());
+        tome.button.setCheckedImage(tomes[i].image, tomes[i].imageOffset);
+        tome.pulledOut.setImage(tomes[i].image);
+        tome.pulledOut.setVisible(false);
+        tome.flashes = tomes[i].flashes;
+        tome.book = tomes[i].book;
+        _lower.addChild(&tome.button, tomes[i].position);
     }
+    for (size_t i = 0; i < tomes.size(); i++)
+        _lower.addChild(&_tomes[i].pulledOut, tomes[i].position + tomes[i].imageOffset);
 
     setUpButton(&_castSpell, "Game_CastSpell", UIMSG_SpellBookWindow, INPUT_ACTION_OPEN_SPELLBOOK, localization->str(LSTR_CAST_SPELL), game_ui_btn_cast);
     setUpButton(&_rest, "Game_Rest", UIMSG_RestWindow, INPUT_ACTION_REST, localization->str(LSTR_REST), game_ui_btn_rest);
@@ -236,7 +259,6 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         grid->setColumn(0, {.stretch = 1});
         grid->setColumn(2, {.stretch = 1});
     }
-    _viewFrame.setVisible(false);
     _viewFrameGrid.addChild(&_viewFrame.box(), 1, 1);
 
     root().addChild(&_topStrip.box(), 0, 0, 1, 2);
@@ -259,8 +281,8 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
 GameScreenGui::~GameScreenGui() = default;
 
 void GameScreenGui::draw() {
-    if (_skin != GameUI_RightPanelImage()) {
-        _skin = GameUI_RightPanelImage();
+    if (_skin != PartyBuffIcons::panelImage()) {
+        _skin = PartyBuffIcons::panelImage();
         _topStrip.recompose();
         _leftStrip.recompose();
         _band.recompose();
@@ -287,16 +309,15 @@ void GameScreenGui::draw() {
         _bookFlashOn = !_bookFlashOn;
     }
     bool flashing = _bookFlashOn && current_screen_type != SCREEN_REST;
-    for (size_t i = 0; i < _tomes.size(); i++) {
-        bool open = std::ranges::any_of(_parts, [&](const Part &part) { return part.window->eWindowType == _tomeBooks[i]; });
-        _tomes[i].setChecked(open || flashing && _tomeFlashes[i] && *_tomeFlashes[i]);
-    }
+    for (Tome &tome : _tomes)
+        tome.button.setChecked(flashing && tome.flashes && *tome.flashes);
 
     if (!_columnCovered)
         _rightColumn.paint();
     paint();
 
-    if (GraphicsImage *backdrop = viewIsLarger() ? viewBackdrop() : nullptr) { // The panels cover vanilla's 3D view.
+    GraphicsImage *backdrop = hidesWorld() && viewIsLarger() ? viewBackdrop() : nullptr; // The panels cover vanilla's 3D view.
+    if (backdrop) {
         Recti pixels = render->uiTransform().toPixels(_viewport.rect());
         render->DrawPainting(backdrop, pixels, centeredCrop(backdrop->size(), pixels.size()));
         render->blurRect(_viewport.rect());
@@ -312,7 +333,7 @@ void GameScreenGui::draw() {
         _viewFrame.paint();
 
     if (_columnCovered && !pMovie_Track)
-        GameUI_DrawTorchlightAndWizardEye(partAt(GAME_SCREEN_COLUMN_TOP)->rect().topLeft());
+        MinimapIcons::paintAt(partAt(GAME_SCREEN_COLUMN_TOP)->rect().topLeft());
 }
 
 bool GameScreenGui::viewIsLarger() const {
@@ -415,8 +436,8 @@ Pointi GameScreenGui::popupOffset(PopupAnchor anchor) const {
 std::vector<Button *> GameScreenGui::buttons() {
     std::vector<Button *> result = {&_viewport, &_zoomIn, &_zoomOut, &_hirelings[0], &_hirelings[1], &_npcLeft, &_npcRight,
                                     &_castSpell, &_rest, &_quickReference, &_gameSettings};
-    for (Button &tome : _tomes)
-        result.push_back(&tome);
+    for (Tome &tome : _tomes)
+        result.push_back(&tome.button);
     for (CharacterSlot &character : _characters)
         result.push_back(&character.portrait());
     return result;
@@ -432,6 +453,8 @@ void GameScreenGui::prepareLayout(Sizei size) {
     GameScreenOverlay *overlay = topOverlay();
     for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_info, &_lower})
         widget->setEnabled(!overlay);
+    for (Tome &tome : _tomes)
+        tome.pulledOut.setVisible(std::ranges::any_of(_parts, [&](const Part &part) { return part.window->eWindowType == tome.book; }));
 
     // Like under vanilla's windows, which cover the whole screen, windows under the topmost one don't take the mouse.
     bool takesMouse = true;
@@ -485,23 +508,13 @@ void GameScreenGui::prepareLayout(Sizei size) {
         if (part.place == GAME_SCREEN_VIEW)
             part.window->fitView(viewSize);
     auto framed = std::ranges::find_if(_parts, [](const Part &part) {
-        return part.place == GAME_SCREEN_VIEW && part.window->viewFrame() != VIEW_FRAME_NONE;
+        return part.place == GAME_SCREEN_VIEW && part.window->viewFrameStyle() != VIEW_FRAME_NONE;
     });
-    ViewFrameStyle style = VIEW_FRAME_NONE;
-    Sizei frameSize;
-    if (framed != _parts.end() && viewFrameFits(framed->window->viewFrame(), framed->panel->layoutBox().minSize(), viewSize)) {
-        style = framed->window->viewFrame();
-        int width = viewFrameWidth(style);
-        Sizei panelSize = framed->panel->layoutBox().minSize();
-        frameSize = Sizei(panelSize.w + 2 * width, panelSize.h + 2 * width);
+    if (framed != _parts.end()) {
+        _viewFrame.fit(framed->window->viewFrameStyle(), framed->panel->layoutBox().minSize(), viewSize);
+    } else {
+        _viewFrame.fit(VIEW_FRAME_NONE, {}, viewSize);
     }
-    PopupBorderEdges edges = frameSize.h <= viewSize.h ? POPUP_BORDER_ALL : POPUP_BORDER_SIDES;
-    frameSize.h = std::min(frameSize.h, viewSize.h);
-    _viewFrame.setVisible(style != VIEW_FRAME_NONE);
-    _viewFrame.setStyle(style);
-    _viewFrame.setEdges(edges);
-    if (style != VIEW_FRAME_NONE)
-        _viewFrame.box().setFixedSize(frameSize);
 
     int growth = COURSE_HEIGHT * _courses;
     _minimap.setSize({172, 130 + growth});
@@ -580,7 +593,7 @@ bool GameScreenGui::hidesWorld() const {
 
 GraphicsImage *GameScreenGui::viewBackdrop() const {
     for (const Part &part : std::views::reverse(_parts))
-        if (GraphicsImage *backdrop = part.window->viewBackdrop())
+        if (GraphicsImage *backdrop = part.window->hidesWorld() ? part.window->viewBackdrop() : nullptr)
             return backdrop;
     return nullptr;
 }
@@ -645,7 +658,7 @@ RgbaImage GameScreenGui::composeRightColumn(Sizei size) const {
         return result;
     }
 
-    RgbaImageView panel = GameUI_RightPanelImage()->rgba();
+    RgbaImageView panel = PartyBuffIcons::panelImage()->rgba();
     int gap = size.h - 480 - COURSE_HEIGHT * _courses;
     if (_courses == 0 && gap == 0)
         return RgbaImage::copy(panel.pixels().data(), panel.size());
@@ -681,10 +694,6 @@ void GameScreenOverlay::Update() {
     for (Panel *part : _parts)
         if (part != &_columnWindow && part->isVisible())
             part->paint();
-}
-
-GraphicsImage *GameScreenOverlay::viewBackdrop() {
-    return _hidesWorld ? pMediaPlayer->houseMovieStill() : nullptr;
 }
 
 void GameScreenOverlay::setColumnHeight(int height) {

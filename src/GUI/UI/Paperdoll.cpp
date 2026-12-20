@@ -28,10 +28,10 @@
 
 static void CharacterUI_DrawItem(Pointi origin, int x, int y, Item *item, int id, Ptr<GraphicsImage> item_texture = nullptr, HitMap<int> *hitMap = nullptr);
 
-std::shared_ptr<GraphicsImage> ui_character_inventory_magnification_glass;
-std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
-std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background;
-std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
+static std::shared_ptr<GraphicsImage> ui_character_inventory_magnification_glass;
+static std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
+static std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background;
+static std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
 std::shared_ptr<GraphicsImage> paperdoll_drhs[4];
 std::shared_ptr<GraphicsImage> paperdoll_dlhus[4];
@@ -730,17 +730,6 @@ void CharacterUI_LoadPaperdollTextures() {
             WetsuitOff(i);
         }
     }
-
-    ui_ar_up_up = assets->getIcon("ar_up_up");
-    ui_ar_up_dn = assets->getIcon("ar_up_dn");
-    ui_ar_dn_up = assets->getIcon("ar_dn_up");
-    ui_ar_dn_dn = assets->getIcon("ar_dn_dn");
-
-    paperdoll_dbrds[9] = assets->getIcon("ib-cd1-d");
-    paperdoll_dbrds[7] = assets->getIcon("ib-cd2-d");
-    paperdoll_dbrds[5] = assets->getIcon("ib-cd3-d");
-    paperdoll_dbrds[3] = assets->getIcon("ib-cd4-d");
-    paperdoll_dbrds[1] = assets->getIcon("ib-cd5-d");
 
     auto loadTexture = [&](const auto &map, int itemIndex, BodyType bodyType, int shoulderIndex) {
         std::string name = GetItemTextureFilename(*valuePtr(map, itemIndex), std::to_underlying(bodyType), shoulderIndex);

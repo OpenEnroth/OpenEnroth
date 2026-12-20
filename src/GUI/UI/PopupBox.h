@@ -5,7 +5,6 @@
 #include <utility>
 #include <vector>
 
-#include "GUI/UI/PopupBorder.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"

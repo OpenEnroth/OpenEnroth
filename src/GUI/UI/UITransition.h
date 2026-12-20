@@ -35,6 +35,10 @@ class GUIWindow_Transition : public GameScreenOverlay {
     GUIWindow_Transition(WindowType windowType, ScreenType screenType);
     virtual ~GUIWindow_Transition() override;
 
+    [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
+        return _movie.still();
+    }
+
  protected:
     /**
      * Builds the window's widgets.

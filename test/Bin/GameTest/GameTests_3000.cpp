@@ -1343,6 +1343,33 @@ GAME_TEST(Prs, Pr3087ap) {
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
 }
 
+GAME_TEST(Prs, Pr3087aq) {
+    // A book's tome should be pulled out on the bookshelf while the book is open, over the flashing tome beside it.
+    auto texturesTape = tapes.hudTextures();
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    bFlashAutonotesBook = true; // As if an autonote had just come in.
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_Q, PlatformKey::KEY_N, PlatformKey::KEY_M, PlatformKey::KEY_T, PlatformKey::KEY_H}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+    }
+    auto tomesTape = texturesTape.map([](const auto &frame) {
+        std::string result; // The tomes drawn on the bookshelf, in the order they're drawn.
+        for (const std::string &texture : frame)
+            if (texture.starts_with("ib-td"))
+                result += (result.empty() ? "" : " ") + texture;
+        return result;
+    });
+    EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME,
+                               SCREEN_BOOKS, SCREEN_GAME));
+    EXPECT_EQ(tomesTape, tape(std::string("ib-td2-a ib-td1-a"), std::string("ib-td2-a"), std::string("ib-td2-a"), std::string(),
+                              std::string("ib-td3-a"), std::string(), std::string("ib-td4-a"), std::string(), std::string("ib-td5-a"),
+                              std::string()));
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();

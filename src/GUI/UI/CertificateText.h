@@ -6,11 +6,7 @@
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Label.h"
 
-#include "Library/Geometry/Rect.h"
-
 class GUIFont;
-
-inline constexpr Recti CERTIFICATE_TEXT_FRAME(84, 60, 469, 338); // Frame of the text on the certificate, centered on the art's axis at x 318.5.
 
 /**
  * Text of the winner's certificate: the party, the ending, the time it took and the score, in vanilla's lines. The

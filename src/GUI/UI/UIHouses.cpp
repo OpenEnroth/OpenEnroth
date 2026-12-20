@@ -24,7 +24,6 @@
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/Tables/TransitionTable.h"
 
-#include "GUI/GUIButton.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
@@ -985,7 +984,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
         _shopBackground = assets->getIcon(shopBackgroundNames[buildingType()]);
 
     view().setSize(VIEW_OPENING_SIZE);
-    setViewFrame(VIEW_FRAME_STONE);
+    setViewFrameStyle(VIEW_FRAME_STONE);
     setHidesWorld(true);
     view().addChild(&_movie, {0, 0});
     _viewButton.setMessage(UIMSG_HouseScreenClick);

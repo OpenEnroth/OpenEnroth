@@ -1,9 +1,7 @@
 #include "UICredits.h"
 
-#include <algorithm>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <utility>
 
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -15,8 +13,6 @@
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPainting.h"
-
-#include "Utility/String/Split.h"
 
 constexpr Recti creditsRect(389, 19, 250, 440);
 
