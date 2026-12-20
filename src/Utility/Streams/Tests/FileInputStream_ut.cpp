@@ -144,18 +144,18 @@ UNIT_TEST(FileInputStream, LargeSkip) {
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
-    // Use a small buffer, so that skip(200) is larger than it.
+    // Use a small buffer, so that what skip(500) leaves after the buffered bytes is larger than it.
     FileInputStream in(tmpfile, 128);
 
     // Small skip: goes through the buffer.
     size_t skipped = in.skip(50);
     EXPECT_EQ(skipped, 50);
 
-    skipped = in.skip(200);
-    EXPECT_EQ(skipped, 200);
+    skipped = in.skip(500);
+    EXPECT_EQ(skipped, 500);
 
     std::string remaining = in.readAll();
-    EXPECT_EQ(remaining, data.substr(250));
+    EXPECT_EQ(remaining, data.substr(550));
     in.close();
 }
 
@@ -201,6 +201,21 @@ UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinks) {
     FileOutputStream(tmpfile).write(data.substr(0, 10));
     EXPECT_EQ(in.skip(50), 10);
     EXPECT_EQ(in.position(), 10);
+    EXPECT_EQ(in.readAll(), "");
+}
+
+UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinksBelowPosition) {
+    // A large skip should go nowhere in a file that was truncated below the stream's position.
+    Path tmpfile = Path("tmp_largeskip_shrinks_below_test.txt");
+    ScopedTestFileSlot tmp(tmpfile);
+    std::string data = alphabetTestData(100);
+    FileOutputStream(tmpfile).write(data);
+
+    FileInputStream in(tmpfile, 4);
+    EXPECT_EQ(in.skip(50), 50u);
+    FileOutputStream(tmpfile).write(data.substr(0, 10));
+    EXPECT_EQ(in.skip(20), 0u);
+    EXPECT_EQ(in.position(), 50u);
     EXPECT_EQ(in.readAll(), "");
 }
 

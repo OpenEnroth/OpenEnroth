@@ -66,12 +66,14 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         if (*fileSize != static_cast<size_t>(-1)) {
             size_t offset = position(); // The buffer is drained, so this is the offset in the file.
             size_t bytesSkipped = std::min(size, *fileSize - std::min(offset, *fileSize));
-            if (auto moved = _handle.seek(offset + bytesSkipped); !moved)
+            auto moved = _handle.seek(offset + bytesSkipped);
+            if (moved)
+                return bytesSkipped;
+            if (moved.error() != std::errc::invalid_seek) // Some FUSE files are regular but can't seek, and are read through below.
                 Exception::throwFromErrorCode(moved.error(), displayPath());
-            return bytesSkipped;
         }
 
-        // An unsized stream has no end to stop at, so read and drop.
+        // Without a size or a seek, only a read finds where the stream ends.
         size_t bytesSkipped = 0;
         while (bytesSkipped < size) {
             size_t chunkSize = std::min(size - bytesSkipped, _bufSize);
