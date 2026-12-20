@@ -63,18 +63,19 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
         if (!fileSize)
             Exception::throwFromErrorCode(fileSize.error(), displayPath());
 
+        size_t bytesSkipped = 0;
         if (*fileSize != static_cast<size_t>(-1)) {
             size_t offset = position(); // The buffer is drained, so this is the offset in the file.
-            size_t bytesSkipped = std::min(size, *fileSize - std::min(offset, *fileSize));
-            auto moved = _handle.seek(offset + bytesSkipped);
-            if (moved)
-                return bytesSkipped;
-            if (moved.error() != std::errc::invalid_seek) // Some FUSE files are regular but can't seek, and are read through below.
+            size_t seekSize = std::min(size, *fileSize - std::min(offset, *fileSize));
+            if (auto moved = _handle.seek(offset + seekSize); moved) {
+                bytesSkipped = seekSize;
+            } else if (moved.error() != std::errc::invalid_seek) { // Some FUSE files are regular but can't seek, and are read through below.
                 Exception::throwFromErrorCode(moved.error(), displayPath());
+            }
         }
 
-        // Without a size or a seek, the bytes have to be read to get past them.
-        size_t bytesSkipped = 0;
+        // Read through what the seek didn't cover. That's the whole skip without a size or a seek, and whatever
+        // lies past the size, as some files hold more than they report. On an honest file the first read returns 0.
         while (bytesSkipped < size) {
             size_t chunkSize = std::min(size - bytesSkipped, _bufSize);
             size_t bytesRead = readFile(_buf.get(), chunkSize);
