@@ -25,10 +25,6 @@ class FontBuilder {
         return _baseline;
     }
 
-    [[nodiscard]] bool supports(char32_t c) const {
-        return _indexByCharacter.value(c) != -1;
-    }
-
     /**
      * Adds a glyph for the given character. The view overload copies the image, the other one takes it over. If the
      * character already has a glyph, the old glyph is replaced.
