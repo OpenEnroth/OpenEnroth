@@ -19,6 +19,7 @@
 
 #include "Utility/String/Format.h"
 #include "Utility/String/Split.h"
+#include "Utility/System/Fs.h"
 #include "Utility/System/Path.h"
 
 static EngineController *globalEngineController = nullptr;
@@ -53,8 +54,8 @@ void RetraceTest::init(EngineController *game, PlatformApplication *application)
 
 void RetraceTest::TestBody() {
     Path savePath = _tracePath.withExtension(".mm7");
-    Blob oldTraceBlob = Blob::fromFile(_tracePath);
-    Blob oldSaveBlob = Blob::fromFile(savePath);
+    Blob oldTraceBlob = fs::read(_tracePath);
+    Blob oldSaveBlob = fs::read(savePath);
 
     EventTrace oldTrace = EventTrace::fromJsonBlob(oldTraceBlob, globalApplication->window());
 

@@ -13,6 +13,7 @@
 #include "Utility/Streams/BlobInputStream.h"
 #include "Utility/String/Ascii.h"
 #include "Utility/Exception.h"
+#include "Utility/System/Fs.h"
 
 #include "SndSnapshots.h"
 
@@ -30,7 +31,7 @@ SndReader::~SndReader() = default;
 
 void SndReader::open(PathView path) {
     close();
-    open(Blob::fromFile(path));
+    open(fs::read(path));
 }
 
 void SndReader::open(Blob blob) {

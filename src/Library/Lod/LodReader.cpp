@@ -13,6 +13,7 @@
 #include "Utility/Streams/BlobInputStream.h"
 #include "Utility/Exception.h"
 #include "Utility/String/Ascii.h"
+#include "Utility/System/Fs.h"
 
 #include "LodSnapshots.h"
 #include "LodEnums.h"
@@ -83,7 +84,7 @@ LodReader::~LodReader() {
 }
 
 void LodReader::open(PathView path, LodOpenFlags openFlags) {
-    open(Blob::fromFile(path), openFlags); // Blob::fromFile throws if the file doesn't exist.
+    open(fs::read(path), openFlags);
 }
 
 void LodReader::open(Blob blob, LodOpenFlags openFlags) {

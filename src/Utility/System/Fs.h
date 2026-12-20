@@ -65,7 +65,8 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 
 /**
  * @param path                          Path to a file.
- * @return                              Contents of the file, as a memory mapping of it.
+ * @return                              Contents of the file, memory-mapped, with its absolute path as the display
+ *                                      path.
  * @throws Exception                    If the file can't be read, and for an empty path.
  */
 [[nodiscard]] Blob read(PathView path);
@@ -120,12 +121,5 @@ void mkdirs(PathView path);
  * @throws Exception                    On errors, and for an empty path.
  */
 [[nodiscard]] Path absolute(PathView path);
-
-/**
- * @param path                          Path to an existing file or directory.
- * @return                              Absolute path to it, with every symlink, `.` and `..` resolved.
- * @throws Exception                    If `path` doesn't exist, on other errors, and for an empty path.
- */
-[[nodiscard]] Path canonical(PathView path);
 
 } // namespace fs

@@ -21,10 +21,10 @@
 #include "Library/StackTrace/StackTraceOnCrash.h"
 #include "Library/Platform/Application/PlatformApplication.h"
 
-#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/String/Format.h"
 #include "Utility/UnicodeCrt.h"
 #include "Utility/String/Transformations.h"
+#include "Utility/System/Fs.h"
 
 #include "OpenEnrothOptions.h"
 
@@ -40,8 +40,8 @@ int runRetrace(const OpenEnrothOptions &options) {
             auto startTime = std::chrono::steady_clock::now();
 
             Path savePath = tracePath.withExtension(".mm7");
-            Blob oldTraceBlob = Blob::fromFile(tracePath);
-            Blob oldSaveBlob = Blob::fromFile(savePath);
+            Blob oldTraceBlob = fs::read(tracePath);
+            Blob oldSaveBlob = fs::read(savePath);
 
             EventTrace oldTrace = EventTrace::fromJsonBlob(oldTraceBlob, application->window());
 
@@ -58,7 +58,7 @@ int runRetrace(const OpenEnrothOptions &options) {
             std::string newTraceJson = EventTrace::normalizeJson(recording.trace.str());
             if (oldTraceJson != newTraceJson) {
                 oldTraceBlob = Blob(); // Close old trace file
-                FileOutputStream(tracePath).write(recording.trace);
+                fs::write(tracePath, recording.trace);
             }
         }
     });
@@ -78,8 +78,8 @@ int runPlay(const OpenEnrothOptions &options) {
             Path savePath = tracePath.withExtension(".mm7");
 
             EngineTraceRecording recording;
-            recording.save = Blob::fromFile(savePath);
-            recording.trace = Blob::fromFile(tracePath);
+            recording.save = fs::read(savePath);
+            recording.trace = fs::read(tracePath);
 
             player->playTrace(game, recording, TRACE_PLAYBACK_SKIP_RANDOM_CHECKS | TRACE_PLAYBACK_SKIP_STATE_CHECKS , [&] {
                 int fps = options.play.speed * 1000 / engine->config->debug.TraceFrameTimeMs.value();

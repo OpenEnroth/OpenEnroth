@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "Utility/Exception.h"
-#include "Utility/Streams/FileOutputStream.h"
+#include "Utility/System/FileHandle.h"
 
 // TODO(captainurist): on Windows ec.message() is in the ANSI code page, format it as Exception::throwFromErrorCode
 //                     does, here and in fs::cwd() and fs::tmp().
@@ -126,9 +126,13 @@ Blob fs::read(PathView path) {
 void fs::write(PathView path, const Blob &data) {
     checkNotEmpty("write", path);
     Blob copy = Blob::copy(data); // Opening the file for writing truncates it, and `data` can be a mapping of it.
-    FileOutputStream output(path);
-    output.write(copy.data(), copy.size());
-    output.close();
+    FileHandle file;
+    if (auto result = file.openForWriting(path); !result)
+        throwError("write", path, result.error());
+    if (auto result = file.write(copy.data(), copy.size()); !result)
+        throwError("write", path, result.error());
+    if (auto result = file.close(); !result)
+        throwError("write", path, result.error());
 }
 
 bool fs::remove(PathView path) {
@@ -172,16 +176,6 @@ Path fs::absolute(PathView path) {
 
     std::error_code ec;
     std::filesystem::path result = std::filesystem::absolute(toStdPath(path), ec);
-    if (ec)
-        throwError("resolve", path, ec);
-    return fromStdPath(result);
-}
-
-Path fs::canonical(PathView path) {
-    checkNotEmpty("resolve", path);
-
-    std::error_code ec;
-    std::filesystem::path result = std::filesystem::canonical(toStdPath(path), ec);
     if (ec)
         throwError("resolve", path, ec);
     return fromStdPath(result);
