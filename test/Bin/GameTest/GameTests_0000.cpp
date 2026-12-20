@@ -454,7 +454,9 @@ GAME_TEST(Issues, Issue331) {
 }
 
 GAME_TEST(Prs, Pr347) {
-    // Shops didn't work as shops, the house table's shop types weren't read.
+    // Shops didn't work as shops.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
     auto tridentTape = tapes.hasItem(ITEM_TRIDENT);
     auto itemsTape = tapes.totalItemCount();
     auto goldTape = tapes.gold();
@@ -463,15 +465,17 @@ GAME_TEST(Prs, Pr347) {
     Item trident(ITEM_TRIDENT);
     trident.SetIdentified();
     pParty->standartItemsInShops[HOUSE_WEAPON_SHOP_EMERALD_ISLAND][0] = trident;
-    pParty->PartyTimes.shopNextRefreshTime[HOUSE_WEAPON_SHOP_EMERALD_ISLAND] = pParty->GetPlayingTime() + Duration::fromDays(1); // So that the shop keeps the trident.
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_WEAPON_SHOP_EMERALD_ISLAND] = pParty->GetPlayingTime() + Duration::fromDays(1); // Buy Standard would restock the shop otherwise.
     test.startTaping();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the door of The Knight's Blade.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 60, 180); // On the trident, tall enough to cover this spot wherever the rack hangs it.
     game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_STANDARD));
     EXPECT_EQ(tridentTape, tape(false, true));
     EXPECT_EQ(itemsTape.delta(), +1);
     EXPECT_EQ(goldTape.delta(), -150);
