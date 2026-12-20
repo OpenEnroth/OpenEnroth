@@ -44,8 +44,9 @@ static int estimateBaseline(const LodFont &lodFont) {
         }
     }
 
-    auto mostCommon = std::ranges::max_element(baselineVotes);
-    return *mostCommon == 0 ? lodFont.height() : static_cast<int>(mostCommon - baselineVotes.begin());
+    if (std::ranges::all_of(baselineVotes, [](int votes) { return votes == 0; }))
+        return lodFont.height();
+    return static_cast<int>(std::ranges::max_element(baselineVotes) - baselineVotes.begin());
 }
 
 Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
