@@ -347,6 +347,39 @@ GAME_TEST(Issues, Issue3128) {
     }
 }
 
+GAME_TEST(Issues, Issue3129) {
+    // The prison screen never showed the jail sentence.
+    auto houseTape = tapes.house();
+    auto fineTape = tapes.custom([] { return pParty->GetFine(); });
+    auto prisonTermsTape = tapes.custom([] { return pParty->uNumPrisonTerms; });
+    auto textTape = tapes.allGUIWindowsText();
+    auto movieTape = tapes.movies();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    test.startTaping();
+
+    Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_HUMAN1_FEMALE_A_A, SPAWN_DUMMY);
+    for (int i = 0; i < 100 && peasant->aiState != Dead; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+    }
+    ASSERT_EQ(peasant->aiState, Dead);
+    game.tick(30); // Attack recovery, a door ignores Space while everyone recovers.
+    ASSERT_TRUE(pParty->hasActiveCharacter());
+
+    // Lord Markham's Chamber is a throne room, entering it with a fine is a year in prison.
+    game.teleportTo(MAP_LORD_MARKHAMS_MANOR, Vec3f(0, 100, 0), 90);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_JAIL));
+    EXPECT_EQ(fineTape, tape(0, 100, 0));
+    EXPECT_EQ(prisonTermsTape, tape(0, 1));
+    EXPECT_EQ(movieTape.flatten(), tape("Jail"));
+    EXPECT_CONTAINS(textTape.flatten(), "For your numerous crimes and evil deeds, you have been sentenced to one year in prison.");
+}
+
 GAME_TEST(Issues, Issue3157a) {
     // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
     auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
