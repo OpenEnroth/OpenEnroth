@@ -17,6 +17,7 @@
 #include "Library/Font/FreeTypeFace.h"
 
 #include "Utility/Exception.h"
+#include "Utility/String/Ascii.h"
 #include "Utility/String/Unicode.h"
 
 bool bdf::detect(const Blob &blob) {
@@ -41,8 +42,6 @@ Font bdf::decode(const Blob &blob) {
 
     FontBuilder builder(height, ascent);
     for (char32_t c : face.characters()) { // FreeType's BDF reader drops encodings past U+10FFFF.
-        if (c == 0)
-            continue; // BDF fonts often keep a placeholder glyph at 0, which isn't a character to draw.
         if (!unicode::isScalarValue(c)) {
             throw Exception("Cannot decode font '{}': U+{:04X} is a surrogate, not a character", blob.displayPath(),
                             static_cast<uint32_t>(c));
@@ -82,17 +81,16 @@ Blob bdf::encode(const Font &font, std::string_view name) {
 
     // Dashes split the XLFD name, and quotes end a property. FreeType's reader ends a line at any byte below a space,
     // and where `char` is signed that includes every byte of 0x80 or more.
-    std::string family(name);
-    for (char &c : family)
-        if (c == '-' || c == '"' || static_cast<unsigned char>(c) < 0x20 || static_cast<unsigned char>(c) >= 0x80)
-            c = '_';
+    std::string family = ascii::toPrintable(name, '_');
+    std::ranges::replace(family, '-', '_');
+    std::ranges::replace(family, '"', '_');
 
     int height = font.height();
     int descent = height - font.baseline();
 
     std::vector<int> order(font.size());
     std::iota(order.begin(), order.end(), 0);
-    std::ranges::sort(order, {}, [&](int i) { return font.character(i); });
+    std::ranges::sort(order, std::ranges::less(), [&](int i) { return font.character(i); });
 
     int boxLeft = INT_MAX;
     int boxRight = INT_MIN;

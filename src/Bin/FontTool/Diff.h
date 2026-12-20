@@ -4,6 +4,7 @@
 
 #include "Library/Font/Font.h"
 #include "Library/Image/Image.h"
+#include "Library/Image/Palette.h"
 
 /**
  * Draws two fonts glyph by glyph for comparing them by eye, with an overlay of their text that is white where both
@@ -15,7 +16,9 @@
  * @param b                             Second font, with its text in color `1`.
  * @param text                          Characters to draw. Ones neither font has are skipped.
  * @param scale                         Integer upscaling factor.
+ * @param palette                       Colors to draw the glyphs' color indices in. Color `0` also fills the glyph
+ *                                      cells.
  * @return                              Rendered image.
  * @throws Exception                    If the image would be too big.
  */
-RgbaImage renderFontDiff(const Font &a, const Font &b, std::u32string_view text, int scale);
+RgbaImage renderFontDiff(const Font &a, const Font &b, std::u32string_view text, int scale, const Palette &palette);

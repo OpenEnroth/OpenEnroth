@@ -6,9 +6,6 @@
 #include <string>
 #include <vector>
 
-#include "Library/Font/FontSheet.h"
-#include "Library/Image/Palette.h"
-
 #include "Utility/Exception.h"
 
 static constexpr Color BACKGROUND = Color(32, 32, 48, 255);
@@ -94,8 +91,7 @@ static void drawLine(RgbaImage &image, int x0, int y0, int scale, const Font &fo
     }
 }
 
-RgbaImage renderFontDiff(const Font &a, const Font &b, std::u32string_view text, int scale) {
-    Palette palette = fontSheetPalette();
+RgbaImage renderFontDiff(const Font &a, const Font &b, std::u32string_view text, int scale, const Palette &palette) {
     int ascent = std::max(a.baseline(), b.baseline());
     int height = ascent + std::max(a.height() - a.baseline(), b.height() - b.baseline());
     int topA = ascent - a.baseline(); // Row of the first font's glyph cell in the diff's cell.

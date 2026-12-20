@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "Library/Font/FontBuilder.h"
+#include "Library/Font/FontSheet.h"
 #include "Library/Font/Shadow.h"
 #include "Library/Image/Png.h"
 
@@ -205,7 +206,7 @@ static int runDiff(const FontToolOptions &options) {
     if (!missing.empty())
         fmt::println(stderr, "Neither font has glyphs for {}, they're left out of the diff.", formatCharacters(missing));
 
-    fs::write(options.output, png::encode(renderFontDiff(a, b, text, options.scale)));
+    fs::write(options.output, png::encode(renderFontDiff(a, b, text, options.scale, fontSheetPalette())));
     return 0;
 }
 

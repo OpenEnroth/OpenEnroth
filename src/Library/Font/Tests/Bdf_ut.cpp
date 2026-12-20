@@ -18,6 +18,7 @@ static Font makeTestFont() {
     builder.add(U'A', GlyphMetrics(0, 2, 1), glyphImageView("\1\0" "\1\1" "\0\1", 2, 3));
     builder.add(U'\u200B', GlyphMetrics(1, 0, 1), GrayscaleImage::solid(0, 0, 0)); // Zero-width space.
     builder.add(U'\U0001F600', GlyphMetrics(0, 9, 0), GrayscaleImage::solid(1, 9, 3));
+    builder.add(U'\0', GlyphMetrics(0, 1, 0), GrayscaleImage::solid(1, 1, 3));
     return std::move(builder).build();
 }
 
@@ -55,26 +56,20 @@ static Blob replaced(const Blob &blob, std::string_view from, std::string_view t
 }
 
 UNIT_TEST(Bdf, RoundTrip) {
-    // A font should come out of a BDF round trip with the same height, baseline, metrics and images.
+    // A font should come out of a BDF round trip unchanged, U+0000 included.
     Font font = makeTestFont();
-    Font decoded = bdf::decode(bdf::encode(font, "test"));
-
-    EXPECT_EQ(decoded.height(), font.height());
-    EXPECT_EQ(decoded.baseline(), font.baseline());
-    ASSERT_EQ(decoded.size(), font.size());
-    for (int i = 0; i < font.size(); i++) {
-        int index = decoded.index(font.character(i));
-        ASSERT_NE(index, -1);
-        EXPECT_EQ(decoded.metrics(index), font.metrics(i));
-        EXPECT_EQ(decoded.image(index), font.image(i));
-    }
+    EXPECT_EQ(bdf::decode(bdf::encode(font, "test")), font);
 }
 
 UNIT_TEST(Bdf, EncodeOrderAndBoundingBox) {
-    // Glyphs should be written in code point order, under a bounding box that holds all of them.
-    std::string text(bdf::encode(makeTestFont(), "test").str());
+    // Glyphs should be written in code point order whatever their order in the font, under a bounding box that holds
+    // all of them.
+    std::string pixels("\0\0\1" "\1\0\0" "\0\1\0" "\1\0" "\1\1" "\0\1", 15);
+    Font font = Font::fromData(3, 2, {U'B', U'A'}, {GlyphMetrics(-1, 3, 0), GlyphMetrics(0, 2, 1)}, {0, 9},
+                               Blob::fromString(std::move(pixels)));
+    std::string text(bdf::encode(font, "test").str());
     EXPECT_LT(text.find("ENCODING 65\n"), text.find("ENCODING 66\n"));
-    EXPECT_TRUE(text.contains("FONTBOUNDINGBOX 10 3 -1 -1\n"));
+    EXPECT_TRUE(text.contains("FONTBOUNDINGBOX 3 3 -1 -1\n"));
 }
 
 UNIT_TEST(Bdf, DecodeTightBox) {
