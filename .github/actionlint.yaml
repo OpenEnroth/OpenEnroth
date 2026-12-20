@@ -1,0 +1,6 @@
+# actionlint fails on any runs-on label it doesn't know. Its built-in list of GitHub-hosted labels (as of 1.7.12)
+# predates ubuntu-26.04, and listing a label here is the only way to make actionlint accept it. The setting is meant
+# for self-hosted runners, but ubuntu-26.04 is GitHub-hosted. Drop the entry once actionlint knows the label.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

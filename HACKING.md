@@ -18,6 +18,7 @@ The checks, packaging and the Android build need more tools. Where CI pins a ver
 * clang-tidy 23.1.6, for `check_tidy`.
 * glslangValidator, `glslang-tools` on Ubuntu, for the shader check.
 * doxygen 1.18.0, for the documentation check.
+* actionlint 1.7.12 and shellcheck, for the workflow check.
 * dmgbuild 2.0.0, for the macOS `OpenEnroth_Package` target.
 * Android SDK with NDK 28.1.13356709, JDK 17 and `make`, for the Android build. The armeabi-v7a and x86 targets also need a 32-bit C compiler for luajit's buildvm: `gcc-multilib` on x86-64 Linux, `gcc-i686-linux-gnu` and `libc6-dev-i386-cross` on arm64 Linux. On an arm64 Linux host the NDK runs under x86-64 emulation and needs the amd64 `libc6` and `zlib1g`, and buildvm runs under i386 emulation.
 
@@ -82,6 +83,8 @@ For the C++ code we are following the [Google C++ Style Guide](http://google.git
 To perform a style check before pushing anything you can build `check_style` target, e.g. with `cmake --build build --target check_style`. In Visual Studio you can do that by going to ***Solution Explorer → Change Views → CMake targets***. Right click and build `check_style`, errors will be listed in output.
 
 CI also runs `clang-tidy` with the checks listed in `.clang-tidy`, and any finding fails the build. To run it locally you need the clang-tidy version listed above, with its `run-clang-tidy.py` alongside it on PATH, ahead of any distro LLVM. Distro packages are usually older than that. The PyPI `clang-tidy` package has both and is the one CI installs. Install it with pipx or into a virtualenv, not into the system python. Reconfigure so that cmake finds it, then build the `check_tidy` target. Only the ninja and makefile generators offer that target, because they are the ones that write a compile commands database.
+
+The workflows in `.github/workflows` are checked in CI with actionlint, which runs shellcheck over their scripts when shellcheck is on PATH. Run `actionlint` from the repository root to check them locally.
 
 We also follow some additional style preferences, as listed below.
 
