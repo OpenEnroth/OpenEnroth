@@ -813,10 +813,10 @@ GAME_TEST(Issues, Issue1808) {
     auto activeCharTape = tapes.activeCharacterIndex();
     auto classTape = charTapes.clazz(1);
     auto vaseTape = charTapes.hasItem(2, ITEM_QUEST_VASE);
-    auto vasesTape = tapes.hasItem(ITEM_QUEST_VASE);
+    auto vasesTape = tapes.totalItemCount(ITEM_QUEST_VASE);
     auto goldTape = tapes.gold();
     game.startNewGame();
-    pParty->pCharacters[2].inventory.add(Item(ITEM_QUEST_VASE)); // Neither the active character nor the fourth, whom his script names.
+    pParty->pCharacters[2].inventory.add(Item(ITEM_QUEST_VASE)); // Neither the active character nor the fourth, whom Lasker's script targets when it takes the vase.
     test.startTaping();
     game.teleportTo(MAP_ERATHIAN_SEWERS, Vec3f(735, 14848, 0), 0); // In front of William Lasker's door.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -827,9 +827,9 @@ GAME_TEST(Issues, Issue1808) {
     game.tick();
     EXPECT_EQ(activeCharTape, tape(0));
     EXPECT_EQ(vaseTape, tape(true, false));
-    EXPECT_EQ(vasesTape, tape(true, false)); // It was the only vase.
+    EXPECT_EQ(vasesTape, tape(1, 0));
     EXPECT_EQ(classTape, tape(CLASS_THIEF, CLASS_ROGUE));
-    EXPECT_EQ(goldTape.delta(), +5000);
+    EXPECT_EQ(goldTape.delta(), +5000); // Lasker's reward, paid after he takes the vase.
 }
 
 GAME_TEST(Issues, Issue1849_1831) {
