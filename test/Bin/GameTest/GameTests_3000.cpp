@@ -348,7 +348,7 @@ GAME_TEST(Issues, Issue3128) {
 }
 
 GAME_TEST(Issues, Issue3129) {
-    // A jailed party got an empty prison screen, the sentence text never showed.
+    // The prison screen never showed the jail sentence.
     auto houseTape = tapes.house();
     auto fineTape = tapes.custom([] { return pParty->GetFine(); });
     auto prisonTermsTape = tapes.custom([] { return pParty->uNumPrisonTerms; });
@@ -364,8 +364,7 @@ GAME_TEST(Issues, Issue3129) {
         game.tick();
     }
     ASSERT_EQ(peasant->aiState, Dead);
-    for (int i = 0; i < 100 && !pParty->hasActiveCharacter(); i++)
-        game.tick(); // Attack recovery.
+    game.tick(24); // Attack recovery, a door only opens for a character who can act.
     ASSERT_TRUE(pParty->hasActiveCharacter());
 
     // Lord Markham's Chamber is a throne room, entering it with a fine is a year in prison.
