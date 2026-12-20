@@ -1231,8 +1231,8 @@ GAME_TEST(Issues, Issue1983) {
     auto bodyRecipeTape = tapes.hasItem(ITEM_RECIPE_BODY_RESISTANCE);
     auto rejuvenationRecipeTape = tapes.hasItem(ITEM_RECIPE_REJUVENATION);
     auto waterRecipeTape = tapes.hasItem(ITEM_RECIPE_WATER_RESISTANCE);
-    auto bookTape = tapes.hasItem(ITEM_SPELLBOOK_LIGHT_BOLT);
     auto letterTape = tapes.hasItem(ITEM_MESSAGE_LETTER_FROM_MR_STANTLEY_2);
+    auto bookTape = tapes.hasItem(ITEM_SPELLBOOK_LIGHT_BOLT);
     auto houseTape = tapes.house();
     auto goldTape = tapes.gold();
     auto soundsTape = tapes.sounds();
@@ -1265,8 +1265,8 @@ GAME_TEST(Issues, Issue1983) {
     EXPECT_EQ(bodyRecipeTape, tape(true));
     EXPECT_EQ(rejuvenationRecipeTape, tape(true));
     EXPECT_EQ(waterRecipeTape, tape(true));
-    EXPECT_EQ(bookTape, tape(true, false)); // The spellbook should be gone
-    EXPECT_EQ(letterTape, tape(true)); // The letter should still be there
+    EXPECT_EQ(letterTape, tape(true));
+    EXPECT_EQ(bookTape, tape(true, false));
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_MAGIC_SHOP_EMERALD_ISLAND));
     EXPECT_EQ(goldTape.delta(), 285); // Sold the spellbook
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tried to sell unsellable items
