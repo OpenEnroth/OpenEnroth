@@ -38,8 +38,10 @@ static int estimateBaseline(const LodFont &lodFont) {
         }
 
         int bottom = textBottom != -1 ? textBottom : inkBottom; // Some fonts draw all their ink in the shadow color.
-        if (bottom != -1)
-            baselineVotes[bottom + 1]++;
+        if (bottom != -1) {
+            int baseline = bottom + 1; // The text stands on the line under its bottom row.
+            baselineVotes[baseline]++;
+        }
     }
 
     auto mostCommon = std::ranges::max_element(baselineVotes);
