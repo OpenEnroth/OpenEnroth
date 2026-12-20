@@ -1207,24 +1207,32 @@ GAME_TEST(Issues, Issue906_773) {
 }
 
 GAME_TEST(Issues, Issue929) {
-    // Pointing at a blaster in a weapon shop's sell mode asserted, a blaster has no value.
+    // Pointing at a blaster in a weapon shop's sell mode asserted.
+    auto houseTape = tapes.house();
+    auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
     auto itemsTape = tapes.totalItemCount();
+    auto textsTape = tapes.allGUIWindowsText();
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     pParty->pCharacters[0].inventory.clear();
     pParty->pCharacters[0].inventory.add(Pointi(0, 0), Item(ITEM_BLASTER));
     test.startTaping();
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the door of The Knight's Blade.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Sell.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, 36, 42); // The blaster, in the inventory grid's top left cell.
+    game.moveMouse(30, 33); // The middle of the blaster's first cell. The grid starts at (14, 17).
     game.tick();
-    EXPECT_EQ(goldTape.delta(), +1);
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_SHOP_DISPLAY_EQUIPMENT, DIALOGUE_SHOP_SELL));
+    EXPECT_CONTAINS(textsTape.flatten(), "Hmph.  Looks like junk to me. <yawn> I suppose I could give you oh, say, 1 gold pieces for it.");
+    EXPECT_EQ(goldTape.delta(), +1); // A blaster's value is 0, and a sale pays at least 1 gold.
     EXPECT_EQ(itemsTape.delta(), -1);
 }
 
