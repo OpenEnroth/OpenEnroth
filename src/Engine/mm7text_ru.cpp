@@ -18,6 +18,7 @@
 
 #include "Utility/String/Ascii.h"
 #include "Utility/String/Encoding.h"
+#include "Utility/String/Unicode.h"
 
 struct GenderTableEntry {
     const char *name;
@@ -652,7 +653,7 @@ static int genderOf(std::string_view name) {
 
     const std::vector<std::pair<std::string, int>> *table = nullptr;
     char32_t first = txt::firstUtf8Character(name);
-    if (first == U'\uFFFD' && shouldWarnAbout(name))
+    if (first == unicode::REPLACEMENT_CHARACTER && shouldWarnAbout(name))
         MM_WARNING("Can't tell the grammatical gender of '{}', its first character can't be decoded", name);
     if (first >= U'а' && first <= U'я') {
         table = &tables.lower;

@@ -18,6 +18,7 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Split.h"
 #include "Utility/String/Transformations.h"
+#include "Utility/String/Unicode.h"
 
 std::array<NPCTopic, 789> pNPCTopics;
 NPCStats *pNPCStats = nullptr;
@@ -292,7 +293,7 @@ static char32_t foldCase(char32_t c) {
 //----- (00495366) --------------------------------------------------------
 const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, Sex gender) {
     char32_t firstLetter = txt::firstUtf8Character(name);
-    if (firstLetter == U'\uFFFD')
+    if (firstLetter == unicode::REPLACEMENT_CHARACTER)
         MM_WARNING("Can't match '{}' to NPC names, its first character can't be decoded", name);
     int pickedName;
 
