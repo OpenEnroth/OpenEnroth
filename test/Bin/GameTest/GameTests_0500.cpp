@@ -281,13 +281,27 @@ GAME_TEST(Issues, Issue598) {
 // 600
 
 GAME_TEST(Issues, Issue601) {
-    // Check that Master Healer NPC skill work and does not assert
+    // Using the skill of a Master Healer hireling asserted.
     auto conditionsTape = charTapes.conditions();
     auto hpTape = charTapes.hps();
-    test.playTraceFromTestData("issue_601.mm7", "issue_601.json");
+    game.startNewGame();
+    NPCData &healer = pParty->pHirelings[0];
+    healer.name = "Healer";
+    healer.profession = NPC_PROFESSION_MASTER_HEALER;
+    healer.flags = NPC_HIRED;
+    std::array<Condition, 4> conditions = {CONDITION_SLEEP, CONDITION_CURSED, CONDITION_FEAR, CONDITION_DEAD};
+    for (int i = 0; i < 4; i++) {
+        pParty->pCharacters[i].SetCondition(conditions[i], 0);
+        pParty->pCharacters[i].health = i == 3 ? 0 : 10;
+    }
+    test.startTaping();
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option0"); // Heal.
+    game.tick();
     EXPECT_EQ(conditionsTape.frontBack(), tape({CONDITION_SLEEP, CONDITION_CURSED, CONDITION_FEAR, CONDITION_DEAD},
                                                {CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD}));
-    EXPECT_EQ(hpTape.frontBack(), tape({66, 128, 86, 70}, {126, 190, 96, 80}));
+    EXPECT_EQ(hpTape.frontBack(), tape({10, 10, 10, 0}, {45, 39, 35, 22}));
 }
 
 GAME_TEST(Issues, Issue608) {
