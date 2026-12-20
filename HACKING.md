@@ -84,7 +84,7 @@ To perform a style check before pushing anything you can build `check_style` tar
 
 CI also runs `clang-tidy` with the checks listed in `.clang-tidy`, and any finding fails the build. To run it locally you need the clang-tidy version listed above, with its `run-clang-tidy.py` alongside it on PATH, ahead of any distro LLVM. Distro packages are usually older than that. The PyPI `clang-tidy` package has both and is the one CI installs. Install it with pipx or into a virtualenv, not into the system python. Reconfigure so that cmake finds it, then build the `check_tidy` target. Only the ninja and makefile generators offer that target, because they are the ones that write a compile commands database.
 
-CI also checks the workflows in `.github/workflows` with actionlint, which runs shellcheck over their scripts when it is on PATH. Run `actionlint` from the repository root to check them locally.
+The workflows in `.github/workflows` are checked with actionlint, which runs shellcheck over their scripts when it is on PATH. Run `actionlint` from the repository root to check them locally.
 
 We also follow some additional style preferences, as listed below.
 

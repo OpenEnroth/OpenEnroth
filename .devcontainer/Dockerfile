@@ -160,7 +160,7 @@ RUN pip install --break-system-packages "clang-tidy==${CLANG_TIDY_VERSION}"
 # Install actionlint for the workflow check.
 RUN ARCH=$(dpkg --print-architecture) && \
   wget -qO /tmp/actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_${ARCH}.tar.gz" && \
-  tar xzf /tmp/actionlint.tar.gz -C /usr/local/bin actionlint && \
+  tar xzf /tmp/actionlint.tar.gz --no-same-owner -C /usr/local/bin actionlint && \
   rm /tmp/actionlint.tar.gz
 
 # Install the JDK and sdkmanager for the Android build.
