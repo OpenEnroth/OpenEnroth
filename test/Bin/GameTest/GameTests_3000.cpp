@@ -364,7 +364,7 @@ GAME_TEST(Issues, Issue3129) {
         game.tick();
     }
     ASSERT_EQ(peasant->aiState, Dead);
-    game.tick(24); // Attack recovery, a door only opens for a character who can act.
+    game.tick(24); // Attack recovery, a door ignores Space while everyone recovers.
     ASSERT_TRUE(pParty->hasActiveCharacter());
 
     // Lord Markham's Chamber is a throne room, entering it with a fine is a year in prison.
