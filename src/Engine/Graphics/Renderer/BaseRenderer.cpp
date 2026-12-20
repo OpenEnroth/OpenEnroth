@@ -11,7 +11,6 @@
 #include "Engine/Objects/Actor.h"
 
 #include "Engine/Graphics/Camera.h"
-#include "Engine/Graphics/Lighting.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Sprites.h"
 #include "Engine/Graphics/Viewport.h"
