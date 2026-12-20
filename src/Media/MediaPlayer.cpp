@@ -714,6 +714,9 @@ void MPlayer::OpenHouseMovie(std::string_view pMovieName) {
     if (IsMoviePlaying())
         return;
 
+    if (engine->callObserver)
+        engine->callObserver->notify(CALL_PLAY_MOVIE, std::string(pMovieName));
+
     gameTimer->setPaused(true);
     pAudioPlayer->pauseLooping();
     pAudioPlayer->MusicPause();

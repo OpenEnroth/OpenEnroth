@@ -353,6 +353,7 @@ GAME_TEST(Issues, Issue3129) {
     auto fineTape = tapes.custom([] { return pParty->GetFine(); });
     auto prisonTermsTape = tapes.custom([] { return pParty->uNumPrisonTerms; });
     auto textTape = tapes.allGUIWindowsText();
+    auto movieTape = tapes.movies();
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
     engine->config->debug.NoActors.setValue(false);
@@ -375,6 +376,7 @@ GAME_TEST(Issues, Issue3129) {
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_JAIL));
     EXPECT_EQ(fineTape, tape(0, 100, 0));
     EXPECT_EQ(prisonTermsTape, tape(0, 1));
+    EXPECT_EQ(movieTape.flatten(), tape("Jail"));
     EXPECT_CONTAINS(textTape.flatten(), "For your numerous crimes and evil deeds, you have been sentenced to one year in prison.");
 }
 
