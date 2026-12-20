@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -102,6 +103,19 @@ UNIT_TEST(Fs, Absolute) {
     EXPECT_EQ(fs::absolute(cwd), cwd);
 }
 
+UNIT_TEST(Fs, Canonical) {
+    // A directory resolves to the same path through `..` and through a symlink, and a missing one throws.
+    ScopedTestFolder dir("tmp_fs_canonical");
+    fs::mkdirs("tmp_fs_canonical/a");
+    Path a = fs::canonical("tmp_fs_canonical/a");
+    EXPECT_EQ(fs::canonical("tmp_fs_canonical/a/../a"), a);
+#ifndef _WINDOWS
+    std::filesystem::create_directory_symlink("a", "tmp_fs_canonical/b"); // Creating a symlink on Windows needs a privilege.
+    EXPECT_EQ(fs::canonical("tmp_fs_canonical/b"), a);
+#endif
+    EXPECT_THROW((void) fs::canonical("tmp_fs_canonical/missing"), Exception);
+}
+
 UNIT_TEST(Fs, EmptyPath) {
     // An empty path is invalid, and behaves as a path that doesn't exist and can't be created.
     EXPECT_FALSE(fs::exists(""));
@@ -110,6 +124,7 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_FALSE(fs::remove(""));
     EXPECT_THROW(fs::mkdirs(""), Exception);
     EXPECT_THROW((void) fs::absolute(""), Exception);
+    EXPECT_THROW((void) fs::canonical(""), Exception);
     EXPECT_THROW((void) fs::read(""), Exception);
     EXPECT_THROW(fs::write("", Blob::view("lol")), Exception);
 }
