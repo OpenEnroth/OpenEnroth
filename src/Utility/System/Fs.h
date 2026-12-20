@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "Utility/Memory/Blob.h"
 #include "Utility/System/FileStat.h"
 #include "Utility/System/Path.h"
 
@@ -63,6 +64,23 @@ namespace fs {
 void ls(PathView path, std::vector<DirectoryEntry> *entries);
 
 /**
+ * @param path                          Path to a file.
+ * @return                              Contents of the file, as a memory mapping of it.
+ * @throws Exception                    If the file can't be read, and for an empty path.
+ */
+[[nodiscard]] Blob read(PathView path);
+
+/**
+ * Writes the file at `path`, replacing what was there.
+ *
+ * @param path                          Path to a file. Its directory must exist.
+ * @param data                          Data to write. Can be a mapping of the file at `path`, though Windows won't
+ *                                      open a file for writing while a mapping of it is open.
+ * @throws Exception                    On errors, and for an empty path.
+ */
+void write(PathView path, const Blob &data);
+
+/**
  * Removes the file or directory at `path`. A directory is removed with everything that's in it.
  *
  * @param path                          Path to remove.
@@ -102,5 +120,12 @@ void mkdirs(PathView path);
  * @throws Exception                    On errors, and for an empty path.
  */
 [[nodiscard]] Path absolute(PathView path);
+
+/**
+ * @param path                          Path to an existing file or directory.
+ * @return                              Absolute path to it, with every symlink, `.` and `..` resolved.
+ * @throws Exception                    If `path` doesn't exist, on other errors, and for an empty path.
+ */
+[[nodiscard]] Path canonical(PathView path);
 
 } // namespace fs
