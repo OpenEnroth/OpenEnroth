@@ -1227,9 +1227,9 @@ GAME_TEST(Issues, Issue1977) {
 }
 
 GAME_TEST(Issues, Issue1983) {
-    // It was possible to sell recipes at a magic shop, not only at the alchemist as intended.
-    auto recipeTape = tapes.hasItem(ITEM_RECIPE_REJUVENATION);
+    // Recipes could be sold at magic shops.
     auto bodyRecipeTape = tapes.hasItem(ITEM_RECIPE_BODY_RESISTANCE);
+    auto rejuvenationRecipeTape = tapes.hasItem(ITEM_RECIPE_REJUVENATION);
     auto waterRecipeTape = tapes.hasItem(ITEM_RECIPE_WATER_RESISTANCE);
     auto bookTape = tapes.hasItem(ITEM_SPELLBOOK_LIGHT_BOLT);
     auto letterTape = tapes.hasItem(ITEM_MESSAGE_LETTER_FROM_MR_STANTLEY_2);
@@ -1259,16 +1259,15 @@ GAME_TEST(Issues, Issue1983) {
     game.pressGuiButton("HouseDialogue_Option0"); // Sell.
     game.tick();
     for (size_t i = 0; i < items.size(); i++) {
-        game.pressAndReleaseButton(BUTTON_LEFT, 30 + 64 * i, 33); // The middle of the item's first cell, the grid starts at (14, 17).
+        game.pressAndReleaseButton(BUTTON_LEFT, 30 + 64 * i, 33); // The middle of the item's first cell. The grid starts at (14, 17).
         game.tick();
     }
-    // The recipes should still be there.
-    EXPECT_EQ(recipeTape, tape(true));
     EXPECT_EQ(bodyRecipeTape, tape(true));
+    EXPECT_EQ(rejuvenationRecipeTape, tape(true));
     EXPECT_EQ(waterRecipeTape, tape(true));
     EXPECT_EQ(bookTape, tape(true, false)); // The spellbook should be gone
     EXPECT_EQ(letterTape, tape(true)); // The letter should still be there
-    EXPECT_CONTAINS(houseTape, HOUSE_MAGIC_SHOP_EMERALD_ISLAND);
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_MAGIC_SHOP_EMERALD_ISLAND));
     EXPECT_EQ(goldTape.delta(), 285); // Sold the spellbook
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tried to sell unsellable items
 
