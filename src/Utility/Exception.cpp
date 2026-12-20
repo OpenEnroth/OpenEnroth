@@ -6,7 +6,6 @@
 #endif
 
 #include <cassert>
-#include <cerrno>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -31,8 +30,8 @@ static std::string errorMessage(std::error_code error) {
     return error.message();
 }
 
-void Exception::throwFromErrno(std::string_view arg) {
-    throwFromErrorCode(std::error_code(errno, std::generic_category()), arg); // On Windows system_category is for GetLastError() codes.
+void Exception::throwFromErrno(int error, std::string_view arg) {
+    throwFromErrorCode(std::error_code(error, std::generic_category()), arg); // On Windows system_category is for GetLastError() codes.
 }
 
 void Exception::throwFromErrc(std::errc error, std::string_view arg) {
@@ -44,3 +43,9 @@ void Exception::throwFromErrorCode(std::error_code error, std::string_view arg) 
 
     throw Exception("{}: {}", arg, errorMessage(error));
 }
+
+#ifdef _WINDOWS
+void Exception::throwFromWin32Error(unsigned long error, std::string_view arg) {
+    throwFromErrorCode(std::error_code(static_cast<int>(error), std::system_category()), arg);
+}
+#endif
