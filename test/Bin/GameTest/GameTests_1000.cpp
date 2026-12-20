@@ -461,10 +461,25 @@ GAME_TEST(Issues, Issue1253) {
 }
 
 GAME_TEST(Issues, Issue1255) {
-    // Cant buy green wand
+    // A wand on a shop's special shelf couldn't be clicked.
     auto wandTape = tapes.hasItem(ITEM_FAIRY_WAND_OF_LASHING);
-    test.playTraceFromTestData("issue_1255.mm7", "issue_1255.json");
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    pParty->SetGold(10000);
+    Item wand(ITEM_FAIRY_WAND_OF_LASHING);
+    wand.SetIdentified();
+    pParty->specialItemsInShops[HOUSE_MAGIC_SHOP_ERATHIA][1] = wand;
+    pParty->PartyTimes.shopNextRefreshTime[HOUSE_MAGIC_SHOP_ERATHIA] = pParty->GetPlayingTime() + Duration::fromDays(1); // So that the shop keeps the wand.
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIA, Vec3f(-6704, 6300, 661), 90); // In front of the door of Her Majesty's Magics.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option1"); // Special.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, 117, 93); // On the wand, its picture is the second on the shelf.
+    game.tick();
     EXPECT_EQ(wandTape, tape(false, true));
+    EXPECT_EQ(goldTape.delta(), -3000);
 }
 
 GAME_TEST(Issues, Issue1272) {
