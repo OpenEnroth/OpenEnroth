@@ -647,5 +647,5 @@ UNIT_TEST(Encoding, FirstUtf8Character) {
     // The first character should come back whole, or as U+FFFD if it can't be decoded.
     EXPECT_EQ(txt::firstUtf8Character(""), U'\0');
     EXPECT_EQ(txt::firstUtf8Character("Жук"), U'Ж');
-    EXPECT_EQ(txt::firstUtf8Character("\xFF" "abc"), U'\uFFFD');
+    EXPECT_EQ(txt::firstUtf8Character("\xFF" "abc"), unicode::REPLACEMENT_CHARACTER);
 }
