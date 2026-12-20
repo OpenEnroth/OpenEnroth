@@ -59,7 +59,7 @@ Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, 
         assert(result._indexByCharacter.value(characters[i]) == -1);
         uint64_t glyphPixels = static_cast<uint64_t>(metrics[i].width) * height;
         assert(metrics[i].width >= 0 && glyphPixels <= std::numeric_limits<int>::max()); // Image's pixel count is an int.
-        assert(offsets[i] <= pixels.size() && glyphPixels <= pixels.size() - offsets[i]);
+        assert(offsets[i] + glyphPixels <= pixels.size());
         result._indexByCharacter.insert(characters[i], static_cast<int>(i));
     }
     result._characters = std::move(characters);
