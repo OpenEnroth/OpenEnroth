@@ -289,19 +289,20 @@ GAME_TEST(Issues, Issue601) {
     healer.name = "Healer";
     healer.profession = NPC_PROFESSION_MASTER_HEALER;
     healer.flags = NPC_HIRED;
+    healer.canJoin = true; // Every NPC a player can hire has it.
     std::array<Condition, 4> conditions = {CONDITION_SLEEP, CONDITION_CURSED, CONDITION_FEAR, CONDITION_DEAD};
     for (int i = 0; i < 4; i++) {
+        pParty->pCharacters[i].health = 10;
         pParty->pCharacters[i].SetCondition(conditions[i], 0);
-        pParty->pCharacters[i].health = i == 3 ? 0 : 10;
     }
     test.startTaping();
     game.pressGuiButton("Game_Hireling1");
     game.tick();
-    game.pressGuiButton("NpcDialogue_Option0"); // Heal.
+    game.pressGuiButton("NpcDialogue_Option2"); // Heal Party.
     game.tick();
-    EXPECT_EQ(conditionsTape.frontBack(), tape({CONDITION_SLEEP, CONDITION_CURSED, CONDITION_FEAR, CONDITION_DEAD},
-                                               {CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD}));
-    EXPECT_EQ(hpTape.frontBack(), tape({10, 10, 10, 0}, {45, 39, 35, 22}));
+    EXPECT_EQ(conditionsTape, tape({CONDITION_SLEEP, CONDITION_CURSED, CONDITION_FEAR, CONDITION_DEAD},
+                                   {CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD}));
+    EXPECT_EQ(hpTape, tape({10, 10, 10, 0}, {45, 39, 35, 22}));
 }
 
 GAME_TEST(Issues, Issue608) {
