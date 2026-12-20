@@ -22,8 +22,8 @@
     if (unsigned long lastError = GetLastError()) // subprocess.h leaves the reason here, its error code is coarser.
         Exception::throwFromWin32Error(lastError, displayString);
 #else
-    if (errno != 0)
-        Exception::throwFromErrno(errno, displayString); // subprocess.h leaves the reason in errno, its error code is coarser.
+    if (int lastErrno = errno) // subprocess.h leaves the reason in errno, its error code is coarser.
+        Exception::throwFromErrno(lastErrno, displayString);
 #endif
 
     switch (error) {
