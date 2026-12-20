@@ -6,9 +6,16 @@
 
 #include "Library/Font/Font.h"
 #include "Library/Font/Shadow.h"
+#include "Library/Image/Palette.h"
 
 #include "Utility/String/Encoding.h"
 #include "Utility/System/Path.h"
+
+/**
+ * @return                              Palette FontTool draws fonts in: a black background, white text, a gray shadow
+ *                                      and dark gray for any other color.
+ */
+Palette sheetPalette();
 
 /**
  * @param path                          Path to a LOD font or a BDF font. Can point into an archive, as in

@@ -31,6 +31,10 @@ static Font recolorShadowOnlyGlyphs(const Font &font) {
     return std::move(result).build();
 }
 
+Palette sheetPalette() {
+    return Palette::fromColors({Color(0, 0, 0), Color(255, 255, 255), Color(128, 128, 128)}, Color(64, 64, 64));
+}
+
 Font readFont(PathView path, TextEncoding encoding) {
     Blob data = lod::decodeMaybeCompressed(readFileOrArchiveEntry(path));
     switch (magic(data)) {
@@ -60,7 +64,7 @@ void writeFont(PathView path, const Font &font) {
         throw Exception("Can't write a font without glyphs into '{}'", path.displayString());
 
     if (extension == ".png") {
-        fs::write(path, png::encode(renderFontSheet(font, fontSheetPalette())));
+        fs::write(path, png::encode(renderFontSheet(font, sheetPalette())));
         return;
     }
 

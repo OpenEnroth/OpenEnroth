@@ -206,7 +206,7 @@ static int runDiff(const FontToolOptions &options) {
     if (!missing.empty())
         fmt::println(stderr, "Neither font has glyphs for {}, they're left out of the diff.", formatCharacters(missing));
 
-    fs::write(options.output, png::encode(renderFontDiff(a, b, text, options.scale, fontSheetPalette())));
+    fs::write(options.output, png::encode(renderFontDiff(a, b, text, options.scale, sheetPalette())));
     return 0;
 }
 
