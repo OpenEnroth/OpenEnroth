@@ -268,6 +268,14 @@ UNIT_TEST(FileInputStream, ProcFile) {
     EXPECT_EQ(in.size(), static_cast<size_t>(-1));
     EXPECT_TRUE(in.readAll().starts_with("Name:"));
 }
+
+UNIT_TEST(FileInputStream, SysFile) {
+    // The loopback interface's address in /sys should open as an unsized stream, and a large skip should stop at its
+    // 18 bytes, though it reports a size of 4096.
+    FileInputStream in(Path("/sys/class/net/lo/address"), 4);
+    EXPECT_EQ(in.size(), static_cast<size_t>(-1));
+    EXPECT_EQ(in.skip(100), 18u);
+}
 #endif
 
 UNIT_TEST(FileInputStream, CloseIdempotent) {

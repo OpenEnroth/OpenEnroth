@@ -51,8 +51,8 @@ class FileHandle {
 
     /**
      * @return                          Size of the file in bytes, or `size_t(-1)` if it's unknown. It's unknown for
-     *                                  devices, pipes, files in /proc, and files that don't fit into `size_t` in a
-     *                                  32-bit build.
+     *                                  devices, pipes, files in /proc, /sys and cgroup file systems, and files that
+     *                                  don't fit into `size_t` in a 32-bit build.
      */
     [[nodiscard]] std::expected<size_t, std::error_code> size() const noexcept;
 
