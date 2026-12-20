@@ -38,6 +38,8 @@
 #include "GUI/GUIButton.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/MapBook.h"
+#include "GUI/UI/MonsterDoll.h"
+#include "GUI/UI/MonsterHealthBar.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIPopup.h"
 #include "GUI/UI/ParchmentBox.h"
@@ -510,94 +512,6 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
 
     box.show(iteminfo_window);
 }
-
-namespace {
-
-/**
- * Portrait of a monster, 128 units square, on black and in a frame one unit outside it.
- */
-class MonsterDoll : public Widget {
- public:
-    /**
-     * @param frame                     Frame of the monster's sprite.
-     * @param yOffset                   Where the sprite's top is in the portrait.
-     */
-    MonsterDoll(SpriteFrame *frame, int yOffset) : _frame(frame), _yOffset(yOffset) {
-        setMouseTransparent(true);
-        box().setMinSize({128, 128});
-        box().setMaxSize({128, 128});
-    }
-
-    virtual void paint() override {
-        Recti area = rect();
-        render->FillRect(area, colorTable.Black);
-        Recti frameRect(area.topLeft() - Pointi(1, 1), area.bottomRight() + Pointi(1, 1));
-        render->BeginLines2D();
-        render->RasterLine2D(frameRect.topLeft(), frameRect.topRight(), colorTable.Jonquil);
-        render->RasterLine2D(frameRect.topRight(), frameRect.bottomRight(), colorTable.Jonquil);
-        render->RasterLine2D(frameRect.bottomRight(), frameRect.bottomLeft(), colorTable.Jonquil);
-        render->RasterLine2D(frameRect.bottomLeft(), frameRect.topLeft(), colorTable.Jonquil);
-        render->EndLines2D();
-        render->DrawMonsterPortrait(area, _frame, _yOffset);
-    }
-
- private:
-    SpriteFrame *_frame = nullptr;
-    int _yOffset = 0;
-};
-
-/**
- * Bar of a monster's hit points, with its end caps outside the widget. The bar is as long as the monster's full hit
- * points, from 25 to 200 units, and it's green, yellow or red by the share of them that the monster has left.
- *
- * @offset 0x41AF52
- */
-class MonsterHealthBar : public Widget {
- public:
-    explicit MonsterHealthBar(const Actor &actor) {
-        setMouseTransparent(true);
-
-        unsigned int length = std::clamp(actor.monsterInfo.hp, 25u, 200u);
-
-        _bar = game_ui_monster_hp_green;
-        if (actor.hp <= (0.34 * actor.monsterInfo.hp)) {
-            _bar = game_ui_monster_hp_red;
-        } else if (actor.hp <= (0.67 * actor.monsterInfo.hp)) {
-            _bar = game_ui_monster_hp_yellow;
-        }
-
-        unsigned int filled = length;
-        if (actor.hp < static_cast<int>(actor.monsterInfo.hp))
-            filled = (length * actor.hp) / actor.monsterInfo.hp;
-        _length = length;
-        _filled = filled;
-
-        box().setMinSize({_length, 20});
-        box().setMaxSize({_length, 20});
-    }
-
-    [[nodiscard]] int length() const {
-        return _length;
-    }
-
-    virtual void paint() override {
-        Recti area = rect();
-        render->SetUIClipRect(area);
-        render->DrawQuad2D(game_ui_monster_hp_background, area.topLeft());
-        render->SetUIClipRect(Recti(area.topLeft(), Sizei(_filled, area.h)));
-        render->DrawQuad2D(_bar, area.topLeft() + Pointi(0, 2));
-        render->ResetUIClipRect();
-        render->DrawQuad2D(game_ui_monster_hp_border_left, area.topLeft() - Pointi(5, 0));
-        render->DrawQuad2D(game_ui_monster_hp_border_right, area.topRight());
-    }
-
- private:
-    std::shared_ptr<GraphicsImage> _bar;
-    int _length = 0;
-    int _filled = 0;
-};
-
-} // namespace
 
 /**
  * Shows the popup of a monster beside the mouse, with as much about it as the active character's Monster ID skill

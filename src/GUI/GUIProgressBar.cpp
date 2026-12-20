@@ -15,9 +15,10 @@
 #include "Engine/Random/Random.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/LoadingBar.h"
 #include "GUI/UI/UIPainting.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
 
 #include "Utility/IndexedArray.h"
@@ -29,26 +30,6 @@ static constexpr IndexedArray<const char *, PartyAlignment_Good, PartyAlignment_
 };
 
 GUIProgressBar *pGameLoadingUI_ProgressBar = new GUIProgressBar();
-
-namespace {
-
-/**
- * Red bar that grows across the loading box as the map loads.
- */
-class LoadingBar : public Widget {
- public:
-    explicit LoadingBar(int length) {
-        setMouseTransparent(true);
-        box().setMinSize({length, 16});
-        box().setMaxSize({length, 16});
-    }
-
-    virtual void paint() override {
-        render->FillRect(rect(), colorTable.Red);
-    }
-};
-
-} // namespace
 
 bool GUIProgressBar::Initialize(Type type) {
     if (loading_bg)

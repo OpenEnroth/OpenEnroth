@@ -1,0 +1,34 @@
+#include "FoodAndGoldCounters.h"
+
+#include "Engine/Party.h"
+#include "Engine/mm7_data.h"
+
+#include "GUI/GUIFont.h"
+#include "GUI/GUIWindow.h"
+
+FoodAndGoldCounters::FoodAndGoldCounters() {
+    setMouseTransparent(true);
+    for (Label *label : {&_food, &_gold}) {
+        label->setColor(uGameUIFontMain, uGameUIFontShadow);
+        label->setAlignment(LABEL_ALIGN_RIGHT);
+    }
+    // Each counter ends 5 units before the right end of its box, which for the gold is where the coins start.
+    _food.setFixedWidth(77);
+    _gold.setFixedWidth(46);
+    addChild(&_food, {0, 0});
+    addChild(&_gold, {87, 0});
+}
+
+FoodAndGoldCounters::~FoodAndGoldCounters() = default;
+
+void FoodAndGoldCounters::setFont(GUIFont *font) {
+    _food.setFont(font);
+    _gold.setFont(font);
+    setSize({144, font->GetHeight()});
+}
+
+void FoodAndGoldCounters::paint() {
+    _food.setText(toCompactString(pParty->GetFood()));
+    _gold.setText(toCompactString(pParty->GetGold()));
+    CanvasPanel::paint();
+}

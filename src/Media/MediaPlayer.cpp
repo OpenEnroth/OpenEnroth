@@ -713,7 +713,7 @@ void MPlayer::OpenHouseMovie(std::string_view pMovieName) {
     sInHouseMovie = pMovieName;
     _houseMovieBuffer = Blob();
     _houseMovieFrame.reset();
-    _houseMovieBackdrop.reset();
+    _houseMovieStill.reset();
 }
 
 void MPlayer::HouseMovieLoop() {
@@ -751,12 +751,12 @@ GraphicsImage *MPlayer::houseMovieFrame() const {
     return pMovie_Track ? _houseMovieFrame.get() : nullptr;
 }
 
-GraphicsImage *MPlayer::houseMovieBackdrop() {
+GraphicsImage *MPlayer::houseMovieStill() {
     if (!pMovie_Track || !_houseMovieFrame)
         return nullptr;
-    if (!_houseMovieBackdrop)
-        _houseMovieBackdrop = GraphicsImage::Create(blurredThumbnail(_houseMovieFrame->rgba(), 4));
-    return _houseMovieBackdrop.get();
+    if (!_houseMovieStill)
+        _houseMovieStill = GraphicsImage::Create(RgbaImage::copy(_houseMovieFrame->rgba().pixels().data(), _houseMovieFrame->size()));
+    return _houseMovieStill.get();
 }
 
 std::unique_ptr<IMovie> MPlayer::loadFullScreenMovie(std::string_view movieFileName) {

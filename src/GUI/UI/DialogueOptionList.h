@@ -8,7 +8,7 @@
 #include "GUI/GUIEnums.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/CanvasPanel.h"
 
 #include "Library/Color/Color.h"
 

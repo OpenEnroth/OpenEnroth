@@ -13,6 +13,11 @@ class LeafBox : public LayoutBox {
     void setMinSize(Sizei minSize);
     void setMaxSize(Sizei maxSize);
 
+    void setFixedSize(Sizei size) {
+        setMinSize(size);
+        setMaxSize(size);
+    }
+
     /**
      * @param function                  Function for `heightForWidth()` to call, or null for a box whose height
      *                                  doesn't depend on its width. It usually finds its object through

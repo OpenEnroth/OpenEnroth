@@ -21,7 +21,7 @@
 std::shared_ptr<GraphicsImage> ui_book_quests_background;
 
 GUIWindow_QuestBook::GUIWindow_QuestBook() :
-    GUIWindow_Book(WINDOW_QUEST_BOOK, assets->getIcon("sbquiknot"), game_ui_tome_quests, {493, 355}) {
+    GUIWindow_Book(WINDOW_QUEST_BOOK, assets->getIcon("sbquiknot")) {
     bFlashQuestBook = false;
 
     ui_book_quest_div_bar = assets->getIcon("divbar");

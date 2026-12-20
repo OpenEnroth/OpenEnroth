@@ -15,8 +15,7 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background, std::shared_ptr<GraphicsImage> tome,
-                               Pointi tomePosition) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
+GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
     initializeFonts();
     view().setBackground(std::move(background));
     if (type != WINDOW_TOWN_PORTAL)
@@ -27,10 +26,6 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
     _exit.setImage(ui_exit_cancel_button_background);
     lower().addChild(&_exit, {3, 131});
     addWidgetButton(&_exit);
-    if (tome) {
-        _tome.setImage(std::move(tome));
-        lower().addChild(&_tome, tomePosition - Pointi(468, 314));
-    }
 
     current_screen_type = SCREEN_BOOKS;
     gameTimer->setPaused(true);

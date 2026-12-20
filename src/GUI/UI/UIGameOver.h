@@ -4,26 +4,13 @@
 #include <memory>
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/CertificateText.h"
 #include "GUI/UI/ParchmentBox.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/CanvasPanel.h"
 
 class GUIFont;
-
-/**
- * Text of the winner's certificate: the party, the ending, the time it took and the score, in vanilla's lines. The
- * panel is vanilla's frame of the text, with the score line below it.
- */
-class CertificateText : public CanvasPanel {
- public:
-    CertificateText();
-    virtual ~CertificateText() override;
-
- private:
-    std::unique_ptr<GUIFont> _font;
-    std::array<Label, 8> _lines;
-};
 
 /**
  * The winner's certificate: its art filling the interface's area like a painting, and the text and the message box at

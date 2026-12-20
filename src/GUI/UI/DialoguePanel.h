@@ -4,7 +4,7 @@
 #include <string>
 
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/GridPanel.h"
 
 class GraphicsImage;
 

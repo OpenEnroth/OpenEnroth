@@ -3,7 +3,7 @@
 #include <memory>
 
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
 
 class GraphicsImage;

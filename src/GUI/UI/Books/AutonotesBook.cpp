@@ -33,7 +33,7 @@ void GUIWindow_AutonotesBook::recalculateCurrentNotesTypePages() {
 }
 
 GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
-    GUIWindow_Book(WINDOW_AUTONOTES_BOOK, assets->getIcon("sbautnot"), game_ui_tome_autonotes, {527, 353}) {
+    GUIWindow_Book(WINDOW_AUTONOTES_BOOK, assets->getIcon("sbautnot")) {
     bFlashAutonotesBook = false;
 
     ui_book_quest_div_bar = assets->getIcon("divbar");

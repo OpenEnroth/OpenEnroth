@@ -7,6 +7,7 @@ set(GUI_SOURCES
         GUIProgressBar.cpp
         GUIMessageQueue.cpp
         GUIWindow.cpp
+        LoadingBar.cpp
         UiPresentation.cpp)
 
 set(GUI_HEADERS
@@ -17,6 +18,7 @@ set(GUI_HEADERS
         GUIProgressBar.h
         GUIMessageQueue.h
         GUIWindow.h
+        LoadingBar.h
         UiPresentation.h)
 
 add_library(gui STATIC ${GUI_SOURCES} ${GUI_HEADERS})

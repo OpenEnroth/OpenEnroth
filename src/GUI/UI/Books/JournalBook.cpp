@@ -18,7 +18,7 @@
 
 
 GUIWindow_JournalBook::GUIWindow_JournalBook() :
-    GUIWindow_Book(WINDOW_JOURNAL_BOOK, assets->getIcon("sbplayrnot"), game_ui_tome_storyline, {600, 361}) {
+    GUIWindow_Book(WINDOW_JOURNAL_BOOK, assets->getIcon("sbplayrnot")) {
     bFlashHistoryBook = false;
 
     ui_book_button1_on = assets->getIcon("tab-an-6b");

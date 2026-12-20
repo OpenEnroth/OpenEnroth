@@ -16,8 +16,7 @@ Button::Button() = default;
 Button::~Button() = default;
 
 void Button::setSize(Sizei size) {
-    box().setMinSize(size);
-    box().setMaxSize(size);
+    box().setFixedSize(size);
     _sized = true;
 }
 

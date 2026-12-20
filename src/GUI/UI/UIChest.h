@@ -19,6 +19,10 @@ class GUIWindow_Chest : public GameScreenOverlay {
     virtual void Update() override;
     virtual void fitView(Sizei viewSize) override;
 
+    [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
+        return _chestArt.get();
+    }
+
     int chestId() const {
         return _chestId;
     }

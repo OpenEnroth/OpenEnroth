@@ -18,8 +18,7 @@ Picture::~Picture() = default;
 void Picture::setImage(std::shared_ptr<GraphicsImage> image) {
     _image = std::move(image);
     Sizei size = _image ? _image->size() : Sizei();
-    box().setMinSize(size);
-    box().setMaxSize(size);
+    box().setFixedSize(size);
 }
 
 void Picture::paint() {

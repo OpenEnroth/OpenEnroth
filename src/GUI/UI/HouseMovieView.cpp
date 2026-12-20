@@ -7,8 +7,7 @@
 
 HouseMovieView::HouseMovieView() {
     setMouseTransparent(true);
-    box().setMinSize({460, 344});
-    box().setMaxSize({460, 344});
+    box().setFixedSize({460, 344});
 }
 
 HouseMovieView::~HouseMovieView() = default;

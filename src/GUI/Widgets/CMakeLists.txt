@@ -2,10 +2,14 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_WIDGETS_SOURCES
         Button.cpp
+        CanvasPanel.cpp
         ComposedPicture.cpp
         FrameArt.cpp
+        GridPanel.cpp
         Gui.cpp
+        HintArea.cpp
         Label.cpp
+        OvalButton.cpp
         Panel.cpp
         Picture.cpp
         ScrollBar.cpp
@@ -14,10 +18,14 @@ set(GUI_WIDGETS_SOURCES
 
 set(GUI_WIDGETS_HEADERS
         Button.h
+        CanvasPanel.h
         ComposedPicture.h
         FrameArt.h
+        GridPanel.h
         Gui.h
+        HintArea.h
         Label.h
+        OvalButton.h
         Panel.h
         Picture.h
         ScrollBar.h

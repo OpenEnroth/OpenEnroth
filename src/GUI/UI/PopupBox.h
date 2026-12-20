@@ -5,8 +5,9 @@
 #include <utility>
 #include <vector>
 
+#include "GUI/UI/PopupBorder.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
 
 #include "Library/Color/Color.h"
@@ -114,27 +115,3 @@ class PopupBox : public CanvasPanel {
  */
 [[nodiscard]] Recti placePopup(Recti area);
 
-/**
- * Which edges of a popup border are drawn.
- */
-enum class PopupBorderEdges {
-    POPUP_BORDER_ALL,
-    POPUP_BORDER_SIDES, // The left and the right edge, from the top to the bottom.
-};
-using enum PopupBorderEdges;
-
-/**
- * Stone border of popups in the party's skin, around the inside of the widget's rectangle. Its stone is 7 units thick
- * on every side.
- */
-class PopupBorder : public Widget {
- public:
-    void setEdges(PopupBorderEdges edges) {
-        _edges = edges;
-    }
-
-    virtual void paint() override;
-
- private:
-    PopupBorderEdges _edges = POPUP_BORDER_ALL;
-};

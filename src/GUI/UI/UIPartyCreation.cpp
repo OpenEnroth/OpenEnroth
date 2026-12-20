@@ -28,12 +28,13 @@
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPartyCreation.h"
 #include "GUI/Widgets/Picture.h"
-#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/UI/ParchmentBox.h"
+#include "GUI/UI/ScrollingSky.h"
 #include "GUI/UI/UIPopup.h"
 
 #include "Io/Mouse.h"
@@ -42,7 +43,6 @@
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Logger/Logger.h"
-
 
 static Duration errorMessageExpireTime; // expiration time (anim timer) of error message
 
@@ -241,35 +241,6 @@ bool PartyCreationUI_Loop() {
     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_PartyCreation>();
     return !PartyCreationUI_LoopInternal();
 }
-
-namespace {
-
-/**
- * The sky that scrolls at the top of party creation's art.
- */
-class ScrollingSky : public Widget {
- public:
-    ScrollingSky() {
-        setMouseTransparent(true);
-        _sky = assets->getIcon("MAKESKY");
-    }
-
-    virtual void paint() override {
-        Recti area = rect();
-        double scroll = std::fmod(animTimer->time().realtimeSecondsFloat() * 640.0 / 20, 640.0);
-        Pointi pixels(static_cast<int>(scroll * render->uiTransform().scale), 0); // The sky moves pixel by pixel.
-        Recti all(Pointi(0, 0), _sky->size());
-        render->SetUIClipRect(area);
-        render->DrawQuad2D(_sky, all, Recti(Pointi(area.x - LEGACY_UI_SIZE.w, area.y + 2), _sky->size()), colorTable.White, pixels);
-        render->DrawQuad2D(_sky, all, Recti(Pointi(area.x, area.y + 2), _sky->size()), colorTable.White, pixels);
-        render->ResetUIClipRect();
-    }
-
- private:
-    std::shared_ptr<GraphicsImage> _sky;
-};
-
-} // namespace
 
 /**
  * Tree of party creation: the screen's art with the four characters, their stats and skills, the classes and the

@@ -9,13 +9,26 @@
 #include <vector>
 
 #include "GUI/GUIWindow.h"
-#include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/ComposedPicture.h"
+#include "GUI/UI/GameScreen/CharacterSlot.h"
+#include "GUI/UI/GameScreen/FoodAndGoldCounters.h"
+#include "GUI/UI/GameScreen/GameViewport.h"
+#include "GUI/UI/GameScreen/HirelingButton.h"
+#include "GUI/UI/GameScreen/HudPanel.h"
+#include "GUI/UI/GameScreen/MinimapCompass.h"
+#include "GUI/UI/GameScreen/MinimapIcons.h"
+#include "GUI/UI/GameScreen/MinimapView.h"
+#include "GUI/UI/GameScreen/PartyBuffIcons.h"
+#include "GUI/UI/GameScreen/ViewportIcons.h"
 #include "GUI/UI/PopupBox.h"
 #include "GUI/UI/UIPopup.h"
+#include "GUI/UI/ViewFrame.h"
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/ComposedPicture.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/HintArea.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/GridPanel.h"
 
 class GameScreenOverlay;
 class GraphicsImage;
@@ -35,196 +48,6 @@ enum class GameScreenPlace {
     GAME_SCREEN_INFO, // Over the panel of the right column with the hirelings.
 };
 using enum GameScreenPlace;
-
-/**
- * Border around a window's panel in the middle of the 3D view, see `GameScreenOverlay::setViewFrame()`.
- */
-enum class ViewFrameStyle {
-    VIEW_FRAME_NONE,
-    VIEW_FRAME_STONE, // The stone border of popups, 7 units thick.
-    VIEW_FRAME_CHAIN, // The gold chain around Town Portal's map, 10 units thick.
-};
-using enum ViewFrameStyle;
-
-/**
- * @param style                         Border around the panel.
- * @param panelSize                     Size of a window's panel in the middle of the 3D view.
- * @param viewSize                      Size of the 3D view.
- * @return                              Whether the 3D view is wide enough for the border around the panel, false for
- *                                      no border. A view too low for it gets the border's sides, see
- *                                      `GameScreenOverlay::setViewFrame()`.
- */
-[[nodiscard]] bool viewFrameFits(ViewFrameStyle style, Sizei panelSize, Sizei viewSize);
-
-/**
- * Panel of the game screen made from a piece of the vanilla frame, with its controls where the art has them. It knows
- * its place in the vanilla 640x480 layout, for code that hit-tests against vanilla coordinates.
- */
-class HudPanel : public CanvasPanel {
- public:
-    /**
-     * @param legacyRect                Where the panel is in the vanilla layout. The panel starts at its size.
-     */
-    explicit HudPanel(const Recti &legacyRect);
-
-    [[nodiscard]] const Recti &legacyRect() const {
-        return _legacyRect;
-    }
-
-    /**
-     * @return                          How far the panel is from its vanilla place.
-     */
-    [[nodiscard]] Pointi offset() const;
-
- private:
-    Recti _legacyRect;
-};
-
-/**
- * Widget that only shows a status bar text while the mouse is over it.
- */
-class HintArea : public Widget {
- public:
-    /**
-     * @param size                      Size of the area. Vanilla areas were closed intervals, a unit larger than their
-     *                                  stated size.
-     * @param hintFunction              Makes the text.
-     */
-    HintArea(Sizei size, std::function<std::string()> hintFunction);
-
-    void setSize(Sizei size);
-};
-
-/**
- * Button whose hit area is the oval inscribed in its rectangle, the shape of a character's portrait.
- */
-class OvalButton : public Button {
- public:
-    [[nodiscard]] virtual Widget *widgetAt(Pointi point) override;
-};
-
-/**
- * A character's place on the band: the portrait with its alert and selection frame, the health and mana bars and the
- * buff icons.
- */
-class CharacterSlot : public CanvasPanel {
- public:
-    explicit CharacterSlot(int index);
-
-    [[nodiscard]] Button &portrait() {
-        return _portrait;
-    }
-
- protected:
-    virtual void paintBackground() override;
-
- private:
-    int _index = 0;
-    OvalButton _portrait;
-    HintArea _health;
-    HintArea _mana;
-};
-
-/**
- * One of the two hireling portraits of the right column.
- */
-class HirelingButton : public Button {
- public:
-    explicit HirelingButton(int slot);
-
-    virtual void paint() override;
-
- private:
-    int _slot = 0;
-};
-
-/**
- * The 3D view of the game screen. `pViewport` follows its rectangle, and clicks on it go to the game.
- */
-class GameViewport : public Button {
- public:
-    GameViewport();
-
-    [[nodiscard]] virtual Recti hitRect() const override;
-    virtual void placed() override;
-    virtual void unplaced() override;
-};
-
-/**
- * Icons in the corners of the 3D view: Fly at the top left, Water Walk at the top right and the turn-based mode hand
- * at the bottom right.
- */
-class ViewportIcons : public Widget {
- public:
-    ViewportIcons();
-
-    virtual void paint() override;
-};
-
-/**
- * The map of the minimap, with the party's arrow and the dots of what's around it.
- */
-class MinimapView : public Widget {
- public:
-    MinimapView();
-
-    /**
-     * @param point                     Point in units from the widget's top left corner. Points past the map's edges
-     *                                  are on the map's scale too.
-     * @return                          Hint for that point of the map.
-     */
-    [[nodiscard]] std::string hintAt(Pointi point) const;
-
-    virtual void paint() override;
-};
-
-/**
- * The compass strip in its opening under the minimap's frame. It slides as the party turns.
- */
-class MinimapCompass : public Widget {
- public:
-    MinimapCompass();
-
-    virtual void paint() override;
-};
-
-/**
- * Torchlight and Wizard Eye icons in the top corners of the minimap's frame, at the widget's top corners.
- */
-class MinimapIcons : public Widget {
- public:
-    MinimapIcons();
-
-    virtual void paint() override;
-};
-
-/**
- * The party's buff icons over the info panel, which the widget covers.
- */
-class PartyBuffIcons : public Widget {
- public:
-    PartyBuffIcons();
-
-    virtual void paint() override;
-};
-
-/**
- * The party's food and gold, right-aligned in the boxes of the right column's art, with the column's left edge at the
- * panel's.
- */
-class FoodAndGoldCounters : public CanvasPanel {
- public:
-    FoodAndGoldCounters();
-    virtual ~FoodAndGoldCounters() override;
-
-    void setFont(GUIFont *font);
-
-    virtual void paint() override;
-
- private:
-    Label _food;
-    Label _gold;
-};
 
 /**
  * Game screen. In an interface bigger than vanilla's, the frame grows around the 3D view: the top and left strips
@@ -389,6 +212,12 @@ class GameScreenGui : public Gui, public PopupHost {
     [[nodiscard]] bool hidesWorld() const;
 
     /**
+     * @return                          Picture to show in the 3D view around the windows' panels, from the topmost
+     *                                  window that has one, or null.
+     */
+    [[nodiscard]] GraphicsImage *viewBackdrop() const;
+
+    /**
      * @param place                     A place of the right column.
      * @return                          The panel a window has there, or null.
      */
@@ -415,9 +244,7 @@ class GameScreenGui : public Gui, public PopupHost {
     ComposedPicture _leftStrip;
     ComposedPicture _band;
     ComposedPicture _rightColumn;
-    PopupBorder _stoneFrame; // Around a window's panel in the 3D view, only its sides when the view is too low for it.
-    ComposedPicture _chainFrame; // The same for a window with Town Portal's chain.
-    PopupBorderEdges _chainEdges = POPUP_BORDER_ALL;
+    ViewFrame _viewFrame; // Around a window's panel in the 3D view, only its sides when the view is too low for it.
     GameViewport _viewport;
     ViewportIcons _viewportIcons;
 
@@ -442,6 +269,7 @@ class GameScreenGui : public Gui, public PopupHost {
     HintArea _goldHint;
     std::array<Button, 5> _tomes;
     std::array<const bool *, 5> _tomeFlashes = {}; // Whether each tome flashes, or null for one that never does.
+    std::array<WindowType, 5> _tomeBooks = {}; // The book of each tome, whose tome is pulled out while it's open.
     Button _castSpell;
     Button _rest;
     Button _quickReference;
@@ -541,6 +369,13 @@ class GameScreenOverlay : public GUIWindow {
     [[nodiscard]] bool hidesWorld() const {
         return _hidesWorld;
     }
+
+    /**
+     * @return                          Picture that fills the 3D view around the window's panels instead of the world,
+     *                                  blurred and dimmed, when the view is larger than vanilla's, or null. A window
+     *                                  that hides the world shows the house movie's still there.
+     */
+    [[nodiscard]] virtual GraphicsImage *viewBackdrop();
 
     /**
      * Sizes the window's panels at the top of the right column, and its tablet, for the game screen's layout, and

@@ -5,7 +5,7 @@
 
 #include "GUI/GUIEnums.h"
 #include "GUI/UI/InventoryGrid.h"
-#include "GUI/Widgets/Panel.h"
+#include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
 
 class CharacterInventory;

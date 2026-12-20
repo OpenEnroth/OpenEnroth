@@ -36,7 +36,7 @@ static std::array<int, 28> pDayMoonPhase = {
 
 
 GUIWindow_CalendarBook::GUIWindow_CalendarBook() :
-    GUIWindow_Book(WINDOW_CALENDAR_BOOK, assets->getIcon("sbdate-time"), game_ui_tome_calendar, {570, 354}) {
+    GUIWindow_Book(WINDOW_CALENDAR_BOOK, assets->getIcon("sbdate-time")) {
     ui_book_calendar_moon_new = assets->getIcon("moon_new");
     ui_book_calendar_moon_4 = assets->getIcon("moon_4");
     ui_book_calendar_moon_2 = assets->getIcon("moon_2");

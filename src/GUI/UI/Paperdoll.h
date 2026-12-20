@@ -1,0 +1,108 @@
+#pragma once
+
+#include <array>
+#include <memory>
+#include <string_view>
+
+#include "Engine/HitMap.h"
+#include "Engine/Objects/ItemEnums.h"
+
+#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/CanvasPanel.h"
+
+class Character;
+class GraphicsImage;
+
+/**
+ * A character's paperdoll: the doll in its equipment, or the ring view, the close-up of its hands with the rings, the
+ * amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point the way it was
+ * last drawn. Clicks go to a button over it, `clickArea()`.
+ */
+class Paperdoll : public Widget {
+ public:
+    Paperdoll();
+    virtual ~Paperdoll() override;
+
+    /**
+     * Puts the paperdoll under the frame of a window's right column, and its click area over the frame. Call after
+     * `CharacterUI_LoadPaperdollTextures()`.
+     *
+     * @param columnWindow              The window's panel under the column's frame.
+     * @param columnTop                 The window's panel at the top of the column.
+     * @param clickId                   Id of the click area, for tests.
+     */
+    void addTo(CanvasPanel &columnWindow, CanvasPanel &columnTop, std::string_view clickId);
+
+    [[nodiscard]] Button &clickArea() {
+        return _clickArea;
+    }
+
+    /**
+     * @param character                 Character whose paperdoll to draw.
+     */
+    void setCharacter(Character *character) {
+        _character = character;
+    }
+
+    /**
+     * @param shown                     Whether to show the ring view, the close-up of the hands.
+     */
+    void setRingViewShown(bool shown) {
+        _ringViewShown = shown;
+    }
+    [[nodiscard]] bool isRingViewShown() const {
+        return _ringViewShown;
+    }
+
+    /**
+     * @return                          Mouse position in units from the widget's top left corner.
+     */
+    [[nodiscard]] Pointi mousePoint() const;
+
+    /**
+     * @param point                     Point in units from the widget's top left corner.
+     * @return                          Slot of the equipped item drawn at the point. On the close-up of the hands it's
+     *                                  the slot of the ring, amulet or gauntlets cell at the point, empty or not.
+     *                                  `ITEM_SLOT_INVALID` when there's none.
+     */
+    [[nodiscard]] ItemSlot slotAt(Pointi point) const;
+
+    /**
+     * @param point                     Point in units from the widget's top left corner.
+     * @return                          Whether the point is over the doll's left hand, where a dagger or a sword
+     *                                  dropped on the doll goes into the off hand.
+     */
+    [[nodiscard]] static bool isOverOffHand(Pointi point);
+
+    virtual void paint() override;
+
+ private:
+    Character *_character = nullptr;
+    bool _ringViewShown = false;
+    HitMap<int> _hitMap; // Inventory indices of the items on the doll, in units from the widget's top left corner.
+    Button _clickArea;
+};
+
+/**
+ * Loads the paperdolls of the party's characters, and the pictures of the character screen's tabs and arrows.
+ */
+void CharacterUI_LoadPaperdollTextures();
+
+/**
+ * Prepare textures of character doll with wetsuit on.
+ *
+ * @param characterIndex                0-based index of the character.
+ * @offset 0x43EF2B
+ */
+void WetsuitOn(int characterIndex);
+
+/**
+ * Prepare textures of character doll with wetsuit off.
+ *
+ * @param characterIndex                0-based index of the character.
+ * @offset 0x43F0BD
+ */
+void WetsuitOff(int characterIndex);
+
+extern std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_background;
+extern std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;

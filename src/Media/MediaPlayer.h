@@ -43,12 +43,11 @@ class MPlayer {
     [[nodiscard]] GraphicsImage *houseMovieFrame() const;
 
     /**
-     * @return                          A still of the house movie shrunk and blurred, to fill the room around it when
-     *                                  scaled up, or null when no house movie plays. It's made from the frame decoded
-     *                                  last at the first call after `OpenHouseMovie()`, and kept while that movie
+     * @return                          A still of the house movie, or null when no house movie plays. It's the frame
+     *                                  decoded last at the first call after `OpenHouseMovie()`, kept while that movie
      *                                  plays.
      */
-    [[nodiscard]] GraphicsImage *houseMovieBackdrop();
+    [[nodiscard]] GraphicsImage *houseMovieStill();
 
     bool IsMoviePlaying() const;
     bool StopMovie();
@@ -62,7 +61,7 @@ class MPlayer {
     std::string sInHouseMovie;
     Blob _houseMovieBuffer;
     std::unique_ptr<GraphicsImage> _houseMovieFrame;
-    std::unique_ptr<GraphicsImage> _houseMovieBackdrop;
+    std::unique_ptr<GraphicsImage> _houseMovieStill;
 
     Blob LoadMovie(std::string_view video_name);
 };

@@ -28,56 +28,8 @@
 
 #include "Library/Image/Pcx.h"
 
-static constexpr Recti TEXT_FRAME(84, 60, 469, 338); // Frame of the text on the certificate, centered on the art's axis at x 318.5.
 static constexpr Pointi BOX_POSITION(120, 140); // On the certificate, in its pixels.
 static constexpr int BOX_WIDTH = 400;
-
-CertificateText::CertificateText() {
-    _font = GUIFont::LoadFont("endgame.fnt");
-    int height = _font->GetHeight();
-    setSize({TEXT_FRAME.w, TEXT_FRAME.h + height});
-
-    Duration playTime = pParty->GetPlayingTime() - gameStartingTime;
-    int totalDays = std::max(1, playTime.days());
-    LongCivilDuration duration = playTime.toLongCivilDuration();
-    uint64_t experience = 0;
-    for (const Character &character : pParty->pCharacters)
-        experience += character.experience;
-
-    assert(pParty->isPartyGood() || pParty->isPartyEvil());
-    std::string ending = localization->str(pParty->isPartyGood() ? LSTR_GOOD_ENDING : LSTR_EVIL_ENDING);
-    std::array<std::string, 8> texts = {
-        localization->str(LSTR_CONGRATULATIONS),
-        "", "", "", "",
-        _font->WrapText(ending, TEXT_FRAME.w, 12),
-        fmt::format("{} {} {}, {} {}, {} {} ", localization->str(LSTR_TOTAL_TIME),
-                    duration.years, localization->str(duration.years != 1 ? LSTR_YEARS : LSTR_YEAR),
-                    duration.months, localization->str(duration.months != 1 ? LSTR_MONTHS : LSTR_MONTH),
-                    duration.days, localization->str(duration.days != 1 ? LSTR_DAYS : LSTR_DAY_CAPITALIZED)),
-        localization->format(LSTR_YOUR_SCORE_LU, static_cast<uint64_t>(static_cast<int64_t>(experience) / totalDays))
-    };
-    std::array<int, 8> rows = {35, 0, 0, 0, 0, 5 * (height + 11), TEXT_FRAME.h - 2 * height - 5, TEXT_FRAME.h};
-    for (int i = 0; i < 4; i++) {
-        const Character &character = pParty->pCharacters[i];
-        texts[i + 1] = localization->format(LSTR_S_THE_LEVEL_U_S, character.name, character.GetBaseLevel(),
-                                            localization->className(character.classType));
-        rows[i + 1] = i * (height - 2) + height + 46;
-    }
-
-    for (int i = 0; i < _lines.size(); i++) {
-        Label &line = _lines[i];
-        line.setFont(_font.get());
-        line.setColor(colorTable.Black);
-        line.setWordWrap(true);
-        line.setFixedWidth(TEXT_FRAME.w - 1);
-        line.setAlignment(LABEL_ALIGN_CENTER);
-        line.setText(texts[i]);
-        addChild(&line, {1, rows[i]});
-    }
-    _lines[5].setLineSpacing(0); // Vanilla sets the ending with no space taken out between lines.
-}
-
-CertificateText::~CertificateText() = default;
 
 GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _gameOver(gameOver) {
     root().addChild(&_gameOver->_canvas.layoutBox(), 0, 0);
@@ -87,7 +39,7 @@ GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _ga
 void GUIWindow_GameOver::GameOverGui::prepareLayout(Sizei size) {
     PaintingPlacement placement = placePainting(_gameOver->_art->size());
     _gameOver->_canvas.setSize(size);
-    _gameOver->_canvas.moveChild(&_gameOver->_text, panelOverPainting(placement, Recti(TEXT_FRAME.topLeft(), _gameOver->_text.layoutBox().minSize())));
+    _gameOver->_canvas.moveChild(&_gameOver->_text, panelOverPainting(placement, Recti(CERTIFICATE_TEXT_FRAME.topLeft(), _gameOver->_text.layoutBox().minSize())));
     _gameOver->_canvas.moveChild(&_gameOver->_box, panelOverPainting(placement, Recti(BOX_POSITION, _gameOver->_box.layoutBox().minSize())));
 }
 
@@ -144,7 +96,7 @@ void GUIWindow_GameOver::saveCertificate() {
     render->Present();
     render->BeginScene2D();
     render->DrawQuad2D(_art, {0, 0});
-    _text.layoutBox().layout(Recti(TEXT_FRAME.topLeft(), _text.layoutBox().minSize()));
+    _text.layoutBox().layout(Recti(CERTIFICATE_TEXT_FRAME.topLeft(), _text.layoutBox().minSize()));
     _text.paint();
     render->flush2D();
 

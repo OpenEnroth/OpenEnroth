@@ -119,8 +119,7 @@ void Label::updateSize() {
     if (_wordWrap && _fixedWidth >= 0) {
         box().setHeightForWidth(nullptr);
         int height = _fixedHeight >= 0 ? _fixedHeight : textHeight(_fixedWidth);
-        box().setMinSize({_fixedWidth, height});
-        box().setMaxSize({_fixedWidth, height});
+        box().setFixedSize({_fixedWidth, height});
         return;
     }
 

@@ -41,19 +41,16 @@ using enum BookButtonAction;
 inline constexpr Recti BOOK_PARCHMENT(12, 0, 388, 345);
 
 /**
- * A book over the 3D view: the pages in the middle of the view, the exit button over the four buttons of the right
- * column, and the book's tome pulled out on the bookshelf.
+ * A book over the 3D view: the pages in the middle of the view and the exit button over the four buttons of the right
+ * column. The game screen pulls the book's tome out on the bookshelf.
  */
 class GUIWindow_Book : public GameScreenOverlay {
  public:
     /**
      * @param type                      Type of the window.
      * @param background                The pages.
-     * @param tome                      Image of the book's tome on the shelf, or null for a spell's book.
-     * @param tomePosition              Where the tome goes, in vanilla coordinates.
      */
-    GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background, std::shared_ptr<GraphicsImage> tome = nullptr,
-                   Pointi tomePosition = {});
+    GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background);
     virtual ~GUIWindow_Book() override;
 
     void bookButtonClicked(BookButtonAction action);
@@ -148,7 +145,6 @@ class GUIWindow_Book : public GameScreenOverlay {
  private:
     std::optional<BookButtonAction> _pendingAction;
     Button _exit;
-    Picture _tome;
     std::array<Button, 8> _buttons;
     int _buttonCount = 0;
     Label _title;

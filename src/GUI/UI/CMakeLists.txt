@@ -2,16 +2,33 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_UI_SOURCES
         BuffIconRedraw.cpp
+        CertificateText.cpp
+        CreditsText.cpp
         DialogueOptionList.cpp
         DialoguePanel.cpp
+        GameScreen/CharacterSlot.cpp
+        GameScreen/FoodAndGoldCounters.cpp
+        GameScreen/GameViewport.cpp
+        GameScreen/HirelingButton.cpp
+        GameScreen/HudPanel.cpp
+        GameScreen/MinimapCompass.cpp
+        GameScreen/MinimapIcons.cpp
+        GameScreen/MinimapView.cpp
+        GameScreen/PartyBuffIcons.cpp
+        GameScreen/ViewportIcons.cpp
         HouseMovieView.cpp
         InventoryGrid.cpp
         InventoryView.cpp
         ItemGrid.cpp
+        MonsterDoll.cpp
+        MonsterHealthBar.cpp
         NPCTopics.cpp
         NpcPortrait.cpp
+        Paperdoll.cpp
         ParchmentBox.cpp
+        PopupBorder.cpp
         PopupBox.cpp
+        ScrollingSky.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -34,20 +51,38 @@ set(GUI_UI_SOURCES
         UISpell.cpp
         UIStatusBar.cpp
         UITransition.cpp
-        UIMessageScroll.cpp)
+        UIMessageScroll.cpp
+        ViewFrame.cpp)
 
 set(GUI_UI_HEADERS
         BuffIconRedraw.h
+        CertificateText.h
+        CreditsText.h
         DialogueOptionList.h
         DialoguePanel.h
+        GameScreen/CharacterSlot.h
+        GameScreen/FoodAndGoldCounters.h
+        GameScreen/GameViewport.h
+        GameScreen/HirelingButton.h
+        GameScreen/HudPanel.h
+        GameScreen/MinimapCompass.h
+        GameScreen/MinimapIcons.h
+        GameScreen/MinimapView.h
+        GameScreen/PartyBuffIcons.h
+        GameScreen/ViewportIcons.h
         HouseMovieView.h
         InventoryGrid.h
         InventoryView.h
         ItemGrid.h
+        MonsterDoll.h
+        MonsterHealthBar.h
         NPCTopics.h
         NpcPortrait.h
+        Paperdoll.h
         ParchmentBox.h
+        PopupBorder.h
         PopupBox.h
+        ScrollingSky.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h
@@ -71,7 +106,8 @@ set(GUI_UI_HEADERS
         UISpell.h
         UIStatusBar.h
         UITransition.h
-        UIMessageScroll.h)
+        UIMessageScroll.h
+        ViewFrame.h)
 
 add_library(gui_ui STATIC ${GUI_UI_SOURCES} ${GUI_UI_HEADERS})
 target_check_style(gui_ui)
