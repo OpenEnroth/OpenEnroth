@@ -73,7 +73,7 @@ size_t FileInputStream::_underflow(void *data, size_t size, Buffer *buffer) {
                 Exception::throwFromErrorCode(moved.error(), displayPath());
         }
 
-        // Without a size or a seek, only a read finds where the stream ends.
+        // Without a size or a seek, the bytes have to be read to get past them.
         size_t bytesSkipped = 0;
         while (bytesSkipped < size) {
             size_t chunkSize = std::min(size - bytesSkipped, _bufSize);

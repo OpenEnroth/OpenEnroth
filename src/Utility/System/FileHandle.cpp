@@ -154,7 +154,7 @@ std::expected<size_t, std::error_code> FileHandle::size() const noexcept {
     struct stat info = {};
     if (fstat(_handle, &info) != 0)
         return std::unexpected(lastError());
-    if (!S_ISREG(info.st_mode) || isPseudoFile(_handle)) // Files in /proc, /sys and cgroup file systems are regular, but report sizes like 0 or 4096 whatever they hold.
+    if (!S_ISREG(info.st_mode) || isPseudoFile(_handle)) // Files on procfs, sysfs and cgroup file systems are regular, but report a size of 0 or a page whatever they hold.
         return static_cast<size_t>(-1);
 
     uint64_t result = static_cast<uint64_t>(info.st_size);
@@ -232,7 +232,7 @@ std::expected<void, std::error_code> FileHandle::seek(size_t offset) noexcept {
     if (!SetFilePointerEx(_handle, distance, nullptr, FILE_BEGIN))
         return std::unexpected(lastError());
 #elif defined(__ANDROID__)
-    if (lseek64(_handle, static_cast<off64_t>(offset), SEEK_SET) < 0) // Bionic's off_t is 32-bit in a 32-bit build, and _FILE_OFFSET_BITS is only set for Linux.
+    if (lseek64(_handle, static_cast<off64_t>(offset), SEEK_SET) < 0) // Bionic's off_t is 32-bit in a 32-bit build, and CMakeLists sets _FILE_OFFSET_BITS only for desktop Linux.
         return std::unexpected(lastError());
 #else
     if (lseek(_handle, static_cast<off_t>(offset), SEEK_SET) < 0)

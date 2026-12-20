@@ -144,7 +144,7 @@ UNIT_TEST(FileInputStream, LargeSkip) {
 
     FileOutputStream(tmpfile).write(data.data(), data.size());
 
-    // Use a small buffer, so that what skip(500) leaves after the buffered bytes is larger than it.
+    // A small buffer, so that `skip(500)` still exceeds it after the 78 bytes the first skip leaves buffered.
     FileInputStream in(tmpfile, 128);
 
     // Small skip: goes through the buffer.
@@ -271,7 +271,7 @@ UNIT_TEST(FileInputStream, ProcFile) {
 
 UNIT_TEST(FileInputStream, SysFile) {
     // The loopback interface's address in /sys should open as an unsized stream, and a large skip should stop at its
-    // 18 bytes, though it reports a size of 4096.
+    // 18 bytes, though it reports the size of a page.
     FileInputStream in(Path("/sys/class/net/lo/address"), 4);
     EXPECT_EQ(in.size(), static_cast<size_t>(-1));
     EXPECT_EQ(in.skip(100), 18u);
