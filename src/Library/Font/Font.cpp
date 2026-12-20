@@ -10,6 +10,7 @@
 #include "Library/Font/FontBuilder.h"
 #include "Library/LodFormats/LodFont.h"
 
+#include "Utility/Lambda.h"
 #include "Utility/String/Unicode.h"
 
 static bool isLodText(uint8_t pixel) {
@@ -20,7 +21,7 @@ static int estimateBaseline(const LodFont &lodFont) {
     // The most common bottom of the text in lowercase letters without descenders. The game fonts often draw f with a
     // tail below the baseline, so it's left out too. Round letters can dip a pixel below the baseline, so no single
     // letter will do.
-    std::vector<int> baselineVotes(lodFont.height() + 1, 0);
+    std::vector<int> bottomVotes(lodFont.height(), 0);
     for (char c : std::string_view("abcdehiklmnorstuvwxz")) {
         if (!lodFont.supports(c))
             continue;
@@ -38,15 +39,14 @@ static int estimateBaseline(const LodFont &lodFont) {
         }
 
         int bottom = textBottom != -1 ? textBottom : inkBottom; // Some fonts draw all their ink in the shadow color.
-        if (bottom != -1) {
-            int baseline = bottom + 1; // The text stands on the line under its bottom row.
-            baselineVotes[baseline]++;
-        }
+        if (bottom != -1)
+            bottomVotes[bottom]++;
     }
 
-    if (std::ranges::all_of(baselineVotes, [](int votes) { return votes == 0; }))
+    if (std::ranges::all_of(bottomVotes, _1 == 0))
         return lodFont.height();
-    return static_cast<int>(std::ranges::max_element(baselineVotes) - baselineVotes.begin());
+
+    return static_cast<int>(std::ranges::max_element(bottomVotes) - bottomVotes.begin()) + 1; // The text stands on the line under its bottom row.
 }
 
 Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
