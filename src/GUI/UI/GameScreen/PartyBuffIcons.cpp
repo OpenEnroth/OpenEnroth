@@ -105,7 +105,7 @@ PartyBuffIcons::PartyBuffIcons() {
     setMouseTransparent(true);
 }
 
-GraphicsImage *PartyBuffIcons::panelImage() {
+GraphicsImage *PartyBuffIcons::rightPanelImage() {
     if (RedrawnBuffIcons *redrawn = redrawnBuffIcons())
         return redrawn->erasedPanel.get();
     return game_ui_rightframe.get();

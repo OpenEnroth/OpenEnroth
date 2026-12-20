@@ -241,11 +241,8 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
                 return;
             }
 
-            if (win->Contains(x, y)) {
-                // absorb event if its within this windows boundary
-                // prevent hidden buttons being pressed
-                break;
-            }
+            if (win->Contains(x, y))
+                break; // A click inside a window doesn't reach the windows under it.
         }
         return;
     }

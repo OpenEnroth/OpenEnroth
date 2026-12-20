@@ -207,7 +207,8 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         Tome &tome = _tomes[i];
         setUpButton(&tome.button, tomes[i].id, tomes[i].message, tomes[i].action, localization->str(tomes[i].hint), nullptr);
         tome.button.setSize(tomes[i].image->size());
-        tome.button.setCheckedImage(tomes[i].image, tomes[i].imageOffset);
+        if (tomes[i].flashes != nullptr)
+            tome.button.setCheckedImage(tomes[i].image, tomes[i].imageOffset);
         tome.pulledOut.setImage(tomes[i].image);
         tome.pulledOut.setVisible(false);
         tome.flashes = tomes[i].flashes;
@@ -281,8 +282,8 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
 GameScreenGui::~GameScreenGui() = default;
 
 void GameScreenGui::draw() {
-    if (_skin != PartyBuffIcons::panelImage()) {
-        _skin = PartyBuffIcons::panelImage();
+    if (_skin != PartyBuffIcons::rightPanelImage()) {
+        _skin = PartyBuffIcons::rightPanelImage();
         _topStrip.recompose();
         _leftStrip.recompose();
         _band.recompose();
@@ -302,8 +303,10 @@ void GameScreenGui::draw() {
     }
     _npcRight.setPressedImage(ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
 
-    if (_bookFlashTime > pParty->GetPlayingTime()) // The party loaded an earlier game.
+    if (_bookFlashTime > pParty->GetPlayingTime()) { // The party started a new game or loaded an earlier one.
         _bookFlashTime = {};
+        _bookFlashOn = false;
+    }
     if (pParty->GetPlayingTime() - _bookFlashTime > 128_ticks) {
         _bookFlashTime = pParty->GetPlayingTime();
         _bookFlashOn = !_bookFlashOn;
@@ -316,7 +319,7 @@ void GameScreenGui::draw() {
         _rightColumn.paint();
     paint();
 
-    GraphicsImage *backdrop = hidesWorld() && viewIsLarger() ? viewBackdrop() : nullptr; // The panels cover vanilla's 3D view.
+    GraphicsImage *backdrop = viewIsLarger() ? viewBackdrop() : nullptr; // The panels cover vanilla's 3D view.
     if (backdrop) {
         Recti pixels = render->uiTransform().toPixels(_viewport.rect());
         render->DrawPainting(backdrop, pixels, centeredCrop(backdrop->size(), pixels.size()));
@@ -332,8 +335,8 @@ void GameScreenGui::draw() {
     if (_viewFrame.isVisible())
         _viewFrame.paint();
 
-    if (_columnCovered && !pMovie_Track)
-        MinimapIcons::paintAt(partAt(GAME_SCREEN_COLUMN_TOP)->rect().topLeft());
+    if (const Panel *columnTop = partAt(GAME_SCREEN_COLUMN_TOP); _columnCovered && columnTop && !pMovie_Track)
+        MinimapIcons::paintAt(columnTop->rect().topLeft());
 }
 
 bool GameScreenGui::viewIsLarger() const {
@@ -507,11 +510,10 @@ void GameScreenGui::prepareLayout(Sizei size) {
     for (const Part &part : _parts)
         if (part.place == GAME_SCREEN_VIEW)
             part.window->fitView(viewSize);
-    auto framed = std::ranges::find_if(_parts, [](const Part &part) {
-        return part.place == GAME_SCREEN_VIEW && part.window->viewFrameStyle() != VIEW_FRAME_NONE;
-    });
-    if (framed != _parts.end()) {
-        _viewFrame.fit(framed->window->viewFrameStyle(), framed->panel->layoutBox().minSize(), viewSize);
+    auto topDown = std::views::reverse(_parts);
+    auto top = std::ranges::find(topDown, GAME_SCREEN_VIEW, &Part::place);
+    if (top != topDown.end()) {
+        _viewFrame.fit(top->window->viewFrameStyle(), top->panel->layoutBox().minSize(), viewSize);
     } else {
         _viewFrame.fit(VIEW_FRAME_NONE, {}, viewSize);
     }
@@ -592,9 +594,12 @@ bool GameScreenGui::hidesWorld() const {
 }
 
 GraphicsImage *GameScreenGui::viewBackdrop() const {
-    for (const Part &part : std::views::reverse(_parts))
-        if (GraphicsImage *backdrop = part.window->hidesWorld() ? part.window->viewBackdrop() : nullptr)
+    for (const Part &part : std::views::reverse(_parts)) {
+        GraphicsImage *backdrop = part.window->viewBackdrop();
+        assert(!backdrop || part.window->hidesWorld());
+        if (backdrop)
             return backdrop;
+    }
     return nullptr;
 }
 
@@ -658,7 +663,7 @@ RgbaImage GameScreenGui::composeRightColumn(Sizei size) const {
         return result;
     }
 
-    RgbaImageView panel = PartyBuffIcons::panelImage()->rgba();
+    RgbaImageView panel = PartyBuffIcons::rightPanelImage()->rgba();
     int gap = size.h - 480 - COURSE_HEIGHT * _courses;
     if (_courses == 0 && gap == 0)
         return RgbaImage::copy(panel.pixels().data(), panel.size());

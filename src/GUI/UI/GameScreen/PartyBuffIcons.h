@@ -12,10 +12,10 @@ class PartyBuffIcons : public Widget {
     PartyBuffIcons();
 
     /**
-     * @return                              Image of the right panel to draw. At 1.5x the buff icon outlines painted into it
-     *                                      are taken out, they are redrawn at window resolution.
+     * @return                          Image of the right panel to draw. At 1.5x the buff icon outlines painted into
+     *                                  it are taken out, they are redrawn at window resolution.
      */
-    [[nodiscard]] static GraphicsImage *panelImage();
+    [[nodiscard]] static GraphicsImage *rightPanelImage();
 
     virtual void paint() override;
 };

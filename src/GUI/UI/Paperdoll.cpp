@@ -33,20 +33,20 @@ static std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_backgroun
 static std::shared_ptr<GraphicsImage> ui_character_inventory_paperdoll_rings_background;
 static std::array<std::shared_ptr<GraphicsImage>, 16> paperdoll_dbrds;
 
-std::shared_ptr<GraphicsImage> paperdoll_drhs[4];
-std::shared_ptr<GraphicsImage> paperdoll_dlhus[4];
-std::shared_ptr<GraphicsImage> paperdoll_dlhs[4];
-std::shared_ptr<GraphicsImage> paperdoll_dbods[5];
-IndexedArray<std::array<std::array<std::shared_ptr<GraphicsImage>, 3>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_armor_texture;  // 0x511294
+static std::shared_ptr<GraphicsImage> paperdoll_drhs[4];
+static std::shared_ptr<GraphicsImage> paperdoll_dlhus[4];
+static std::shared_ptr<GraphicsImage> paperdoll_dlhs[4];
+static std::shared_ptr<GraphicsImage> paperdoll_dbods[5];
+static IndexedArray<std::array<std::array<std::shared_ptr<GraphicsImage>, 3>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_armor_texture;  // 0x511294
 // int paperdoll_array_51132C[165];
-std::shared_ptr<GraphicsImage> paperdoll_dlaus[5];
-std::shared_ptr<GraphicsImage> paperdoll_dlads[4];
-std::shared_ptr<GraphicsImage> paperdoll_flying_feet[22];      // 005115E0
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 6>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_boots_texture;   // 511638
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_collar_texture;
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_texture;
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 16>, BODY_TYPE_HUMAN_MALE, BODY_TYPE_HUMAN_FEMALE> paperdoll_helm_texture;   // 511698
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_belt_texture;   // 511718
+static std::shared_ptr<GraphicsImage> paperdoll_dlaus[5];
+static std::shared_ptr<GraphicsImage> paperdoll_dlads[4];
+static std::shared_ptr<GraphicsImage> paperdoll_flying_feet[22];      // 005115E0
+static IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 6>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_boots_texture;   // 511638
+static IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_collar_texture;
+static IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_texture;
+static IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 16>, BODY_TYPE_HUMAN_MALE, BODY_TYPE_HUMAN_FEMALE> paperdoll_helm_texture;   // 511698
+static IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_belt_texture;   // 511718
 
 const IndexedArray<std::array<std::array<int, 2>, 16>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Weapon = {  // 4E4C30
     {BODY_TYPE_HUMAN_MALE, {{

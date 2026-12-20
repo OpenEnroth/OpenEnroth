@@ -84,11 +84,6 @@ std::shared_ptr<GraphicsImage> ui_buttyes2;
 std::shared_ptr<GraphicsImage> ui_btn_npc_right;
 std::shared_ptr<GraphicsImage> ui_btn_npc_left;
 
-std::shared_ptr<GraphicsImage> ui_ar_dn_dn;
-std::shared_ptr<GraphicsImage> ui_ar_dn_up;
-std::shared_ptr<GraphicsImage> ui_ar_up_dn;
-std::shared_ptr<GraphicsImage> ui_ar_up_up;
-
 std::shared_ptr<GraphicsImage> ui_leather_mm6;
 std::shared_ptr<GraphicsImage> ui_leather_mm7;
 

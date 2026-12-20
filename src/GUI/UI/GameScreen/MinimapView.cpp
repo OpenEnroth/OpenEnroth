@@ -36,8 +36,8 @@
  *                                      pixels on screen if not cropped. For indoor locations, this is the number of
  *                                      screen pixels an indoor location the size of a regular outdoor location would
  *                                      take. Note that outdoor location size is 2^16x2^16 in in-game coordinates.
+ * @offset 0x441D38
  */
-//----- (00441D38) --------------------------------------------------------
 static void drawMinimap(const Recti &rect, int zoom) {
     // signed int pW;   // ebx@23
     int LineGreyDim;         // eax@23

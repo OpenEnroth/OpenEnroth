@@ -202,10 +202,6 @@ static void setUpLabel(Label &label, GUIFont *font, LabelAlignment alignment, Si
 GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameScreenOverlay(WINDOW_CHARACTER_RECORD, CHARACTERS_ACTIVE) {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
-    ui_ar_up_up = assets->getIcon("ar_up_up");
-    ui_ar_up_dn = assets->getIcon("ar_up_dn");
-    ui_ar_dn_up = assets->getIcon("ar_dn_up");
-    ui_ar_dn_dn = assets->getIcon("ar_dn_dn");
     current_screen_type = screen;
     ui_character_skills_background = assets->getIcon("fr_skill");
     ui_character_awards_background = assets->getIcon("fr_award");
@@ -235,20 +231,19 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
         InputAction action;
         LstrId hint;
         std::string_view pressedImage;
-        bool checkable; // Shows pressed while its page is open.
     };
-    for (const Tab &tab : {Tab{&_statsTab, "CharacterScreen_Stats", 12, UIMSG_ClickStatsBtn, INPUT_ACTION_OPEN_STATS, LSTR_STATS, "ib-cd1-d", true},
-                           Tab{&_skillsTab, "CharacterScreen_Skills", 102, UIMSG_ClickSkillsBtn, INPUT_ACTION_OPEN_SKILLS, LSTR_SKILLS, "ib-cd2-d", true},
+    for (const Tab &tab : {Tab{&_statsTab, "CharacterScreen_Stats", 12, UIMSG_ClickStatsBtn, INPUT_ACTION_OPEN_STATS, LSTR_STATS, "ib-cd1-d"},
+                           Tab{&_skillsTab, "CharacterScreen_Skills", 102, UIMSG_ClickSkillsBtn, INPUT_ACTION_OPEN_SKILLS, LSTR_SKILLS, "ib-cd2-d"},
                            Tab{&_inventoryTab, "CharacterScreen_Inventory", 192, UIMSG_ClickInventoryBtn, INPUT_ACTION_OPEN_INVENTORY, LSTR_INVENTORY,
-                               "ib-cd3-d", true},
-                           Tab{&_awardsTab, "CharacterScreen_Awards", 282, UIMSG_ClickAwardsBtn, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, "ib-cd4-d", true},
-                           Tab{&_exit, "CharacterScreen_Exit", 371, UIMSG_Escape, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, "ib-cd5-d", false}}) {
+                               "ib-cd3-d"},
+                           Tab{&_awardsTab, "CharacterScreen_Awards", 282, UIMSG_ClickAwardsBtn, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, "ib-cd4-d"},
+                           Tab{&_exit, "CharacterScreen_Exit", 371, UIMSG_Escape, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, "ib-cd5-d"}}) {
         tab.button->setId(std::string(tab.id));
         tab.button->setMessage(tab.message);
         tab.button->setAction(tab.action);
         tab.button->setHint(localization->str(tab.hint));
         tab.button->setPressedImage(assets->getIcon(tab.pressedImage));
-        if (tab.checkable)
+        if (tab.button != &_exit) // A page tab shows pressed while its page is open.
             tab.button->setCheckedImage(assets->getIcon(tab.pressedImage));
         view().addChild(tab.button, {tab.x, 308});
         addWidgetButton(tab.button);
@@ -395,12 +390,12 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     _awardsScroll.setKnob(assets->getIcon("con_x"), {-1, 3}, 211);
     _awardsPage.addChild(&_awardsScroll, {432, 54});
     _awardsUp.setMessage(UIMSG_ClickAwardsUpBtn);
-    _awardsUp.setSize(ui_ar_up_up->size());
-    _awardsUp.setPressedImage(ui_ar_up_dn);
+    _awardsUp.setSize(assets->getIcon("ar_up_up")->size());
+    _awardsUp.setPressedImage(assets->getIcon("ar_up_dn"));
     _awardsPage.addChild(&_awardsUp, {430, 38});
     _awardsDown.setMessage(UIMSG_ClickAwardsDownBtn);
-    _awardsDown.setSize(ui_ar_dn_up->size());
-    _awardsDown.setPressedImage(ui_ar_dn_dn);
+    _awardsDown.setSize(assets->getIcon("ar_dn_up")->size());
+    _awardsDown.setPressedImage(assets->getIcon("ar_dn_dn"));
     _awardsPage.addChild(&_awardsDown, {430, 284});
     for (Button *button : std::initializer_list<Button *>{&_awardsUp, &_awardsDown, &_awardsScroll})
         addWidgetButton(button);

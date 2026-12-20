@@ -124,7 +124,7 @@ static std::string healthManaText(int characterIndex) {
         character->GetMana(), character->GetMaxMana(), localization->str(LSTR_SPELL_POINTS));
 }
 
-static std::string statusText(int characterIndex) {
+static std::string characterStatusText(int characterIndex) {
     Character *character = &pParty->pCharacters[characterIndex];
     return fmt::format("{}: {}", NameAndTitle(character->name, character->classType),
         localization->characterConditionName(character->GetMajorConditionIdx()));
@@ -143,7 +143,7 @@ CharacterSlot::CharacterSlot(int index) :
     _portrait.setMessage(UIMSG_SelectCharacter, index);
     _portrait.setAction(actions[index]);
     _portrait.setSize({63, 81});
-    _portrait.setHintFunction([index] { return statusText(index); });
+    _portrait.setHintFunction([index] { return characterStatusText(index); });
     addChild(&_portrait, {6, 3});
     addChild(&_health, {0, 22});
     addChild(&_mana, {79, 22});

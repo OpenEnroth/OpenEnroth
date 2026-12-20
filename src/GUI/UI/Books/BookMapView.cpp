@@ -29,7 +29,7 @@ static Vec2f mapBookWorldCenter() {
 
 //----- (00442955) --------------------------------------------------------
 static void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
-    // TODO(captainurist): this needs to be merged with GameUI_DrawMinimap
+    // TODO(captainurist): this needs to be merged with drawMinimap() in GameScreen/MinimapView.cpp.
 
     Vec2i screenCenter((tl_x + br_x) / 2, (tl_y + br_y) / 2);
 

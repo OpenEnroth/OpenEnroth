@@ -631,12 +631,6 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
     }
 }
 
-std::string toCompactString(int value) {
-    std::string result = value < 1000000 ? fmt::format("{}", value) : fmt::format("{:.4g}M", value * 1e-6);
-    assert(result.size() <= 6);
-    return result;
-}
-
 void GameUI_WritePointedObjectStatusString() {
     // GUIWindow *pWindow;                // edi@7
     int invmatrixindex;                // eax@41

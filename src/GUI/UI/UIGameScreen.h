@@ -36,7 +36,7 @@ class GraphicsImage;
  * Where a window over the game screen puts a panel.
  */
 enum class GameScreenPlace {
-    GAME_SCREEN_VIEW, // In the middle of the 3D view at the panel's size, over the blurred and dimmed world or backdrop.
+    GAME_SCREEN_VIEW, // In the middle of the 3D view at the panel's size. A larger view shows the world or a backdrop around it.
     GAME_SCREEN_LOWER, // Over the panel with food, gold, the bookshelf and the four buttons.
     GAME_SCREEN_COLUMN_TOP, // At the top of the right column, which then shows the paperdoll's frame instead of the minimap and the panels.
     GAME_SCREEN_COLUMN_BOTTOM, // At the bottom of that column, where food and gold are.
@@ -212,7 +212,7 @@ class GameScreenGui : public Gui, public PopupHost {
 
     /**
      * @return                          Picture to show in the 3D view around the windows' panels, from the topmost
-     *                                  window that hides the world and has one, or null.
+     *                                  window that has one, or null.
      */
     [[nodiscard]] GraphicsImage *viewBackdrop() const;
 
@@ -375,7 +375,7 @@ class GameScreenOverlay : public GUIWindow {
 
     /**
      * @return                          Picture that fills the 3D view around the window's panels when the window hides
-     *                                  the world, or null for black there.
+     *                                  the world and the view is larger than vanilla's, or null for black there.
      */
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() {
         return nullptr;
@@ -408,9 +408,10 @@ class GameScreenOverlay : public GUIWindow {
 
     /**
      * @param hides                     Whether the 3D view hides the world around the window's panels. When the view
-     *                                  is larger than vanilla's, it shows the window's `viewBackdrop()` there, or black
-     *                                  when there's none. Otherwise the world shows there. Either is dimmed, and
-     *                                  blurred with `Renderer::blurRect()`.
+     *                                  is larger than vanilla's, a window that hides the world shows its
+     *                                  `viewBackdrop()` there, or black when it has none, and a window that doesn't
+     *                                  shows the world. The backdrop and the world are dimmed, and blurred with
+     *                                  `Renderer::blurRect()`.
      */
     void setHidesWorld(bool hides) {
         _hidesWorld = hides;

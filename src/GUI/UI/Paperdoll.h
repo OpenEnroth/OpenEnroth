@@ -83,9 +83,6 @@ class Paperdoll : public Widget {
     Button _clickArea;
 };
 
-/**
- * Loads the paperdolls of the party's characters.
- */
 void CharacterUI_LoadPaperdollTextures();
 
 /**

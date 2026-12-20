@@ -7,6 +7,9 @@
  */
 class HirelingButton : public Button {
  public:
+    /**
+     * @param slot                      0 or 1, counted from the hireling scroll position.
+     */
     explicit HirelingButton(int slot);
 
     virtual void paint() override;

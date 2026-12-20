@@ -13,10 +13,6 @@ MinimapIcons::MinimapIcons() {
     setMouseTransparent(true);
 }
 
-void MinimapIcons::paint() {
-    paintAt(rect().topLeft());
-}
-
 //----- (00441498) --------------------------------------------------------
 void MinimapIcons::paintAt(Pointi panelOrigin) {
     if (current_screen_type == SCREEN_GAME ||
@@ -36,4 +32,8 @@ void MinimapIcons::paintAt(Pointi panelOrigin) {
         if (pParty->wizardEyeActive())
             render->DrawQuad2D(pIconsFrameTable->animationFrame(game_ui_wizardEye, animTimer->time()), panelOrigin + Pointi(138, 0));
     }
+}
+
+void MinimapIcons::paint() {
+    paintAt(rect().topLeft());
 }

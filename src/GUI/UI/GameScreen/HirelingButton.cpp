@@ -11,10 +11,6 @@
 
 #include "GUI/GUIWindow.h"
 
-/**
- * @param slot                          0 or 1, counted from the hireling scroll position.
- * @param position                      Top left corner of the portrait.
- */
 //----- (00491F87) --------------------------------------------------------
 static void drawHireling(int slot, Pointi position) {
     if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId))

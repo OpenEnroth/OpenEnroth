@@ -152,13 +152,6 @@ void UI_Create();
 // game ui
 
 /**
- * @param value                         Food or gold.
- * @return                              The value in at most six characters, like the counters of the right column show
- *                                      it.
- */
-[[nodiscard]] std::string toCompactString(int value);
-
-/**
  * @param time                          Time span.
  * @return                              The span in days and hours, with minutes when it's under a day and seconds
  *                                      when it's under an hour, like "2 Days 3 Hours".
@@ -276,11 +269,6 @@ extern std::shared_ptr<GraphicsImage> ui_buttyes2;
 
 extern std::shared_ptr<GraphicsImage> ui_btn_npc_right;
 extern std::shared_ptr<GraphicsImage> ui_btn_npc_left;
-
-extern std::shared_ptr<GraphicsImage> ui_ar_dn_dn;
-extern std::shared_ptr<GraphicsImage> ui_ar_dn_up;
-extern std::shared_ptr<GraphicsImage> ui_ar_up_dn;
-extern std::shared_ptr<GraphicsImage> ui_ar_up_up;
 
 extern std::shared_ptr<GraphicsImage> ui_leather_mm6;
 extern std::shared_ptr<GraphicsImage> ui_leather_mm7;

@@ -16,7 +16,6 @@ class GUIWindow_Chest : public GameScreenOverlay {
     explicit GUIWindow_Chest(int chestId);
     virtual ~GUIWindow_Chest() override;
 
-    virtual void Update() override;
     virtual void fitView(Sizei viewSize) override;
 
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {

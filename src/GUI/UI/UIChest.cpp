@@ -44,19 +44,15 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
 
 GUIWindow_Chest::~GUIWindow_Chest() = default;
 
-void GUIWindow_Chest::Update() {
+void GUIWindow_Chest::fitView(Sizei viewSize) {
     bool inventory = current_screen_type == SCREEN_CHEST_INVENTORY && pParty->hasActiveCharacter();
     _items.setVisible(!inventory);
     _inventory.setVisible(inventory);
     if (inventory)
         _inventory.setInventory(&pParty->activeCharacter().inventory);
 
-    GameScreenOverlay::Update();
-}
-
-void GUIWindow_Chest::fitView(Sizei viewSize) {
-    _inventory.setTrimmed(_inventory.isVisible() && viewFrameFits(viewFrameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
-    if (_inventory.isVisible()) {
+    _inventory.setTrimmed(inventory && viewFrameFits(viewFrameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
+    if (inventory) {
         view().setBackground(nullptr);
         view().setSize(_inventory.layoutBox().minSize());
     } else {

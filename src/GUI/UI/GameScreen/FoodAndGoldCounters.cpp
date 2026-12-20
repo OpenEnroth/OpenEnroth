@@ -1,10 +1,24 @@
 #include "FoodAndGoldCounters.h"
 
+#include <cassert>
+#include <string>
+
 #include "Engine/Party.h"
 #include "Engine/mm7_data.h"
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
+
+/**
+ * @param value                         Food or gold.
+ * @return                              The value in at most six characters, like the counters of the right column show
+ *                                      it.
+ */
+static std::string toCompactString(int value) {
+    std::string result = value < 1000000 ? fmt::format("{}", value) : fmt::format("{:.4g}M", value * 1e-6);
+    assert(result.size() <= 6);
+    return result;
+}
 
 FoodAndGoldCounters::FoodAndGoldCounters() {
     setMouseTransparent(true);
