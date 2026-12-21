@@ -344,8 +344,10 @@ void stru262_TurnBased::NextTurn() {
     int monster_id;
 
     updateTurnOrder();
-    if (pQueue.empty())
+    if (pQueue.empty()) {
+        flags &= ~TE_WAITING_FOR_ANIMATIONS; // No queued monster is left to wait for.
         return;
+    }
 
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
