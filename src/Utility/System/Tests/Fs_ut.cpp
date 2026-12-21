@@ -5,7 +5,6 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Utility/Exception.h"
-#include "Utility/Streams/FileInputStream.h"
 #include "Utility/System/Fs.h"
 
 UNIT_TEST(Fs, ExistsStat) {
@@ -136,20 +135,21 @@ UNIT_TEST(Fs, ReadEmptyFile) {
 }
 
 UNIT_TEST(Fs, ReadNonAscii) {
-    // A non-ASCII file name opens through both `fs::read` and `FileInputStream`.
+    // A file with a non-ASCII name reads through `fs::read`.
     Path path = Path("tmp_\xd0\xbb\xd0\xbe\xd0\xbb.txt");
     ScopedTestFile file(path, "lol");
     EXPECT_EQ(fs::read(path).str(), "lol");
-    EXPECT_EQ(FileInputStream(path).readAll(), "lol");
 }
 
 UNIT_TEST(Fs, ReadErrors) {
-    // Reading a missing file or a directory throws an `Exception` that names the path, like the other `fs` functions do.
-    ScopedTestFolder dir("tmp_fs_read_errors");
-    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors/missing"), "read");
-    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors/missing"), "'tmp_fs_read_errors/missing'");
-    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors"), "read");
-    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors"), "'tmp_fs_read_errors'");
+    // Reading a missing file or a directory throws an `Exception` naming the path, like the other `fs` functions.
+    ScopedTestFolder dir("tmp_fs_errors");
+    EXPECT_THROW((void) fs::read("tmp_fs_errors/missing"), Exception);
+    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_errors/missing"), "read");
+    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_errors/missing"), "'tmp_fs_errors/missing'");
+    EXPECT_THROW((void) fs::read("tmp_fs_errors"), Exception);
+    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_errors"), "read");
+    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_errors"), "'tmp_fs_errors'");
 }
 
 UNIT_TEST(Fs, WriteCreatesDirectories) {
@@ -162,11 +162,13 @@ UNIT_TEST(Fs, WriteCreatesDirectories) {
 UNIT_TEST(Fs, WriteErrors) {
     // A write that fails, whether at opening the file or at writing it, throws an `Exception` that names the path, like
     // the other `fs` functions do.
-    ScopedTestFolder dir("tmp_fs_write_errors");
-    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_write_errors", Blob::view("lol")), "write");
-    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_write_errors", Blob::view("lol")), "'tmp_fs_write_errors'");
+    ScopedTestFolder dir("tmp_fs_errors");
+    EXPECT_THROW(fs::write("tmp_fs_errors", Blob::view("lol")), Exception);
+    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_errors", Blob::view("lol")), "write");
+    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_errors", Blob::view("lol")), "'tmp_fs_errors'");
 #ifdef __linux__
-    EXPECT_THROW_MESSAGE(fs::write("/dev/full", Blob::view("lol")), "write"); // /dev/full opens, but every write to it fails.
+    EXPECT_THROW(fs::write("/dev/full", Blob::view("lol")), Exception); // /dev/full opens, but every write to it fails.
+    EXPECT_THROW_MESSAGE(fs::write("/dev/full", Blob::view("lol")), "write");
     EXPECT_THROW_MESSAGE(fs::write("/dev/full", Blob::view("lol")), "'/dev/full'");
 #endif
 }

@@ -171,6 +171,9 @@ void fs::mkdirs(PathView path) {
     if (path.isEmpty())
         throwEmptyPathError("create");
 
+    if (fs::stat(path).type == FILE_DIRECTORY)
+        return; // MSVC's `create_directories` fails with access denied on a drive root, which always exists.
+
     std::error_code ec;
     std::filesystem::create_directories(toStdPath(path), ec);
     if (ec)
