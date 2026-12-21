@@ -151,14 +151,24 @@ class Renderer {
 
     virtual void flushAndScale() = 0;
     virtual void swapBuffers() = 0;
+
     /**
      * Initializes the renderer's ImGui backends for the current ImGui context.
      *
-     * @return                              Whether this renderer draws overlays.
+     * @return                          Whether this renderer draws overlays. On false it initialized
+     *                                  nothing, and `shutdownOverlays` must not be called.
      */
     virtual bool initOverlays() = 0;
     virtual void shutdownOverlays() = 0;
+
+    /**
+     * Starts the backends' ImGui frame. Call it before `ImGui::NewFrame()`.
+     */
     virtual void beginOverlays() = 0;
+
+    /**
+     * Draws `ImGui::GetDrawData()`. Call it after `ImGui::Render()`.
+     */
     virtual void endOverlays() = 0;
 
     std::shared_ptr<GameConfig> config = nullptr;

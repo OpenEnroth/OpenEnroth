@@ -112,7 +112,6 @@ class OpenGLRenderer : public BaseRenderer {
 
     void ensurePaletteTexture();
 
-
     FrameLimiter _frameLimiter;
 
     // these are the view and projection matrices for submission to shaders

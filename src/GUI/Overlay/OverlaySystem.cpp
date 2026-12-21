@@ -71,18 +71,19 @@ OverlaySystem::OverlaySystem(Renderer &renderer, PlatformApplication &platformAp
     ImGui::CreateContext();
     ImGuiIO &io = ImGui::GetIO();
     io.IniFilename = nullptr;
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;         // IF using Docking Branch
-    io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;   // Dont allow ImGui to modify mouse cursor
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
     initImGuiStyle();
 
     if (!_renderer.initOverlays())
-        ImGui::DestroyContext(); // The null renderer draws no overlays, so headless runs have no ImGui context.
+        ImGui::DestroyContext(); // ImGui can't run a frame without backends. The overlay code takes a missing context to mean no overlays.
 }
 
 OverlaySystem::~OverlaySystem() {
     _application.removeComponent<OverlayEventHandler>();
+    _overlays.clear(); // Scripted overlays run their Lua close functions here, and those may call ImGui.
 
     if (ImGui::GetCurrentContext()) {
         _renderer.shutdownOverlays();
