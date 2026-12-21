@@ -2276,54 +2276,81 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
     DrawTwodVerts();
     EndTextNew();
 
-    if (_windowSampleBuffers < 0)
-        glGetIntegerv(GL_SAMPLE_BUFFERS, &_windowSampleBuffers);
-    if (_windowSampleBuffers > 0)
-        return; // GL can't blit a multisampled framebuffer to another size, and drivers can force multisampling.
-
     Recti pixels = _uiTransform.toPixels(rect);
-    auto levelSize = [&](int level) { return Sizei(std::max(1, pixels.w >> (level + 1)), std::max(1, pixels.h >> (level + 1))); };
+    if (pixels.w <= 0 || pixels.h <= 0)
+        return;
+
+    auto levelSize = [&](int level) { return Sizei(std::max(1, pixels.w >> level), std::max(1, pixels.h >> level)); };
+    auto makeTarget = [](GLuint &texture, GLuint &framebuffer, Sizei size) {
+        if (!texture) {
+            glGenTextures(1, &texture);
+            glGenFramebuffers(1, &framebuffer);
+        }
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size.w, size.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+        GL_Check_Framebuffer("blurRect");
+    };
     if (_blurSize != pixels.size()) {
         _blurSize = pixels.size();
         for (int i = 0; i < BLUR_LEVELS; i++) {
-            if (!_blurTextures[i]) {
-                glGenTextures(1, &_blurTextures[i]);
-                glGenFramebuffers(1, &_blurFramebuffers[i]);
-            }
-            Sizei size = levelSize(i);
-            glBindTexture(GL_TEXTURE_2D, _blurTextures[i]);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size.w, size.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glBindFramebuffer(GL_FRAMEBUFFER, _blurFramebuffers[i]);
-            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _blurTextures[i], 0);
-            GL_Check_Framebuffer(__FUNCTION__);
+            makeTarget(_blurTextures[i], _blurFramebuffers[i], levelSize(i));
+            makeTarget(_blurPassTextures[i], _blurPassFramebuffers[i], levelSize(i));
         }
         glBindTexture(GL_TEXTURE_2D, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
 
-    // Halving the picture with linear filtering again and again, then doubling it back the same way, blurs it. The
-    // blur is about as many window pixels wide as the smallest level shrinks it, two to the power of the levels.
-    int levels = std::min(BLUR_LEVELS, 4 + static_cast<int>(std::log2(std::max(1.0f, _uiTransform.scale))));
+    // The blur's sigma is 10 interface units. It runs on a copy shrunk so that the sigma is 3 to 6 of its texels,
+    // which a bilinear stretch back to the window's size keeps smooth.
+    float sigma = 10.0f * _uiTransform.scale;
+    int level = std::clamp(static_cast<int>(std::floor(std::log2(sigma / 3.0f))), 1, BLUR_LEVELS - 1);
+    float levelSigma = sigma / static_cast<float>(1 << level);
+
+    // A multisampled framebuffer can only be blitted to one of the same size, so the copy comes first.
     Recti window(pixels.x, outputPresent.h - pixels.y - pixels.h, pixels.w, pixels.h); // GL counts rows from the bottom.
     auto blit = [](GLuint from, const Recti &source, GLuint to, const Recti &target) {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, from);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, to);
         glBlitFramebuffer(source.x, source.y, source.x + source.w, source.y + source.h,
-                          target.x, target.y, target.x + target.w, target.y + target.h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+                          target.x, target.y, target.x + target.w, target.y + target.h, GL_COLOR_BUFFER_BIT,
+                          source.size() == target.size() ? GL_NEAREST : GL_LINEAR);
     };
-    auto level = [&](int i) { return Recti(Pointi(0, 0), levelSize(i)); };
+    auto whole = [&](int i) { return Recti(Pointi(0, 0), levelSize(i)); };
     glDisable(GL_SCISSOR_TEST);
-    blit(0, window, _blurFramebuffers[0], level(0));
-    for (int i = 1; i < levels; i++)
-        blit(_blurFramebuffers[i - 1], level(i - 1), _blurFramebuffers[i], level(i));
-    for (int i = levels - 1; i > 0; i--)
-        blit(_blurFramebuffers[i], level(i), _blurFramebuffers[i - 1], level(i - 1));
-    blit(_blurFramebuffers[0], level(0), 0, window);
+    glDisable(GL_BLEND);
+    blit(0, window, _blurFramebuffers[0], whole(0));
+    for (int i = 1; i <= level; i++)
+        blit(_blurFramebuffers[i - 1], whole(i - 1), _blurFramebuffers[i], whole(i));
+
+    blurshader.use();
+    glUniform1i(blurshader.uniformLocation("source"), 0);
+    glActiveTexture(GL_TEXTURE0);
+    auto pass = [&](GLuint from, GLuint to, const Recti &target, Vec2f direction, float passSigma) {
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, to);
+        glViewport(target.x, target.y, target.w, target.h);
+        glUniform2f(blurshader.uniformLocation("origin"), target.x, target.y);
+        glUniform2f(blurshader.uniformLocation("size"), target.w, target.h);
+        glUniform2f(blurshader.uniformLocation("direction"), direction.x, direction.y);
+        glUniform1f(blurshader.uniformLocation("sigma"), passSigma);
+        glBindTexture(GL_TEXTURE_2D, from);
+        drawViewportTriangle();
+    };
+    Sizei small = levelSize(level);
+    pass(_blurTextures[level], _blurPassFramebuffers[level], whole(level), Vec2f(1.0f / small.w, 0.0f), levelSigma);
+    pass(_blurPassTextures[level], _blurFramebuffers[level], whole(level), Vec2f(0.0f, 1.0f / small.h), levelSigma);
+    pass(_blurTextures[level], 0, window, Vec2f(), 0.0f);
+    blurshader.unuse();
+
+    glBindTexture(GL_TEXTURE_2D, 0);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glViewport(0, 0, outputPresent.w, outputPresent.h);
+    glEnable(GL_BLEND);
     glEnable(GL_SCISSOR_TEST);
 }
 
@@ -3776,7 +3803,8 @@ bool OpenGLRenderer::ReloadShaders() {
         {&decalshader,      "gldecalshader",    "Decals"},
         {&forcepershader,   "glforcepershader", "Forced perspective"},
         {&xbrshader,        "glxbrshader",      "Upscaling"},
-        {&paintingshader,   "glpaintingshader", "Painting"}
+        {&paintingshader,   "glpaintingshader", "Painting"},
+        {&blurshader,       "glblurshader",     "Blur"}
     };
 
     SubFileSystem shadersFs("shaders", dfs);

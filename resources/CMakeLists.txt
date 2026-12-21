@@ -43,6 +43,8 @@ set(RESOURCE_SOURCES
         scripts/utils.lua
         shaders/fog.glsl
         shaders/glbillbshader.frag
+        shaders/glblurshader.frag
+        shaders/glblurshader.vert
         shaders/glbillbshader.vert
         shaders/glbspshader.frag
         shaders/glbspshader.vert

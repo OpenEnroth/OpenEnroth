@@ -179,14 +179,16 @@ class OpenGLRenderer : public BaseRenderer {
     OpenGLShader forcepershader;
     OpenGLShader xbrshader;
     OpenGLShader paintingshader;
+    OpenGLShader blurshader;
 
     GLuint _emptyVertexArray = 0;
     GLuint _upscaleFramebuffer = 0;
-    static constexpr int BLUR_LEVELS = 6; // Most halvings a blurred rectangle goes through, see `blurRect()`.
+    static constexpr int BLUR_LEVELS = 4; // The copy of a blurred rectangle, then each halving of it, see `blurRect()`.
     std::array<GLuint, BLUR_LEVELS> _blurTextures = {};
     std::array<GLuint, BLUR_LEVELS> _blurFramebuffers = {};
+    std::array<GLuint, BLUR_LEVELS> _blurPassTextures = {}; // The same sizes, for the blur's first pass.
+    std::array<GLuint, BLUR_LEVELS> _blurPassFramebuffers = {};
     Sizei _blurSize; // Size in pixels of the rectangle the blur's textures are made for.
-    int _windowSampleBuffers = -1; // `GL_SAMPLE_BUFFERS` of the window's framebuffer, -1 until asked.
     std::map<std::tuple<GLuint, int, int, int, int, int, int>, UpscaledTexture> _upscaledTextures; // By source texture, rectangle and parity.
     std::vector<LineVertex> _lineQuadVertices; // 2D lines drawn as quads, at scales other than 1x.
     bool _barsCleared = false; // Whether the window around the interface was cleared this frame.
