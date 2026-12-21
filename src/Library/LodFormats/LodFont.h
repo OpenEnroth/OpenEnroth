@@ -59,6 +59,23 @@ class LodFont {
         assert(isValid(_header, _atlas, _pixels));
     }
 
+    LodFont(LodFont &&other) noexcept {
+        swap(*this, other);
+    }
+
+    LodFont &operator=(LodFont &&other) noexcept {
+        LodFont tmp(std::move(other));
+        swap(*this, tmp);
+        return *this;
+    }
+
+    friend void swap(LodFont &l, LodFont &r) noexcept {
+        using std::swap;
+        swap(l._header, r._header);
+        swap(l._atlas, r._atlas);
+        swap(l._pixels, r._pixels);
+    }
+
     [[nodiscard]] int height() const {
         return _header.fontHeight;
     }

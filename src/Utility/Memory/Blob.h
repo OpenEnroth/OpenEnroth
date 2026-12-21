@@ -27,7 +27,7 @@ class Blob final {
 
     Blob(const Blob &) = delete; // Blobs are non-copyable.
 
-    Blob(Blob &&other) {
+    Blob(Blob &&other) noexcept {
         swap(*this, other);
     }
 
@@ -35,7 +35,7 @@ class Blob final {
 
     Blob &operator=(const Blob &) = delete; // Blobs are non-copyable.
 
-    Blob &operator=(Blob &&other) {
+    Blob &operator=(Blob &&other) noexcept {
         Blob tmp(std::move(other));
         swap(*this, tmp);
         return *this;
@@ -144,7 +144,7 @@ class Blob final {
      */
     [[nodiscard]] static Blob custom(const void *data, size_t size, std::shared_ptr<void> state);
 
-    friend void swap(Blob &l, Blob &r) {
+    friend void swap(Blob &l, Blob &r) noexcept {
         using std::swap;
         swap(l._data, r._data);
         swap(l._size, r._size);

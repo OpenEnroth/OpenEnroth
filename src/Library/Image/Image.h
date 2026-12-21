@@ -110,21 +110,22 @@ template<class T>
 class Image : public detail::ImageBase<T, std::unique_ptr<T, FreeDeleter>> {
  public:
     Image() = default;
+
     Image(const Image &) = delete; // Non-copyable.
 
-    Image(Image &&other) {
+    Image(Image &&other) noexcept {
         swap(*this, other);
     }
 
     Image &operator=(const Image &) = delete; // Non-copyable.
 
-    Image &operator=(Image &&other) {
+    Image &operator=(Image &&other) noexcept {
         Image tmp(std::move(other));
         swap(*this, tmp);
         return *this;
     }
 
-    friend void swap(Image &l, Image &r) {
+    friend void swap(Image &l, Image &r) noexcept {
         using std::swap;
         swap(l._width, r._width);
         swap(l._height, r._height);

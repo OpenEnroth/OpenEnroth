@@ -1,11 +1,14 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "Testing/Unit/UnitTest.h"
 
 #include "Utility/Memory/MemoryBuffer.h"
+
+static_assert(!std::is_move_constructible_v<MemoryBuffer> && !std::is_move_assignable_v<MemoryBuffer>);
 
 UNIT_TEST(MemoryBuffer, Empty) {
     MemoryBuffer buffer;

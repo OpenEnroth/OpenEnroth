@@ -26,6 +26,9 @@ class MemoryScratchpad {
         assert(maxChunkSize > 0);
     }
 
+    MemoryScratchpad(MemoryScratchpad &&) = delete; // Non-movable, and so non-copyable.
+    MemoryScratchpad &operator=(MemoryScratchpad &&) = delete;
+
     /**
      * Allocates the next chunk. Note that the chunks only grow, with each next chunk twice the size of the previous
      * one, up to the max chunk size passed to the constructor.
