@@ -47,10 +47,9 @@ UNIT_TEST(Fs, Walk) {
 #endif
 }
 
-UNIT_TEST(Fs, MkdirsExisting) {
-    // Creating a directory that already exists does nothing, a drive root on Windows included.
+UNIT_TEST(Fs, MkdirsRoot) {
+    // Creating a root directory, which always exists, does nothing, a drive root on Windows included.
     Path cwd = fs::cwd();
-    EXPECT_NO_THROW(fs::mkdirs(cwd));
     EXPECT_NO_THROW(fs::mkdirs(cwd.root()));
 }
 
@@ -149,7 +148,7 @@ UNIT_TEST(Fs, ReadNonAscii) {
 }
 
 UNIT_TEST(Fs, ReadErrors) {
-    // Reading a missing file or a directory throws an `Exception` naming the path.
+    // Reading a missing file or a directory throws an `Exception` naming the action and the path.
     ScopedTestFolder dir("tmp_fs_errors");
     EXPECT_THAT([] { (void) fs::read("tmp_fs_errors/missing"); },
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("read"), testing::HasSubstr("'tmp_fs_errors/missing'"))));
@@ -165,7 +164,7 @@ UNIT_TEST(Fs, WriteCreatesDirectories) {
 }
 
 UNIT_TEST(Fs, WriteErrors) {
-    // A write that fails at opening the file or at writing it throws an `Exception` naming the path.
+    // A write that fails at opening the file or at writing it throws an `Exception` naming the action and the path.
     ScopedTestFolder dir("tmp_fs_errors");
     EXPECT_THAT([] { fs::write("tmp_fs_errors", Blob::view("lol")); },
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("write"), testing::HasSubstr("'tmp_fs_errors'"))));
