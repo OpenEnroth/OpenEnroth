@@ -79,16 +79,16 @@ std::string LodFileSystem::_displayPath(NormalPathView path) const noexcept {
 
 Blob readFileOrArchiveEntry(PathView path) {
     PathView tail;
-    PathView prefix = fs::walk(path, &tail);
+    PathView head = fs::walk(path, &tail);
 
-    FileStat stat = fs::stat(prefix);
+    FileStat stat = fs::stat(head);
     if (tail.isEmpty()) {
         if (stat.type != FILE_REGULAR)
             throw Exception("'{}' is not a file", path.displayString());
-        return fs::read(prefix);
+        return fs::read(head);
     }
 
     if (stat.type != FILE_REGULAR)
         throw Exception("'{}' doesn't exist", path.displayString());
-    return LodFileSystem(fs::read(prefix)).read(tail);
+    return LodFileSystem(fs::read(head)).read(tail);
 }
