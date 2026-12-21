@@ -521,6 +521,7 @@ GAME_TEST(Issues, Issue3158c) {
         game.pressAndReleaseKey(PlatformKey::KEY_A); // Everyone who can act swings at the air and starts recovering.
         game.tick();
     }
+    ASSERT_FALSE(pParty->hasActiveCharacter());
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Tries to drop the armor on the dead second character.
     game.tick();
 
