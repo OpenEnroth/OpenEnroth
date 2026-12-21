@@ -167,7 +167,8 @@ UNIT_TEST(Fs, WriteErrors) {
 }
 
 UNIT_TEST(Fs, WriteOwnMapping) {
-    // Writing a file from a part of a mapping of itself writes that part, except on Windows, which leaves the file as it was.
+    // Writing a file from a part of a mapping of itself writes that part, except on Windows, where it throws and leaves the
+    // file as it was.
     ScopedTestFile file("tmp_fs_own_mapping.txt", "lol");
     Blob data = fs::read("tmp_fs_own_mapping.txt");
 #ifdef _WINDOWS
