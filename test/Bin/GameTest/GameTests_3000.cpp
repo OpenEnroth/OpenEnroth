@@ -1,9 +1,11 @@
 #include <algorithm>
+#include <iterator>
 #include <set>
 #include <span>
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -27,6 +29,8 @@
 
 #include "Library/Serialization/Serialization.h"
 
+#include "Media/Audio/AudioPlayer.h"
+
 #include "GameTestCommon.h"
 
 static int droppedSwordCount() {
@@ -47,6 +51,13 @@ static void dropSwords(EngineController &game, int count) {
         game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center()); // Nothing in reach under the cursor, so the click drops the held item.
         game.tick();
     }
+}
+
+static std::vector<SoundId> partyNoRoomSounds() {
+    std::vector<SoundId> result;
+    for (const Character &character : pParty->pCharacters)
+        std::ranges::copy(character.speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
+    return result;
 }
 
 // 3000
@@ -328,9 +339,7 @@ GAME_TEST(Issues, Issue3128) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
     EXPECT_CONTAINS(statusTape, "The chest is full!");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-    for (const Character &character : pParty->pCharacters)
-        for (SoundId sound : character.speechSounds(SPEECH_NO_ROOM))
-            EXPECT_MISSES(soundsTape.flatten(), sound);
+    EXPECT_FALSE(soundsTape.flatten().containsAny(partyNoRoomSounds()));
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }
 
@@ -418,6 +427,7 @@ GAME_TEST(Issues, Issue3158a) {
             pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
         if (ownerDead)
             pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
+        pAudioPlayer->stopVoiceSounds(); // A death line holds the voice, and a line said over it never plays.
         while (pParty->pCharacters[2].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the character screen, where anyone can be picked.
         game.tick();
@@ -433,9 +443,7 @@ GAME_TEST(Issues, Issue3158a) {
         EXPECT_CONTAINS(statusTape, "Pack is Full!");
         if (ownerDead) {
             EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-            for (const Character &character : pParty->pCharacters)
-                for (SoundId sound : character.speechSounds(SPEECH_NO_ROOM))
-                    EXPECT_MISSES(soundsTape.flatten(), sound);
+            EXPECT_FALSE(soundsTape.flatten().containsAny(partyNoRoomSounds()));
             EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
@@ -470,6 +478,7 @@ GAME_TEST(Issues, Issue3158b) {
         ASSERT_EQ(current_screen_type, SCREEN_CHEST);
         if (deadActive) {
             pParty->pCharacters[0].SetCondDeadWithBlockCheck(false); // The chest screen pauses the game, so they stay picked.
+            pAudioPlayer->stopVoiceSounds(); // A death line holds the voice, and a line said over it never plays.
             game.tick();
         }
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes the chest's first item.
@@ -481,14 +490,12 @@ GAME_TEST(Issues, Issue3158b) {
         EXPECT_CONTAINS(statusTape, "Pack is Full!");
         if (deadActive) {
             EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-            for (const Character &character : pParty->pCharacters)
-                for (SoundId sound : character.speechSounds(SPEECH_NO_ROOM))
-                    EXPECT_MISSES(soundsTape.flatten(), sound);
+            EXPECT_FALSE(soundsTape.flatten().containsAny(partyNoRoomSounds()));
             EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
             EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
-            for (int i = 1; i < 4; i++)
+            for (int i : {1, 2, 3})
                 EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
             EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
         }
@@ -506,6 +513,7 @@ GAME_TEST(Issues, Issue3158c) {
     game.startNewGame();
     test.startTaping();
     pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+    pAudioPlayer->stopVoiceSounds(); // A death line holds the voice, and a line said over it never plays.
     while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
     pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
     for (int i = 0; i < 3; i++) {
@@ -519,8 +527,6 @@ GAME_TEST(Issues, Issue3158c) {
     EXPECT_EQ(heldTape, tape(ITEM_LEATHER_ARMOR));
     EXPECT_CONTAINS(statusTape, "Pack is Full!");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-    for (const Character &character : pParty->pCharacters)
-        for (SoundId sound : character.speechSounds(SPEECH_NO_ROOM))
-            EXPECT_MISSES(soundsTape.flatten(), sound);
+    EXPECT_FALSE(soundsTape.flatten().containsAny(partyNoRoomSounds()));
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }
