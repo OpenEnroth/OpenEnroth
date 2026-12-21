@@ -80,7 +80,7 @@ macro(resolve_dependencies) # Intentionally a macro - we want set() to work in p
             list(APPEND CMAKE_PREFIX_PATH "${PREBUILT_DEPS_DIR}")
         endif()
 
-        # Prebuilt zlib is static, so we instruct the find_package to look for the static one.
+        # The Android archives have no zlib, so FindZLIB finds the NDK's there, and this makes it take the static one.
         set(ZLIB_USE_STATIC_LIBS ON)
 
         # FindZLIB and FindPNG look up both a release and a debug library whatever the build type, and fill the one the
@@ -129,7 +129,9 @@ macro(resolve_dependencies) # Intentionally a macro - we want set() to work in p
         find_package(OpenGL REQUIRED)
     endif()
 
-    unset(CMAKE_FIND_PACKAGE_PREFER_CONFIG) # The rest of the build finds its packages the default way.
+    if(OE_USE_PREBUILT_DEPENDENCIES)
+        unset(CMAKE_FIND_PACKAGE_PREFER_CONFIG)
+    endif()
 
     print_library_found_message(OpenAL OpenAL::OpenAL "")
     print_library_found_message(ZLIB ZLIB::ZLIB "")
