@@ -75,14 +75,11 @@ static int runLs(const LodToolOptions &options) {
     PathView tail;
     PathView head = fs::walk(options.path, &tail);
 
-    if (!tail.isEmpty()) {
-        if (fs::stat(head).type != FILE_REGULAR || LodFileSystem(fs::read(head)).stat(tail).type != FILE_REGULAR)
-            throw Exception("'{}' doesn't exist", options.path.displayString());
-        fmt::println("{}", tail);
-        return 0;
-    }
+    FileType type = fs::stat(head).type;
+    if (!tail.isEmpty() && type != FILE_REGULAR)
+        throw Exception("'{}' doesn't exist", options.path.displayString());
 
-    if (fs::stat(head).type == FILE_DIRECTORY) {
+    if (type == FILE_DIRECTORY) {
         std::vector<DirectoryEntry> entries = fs::ls(head);
         std::ranges::sort(entries, std::ranges::less(), &DirectoryEntry::name);
         for (const DirectoryEntry &entry : entries)
@@ -91,13 +88,20 @@ static int runLs(const LodToolOptions &options) {
     }
 
     Blob data = fs::read(head);
-    if (!isArchive(magic(data))) {
+    if (tail.isEmpty() && !isArchive(magic(data))) {
         fmt::println("{}", options.path); // Same as ls on a file.
         return 0;
     }
 
-    for (const DirectoryEntry &entry : LodFileSystem(std::move(data)).ls(""))
-        fmt::println("{}", entry.name);
+    LodFileSystem archive(std::move(data));
+    if (tail.isEmpty()) {
+        for (const DirectoryEntry &entry : archive.ls(""))
+            fmt::println("{}", entry.name);
+    } else {
+        if (archive.stat(tail).type != FILE_REGULAR)
+            throw Exception("'{}' doesn't exist", options.path.displayString());
+        fmt::println("{}", tail);
+    }
     return 0;
 }
 
