@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -15,12 +16,13 @@
 
 /**
  * Read-only view over a LOD, VID or SND archive, with the archive's entries as files in the root directory. Lookups
- * ignore case, as the archive readers do. `ls` lists every name the reader has, so an entry whose name isn't a file
- * name, like `a/b`, is listed but can't be read.
+ * ignore case, as the archive readers do, and `ls` lists every entry under its lowercased name. That includes a name
+ * `isFileName` refuses, like `a/b` or `x\`, and `read` with such a name fails, or reads another entry, as `x\` reads
+ * `x`.
  *
- * LOD and VID entries read as stored and share the archive's memory, so a mapped archive stays mapped while an entry
- * read from it is alive. SND entries read decompressed, and only a compressed one gets memory of its own. `stat` gives
- * a size of -1 for every entry, read an entry to learn its size.
+ * SND entries read decompressed, the others as stored. An entry can share the archive's memory, so a mapped archive
+ * stays mapped while an entry read from it is alive. `stat` gives a size of -1 for every entry, read an entry to learn
+ * its size.
  */
 class LodFileSystem : public ReadOnlyFileSystem {
  public:
@@ -40,6 +42,13 @@ class LodFileSystem : public ReadOnlyFileSystem {
      * @throws std::runtime_error       On an OS error reading the file.
      */
     [[nodiscard]] static Blob readMaybeThroughArchive(PathView path);
+
+    /**
+     * @param name                      Name of an archive entry, as `ls` lists it.
+     * @return                          Whether `read` reads that entry under this name. A name that isn't a single
+     *                                  normal path segment, like `..`, `a/b` or `x\`, reads another entry or none.
+     */
+    [[nodiscard]] static bool isFileName(std::string_view name);
 
  private:
     virtual bool _exists(NormalPathView path) const noexcept override;

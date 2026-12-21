@@ -2,7 +2,6 @@
 
 #include <cstdio>
 #include <optional>
-#include <string_view>
 #include <utility>
 #include <algorithm>
 #include <vector>
@@ -12,7 +11,6 @@
 #   include <io.h>
 #endif
 
-#include "Library/FileSystem/Interface/NormalPath.h"
 #include "Library/FileSystem/Lod/LodFileSystem.h"
 #include "Library/Font/Font.h"
 #include "Library/Font/FontSheet.h"
@@ -74,11 +72,6 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
     }
 }
 
-static bool isFileName(std::string_view name) {
-    NormalPath path(name);
-    return !name.empty() && !name.contains('/') && path.str() == name && path.isAccessible();
-}
-
 static int runLs(const LodToolOptions &options) {
     PathView tail;
     PathView head = fs::walk(options.path, &tail);
@@ -130,7 +123,7 @@ static int runExtract(const LodToolOptions &options) {
     LodFileSystem archive(std::move(data));
     std::vector<DirectoryEntry> entries = archive.ls("");
     for (const DirectoryEntry &entry : entries)
-        if (!isFileName(entry.name))
+        if (!LodFileSystem::isFileName(entry.name))
             throw Exception("Entry '{}' in '{}' is not a valid file name", entry.name, options.path);
 
     fs::mkdirs(options.output);

@@ -2,10 +2,12 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
+#include "Library/FileSystem/Interface/NormalPath.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Streams/BlobInputStream.h"
@@ -20,7 +22,7 @@ LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {
     } else if (snd::detect(data)) {
         _reader.emplace<SndReader>().open(std::move(data));
     } else {
-        throw Exception("File '{}' is not a LOD, VID or SND archive", data.displayPath());
+        throw Exception("File '{}' is not a LOD, VID or SND archive", _displayName);
     }
 }
 
@@ -38,6 +40,11 @@ Blob LodFileSystem::readMaybeThroughArchive(PathView path) {
     } else {
         return LodFileSystem(std::move(data)).read(tail);
     }
+}
+
+bool LodFileSystem::isFileName(std::string_view name) {
+    NormalPath path(name);
+    return !name.empty() && !name.contains('/') && path.str() == name && path.isAccessible();
 }
 
 bool LodFileSystem::_exists(NormalPathView path) const noexcept {

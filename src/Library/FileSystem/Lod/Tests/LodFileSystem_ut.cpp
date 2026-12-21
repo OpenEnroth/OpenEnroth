@@ -1,6 +1,7 @@
 #include <initializer_list>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -69,7 +70,15 @@ UNIT_TEST(LodFileSystem, BadNames) {
     EXPECT_FALSE(fs.exists("a/b"));
     EXPECT_FALSE(fs.exists("a"));
     EXPECT_THAT([&] { (void) fs.read("a/b"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
+    EXPECT_THAT([&] { (void) fs.read("a\\b"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
     EXPECT_THAT([&] { (void) fs.read(".."); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("is a directory")));
+}
+
+UNIT_TEST(LodFileSystem, IsFileName) {
+    // Only a name that `read` reads back as itself should be a file name.
+    EXPECT_TRUE(LodFileSystem::isFileName("c.fnt"));
+    for (std::string_view name : {"", ".", "..", "a/b", "a\\b", "x\\", "../x"})
+        EXPECT_FALSE(LodFileSystem::isFileName(name)) << name;
 }
 
 UNIT_TEST(LodFileSystem, ReadMaybeThroughArchive) {
