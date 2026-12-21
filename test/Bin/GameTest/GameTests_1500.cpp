@@ -24,6 +24,8 @@
 
 #include "Library/Random/SequentialRandomEngine.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPartyCreation.h"
@@ -281,16 +283,11 @@ GAME_TEST(Issues, Issue1535) {
 
     game.castSpell(0, SPELL_FIRE_METEOR_SHOWER);
 
-    // Should have put the spell cast message to queue.
-    UIMessageType message = UIMSG_Invalid;
-    int spell = 0;
-    engine->_messageQueue->peekMessage(&message, &spell, nullptr);
-    EXPECT_EQ(message, UIMSG_CastSpellFromBook);
-    EXPECT_EQ(spell, std::to_underlying(SPELL_FIRE_METEOR_SHOWER));
+    ASSERT_FALSE(deferredCalls().empty()); // The cast waits in the queue.
 
     // Then we start a new test.
     test.prepareForNextTest(); // This call used to assert.
-    EXPECT_FALSE(engine->_messageQueue->haveMessages()); // Please don't roll over the messages between tests!
+    EXPECT_TRUE(deferredCalls().empty()); // Please don't roll over the messages between tests!
 }
 
 GAME_TEST(Issues, Issue1536) {

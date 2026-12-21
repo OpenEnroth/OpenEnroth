@@ -53,11 +53,9 @@ class GUIWindow_MainMenu : public GUIWindow {
     virtual Gui *gui() override;
 
     /**
-     * Plays the click sound if the message is one that the menu's buttons post.
-     *
-     * @param message                   Message being handled.
+     * @return                          New Game, Load Game, Credits and Exit, in this order.
      */
-    void playClickSound(UIMessageType message);
+    [[nodiscard]] std::span<Button> buttons();
 
  private:
     std::unique_ptr<MainMenuGui> _gui;

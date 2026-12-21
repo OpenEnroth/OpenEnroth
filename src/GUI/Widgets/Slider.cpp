@@ -20,16 +20,36 @@ void Slider::paint() {
     Button::paint();
     if (!_thumb)
         return;
-    Pointi stepOffset = _orientation == SLIDER_HORIZONTAL ? Pointi(_step * _stepWidth, 0) : Pointi(0, _step * _stepWidth);
+    int offset = value() * _stepWidth;
+    Pointi stepOffset = _orientation == SLIDER_HORIZONTAL ? Pointi(offset, 0) : Pointi(0, offset);
     render->DrawQuad2D(_thumb, rect().topLeft() + _thumbOffset + stepOffset);
 }
 
 bool Slider::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
-    engine->_messageQueue->clear();
-    Pointi offset = event.position - rect().topLeft();
-    int step = (_orientation == SLIDER_HORIZONTAL ? offset.x : offset.y) / _stepWidth;
-    engine->_messageQueue->addMessageCurrentFrame(message(), param(), step);
+    engine->_messageQueue->clear(); // A click drops what's queued, the way a button's does.
+    changeValue(stepAt(event.position));
+    _dragged = true;
     return true;
+}
+
+void Slider::mouseMoveEvent(const WidgetMouseEvent &event) {
+    if (_dragged)
+        changeValue(stepAt(event.position));
+}
+
+void Slider::mouseReleaseEvent(const WidgetMouseEvent &event) {
+    _dragged = false;
+}
+
+bool Slider::wheelEvent(const WidgetWheelEvent &event) {
+    stepBy(_orientation == SLIDER_HORIZONTAL ? event.notches : -event.notches);
+    return true;
+}
+
+int Slider::stepAt(Pointi position) const {
+    Pointi offset = position - rect().topLeft();
+    int along = _orientation == SLIDER_HORIZONTAL ? offset.x : offset.y;
+    return along < 0 ? -1 : along / _stepWidth;
 }

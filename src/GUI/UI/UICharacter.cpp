@@ -544,11 +544,11 @@ std::string GUIWindow_CharacterRecord::getAchievedAwardsString(int idx) {
 }
 
 void GUIWindow_CharacterRecord::clickAwardsUp() {
-    _awardsScroll.scrollBy(-1);
+    _awardsScroll.stepBy(-1);
 }
 
 void GUIWindow_CharacterRecord::clickAwardsDown() {
-    _awardsScroll.scrollBy(1);
+    _awardsScroll.stepBy(1);
 }
 
 //----- (0041A2C1) --------------------------------------------------------

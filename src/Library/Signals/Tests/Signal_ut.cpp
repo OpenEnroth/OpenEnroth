@@ -119,3 +119,14 @@ UNIT_TEST(Signal, ReceiverConnectedTwice) {
     emitter.setValue(0);
     EXPECT_EQ(calls, 2);
 }
+
+UNIT_TEST(Signal, SlotWithoutArguments) {
+    // A slot that takes none of the signal's arguments should be called on each emission.
+    SignalTestEmitter emitter;
+    SignalEndpoint receiver;
+    int calls = 0;
+    emitter.valueChanged().connect(&receiver, [&] { calls++; });
+    emitter.setValue(4);
+    emitter.setValue(5);
+    EXPECT_EQ(calls, 2);
+}

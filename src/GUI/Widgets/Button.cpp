@@ -57,17 +57,25 @@ bool Button::isHovered() const {
 void Button::press(bool isDoubleClick) {
     switch (_pressMode) {
     case BUTTON_PRESS_IMMEDIATE:
-        engine->_messageQueue->addMessageCurrentFrame(_message, _param, isDoubleClick);
+        click(isDoubleClick);
         showPressed();
         break;
     case BUTTON_PRESS_IF_ACCEPTED:
-        engine->_messageQueue->addMessageCurrentFrame(_message, _param, isDoubleClick);
+        click(isDoubleClick);
         break;
     case BUTTON_PRESS_AFTER_SHOWN:
         _postAfterPaint = true;
         _doubleClickAfterPaint = isDoubleClick;
         showPressed();
         break;
+    }
+}
+
+void Button::click(bool isDoubleClick) {
+    if (_message != UIMSG_0) {
+        engine->_messageQueue->addMessageCurrentFrame(_message, _param, isDoubleClick);
+    } else {
+        defer([this, isDoubleClick] { _clicked.emit(isDoubleClick); });
     }
 }
 
@@ -104,7 +112,7 @@ void Button::paint() {
         _pressedFramesLeft--;
     if (_postAfterPaint) {
         _postAfterPaint = false;
-        engine->_messageQueue->addMessageCurrentFrame(_message, _param, _doubleClickAfterPaint);
+        click(_doubleClickAfterPaint);
     }
 }
 

@@ -187,8 +187,7 @@ GUIWindow::~GUIWindow() {
 
 void GUIWindow::postControlMessage(int index) {
     assert(index >= 0 && index < std::ssize(_widgetButtons));
-    Button *button = _widgetButtons[index];
-    engine->_messageQueue->addMessageCurrentFrame(button->message(), button->param(), 0);
+    _widgetButtons[index]->click();
 }
 
 bool GUIWindow::controlContains(int index, Pointi point) {

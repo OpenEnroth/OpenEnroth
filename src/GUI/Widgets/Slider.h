@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "Button.h"
+#include "AbstractSlider.h"
 
 class GraphicsImage;
 
@@ -13,10 +13,10 @@ enum class SliderOrientation {
 using enum SliderOrientation;
 
 /**
- * Track of a slider. A click posts the slider's message with the step under the mouse as the message's second
- * parameter, and the thumb is drawn over the current step. The steps go right, or down on a vertical slider.
+ * Track of steps with the thumb drawn over the step of the value. The player clicks a step, drags the thumb along the
+ * steps and turns the mouse wheel. The steps go right, or down on a vertical slider.
  */
-class Slider : public Button {
+class Slider : public AbstractSlider {
  public:
     Slider();
     virtual ~Slider() override;
@@ -38,17 +38,18 @@ class Slider : public Button {
      */
     void setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset);
 
-    void setStep(int step) {
-        _step = step;
-    }
-
     virtual void paint() override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+    virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
+    virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
+    virtual bool wheelEvent(const WidgetWheelEvent &event) override;
 
  private:
+    [[nodiscard]] int stepAt(Pointi position) const;
+
     SliderOrientation _orientation = SLIDER_HORIZONTAL;
     int _stepWidth = 1;
-    int _step = 0;
     std::shared_ptr<GraphicsImage> _thumb;
     Pointi _thumbOffset;
+    bool _dragged = false;
 };

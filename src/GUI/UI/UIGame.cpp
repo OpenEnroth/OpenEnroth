@@ -38,6 +38,7 @@
 #include "GUI/UI/Books/LloydsBook.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
@@ -47,6 +48,8 @@
 
 #include "Io/InputEnumFunctions.h"
 #include "Io/Mouse.h"
+
+#include "Media/Audio/AudioPlayer.h"
 
 #include "Core/Serialization/PlatformKeySerialization.h"
 
@@ -133,17 +136,49 @@ extern std::unordered_map<InputAction, PlatformKey> curr_key_map;
 /**
  * @param button                        Button to set up.
  * @param id                            Id for tests, or empty.
- * @param message                       Message the button posts.
- * @param param                         Parameter of the message.
  * @param action                        Hotkey action.
  * @param hint                          Status bar text.
  */
-static void setUpMenuButton(Button *button, std::string_view id, UIMessageType message, int param, InputAction action,
-                            std::string_view hint) {
+static void setUpMenuButton(Button *button, std::string_view id, InputAction action, std::string_view hint) {
     button->setId(std::string(id));
-    button->setMessage(message, param);
     button->setAction(action);
     button->setHint(std::string(hint));
+}
+
+static void openSaveMenu() {
+    if (engine->_currentLoadedMapId == MAP_ARENA) {
+        engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    engine->_statusBar->clearEvent();
+    current_screen_type = SCREEN_SAVEGAME;
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Save>();
+}
+
+static void openLoadMenu() {
+    engine->_messageQueue->clear();
+    engine->_statusBar->clearEvent();
+    current_screen_type = SCREEN_LOADGAME;
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Load>(true);
+}
+
+static void openOptions() {
+    engine->_messageQueue->clear();
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameOptions>();
+    current_screen_type = SCREEN_OPTIONS;
+}
+
+static void openKeyBindings() {
+    engine->_messageQueue->clear();
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameKeyBindings>();
+    current_screen_type = SCREEN_KEYBOARD_OPTIONS;
+}
+
+static void openVideoOptions() {
+    engine->_messageQueue->clear();
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameVideoOptions>();
+    current_screen_type = SCREEN_VIDEO_OPTIONS;
 }
 
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, CHARACTERS_INACTIVE) {
@@ -155,29 +190,64 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, C
         Button *button;
         std::string_view id;
         Pointi position;
-        UIMessageType message;
         InputAction action;
         LstrId hint;
     };
     // In the order the arrow keys go through them.
-    for (const Spec &spec : {Spec{&_newGame, "GameMenu_NewGame", {11, 147}, UIMSG_StartNewGame, INPUT_ACTION_NEW_GAME, LSTR_NEW_GAME},
-                             Spec{&_saveGame, "GameMenu_SaveGame", {11, 201}, UIMSG_Game_OpenSaveGameDialog, INPUT_ACTION_SAVE_GAME, LSTR_SAVE_GAME},
-                             Spec{&_loadGame, "GameMenu_LoadGame", {11, 255}, UIMSG_Game_OpenLoadGameDialog, INPUT_ACTION_LOAD_GAME, LSTR_LOAD_GAME},
-                             Spec{&_controls, "GameMenu_Controls", {233, 147}, UIMSG_Game_OpenOptionsDialog, INPUT_ACTION_OPEN_OPTIONS,
+    for (const Spec &spec : {Spec{&_newGame, "GameMenu_NewGame", {11, 147}, INPUT_ACTION_NEW_GAME, LSTR_NEW_GAME},
+                             Spec{&_saveGame, "GameMenu_SaveGame", {11, 201}, INPUT_ACTION_SAVE_GAME, LSTR_SAVE_GAME},
+                             Spec{&_loadGame, "GameMenu_LoadGame", {11, 255}, INPUT_ACTION_LOAD_GAME, LSTR_LOAD_GAME},
+                             Spec{&_controls, "GameMenu_Controls", {233, 147}, INPUT_ACTION_OPEN_OPTIONS,
                                   LSTR_SOUND_KEYBOARD_GAME_OPTIONS},
-                             Spec{&_quit, "GameMenu_Quit", {233, 201}, UIMSG_Quit, INPUT_ACTION_EXIT_GAME, LSTR_QUIT},
-                             Spec{&_resume, "GameMenu_Resume", {233, 255}, UIMSG_GameMenu_ReturnToGame, INPUT_ACTION_BACK_TO_GAME,
-                                  LSTR_RETURN_TO_GAME}}) {
-        setUpMenuButton(spec.button, spec.id, spec.message, 0, spec.action, localization->str(spec.hint));
+                             Spec{&_quit, "GameMenu_Quit", {233, 201}, INPUT_ACTION_EXIT_GAME, LSTR_QUIT},
+                             Spec{&_resume, "GameMenu_Resume", {233, 255}, INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}}) {
+        setUpMenuButton(spec.button, spec.id, spec.action, localization->str(spec.hint));
         spec.button->setSize({214, 40});
         view().addChild(spec.button, spec.position);
         addWidgetButton(spec.button);
     }
+    _newGame.clicked().connect(this, [this] { startNewGame(); });
+    _saveGame.clicked().connect(this, [] { openSaveMenu(); });
+    _loadGame.clicked().connect(this, [] { openLoadMenu(); });
+    _controls.clicked().connect(this, [] { openOptions(); });
+    _quit.clicked().connect(this, [this] { quit(); });
+    _resume.clicked().connect(this, [] {
+        gameTimer->setPaused(false);
+        current_screen_type = SCREEN_GAME;
+    });
 
     setKeyboardControlGroup(6, false, 0, 0);
 }
 
 GUIWindow_GameMenu::~GUIWindow_GameMenu() = default;
+
+void GUIWindow_GameMenu::startNewGame() {
+    if (_confirmation != CONFIRM_NEW_GAME) {
+        engine->_statusBar->setEvent(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW);
+        pAudioPlayer->playUISound(SOUND_quest);
+        _confirmation = CONFIRM_NEW_GAME;
+        return;
+    }
+    engine->_messageQueue->clear();
+    uGameState = GAME_STATE_NEWGAME_OUT_GAMEMENU;
+    current_screen_type = SCREEN_GAME;
+    engine->_statusBar->clearAll();
+}
+
+void GUIWindow_GameMenu::quit() {
+    if (_confirmation != CONFIRM_QUIT) {
+        engine->_statusBar->setEvent(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT);
+        pAudioPlayer->playUISound(SOUND_quest);
+        _confirmation = CONFIRM_QUIT;
+        return;
+    }
+    engine->_messageQueue->clear();
+    current_screen_type = SCREEN_GAME;
+    pAudioPlayer->stopSounds();
+    pAudioPlayer->playUISound(SOUND_WoodDoorClosing);
+    uGameState = GAME_STATE_GAME_QUITTING_TO_MAIN_MENU;
+    engine->_statusBar->clearAll();
+}
 
 //----- (00491CB5) --------------------------------------------------------
 void GameUI_LoadPlayerPortraitsAndVoices() {
@@ -248,23 +318,33 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
     game_ui_options_controls[4] = assets->getIcon("optkb_2");
     view().setBackground(game_ui_options_controls[0]);
 
-    setUpMenuButton(&_return, "KeyBinding_Return", UIMSG_Escape, 0, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_return, "KeyBinding_Return", INPUT_ACTION_INVALID, "");
+    _return.setMessage(UIMSG_Escape);
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
-    setUpMenuButton(&_page2, "", UIMSG_SelectKeyPage2, 0, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_page2, "", INPUT_ACTION_INVALID, "");
     _page2.setSize({108, 20});
     view().addChild(&_page2, {119, 294});
-    setUpMenuButton(&_page1, "", UIMSG_SelectKeyPage1, 0, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_page1, "", INPUT_ACTION_INVALID, "");
     _page1.setSize({108, 20});
     view().addChild(&_page1, {11, 294}); // Wins the column it shares with the second page's button.
-    setUpMenuButton(&_options, "", UIMSG_Game_OpenOptionsDialog, 0, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_options, "", INPUT_ACTION_INVALID, "");
     _options.setSize({108, 20});
     view().addChild(&_options, {11, 316});
-    setUpMenuButton(&_default, "KeyBinding_Default", UIMSG_ResetKeyMapping, 0, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_default, "KeyBinding_Default", INPUT_ACTION_INVALID, "");
     _default.setSize({108, 20});
     view().addChild(&_default, {119, 316}); // Wins the column it shares with the options button.
     for (Button *button : {&_return, &_page1, &_page2, &_default, &_options})
         addWidgetButton(button);
+    _page1.clicked().connect(this, [] { KeyboardPageNum = 1; });
+    _page2.clicked().connect(this, [] { KeyboardPageNum = 2; });
+    _options.clicked().connect(this, [] { openOptions(); });
+    _default.clicked().connect(this, [] {
+        curr_key_map = keyboardActionMapping->defaultKeybindings(KEYBINDINGS_CONFIGURABLE);
+        keyboardActionMapping->applyKeybindings(curr_key_map);
+        key_map_conflicted.clear();
+        pAudioPlayer->playUISound(SOUND_chimes);
+    });
 
     // The art has a cell for each action's name and its key, 19 units high on a pitch of 21. A key's cell is its
     // button, and the names sit 4 units inside their cells.
@@ -273,10 +353,11 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
         int row = i % ROWS;
         Pointi actionCell(11 + 223 * column, 134 + 21 * row);
         Pointi keyCell(115 + 223 * column, 134 + 21 * row);
-        setUpMenuButton(&_keys[i], "", UIMSG_ChangeKeyButton, i, INPUT_ACTION_INVALID, "");
+        setUpMenuButton(&_keys[i], "", INPUT_ACTION_INVALID, "");
         _keys[i].setSize({110, 19});
         view().addChild(&_keys[i], keyCell);
         addWidgetButton(&_keys[i]);
+        _keys[i].clicked().connect(this, [this, i] { changeKey(i); });
 
         for (Label *label : {&_actionNames[i], &_keyNames[i]}) {
             label->setFont(assets->pFontLucida.get());
@@ -294,6 +375,15 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
 }
 
 GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() = default;
+
+void GUIWindow_GameKeyBindings::changeKey(int index) {
+    if (currently_selected_action_for_binding != INPUT_ACTION_INVALID) {
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    currently_selected_action_for_binding = static_cast<InputAction>(KeyboardPageNum == 1 ? index : index + 14);
+    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 1, this);
+}
 
 //----- (004142D3) --------------------------------------------------------
 void GUIWindow_GameKeyBindings::Update() {
@@ -363,37 +453,49 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     game_ui_menu_options_video_gamma_positions[9] = assets->getIcon("convol00");
     view().setBackground(game_ui_menu_options_video_background);
 
-    setUpMenuButton(&_return, "", UIMSG_Escape, 0, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_return, "", INPUT_ACTION_INVALID, "");
+    _return.setMessage(UIMSG_Escape);
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
 
-    setUpMenuButton(&_gammaLeft, "", UIMSG_ChangeGammaLevel, 4, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_gammaLeft, "", INPUT_ACTION_INVALID, "");
     _gammaLeft.setSize({17, 17});
     _gammaLeft.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
     view().addChild(&_gammaLeft, {13, 153});
-    setUpMenuButton(&_gamma, "", UIMSG_ChangeGammaLevel, 0, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_gamma, "", INPUT_ACTION_INVALID, "");
     _gamma.setSize({170, 17});
     _gamma.setStepWidth(17);
+    _gamma.setMaximum(9);
+    _gamma.setValue(engine->config->graphics.Gamma.value());
     view().addChild(&_gamma, {34, 152});
-    setUpMenuButton(&_gammaRight, "", UIMSG_ChangeGammaLevel, 5, INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_gammaRight, "", INPUT_ACTION_INVALID, "");
     _gammaRight.setSize({17, 17});
     _gammaRight.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
     view().addChild(&_gammaRight, {205, 153});
+    _gammaLeft.clicked().connect(this, [this] { _gamma.stepBy(-1); });
+    _gammaRight.clicked().connect(this, [this] { _gamma.stepBy(1); });
+    _gamma.valueChanged().connect(this, [](int level) {
+        engine->config->graphics.Gamma.setValue(level);
+        pAudioPlayer->playUISound(SOUND_ClickMovingSelector);
+        gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
+    });
 
     struct Toggle {
         Button *button;
         const std::shared_ptr<GraphicsImage> &image;
-        UIMessageType message;
         int y;
     };
-    for (const Toggle &toggle : {Toggle{&_bloodSplats, game_ui_menu_options_video_bloodsplats, UIMSG_ToggleBloodsplats, 272},
-                                 Toggle{&_coloredLights, game_ui_menu_options_video_coloredlights, UIMSG_ToggleColoredLights, 294},
-                                 Toggle{&_tinting, game_ui_menu_options_video_tinting, UIMSG_ToggleTint, 316}}) {
-        setUpMenuButton(toggle.button, "", toggle.message, 0, INPUT_ACTION_INVALID, "");
+    for (const Toggle &toggle : {Toggle{&_bloodSplats, game_ui_menu_options_video_bloodsplats, 272},
+                                 Toggle{&_coloredLights, game_ui_menu_options_video_coloredlights, 294},
+                                 Toggle{&_tinting, game_ui_menu_options_video_tinting, 316}}) {
+        setUpMenuButton(toggle.button, "", INPUT_ACTION_INVALID, "");
         toggle.button->setSize({214, 18});
         toggle.button->setCheckedImage(toggle.image, {1, 1}); // The art of an effect that's on sits a unit inside.
         view().addChild(toggle.button, {11, toggle.y});
     }
+    _bloodSplats.clicked().connect(this, [] { engine->config->graphics.BloodSplats.toggle(); });
+    _coloredLights.clicked().connect(this, [] { engine->config->graphics.ColoredLights.toggle(); });
+    _tinting.clicked().connect(this, [] { engine->config->graphics.Tinting.toggle(); });
 
     for (Button *button : std::initializer_list<Button *>{&_return, &_gammaLeft, &_gamma, &_gammaRight, &_bloodSplats,
                                                          &_coloredLights, &_tinting})
@@ -417,9 +519,7 @@ GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
 
 //----- (00414D9A) --------------------------------------------------------
 void GUIWindow_GameVideoOptions::Update() {
-    int gammaLevel = engine->config->graphics.Gamma.value();
-    _gamma.setThumb(game_ui_menu_options_video_gamma_positions[gammaLevel], {0, 2});
-    _gamma.setStep(gammaLevel);
+    _gamma.setThumb(game_ui_menu_options_video_gamma_positions[_gamma.value()], {0, 2});
     _gammaPreview.setImage(gamma_preview_image);
 
     _bloodSplats.setChecked(engine->config->graphics.BloodSplats.value());
@@ -461,62 +561,93 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
     std::array<int, 3> turnSpeeds = {128, 64, 0};
     std::array<int, 3> turnSpeedX = {14, 85, 156};
     for (int i = 0; i < 3; i++) {
-        setUpMenuButton(&_turnSpeeds[i], "", UIMSG_SetTurnSpeed, turnSpeeds[i], INPUT_ACTION_INVALID, "");
+        setUpMenuButton(&_turnSpeeds[i], "", INPUT_ACTION_INVALID, "");
         _turnSpeeds[i].setSize(options_menu_skin.uTextureID_TurnSpeed[2 - i]->size());
         _turnSpeeds[i].setCheckedImage(options_menu_skin.uTextureID_TurnSpeed[2 - i]);
         view().addChild(&_turnSpeeds[i], {turnSpeedX[i], 262});
+        _turnSpeeds[i].clicked().connect(this, [speed = turnSpeeds[i]] {
+            if (speed)
+                pParty->_viewYaw = speed * pParty->_viewYaw / speed;
+            engine->config->settings.TurnSpeed.setValue(speed);
+        });
     }
 
     struct Toggle {
         Button *button;
         std::string_view id;
         const std::shared_ptr<GraphicsImage> &image;
-        UIMessageType message;
         Pointi position;
     };
-    for (const Toggle &toggle : {Toggle{&_walkSound, "GameOptions_WalkSound", options_menu_skin.uTextureID_WalkSound, UIMSG_ToggleWalkSound, {12, 295}},
-                                 Toggle{&_showDamage, "GameOptions_ShowDamage", options_menu_skin.uTextureID_ShowDamage, UIMSG_ToggleShowDamage, {120, 295}},
-                                 Toggle{&_alwaysRun, "GameOptions_AlwaysRun", options_menu_skin.uTextureID_AlwaysRun, UIMSG_ToggleAlwaysRun, {12, 317}},
-                                 Toggle{&_flipOnExit, "GameOptions_FlipOnExit", options_menu_skin.uTextureID_FlipOnExit, UIMSG_ToggleFlipOnExit, {120, 317}}}) {
-        setUpMenuButton(toggle.button, toggle.id, toggle.message, 0, INPUT_ACTION_INVALID, "");
+    for (const Toggle &toggle : {Toggle{&_walkSound, "GameOptions_WalkSound", options_menu_skin.uTextureID_WalkSound, {12, 295}},
+                                 Toggle{&_showDamage, "GameOptions_ShowDamage", options_menu_skin.uTextureID_ShowDamage, {120, 295}},
+                                 Toggle{&_alwaysRun, "GameOptions_AlwaysRun", options_menu_skin.uTextureID_AlwaysRun, {12, 317}},
+                                 Toggle{&_flipOnExit, "GameOptions_FlipOnExit", options_menu_skin.uTextureID_FlipOnExit, {120, 317}}}) {
+        setUpMenuButton(toggle.button, toggle.id, INPUT_ACTION_INVALID, "");
         toggle.button->setSize(toggle.image->size());
         toggle.button->setCheckedImage(toggle.image);
         view().addChild(toggle.button, toggle.position);
     }
+    _walkSound.clicked().connect(this, [] { engine->config->settings.WalkSound.toggle(); });
+    _showDamage.clicked().connect(this, [] { engine->config->settings.ShowHits.toggle(); });
+    _alwaysRun.clicked().connect(this, [] { engine->config->settings.AlwaysRun.toggle(); });
+    _flipOnExit.clicked().connect(this, [] { engine->config->settings.FlipOnExit.toggle(); });
 
     struct Volume {
         VolumeControl *control;
         std::string_view id;
-        UIMessageType message;
+        int level;
         int y;
     };
-    for (const Volume &volume : {Volume{&_sound, "GameOptions_SoundVolume", UIMSG_ChangeSoundVolume, 154},
-                                 Volume{&_music, "GameOptions_MusicVolume", UIMSG_ChangeMusicVolume, 208},
-                                 Volume{&_voice, "GameOptions_VoiceVolume", UIMSG_ChangeVoiceVolume, 262}}) {
+    for (const Volume &volume : {Volume{&_sound, "GameOptions_SoundVolume", engine->config->settings.SoundLevel.value(), 154},
+                                 Volume{&_music, "GameOptions_MusicVolume", engine->config->settings.MusicLevel.value(), 208},
+                                 Volume{&_voice, "GameOptions_VoiceVolume", engine->config->settings.VoiceLevel.value(), 262}}) {
         VolumeControl &control = *volume.control;
-        setUpMenuButton(&control.track, volume.id, volume.message, 0, INPUT_ACTION_INVALID, "");
+        setUpMenuButton(&control.track, volume.id, INPUT_ACTION_INVALID, "");
         control.track.setSize({172, 17});
         control.track.setStepWidth(17);
+        control.track.setMaximum(9);
+        control.track.setValue(volume.level);
         view().addChild(&control.track, {255, volume.y}); // The right arrow wins the column they share.
-        setUpMenuButton(&control.left, "", volume.message, 4, INPUT_ACTION_INVALID, "");
+        setUpMenuButton(&control.left, "", INPUT_ACTION_INVALID, "");
         control.left.setSize({16, 16});
         control.left.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
         view().addChild(&control.left, {235, volume.y});
-        setUpMenuButton(&control.right, "", volume.message, 5, INPUT_ACTION_INVALID, "");
+        setUpMenuButton(&control.right, "", INPUT_ACTION_INVALID, "");
         control.right.setSize({16, 16});
         control.right.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
         view().addChild(&control.right, {427, volume.y});
+        control.left.clicked().connect(this, [&control] { control.track.stepBy(-1); });
+        control.right.clicked().connect(this, [&control] { control.track.stepBy(1); });
     }
+    _sound.track.valueChanged().connect(this, [](int level) {
+        engine->config->settings.SoundLevel.setValue(level);
+        pAudioPlayer->SetMasterVolume(level);
+        pAudioPlayer->playExclusiveSound(SOUND_church);
+    });
+    _music.track.valueChanged().connect(this, [](int level) {
+        engine->config->settings.MusicLevel.setValue(level);
+        pAudioPlayer->SetMusicVolume(level);
+        pAudioPlayer->playSound(SOUND_hurp, SOUND_MODE_MUSIC);
+    });
+    _voice.track.valueChanged().connect(this, [](int level) {
+        engine->config->settings.VoiceLevel.setValue(level);
+        pAudioPlayer->SetVoiceVolume(level);
+        if (level > 0)
+            pAudioPlayer->playSound(SOUND_hf445a, SOUND_MODE_SPEECH);
+    });
 
-    setUpMenuButton(&_return, "", UIMSG_Escape, 0, INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
+    setUpMenuButton(&_return, "", INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
+    _return.setMessage(UIMSG_Escape);
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
-    setUpMenuButton(&_keyBindings, "GameOptions_KeyBindings", UIMSG_OpenKeyMappingOptions, 0, INPUT_ACTION_PASS, "");
+    setUpMenuButton(&_keyBindings, "GameOptions_KeyBindings", INPUT_ACTION_PASS, "");
     _keyBindings.setSize({214, 40});
     view().addChild(&_keyBindings, {11, 132});
-    setUpMenuButton(&_video, "", UIMSG_OpenVideoOptions, 0, INPUT_ACTION_OPEN_OPTIONS, "");
+    setUpMenuButton(&_video, "", INPUT_ACTION_OPEN_OPTIONS, "");
     _video.setSize({214, 40});
     view().addChild(&_video, {11, 186});
+    _keyBindings.clicked().connect(this, [] { openKeyBindings(); });
+    _video.clicked().connect(this, [] { openVideoOptions(); });
 
     for (Button &button : _turnSpeeds)
         addWidgetButton(&button);
@@ -542,12 +673,8 @@ void GUIWindow_GameOptions::Update() {
     _flipOnExit.setChecked(engine->config->settings.FlipOnExit.value());
     _alwaysRun.setChecked(engine->config->settings.AlwaysRun.value());
 
-    for (auto [control, level] : {std::pair{&_sound, engine->config->settings.SoundLevel.value()},
-                                  std::pair{&_music, engine->config->settings.MusicLevel.value()},
-                                  std::pair{&_voice, engine->config->settings.VoiceLevel.value()}}) {
-        control->track.setThumb(options_menu_skin.uTextureID_SoundLevels[level], {2, 0});
-        control->track.setStep(level);
-    }
+    for (VolumeControl *control : {&_sound, &_music, &_voice})
+        control->track.setThumb(options_menu_skin.uTextureID_SoundLevels[control->track.value()], {2, 0});
 
     GameScreenOverlay::Update();
 }

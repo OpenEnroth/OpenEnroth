@@ -6,6 +6,8 @@
 #include "GUI/UI/CreditsText.h"
 #include "GUI/Widgets/Gui.h"
 
+#include "Library/Signals/Signal.h"
+
 class GUIFont;
 
 /**
@@ -19,6 +21,13 @@ class GUICredits : public GUIWindow {
 
     virtual void Update() override;
     virtual Gui *gui() override;
+
+    /**
+     * @return                          Signal for the end of the text, emitted where the frame runs deferred calls.
+     */
+    [[nodiscard]] SignalView<> finished() {
+        return _finished.view();
+    }
 
  private:
     /**
@@ -40,4 +49,5 @@ class GUICredits : public GUIWindow {
     std::shared_ptr<GraphicsImage> _mm6TitleTexture;
     std::unique_ptr<CreditsText> _text;
     std::unique_ptr<CreditsGui> _gui;
+    Signal<> _finished{this};
 };

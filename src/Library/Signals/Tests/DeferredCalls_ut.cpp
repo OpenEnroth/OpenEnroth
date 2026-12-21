@@ -70,3 +70,44 @@ UNIT_TEST(DeferredCalls, CallDefers) {
     while (deferredCalls().runOne()) {}
     EXPECT_EQ(calls, std::vector<int>({1, 2, 3}));
 }
+
+UNIT_TEST(DeferredCalls, NextFrame) {
+    // A call deferred to the next frame should wait for the next frame, then run after the calls of this one.
+    SignalEndpoint owner;
+    std::vector<int> calls;
+    owner.deferNextFrame([&] { calls.push_back(2); });
+    owner.defer([&] { calls.push_back(1); });
+    while (deferredCalls().runOne()) {}
+    EXPECT_EQ(calls, std::vector<int>({1}));
+    deferredCalls().nextFrame();
+    while (deferredCalls().runOne()) {}
+    EXPECT_EQ(calls, std::vector<int>({1, 2}));
+}
+
+UNIT_TEST(DeferredCalls, ClearKeepsNextFrame) {
+    // Clearing should drop only this frame's calls, clearing all should drop the next frame's too.
+    SignalEndpoint owner;
+    std::vector<int> calls;
+    owner.defer([&] { calls.push_back(1); });
+    owner.deferNextFrame([&] { calls.push_back(2); });
+    deferredCalls().clear();
+    EXPECT_FALSE(deferredCalls().empty());
+    owner.defer([&] { calls.push_back(3); });
+    deferredCalls().clearAll();
+    EXPECT_TRUE(deferredCalls().empty());
+    deferredCalls().nextFrame();
+    EXPECT_FALSE(deferredCalls().runOne());
+    EXPECT_TRUE(calls.empty());
+}
+
+UNIT_TEST(DeferredCalls, OwnerDestroyedBeforeNextFrame) {
+    // A call deferred to the next frame should be dropped when its owner is destroyed first.
+    auto owner = std::make_unique<SignalEndpoint>();
+    int calls = 0;
+    owner->deferNextFrame([&] { calls++; });
+    owner.reset();
+    EXPECT_TRUE(deferredCalls().empty());
+    deferredCalls().nextFrame();
+    EXPECT_FALSE(deferredCalls().runOne());
+    EXPECT_EQ(calls, 0);
+}

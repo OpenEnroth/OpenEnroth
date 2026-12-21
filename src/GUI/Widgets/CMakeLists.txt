@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_WIDGETS_SOURCES
+        AbstractSlider.cpp
         Button.cpp
         CanvasPanel.cpp
         ComposedPicture.cpp
@@ -17,6 +18,7 @@ set(GUI_WIDGETS_SOURCES
         Widget.cpp)
 
 set(GUI_WIDGETS_HEADERS
+        AbstractSlider.h
         Button.h
         CanvasPanel.h
         ComposedPicture.h

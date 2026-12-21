@@ -1,6 +1,5 @@
 #include "ScrollBar.h"
 
-#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -19,19 +18,6 @@ void ScrollBar::setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset, in
     _thumbTravel = travel;
 }
 
-void ScrollBar::setMaximum(int maximum) {
-    _maximum = std::max(0, maximum);
-    _value = std::clamp(_value, 0, _maximum);
-}
-
-void ScrollBar::setValue(int value) {
-    _value = std::clamp(value, 0, _maximum);
-}
-
-void ScrollBar::scrollBy(int rows) {
-    changeValue(_value + rows);
-}
-
 void ScrollBar::paint() {
     Button::paint();
     if (_thumb)
@@ -46,7 +32,7 @@ bool ScrollBar::mousePressEvent(const WidgetMouseEvent &event) {
     if (thumb.contains(event.position)) {
         _grabOffset = event.position.y - thumb.y;
     } else {
-        changeValue(_value + (event.position.y < thumb.y ? -_pageStep : _pageStep));
+        stepBy(event.position.y < thumb.y ? -_pageStep : _pageStep);
         defer([this] { _paged.emit(); });
     }
     return true;
@@ -56,7 +42,7 @@ void ScrollBar::mouseMoveEvent(const WidgetMouseEvent &event) {
     if (!_grabOffset || _thumbTravel <= 0)
         return;
     int top = event.position.y - *_grabOffset - rect().y - _thumbOffset.y;
-    changeValue(static_cast<int>(std::lround(static_cast<double>(top) * _maximum / _thumbTravel)));
+    changeValue(static_cast<int>(std::lround(static_cast<double>(top) * maximum() / _thumbTravel)));
 }
 
 void ScrollBar::mouseReleaseEvent(const WidgetMouseEvent &event) {
@@ -64,21 +50,13 @@ void ScrollBar::mouseReleaseEvent(const WidgetMouseEvent &event) {
 }
 
 bool ScrollBar::wheelEvent(const WidgetWheelEvent &event) {
-    scrollBy(-event.notches);
+    stepBy(-event.notches);
     return true;
 }
 
 Recti ScrollBar::thumbRect() const {
     if (!_thumb)
         return {};
-    int y = _maximum > 0 ? _value * _thumbTravel / _maximum : 0;
+    int y = maximum() > 0 ? value() * _thumbTravel / maximum() : 0;
     return Recti(rect().topLeft() + _thumbOffset + Pointi(0, y), _thumb->size());
-}
-
-void ScrollBar::changeValue(int value) {
-    value = std::clamp(value, 0, _maximum);
-    if (value == _value)
-        return;
-    _value = value;
-    defer([this, value] { _valueChanged.emit(value); });
 }

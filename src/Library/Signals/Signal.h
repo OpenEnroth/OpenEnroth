@@ -4,6 +4,7 @@
 #include <cassert>
 #include <functional>
 #include <memory>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -63,10 +64,11 @@ class SignalView {
     /**
      * @param receiver                  Endpoint the call belongs to. The connection ends when either the receiver or
      *                                  the signal's owner is destroyed.
-     * @param call                      Function to call on each emission.
+     * @param call                      Function to call on each emission, with the signal's arguments or with none.
      */
-    void connect(SignalEndpoint *receiver, std::function<void(Args...)> call) {
-        _signal->connect(receiver, std::move(call));
+    template<class Call>
+    void connect(SignalEndpoint *receiver, Call &&call) {
+        _signal->connect(receiver, std::forward<Call>(call));
     }
 
  private:
@@ -101,12 +103,21 @@ class Signal final : public SignalBase {
 
     /**
      * @param receiver                  Endpoint the call belongs to.
-     * @param call                      Function to call on each emission.
+     * @param call                      Function to call on each emission, with the signal's arguments or with none.
      */
-    void connect(SignalEndpoint *receiver, std::function<void(Args...)> call) {
-        assert(receiver && call);
+    template<class Call>
+    void connect(SignalEndpoint *receiver, Call &&call) {
+        assert(receiver);
+        std::function<void(Args...)> function;
+        if constexpr (std::is_invocable_v<Call, Args...>) {
+            function = std::forward<Call>(call);
+        } else {
+            static_assert(std::is_invocable_v<Call>, "A slot takes the signal's arguments or none.");
+            function = [call = std::forward<Call>(call)](Args...) mutable { call(); };
+        }
+        assert(function);
         registerReceiver(receiver);
-        _slots.push_back(std::make_shared<Slot>(receiver, std::move(call)));
+        _slots.push_back(std::make_shared<Slot>(receiver, std::move(function)));
     }
 
     virtual void disconnect(SignalEndpoint *receiver) override {

@@ -25,6 +25,20 @@ class GUIWindow_GameMenu : public GameScreenOverlay {
     virtual ~GUIWindow_GameMenu() override;
 
  private:
+    /**
+     * The button whose next click acts. The first click on New Game or Quit only asks for a second one.
+     */
+    enum class Confirmation {
+        CONFIRM_NONE,
+        CONFIRM_NEW_GAME,
+        CONFIRM_QUIT,
+    };
+    using enum Confirmation;
+
+    void startNewGame();
+    void quit();
+
+    Confirmation _confirmation = CONFIRM_NONE;
     Button _newGame;
     Button _saveGame;
     Button _loadGame;
@@ -79,6 +93,13 @@ class GUIWindow_GameKeyBindings : public GameScreenOverlay {
 
  private:
     static constexpr int ROWS = 7; // Bindings in each of the two columns of a page.
+
+    /**
+     * Starts listening for the key of a binding, or refuses while another one listens.
+     *
+     * @param index                     Index of the binding on the page.
+     */
+    void changeKey(int index);
 
     Button _return;
     Button _page1;

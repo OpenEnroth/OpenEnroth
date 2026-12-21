@@ -73,8 +73,13 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
      */
     virtual void slotClicked(int slotIndex, bool isDoubleClick) = 0;
 
-    void upArrowPressed();
-    void downArrowPressed();
+    /**
+     * @return                          The Save or Load button. Saving and loading in the game are handled by the
+     *                                  menu, loading from the main menu by whoever opened the menu.
+     */
+    [[nodiscard]] Button &saveLoadButton() {
+        return _saveLoad;
+    }
 
     /**
      * @return                          Index of the save in the top row of the list.
@@ -96,6 +101,7 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
  protected:
     std::vector<SavegameSlot> _slots;
     int _selectedSlot = 0;
+    Button _saveLoad;
 
  private:
     void updateWidgets();
@@ -105,7 +111,6 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
     Picture _title;
     std::array<Button, 7> _slotButtons;
     std::array<Label, 7> _slotNames;
-    Button _saveLoad;
     Button _cancel;
     Button _up;
     Button _down;
@@ -124,6 +129,9 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
     GUIWindow_Save();
 
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
+
+ private:
+    void save();
 };
 
 class GUIWindow_Load : public GUIWindow_SaveLoad {
@@ -133,6 +141,9 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
 
     void quickLoad();
+
+ private:
+    void load();
 };
 
 /**

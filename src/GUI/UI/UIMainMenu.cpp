@@ -16,7 +16,6 @@
 
 #include "GUI/UI/UIPainting.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/Widgets/FrameArt.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -135,20 +134,18 @@ MainMenuGui::MainMenuGui() {
         std::string_view id;
         std::string_view image;
         Pointi position; // On the title.
-        UIMessageType message;
         InputAction action;
     };
     static constexpr std::array<ButtonSpec, 4> specs = {{
-        {"MainMenu_NewGame", "title_new", {495, 172}, UIMSG_MainMenu_ShowPartyCreationWnd, INPUT_ACTION_NEW_GAME},
-        {"MainMenu_LoadGame", "title_load", {495, 227}, UIMSG_MainMenu_ShowLoadWindow, INPUT_ACTION_LOAD_GAME},
-        {"MainMenu_Credits", "title_cred", {495, 282}, UIMSG_ShowCredits, INPUT_ACTION_SHOW_CREDITS},
-        {"MainMenu_ExitGame", "title_exit", {495, 337}, UIMSG_ExitToWindows, INPUT_ACTION_EXIT_GAME},
+        {"MainMenu_NewGame", "title_new", {495, 172}, INPUT_ACTION_NEW_GAME},
+        {"MainMenu_LoadGame", "title_load", {495, 227}, INPUT_ACTION_LOAD_GAME},
+        {"MainMenu_Credits", "title_cred", {495, 282}, INPUT_ACTION_SHOW_CREDITS},
+        {"MainMenu_ExitGame", "title_exit", {495, 337}, INPUT_ACTION_EXIT_GAME},
     }};
 
     for (size_t i = 0; i < specs.size(); i++) {
         std::shared_ptr<GraphicsImage> image = assets->getIcon(specs[i].image);
         _buttons[i].setId(std::string(specs[i].id));
-        _buttons[i].setMessage(specs[i].message, static_cast<int>(i));
         _buttons[i].setAction(specs[i].action);
         _buttons[i].setHoverImage(image);
         _buttons[i].setPressedImage(image);
@@ -198,15 +195,6 @@ Gui *GUIWindow_MainMenu::gui() {
     return _gui.get();
 }
 
-void GUIWindow_MainMenu::playClickSound(UIMessageType message) {
-    switch (message) {
-    case UIMSG_MainMenu_ShowPartyCreationWnd:
-    case UIMSG_MainMenu_ShowLoadWindow:
-    case UIMSG_ShowCredits:
-    case UIMSG_ExitToWindows:
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        break;
-    default:
-        break;
-    }
+std::span<Button> GUIWindow_MainMenu::buttons() {
+    return _gui->buttons();
 }

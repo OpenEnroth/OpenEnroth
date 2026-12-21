@@ -11,7 +11,6 @@
 #include "Engine/Resources/ResourceManager.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPainting.h"
 
 constexpr Recti creditsRect(389, 19, 250, 440);
@@ -46,7 +45,7 @@ void GUICredits::Update() {
     render->DrawPainting(_mm6TitleTexture, placePainting(_mm6TitleTexture->size()).rect);
     _gui->paint();
     if (_text->scroll(0.25)) // TODO(captainurist): #time gotta be dt-based.
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_CreditsFinished);
+        defer([this] { _finished.emit(); });
 }
 
 Gui *GUICredits::gui() {

@@ -10,25 +10,28 @@
 
 #include "Io/InputEnums.h"
 
+#include "Library/Signals/Signal.h"
+
 #include "Widget.h"
 
 class GraphicsImage;
 class GUIFont;
 
 /**
- * When a button posts its message and who shows it pressed.
+ * When a button clicks and who shows it pressed.
  */
 enum class ButtonPressMode {
-    BUTTON_PRESS_IMMEDIATE,     // Posts the message at once and shows the pressed art from the next frame on.
-    BUTTON_PRESS_IF_ACCEPTED,   // Posts the message at once, the message's handler shows the pressed art if it acts.
-    BUTTON_PRESS_AFTER_SHOWN,   // Shows the pressed art from the next frame on and posts the message after drawing it.
+    BUTTON_PRESS_IMMEDIATE,     // Clicks at once and shows the pressed art from the next frame on.
+    BUTTON_PRESS_IF_ACCEPTED,   // Clicks at once, the handler shows the pressed art if it acts.
+    BUTTON_PRESS_AFTER_SHOWN,   // Shows the pressed art from the next frame on and clicks after drawing it.
 };
 using enum ButtonPressMode;
 
 /**
- * Button that posts a `UIMSG_*` message when it's pressed with the left mouse button or by its hotkey. It draws its
- * image, or instead of it the image of its state: shown pressed for some frames after a press, then checked. Over that
- * it draws an image while the mouse is over it and it isn't shown pressed, and a line of text centered on it.
+ * Button that clicks when it's pressed with the left mouse button or by its hotkey: it emits `clicked()`, or posts its
+ * `UIMSG_*` message if it has one. It draws its image, or instead of it the image of its state: shown pressed for some
+ * frames after a press, then checked. Over that it draws an image while the mouse is over it and it isn't shown
+ * pressed, and a line of text centered on it.
  */
 class Button : public Widget {
  public:
@@ -47,7 +50,15 @@ class Button : public Widget {
     }
 
     /**
-     * @param message                   Message to post when the button is pressed.
+     * @return                          Signal for each click, emitted where the frame runs deferred calls. Its argument
+     *                                  says whether the click was the second one of a double click.
+     */
+    [[nodiscard]] SignalView<bool> clicked() {
+        return _clicked.view();
+    }
+
+    /**
+     * @param message                   Message to post when the button is pressed, in place of `clicked()`.
      * @param param                     First parameter of the message. The second one says whether the press was a
      *                                  double click.
      */
@@ -171,6 +182,13 @@ class Button : public Widget {
     void press(bool isDoubleClick = false);
 
     /**
+     * Clicks without showing the button pressed, as keyboard navigation does.
+     *
+     * @param isDoubleClick             Whether the click is the second one of a double click.
+     */
+    void click(bool isDoubleClick = false);
+
+    /**
      * Shows the pressed art from the next frame on without posting anything.
      */
     void showPressed() {
@@ -221,4 +239,5 @@ class Button : public Widget {
     bool _doubleClickAfterPaint = false;
     int _pressedFrames = 1;
     int _pressedFramesLeft = 0;
+    Signal<bool> _clicked{this};
 };

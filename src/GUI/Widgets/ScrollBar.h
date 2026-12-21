@@ -5,17 +5,16 @@
 
 #include "Library/Signals/Signal.h"
 
-#include "Button.h"
+#include "AbstractSlider.h"
 
 class GraphicsImage;
 
 /**
  * Vertical scroll bar over a list that shows a page of its rows, at values from 0 at the top to `maximum()` at the
- * bottom. The player drags the thumb, pages with a click on the track and steps with the mouse wheel. The changes the
- * player makes are emitted through `valueChanged()` where the frame runs deferred calls, a value set with `setValue()`
- * isn't.
+ * bottom, 0 when the list fits. The player drags the thumb, pages with a click on the track and steps with the mouse
+ * wheel.
  */
-class ScrollBar : public Button {
+class ScrollBar : public AbstractSlider {
  public:
     ScrollBar();
     virtual ~ScrollBar() override;
@@ -29,39 +28,10 @@ class ScrollBar : public Button {
     void setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset, int travel);
 
     /**
-     * @param maximum                   Last value, 0 when the list fits and there is nothing to scroll.
-     */
-    void setMaximum(int maximum);
-
-    [[nodiscard]] int maximum() const {
-        return _maximum;
-    }
-
-    /**
      * @param rows                      How far a click on the track moves the value, a page of the list.
      */
     void setPageStep(int rows) {
         _pageStep = rows;
-    }
-
-    void setValue(int value);
-
-    [[nodiscard]] int value() const {
-        return _value;
-    }
-
-    /**
-     * Moves the value as the player would, see `valueChanged()`.
-     *
-     * @param rows                      Rows to move by, negative to move up.
-     */
-    void scrollBy(int rows);
-
-    /**
-     * @return                          Signal with the new value, for each change the player makes.
-     */
-    [[nodiscard]] SignalView<int> valueChanged() {
-        return _valueChanged.view();
     }
 
     /**
@@ -79,15 +49,11 @@ class ScrollBar : public Button {
 
  private:
     [[nodiscard]] Recti thumbRect() const;
-    void changeValue(int value);
 
     std::shared_ptr<GraphicsImage> _thumb;
     Pointi _thumbOffset;
     int _thumbTravel = 0;
-    int _maximum = 0;
     int _pageStep = 1;
-    int _value = 0;
     std::optional<int> _grabOffset; // While the thumb is dragged, how far below its top the player grabbed it.
-    Signal<int> _valueChanged{this};
     Signal<> _paged{this};
 };

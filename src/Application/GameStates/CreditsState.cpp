@@ -17,6 +17,8 @@ FsmAction CreditsState::enter() {
     pAudioPlayer->MusicPlayTrack(MUSIC_CREDITS);
 
     _uiCredits = std::make_unique<GUICredits>();
+    _finished = false;
+    _uiCredits->finished().connect(_uiCredits.get(), [this] { _finished = true; });
     current_screen_type = SCREEN_CREATORS;
     SetCurrentMenuID(MENU_CREDITSPROC);
     return FsmAction::none();
@@ -25,9 +27,11 @@ FsmAction CreditsState::enter() {
 FsmAction CreditsState::update() {
     UIMessageType messageType;
     while (engine->_messageQueue->popMessage(&messageType, nullptr, nullptr)) {
-        if (messageType == UIMSG_Escape || messageType == UIMSG_CreditsFinished)
+        if (messageType == UIMSG_Escape)
             return FsmAction::transition("back");
     }
+    if (_finished)
+        return FsmAction::transition("back");
 
     return FsmAction::none();
 }

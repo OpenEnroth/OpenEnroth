@@ -139,8 +139,8 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     for (int i = 0; i < 7; i++) {
         Button &button = _slotButtons[i];
         button.setId(fmt::format("{}_Slot{}", prefix, i));
-        button.setMessage(UIMSG_SelectLoadSlot, i);
         button.setSize({191, 18});
+        button.clicked().connect(this, [this, i](bool isDoubleClick) { slotClicked(i, isDoubleClick); });
         _dialog.addChild(&button, {13, 190 + 21 * i});
 
         Label &name = _slotNames[i];
@@ -151,13 +151,16 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     }
 
     _saveLoad.setId(fmt::format("{}_{}", prefix, save ? "Save" : "Load"));
-    _saveLoad.setMessage(save ? UIMSG_SaveGame : UIMSG_LoadGame);
     _saveLoad.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     _saveLoad.setPressedImage(assets->getIcon(save ? "LS_saveD" : "LS_loadD"));
     _dialog.addChild(&_saveLoad, {233, 294});
     _cancel.setId(fmt::format("{}_Cancel", prefix));
-    _cancel.setMessage(UIMSG_Cancel);
     _cancel.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
+    _cancel.clicked().connect(this, [inGame] {
+        if (inGame)
+            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    });
     _cancel.setPressedImage(assets->getIcon("x_d"));
     _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a unit left.
     // The arrows win the rows they share with the scroll bar.
@@ -168,12 +171,18 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _dialog.addChild(&_scrollBar, {207, 208});
     _dialog.setWheelTarget(&_scrollBar);
     _scrollBar.paged().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
-    _up.setMessage(UIMSG_ArrowUp);
     _up.setSize({17, 17});
+    _up.clicked().connect(this, [this] {
+        _scrollBar.stepBy(-1);
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    });
     _up.setPressedImage(assets->getIcon("ar_up_dn"));
     _dialog.addChild(&_up, {207, 191});
-    _down.setMessage(UIMSG_DownArrow);
     _down.setSize({17, 17});
+    _down.clicked().connect(this, [this] {
+        _scrollBar.stepBy(1);
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    });
     _down.setPressedImage(assets->getIcon("ar_dn_dn"));
     _dialog.addChild(&_down, {207, 315});
 
@@ -224,16 +233,6 @@ void GUIWindow_SaveLoad::showReading() {
     _reading.setText("");
 }
 
-void GUIWindow_SaveLoad::upArrowPressed() {
-    _scrollBar.scrollBy(-1);
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-}
-
-void GUIWindow_SaveLoad::downArrowPressed() {
-    _scrollBar.scrollBy(1);
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-}
-
 void GUIWindow_SaveLoad::updateWidgets() {
     bool showSlot = hasSelectedSlot() && !selectedSlot().fileName.empty();
     _thumbnail.setImage(showSlot ? selectedSlot().thumbnail : nullptr);
@@ -281,7 +280,7 @@ void GUIWindow_SaveLoad::Update() {
             keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
         } else {
             setSelectedSlotName(keyboardInputHandler->GetTextInput());
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_SaveGame, 0, 0);
+            _saveLoad.click();
         }
     }
 
@@ -300,6 +299,23 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
     // Pre-select the currently loaded save, so that just clicking the save button saves over it. There might be
     // none, e.g. when playing a new game - then the new save slot stays selected.
     preselectSlot(engine->_lastLoadedSaveFileName);
+
+    saveLoadButton().clicked().connect(this, [this] { save(); });
+}
+
+void GUIWindow_Save::save() {
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
+        if (keyboardInputHandler->GetTextInput().empty())
+            return; // Saves need a name, keep the input open.
+        setSelectedSlotName(keyboardInputHandler->GetTextInput());
+        keyboardInputHandler->EndTextInput();
+    } else if (selectedSlot().fileName.empty() && selectedSlot().header.name.empty()) {
+        // Don't just save into the new save slot, ask for the save name first.
+        keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
+        return;
+    }
+    doSavegame(selectedSlot().fileName, selectedSlot().header.name);
 }
 
 void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
@@ -325,6 +341,16 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
 
     // Pre-select the last loaded save.
     preselectSlot(engine->_lastLoadedSaveFileName);
+
+    if (ingame)
+        saveLoadButton().clicked().connect(this, [this] { load(); });
+}
+
+void GUIWindow_Load::load() {
+    if (!hasSelectedSlot())
+        return;
+    loadGame(selectedSlot().fileName);
+    uGameState = GAME_STATE_LOADING_GAME;
 }
 
 void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
@@ -335,7 +361,7 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
         return; // Clicked below the last save.
     _selectedSlot = slot;
     if (isDoubleClick)
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
+        _saveLoad.click();
 }
 
 void GUIWindow_Load::quickLoad() {
@@ -343,7 +369,7 @@ void GUIWindow_Load::quickLoad() {
     if (pos != _slots.end()) {
         pAudioPlayer->playUISound(SOUND_StartMainChoice02);
         _selectedSlot = pos - _slots.begin();
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_LoadGame, 0, 0);
+        _saveLoad.click();
     } else {
         MM_ERROR("QuickLoadGame:: No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
