@@ -84,9 +84,9 @@ Blob readFileOrArchiveEntry(PathView path) {
         if (stat.type != FILE_REGULAR)
             throw Exception("'{}' is not a file", path.displayString());
         return fs::read(head);
+    } else {
+        if (stat.type != FILE_REGULAR)
+            throw Exception("'{}' doesn't exist", path.displayString());
+        return LodFileSystem(fs::read(head)).read(tail);
     }
-
-    if (stat.type != FILE_REGULAR)
-        throw Exception("'{}' doesn't exist", path.displayString());
-    return LodFileSystem(fs::read(head)).read(tail);
 }
