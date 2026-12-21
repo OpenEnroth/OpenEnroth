@@ -52,7 +52,7 @@ bool LodFileSystem::_exists(NormalPathView path) const noexcept {
 FileStat LodFileSystem::_stat(NormalPathView path) const noexcept {
     if (!_exists(path))
         return {};
-    return FileStat(FILE_REGULAR, _read(path).size());
+    return FileStat(FILE_REGULAR, std::visit([&](const auto &reader) { return reader.size(path.str()); }, _reader));
 }
 
 void LodFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const {

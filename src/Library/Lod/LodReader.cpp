@@ -137,14 +137,22 @@ bool LodReader::exists(std::string_view filename) const {
     return _files.contains(ascii::toLower(filename));
 }
 
+size_t LodReader::size(std::string_view filename) const {
+    return findRegion(filename).size;
+}
+
 Blob LodReader::read(std::string_view filename) const {
+    const LodRegion &entry = findRegion(filename);
+    return _lod.subBlob(entry.offset, entry.size).withDisplayPath(displayPath(filename));
+}
+
+const LodReader::LodRegion &LodReader::findRegion(std::string_view filename) const {
     assert(isOpen());
 
     const auto pos = _files.find(ascii::toLower(filename));
     if (pos == _files.cend())
         throw Exception("Entry '{}' doesn't exist in LOD file '{}'", filename, _lod.displayPath());
-
-    return _lod.subBlob(pos->second.offset, pos->second.size).withDisplayPath(displayPath(filename));
+    return pos->second;
 }
 
 std::string LodReader::displayPath(std::string_view filename) const {

@@ -141,6 +141,16 @@ UNIT_TEST(SndReader, CorruptChecksumReturnsFullData) {
     EXPECT_EQ(std::string_view(static_cast<const char *>(result.data()), result.size()), original);
 }
 
+UNIT_TEST(SndReader, Size) {
+    // An entry's size should be the size reading it gives, the unpacked size for a compressed entry.
+    SndReader plain(makeSndBlob(1));
+    EXPECT_EQ(plain.size("sound0.wav"), plain.read("sound0.wav").size());
+
+    std::string original(1000, 'B');
+    SndReader packed(makeSndBlobWithCorruptCompressedEntry(original));
+    EXPECT_EQ(packed.size("corrupt.wav"), original.size());
+}
+
 UNIT_TEST(SndDetect, OffsetPastEnd) {
     Blob result;
     BlobOutputStream stream(&result);
