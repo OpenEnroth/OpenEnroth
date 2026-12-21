@@ -87,7 +87,7 @@ UNIT_TEST(LodFileSystem, ReadFileOrArchiveEntryErrors) {
     // `readFileOrArchiveEntry` should throw naming the path for a missing entry, a directory or a missing archive.
     ScopedTestFolder dir("tmp_lodfs");
     ScopedTestFile file("tmp_lodfs/test.lod", makeLodBlob({{"a.fnt", "first"}}).str());
-    EXPECT_THAT([] { (void) readFileOrArchiveEntry("tmp_lodfs/test.lod/b.fnt"); },
+    EXPECT_THAT([] { (void) readFileOrArchiveEntry("tmp_lodfs/test.lod/b.fnt"); }, // The message names the archive by its absolute path.
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("test.lod/b.fnt'"), testing::HasSubstr("doesn't exist"))));
     EXPECT_THAT([] { (void) readFileOrArchiveEntry("tmp_lodfs"); },
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("'tmp_lodfs'"), testing::HasSubstr("is not a file"))));

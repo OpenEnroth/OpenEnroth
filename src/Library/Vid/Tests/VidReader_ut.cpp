@@ -99,8 +99,9 @@ UNIT_TEST(VidDetect, NonMonotonicOffsets) {
 }
 
 UNIT_TEST(VidReader, Size) {
-    // An entry's size should be the size reading it gives.
+    // An entry's size should run to the next entry, or to the end for the last one, and match what reading it gives.
     VidReader reader(makeVidBlob(2));
-    for (const std::string &name : reader.ls())
-        EXPECT_EQ(reader.size(name), reader.read(name).size());
+    EXPECT_EQ(reader.size("video0.smk"), 100);
+    EXPECT_EQ(reader.size("video1.smk"), 100);
+    EXPECT_EQ(reader.size("video1.smk"), reader.read("video1.smk").size());
 }

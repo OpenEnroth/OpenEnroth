@@ -76,7 +76,7 @@ static int runLs(const LodToolOptions &options) {
     PathView head = fs::walk(options.path, &tail);
 
     if (!tail.isEmpty()) {
-        if (fs::stat(head).type != FILE_REGULAR || !LodFileSystem(fs::read(head)).exists(tail))
+        if (fs::stat(head).type != FILE_REGULAR || LodFileSystem(fs::read(head)).stat(tail).type != FILE_REGULAR)
             throw Exception("'{}' doesn't exist", options.path.displayString());
         fmt::println("{}", tail);
         return 0;
