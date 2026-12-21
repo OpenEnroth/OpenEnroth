@@ -1,7 +1,6 @@
 #include "LodToolOptions.h"
 
 #include <cstdio>
-#include <string>
 #include <utility>
 #include <algorithm>
 #include <vector>

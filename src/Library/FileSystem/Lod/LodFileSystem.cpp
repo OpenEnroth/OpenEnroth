@@ -71,7 +71,7 @@ std::unique_ptr<InputStream> LodFileSystem::_openForReading(NormalPathView path)
 }
 
 std::string LodFileSystem::_displayPath(NormalPathView path) const noexcept {
-    return join(_displayName, "/", path.displayString());
+    return join(_displayName, "/", path.displayString()); // Same as the paths the readers give the entries they return.
 }
 
 Blob readFileOrArchiveEntry(PathView path) {

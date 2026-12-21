@@ -57,15 +57,16 @@ UNIT_TEST(LodFileSystem, BadNames) {
 }
 
 UNIT_TEST(LodFileSystem, ReadFileOrArchiveEntry) {
-    // A path should read a plain file as it is, and an entry when it goes on into an archive.
+    // `readFileOrArchiveEntry` should read a plain file as it is and an entry when the path goes on into an archive, and
+    // throw for a missing entry, a directory or a missing archive.
     ScopedTestFolder dir("tmp_lodfs");
     Blob lod = makeLodBlob({{"a.fnt", "first"}});
     fs::write("tmp_lodfs/test.lod", lod);
     EXPECT_EQ(readFileOrArchiveEntry("tmp_lodfs/test.lod").str(), lod.str());
     EXPECT_EQ(readFileOrArchiveEntry("tmp_lodfs/test.lod/a.fnt").str(), "first");
     EXPECT_THROW((void) readFileOrArchiveEntry("tmp_lodfs/test.lod/b.fnt"), Exception);
-    EXPECT_THROW((void) readFileOrArchiveEntry("tmp_lodfs"), Exception);
-    EXPECT_THROW((void) readFileOrArchiveEntry("tmp_lodfs/missing.lod/a.fnt"), Exception);
+    EXPECT_THROW_MESSAGE((void) readFileOrArchiveEntry("tmp_lodfs"), "'tmp_lodfs' is not a file");
+    EXPECT_THROW_MESSAGE((void) readFileOrArchiveEntry("tmp_lodfs/missing.lod/a.fnt"), "'tmp_lodfs/missing.lod/a.fnt' doesn't exist");
 }
 
 UNIT_TEST(LodFileSystem, NotAnArchive) {
