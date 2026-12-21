@@ -63,7 +63,6 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
 
 // 3000
 
-
 GAME_TEST(Issues, Issue3002) {
     // Human peasants with a generated name and profession had elf portraits.
     test.prepareForNextTest(10, RANDOM_ENGINE_MERSENNE_TWISTER); // Short frames keep wandering peasants under the cursor.
@@ -535,28 +534,30 @@ GAME_TEST(Issues, Issue3158c) {
 }
 
 GAME_TEST(Issues, Issue3189) {
-    // Opening the character screen of a party member raised by Reanimate wrote past the end of the Hermes' Sandals texture table.
-    for (auto [index, digit, zombieFace, sandals] : {std::tuple(0, PlatformKey::KEY_DIGIT_1, 23, "item281pc24"),
-                                                     std::tuple(2, PlatformKey::KEY_DIGIT_3, 24, "item281pc25")}) {
+    // A zombie's character screen wrote past the end of the Hermes' Sandals texture table.
+    // The tuples hold the dead character, their digit key, the next character to act after the caster, the face, the
+    // zombie face and the zombie face's sandals.
+    for (auto [index, digit, next, face, zombieFace, sandals] : {std::tuple(0, PlatformKey::KEY_DIGIT_1, 1, 17, 23, "item281pc24"),
+                                                                 std::tuple(2, PlatformKey::KEY_DIGIT_3, 0, 14, 24, "item281pc25")}) {
         SCOPED_TRACE(fmt::format("index={}", index));
         test.prepareForNextTest();
+        auto conditionTape = charTapes.condition(index);
+        auto faceTape = charTapes.face(index);
+        auto screenTape = tapes.screen();
+        auto activeCharacterTape = tapes.activeCharacterIndex();
+        auto texturesTape = tapes.hudTextures();
         game.startNewGame();
+        test.startTaping();
 
         Character &target = pParty->pCharacters[index];
         target.inventory.equip(ITEM_SLOT_BOOTS, Item(ITEM_ARTIFACT_HERMES_SANDALS));
         target.SetCondition(CONDITION_DEAD, 0);
-        int face = target.uCurrentFace;
 
         Character &caster = pParty->pCharacters[3];
-        caster.setSkillValue(SKILL_DARK, CombinedSkillValue(10, MASTERY_NOVICE));
+        caster.setSkillValue(SKILL_DARK, CombinedSkillValue::novice());
         caster.bHaveSpell[SPELL_DARK_REANIMATE] = true;
         caster.mana = 100;
 
-        auto conditionTape = charTapes.condition(index);
-        auto faceTape = charTapes.face(index);
-        auto screenTape = tapes.screen();
-        auto texturesTape = tapes.hudTextures();
-        test.startTaping();
         game.castSpell(3, SPELL_DARK_REANIMATE);
         game.tick(); // The target prompt opens.
         game.pressAndReleaseKey(digit); // Reanimate the dead character.
@@ -568,7 +569,8 @@ GAME_TEST(Issues, Issue3189) {
 
         EXPECT_EQ(conditionTape, tape(CONDITION_DEAD, CONDITION_ZOMBIE));
         EXPECT_EQ(faceTape, tape(face, zombieFace));
-        EXPECT_EQ(screenTape.back(), SCREEN_CHARACTERS);
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHARACTERS));
+        EXPECT_EQ(activeCharacterTape, tape(3, next, index));
         EXPECT_CONTAINS(texturesTape.flatten(), std::string(sandals)); // The paperdoll wears the zombie face's Hermes' Sandals.
     }
 }
