@@ -429,7 +429,10 @@ GAME_TEST(Issues, Issue3158a) {
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
         EXPECT_CONTAINS(statusTape, "Pack is Full!");
         if (ownerDead) {
-            EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+            for (const Character &character : pParty->pCharacters)
+                for (SoundId sound : character.speechSounds(SPEECH_NO_ROOM))
+                    EXPECT_MISSES(soundsTape.flatten(), sound);
             EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
@@ -474,7 +477,10 @@ GAME_TEST(Issues, Issue3158b) {
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CRUDE_BOW));
         EXPECT_CONTAINS(statusTape, "Pack is Full!");
         if (deadActive) {
-            EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+            for (const Character &character : pParty->pCharacters)
+                for (SoundId sound : character.speechSounds(SPEECH_NO_ROOM))
+                    EXPECT_MISSES(soundsTape.flatten(), sound);
             EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
