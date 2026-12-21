@@ -103,5 +103,6 @@ UNIT_TEST(VidReader, Size) {
     VidReader reader(makeVidBlob(2));
     EXPECT_EQ(reader.size("video0.smk"), 100);
     EXPECT_EQ(reader.size("video1.smk"), 100);
+    EXPECT_EQ(reader.size("video0.smk"), reader.read("video0.smk").size());
     EXPECT_EQ(reader.size("video1.smk"), reader.read("video1.smk").size());
 }
