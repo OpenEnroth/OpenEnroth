@@ -142,17 +142,8 @@ size_t LodReader::size(std::string_view filename) const {
 }
 
 Blob LodReader::read(std::string_view filename) const {
-    const LodRegion &entry = findRegion(filename);
-    return _lod.subBlob(entry.offset, entry.size).withDisplayPath(displayPath(filename));
-}
-
-const LodReader::LodRegion &LodReader::findRegion(std::string_view filename) const {
-    assert(isOpen());
-
-    const auto pos = _files.find(ascii::toLower(filename));
-    if (pos == _files.cend())
-        throw Exception("Entry '{}' doesn't exist in LOD file '{}'", filename, _lod.displayPath());
-    return pos->second;
+    const LodRegion &region = findRegion(filename);
+    return _lod.subBlob(region.offset, region.size).withDisplayPath(displayPath(filename));
 }
 
 std::string LodReader::displayPath(std::string_view filename) const {
@@ -167,6 +158,15 @@ std::vector<std::string> LodReader::ls() const {
         result.push_back(name);
     std::sort(result.begin(), result.end());
     return result;
+}
+
+const LodReader::LodRegion &LodReader::findRegion(std::string_view filename) const {
+    assert(isOpen());
+
+    const auto pos = _files.find(ascii::toLower(filename));
+    if (pos == _files.cend())
+        throw Exception("Entry '{}' doesn't exist in LOD file '{}'", filename, _lod.displayPath());
+    return pos->second;
 }
 
 [[nodiscard]] const LodInfo &LodReader::info() const {

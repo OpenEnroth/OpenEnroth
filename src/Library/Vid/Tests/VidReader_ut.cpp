@@ -97,3 +97,10 @@ UNIT_TEST(VidDetect, NonMonotonicOffsets) {
     stream.close();
     EXPECT_FALSE(vid::detect(result));
 }
+
+UNIT_TEST(VidReader, Size) {
+    // An entry's size should be the size reading it gives.
+    VidReader reader(makeVidBlob(2));
+    for (const std::string &name : reader.ls())
+        EXPECT_EQ(reader.size(name), reader.read(name).size());
+}

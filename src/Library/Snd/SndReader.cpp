@@ -96,15 +96,6 @@ Blob SndReader::read(std::string_view filename) const {
     return result.withDisplayPath(path);
 }
 
-const SndEntry &SndReader::findEntry(std::string_view filename) const {
-    assert(isOpen());
-
-    const auto pos = _files.find(ascii::toLower(filename));
-    if (pos == _files.cend())
-        throw Exception("Entry '{}' doesn't exist in SND file '{}'", filename, _snd.displayPath());
-    return pos->second;
-}
-
 std::vector<std::string> SndReader::ls() const {
     assert(isOpen());
 
@@ -113,6 +104,15 @@ std::vector<std::string> SndReader::ls() const {
         result.push_back(name);
     std::sort(result.begin(), result.end());
     return result;
+}
+
+const SndEntry &SndReader::findEntry(std::string_view filename) const {
+    assert(isOpen());
+
+    const auto pos = _files.find(ascii::toLower(filename));
+    if (pos == _files.cend())
+        throw Exception("Entry '{}' doesn't exist in SND file '{}'", filename, _snd.displayPath());
+    return pos->second;
 }
 
 bool snd::detect(const Blob &data) {

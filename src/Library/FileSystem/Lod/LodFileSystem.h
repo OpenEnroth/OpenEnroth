@@ -17,6 +17,10 @@
  * Read-only view over a LOD, VID or SND archive, with the archive's entries as files in the root directory. Entries
  * that no path can name, like `..` or `a/b`, are left out with a warning. Lookups ignore case, as the archive readers
  * do.
+ *
+ * LOD and VID entries read as stored and share the archive's memory, so a mapped archive stays mapped while an entry
+ * read from it is alive. SND entries read unpacked, and `stat` gives the unpacked size the SND declares, which a corrupt
+ * entry can read back shorter than.
  */
 class LodFileSystem : public ReadOnlyFileSystem {
  public:
@@ -44,8 +48,8 @@ class LodFileSystem : public ReadOnlyFileSystem {
 /**
  * @param path                          Path to a file, or to an entry inside a LOD, VID or SND archive, as in
  *                                      `"games.lod/d.odm"`.
- * @return                              Contents of the file or the archive entry. LOD and VID entries come as stored,
- *                                      SND entries decompressed.
+ * @return                              Contents of the file or the archive entry. A file comes back memory-mapped,
+ *                                      LOD and VID entries as stored, and SND entries decompressed.
  * @throws Exception                    If there is no such file or entry.
  */
 [[nodiscard]] Blob readFileOrArchiveEntry(PathView path);
