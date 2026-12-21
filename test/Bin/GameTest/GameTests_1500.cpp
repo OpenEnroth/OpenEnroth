@@ -1227,27 +1227,53 @@ GAME_TEST(Issues, Issue1977) {
 }
 
 GAME_TEST(Issues, Issue1983) {
-    // It was possible to sell recipes at a magic shop, not only at the alchemist as intended.
-    auto recipeTape = tapes.hasItem(ITEM_RECIPE_REJUVENATION);
-    auto bookTape = tapes.hasItem(ITEM_SPELLBOOK_LIGHT_BOLT);
+    // Recipes could be sold at magic shops.
+    auto bodyRecipeTape = tapes.hasItem(ITEM_RECIPE_BODY_RESISTANCE);
+    auto rejuvenationRecipeTape = tapes.hasItem(ITEM_RECIPE_REJUVENATION);
+    auto waterRecipeTape = tapes.hasItem(ITEM_RECIPE_WATER_RESISTANCE);
     auto letterTape = tapes.hasItem(ITEM_MESSAGE_LETTER_FROM_MR_STANTLEY_2);
+    auto bookTape = tapes.hasItem(ITEM_SPELLBOOK_LIGHT_BOLT);
     auto houseTape = tapes.house();
     auto goldTape = tapes.gold();
     auto soundsTape = tapes.sounds();
     auto textsTape = tapes.allGUIWindowsText();
-    test.playTraceFromTestData("issue_1983.mm7", "issue_1983.json");
-    EXPECT_EQ(recipeTape, tape(true)); // The recipe should still be there
-    EXPECT_EQ(bookTape, tape(true, false)); // The spellbook should be gone
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    std::array items = {ITEM_RECIPE_BODY_RESISTANCE, ITEM_RECIPE_REJUVENATION, ITEM_RECIPE_WATER_RESISTANCE,
+                        ITEM_MESSAGE_LETTER_FROM_MR_STANTLEY_2, ITEM_SPELLBOOK_LIGHT_BOLT};
+    Character &alexis = pParty->pCharacters[3];
+    alexis.inventory.clear();
+    for (size_t i = 0; i < items.size(); i++) {
+        Item item(items[i]);
+        item.SetIdentified();
+        alexis.inventory.add(Pointi(2 * i, 0), item);
+    }
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(3960, 9932, 929), 90); // In front of the door of Emerald Enchantments.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4); // Alexis sells.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Display Inventory.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Sell.
+    game.tick();
+    for (size_t i = 0; i < items.size(); i++) {
+        game.pressAndReleaseButton(BUTTON_LEFT, 30 + 64 * i, 33); // The middle of the item's first cell. The grid starts at (14, 17).
+        game.tick();
+        EXPECT_EQ(soundsTape.back(), tape(items[i] == ITEM_SPELLBOOK_LIGHT_BOLT ? SOUND_gold01 : SOUND_error)); // Tried to sell unsellable items, and sold the spellbook.
+    }
+    EXPECT_EQ(bodyRecipeTape, tape(true)); // The recipes should still be there.
+    EXPECT_EQ(rejuvenationRecipeTape, tape(true));
+    EXPECT_EQ(waterRecipeTape, tape(true));
     EXPECT_EQ(letterTape, tape(true)); // The letter should still be there
-    EXPECT_CONTAINS(houseTape, HOUSE_MAGIC_SHOP_EMERALD_ISLAND);
-    EXPECT_EQ(goldTape.delta(), 365); // Sold the spellbook
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tried to sell unsellable items
+    EXPECT_EQ(bookTape, tape(true, false)); // The spellbook should be gone
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_MAGIC_SHOP_EMERALD_ISLAND));
+    EXPECT_EQ(goldTape.delta(), 285); // Sold the spellbook
 
     // Merchant should have reacted properly to unsellable items.
-    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.contains("Body Resistance Recipe") && text.contains("is beyond my meager knowledge"); });
-    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.contains("Rejuvenation Recipe") && text.contains("is beyond my meager knowledge"); });
-    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.contains("Water Resistance Recipe") && text.contains("is beyond my meager knowledge"); });
-    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.contains("Letter from Mr. Stantley") && text.contains("is beyond my meager knowledge"); });
+    for (std::string_view name : {"Body Resistance Recipe", "Rejuvenation Recipe", "Water Resistance Recipe", "Letter from Mr. Stantley"})
+        EXPECT_CONTAINS(textsTape.flatten(), fmt::format("I'm a simple Magician and that \f65523{}\f00000\n is beyond my meager knowledge.", name)); // The name is pale yellow, then a line break.
 }
 
 GAME_TEST(Issues, Issue1989) {
