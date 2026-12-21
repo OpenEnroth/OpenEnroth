@@ -344,6 +344,7 @@ void stru262_TurnBased::NextTurn() {
     int monster_id;
 
     updateTurnOrder();
+
     if (pQueue.empty()) {
         flags &= ~TE_WAITING_FOR_ANIMATIONS; // No queued monster is left to wait for.
         return;
@@ -463,6 +464,7 @@ void stru262_TurnBased::_406457(int a2) {
     signed int v4;
     Duration v6;
     int i;
+
     if (pQueue.empty())
         return;
 
