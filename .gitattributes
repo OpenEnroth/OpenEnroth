@@ -1,5 +1,4 @@
 * text=auto
-text eol=lf
 
 *.c text
 *.cpp text
