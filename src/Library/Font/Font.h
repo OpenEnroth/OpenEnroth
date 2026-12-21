@@ -22,7 +22,7 @@ namespace detail {
 template<class T>
 class UnicodeMap {
  public:
-    explicit UnicodeMap(T defaultValue = T()) : _default(defaultValue) {}
+    explicit UnicodeMap(T defaultValue) : _default(defaultValue) {}
 
     void insert(char32_t c, T value) {
         assert(c <= unicode::MAX_CODE_POINT);
@@ -45,7 +45,7 @@ class UnicodeMap {
     }
 
  private:
-    T _default = T();
+    T _default;
     std::vector<std::unique_ptr<std::array<T, 256>>> _pages;
 };
 } // namespace detail
@@ -114,8 +114,8 @@ class Font {
     }
 
     /**
-     * @return                          Distance in pixels from the top of a glyph image to the baseline. Zero for an
-     *                                  invalid font.
+     * @return                          Distance in pixels from the top of a glyph image to the baseline, in
+     *                                  `[0, height()]`. Zero for an invalid font.
      */
     [[nodiscard]] int baseline() const {
         return _baseline;
