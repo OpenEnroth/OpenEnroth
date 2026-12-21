@@ -324,8 +324,7 @@ GAME_TEST(Issues, Issue3128) {
     auto portraitsTape = charTapes.portraits();
     game.startNewGame();
     test.startTaping();
-    pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
-    game.tick();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     ASSERT_EQ(current_screen_type, SCREEN_CHEST);
@@ -473,8 +472,7 @@ GAME_TEST(Issues, Issue3158b) {
         game.startNewGame();
         test.startTaping();
         while (pParty->pCharacters[0].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
-        pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
-        game.tick();
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
         game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
         ASSERT_EQ(current_screen_type, SCREEN_CHEST);
