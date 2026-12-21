@@ -34,7 +34,7 @@ if(OE_BUILD_TESTS)
             Tests/AudioDataSource_ut.cpp)
 
     add_library(test_media OBJECT ${TEST_MEDIA_SOURCES})
-    target_link_libraries(test_media PUBLIC testing_unit media library_binary library_image)
+    target_link_libraries(test_media PUBLIC testing_unit media library_audio_null library_binary library_image)
 
     target_check_style(test_media)
 

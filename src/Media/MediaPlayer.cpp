@@ -385,7 +385,7 @@ class Movie : public IMovie {
         width = video.width;
         height = video.height;
 
-        if (audio.stream_idx >= 0)
+        if (audio.stream_idx >= 0 && provider)
             audio_data_in_device = provider->CreateStreamingTrack16(2, audio.dec_ctx->sample_rate, 2);
 
         return true;
@@ -435,7 +435,7 @@ class Movie : public IMovie {
             // audio packet - queue into playing
             if (avpacket->stream_index == audio.stream_idx) {
                 Blob buffer = audio.decode_frame(avpacket);
-                if (buffer)
+                if (buffer && audio_data_in_device)
                     provider->Stream16(audio_data_in_device, buffer.size() / 2, buffer.data());
             } else if (avpacket->stream_index == video.stream_idx) {
               // Decode video frame
@@ -511,9 +511,8 @@ class Movie : public IMovie {
                 // jvc is 10fps video but need 30 fps sound
                 for (int i = 0; i < audioupdaterate; i++) {
                     if (!buffq.empty()) {
-                        provider->Stream16(audio_data_in_device,
-                                            buffq.front().size() / 2,
-                                            buffq.front().data());
+                        if (audio_data_in_device)
+                            provider->Stream16(audio_data_in_device, buffq.front().size() / 2, buffq.front().data());
                         buffq.pop();
                     }
                 }
@@ -629,9 +628,8 @@ class Movie : public IMovie {
                 // jvc is 10fps video but need 30 fps sound
                 for (int i = 0; i < _audioUpdateRate; i++) {
                     if (!_binkBuffer.empty()) {
-                        provider->Stream16(audio_data_in_device,
-                            _binkBuffer.front().size() / 2,
-                            _binkBuffer.front().data());
+                        if (audio_data_in_device)
+                            provider->Stream16(audio_data_in_device, _binkBuffer.front().size() / 2, _binkBuffer.front().data());
                         _binkBuffer.pop();
                     }
                 }
@@ -905,11 +903,12 @@ void MPlayer::Unload() {
 
 // for video//////////////////////////////////////////////////////////////////
 
-MPlayer::MPlayer() {
+MPlayer::MPlayer(AudioContext *audioContext) {
     logProxy = std::make_unique<FFmpegLogProxy>();
     pMovie_Track = nullptr;
 
-    if (!provider) {
+    // TODO(captainurist): stream movie audio through the audio context.
+    if (!provider && !audioContext) {
         provider = new OpenALSoundProvider;
         // logger->Warning("allocation dynamic memory for provider");
         provider->Initialize();

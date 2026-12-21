@@ -41,6 +41,7 @@ struct OutdoorLocation;
 struct LightsStack_StationaryLight_;
 struct LightsStack_MobileLight_;
 class OverlaySystem;
+class AudioContext;
 
 enum class GameState {
     GAME_STATE_PLAYING = 0,
@@ -66,7 +67,13 @@ struct PersistentVariables {
 
 class Engine {
  public:
-    explicit Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem);
+    /**
+     * @param config                    Game config.
+     * @param overlaySystem             Overlay system to draw debug overlays with.
+     * @param audioContext              Audio context to play sound effects through, or `nullptr` to play all audio
+     *                                  through OpenAL.
+     */
+    Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem, AudioContext *audioContext);
     virtual ~Engine();
 
     static void LogEngineBuildInfo();
@@ -163,6 +170,7 @@ class Engine {
 
  private:
     std::unique_ptr<ResourceManager> _resourceManager;
+    AudioContext *_audioContext = nullptr;
 };
 
 extern Engine *engine;

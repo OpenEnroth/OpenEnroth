@@ -22,9 +22,12 @@
 
 #include "Media/AudioBufferDataSource.h"
 
+#include "Library/Audio/Interface/AudioContext.h"
 #include "Library/Logger/Logger.h"
 
 #include "SoundList.h"
+#include "ContextAudioDataSource.h"
+#include "ContextAudioSample.h"
 #include "OpenALTrack16.h"
 #include "OpenALSample16.h"
 #include "OpenALAudioDataSource.h"
@@ -59,6 +62,12 @@ void AudioPlayer::MusicPlayTrack(MusicId eTrack) {
             return;
         }
 
+        // TODO(captainurist): stream music through the audio context.
+        if (_context) {
+            currentMusicTrack = eTrack;
+            return;
+        }
+
         pCurrentMusicTrack = CreateAudioTrack(dfs->read(file_path));
         if (pCurrentMusicTrack) {
             currentMusicTrack = eTrack;
@@ -74,11 +83,9 @@ void AudioPlayer::MusicPlayTrack(MusicId eTrack) {
 void AudioPlayer::MusicStart() {}
 
 void AudioPlayer::MusicStop() {
-    if (!pCurrentMusicTrack)
-        return;
-
-    pCurrentMusicTrack->Stop();
-    pCurrentMusicTrack = nullptr;
+    if (pCurrentMusicTrack)
+        pCurrentMusicTrack->Stop();
+    pCurrentMusicTrack.reset();
     currentMusicTrack = MUSIC_INVALID;
 }
 
@@ -192,7 +199,7 @@ void AudioPlayer::playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid) {
 
     if (!loadSoundDataSource(si)) return;
 
-    PAudioSample sample = CreateAudioSample();
+    PAudioSample sample = createAudioSample();
 
     SoundPlaybackResult result = SOUND_PLAYBACK_INVALID;
     sample->SetVolume(uMasterVolume);
@@ -351,17 +358,30 @@ bool AudioPlayer::loadSoundDataSource(SoundInfo* si) {
             return false;
         }
 
-        si->dataSource = PlatformDataSourceInitialize(si->dataSource);
+        if (_context) {
+            si->dataSource = std::make_shared<ContextAudioDataSource>(_context, si->dataSource);
+        } else {
+            si->dataSource = PlatformDataSourceInitialize(si->dataSource);
+        }
     }
     return true;
 }
 
 void AudioPlayer::UpdateSounds() {
+    if (!bPlayerReady)
+        return;
+
     float pitch = M_PI * pParty->_viewPitch / 1024.f;
     float yaw = M_PI * pParty->_viewYaw / 1024.f;
 
-    provider->SetOrientation(yaw, pitch);
-    provider->SetListenerPosition(pParty->pos.x, pParty->pos.y, pParty->pos.z);
+    if (_context) {
+        Vec3f forward(std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), -std::sin(pitch));
+        _context->setListenerOrientation(forward, Vec3f(0, 0, 1));
+        _context->setListenerPosition(pParty->pos);
+    } else {
+        provider->SetOrientation(yaw, pitch);
+        provider->SetListenerPosition(pParty->pos.x, pParty->pos.y, pParty->pos.z);
+    }
 
     _voiceSoundPool.update();
     _regularSoundPool.update();
@@ -391,6 +411,12 @@ bool AudioPlayer::isWalkingSoundPlays() {
     return false;
 }
 
+bool AudioPlayer::isPlaying(Pid pid) {
+    assert(pid);
+
+    return _voiceSoundPool.isPlaying(pid) || _regularSoundPool.isPlaying(pid) || _loopingSoundPool.isPlaying(pid);
+}
+
 float AudioPlayer::getSoundLength(SoundId eSoundID) {
     SoundInfo* si = pSoundList->soundInfo(eSoundID);
     if (!si) {
@@ -403,7 +429,7 @@ float AudioPlayer::getSoundLength(SoundId eSoundID) {
         if (!loadSoundDataSource(si)) return 0.0f;
 
         // then force the sample to load/play to save codec info
-        PAudioSample sample = CreateAudioSample();
+        PAudioSample sample = createAudioSample();
         sample->SetVolume(0);
         _regularSoundPool.playNew(sample, si->dataSource);
     }
@@ -411,7 +437,8 @@ float AudioPlayer::getSoundLength(SoundId eSoundID) {
      return si->dataSource->GetDuration();
 }
 
-void AudioPlayer::Initialize() {
+void AudioPlayer::Initialize(AudioContext *context) {
+    _context = context;
     currentMusicTrack = MUSIC_INVALID;
     uMasterVolume = 127;
 
@@ -444,5 +471,11 @@ Blob AudioPlayer::LoadSound(std::string_view pSoundName) {
 void AudioPlayer::playSpellSound(SpellId spell, bool is_impact, SoundPlaybackMode mode, Pid pid) {
     if (spell != SPELL_NONE)
         playSound(static_cast<SoundId>(SpellSoundIds[spell] + is_impact), mode, pid);
+}
+
+PAudioSample AudioPlayer::createAudioSample() {
+    if (_context)
+        return std::make_shared<ContextAudioSample>(_context);
+    return CreateAudioSample();
 }
 

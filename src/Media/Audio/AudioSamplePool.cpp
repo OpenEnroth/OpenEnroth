@@ -1,5 +1,7 @@
 #include "AudioSamplePool.h"
 
+#include <algorithm>
+
 SoundPlaybackResult AudioSamplePool::playNew(PAudioSample sample, PAudioDataSource source, bool positional) {
     update();
     if (!sample->Open(source))
@@ -77,6 +79,11 @@ void AudioSamplePool::stopPid(Pid pid) {
             it++;
         }
     }
+}
+
+bool AudioSamplePool::isPlaying(Pid pid) {
+    update();
+    return std::ranges::contains(_samplePool, pid, &AudioSamplePoolEntry::pid);
 }
 
 void AudioSamplePool::update() {

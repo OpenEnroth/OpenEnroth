@@ -25,6 +25,7 @@ target_link_libraries(application_startup
         engine_graphics
         engine_graphics_renderer
         gui
+        library_audio_null
         library_config
         library_fsm
         library_platform_null

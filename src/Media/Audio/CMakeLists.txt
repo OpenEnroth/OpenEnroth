@@ -3,6 +3,8 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(MEDIA_AUDIO_SOURCES
         AudioPlayer.cpp
         AudioSamplePool.cpp
+        ContextAudioDataSource.cpp
+        ContextAudioSample.cpp
         OpenALAudioDataSource.cpp
         OpenALSoundProvider.cpp
         OpenALTrack16.cpp
@@ -12,6 +14,8 @@ set(MEDIA_AUDIO_SOURCES
 set(MEDIA_AUDIO_HEADERS
         AudioPlayer.h
         AudioSamplePool.h
+        ContextAudioDataSource.h
+        ContextAudioSample.h
         OpenALAudioDataSource.h
         OpenALSoundProvider.h
         OpenALTrack16.h
@@ -25,6 +29,7 @@ target_check_style(media_audio)
 target_link_libraries(media_audio
         PUBLIC
         utility
+        library_audio_interface
         library_snd
         application
         # PRIVATE # TODO(captainurist): should be private

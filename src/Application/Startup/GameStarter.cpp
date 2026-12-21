@@ -31,6 +31,7 @@
 
 #include "Io/KeyboardController.h"
 
+#include "Library/Audio/Null/NullAudioContext.h"
 #include "Library/Environment/Interface/Environment.h"
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Logger/Logger.h"
@@ -119,11 +120,6 @@ void GameStarter::initialize() {
         _platform = Platform::createStandardPlatform();
     }
 
-    // Prepare OpenAL settings. Unfortunately the only way to do this is by manipulating the env variables.
-    // If we don't do this, game tests in GH action on macos-14 will hang for 9 min on init.
-    if (_options.headless)
-        _environment->setenv("ALSOFT_DRIVERS", "null");
-
     // Can validate the resolved data path now.
     failOnInvalidPath(_options.dataPath, _platform.get());
 
@@ -184,8 +180,12 @@ void GameStarter::initialize() {
     );
     ::mouse = EngineIocContainer::ResolveMouse();
 
+    // Init audio. Headless plays no sound, and its sounds take their length in platform time.
+    if (_options.headless)
+        _audioContext = std::make_unique<NullAudioContext>([this] { return _application->platform()->tickCount(); });
+
     // Init engine.
-    _engine = std::make_unique<Engine>(_config, *_overlaySystem);
+    _engine = std::make_unique<Engine>(_config, *_overlaySystem, _audioContext.get());
     ::engine = _engine.get();
     _engine->Initialize();
 
@@ -210,6 +210,7 @@ GameStarter::~GameStarter() {
 
     _game.reset();
     _engine.reset();
+    _audioContext.reset();
     _overlaySystem.reset();
     _scriptingSystem.reset();
     _renderer.reset();

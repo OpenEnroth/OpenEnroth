@@ -17,10 +17,15 @@
 
 class VideoList;
 class FFmpegLogProxy;
+class AudioContext;
 
 class MPlayer {
  public:
-    MPlayer();
+    /**
+     * @param audioContext              Audio context the engine plays sound effects through, or `nullptr` if it plays
+     *                                  all audio through OpenAL. Movies are silent with a context.
+     */
+    explicit MPlayer(AudioContext *audioContext);
     virtual ~MPlayer();
 
     void Initialize();

@@ -28,6 +28,7 @@ class AudioSamplePool {
     void stop();
     void stopSoundId(SoundId soundId);
     void stopPid(Pid pid);
+    bool isPlaying(Pid pid);
     void update();
     void setVolume(float value);
  private:

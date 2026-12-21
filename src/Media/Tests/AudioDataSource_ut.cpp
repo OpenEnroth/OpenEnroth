@@ -1,14 +1,18 @@
 #include <array>
 #include <bit>
 #include <cstdint>
+#include <memory>
 #include <string_view>
 #include <utility>
 
 #include "Testing/Unit/UnitTest.h"
 
 #include "Media/AudioBufferDataSource.h"
+#include "Media/Audio/ContextAudioDataSource.h"
+#include "Media/Audio/ContextAudioSample.h"
 #include "Media/Audio/OpenALAudioDataSource.h"
 
+#include "Library/Audio/Null/NullAudioContext.h"
 #include "Library/Binary/BinarySerialization.h"
 #include "Library/Image/Png.h"
 
@@ -109,4 +113,32 @@ UNIT_TEST(OpenALAudioDataSource, NoAudio) {
     Blob mp3 = Blob::concat(silentMp3(1, 0), silentMp3(1, 0)); // FFmpeg's mp3 demuxer won't open without a second frame to sync on.
     ASSERT_TRUE(CreateAudioBufferDataSource(Blob::share(mp3))->Open());
     EXPECT_FALSE(PlatformDataSourceInitialize(CreateAudioBufferDataSource(std::move(mp3)))->Open());
+}
+
+UNIT_TEST(ContextAudioDataSource, Unopenable) {
+    // A sound effect FFmpeg can't open should fail to open.
+    NullAudioContext context([] { return 0; });
+    EXPECT_FALSE(ContextAudioDataSource(&context, CreateAudioBufferDataSource(Blob::fromString("not a sound"))).Open());
+}
+
+UNIT_TEST(ContextAudioDataSource, NoAudio) {
+    // A sound effect that decodes to no audio should fail to open.
+    NullAudioContext context([] { return 0; });
+    Blob mp3 = Blob::concat(silentMp3(1, 0), silentMp3(1, 0)); // FFmpeg's mp3 demuxer won't open without a second frame to sync on.
+    ASSERT_TRUE(CreateAudioBufferDataSource(Blob::share(mp3))->Open());
+    EXPECT_FALSE(ContextAudioDataSource(&context, CreateAudioBufferDataSource(std::move(mp3))).Open());
+}
+
+UNIT_TEST(ContextAudioDataSource, DecodedLength) {
+    // A sound effect should play for as long as the audio that decodes, without the frame the decoder drops.
+    int64_t clockMs = 0;
+    NullAudioContext context([&] { return clockMs; });
+    ContextAudioSample sample(&context);
+    ASSERT_TRUE(sample.Open(std::make_shared<ContextAudioDataSource>(&context, CreateAudioBufferDataSource(silentMp3(20, 10)))));
+    ASSERT_TRUE(sample.Play());
+
+    clockMs = 496; // 19 frames of 1152 samples at 44100 Hz take 496.3 ms.
+    EXPECT_FALSE(sample.IsStopped());
+    clockMs = 497;
+    EXPECT_TRUE(sample.IsStopped());
 }

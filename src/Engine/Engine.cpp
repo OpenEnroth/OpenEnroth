@@ -394,7 +394,8 @@ bool Engine::draw_debug_outlines() {
 }
 
 //----- (0044E4B7) --------------------------------------------------------
-Engine::Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem) : _overlaySystem(overlaySystem) {
+Engine::Engine(std::shared_ptr<GameConfig> config, OverlaySystem &overlaySystem, AudioContext *audioContext) :
+    _overlaySystem(overlaySystem), _audioContext(audioContext) {
     this->config = config;
     this->bloodsplat_container = EngineIocContainer::ResolveBloodsplatContainer();
     this->decal_builder = EngineIocContainer::ResolveDecalBuilder();
@@ -891,9 +892,9 @@ void Engine::MM7_Initialize() {
     deserialize(engine->resources()->eventsData("dsounds.bin"), pSoundList);
 
     if (!config->debug.NoSound.value())
-        pAudioPlayer->Initialize();
+        pAudioPlayer->Initialize(_audioContext);
 
-    pMediaPlayer = std::make_unique<MPlayer>();
+    pMediaPlayer = std::make_unique<MPlayer>(_audioContext);
     pMediaPlayer->Initialize();
 
     if (engine->config->graphics.GenerateTiles.value())

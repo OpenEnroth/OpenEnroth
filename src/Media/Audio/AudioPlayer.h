@@ -16,12 +16,18 @@
 #include "AudioSamplePool.h"
 #include "SoundInfo.h"
 
+class AudioContext;
+
 class AudioPlayer {
  public:
     AudioPlayer() = default;
     virtual ~AudioPlayer();
 
-    void Initialize();
+    /**
+     * @param context                   Audio context to play sound effects through, or `nullptr` to play all audio
+     *                                  through OpenAL. Music is silent with a context.
+     */
+    void Initialize(AudioContext *context);
     void UpdateVolumeFromConfig();
 
     Blob LoadSound(std::string_view pSoundName);
@@ -44,6 +50,8 @@ class AudioPlayer {
     void stopVoiceSounds();
     void stopWalkingSounds();
     bool isWalkingSoundPlays();
+
+    bool isPlaying(Pid pid);
 
     /**
      * Returns length of sound in seconds.
@@ -139,6 +147,9 @@ class AudioPlayer {
     }
 
  protected:
+    PAudioSample createAudioSample();
+
+    AudioContext *_context = nullptr;
     bool bPlayerReady = false;
     MusicId currentMusicTrack = MUSIC_INVALID;
     float uMasterVolume = 0;

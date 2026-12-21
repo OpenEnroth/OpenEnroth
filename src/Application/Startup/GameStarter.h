@@ -24,6 +24,7 @@ class GameBindings;
 class OverlaySystem;
 class ScriptingSystem;
 class EngineController;
+class AudioContext;
 
 class GameStarter {
  public:
@@ -58,6 +59,7 @@ class GameStarter {
     std::shared_ptr<GameConfig> _config;
     std::unique_ptr<Platform> _platform;
     std::unique_ptr<PlatformApplication> _application;
+    std::unique_ptr<AudioContext> _audioContext;
     std::unique_ptr<Renderer> _renderer;
     std::unique_ptr<ScriptingSystem> _scriptingSystem;
     std::unique_ptr<OverlaySystem> _overlaySystem;
