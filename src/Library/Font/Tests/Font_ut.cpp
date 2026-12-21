@@ -10,7 +10,7 @@
 #include "Library/Font/Font.h"
 
 static_assert(!std::is_copy_constructible_v<Font> && !std::is_copy_assignable_v<Font>);
-static_assert(std::is_move_constructible_v<Font> && std::is_move_assignable_v<Font>);
+static_assert(std::is_nothrow_move_constructible_v<Font> && std::is_nothrow_move_assignable_v<Font>);
 
 UNIT_TEST(Font, Equality) {
     // Fonts should be equal when they have the same glyphs, whatever order `fromData` got them in, and differ when a
@@ -57,14 +57,14 @@ UNIT_TEST(Font, MovedFrom) {
     Font font = build();
     Font constructed = std::move(font);
     EXPECT_EQ(font, Font()); // NOLINT(bugprone-use-after-move)
-    EXPECT_FALSE(font.supports(U'A')); // NOLINT(bugprone-use-after-move)
+    EXPECT_FALSE(font.supports(U'A'));
     EXPECT_EQ(constructed, build());
     EXPECT_EQ(constructed.index(U'A'), 0);
 
-    Font assigned;
+    Font assigned = Font::fromData(1, 1, {U'B'}, {GlyphMetrics(0, 1, 0)}, {0}, Blob::fromString("\2"));
     assigned = std::move(constructed);
     EXPECT_EQ(constructed, Font()); // NOLINT(bugprone-use-after-move)
-    EXPECT_FALSE(constructed.supports(U'A')); // NOLINT(bugprone-use-after-move)
+    EXPECT_FALSE(constructed.supports(U'A'));
     EXPECT_EQ(assigned, build());
     EXPECT_EQ(assigned.index(U'A'), 0);
 }

@@ -81,19 +81,19 @@ class Font {
 
     Font(const Font &) = delete;
 
-    Font(Font &&other) {
+    Font(Font &&other) noexcept {
         swap(*this, other);
     }
 
     Font &operator=(const Font &) = delete;
 
-    Font &operator=(Font &&other) {
+    Font &operator=(Font &&other) noexcept {
         Font tmp(std::move(other));
         swap(*this, tmp);
         return *this;
     }
 
-    friend void swap(Font &l, Font &r) {
+    friend void swap(Font &l, Font &r) noexcept {
         using std::swap;
         swap(l._height, r._height);
         swap(l._baseline, r._baseline);
