@@ -836,7 +836,7 @@ void OutdoorLocation::PrepareDecorationsRenderList_ODM() {
                             if (color == Color(0, 0, 0))
                                 color = defaultLightColor;
                         }
-                        pStationaryLightsStack->AddLight(pLevelDecorations[i].vPosition + Vec3f(0, 0, decor_desc->uDecorationHeight / 2),
+                        pStationaryLightsStack->AddLight(pLevelDecorations[i].vPosition + Vec3f(0, 0, decor_desc->uDecorationHeight / 2), 0,
                             frame->glowRadius, color, _4E94D0_light_type);
                     }
 

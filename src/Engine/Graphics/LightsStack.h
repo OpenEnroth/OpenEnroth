@@ -43,7 +43,7 @@ struct LightsStack_StationaryLight_ {
     inline unsigned int GetNumLights() { return uNumLightsActive; }
 
     //----- (004AD3C8) --------------------------------------------------------
-    bool AddLight(const Vec3f &pos, int16_t radius, Color color, char uLightType);
+    bool AddLight(const Vec3f &pos, int sectorId, int16_t radius, Color color, char uLightType);
 
     std::array<StationaryLight, 400> pLights;
     unsigned int uNumLightsActive = 0;

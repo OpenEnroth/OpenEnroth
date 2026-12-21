@@ -28,7 +28,7 @@ bool LightsStack_MobileLight_::AddLight(const Vec3f &pos, int uSectorID, int uRa
     return true;
 }
 
-bool LightsStack_StationaryLight_::AddLight(const Vec3f &pos, int16_t radius, Color color, char uLightType) {
+bool LightsStack_StationaryLight_::AddLight(const Vec3f &pos, int sectorId, int16_t radius, Color color, char uLightType) {
     if (uNumLightsActive >= 400) {
         MM_WARNING("Too many stationary lights!");
         return false;
@@ -36,6 +36,7 @@ bool LightsStack_StationaryLight_::AddLight(const Vec3f &pos, int16_t radius, Co
 
     StationaryLight *pLight = &pLights[uNumLightsActive++];
     pLight->vPosition = pos;
+    pLight->uSectorID = sectorId;
     pLight->uRadius = radius;
     pLight->uLightColor = color;
     pLight->uLightType = uLightType;
