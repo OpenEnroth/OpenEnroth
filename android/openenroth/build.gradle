@@ -16,8 +16,7 @@ if (buildAsApplication) {
 }
 
 def wireSdlJarForVariant = { variant ->
-    def vName = variant.name     // "debug", "release", etc.
-    def Cap = vName.capitalize() // "Debug", "Release"
+    def Cap = variant.name.capitalize() // "Debug", "Release"
 
     // Look anywhere under .cxx, regardless of build-type folder name (Debug, RelWithDebInfo, etc.).
     def jarTree = fileTree(
@@ -34,7 +33,7 @@ def wireSdlJarForVariant = { variant ->
     def jarFiles = files(firstJarProvider)
 
     // Add to the correct configuration (e.g. debugImplementation, releaseImplementation)
-    dependencies.add("${vName}Implementation", jarFiles)
+    dependencies.add("${variant.name}Implementation", jarFiles)
 
     // Ensure the jar exists before Java compiles
     tasks.named("compile${Cap}JavaWithJavac").configure {
@@ -42,38 +41,27 @@ def wireSdlJarForVariant = { variant ->
     }
 }
 
-def licenseFile = file('../../LICENSE')
-if (!licenseFile.exists()) {
-    throw new GradleException("License file '$licenseFile' not found.") // A Copy task skips a missing source without an error.
-}
 def licenseAssetsDir = "$buildDir/generated/licenseAssets"
-def noticeAbi = findProperty('android.injected.build.abi')?.split(',')?.find { it in abis } ?: abis[0] // Android Studio's Run builds only this one.
 
 def wireLicenseAssetsForVariant = { variant ->
-    def Cap = variant.name.capitalize()
-    def cxxDir = "$projectDir/.cxx"
-    def nativeBuild = variant.externalNativeBuildProviders.first()
+    def Cap = variant.name.capitalize() // "Debug", "Release"
 
-    // The native build of a variant runs CMake in .cxx/<CMake build type>/<hash>/<abi>, and its objFolder is
-    // build/intermediates/cxx/<CMake build type>/<hash>.
-    def notice = nativeBuild.flatMap { it.objFolder }.map { objFolder ->
-        def hashFolder = objFolder.asFile
-        new File("$cxxDir/${hashFolder.parentFile.name}/${hashFolder.name}/$noticeAbi/OpenEnroth/NOTICE") // Every ABI's build writes the same NOTICE.
-    }
+    // Look anywhere under .cxx, regardless of build-type folder name (Debug, RelWithDebInfo, etc.).
+    def noticeTree = fileTree(
+        dir: "$projectDir/.cxx",
+        include: ["**/OpenEnroth/NOTICE"]
+    )
 
-    def copyLicenseAssets = tasks.register("copy${Cap}LicenseAssets", Copy) {
-        dependsOn nativeBuild
-        from licenseFile
-        from notice
-        into "$licenseAssetsDir/${variant.buildType.name}"
-        doFirst {
-            if (!notice.get().exists()) {
-                throw new GradleException("The native build left no NOTICE at '${notice.get()}'.")
+    // Once the native build has written NOTICE, copy LICENSE and the first NOTICE by absolute path into the assets
+    tasks.named("externalNativeBuild${Cap}").configure {
+        doLast {
+            copy {
+                from '../../LICENSE'
+                from noticeTree.files.sort { it.absolutePath }.first()
+                into licenseAssetsDir
             }
         }
     }
-    tasks.named("merge${Cap}Assets").configure { dependsOn copyLicenseAssets }
-    tasks.matching { it.name.startsWith('lint') && it.name.endsWith(Cap) }.configureEach { dependsOn copyLicenseAssets }
 }
 
 android {
@@ -129,7 +117,7 @@ android {
         abortOnError false
     }
     namespace 'org.openenroth.game'
-    buildTypes.all { buildType -> sourceSets.maybeCreate(buildType.name).assets.srcDir("$licenseAssetsDir/${buildType.name}") }
+    sourceSets.main.assets.srcDir licenseAssetsDir
     applicationVariants.all { variant ->
         tasks["merge${variant.name.capitalize()}Assets"]
             .dependsOn("externalNativeBuild${variant.name.capitalize()}")
