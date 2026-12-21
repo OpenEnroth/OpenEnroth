@@ -933,9 +933,12 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
             if (!decoration->dontDraw()) {
                 if (decoration->uLightRadius) {
                     Color color = render->config->graphics.ColoredLights.value() ? decoration->uColoredLight : colorTable.White;
-                    pStationaryLightsStack->AddLight(pLevelDecorations[i].vPosition +
-                        Vec3f(0, 0, decoration->uDecorationHeight),
-                        decoration->uLightRadius, color, _4E94D0_light_type);
+                    Vec3f lightPos = pLevelDecorations[i].vPosition + Vec3f(0, 0, decoration->uDecorationHeight);
+                    // TODO(captainurist): take the sector from the decoration, `GetSector` reads floors that doors
+                    //                     move. A few decorations that add a light are in no sector's `decorationIds`,
+                    //                     like one torch each in MM7's d09, d19 and d32, and need a fallback.
+                    int lightSectorId = pIndoor->GetSector(lightPos);
+                    pStationaryLightsStack->AddLight(lightPos, lightSectorId, decoration->uLightRadius, color, _4E94D0_light_type);
                 }
             }
         }

@@ -2709,21 +2709,6 @@ void OpenGLRenderer::DrawIndoorFaces() {
         _set_3d_modelview_matrix();
 
         if (!_bspBuffers[0]) {
-            // lights setup
-            int cntnosect = 0;
-
-            for (int lightscnt = 0; lightscnt < pStationaryLightsStack->uNumLightsActive; ++lightscnt) {
-                StationaryLight &test = pStationaryLightsStack->pLights[lightscnt];
-
-
-                // kludge for getting lights in  visible sectors
-                pStationaryLightsStack->pLights[lightscnt].uSectorID = pIndoor->GetSector(test.vPosition);
-
-                if (pStationaryLightsStack->pLights[lightscnt].uSectorID == 0) cntnosect++;
-            }
-            if (cntnosect)
-                MM_WARNING("{} lights - sector not found", cntnosect);
-
             // initialize vertex vectors
             for (int i = 0; i < 16; i++)
                 _bspVertices[i].clear();
