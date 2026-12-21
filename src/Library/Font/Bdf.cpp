@@ -8,7 +8,6 @@
 #include <algorithm>
 #include <expected>
 #include <iterator>
-#include <numeric>
 #include <string>
 #include <utility>
 #include <vector>
@@ -88,10 +87,6 @@ Blob bdf::encode(const Font &font, std::string_view name) {
     int height = font.height();
     int descent = height - font.baseline();
 
-    std::vector<int> order(font.size());
-    std::iota(order.begin(), order.end(), 0);
-    std::ranges::sort(order, std::ranges::less(), [&](int i) { return font.character(i); });
-
     int boxLeft = INT_MAX;
     int boxRight = INT_MIN;
     for (int i = 0; i < font.size(); i++) {
@@ -120,7 +115,7 @@ Blob bdf::encode(const Font &font, std::string_view name) {
     fmt::format_to(writer, "ENDPROPERTIES\n");
     fmt::format_to(writer, "CHARS {}\n", font.size());
 
-    for (int i : order) {
+    for (int i = 0; i < font.size(); i++) {
         char32_t c = font.character(i);
         const GlyphMetrics &metrics = font.metrics(i);
         GrayscaleImageView image = font.image(i);

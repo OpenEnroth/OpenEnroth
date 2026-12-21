@@ -61,15 +61,12 @@ UNIT_TEST(Bdf, RoundTrip) {
     EXPECT_EQ(bdf::decode(bdf::encode(font, "test")), font);
 }
 
-UNIT_TEST(Bdf, EncodeOrderAndBoundingBox) {
-    // Glyphs should be written in code point order whatever their order in the font, under a bounding box that holds
-    // all of them.
+UNIT_TEST(Bdf, EncodeBoundingBox) {
+    // The font's bounding box should hold all of its glyphs.
     std::string pixels("\0\0\1" "\1\0\0" "\0\1\0" "\1\0" "\1\1" "\0\1", 15);
     Font font = Font::fromData(3, 2, {U'B', U'A'}, {GlyphMetrics(-1, 3, 0), GlyphMetrics(1, 2, 0)}, {0, 9},
                                Blob::fromString(std::move(pixels)));
-    std::string text(bdf::encode(font, "test").str());
-    EXPECT_LT(text.find("ENCODING 65\n"), text.find("ENCODING 66\n"));
-    EXPECT_TRUE(text.contains("FONTBOUNDINGBOX 4 3 -1 -1\n")); // B's left edge and A's right edge.
+    EXPECT_TRUE(bdf::encode(font, "test").str().contains("FONTBOUNDINGBOX 4 3 -1 -1\n")); // B's left edge and A's right edge.
 }
 
 UNIT_TEST(Bdf, DecodeTightBox) {

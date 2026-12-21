@@ -23,7 +23,7 @@ Palette sheetPalette();
  * @param encoding                      Encoding of a LOD font's glyph bytes. Not used for BDF fonts.
  * @return                              Decoded font, with its text in color `1`. LOD font glyphs drawn only in
  *                                      the shadow color, like those of MM7's `autonote`, are recolored into color `1`.
- * @throws Exception                    If the file doesn't exist or isn't a LOD or BDF font.
+ * @throws Exception                    If the file doesn't exist, isn't a LOD or BDF font, or has no glyphs.
  */
 Font readFont(PathView path, TextEncoding encoding);
 

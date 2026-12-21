@@ -19,7 +19,6 @@
 #include "Utility/String/Format.h"
 #include "Utility/System/Fs.h"
 
-
 static Font recolorShadowOnlyGlyphs(const Font &font) {
     FontBuilder result(font.height(), font.baseline());
     for (int i = 0; i < font.size(); i++) {
@@ -37,15 +36,23 @@ Palette sheetPalette() {
 
 Font readFont(PathView path, TextEncoding encoding) {
     Blob data = lod::decodeMaybeCompressed(readFileOrArchiveEntry(path));
+    Font font;
     switch (magic(data)) {
     case MAGIC_LOD_FONT_MM6:
     case MAGIC_LOD_FONT_MM6_COMPACT:
-        return recolorShadowOnlyGlyphs(Font::fromLodFont(lod::decodeFont(data), encoding));
+        font = Font::fromLodFont(lod::decodeFont(data), encoding);
+        break;
     case MAGIC_BDF_FONT:
-        return bdf::decode(data);
+        font = bdf::decode(data);
+        break;
     default:
         throw Exception("'{}' is not a LOD or BDF font", path.displayString());
     }
+
+    if (!font)
+        throw Exception("'{}' has no glyphs", path.displayString());
+
+    return recolorShadowOnlyGlyphs(font); // BDF fonts have no shadow, so this leaves them as they are.
 }
 
 void checkFontOutput(PathView path, std::optional<ShadowMode> shadow) {
