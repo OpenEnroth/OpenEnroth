@@ -43,7 +43,10 @@ LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {
 LodFileSystem::~LodFileSystem() = default;
 
 bool LodFileSystem::_exists(NormalPathView path) const noexcept {
-    return isFileName(path.str()) && std::visit([&](const auto &reader) { return reader.exists(path.str()); }, _reader);
+    if (path.str().contains('/'))
+        return false; // `FileSystem` passes paths that are normal, accessible and not empty, so a file name is one without a separator.
+
+    return std::visit([&](const auto &reader) { return reader.exists(path.str()); }, _reader);
 }
 
 FileStat LodFileSystem::_stat(NormalPathView path) const noexcept {
