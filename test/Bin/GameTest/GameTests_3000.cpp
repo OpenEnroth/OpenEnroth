@@ -340,7 +340,7 @@ GAME_TEST(Issues, Issue3128) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
     EXPECT_CONTAINS(statusTape, "The chest is full!");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-    EXPECT_FALSE(soundsTape.flatten().containsAny(noRoomSounds({0, 1, 2, 3})));
+    EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 2, 3}));
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }
 
@@ -444,7 +444,7 @@ GAME_TEST(Issues, Issue3158a) {
         EXPECT_CONTAINS(statusTape, "Pack is Full!");
         if (ownerDead) {
             EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-            EXPECT_FALSE(soundsTape.flatten().containsAny(noRoomSounds({0, 1, 2, 3})));
+            EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 2, 3}));
             EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
@@ -452,7 +452,7 @@ GAME_TEST(Issues, Issue3158a) {
             for (int i : {0, 1, 3})
                 EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
             EXPECT_TRUE(soundsTape.flatten().containsAny(noRoomSounds({2})));
-            EXPECT_FALSE(soundsTape.flatten().containsAny(noRoomSounds({0, 1, 3})));
+            EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 3}));
         }
     }
 }
@@ -492,7 +492,7 @@ GAME_TEST(Issues, Issue3158b) {
         EXPECT_CONTAINS(statusTape, "Pack is Full!");
         if (deadActive) {
             EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-            EXPECT_FALSE(soundsTape.flatten().containsAny(noRoomSounds({0, 1, 2, 3})));
+            EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 2, 3}));
             EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
@@ -500,7 +500,7 @@ GAME_TEST(Issues, Issue3158b) {
             for (int i : {1, 2, 3})
                 EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
             EXPECT_TRUE(soundsTape.flatten().containsAny(noRoomSounds({0})));
-            EXPECT_FALSE(soundsTape.flatten().containsAny(noRoomSounds({1, 2, 3})));
+            EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({1, 2, 3}));
         }
     }
 }
@@ -530,6 +530,6 @@ GAME_TEST(Issues, Issue3158c) {
     EXPECT_EQ(heldTape, tape(ITEM_LEATHER_ARMOR));
     EXPECT_CONTAINS(statusTape, "Pack is Full!");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-    EXPECT_FALSE(soundsTape.flatten().containsAny(noRoomSounds({0, 1, 2, 3})));
+    EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 2, 3}));
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }

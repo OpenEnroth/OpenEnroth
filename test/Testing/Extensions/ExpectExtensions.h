@@ -34,3 +34,21 @@
             << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") contains "                                 \
             << #NEEDLE << " (" << testing::PrintToString(__needle) << ")";                                              \
     } while (0)
+
+#define EXPECT_CONTAINS_ALL(HAYSTACK, NEEDLES)                                                                          \
+    do {                                                                                                                \
+        const auto &__haystack = (HAYSTACK);                                                                            \
+        for (const auto &__needle : (NEEDLES))                                                                          \
+            EXPECT_TRUE(__haystack.contains(__needle))                                                                  \
+                << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") doesn't contain "                      \
+                << testing::PrintToString(__needle) << " from " << #NEEDLES;                                            \
+    } while (0)
+
+#define EXPECT_MISSES_ALL(HAYSTACK, NEEDLES)                                                                            \
+    do {                                                                                                                \
+        const auto &__haystack = (HAYSTACK);                                                                            \
+        for (const auto &__needle : (NEEDLES))                                                                          \
+            EXPECT_FALSE(__haystack.contains(__needle))                                                                 \
+                << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") contains "                             \
+                << testing::PrintToString(__needle) << " from " << #NEEDLES;                                            \
+    } while (0)

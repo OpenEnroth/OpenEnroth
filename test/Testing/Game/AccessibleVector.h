@@ -178,6 +178,11 @@ class Accessible : public Base {
         return (contains(static_cast<value_type>(args)) && ...);
     }
 
+    template<std::ranges::input_range Range> requires (!std::is_convertible_v<const Range &, value_type>)
+    bool containsAll(const Range &values) const {
+        return std::ranges::all_of(values, [this](const auto &value) { return contains(static_cast<value_type>(value)); });
+    }
+
     template<class... Args>
     bool containsAny(const Args &... args) const {
         return (contains(static_cast<value_type>(args)) || ...);
