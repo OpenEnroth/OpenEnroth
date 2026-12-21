@@ -72,9 +72,9 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 [[nodiscard]] Blob read(PathView path);
 
 /**
- * Writes the file at `path`, replacing what was there.
+ * Writes the file at `path`, replacing what was there. Missing parent directories are created.
  *
- * @param path                          Path to a file. Its directory must exist.
+ * @param path                          Path to a file.
  * @param data                          Data to write. Can be a mapping of the file at `path`, though Windows won't
  *                                      truncate a file while a mapping of it is open.
  * @throws Exception                    On errors, and for an empty path.

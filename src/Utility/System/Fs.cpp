@@ -134,6 +134,9 @@ Blob fs::read(PathView path) {
 
 void fs::write(PathView path, const Blob &data) {
     checkNotEmpty("write", path);
+    if (PathView parent = path.parent(); !parent.isEmpty())
+        fs::mkdirs(parent);
+
     Blob copy = Blob::copy(data); // Opening the file for writing truncates it, and `data` can be a mapping of it.
     FileHandle file;
     if (auto result = file.openForWriting(path); !result)

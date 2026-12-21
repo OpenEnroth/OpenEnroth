@@ -145,9 +145,17 @@ UNIT_TEST(Fs, ReadErrors) {
     EXPECT_THROW((void) fs::read("tmp_fs_read_errors"), Exception);
 }
 
+UNIT_TEST(Fs, WriteCreatesDirectories) {
+    // Writing a file into directories that don't exist yet creates them.
+    ScopedTestFolder dir("tmp_fs_write_dirs");
+    fs::write("tmp_fs_write_dirs/a/b/c.txt", Blob::view("lol"));
+    EXPECT_EQ(fs::read("tmp_fs_write_dirs/a/b/c.txt").str(), "lol");
+}
+
 UNIT_TEST(Fs, WriteErrors) {
-    // Writing into a missing directory throws an `Exception` that names the path, like the other `fs` functions do.
-    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_doesnt_exist/a.txt", Blob::view("lol")), "Couldn't write 'tmp_fs_doesnt_exist/a.txt': ");
+    // Writing over a directory throws an `Exception` that names the path, like the other `fs` functions do.
+    ScopedTestFolder dir("tmp_fs_write_errors");
+    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_write_errors", Blob::view("lol")), "Couldn't write 'tmp_fs_write_errors': ");
 }
 
 UNIT_TEST(Fs, WriteOwnMapping) {

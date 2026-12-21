@@ -40,18 +40,18 @@ static bool isCompressed(MagicFileFormat format) {
 
 static Blob readFile(PathView path) {
     PathView tail;
-    PathView prefix = fs::walk(path, &tail);
+    PathView head = fs::walk(path, &tail);
 
-    FileStat stat = fs::stat(prefix);
+    FileStat stat = fs::stat(head);
     if (tail.isEmpty()) {
         if (stat.type != FILE_REGULAR)
             throw Exception("'{}' is not a file", path.displayString());
-        return fs::read(prefix);
+        return fs::read(head);
     }
 
     if (stat.type != FILE_REGULAR)
         throw Exception("'{}' doesn't exist", path.displayString());
-    return ArchiveReader::createArchiveReader(fs::read(prefix))->read(tail.str());
+    return ArchiveReader::createArchiveReader(fs::read(head))->read(tail.str());
 }
 
 static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
@@ -92,7 +92,7 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
 
 static int runLs(const LodToolOptions &options) {
     PathView tail;
-    PathView prefix = fs::walk(options.path, &tail);
+    PathView head = fs::walk(options.path, &tail);
 
     if (!tail.isEmpty()) {
         (void) readFile(options.path); // Throws if there is no such entry.
@@ -100,15 +100,15 @@ static int runLs(const LodToolOptions &options) {
         return 0;
     }
 
-    if (fs::stat(prefix).type == FILE_DIRECTORY) {
-        std::vector<DirectoryEntry> entries = fs::ls(prefix);
+    if (fs::stat(head).type == FILE_DIRECTORY) {
+        std::vector<DirectoryEntry> entries = fs::ls(head);
         std::ranges::sort(entries, std::ranges::less(), &DirectoryEntry::name);
         for (const DirectoryEntry &entry : entries)
             fmt::println("{}", entry.name);
         return 0;
     }
 
-    Blob data = fs::read(prefix);
+    Blob data = fs::read(head);
     if (!isArchive(magic(data))) {
         fmt::println("{}", options.path); // Same as ls on a file.
         return 0;

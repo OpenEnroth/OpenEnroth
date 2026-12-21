@@ -53,9 +53,7 @@ Blob NativeFileSystem::_read(NormalPathView path) const {
 
 void NativeFileSystem::_write(NormalPathView path, const Blob &data) {
     assert(!path.isEmpty());
-    Path basePath = makeBasePath(path);
-    fs::mkdirs(basePath.parent());
-    fs::write(basePath, data);
+    fs::write(makeBasePath(path), data);
 }
 
 std::unique_ptr<InputStream> NativeFileSystem::_openForReading(NormalPathView path) const {
