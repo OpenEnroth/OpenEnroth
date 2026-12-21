@@ -78,7 +78,7 @@ OverlaySystem::OverlaySystem(Renderer &renderer, PlatformApplication &platformAp
     initImGuiStyle();
 
     if (!_renderer.initOverlays())
-        ImGui::DestroyContext(); // ImGui can't run a frame without backends. The overlay code takes a missing context to mean no overlays.
+        ImGui::DestroyContext(); // ImGui can't run a frame without backends, and the rest of `OverlaySystem` checks for a context.
 }
 
 OverlaySystem::~OverlaySystem() {
