@@ -2,17 +2,19 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <memory>
+#include <string>
 #include <string_view>
 #include <system_error>
 #include <vector>
 
+#include <mio/mmap.hpp>
+
 #include "Utility/Exception.h"
 #include "Utility/System/FileHandle.h"
 
-// TODO(captainurist): on Windows ec.message() is in the ANSI code page, format it as Exception::throwFromErrorCode
-//                     does, here and in fs::cwd() and fs::tmp().
 [[noreturn]] static void throwError(std::string_view action, PathView path, std::error_code ec) {
-    throw Exception("Couldn't {} '{}': {}", action, path.displayString(), ec.message());
+    Exception::throwFromErrorCode(ec, fmt::format("Couldn't {} '{}'", action, path.displayString()));
 }
 
 static void checkNotEmpty(std::string_view action, PathView path) {
@@ -116,11 +118,18 @@ void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
 
 Blob fs::read(PathView path) {
     checkNotEmpty("read", path);
-    try {
-        return Blob::fromFile(path);
-    } catch (const std::system_error &e) {
-        throwError("read", path, e.code());
-    }
+    std::string displayPath = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
+
+    // On Mac mapping an empty file fails, so empty files don't get mapped.
+    if (FileStat stat = fs::stat(path); stat.type == FILE_REGULAR && stat.size == 0)
+        return Blob().withDisplayPath(displayPath);
+
+    std::error_code ec;
+    std::shared_ptr<mio::mmap_source> mmap = std::make_shared<mio::mmap_source>();
+    mmap->map(path.native(), ec); // native() is a wchar_t string on Windows, so a WTF-16 name is passed as-is.
+    if (ec)
+        throwError("read", path, ec);
+    return Blob::custom(mmap->data(), mmap->size(), mmap).withDisplayPath(displayPath);
 }
 
 void fs::write(PathView path, const Blob &data) {
@@ -159,7 +168,7 @@ Path fs::cwd() {
     std::error_code ec;
     std::filesystem::path result = std::filesystem::current_path(ec);
     if (ec)
-        throw Exception("Couldn't get the current directory: {}", ec.message());
+        Exception::throwFromErrorCode(ec, "Couldn't get the current directory");
     return fromStdPath(result);
 }
 
@@ -167,7 +176,7 @@ Path fs::tmp() {
     std::error_code ec;
     std::filesystem::path result = std::filesystem::temp_directory_path(ec);
     if (ec)
-        throw Exception("Couldn't get the temp directory: {}", ec.message());
+        Exception::throwFromErrorCode(ec, "Couldn't get the temp directory");
     return fromStdPath(result);
 }
 

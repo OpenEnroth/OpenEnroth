@@ -5,6 +5,7 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Utility/Exception.h"
+#include "Utility/Streams/FileInputStream.h"
 #include "Utility/System/Fs.h"
 
 UNIT_TEST(Fs, ExistsStat) {
@@ -108,23 +109,59 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_THROW(fs::write("", Blob::fromString("lol")), Exception);
 }
 
+UNIT_TEST(Fs, Read) {
+    // A file reads back as written, with its absolute path as the display path.
+    ScopedTestFile file("tmp_fs_read.txt", "0123456789");
+    Blob blob = fs::read("tmp_fs_read.txt");
+    EXPECT_EQ(blob.str(), "0123456789");
+    // On Windows the OS spells the cwd with backslashes, and joins add "/".
+    EXPECT_EQ(PathView(blob.displayPath()).normalized(), (fs::cwd() / "tmp_fs_read.txt").normalized());
+
+    Blob tail = blob.subBlob(5, 5);
+    blob = Blob();
+    EXPECT_EQ(tail.str(), "56789"); // A part of the mapping keeps it alive.
+}
+
+UNIT_TEST(Fs, ReadEmptyFile) {
+    // An empty file reads as an empty blob, with its absolute path as the display path.
+    ScopedTestFile file("tmp_fs_read_empty.txt", "");
+    Blob blob = fs::read("tmp_fs_read_empty.txt");
+    EXPECT_TRUE(!blob);
+    EXPECT_EQ(PathView(blob.displayPath()).normalized(), (fs::cwd() / "tmp_fs_read_empty.txt").normalized());
+}
+
+UNIT_TEST(Fs, ReadNonAscii) {
+    // A non-ASCII file name opens through both `fs::read` and `FileInputStream`.
+    Path path = Path("tmp_\xd0\xbb\xd0\xbe\xd0\xbb.txt");
+    ScopedTestFile file(path, "lol");
+    EXPECT_EQ(fs::read(path).str(), "lol");
+    EXPECT_EQ(FileInputStream(path).readAll(), "lol");
+}
+
 UNIT_TEST(Fs, ReadErrors) {
-    // Reading a missing file or a directory throws an `Exception`, like the other `fs` functions do.
+    // Reading a missing file or a directory throws an `Exception` that names the path, like the other `fs` functions do.
     ScopedTestFolder dir("tmp_fs_read_errors");
-    EXPECT_THROW((void) fs::read("tmp_fs_read_errors/missing"), Exception);
+    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors/missing"), "Couldn't read 'tmp_fs_read_errors/missing': ");
     EXPECT_THROW((void) fs::read("tmp_fs_read_errors"), Exception);
 }
 
+UNIT_TEST(Fs, WriteErrors) {
+    // Writing into a missing directory throws an `Exception` that names the path, like the other `fs` functions do.
+    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_doesnt_exist/a.txt", Blob::view("lol")), "Couldn't write 'tmp_fs_doesnt_exist/a.txt': ");
+}
+
 UNIT_TEST(Fs, WriteOwnMapping) {
-    // Writing a file from a mapping of itself keeps its contents.
+    // Writing a file from a part of a mapping of itself writes that part, except on Windows, which leaves the file as it was.
     ScopedTestFile file("tmp_fs_own_mapping.txt", "lol");
     Blob data = fs::read("tmp_fs_own_mapping.txt");
 #ifdef _WINDOWS
-    EXPECT_THROW(fs::write("tmp_fs_own_mapping.txt", data), Exception); // Windows won't open a file for writing while a mapping of it is open.
-#else
-    fs::write("tmp_fs_own_mapping.txt", data);
-#endif
+    EXPECT_THROW(fs::write("tmp_fs_own_mapping.txt", data.subBlob(1, 2)), Exception); // Windows won't truncate a file while a mapping of it is open.
+    data = Blob();
     EXPECT_EQ(fs::read("tmp_fs_own_mapping.txt").str(), "lol");
+#else
+    fs::write("tmp_fs_own_mapping.txt", data.subBlob(1, 2));
+    EXPECT_EQ(fs::read("tmp_fs_own_mapping.txt").str(), "ol");
+#endif
 }
 
 UNIT_TEST(Fs, Tmp) {

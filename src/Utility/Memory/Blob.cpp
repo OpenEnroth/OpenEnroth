@@ -7,11 +7,8 @@
 #include <memory>
 #include <utility>
 
-#include <mio/mmap.hpp>
-
 #include "Utility/Streams/FileInputStream.h"
 #include "Utility/Exception.h"
-#include "Utility/System/Fs.h"
 
 #include "FreeDeleter.h"
 
@@ -34,32 +31,6 @@ Blob Blob::fromMalloc(const void *data, size_t size) {
     result._data = data;
     result._size = size;
     result._state = std::shared_ptr<void>(const_cast<void *>(data), FreeDeleter());
-    return result;
-}
-
-Blob Blob::fromFile(PathView path) {
-    std::string displayString = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
-
-    // On Mac mapping an empty file throws, so we need to provide a workaround.
-    FileStat stat = fs::stat(path);
-    if (stat.type == FILE_REGULAR && stat.size == 0)
-        return Blob().withDisplayPath(displayString);
-
-    // native() is a wchar_t string on Windows, so a WTF-16 name is passed as-is. Throws std::system_error if the
-    // file doesn't exist.
-    std::shared_ptr<mio::mmap_source> mmap;
-    try {
-        mmap = std::make_shared<mio::mmap_source>(path.native());
-    } catch (const std::system_error &e) {
-        // mio doesn't fill in the path component for std::system_error, so we need to do this ourselves.
-        throw std::system_error(e.code(), displayString); // TODO(captainurist): on Windows e.code().message() is in the ANSI code page, throw through Exception::throwFromErrorCode.
-    }
-
-    Blob result;
-    result._data = mmap->data();
-    result._size = mmap->size();
-    result._state = std::move(mmap);
-    result._displayPath = std::move(displayString);
     return result;
 }
 

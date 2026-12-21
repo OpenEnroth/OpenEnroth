@@ -6,7 +6,6 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/String/Encoding.h"
 #include "Utility/System/Fs.h"
 #include "Utility/UnicodeCrt.h"
@@ -63,9 +62,7 @@ UNIT_TEST(UnicodeCrt, filesystem_exists_remove) {
     std::u8string u8path = std::u8string(u8prefix) + u8"_exists";
     std::string path = reinterpret_cast<const char *>(u8path.c_str());
 
-    FileOutputStream s(path);
-    s.write("something");
-    s.close();
+    fs::write(path, Blob::view("something"));
 
     // Using char * api here, expecting it to be handled as UTF-8.
     EXPECT_TRUE(std::filesystem::exists(path));
@@ -90,9 +87,7 @@ UNIT_TEST(UnicodeCrt, filesystem_rename) {
     std::string path = reinterpret_cast<const char *>(u8path.c_str());
     std::string path2 = path + "2";
 
-    FileOutputStream s(path);
-    s.write("something_else");
-    s.close();
+    fs::write(path, Blob::view("something_else"));
 
     // Using char * api here, expecting it to be handled as UTF-8.
     EXPECT_TRUE(std::filesystem::exists(path));

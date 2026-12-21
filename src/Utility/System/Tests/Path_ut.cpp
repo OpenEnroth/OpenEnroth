@@ -11,7 +11,6 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/System/Fs.h"
 #include "Utility/System/Path.h"
 
@@ -474,7 +473,7 @@ UNIT_TEST(Path, ExtendedLengthReachesWin32) {
     ScopedTestFolder folder(dir);
 
     for (const std::string &name : {"oe_" + std::string(150, 'x') + ".txt", std::string("oe_trailing_dot.")}) {
-        ASSERT_NO_THROW(FileOutputStream(prefixed / name).close()) << name;
+        ASSERT_NO_THROW(fs::write(prefixed / name, Blob())) << name;
 
         // Not exists(), which would look the name up the same way the write did. A listing shows the name on disk.
         EXPECT_EQ(fs::ls(prefixed), std::vector<DirectoryEntry>({{name, FILE_REGULAR}})) << name;
@@ -595,7 +594,7 @@ UNIT_TEST(Path, InvalidUtf8FileNames) {
     for (std::string_view name : {"tmp_lol\xD0kek.txt", "tmp_lol\xFFkek.txt", "tmp_trailing\xD0"}) {
         Path path = tmpDir / name;
 
-        ASSERT_NO_THROW(FileOutputStream(path).close()) << name;
+        ASSERT_NO_THROW(fs::write(path, Blob())) << name;
         EXPECT_TRUE(fs::exists(path)) << name;
         EXPECT_TRUE(fs::remove(path)) << name;
     }
