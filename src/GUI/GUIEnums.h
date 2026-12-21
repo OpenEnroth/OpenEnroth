@@ -17,33 +17,20 @@ enum UIMessageType : uint32_t {
 
     UIMSG_STEALFROMACTOR = 27,
     UIMSG_1C = 28,
-    UIMSG_PlayArcomage = 29,
-
-    UIMSG_HouseScreenClick = 81,
 
     UIMSG_Escape = 113,
-
-    UIMSG_SelectNPCDialogueOption = 136,
-    UIMSG_CloseDialogueWindow = 137, // OE addition
 
     UIMSG_SpellScrollUse = 146,
 
     UIMSG_StartNPCDialogue = 161,
-    UIMSG_SelectHouseNPCDialogueOption = 175,
     UIMSG_CycleCharacters = 176,
     UIMSG_OnCastLloydsBeacon = 177,
-    UIMSG_HouseTransitionConfirmation = 191,
 
     UIMSG_OnCastTownPortal = 195,
-    UIMSG_ShowGameOverWindow = 197,
 
     UIMSG_DD = 221,
 
     UIMSG_Game_Action = 404,
-    UIMSG_SelectProprietorDialogueOption = 405,
-
-    UIMSG_RentRoom = 409,
-    UIMSG_ClickHouseNPCPortrait = 410,
 
     // OE-specific UIMSG values.
     UIMSG_QuickSave = 2000,

@@ -1,8 +1,11 @@
 #include "Tavern.h"
 
+#include <cassert>
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "GUI/UI/UIRest.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
@@ -79,6 +82,27 @@ void GUIWindow_Tavern::arcomageResultDialogue() {
     showColumnMessage(pText, colorTable.PaleCanary, COLUMN_MESSAGE_REPLY);
 }
 
+/**
+ * Closes the tavern, heals the party and puts it to sleep on the rest screen.
+ *
+ * @param tavern                        Tavern the party rented the room in.
+ */
+static void rentRoom(HouseId tavern) {
+    assert(isTavern(tavern));
+
+    window_SpeakInHouse.reset();
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Rest>();
+
+    remainingRestTime = timeUntilDawn() + Duration::fromHours(1);
+    if (tavern == HOUSE_TAVERN_DEYJA || tavern == HOUSE_TAVERN_PIT || tavern == HOUSE_TAVERN_MOUNT_NIGHON)
+        remainingRestTime = remainingRestTime + Duration::fromHours(12);
+    currentRestType = REST_HEAL;
+    pParty->restAndHeal();
+    pParty->days_played_without_rest = 0;
+    for (Character &character : pParty->pCharacters)
+        character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
+}
+
 void GUIWindow_Tavern::restDialogue() {
     int pPriceRoom = PriceCalculator::tavernRoomCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
@@ -90,7 +114,7 @@ void GUIWindow_Tavern::restDialogue() {
         playHouseGoodbyeSpeech();
         pMediaPlayer->Unload();
 
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_RentRoom, std::to_underlying(houseId()), 1);
+        engine->_messageQueue->addCommandCurrentFrame([tavern = houseId()] { rentRoom(tavern); });
         return;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
@@ -123,7 +147,11 @@ void GUIWindow_Tavern::buyFoodDialogue() {
 void GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
     _currentDialogue = option;
     if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_PlayArcomage, 0, 0);
+        engine->_messageQueue->addCommandCurrentFrame([] {
+            BackToHouseMenu();
+            pArcomageGame->_gameInProgress = true;
+            ArcomageGame::PrepareArcomage();
+        });
     } else if (IsSkillLearningDialogue(option)) {
         learnSelectedSkill(GetLearningDialogueSkill(option));
     }

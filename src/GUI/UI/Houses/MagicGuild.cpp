@@ -242,10 +242,10 @@ void GUIWindow_MagicGuild::mainDialogue() {
     bool haveLearnableSkills = false;
     DialogueOptionList &options = dialogue()->options();
     for (int i = 0; i < options.size(); ++i) {
-        if (options.param(i) == std::to_underlying(DIALOGUE_GUILD_BUY_BOOKS)) {
+        if (options.topic(i) == DIALOGUE_GUILD_BUY_BOOKS) {
             optionsText.push_back(localization->str(LSTR_BUY_SPELLS));
         } else {
-            Skill skill = GetLearningDialogueSkill(static_cast<DialogueId>(options.param(i)));
+            Skill skill = GetLearningDialogueSkill(options.topic(i));
             if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill] != MASTERY_NONE &&
                 !pParty->activeCharacter().pActiveSkills[skill]) {
                 optionsText.push_back(localization->skillName(skill));

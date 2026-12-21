@@ -2188,6 +2188,38 @@ GAME_TEST(Prs, Pr3087bx) {
     }
 }
 
+GAME_TEST(Prs, Pr3087by) {
+    // Clicking where a street NPC's topic was, after his script took it away, should bring back his greeting and not
+    // run an event.
+    auto tapestryTape = tapes.totalItemCount(ITEM_BIG_TAPESTRY);
+    auto dialogueTape = tapes.dialogueType();
+    auto statusTape = tapes.statusBar();
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_MALWICK_FIREBALL_WAND_ACCEPTED);
+    pParty->_questBits.set(QBIT_MERCENARY_GUILD_VISIT_ACTIVE); // Niles Stantley meets the party at the guild door.
+    pParty->_questBits.set(QBIT_LIGHT_PATH); // He offers the quest only once a path is chosen.
+    pParty->pCharacters[0].inventory.add(Item(ITEM_BIG_TAPESTRY));
+    game.teleportTo(MAP_TATALIA, Vec3f(17920, 16652, 3120), 90); // In front of the Mercenary Guild.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option0"); // Take the quest.
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option0"); // Hand over the tapestry, and his script takes his topics away.
+    game.tick();
+    game.pressGuiButton("NpcDialogue_Option0"); // The empty place of the topic.
+    game.tick();
+
+    auto greetingTape = textTape.map([](const auto &frame) {
+        return frame.contains([](const std::string &text) { return text.starts_with("Greetings, my friends."); });
+    });
+    ASSERT_EQ(tapestryTape, tape(1, 0));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_SCRIPTED_LINE_1, DIALOGUE_NULL));
+    EXPECT_EQ(greetingTape, tape(true, false, false, true));
+    EXPECT_MISSES(statusTape, std::string(localization->str(LSTR_NOTHING_HERE)));
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();

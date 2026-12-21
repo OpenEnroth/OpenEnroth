@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-#include "GUI/GUIEnums.h"
+#include "GUI/GUIDialogues.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/CanvasPanel.h"
@@ -48,29 +48,25 @@ class DialogueOptionList : public CanvasPanel {
      * Replaces the options.
      *
      * @param idPrefix                  Ids of the buttons are the prefix and the option's index.
-     * @param message                   Message the buttons post.
-     * @param params                    Parameters of the message, one per option.
+     * @param topics                    Topic of each option.
      */
-    void setOptions(std::string_view idPrefix, UIMessageType message, const std::vector<int> &params);
+    void setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics);
 
-    /**
-     * @return                          Buttons of the options in their order.
-     */
-    [[nodiscard]] std::vector<Button *> buttons();
+    [[nodiscard]] Button &button(int index) {
+        return _options[index]->button;
+    }
 
     [[nodiscard]] int size() const {
         return static_cast<int>(_options.size());
     }
 
-    [[nodiscard]] int param(int index) const {
-        return _options[index]->button.param();
+    [[nodiscard]] DialogueId topic(int index) const {
+        return _options[index]->topic;
     }
 
-    /**
-     * @param index                     Option to change.
-     * @param param                     New parameter of its message, zero for an option that does nothing.
-     */
-    void setParam(int index, int param);
+    void setTopic(int index, DialogueId topic) {
+        _options[index]->topic = topic;
+    }
 
     /**
      * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room,
@@ -95,6 +91,7 @@ class DialogueOptionList : public CanvasPanel {
     struct Option {
         Button button;
         Label label;
+        DialogueId topic = DIALOGUE_NULL;
     };
 
     std::vector<std::unique_ptr<Option>> _options;

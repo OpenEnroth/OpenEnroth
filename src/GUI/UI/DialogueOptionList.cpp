@@ -24,12 +24,12 @@ DialogueOptionList::DialogueOptionList() {
 
 DialogueOptionList::~DialogueOptionList() = default;
 
-void DialogueOptionList::setOptions(std::string_view idPrefix, UIMessageType message, const std::vector<int> &params) {
+void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics) {
     _options.clear();
-    for (int i = 0; i < std::ssize(params); i++) {
+    for (int i = 0; i < std::ssize(topics); i++) {
         Option &option = *_options.emplace_back(std::make_unique<Option>());
         option.button.setId(fmt::format("{}{}", idPrefix, i));
-        option.button.setMessage(message, params[i]);
+        option.topic = topics[i];
         option.label.setFont(assets->pFontArrus.get());
         option.label.setWordWrap(true);
         option.label.setFixedWidth(TEXT_WIDTH);
@@ -39,18 +39,6 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, UIMessageType mes
         option.button.setVisible(false);
         option.label.setVisible(false);
     }
-}
-
-std::vector<Button *> DialogueOptionList::buttons() {
-    std::vector<Button *> result;
-    for (const std::unique_ptr<Option> &option : _options)
-        result.push_back(&option->button);
-    return result;
-}
-
-void DialogueOptionList::setParam(int index, int param) {
-    Button &button = _options[index]->button;
-    button.setMessage(button.message(), param);
 }
 
 void DialogueOptionList::update(const std::vector<std::string> &texts, int selected, const DialogueOptionStyle &style,

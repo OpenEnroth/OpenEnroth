@@ -1227,10 +1227,12 @@ void ShowPopupShopSkills() {
     if (!dialogue || dialogue->pNumPresenceButton == 0)
         return;
 
-    for (Button *button : dialogue->options().buttons()) {
-        if (!button->isVisible() || !button->hitRect().contains(mouse->position()))
+    DialogueOptionList &options = dialogue->options();
+    for (int i = 0; i < options.size(); i++) {
+        Button &button = options.button(i);
+        if (!button.isVisible() || !button.hitRect().contains(mouse->position()))
             continue;
-        DialogueId topic = static_cast<DialogueId>(button->param());
+        DialogueId topic = options.topic(i);
         if (IsSkillLearningDialogue(topic)) {
             Skill skill_id = GetLearningDialogueSkill(topic);
             if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill_id] != MASTERY_NONE &&

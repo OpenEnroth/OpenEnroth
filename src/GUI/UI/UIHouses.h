@@ -42,11 +42,6 @@ using enum ColumnMessageBox;
 void BackToHouseMenu();
 
 /**
- * @offset 0x4BCACC
- */
-void selectProprietorDialogueOption(DialogueId option);
-
-/**
  * @offset 0x44606A
  */
 void prepareHouse(HouseId house);
@@ -87,13 +82,6 @@ void playHouseSound(HouseId houseID, HouseSoundType type);
  */
 int64_t houseSoundLengthMs(HouseId houseId, HouseSoundType type);
 
-void selectHouseNPCDialogueOption(DialogueId topic);
-
-/**
- * @offset 0x4B4224
- */
-void updateHouseNPCTopics(int npc);
-
 /**
  * Type of NPC you can have dialogue with inside house.
  */
@@ -130,10 +118,10 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
      * Replaces the topics.
      *
      * @param idPrefix                  Ids of the topics' buttons are the prefix and the topic's index.
-     * @param message                   Message the topics post with their topic.
+     * @param select                    Function a topic's button calls with the topic, null when there are none.
      * @param topics                    The topics.
      */
-    void setTopics(std::string_view idPrefix, UIMessageType message, const std::vector<DialogueId> &topics);
+    void setTopics(std::string_view idPrefix, void (*select)(DialogueId), const std::vector<DialogueId> &topics);
 
     [[nodiscard]] DialogueOptionList &options() {
         return _options;

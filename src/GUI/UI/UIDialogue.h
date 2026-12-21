@@ -74,7 +74,5 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
 
 void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor = nullptr);
 
-void selectNPCDialogueOption(DialogueId option);
-
 extern int speakingNpcId;
 

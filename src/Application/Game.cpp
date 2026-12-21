@@ -214,8 +214,6 @@ void Game_StartDialogue(int actor_id) {
 }
 
 void Game::processQueuedMessages() {
-    bool playButtonSoundOnEscape = true;
-
     if (bDialogueUI_InitializeActor_NPC_ID) {
         initializeNPCDialogue(bDialogueUI_InitializeActor_NPC_ID, false);
         bDialogueUI_InitializeActor_NPC_ID = 0;
@@ -228,33 +226,8 @@ void Game::processQueuedMessages() {
         if (engine->callObserver)
             engine->callObserver->notify(CALL_PROCESS_UIMSG, uMessage);
         switch (uMessage) {
-            case UIMSG_PlayArcomage:
-                BackToHouseMenu();
-                pArcomageGame->_gameInProgress = true;
-                ArcomageGame::PrepareArcomage();
-                continue;
-
             case UIMSG_StartNPCDialogue:
                 Game_StartDialogue(uMessageParam);
-                continue;
-            case UIMSG_HouseScreenClick:
-                if (window_SpeakInHouse)
-                    window_SpeakInHouse->houseScreenClick();
-                continue;
-            case UIMSG_SelectHouseNPCDialogueOption:
-                selectHouseNPCDialogueOption((DialogueId)uMessageParam);
-                continue;
-            case UIMSG_SelectProprietorDialogueOption:
-                selectProprietorDialogueOption((DialogueId)uMessageParam);
-                continue;
-            case UIMSG_SelectNPCDialogueOption:
-                selectNPCDialogueOption((DialogueId)uMessageParam);
-                continue;
-            case UIMSG_CloseDialogueWindow:
-                pDialogueWindow = nullptr;
-                continue;
-            case UIMSG_ClickHouseNPCPortrait:
-                updateHouseNPCTopics(uMessageParam);
                 continue;
             case UIMSG_Escape:
                 back_to_game();
@@ -267,17 +240,9 @@ void Game::processQueuedMessages() {
                     case SCREEN_CHANGE_LOCATION:
                     case SCREEN_INPUT_BLV:
                     case SCREEN_QUICK_REFERENCE:
-                        if (playButtonSoundOnEscape) {
-                            PlayButtonClickSound();
-                            uMessageParam = 1;
-                        }
-                        break;
                     case SCREEN_HOUSE:
-                        if (playButtonSoundOnEscape) {
-                            PlayButtonClickSound();
-                            uMessageParam = 1;
-                            break;
-                        }
+                        PlayButtonClickSound();
+                        uMessageParam = 1;
                         break;
                     default:
                         break;
@@ -456,27 +421,6 @@ void Game::processQueuedMessages() {
                     pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
                 continue;
 
-            case UIMSG_HouseTransitionConfirmation: {
-                assert(false);
-                playButtonSoundOnEscape = false;
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                autoSave();
-                MapDestination destination(houseNpcs[currentHouseNpc].targetMapID, MAP_START_POINT_PARTY);
-                engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
-                uGameState = GAME_STATE_CHANGE_LOCATION;
-                // v53 = buildingTable_minus1_::30[26 * (unsigned
-                // int)ptr_507BC0->ptr_1C];
-                uint16_t v53 = std::to_underlying(houseTable[window_SpeakInHouse->houseId()]._quest_bit); // TODO(captainurist): what's going on here?
-                if (v53 < 0) {
-                    int v54 = std::abs(v53) - 1;
-                    destination = MapDestination(houseNpcs[currentHouseNpc].targetMapID,
-                                                 PartyPlacement(Vec3f(teleportX[v54], teleportY[v54], teleportZ[v54]), teleportYaw[v54], 0, 0));
-                }
-                engine->_pendingTransition = destination;
-                houseDialogueGoBack();
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
-                continue;
-            }
             case UIMSG_OnCastTownPortal:
                 pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_TownPortalBook>(Pid::fromPacked(uMessageParam), static_cast<SpellCastFlags>(uMessageParam2));
                 continue;
@@ -484,12 +428,6 @@ void Game::processQueuedMessages() {
             case UIMSG_OnCastLloydsBeacon:
                 pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_LloydsBook>(Pid::fromPacked(uMessageParam), static_cast<SpellCastFlags>(uMessageParam2));
                 continue;
-
-            case UIMSG_ShowGameOverWindow: {
-                pGameOverWindow = std::make_unique<GUIWindow_GameOver>();
-                uGameState = GAME_STATE_FINAL_WINDOW;
-                continue;
-            }
 
             case UIMSG_DD: {
                 assert(false);
@@ -590,23 +528,6 @@ void Game::processQueuedMessages() {
                 if (!(pTurnEngine->flags & TE_HAVE_PENDING_ACTIONS))
                     Character::_42ECB5_CharacterAttacksActor();
                 continue;
-            case UIMSG_RentRoom: {
-                HouseId tavern = static_cast<HouseId>(uMessageParam);
-                assert(isTavern(tavern));
-
-                window_SpeakInHouse.reset();
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Rest>();
-
-                remainingRestTime = timeUntilDawn() + Duration::fromHours(1);
-                if (tavern == HOUSE_TAVERN_DEYJA || tavern == HOUSE_TAVERN_PIT || tavern == HOUSE_TAVERN_MOUNT_NIGHON)
-                    remainingRestTime = remainingRestTime + Duration::fromHours(12);
-                currentRestType = REST_HEAL;
-                pParty->restAndHeal();
-                pParty->days_played_without_rest = 0;
-                for (Character &character : pParty->pCharacters)
-                    character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
-                continue;
-            }
             case UIMSG_SpellScrollUse:
                 if (pTurnEngine->turn_stage != TE_MOVEMENT)
                     pushScrollSpell(static_cast<SpellId>(uMessageParam), uMessageParam2);
