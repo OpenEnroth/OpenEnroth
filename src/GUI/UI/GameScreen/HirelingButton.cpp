@@ -34,7 +34,6 @@ static void drawHireling(int slot, Pointi position) {
 
 HirelingButton::HirelingButton(int slot) : _slot(slot) {
     setId(fmt::format("Game_Hireling{}", slot + 1));
-    setMessage(slot == 0 ? UIMSG_StartHireling1Dialogue : UIMSG_StartHireling2Dialogue);
     setAction(slot == 0 ? INPUT_ACTION_SELECT_NPC_1 : INPUT_ACTION_SELECT_NPC_2);
     setSize({64, 74});
 }

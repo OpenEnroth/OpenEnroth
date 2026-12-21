@@ -33,9 +33,10 @@ class TargetedSpellUI : public GameScreenOverlay {
     /**
      * Puts a button over the 3D view that makes what is under the mouse the target.
      *
-     * @param message                   Message the button posts.
+     * @param pickTarget                Function the button calls, which makes what is under the mouse the target if
+     *                                  the spell takes it.
      */
-    void targetView(UIMessageType message);
+    void targetView(void (*pickTarget)());
 
     /**
      * Puts buttons over the hirelings' portraits that make the hireling the target, and over the arrows that scroll

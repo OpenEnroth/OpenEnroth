@@ -140,7 +140,6 @@ CharacterSlot::CharacterSlot(int index) :
 
     setSize({96, 85});
     _portrait.setId(fmt::format("Game_Character{}", index + 1));
-    _portrait.setMessage(UIMSG_SelectCharacter, index);
     _portrait.setAction(actions[index]);
     _portrait.setSize({63, 81});
     _portrait.setHintFunction([index] { return characterStatusText(index); });

@@ -4,7 +4,6 @@
 
 GameViewport::GameViewport() {
     setId("Game_Viewport");
-    setMessage(UIMSG_MouseLeftClickInGame);
     box().setMinSize(VIEW_OPENING_SIZE);
 }
 

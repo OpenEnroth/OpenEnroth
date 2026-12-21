@@ -298,14 +298,6 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
             pPartyActionQueue->Add(PARTY_FlyDown);
         break;
 
-    case INPUT_ACTION_ZOOM_IN:
-        // engine->_messageQueue->addMessageNextFrame(UIMSG_ClickZoomInBtn, 0, 0);
-        break;
-
-    case INPUT_ACTION_ZOOM_OUT:
-        // engine->_messageQueue->addMessageNextFrame(UIMSG_ClickZoomOutBtn, 0, 0);
-        break;
-
     case INPUT_ACTION_TOGGLE_ALWAYS_RUN:
         engine->config->settings.AlwaysRun.toggle();
         break;

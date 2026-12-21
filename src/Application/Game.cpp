@@ -24,11 +24,9 @@
 #include "Engine/Graphics/LightsStack.h"
 #include "Engine/Graphics/Lighting.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Objects/Decoration.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Overlays.h"
-#include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/TurnBasedOverlay.h"
@@ -36,8 +34,6 @@
 #include "Engine/PartyPlacement.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
-#include "Engine/Tables/ObjectTable.h"
-#include "Engine/Objects/SpriteObject.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Party.h"
@@ -54,14 +50,8 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/UI/Books/AutonotesBook.h"
-#include "GUI/UI/Books/CalendarBook.h"
-#include "GUI/UI/Books/JournalBook.h"
 #include "GUI/UI/Books/LloydsBook.h"
-#include "GUI/UI/Books/MapBook.h"
-#include "GUI/UI/Books/QuestBook.h"
 #include "GUI/UI/Books/TownPortalBook.h"
-#include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIBooks.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGameScreen.h"
@@ -73,7 +63,6 @@
 #include "GUI/UI/UIMainMenu.h"
 #include "GUI/UI/UIGameOver.h"
 #include "GUI/UI/UIPartyCreation.h"
-#include "GUI/UI/UIQuickReference.h"
 #include "GUI/UI/UIRest.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -99,22 +88,6 @@
 
 #include "GameWindowHandler.h"
 #include "GameMenu.h"
-
-/**
- * Sets the minimap zoom and stores it in the config entry for the current level type.
- *
- * @param zoom                          New zoom, gets clamped to the limits of the current level type.
- */
-static void setMinimapZoom(int zoom) {
-    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-        zoom = std::clamp(zoom, 256, 4096);
-        engine->config->settings.MinimapZoomIndoor.setValue(zoom);
-    } else {
-        zoom = std::clamp(zoom, 512, 2048);
-        engine->config->settings.MinimapZoomOutdoor.setValue(zoom);
-    }
-    viewparams->uMinimapZoom = zoom;
-}
 
 Game::Game(PlatformApplication *application, std::shared_ptr<GameConfig> config) {
     _application = application;
@@ -240,36 +213,10 @@ void Game_StartDialogue(int actor_id) {
     }
 }
 
-void Game_StartHirelingDialogue(int hireling_id) {
-    assert(hireling_id == 0 || hireling_id == 1);
-
-    if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId) || current_screen_type != SCREEN_GAME)
-        return;
-
-    engine->_messageQueue->clear();
-
-    FlatHirelings buf;
-    buf.Prepare();
-
-    int index = hireling_id + pParty->hirelingScrollPosition;
-    if (index < buf.Size()) {
-        if (buf.GetSacrificeStatus(index) && buf.GetSacrificeStatus(index)->inProgress)
-            return; // Hireling is being dark sacrificed.
-
-        initializeNPCDialogue(-1 - pParty->hirelingScrollPosition - hireling_id, true);
-    }
-}
-
-bool IsWindowSwitchable() {
-    if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_HOUSE
-        || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION) {
-        return false;
-    }
-    return true;
-}
-
 void Game::processQueuedMessages() {
     bool playButtonSoundOnEscape = true;
+    GameScreenGui::setClicksHandled(true);
+    MM_AT_SCOPE_EXIT(GameScreenGui::setClicksHandled(false));
 
     if (bDialogueUI_InitializeActor_NPC_ID) {
         initializeNPCDialogue(bDialogueUI_InitializeActor_NPC_ID, false);
@@ -295,10 +242,6 @@ void Game::processQueuedMessages() {
             case UIMSG_StartNPCDialogue:
                 Game_StartDialogue(uMessageParam);
                 continue;
-            case UIMSG_StartHireling1Dialogue:
-            case UIMSG_StartHireling2Dialogue:
-                Game_StartHirelingDialogue(uMessage == UIMSG_StartHireling1Dialogue ? 0 : 1);
-                continue;
             case UIMSG_HouseScreenClick:
                 if (window_SpeakInHouse)
                     window_SpeakInHouse->houseScreenClick();
@@ -317,101 +260,6 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_ClickHouseNPCPortrait:
                 updateHouseNPCTopics(uMessageParam);
-                continue;
-            case UIMSG_OpenQuestBook:
-                engine->_messageQueue->clear();
-                // toggle
-                if (current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == WINDOW_QUEST_BOOK) {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                    continue;
-                }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
-                    continue;
-                } else {
-                    // close out current window
-                    back_to_game();
-                    onEscape();
-                    engine->_statusBar->clearAll();
-                }
-                // open window
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_QuestBook>();
-                continue;
-            case UIMSG_OpenAutonotes:
-                engine->_messageQueue->clear();
-                // toggle
-                if (current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == WINDOW_AUTONOTES_BOOK) {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                    continue;
-                }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
-                    continue;
-                } else {
-                    // close out current window
-                    back_to_game();
-                    onEscape();
-                    engine->_statusBar->clearAll();
-                }
-                // open window
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_AutonotesBook>();
-                continue;
-            case UIMSG_OpenMapBook:
-                engine->_messageQueue->clear();
-                // toggle
-                if (current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == WINDOW_MAPS_BOOK) {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                    continue;
-                }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
-                    continue;
-                } else {
-                    // close out current window
-                    back_to_game();
-                    onEscape();
-                    engine->_statusBar->clearAll();
-                }
-                // open window;
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_MapBook>();
-                continue;
-            case UIMSG_OpenCalendar:
-                engine->_messageQueue->clear();
-                // toggle
-                if (current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == WINDOW_CALENDAR_BOOK) {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                    continue;
-                }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
-                    continue;
-                } else {
-                    // close out current window
-                    back_to_game();
-                    onEscape();
-                    engine->_statusBar->clearAll();
-                }
-                // open window
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CalendarBook>();
-                continue;
-            case UIMSG_OpenHistoryBook:
-                engine->_messageQueue->clear();
-                // toggle
-                if (current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == WINDOW_JOURNAL_BOOK) {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                    continue;
-                }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
-                    continue;
-                } else {
-                    // close out current window
-                    back_to_game();
-                    onEscape();
-                    engine->_statusBar->clearAll();
-                }
-                // open window
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_JournalBook>();
                 continue;
             case UIMSG_Escape:
                 back_to_game();
@@ -451,7 +299,9 @@ void Game::processQueuedMessages() {
                         gameScreen()->gameSettingsButton().showPressed();
 
                         engine->_messageQueue->clear();
+                        GameScreenGui::setClicksHandled(false);
                         _menu->MenuLoop();
+                        GameScreenGui::setClicksHandled(true);
                     } else {
                         pGUIWindow_CastTargetedSpell = nullptr;
                         mouse->SetCursorImage("MICON1");
@@ -608,76 +458,9 @@ void Game::processQueuedMessages() {
                 }
                 continue;
 
-            case UIMSG_ScrollNPCPanel:  // Right and Left button for NPCPanel
-                if (uMessageParam) {
-                    gameScreen()->npcRightButton().showPressed();
-                    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                    int maxScrollPosition = (!pParty->pHirelings[0].name.empty()) +
-                                            (!pParty->pHirelings[1].name.empty()) +
-                                            (uint8_t)pParty->cNonHireFollowers - 2;
-                    if (pParty->hirelingScrollPosition < maxScrollPosition)
-                        ++pParty->hirelingScrollPosition;
-                } else {
-                    gameScreen()->npcLeftButton().showPressed();
-                    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                    if (pParty->hirelingScrollPosition > 0)
-                        --pParty->hirelingScrollPosition;
-                }
-                continue;
-
             case UIMSG_CycleCharacters:
                 if (pParty->hasActiveCharacter())
                     pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
-                continue;
-            case UIMSG_CastSpell_Telekinesis: {
-                engine->_messageQueue->clear();
-                Pid pid = engine->PickMouseForTargeting().pid;
-                ObjectType type = pid.type();
-                int id = pid.id();
-                bool interactionPossible = false;
-                if (type == OBJECT_Actor)
-                    interactionPossible = pActors[id].aiState == Dead;
-                if (type == OBJECT_Sprite)
-                    interactionPossible = !(pObjectTable->pObjects[pSpriteObjects[id].uObjectDescID].uFlags & OBJECT_DESC_UNPICKABLE);
-                if (type == OBJECT_Decoration)
-                    interactionPossible = pLevelDecorations[id].uEventID != 0 || pLevelDecorations[id].IsInteractive();
-                if (type == OBJECT_Face) {
-                    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-                        BLVFace *pBLVFace = &pOutdoor->faces[id];
-                        interactionPossible = (pBLVFace->Clickable() && pBLVFace->eventId);
-                    } else { // Indoor
-                        BLVFace *pBLVFace = &pIndoor->faces[id];
-                        interactionPossible = pBLVFace->Clickable() && pBLVFace->eventId;
-                    }
-                }
-                if (interactionPossible) {
-                    spellTargetPicked(pid, -1);
-                    closeTargetedSpellWindow();
-                }
-                continue;
-            }
-            case UIMSG_CastSpell_Hireling: {
-                FlatHirelings buf;
-                buf.Prepare();
-                int flatHirelingId = pParty->hirelingScrollPosition + uMessageParam;
-                if (flatHirelingId >= buf.Size())
-                    continue; // Can't cast sacrifice on an empty slot.
-
-                engine->_messageQueue->clear();
-                spellTargetPicked(Pid(), uMessageParam);
-                closeTargetedSpellWindow();
-                continue;
-            }
-            case UIMSG_CastSpell_TargetCharacter:
-                engine->_messageQueue->clear();
-                if (IsEnchantingInProgress) {
-                    // Change character while enchanting is active
-                    // TODO(Nik-RE-dev): need separate message type
-                    pParty->setActiveCharacterIndex(uMessageParam);
-                } else {
-                    spellTargetPicked(Pid(), uMessageParam);
-                    closeTargetedSpellWindow();
-                }
                 continue;
 
             case UIMSG_HouseTransitionConfirmation: {
@@ -770,15 +553,6 @@ void Game::processQueuedMessages() {
                 continue;
             }
 
-            case UIMSG_CastSpell_TargetActorBuff:
-            case UIMSG_CastSpell_TargetActor: {
-                Pid pid = engine->PickMouseForTargeting().pid;
-                if (pid.type() == OBJECT_Actor) {
-                    spellTargetPicked(pid, -1);
-                    closeTargetedSpellWindow();
-                }
-                continue;
-            }
             case UIMSG_1C:
                 assert(false);
                 if (!pParty->hasActiveCharacter() || current_screen_type != SCREEN_GAME)
@@ -840,142 +614,11 @@ void Game::processQueuedMessages() {
                     character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
                 continue;
             }
-            case UIMSG_RestWindow:
-                engine->_messageQueue->clear();
-                // toggle
-                //if (current_screen_type == SCREEN_REST) {
-                //    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                //    continue;
-                //}
-                if (current_screen_type != SCREEN_GAME) continue;
-                closeTargetedSpellWindow();
-
-                if (CheckActors_proximity()) {
-                    if (pParty->bTurnBasedModeOn) {
-                        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-                        continue;
-                    }
-
-                    if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) { // airbourne or on water
-                        engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
-                    } else {
-                        engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
-                    }
-
-                    if (!pParty->hasActiveCharacter()) continue;
-                    pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
-                    continue;
-                }
-                if (pParty->bTurnBasedModeOn) {
-                    engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-                    continue;
-                }
-
-                if (!(pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER))) {
-                    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Rest>();
-                    continue;
-                } else {
-                    if (pParty->uFlags & PARTY_FLAG_AIRBORNE)
-                        MM_TRACE("Party is airborne");
-                    if (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER)
-                        MM_TRACE("Party on water");
-                }
-
-                if (pParty->bTurnBasedModeOn) {
-                    engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_IN_TURN_BASED_MODE);
-                    continue;
-                }
-
-                if (pParty->uFlags & (PARTY_FLAG_AIRBORNE | PARTY_FLAG_STANDING_ON_WATER)) {
-                    engine->_statusBar->setEvent(LSTR_YOU_CANT_REST_HERE);
-                } else {
-                    engine->_statusBar->setEvent(LSTR_THERE_ARE_HOSTILE_ENEMIES_NEAR);
-                }
-
-                if (!pParty->hasActiveCharacter()) continue;
-                pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
-                continue;
-
             case UIMSG_SpellScrollUse:
                 if (pTurnEngine->turn_stage != TE_MOVEMENT)
                     pushScrollSpell(static_cast<SpellId>(uMessageParam), uMessageParam2);
                 continue;
 
-            case UIMSG_SpellBookWindow:
-                if (pTurnEngine->turn_stage == TE_MOVEMENT)
-                    continue;
-                if (engine->IsUnderwater()) {
-                    engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
-                    pAudioPlayer->playUISound(SOUND_error);
-                } else {
-                    engine->_messageQueue->clear();
-                    if (pParty->hasActiveCharacter()) {
-                        if (!pParty->activeCharacter().timeToRecovery) {
-                            // toggle
-                            if (current_screen_type == SCREEN_SPELL_BOOK) {
-                                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                                continue;
-                            }
-                            // cant open screen - talking or in shop or map transition
-                            if (!IsWindowSwitchable()) {
-                                continue;
-                            } else {
-                                // close out current window
-                                back_to_game();
-                                onEscape();
-                                engine->_statusBar->clearAll();
-                            }
-                            // open window
-                            gameScreen()->castSpellButton().showPressed();
-                            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                            pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Spellbook>();
-                            continue;
-                        }
-                    }
-                }
-                continue;
-            case UIMSG_QuickReference:
-                engine->_messageQueue->clear();
-                // toggle
-                if (current_screen_type == SCREEN_QUICK_REFERENCE) {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                    continue;
-                }
-                // cant open screen - talking or in shop or map transition
-                if (!IsWindowSwitchable()) {
-                    continue;
-                } else {
-                    // close out current window
-                    back_to_game();
-                    onEscape();
-                    engine->_statusBar->clearAll();
-                }
-                // open window
-                gameScreen()->quickReferenceButton().showPressed();
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_QuickReference>();
-                continue;
-            case UIMSG_GameMenuButton:
-                if (current_screen_type != SCREEN_GAME) {
-                    pGUIWindow_CurrentMenu = nullptr;
-                    gameTimer->setPaused(false);
-                    current_screen_type = SCREEN_GAME;
-                }
-
-                gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
-
-                gameScreen()->gameSettingsButton().showPressed();
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                continue;
-            case UIMSG_SelectCharacter:
-                engine->_messageQueue->clear();
-                GameUI_OnPlayerPortraitLeftClick(uMessageParam);
-                continue;
-            case UIMSG_MouseLeftClickInGame:
-                engine->_messageQueue->clear();
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_MouseLeftClickInScreen, 0, 0);
-                continue;
             case UIMSG_MouseLeftClickInScreen:
                 engine->_messageQueue->clear();
                 engine->onGameViewportClick();
@@ -989,23 +632,6 @@ void Game::processQueuedMessages() {
                     onPressSpace();
                 }
                 continue;
-            case UIMSG_ClickZoomInBtn:
-                if (!(current_screen_type == SCREEN_GAME)) continue;
-                gameScreen()->zoomInButton().showPressed();
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-                setMinimapZoom(viewparams->uMinimapZoom * 2);
-
-                break;
-            case UIMSG_ClickZoomOutBtn:
-                if (!(current_screen_type == SCREEN_GAME)) continue;
-                gameScreen()->zoomOutButton().showPressed();
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-
-                setMinimapZoom(viewparams->uMinimapZoom / 2);
-
-                break;
-
             case UIMSG_OpenInventory: {
                 if (current_screen_type != SCREEN_GAME)
                     break; // Another key of the same frame opened a screen, like a quick spell's item window.

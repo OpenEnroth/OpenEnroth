@@ -5,7 +5,21 @@
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/Graphics/Indoor.h"
+#include "Engine/Graphics/LocationFunctions.h"
+#include "Engine/Graphics/Outdoor.h"
+#include "Engine/Graphics/Vis.h"
+#include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Decoration.h"
+#include "Engine/Objects/NPC.h"
+#include "Engine/Objects/SpriteObject.h"
+#include "Engine/Party.h"
+#include "Engine/Spells/CastSpellInfo.h"
+#include "Engine/Tables/ObjectTable.h"
 #include "Engine/Timer.h"
+#include "Engine/mm7_data.h"
+
+#include "GUI/GUIMessageQueue.h"
 
 #include "Io/Mouse.h"
 
@@ -13,6 +27,65 @@
 
 #include "UIStatusBar.h"
 #include "Engine/Graphics/Viewport.h"
+
+static void pickActor() {
+    Pid pid = engine->PickMouseForTargeting().pid;
+    if (pid.type() == OBJECT_Actor) {
+        spellTargetPicked(pid, -1);
+        closeTargetedSpellWindow();
+    }
+}
+
+static void pickTelekinesisTarget() {
+    engine->_messageQueue->clear();
+    Pid pid = engine->PickMouseForTargeting().pid;
+    ObjectType type = pid.type();
+    int id = pid.id();
+    bool interactionPossible = false;
+    if (type == OBJECT_Actor)
+        interactionPossible = pActors[id].aiState == Dead;
+    if (type == OBJECT_Sprite)
+        interactionPossible = !(pObjectTable->pObjects[pSpriteObjects[id].uObjectDescID].uFlags & OBJECT_DESC_UNPICKABLE);
+    if (type == OBJECT_Decoration)
+        interactionPossible = pLevelDecorations[id].uEventID != 0 || pLevelDecorations[id].IsInteractive();
+    if (type == OBJECT_Face) {
+        if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
+            BLVFace *pBLVFace = &pOutdoor->faces[id];
+            interactionPossible = (pBLVFace->Clickable() && pBLVFace->eventId);
+        } else { // Indoor
+            BLVFace *pBLVFace = &pIndoor->faces[id];
+            interactionPossible = pBLVFace->Clickable() && pBLVFace->eventId;
+        }
+    }
+    if (interactionPossible) {
+        spellTargetPicked(pid, -1);
+        closeTargetedSpellWindow();
+    }
+}
+
+static void pickCharacter(int index) {
+    engine->_messageQueue->clear();
+    if (IsEnchantingInProgress) {
+        // Change character while enchanting is active
+        // TODO(Nik-RE-dev): need separate handler
+        pParty->setActiveCharacterIndex(index);
+    } else {
+        spellTargetPicked(Pid(), index);
+        closeTargetedSpellWindow();
+    }
+}
+
+static void pickHireling(int slot) {
+    FlatHirelings buf;
+    buf.Prepare();
+    int flatHirelingId = pParty->hirelingScrollPosition + slot;
+    if (flatHirelingId >= buf.Size())
+        return; // Can't cast sacrifice on an empty slot.
+
+    engine->_messageQueue->clear();
+    spellTargetPicked(Pid(), slot);
+    closeTargetedSpellWindow();
+}
 
 TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo, CharacterInput characters)
     : GameScreenOverlay(windowType, characters), _spellInfo(spellInfo) {
@@ -35,18 +108,18 @@ TargetedSpellUI_Character::TargetedSpellUI_Character(CastSpellInfo *spellInfo)
 
 TargetedSpellUI_Actor::TargetedSpellUI_Actor(CastSpellInfo *spellInfo)
     : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
-    targetView(UIMSG_CastSpell_TargetActor);
+    targetView(&pickActor);
 }
 
 TargetedSpellUI_ActorOrCharacter::TargetedSpellUI_ActorOrCharacter(CastSpellInfo *spellInfo)
     : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
     targetCharacters();
-    targetView(UIMSG_CastSpell_TargetActorBuff);
+    targetView(&pickActor);
 }
 
 TargetedSpellUI_Telekinesis::TargetedSpellUI_Telekinesis(CastSpellInfo *spellInfo)
     : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
-    targetView(UIMSG_CastSpell_Telekinesis);
+    targetView(&pickTelekinesisTarget);
 }
 
 void TargetedSpellUI::targetCharacters() {
@@ -60,7 +133,7 @@ void TargetedSpellUI::targetCharacters() {
     for (int i = 0; i < _characters.size(); i++) {
         OvalButton &button = _characters[i];
         button.setId(fmt::format("CastSpell_Character{}", i + 1));
-        button.setMessage(UIMSG_CastSpell_TargetCharacter, i);
+        button.clicked().connect(this, [i] { pickCharacter(i); });
         button.setAction(actions[i]);
         button.setSize({71, 71});
         band().addChild(&button, {lefts[i], 34});
@@ -68,9 +141,9 @@ void TargetedSpellUI::targetCharacters() {
     }
 }
 
-void TargetedSpellUI::targetView(UIMessageType message) {
+void TargetedSpellUI::targetView(void (*pickTarget)()) {
     _view.setId("CastSpell_View");
-    _view.setMessage(message, 0);
+    _view.clicked().connect(this, pickTarget);
     world().addChild(&_view, 0, 0);
     addWidgetButton(&_view);
 }
@@ -79,15 +152,19 @@ void TargetedSpellUI::targetHirelings() {
     static constexpr std::array<InputAction, 2> actions = {INPUT_ACTION_SELECT_NPC_1, INPUT_ACTION_SELECT_NPC_2};
     for (int i = 0; i < _hirelings.size(); i++) {
         Button &hireling = _hirelings[i];
-        hireling.setMessage(UIMSG_CastSpell_Hireling, i);
+        hireling.setId(fmt::format("CastSpell_Hireling{}", i + 1));
+        hireling.clicked().connect(this, [i] { pickHireling(i); });
         hireling.setAction(actions[i]);
         hireling.setSize({64, 74});
         info().addChild(&hireling, {23 + 70 * i, 19});
         addWidgetButton(&hireling);
     }
+    _arrows[0].setId("CastSpell_HirelingsLeft");
+    _arrows[0].clicked().connect(this, [] { gameScreen()->scrollHirelingsLeft(); });
+    _arrows[1].setId("CastSpell_HirelingsRight");
+    _arrows[1].clicked().connect(this, [] { gameScreen()->scrollHirelingsRight(); });
     for (int i = 0; i < _arrows.size(); i++) {
         Button &arrow = _arrows[i];
-        arrow.setMessage(UIMSG_ScrollNPCPanel, i);
         arrow.setSize((i == 0 ? ui_btn_npc_left : ui_btn_npc_right)->size());
         info().addChild(&arrow, {i == 0 ? 1 : 158, 48});
         addWidgetButton(&arrow);

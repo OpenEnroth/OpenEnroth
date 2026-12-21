@@ -140,10 +140,6 @@ class GameScreenGui : public Gui, public PopupHost {
      */
     [[nodiscard]] std::vector<Button *> buttons();
 
-    [[nodiscard]] Button &castSpellButton() {
-        return _castSpell;
-    }
-
     [[nodiscard]] Button &restButton() {
         return _rest;
     }
@@ -156,14 +152,6 @@ class GameScreenGui : public Gui, public PopupHost {
         return _gameSettings;
     }
 
-    [[nodiscard]] Button &zoomInButton() {
-        return _zoomIn;
-    }
-
-    [[nodiscard]] Button &zoomOutButton() {
-        return _zoomOut;
-    }
-
     [[nodiscard]] Button &npcLeftButton() {
         return _npcLeft;
     }
@@ -171,6 +159,25 @@ class GameScreenGui : public Gui, public PopupHost {
     [[nodiscard]] Button &npcRightButton() {
         return _npcRight;
     }
+
+    /**
+     * @param handled                   Whether the clicks of the game screen's controls act, which they do while the
+     *                                  game loop handles input. In the loops of the game menu and of the main menu's
+     *                                  screens a hotkey of the game screen does nothing.
+     */
+    static void setClicksHandled(bool handled);
+
+    /**
+     * Plays a click and shows the left arrow of the hirelings pressed, and scrolls their portraits back by one unless
+     * the first one is shown.
+     */
+    void scrollHirelingsLeft();
+
+    /**
+     * Plays a click and shows the right arrow of the hirelings pressed, and scrolls their portraits on by one unless
+     * the last one is shown.
+     */
+    void scrollHirelingsRight();
 
     virtual void unplace() override;
 
@@ -224,6 +231,30 @@ class GameScreenGui : public Gui, public PopupHost {
 
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
     [[nodiscard]] RgbaImage composeRightColumn(Sizei size) const;
+
+    /**
+     * Doubles the zoom of the minimap on the game screen, with the button shown pressed and a click.
+     */
+    void zoomIn();
+
+    /**
+     * Halves the zoom of the minimap on the game screen, with the button shown pressed and a click.
+     */
+    void zoomOut();
+
+    void toggleSpellbook();
+
+    /**
+     * Opens the rest screen from the game screen, or says why the party can't rest.
+     */
+    void openRest();
+
+    void toggleQuickReference();
+
+    /**
+     * Closes the screen shown and opens the game menu.
+     */
+    void openGameMenu();
 
  private:
     GUIWindow *_primaryWindow = nullptr;

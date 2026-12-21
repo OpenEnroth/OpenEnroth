@@ -23,6 +23,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
+#include "Engine/Objects/NPC.h"
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/ResourceManager.h"
@@ -120,6 +121,27 @@ static void dropSwords(EngineController &game, int count) {
         game.pressAndReleaseButton(BUTTON_LEFT, pViewport.center()); // Nothing in reach under the cursor, so the click drops the held item.
         game.tick();
     }
+}
+
+static void hireTwoHirelings() {
+    // Hires two hirelings. Lady Margaret follows a new party, so she comes third.
+    for (int i = 0; i < 2; i++) {
+        NPCData &hireling = pParty->pHirelings[i];
+        hireling.name = fmt::format("Hireling {}", i + 1);
+        hireling.portraitId = i + 1;
+        hireling.profession = NPC_PROFESSION_MASTER_HEALER;
+        hireling.flags = NPC_HIRED;
+    }
+    pParty->CountHirelings();
+}
+
+static std::string hirelingPortraits(const AccessibleVector<std::string> &textures) {
+    // The portraits of the hirelings drawn in a frame, in the order they're drawn.
+    std::string result;
+    for (const std::string &texture : textures)
+        if (texture.starts_with("npc"))
+            result += (result.empty() ? "" : " ") + texture;
+    return result;
 }
 
 // 3000
@@ -1829,6 +1851,100 @@ GAME_TEST(Prs, Pr3087bj) {
     game.tick();
 
     EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+}
+
+GAME_TEST(Prs, Pr3087bk) {
+    // The hotkeys of the game screen should do nothing while the game menu is open.
+    auto screenTape = tapes.screen();
+    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto activeCharacterTape = tapes.activeCharacterIndex();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_M, PlatformKey::KEY_Z, PlatformKey::KEY_C, PlatformKey::KEY_DIGIT_2}) { // Map, quick reference, spellbook, second character.
+        game.pressAndReleaseKey(key);
+        game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    }
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU));
+    EXPECT_EQ(windowTape, tape(WINDOW_GAME_MENU));
+    EXPECT_EQ(activeCharacterTape, tape(0));
+}
+
+GAME_TEST(Prs, Pr3087bl) {
+    // The hotkeys of the game screen should do nothing in the main menu.
+    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto screenTape = tapes.screen();
+    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    game.startNewGame();
+    game.goToMainMenu();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_M); // The map book.
+    game.tick();
+
+    EXPECT_EQ(menuTape, tape(MENU_MAIN));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    EXPECT_EQ(windowTape, tape(WINDOW_NULL));
+}
+
+GAME_TEST(Prs, Pr3087bm) {
+    // The game options button of the game screen should open the game menu, with a click.
+    auto screenTape = tapes.screen();
+    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    test.startTaping();
+    game.pressGuiButton("Game_GameSettings");
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU));
+    EXPECT_EQ(windowTape, tape(WINDOW_GAME_MENU));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02));
+}
+
+GAME_TEST(Prs, Pr3087bn) {
+    // The arrows beside the hirelings should scroll their portraits by one, with a click, but not past either end.
+    auto texturesTape = tapes.hudTextures();
+    auto scrollTape = tapes.custom([] { return pParty->hirelingScrollPosition; });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    hireTwoHirelings();
+    FlatHirelings hirelings;
+    hirelings.Prepare();
+    ASSERT_EQ(hirelings.Size(), 3);
+    std::string margaret = fmt::format("npc{:03}", hirelings.Get(2)->portraitId);
+    test.startTaping();
+    for (std::string_view arrow : {"Game_HirelingsRight", "Game_HirelingsRight", "Game_HirelingsLeft", "Game_HirelingsLeft"}) {
+        game.pressGuiButton(arrow);
+        game.tick(2); // A frame without the click in between, since the tape merges equal frames.
+    }
+
+    EXPECT_EQ(scrollTape, tape(1, 0));
+    EXPECT_EQ(texturesTape.map(hirelingPortraits).unique(), tape("npc002 " + margaret, std::string("npc001 npc002")));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02));
+}
+
+GAME_TEST(Prs, Pr3087bo) {
+    // Dark Sacrifice should take the hireling whose portrait is clicked in the window that waits for the target, after its
+    // arrows scrolled the portraits.
+    auto scrollTape = tapes.custom([] { return pParty->hirelingScrollPosition; });
+    auto sacrificeTape = tapes.custom([] {
+        return std::pair(pParty->pHirelingsSacrifice[0].inProgress, pParty->pHirelingsSacrifice[1].inProgress);
+    });
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    hireTwoHirelings();
+    test.startTaping();
+    game.castSpell(0, SPELL_DARK_SACRIFICE);
+    game.tick(); // The window that waits for the target opens a frame after the spellbook click.
+    game.pressGuiButton("CastSpell_HirelingsRight");
+    game.tick();
+    game.pressGuiButton("CastSpell_Hireling1");
+    game.tick();
+
+    EXPECT_EQ(scrollTape, tape(0, 1));
+    EXPECT_EQ(sacrificeTape, tape(std::pair(false, false), std::pair(false, true)));
 }
 
 GAME_TEST(Issues, Issue3130) {
