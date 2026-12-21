@@ -569,6 +569,6 @@ GAME_TEST(Issues, Issue3189) {
         EXPECT_EQ(faceTape, tape(face, zombieFace));
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHARACTERS));
         EXPECT_EQ(activeCharacterTape, tape(3, 0, index));
-        EXPECT_CONTAINS(texturesTape.flatten(), std::string(sandals)); // The paperdoll wears the zombie face's Hermes' Sandals.
+        EXPECT_CONTAINS(texturesTape.flatten(), sandals); // The paperdoll wears the zombie face's Hermes' Sandals.
     }
 }
