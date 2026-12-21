@@ -135,9 +135,7 @@ Blob fs::read(PathView path) {
     if (ec)
         throwError("read", path, ec);
 
-    const char *data = mmap->data(); // Taken before the move below, function arguments are evaluated in no set order.
-    size_t size = mmap->size();
-    return Blob::custom(data, size, std::move(mmap)).withDisplayPath(displayPath);
+    return Blob::custom(mmap->data(), mmap->size(), mmap).withDisplayPath(displayPath);
 }
 
 void fs::write(PathView path, const Blob &data) {
