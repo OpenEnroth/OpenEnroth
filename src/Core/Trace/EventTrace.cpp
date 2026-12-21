@@ -220,7 +220,7 @@ MM_DEFINE_JSON_STRUCT_SERIALIZATION_FUNCTIONS(EventTrace, (
 ))
 
 std::string EventTrace::normalizeJson(std::string_view text) {
-    // Normalize to UNIX line endings. Need this b/c git on Windows checks out CRLF line endings.
+    // Traces edited on Windows, or checked out by an old Windows clone, can have CRLF line endings.
     std::string result = replaceAll(text, "\r\n", "\n");
 
     // Also drop trailing newlines. Vim always adds a newline, but retracing removes it.

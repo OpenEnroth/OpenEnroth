@@ -1,18 +1,21 @@
-# Git detects which files are text and stores them with LF line endings. eol=lf also checks every text file out
-# with LF on every platform, Windows included, so shell scripts and gradlew run as they are in a Windows clone too.
+# Git detects which files are text and stores them with LF line endings. `eol=lf` also checks every text file out
+# with LF, Windows included, so shell scripts and `gradlew` from a Windows clone run in WSL and in the devcontainer,
+# where a CR at the end of each line breaks them. Submodules have their own `.gitattributes` and aren't covered.
 * text=auto eol=lf
 
-# C and C++ sources are always text, without git's detection.
+# C and C++ sources are text even when git's guess would call one binary, so their line endings are always converted.
 *.c text
 *.cpp text
 *.h text
 *.hpp text
 
-# Windows-only files get the line endings of the platform they are checked out on, CRLF on Windows and LF on
-# macOS and Linux. !eol takes back the eol=lf above, so git falls back to core.autocrlf and core.eol, which are
-# CRLF on Windows by default. The Visual Studio entries cover solutions that CMake generates in the source tree.
+# Windows-only files get the line endings of the platform they are checked out on, CRLF on Windows and LF on macOS
+# and Linux. `!eol` takes back the `eol=lf` above, so git uses `core.autocrlf` and `core.eol` from the user's config,
+# whose defaults give CRLF on Windows and LF elsewhere. The Visual Studio entries are for the solutions and projects
+# that CMake generates in an in-source build, and apply once one of them is added to git.
 *.bat text !eol
 *.sln text !eol
+*.slnx text !eol
 *.vcxproj text !eol
 *.vcxproj.filters text !eol
 *.vcxproj.user text !eol
