@@ -923,7 +923,6 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     decorationsWithSound.clear();
 
     int interactiveDecorationsNum = 0;
-    int lightsWithoutSector = 0;
     for (unsigned i = 0; i < pLevelDecorations.size(); ++i) {
         const DecorationData *decoration = pDecorationTable->decoration(pLevelDecorations[i].uDecorationDescID);
 
@@ -935,10 +934,7 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
                 if (decoration->uLightRadius) {
                     Color color = render->config->graphics.ColoredLights.value() ? decoration->uColoredLight : colorTable.White;
                     Vec3f lightPos = pLevelDecorations[i].vPosition + Vec3f(0, 0, decoration->uDecorationHeight);
-                    int lightSectorId = pIndoor->GetSector(lightPos);
-                    if (!lightSectorId)
-                        lightsWithoutSector++;
-                    pStationaryLightsStack->AddLight(lightPos, lightSectorId, decoration->uLightRadius, color, _4E94D0_light_type);
+                    pStationaryLightsStack->AddLight(lightPos, pIndoor->GetSector(lightPos), decoration->uLightRadius, color, _4E94D0_light_type);
                 }
             }
         }
@@ -954,8 +950,6 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
             }
         }
     }
-    if (lightsWithoutSector)
-        MM_WARNING("{} lights - sector not found", lightsWithoutSector);
 
     pGameLoadingUI_ProgressBar->Progress();
 
