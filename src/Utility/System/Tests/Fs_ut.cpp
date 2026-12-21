@@ -104,10 +104,12 @@ UNIT_TEST(Fs, Absolute) {
 }
 
 UNIT_TEST(Fs, Canonical) {
-    // A directory resolves to the same path through `..` and through a symlink, and a missing one throws.
+    // A directory resolves to the same absolute path when spelled absolute, through `..` and through a symlink, and a
+    // missing one throws.
     ScopedTestFolder dir("tmp_fs_canonical");
     fs::mkdirs("tmp_fs_canonical/a");
     Path a = fs::canonical("tmp_fs_canonical/a");
+    EXPECT_EQ(fs::canonical(fs::absolute("tmp_fs_canonical/a")), a);
     EXPECT_EQ(fs::canonical("tmp_fs_canonical/a/../a"), a);
 #ifndef _WINDOWS
     std::filesystem::create_directory_symlink("a", "tmp_fs_canonical/b"); // Creating a symlink on Windows needs a privilege.

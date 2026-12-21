@@ -110,27 +110,22 @@ static int runMerge(const FontToolOptions &options) {
     for (const Path &input : options.inputs)
         fonts.push_back(readFont(input, options.encoding));
 
-    FontBuilder builder(fonts[0].height(), fonts[0].baseline());
+    int height = fonts[0].height();
+    int baseline = fonts[0].baseline();
+    FontBuilder builder(height, baseline);
     for (size_t i = 0; i < fonts.size(); i++) {
-        if (fonts[i].height() != builder.height()) {
+        if (fonts[i].height() != height) {
             throw Exception("Can't merge '{}' of height {} into a font of height {}", options.inputs[i].displayString(),
-                            fonts[i].height(), builder.height());
+                            fonts[i].height(), height);
         }
 
-        int added = 0;
-        for (int j = 0; j < fonts[i].size(); j++) {
-            if (builder.supports(fonts[i].character(j)))
-                continue;
-            builder.add(fonts[i].character(j), fonts[i].metrics(j), fonts[i].image(j));
-            added++;
-        }
+        for (int j = 0; j < fonts[i].size(); j++)
+            builder.add(fonts[i].character(j), fonts[i].metrics(j), fonts[i].image(j)); // Replaces the glyph of an earlier font.
 
-        if (added == 0) {
-            fmt::println(stderr, "'{}' adds nothing, the fonts before it have all of its characters.", options.inputs[i].displayString());
-        } else if (int rise = builder.baseline() - fonts[i].baseline(); rise != 0) {
+        if (int rise = baseline - fonts[i].baseline(); rise != 0) {
             fmt::println(stderr, "'{}' has its baseline at row {}, the first font at row {}. Glyphs are copied as they are, "
                          "so its text will sit {} {} than the rest.", options.inputs[i].displayString(), fonts[i].baseline(),
-                         builder.baseline(), formatCount(std::abs(rise), "row"), rise > 0 ? "higher" : "lower");
+                         baseline, formatCount(std::abs(rise), "row"), rise > 0 ? "higher" : "lower");
         }
     }
 

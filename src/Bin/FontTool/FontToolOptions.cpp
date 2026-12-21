@@ -55,7 +55,7 @@ FontToolOptions FontToolOptions::parse(int argc, char **argv) {
     convert->add_option("OUTPUT", result.output, "Output path, .bdf or .png.")->required()->option_text(" ");
 
     CLI::App *merge = app->add_subcommand("merge",
-                                          "Merge fonts of the same height, the first font that has a glyph wins. Glyphs are copied as they are, "
+                                          "Merge fonts of the same height, a later font's glyph replaces an earlier one's. Glyphs are copied as they are, "
                                           "without lining up the baselines. Options go before the fonts.",
                                           result.subcommand, SUBCOMMAND_MERGE)->fallthrough();
     addEncoding(merge);
