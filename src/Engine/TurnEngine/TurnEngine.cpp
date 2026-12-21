@@ -76,8 +76,8 @@ void stru262_TurnBased::updateTurnOrder() {
     sortQueue();
 
     if (pQueue.empty()) {
-        // Nobody in the queue can act. If that's because the whole party is down, the death starts now, so the frame
-        // skips the draw that reads `pQueue[0]` and turn-based mode is off by the next one.
+        // Nobody in the queue can act. If the whole party is down, the death starts now, so the frame skips the draw
+        // that reads `pQueue[0]` and turn-based mode is off by the next one.
         updatePartyDeathState();
         return;
     }
