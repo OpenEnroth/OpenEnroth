@@ -18,10 +18,10 @@ class GUIWindow_LloydsBook : public GUIWindow_Book {
 
     virtual void Update() override;
 
+ private:
     void flipButtonClicked(bool isRecalling);
     void installOrRecallBeacon(int beaconId);
 
- private:
     /**
      * @param beaconId                  Slot of the beacon.
      * @return                          Status bar text for the slot, or empty for none.

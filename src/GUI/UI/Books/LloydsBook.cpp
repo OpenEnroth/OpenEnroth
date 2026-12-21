@@ -50,13 +50,13 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
     ui_book_button1_on = assets->getIcon("tab-an-6b");
     ui_book_button1_off = assets->getIcon("tab-an-6a");
 
-    _setBeacon.setMessage(UIMSG_LloydBookFlipButton, 0);
+    _setBeacon.clicked().connect(this, [this] { flipButtonClicked(false); });
     _setBeacon.setHint(localization->str(LSTR_SET_BEACON));
     _setBeacon.setSize({39, 36});
     _setBeacon.setImage(ui_book_button1_on);
     _setBeacon.setCheckedImage(ui_book_button1_off);
     view().addChild(&_setBeacon, {407, 5});
-    _recallBeacon.setMessage(UIMSG_LloydBookFlipButton, 1);
+    _recallBeacon.clicked().connect(this, [this] { flipButtonClicked(true); });
     _recallBeacon.setHint(localization->str(LSTR_RECALL_BEACON));
     _recallBeacon.setSize({39, 36});
     _recallBeacon.setImage(ui_book_button1_on);
@@ -99,7 +99,7 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
 
         Button &slot = _slots[i];
         slot.setId(fmt::format("LloydsBook_Slot{}", i));
-        slot.setMessage(UIMSG_InstallOrRecallBeacon, i);
+        slot.clicked().connect(this, [this, i] { installOrRecallBeacon(i); });
         slot.setHintFunction([this, i] { return beaconSlotHint(i); });
         slot.setSize({92, 68});
         view().addChild(&slot, Pointi(lloydsBeaconsPreviewXs[i], lloydsBeaconsPreviewYs[i]) - LEGACY_VIEWPORT.topLeft());
@@ -194,7 +194,7 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
         pGUIWindow_CurrentMenu = nullptr;
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
-        engine->_messageQueue->addMessageNextFrame(UIMSG_CloseAfterInstallBeacon, 0, 0);
+        engine->_messageQueue->addCommandNextFrame([] { engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0); });
     }
 }
 

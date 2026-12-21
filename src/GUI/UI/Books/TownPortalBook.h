@@ -16,9 +16,9 @@ class GUIWindow_TownPortalBook : public GUIWindow_Book {
 
     virtual void Update() override;
 
+ private:
     void clickTown(int townId);
 
- private:
     /**
      * @param townId                    Index of the town.
      * @return                          Status bar text for the town's marker, or empty for a town that isn't open.

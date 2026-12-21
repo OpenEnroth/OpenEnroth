@@ -53,11 +53,9 @@ class GUIWindow_Book : public GameScreenOverlay {
     GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background);
     virtual ~GUIWindow_Book() override;
 
-    void bookButtonClicked(BookButtonAction action);
-
  protected:
     /**
-     * Adds a button on the pages, which posts `UIMSG_ClickBooksBtn` and stays pressed for a while.
+     * Adds a button on the pages, which stays pressed for a while. A click on it leaves its action for `takeAction()`.
      *
      * @param position                  Top left corner on the pages.
      * @param size                      Size of the button.

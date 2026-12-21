@@ -744,26 +744,6 @@ void Game::processQueuedMessages() {
                 pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_LloydsBook>(Pid::fromPacked(uMessageParam), static_cast<SpellCastFlags>(uMessageParam2));
                 continue;
 
-            case UIMSG_LloydBookFlipButton:
-                if (pGUIWindow_CurrentMenu)
-                    (dynamic_cast<GUIWindow_LloydsBook*>(pGUIWindow_CurrentMenu.get()))->flipButtonClicked(uMessageParam != 0);
-                continue;
-
-            case UIMSG_CloseAfterInstallBeacon:
-                playButtonSoundOnEscape = false;
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                continue;
-
-            case UIMSG_InstallOrRecallBeacon:
-                if (pGUIWindow_CurrentMenu)
-                    (dynamic_cast<GUIWindow_LloydsBook*>(pGUIWindow_CurrentMenu.get()))->installOrRecallBeacon(uMessageParam);
-                continue;
-
-            case UIMSG_ClickTownInTP:
-                if (pGUIWindow_CurrentMenu)
-                    (dynamic_cast<GUIWindow_TownPortalBook*>(pGUIWindow_CurrentMenu.get()))->clickTown(uMessageParam);
-                continue;
-
             case UIMSG_ShowGameOverWindow: {
                 pGameOverWindow = std::make_unique<GUIWindow_GameOver>();
                 uGameState = GAME_STATE_FINAL_WINDOW;
@@ -951,88 +931,6 @@ void Game::processQueuedMessages() {
                 pParty->activeCharacter().playReaction(SPEECH_CANT_REST_HERE);
                 continue;
 
-            case UIMSG_ClickInstallRemoveQuickSpellBtn: {
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                if (!pParty->hasActiveCharacter())
-                    continue;
-                Character *character = &pParty->activeCharacter();
-                if (spellbookSelectedSpell == SPELL_NONE || spellbookSelectedSpell == character->uQuickSpell) {
-                    character->uQuickSpell = SPELL_NONE;
-                    spellbookSelectedSpell = SPELL_NONE;
-                    pAudioPlayer->playUISound(SOUND_fizzle);
-                    continue;
-                }
-                pParty->activeCharacter().uQuickSpell = spellbookSelectedSpell;
-                if (pParty->hasActiveCharacter())
-                    character->playReaction(SPEECH_SET_QUICK_SPELL);
-                continue;
-            }
-
-            case UIMSG_SpellBook_PressTab: {
-                if (!pParty->hasActiveCharacter()) continue;
-                std::array<MagicSchool, 9> spellbookPages = {};
-                int skill_count = 0;
-                int uAction = 0;
-                for (MagicSchool page : allMagicSchools()) {
-                    Skill skill = skillForMagicSchool(page);
-                    if (pParty->activeCharacter().pActiveSkills[skill] || engine->config->debug.AllMagic.value()) {
-                        if (pParty->activeCharacter().lastOpenedSpellbookPage == page)
-                            uAction = skill_count;
-                        spellbookPages[skill_count++] = page;
-                    }
-                }
-                if (!skill_count) {
-                    pAudioPlayer->playUISound(vrng->randomBool() ? SOUND_TurnPage2 : SOUND_TurnPage1);
-                } else {
-                    if (keyboardInputHandler->IsSpellBackcycleToggled()) {
-                        --uAction;
-                        if (uAction < 0)
-                            uAction = skill_count - 1;
-                    } else {
-                        ++uAction;
-                        if (uAction >= skill_count)
-                            uAction = 0;
-                    }
-                    (dynamic_cast<GUIWindow_Spellbook*>(pGUIWindow_CurrentMenu.get()))->openSpellbookPage(spellbookPages[uAction]);
-                }
-                continue;
-            }
-            case UIMSG_OpenSpellbookPage:
-                if (pTurnEngine->turn_stage == TE_MOVEMENT ||
-                    !pParty->hasActiveCharacter() ||
-                    static_cast<MagicSchool>(uMessageParam) == pParty->activeCharacter().lastOpenedSpellbookPage) {
-                    continue;
-                }
-                (dynamic_cast<GUIWindow_Spellbook*>(pGUIWindow_CurrentMenu.get()))->openSpellbookPage(static_cast<MagicSchool>(uMessageParam));
-                continue;
-            case UIMSG_SelectSpell: {
-                if (pTurnEngine->turn_stage == TE_MOVEMENT)
-                    continue;
-                if (!pParty->hasActiveCharacter())
-                    continue;
-
-                Character *character = &pParty->activeCharacter();
-                SpellId selectedSpell = static_cast<SpellId>(uMessageParam);
-                if (character->bHaveSpell[selectedSpell] || engine->config->debug.AllMagic.value()) {
-                    if (spellbookSelectedSpell == selectedSpell) {
-                        pGUIWindow_CurrentMenu = nullptr;  // spellbook close
-                        gameTimer->setPaused(false);
-                        current_screen_type = SCREEN_GAME;
-                        // Processing must happen on next frame because need to close spell book and update
-                        // drawing object list which is used to count actors for some spells
-                        engine->_messageQueue->addMessageNextFrame(UIMSG_CastSpellFromBook, std::to_underlying(selectedSpell), pParty->activeCharacterIndex());
-                    } else {
-                        spellbookSelectedSpell = selectedSpell;
-                    }
-                }
-                continue;
-            }
-
-            case UIMSG_CastSpellFromBook:
-                if (pTurnEngine->turn_stage != TE_MOVEMENT)
-                    pushSpellOrRangedAttack(static_cast<SpellId>(uMessageParam), uMessageParam2, CombinedSkillValue::none(), 0);
-                continue;
-
             case UIMSG_SpellScrollUse:
                 if (pTurnEngine->turn_stage != TE_MOVEMENT)
                     pushScrollSpell(static_cast<SpellId>(uMessageParam), uMessageParam2);
@@ -1149,10 +1047,6 @@ void Game::processQueuedMessages() {
                 continue;
             case UIMSG_ClickAwardsBtn:
                 characterRecord()->ShowAwardsTab();
-                continue;
-            case UIMSG_ClickBooksBtn:
-                assert(uMessageParam >= std::to_underlying(BOOK_BUTTON_FIRST) && uMessageParam <= std::to_underlying(BOOK_BUTTON_LAST) && "Invalid book button action");
-                ((GUIWindow_Book *)pGUIWindow_CurrentMenu.get())->bookButtonClicked(BookButtonAction(uMessageParam));
                 continue;
             case UIMSG_SelectCharacter:
                 engine->_messageQueue->clear();

@@ -50,14 +50,10 @@ void GUIWindow_Book::initializeFonts() {
         assets->pFontBookLloyds = GUIFont::LoadFont("spell.fnt");
 }
 
-void GUIWindow_Book::bookButtonClicked(BookButtonAction action) {
-    _pendingAction = action;
-}
-
 Button &GUIWindow_Book::addButton(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint) {
     assert(_buttonCount < _buttons.size());
     Button &button = _buttons[_buttonCount++];
-    button.setMessage(UIMSG_ClickBooksBtn, std::to_underlying(action));
+    button.clicked().connect(this, [this, action] { _pendingAction = action; });
     button.setAction(hotkey);
     button.setHint(std::string(hint));
     button.setSize(size);
