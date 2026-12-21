@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -25,6 +26,7 @@
 
 
 #include "Utility/IndexedArray.h"
+#include "Utility/ScopeGuard.h"
 
 void SetStartConditions();
 void SetStartGameData();
@@ -944,6 +946,7 @@ void ArcomageGame::Loop() {
         am_effects_array[i].explosion_eff->Free();
     }
 
+    pArcomageGame->_gui.reset();
     assets->evict(std::move(pArcomageGame->pGameBackground));
     assets->evict(std::move(pArcomageGame->pSprites));
 
@@ -1284,16 +1287,32 @@ char PlayerTurn(int player_num) {
     return num_actions_left > 0;
 }
 
-static void setBoardTransform() {
-    updateWholeScaleUiPresentation();
-    render->ClearTarget();
+void DrawGameUI(int animation_stage) {
+    ArcomageGui *gui = pArcomageGame->_gui.get();
+    gui->board().setAnimationStage(animation_stage);
+    updateWholeScaleUiPresentation(gui);
+    render->ClearTarget(); // Black around the board.
+    render->BeginScene2D();
+    gui->paint();
+    render->Present();
 }
 
-void DrawGameUI(int animation_stage) {
-    setBoardTransform();
+ArcomageWidget::ArcomageWidget() {
+    box().setFixedSize(LEGACY_UI_SIZE);
+    setMouseTracking(true);
+}
+
+void ArcomageWidget::paint() {
+    UiTransform screen = render->uiTransform();
+    render->flush2D(); // The quads drawn so far go out at the screen's transform.
+    render->setUiTransform(UiTransform{screen.scale, screen.toPixels(rect()).topLeft(), rect().size()});
     render->BeginScene2D();
+    MM_AT_SCOPE_EXIT(render->flush2D(); render->setUiTransform(screen); render->BeginScene2D());
+
     // draw background
     render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});
+    if (!pArcomageGame->pSprites)
+        return; // The first frame of a game is drawn before its sprites are loaded.
 
     // draw gui items
     DrawRectanglesForText();
@@ -1302,7 +1321,7 @@ void DrawGameUI(int animation_stage) {
     DrawPlayersWall();
     DrawPlayersText();
 
-    DrawCardAnimation(animation_stage);
+    DrawCardAnimation(_animationStage);
 
     if (current_player_num == 0)
         current_card_slot_index = DrawCardsRectangles(current_player_num);
@@ -1324,8 +1343,35 @@ void DrawGameUI(int animation_stage) {
         Pointi p(270, 200);
         am_DrawText(t, &p);
     }
+}
 
-    render->Present();
+bool ArcomageWidget::mousePressEvent(const WidgetMouseEvent &event) {
+    ArcomageGame::OnMouseClick(event.button == BUTTON_RIGHT, true);
+    return true;
+}
+
+void ArcomageWidget::mouseReleaseEvent(const WidgetMouseEvent &event) {
+    ArcomageGame::OnMouseClick(event.button == BUTTON_RIGHT, false);
+}
+
+void ArcomageWidget::mouseMoveEvent(const WidgetMouseEvent &event) {
+    ArcomageGame::OnMouseMove(event.position - rect().topLeft());
+    if (event.button != BUTTON_NONE)
+        ArcomageGame::OnMouseClick(event.button == BUTTON_RIGHT, true); // A move with the button held clicks again.
+}
+
+void ArcomageWidget::hoverEvent(bool hovered) {
+    if (!hovered)
+        ArcomageGame::OnMouseMove(Pointi(-1, -1)); // Off the board, where no card is.
+}
+
+ArcomageGui::ArcomageGui() {
+    root().setRow(0, {.stretch = 1});
+    root().setRow(2, {.stretch = 1});
+    root().setColumn(0, {.stretch = 1});
+    root().setColumn(2, {.stretch = 1});
+    root().addChild(&_board.box(), 1, 1);
+    addWidget(&_board);
 }
 
 void DrawRectanglesForText() {
@@ -2838,11 +2884,9 @@ void ArcomageGame::PrepareArcomage() {
     // stop all audio
 
     // load in background pic and render
-    setBoardTransform();
-    render->BeginScene2D();
+    pArcomageGame->_gui = std::make_unique<ArcomageGui>();
     pArcomageGame->pGameBackground = assets->getIcon("layout.pcx");
-    render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});
-    render->Present();
+    DrawGameUI(0);
 
     // load in layout pic containing all AM sprites and set fonts
     ArcomageGame::LoadSprites();

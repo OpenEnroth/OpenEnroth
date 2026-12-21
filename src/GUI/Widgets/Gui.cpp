@@ -83,6 +83,7 @@ bool Gui::mousePress(const WidgetMouseEvent &event) {
     for (Widget *widget = widgetAt(event.position); widget; widget = widget->parent()) {
         if (widget->mousePressEvent(event)) {
             _grabber = widget;
+            _grabButton = event.button;
             return true;
         }
     }
@@ -90,17 +91,18 @@ bool Gui::mousePress(const WidgetMouseEvent &event) {
 }
 
 void Gui::mouseRelease(const WidgetMouseEvent &event) {
-    if (Widget *grabber = std::exchange(_grabber, nullptr))
-        grabber->mouseReleaseEvent(event);
+    if (_grabber && event.button == _grabButton)
+        std::exchange(_grabber, nullptr)->mouseReleaseEvent(event);
 }
 
 void Gui::mouseMove(Pointi point, PlatformMouseButtons buttons) {
-    if (!_grabber)
-        return;
-    if (buttons & BUTTON_LEFT) {
-        _grabber->mouseMoveEvent({.button = BUTTON_LEFT, .position = point});
-    } else {
-        mouseRelease({.button = BUTTON_LEFT, .position = point}); // Lost to an overlay or to the window losing focus.
+    if (_grabber && !(buttons & _grabButton))
+        mouseRelease({.button = _grabButton, .position = point}); // Lost to an overlay or to the window losing focus.
+
+    if (_grabber) {
+        _grabber->mouseMoveEvent({.button = _grabButton, .position = point});
+    } else if (Widget *widget = widgetAt(point); widget && widget->hasMouseTracking()) {
+        widget->mouseMoveEvent({.button = BUTTON_NONE, .position = point});
     }
 }
 

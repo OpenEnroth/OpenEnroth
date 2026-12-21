@@ -1,5 +1,7 @@
 #pragma once
 
+class Gui;
+
 /**
  * Picks the layout of the frame about to be drawn, and has to be called before `BeginScene2D()`. The tree of the
  * topmost window that has one is drawn, laid out over the whole window if the resizable interface is switched on, and
@@ -21,11 +23,13 @@ void updateUiPresentation();
 void updateFullScreenUiPresentation();
 
 /**
- * Sets the layout of a 640x480 screen whose art is only scaled by whole steps, like Arcomage's board: centered at a
- * whole scale when the resizable interface is switched on, like `updateFullScreenUiPresentation()` when not. Has to be
- * called before `BeginScene2D()`.
+ * Picks the layout of a frame of a screen whose art is only scaled by whole steps, like Arcomage's board, and lays the
+ * screen's tree out in it: over the whole window at a whole scale when the resizable interface is switched on, at
+ * 640x480 units centered in the window when not. Has to be called before `BeginScene2D()`.
+ *
+ * @param gui                           Tree of the screen, the one drawn in the frame.
  */
-void updateWholeScaleUiPresentation();
+void updateWholeScaleUiPresentation(Gui *gui);
 
 /**
  * Lays the active tree out again in the layout of the frame on screen, for the widgets its windows changed while that

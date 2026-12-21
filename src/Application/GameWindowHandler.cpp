@@ -189,7 +189,7 @@ bool GameWindowHandler::OnChar(PlatformKey key, int c) {
 
 void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
     if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseClick(0, true);
+        pArcomageGame->_gui->mousePress({.button = BUTTON_LEFT, .position = position, .isDoubleClick = isDoubleClick});
     } else {
         pMediaPlayer->StopMovie();
 
@@ -209,7 +209,7 @@ void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
 
 void GameWindowHandler::OnMouseRightClick(Pointi position) {
     if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseClick(1, true);
+        pArcomageGame->_gui->mousePress({.button = BUTTON_RIGHT, .position = position});
         return;
     }
 
@@ -244,7 +244,7 @@ void GameWindowHandler::OnMouseRightClick(Pointi position) {
 
 void GameWindowHandler::OnMouseLeftUp() {
     if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseClick(0, 0);
+        pArcomageGame->_gui->mouseRelease({.button = BUTTON_LEFT, .position = mouse->position()});
         return;
     }
 
@@ -256,33 +256,27 @@ void GameWindowHandler::OnMouseLeftUp() {
 
 void GameWindowHandler::OnMouseRightUp() {
     if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseClick(1, false);
+        pArcomageGame->_gui->mouseRelease({.button = BUTTON_RIGHT, .position = mouse->position()});
     } else {
         back_to_game();
     }
 }
 
 void GameWindowHandler::OnMouseLeftDoubleClick(Pointi position) {
-    if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->OnMouseClick(0, true);
-    } else {
-        OnMouseLeftClick(position, true);
-    }
+    OnMouseLeftClick(position, true);
 }
 
 void GameWindowHandler::OnMouseRightDoubleClick(Pointi position) {
-    if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->OnMouseClick(1, true);
-    } else {
-        OnMouseRightClick(position);
-    }
+    OnMouseRightClick(position);
 }
 
 void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, bool left_button, bool right_button) {
     if (pArcomageGame->_gameInProgress) {
-        ArcomageGame::OnMouseMove(position);
-        ArcomageGame::OnMouseClick(0, left_button);
-        ArcomageGame::OnMouseClick(1, right_button);
+        mouse->setPosition(position);
+        PlatformMouseButtons buttons = left_button ? PlatformMouseButtons(BUTTON_LEFT) : PlatformMouseButtons();
+        if (right_button)
+            buttons |= BUTTON_RIGHT;
+        pArcomageGame->_gui->mouseMove(position, buttons);
     } else {
         if (mouse) {
             mouse->setPosition(position);

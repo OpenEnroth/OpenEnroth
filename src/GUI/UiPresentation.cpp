@@ -14,29 +14,32 @@ static UiTransform screenUiTransform(Sizei window) {
     return engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
 }
 
+static void updateGuiPresentation(Gui *gui, const UiTransform &transform) {
+    Gui::setActive(gui);
+    render->setUiTransform(transform);
+    gui->layout(transform.size);
+    gui->updateHover(mouse->position());
+}
+
 void updateUiPresentation() {
     GUIWindow *top = topScreenWindow();
     Gui *gui = top ? top->gui() : nullptr;
-    Gui::setActive(gui);
-
     if (!gui) {
+        Gui::setActive(nullptr);
         updateFullScreenUiPresentation();
         return;
     }
 
-    UiTransform transform = screenUiTransform(render->GetPresentDimensions());
-    render->setUiTransform(transform);
-    gui->layout(transform.size);
-    gui->updateHover(mouse->position());
+    updateGuiPresentation(gui, screenUiTransform(render->GetPresentDimensions()));
 }
 
 void updateFullScreenUiPresentation() {
     render->setUiTransform(screenUiTransform(render->GetPresentDimensions()));
 }
 
-void updateWholeScaleUiPresentation() {
+void updateWholeScaleUiPresentation(Gui *gui) {
     Sizei window = render->GetPresentDimensions();
-    render->setUiTransform(engine->config->graphics.NewUi.value() ? integerUiTransform(window) : legacyUiTransform(window));
+    updateGuiPresentation(gui, engine->config->graphics.NewUi.value() ? integerUiTransform(window) : legacyUiTransform(window));
 }
 
 void relayoutPresentedGui() {

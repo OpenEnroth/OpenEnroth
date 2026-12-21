@@ -26,17 +26,15 @@ UNIT_TEST(UiTransform, Legacy) {
 }
 
 UNIT_TEST(UiTransform, Integer) {
-    // A screen scaled by whole steps should be centered at 1x where the vanilla interface takes 1.5x, and match it at
-    // whole steps and below 1x.
+    // A screen scaled by whole steps should take the whole window at 1x where the full interface takes 1.5x, and match
+    // it at whole steps and below 1x.
     UiTransform transform = integerUiTransform({1600, 900});
     EXPECT_EQ(transform.scale, 1.0f);
-    EXPECT_EQ(transform.size, Sizei(640, 480));
-    EXPECT_EQ(transform.origin, Pointi(480, 210));
+    EXPECT_EQ(transform.size, Sizei(1600, 900));
+    EXPECT_EQ(transform.origin, Pointi(0, 0));
 
-    for (Sizei window : {Sizei(1920, 1080), Sizei(640, 480), Sizei(320, 240)}) {
-        EXPECT_EQ(integerUiTransform(window).scale, legacyUiTransform(window).scale);
-        EXPECT_EQ(integerUiTransform(window).origin, legacyUiTransform(window).origin);
-    }
+    for (Sizei window : {Sizei(1920, 1080), Sizei(640, 480), Sizei(320, 240)})
+        EXPECT_EQ(integerUiTransform(window), fullUiTransform(window));
 }
 
 UNIT_TEST(UiTransform, Full) {

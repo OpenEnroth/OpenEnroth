@@ -102,6 +102,18 @@ class Widget : public SignalEndpoint {
     }
 
     /**
+     * @param tracking                  Whether the widget gets `mouseMoveEvent()` for the moves over it while no press
+     *                                  is held, for a widget that follows the mouse.
+     */
+    void setMouseTracking(bool tracking) {
+        _mouseTracking = tracking;
+    }
+
+    [[nodiscard]] bool hasMouseTracking() const {
+        return _mouseTracking;
+    }
+
+    /**
      * @param hint                      Text for the status bar while the mouse is over the widget.
      */
     void setHint(std::string hint) {
@@ -159,7 +171,8 @@ class Widget : public SignalEndpoint {
     virtual void mouseReleaseEvent(const WidgetMouseEvent &event) {}
 
     /**
-     * Called for the widget that took a press while its button is held, when the mouse moves.
+     * Called for the widget that took a press while its button is held, when the mouse moves. A widget with mouse
+     * tracking also gets the moves over it while no press is held, with `BUTTON_NONE` for the button.
      *
      * @param event                     The held button and where the mouse is now.
      */
@@ -209,6 +222,7 @@ class Widget : public SignalEndpoint {
     Panel *_parent = nullptr;
     bool _enabled = true;
     bool _mouseTransparent = false;
+    bool _mouseTracking = false;
     std::string _hint;
     std::function<std::string()> _hintFunction;
 };

@@ -55,15 +55,19 @@ UiTransform legacyUiTransform(Sizei window) {
     return centeredUiTransform(window, uiScaleForWindow(window));
 }
 
+static UiTransform wholeWindowUiTransform(Sizei window, float scale) {
+    UiTransform result;
+    result.scale = scale;
+    result.size.w = std::max(LEGACY_UI_SIZE.w, static_cast<int>(window.w / scale));
+    result.size.h = std::max(LEGACY_UI_SIZE.h, static_cast<int>(window.h / scale));
+    return result;
+}
+
 UiTransform integerUiTransform(Sizei window) {
     float scale = uiScaleForWindow(window);
-    return centeredUiTransform(window, scale < 1.0f ? scale : std::floor(scale));
+    return wholeWindowUiTransform(window, scale < 1.0f ? scale : std::floor(scale));
 }
 
 UiTransform fullUiTransform(Sizei window) {
-    UiTransform result;
-    result.scale = uiScaleForWindow(window);
-    result.size.w = std::max(LEGACY_UI_SIZE.w, static_cast<int>(window.w / result.scale));
-    result.size.h = std::max(LEGACY_UI_SIZE.h, static_cast<int>(window.h / result.scale));
-    return result;
+    return wholeWindowUiTransform(window, uiScaleForWindow(window));
 }

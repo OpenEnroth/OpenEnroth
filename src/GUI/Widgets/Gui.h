@@ -83,7 +83,7 @@ class Gui : public SignalEndpoint {
 
     /**
      * Gives a press to the widget under it, and then to the panels above that widget until one takes it. The widget
-     * that takes it gets the release too.
+     * that takes it gets the release of that button too.
      *
      * @param event                     Press of a mouse button.
      * @return                          Whether a widget took the press.
@@ -96,8 +96,9 @@ class Gui : public SignalEndpoint {
     void mouseRelease(const WidgetMouseEvent &event);
 
     /**
-     * Tells the widget that took a press that the mouse moved while the button is held. A move without the left button
-     * held ends the press as a release would, for a release that never came.
+     * Tells the widget that took a press that the mouse moved while the button is held. A move without that button held
+     * ends the press as a release would, for a release that never came. With no press held, a widget under the mouse
+     * that tracks it gets the move.
      *
      * @param point                     Mouse position in interface units.
      * @param buttons                   Mouse buttons held.
@@ -166,6 +167,7 @@ class Gui : public SignalEndpoint {
     std::vector<Widget *> _widgets;
     std::vector<Widget *> _overlays;
     Widget *_grabber = nullptr;
+    PlatformMouseButton _grabButton = BUTTON_LEFT; // The button that pressed `_grabber`.
     Widget *_hovered = nullptr;
     GridLayout _root;
     Sizei _size; // Of the last layout.

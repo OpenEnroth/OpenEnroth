@@ -6,6 +6,9 @@
 
 #include "Engine/Graphics/FrameLimiter.h"
 
+#include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Widget.h"
+
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
 
@@ -153,6 +156,47 @@ struct ArcomageGame_InputMSG {
 
 class GUIFont;
 
+/**
+ * Arcomage's board. The game's drawing code draws it in 640x480 units mapped onto the widget's rectangle, and the mouse
+ * over it goes to the game in the same units.
+ */
+class ArcomageWidget : public Widget {
+ public:
+    ArcomageWidget();
+
+    /**
+     * @param stage                     Stage of the animation of the card being played or discarded, for the next
+     *                                  `paint()`.
+     */
+    void setAnimationStage(int stage) {
+        _animationStage = stage;
+    }
+
+    virtual void paint() override;
+    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+    virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
+    virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
+    virtual void hoverEvent(bool hovered) override;
+
+ private:
+    int _animationStage = 0;
+};
+
+/**
+ * Arcomage's screen, the board in the middle of the window.
+ */
+class ArcomageGui : public Gui {
+ public:
+    ArcomageGui();
+
+    [[nodiscard]] ArcomageWidget &board() {
+        return _board;
+    }
+
+ private:
+    ArcomageWidget _board;
+};
+
 struct ArcomageGame {
     ArcomageGame() {}
 
@@ -181,6 +225,8 @@ struct ArcomageGame {
     std::shared_ptr<GraphicsImage> pGameBackground;
     std::shared_ptr<GraphicsImage> pSprites;
 
+    std::unique_ptr<ArcomageGui> _gui; // While a game is in progress.
+
     int _gameWinner = 0; // 0 = none, 1 = player, 2 = enemy
     int _victoryType = 0;
     std::string _player1Name = "Player";
@@ -194,6 +240,7 @@ struct ArcomageGame {
 
 extern ArcomageGame *pArcomageGame;
 extern ArcomageCard pCards[87];
+extern std::array<ArcomagePlayer, 2> am_Players;
 
 struct spark_point_struct {
     int spark_remaining_life = 0;

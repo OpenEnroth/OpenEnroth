@@ -40,6 +40,8 @@
 
 #include "Engine/Localization.h"
 
+#include "Arcomage/Arcomage.h"
+
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIChest.h"
@@ -2794,6 +2796,40 @@ GAME_TEST(Prs, Pr3087cw) {
         return frame.contains(GetDisplayName(INPUT_ACTION_OPEN_QUICK_REFERENCE)) ? 2 : 0; // The first action of the second page.
     });
     EXPECT_EQ(pageTape.unique(), tape(0, 1, 2, 1));
+}
+
+GAME_TEST(Prs, Pr3087cx) {
+    // Clicking a card on the Arcomage board in the middle of a large window should play it.
+    bool newUi = engine->config->graphics.NewUi.value();
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto handTape = tapes.custom([] { return AccessibleVector<int>(std::begin(am_Players[0].cards_at_hand), std::end(am_Players[0].cards_at_hand)); });
+    auto bricksTape = tapes.custom([] { return am_Players[0].resource_bricks; });
+    engine->config->graphics.NewUi.setValue(true);
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Play.
+    game.tick(66); // The cards of the hand are dealt one at a time.
+    test.startTaping();
+    game.moveMouse(322, 421); // The middle of the second card, on the board in the middle of the window.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_EQ(handTape, tape({69, 2, 66, 6, 27, 44, -1, -1, -1, -1}, {69, -1, 66, 6, 27, 44, -1, -1, -1, -1})); // Friendly Terrain left the hand.
+    EXPECT_EQ(bricksTape, tape(12, 11)); // It costs a brick.
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
 }
 
 GAME_TEST(Issues, Issue3130) {
