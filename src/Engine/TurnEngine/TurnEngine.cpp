@@ -351,6 +351,7 @@ void stru262_TurnBased::NextTurn() {
     int monster_id;  // eax@5
 
     SortTurnQueue();
+
     if (pQueue.empty()) {
         flags &= ~TE_FLAG_1; // No queued monster is left to wait for.
         return;
@@ -470,6 +471,7 @@ void stru262_TurnBased::_406457(int a2) {
     signed int v4;  // ecx@2
     Duration v6;  // eax@2
     int i;
+
     if (pQueue.empty())
         return;
 

@@ -577,14 +577,16 @@ GAME_TEST(Issues, Issue3189) {
 
 GAME_TEST(Issues, Issue3200) {
     // Armageddon killing the party in turn-based mode crashed the game.
-    for (auto [key, firstFrame, presses] : {std::tuple(PlatformKey::KEY_NONE, 0, 0), // The wipe alone.
-                                            std::tuple(PlatformKey::KEY_RETURN, 20, 1), // Leave turn-based mode on the frame after the wipe.
-                                            std::tuple(PlatformKey::KEY_B, 20, 1), // Pass on the frame after the wipe.
-                                            std::tuple(PlatformKey::KEY_B, 17, 3)}) { // Three passes, the last one ends the turn on the frame of the wipe.
+    for (auto [key, firstFrame, presses, activeCharacters] : {
+             std::tuple(PlatformKey::KEY_NONE, 0, 0, tape(-1, 0, 1, 0)), // The wipe alone.
+             std::tuple(PlatformKey::KEY_RETURN, 20, 1, tape(-1, 0, 1, 0)), // Leave turn-based mode on the frame after the wipe.
+             std::tuple(PlatformKey::KEY_B, 20, 1, tape(-1, 0, 1, 0)), // Pass on the frame after the wipe.
+             std::tuple(PlatformKey::KEY_B, 17, 3, tape(-1, 0, 1, 2, 3, 1, 0))}) { // Three passes, the last one ends the turn on the frame of the wipe.
         SCOPED_TRACE(fmt::format("key={} firstFrame={} presses={}", toString(key), firstFrame, presses));
         test.prepareForNextTest();
         auto stateTape = tapes.custom([] { return std::tuple(pParty->bTurnBasedModeOn, pParty->canActCount()); });
         auto deathsTape = tapes.deaths();
+        auto activeCharacterTape = tapes.activeCharacterIndex();
         engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
         game.startNewGame();
         engine->config->debug.NoActors.setValue(false);
@@ -605,5 +607,6 @@ GAME_TEST(Issues, Issue3200) {
 
         EXPECT_EQ(stateTape, tape(std::tuple(true, 4), std::tuple(true, 0), std::tuple(false, 4))); // Everyone went down in turn-based mode, and the party death revived them.
         EXPECT_EQ(deathsTape, tape(0, 1));
+        EXPECT_EQ(activeCharacterTape, activeCharacters);
     }
 }
