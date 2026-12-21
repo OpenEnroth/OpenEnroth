@@ -26,6 +26,22 @@ LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {
 
 LodFileSystem::~LodFileSystem() = default;
 
+Blob LodFileSystem::readThroughArchive(PathView path) {
+    PathView tail;
+    PathView head = fs::walk(path, &tail);
+
+    FileStat stat = fs::stat(head);
+    if (tail.isEmpty()) {
+        if (stat.type != FILE_REGULAR)
+            throw Exception("'{}' is not a file", path.displayString());
+        return fs::read(head);
+    } else {
+        if (stat.type != FILE_REGULAR)
+            throw Exception("'{}' doesn't exist", path.displayString());
+        return LodFileSystem(fs::read(head)).read(tail);
+    }
+}
+
 bool LodFileSystem::_exists(NormalPathView path) const noexcept {
     if (path.str().contains('/')) // `FileSystem` passes paths that are normal, accessible and not empty, so a file name is one without a separator.
         return false;
@@ -57,20 +73,4 @@ std::unique_ptr<InputStream> LodFileSystem::_openForReading(NormalPathView path)
 
 std::string LodFileSystem::_displayPath(NormalPathView path) const noexcept {
     return join(_displayName, "/", path.displayString()); // Same as the paths the readers give the entries they return.
-}
-
-Blob readFileOrArchiveEntry(PathView path) {
-    PathView tail;
-    PathView head = fs::walk(path, &tail);
-
-    FileStat stat = fs::stat(head);
-    if (tail.isEmpty()) {
-        if (stat.type != FILE_REGULAR)
-            throw Exception("'{}' is not a file", path.displayString());
-        return fs::read(head);
-    } else {
-        if (stat.type != FILE_REGULAR)
-            throw Exception("'{}' doesn't exist", path.displayString());
-        return LodFileSystem(fs::read(head)).read(tail);
-    }
 }

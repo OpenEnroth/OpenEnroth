@@ -31,6 +31,15 @@ class LodFileSystem : public ReadOnlyFileSystem {
     explicit LodFileSystem(Blob data);
     virtual ~LodFileSystem();
 
+    /**
+     * @param path                      Path to a file, or to an entry inside a LOD, VID or SND archive, as in
+     *                                  `"games.lod/d.odm"`.
+     * @return                          Contents of the file or the archive entry. A file comes back memory-mapped,
+     *                                  LOD and VID entries as stored, and SND entries decompressed.
+     * @throws Exception                If there is no such file or entry.
+     */
+    [[nodiscard]] static Blob readThroughArchive(PathView path);
+
  private:
     virtual bool _exists(NormalPathView path) const noexcept override;
     virtual FileStat _stat(NormalPathView path) const noexcept override;
@@ -43,12 +52,3 @@ class LodFileSystem : public ReadOnlyFileSystem {
     std::variant<LodReader, VidReader, SndReader> _reader;
     std::string _displayName;
 };
-
-/**
- * @param path                          Path to a file, or to an entry inside a LOD, VID or SND archive, as in
- *                                      `"games.lod/d.odm"`.
- * @return                              Contents of the file or the archive entry. A file comes back memory-mapped,
- *                                      LOD and VID entries as stored, and SND entries decompressed.
- * @throws Exception                    If there is no such file or entry.
- */
-[[nodiscard]] Blob readFileOrArchiveEntry(PathView path);
