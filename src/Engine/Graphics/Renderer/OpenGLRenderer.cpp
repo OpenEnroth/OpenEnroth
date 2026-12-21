@@ -72,8 +72,8 @@ static constexpr int DEFAULT_AMBIENT_LIGHT_LEVEL = 0;
 //TODO(pskelton): Combine and contain
 std::array<RenderBillboard, 500> pBillboardRenderList;
 int uNumBillboardsToDraw;
-RenderVertexSoft array_73D150[20];
-RenderVertexSoft VertexRenderList[50];
+static RenderVertexSoft array_73D150[20];
+static RenderVertexSoft VertexRenderList[50];
 
 static GLuint framebuffer = 0;
 static GLuint framebufferTextures[2] = {0, 0};
@@ -294,7 +294,7 @@ void OpenGLRenderer::BeginScene3D() {
     glClearDepthf(1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    render->uNumBillboardsToDraw = 0;  // moved from drawbillboards - cant reset this until mouse picking finished
+    this->uNumBillboardsToDraw = 0;  // moved from drawbillboards - cant reset this until mouse picking finished
 
     SetFogParametersGL();
     gamma = 0.6f + 0.1f * config->graphics.Gamma.value();
@@ -616,9 +616,9 @@ void OpenGLRenderer::BlendTextures(int x, int y, Ptr<GraphicsImage> imgin, Ptr<G
 
         // draw image
         std::unique_ptr<GraphicsImage> temp = GraphicsImage::Create(std::move(dstImage));
-        render->DrawQuad2D(temp, {x, y});
+        DrawQuad2D(temp, {x, y});
 
-        render->DrawTwodVerts();
+        DrawTwodVerts();
     }
 }
 
@@ -3557,7 +3557,7 @@ void OpenGLRenderer::DrawTwodVerts() {
     if (_twodVertices.empty()) return;
 
     Recti savedClipRect = this->clipRect;
-    render->ResetUIClipRect();
+    ResetUIClipRect();
 
     if (!_twodBuffer) {
         _twodBuffer.reset(GL_DYNAMIC_DRAW,
@@ -3620,7 +3620,7 @@ void OpenGLRenderer::DrawTwodVerts() {
     _twodBuffer.unbind();
 
     _twodVertices.clear();
-    render->SetUIClipRect(savedClipRect);
+    SetUIClipRect(savedClipRect);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 }

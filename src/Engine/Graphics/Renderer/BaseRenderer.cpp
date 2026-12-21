@@ -11,6 +11,7 @@
 #include "Engine/Objects/Actor.h"
 
 #include "Engine/Graphics/Camera.h"
+#include "Engine/Graphics/Lighting.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Sprites.h"
 #include "Engine/Graphics/Viewport.h"
@@ -295,9 +296,9 @@ void BaseRenderer::DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait, i
     rct.w = Portrait->sprites[0]->width();
     rct.h = Portrait->sprites[0]->height();
 
-    render->SetUIClipRect(rc);
-    render->DrawImage(Portrait->sprites[0], rct, Portrait->paletteId);
-    render->ResetUIClipRect();
+    SetUIClipRect(rc);
+    DrawImage(Portrait->sprites[0], rct, Portrait->paletteId);
+    ResetUIClipRect();
 }
 
 void BaseRenderer::DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palette) {
@@ -307,7 +308,7 @@ void BaseRenderer::DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palett
 }
 
 void BaseRenderer::DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() {
-    render->DoRenderBillboards_D3D();
+    DoRenderBillboards_D3D();
     engine->draw_debug_outlines();
     spell_fx_renderer->RenderSpecialEffects();
 }
@@ -316,8 +317,8 @@ void BaseRenderer::DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() {
 std::vector<Actor*> BaseRenderer::getActorsInViewport(int pDepth) {
     std::vector<Actor*> foundActors;
 
-    for (int i = 0; i < render->uNumBillboardsToDraw; i++) {
-        int renderId = render->pSortedBillboardRenderListD3D[i]->sParentBillboardID;
+    for (int i = 0; i < this->uNumBillboardsToDraw; i++) {
+        int renderId = pSortedBillboardRenderListD3D[i]->sParentBillboardID;
         if(renderId == -1)
             continue; // E.g. spell particle.
 

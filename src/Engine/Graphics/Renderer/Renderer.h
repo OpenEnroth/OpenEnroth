@@ -26,8 +26,6 @@ class Vis;
 struct Decal;
 struct nk_context;
 
-bool PauseGameDrawing();
-
 /**
  * Colors for the up to four color channels of a font texture. Unused channels default to transparent black.
  *
@@ -187,10 +185,6 @@ extern Renderer *render;
 extern std::array<RenderBillboard, 500> pBillboardRenderList;
 extern int uNumBillboardsToDraw;
 
-extern RenderVertexSoft VertexRenderList[50];
-extern RenderVertexSoft array_73D150[20];
-
-
 struct SkyBillboardStruct {
     void CalcSkyFrustumVec(int a2, int a3, int a4, int a5, int a6, int a7);
 
@@ -208,7 +202,3 @@ struct SkyBillboardStruct {
 };
 
 extern SkyBillboardStruct SkyBillboard;
-
-Color GetActorTintColor(int max_dim, int min_dim, float distance, int a4, const RenderBillboard *a5);
-
-void UpdateObjects();
