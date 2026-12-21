@@ -613,12 +613,12 @@ GAME_TEST(Issues, Issue3189) {
 
 GAME_TEST(Prs, Pr3204) {
     // A character's voice line kept their next one from playing for a stretch of wall-clock time, so headless tests
-    // heard different lines on fast and slow machines. The line should last its length in game time, and no longer.
+    // heard different lines on fast and slow machines. The line should last its length in frame time, and no longer.
+    auto isYell = [](SoundId sound) { return std::ranges::contains(pParty->pCharacters[0].speechSounds(SPEECH_YELL), sound); };
     for (int waitFrames : {3, 4}) {
         SCOPED_TRACE(fmt::format("waitFrames={}", waitFrames));
         test.prepareForNextTest();
         auto soundsTape = tapes.sounds();
-        engine->config->debug.NoActors.setValue(true); // Keeps the dragonflies nearby out of the sounds tape.
         game.startNewGame();
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_Y);
@@ -630,7 +630,7 @@ GAME_TEST(Prs, Pr3204) {
         EXPECT_EQ(pAudioPlayer->isPlaying(Pid::character(0)), stillPlaying);
         game.pressAndReleaseKey(PlatformKey::KEY_Y);
         game.tick();
-        EXPECT_EQ(soundsTape.flatten().size(), stillPlaying ? 1 : 2);
+        EXPECT_EQ(soundsTape.flatten().filter(isYell).size(), stillPlaying ? 1 : 2);
     }
 }
 

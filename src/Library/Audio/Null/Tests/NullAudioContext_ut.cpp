@@ -11,9 +11,8 @@
 class NullAudioContextTest : public testing::Test {
  protected:
     std::unique_ptr<AudioSource> createSource(int lengthMs) {
-        // At 1000 Hz, one sample is one millisecond long.
         std::unique_ptr<AudioSource> result = _context.createSource();
-        result->enqueueBuffer(createBuffer(lengthMs, 1000));
+        result->enqueueBuffer(createBuffer(lengthMs, 1000)); // At 1000 Hz, one sample is one millisecond long.
         return result;
     }
 
