@@ -451,7 +451,7 @@ GAME_TEST(Issues, Issue3158a) {
             EXPECT_CONTAINS(portraitsTape.slice(2), PORTRAIT_NO);
             for (int i : {0, 1, 3})
                 EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
-            EXPECT_TRUE(soundsTape.flatten().containsAny(noRoomSounds({2})));
+            EXPECT_CONTAINS_ANY(soundsTape.flatten(), noRoomSounds({2}));
             EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 3}));
         }
     }
@@ -499,7 +499,7 @@ GAME_TEST(Issues, Issue3158b) {
             EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
             for (int i : {1, 2, 3})
                 EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
-            EXPECT_TRUE(soundsTape.flatten().containsAny(noRoomSounds({0})));
+            EXPECT_CONTAINS_ANY(soundsTape.flatten(), noRoomSounds({0}));
             EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({1, 2, 3}));
         }
     }
