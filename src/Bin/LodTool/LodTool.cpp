@@ -109,7 +109,7 @@ static int runLs(const LodToolOptions &options) {
 }
 
 static int runCat(const LodToolOptions &options) {
-    Blob data = LodFileSystem::readThroughArchive(options.path);
+    Blob data = LodFileSystem::readMaybeThroughArchive(options.path);
     if (!options.raw)
         data = lod::decodeMaybeCompressed(data);
 
@@ -123,7 +123,7 @@ static int runCat(const LodToolOptions &options) {
 }
 
 static int runExtract(const LodToolOptions &options) {
-    Blob data = LodFileSystem::readThroughArchive(options.path);
+    Blob data = LodFileSystem::readMaybeThroughArchive(options.path);
     if (!isArchive(magic(data)))
         throw Exception("'{}' is not a LOD, VID or SND archive, use cat to decompress a single file", options.path);
 
@@ -145,13 +145,13 @@ static int runConvert(const LodToolOptions &options) {
     if (ascii::toLower(options.output.extension()) != ".png")
         throw Exception("Can't convert to '{}', only png output is supported", options.output);
 
-    Blob data = lod::decodeMaybeCompressed(LodFileSystem::readThroughArchive(options.path));
+    Blob data = lod::decodeMaybeCompressed(LodFileSystem::readMaybeThroughArchive(options.path));
     fs::write(options.output, convertToPng(data, options.palettesLodPath));
     return 0;
 }
 
 static int runMagic(const LodToolOptions &options) {
-    Blob data = LodFileSystem::readThroughArchive(options.path);
+    Blob data = LodFileSystem::readMaybeThroughArchive(options.path);
     MagicFileFormat format = magic(data);
     if (!isCompressed(format)) {
         fmt::println("{}", formatDescription(format));

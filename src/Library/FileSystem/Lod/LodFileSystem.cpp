@@ -26,7 +26,7 @@ LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {
 
 LodFileSystem::~LodFileSystem() = default;
 
-Blob LodFileSystem::readThroughArchive(PathView path) {
+Blob LodFileSystem::readMaybeThroughArchive(PathView path) {
     PathView tail;
     PathView head = fs::walk(path, &tail);
     if (fs::stat(head).type != FILE_REGULAR)

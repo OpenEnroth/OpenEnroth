@@ -39,7 +39,7 @@ class LodFileSystem : public ReadOnlyFileSystem {
      *                                  an archive.
      * @throws std::runtime_error       On an OS error reading the file.
      */
-    [[nodiscard]] static Blob readThroughArchive(PathView path);
+    [[nodiscard]] static Blob readMaybeThroughArchive(PathView path);
 
  private:
     virtual bool _exists(NormalPathView path) const noexcept override;

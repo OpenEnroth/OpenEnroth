@@ -72,24 +72,24 @@ UNIT_TEST(LodFileSystem, BadNames) {
     EXPECT_THAT([&] { (void) fs.read(".."); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("is a directory")));
 }
 
-UNIT_TEST(LodFileSystem, ReadThroughArchive) {
-    // `readThroughArchive` should read a plain file as it is, and an entry when the path goes on into an archive.
+UNIT_TEST(LodFileSystem, ReadMaybeThroughArchive) {
+    // `readMaybeThroughArchive` should read a plain file as it is, and an entry when the path goes on into an archive.
     ScopedTestFolder dir("tmp_lodfs");
     Blob lod = makeLodBlob({{"a.fnt", "first"}});
     ScopedTestFile file("tmp_lodfs/test.lod", lod.str());
-    EXPECT_EQ(LodFileSystem::readThroughArchive("tmp_lodfs/test.lod").str(), lod.str());
-    EXPECT_EQ(LodFileSystem::readThroughArchive("tmp_lodfs/test.lod/a.fnt").str(), "first");
+    EXPECT_EQ(LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod").str(), lod.str());
+    EXPECT_EQ(LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/a.fnt").str(), "first");
 }
 
-UNIT_TEST(LodFileSystem, ReadThroughArchiveErrors) {
-    // `readThroughArchive` should throw naming the path for a missing entry, a directory or a missing archive.
+UNIT_TEST(LodFileSystem, ReadMaybeThroughArchiveErrors) {
+    // `readMaybeThroughArchive` should throw naming the path for a missing entry, a directory or a missing archive.
     ScopedTestFolder dir("tmp_lodfs");
     ScopedTestFile file("tmp_lodfs/test.lod", makeLodBlob({{"a.fnt", "first"}}).str());
-    EXPECT_THAT([] { (void) LodFileSystem::readThroughArchive("tmp_lodfs/test.lod/b.fnt"); }, // The message names the archive by its absolute path.
+    EXPECT_THAT([] { (void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/b.fnt"); }, // The message names the archive by its absolute path.
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("test.lod/b.fnt'"), testing::HasSubstr("doesn't exist"))));
-    EXPECT_THAT([] { (void) LodFileSystem::readThroughArchive("tmp_lodfs"); },
+    EXPECT_THAT([] { (void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs"); },
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("'tmp_lodfs'"), testing::HasSubstr("is not a file"))));
-    EXPECT_THAT([] { (void) LodFileSystem::readThroughArchive("tmp_lodfs/missing.lod/a.fnt"); },
+    EXPECT_THAT([] { (void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs/missing.lod/a.fnt"); },
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("'tmp_lodfs/missing.lod/a.fnt'"), testing::HasSubstr("doesn't exist"))));
 }
 
