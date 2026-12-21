@@ -44,7 +44,7 @@ jobs:
 
       # The configure step hard-errors on linux unless lld or mold is present.
       - name: 'Install mold'
-        uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038 # setup-mold tags no releases, only a moving v1, so this is the commit v1 points to.
+        uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038 # setup-mold has no release tags, only a v1 that moves, so this pins the commit v1 pointed to.
         with:
           mold-version: ${{env.MOLD_VERSION}}
           make-default: false

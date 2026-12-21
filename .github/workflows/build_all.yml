@@ -197,26 +197,22 @@ jobs:
         run: |
           ninja -v
 
-      # Secrets are not passed to runs for pull requests from forks, so this step is skipped there.
-      - name: '[android] Decode keystore'
-        id: decode_keystore
-        if: matrix.platform == 'android' && env.SECRETS_KEYSTORE != ''
-        run: |
-          # The stored secret can't be read back to see how it was wrapped. --ignore-garbage skips anything outside the
-          # base64 alphabet, such as spaces, which plain --decode rejects.
-          printf '%s' "$SECRETS_KEYSTORE" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/android_keystore.jks"
-          echo "filePath=$RUNNER_TEMP/android_keystore.jks" >> "$GITHUB_OUTPUT"
-        env:
-          # Secrets cannot be referenced in if: blocks, so we have to work it around.
-          SECRETS_KEYSTORE: ${{secrets.KEYSTORE}}
-
       - name: '[android] Build'
         if: matrix.platform == 'android'
         working-directory: android
         run: |
-          ./gradlew assemble${{matrix.gradle_build_type}} -Pabi=${{matrix.architecture}} --info -Pandroid.native.buildOutput=verbose
+          # Runs for pull requests from forks get no secrets and build unsigned. The keystore only exists while Gradle runs,
+          # and --no-daemon keeps the signing passwords from outliving the build in a daemon.
+          if [[ -n "$KEYSTORE" ]]; then
+            export SIGNING_KEYSTORE="$RUNNER_TEMP/android_keystore.jks"
+            trap 'rm -f "$SIGNING_KEYSTORE"' EXIT
+            # The stored secret can't be read back to check what else it holds. --ignore-garbage skips anything outside
+            # the base64 alphabet, such as spaces, which plain --decode rejects.
+            printf '%s' "$KEYSTORE" | base64 --decode --ignore-garbage > "$SIGNING_KEYSTORE"
+          fi
+          ./gradlew --no-daemon assemble${{matrix.gradle_build_type}} -Pabi=${{matrix.architecture}} --info -Pandroid.native.buildOutput=verbose
         env:
-          SIGNING_KEYSTORE: ${{steps.decode_keystore.outputs.filePath}}
+          KEYSTORE: ${{secrets.KEYSTORE}}
           SIGNING_KEY_ALIAS: ${{secrets.SIGNING_KEY_ALIAS}}
           SIGNING_KEY_PASSWORD: ${{secrets.SIGNING_KEY_PASSWORD}}
           SIGNING_STORE_PASSWORD: ${{secrets.SIGNING_STORE_PASSWORD}}
@@ -269,7 +265,9 @@ jobs:
       - name: '[darwin/windows/android] Publish release'
         if: inputs.releaseTag != '' && matrix.platform != 'linux' # Linux ships as a Flatpak.
         run: |
-          gh release upload "$RELEASE_TAG" "$RELEASE_FILE" --clobber # Build Release creates the release before this runs.
+          # gh release upload needs an existing release, which Build Release creates before this runs. --clobber replaces
+          # the file a previous run uploaded under the same name.
+          gh release upload "$RELEASE_TAG" "$RELEASE_FILE" --clobber
         env:
           GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
           GH_REPO: ${{github.repository}}
