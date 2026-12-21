@@ -203,10 +203,12 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR (CMAKE_CXX_COMPILER_ID STREQUAL 
     endif()
 endif()
 
-# 32-bit glibc and bionic default to a 32-bit `off_t`, so `lseek` can't reach past 2 GiB. 32-bit glibc also fails `open`
-# with `EOVERFLOW` on files of 2 GiB or more, and `fstat` on inode numbers and timestamps that don't fit into 32 bits.
-# Bionic ignores `_TIME_BITS`, and only supports `_FILE_OFFSET_BITS` in full from API level 24, which is why that's the
-# minimum in android/openenroth/build.gradle. 64-bit builds ignore both.
+# 32-bit glibc and bionic default to a 32-bit `off_t`, so `lseek` can't reach past 2 GiB. On 32-bit glibc, `open` also
+# fails with `EOVERFLOW` on a file of 2 GiB or more. Its `fstat` fails the same way when a file's inode number or one of
+# its timestamps doesn't fit into 32 bits, and `_TIME_BITS` widens the timestamps. Bionic's `fstat` truncates a
+# timestamp that doesn't fit instead of failing, and bionic ignores `_TIME_BITS`, so passing it there changes nothing.
+# Bionic supports `_FILE_OFFSET_BITS` in full only from API level 24, which is why that's the minimum in
+# android/openenroth/build.gradle. 64-bit builds ignore both.
 if(OE_BUILD_PLATFORM STREQUAL "linux" OR OE_BUILD_PLATFORM STREQUAL "android")
     add_compile_definitions(_FILE_OFFSET_BITS=64 _TIME_BITS=64)
 endif()
