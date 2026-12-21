@@ -49,11 +49,14 @@ modules:
     buildsystem: cmake-ninja
     builddir: true
     config-opts:
-      - -DZLIB_COMPAT=ON # Installs as zlib.h and libz, so find_package(ZLIB) takes it.
+      - -DZLIB_COMPAT=ON  # Installs as `zlib.h` and `libz`, the names `find_package(ZLIB)` and the runtime's libraries look for.
       - -DBUILD_TESTING=OFF
-      - -DBUILD_SHARED_LIBS=OFF
+      - -DBUILD_SHARED_LIBS=ON  # The runtime's libraries load `/app/lib/libz.so.1` too, so the whole process runs on one zlib.
     cleanup:
-      - '*'
+      - /include
+      - /lib/cmake
+      - /lib/pkgconfig
+      - /lib/libz.so
     sources:
       - type: archive
         url: https://github.com/zlib-ng/zlib-ng/archive/refs/tags/2.3.3.tar.gz
@@ -81,7 +84,7 @@ modules:
       - -DOE_CHECK_TIDY=OFF
       - -DOE_CHECK_LUA_STYLE=OFF
       - -DOE_USE_PREBUILT_DEPENDENCIES=OFF
-      - -DZLIB_ROOT=/app # The runtime's zlib in /usr comes before the install prefix in CMake's search.
+      - -DZLIB_ROOT=/app  # The runtime's zlib in `/usr` comes before the install prefix in CMake's search.
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - -DCMAKE_LINKER=lld
     sources:
