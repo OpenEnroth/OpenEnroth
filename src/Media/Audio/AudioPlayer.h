@@ -71,7 +71,7 @@ class AudioPlayer {
     void playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid = Pid());
 
     /**
-     * Loads the sound's data source on first use, and returns the same data source after that.
+     * Loads the sound's data source, or returns the one loaded before.
      *
      * @param si                        Sound to load.
      * @return                          Data source of the sound, or `nullptr` on error.

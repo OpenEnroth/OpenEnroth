@@ -57,9 +57,9 @@ void EngineTraceStateAccessor::prepareForPlayback(GameConfig *config, const Conf
     // TODO(captainurist): Right now setting keybindings here doesn't work
     patch.apply(config);
 
-    // We don't set voice & music levels to 0.0 b/c in this case our code doesn't even call into the audio backend, and
-    // this is NOT what we want when playing traces, especially when running tests - we want the test code path to be
-    // the same as in-game one.
+    // We don't set the levels to 0.0 b/c at voice level 0 characters don't even roll for their voice lines, and this is
+    // NOT what we want when playing traces, especially when running tests - we want the test code path to be the same
+    // as in-game one.
     config->settings.MusicLevel.setValue(1.0);
     config->settings.VoiceLevel.setValue(1.0);
     config->settings.SoundLevel.setValue(1.0);

@@ -430,14 +430,13 @@ float AudioPlayer::getSoundLength(SoundId eSoundID) {
         return 0.0f;
     }
 
-    // if the sound hasnt been used before - load it
     bool firstUse = !_dataSources.contains(eSoundID);
     PAudioDataSource dataSource = loadSoundDataSource(si);
     if (!dataSource)
         return 0.0f;
 
     if (firstUse) {
-        // then force the sample to load/play to save codec info
+        // force the sample to load/play to save codec info
         PAudioSample sample = createAudioSample();
         sample->SetVolume(0);
         _regularSoundPool.playNew(sample, dataSource);
