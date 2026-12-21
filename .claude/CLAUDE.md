@@ -22,7 +22,9 @@ The commit message is where the reasoning lives. Say what was wrong and why this
 
 Keep pull request descriptions short - a few sentences on what was done and how, and that's it. Two or three paragraphs at most, humans don't want to read an essay. The evidence you gathered along the way belongs in a comment on the PR if it belongs anywhere.
 
-Open every pull request as a draft. Once its review is over, see Review, mark the draft ready and put the `🤖 Human Needed` label on it. The label tells the humans that an agent's PR is waiting for its first look. Taking it off is the human's call, and once it's off it stays off, *NEVER* put it back. It's the only label you may ever add to a pull request, and you *NEVER* remove a label, this one included.
+Open every pull request as a draft. Once its review is over, see Review, mark the draft ready and put the `🤖 Human Needed` label on it. The label says the PR is waiting on a human, not on you. It's on whenever CI is the only thing still running, with no review agent, local check or fix of yours in flight. A running CI never keeps it off. When you go back to work on the PR, like fixing the human's comments, take the label off before you start, and put it back once CI is again all that's left. It's the only label you may ever add or remove, *NEVER* touch any other label on a pull request.
+
+Check a PR for the `🥺 Ready for Review` label before every push to it, a rebase onto master included. The label means the human reviewer is done with the PR and expects no more changes there. Push to such a PR only when the human explicitly asked you to. If you want to push to it anyway, ask the human first and wait for a yes, in a background session that's a `needs input` status. A push to it follows the `🤖 Human Needed` rules above, and `🥺 Ready for Review` stays on.
 
 # Review
 
