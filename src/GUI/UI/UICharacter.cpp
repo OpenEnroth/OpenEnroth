@@ -270,10 +270,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();
     columnBottom();
-    _paperdoll.clickArea().clicked().connect(this, [this] {
-        Pointi point = _paperdoll.mousePoint();
-        OnPaperdollLeftClick(point, _paperdoll.slotAt(point), _paperdoll.isRingViewShown()); // Can destroy this window.
-    });
+    _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick); // Can destroy this window.
     addWidgetButton(&_paperdoll.clickArea());
     addWidgetButton(&_detail);
 

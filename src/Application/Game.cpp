@@ -144,8 +144,7 @@ int Game::run() {
 
 bool Game::loop() {
     while (true) {
-        if (uGameState == GAME_FINISHED ||
-            GetCurrentMenuID() == MENU_EXIT_GAME) {
+        if (GetCurrentMenuID() == MENU_EXIT_GAME) {
             return false;
         } else if (GetCurrentMenuID() == MENU_LoadingProcInMainMenu) {
             uGameState = GAME_STATE_PLAYING;
@@ -696,8 +695,7 @@ void Game::gameLoop() {
             if (uGameState == GAME_STATE_LOADING_GAME ||
                 uGameState == GAME_STATE_NEWGAME_OUT_GAMEMENU ||
                 uGameState == GAME_STATE_5 ||
-                uGameState == GAME_STATE_GAME_QUITTING_TO_MAIN_MENU ||
-                uGameState == GAME_FINISHED) {
+                uGameState == GAME_STATE_GAME_QUITTING_TO_MAIN_MENU) {
                 game_finished = true;
                 continue;
             }

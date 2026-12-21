@@ -2022,10 +2022,14 @@ GAME_TEST(Prs, Pr3087bq) {
 
 GAME_TEST(Prs, Pr3087br) {
     // The arrows beside a portrait in party creation should step through the faces, give the character the face's
-    // voice and select the character, with a click and a line in the new voice.
+    // voice and sex, a new name and the race's stats, and select the character, with a click and a line in the new
+    // voice.
     auto texturesTape = tapes.hudTextures();
     auto faceTape = charTapes.custom(1, [](const Character &character) { return static_cast<int>(character.uCurrentFace); });
     auto voiceTape = charTapes.custom(1, [](const Character &character) { return character.uVoiceID; });
+    auto sexTape = charTapes.custom(1, [](const Character &character) { return character.uSex; });
+    auto nameTape = charTapes.custom(1, [](const Character &character) { return character.name; });
+    auto mightTape = charTapes.stat(1, ATTRIBUTE_MIGHT);
     auto selectedTape = tapes.custom([] { return selectedCreationCharacter(); });
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
@@ -2040,17 +2044,22 @@ GAME_TEST(Prs, Pr3087br) {
 
     EXPECT_EQ(faceTape, tape(3, 4, 3));
     EXPECT_EQ(voiceTape, tape(3, 4, 3));
+    EXPECT_EQ(sexTape, tape(SEX_MALE, SEX_FEMALE, SEX_MALE));
+    EXPECT_EQ(nameTape, tape("Roderick", "Mary", "Edgar"));
+    EXPECT_EQ(mightTape, tape(13, 11));
     EXPECT_EQ(selectedTape, tape(0, 1));
     EXPECT_EQ(texturesTape.map(creationPortraits).unique(), tape("pc1801 pc0401 pc1501 pc11-01", "pc1801 pc05-01 pc1501 pc11-01", "pc1801 pc0401 pc1501 pc11-01"));
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_SelectingANewCharacter), 2);
-    EXPECT_EQ(soundsTape.flatten().size(), 4); // Each click with a line in Roderick's new voice.
+    using Sounds = std::initializer_list<SoundId>;
+    EXPECT_EQ(soundsTape, tape(Sounds{}, {SOUND_SelectingANewCharacter, static_cast<SoundId>(5407)}, // A line in the female voice.
+                               {SOUND_SelectingANewCharacter, static_cast<SoundId>(5306)})); // And in the male one.
 }
 
 GAME_TEST(Prs, Pr3087bs) {
     // The arrows beside the voice in party creation should step through the voices of the character's sex, with a
-    // click and a line in the new voice, and keep the face.
+    // click and a line in the new voice, and keep the face and the selection.
     auto faceTape = charTapes.custom(1, [](const Character &character) { return static_cast<int>(character.uCurrentFace); });
     auto voiceTape = charTapes.custom(1, [](const Character &character) { return character.uVoiceID; });
+    auto selectedTape = tapes.custom([] { return selectedCreationCharacter(); });
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
@@ -2064,8 +2073,10 @@ GAME_TEST(Prs, Pr3087bs) {
 
     EXPECT_EQ(faceTape, tape(3));
     EXPECT_EQ(voiceTape, tape(3, 8, 3)); // The next male voice.
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_SelectingANewCharacter), 2);
-    EXPECT_EQ(soundsTape.flatten().size(), 4); // Each click with a line in Roderick's new voice.
+    EXPECT_EQ(selectedTape, tape(0));
+    using Sounds = std::initializer_list<SoundId>;
+    EXPECT_EQ(soundsTape, tape(Sounds{}, {SOUND_SelectingANewCharacter, static_cast<SoundId>(5807)}, // A line in the next male voice.
+                               {SOUND_SelectingANewCharacter, static_cast<SoundId>(5306)})); // And in Roderick's own.
 }
 
 GAME_TEST(Prs, Pr3087bt) {
@@ -2082,7 +2093,7 @@ GAME_TEST(Prs, Pr3087bt) {
     game.tick(); // The tapes start with a frame before the clicks.
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick(2); // A frame without a click in between, since the tape merges equal frames.
-    game.pressGuiButton(fmt::format("PartyCreation_Class{}", std::to_underlying(CLASS_SORCERER)));
+    game.pressGuiButton("PartyCreation_Class5"); // Sorcerer.
     game.tick();
 
     EXPECT_EQ(selectedTape, tape(0, 1));
@@ -2092,7 +2103,8 @@ GAME_TEST(Prs, Pr3087bt) {
 }
 
 GAME_TEST(Prs, Pr3087bu) {
-    // The minus and plus buttons of party creation should take a point from the highlighted stat and give it back.
+    // The minus button of party creation should lower the highlighted stat for a bonus point, and the plus button
+    // should spend the point to raise it back.
     auto mightTape = charTapes.custom(0, [](const Character &character) { return character.GetActualStat(ATTRIBUTE_MIGHT); });
     auto bonusTape = tapes.custom([] { return CharacterCreation_GetUnspentAttributePointCount(); });
     auto soundsTape = tapes.sounds();
@@ -2108,7 +2120,7 @@ GAME_TEST(Prs, Pr3087bu) {
 
     EXPECT_EQ(mightTape, tape(30, 28, 30));
     EXPECT_EQ(bonusTape, tape(0, 1, 0));
-    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_ClickPlus, SOUND_ClickMinus));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_ClickPlus, SOUND_ClickMinus)); // Vanilla MM7 swaps the two clicks.
 }
 
 GAME_TEST(Prs, Pr3087bv) {
@@ -2160,20 +2172,20 @@ GAME_TEST(Prs, Pr3087bw) {
 }
 
 GAME_TEST(Prs, Pr3087bx) {
-    // A right click on a button of party creation should show the button's popup, and a chosen skill's popup should
-    // win over its character's.
+    // A right click on a button of party creation should show the button's popup, a chosen skill's popup should win
+    // over its character's, and an emptied chosen skill should show none.
     auto textTape = tapes.allGUIWindowsText();
+    auto boxesTape = tapes.popupBoxes();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
     test.startTaping();
+    auto titleLine = [](std::string_view title) { return fmt::format("{::}{}\f00000", colorTable.PaleCanary.tag(), title); };
     Pointi column = game.guiButtonRect("PartyCreation_Character_0").topLeft();
     for (auto [point, title, text] : {
              std::tuple(column + Pointi(78, 158), localization->attributeName(ATTRIBUTE_MIGHT), localization->attributeDescription(ATTRIBUTE_MIGHT)), // On Might.
              std::tuple(column + Pointi(35, 39), localization->str(LSTR_NAME_ZOLTAN), localization->classDescription(CLASS_KNIGHT)), // On Zoltan's portrait.
-             std::tuple(game.guiButtonRect("PartyCreation_RemoveSkill3_0").center(), localization->skillName(SKILL_BOW), localization->skillDescription(SKILL_BOW)),
-             std::tuple(game.guiButtonRect(fmt::format("PartyCreation_Class{}", std::to_underlying(CLASS_SORCERER))).center(), localization->className(CLASS_SORCERER),
-                        localization->classDescription(CLASS_SORCERER)),
+             std::tuple(game.guiButtonRect("PartyCreation_Class5").center(), localization->className(CLASS_SORCERER), localization->classDescription(CLASS_SORCERER)),
              std::tuple(game.guiButtonRect("PartyCreation_AvailableSkill0").center(), localization->skillName(SKILL_AXE), localization->skillDescription(SKILL_AXE)),
              std::tuple(game.guiButtonRect("PartyCreation_OK").center(), localization->str(LSTR_OK_BUTTON), localization->str(LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND)),
              std::tuple(game.guiButtonRect("PartyCreation_Clear").center(), localization->str(LSTR_CLEAR_BUTTON), localization->str(LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS)),
@@ -2181,11 +2193,29 @@ GAME_TEST(Prs, Pr3087bx) {
              std::tuple(game.guiButtonRect("PartyCreation_Plus").center(), localization->str(LSTR_ADD), localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL))}) {
         game.pressButton(BUTTON_RIGHT, point);
         game.tick();
-        EXPECT_CONTAINS(textTape.back(), fmt::format("{::}{}\f00000", colorTable.PaleCanary.tag(), title));
-        EXPECT_TRUE(textTape.back().contains([&](const std::string &line) { return line.starts_with(text); })) << text; // A skill's popup goes on with its masteries.
+        EXPECT_CONTAINS(textTape.back(), titleLine(title));
+        EXPECT_CONTAINS(textTape.back(), text);
         game.releaseButton(BUTTON_RIGHT, point);
         game.tick();
     }
+
+    Pointi skill = game.guiButtonRect("PartyCreation_RemoveSkill3_0").center(); // Zoltan's bow.
+    game.pressButton(BUTTON_RIGHT, skill);
+    game.tick();
+    EXPECT_CONTAINS(textTape.back(), titleLine(localization->skillName(SKILL_BOW)));
+    EXPECT_TRUE(textTape.back().contains([](const std::string &line) {
+        return line.starts_with(localization->skillDescription(SKILL_BOW)); // The masteries follow.
+    }));
+    game.releaseButton(BUTTON_RIGHT, skill);
+    game.tick();
+    game.pressGuiButton("PartyCreation_RemoveSkill3_0"); // The skill under the bow moves up.
+    game.tick();
+    Pointi emptied = game.guiButtonRect("PartyCreation_RemoveSkill4_0").center();
+    game.pressButton(BUTTON_RIGHT, emptied);
+    game.tick();
+    EXPECT_TRUE(boxesTape.back().empty());
+    game.releaseButton(BUTTON_RIGHT, emptied);
+    game.tick();
 }
 
 GAME_TEST(Prs, Pr3087by) {
@@ -2218,6 +2248,28 @@ GAME_TEST(Prs, Pr3087by) {
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_SCRIPTED_LINE_1, DIALOGUE_NULL));
     EXPECT_EQ(greetingTape, tape(true, false, false, true));
     EXPECT_MISSES(statusTape, std::string(localization->str(LSTR_NOTHING_HERE)));
+}
+
+GAME_TEST(Prs, Pr3087bz) {
+    // A class clicked in party creation in the frame the keyboard moved to the next column went to the character of
+    // the column before.
+    auto selectedTape = tapes.custom([] { return selectedCreationCharacter(); });
+    auto classTape = charTapes.clazz(1);
+    auto otherClassTape = charTapes.clazz(0);
+    auto soundsTape = tapes.sounds();
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    test.startTaping();
+    game.tick(); // The tapes start with a frame before the clicks.
+    game.pressAndReleaseKey(PlatformKey::KEY_RIGHT);
+    game.pressGuiButton("PartyCreation_Class5"); // Sorcerer.
+    game.tick();
+
+    EXPECT_EQ(selectedTape, tape(0, 1));
+    EXPECT_EQ(classTape, tape(CLASS_THIEF, CLASS_SORCERER));
+    EXPECT_EQ(otherClassTape, tape(CLASS_KNIGHT));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_SelectingANewCharacter, SOUND_SelectingANewCharacter));
 }
 
 GAME_TEST(Issues, Issue3130) {

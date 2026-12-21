@@ -1,3 +1,4 @@
+#include <cassert>
 #include <cstdlib>
 #include <algorithm>
 #include <vector>
@@ -42,8 +43,6 @@
 
 #include "Library/Logger/Logger.h"
 
-static Duration errorMessageExpireTime; // expiration time (anim timer) of error message
-
 static const int ARROW_SPIN_PERIOD_MS = 475;
 
 bool PartyCreationUI_LoopInternal();
@@ -61,19 +60,14 @@ bool PlayerCreation_Choose4Skills() {
     return true;
 }
 
-void CreateParty_EventLoop() {
+void CreateParty_EventLoop(GUIWindow_PartyCreation *window) {
     UIMessageType msg;
     int param, param2;
     while (engine->_messageQueue->popMessage(&msg, &param, &param2)) {
         switch (msg) {
         case UIMSG_Escape:
             if (!(engineFlags & ENGINE_ESCAPE_ENABLED)) break;
-            if (GetCurrentMenuID() == MENU_MAIN ||
-                GetCurrentMenuID() == MENU_MMT_MAIN_MENU ||
-                GetCurrentMenuID() == MENU_CREATEPARTY ||
-                GetCurrentMenuID() == MENU_NAMEPANELESC) {
-                engine->_messageQueue->addCommandCurrentFrame([] { uGameState = GAME_FINISHED; });
-            }
+            window->cancel();
             break;
         default:
             break;
@@ -117,7 +111,7 @@ static Recti availableSkillCell(int k, int row) {
 class PartyCreationGui : public Gui, public PopupHost {
  public:
     /**
-     * @param window                    The party creation window, whose keyboard state the buttons change.
+     * @param window                    The party creation window, whose keyboard state and outcome the buttons set.
      */
     explicit PartyCreationGui(GUIWindow_PartyCreation *window);
     virtual ~PartyCreationGui() override;
@@ -130,18 +124,15 @@ class PartyCreationGui : public Gui, public PopupHost {
     /**
      * Brings the widgets up to date with the party and the window's keyboard state, then paints them. It also gives a
      * character the name the player confirmed for it.
-     *
-     * @param window                    The party creation window.
      */
-    void draw(GUIWindow_PartyCreation *window);
+    void draw();
 
     /**
-     * @param window                    The party creation window.
      * @param point                     Mouse position in the window.
      * @return                          Title and text of the popup for the point. The text is empty where there's
      *                                  none.
      */
-    [[nodiscard]] std::pair<std::string, std::string> popupAt(const GUIWindow_PartyCreation *window, Pointi point) const;
+    [[nodiscard]] std::pair<std::string, std::string> popupAt(Pointi point) const;
 
     /**
      * @param anchor                    Makes no difference, party creation keeps vanilla's layout on its screen.
@@ -152,7 +143,18 @@ class PartyCreationGui : public Gui, public PopupHost {
     }
 
  private:
-    void updateColumn(GUIWindow *window, int i);
+    void updateColumn(int i);
+    void selectCharacter(int characterIndex);
+    void stepFace(int characterIndex, int step);
+    void stepVoice(int characterIndex, int step);
+    void increaseAttribute();
+    void decreaseAttribute();
+    void chooseAvailableSkill(int index);
+    void changeClass(Class classType);
+    void tryAcceptParty();
+    void resetParty();
+    void removeSkill(int characterIndex, int order);
+    void editName(int characterIndex);
 
  private:
     struct Column {
@@ -174,6 +176,10 @@ class PartyCreationGui : public Gui, public PopupHost {
         Button select;
         std::array<Button, 7> stats;
     };
+
+    GUIWindow_PartyCreation *_window = nullptr;
+    Duration _errorExpireTime;
+    int _nameEditCharacter = 0;
 
     std::shared_ptr<GraphicsImage> _backgroundImage;
     std::array<std::shared_ptr<GraphicsImage>, 9> _classIcons;
@@ -216,132 +222,7 @@ static constexpr std::array<Class, 9> classesByButton = {CLASS_KNIGHT, CLASS_PAL
 static constexpr std::array<Attribute, 7> statsInRows = {ATTRIBUTE_MIGHT, ATTRIBUTE_INTELLIGENCE, ATTRIBUTE_PERSONALITY, ATTRIBUTE_ENDURANCE,
                                                          ATTRIBUTE_ACCURACY, ATTRIBUTE_SPEED, ATTRIBUTE_LUCK};
 
-static void selectCharacter(GUIWindow_PartyCreation *window, int characterIndex) {
-    window->pCurrentPosActiveItem = (window->pCurrentPosActiveItem - window->pStartingPosActiveItem) % 7 + window->pStartingPosActiveItem + 7 * characterIndex;
-    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-}
-
-static void previousVoice(int characterIndex) {
-    Character &character = pParty->pCharacters[characterIndex];
-    Sex sex = character.GetSexByVoice();
-    do {
-        if (character.uVoiceID == 0) {
-            character.uVoiceID = 19;
-        } else {
-            --character.uVoiceID;
-        }
-    } while (character.GetSexByVoice() != sex);
-    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-    pAudioPlayer->stopVoiceSounds();
-    character.playReaction(SPEECH_PICK_ME);
-}
-
-static void nextVoice(int characterIndex) {
-    Character &character = pParty->pCharacters[characterIndex];
-    Sex sex = character.GetSexByVoice();
-    do {
-        character.uVoiceID = (character.uVoiceID + 1) % 20;
-    } while (character.GetSexByVoice() != sex);
-    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-    pAudioPlayer->stopVoiceSounds();
-    character.playReaction(SPEECH_PICK_ME);
-}
-
-static void previousFace(GUIWindow_PartyCreation *window, int characterIndex) {
-    Character &character = pParty->pCharacters[characterIndex];
-    if (!character.uCurrentFace) {
-        character.uCurrentFace = 19;
-    } else {
-        character.uCurrentFace -= 1;
-    }
-    character.uVoiceID = character.uCurrentFace;
-    character.SetInitialStats();
-    character.SetSexByVoice();
-    character.RandomizeName();
-    selectCharacter(window, characterIndex);
-    pAudioPlayer->stopVoiceSounds();
-    character.playReaction(SPEECH_PICK_ME);
-}
-
-static void nextFace(GUIWindow_PartyCreation *window, int characterIndex) {
-    Character &character = pParty->pCharacters[characterIndex];
-    int face = (char)((int)character.uCurrentFace + 1) % 20;
-    character.uCurrentFace = face;
-    character.uVoiceID = face;
-    character.SetInitialStats();
-    character.SetSexByVoice();
-    character.RandomizeName();
-    selectCharacter(window, characterIndex);
-    pAudioPlayer->stopVoiceSounds();
-    character.playReaction(SPEECH_PICK_ME);
-}
-
-static void increaseAttribute(GUIWindow_PartyCreation *window) {
-    pParty->pCharacters[window->selectedCharacter()].IncreaseAttribute(
-        static_cast<Attribute>((window->pCurrentPosActiveItem - window->pStartingPosActiveItem) % 7));
-    pAudioPlayer->playUISound(SOUND_ClickMinus);
-}
-
-static void decreaseAttribute(GUIWindow_PartyCreation *window) {
-    pParty->pCharacters[window->selectedCharacter()].DecreaseAttribute(
-        static_cast<Attribute>((window->pCurrentPosActiveItem - window->pStartingPosActiveItem) % 7));
-    pAudioPlayer->playUISound(SOUND_ClickPlus);
-}
-
-/**
- * Makes an available skill one of the selected character's skills, if the character has a skill to choose left.
- *
- * @param window                        The party creation window.
- * @param index                         Place of the skill among the available ones.
- */
-static void chooseAvailableSkill(GUIWindow_PartyCreation *window, int index) {
-    Character &character = pParty->pCharacters[window->selectedCharacter()];
-    if (character.GetSkillIdxByOrder(3) == SKILL_INVALID)
-        character.pActiveSkills[character.GetSkillIdxByOrder(index + 4)] = CombinedSkillValue::novice();
-    pAudioPlayer->playUISound(SOUND_ClickSkill);
-}
-
-static void changeClass(GUIWindow_PartyCreation *window, Class classType) {
-    pParty->pCharacters[window->selectedCharacter()].ChangeClass(classType);
-    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-}
-
-static void acceptParty() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
-        errorMessageExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4); // show message for 4 seconds
-    } else {
-        uGameState = GAME_STATE_STARTING_NEW_GAME;
-    }
-}
-
-static void resetParty() {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    pParty->Reset();
-}
-
-/**
- * Moves the keyboard to a character's column, keeping its row, and takes away one of the skills the player chose for
- * the character.
- *
- * @param window                        The party creation window.
- * @param characterIndex                The character.
- * @param order                         Place of the skill in the character's column, 2 or 3.
- */
-static void removeSkill(GUIWindow_PartyCreation *window, int characterIndex, int order) {
-    window->pCurrentPosActiveItem = (window->pCurrentPosActiveItem - window->pStartingPosActiveItem) % 7 + window->pStartingPosActiveItem + 7 * characterIndex;
-    Character &character = pParty->pCharacters[characterIndex];
-    if (character.GetSkillIdxByOrder(order) != SKILL_INVALID)
-        character.pActiveSkills[character.GetSkillIdxByOrder(order)] = CombinedSkillValue::none();
-}
-
-static void editName(GUIWindow_PartyCreation *window, int characterIndex) {
-    pAudioPlayer->playUISound(SOUND_ClickSkill);
-    uPlayerCreationUI_NameEditCharacter = characterIndex;
-    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, window);
-}
-
-PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) {
+PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(window) {
     _backgroundImage = assets->getIcon("makeme.pcx");
     static constexpr std::array<std::string_view, 9> classIconNames = {"IC_KNIGHT", "IC_THIEF", "IC_MONK", "IC_PALAD", "IC_ARCH",
                                                                       "IC_RANGER", "IC_CLER", "IC_DRUID", "IC_SORC"};
@@ -452,7 +333,7 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) {
     for (int i = 0; i < 4; ++i) {
         Button &select = _columns[i].select;
         select.setId(fmt::format("PartyCreation_Character_{}", i));
-        select.clicked().connect(this, [window, i] { selectCharacter(window, i); });
+        select.clicked().connect(this, [this, i] { selectCharacter(i); });
         select.setAction(selectActions[i]);
         select.setSize({153, 365});
         _screen.addChild(&select, {selectX[i], 21});
@@ -462,7 +343,7 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) {
     for (int i = 0; i < 4; ++i) {
         Column &column = _columns[i];
         column.nameButton.setId(fmt::format("PartyCreation_Name_{}", i));
-        column.nameButton.clicked().connect(this, [window, i] { editName(window, i); });
+        column.nameButton.clicked().connect(this, [this, i] { editName(i); });
         column.nameButton.setSize({145, 25});
         _screen.addChild(&column.nameButton, {8 + 158 * i, 120});
         for (auto [button, id, image, x, y] : {std::tuple(&column.faceLeft, "FaceLeft", left, faceLeftX[i], 32),
@@ -474,30 +355,30 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) {
             button->setPressedImage(image);
             _screen.addChild(button, {x, y});
         }
-        column.faceLeft.clicked().connect(this, [window, i] { previousFace(window, i); });
-        column.faceRight.clicked().connect(this, [window, i] { nextFace(window, i); });
-        column.voiceLeft.clicked().connect(this, [i] { previousVoice(i); });
-        column.voiceRight.clicked().connect(this, [i] { nextVoice(i); });
+        column.faceLeft.clicked().connect(this, [this, i] { stepFace(i, -1); });
+        column.faceRight.clicked().connect(this, [this, i] { stepFace(i, 1); });
+        column.voiceLeft.clicked().connect(this, [this, i] { stepVoice(i, -1); });
+        column.voiceRight.clicked().connect(this, [this, i] { stepVoice(i, 1); });
         for (int k = 0; k < 4; ++k) {
             Button &button = column.skillButtons[k];
             if (k >= 2) {
                 button.setId(fmt::format("PartyCreation_RemoveSkill{}_{}", k + 1, i));
-                button.clicked().connect(this, [window, i, k] { removeSkill(window, i, k); });
+                button.clicked().connect(this, [this, i, k] { removeSkill(i, k); });
             }
             button.setSize({150, row});
             _screen.addChild(&button, {8 + 158 * i, 311 + k * row}); // On the skill's text.
         }
     }
     for (int k = 0; k < 9; ++k) {
-        _classButtons[k].setId(fmt::format("PartyCreation_Class{}", std::to_underlying(classesByButton[k])));
-        _classButtons[k].clicked().connect(this, [window, classType = classesByButton[k]] { changeClass(window, classType); });
+        _classButtons[k].setId(fmt::format("PartyCreation_Class{}", k));
+        _classButtons[k].clicked().connect(this, [this, classType = classesByButton[k]] { changeClass(classType); });
         _classButtons[k].setSize({65, row});
         _screen.addChild(&_classButtons[k], {classX[k / 3], 417 + row * (k % 3)});
     }
     for (int k = 0; k < 9; ++k) {
         Recti cell = availableSkillCell(k, row);
         _availableSkillButtons[k].setId(fmt::format("PartyCreation_AvailableSkill{}", k));
-        _availableSkillButtons[k].clicked().connect(this, [window, k] { chooseAvailableSkill(window, k); });
+        _availableSkillButtons[k].clicked().connect(this, [this, k] { chooseAvailableSkill(k); });
         _availableSkillButtons[k].setSize(cell.size());
         _screen.addChild(&_availableSkillButtons[k], cell.topLeft());
     }
@@ -519,10 +400,10 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) {
         spec.button->setPressedImage(assets->getIcon(spec.image));
         _screen.addChild(spec.button, spec.position);
     }
-    _ok.clicked().connect(this, [] { acceptParty(); });
-    _clear.clicked().connect(this, [] { resetParty(); });
-    _minus.clicked().connect(this, [window] { decreaseAttribute(window); });
-    _plus.clicked().connect(this, [window] { increaseAttribute(window); });
+    _ok.clicked().connect(this, [this] { tryAcceptParty(); });
+    _clear.clicked().connect(this, [this] { resetParty(); });
+    _minus.clicked().connect(this, [this] { decreaseAttribute(); });
+    _plus.clicked().connect(this, [this] { increaseAttribute(); });
 
     _screen.addChild(&_error, {170, 140});
 }
@@ -556,7 +437,91 @@ std::vector<Button *> PartyCreationGui::buttons() {
     return result;
 }
 
-void PartyCreationGui::updateColumn(GUIWindow *window, int i) {
+void PartyCreationGui::draw() {
+    Character &selected = pParty->pCharacters[_window->selectedCharacter()];
+
+    _screen.moveChild(&_frame, {frameX[_window->selectedCharacter()], 29});
+    int statRow = std::ranges::find(statsInRows, _window->selectedAttribute()) - statsInRows.begin();
+    Pointi statPosition = {23 + 158 * _window->selectedCharacter(), 169 + (assets->pFontCreate->GetHeight() - 2) * statRow};
+    // Cycle the arrows backwards.
+    int frame = _arrowlFrames.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / _arrowlFrames.size());
+    _arrowLeft.setImage(_arrowrFrames[frame]); // Vanilla draws arrowr left of the stat and arrowl right of it.
+    _arrowRight.setImage(_arrowlFrames[frame]);
+    _screen.moveChild(&_arrowLeft, statPosition - Pointi(12, 0));
+    _screen.moveChild(&_arrowRight, statPosition + Pointi(120 - 4, 0));
+
+    for (int i = 0; i < 4; ++i)
+        updateColumn(i);
+
+    for (int k = 0; k < 9; ++k)
+        _classNames[k].setColor(selected.classType == classesByButton[k] ? colorTable.Aqua : colorTable.White);
+
+    for (int k = 0; k < 9; ++k) {
+        Skill skill = selected.GetSkillIdxByOrder(k + 4);
+        std::string text(localization->skillName(skill));
+        // Trim skills that are too long.
+        if (text.size() > 13)
+            text.resize(12);
+        if (text == "Body Building")
+            text = "Body Build";
+        if (text.starts_with(' '))
+            text.clear();
+        _availableSkills[k].setText(text);
+        _availableSkills[k].setColor(selected.pActiveSkills[skill] ? colorTable.Aqua : colorTable.White);
+    }
+
+    int bonus = CharacterCreation_GetUnspentAttributePointCount();
+    _bonus.setText(std::to_string(bonus));
+
+    _error.setVisible(_errorExpireTime > animTimer->time());
+    if (_error.isVisible()) {
+        _error.setText(std::string(bonus < 0 ? localization->str(LSTR_YOU_CANT_SPEND_MORE_THAN_50_POINTS)
+                                             : localization->str(LSTR_CREATE_PARTY_CANNOT_BE_COMPLETED_UNLESS)), 300);
+    }
+
+    relayout();
+    paint();
+}
+
+std::pair<std::string, std::string> PartyCreationGui::popupAt(Pointi point) const {
+    auto isAt = [&](const Button &button) { return button.isVisible() && button.hitRect().contains(point); };
+
+    for (int i = 0; i < 4; ++i) {
+        for (int k = 0; k < 4; ++k) {
+            if (!isAt(_columns[i].skillButtons[k]))
+                continue;
+            Skill skill = pParty->pCharacters[i].GetSkillIdxByOrder(k);
+            if (skill == SKILL_INVALID)
+                return {};
+            return {localization->skillName(skill), CharacterUI_GetSkillDescText(i, skill)};
+        }
+        for (int k = 0; k < 7; ++k)
+            if (isAt(_columns[i].stats[k]))
+                return {localization->attributeName(statsInRows[k]), localization->attributeDescription(statsInRows[k])};
+    }
+    for (int k = 0; k < 9; ++k)
+        if (isAt(_classButtons[k]))
+            return {localization->expand(localization->className(classesByButton[k])), localization->classDescription(classesByButton[k])};
+    Character &selected = pParty->pCharacters[_window->selectedCharacter()];
+    for (int k = 0; k < 9; ++k) {
+        if (isAt(_availableSkillButtons[k])) {
+            Skill skill = selected.GetSkillIdxByOrder(k + 4);
+            return {localization->skillName(skill), localization->skillDescription(skill)};
+        }
+    }
+    for (auto [button, title, text] : {std::tuple(&_ok, LSTR_OK_BUTTON, LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND),
+                                       std::tuple(&_clear, LSTR_CLEAR_BUTTON, LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS),
+                                       std::tuple(&_minus, LSTR_SUBTRACT, LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED),
+                                       std::tuple(&_plus, LSTR_ADD, LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL)})
+        if (isAt(*button))
+            return {localization->str(title), localization->str(text)};
+    for (int i = 0; i < 4; ++i) // A column's button is under its stats and skills.
+        if (isAt(_columns[i].select))
+            return {pParty->pCharacters[i].name, localization->classDescription(pParty->pCharacters[i].classType)};
+    return {};
+}
+
+void PartyCreationGui::updateColumn(int i) {
     Column &column = _columns[i];
     Character &character = pParty->pCharacters[i];
     column.portrait.setImage(_portraits[character.uCurrentFace]);
@@ -565,12 +530,12 @@ void PartyCreationGui::updateColumn(GUIWindow *window, int i) {
     column.race.setText(character.GetRaceName());
 
     std::string name = character.name;
-    if (window->keyboard_input_status != WINDOW_INPUT_NONE && uPlayerCreationUI_NameEditCharacter == i) {
-        if (window->keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
+    if (_window->keyboard_input_status != WINDOW_INPUT_NONE && _nameEditCharacter == i) {
+        if (_window->keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
             bool cursor = platform->tickCount() % 1000 > 500;
             name = keyboardInputHandler->GetTextInput() + (cursor ? "_" : "");
-        } else if (window->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
-            window->keyboard_input_status = WINDOW_INPUT_NONE;
+        } else if (_window->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
+            _window->keyboard_input_status = WINDOW_INPUT_NONE;
             const std::string &input = keyboardInputHandler->GetTextInput();
             if (!input.empty() && std::ranges::count(input, ' ') != std::ssize(input))
                 character.name = input;
@@ -596,115 +561,88 @@ void PartyCreationGui::updateColumn(GUIWindow *window, int i) {
     }
 }
 
-void PartyCreationGui::draw(GUIWindow_PartyCreation *window) {
-    Character &selected = pParty->pCharacters[window->selectedCharacter()];
-
-    _screen.moveChild(&_frame, {frameX[window->selectedCharacter()], 29});
-    int stat = window->pCurrentPosActiveItem - window->pStartingPosActiveItem;
-    Pointi statPosition = {23 + 158 * (stat / 7), 169 + (assets->pFontCreate->GetHeight() - 2) * (stat % 7)};
-    // Cycle the arrows backwards.
-    int frame = _arrowlFrames.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / _arrowlFrames.size());
-    _arrowLeft.setImage(_arrowrFrames[frame]); // Vanilla draws arrowr left of the stat and arrowl right of it.
-    _arrowRight.setImage(_arrowlFrames[frame]);
-    _screen.moveChild(&_arrowLeft, statPosition - Pointi(12, 0));
-    _screen.moveChild(&_arrowRight, statPosition + Pointi(120 - 4, 0));
-
-    for (int i = 0; i < 4; ++i)
-        updateColumn(window, i);
-
-    for (int k = 0; k < 9; ++k)
-        _classNames[k].setColor(selected.classType == classesByButton[k] ? colorTable.Aqua : colorTable.White);
-
-    for (int k = 0; k < 9; ++k) {
-        Skill skill = selected.GetSkillIdxByOrder(k + 4);
-        std::string text(localization->skillName(skill));
-        // Trim skills that are too long.
-        if (text.size() > 13)
-            text.resize(12);
-        if (text == "Body Building")
-            text = "Body Build";
-        if (text.starts_with(' '))
-            text.clear();
-        _availableSkills[k].setText(text);
-        _availableSkills[k].setColor(selected.pActiveSkills[skill] ? colorTable.Aqua : colorTable.White);
-    }
-
-    int bonus = CharacterCreation_GetUnspentAttributePointCount();
-    _bonus.setText(std::to_string(bonus));
-
-    _error.setVisible(errorMessageExpireTime > animTimer->time());
-    if (_error.isVisible()) {
-        _error.setText(std::string(bonus < 0 ? localization->str(LSTR_YOU_CANT_SPEND_MORE_THAN_50_POINTS)
-                                             : localization->str(LSTR_CREATE_PARTY_CANNOT_BE_COMPLETED_UNLESS)), 300);
-    }
-
-    relayout();
-    paint();
+void PartyCreationGui::selectCharacter(int characterIndex) {
+    _window->setSelectedCharacter(characterIndex);
+    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
 }
 
-std::pair<std::string, std::string> PartyCreationGui::popupAt(const GUIWindow_PartyCreation *window, Pointi point) const {
-    auto isAt = [&](const Button &button) { return button.isVisible() && button.hitRect().contains(point); };
+void PartyCreationGui::stepFace(int characterIndex, int step) {
+    Character &character = pParty->pCharacters[characterIndex];
+    character.uCurrentFace = (character.uCurrentFace + 20 + step) % 20;
+    character.uVoiceID = character.uCurrentFace;
+    character.SetInitialStats();
+    character.SetSexByVoice();
+    character.RandomizeName();
+    selectCharacter(characterIndex);
+    pAudioPlayer->stopVoiceSounds();
+    character.playReaction(SPEECH_PICK_ME);
+}
 
-    // A skill of a column has the popup over the buttons after it in `buttons()`.
-    for (int i = 0; i < 4; ++i) {
-        for (int k = 0; k < 4; ++k) {
-            if (!isAt(_columns[i].skillButtons[k]))
-                continue;
-            Skill skill = pParty->pCharacters[i].GetSkillIdxByOrder(k);
-            if (skill == SKILL_INVALID)
-                return {};
-            return {std::string(localization->skillName(skill)), CharacterUI_GetSkillDescText(i, skill)};
-        }
-    }
+void PartyCreationGui::stepVoice(int characterIndex, int step) {
+    Character &character = pParty->pCharacters[characterIndex];
+    Sex sex = character.GetSexByVoice();
+    do {
+        character.uVoiceID = (character.uVoiceID + 20 + step) % 20;
+    } while (character.GetSexByVoice() != sex);
+    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+    pAudioPlayer->stopVoiceSounds();
+    character.playReaction(SPEECH_PICK_ME);
+}
 
-    // Of the others, the last one at the point in `buttons()` has it.
-    std::string title;
-    std::string text;
-    for (int i = 0; i < 4; ++i) {
-        if (isAt(_columns[i].select)) {
-            title = pParty->pCharacters[i].name;
-            text = localization->classDescription(pParty->pCharacters[i].classType);
-        }
+void PartyCreationGui::increaseAttribute() {
+    pParty->pCharacters[_window->selectedCharacter()].IncreaseAttribute(_window->selectedAttribute());
+    pAudioPlayer->playUISound(SOUND_ClickMinus); // Vanilla MM7 plays the minus click for the plus button.
+}
+
+void PartyCreationGui::decreaseAttribute() {
+    pParty->pCharacters[_window->selectedCharacter()].DecreaseAttribute(_window->selectedAttribute());
+    pAudioPlayer->playUISound(SOUND_ClickPlus); // Vanilla MM7 plays the plus click for the minus button.
+}
+
+void PartyCreationGui::chooseAvailableSkill(int index) {
+    Character &character = pParty->pCharacters[_window->selectedCharacter()];
+    if (character.GetSkillIdxByOrder(3) == SKILL_INVALID) // The character has a skill left to choose.
+        character.pActiveSkills[character.GetSkillIdxByOrder(index + 4)] = CombinedSkillValue::novice();
+    pAudioPlayer->playUISound(SOUND_ClickSkill);
+}
+
+void PartyCreationGui::changeClass(Class classType) {
+    pParty->pCharacters[_window->selectedCharacter()].ChangeClass(classType);
+    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+}
+
+void PartyCreationGui::tryAcceptParty() {
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
+        _errorExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4);
+    } else {
+        _window->accept();
     }
-    for (const Column &column : _columns) {
-        for (int k = 0; k < 7; ++k) {
-            if (isAt(column.stats[k])) {
-                title = localization->attributeName(statsInRows[k]);
-                text = localization->attributeDescription(statsInRows[k]);
-            }
-        }
-    }
-    for (int k = 0; k < 9; ++k) {
-        if (isAt(_classButtons[k])) {
-            title = localization->expand(localization->className(classesByButton[k]));
-            text = localization->classDescription(classesByButton[k]);
-        }
-    }
-    Character &selected = pParty->pCharacters[window->selectedCharacter()];
-    for (int k = 0; k < 9; ++k) {
-        if (isAt(_availableSkillButtons[k])) {
-            Skill skill = selected.GetSkillIdxByOrder(k + 4);
-            title = localization->skillName(skill);
-            text = localization->skillDescription(skill);
-        }
-    }
-    for (auto [button, buttonTitle, buttonText] : {std::tuple(&_ok, LSTR_OK_BUTTON, LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND),
-                                                   std::tuple(&_clear, LSTR_CLEAR_BUTTON, LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS),
-                                                   std::tuple(&_minus, LSTR_SUBTRACT, LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED),
-                                                   std::tuple(&_plus, LSTR_ADD, LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL)}) {
-        if (isAt(*button)) {
-            title = localization->str(buttonTitle);
-            text = localization->str(buttonText);
-        }
-    }
-    return {title, text};
+}
+
+void PartyCreationGui::resetParty() {
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pParty->Reset();
+}
+
+void PartyCreationGui::removeSkill(int characterIndex, int order) {
+    assert(order == 2 || order == 3);
+    _window->setSelectedCharacter(characterIndex);
+    Character &character = pParty->pCharacters[characterIndex];
+    if (character.GetSkillIdxByOrder(order) != SKILL_INVALID)
+        character.pActiveSkills[character.GetSkillIdxByOrder(order)] = CombinedSkillValue::none();
+}
+
+void PartyCreationGui::editName(int characterIndex) {
+    pAudioPlayer->playUISound(SOUND_ClickSkill);
+    _nameEditCharacter = characterIndex;
+    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, _window);
 }
 
 //----- (0049695A) --------------------------------------------------------
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions()) {
     engine->_messageQueue->clear();
-    errorMessageExpireTime = Duration(); // Clear any lingering error popup from previous session.
 
     current_screen_type = SCREEN_PARTY_CREATION;
 
@@ -718,7 +656,7 @@ GUIWindow_PartyCreation::~GUIWindow_PartyCreation() = default;
 
 //----- (00495B39) --------------------------------------------------------
 void GUIWindow_PartyCreation::Update() {
-    _gui->draw(this);
+    _gui->draw();
 }
 
 Gui *GUIWindow_PartyCreation::gui() {
@@ -729,8 +667,16 @@ int GUIWindow_PartyCreation::selectedCharacter() const {
     return (pCurrentPosActiveItem - pStartingPosActiveItem) / 7;
 }
 
+void GUIWindow_PartyCreation::setSelectedCharacter(int characterIndex) {
+    pCurrentPosActiveItem = pStartingPosActiveItem + 7 * characterIndex + (pCurrentPosActiveItem - pStartingPosActiveItem) % 7;
+}
+
+Attribute GUIWindow_PartyCreation::selectedAttribute() const {
+    return statsInRows[(pCurrentPosActiveItem - pStartingPosActiveItem) % 7];
+}
+
 std::pair<std::string, std::string> GUIWindow_PartyCreation::popupAt(Pointi point) const {
-    return _gui->popupAt(this, point);
+    return _gui->popupAt(point);
 }
 
 //----- (00497526) --------------------------------------------------------
@@ -740,7 +686,8 @@ bool PartyCreationUI_LoopInternal() {
 
     party_not_creation_flag = false;
 
-    pGUIWindow_CurrentMenu->keyboard_input_status = WINDOW_INPUT_NONE;
+    auto *window = static_cast<GUIWindow_PartyCreation *>(pGUIWindow_CurrentMenu.get());
+    window->keyboard_input_status = WINDOW_INPUT_NONE;
     SetCurrentMenuID(MENU_CREATEPARTY);
     while (GetCurrentMenuID() == MENU_CREATEPARTY) {
         MessageLoopWithWait();
@@ -749,22 +696,18 @@ bool PartyCreationUI_LoopInternal() {
 
         // PlayerCreationUI_Draw();
         // MainMenu_EventLoop();
-        CreateParty_EventLoop();
+        CreateParty_EventLoop(window);
         updateUiPresentation();
         render->ClearTarget(); // The screen doesn't cover a bigger window.
         render->BeginScene2D();
         GUI_UpdateWindows();
         render->Present();
-        if (uGameState ==
-            GAME_FINISHED) {  // if click Esc in PlayerCreation Window
+        if (window->isCancelled()) {
             party_not_creation_flag = true;
             SetCurrentMenuID(MENU_MAIN);
             continue;
         }
-        if (uGameState ==
-            GAME_STATE_STARTING_NEW_GAME) {  // if click OK in PlayerCreation
-                                             // Window
-            uGameState = GAME_STATE_PLAYING;
+        if (window->isAccepted()) {
             SetCurrentMenuID(MENU_NEWGAME);
             continue;
         }

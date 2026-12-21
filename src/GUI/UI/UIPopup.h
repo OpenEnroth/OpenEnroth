@@ -61,8 +61,9 @@ void showSpellbookInfo(ItemId spellbook);
  *
  * @param uPlayerID                     Index of the character in the party.
  * @param uPlayerSkillType              The skill.
- * @return                              Text of the skill's popup: its description, what each mastery gives, and the
- *                                      bonus on top of the character's level.
+ * @return                              Text of the skill's popup: its description, then what each mastery gives if
+ *                                      the skill has texts for its masteries, then the bonus on top of the skill's
+ *                                      level if the character has one.
  */
 std::string CharacterUI_GetSkillDescText(int uPlayerID, Skill uPlayerSkillType);
 

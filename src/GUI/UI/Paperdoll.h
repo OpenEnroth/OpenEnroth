@@ -10,13 +10,15 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 
+#include "Library/Signals/Signal.h"
+
 class Character;
 class GraphicsImage;
 
 /**
  * A character's paperdoll: the doll in its equipment, or the ring view, the close-up of its hands with the rings, the
  * amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point the way it was
- * last drawn. Clicks go to a button over it, `clickArea()`.
+ * last drawn. Clicks go to a button over it, `clickArea()`, and come out of `leftClicked()`.
  */
 class Paperdoll : public Widget {
  public:
@@ -35,6 +37,15 @@ class Paperdoll : public Widget {
 
     [[nodiscard]] Button &clickArea() {
         return _clickArea;
+    }
+
+    /**
+     * @return                          Signal of a left click on the click area, with the mouse position in units from
+     *                                  the widget's top left corner, the slot at it, see `slotAt()`, and whether the
+     *                                  ring view shows.
+     */
+    [[nodiscard]] SignalView<Pointi, ItemSlot, bool> leftClicked() {
+        return _leftClicked.view();
     }
 
     /**
@@ -81,6 +92,7 @@ class Paperdoll : public Widget {
     bool _ringViewShown = false;
     HitMap<int> _hitMap; // Inventory indices of the items on the doll, in units from the widget's top left corner.
     Button _clickArea;
+    Signal<Pointi, ItemSlot, bool> _leftClicked{this};
 };
 
 void CharacterUI_LoadPaperdollTextures();

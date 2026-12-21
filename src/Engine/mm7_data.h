@@ -111,7 +111,6 @@ constexpr float meleeRange = 307.2f;
 // maximum +/- XY distance party can reach outdoors
 constexpr float maxPartyAxisDistance = 22528.0f;
 
-extern int uPlayerCreationUI_NameEditCharacter;
 extern std::string current_npc_text;  // F8B1E8
 extern char dialogue_show_profession_details;
 

@@ -4,6 +4,8 @@
 #include <string>
 #include <utility>
 
+#include "Engine/Objects/CharacterEnums.h"
+
 #include "GUI/GUIWindow.h"
 
 class PartyCreationGui;
@@ -29,6 +31,38 @@ class GUIWindow_PartyCreation : public GUIWindow {
     [[nodiscard]] int selectedCharacter() const;
 
     /**
+     * Moves the keyboard to a character's column, keeping its row.
+     *
+     * @param characterIndex            The character.
+     */
+    void setSelectedCharacter(int characterIndex);
+
+    /**
+     * @return                          The stat whose row the keyboard is in.
+     */
+    [[nodiscard]] Attribute selectedAttribute() const;
+
+    /**
+     * Makes party creation end with the party at the end of the frame, unless it's cancelled in the same frame.
+     */
+    void accept() {
+        _accepted = true;
+    }
+    [[nodiscard]] bool isAccepted() const {
+        return _accepted;
+    }
+
+    /**
+     * Makes party creation end without a party at the end of the frame.
+     */
+    void cancel() {
+        _cancelled = true;
+    }
+    [[nodiscard]] bool isCancelled() const {
+        return _cancelled;
+    }
+
+    /**
      * @param point                     Mouse position in the window.
      * @return                          Title and text of the popup that a right click there shows. The text is empty
      *                                  where it shows none.
@@ -37,4 +71,6 @@ class GUIWindow_PartyCreation : public GUIWindow {
 
  private:
     std::unique_ptr<PartyCreationGui> _gui;
+    bool _accepted = false;
+    bool _cancelled = false;
 };

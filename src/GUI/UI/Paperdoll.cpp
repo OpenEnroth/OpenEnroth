@@ -664,6 +664,10 @@ static void CharacterUI_DrawRingView(Character *player, Pointi origin) {
 
 Paperdoll::Paperdoll() {
     setMouseTransparent(true);
+    _clickArea.clicked().connect(this, [this] {
+        Pointi point = mousePoint();
+        _leftClicked.emit(point, slotAt(point), _ringViewShown);
+    });
 }
 
 Paperdoll::~Paperdoll() = default;

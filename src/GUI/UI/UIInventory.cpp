@@ -24,10 +24,7 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
 
     CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
     _paperdoll.addTo(dollWindow, columnTop(), "CastSpell_Paperdoll");
-    _paperdoll.clickArea().clicked().connect(this, [this] {
-        Pointi point = _paperdoll.mousePoint();
-        OnPaperdollLeftClick(point, _paperdoll.slotAt(point), _paperdoll.isRingViewShown());
-    });
+    _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
     columnBottom();
 
     for (Button *button : std::initializer_list<Button *>{&_inventory.grid(), &_cancel, &_paperdoll.clickArea()})
