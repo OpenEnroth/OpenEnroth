@@ -7,7 +7,6 @@ set(BUILD_TESTING OFF CACHE BOOL "Don't build tests for subprojects. Value is fo
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 
 include(FetchContent)
-include(Notice)
 
 # Using EXCLUDE_FROM_ALL when adding subdirectories so that we dont add the libs to install target.
 add_subdirectory(cmrc EXCLUDE_FROM_ALL)
@@ -43,17 +42,15 @@ FetchContent_Declare(glad_license
     URL https://raw.githubusercontent.com/Dav1dde/glad/v2.0.2/LICENSE
     URL_HASH SHA256=cbb325cd4ac5bd06717ffa34a322b984f9d285e4c67c8ca1b7380d6ef08c2a77
     DOWNLOAD_NO_EXTRACT TRUE
-    TIMEOUT 60
-    INACTIVITY_TIMEOUT 60)
-FetchContent_Declare(apache_license # glad's LICENSE only links the Apache License, which asks for its text in every copy.
+    TIMEOUT 60)
+FetchContent_Declare(apache_license # glad's LICENSE only links to the Apache License, which asks for its text in every copy.
     URL https://www.apache.org/licenses/LICENSE-2.0.txt
         https://raw.githubusercontent.com/apache/www-site/01b1be9fbc5cd93b6794f5653a58b9b863807f84/content/licenses/LICENSE-2.0.txt # Fallback, the same file in Apache's site repository.
     URL_HASH SHA256=cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
     DOWNLOAD_NO_EXTRACT TRUE
-    TIMEOUT 60
-    INACTIVITY_TIMEOUT 60)
+    TIMEOUT 60)
 FetchContent_MakeAvailable(glad_license apache_license)
-add_notice(glad https://github.com/Dav1dde/glad/tree/v2.0.2 ${glad_license_SOURCE_DIR} LICENSE ${apache_license_SOURCE_DIR}/LICENSE-2.0.txt)
+add_notice(glad https://github.com/Dav1dde/glad ${glad_license_SOURCE_DIR} LICENSE ${apache_license_SOURCE_DIR}/LICENSE-2.0.txt)
 target_include_directories(glad INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/glad/include)
 
 # luajit
@@ -139,8 +136,8 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
     add_subdirectory(cpptrace EXCLUDE_FROM_ALL)
     add_notice(cpptrace https://github.com/jeremy-rifkin/cpptrace cpptrace LICENSE)
 
-    FetchContent_GetProperties(libdwarf)
-    if(libdwarf_POPULATED) # Cpptrace symbolizes with dbghelp on Windows, and fetches no libdwarf there.
+    if(NOT OE_BUILD_PLATFORM STREQUAL "windows") # Cpptrace symbolizes with dbghelp on Windows, and fetches no libdwarf there.
+        FetchContent_GetProperties(libdwarf)
         add_notice(libdwarf https://github.com/jeremy-rifkin/libdwarf-lite ${libdwarf_SOURCE_DIR} COPYING src/lib/libdwarf/LIBDWARFCOPYRIGHT src/lib/libdwarf/LGPL.txt)
         FetchContent_GetProperties(zstd)
         add_notice(zstd https://github.com/facebook/zstd ${zstd_SOURCE_DIR} LICENSE) # zstd is BSD or GPLv2, LICENSE holds the BSD text.
@@ -171,8 +168,9 @@ add_notice(ztd.cuneicode https://github.com/soasis/cuneicode ${ztd.cuneicode_SOU
 FetchContent_GetProperties(ztd.platform)
 add_notice(ztd.platform https://github.com/soasis/platform ${ztd.platform_SOURCE_DIR} LICENSE.md)
 
-set(NOTICELESS_SUBMODULES cpplint googletest gtest_parallel luajit-cmake) # Build and test tools, nothing of theirs ships.
-list(APPEND NOTICELESS_SUBMODULES lambda2) # The Boost license asks for no notice in compiled code.
+set(NOTICELESS_SUBMODULES
+    cpplint googletest gtest_parallel luajit-cmake # Build and test tools, nothing of theirs ships.
+    lambda2) # The Boost license asks for no notice in compiled code.
 if(OE_BUILD_PLATFORM STREQUAL "android")
     list(APPEND NOTICELESS_SUBMODULES cpptrace) # Not built on Android.
 endif()
