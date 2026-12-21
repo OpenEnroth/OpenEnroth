@@ -32,8 +32,8 @@
  * ```
  * MM_DEFINE_ENUM_SERIALIZATION_FUNCTIONS(Key, CASE_INSENSITIVE, {
  *     {Key::CapsLock, "Caps Lock"},
- *     {Key::CapsLock, "CapsLock"}, // Alternative string, used only for deserialization.
- *     {Key::CapsLock, "CPSLCK"},   // Can have several alternative strings.
+ *     {Key::CapsLock, "CapsLock"},  // Alternative string, used only for deserialization.
+ *     {Key::CapsLock, "CPSLCK"},    // Can have several alternative strings.
  *     // ...
  * })
  * ```

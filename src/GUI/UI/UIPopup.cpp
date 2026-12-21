@@ -648,8 +648,8 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
         , X_POS_DOLL = X_LEFT_COLUMN + 1               // 1px frame
         , Y_POS_DOLL = 52
         , SIZE_DOLL = 128
-        , Y_EFFECT_LIST = Y_POS_DOLL + SIZE_DOLL // Lower edge doll frame - add an empty line!
-        , RIGHT_BOTTOM_MARGIN = 16;              // Added to measured bottom and right edge of rendered text
+        , Y_EFFECT_LIST = Y_POS_DOLL + SIZE_DOLL       // Lower edge doll frame - add an empty line!
+        , RIGHT_BOTTOM_MARGIN = 16;                    // Added to measured bottom and right edge of rendered text
 
     // TODO(captainurist): function-local static, the doll's animation state should live in the popup window.
     static Actor pMonsterInfoUI_Doll;

@@ -9,7 +9,7 @@ local Utilities = require "utils"
 ---@field type string
 ---@field optional? boolean
 ---@field description string
----@field enumValues? table<string, any>  -- Used for enum types, contains the possible values for the parameter
+---@field enumValues? table<string, any> -- Used for enum types, contains the possible values for the parameter
 ---@field defaultValue? fun():string
 ---@field renderer? fun(dataParam: DataParameter, infoParam: CommandParameter, allDataParams: table<string, DataParameter>):boolean
 ---@field resetOnOtherParamChange? fun():string|nil

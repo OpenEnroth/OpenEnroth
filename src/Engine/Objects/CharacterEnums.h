@@ -134,7 +134,7 @@ enum class SpeechId {
     SPEECH_NPC_DONT_TALK = 59,
     SPEECH_FOUND_ITEM = 60,
     SPEECH_HIRE_NPC = 61,
-    SPEECH_62 = 62,   // unknown
+    SPEECH_62 = 62, // unknown
     SPEECH_LOOK_UP = 63,
     SPEECH_LOOK_DOWN = 64,
     SPEECH_YELL = 65,
