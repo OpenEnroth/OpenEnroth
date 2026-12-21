@@ -220,8 +220,9 @@ void Party::switchToNextActiveCharacter() {
         return;
 
     if (pParty->bTurnBasedModeOn) {
-        // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down.
-        if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character ||
+        // The queue is not re-sorted until the turn ticks, so its head can be a character that just went down. Once the
+        // whole party is down and no monster is near, the queue is empty.
+        if (pTurnEngine->turn_stage != TE_ATTACK || pTurnEngine->pQueue.empty() || pTurnEngine->pQueue[0].uPackedID.type() != OBJECT_Character ||
             !pCharacters[pTurnEngine->pQueue[0].uPackedID.id()].CanAct()) {
             _activeCharacterIndex = -1;
         } else {
