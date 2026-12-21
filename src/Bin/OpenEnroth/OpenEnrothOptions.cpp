@@ -46,6 +46,9 @@ OpenEnrothOptions OpenEnrothOptions::parse(int argc, char **argv) {
     app->add_flag_callback(
         "-v,--verbose", [&] { result.logLevel = LOG_TRACE; },
         "Set log level to 'trace'.");
+    app->add_flag(
+        "--license", result.printLicense,
+        "Print the licenses of OpenEnroth and of the third-party software it includes, and exit.");
     app->set_help_flag("-h,--help", "Print help and exit.");
 
     CLI::App *play = app->add_subcommand("play", "Play provided traces.", result.subcommand, SUBCOMMAND_PLAY)->fallthrough();

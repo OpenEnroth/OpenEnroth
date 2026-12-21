@@ -16,7 +16,8 @@ if (buildAsApplication) {
 }
 
 def wireSdlJarForVariant = { variant ->
-    def Cap = variant.name.capitalize() // "Debug", "Release"
+    def vName = variant.name     // "debug", "release", etc.
+    def Cap = vName.capitalize() // "Debug", "Release"
 
     // Look anywhere under .cxx, regardless of build-type folder name (Debug, RelWithDebInfo, etc.).
     def jarTree = fileTree(
@@ -33,34 +34,11 @@ def wireSdlJarForVariant = { variant ->
     def jarFiles = files(firstJarProvider)
 
     // Add to the correct configuration (e.g. debugImplementation, releaseImplementation)
-    dependencies.add("${variant.name}Implementation", jarFiles)
+    dependencies.add("${vName}Implementation", jarFiles)
 
     // Ensure the jar exists before Java compiles
     tasks.named("compile${Cap}JavaWithJavac").configure {
         dependsOn "externalNativeBuild${Cap}"
-    }
-}
-
-def licenseAssetsDir = "$buildDir/generated/licenseAssets"
-
-def wireLicenseAssetsForVariant = { variant ->
-    def Cap = variant.name.capitalize() // "Debug", "Release"
-
-    // Look anywhere under .cxx, regardless of build-type folder name (Debug, RelWithDebInfo, etc.).
-    def noticeTree = fileTree(
-        dir: "$projectDir/.cxx",
-        include: ["**/OpenEnroth/NOTICE"]
-    )
-
-    // Once the native build has written NOTICE, copy LICENSE and the first NOTICE by absolute path into the assets
-    tasks.named("externalNativeBuild${Cap}").configure {
-        doLast {
-            copy {
-                from '../../LICENSE'
-                from noticeTree.files.sort { it.absolutePath }.first()
-                into licenseAssetsDir
-            }
-        }
     }
 }
 
@@ -117,7 +95,6 @@ android {
         abortOnError false
     }
     namespace 'org.openenroth.game'
-    sourceSets.main.assets.srcDir licenseAssetsDir
     applicationVariants.all { variant ->
         tasks["merge${variant.name.capitalize()}Assets"]
             .dependsOn("externalNativeBuild${variant.name.capitalize()}")
@@ -146,10 +123,7 @@ android {
     }
 
     if (buildAsApplication) {
-        applicationVariants.all { v ->
-            wireSdlJarForVariant(v)
-            wireLicenseAssetsForVariant(v)
-        }
+        applicationVariants.all { v -> wireSdlJarForVariant(v) }
     }
     if (buildAsLibrary) {
         libraryVariants.all { v -> wireSdlJarForVariant(v) }

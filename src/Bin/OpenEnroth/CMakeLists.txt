@@ -7,11 +7,13 @@ set(BIN_OPENENROTH_SOURCES
 set(BIN_OPENENROTH_HEADERS
         OpenEnrothOptions.h)
 
+cmrc_add_resource_library(bin_openenroth_notice NAMESPACE notice WHENCE ${PROJECT_BINARY_DIR} ${PROJECT_BINARY_DIR}/NOTICE)
+
 if(OE_BUILD_PLATFORM STREQUAL "android")
     add_library(main SHARED)
     target_sources(main PUBLIC ${BIN_OPENENROTH_HEADERS} ${BIN_OPENENROTH_SOURCES})
     target_check_style(main)
-    target_link_libraries(main PUBLIC application library_cli library_platform_main library_stack_trace)
+    target_link_libraries(main PUBLIC application library_cli library_platform_main library_stack_trace bin_openenroth_notice)
     target_link_options(main PRIVATE "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/libmain.map")
 else()
     if (WIN32)
@@ -37,10 +39,7 @@ else()
         set(OpenEnroth_ASSETS_CAR ${CMAKE_CURRENT_SOURCE_DIR}/Assets.car)
         set_source_files_properties(${OpenEnroth_ASSETS_CAR} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 
-        set(OpenEnroth_LICENSE_FILES ${PROJECT_SOURCE_DIR}/LICENSE ${PROJECT_BINARY_DIR}/NOTICE)
-        set_source_files_properties(${OpenEnroth_LICENSE_FILES} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
-
-        add_executable(OpenEnroth MACOSX_BUNDLE ${OpenEnroth_ICON} ${OpenEnroth_ASSETS_CAR} ${OpenEnroth_LICENSE_FILES} ${BIN_OPENENROTH_HEADERS} ${BIN_OPENENROTH_SOURCES})
+        add_executable(OpenEnroth MACOSX_BUNDLE ${OpenEnroth_ICON} ${OpenEnroth_ASSETS_CAR} ${BIN_OPENENROTH_HEADERS} ${BIN_OPENENROTH_SOURCES})
         set_target_properties(OpenEnroth PROPERTIES MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in)
 
         # Can't make install on OSX due to signing, dmg generation, etc
@@ -51,7 +50,7 @@ else()
     endif()
 
     target_check_style(OpenEnroth)
-    target_link_libraries(OpenEnroth PUBLIC application library_cli library_platform_main library_stack_trace)
+    target_link_libraries(OpenEnroth PUBLIC application library_cli library_platform_main library_stack_trace bin_openenroth_notice)
 
     set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT OpenEnroth)
 endif()
