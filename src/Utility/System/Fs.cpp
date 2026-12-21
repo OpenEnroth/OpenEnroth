@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include <mio/mmap.hpp>
@@ -133,7 +134,10 @@ Blob fs::read(PathView path) {
     mmap->map(path.native(), ec); // native() is a wchar_t string on Windows, so a WTF-16 name is passed as-is.
     if (ec)
         throwError("read", path, ec);
-    return Blob::custom(mmap->data(), mmap->size(), mmap).withDisplayPath(displayPath);
+
+    const char *data = mmap->data(); // Taken before the move below, function arguments are evaluated in no set order.
+    size_t size = mmap->size();
+    return Blob::custom(data, size, std::move(mmap)).withDisplayPath(displayPath);
 }
 
 void fs::write(PathView path, const Blob &data) {
