@@ -17,9 +17,8 @@
     Exception::throwFromErrorCode(ec, fmt::format("Couldn't {} '{}'", action, path.displayString()));
 }
 
-static void checkNotEmpty(std::string_view action, PathView path) {
-    if (path.isEmpty())
-        throwError(action, path, std::make_error_code(std::errc::invalid_argument));
+[[noreturn]] static void throwEmptyPathError(std::string_view action) {
+    throwError(action, PathView(), std::make_error_code(std::errc::invalid_argument));
 }
 
 static std::filesystem::path toStdPath(PathView path) {
@@ -84,7 +83,8 @@ std::vector<DirectoryEntry> fs::ls(PathView path) {
 }
 
 void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
-    checkNotEmpty("list", path);
+    if (path.isEmpty())
+        throwEmptyPathError("list");
 
     std::error_code walkEc;
     std::filesystem::directory_iterator pos(toStdPath(path), walkEc);
@@ -117,7 +117,9 @@ void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
 }
 
 Blob fs::read(PathView path) {
-    checkNotEmpty("read", path);
+    if (path.isEmpty())
+        throwEmptyPathError("read");
+
     std::string displayPath = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
 
     // On Mac mapping an empty file fails, so empty files don't get mapped.
@@ -133,7 +135,9 @@ Blob fs::read(PathView path) {
 }
 
 void fs::write(PathView path, const Blob &data) {
-    checkNotEmpty("write", path);
+    if (path.isEmpty())
+        throwEmptyPathError("write");
+
     if (PathView parent = path.parent(); !parent.isEmpty())
         fs::mkdirs(parent);
 
@@ -159,7 +163,8 @@ bool fs::remove(PathView path) {
 }
 
 void fs::mkdirs(PathView path) {
-    checkNotEmpty("create", path);
+    if (path.isEmpty())
+        throwEmptyPathError("create");
 
     std::error_code ec;
     std::filesystem::create_directories(toStdPath(path), ec);
@@ -184,7 +189,8 @@ Path fs::tmp() {
 }
 
 Path fs::absolute(PathView path) {
-    checkNotEmpty("resolve", path);
+    if (path.isEmpty())
+        throwEmptyPathError("resolve");
 
     std::error_code ec;
     std::filesystem::path result = std::filesystem::absolute(toStdPath(path), ec);
