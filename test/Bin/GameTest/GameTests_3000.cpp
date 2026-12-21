@@ -396,10 +396,10 @@ GAME_TEST(Issues, Issue3157b) {
 }
 
 GAME_TEST(Issues, Issue3158a) {
-    // A character who couldn't act said there was no room when an item was dropped on the portrait of another character
-    // who couldn't act and had a full pack. The status bar should say the pack is full, and only the pack's owner should
-    // say there's no room, or the error sound should play if the owner can't act.
-    for (auto [ownerDead, pickedDead, speaker] : {std::tuple(false, false, 2), std::tuple(true, false, -1), std::tuple(true, true, -1)}) {
+    // Dropping an item on the portrait of a character who couldn't act and had a full pack made the picked character
+    // say there was no room, about someone else's bags, even when they couldn't act either. The status bar should say the
+    // pack is full, and only the pack's owner should say there's no room, or the error sound should play.
+    for (auto [ownerDead, pickedDead] : {std::tuple(false, false), std::tuple(true, false), std::tuple(true, true)}) {
         SCOPED_TRACE(fmt::format("ownerDead={} pickedDead={}", ownerDead, pickedDead));
         test.prepareForNextTest();
         auto activeTape = tapes.activeCharacterIndex();
@@ -427,19 +427,15 @@ GAME_TEST(Issues, Issue3158a) {
         EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS));
         EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
         EXPECT_CONTAINS(statusTape, "Pack is Full!");
-        if (speaker < 0) {
+        if (ownerDead) {
             EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
             EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
         } else {
             EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
-            for (int i = 0; i < 4; i++) {
-                if (i == speaker) {
-                    EXPECT_CONTAINS(portraitsTape.slice(i), PORTRAIT_NO);
-                } else {
-                    EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
-                }
-            }
-            EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[speaker].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
+            EXPECT_CONTAINS(portraitsTape.slice(2), PORTRAIT_NO);
+            for (int i : {0, 1, 3})
+                EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
+            EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[2].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
         }
     }
 }

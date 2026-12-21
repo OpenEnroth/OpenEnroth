@@ -547,7 +547,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         if (player->CanAct()) {
             player->playReaction(SPEECH_NO_ROOM);
         } else {
-            pAudioPlayer->playUISound(SOUND_error); // Only the pack's owner can say SPEECH_NO_ROOM about it.
+            pAudioPlayer->playUISound(SOUND_error);
         }
     }
 
