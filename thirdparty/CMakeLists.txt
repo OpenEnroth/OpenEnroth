@@ -145,6 +145,8 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
         string(REGEX REPLACE "\\.git$" "" LIBDWARF_URL "${CPPTRACE_LIBDWARF_REPO}")
         add_notice(libdwarf ${LIBDWARF_URL}/tree/${CPPTRACE_LIBDWARF_TAG}
             ${libdwarf_SOURCE_DIR}/COPYING ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LIBDWARFCOPYRIGHT ${libdwarf_SOURCE_DIR}/src/lib/libdwarf/LGPL.txt)
+        FetchContent_GetProperties(zstd)
+        add_notice(zstd ${CPPTRACE_ZSTD_URL} ${zstd_SOURCE_DIR}/LICENSE) # zstd is BSD or GPLv2, LICENSE holds the BSD text.
     endif()
 endif()
 
