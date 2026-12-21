@@ -389,6 +389,7 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     _awardsScroll.setThumb(assets->getIcon("con_x"), {-1, 3}, 211);
     _awardsPage.addChild(&_awardsScroll, {432, 54});
     _awardsPage.setWheelTarget(&_awardsScroll);
+    _awardsScroll.paged().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
     _awardsUp.setMessage(UIMSG_ClickAwardsUpBtn);
     _awardsUp.setSize(assets->getIcon("ar_up_up")->size());
     _awardsUp.setPressedImage(assets->getIcon("ar_up_dn"));
@@ -543,11 +544,11 @@ std::string GUIWindow_CharacterRecord::getAchievedAwardsString(int idx) {
 }
 
 void GUIWindow_CharacterRecord::clickAwardsUp() {
-    _awardsScroll.setValue(_awardsScroll.value() - 1);
+    _awardsScroll.scrollBy(-1);
 }
 
 void GUIWindow_CharacterRecord::clickAwardsDown() {
-    _awardsScroll.setValue(_awardsScroll.value() + 1);
+    _awardsScroll.scrollBy(1);
 }
 
 //----- (0041A2C1) --------------------------------------------------------

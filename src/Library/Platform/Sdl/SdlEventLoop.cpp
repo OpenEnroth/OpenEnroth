@@ -237,6 +237,7 @@ void SdlEventLoop::dispatchTouchFingerEvent(PlatformEventHandler *eventHandler, 
         break;
     case SDL_EVENT_FINGER_MOTION:
         e.type = EVENT_MOUSE_MOVE;
+        e.buttons = BUTTON_LEFT; // A finger moves only while it's down.
         break;
     default:
         return;

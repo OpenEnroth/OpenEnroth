@@ -284,7 +284,7 @@ void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, bool left_
             mouse->DoMouseLook(relative);
         }
         if (Gui *gui = Gui::active())
-            gui->mouseMove(position, left_button);
+            gui->mouseMove(position, left_button ? PlatformMouseButtons(BUTTON_LEFT) : PlatformMouseButtons());
     }
 }
 

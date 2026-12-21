@@ -1379,6 +1379,7 @@ GAME_TEST(Prs, Pr3087ar) {
         auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
         return menu ? menu->scrollPosition() : -1;
     });
+    auto soundsTape = tapes.sounds();
     game.startNewGame();
     game.runGameRoutine([] { // With the new game's autosave, 20 rows for a list that shows 7.
         for (int i = 0; i < 19; i++)
@@ -1400,15 +1401,16 @@ GAME_TEST(Prs, Pr3087ar) {
     game.tick();
     game.pressButton(BUTTON_LEFT, barX, bar.y + 18); // Four units into the thumb, whose top is 14 units down at row 2.
     game.tick();
-    game.moveMouse(barX, bar.y + 53); // The thumb's top 48 units down, where row 7 puts it.
+    game.moveMouse(barX, bar.y + 52); // The thumb's top 48 units down, where row 7 puts it.
     game.tick();
-    game.releaseButton(BUTTON_LEFT, barX, bar.y + 53);
+    game.releaseButton(BUTTON_LEFT, barX, bar.y + 52);
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, barX, bar.y + bar.h - 3); // On the track below the thumb.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, barX, bar.y + 3); // On the track above the thumb.
     game.tick();
     EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 7, 13, 6));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02)); // The track clicks, the wheel and the thumb don't.
 }
 
 GAME_TEST(Issues, Issue3130) {

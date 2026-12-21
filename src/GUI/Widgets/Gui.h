@@ -6,6 +6,7 @@
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Size.h"
 #include "Library/Layout/GridLayout.h"
+#include "Library/Platform/Interface/PlatformEnums.h"
 #include "Library/Signals/Object.h"
 
 class Widget;
@@ -95,13 +96,13 @@ class Gui : public Object {
     void mouseRelease(const WidgetMouseEvent &event);
 
     /**
-     * Tells the widget that took a press that the mouse moved while the button is held. A move without the button held
-     * ends the press as a release would, for a release that never came.
+     * Tells the widget that took a press that the mouse moved while the button is held. A move without the left button
+     * held ends the press as a release would, for a release that never came.
      *
      * @param point                     Mouse position in interface units.
-     * @param leftButtonHeld            Whether the left button is held.
+     * @param buttons                   Mouse buttons held.
      */
-    void mouseMove(Pointi point, bool leftButtonHeld);
+    void mouseMove(Pointi point, PlatformMouseButtons buttons);
 
     /**
      * Gives a turn of the mouse wheel to the widget under the mouse, or to the first panel above it that takes it.

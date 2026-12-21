@@ -64,6 +64,13 @@ class ScrollBar : public Button {
         return _valueChanged.view();
     }
 
+    /**
+     * @return                          Signal for each click on the track, which pages the value.
+     */
+    [[nodiscard]] SignalView<> paged() {
+        return _paged.view();
+    }
+
     virtual void paint() override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
     virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
@@ -82,4 +89,5 @@ class ScrollBar : public Button {
     int _value = 0;
     std::optional<int> _grabOffset; // While the thumb is dragged, how far below its top the player grabbed it.
     Signal<int> _valueChanged{this};
+    Signal<> _paged{this};
 };

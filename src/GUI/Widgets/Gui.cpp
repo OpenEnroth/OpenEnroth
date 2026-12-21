@@ -94,10 +94,10 @@ void Gui::mouseRelease(const WidgetMouseEvent &event) {
         grabber->mouseReleaseEvent(event);
 }
 
-void Gui::mouseMove(Pointi point, bool leftButtonHeld) {
+void Gui::mouseMove(Pointi point, PlatformMouseButtons buttons) {
     if (!_grabber)
         return;
-    if (leftButtonHeld) {
+    if (buttons & BUTTON_LEFT) {
         _grabber->mouseMoveEvent({.button = BUTTON_LEFT, .position = point});
     } else {
         mouseRelease({.button = BUTTON_LEFT, .position = point}); // Lost to an overlay or to the window losing focus.

@@ -254,6 +254,7 @@ void EngineController::exitGame() {
 }
 
 void EngineController::startNewGame() {
+    _heldButtons = {};
     goToMainMenu();
     pressGuiButton("MainMenu_NewGame");
     tick(2);

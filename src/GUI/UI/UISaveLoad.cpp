@@ -167,6 +167,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _scrollBar.setPageStep(7);
     _dialog.addChild(&_scrollBar, {207, 208});
     _dialog.setWheelTarget(&_scrollBar);
+    _scrollBar.paged().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
     _up.setMessage(UIMSG_ArrowUp);
     _up.setSize({17, 17});
     _up.setPressedImage(assets->getIcon("ar_up_dn"));
@@ -224,12 +225,12 @@ void GUIWindow_SaveLoad::showReading() {
 }
 
 void GUIWindow_SaveLoad::upArrowPressed() {
-    _scrollBar.setValue(_scrollBar.value() - 1);
+    _scrollBar.scrollBy(-1);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
 void GUIWindow_SaveLoad::downArrowPressed() {
-    _scrollBar.setValue(_scrollBar.value() + 1);
+    _scrollBar.scrollBy(1);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
