@@ -8,8 +8,6 @@
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
 #include "Library/FileSystem/Lod/LodFileSystem.h"
-#include "Library/Logger/BufferLogSink.h"
-#include "Library/Logger/Logger.h"
 #include "Library/Lod/LodWriter.h"
 
 #include "Utility/Streams/BlobOutputStream.h"
@@ -64,11 +62,10 @@ UNIT_TEST(LodFileSystem, DisplayPath) {
 }
 
 UNIT_TEST(LodFileSystem, BadNames) {
-    // Entries whose names aren't file names should be left out, since paths can't name them.
-    BufferLogSink sink;
-    Logger logger(LOG_TRACE, &sink);
-    LodFileSystem fs(makeLodBlob({{"..", "dots"}, {"a/b", "slash"}, {"a\\b", "backslash"}, {"c.fnt", "good"}}));
-    EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({DirectoryEntry("c.fnt", FILE_REGULAR)}));
+    // Entries whose names aren't file names should be listed as they are, but no path should read them.
+    LodFileSystem fs(makeLodBlob({{"..", "dots"}, {"a/b", "slash"}, {"c.fnt", "good"}}));
+    EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({DirectoryEntry("..", FILE_REGULAR), DirectoryEntry("a/b", FILE_REGULAR),
+                                                      DirectoryEntry("c.fnt", FILE_REGULAR)}));
     EXPECT_FALSE(fs.exists("a/b"));
     EXPECT_FALSE(fs.exists("a"));
     EXPECT_THAT([&] { (void) fs.read("a/b"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));

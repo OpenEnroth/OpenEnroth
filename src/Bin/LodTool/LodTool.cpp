@@ -1,6 +1,7 @@
 #include "LodToolOptions.h"
 
 #include <cstdio>
+#include <optional>
 #include <utility>
 #include <algorithm>
 #include <vector>
@@ -74,33 +75,28 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
 static int runLs(const LodToolOptions &options) {
     PathView tail;
     PathView head = fs::walk(options.path, &tail);
+    FileType headType = fs::stat(head).type;
+    Blob data = headType == FILE_REGULAR ? fs::read(head) : Blob();
+    std::optional<LodFileSystem> archive;
+    if (isArchive(magic(data)))
+        archive.emplace(std::move(data));
 
-    FileType type = fs::stat(head).type;
-    if (!tail.isEmpty() && type != FILE_REGULAR)
-        throw Exception("'{}' doesn't exist", options.path.displayString());
+    FileType entryType = archive ? archive->stat(tail).type : FILE_INVALID;
 
-    if (type == FILE_DIRECTORY) {
+    if (tail.isEmpty() && headType == FILE_DIRECTORY) {
         std::vector<DirectoryEntry> entries = fs::ls(head);
         std::ranges::sort(entries, std::ranges::less(), &DirectoryEntry::name);
         for (const DirectoryEntry &entry : entries)
             fmt::println("{}", entry.name);
-        return 0;
-    }
-
-    Blob data = fs::read(head);
-    if (tail.isEmpty() && !isArchive(magic(data))) {
-        fmt::println("{}", options.path); // Same as ls on a file.
-        return 0;
-    }
-
-    LodFileSystem archive(std::move(data));
-    if (tail.isEmpty()) {
-        for (const DirectoryEntry &entry : archive.ls(""))
+    } else if (tail.isEmpty() && archive) {
+        for (const DirectoryEntry &entry : archive->ls(""))
             fmt::println("{}", entry.name);
-    } else {
-        if (archive.stat(tail).type != FILE_REGULAR)
-            throw Exception("'{}' doesn't exist", options.path.displayString());
+    } else if (tail.isEmpty() && headType == FILE_REGULAR) {
+        fmt::println("{}", options.path); // Same as ls on a file.
+    } else if (entryType == FILE_REGULAR) {
         fmt::println("{}", tail);
+    } else {
+        throw Exception("'{}' doesn't exist", options.path.displayString());
     }
     return 0;
 }
@@ -125,8 +121,13 @@ static int runExtract(const LodToolOptions &options) {
         throw Exception("'{}' is not a LOD, VID or SND archive, use cat to decompress a single file", options.path);
 
     LodFileSystem archive(std::move(data));
+    std::vector<DirectoryEntry> entries = archive.ls("");
+    for (const DirectoryEntry &entry : entries)
+        if (PathView(entry.name).name() != entry.name || entry.name == "." || entry.name == "..")
+            throw Exception("Entry '{}' in '{}' is not a valid file name", entry.name, options.path);
+
     fs::mkdirs(options.output);
-    for (const DirectoryEntry &entry : archive.ls("")) {
+    for (const DirectoryEntry &entry : entries) {
         Blob contents = archive.read(entry.name);
         fs::write(options.output / entry.name, options.raw ? std::move(contents) : lod::decodeMaybeCompressed(contents));
     }

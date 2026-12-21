@@ -14,13 +14,13 @@
 #include "Utility/System/Path.h"
 
 /**
- * Read-only view over a LOD, VID or SND archive, with the archive's entries as files in the root directory. Entries
- * that no path can name, like `..` or `a/b`, are left out with a warning. Lookups ignore case, as the archive readers
- * do.
+ * Read-only view over a LOD, VID or SND archive, with the archive's entries as files in the root directory. Lookups
+ * ignore case, as the archive readers do. `ls` lists names as the archive has them, so an entry whose name isn't a file
+ * name, like `a/b`, is listed but can't be read.
  *
  * LOD and VID entries read as stored and share the archive's memory, so a mapped archive stays mapped while an entry
- * read from it is alive. SND entries read unpacked. `stat` gives a size of -1 for every entry, read an entry to learn
- * its size.
+ * read from it is alive. SND entries read unpacked, and only a packed one gets memory of its own. `stat` gives a size
+ * of -1 for every entry, read an entry to learn its size.
  */
 class LodFileSystem : public ReadOnlyFileSystem {
  public:
@@ -41,7 +41,6 @@ class LodFileSystem : public ReadOnlyFileSystem {
 
  private:
     std::variant<LodReader, VidReader, SndReader> _reader;
-    std::vector<std::string> _names;
     std::string _displayName;
 };
 
