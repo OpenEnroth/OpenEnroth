@@ -934,7 +934,8 @@ void loadAndPrepareBLV(MapId mapid, bool bLoading) {
                 if (decoration->uLightRadius) {
                     Color color = render->config->graphics.ColoredLights.value() ? decoration->uColoredLight : colorTable.White;
                     Vec3f lightPos = pLevelDecorations[i].vPosition + Vec3f(0, 0, decoration->uDecorationHeight);
-                    pStationaryLightsStack->AddLight(lightPos, pIndoor->GetSector(lightPos), decoration->uLightRadius, color, _4E94D0_light_type);
+                    int lightSectorId = pIndoor->GetSector(lightPos); // TODO(captainurist): take the sector from the decoration, GetSector reads floors that doors move.
+                    pStationaryLightsStack->AddLight(lightPos, lightSectorId, decoration->uLightRadius, color, _4E94D0_light_type);
                 }
             }
         }
