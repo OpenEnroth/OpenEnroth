@@ -1,9 +1,9 @@
 # Registers third-party software for the license texts that `OpenEnroth --license` prints. Call it from
 # thirdparty/CMakeLists.txt, which runs before write_notice.
 #
-# NAME is what the texts call the software, and URL is where its source lives. DIR is the folder of the software,
-# relative to the calling directory, and the remaining arguments are the files holding its license texts, relative to
-# DIR. Each text is headed with its path, or with its file name when the path is absolute.
+# NAME and URL head the software's entry, URL being where its source lives. The remaining arguments are the files
+# holding its license texts, relative to DIR, and each text is headed with its path as given, or with its file name
+# when that path is absolute. A relative DIR resolves against the calling directory.
 function(add_notice NAME URL DIR)
     cmake_path(ABSOLUTE_PATH DIR BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}" NORMALIZE)
     set(FILES)
@@ -47,8 +47,8 @@ function(check_submodule_notices)
         elseif(LINE MATCHES "^[ \t]*url = ([^ \t]+)")
             string(REGEX REPLACE "\\.git$" "" URL "${CMAKE_MATCH_1}")
             if(NOT SUBMODULE IN_LIST ARGN AND NOT URL IN_LIST URLS)
-                message(FATAL_ERROR "Submodule thirdparty/${SUBMODULE} has no notice. Call add_notice for ${URL}, "
-                                    "or pass the submodule to check_submodule_notices if nothing of it ships.")
+                message(FATAL_ERROR "Submodule thirdparty/${SUBMODULE} has no notice. Call add_notice for ${URL}, or pass "
+                                    "the submodule to check_submodule_notices if nothing of it ships or its license asks for no notice.")
             endif()
         endif()
     endforeach()
@@ -59,8 +59,8 @@ function(append_notice_entry OUTPUT NAME URL FILES LABELS)
     file(APPEND "${OUTPUT}" "${RULE}\n${NAME}\n${URL}\n${RULE}\n")
     foreach(FILE LABEL IN ZIP_LISTS FILES LABELS)
         file(READ "${FILE}" TEXT)
-        string(REPLACE "\r" "" TEXT "${TEXT}") # Some libraries commit license files with CRLF, and Git on Windows checks out the rest with CRLF.
-        string(REGEX REPLACE "\n+$" "" TEXT "${TEXT}")
+        string(REPLACE "\r" "" TEXT "${TEXT}") # Some libraries commit license files with CRLF, and Git on Windows can check out others with CRLF.
+        string(REGEX REPLACE "^\n+|\n+$" "" TEXT "${TEXT}")
         file(APPEND "${OUTPUT}" "\n---- ${LABEL} ----\n\n${TEXT}\n")
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FILE}")
     endforeach()

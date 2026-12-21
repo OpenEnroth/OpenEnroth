@@ -217,7 +217,6 @@ init_check_lua_style()
 resolve_dependencies()
 
 add_subdirectory(thirdparty)
-write_notice(${PROJECT_BINARY_DIR}/NOTICE)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 if(OE_BUILD_TESTS)
     include_directories(${CMAKE_CURRENT_SOURCE_DIR}/test)

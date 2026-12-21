@@ -7,7 +7,8 @@ set(BIN_OPENENROTH_SOURCES
 set(BIN_OPENENROTH_HEADERS
         OpenEnrothOptions.h)
 
-cmrc_add_resource_library(bin_openenroth_notice NAMESPACE notice WHENCE ${PROJECT_BINARY_DIR} ${PROJECT_BINARY_DIR}/NOTICE)
+write_notice(${CMAKE_CURRENT_BINARY_DIR}/NOTICE)
+cmrc_add_resource_library(bin_openenroth_notice NAMESPACE notice WHENCE ${CMAKE_CURRENT_BINARY_DIR} ${CMAKE_CURRENT_BINARY_DIR}/NOTICE)
 
 if(OE_BUILD_PLATFORM STREQUAL "android")
     add_library(main SHARED)
