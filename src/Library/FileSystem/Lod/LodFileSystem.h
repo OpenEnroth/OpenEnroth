@@ -15,12 +15,12 @@
 
 /**
  * Read-only view over a LOD, VID or SND archive, with the archive's entries as files in the root directory. Lookups
- * ignore case, as the archive readers do. `ls` lists names as the archive has them, so an entry whose name isn't a file
+ * ignore case, as the archive readers do. `ls` lists every name the reader has, so an entry whose name isn't a file
  * name, like `a/b`, is listed but can't be read.
  *
  * LOD and VID entries read as stored and share the archive's memory, so a mapped archive stays mapped while an entry
- * read from it is alive. SND entries read unpacked, and only a packed one gets memory of its own. `stat` gives a size
- * of -1 for every entry, read an entry to learn its size.
+ * read from it is alive. SND entries read decompressed, and only a compressed one gets memory of its own. `stat` gives
+ * a size of -1 for every entry, read an entry to learn its size.
  */
 class LodFileSystem : public ReadOnlyFileSystem {
  public:
@@ -34,9 +34,10 @@ class LodFileSystem : public ReadOnlyFileSystem {
     /**
      * @param path                      Path to a file, or to an entry inside a LOD, VID or SND archive, as in
      *                                  `"games.lod/d.odm"`.
-     * @return                          Contents of the file or the archive entry. A file comes back memory-mapped,
-     *                                  LOD and VID entries as stored, and SND entries decompressed.
-     * @throws Exception                If there is no such file or entry.
+     * @return                          Contents of the file, memory-mapped, or of the entry, as `read` gives it.
+     * @throws Exception                If there is no such file or entry, or the path goes on past a file that isn't
+     *                                  an archive.
+     * @throws std::runtime_error       On an OS error reading the file.
      */
     [[nodiscard]] static Blob readThroughArchive(PathView path);
 

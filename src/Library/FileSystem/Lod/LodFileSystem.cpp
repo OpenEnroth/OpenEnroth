@@ -29,16 +29,14 @@ LodFileSystem::~LodFileSystem() = default;
 Blob LodFileSystem::readThroughArchive(PathView path) {
     PathView tail;
     PathView head = fs::walk(path, &tail);
+    if (fs::stat(head).type != FILE_REGULAR)
+        throw Exception("'{}' {}", path.displayString(), tail.isEmpty() ? "is not a file" : "doesn't exist");
 
-    FileStat stat = fs::stat(head);
+    Blob data = fs::read(head);
     if (tail.isEmpty()) {
-        if (stat.type != FILE_REGULAR)
-            throw Exception("'{}' is not a file", path.displayString());
-        return fs::read(head);
+        return data;
     } else {
-        if (stat.type != FILE_REGULAR)
-            throw Exception("'{}' doesn't exist", path.displayString());
-        return LodFileSystem(fs::read(head)).read(tail);
+        return LodFileSystem(std::move(data)).read(tail);
     }
 }
 

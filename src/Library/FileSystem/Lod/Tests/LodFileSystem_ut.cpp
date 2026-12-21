@@ -62,13 +62,14 @@ UNIT_TEST(LodFileSystem, DisplayPath) {
 }
 
 UNIT_TEST(LodFileSystem, BadNames) {
-    // Entries whose names aren't file names should be listed as they are, but no path should read them.
-    LodFileSystem fs(makeLodBlob({{"..", "dots"}, {"a/b", "slash"}, {"c.fnt", "good"}}));
+    // Entries whose names aren't file names should still be listed, but no path should read them.
+    LodFileSystem fs(makeLodBlob({{"..", "dots"}, {"a/b", "slash"}, {"a\\b", "backslash"}, {"c.fnt", "good"}}));
     EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({DirectoryEntry("..", FILE_REGULAR), DirectoryEntry("a/b", FILE_REGULAR),
-                                                      DirectoryEntry("c.fnt", FILE_REGULAR)}));
+                                                      DirectoryEntry("a\\b", FILE_REGULAR), DirectoryEntry("c.fnt", FILE_REGULAR)}));
     EXPECT_FALSE(fs.exists("a/b"));
     EXPECT_FALSE(fs.exists("a"));
     EXPECT_THAT([&] { (void) fs.read("a/b"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
+    EXPECT_THAT([&] { (void) fs.read(".."); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("is a directory")));
 }
 
 UNIT_TEST(LodFileSystem, ReadThroughArchive) {
