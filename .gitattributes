@@ -1,12 +1,15 @@
-* text=auto
-text eol=lf
+# `text=auto` lets git detect which files are text and store them with LF line endings. `eol=lf` also checks every
+# text file out with LF, Windows included, so shell scripts and `gradlew` from a Windows clone run in WSL and in the
+# devcontainer, where a CR at the end of each line breaks them. This file doesn't apply inside submodules, which are
+# separate repositories.
+* text=auto eol=lf
 
+# `text` skips git's guess for C and C++ sources, so even one that looks binary is stored with LF.
 *.c text
 *.cpp text
 *.h text
 *.hpp text
 
-*.sln text eol=crlf
-*.vcxproj text eol=crlf
-*.vcxproj.filters text eol=crlf
-*.vcxproj.user text eol=crlf
+# `!eol` takes back the `eol=lf` above for batch files, so they get the line endings `core.autocrlf` and `core.eol`
+# ask for. Their defaults give CRLF on Windows and LF on macOS and Linux.
+*.bat !eol
