@@ -56,8 +56,6 @@ static constexpr int COURSE_HEIGHT = 55; // Height of one course of stones in th
 static constexpr int MAX_COURSES = 4; // Flagstones take the rest, a taller map would dwarf the column.
 static constexpr Color VIEW_DIMMING(0, 0, 0, 166); // Darkens what the 3D view shows behind a window.
 
-static bool clicksHandled = false;
-
 static const IndexedArray<std::string, PartyAlignment_Good, PartyAlignment_Evil> columnTabletNames = {
     {PartyAlignment_Good, "evt02-b"},
     {PartyAlignment_Neutral, "evt02"},
@@ -132,21 +130,6 @@ static void setUpButton(Button *button, std::string_view id, InputAction action,
     button->setPressedImage(std::move(pressedImage));
 }
 
-/**
- * Connects a control of the game screen, see `GameScreenGui::setClicksHandled()`.
- *
- * @param screen                        The game screen.
- * @param button                        The control.
- * @param slot                          What a click on it does.
- */
-template<class Slot>
-static void connectControl(GameScreenGui *screen, Button *button, Slot slot) {
-    button->clicked().connect(screen, [slot = std::move(slot)] {
-        if (clicksHandled)
-            slot();
-    });
-}
-
 static std::string dateTimeText() {
     CivilTime time = pParty->GetPlayingTime().toCivilTime();
     return fmt::format(
@@ -193,8 +176,9 @@ static bool isWindowSwitchable() {
 }
 
 /**
- * Closes the screen of a button that opens a screen or closes it when it's open, if that screen is open. Otherwise it
- * closes the screen shown, unless that one is a conversation, a house, or a question to enter, leave or travel.
+ * Makes way for the screen of a button that opens a screen, or closes it when it's open. When that screen is open, it
+ * posts an Escape that closes it. Otherwise it closes the screen shown and clears the status bar, unless the screen
+ * shown is a conversation, a house, or a question to enter, leave or travel.
  *
  * @param open                          Whether the button's screen is open.
  * @return                              Whether the button opens its screen now.
@@ -289,12 +273,12 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     setUpButton(&_npcLeft, "Game_HirelingsLeft", INPUT_ACTION_INVALID, "", ui_btn_npc_left);
     setUpButton(&_npcRight, "Game_HirelingsRight", INPUT_ACTION_INVALID, "", ui_btn_npc_right);
     _npcLeft.setPressedImage(ui_btn_npc_left, {0, 1}); // The pressed arrows sit lower than the buttons.
-    connectControl(this, &_zoomIn, [this] { zoomIn(); });
-    connectControl(this, &_zoomOut, [this] { zoomOut(); });
-    connectControl(this, &_npcLeft, [this] { scrollHirelingsLeft(); });
-    connectControl(this, &_npcRight, [this] { scrollHirelingsRight(); });
+    _zoomIn.clicked().connect(this, [this] { zoomIn(); });
+    _zoomOut.clicked().connect(this, [this] { zoomOut(); });
+    _npcLeft.clicked().connect(this, [this] { scrollHirelingsLeft(); });
+    _npcRight.clicked().connect(this, [this] { scrollHirelingsRight(); });
     for (int i = 0; i < _hirelings.size(); i++)
-        connectControl(this, &_hirelings[i], [i] { startHirelingDialogue(i); });
+        _hirelings[i].clicked().connect(this, [i] { startHirelingDialogue(i); });
     _info.addChild(&_zoomIn, {51, 6});
     _info.addChild(&_zoomOut, {106, 6});
     _info.addChild(&_hirelings[0], {23, 19});
@@ -319,20 +303,16 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         LstrId hint;
     };
     std::array<TomeSpec, 5> tomes = {{
-        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, {2, 2}, &bFlashQuestBook, WINDOW_QUEST_BOOK, &makeBook<GUIWindow_QuestBook>, INPUT_ACTION_OPEN_QUESTS,
-         LSTR_CURRENT_QUESTS},
-        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, {}, &bFlashAutonotesBook, WINDOW_AUTONOTES_BOOK, &makeBook<GUIWindow_AutonotesBook>,
-         INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
+        {"Game_QuestBook", game_ui_tome_quests, {23, 39}, {2, 2}, &bFlashQuestBook, WINDOW_QUEST_BOOK, &makeBook<GUIWindow_QuestBook>, INPUT_ACTION_OPEN_QUESTS, LSTR_CURRENT_QUESTS},
+        {"Game_Autonotes", game_ui_tome_autonotes, {59, 39}, {}, &bFlashAutonotesBook, WINDOW_AUTONOTES_BOOK, &makeBook<GUIWindow_AutonotesBook>, INPUT_ACTION_OPEN_AUTONOTES, LSTR_AUTO_NOTES},
         {"Game_MapBook", game_ui_tome_maps, {78, 39}, {}, nullptr, WINDOW_MAPS_BOOK, &makeBook<GUIWindow_MapBook>, INPUT_ACTION_OPEN_MAP, LSTR_MAPS},
-        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, {0, 1}, nullptr, WINDOW_CALENDAR_BOOK, &makeBook<GUIWindow_CalendarBook>, INPUT_ACTION_OPEN_CALENDAR,
-         LSTR_CALENDAR},
-        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, &bFlashHistoryBook, WINDOW_JOURNAL_BOOK, &makeBook<GUIWindow_JournalBook>,
-         INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
+        {"Game_Calendar", game_ui_tome_calendar, {102, 39}, {0, 1}, nullptr, WINDOW_CALENDAR_BOOK, &makeBook<GUIWindow_CalendarBook>, INPUT_ACTION_OPEN_CALENDAR, LSTR_CALENDAR},
+        {"Game_HistoryBook", game_ui_tome_storyline, {132, 47}, {}, &bFlashHistoryBook, WINDOW_JOURNAL_BOOK, &makeBook<GUIWindow_JournalBook>, INPUT_ACTION_OPEN_HISTORY, LSTR_HISTORY},
     }};
     for (size_t i = 0; i < tomes.size(); i++) {
         Tome &tome = _tomes[i];
         setUpButton(&tome.button, tomes[i].id, tomes[i].action, localization->str(tomes[i].hint), nullptr);
-        connectControl(this, &tome.button, [book = tomes[i].book, makeWindow = tomes[i].makeWindow] { toggleBook(book, makeWindow); });
+        tome.button.clicked().connect(this, [book = tomes[i].book, makeWindow = tomes[i].makeWindow] { toggleBook(book, makeWindow); });
         tome.button.setSize(tomes[i].image->size());
         if (tomes[i].flashes != nullptr)
             tome.button.setCheckedImage(tomes[i].image, tomes[i].imageOffset);
@@ -349,10 +329,10 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     setUpButton(&_rest, "Game_Rest", INPUT_ACTION_REST, localization->str(LSTR_REST), game_ui_btn_rest);
     setUpButton(&_quickReference, "Game_QuickReference", INPUT_ACTION_OPEN_QUICK_REFERENCE, localization->str(LSTR_QUICK_REFERENCE), game_ui_btn_quickref);
     setUpButton(&_gameSettings, "Game_GameSettings", INPUT_ACTION_INVALID, localization->str(LSTR_GAME_OPTIONS), game_ui_btn_settings);
-    connectControl(this, &_castSpell, [this] { toggleSpellbook(); });
-    connectControl(this, &_rest, [this] { openRest(); });
-    connectControl(this, &_quickReference, [this] { toggleQuickReference(); });
-    connectControl(this, &_gameSettings, [this] { openGameMenu(); });
+    _castSpell.clicked().connect(this, [this] { toggleSpellbook(); });
+    _rest.clicked().connect(this, [this] { openRest(); });
+    _quickReference.clicked().connect(this, [this] { toggleQuickReference(); });
+    _gameSettings.clicked().connect(this, [this] { openGameMenu(); });
     _lower.addChild(&_castSpell, {8, 136});
     _lower.addChild(&_rest, {50, 136});
     _lower.addChild(&_quickReference, {92, 136});
@@ -367,7 +347,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _bandPanel.addChild(&_status, {11, 5});
     for (int i = 0; i < _characters.size(); i++) {
         _bandPanel.addChild(&_characters[i], {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 11, 28});
-        connectControl(this, &_characters[i].portrait(), [i] {
+        _characters[i].portrait().clicked().connect(this, [i] {
             engine->_messageQueue->clear();
             GameUI_OnPlayerPortraitLeftClick(i);
         });
@@ -398,7 +378,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
 
     root().addChild(&_topStrip.box(), 0, 0, 1, 2);
     root().addChild(&_leftStrip.box(), 1, 0);
-    connectControl(this, &_viewport, [] {
+    _viewport.clicked().connect(this, [] {
         engine->_messageQueue->clear();
         engine->_messageQueue->addMessageCurrentFrame(UIMSG_MouseLeftClickInScreen, 0, 0);
     });
@@ -584,10 +564,6 @@ std::vector<Button *> GameScreenGui::buttons() {
     return result;
 }
 
-void GameScreenGui::setClicksHandled(bool handled) {
-    clicksHandled = handled;
-}
-
 void GameScreenGui::scrollHirelingsLeft() {
     _npcLeft.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -613,8 +589,9 @@ void GameScreenGui::unplace() {
 
 void GameScreenGui::prepareLayout(Sizei size) {
     GameScreenOverlay *overlay = topOverlay();
-    for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_info, &_lower})
+    for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_lower, &_buffIcons, &_zoomIn, &_zoomOut, &_hirelings[0], &_hirelings[1]})
         widget->setEnabled(!overlay);
+    _info.setEnabled(!overlay || overlay->hirelingInput() == HIRELINGS_SCROLLABLE);
     for (Tome &tome : _tomes)
         tome.pulledOut.setVisible(std::ranges::any_of(_parts, [&](const Part &part) { return part.window->eWindowType == tome.book; }));
     _viewportIcons.setVisible(!coversView());
@@ -948,9 +925,10 @@ void GameScreenGui::openGameMenu() {
     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
 }
 
-GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters) :
+GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings) :
     GUIWindow(type, {0, 0}, render->GetRenderDimensions()),
-    _characters(characters) {}
+    _characters(characters),
+    _hirelings(hirelings) {}
 
 GameScreenOverlay::~GameScreenOverlay() {
     if (GameScreenGui *screen = gameScreen())

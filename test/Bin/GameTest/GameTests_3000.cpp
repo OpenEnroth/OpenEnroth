@@ -125,7 +125,7 @@ static void dropSwords(EngineController &game, int count) {
 }
 
 static void hireTwoHirelings() {
-    // Hires two hirelings. Lady Margaret follows a new party, so she comes third.
+    // Lady Margaret follows a new party, so she comes third.
     for (int i = 0; i < 2; i++) {
         NPCData &hireling = pParty->pHirelings[i];
         hireling.name = fmt::format("Hireling {}", i + 1);
@@ -1929,7 +1929,6 @@ GAME_TEST(Prs, Pr3087bn) {
     FlatHirelings hirelings;
     hirelings.Prepare();
     ASSERT_EQ(hirelings.Size(), 3);
-    std::string margaret = fmt::format("npc{:03}", hirelings.Get(2)->portraitId);
     test.startTaping();
     for (std::string_view arrow : {"Game_HirelingsRight", "Game_HirelingsRight", "Game_HirelingsLeft", "Game_HirelingsLeft"}) {
         game.pressGuiButton(arrow);
@@ -1937,13 +1936,13 @@ GAME_TEST(Prs, Pr3087bn) {
     }
 
     EXPECT_EQ(scrollTape, tape(1, 0));
-    EXPECT_EQ(texturesTape.map(hirelingPortraits).unique(), tape("npc002 " + margaret, std::string("npc001 npc002")));
+    EXPECT_EQ(texturesTape.map(hirelingPortraits).unique(), tape("npc002 npc162", "npc001 npc002"));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02));
 }
 
 GAME_TEST(Prs, Pr3087bo) {
-    // Dark Sacrifice should take the hireling whose portrait is clicked in the window that waits for the target, after its
-    // arrows scrolled the portraits.
+    // Dark Sacrifice should take the hireling whose portrait is clicked in the window that waits for the target, after
+    // the game screen's arrows scrolled the portraits.
     auto scrollTape = tapes.custom([] { return pParty->hirelingScrollPosition; });
     auto sacrificeTape = tapes.custom([] {
         return std::pair(pParty->pHirelingsSacrifice[0].inProgress, pParty->pHirelingsSacrifice[1].inProgress);
@@ -1954,7 +1953,7 @@ GAME_TEST(Prs, Pr3087bo) {
     test.startTaping();
     game.castSpell(0, SPELL_DARK_SACRIFICE);
     game.tick(); // The window that waits for the target opens a frame after the spellbook click.
-    game.pressGuiButton("CastSpell_HirelingsRight");
+    game.pressGuiButton("Game_HirelingsRight");
     game.tick();
     game.pressGuiButton("CastSpell_Hireling1");
     game.tick();

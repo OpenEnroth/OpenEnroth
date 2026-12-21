@@ -142,6 +142,9 @@ bool PauseGameDrawing() {
 
 bool GUI_HandleHotkey(PlatformKey hotkey) {
     for (GUIWindow *pWindow : lWindowList) {
+        if (Gui *gui = pWindow->gui(); gui && gui != Gui::active())
+            continue;
+
         for (Button *button : pWindow->widgetButtons()) {
             if (button->action() != INPUT_ACTION_INVALID && button->isVisible() &&
                 keyboardActionMapping->isBound(button->action(), hotkey)) {
@@ -150,12 +153,8 @@ bool GUI_HandleHotkey(PlatformKey hotkey) {
             }
         }
 
-        int width = render->GetRenderDimensions().w;
-        // TODO(captainurist): Sus. Comparing height to width?
-        if (pWindow->frameRect.x == 0 && pWindow->frameRect.y == 0 &&
-            pWindow->frameRect.w == width && pWindow->frameRect.h == width) {
+        if (pWindow->isModal())
             break;
-        }
     }
     return false;
 }

@@ -208,6 +208,7 @@ static void openMenuPage(ScreenType screen) {
 }
 
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, CHARACTERS_INACTIVE) {
+    setModal(true);
     setViewFrameStyle(VIEW_FRAME_STONE);
     game_ui_menu_options = assets->getIcon("options");
     view().setBackground(game_ui_menu_options);
@@ -336,6 +337,7 @@ static Color GameMenuUI_GetKeyBindingColor(InputAction action) {
 }
 
 GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDOW_KEY_MAPPING_OPTIONS, CHARACTERS_INACTIVE) {
+    setModal(true);
     setViewFrameStyle(VIEW_FRAME_STONE);
     game_ui_options_controls[0] = assets->getIcon("optkb");
     game_ui_options_controls[1] = assets->getIcon("optkb_h");
@@ -464,6 +466,7 @@ void GUIWindow_GameKeyBindings::Update() {
 }
 
 GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WINDOW_VIDEO_OPTIONS, CHARACTERS_INACTIVE) {
+    setModal(true);
     setViewFrameStyle(VIEW_FRAME_STONE);
     // -------------------------------------
     // GameMenuUI_OptionsVideo_Load --- part
@@ -559,6 +562,7 @@ void GUIWindow_GameVideoOptions::Update() {
 OptionsMenuSkin options_menu_skin;  // 507C60
 
 GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_OPTIONS, CHARACTERS_INACTIVE) {
+    setModal(true);
     setViewFrameStyle(VIEW_FRAME_STONE);
     options_menu_skin.uTextureID_Background = assets->getIcon("ControlBG");
     options_menu_skin.uTextureID_TurnSpeed[2] = assets->getIcon("con_16x");

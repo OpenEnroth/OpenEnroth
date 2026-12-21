@@ -215,8 +215,6 @@ void Game_StartDialogue(int actor_id) {
 
 void Game::processQueuedMessages() {
     bool playButtonSoundOnEscape = true;
-    GameScreenGui::setClicksHandled(true);
-    MM_AT_SCOPE_EXIT(GameScreenGui::setClicksHandled(false));
 
     if (bDialogueUI_InitializeActor_NPC_ID) {
         initializeNPCDialogue(bDialogueUI_InitializeActor_NPC_ID, false);
@@ -299,9 +297,7 @@ void Game::processQueuedMessages() {
                         gameScreen()->gameSettingsButton().showPressed();
 
                         engine->_messageQueue->clear();
-                        GameScreenGui::setClicksHandled(false);
                         _menu->MenuLoop();
-                        GameScreenGui::setClicksHandled(true);
                     } else {
                         pGUIWindow_CastTargetedSpell = nullptr;
                         mouse->SetCursorImage("MICON1");

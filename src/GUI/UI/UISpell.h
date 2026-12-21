@@ -17,8 +17,11 @@ class TargetedSpellUI : public GameScreenOverlay {
      * @param windowType                Type of the window.
      * @param spellInfo                 The spell that waits for its target.
      * @param characters                Whether the characters on the band take the mouse while the window is open.
+     * @param hirelings                 Which controls of the panel with the hirelings take the mouse while the window
+     *                                  is open.
      */
-    TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo, CharacterInput characters = CHARACTERS_INACTIVE);
+    TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo, CharacterInput characters = CHARACTERS_INACTIVE,
+                    HirelingInput hirelings = HIRELINGS_INACTIVE);
 
     CastSpellInfo *spellInfo() const {
         return _spellInfo;
@@ -39,8 +42,7 @@ class TargetedSpellUI : public GameScreenOverlay {
     void targetView(void (*pickTarget)());
 
     /**
-     * Puts buttons over the hirelings' portraits that make the hireling the target, and over the arrows that scroll
-     * them.
+     * Puts buttons over the hirelings' portraits that make the hireling the target.
      */
     void targetHirelings();
 
@@ -49,7 +51,6 @@ class TargetedSpellUI : public GameScreenOverlay {
     std::array<OvalButton, 4> _characters;
     Button _view;
     std::array<Button, 2> _hirelings;
-    std::array<Button, 2> _arrows;
 };
 
 class TargetedSpellUI_Hirelings : public TargetedSpellUI {

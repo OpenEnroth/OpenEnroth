@@ -156,29 +156,6 @@ class GameScreenGui : public Gui, public PopupHost {
         return _npcLeft;
     }
 
-    [[nodiscard]] Button &npcRightButton() {
-        return _npcRight;
-    }
-
-    /**
-     * @param handled                   Whether the clicks of the game screen's controls act, which they do while the
-     *                                  game loop handles input. In the loops of the game menu and of the main menu's
-     *                                  screens a hotkey of the game screen does nothing.
-     */
-    static void setClicksHandled(bool handled);
-
-    /**
-     * Plays a click and shows the left arrow of the hirelings pressed, and scrolls their portraits back by one unless
-     * the first one is shown.
-     */
-    void scrollHirelingsLeft();
-
-    /**
-     * Plays a click and shows the right arrow of the hirelings pressed, and scrolls their portraits on by one unless
-     * the last one is shown.
-     */
-    void scrollHirelingsRight();
-
     virtual void unplace() override;
 
  protected:
@@ -232,16 +209,17 @@ class GameScreenGui : public Gui, public PopupHost {
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
     [[nodiscard]] RgbaImage composeRightColumn(Sizei size) const;
 
-    /**
-     * Doubles the zoom of the minimap on the game screen, with the button shown pressed and a click.
-     */
     void zoomIn();
+    void zoomOut();
+    void scrollHirelingsLeft();
+    void scrollHirelingsRight();
 
     /**
-     * Halves the zoom of the minimap on the game screen, with the button shown pressed and a click.
+     * Opens the spellbook with the button shown pressed and a click, or closes it when it's open. Does nothing while
+     * the party moves in turn-based mode, without an active character, while the active character recovers, and in a
+     * conversation, a house or a question to enter, leave or travel. Underwater it says that it can't, with an error
+     * sound.
      */
-    void zoomOut();
-
     void toggleSpellbook();
 
     /**
@@ -249,10 +227,15 @@ class GameScreenGui : public Gui, public PopupHost {
      */
     void openRest();
 
+    /**
+     * Opens the quick reference with the button shown pressed and a click, or closes it when it's open. Does nothing in
+     * a conversation, a house or a question to enter, leave or travel.
+     */
     void toggleQuickReference();
 
     /**
-     * Closes the screen shown and opens the game menu.
+     * Closes the screen shown and posts an Escape, which opens the game menu. While the window that waits for a spell's
+     * target is open, the Escape cancels the spell instead.
      */
     void openGameMenu();
 
@@ -324,6 +307,15 @@ enum class CharacterInput {
 using enum CharacterInput;
 
 /**
+ * Which controls of the panel with the hirelings take the mouse while a window over the game screen is open.
+ */
+enum class HirelingInput {
+    HIRELINGS_INACTIVE,
+    HIRELINGS_SCROLLABLE, // Only the arrows that scroll the portraits, for a window that targets the hirelings.
+};
+using enum HirelingInput;
+
+/**
  * Window over the game screen whose widgets are in the game screen's tree, on panels that it owns. It paints them when
  * it's updated, in its place among the windows. While it's the topmost such window, neither the game screen's own
  * controls nor the panels of the windows under it take the mouse, like under vanilla's windows, which cover the whole
@@ -337,8 +329,10 @@ class GameScreenOverlay : public GUIWindow {
     /**
      * @param type                      Type of the window.
      * @param characters                Whether the characters on the band take the mouse while the window is open.
+     * @param hirelings                 Which controls of the panel with the hirelings take the mouse while the window
+     *                                  is open.
      */
-    GameScreenOverlay(WindowType type, CharacterInput characters);
+    GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings = HIRELINGS_INACTIVE);
     virtual ~GameScreenOverlay() override;
 
     virtual Gui *gui() override;
@@ -350,6 +344,10 @@ class GameScreenOverlay : public GUIWindow {
 
     [[nodiscard]] CharacterInput characterInput() const {
         return _characters;
+    }
+
+    [[nodiscard]] HirelingInput hirelingInput() const {
+        return _hirelings;
     }
 
     /**
@@ -527,6 +525,7 @@ class GameScreenOverlay : public GUIWindow {
 
  private:
     CharacterInput _characters = CHARACTERS_INACTIVE;
+    HirelingInput _hirelings = HIRELINGS_INACTIVE;
     bool _showsStatusText = true;
     ViewFrameStyle _viewFrameStyle = VIEW_FRAME_NONE;
     bool _hidesWorld = false;

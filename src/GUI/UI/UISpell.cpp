@@ -87,8 +87,8 @@ static void pickHireling(int slot) {
     closeTargetedSpellWindow();
 }
 
-TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo, CharacterInput characters)
-    : GameScreenOverlay(windowType, characters), _spellInfo(spellInfo) {
+TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo, CharacterInput characters, HirelingInput hirelings)
+    : GameScreenOverlay(windowType, characters, hirelings), _spellInfo(spellInfo) {
     assert(spellInfo);
 
     gameTimer->setPaused(true);
@@ -97,7 +97,7 @@ TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo
 }
 
 TargetedSpellUI_Hirelings::TargetedSpellUI_Hirelings(CastSpellInfo *spellInfo)
-    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo) {
+    : TargetedSpellUI(WINDOW_CAST_SPELL, spellInfo, CHARACTERS_INACTIVE, HIRELINGS_SCROLLABLE) {
     targetHirelings();
 }
 
@@ -158,15 +158,5 @@ void TargetedSpellUI::targetHirelings() {
         hireling.setSize({64, 74});
         info().addChild(&hireling, {23 + 70 * i, 19});
         addWidgetButton(&hireling);
-    }
-    _arrows[0].setId("CastSpell_HirelingsLeft");
-    _arrows[0].clicked().connect(this, [] { gameScreen()->scrollHirelingsLeft(); });
-    _arrows[1].setId("CastSpell_HirelingsRight");
-    _arrows[1].clicked().connect(this, [] { gameScreen()->scrollHirelingsRight(); });
-    for (int i = 0; i < _arrows.size(); i++) {
-        Button &arrow = _arrows[i];
-        arrow.setSize((i == 0 ? ui_btn_npc_left : ui_btn_npc_right)->size());
-        info().addChild(&arrow, {i == 0 ? 1 : 158, 48});
-        addWidgetButton(&arrow);
     }
 }

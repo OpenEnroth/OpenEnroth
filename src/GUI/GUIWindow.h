@@ -68,6 +68,13 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
+     * @return                          Whether the window is modal, so that the windows under it take no hotkeys.
+     */
+    [[nodiscard]] bool isModal() const {
+        return _modal;
+    }
+
+    /**
      * @param button                    Widget button of this window. Its hotkey works while the window is open, and
      *                                  tests find it by id. It has to live as long as the window.
      */
@@ -125,8 +132,14 @@ class GUIWindow : public SignalEndpoint {
 
     std::shared_ptr<Io::Mouse> mouse = nullptr;
 
+ protected:
+    void setModal(bool modal) {
+        _modal = modal;
+    }
+
  private:
     std::vector<Button *> _widgetButtons;
+    bool _modal = false;
 };
 
 extern std::list<GUIWindow*> lWindowList;
@@ -171,7 +184,8 @@ Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
 /**
- * Presses the button of the topmost window whose hotkey the key is.
+ * Presses the button of the topmost window whose hotkey the key is. The windows of a widget tree that isn't shown and
+ * the windows under a modal window take no hotkeys.
  *
  * @param hotkey                        Key that was pressed.
  * @return                              Whether a button was pressed.
