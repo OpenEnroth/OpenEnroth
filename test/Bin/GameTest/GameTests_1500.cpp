@@ -1111,8 +1111,7 @@ GAME_TEST(Issues, Issue1959) {
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
 
-    pParty->pos = Vec3f(12552, 2000, 1); // In front of the bridge.
-    game.tick();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12552, 2000, 1), 90); // In front of the bridge.
 
     for (int i = 0; i < 4; i++) {
         game.castSpell(i, SPELL_AIR_SPARKS);
