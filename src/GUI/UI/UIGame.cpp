@@ -53,6 +53,8 @@
 #include "Io/InputEnumFunctions.h"
 #include "Io/Mouse.h"
 
+#include "Media/Audio/AudioPlayer.h"
+
 #include "Core/Serialization/PlatformKeySerialization.h"
 
 #include "Utility/Math/TrigLut.h"
@@ -541,10 +543,12 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
             return;
         }
 
-        if (!player->CanAct())
-            player = &pParty->activeCharacter();
-        if (player->CanAct() || !pParty->activeCharacter().CanAct())
+        engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
+        if (player->CanAct()) {
             player->playReaction(SPEECH_NO_ROOM);
+        } else {
+            pAudioPlayer->playUISound(SOUND_error);
+        }
     }
 
     if (current_screen_type == SCREEN_GAME) {

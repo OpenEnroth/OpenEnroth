@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <exception>
 #include <string_view>
 
@@ -33,4 +34,33 @@
         EXPECT_FALSE(__haystack.contains(__needle))                                                                     \
             << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") contains "                                 \
             << #NEEDLE << " (" << testing::PrintToString(__needle) << ")";                                              \
+    } while (0)
+
+#define EXPECT_CONTAINS_ALL(HAYSTACK, NEEDLES)                                                                          \
+    do {                                                                                                                \
+        const auto &__haystack = (HAYSTACK);                                                                            \
+        for (const auto &__needle : (NEEDLES))                                                                          \
+            EXPECT_TRUE(__haystack.contains(__needle))                                                                  \
+                << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") doesn't contain "                      \
+                << testing::PrintToString(__needle) << " from " << #NEEDLES;                                            \
+    } while (0)
+
+#define EXPECT_CONTAINS_ANY(HAYSTACK, NEEDLES)                                                                          \
+    do {                                                                                                                \
+        const auto &__haystack = (HAYSTACK);                                                                            \
+        const auto &__needles = (NEEDLES);                                                                              \
+        EXPECT_TRUE(std::ranges::any_of(__needles, [&](const auto &__needle) {                                          \
+            return __haystack.contains(__needle);                                                                       \
+        }))                                                                                                             \
+            << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") contains none of "                         \
+            << #NEEDLES << " (" << testing::PrintToString(__needles) << ")";                                            \
+    } while (0)
+
+#define EXPECT_MISSES_ALL(HAYSTACK, NEEDLES)                                                                            \
+    do {                                                                                                                \
+        const auto &__haystack = (HAYSTACK);                                                                            \
+        for (const auto &__needle : (NEEDLES))                                                                          \
+            EXPECT_FALSE(__haystack.contains(__needle))                                                                 \
+                << #HAYSTACK << " (" << testing::PrintToString(__haystack) << ") contains "                             \
+                << testing::PrintToString(__needle) << " from " << #NEEDLES;                                            \
     } while (0)
