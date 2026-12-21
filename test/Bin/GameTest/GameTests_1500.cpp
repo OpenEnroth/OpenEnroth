@@ -1106,7 +1106,6 @@ GAME_TEST(Issues, Issue1958) {
 
 GAME_TEST(Issues, Issue1959) {
     // Sparks are off-center.
-    test.prepareForNextTest(100, RANDOM_ENGINE_MERSENNE_TWISTER);
     engine->config->debug.AllMagic.setValue(true);
     engine->config->debug.NoActors.setValue(true);
     game.startNewGame();
