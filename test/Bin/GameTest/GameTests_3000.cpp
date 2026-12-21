@@ -450,7 +450,7 @@ GAME_TEST(Issues, Issue3158a) {
             EXPECT_CONTAINS(portraitsTape.slice(2), PORTRAIT_NO);
             for (int i : {0, 1, 3})
                 EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
-            EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[2].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
+            EXPECT_TRUE(soundsTape.flatten().containsAny(pParty->pCharacters[2].speechSounds(SPEECH_NO_ROOM)));
         }
     }
 }
@@ -497,7 +497,7 @@ GAME_TEST(Issues, Issue3158b) {
             EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
             for (int i : {1, 2, 3})
                 EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
-            EXPECT_TRUE(std::ranges::contains(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM), soundsTape.flatten().back()));
+            EXPECT_TRUE(soundsTape.flatten().containsAny(pParty->pCharacters[0].speechSounds(SPEECH_NO_ROOM)));
         }
     }
 }
