@@ -56,8 +56,8 @@ UNIT_TEST(LodFileSystem, BadNames) {
 }
 
 UNIT_TEST(LodFileSystem, ReadFileOrArchiveEntry) {
-    // `readFileOrArchiveEntry` should read a plain file as it is and an entry when the path goes on into an archive, and
-    // throw for a missing entry, a directory or a missing archive.
+    // `readFileOrArchiveEntry` should read a plain file as it is and an entry when the path goes on into an archive,
+    // and throw for a missing entry, a directory or a missing archive.
     ScopedTestFolder dir("tmp_lodfs");
     Blob lod = makeLodBlob({{"a.fnt", "first"}});
     ScopedTestFile file("tmp_lodfs/test.lod", lod.str());
