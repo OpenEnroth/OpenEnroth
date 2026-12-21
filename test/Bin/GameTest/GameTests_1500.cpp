@@ -825,10 +825,10 @@ GAME_TEST(Issues, Issue1808) {
     game.tick();
     game.pressGuiButton("HouseNpcDialogue_Option0"); // Rogue again, he takes it.
     game.tick();
-    EXPECT_EQ(activeCharTape, tape(0));
-    EXPECT_EQ(vaseTape, tape(true, false));
-    EXPECT_EQ(vasesTape, tape(1, 0));
-    EXPECT_EQ(classTape, tape(CLASS_THIEF, CLASS_ROGUE));
+    EXPECT_EQ(activeCharTape, tape(0)); // First character was active.
+    EXPECT_EQ(vaseTape, tape(true, false)); // Vase was taken from 3rd char.
+    EXPECT_EQ(vasesTape, tape(1, 0)); // And it was the only vase we had.
+    EXPECT_EQ(classTape, tape(CLASS_THIEF, CLASS_ROGUE)); // 2nd char was promoted.
     EXPECT_EQ(goldTape.delta(), +5000); // Lasker's reward, paid after he takes the vase.
 }
 
