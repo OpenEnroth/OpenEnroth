@@ -47,6 +47,13 @@ UNIT_TEST(Fs, Walk) {
 #endif
 }
 
+UNIT_TEST(Fs, MkdirsExisting) {
+    // Creating a directory that already exists does nothing, a drive root on Windows included.
+    Path cwd = fs::cwd();
+    EXPECT_NO_THROW(fs::mkdirs(cwd));
+    EXPECT_NO_THROW(fs::mkdirs(cwd.root()));
+}
+
 UNIT_TEST(Fs, LsRemoveMkdirs) {
     // A directory tree gets created, listed and removed.
     ScopedTestFolder dir("tmp_fs_dir");
@@ -142,7 +149,7 @@ UNIT_TEST(Fs, ReadNonAscii) {
 }
 
 UNIT_TEST(Fs, ReadErrors) {
-    // Reading a missing file or a directory throws an `Exception` naming the path, like the other `fs` functions.
+    // Reading a missing file or a directory throws an `Exception` naming the path.
     ScopedTestFolder dir("tmp_fs_errors");
     EXPECT_THROW((void) fs::read("tmp_fs_errors/missing"), Exception);
     EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_errors/missing"), "read");
@@ -160,14 +167,13 @@ UNIT_TEST(Fs, WriteCreatesDirectories) {
 }
 
 UNIT_TEST(Fs, WriteErrors) {
-    // A write that fails, whether at opening the file or at writing it, throws an `Exception` that names the path, like
-    // the other `fs` functions do.
+    // A write that fails at opening the file or at writing it throws an `Exception` naming the path.
     ScopedTestFolder dir("tmp_fs_errors");
     EXPECT_THROW(fs::write("tmp_fs_errors", Blob::view("lol")), Exception);
     EXPECT_THROW_MESSAGE(fs::write("tmp_fs_errors", Blob::view("lol")), "write");
     EXPECT_THROW_MESSAGE(fs::write("tmp_fs_errors", Blob::view("lol")), "'tmp_fs_errors'");
 #ifdef __linux__
-    EXPECT_THROW(fs::write("/dev/full", Blob::view("lol")), Exception); // /dev/full opens, but every write to it fails.
+    EXPECT_THROW(fs::write("/dev/full", Blob::view("lol")), Exception); // `/dev/full` opens, but every write to it fails.
     EXPECT_THROW_MESSAGE(fs::write("/dev/full", Blob::view("lol")), "write");
     EXPECT_THROW_MESSAGE(fs::write("/dev/full", Blob::view("lol")), "'/dev/full'");
 #endif

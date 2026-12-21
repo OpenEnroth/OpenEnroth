@@ -124,7 +124,7 @@ Blob fs::read(PathView path) {
     std::string displayPath = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
 
     // On Mac mapping an empty file fails, so empty files don't get mapped.
-    // TODO(captainurist): files in /proc report a size of 0 whatever they hold, so they read as empty here.
+    // TODO(captainurist): most files in `/proc` report a size of 0 whatever they hold, so they read as empty here.
     //                     `FileHandle::size()` has a workaround for them, read such files through `FileHandle`.
     if (FileStat stat = fs::stat(path); stat.type == FILE_REGULAR && stat.size == 0)
         return Blob().withDisplayPath(displayPath);
@@ -171,8 +171,8 @@ void fs::mkdirs(PathView path) {
     if (path.isEmpty())
         throwEmptyPathError("create");
 
-    if (fs::stat(path).type == FILE_DIRECTORY)
-        return; // MSVC's `create_directories` fails with access denied on a drive root, which always exists.
+    if (fs::stat(path).type == FILE_DIRECTORY) // MSVC's `create_directories` fails with access denied on a drive root, which always exists.
+        return;
 
     std::error_code ec;
     std::filesystem::create_directories(toStdPath(path), ec);

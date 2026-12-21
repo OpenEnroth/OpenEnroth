@@ -65,7 +65,8 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
 
 /**
  * Memory-maps the file at `path`, unless it's empty. The blob reads the file as it is on disk: changes to the file show
- * up in it, and if the file gets truncated, reading past the new end crashes the process on Linux and macOS.
+ * up in it, and if the file gets truncated, reading past the new end crashes the process on Linux and macOS. Windows
+ * doesn't let a mapped file be truncated, so writing it while the blob is alive throws there.
  *
  * @param path                          Path to a file.
  * @return                              Contents of the file, with its absolute path as the display path.
@@ -77,8 +78,8 @@ void ls(PathView path, std::vector<DirectoryEntry> *entries);
  * Writes the file at `path`, replacing what was there. Missing parent directories are created.
  *
  * @param path                          Path to a file.
- * @param data                          Data to write. Must not be a mapping of the file at `path`, which opening the
- *                                      file for writing truncates.
+ * @param data                          Data to write. Must not be a mapping of the file at `path`. Opening the file
+ *                                      for writing truncates it, and on Windows fails while a mapping of it is open.
  * @throws Exception                    On errors, and for an empty path.
  */
 void write(PathView path, const Blob &data);
