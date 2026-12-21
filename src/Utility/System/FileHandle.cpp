@@ -231,9 +231,6 @@ std::expected<void, std::error_code> FileHandle::seek(size_t offset) noexcept {
     distance.QuadPart = static_cast<LONGLONG>(offset);
     if (!SetFilePointerEx(_handle, distance, nullptr, FILE_BEGIN))
         return std::unexpected(lastError());
-#elif defined(__ANDROID__)
-    if (lseek64(_handle, static_cast<off64_t>(offset), SEEK_SET) < 0) // Bionic's `off_t` is 32-bit in a 32-bit build, and CMakeLists sets `_FILE_OFFSET_BITS` only for desktop Linux.
-        return std::unexpected(lastError());
 #else
     if (lseek(_handle, static_cast<off_t>(offset), SEEK_SET) < 0)
         return std::unexpected(lastError());
