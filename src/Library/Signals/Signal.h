@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "Object.h"
+#include "SignalEndpoint.h"
 
 /**
  * The part of a signal that doesn't depend on its arguments. It keeps the receivers' lists of incoming signals in
@@ -15,38 +15,38 @@
  */
 class SignalBase {
  public:
-    explicit SignalBase(Object *owner) : _owner(owner) {
+    explicit SignalBase(SignalEndpoint *owner) : _owner(owner) {
         assert(owner);
     }
 
     SignalBase(const SignalBase &) = delete;
     SignalBase &operator=(const SignalBase &) = delete;
 
-    [[nodiscard]] Object *owner() const {
+    [[nodiscard]] SignalEndpoint *owner() const {
         return _owner;
     }
 
     /**
-     * @param receiver                  Object whose connections to drop. Destroying an object calls this for each
+     * @param receiver                  Endpoint whose connections to drop. Destroying an endpoint calls this for each
      *                                  signal connected into it.
      */
-    virtual void disconnect(Object *receiver) = 0;
+    virtual void disconnect(SignalEndpoint *receiver) = 0;
 
  protected:
     ~SignalBase() = default;
 
-    void registerReceiver(Object *receiver) {
+    void registerReceiver(SignalEndpoint *receiver) {
         receiver->_incoming.push_back(this);
     }
 
-    void unregisterReceiver(Object *receiver) {
+    void unregisterReceiver(SignalEndpoint *receiver) {
         auto pos = std::ranges::find(receiver->_incoming, this);
         assert(pos != receiver->_incoming.end());
         receiver->_incoming.erase(pos);
     }
 
  private:
-    Object *_owner = nullptr;
+    SignalEndpoint *_owner = nullptr;
 };
 
 template<class... Args>
@@ -61,11 +61,11 @@ class SignalView {
     explicit SignalView(Signal<Args...> *signal) : _signal(signal) {}
 
     /**
-     * @param receiver                  Object the call belongs to. The connection ends when either the receiver or the
-     *                                  signal's owner is destroyed.
+     * @param receiver                  Endpoint the call belongs to. The connection ends when either the receiver or
+     *                                  the signal's owner is destroyed.
      * @param call                      Function to call on each emission.
      */
-    void connect(Object *receiver, std::function<void(Args...)> call) {
+    void connect(SignalEndpoint *receiver, std::function<void(Args...)> call) {
         _signal->connect(receiver, std::move(call));
     }
 
@@ -74,9 +74,9 @@ class SignalView {
 };
 
 /**
- * Signal in the style of Qt: a member of the object that emits it, which calls the functions connected to it. Every
- * connection belongs to a receiver object, and ends when the receiver or the signal is destroyed. A slot may connect,
- * disconnect, or destroy the signal's owner while it's called. Single-threaded.
+ * Signal in the style of Qt: a member of the endpoint that emits it, which calls the functions connected to it. Every
+ * connection belongs to a receiving endpoint, and ends when the receiver or the signal is destroyed. A slot may
+ * connect, disconnect, or destroy the signal's owner while it's called. Single-threaded.
  *
  * Owners expose a signal through an accessor that returns `view()`, so that only the owner emits it:
  * ```
@@ -86,7 +86,7 @@ class SignalView {
 template<class... Args>
 class Signal final : public SignalBase {
  public:
-    explicit Signal(Object *owner) : SignalBase(owner) {}
+    explicit Signal(SignalEndpoint *owner) : SignalBase(owner) {}
 
     ~Signal() {
         *_alive = false;
@@ -100,16 +100,16 @@ class Signal final : public SignalBase {
     }
 
     /**
-     * @param receiver                  Object the call belongs to.
+     * @param receiver                  Endpoint the call belongs to.
      * @param call                      Function to call on each emission.
      */
-    void connect(Object *receiver, std::function<void(Args...)> call) {
+    void connect(SignalEndpoint *receiver, std::function<void(Args...)> call) {
         assert(receiver && call);
         registerReceiver(receiver);
         _slots.push_back(std::make_shared<Slot>(receiver, std::move(call)));
     }
 
-    virtual void disconnect(Object *receiver) override {
+    virtual void disconnect(SignalEndpoint *receiver) override {
         std::erase_if(_slots, [&](const std::shared_ptr<Slot> &slot) {
             if (slot->receiver != receiver)
                 return false;
@@ -137,9 +137,9 @@ class Signal final : public SignalBase {
 
  private:
     struct Slot {
-        Slot(Object *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
+        Slot(SignalEndpoint *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
 
-        Object *receiver = nullptr; // Null once disconnected.
+        SignalEndpoint *receiver = nullptr; // Null once disconnected.
         std::function<void(Args...)> call;
     };
 

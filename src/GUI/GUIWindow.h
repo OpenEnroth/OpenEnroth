@@ -20,7 +20,7 @@
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
 
-#include "Library/Signals/Object.h"
+#include "Library/Signals/SignalEndpoint.h"
 
 #include "Core/Time/Time.h"
 
@@ -50,7 +50,7 @@ class GraphicsImage;
 class TargetedSpellUI;
 struct Item;
 
-class GUIWindow : public Object {
+class GUIWindow : public SignalEndpoint {
  public:
     GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::string_view hint = {});
     virtual ~GUIWindow();

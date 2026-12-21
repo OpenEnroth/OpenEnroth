@@ -7,7 +7,7 @@
 #include "Library/Geometry/Size.h"
 #include "Library/Layout/GridLayout.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
-#include "Library/Signals/Object.h"
+#include "Library/Signals/SignalEndpoint.h"
 
 class Widget;
 struct WidgetMouseEvent;
@@ -17,7 +17,7 @@ struct WidgetWheelEvent;
  * Widget tree of one screen: a root grid that fills the interface, and the widgets in it in the order they are painted.
  * With the resizable interface switched off the interface is vanilla's 640x480.
  */
-class Gui : public Object {
+class Gui : public SignalEndpoint {
  public:
     Gui();
     virtual ~Gui();

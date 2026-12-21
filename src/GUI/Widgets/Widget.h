@@ -7,7 +7,7 @@
 #include "Library/Geometry/Rect.h"
 #include "Library/Layout/LeafBox.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
-#include "Library/Signals/Object.h"
+#include "Library/Signals/SignalEndpoint.h"
 
 class Panel;
 
@@ -32,7 +32,7 @@ struct WidgetWheelEvent {
  * Something drawn in the interface. A widget is placed by its layout box, which is put into the layout of its panel or
  * of its screen. The box's data points back at the widget.
  */
-class Widget : public Object {
+class Widget : public SignalEndpoint {
  public:
     Widget();
     virtual ~Widget();

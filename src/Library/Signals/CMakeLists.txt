@@ -2,11 +2,11 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(LIBRARY_SIGNALS_SOURCES
         DeferredCalls.cpp
-        Object.cpp)
+        SignalEndpoint.cpp)
 
 set(LIBRARY_SIGNALS_HEADERS
         DeferredCalls.h
-        Object.h
+        SignalEndpoint.h
         Signal.h)
 
 add_library(library_signals STATIC ${LIBRARY_SIGNALS_SOURCES} ${LIBRARY_SIGNALS_HEADERS})

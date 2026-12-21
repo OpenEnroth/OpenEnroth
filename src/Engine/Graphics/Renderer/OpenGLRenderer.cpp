@@ -210,6 +210,7 @@ OpenGLRenderer::~OpenGLRenderer() {
 
 RgbaImage OpenGLRenderer::ReadScreenPixels() {
     RgbaImage result = RgbaImage::uninitialized(outputPresent.w, outputPresent.h);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, _frameFramebuffer);
     glReadPixels(0, 0, outputPresent.w, outputPresent.h, GL_RGBA, GL_UNSIGNED_BYTE, result.pixels().data());
     return result;
 }
@@ -2246,7 +2247,7 @@ OpenGLRenderer::UpscaledTexture OpenGLRenderer::upscaledTexture(Ptr<GraphicsImag
     drawViewportTriangle();
     xbrshader.unuse();
 
-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _frameFramebuffer);
     glBindTexture(GL_TEXTURE_2D, 0);
     glEnable(GL_SCISSOR_TEST);
     glViewport(0, 0, outputPresent.w, outputPresent.h);
@@ -2293,13 +2294,6 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
     DrawTwodVerts();
     EndTextNew();
 
-    if (OpenGLES) {
-        if (_windowSampleBuffers < 0)
-            glGetIntegerv(GL_SAMPLE_BUFFERS, &_windowSampleBuffers);
-        if (_windowSampleBuffers > 0)
-            return; // GLES resolves a multisampled framebuffer only into one of the same bounds and format.
-    }
-
     Recti pixels = _uiTransform.toPixels(rect);
     if (pixels.w <= 0 || pixels.h <= 0)
         return;
@@ -2341,7 +2335,7 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
         }
         makeTarget(_blurPassTexture, _blurPassFramebuffer, levelSize(level));
         glBindTexture(GL_TEXTURE_2D, 0);
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, _frameFramebuffer);
     }
 
     Recti window(pixels.x, outputPresent.h - pixels.y - pixels.h, pixels.w, pixels.h); // GL counts rows from the bottom.
@@ -2355,7 +2349,7 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
     auto whole = [&](int i) { return Recti(Pointi(0, 0), levelSize(i)); };
     glDisable(GL_SCISSOR_TEST);
     glDisable(GL_BLEND);
-    blit(0, window, _blurFramebuffers[0], whole(0)); // GL blits a multisampled framebuffer only at the same size.
+    blit(_frameFramebuffer, window, _blurFramebuffers[0], whole(0));
     for (int i = 1; i <= level; i++)
         blit(_blurFramebuffers[i - 1], whole(i - 1), _blurFramebuffers[i], whole(i));
 
@@ -2375,11 +2369,11 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
     Sizei small = levelSize(level);
     pass(_blurTextures[level], _blurPassFramebuffer, whole(level), Vec2f(1.0f / small.w, 0.0f), levelSigma);
     pass(_blurPassTexture, _blurFramebuffers[level], whole(level), Vec2f(0.0f, 1.0f / small.h), levelSigma);
-    pass(_blurTextures[level], 0, window, Vec2f(), 0.0f);
+    pass(_blurTextures[level], _frameFramebuffer, window, Vec2f(), 0.0f);
     blurshader.unuse();
 
     glBindTexture(GL_TEXTURE_2D, 0);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, _frameFramebuffer);
     glViewport(0, 0, outputPresent.w, outputPresent.h);
     glEnable(GL_BLEND);
     glEnable(GL_SCISSOR_TEST);
@@ -2553,6 +2547,8 @@ void OpenGLRenderer::swapBuffers() {
     finishFrame(); // Before the swap, test code runs inside it and maps the mouse.
     _barsCleared = false;
     freeUnusedUpscaledParts();
+    presentFrame();
+    bindFrameFramebuffer(); // Test code runs inside the swap, and reads and draws the frame too.
     openGLContext->swapBuffers();
 
     if (!_texturesForDeletion.empty()) {
@@ -2562,6 +2558,63 @@ void OpenGLRenderer::swapBuffers() {
 
     if (config->graphics.FPSLimit.value() > 0)
         _frameLimiter.tick(config->graphics.FPSLimit.value());
+}
+
+void OpenGLRenderer::bindFrameFramebuffer() {
+    Sizei size(std::max(1, outputPresent.w), std::max(1, outputPresent.h));
+    if (_frameSize != size) {
+        _frameSize = size;
+        if (!_frameFramebuffer) {
+            glGenTextures(1, &_frameTexture);
+            glGenRenderbuffers(1, &_frameDepthStencil);
+            glGenFramebuffers(1, &_frameFramebuffer);
+        }
+        glBindTexture(GL_TEXTURE_2D, _frameTexture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size.w, size.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glBindRenderbuffer(GL_RENDERBUFFER, _frameDepthStencil);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, size.w, size.h);
+        glBindRenderbuffer(GL_RENDERBUFFER, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, _frameFramebuffer);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _frameTexture, 0);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, _frameDepthStencil);
+        GL_Check_Framebuffer("bindFrameFramebuffer");
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, _frameFramebuffer);
+}
+
+void OpenGLRenderer::presentFrame() {
+    std::array<GLenum, 4> capabilities = {GL_SCISSOR_TEST, GL_BLEND, GL_DEPTH_TEST, GL_CULL_FACE};
+    std::array<GLboolean, 4> enabled;
+    for (size_t i = 0; i < capabilities.size(); i++) {
+        enabled[i] = glIsEnabled(capabilities[i]);
+        glDisable(capabilities[i]);
+    }
+    GLint activeTexture = 0;
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glViewport(0, 0, outputPresent.w, outputPresent.h);
+
+    blurshader.use(); // With a sigma of 0 it copies.
+    glUniform1i(blurshader.uniformLocation("source"), 0);
+    glUniform2f(blurshader.uniformLocation("origin"), 0.0f, 0.0f);
+    glUniform2f(blurshader.uniformLocation("size"), _frameSize.w, _frameSize.h);
+    glUniform2f(blurshader.uniformLocation("direction"), 0.0f, 0.0f);
+    glUniform1f(blurshader.uniformLocation("sigma"), 0.0f);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, _frameTexture);
+    drawViewportTriangle();
+    blurshader.unuse();
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(activeTexture);
+
+    for (size_t i = 0; i < capabilities.size(); i++)
+        if (enabled[i])
+            glEnable(capabilities[i]);
 }
 
 void OpenGLRenderer::freeUnusedUpscaledParts() {
@@ -3753,6 +3806,7 @@ bool OpenGLRenderer::Reinitialize(bool firstInit) {
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LEQUAL);
 
+    bindFrameFramebuffer();
     if (firstInit) // Clear only on first init as it will introduce brief black artifacts on window resize.
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 

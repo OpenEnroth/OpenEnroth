@@ -3,20 +3,20 @@
 #include <deque>
 #include <functional>
 
-class Object;
+class SignalEndpoint;
 
 /**
- * Calls that objects defer to a point of the frame. The frame runs them where it handles the interface's messages.
+ * Calls that endpoints defer to a point of the frame. The frame runs them where it handles the interface's messages.
  *
  * TODO(captainurist): handlers could run right at the input event once the traces are retraced for it.
  */
 class DeferredCalls {
  public:
     /**
-     * @param owner                     Object the call belongs to, it's dropped if the owner is destroyed first.
+     * @param owner                     Endpoint the call belongs to, it's dropped if the owner is destroyed first.
      * @param call                      Function to call.
      */
-    void post(Object *owner, std::function<void()> call);
+    void post(SignalEndpoint *owner, std::function<void()> call);
 
     /**
      * Runs the oldest call.
@@ -35,13 +35,13 @@ class DeferredCalls {
     void clear();
 
     /**
-     * @param owner                     Object whose calls to drop.
+     * @param owner                     Endpoint whose calls to drop.
      */
-    void drop(Object *owner);
+    void drop(SignalEndpoint *owner);
 
  private:
     struct Call {
-        Object *owner = nullptr;
+        SignalEndpoint *owner = nullptr;
         std::function<void()> call;
     };
 

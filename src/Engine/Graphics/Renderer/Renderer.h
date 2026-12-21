@@ -135,7 +135,7 @@ class Renderer {
 
     /**
      * Blurs what's drawn so far in a rectangle, in place, with a gaussian whose width in interface units is the same at
-     * every interface scale. On OpenGL ES it does nothing in a multisampled window.
+     * every interface scale.
      *
      * @param rect                      Rectangle in interface units.
      */

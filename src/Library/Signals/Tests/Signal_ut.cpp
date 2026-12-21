@@ -5,7 +5,7 @@
 
 #include "Library/Signals/Signal.h"
 
-class SignalTestEmitter : public Object {
+class SignalTestEmitter : public SignalEndpoint {
  public:
     [[nodiscard]] SignalView<int> valueChanged() {
         return _valueChanged.view();
@@ -22,7 +22,7 @@ class SignalTestEmitter : public Object {
 UNIT_TEST(Signal, CallsInConnectionOrder) {
     // Every connected function should be called with the emitted value, in the order they were connected.
     SignalTestEmitter emitter;
-    Object receiver;
+    SignalEndpoint receiver;
     std::vector<int> calls;
     emitter.valueChanged().connect(&receiver, [&](int value) { calls.push_back(value); });
     emitter.valueChanged().connect(&receiver, [&](int value) { calls.push_back(value * 10); });
@@ -35,7 +35,7 @@ UNIT_TEST(Signal, ReceiverDestroyed) {
     SignalTestEmitter emitter;
     int calls = 0;
     {
-        Object receiver;
+        SignalEndpoint receiver;
         emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
         emitter.setValue(1);
     }
@@ -45,7 +45,7 @@ UNIT_TEST(Signal, ReceiverDestroyed) {
 
 UNIT_TEST(Signal, EmitterDestroyed) {
     // A receiver should outlive the emitters connected to it, and the connections should end with the emitter.
-    Object receiver;
+    SignalEndpoint receiver;
     int calls = 0;
     {
         SignalTestEmitter emitter;
@@ -58,8 +58,8 @@ UNIT_TEST(Signal, EmitterDestroyed) {
 UNIT_TEST(Signal, SlotDestroysReceiver) {
     // A slot should be able to destroy its own receiver, and the slots after it should still be called.
     SignalTestEmitter emitter;
-    auto receiver = std::make_unique<Object>();
-    Object other;
+    auto receiver = std::make_unique<SignalEndpoint>();
+    SignalEndpoint other;
     std::vector<int> calls;
     emitter.valueChanged().connect(receiver.get(), [&](int) { calls.push_back(1); receiver.reset(); });
     emitter.valueChanged().connect(&other, [&](int) { calls.push_back(2); });
@@ -71,7 +71,7 @@ UNIT_TEST(Signal, SlotDestroysReceiver) {
 UNIT_TEST(Signal, SlotDestroysEmitter) {
     // A slot should be able to destroy the emitter, and no slot after it should be called.
     auto emitter = std::make_unique<SignalTestEmitter>();
-    Object receiver;
+    SignalEndpoint receiver;
     std::vector<int> calls;
     emitter->valueChanged().connect(&receiver, [&](int) { calls.push_back(1); emitter.reset(); });
     emitter->valueChanged().connect(&receiver, [&](int) { calls.push_back(2); });
@@ -82,7 +82,7 @@ UNIT_TEST(Signal, SlotDestroysEmitter) {
 UNIT_TEST(Signal, SlotConnects) {
     // A connection made during an emission should be called from the next emission on.
     SignalTestEmitter emitter;
-    Object receiver;
+    SignalEndpoint receiver;
     std::vector<int> calls;
     emitter.valueChanged().connect(&receiver, [&](int value) {
         calls.push_back(value);
@@ -97,8 +97,8 @@ UNIT_TEST(Signal, SlotConnects) {
 UNIT_TEST(Signal, SlotDestroysOtherReceiver) {
     // A slot should be able to destroy the receiver of a later slot, which then isn't called.
     SignalTestEmitter emitter;
-    Object first;
-    auto second = std::make_unique<Object>();
+    SignalEndpoint first;
+    auto second = std::make_unique<SignalEndpoint>();
     std::vector<int> calls;
     emitter.valueChanged().connect(&first, [&](int) { calls.push_back(1); second.reset(); });
     emitter.valueChanged().connect(second.get(), [&](int) { calls.push_back(2); });
@@ -111,7 +111,7 @@ UNIT_TEST(Signal, ReceiverConnectedTwice) {
     SignalTestEmitter emitter;
     int calls = 0;
     {
-        Object receiver;
+        SignalEndpoint receiver;
         emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
         emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
         emitter.setValue(0);

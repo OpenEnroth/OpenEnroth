@@ -164,6 +164,18 @@ class OpenGLRenderer : public BaseRenderer {
      * Draws a single triangle that covers the viewport, for shaders that do all their work per fragment.
      */
     void drawViewportTriangle();
+
+    /**
+     * Makes the frame's framebuffer the size of the window if it isn't, and binds it. Every frame is drawn into it, see
+     * `presentFrame()`.
+     */
+    void bindFrameFramebuffer();
+
+    /**
+     * Copies the frame to the window, texel for pixel. The window's framebuffer may be multisampled or of another
+     * format, the frame's is neither.
+     */
+    void presentFrame();
     void _set_ortho_modelview();
 
     Recti clipRect;
@@ -190,7 +202,10 @@ class OpenGLRenderer : public BaseRenderer {
     GLuint _blurPassFramebuffer = 0;
     Sizei _blurSize; // Size in pixels of the rectangle the blur's textures are made for.
     int _blurLevel = -1; // Level the blur's textures are made for.
-    int _windowSampleBuffers = -1; // `GL_SAMPLE_BUFFERS` of the window's framebuffer, -1 until asked.
+    GLuint _frameTexture = 0;
+    GLuint _frameDepthStencil = 0;
+    GLuint _frameFramebuffer = 0;
+    Sizei _frameSize; // Size of the frame's framebuffer, the window's.
     std::map<std::tuple<GLuint, int, int, int, int, int, int>, UpscaledTexture> _upscaledTextures; // By source texture, rectangle and parity.
     std::vector<LineVertex> _lineQuadVertices; // 2D lines drawn as quads, at scales other than 1x.
     bool _barsCleared = false; // Whether the window around the interface was cleared this frame.

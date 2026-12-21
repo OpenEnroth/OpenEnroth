@@ -4,11 +4,11 @@
 #include "Testing/Unit/UnitTest.h"
 
 #include "Library/Signals/DeferredCalls.h"
-#include "Library/Signals/Object.h"
+#include "Library/Signals/SignalEndpoint.h"
 
 UNIT_TEST(DeferredCalls, RunInOrder) {
     // Deferred calls should run one at a time, in the order they were deferred.
-    Object owner;
+    SignalEndpoint owner;
     std::vector<int> calls;
     owner.defer([&] { calls.push_back(1); });
     owner.defer([&] { calls.push_back(2); });
@@ -21,8 +21,8 @@ UNIT_TEST(DeferredCalls, RunInOrder) {
 
 UNIT_TEST(DeferredCalls, OwnerDestroyed) {
     // A deferred call should be dropped when its owner is destroyed before it runs.
-    auto owner = std::make_unique<Object>();
-    Object other;
+    auto owner = std::make_unique<SignalEndpoint>();
+    SignalEndpoint other;
     std::vector<int> calls;
     owner->defer([&] { calls.push_back(1); });
     other.defer([&] { calls.push_back(2); });
@@ -33,7 +33,7 @@ UNIT_TEST(DeferredCalls, OwnerDestroyed) {
 
 UNIT_TEST(DeferredCalls, Clear) {
     // Clearing should drop the calls that haven't run.
-    Object owner;
+    SignalEndpoint owner;
     int calls = 0;
     owner.defer([&] { calls++; });
     deferredCalls().clear();
@@ -43,7 +43,7 @@ UNIT_TEST(DeferredCalls, Clear) {
 
 UNIT_TEST(DeferredCalls, CallDestroysOwner) {
     // A call should be able to destroy its own owner.
-    auto owner = std::make_unique<Object>();
+    auto owner = std::make_unique<SignalEndpoint>();
     int calls = 0;
     owner->defer([&] { calls++; owner.reset(); });
     while (deferredCalls().runOne()) {}
@@ -53,7 +53,7 @@ UNIT_TEST(DeferredCalls, CallDestroysOwner) {
 
 UNIT_TEST(DeferredCalls, CallClears) {
     // A call that clears the deferred calls should drop the ones after it.
-    Object owner;
+    SignalEndpoint owner;
     std::vector<int> calls;
     owner.defer([&] { calls.push_back(1); deferredCalls().clear(); });
     owner.defer([&] { calls.push_back(2); });
@@ -63,7 +63,7 @@ UNIT_TEST(DeferredCalls, CallClears) {
 
 UNIT_TEST(DeferredCalls, CallDefers) {
     // A call deferred by a running call should run in the same drain, after the calls already waiting.
-    Object owner;
+    SignalEndpoint owner;
     std::vector<int> calls;
     owner.defer([&] { calls.push_back(1); owner.defer([&] { calls.push_back(3); }); });
     owner.defer([&] { calls.push_back(2); });

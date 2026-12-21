@@ -3,7 +3,7 @@
 #include <cassert>
 #include <utility>
 
-void DeferredCalls::post(Object *owner, std::function<void()> call) {
+void DeferredCalls::post(SignalEndpoint *owner, std::function<void()> call) {
     assert(owner && call);
     _calls.push_back({owner, std::move(call)});
 }
@@ -21,7 +21,7 @@ void DeferredCalls::clear() {
     _calls.clear();
 }
 
-void DeferredCalls::drop(Object *owner) {
+void DeferredCalls::drop(SignalEndpoint *owner) {
     std::erase_if(_calls, [owner](const Call &call) { return call.owner == owner; });
 }
 

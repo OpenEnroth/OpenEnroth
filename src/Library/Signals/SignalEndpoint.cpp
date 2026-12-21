@@ -1,18 +1,18 @@
-#include "Object.h"
+#include "SignalEndpoint.h"
 
 #include <utility>
 
 #include "DeferredCalls.h"
 #include "Signal.h"
 
-Object::Object() = default;
+SignalEndpoint::SignalEndpoint() = default;
 
-Object::~Object() {
+SignalEndpoint::~SignalEndpoint() {
     while (!_incoming.empty())
         _incoming.back()->disconnect(this);
     deferredCalls().drop(this);
 }
 
-void Object::defer(std::function<void()> call) {
+void SignalEndpoint::defer(std::function<void()> call) {
     deferredCalls().post(this, std::move(call));
 }
