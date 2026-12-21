@@ -2,6 +2,7 @@
 
 #include <string>
 #include <memory>
+#include <unordered_map>
 
 #include "Engine/Data/SoundEnums.h"
 #include "Engine/Pid.h"
@@ -70,11 +71,12 @@ class AudioPlayer {
     void playSound(SoundId eSoundID, SoundPlaybackMode mode, Pid pid = Pid());
 
     /**
-     * Checks that data source has been populated and if not loads it into SoundInfo. Returns true on success
+     * Loads the sound's data source on first use, and returns the same data source after that.
      *
-     * @param si                        SoundInfo to be loaded
+     * @param si                        Sound to load.
+     * @return                          Data source of the sound, or `nullptr` on error.
      */
-    bool loadSoundDataSource(SoundInfo* si);
+    PAudioDataSource loadSoundDataSource(SoundInfo *si);
 
     /**
      * Play sound of spell casting or spell sprite impact.
@@ -157,6 +159,7 @@ class AudioPlayer {
     float uVoiceVolume = 0;
     PAudioTrack pCurrentMusicTrack;
 
+    std::unordered_map<SoundId, PAudioDataSource> _dataSources; // Outlives the samples below, which play its buffers.
     AudioSamplePool _voiceSoundPool = AudioSamplePool(false);
     AudioSamplePool _regularSoundPool = AudioSamplePool(false);
     AudioSamplePool _loopingSoundPool = AudioSamplePool(true);

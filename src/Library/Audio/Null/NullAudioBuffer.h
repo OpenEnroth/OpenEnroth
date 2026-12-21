@@ -1,16 +1,15 @@
 #pragma once
 
-#include <cassert>
 #include <cstdint>
 
 #include "Library/Audio/Interface/AudioBuffer.h"
 
+class NullAudioSharedState;
+
 class NullAudioBuffer : public AudioBuffer {
  public:
-    NullAudioBuffer(int samples, int frequency) : _samples(samples), _frequency(frequency) {
-        assert(samples > 0);
-        assert(frequency > 0);
-    }
+    NullAudioBuffer(NullAudioSharedState *state, int samples, int frequency);
+    virtual ~NullAudioBuffer();
 
     /**
      * @return                          Buffer length in microseconds, rounded up.
@@ -20,6 +19,7 @@ class NullAudioBuffer : public AudioBuffer {
     }
 
  private:
+    NullAudioSharedState *_state = nullptr;
     int _samples = 0;
     int _frequency = 0;
 };

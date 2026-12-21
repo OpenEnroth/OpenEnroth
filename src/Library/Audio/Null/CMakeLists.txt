@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(LIBRARY_AUDIO_NULL_SOURCES
+        NullAudioBuffer.cpp
         NullAudioContext.cpp
         NullAudioSharedState.cpp
         NullAudioSource.cpp)

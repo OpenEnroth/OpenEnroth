@@ -37,7 +37,7 @@ void NullAudioContext::setListenerOrientation(Vec3f forward, Vec3f up) {
 std::shared_ptr<AudioBuffer> NullAudioContext::createBuffer(const PcmData &pcm) {
     if (!pcm)
         return nullptr;
-    return std::make_shared<NullAudioBuffer>(pcm.samples(), pcm.frequency());
+    return std::make_shared<NullAudioBuffer>(_state.get(), pcm.samples(), pcm.frequency());
 }
 
 std::unique_ptr<AudioSource> NullAudioContext::createSource() {

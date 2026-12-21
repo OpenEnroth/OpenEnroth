@@ -11,7 +11,8 @@ NullAudioSharedState::NullAudioSharedState(std::function<int64_t()> clock) : _cl
 }
 
 NullAudioSharedState::~NullAudioSharedState() {
-    assert(_sourceCount == 0); // Context should be destroyed after all sources.
+    assert(_sourceCount == 0); // Context should be destroyed after all of its sources and buffers.
+    assert(_bufferCount == 0);
 }
 
 int64_t NullAudioSharedState::nowMs() {
@@ -28,4 +29,13 @@ void NullAudioSharedState::registerSource(NullAudioSource *) {
 void NullAudioSharedState::unregisterSource(NullAudioSource *) {
     assert(_sourceCount > 0);
     _sourceCount--;
+}
+
+void NullAudioSharedState::registerBuffer(NullAudioBuffer *) {
+    _bufferCount++;
+}
+
+void NullAudioSharedState::unregisterBuffer(NullAudioBuffer *) {
+    assert(_bufferCount > 0);
+    _bufferCount--;
 }
