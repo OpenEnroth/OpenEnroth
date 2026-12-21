@@ -513,7 +513,7 @@ GAME_TEST(Issues, Issue388) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the tavern.
     game.tick();
-    EXPECT_EQ(arcomageTape, tape(false, true, false)); // Arcomage started and ended.
+    EXPECT_EQ(arcomageTape, tape(false, true, false)); // We've played arcomage.
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // And returned to game screen.
 }
 
