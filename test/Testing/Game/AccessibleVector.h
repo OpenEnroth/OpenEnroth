@@ -180,7 +180,7 @@ class Accessible : public Base {
 
     template<std::ranges::input_range Range> requires (!std::is_convertible_v<const Range &, value_type>)
     bool containsAll(const Range &values) const {
-        return std::ranges::all_of(values, [this](const auto &value) { return contains(static_cast<value_type>(value)); });
+        return std::ranges::all_of(values, [this](const auto &value) { return contains(value); });
     }
 
     template<class... Args>
@@ -190,7 +190,7 @@ class Accessible : public Base {
 
     template<std::ranges::input_range Range> requires (!std::is_convertible_v<const Range &, value_type>)
     bool containsAny(const Range &values) const {
-        return std::ranges::any_of(values, [this](const auto &value) { return contains(static_cast<value_type>(value)); });
+        return std::ranges::any_of(values, [this](const auto &value) { return contains(value); });
     }
 
     size_t count(const value_type &value) const {
