@@ -76,6 +76,7 @@ Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, 
 
 Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
     FontBuilder builder(lodFont.height(), estimateBaseline(lodFont));
+
     for (int c = 0; c <= 255; c++) {
         if (!lodFont.supports(static_cast<char>(c)))
             continue;
@@ -104,6 +105,7 @@ Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
 
         builder.add(codePoint, GlyphMetrics(metrics.leftSpacing, metrics.width, metrics.rightSpacing), std::move(image));
     }
+
     return std::move(builder).build();
 }
 
