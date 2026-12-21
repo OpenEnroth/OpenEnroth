@@ -1273,7 +1273,7 @@ GAME_TEST(Issues, Issue1983) {
 
     // Merchant should have reacted properly to unsellable items.
     for (std::string_view name : {"Body Resistance Recipe", "Rejuvenation Recipe", "Water Resistance Recipe", "Letter from Mr. Stantley"})
-        EXPECT_CONTAINS(textsTape.flatten(), fmt::format("I'm a simple Magician and that \f65523{}\f00000\n is beyond my meager knowledge.", name)); // The name is drawn in pale yellow and followed by a line break.
+        EXPECT_CONTAINS(textsTape.flatten(), fmt::format("I'm a simple Magician and that \f65523{}\f00000\n is beyond my meager knowledge.", name)); // The name is pale yellow, then a line break.
 }
 
 GAME_TEST(Issues, Issue1989) {
