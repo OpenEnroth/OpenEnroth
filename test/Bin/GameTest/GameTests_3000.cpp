@@ -577,15 +577,15 @@ GAME_TEST(Issues, Issue3189) {
 
 GAME_TEST(Issues, Issue3200) {
     // Armageddon killing the party in turn-based mode crashed the game.
-    for (auto [key, firstFrame, lastFrame] : {std::tuple(PlatformKey::KEY_NONE, 0, -1), // The wipe alone.
-                                              std::tuple(PlatformKey::KEY_RETURN, 20, 20), // Leave turn-based mode on the frame after the wipe.
-                                              std::tuple(PlatformKey::KEY_B, 20, 20), // Pass on the frame after the wipe.
-                                              std::tuple(PlatformKey::KEY_B, 17, 19)}) { // Three passes, the last one ends the turn on the frame of the wipe.
-        SCOPED_TRACE(fmt::format("key={} frames={}-{}", toString(key), firstFrame, lastFrame));
+    for (auto [key, firstFrame, presses] : {std::tuple(PlatformKey::KEY_NONE, 0, 0), // The wipe alone.
+                                            std::tuple(PlatformKey::KEY_RETURN, 20, 1), // Leave turn-based mode on the frame after the wipe.
+                                            std::tuple(PlatformKey::KEY_B, 20, 1), // Pass on the frame after the wipe.
+                                            std::tuple(PlatformKey::KEY_B, 17, 3)}) { // Three passes, the last one ends the turn on the frame of the wipe.
+        SCOPED_TRACE(fmt::format("key={} firstFrame={} presses={}", toString(key), firstFrame, presses));
         test.prepareForNextTest();
         auto stateTape = tapes.custom([] { return std::tuple(pParty->bTurnBasedModeOn, pParty->canActCount()); });
         auto deathsTape = tapes.deaths();
-        engine->config->debug.NoActors.setValue(true); // A monster would stay in the turn queue.
+        engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
         game.startNewGame();
         engine->config->debug.NoActors.setValue(false);
         test.startTaping();
@@ -598,7 +598,7 @@ GAME_TEST(Issues, Issue3200) {
         game.tick(6); // The first character's turn comes up.
         game.castSpell(0, SPELL_DARK_ARMAGEDDON);
         for (int frame = 0; frame < 21; frame++) { // Armageddon counts down and strikes on frame 19, and the party dies on frame 20.
-            if (frame >= firstFrame && frame <= lastFrame)
+            if (frame >= firstFrame && frame < firstFrame + presses)
                 game.pressAndReleaseKey(key);
             game.tick();
         }
