@@ -87,7 +87,7 @@ enum class SpeechId {
     SPEECH_SET_QUICK_SPELL = 12,
     SPEECH_CANT_REST_HERE = 13,
     SPEECH_SKILL_INCREASE = 14,
-    SPEECH_NO_ROOM = 15, // Only about the speaker's own pack: in the English, German, French and Russian MM7 recordings many voices say "My bags are full" or "Je n'ai plus de place".
+    SPEECH_NO_ROOM = 15, // Only about the speaker's own pack, many voices say it in the first person ("My bags are full", "Je n'ai plus de place").
     SPEECH_POTION_SUCCESS = 16,
     SPEECH_POTION_EXPLODE = 17,
     SPEECH_DOOR_LOCKED = 18,
@@ -139,7 +139,7 @@ enum class SpeechId {
     SPEECH_LOOK_DOWN = 64,
     SPEECH_YELL = 65,
     SPEECH_FALLING = 66,
-    SPEECH_PACKS_FULL = 67, // Not a voice line, only a portrait: the speech table gives it no takes, just the head shake.
+    SPEECH_PACKS_FULL = 67, // Not a voice line, only the head-shake portrait.
     SPEECH_TAVERN_DRINK = 68,
     SPEECH_TAVERN_GOT_DRUNK = 69,
     SPEECH_TAVERN_TIP = 70,

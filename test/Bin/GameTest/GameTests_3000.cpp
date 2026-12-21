@@ -302,8 +302,8 @@ GAME_TEST(Issues, Issue3073b) {
 // 3100
 
 GAME_TEST(Issues, Issue3128) {
-    // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full, with
-    // the error sound.
+    // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
+    // with the error sound.
     auto activeTape = tapes.activeCharacterIndex();
     auto screenTape = tapes.screen();
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
@@ -397,8 +397,9 @@ GAME_TEST(Issues, Issue3157b) {
 
 GAME_TEST(Issues, Issue3158a) {
     // Dropping an item on the portrait of a character who couldn't act and had a full pack made the picked character
-    // say there was no room, about someone else's bags, even when they couldn't act either. The status bar should say the
-    // pack is full, and only the pack's owner should say there's no room, or the error sound should play.
+    // say there was no room, about someone else's bags, even when they couldn't act either. The status bar should say
+    // the pack is full, and only the pack's owner should say there's no room, or the error sound should play if the
+    // owner can't act.
     for (auto [ownerDead, pickedDead] : {std::tuple(false, false), std::tuple(true, false), std::tuple(true, true)}) {
         SCOPED_TRACE(fmt::format("ownerDead={} pickedDead={}", ownerDead, pickedDead));
         test.prepareForNextTest();
