@@ -45,6 +45,20 @@ modules:
           - https://libsdl.org/release/SDL3-3.2.22.tar.gz
         sha256: f29d00cbcee273c0a54f3f32f86bf5c595e8823a96b1d92a145aac40571ebfcc
 
+  - name: zlib-ng
+    buildsystem: cmake-ninja
+    builddir: true
+    config-opts:
+      - -DZLIB_COMPAT=ON # Installs as zlib.h and libz, so find_package(ZLIB) takes it.
+      - -DBUILD_TESTING=OFF
+      - -DBUILD_SHARED_LIBS=OFF
+    cleanup:
+      - '*'
+    sources:
+      - type: archive
+        url: https://github.com/zlib-ng/zlib-ng/archive/refs/tags/2.3.3.tar.gz
+        sha256: f9c65aa9c852eb8255b636fd9f07ce1c406f061ec19a2e7d508b318ca0c907d1
+
   - name: openenroth
     buildsystem: cmake-ninja
     builddir: true
@@ -67,6 +81,7 @@ modules:
       - -DOE_CHECK_TIDY=OFF
       - -DOE_CHECK_LUA_STYLE=OFF
       - -DOE_USE_PREBUILT_DEPENDENCIES=OFF
+      - -DZLIB_ROOT=/app # The runtime's zlib in /usr comes before the install prefix in CMake's search.
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - -DCMAKE_LINKER=lld
     sources:
