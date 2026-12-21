@@ -50,12 +50,15 @@ jobs:
         run: |
           git submodule update --init --recursive --depth 1 --jobs 8
 
-      # The runner image cuts apt's retries to 1, so the apt calls ask for apt's own default of 3.
       - name: 'Install flatpak-builder'
-        run: |
-          sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y flatpak flatpak-builder
-          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+        uses: Wandalen/wretry.action@v3.8.0
+        with:
+          attempt_limit: 3
+          attempt_delay: 5000
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y flatpak flatpak-builder
+            flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
       - name: 'Set up ccache'
         uses: hendrikmuhs/ccache-action@v1.2.28
@@ -79,12 +82,12 @@ jobs:
 
       - name: 'Publish release'
         if: inputs.releaseTag != ''
-        uses: softprops/action-gh-release@v3.0.6
-        with:
-          prerelease: true
-          tag_name: ${{inputs.releaseTag}}
-          files: ${{env.RELEASE_FILE}}
-          fail_on_unmatched_files: true
+        run: |
+          gh release upload "$RELEASE_TAG" "$RELEASE_FILE" --clobber # Build Release creates the release before this runs.
+        env:
+          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          GH_REPO: ${{github.repository}}
+          RELEASE_TAG: ${{inputs.releaseTag}}
 
       - name: 'Clean up ccache'
         run: |

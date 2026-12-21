@@ -90,30 +90,21 @@ jobs:
         run: |
           git submodule update --init --recursive --depth 1 --jobs 8
 
-      # Note that secrets are not passed to actions triggered by PRs, so this step will be skipped for PRs.
-      - name: '[android] Decode keystore'
-        id: decode_keystore
-        if: matrix.platform == 'android' && env.SECRETS_KEYSTORE != ''
-        run: |
-          # --ignore-garbage skips bytes outside the base64 alphabet, such as spaces, which plain --decode rejects.
-          printf '%s' "$SECRETS_KEYSTORE" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/android_keystore.jks"
-          echo "filePath=$RUNNER_TEMP/android_keystore.jks" >> "$GITHUB_OUTPUT"
-        env:
-          # Secrets cannot be referenced in if: blocks, so we have to work it around.
-          SECRETS_KEYSTORE: ${{secrets.KEYSTORE}}
-
       - name: '[android] Install NDK'
         if: matrix.platform == 'android'
         run: |
           /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "ndk;$NDK_VERSION"
 
       # luajit-cmake builds buildvm with -m32 for the armeabi-v7a and x86 targets, which needs gcc-multilib.
-      # The runner image cuts apt's retries to 1, so the apt calls ask for apt's own default of 3.
       - name: '[android] Install dependencies'
         if: matrix.platform == 'android'
-        run: |
-          sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y gcc-multilib
+        uses: Wandalen/wretry.action@v3.8.0
+        with:
+          attempt_limit: 3
+          attempt_delay: 5000
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y gcc-multilib
 
       - name: '[android] Set up Java'
         if: matrix.platform == 'android'
@@ -121,36 +112,41 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{env.JAVA_VERSION}}
+          cache: gradle
+          cache-read-only: ${{github.event_name == 'pull_request'}}
 
-      # The runner image cuts apt's retries to 1, so the apt calls ask for apt's own default of 3.
       - name: '[linux] Install dependencies'
         if: matrix.platform == 'linux'
-        run: |
-          if [ "${{matrix.architecture}}" = "x86" ]; then
-            sudo dpkg --add-architecture i386
-          fi
-          sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get -o Acquire::Retries=3 install -y lld
-          if [ "${{matrix.architecture}}" = "x86" ]; then
-            # gcc-multilib is the 32-bit libgcc and libstdc++ that the -m32 build compiles against.
-            sudo apt-get -o Acquire::Retries=3 install -y gcc-multilib g++-multilib
-            # Luajit generates its interpreter with minilua, which luajit-cmake builds as a separate host
-            # tool only when cross-compiling. An -m32 build isn't cross-compiling, so minilua is built
-            # 32-bit as well, and the libm it links against has to be 32-bit too.
-            sudo apt-get -o Acquire::Retries=3 install -y libc6-dev:i386
-          fi
-          # libglu1-mesa-dev pulls in what find_package(OpenGL) uses.
-          if [ "${{matrix.architecture}}" = "x86" ]; then
-            sudo apt-get -o Acquire::Retries=3 install -y libglu1-mesa-dev:i386
-          else
-            sudo apt-get -o Acquire::Retries=3 install -y libglu1-mesa-dev
-          fi
-          # Libc's debug file has compressed sections, and the StackTrace unit tests name libc frames through it.
-          if [ "${{matrix.architecture}}" = "x86" ]; then
-            sudo apt-get -o Acquire::Retries=3 install -y libc6-dbg:i386
-          else
-            sudo apt-get -o Acquire::Retries=3 install -y libc6-dbg
-          fi
+        uses: Wandalen/wretry.action@v3.8.0
+        with:
+          attempt_limit: 3
+          attempt_delay: 5000
+          command: |
+            if [ "${{matrix.architecture}}" = "x86" ]; then
+              sudo dpkg --add-architecture i386
+            fi
+            sudo apt-get update
+            sudo apt-get install -y lld
+            if [ "${{matrix.architecture}}" = "x86" ]; then
+              # gcc-multilib is the 32-bit libgcc and libstdc++ that the -m32 build compiles against.
+              sudo apt-get install -y gcc-multilib g++-multilib
+              # Luajit generates its interpreter with minilua, which luajit-cmake builds as a separate host
+              # tool only when cross-compiling. An -m32 build isn't cross-compiling, so minilua is built
+              # 32-bit as well, and the libm it links against has to be 32-bit too.
+              sudo apt-get install -y libc6-dev:i386
+            fi
+            # libglu1-mesa-dev pulls in what find_package(OpenGL) uses.
+            if [ "${{matrix.architecture}}" = "x86" ]; then
+              sudo apt-get install -y libglu1-mesa-dev:i386
+            else
+              sudo apt-get install -y libglu1-mesa-dev
+            fi
+            # Libc's debug file has compressed sections, and the StackTrace unit tests name libc frames through it.
+            if [ "${{matrix.architecture}}" = "x86" ]; then
+              sudo apt-get install -y libc6-dbg:i386
+            else
+              sudo apt-get install -y libc6-dbg
+            fi
 
       - name: '[darwin] Install dependencies'
         if: matrix.platform == 'darwin'
@@ -201,14 +197,24 @@ jobs:
         run: |
           ninja -v
 
+      # Secrets are not passed to runs for pull requests from forks, so this step is skipped there.
+      - name: '[android] Decode keystore'
+        id: decode_keystore
+        if: matrix.platform == 'android' && env.SECRETS_KEYSTORE != ''
+        run: |
+          # The stored secret can't be read back to see how it was wrapped. --ignore-garbage skips anything outside the
+          # base64 alphabet, such as spaces, which plain --decode rejects.
+          printf '%s' "$SECRETS_KEYSTORE" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/android_keystore.jks"
+          echo "filePath=$RUNNER_TEMP/android_keystore.jks" >> "$GITHUB_OUTPUT"
+        env:
+          # Secrets cannot be referenced in if: blocks, so we have to work it around.
+          SECRETS_KEYSTORE: ${{secrets.KEYSTORE}}
+
       - name: '[android] Build'
         if: matrix.platform == 'android'
-        uses: burrunan/gradle-cache-action@v3.0.3
-        with:
-          build-root-directory: android
-          job-id: android-${{matrix.gradle_build_type}}
-          arguments: assemble${{matrix.gradle_build_type}} -Pabi=${{matrix.architecture}} --info -Pandroid.native.buildOutput=verbose
-          read-only: ${{github.event_name == 'pull_request'}}
+        working-directory: android
+        run: |
+          ./gradlew assemble${{matrix.gradle_build_type}} -Pabi=${{matrix.architecture}} --info -Pandroid.native.buildOutput=verbose
         env:
           SIGNING_KEYSTORE: ${{steps.decode_keystore.outputs.filePath}}
           SIGNING_KEY_ALIAS: ${{secrets.SIGNING_KEY_ALIAS}}
@@ -262,12 +268,12 @@ jobs:
 
       - name: '[darwin/windows/android] Publish release'
         if: inputs.releaseTag != '' && matrix.platform != 'linux' # Linux ships as a Flatpak.
-        uses: softprops/action-gh-release@v3.0.6
-        with:
-          prerelease: true
-          tag_name: ${{inputs.releaseTag}}
-          files: ${{env.RELEASE_FILE}}
-          fail_on_unmatched_files: true
+        run: |
+          gh release upload "$RELEASE_TAG" "$RELEASE_FILE" --clobber # Build Release creates the release before this runs.
+        env:
+          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          GH_REPO: ${{github.repository}}
+          RELEASE_TAG: ${{inputs.releaseTag}}
 
       - name: '[darwin] Check dependencies'
         if: matrix.platform == 'darwin'
