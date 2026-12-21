@@ -92,8 +92,8 @@ IndexedArray<ArcomageStartConditions, HOUSE_FIRST_ARCOMAGE_TAVERN, HOUSE_LAST_AR
     {HOUSE_TAVERN_STONE_CITY,       {100, 300, 50, 50, 5, 3, 5, 20, 10, 20, 0}}
 };
 
-constexpr auto SIG_MEMALOC = 0x67707274;  // memory allocated;
-constexpr auto SIG_MEMFREE = 0x78787878;  // memory free;
+constexpr auto SIG_MEMALOC = 0x67707274; // memory allocated;
+constexpr auto SIG_MEMFREE = 0x78787878; // memory free;
 
 ArcomageGame *pArcomageGame = new ArcomageGame;
 
@@ -111,8 +111,8 @@ struct am_ai_cardpowerstruct {
 
 am_ai_cardpowerstruct cards_power[10];
 
-bool Player_Gets_First_Turn = true;  // who starts the game
-bool Player_Cards_Shift = true;  // shifts the cards round at the bottom of the screen so they arent all level
+bool Player_Gets_First_Turn = true; // who starts the game
+bool Player_Cards_Shift = true; // shifts the cards round at the bottom of the screen so they arent all level
 char use_start_bonus = 1;
 
 int start_tower_height;
@@ -126,7 +126,7 @@ int start_gems_amount;
 int start_beasts_amount;
 
 int minimum_cards_at_hand = 5;
-int quarry_bonus = 1;  // acts as effective min level
+int quarry_bonus = 1; // acts as effective min level
 int magic_bonus = 1;
 int zoo_bonus = 1;
 
@@ -151,10 +151,10 @@ int Card_Hover_Index;
 int num_cards_to_discard;
 int num_actions_left;
 
-Pointi anim_card_spd_drawncard;  // anim card speed draw from deck
-Pointi anim_card_pos_drawncard;  // anim card pos draw from deck
-Pointi anim_card_spd_playdiscard;  // anim card speeds   play/discard
-Pointi anim_card_pos_playdiscard;  // anim card posisiotn play/discard
+Pointi anim_card_spd_drawncard; // anim card speed draw from deck
+Pointi anim_card_pos_drawncard; // anim card pos draw from deck
+Pointi anim_card_spd_playdiscard; // anim card speeds   play/discard
+Pointi anim_card_pos_playdiscard; // anim card posisiotn play/discard
 
 char drawn_card_anim_start;
 int drawn_card_anim_cnt;
@@ -829,7 +829,7 @@ bool OpponentsAITurn(int player_num) {
         // fall back - have to discard
         return DiscardCard(player_num, discard_slot);
     }
-    return true;  // result != 0;
+    return true; // result != 0;
 }
 
 void ArcomageGame::Loop() {
@@ -961,9 +961,9 @@ void SetStartGameData() {
 
     current_player_num = !Player_Gets_First_Turn;
     am_Players[1].pPlayerName = pArcomageGame->_player2Name;
-    am_Players[1].IsHisTurn = 0;  // !Player_Gets_First_Turn;
+    am_Players[1].IsHisTurn = 0; // !Player_Gets_First_Turn;
     am_Players[0].pPlayerName = pArcomageGame->_player1Name;
-    am_Players[0].IsHisTurn = 1;  // Player_Gets_First_Turn;
+    am_Players[0].IsHisTurn = 1; // Player_Gets_First_Turn;
 
     for (i = 0; i < 2; ++i) {
         am_Players[i].tower_height = start_tower_height;
@@ -1598,7 +1598,7 @@ void DrawPlayersTowers() {
     pSrcXYZW.h = tower_top - pSrcXYZW.y;
     pTargetXY.x = 102;
     pTargetXY.y = 297 - tower_top;
-    if (tower_height > 0) render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);  // tower body
+    if (tower_height > 0) render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY); // tower body
 
     // draw player 0 top
     pSrcXYZW.y = 0;
@@ -1607,7 +1607,7 @@ void DrawPlayersTowers() {
     pSrcXYZW.h = 94 - pSrcXYZW.y;
     pTargetXY.y = 203 - tower_top;
     pTargetXY.x = 91;
-    render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);  // tower top
+    render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY); // tower top
 
     // draw player 1 tower
     tower_height = am_Players[1].tower_height;
@@ -1698,14 +1698,14 @@ void DrawCards() {
                 pSrcXYZW.y = 0;
                 pSrcXYZW.w = 288 - pSrcXYZW.x;
                 pSrcXYZW.h = 128 - pSrcXYZW.y;
-                render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);  // backs of the opponent's cards
+                render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY); // backs of the opponent's cards
             } else {
                 pArcomageGame->GetCardRect(am_Players[current_player_num].cards_at_hand[card_slot], &pSrcXYZW);
                 if (!CanCardBePlayed(current_player_num, card_slot)) {
                     // inactive cards are drawn greyed out
                     render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY, colorTable.Gray);
                 } else {
-                    render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY);  // active cards
+                    render->DrawQuad2D(pArcomageGame->pSprites, pSrcXYZW, pTargetXY); // active cards
                 }
             }
         }
@@ -2074,7 +2074,7 @@ bool PlayCard(int player_num, int card_slot_num) {
         anim_card_pos_playdiscard.y = am_Players[player_num].card_shift[card_slot_num].y + 327;
 
         anim_card_spd_playdiscard.x = (272 - (int)anim_card_pos_playdiscard.x) / 5;
-        anim_card_spd_playdiscard.y = -30;  // (-150 / 5)
+        anim_card_spd_playdiscard.y = -30; // (-150 / 5)
 
         // play sound and take resource cost
         ArcomageCard *pCard = &pCards[am_Players[player_num].cards_at_hand[card_slot_num]];
@@ -2641,14 +2641,14 @@ int ApplyDamageToBuildings(int player_num, int damage) {
     int wall = am_Players[player_num].wall_height;
     int result = 0;
 
-    if (wall >= -damage) {  // wall absorbs all damage
+    if (wall >= -damage) { // wall absorbs all damage
         result = damage;
         am_Players[player_num].wall_height += damage;
     } else {
-        damage += wall;  // reduce damage by size of wall
+        damage += wall; // reduce damage by size of wall
         am_Players[player_num].wall_height = 0;
         result = -wall;
-        am_Players[player_num].tower_height += damage;  // apply remaining to tower
+        am_Players[player_num].tower_height += damage; // apply remaining to tower
     }
 
     if (am_Players[player_num].tower_height < 0)
@@ -2671,122 +2671,122 @@ void GameResultsApply() {
     // Check if a tower was built.
     if (am_Players[0].tower_height < max_tower_height &&
         am_Players[1].tower_height >=
-            max_tower_height) {  // ours is not built, the enemy's is
-        winner = 2;  // player 2 (the enemy) wins
+            max_tower_height) { // ours is not built, the enemy's is
+        winner = 2; // player 2 (the enemy) wins
         victory_type = 0;
     } else if (am_Players[0].tower_height >= max_tower_height &&
                am_Players[1].tower_height <
-                   max_tower_height) {  // ours is built, the enemy's is not
-        winner = 1;  // player 1 (us) wins
+                   max_tower_height) { // ours is built, the enemy's is not
+        winner = 1; // player 1 (us) wins
         victory_type = 0;
     } else if (am_Players[0].tower_height >= max_tower_height &&
                am_Players[1].tower_height >=
-                   max_tower_height) {  // both are built
+                   max_tower_height) { // both are built
         if (am_Players[0].tower_height ==
-            am_Players[1].tower_height) {  // equal height
-            winner = 0;        // nobody wins
-            victory_type = 4;  // draw
-        } else {               // heights differ
+            am_Players[1].tower_height) { // equal height
+            winner = 0;       // nobody wins
+            victory_type = 4; // draw
+        } else {              // heights differ
             winner =
                 (am_Players[0].tower_height <= am_Players[1].tower_height) +
-                1;  // taller tower wins
+                1; // taller tower wins
             victory_type = 0;
         }
     }
 
     // Check if a tower was destroyed.
     if (am_Players[0].tower_height <= 0 &&
-        am_Players[1].tower_height > 0) {  // ours is destroyed, the enemy's is not
-        winner = 2;        // player 2 (the enemy) wins
-        victory_type = 2;  // won by tower destruction
+        am_Players[1].tower_height > 0) { // ours is destroyed, the enemy's is not
+        winner = 2;       // player 2 (the enemy) wins
+        victory_type = 2; // won by tower destruction
     } else if (am_Players[0].tower_height > 0 &&
                am_Players[1].tower_height <=
-                   0) {  // the enemy's is destroyed, ours is not
-        winner = 1;        // player 1 (us) wins
-        victory_type = 2;  // won by tower destruction
+                   0) { // the enemy's is destroyed, ours is not
+        winner = 1;       // player 1 (us) wins
+        victory_type = 2; // won by tower destruction
     } else if (am_Players[0].tower_height <= 0 &&
                am_Players[1].tower_height <=
-                   0) {  // both are destroyed
+                   0) { // both are destroyed
         if (am_Players[0].tower_height ==
-            am_Players[1].tower_height) {  // equal tower height
+            am_Players[1].tower_height) { // equal tower height
             if (am_Players[0].wall_height ==
-                am_Players[1].wall_height) {  // equal wall height
+                am_Players[1].wall_height) { // equal wall height
                 winner = 0;
                 victory_type = 4;
-            } else {  // wall heights differ
+            } else { // wall heights differ
                 winner =
                     (am_Players[0].wall_height <= am_Players[1].wall_height) +
-                    1;  // taller wall wins
-                victory_type = 1;  // won on wall height tiebreak
+                    1; // taller wall wins
+                victory_type = 1; // won on wall height tiebreak
             }
-        } else {  // tower heights differ
+        } else { // tower heights differ
             winner =
                 (am_Players[0].tower_height <= am_Players[1].tower_height) +
-                1;  // taller tower wins
-            victory_type = 2;  // won by tower destruction
+                1; // taller tower wins
+            victory_type = 2; // won by tower destruction
         }
     }
 
     // Check if the resource goal was reached.
     // Find player 1's (our) most plentiful resource.
     pl_resource =
-        am_Players[0].resource_bricks;  // bricks are the most plentiful
+        am_Players[0].resource_bricks; // bricks are the most plentiful
     if (am_Players[0].resource_gems > am_Players[0].resource_bricks &&
         am_Players[0].resource_gems >
-            am_Players[0].resource_beasts) {  // gems are the most plentiful
+            am_Players[0].resource_beasts) { // gems are the most plentiful
         pl_resource = am_Players[0].resource_gems;
     } else if (am_Players[0].resource_beasts > am_Players[0].resource_gems &&
                am_Players[0].resource_beasts >
-                   am_Players[0].resource_bricks) {  // beasts are the most plentiful
+                   am_Players[0].resource_bricks) { // beasts are the most plentiful
         pl_resource = am_Players[0].resource_beasts;
     }
 
     // Find player 2's (the enemy's) most plentiful resource.
     en_resource =
-        am_Players[1].resource_bricks;  // bricks are the most plentiful
+        am_Players[1].resource_bricks; // bricks are the most plentiful
     if (am_Players[1].resource_gems > am_Players[1].resource_bricks &&
         am_Players[1].resource_gems >
-            am_Players[1].resource_beasts) {  // gems are the most plentiful
+            am_Players[1].resource_beasts) { // gems are the most plentiful
         en_resource = am_Players[1].resource_gems;
     } else if (am_Players[1].resource_beasts > am_Players[1].resource_gems &&
                am_Players[1].resource_beasts >
-                   am_Players[1].resource_bricks) {  // beasts are the most plentiful
+                   am_Players[1].resource_bricks) { // beasts are the most plentiful
         en_resource = am_Players[1].resource_beasts;
     }
 
     // Compare the players' resources.
-    if (winner == -1 && victory_type == -1) {  // no winner on towers
+    if (winner == -1 && victory_type == -1) { // no winner on towers
         if (pl_resource < max_resources_amount &&
             en_resource >=
-                max_resources_amount) {  // the enemy reached the goal
-            winner = 2;  // the enemy wins
-            victory_type = 3;  // won by resource goal
+                max_resources_amount) { // the enemy reached the goal
+            winner = 2; // the enemy wins
+            victory_type = 3; // won by resource goal
         } else if (pl_resource >= max_resources_amount &&
                    en_resource <
-                       max_resources_amount) {  // we reached the goal
-            winner = 1;  // we win
-            victory_type = 3;  // won by resource goal
+                       max_resources_amount) { // we reached the goal
+            winner = 1; // we win
+            victory_type = 3; // won by resource goal
         } else if (pl_resource >= max_resources_amount &&
                    en_resource >=
-                       max_resources_amount) {  // both reached the goal
-            if (pl_resource == en_resource) {  // equal resources
-                winner = 0;        // nobody wins
-                victory_type = 4;  // draw
+                       max_resources_amount) { // both reached the goal
+            if (pl_resource == en_resource) { // equal resources
+                winner = 0;       // nobody wins
+                victory_type = 4; // draw
             } else {
                 winner = (pl_resource <= en_resource) +
-                         1;  // whoever has more wins
-                victory_type = 3;  // won by resource goal
+                         1; // whoever has more wins
+                victory_type = 3; // won by resource goal
             }
         }
-    } else if (winner == 0 && victory_type == 4) {  // draw so far
-        if (pl_resource != en_resource) {  // resources differ
+    } else if (winner == 0 && victory_type == 4) { // draw so far
+        if (pl_resource != en_resource) { // resources differ
             winner =
-                (pl_resource <= en_resource) + 1;  // whoever has more wins
+                (pl_resource <= en_resource) + 1; // whoever has more wins
             victory_type =
-                5;  // won on resource tiebreak
-        } else {    // equal resources
-            winner = 0;        // nobody wins
-            victory_type = 4;  // draw
+                5; // won on resource tiebreak
+        } else {   // equal resources
+            winner = 0;       // nobody wins
+            victory_type = 4; // draw
         }
     }
 
@@ -2816,7 +2816,7 @@ void GameResultsApply() {
         ++pParty->uNumArcomageWins;
         if (pParty->uNumArcomageWins > 1000000)
             pParty->uNumArcomageWins = 1000000;
-    } else {  // loss or draw
+    } else { // loss or draw
         for (int i = 0; i < 4; ++i)
             if (!pParty->pCharacters[i]._achievedAwardsBits[AWARD_FINE])
                 pParty->pCharacters[i]._achievedAwardsBits.set(AWARD_ARCOMAGE_LOSES);

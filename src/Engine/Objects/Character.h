@@ -250,7 +250,7 @@ class Character {
     void ItemsPotionDmgBreak(int count);
     int GetConditionDaysPassed(Condition condition) const;
     bool NothingOrJustBlastersEquipped() const;
-    void SalesProcess(InventoryEntry entry, HouseId houseId);  // 0x4BE2DD
+    void SalesProcess(InventoryEntry entry, HouseId houseId); // 0x4BE2DD
     bool Recover(Duration dt);
     bool CanCastSpell(int uRequiredMana);
 

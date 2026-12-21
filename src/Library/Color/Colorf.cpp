@@ -22,7 +22,7 @@
     result.v = max;
 
     // saturation
-    if (max == 0.0) {  // r=g=b=0
+    if (max == 0.0) { // r=g=b=0
         result.s = 0.0;
     } else {
         result.s = delta / max;
@@ -38,10 +38,10 @@
     } else if (max == g) {
         hcalc = (b - r) / delta + 2.0;    // cyan and yellow
     } else {
-        hcalc = (r - g) / delta + 4.0;  // mag and cyan
+        hcalc = (r - g) / delta + 4.0; // mag and cyan
     }
 
-    result.h = hcalc * 60.0f;  // to degree
+    result.h = hcalc * 60.0f; // to degree
     if (result.h < 0.0f)
         result.h += 360.0f;
 

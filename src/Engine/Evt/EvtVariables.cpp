@@ -302,19 +302,19 @@ bool compareEvtVariable(Character &character, EvtVariable VarNum, int pValue) {
             // Original binary had this:
             // Error("Thievery isn't used in events");
             return CmpSkillValue(pValue, character.pActiveSkills[SKILL_THIEVERY]);
-        case VAR_DisarmTrapSkill:  // wasn't in the original
+        case VAR_DisarmTrapSkill: // wasn't in the original
             return CmpSkillValue(pValue, character.pActiveSkills[SKILL_TRAP_DISARM]);
-        case VAR_DodgeSkill:  // wasn't in the original
+        case VAR_DodgeSkill: // wasn't in the original
             return CmpSkillValue(pValue, character.pActiveSkills[SKILL_DODGE]);
-        case VAR_UnarmedSkill:  // wasn't in the original
+        case VAR_UnarmedSkill: // wasn't in the original
             return CmpSkillValue(pValue, character.pActiveSkills[SKILL_UNARMED]);
-        case VAR_IdentifyMonsterSkill:  // wasn't in the original
+        case VAR_IdentifyMonsterSkill: // wasn't in the original
             return CmpSkillValue(pValue, character.pActiveSkills[SKILL_MONSTER_ID]);
-        case VAR_ArmsmasterSkill:  // wasn't in the original
+        case VAR_ArmsmasterSkill: // wasn't in the original
             return CmpSkillValue(pValue, character.pActiveSkills[SKILL_ARMSMASTER]);
-        case VAR_StealingSkill:  // wasn't in the original
+        case VAR_StealingSkill: // wasn't in the original
             return CmpSkillValue(pValue, character.pActiveSkills[SKILL_STEALING]);
-        case VAR_AlchemySkill:  // wasn't in the original
+        case VAR_AlchemySkill: // wasn't in the original
             return CmpSkillValue(pValue, character.pActiveSkills[SKILL_ALCHEMY]);
         case VAR_LearningSkill:
             return CmpSkillValue(pValue, character.pActiveSkills[SKILL_LEARNING]);
@@ -398,8 +398,8 @@ bool compareEvtVariable(Character &character, EvtVariable VarNum, int pValue) {
             return false;
         case VAR_HiredNPCHasSpeciality:
             return CheckHiredNPCSpeciality((NpcProfession)pValue);
-        case VAR_CircusPrizes:  // isn't used in MM6 since 0x1D6u is a book of
-                                // regeneration
+        case VAR_CircusPrizes: // isn't used in MM6 since 0x1D6u is a book of
+                               // regeneration
             v4 = 0;
             for (Character &character : pParty->pCharacters) {
                 for (InventoryEntry entry : character.inventory.entries()) {
@@ -448,7 +448,7 @@ bool compareEvtVariable(Character &character, EvtVariable VarNum, int pValue) {
 
         case VAR_AlertStatus:
             v21 = &currentLocationInfo();
-            return v21->alertStatus == pValue;  // yes, equality, not >=
+            return v21->alertStatus == pValue; // yes, equality, not >=
 
         case VAR_GoldInBank:
             return pParty->uNumGoldInBank >= pValue;

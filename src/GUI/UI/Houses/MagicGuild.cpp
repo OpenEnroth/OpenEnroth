@@ -154,7 +154,7 @@ void GUIWindow_MagicGuild::buyBooksDialogue() {
     render->DrawQuad2D(_shopBackground, {8, 8});
     int itemxind = 0;
 
-    for (int pX = 32; pX < 452; pX += 70) {  // top row
+    for (int pX = 32; pX < 452; pX += 70) { // top row
         if (pParty->spellBooksInGuilds[houseId()][itemxind].itemId != ITEM_NULL)
             render->DrawQuad2D(shop_ui_items_in_store[itemxind], {pX, 90});
         if (pParty->spellBooksInGuilds[houseId()][itemxind + 6].itemId != ITEM_NULL)
@@ -171,7 +171,7 @@ void GUIWindow_MagicGuild::buyBooksDialogue() {
 
         engine->_statusBar->drawForced(localization->str(LSTR_SELECT_THE_ITEM_TO_BUY), colorTable.White);
 
-        if (!itemcount) {  // shop empty
+        if (!itemcount) { // shop empty
             Time nextGenTime = pParty->PartyTimes.guildNextRefreshTime[houseId()];
             DrawShops_next_generation_time_string(nextGenTime - pParty->GetPlayingTime(), working_window);
             return;

@@ -77,7 +77,7 @@ int SpriteObject::Create(int yaw, int pitch, int speed, int which_char) {
     // move sprite so it looks like it originates from char portrait
     switch (which_char) {
         case 0:
-            break;  // do nothing
+            break; // do nothing
         case 1:
             vPosition += Vec3f::fromPolar(24, uFacing + TrigLUT.uIntegerHalfPi, 0);
             break;
@@ -381,7 +381,7 @@ LABEL_25:
                     // not sure:
                     // pMonsterTable->pMonsters[v39b->monsterId-1].uToHitRadius
                     int radius = 0;
-                    if (pActors[actloop].monsterId != MONSTER_INVALID)  // not always filled in from scripted monsters
+                    if (pActors[actloop].monsterId != MONSTER_INVALID) // not always filled in from scripted monsters
                         radius = pMonsterTable->monsters[pActors[actloop].monsterId].toHitRadius;
                     CollideWithActor(actloop, radius);
                 }
@@ -696,7 +696,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
             object->uAttributes &= ~SPRITE_HALT_TURN_BASED;
         }
     }
-    if (pid.type() == OBJECT_Face && object->spell_caster_pid.type() != OBJECT_Character && object->spell_caster_pid.id() < pActors.size())  // bugfix  v2->spell_caster_pid.id()==1000
+    if (pid.type() == OBJECT_Face && object->spell_caster_pid.type() != OBJECT_Character && object->spell_caster_pid.id() < pActors.size()) // bugfix  v2->spell_caster_pid.id()==1000
         pActors[object->spell_caster_pid.id()].attributes |= ACTOR_LAST_SPELL_MISSED;
 
     switch (object->spriteId) {
@@ -765,7 +765,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
             return 0;
         }
 
-        case SPRITE_OBJECT_EXPLODE: {  // actor death explode
+        case SPRITE_OBJECT_EXPLODE: { // actor death explode
             object->spriteId = SPRITE_OBJECT_EXPLODE_IMPACT;
             object->uObjectDescID = pObjectTable->ObjectIDByItemID(SPRITE_OBJECT_EXPLODE_IMPACT);
             if (object->uObjectDescID == 0)

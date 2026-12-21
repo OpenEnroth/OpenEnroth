@@ -51,10 +51,10 @@ enum UIMessageType : uint32_t {
     UIMSG_CastSpell_TargetCharacter = 69,
     UIMSG_CastSpell_TargetActor = 70,
     UIMSG_ClickBooksBtn = 71,
-    UIMSG_48 = 72,  // fixed skill 1
-    UIMSG_49 = 73,  // fixed skill 2
-    UIMSG_PlayerCreationRemoveUpSkill = 74,  // choice skill 1
-    UIMSG_PlayerCreationRemoveDownSkill = 75,  // choice skill 2
+    UIMSG_48 = 72, // fixed skill 1
+    UIMSG_49 = 73, // fixed skill 2
+    UIMSG_PlayerCreationRemoveUpSkill = 74, // choice skill 1
+    UIMSG_PlayerCreationRemoveDownSkill = 75, // choice skill 2
 
     UIMSG_HintSelectRemoveQuickSpellBtn = 78,
     UIMSG_Spellbook_ShowHightlightedSpellInfo = 79,
@@ -327,10 +327,10 @@ enum class WindowType {
     WINDOW_MAPS_BOOK = 202,
     WINDOW_CALENDAR_BOOK = 203,
     WINDOW_JOURNAL_BOOK = 224,
-    WINDOW_WINNER_CERTIFICATE,  // Vanilla MM7 uses 1.
-    WINDOW_PARTY_CREATION,      // Vanilla MM7 uses 1.
-    WINDOW_GAME_UI,             // Vanilla MM7 uses 1.
-    WINDOW_CREDITS,             // Vanilla MM7 uses 1.
+    WINDOW_WINNER_CERTIFICATE, // Vanilla MM7 uses 1.
+    WINDOW_PARTY_CREATION,     // Vanilla MM7 uses 1.
+    WINDOW_GAME_UI,            // Vanilla MM7 uses 1.
+    WINDOW_CREDITS,            // Vanilla MM7 uses 1.
 };
 using enum WindowType;
 

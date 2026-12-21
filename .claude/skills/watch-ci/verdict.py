@@ -59,7 +59,7 @@ def decide_named(names, runs, run_over, truncated):
     @param run_over                     Whether every check on the commit has completed.
     @return                             Exit code and lines, WAIT while any named check is still outstanding.
     """
-    present = {r["name"]: r for r in runs}  # One run per name already, latest() saw to that.
+    present = {r["name"]: r for r in runs} # One run per name already, latest() saw to that.
     missing = [n for n in names if n not in present]
     named = [present[n] for n in names if n in present]
     pending = [r for r in named if r["status"] != "completed"]

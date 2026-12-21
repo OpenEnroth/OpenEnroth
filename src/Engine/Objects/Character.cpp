@@ -113,9 +113,9 @@ static constexpr IndexedArray<int, MASTERY_FIRST, MASTERY_LAST> StealingMasteryB
     {MASTERY_EXPERT, 200},
     {MASTERY_MASTER, 300},
     {MASTERY_GRANDMASTER, 500}
-};  // dword_4EDEA0        //the zeroth element isn't accessed, it just
+}; // dword_4EDEA0        //the zeroth element isn't accessed, it just
            // helps avoid -1 indexing, originally 4 element array off by one
-static constexpr std::array<int, 5> StealingRandomBonuses = { -200, -100, 0, 100, 200 };  // dword_4EDEB4
+static constexpr std::array<int, 5> StealingRandomBonuses = { -200, -100, 0, 100, 200 }; // dword_4EDEB4
 
 /**
  * The amount of gold that a character can steal in one go is determined as `[skill_level]d[mastery_die]`, where
@@ -330,10 +330,10 @@ int CharacterCreation_GetUnspentAttributePointCount() {
             CurrentStatValue = character._stats[statNum];
             StatBaseValue = StatTable[raceId][statNum].uBaseValue;
 
-            if (CurrentStatValue >= StatBaseValue) {  // bonus or penalty increase
+            if (CurrentStatValue >= StatBaseValue) { // bonus or penalty increase
                 PenaltyMult = StatTable[raceId][statNum].uDroppedStep;
                 BonusMult = StatTable[raceId][statNum].uBaseStep;
-            } else {  // less than base
+            } else { // less than base
                 PenaltyMult = StatTable[raceId][statNum].uBaseStep;
                 BonusMult = StatTable[raceId][statNum].uDroppedStep;
             }
@@ -350,7 +350,7 @@ int CharacterCreation_GetUnspentAttributePointCount() {
 bool Character::CanCastSpell(int uRequiredMana) {
     if (engine->config->debug.AllMagic.value())
         return true;
-    if (mana >= uRequiredMana)  // enough mana
+    if (mana >= uRequiredMana) // enough mana
         return true;
 
     // not enough mana
@@ -497,13 +497,13 @@ bool Character::CanEquip_RaceAndAlignmentCheck(ItemId uItemID) const {
 
 //----- (00492D65) --------------------------------------------------------
 void Character::SetCondition(Condition condition, int blockable) {
-    if (conditions.has(condition))  // cant get the same condition twice
+    if (conditions.has(condition)) // cant get the same condition twice
         return;
 
     if (blockable && blockCondition(this, condition))
         return;
 
-    switch (condition) {  // conditions noises
+    switch (condition) { // conditions noises
         case CONDITION_CURSED:
             playReaction(SPEECH_CURSED);
             break;
@@ -511,7 +511,7 @@ void Character::SetCondition(Condition condition, int blockable) {
             playReaction(SPEECH_WEAK);
             break;
         case CONDITION_SLEEP:
-            break;  // nosound
+            break; // nosound
         case CONDITION_FEAR:
             playReaction(SPEECH_FEAR);
             break;
@@ -535,7 +535,7 @@ void Character::SetCondition(Condition condition, int blockable) {
             break;
 
         case CONDITION_PARALYZED:
-            break;  // nosound
+            break; // nosound
 
         case CONDITION_UNCONSCIOUS:
             playReaction(SPEECH_UNCONSCIOUS);
@@ -586,10 +586,10 @@ void Character::SetCondition(Condition condition, int blockable) {
     }
 
     int playersBefore = 0;
-    for (Character &character : pParty->pCharacters)  // count active players before activating condition
+    for (Character &character : pParty->pCharacters) // count active players before activating condition
         playersBefore += character.CanAct() ? 1 : 0;
 
-    conditions.set(condition, pParty->GetPlayingTime());  // set condition
+    conditions.set(condition, pParty->GetPlayingTime()); // set condition
 
     int playersAfter = 0;
     Character *remainingPlayer = nullptr;
@@ -662,7 +662,7 @@ bool Character::CanIdentify(const Item &item) const {
     int multiplier =
         GetMultiplierForSkillLevel(SKILL_ITEM_ID, 1, 2, 3, 5);
 
-    if (CheckHiredNPCSpeciality(NPC_PROFESSION_SCHOLAR) || val.mastery() == MASTERY_GRANDMASTER)  // always identify
+    if (CheckHiredNPCSpeciality(NPC_PROFESSION_SCHOLAR) || val.mastery() == MASTERY_GRANDMASTER) // always identify
         return true;
 
     // check item level against skill
@@ -681,9 +681,9 @@ bool Character::CanRepair(const Item &item) const {
     if (CheckHiredNPCSpeciality(NPC_PROFESSION_SMITH) && item.isWeapon() ||
         CheckHiredNPCSpeciality(NPC_PROFESSION_ARMORER) && item.isArmor() ||
         CheckHiredNPCSpeciality(NPC_PROFESSION_ALCHEMIST) && item.type() >= ITEM_TYPE_BOOTS)
-        return true;  // check against hired help
+        return true; // check against hired help
 
-    if (val.mastery() == MASTERY_GRANDMASTER)  // gm repair
+    if (val.mastery() == MASTERY_GRANDMASTER) // gm repair
         return true;
 
     // check item level against skill
@@ -699,7 +699,7 @@ int Character::GetPerception() const {
     int multiplier =
         GetMultiplierForSkillLevel(SKILL_PERCEPTION, 1, 2, 3, 5);
 
-    if (val.mastery() == MASTERY_GRANDMASTER)  // gm percept
+    if (val.mastery() == MASTERY_GRANDMASTER) // gm percept
         return 10000;
 
     return multiplier * val.level();
@@ -711,10 +711,10 @@ int Character::GetDisarmTrap() const {
     int multiplier =
         GetMultiplierForSkillLevel(SKILL_TRAP_DISARM, 1, 2, 3, 5);
 
-    if (val.mastery() == MASTERY_GRANDMASTER)  // gm disarm
+    if (val.mastery() == MASTERY_GRANDMASTER) // gm disarm
         return 10000;
 
-    if (wearsEnchantedItem(ITEM_ENCHANTMENT_OF_THIEVERY))  // item has increased disarm
+    if (wearsEnchantedItem(ITEM_ENCHANTMENT_OF_THIEVERY)) // item has increased disarm
         multiplier++;
 
     return multiplier * val.level();
@@ -834,7 +834,7 @@ int Character::GetActualStat(Attribute stat) const {
 
     for (int i = 0; i < 4; ++i) {
         if (uActualAge >=
-            pAgeingTable[i]) {  // is the character old enough to need attrib adjust
+            pAgeingTable[i]) { // is the character old enough to need attrib adjust
             uAgeingMultiplier = pAgingAttributeModifier[stat][i];
         } else {
             break;
@@ -843,9 +843,9 @@ int Character::GetActualStat(Attribute stat) const {
 
     float uConditionMult = 100.0f;
     if (this->conditions.hasNone({ CONDITION_DEAD, CONDITION_ERADICATED, CONDITION_PETRIFIED }))
-        for (Condition cond : allConditions())  // accumulate all condition effects
+        for (Condition cond : allConditions()) // accumulate all condition effects
             if (this->conditions.has(cond))
-                uConditionMult *= 0.01f * pConditionAttributeModifier[stat][std::to_underlying(cond)];  // weak from disease or poison ect
+                uConditionMult *= 0.01f * pConditionAttributeModifier[stat][std::to_underlying(cond)]; // weak from disease or poison ect
 
     int magicBonus = GetMagicalBonus(stat);
     int itemBonus = GetItemsBonus(stat);
@@ -867,11 +867,11 @@ int Character::GetActualStat(Attribute stat) const {
 //----- (0048CCF5) --------------------------------------------------------
 int Character::GetActualAttack(bool onlyMainHandDmg) const {
     int parbonus = GetParameterBonus(
-        GetActualAccuracy());  // bonus points for steps of accuracy level
+        GetActualAccuracy()); // bonus points for steps of accuracy level
     int atkskillbonus = GetSkillBonus(
-        ATTRIBUTE_ATTACK);  // bonus for skill with weapon
+        ATTRIBUTE_ATTACK); // bonus for skill with weapon
     int weapbonus = GetItemsBonus(ATTRIBUTE_ATTACK,
-                                  onlyMainHandDmg);  // how good is weapon
+                                  onlyMainHandDmg); // how good is weapon
 
     return parbonus + atkskillbonus + weapbonus +
            GetMagicalBonus(ATTRIBUTE_ATTACK) +
@@ -916,13 +916,13 @@ int Character::CalculateMeleeDamageTo(bool ignoreSkillBonus, bool ignoreOffhand,
     int mainWpnDmg = 0;
     int offHndWpnDmg = 0;
 
-    if (IsUnarmed()) {  // no weapons
+    if (IsUnarmed()) { // no weapons
         mainWpnDmg = grng->random(3) + 1;
     } else {
         if (InventoryEntry mainHandItem = inventory.functionalEntry(ITEM_SLOT_MAIN_HAND)) {
             bool addOneDice = false;
             if (mainHandItem->skill() == SKILL_SPEAR &&
-                !this->inventory.entry(ITEM_SLOT_OFF_HAND))  // using spear in two hands adds a dice roll
+                !this->inventory.entry(ITEM_SLOT_OFF_HAND)) // using spear in two hands adds a dice roll
                 addOneDice = true;
 
             mainWpnDmg = CalculateMeleeDmgToEnemyWithWeapon(
@@ -962,32 +962,32 @@ int Character::CalculateMeleeDmgToEnemyWithWeapon(Item *weapon,
     int diceSides = pItemTable->items[itemId].damageRoll;
     int diceResult = 0;
 
-    for (int i = 0; i < diceCount; i++)  // roll dice
+    for (int i = 0; i < diceCount; i++) // roll dice
         diceResult += grng->random(diceSides) + 1;
 
     int totalDmg =
-            pItemTable->items[itemId].damageMod + diceResult;  // add modifer
+            pItemTable->items[itemId].damageMod + diceResult; // add modifer
 
-    if (uTargetActorID > MONSTER_INVALID) {  // if an actor has been provided
+    if (uTargetActorID > MONSTER_INVALID) { // if an actor has been provided
         ItemEnchantment enchType =
-            weapon->specialEnchantment;  // check against enchantments
+            weapon->specialEnchantment; // check against enchantments
 
         if (supertypeForMonsterId(uTargetActorID) == MONSTER_SUPERTYPE_UNDEAD &&
             (enchType == ITEM_ENCHANTMENT_UNDEAD_SLAYING || itemId == ITEM_ARTIFACT_GHOULSBANE ||
              itemId == ITEM_ARTIFACT_GIBBET || itemId == ITEM_RELIC_JUSTICE)) {
-            totalDmg *= 2;  // double damage vs undead
+            totalDmg *= 2; // double damage vs undead
         } else if (supertypeForMonsterId(uTargetActorID) == MONSTER_SUPERTYPE_KREEGAN &&
                    (enchType == ITEM_ENCHANTMENT_DEMON_SLAYING || itemId == ITEM_ARTIFACT_GIBBET)) {
-            totalDmg *= 2;  // double damage vs devils
+            totalDmg *= 2; // double damage vs devils
         } else if (supertypeForMonsterId(uTargetActorID) == MONSTER_SUPERTYPE_DRAGON &&
                    (enchType == ITEM_ENCHANTMENT_DRAGON_SLAYING || itemId == ITEM_ARTIFACT_GIBBET)) {
-            totalDmg *= 2;  // double damage vs dragons
+            totalDmg *= 2; // double damage vs dragons
         } else if (supertypeForMonsterId(uTargetActorID) == MONSTER_SUPERTYPE_ELF &&
                    (enchType == ITEM_ENCHANTMENT_ELF_SLAYING || itemId == ITEM_RELIC_OLD_NICK)) {
-            totalDmg *= 2;  // double damage vs elf
+            totalDmg *= 2; // double damage vs elf
         } else if (supertypeForMonsterId(uTargetActorID) == MONSTER_SUPERTYPE_TITAN &&
                    (enchType == ITEM_ENCHANTMENT_TITAN_SLAYING)) {
-            totalDmg *= 2;  // double damage vs titan
+            totalDmg *= 2; // double damage vs titan
         }
     }
 
@@ -1033,7 +1033,7 @@ int Character::GetRangedDamageMin() {
                  GetMagicalBonus(ATTRIBUTE_RANGED_DMG_BONUS) +
                  skillbonus;
 
-    if (result < 0)  // cant be less than 0
+    if (result < 0) // cant be less than 0
         result = 0;
 
     return result;
@@ -1068,20 +1068,20 @@ int Character::CalculateRangedDamageTo(MonsterId uMonsterInfoID) {
     damagefromroll = grng->randomDice(pItemTable->items[bow->itemId].damageDice, dmgperroll);
 
     damage = pItemTable->items[bow->itemId].damageMod +
-             damagefromroll;  // total damage
+             damagefromroll; // total damage
 
-    if (uMonsterInfoID != MONSTER_INVALID) {  // check against bow enchantments
+    if (uMonsterInfoID != MONSTER_INVALID) { // check against bow enchantments
         if (itemenchant == ITEM_ENCHANTMENT_UNDEAD_SLAYING &&
-            supertypeForMonsterId(uMonsterInfoID) == MONSTER_SUPERTYPE_UNDEAD) {  // double damage vs undead
+            supertypeForMonsterId(uMonsterInfoID) == MONSTER_SUPERTYPE_UNDEAD) { // double damage vs undead
             damage *= 2;
         } else if (itemenchant == ITEM_ENCHANTMENT_DEMON_SLAYING &&
-                   supertypeForMonsterId(uMonsterInfoID) == MONSTER_SUPERTYPE_KREEGAN) {  // double vs devils
+                   supertypeForMonsterId(uMonsterInfoID) == MONSTER_SUPERTYPE_KREEGAN) { // double vs devils
             damage *= 2;
         } else if (itemenchant == ITEM_ENCHANTMENT_DRAGON_SLAYING &&
-                   supertypeForMonsterId(uMonsterInfoID) == MONSTER_SUPERTYPE_DRAGON) {  // double vs dragons
+                   supertypeForMonsterId(uMonsterInfoID) == MONSTER_SUPERTYPE_DRAGON) { // double vs dragons
             damage *= 2;
         } else if (itemenchant == ITEM_ENCHANTMENT_ELF_SLAYING &&
-                   supertypeForMonsterId(uMonsterInfoID) == MONSTER_SUPERTYPE_ELF) {  // double vs elf
+                   supertypeForMonsterId(uMonsterInfoID) == MONSTER_SUPERTYPE_ELF) { // double vs elf
             damage *= 2;
         } else if (itemenchant == ITEM_ENCHANTMENT_TITAN_SLAYING &&
                    supertypeForMonsterId(uMonsterInfoID) == MONSTER_SUPERTYPE_TITAN) { // double vs titans
@@ -1102,10 +1102,10 @@ std::string Character::GetMeleeDamageString() {
     if (mainHandItem && mainHandItem->isWand() && mainHandItem->numCharges > 0) {
         return std::string(localization->str(LSTR_WAND));
     } else if (mainHandItem && isAncientWeapon(mainHandItem->itemId)) {
-        min_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MIN);  // blasters
+        min_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MIN); // blasters
         max_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MAX);
     } else {
-        min_damage = GetMeleeDamageMinimal();  // weapons
+        min_damage = GetMeleeDamageMinimal(); // weapons
         max_damage = GetMeleeDamageMaximal();
     }
 
@@ -1126,10 +1126,10 @@ std::string Character::GetRangedDamageString() {
     if (mainHandItem && mainHandItem->isWand() && mainHandItem->numCharges > 0) {
         return std::string(localization->str(LSTR_WAND));
     } else if (mainHandItem && isAncientWeapon(mainHandItem->itemId)) {
-        min_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MIN, true);  // blasters
+        min_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MIN, true); // blasters
         max_damage = GetItemsBonus(ATTRIBUTE_MELEE_DMG_MAX, true);
     } else {
-        min_damage = GetRangedDamageMin();  // weaposn
+        min_damage = GetRangedDamageMin(); // weaposn
         max_damage = GetRangedDamageMax();
     }
 
@@ -1140,7 +1140,7 @@ std::string Character::GetRangedDamageString() {
             return fmt::format("{} - {}", min_damage, max_damage);
         }
     } else {
-        return std::string("N/A");  // no bow equipped
+        return std::string("N/A"); // no bow equipped
     }
 }
 
@@ -1175,7 +1175,7 @@ int Character::CalculateIncommingDamage(DamageType dmg_type, int dmg) {
     if (GetParameterBonus(player_luck) + resist_value > 0) {
         for (int i = 0; i < 4; i++) {
             if (grng->random(res_rand_divider) >= 30) {
-                dmg /= 2;  // damage reduction on successful check
+                dmg /= 2; // damage reduction on successful check
             } else {
                 break;
             }
@@ -1227,13 +1227,13 @@ bool Character::wearsItem(ItemId itemId) const {
 int Character::StealFromShop(
     Item *itemToSteal, int extraStealDifficulty, int reputation,
     int extraStealFine,
-    int *fineIfFailed) {  // returns an int, but is the return value is compared
-                          // to zero, so might change to bool
+    int *fineIfFailed) { // returns an int, but is the return value is compared
+                         // to zero, so might change to bool
 
     // fineiffailed is changed!
 
     if (!itemToSteal || !CanAct()) {
-        return 0;  // no item or cant act - no stealing
+        return 0; // no item or cant act - no stealing
     } else {
         CombinedSkillValue val = this->getActualSkillValue(SKILL_STEALING);
         int itemValue = itemToSteal->GetValue();
@@ -1250,15 +1250,15 @@ int Character::StealFromShop(
         if (grng->random(100) >= 5) {
             if (*fineIfFailed > currMaxItemValue) {
                 if (*fineIfFailed - currMaxItemValue < 500) {
-                    return 1;  // fail with item
+                    return 1; // fail with item
                 } else {
-                    return 0;  // failed no item
+                    return 0; // failed no item
                 }
             } else {
-                return 2;  // perfect crime
+                return 2; // perfect crime
             }
         } else {
-            return 0;  // failed no item
+            return 0; // failed no item
         }
     }
 }
@@ -1270,25 +1270,25 @@ StealResult Character::StealFromActor(int uActorID, int _steal_perm, int reputat
     Actor *actroPtr;
     actroPtr = &pActors[uActorID];
 
-    if (!actroPtr || !CanAct())  // no actor to steal from or character cant act
+    if (!actroPtr || !CanAct()) // no actor to steal from or character cant act
         return STEAL_BUSTED;
 
-    if (!actroPtr->ActorHasItem())  // if actor does not have an item
-        actroPtr->SetRandomGoldIfTheresNoItem();  // add some gold
+    if (!actroPtr->ActorHasItem()) // if actor does not have an item
+        actroPtr->SetRandomGoldIfTheresNoItem(); // add some gold
 
     CombinedSkillValue stealingSkill = this->getActualSkillValue(SKILL_STEALING);
     int currMaxItemValue = StealingRandomBonuses[grng->random(5)] + stealingSkill.level() * StealingMasteryBonuses[stealingSkill.mastery()];
     int fineIfFailed = actroPtr->monsterInfo.level + 100 * (_steal_perm + reputation);
 
     if (grng->random(100) < 5 || fineIfFailed > currMaxItemValue ||
-        actroPtr->ActorEnemy()) {  // busted
+        actroPtr->ActorEnemy()) { // busted
         Actor::AggroSurroundingPeasants(uActorID, 1);
         engine->_statusBar->setEvent(LSTR_S_WAS_CAUGHT_STEALING, this->name);
         return STEAL_BUSTED;
     } else {
         int random = grng->random(100);
 
-        if (random >= 70) {  // stealing gold
+        if (random >= 70) { // stealing gold
             if (!actroPtr->items[3].isGold()) {
                 // no gold to steal - fail
                 engine->_statusBar->setEvent(LSTR_S_FAILED_TO_STEAL_ANYTHING, this->name);
@@ -1297,14 +1297,14 @@ StealResult Character::StealFromActor(int uActorID, int _steal_perm, int reputat
 
             int stolenGold = grng->randomDice(stealingSkill.level(), goldStealingDieSidesByMastery[stealingSkill.mastery()]);
 
-            int *goldPtr = &actroPtr->items[3].goldAmount;  // actor has this amount of gold
+            int *goldPtr = &actroPtr->items[3].goldAmount; // actor has this amount of gold
 
-            if (stolenGold >= *goldPtr) {  // steal all the gold
+            if (stolenGold >= *goldPtr) { // steal all the gold
                 stolenGold = *goldPtr;
                 actroPtr->items[3].itemId = ITEM_NULL;
                 *goldPtr = 0;
             } else {
-                *goldPtr -= stolenGold;  // steal some of the gold
+                *goldPtr -= stolenGold; // steal some of the gold
             }
 
             if (stolenGold) {
@@ -1315,7 +1315,7 @@ StealResult Character::StealFromActor(int uActorID, int _steal_perm, int reputat
             }
 
             return STEAL_SUCCESS;
-        } else if (random >= 40) {  // stealing an item
+        } else if (random >= 40) { // stealing an item
             Item tempItem;
             tempItem.Reset();
 
@@ -1324,7 +1324,7 @@ StealResult Character::StealFromActor(int uActorID, int _steal_perm, int reputat
 
             // check if we have an item to steal
             if (carriedItemId != ITEM_NULL || actroPtr->items[randslot].itemId != ITEM_NULL && !actroPtr->items[randslot].isGold()) {
-                if (carriedItemId != ITEM_NULL) {  // load item into tempitem
+                if (carriedItemId != ITEM_NULL) { // load item into tempitem
                     actroPtr->carriedItemId = ITEM_NULL;
                     tempItem.itemId = carriedItemId;
                     tempItem.postGenerate(ITEM_SOURCE_MONSTER);
@@ -1350,29 +1350,29 @@ StealResult Character::StealFromActor(int uActorID, int _steal_perm, int reputat
 
 //----- (0048DBB9) --------------------------------------------------------
 void Character::Heal(int amount) {
-    if (!IsEradicated() && !IsDead()) {  // cant heal
+    if (!IsEradicated() && !IsDead()) { // cant heal
         int max_health = GetMaxHealth();
 
-        if (IsZombie())  // zombie health is halved
+        if (IsZombie()) // zombie health is halved
             max_health /= 2;
 
-        health += amount;         // add health
-        if (health > max_health)  // limits check
+        health += amount;        // add health
+        if (health > max_health) // limits check
             health = max_health;
 
-        if (IsUnconcious() && health > 0)  // wake up if health rises above 0
+        if (IsUnconcious() && health > 0) // wake up if health rises above 0
             conditions.reset(CONDITION_UNCONSCIOUS);
     }
 }
 
 int Character::receiveDamage(signed int amount, DamageType dmg_type) {
-    conditions.reset(CONDITION_SLEEP);  // wake up if asleep
-    signed int recieved_dmg = CalculateIncommingDamage(dmg_type, amount);  // get damage
+    conditions.reset(CONDITION_SLEEP); // wake up if asleep
+    signed int recieved_dmg = CalculateIncommingDamage(dmg_type, amount); // get damage
     // for no damage cheat - moved from elsewhere
     if (!engine->config->debug.NoDamage.value())
         health -= recieved_dmg;     // reduce health
 
-    if (health < 1) {  // character unconscious or if too hurt - dead
+    if (health < 1) { // character unconscious or if too hurt - dead
         if ((health + GetBaseEndurance() >= 1) ||
             pCharacterBuffs[CHARACTER_BUFF_PRESERVATION].Active()) {
             SetCondUnconsciousWithBlockCheck(false);
@@ -1388,13 +1388,13 @@ int Character::receiveDamage(signed int amount, DamageType dmg_type) {
     }
 
     if (recieved_dmg && CanAct())
-        playReaction(SPEECH_DAMAGED);  // oww
+        playReaction(SPEECH_DAMAGED); // oww
 
     return recieved_dmg;
 }
 
 //----- (0048DCF6) --------------------------------------------------------
-int Character::ReceiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor *pActor) {  // long function - consider breaking into two??
+int Character::ReceiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor *pActor) { // long function - consider breaking into two??
     if (engine->callObserver)
         engine->callObserver->notify(CALL_SPECIAL_ATTACK, attType);
 
@@ -1513,7 +1513,7 @@ int Character::ReceiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor *p
 
     signed int savecheck = GetParameterBonus(luckstat) + statcheckbonus + 30;
 
-    if (grng->random(savecheck) >= 30) {  // saving throw if attacke is avoided
+    if (grng->random(savecheck) >= 30) { // saving throw if attacke is avoided
         return 0;
     } else {
         int whichplayer = pParty->getCharacterIdInParty(this);
@@ -1838,7 +1838,7 @@ int Character::GetMaxHealth() const {
     int maxhealth = uFullHealthBonus + pBaseHealthByClass[classType] +
                     GetSkillBonus(ATTRIBUTE_HEALTH) + itembonus;
 
-    if (maxhealth < 0)  // min zero
+    if (maxhealth < 0) // min zero
         maxhealth = 0;
 
     return maxhealth;
@@ -1897,7 +1897,7 @@ int Character::GetMaxMana() const {
             statbonus += GetParameterBonus(addmanastat);
             break;
 
-        default:  // no magic
+        default: // no magic
             return 0;
             break;
     }
@@ -1908,7 +1908,7 @@ int Character::GetMaxMana() const {
     int maxmana = uFullManaBonus + pBaseManaByClass[classType] +
                   GetSkillBonus(ATTRIBUTE_MANA) + itembonus;
 
-    if (maxmana < 0)  // min of 0
+    if (maxmana < 0) // min of 0
         maxmana = 0;
 
     return maxmana;
@@ -1921,7 +1921,7 @@ int Character::GetBaseAC() const {
     int itembonus = GetItemsBonus(ATTRIBUTE_AC_BONUS) + spdbonus;
     int skillbonus = GetSkillBonus(ATTRIBUTE_AC_BONUS) + itembonus;
 
-    if (skillbonus < 0)  // min zero
+    if (skillbonus < 0) // min zero
         skillbonus = 0;
 
     return skillbonus;
@@ -1936,7 +1936,7 @@ int Character::GetActualAC() const {
 
     int result = this->sACModifier + GetMagicalBonus(ATTRIBUTE_AC_BONUS) + skillbonus;
 
-    if (result < 0)  // min zero
+    if (result < 0) // min zero
         result = 0;
 
     return result;
@@ -2057,13 +2057,13 @@ bool Character::Recover(Duration dt) {
     Duration timepassed =
         dt * (100 + GetSpecialItemBonus(ITEM_ENCHANTMENT_OF_RECOVERY)) / 100;
 
-    if (timeToRecovery > timepassed) {  // need more time till recovery
+    if (timeToRecovery > timepassed) { // need more time till recovery
         timeToRecovery -= timepassed;
         return true;
     } else {
-        timeToRecovery = 0_ticks;  // recovered
+        timeToRecovery = 0_ticks; // recovered
 
-        if (!pParty->hasActiveCharacter())  // set recoverd char as active
+        if (!pParty->hasActiveCharacter()) // set recoverd char as active
             pParty->switchToNextActiveCharacter();
 
         return false;
@@ -2092,8 +2092,8 @@ void Character::RandomizeName() {
 Condition Character::GetMajorConditionIdx() const {
     for (Condition condition : conditionImportancyTable())
         if (conditions.has(condition))
-            return condition;  // return worst condition
-    return CONDITION_GOOD;  // condition good
+            return condition; // return worst condition
+    return CONDITION_GOOD; // condition good
 }
 
 //----- (0048EA1B) --------------------------------------------------------
@@ -2207,7 +2207,7 @@ int Character::GetItemsBonus(Attribute attr, bool getOnlyMainHandDmg /*= false*/
     if (!no_skills && !this->pActiveSkills[v58])
         return 0;
 
-    switch (attr) {  // TODO(_) would be nice to move these into separate functions
+    switch (attr) { // TODO(_) would be nice to move these into separate functions
         case ATTRIBUTE_RANGED_DMG_BONUS:
         case ATTRIBUTE_RANGED_ATTACK:
             if (InventoryConstEntry bow = inventory.functionalEntry(ITEM_SLOT_BOW))
@@ -2397,7 +2397,7 @@ int Character::GetMagicalBonus(Attribute a2) const {
         case ATTRIBUTE_ATTACK:
         case ATTRIBUTE_RANGED_ATTACK:
             v3 = this->pCharacterBuffs[CHARACTER_BUFF_BLESS]
-                     .power;  // only character effect spell in both VI and VII
+                     .power; // only character effect spell in both VI and VII
             break;
         case ATTRIBUTE_MELEE_DMG_BONUS:
             v3 = this->pCharacterBuffs[CHARACTER_BUFF_HEROISM].power;
@@ -2856,7 +2856,7 @@ std::string Character::GetRaceName() const {
         case RACE_DWARF: return localization->str(LSTR_RACE_DWARF);
         default:
             assert(false);
-            return std::string();  // Make the compiler happy.
+            return std::string(); // Make the compiler happy.
     }
 }
 
@@ -2976,15 +2976,15 @@ Skill Character::GetSkillIdxByOrder(signed int order) {
 
     if (order <= 1) {
         canBeInactive = false;
-        requiredValue = SKILL_AFFINITY_PRIMARY;  // 2 - primary skill
+        requiredValue = SKILL_AFFINITY_PRIMARY; // 2 - primary skill
         offset = 0;
     } else if (order <= 3) {
         canBeInactive = false;
-        requiredValue = SKILL_AFFINITY_AVAILABLE;  // 1 - available
+        requiredValue = SKILL_AFFINITY_AVAILABLE; // 1 - available
         offset = 2;
     } else if (order <= 12) {
         canBeInactive = true;
-        requiredValue = SKILL_AFFINITY_AVAILABLE;  // 1 - available
+        requiredValue = SKILL_AFFINITY_AVAILABLE; // 1 - available
         offset = 4;
     } else {
         return SKILL_INVALID;
@@ -3774,7 +3774,7 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
     OBJECT_Decoration = 0x5,
     OBJECT_Face = 0x6,*/
 
-    if (pidtype != OBJECT_Sprite) {  // not an item
+    if (pidtype != OBJECT_Sprite) { // not an item
         // hit by monster
         if (pidtype != OBJECT_Actor) assert(false);
 
@@ -3849,7 +3849,7 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
                 actorPtr->hp -= reflectedDamage;
                 if (reflectedDamage >= 0) {
                     if (actorPtr->hp >= 1) {
-                        Actor::AI_Pain(uActorID, Pid(OBJECT_Character, targetchar), 0);  // todo extract this branch to a function
+                        Actor::AI_Pain(uActorID, Pid(OBJECT_Character, targetchar), 0); // todo extract this branch to a function
                                     // once Actor::functions are changed to
                                     // nonstatic actor functions
                         Actor::AggroSurroundingPeasants(uActorID, 1);
@@ -3890,7 +3890,7 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
         if (yellThreshold > playerPtr->health && yellThreshold <= healthBeforeRecvdDamage && playerPtr->health > 0)
             playerPtr->playReaction(SPEECH_BADLY_HURT);
         return;
-    } else {  // is an item
+    } else { // is an item
         int spriteId = uObjID.id();
         SpriteObject *spritefrom = &pSpriteObjects[spriteId];
         ObjectType uActorType = spritefrom->spell_caster_pid.type();
@@ -3929,7 +3929,7 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
             if (uActorType == OBJECT_Character)
                 pParty->setDelayedReaction(SPEECH_DAMAGED_PARTY, uActorID);
             return;
-        } else if (uActorType == OBJECT_Actor) {  // missile fired by actor
+        } else if (uActorType == OBJECT_Actor) { // missile fired by actor
             Actor *actorPtr = &pActors[uActorID];
             if (targetchar == -1) targetchar = stru_50C198.which_player_to_attack(actorPtr);
             Character *playerPtr = &pParty->pCharacters[targetchar];
@@ -3938,7 +3938,7 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
 
             // TODO(captainurist): should this include other projectile attacks? Vanilla only checks arrows.
             // TODO(captainurist): should we check that the character is actually unarmed? Vanilla doesn't check, apparently.
-            if (spriteType == SPRITE_PROJECTILE_ARROW) {  // arrows
+            if (spriteType == SPRITE_PROJECTILE_ARROW) { // arrows
                 // GM unarmed 1% chance to evade attack per skill point
                 if (playerPtr->getActualSkillValue(SKILL_UNARMED).mastery() >= MASTERY_GRANDMASTER &&
                     grng->random(100) < playerPtr->getActualSkillValue(SKILL_UNARMED).level()) {
@@ -4224,8 +4224,8 @@ int Character::characterIndex() {
 }
 
 //----- (004272F5) --------------------------------------------------------
-bool Character::characterHitOrMiss(Actor *pActor, int distancemod, int skillmod) {  // PS - RETURN IF ATTACK WILL HIT
-    int naturalArmor = pActor->monsterInfo.ac;  // actor usual armour
+bool Character::characterHitOrMiss(Actor *pActor, int distancemod, int skillmod) { // PS - RETURN IF ATTACK WILL HIT
+    int naturalArmor = pActor->monsterInfo.ac; // actor usual armour
     int armorBuff = 0;
 
     if (pActor->buffs[ACTOR_BUFF_HALVED_ARMOR].Active())
@@ -4240,28 +4240,28 @@ bool Character::characterHitOrMiss(Actor *pActor, int distancemod, int skillmod)
 
     int effectiveActorArmor = armorBuff + naturalArmor;
 
-    int attBonus;  // character attack bonus
+    int attBonus; // character attack bonus
     if (distancemod) {
-        attBonus = this->GetRangedAttack();  // range
+        attBonus = this->GetRangedAttack(); // range
     } else {
-        attBonus = this->GetActualAttack(false);  // melee
+        attBonus = this->GetActualAttack(false); // melee
     }
 
     int attPositiveMod =
-        skillmod + grng->random(effectiveActorArmor + 2 * attBonus + 30);  // positive effects to hit on attack
+        skillmod + grng->random(effectiveActorArmor + 2 * attBonus + 30); // positive effects to hit on attack
 
-    int attNegativeMod;  // negative effects to hit on attack
+    int attNegativeMod; // negative effects to hit on attack
 
-    if (distancemod == 2) {  // medium range
+    if (distancemod == 2) { // medium range
         attNegativeMod =
             ((effectiveActorArmor + 15) / 2) + effectiveActorArmor + 15;
-    } else if (distancemod == 3) {  // far range
+    } else if (distancemod == 3) { // far range
         attNegativeMod = 2 * effectiveActorArmor + 30;
-    } else {  // close range
+    } else { // close range
         attNegativeMod = effectiveActorArmor + 15;
     }
 
-    return (attPositiveMod > attNegativeMod);  // do the pos outweight the negs
+    return (attPositiveMod > attNegativeMod); // do the pos outweight the negs
 }
 
 //----- (0042ECB5) --------------------------------------------------------
@@ -4521,15 +4521,15 @@ void Character::playEmotion(PortraitId newPortrait, Duration duration) {
 
     if (portrait == PORTRAIT_DEAD ||
         portrait == PORTRAIT_ERADICATED) {
-        return;  // no react
+        return; // no react
     } else if (portrait == PORTRAIT_PETRIFIED && newPortrait != PORTRAIT_WAKE_UP) {
-        return;  // no react
+        return; // no react
     } else if (!(portrait == PORTRAIT_SLEEP && newPortrait == PORTRAIT_WAKE_UP)) {
         if (portrait >= PORTRAIT_CURSED && portrait <= PORTRAIT_UNCONSCIOUS && portrait != PORTRAIT_POISONED &&
             !(newPortrait == PORTRAIT_DMGRECVD_MINOR ||
               newPortrait == PORTRAIT_DMGRECVD_MODERATE ||
               newPortrait == PORTRAIT_DMGRECVD_MAJOR)) {
-            return;  // no react
+            return; // no react
         }
     }
 

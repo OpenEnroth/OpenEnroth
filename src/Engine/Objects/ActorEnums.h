@@ -101,15 +101,15 @@ enum class ActorAttribute : uint32_t {
     // out of this state actors will idle on the spot
     ACTOR_FULL_AI_STATE = 0x00000400,
 
-    ACTOR_ACTIVE = 0x00004000,  // actor ai has been activated
-    ACTOR_NEARBY = 0x00008000,  // detected player / monster
-    ACTOR_UNKNOW11 = 0x00010000,  // aidisabled?
+    ACTOR_ACTIVE = 0x00004000, // actor ai has been activated
+    ACTOR_NEARBY = 0x00008000, // detected player / monster
+    ACTOR_UNKNOW11 = 0x00010000, // aidisabled?
     ACTOR_FLEEING = 0x00020000,
     ACTOR_LAST_SPELL_MISSED = 0x00040000,
     ACTOR_AGGRESSOR = 0x00080000,
-    ACTOR_UNKNOW7 = 0x00100000,  // alertstatus ?
+    ACTOR_UNKNOW7 = 0x00100000, // alertstatus ?
     ACTOR_ANIMATION = 0x00200000,
-    ACTOR_UNKNOW9 = 0x00400000,  // actor has job - never finished feature
+    ACTOR_UNKNOW9 = 0x00400000, // actor has job - never finished feature
     ACTOR_HAS_ITEM = 0x00800000,
     ACTOR_HOSTILE = 0x01000000,
 };

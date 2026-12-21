@@ -45,7 +45,7 @@ Party *pParty = nullptr;
 ActionQueue *pPartyActionQueue = new ActionQueue;
 
 //----- (0044A56A) --------------------------------------------------------
-int Party::CountHirelings() {  // non hired followers
+int Party::CountHirelings() { // non hired followers
     cNonHireFollowers = 0;
 
     for (unsigned int i = 0; i < pNPCStats->uNumNewNPCs; ++i) {
@@ -201,7 +201,7 @@ Item Party::takeHoldingItem() {
     return result;
 }
 
-void Party::setActiveToFirstCanAct() {  // added to fix some nzi problems entering shops
+void Party::setActiveToFirstCanAct() { // added to fix some nzi problems entering shops
     for (int i = 0; i < this->pCharacters.size(); ++i) {
         if (this->pCharacters[i].CanAct()) {
             _activeCharacterIndex = i;
@@ -209,7 +209,7 @@ void Party::setActiveToFirstCanAct() {  // added to fix some nzi problems enteri
         }
     }
 
-    assert(false);  // should not get here
+    assert(false); // should not get here
 }
 
 //----- (0049370F) --------------------------------------------------------
@@ -372,7 +372,7 @@ unsigned int Party::fame() {
         total_exp += player.experience;
     return std::min(
         (unsigned int)(total_exp / 1000),
-        UINT_MAX);  // min wasn't present, but could be incorrect without it
+        UINT_MAX); // min wasn't present, but could be incorrect without it
 }
 
 void Party::createDefaultParty() {
@@ -534,7 +534,7 @@ void Party::Reset() {
     for (SpellBuff &buff : this->pPartyBuffs)
         buff.Reset();
 
-    current_character_screen_window = WINDOW_CHARACTER_STATS;  // default character ui - stats
+    current_character_screen_window = WINDOW_CHARACTER_STATS; // default character ui - stats
     uFlags = 0;
     _autonoteBits.reset();
 
@@ -997,7 +997,7 @@ PartyAction ActionQueue::Next() {
 }
 
 void Party::giveFallDamage(int distance) {
-    for (Character &player : pParty->pCharacters) {  // receive falling damage
+    for (Character &player : pParty->pCharacters) { // receive falling damage
         if (!player.wearsEnchantedItem(ITEM_ENCHANTMENT_OF_FEATHER_FALLING) &&
             !player.wearsItem(ITEM_ARTIFACT_HERMES_SANDALS)) {
             player.receiveDamage((int)((distance) * (uint64_t)(player.GetMaxHealth() / 10)) / 256, DAMAGE_PHYSICAL);

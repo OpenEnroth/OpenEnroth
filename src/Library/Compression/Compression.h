@@ -44,4 +44,4 @@ Blob uncompress(const Blob &source, size_t sizeHint, ZlibErrors *errors);
  * @return                              Whether `data` starts with a zlib header that zlib can decode.
  */
 bool detect(const Blob &data);
-};  // namespace zlib
+}; // namespace zlib

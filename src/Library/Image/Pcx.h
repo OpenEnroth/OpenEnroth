@@ -28,4 +28,4 @@ Blob encode(RgbaImageView image);
  * @return                              Whether the data signature matches the PCX format.
  */
 bool detect(const Blob &data);
-}  // namespace pcx
+} // namespace pcx

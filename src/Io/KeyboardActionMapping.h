@@ -35,6 +35,6 @@ class KeyboardActionMapping {
     std::unordered_map<InputAction, KeyConfigEntry *> _keyboardEntryByInputAction;
     std::unordered_map<InputAction, KeyConfigEntry *> _gamepadEntryByInputAction;
 };
-}  // namespace Io
+} // namespace Io
 
 extern std::shared_ptr<Io::KeyboardActionMapping> keyboardActionMapping;

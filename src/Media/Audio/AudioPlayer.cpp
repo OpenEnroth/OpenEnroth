@@ -333,7 +333,7 @@ bool AudioPlayer::loadSoundDataSource(SoundInfo* si) {
     if (!si->dataSource) {
         Blob buffer;
 
-        if (si->name == "") {  // enable this for bonus sound effects
+        if (si->name == "") { // enable this for bonus sound effects
             //logger->Info("AudioPlayer: trying to load bonus sound {}", eSoundID);
             //buffer = LoadSound(int(eSoundID));
         } else {

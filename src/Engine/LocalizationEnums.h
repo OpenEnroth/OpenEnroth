@@ -680,22 +680,22 @@ enum class LstrId {
     LSTR_EVIL_ENDING = 676,                              // "Brilliant!  The completion of the Heavenly Forge has provided enough Ancient..."
 
     // OpenEnroth string IDs
-    LSTR_FMT_S_STOLE_D_ITEM             = 677,  // "%s stole %s!"
-    LSTR_FMT_RECOVERY_TIME_D            = 678,  // "Recovery time: %d"
-    LSTR_FMT_S_U_OUT_OF_U               = 679,  // "%s: %lu out of %lu"
-    LSTR_NOBODY_IS_IN_CONDITION         = 680,  // "Nobody is in a condition to do anything!"
-    LSTR_KEY_CONFLICT                   = 681,  // "Please resolve all key conflicts!"
-    LSTR_RECOVERY_TIME_NA               = 682,  // "Recovery time: N/A"
-    LSTR_WAND_ALREADY_CHARGED           = 683,  // "Wand already charged!"
-    LSTR_ENERGY                         = 684,  // "Energy"
-    LSTR_IMMOLATION_DAMAGE              = 685,  // "Immolation deals %d damage to %d target(s)
-    LSTR_REMAINING_POWER                = 686,  // "Remaining power: %d"
-    LSTR_PLAYER_IS_NOT_ACTIVE           = 687,  // "That player is not active"
-    LSTR_NEW_SAVE                       = 688,  // "[New Save]"
-    LSTR_QUICKSAVE                      = 689,  // "Quicksave"
-    LSTR_ARMOR_HALVED                   = 690,  // "Armor Halved"
-    LSTR_S_HALVES_ARMOR_OF_S            = 691,  // "%s halves armor of %s"
-    LSTR_THE_CHEST_IS_FULL              = 692,  // "The chest is full!"
+    LSTR_FMT_S_STOLE_D_ITEM             = 677, // "%s stole %s!"
+    LSTR_FMT_RECOVERY_TIME_D            = 678, // "Recovery time: %d"
+    LSTR_FMT_S_U_OUT_OF_U               = 679, // "%s: %lu out of %lu"
+    LSTR_NOBODY_IS_IN_CONDITION         = 680, // "Nobody is in a condition to do anything!"
+    LSTR_KEY_CONFLICT                   = 681, // "Please resolve all key conflicts!"
+    LSTR_RECOVERY_TIME_NA               = 682, // "Recovery time: N/A"
+    LSTR_WAND_ALREADY_CHARGED           = 683, // "Wand already charged!"
+    LSTR_ENERGY                         = 684, // "Energy"
+    LSTR_IMMOLATION_DAMAGE              = 685, // "Immolation deals %d damage to %d target(s)
+    LSTR_REMAINING_POWER                = 686, // "Remaining power: %d"
+    LSTR_PLAYER_IS_NOT_ACTIVE           = 687, // "That player is not active"
+    LSTR_NEW_SAVE                       = 688, // "[New Save]"
+    LSTR_QUICKSAVE                      = 689, // "Quicksave"
+    LSTR_ARMOR_HALVED                   = 690, // "Armor Halved"
+    LSTR_S_HALVES_ARMOR_OF_S            = 691, // "%s halves armor of %s"
+    LSTR_THE_CHEST_IS_FULL              = 692, // "The chest is full!"
     LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE = 693,  // "You are already inside the bottle!"
 
     LSTR_FIRST = LSTR_AC,

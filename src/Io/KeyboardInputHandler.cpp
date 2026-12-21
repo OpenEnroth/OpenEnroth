@@ -25,7 +25,7 @@ static constexpr Duration DELAY_TOGGLE_TIME_PERIOD = Duration::fromRealtimeMilli
 
 std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler = nullptr;
 
-extern InputAction currently_selected_action_for_binding;  // 506E68
+extern InputAction currently_selected_action_for_binding; // 506E68
 
 static bool PartyDoTurnBasedAwareAction(PartyAction action) {
     if (pParty->bTurnBasedModeOn) {

@@ -3,7 +3,7 @@
 #include "Library/Logger/Logger.h"
 
 //----- (00498377) --------------------------------------------------------
-bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding,  // test skipping this
+bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding, // test skipping this
                                           unsigned int uNumfrust,
                                           Planef *pfrustnorm,
                                           RenderVertexSoft *pVertices2,

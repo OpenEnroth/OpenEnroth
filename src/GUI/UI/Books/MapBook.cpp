@@ -160,7 +160,7 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
     if (viewparams->uMapBookMapZoom == 384)
         center = Vec2f(viewparams->indoor_center_x, viewparams->indoor_center_y);
 
-    if (uCurrentlyLoadedLevelType != LEVEL_INDOOR) {  // outdoors
+    if (uCurrentlyLoadedLevelType != LEVEL_INDOOR) { // outdoors
         int screenWidth = br_x - tl_x + 1;
         int screenHeight = br_y - tl_y + 1;
 
@@ -215,7 +215,7 @@ void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
 
         minimaptemp = GraphicsImage::Create(std::move(minimapImage));
         render->DrawQuad2D(minimaptemp, {tl_x, tl_y});
-    } else {  // indoors
+    } else { // indoors
         if (!pIndoor->mapOutlines.empty()) {
             render->BeginLines2D();
             for (unsigned i = 0; i < pIndoor->mapOutlines.size(); ++i) {

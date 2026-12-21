@@ -18,7 +18,7 @@
 
 Item *ptr_50C9A4_ItemToEnchant;
 
-ItemTable *pItemTable;  // 005D29E0
+ItemTable *pItemTable; // 005D29E0
 
 static std::map<ItemEnchantment, std::map<Attribute, CEnchantment>> specialBonusMap;
 static std::map<ItemId, std::map<Attribute, CEnchantment>> artifactBonusMap;
@@ -180,7 +180,7 @@ std::string Item::GetIdentifiedName() const {
     if ((equip_type == ITEM_TYPE_REAGENT) || (equip_type == ITEM_TYPE_POTION) || (equip_type == ITEM_TYPE_GOLD))
         return pItemTable->items[itemId].name;
 
-    if (itemId == ITEM_QUEST_LICH_JAR_FULL) {  // Lich Jar
+    if (itemId == ITEM_QUEST_LICH_JAR_FULL) { // Lich Jar
         if (lichJarCharacterIndex >= 0 && lichJarCharacterIndex < pParty->pCharacters.size()) {
             const std::string &player_name = pParty->pCharacters[lichJarCharacterIndex].name;
             if (player_name.back() == 's') {

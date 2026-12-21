@@ -14,7 +14,7 @@ struct TurnBased_QueueElem {
         AI_action_type = TE_AI_STAND;
     }
     Pid uPackedID;
-    int actor_initiative = 0;  // act first who have less
+    int actor_initiative = 0; // act first who have less
     Duration uActionLength;
     TurnEngineAiAction AI_action_type;
 };
@@ -50,7 +50,7 @@ struct stru262_TurnBased {
     void ActorAIChooseNewTargets();
 
     int turns_count = 0;
-    TurnEngineStep turn_stage;  // if = 2 - action
+    TurnEngineStep turn_stage; // if = 2 - action
     Duration ai_turn_timer;
     int turn_initiative = 0;
     int uActionPointsLeft = 0;

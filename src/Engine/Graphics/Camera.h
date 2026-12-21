@@ -12,7 +12,7 @@
 
 struct BLVFace;
 
-constexpr int FRUSTUM_PLANE_COUNT = 4;  // Left, right, top and bottom. Near and far are handled separately.
+constexpr int FRUSTUM_PLANE_COUNT = 4; // Left, right, top and bottom. Near and far are handled separately.
 
 struct Camera3D {
     Vec3f ViewTransform(const Vec3f* pos) const;

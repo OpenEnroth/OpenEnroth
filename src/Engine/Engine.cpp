@@ -141,7 +141,7 @@ void Engine::drawWorld() {
     pCamera3D->_viewYaw = pParty->_viewYaw;
     pCamera3D->vCameraPos.x = pParty->pos.x - pParty->_yawGranularity * cosf(2 * M_PI * pParty->_viewYaw / 2048.0);
     pCamera3D->vCameraPos.y = pParty->pos.y - pParty->_yawGranularity * sinf(2 * M_PI * pParty->_viewYaw / 2048.0);
-    pCamera3D->vCameraPos.z = pParty->pos.z + pParty->eyeLevel;  // 193, but real 353
+    pCamera3D->vCameraPos.z = pParty->pos.z + pParty->eyeLevel; // 193, but real 353
 
     pCamera3D->CalculateRotations(pParty->_viewYaw, pParty->_viewPitch);
     pCamera3D->CreateViewMatrixAndProjectionScale();
@@ -200,7 +200,7 @@ void Engine::DrawGUI() {
     GameUI_DrawRightPanelFrames();
     _statusBar->draw();
 
-    if (!pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION)  // ! pVideoPlayer->pSmackerMovie)
+    if (!pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION) // ! pVideoPlayer->pSmackerMovie)
         GameUI_DrawMinimap(Recti(488, 16, 137, 117), viewparams->uMinimapZoom);
 
     GameUI_DrawPartySpells();
@@ -226,7 +226,7 @@ void Engine::DrawGUI() {
 
     if (current_screen_type == SCREEN_GAME &&
         uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
-        pWeather->Draw();  // Ritor1: my include
+        pWeather->Draw(); // Ritor1: my include
 
     // while(GetTickCount() - last_frame_time < 33 );//FPS control
     unsigned frame_dt = platform->tickCount() - last_frame_time;
@@ -303,7 +303,7 @@ void Engine::StackPartyTorchLight() {
     int TorchLightDistance = engine->config->graphics.TorchlightDistance.value();
     // TODO(pskelton): set this on level load
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) TorchLightDistance = 1024;
-    if (TorchLightDistance > 0) {  // lightspot around party
+    if (TorchLightDistance > 0) { // lightspot around party
         if (pParty->TorchlightActive()) {
             // max is 800 * torchlight
             // min is 800
@@ -1251,7 +1251,7 @@ void _494035_timed_effects__water_walking_damage__etc(Duration dt) {
     Duration recoveryTimeDt = dt;
     recoveryTimeDt += pParty->_roundingDt;
     pParty->_roundingDt = 0_ticks;
-    if (pParty->uFlags2 & PARTY_FLAGS_2_RUNNING && recoveryTimeDt > 0_ticks) {  // half recovery speed if party is running
+    if (pParty->uFlags2 & PARTY_FLAGS_2_RUNNING && recoveryTimeDt > 0_ticks) { // half recovery speed if party is running
         pParty->_roundingDt = recoveryTimeDt % 2_ticks;
         recoveryTimeDt /= 2;
     }
@@ -1396,7 +1396,7 @@ void RegeneratePartyHealthMana() {
     // chance to waterwalk drowning due to a curse
     if (pParty->WaterWalkActive()) {
         if (pParty->uFlags & PARTY_FLAG_STANDING_ON_WATER) {
-            if (!(pParty->pPartyBuffs[PARTY_BUFF_WATER_WALK].uFlags & 1)) {  // taking on water
+            if (!(pParty->pPartyBuffs[PARTY_BUFF_WATER_WALK].uFlags & 1)) { // taking on water
                 int caster = pParty->pPartyBuffs[PARTY_BUFF_WATER_WALK].uCaster - 1;
                 GameTime cursed_times = pParty->pCharacters[caster].conditions.Get(CONDITION_CURSED);
                 cursed_times.value -= times_triggered;

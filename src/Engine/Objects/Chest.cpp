@@ -223,7 +223,7 @@ void Chest::OnChestLeftClick() {
     Pointi mousePos = mouse->position();
     Pointi inventoryPos = mapToInventoryGrid(mousePos + mouse->pickedItemOffset, chestTable[chest->chestTypeId].inventoryTopLeft, &pParty->pPickedItem);
 
-    if (pParty->pPickedItem.itemId != ITEM_NULL) {  // item held
+    if (pParty->pPickedItem.itemId != ITEM_NULL) { // item held
         std::optional<Pointi> pos;
         if (chest->inventory.canAdd(inventoryPos, pParty->pPickedItem)) {
             pos = inventoryPos;
@@ -258,7 +258,7 @@ void Chest::OnChestLeftClick() {
     }
 }
 
-void Chest::GrabItem(bool all) {  // new function to grab items from chest using spacebar
+void Chest::GrabItem(bool all) { // new function to grab items from chest using spacebar
     if (pParty->pPickedItem.itemId != ITEM_NULL || !pParty->hasActiveCharacter())
         return;
 
@@ -276,16 +276,16 @@ void Chest::GrabItem(bool all) {  // new function to grab items from chest using
             pParty->partyFindsGold(entry->goldAmount, GOLD_RECEIVE_SHARE);
             goldamount += entry->goldAmount;
             goldcount++;
-        } else {  // this should add item to invetory of active char - if that fails set as holding item and break
+        } else { // this should add item to invetory of active char - if that fails set as holding item and break
             std::optional<Pointi> pos;
             if (pParty->hasActiveCharacter())
                 pos = pParty->activeCharacter().inventory.findSpace(*entry);
 
-            if (pos) {  // can place
+            if (pos) { // can place
                 pParty->activeCharacter().inventory.add(*pos, *entry);
                 grabcount++;
                 engine->_statusBar->setEvent(LSTR_YOU_FOUND_AN_ITEM_S, pItemTable->items[entry->itemId].unidentifiedName);
-            } else {  // no room so set as holding item
+            } else { // no room so set as holding item
                 packFull = true;
                 pParty->setHoldingItem(*entry);
                 chest->inventory.take(entry);
@@ -293,7 +293,7 @@ void Chest::GrabItem(bool all) {  // new function to grab items from chest using
             }
         }
         chest->inventory.take(entry);
-        if (all == false)  // only grab 1 item
+        if (all == false) // only grab 1 item
             break;
     }
 
@@ -341,7 +341,7 @@ void GenerateItemsInChest() {
                 int whatToGenerateProb = grng->random(100);
                 if (whatToGenerateProb < 20) {
                     // Do nothing.
-                } else if (whatToGenerateProb < 60) {  // generate gold
+                } else if (whatToGenerateProb < 60) { // generate gold
                     item.generateGold(resultTreasureLevel);
                 } else {
                     pItemTable->generateItem(resultTreasureLevel, RANDOM_ITEM_ANY, &item);

@@ -31,14 +31,14 @@ static int parseByte(char hi, char lo) {
     if (src.empty() || src[0] != '#')
         return false;
 
-    if (src.size() == 7) {  // #RRGGBB
+    if (src.size() == 7) { // #RRGGBB
         int r = parseByte(src[1], src[2]);
         int g = parseByte(src[3], src[4]);
         int b = parseByte(src[5], src[6]);
         if (r < 0 || g < 0 || b < 0) return false;
         *dst = Color(r, g, b);
         return true;
-    } else if (src.size() == 9) {  // #RRGGBBAA
+    } else if (src.size() == 9) { // #RRGGBBAA
         int r = parseByte(src[1], src[2]);
         int g = parseByte(src[3], src[4]);
         int b = parseByte(src[5], src[6]);

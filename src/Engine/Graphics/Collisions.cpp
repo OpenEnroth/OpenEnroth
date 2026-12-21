@@ -897,7 +897,7 @@ void ProcessPartyCollisionsBLV(int sectorId, int min_party_move_delta_sqr, int *
     collision_state.uSectorID = sectorId;
     for (unsigned i = 0; i < 5; i++) {
         collision_state.position_lo = pParty->pos + Vec3f(0, 0, collision_state.radius_lo);
-        collision_state.position_hi = pParty->pos + Vec3f(0, 0, pParty->height - collision_state.radius_lo);  // TODO(pskelton): check this
+        collision_state.position_hi = pParty->pos + Vec3f(0, 0, pParty->height - collision_state.radius_lo); // TODO(pskelton): check this
         collision_state.velocity = pParty->velocity;
 
         Duration dt; // zero means use actual dt
@@ -954,7 +954,7 @@ void ProcessPartyCollisionsBLV(int sectorId, int min_party_move_delta_sqr, int *
             bool bFaceSlopeTooSteep = pFace->facePlane.normal.z > 0.0f && pFace->facePlane.normal.z < 0.70767211914f; // Was 46378 fixpoint
 
             // TODO(pskelton): Better way to do this? Maybe add a climbable attribute
-            if (engine->_currentLoadedMapId == MAP_TIDEWATER_CAVERNS && collision_state.pid.id() == 650)  // Special case for steep staircase in tidewater
+            if (engine->_currentLoadedMapId == MAP_TIDEWATER_CAVERNS && collision_state.pid.id() == 650) // Special case for steep staircase in tidewater
                 bFaceSlopeTooSteep = false;
             if (engine->_currentLoadedMapId == MAP_CASTLE_GLOAMING &&
                 (collision_state.pid.id() == 551 || collision_state.pid.id() == 1990 || collision_state.pid.id() == 2217)) // Special case for exiting teleport boats
@@ -1124,7 +1124,7 @@ void ProcessPartyCollisionsODM(Vec3f *partyNewPos, Vec3f *partyInputSpeed, int *
 
             if (pParty->floor_face_id != collision_state.pid.id() && pBLVFace->Pressure_Plate()) {
                 pParty->floor_face_id = collision_state.pid.id();
-                *triggerID = pBLVFace->eventId;  // this one triggers tour events / traps
+                *triggerID = pBLVFace->eventId; // this one triggers tour events / traps
             }
 
             // new sliding plane - drag collision down to correct level for slide direction
@@ -1173,7 +1173,7 @@ void ProcessPartyCollisionsODM(Vec3f *partyNewPos, Vec3f *partyInputSpeed, int *
 bool hasShorterSolution(const float a, const float b, const float c, const float curSoln, float* outNewSoln, bool inside) {
     float d = b * b - 4.0f * a * c;
     if (d < 0.0f)
-        return false;  // no real solutions - No intersection points.
+        return false; // no real solutions - No intersection points.
 
     d = std::sqrt(d);
     float alpha1 = (-b - d) / (2 * a);
@@ -1185,7 +1185,7 @@ bool hasShorterSolution(const float a, const float b, const float c, const float
     // May be negative if the collision point was behind us - so ignore
     if (alpha1 > 0.0f && alpha1 < curSoln) {
         *outNewSoln = alpha1;
-        return true;  // this new collision is shorter than old
+        return true; // this new collision is shorter than old
     }
 
     if (inside) {
@@ -1198,7 +1198,7 @@ bool hasShorterSolution(const float a, const float b, const float c, const float
 
     if (alpha2 > 0.0f && alpha2 < curSoln) {
         *outNewSoln = alpha2;
-        return true;  // this new collision is shorter than old
+        return true; // this new collision is shorter than old
     }
 
     // No valid or better solutions

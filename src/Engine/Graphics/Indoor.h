@@ -39,7 +39,7 @@ struct BLVLight {
     char uGreen = 0;
     char uBlue = 0;
     char uType = 0;
-    int16_t uAtributes = 0;  // & 0x08    doesn't light faces
+    int16_t uAtributes = 0; // & 0x08    doesn't light faces
     int16_t uBrightness = 0;
 };
 

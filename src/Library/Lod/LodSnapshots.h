@@ -40,7 +40,7 @@ struct LodHeader_MM6 {
     std::uint32_t size; // Somehow this field always equals 100.
     std::uint32_t unk_0; // Always zero.
     std::uint32_t numDirectories; // Number of LOD entries that follow immediately after this struct, always 1 for MM LODs.
-    std::array<char, 80> unk_1;  // Never set/accessed so stores random garbage.
+    std::array<char, 80> unk_1; // Never set/accessed so stores random garbage.
 };
 static_assert(sizeof(LodHeader_MM6) == 256);
 MM_DECLARE_MEMCOPY_SERIALIZABLE(LodHeader_MM6);

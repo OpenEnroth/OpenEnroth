@@ -23,7 +23,7 @@ using enum VisObjectType;
 
 enum class VisSelectFlag : uint32_t {
     None = 0,
-    VisSelectFlags_1 = 1,  // Used to check something that seems to be ally/enemy-based?
+    VisSelectFlags_1 = 1, // Used to check something that seems to be ally/enemy-based?
     ExcludeType = 2,
     ExclusionIfNoEvent = 4,
     TargetUndead = 8
@@ -33,7 +33,7 @@ MM_DECLARE_FLAGS(VisSelectFlags, VisSelectFlag)
 MM_DECLARE_OPERATORS_FOR_FLAGS(VisSelectFlags)
 
 // NOTE: The variable names here are correct when the filter is used for VisObjectType_Sprite, but wrong for VisObjectType_Face
-struct Vis_SelectionFilter {  // stru157
+struct Vis_SelectionFilter { // stru157
     VisObjectType vis_object_type = VisObjectType_Any;
     ObjectType object_type = OBJECT_None;
     int at_ai_state = 0;
@@ -41,10 +41,10 @@ struct Vis_SelectionFilter {  // stru157
     VisSelectFlags select_flags;
 };
 
-extern Vis_SelectionFilter vis_anything_filter;  // 00F93E30
-extern Vis_SelectionFilter vis_face_filter;      // 00F93E44
-extern Vis_SelectionFilter vis_door_filter;      // 00F93E58
-extern Vis_SelectionFilter vis_decoration_noevent_filter;  // 00F93E6C
+extern Vis_SelectionFilter vis_anything_filter; // 00F93E30
+extern Vis_SelectionFilter vis_face_filter;     // 00F93E44
+extern Vis_SelectionFilter vis_door_filter;     // 00F93E58
+extern Vis_SelectionFilter vis_decoration_noevent_filter; // 00F93E6C
 
 struct Vis_PIDAndDepth {
     Pid pid;

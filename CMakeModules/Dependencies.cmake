@@ -8,7 +8,7 @@ function(download_prebuilt_dependencies TAG FILE_NAME TARGET_DIR OUT_STATUS_VAR)
             "${TARGET_PATH}"
             SHOW_PROGRESS
             STATUS DOWNLOAD_STATUS
-            TIMEOUT 60)  # seconds
+            TIMEOUT 60) # seconds
 
     list(GET DOWNLOAD_STATUS 0 STATUS_CODE)
     list(GET DOWNLOAD_STATUS 1 ERROR_MESSAGE)

@@ -26,11 +26,11 @@ int LevelDecoration::GetGlobalEvent() {
             return 0;
 
         case DECORATION_TRASH_HEAP_4:
-            return 16;  // dec01 "Trash Pile"
+            return 16; // dec01 "Trash Pile"
         case DECORATION_CAMPFIRE_5:
-            return 32;  // dec02 "Campfire"
+            return 32; // dec02 "Campfire"
         case DECORATION_CAULDRON_6:
-            return 12 + grng->random(4);  // dec03 "Cauldron"
+            return 12 + grng->random(4); // dec03 "Cauldron"
         case DECORATION_CHANDELIER_7:
         case DECORATION_CAGE_8:
         case DECORATION_CAGE_9:
@@ -38,14 +38,14 @@ int LevelDecoration::GetGlobalEvent() {
             return 0;
 
         case DECORATION_FRUIT_BOWL_11:
-            return 34;  // dec08 "Fruit plate"
+            return 34; // dec08 "Fruit plate"
         case DECORATION_ROCK_12:
             return 0;
 
         case DECORATION_TRASH_HEAP_13:
-            return 17;  // dec10 "Trash Pile"
+            return 17; // dec10 "Trash Pile"
         case DECORATION_DIRT_14:
-            return 18;  // dec11 "Filth"
+            return 18; // dec11 "Filth"
         case DECORATION_WOOD_15:
         case DECORATION_WOOD_16:
         case DECORATION_WOOD_17:
@@ -58,7 +58,7 @@ int LevelDecoration::GetGlobalEvent() {
             return 0;
 
         case DECORATION_CASK_24:
-            return 36;  // dec21 "Keg"
+            return 36; // dec21 "Keg"
         case DECORATION_SHIP_25:
         case DECORATION_BAG_26:
         case DECORATION_BARREL_27:
@@ -71,7 +71,7 @@ int LevelDecoration::GetGlobalEvent() {
             return 0;
 
         case DECORATION_BARREL_34:
-            return 4 + grng->random(6);  // dec32 "Barrel"
+            return 4 + grng->random(6); // dec32 "Barrel"
         case DECORATION_BUOY_35:
         case DECORATION_ROCK_36:
         case DECORATION_FOUNTAIN_37:
@@ -224,13 +224,13 @@ int LevelDecoration::GetGlobalEvent() {
             return 0; // This return wasn't here, and looks like this was a bug.
 
         case DECORATION_FIRE_184:
-            return 33;  // dec24 "Campfire"
+            return 33; // dec24 "Campfire"
         case DECORATION_MUSHROOM_185:
         case DECORATION_LOG_186:
             return 0;
 
-        case DECORATION_MUSHROOM_187:  // dec88 "Mushroom"
-        case DECORATION_MUSHROOM_190:  // dec91 "Mushroom"
+        case DECORATION_MUSHROOM_187: // dec88 "Mushroom"
+        case DECORATION_MUSHROOM_190: // dec91 "Mushroom"
             return 37;
 
         case DECORATION_FOSSIL_188:
@@ -253,37 +253,37 @@ int LevelDecoration::GetGlobalEvent() {
             return 0;
 
         case DECORATION_BEACON_FIRE_206:
-            return 162 + grng->random(7);  // dec60
+            return 162 + grng->random(7); // dec60
         case DECORATION_BEACON_FIRE_207:
-            return 169 + grng->random(7);  // dec61
+            return 169 + grng->random(7); // dec61
         case DECORATION_BEACON_FIRE_208:
-            return 176 + grng->random(7);  // dec62
+            return 176 + grng->random(7); // dec62
         case DECORATION_BEACON_FIRE_209:
-            return 183 + grng->random(7);  // dec63
+            return 183 + grng->random(7); // dec63
         case DECORATION_MAGIC_PEDASTAL_210:
-            return 150;  // dec64 "Magic pedestal"
+            return 150; // dec64 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_211:
-            return 151;  // dec65 "Magic pedestal"
+            return 151; // dec65 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_212:
-            return 152;  // dec66 "Magic pedestal"
+            return 152; // dec66 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_213:
-            return 153;  // dec67 "Magic pedestal"
+            return 153; // dec67 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_214:
-            return 154;  // dec68 "Magic pedestal"
+            return 154; // dec68 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_215:
-            return 155;  // dec69 "Magic pedestal"
+            return 155; // dec69 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_216:
-            return 156;  // dec70 "Magic pedestal"
+            return 156; // dec70 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_217:
-            return 157;  // dec71 "Magic pedestal"
+            return 157; // dec71 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_218:
-            return 158;  // dec72 "Magic pedestal"
+            return 158; // dec72 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_219:
-            return 159;  // dec73 "Magic pedestal"
+            return 159; // dec73 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_220:
-            return 160;  // dec74 "Magic pedestal"
+            return 160; // dec74 "Magic pedestal"
         case DECORATION_MAGIC_PEDASTAL_221:
-            return 161;  // dec75 "Magic pedestal"
+            return 161; // dec75 "Magic pedestal"
 
         case DECORATION_BURNED_OUT_FIRE_222:
         case DECORATION_223:
@@ -337,21 +337,21 @@ bool LevelDecoration::IsInteractive() {
     case DECORATION_CAULDRON_6:    // cauldron
     case DECORATION_FRUIT_BOWL_11:   // fruit plate
     case DECORATION_TRASH_HEAP_13:   // trash pile
-    case DECORATION_DIRT_14:   // dirt
-    case DECORATION_CASK_24:   // keg
+    case DECORATION_DIRT_14:  // dirt
+    case DECORATION_CASK_24:  // keg
     case DECORATION_BARREL_34:   // barrel
-    case DECORATION_FIRE_184:  // fire
-    case DECORATION_MUSHROOM_187:  // mushroom
-    case DECORATION_MUSHROOM_190:  // mushroom
+    case DECORATION_FIRE_184: // fire
+    case DECORATION_MUSHROOM_187: // mushroom
+    case DECORATION_MUSHROOM_190: // mushroom
         return true;
     default:
         break;
     }
 
     if (uDecorationDescID >= DECORATION_BEACON_FIRE_206 &&
-        uDecorationDescID <= DECORATION_BEACON_FIRE_209)  // lighthouse fire
+        uDecorationDescID <= DECORATION_BEACON_FIRE_209) // lighthouse fire
         return true;
-    if (uDecorationDescID >= DECORATION_MAGIC_PEDASTAL_210 && uDecorationDescID <= DECORATION_MAGIC_PEDASTAL_221)  // magic pedestal
+    if (uDecorationDescID >= DECORATION_MAGIC_PEDASTAL_210 && uDecorationDescID <= DECORATION_MAGIC_PEDASTAL_221) // magic pedestal
         return true;
 
     return false;

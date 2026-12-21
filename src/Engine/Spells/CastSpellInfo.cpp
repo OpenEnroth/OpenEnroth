@@ -116,7 +116,7 @@ void CastSpellInfoHelpers::castSpell() {
 
     static const int ONE_THIRD_PI = TrigLUT.uIntegerPi / 3;
 
-    for (CastSpellInfo &spellInfo : pCastSpellInfo) {  // cycle through spell queue
+    for (CastSpellInfo &spellInfo : pCastSpellInfo) { // cycle through spell queue
         SpriteObject pSpellSprite;
         CastSpellInfo *pCastSpell = &spellInfo;
         int uRequiredMana = 0;
@@ -124,7 +124,7 @@ void CastSpellInfoHelpers::castSpell() {
         Duration failureRecoveryTime;
 
         if (pCastSpell->uSpellID == SPELL_NONE)
-            continue;  // spell item blank skip to next
+            continue; // spell item blank skip to next
 
         if (pParty->Invisible())
             pParty->pPartyBuffs[PARTY_BUFF_INVISIBILITY].Reset(); // Casting a spell breaks invisibility.
@@ -166,9 +166,9 @@ void CastSpellInfoHelpers::castSpell() {
         if (pSpellSprite.spriteId != SPRITE_NULL) {
             if (spell_targeted_at.type() == OBJECT_Actor) {
                 Pid player_pid = Pid(OBJECT_Character, pCastSpell->casterCharacterIndex + 1);
-                Actor::GetDirectionInfo(player_pid, spell_targeted_at, &target_direction, 0);  // target direciton
+                Actor::GetDirectionInfo(player_pid, spell_targeted_at, &target_direction, 0); // target direciton
             } else {
-                target_direction.uYawAngle = pParty->_viewYaw;  // spray infront of party
+                target_direction.uYawAngle = pParty->_viewYaw; // spray infront of party
                 target_direction.uPitchAngle = pParty->_viewPitch;
             }
         }
@@ -213,7 +213,7 @@ void CastSpellInfoHelpers::castSpell() {
                                                   // TODO(Nik-RE-dev): does scrolls must fail?
                 && pPlayer->IsCursed()
             && isRegularSpell(pCastSpell->uSpellID)
-            && grng->random(100) < 50) {  // character is cursed and have a chance to fail spell casting
+            && grng->random(100) < 50) { // character is cursed and have a chance to fail spell casting
             setSpellRecovery(pCastSpell, SPELL_FAILURE_RECOVERY_TIME_ON_CURSE);
             spellFailed(pCastSpell, LSTR_SPELL_FAILED);
             pPlayer->SpendMana(uRequiredMana);
@@ -951,7 +951,7 @@ void CastSpellInfoHelpers::castSpell() {
 
                     ObjectType obj_type = spell_targeted_at.type();
                     Vec3f dist;
-                    if (obj_type == OBJECT_Actor) {  // quick cast can specify target
+                    if (obj_type == OBJECT_Actor) { // quick cast can specify target
                         dist = pActors[spell_targeted_at.id()].pos;
                     } else {
                         dist = pParty->pos + Vec3f(2048 * pCamera3D->_yawRotationCosine, 2048 * pCamera3D->_yawRotationSine, 0);
@@ -1146,7 +1146,7 @@ void CastSpellInfoHelpers::castSpell() {
 
                     ObjectType obj_type = spell_targeted_at.type();
                     Vec3f dist;
-                    if (obj_type == OBJECT_Actor) {  // quick cast can specify target
+                    if (obj_type == OBJECT_Actor) { // quick cast can specify target
                         dist = pActors[spell_targeted_at.id()].pos;
                     } else {
                         dist = pParty->pos + Vec3f(2048 * pCamera3D->_yawRotationCosine, 2048 * pCamera3D->_yawRotationSine, 0);
@@ -1306,11 +1306,11 @@ void CastSpellInfoHelpers::castSpell() {
 
                     double spell_recharge_factor;
                     if (spell_mastery == MASTERY_NOVICE || spell_mastery == MASTERY_EXPERT) {
-                        spell_recharge_factor = (double)spell_level * 0.0099999998 + 0.5;  // 50 %
+                        spell_recharge_factor = (double)spell_level * 0.0099999998 + 0.5; // 50 %
                     } else if (spell_mastery == MASTERY_MASTER) {
-                        spell_recharge_factor = (double)spell_level * 0.0099999998 + 0.69999999;  // 30 %
+                        spell_recharge_factor = (double)spell_level * 0.0099999998 + 0.69999999; // 30 %
                     } else if (spell_mastery == MASTERY_GRANDMASTER) {
-                        spell_recharge_factor = (double)spell_level * 0.0099999998 + 0.80000001;  // 20 %
+                        spell_recharge_factor = (double)spell_level * 0.0099999998 + 0.80000001; // 20 %
                     } else {
                         spell_recharge_factor = 0.0;
                     }
@@ -1371,8 +1371,8 @@ void CastSpellInfoHelpers::castSpell() {
                             spell_item_to_enchant->standardEnchantmentStrength == 0 &&
                             !spell_item_to_enchant->IsBroken()) {
                         // break items with low value
-                        if ((spell_item_to_enchant->GetValue() < 450 && !isWeapon(this_equip_type)) ||  // not weapons
-                                (spell_item_to_enchant->GetValue() < 250 && isWeapon(this_equip_type))) {  // weapons
+                        if ((spell_item_to_enchant->GetValue() < 450 && !isWeapon(this_equip_type)) || // not weapons
+                                (spell_item_to_enchant->GetValue() < 250 && isWeapon(this_equip_type))) { // weapons
                             if (!(spell_item_to_enchant->flags & ITEM_HARDENED))
                                 spell_item_to_enchant->SetBroken();
                             item_not_broken = false;

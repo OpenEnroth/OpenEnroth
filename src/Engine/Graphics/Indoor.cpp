@@ -171,7 +171,7 @@ void BLVRenderParams::Reset() {
     this->uPartyEyeSectorID = pIndoor->GetSector(pParty->pos + Vec3f(0, 0, pParty->eyeLevel));
 
     if (!this->uPartySectorID)
-        assert(false);  // shouldnt happen, please provide savegame
+        assert(false); // shouldnt happen, please provide savegame
 
 
     this->viewportRect = pViewport;
@@ -354,7 +354,7 @@ int IndoorLocation::GetSector(float sX, float sY, float sZ) {
         BLVSector *pSector = &sectors[i];
 
         if (!pSector->boundingBox.intersectsCuboid(Vec3f(sX, sY, sZ), Vec3f(5, 5, 64)))
-            continue;  // outside sector bounding
+            continue; // outside sector bounding
 
         if (!backupboundingsector) backupboundingsector = i;
 
@@ -808,7 +808,7 @@ void BLV_UpdateActors() {
             }
         }
 
-        if (actor.currentActionAnimation == ANIM_Walking) {  // actor is moving
+        if (actor.currentActionAnimation == ANIM_Walking) { // actor is moving
             int moveSpeed = actor.moveSpeed;
 
             if (actor.buffs[ACTOR_BUFF_SLOWED].Active()) {
@@ -1140,7 +1140,7 @@ void IndoorLocation::PrepareDecorationsRenderList_BLV(unsigned int uDecorationID
 }
 
 //----- (00407A1C) --------------------------------------------------------
-bool Check_LineOfSight(const Vec3f &target, const Vec3f &from) {  // target from - true on clear
+bool Check_LineOfSight(const Vec3f &target, const Vec3f &from) { // target from - true on clear
     int AngleToTarget = TrigLUT.atan2(from.x - target.x, from.y - target.y);
     bool LOS_Obscurred = false;
     bool LOS_Obscurred2 = false;
@@ -1184,10 +1184,10 @@ bool Check_LineOfSight(const Vec3f &target, const Vec3f &from) {  // target from
     }
 
     bool result = !LOS_Obscurred2 || !LOS_Obscurred || !LOS_ObscurredStr;
-    return result;  // true if LOS clear
+    return result; // true if LOS clear
 }
 
-bool Check_LOS_Obscurred_Indoors(const Vec3f &target, const Vec3f &from) {  // true if obscurred
+bool Check_LOS_Obscurred_Indoors(const Vec3f &target, const Vec3f &from) { // true if obscurred
     Vec3f dir = from - target;
     float dist = dir.length();
     dir.normalize();
@@ -1246,7 +1246,7 @@ bool Check_LOS_Obscurred_Indoors(const Vec3f &target, const Vec3f &from) {  // t
     return false;
 }
 
-bool Check_LOS_Obscurred_Outdoors_Bmodels(const Vec3f &target, const Vec3f &from) {  // true is obscurred
+bool Check_LOS_Obscurred_Outdoors_Bmodels(const Vec3f &target, const Vec3f &from) { // true is obscurred
     Vec3f dir = from - target;
     float dist = dir.length();
     dir.normalize();
@@ -1275,11 +1275,11 @@ bool Check_LOS_Obscurred_Outdoors_Bmodels(const Vec3f &target, const Vec3f &from
                 if (dirDotNormal <= 0) {
                     // angle obtuse - is target underneath plane
                     if (NegFacePlaceDist > 0)
-                        continue;  // can never hit
+                        continue; // can never hit
                 } else {
                     // angle acute - is target above plane
                     if (NegFacePlaceDist < 0)
-                        continue;  // can never hit
+                        continue; // can never hit
                 }
 
                 if (std::abs(NegFacePlaceDist) / 16384.0f <= std::abs(dirDotNormal)) {
@@ -1308,7 +1308,7 @@ void BLV_UpdateUserInputAndOther() {
 }
 
 //----- (00472866) --------------------------------------------------------
-void BLV_ProcessPartyActions() {  // could this be combined with odm process actions?
+void BLV_ProcessPartyActions() { // could this be combined with odm process actions?
     int faceEvent = 0;
     Pid faceEventPid;
 
@@ -1326,7 +1326,7 @@ void BLV_ProcessPartyActions() {  // could this be combined with odm process act
     if (floorZ == -30000 || faceId == -1) {
         floorZ = GetApproximateIndoorFloorZ(pParty->pos + Vec3f(0, 0, pParty->radius), &pBLVRenderParams->uPartySectorID, &faceId);
         if (floorZ == -30000 || faceId == -1) {
-            assert(false);  // level built with errors
+            assert(false); // level built with errors
             return;
         }
     }
@@ -1342,7 +1342,7 @@ void BLV_ProcessPartyActions() {  // could this be combined with odm process act
         fall_start = pParty->uFallStartZ;
     }
 
-    if (fall_start - pParty->pos.z > 512 && !bFeatherFall && pParty->pos.z <= floorZ + 1) {  // fall damage
+    if (fall_start - pParty->pos.z > 512 && !bFeatherFall && pParty->pos.z <= floorZ + 1) { // fall damage
         if (pParty->uFlags & (PARTY_FLAG_LANDING | PARTY_FLAG_JUMPING)) {
             // flying was previously used to prevent fall damage from jump spell
             pParty->uFlags &= ~(PARTY_FLAG_LANDING | PARTY_FLAG_JUMPING);
@@ -1486,7 +1486,7 @@ void BLV_ProcessPartyActions() {  // could this be combined with odm process act
             for (Character &character : pParty->pCharacters) {
                 if (!character.wearsEnchantedItem(ITEM_ENCHANTMENT_OF_FEATHER_FALLING) &&
                     !character.wearsItem(ITEM_ARTIFACT_HERMES_SANDALS) &&
-                    character.CanAct()) {  // was 8
+                    character.CanAct()) { // was 8
                     character.playReaction(SPEECH_FALLING);
                 }
             }

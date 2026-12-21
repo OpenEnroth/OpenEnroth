@@ -47,10 +47,10 @@ struct SpellFX_Billboard {
 
     // spellfx verts
     int uNumVertices = 0;
-    local_01 field_14[5]{};  // world coords of verts
-    local_01 field_64[5]{};  // view coords
-    local_01 field_B4[5]{};  // clipped view coords
-    local_01 field_104[5]{};  // projected billboard coords
+    local_01 field_14[5]{}; // world coords of verts
+    local_01 field_64[5]{}; // view coords
+    local_01 field_B4[5]{}; // clipped view coords
+    local_01 field_104[5]{}; // projected billboard coords
 };
 
 struct PlayerBuffAnim {
@@ -68,7 +68,7 @@ struct ProjectileAnim {
     float dstX = 0;
     float dstY = 0;
     float dstZ = 0;
-    GraphicsImage *texture = nullptr;  // int uTextureID;
+    GraphicsImage *texture = nullptr; // int uTextureID;
 };
 
 struct stru6_stru2 {
@@ -140,10 +140,10 @@ struct SpellFxRenderer {
     void DrawPlayerBuffAnims();
     void loadEffectBitmaps();
 
-    int field_0 = 0;  // count of have many stored in array_4
-    stru6_stru2 array_4[32];  // stores source position
+    int field_0 = 0; // count of have many stored in array_4
+    stru6_stru2 array_4[32]; // stores source position
 
-    int field_204 = 0;  // fireball sphere tally
+    int field_204 = 0; // fireball sphere tally
 
     std::array<PlayerBuffAnim, 4> pCharacterBuffs;
     std::array<ProjectileAnim, 32> pProjectiles;

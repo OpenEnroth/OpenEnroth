@@ -384,17 +384,17 @@ GUIButton *GUIWindow::CreateButton(std::string id, Pointi position, Sizei dimens
 }
 
 void GUIWindow::CreateCharacterButtons() {
-    CreateButton("Game_Character1", { 29, 383 }, { 63, 81 }, BUTTON_TYPE_CHARACTER, 94, UIMSG_SelectCharacter, 0, INPUT_ACTION_SELECT_CHAR_1);  // buttons for portraits
+    CreateButton("Game_Character1", { 29, 383 }, { 63, 81 }, BUTTON_TYPE_CHARACTER, 94, UIMSG_SelectCharacter, 0, INPUT_ACTION_SELECT_CHAR_1); // buttons for portraits
     CreateButton("Game_Character2", { 145, 383 }, { 63, 81 }, BUTTON_TYPE_CHARACTER, 94, UIMSG_SelectCharacter, 1, INPUT_ACTION_SELECT_CHAR_2);
     CreateButton("Game_Character3", { 260, 383 }, { 63, 81 }, BUTTON_TYPE_CHARACTER, 94, UIMSG_SelectCharacter, 2, INPUT_ACTION_SELECT_CHAR_3);
     CreateButton("Game_Character4", { 375, 383 }, { 63, 81 }, BUTTON_TYPE_CHARACTER, 94, UIMSG_SelectCharacter, 3, INPUT_ACTION_SELECT_CHAR_4);
 
-    CreateButton({ pHealthBarPos[0], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 1);  // buttons for HP
+    CreateButton({ pHealthBarPos[0], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 1); // buttons for HP
     CreateButton({ pHealthBarPos[1], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 2);
     CreateButton({ pHealthBarPos[2], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 3);
     CreateButton({ pHealthBarPos[3], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 4);
 
-    CreateButton({ pManaBarPos[0], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 1);  // buttons for SP
+    CreateButton({ pManaBarPos[0], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 1); // buttons for SP
     CreateButton({ pManaBarPos[1], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 2);
     CreateButton({ pManaBarPos[2], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 3);
     CreateButton({ pManaBarPos[3], pHealthManaBarYPos }, { 5, 49 }, BUTTON_TYPE_NORMAL, UIMSG_ShowStatus_ManaHP, UIMSG_0, 4);
@@ -516,7 +516,7 @@ void GUI_UpdateWindows() {
     if (lWindowList.size() < 1) assert(false);
 
     std::list<GUIWindow *> tmpWindowList(lWindowList);
-    tmpWindowList.reverse();  // new windows are push front - but front should be drawn last?? testing
+    tmpWindowList.reverse(); // new windows are push front - but front should be drawn last?? testing
     for (GUIWindow *pWindow : tmpWindowList)
         pWindow->Update();
 
@@ -724,11 +724,11 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
     pPlayer = &pParty->pCharacters[uPlayerID];
 
     for (int i = 0, dst = 0; i < str.length(); ++i) {
-        char c = str[i];  // skip through string till we find insertion point
+        char c = str[i]; // skip through string till we find insertion point
         if (c != '%') {
-            result += c;  // add char to result string
+            result += c; // add char to result string
         } else {
-            int mask = 10 * (int)(str[i + 1] - '0') + str[i + 2] - '0';  // mask tells what the gap needs filling with
+            int mask = 10 * (int)(str[i + 1] - '0') + str[i + 2] - '0'; // mask tells what the gap needs filling with
             i += 2;
 
             switch (mask) {
@@ -822,7 +822,7 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
                     result += localization->str(LSTR_BROTHER);
                 }
                 break;
-            case 17:  // hired npc text
+            case 17: // hired npc text
             {
                 unsigned pay_percentage = pNPCStats->pProfessions[npc->profession].uHirePrice / 100;
                 if (pay_percentage == 0) pay_percentage = 1;
@@ -849,12 +849,12 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
                 }
                 break;
 
-            case 24:  // item name
+            case 24: // item name
                 v1 = fmt::format("{::}{}\f00000\n", colorTable.PaleCanary.tag(), item->GetDisplayName());
                 result += v1;
                 break;
 
-            case 25:  // base prices
+            case 25: // base prices
                 switch (shop_screen) {
                 case SHOP_SCREEN_INVALID:
                     assert(false);
@@ -879,7 +879,7 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
                 result += v1;
                 break;
 
-            case 27:  // actual price
+            case 27: // actual price
                 v29 = PriceCalculator::itemBuyingPriceForPlayer(pPlayer, item->GetValue(), houseTable[houseId].fPriceMultiplier);
                 if (shop_screen == SHOP_SCREEN_SELL) {
                     v29 = PriceCalculator::itemSellingPriceForPlayer(pPlayer, *item, houseTable[houseId].fPriceMultiplier);
@@ -895,7 +895,7 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
                     } else if (shop_screen == SHOP_SCREEN_SELL_FOR_CHEAP) {
                         // TODO(captainurist): encapsulate this logic in PriceCalculator
                         v29 = PriceCalculator::itemSellingPriceForPlayer(pPlayer, *item, houseTable[houseId].fPriceMultiplier) / 2;
-                        if (!v29)  // cannot be 0
+                        if (!v29) // cannot be 0
                             v29 = 1;
                         v1 = fmt::format("{}", v29);
                         result += v1;
@@ -909,11 +909,11 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
                 result += v1;
                 break;
 
-            case 28:  // shop type - blacksmith ect..
+            case 28: // shop type - blacksmith ect..
                 result += houseTable[houseId].pProprieterTitle;
                 break;
 
-            case 29:  // identify cost
+            case 29: // identify cost
                 v1 = fmt::format("{}", PriceCalculator::itemIdentificationPriceForPlayer(pPlayer, houseTable[houseId].fPriceMultiplier));
                 result += v1;
                 break;

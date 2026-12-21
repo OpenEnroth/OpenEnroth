@@ -9,12 +9,12 @@ import sys
 import time
 from datetime import datetime, timezone
 
-sys.dont_write_bytecode = True  # Set before the import, so the skill directory never grows a __pycache__.
+sys.dont_write_bytecode = True # Set before the import, so the skill directory never grows a __pycache__.
 import verdict
 
 POLL_SECONDS = 60
 PER_PAGE = 100
-MAX_PAGES = 20  # A commit with more than 2000 check runs is not something this tool needs to judge.
+MAX_PAGES = 20 # A commit with more than 2000 check runs is not something this tool needs to judge.
 GH_TIMEOUT = 120
 
 
@@ -47,7 +47,7 @@ def page(repo, sha, number):
     except subprocess.TimeoutExpired:
         return None
     try:
-        return json.loads(done.stdout)  # A 4xx body arrives on stdout too, and the verdict reads it.
+        return json.loads(done.stdout) # A 4xx body arrives on stdout too, and the verdict reads it.
     except ValueError:
         # gh writes its own diagnostics to stderr, and an unauthenticated one repeats forever.
         return {"message": done.stderr.strip().splitlines()[0] if done.stderr.strip() else "no output from gh",

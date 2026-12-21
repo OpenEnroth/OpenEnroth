@@ -62,15 +62,15 @@ void stru262_TurnBased::SortTurnQueue() {
             test_element = &pQueue[j];
             if (test_element->actor_initiative <
                     current_top
-                        ->actor_initiative ||  // if less initiative -> top
+                        ->actor_initiative || // if less initiative -> top
                 ((test_element->actor_initiative ==
                   current_top->actor_initiative) &&
                  (((test_element->uPackedID.type() == OBJECT_Character) &&
                    (current_top->uPackedID.type() ==
-                    OBJECT_Actor)) ||  // player preferable
+                    OBJECT_Actor)) || // player preferable
                   ((test_element->uPackedID.type() ==
                     current_top->uPackedID.type()) &&
-                   (test_element->uPackedID.id() < current_top->uPackedID.id()))))) {  // less id preferable
+                   (test_element->uPackedID.id() < current_top->uPackedID.id()))))) { // less id preferable
                 std::swap(*current_top, *test_element);
             }
         }
@@ -79,7 +79,7 @@ void stru262_TurnBased::SortTurnQueue() {
     if (pQueue.empty())
         return; // All characters are dead & no monsters around.
 
-    if (pQueue[0].uPackedID.type() == OBJECT_Character) {  // we have player at queue top
+    if (pQueue[0].uPackedID.type() == OBJECT_Character) { // we have player at queue top
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
         flags |= TE_PLAYER_TURN;
     } else {
@@ -87,7 +87,7 @@ void stru262_TurnBased::SortTurnQueue() {
         flags &= ~TE_PLAYER_TURN;
     }
     for (i = 0; i < this->pQueue.size(); ++i)
-        if (pQueue[i].uPackedID.type() == OBJECT_Character)  // set recovery times
+        if (pQueue[i].uPackedID.type() == OBJECT_Character) // set recovery times
             pParty->pCharacters[pQueue[i].uPackedID.id()].timeToRecovery =
                 Duration::fromTicks((double)pQueue[i].actor_initiative / flt_debugrecmod3); // Was * 0.46875, 0.46875 = 1 / 2.133333333333333.
 }
@@ -166,7 +166,7 @@ void stru262_TurnBased::Start() {
             } else {
                 this->pQueue[k].actor_initiative = (v17 >= 66) ? 5 : 3;
             }
-        } else {  // fot non player and actor
+        } else { // fot non player and actor
             this->pQueue[k].actor_initiative = 666;
         }
         this->pQueue[k].actor_initiative += 16;
@@ -180,7 +180,7 @@ void stru262_TurnBased::Start() {
         for (i = 0; i < a_players_count - 1; ++i) {
             for (j = i + 1; j < a_players_count; ++j) {
                 if (players_recovery_time[j] <
-                    players_recovery_time[i]) {  // swap values
+                    players_recovery_time[i]) { // swap values
                     temp = players_recovery_time[i];
                     players_recovery_time[i] = players_recovery_time[j];
                     players_recovery_time[j] = temp;
@@ -380,7 +380,7 @@ void stru262_TurnBased::NextTurn() {
                 if (pActors[monster_id].currentActionTime <
                     pActors[monster_id].currentActionLength) {
                     v13 = 1;
-                } else if (pActors[monster_id].aiState == Dying) {  // Dying
+                } else if (pActors[monster_id].aiState == Dying) { // Dying
                     pActors[monster_id].aiState = Dead;
                     pActors[monster_id].currentActionTime = 0_ticks;
                     pActors[monster_id].currentActionLength = 0_ticks;

@@ -25,20 +25,20 @@
 static Vis_SelectionList Vis_static_sub_4C1944_stru_F8BDE8;
 
 Vis_SelectionFilter vis_anything_filter = {
-    VisObjectType_Sprite, OBJECT_None, 0, 0, ExcludeType};  // 00F93E30, "exclude nothing" matches every billboard.
+    VisObjectType_Sprite, OBJECT_None, 0, 0, ExcludeType}; // 00F93E30, "exclude nothing" matches every billboard.
 Vis_SelectionFilter vis_face_filter = {
-    VisObjectType_Face, OBJECT_None, -1, 0, None};  // 00F93E44
+    VisObjectType_Face, OBJECT_None, -1, 0, None}; // 00F93E44
 Vis_SelectionFilter vis_door_filter = {
-    VisObjectType_Face, OBJECT_Door, static_cast<int>(FACE_CLICKABLE), static_cast<int>(FACE_EVENT_IS_HINT), None };  // 00F93E58
+    VisObjectType_Face, OBJECT_Door, static_cast<int>(FACE_CLICKABLE), static_cast<int>(FACE_EVENT_IS_HINT), None }; // 00F93E58
 Vis_SelectionFilter vis_decoration_noevent_filter = {
-    VisObjectType_Sprite, OBJECT_Decoration, -1, 0, ExclusionIfNoEvent};  // 00F93E6C
+    VisObjectType_Sprite, OBJECT_Decoration, -1, 0, ExclusionIfNoEvent}; // 00F93E6C
 
 //----- (004C1026) --------------------------------------------------------
 Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pick_depth) {
     Vec3f rayOrigin, rayStep;
 
     // TODO(captainurist): function-local static, the returned pointer points into it. Return the result by value.
-    static Vis_SelectionList SelectedPointersList;  // stru_F8FE00
+    static Vis_SelectionList SelectedPointersList; // stru_F8FE00
     SelectedPointersList.uSize = 0;
 
     RenderVertexSoft static_DetermineFacetIntersection_array_F8F200[64];
@@ -307,7 +307,7 @@ bool IsSphereInFrustum(Vec3f center, float radius, Planef *frustum) {
         if (frustum) {
             planenormal = frustum[i].normal;
             planedist = -frustum[i].dist;
-        } else {  // use camera frustum
+        } else { // use camera frustum
             planenormal.x = pCamera3D->FrustumPlanes[i].x;
             planenormal.y = pCamera3D->FrustumPlanes[i].y;
             planenormal.z = pCamera3D->FrustumPlanes[i].z;
@@ -460,7 +460,7 @@ bool Vis::Intersect_Ray_Face(const Vec3f &origin, const Vec3f &step,
         return false; // Ray is parallel to face plane.
 
     // t = -d-(n*p0)/n*u
-    float t = c1 / c2;  // How far is crossing the line in percent for 0 to 1
+    float t = c1 / c2; // How far is crossing the line in percent for 0 to 1
     if (t < 0 || t > 1)
         return false;
 
@@ -595,10 +595,10 @@ void Vis_SelectionList::create_object_pointers(PointerCreationType type) {
                 object_pointers[i] = &object_pool[i];
         } break;
 
-        case Unique:  // seems quite retarted; the inner if condition will never
-                      // trigger, since we compare pointers, not values.
-                      // pointers will always be unique
-        {             // but it may be decompilation error thou
+        case Unique: // seems quite retarted; the inner if condition will never
+                     // trigger, since we compare pointers, not values.
+                     // pointers will always be unique
+        {            // but it may be decompilation error thou
             bool create = true;
 
             for (unsigned i = 0; i < uSize; ++i) {
@@ -698,7 +698,7 @@ Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
     } else if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         PickOutdoorFaces_Mouse(fDepth, rayOrigin, rayStep, &_selectionList, face_filter, false);
     } else {
-        MM_WARNING("Picking mouse in undefined level");  // picking in main menu is
+        MM_WARNING("Picking mouse in undefined level"); // picking in main menu is
                                                   // default (buggy) game
                                                   // behaviour. should've
                                                   // returned false in
@@ -802,7 +802,7 @@ bool Vis::isFacePartOfSelection(BLVFace *bvlFace, Vis_SelectionFilter *filter) {
     if (filter->object_type != OBJECT_Door) return true;
 
     FaceAttributes invalid_face_attrib = face_attrib & FaceAttributes(filter->no_at_ai_state);
-    if (no_event || invalid_face_attrib)  // face_attrib = 0x2009408 incorrect
+    if (no_event || invalid_face_attrib) // face_attrib = 0x2009408 incorrect
         return false;
     return face_attrib & FaceAttributes(filter->at_ai_state);
 }

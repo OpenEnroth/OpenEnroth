@@ -100,4 +100,4 @@ bool detect(const Blob &data) {
     return isDeflate && !hasDictionary && (cmf * 256 + flg) % 31 == 0;
 }
 
-};  // namespace zlib
+}; // namespace zlib
