@@ -24,13 +24,17 @@ FsmAction LoadSlotState::enter() {
         SetCurrentMenuID(MENU_LoadingProcInMainMenu);
         requestTransition("slotConfirmed");
     });
+    _uiLoadSaveSlot->closeRequested().connect(this, [this] {
+        gameTimer->setPaused(false);
+        SetCurrentMenuID(MENU_MAIN);
+        current_screen_type = SCREEN_GAME;
+        requestTransition("back");
+    });
     return FsmAction::none();
 }
 
 FsmAction LoadSlotState::update() {
-    CommandHandlerScope scope(this);
-    _leaving = false;
-    while (!_leaving && engine->_messageQueue->runOne()) {}
+    while (!hasRequestedTransition() && engine->_messageQueue->runOne()) {}
 
     return FsmAction::none();
 }
@@ -38,16 +42,4 @@ FsmAction LoadSlotState::update() {
 void LoadSlotState::exit() {
     pGUIWindow_CurrentMenu = nullptr;
     _uiLoadSaveSlot = nullptr;
-}
-
-void LoadSlotState::handleEscape() {
-    gameTimer->setPaused(false);
-    SetCurrentMenuID(MENU_MAIN);
-    current_screen_type = SCREEN_GAME;
-    requestTransition("back");
-    _leaving = true;
-}
-
-void LoadSlotState::handleQuickLoad() {
-    _uiLoadSaveSlot->quickLoad();
 }

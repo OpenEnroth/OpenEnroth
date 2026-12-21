@@ -2258,8 +2258,7 @@ int enchantingActiveCharacter = -1;
 int uSpriteID_Spell11;
 bool IsEnchantingInProgress;
 Duration ItemEnchantmentTimer;
-std::function<void()> AfterEnchClickCommand;
-Duration AfterEnchClickEventTimeout;
+Duration AfterEnchClickEscapeTimeout;
 // int dword_50C9E8;
 // int dword_50C9EC[120];
 

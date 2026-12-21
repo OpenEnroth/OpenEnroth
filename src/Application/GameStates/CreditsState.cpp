@@ -18,15 +18,14 @@ FsmAction CreditsState::enter() {
 
     _uiCredits = std::make_unique<GUICredits>();
     _uiCredits->finished().connect(this, [this] { requestTransition("back"); });
+    _uiCredits->closeRequested().connect(this, [this] { requestTransition("back"); });
     current_screen_type = SCREEN_CREATORS;
     SetCurrentMenuID(MENU_CREDITSPROC);
     return FsmAction::none();
 }
 
 FsmAction CreditsState::update() {
-    CommandHandlerScope scope(this);
-    _leaving = false;
-    while (!_leaving && engine->_messageQueue->runOne()) {}
+    while (!hasRequestedTransition() && engine->_messageQueue->runOne()) {}
 
     return FsmAction::none();
 }
@@ -36,9 +35,4 @@ void CreditsState::exit() {
 
     pAudioPlayer->MusicStop();
     pAudioPlayer->stopSounds();
-}
-
-void CreditsState::handleEscape() {
-    requestTransition("back");
-    _leaving = true;
 }

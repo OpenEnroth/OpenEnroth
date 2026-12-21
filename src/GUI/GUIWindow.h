@@ -75,6 +75,19 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
+     * @return                          Whether Escape goes to this window, rather than to the windows under it. See
+     *                                  `escapeTopWindow()`.
+     */
+    [[nodiscard]] virtual bool takesEscape() const {
+        return false;
+    }
+
+    /**
+     * Does what Escape does in the window, like closing it. The window's exit button calls it too.
+     */
+    virtual void escape() {}
+
+    /**
      * @param button                    Widget button of this window. Its hotkey works while the window is open, and
      *                                  tests find it by id. It has to live as long as the window.
      */
@@ -191,6 +204,13 @@ int GetSizeInInventorySlots(int uNumPixels);
  * @return                              Whether a button was pressed.
  */
 bool GUI_HandleHotkey(PlatformKey hotkey);
+
+/**
+ * Calls `escape()` of the topmost window that takes Escape, see `GUIWindow::takesEscape()`. The windows of a widget
+ * tree that isn't shown and the windows under a modal window don't take it. It's the command of the Escape key, and
+ * game code posts it to close the window on top.
+ */
+void escapeTopWindow();
 void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
 void SetUserInterface(PartyAlignment alignment);
 void CreateMsgScrollWindow(ItemId mscroll_id);

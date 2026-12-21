@@ -5,17 +5,25 @@
 #include <utility>
 #include <vector>
 
+#include "Engine/Engine.h"
 #include "Engine/Localization.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Timer.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
+#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIBooks.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+static void closeBook() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    gameTimer->setPaused(false);
+    onEscape();
+}
 
 GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
     initializeFonts();
@@ -24,7 +32,7 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
         setViewFrameStyle(VIEW_FRAME_CHAIN); // Town Portal's map has the chain of its own.
 
     _exit.setId("Book_Exit");
-    _exit.clicked().connect(this, escape);
+    _exit.clicked().connect(this, [this] { escape(); });
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
     lower().addChild(&_exit, {3, 131});
@@ -36,6 +44,10 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
 
 GUIWindow_Book::~GUIWindow_Book() {
     pAudioPlayer->playUISound(SOUND_closebook);
+}
+
+void GUIWindow_Book::escape() {
+    closeBook(); // Destroys this window.
 }
 
 void GUIWindow_Book::initializeFonts() {

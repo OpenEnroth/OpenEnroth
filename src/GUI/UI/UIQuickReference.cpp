@@ -13,13 +13,20 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/UiTransform.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
+#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIQuickReference.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 std::shared_ptr<GraphicsImage> ui_game_quickref_background;
+
+static void closeQuickReference() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    PlayButtonClickSound();
+    onEscape();
+}
 
 GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_QUICK_REFERENCE, CHARACTERS_INACTIVE) {
     // 004304E7 Game_EventLoop --- part
@@ -67,7 +74,7 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
     view().addChild(&_fame, {367 - 150, 315});
 
     _exit.setId("QuickReference_Exit");
-    _exit.clicked().connect(this, escape);
+    _exit.clicked().connect(this, [this] { escape(); });
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setSize({75, 33});
     view().addChild(&_exit, {383, 308});
@@ -113,4 +120,8 @@ void GUIWindow_QuickReference::Update() {
     _fame.setText(fmt::format("{}: {}", localization->str(LSTR_FAME), pParty->fame()));
 
     GameScreenOverlay::Update();
+}
+
+void GUIWindow_QuickReference::escape() {
+    closeQuickReference(); // Destroys this window.
 }

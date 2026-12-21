@@ -18,7 +18,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Viewport.h"
 
-#include "GUI/CommandHandler.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
@@ -142,7 +142,7 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            engine->_messageQueue->addCommandCurrentFrame(escape);
+            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         }
         return;
     }
@@ -151,6 +151,20 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
 
     if (option == DIALOGUE_HIRE_FIRE && speakingNPC->Hired() && currentSpeakingActor && currentSpeakingActor->npcId >= 0)
         currentSpeakingActor->aiState = Removed;
+}
+
+static void endDialogue() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    PlayButtonClickSound();
+    if (npcIdToDismissAfterDialogue) {
+        pParty->hirelingScrollPosition = 0;
+        pNPCStats->pNPCData[npcIdToDismissAfterDialogue].flags &= ~NPC_HIRED;
+        pParty->CountHirelings();
+        npcIdToDismissAfterDialogue = 0;
+    }
+    DialogueEnding();
+    current_screen_type = SCREEN_GAME;
 }
 
 GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
@@ -172,7 +186,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); }); // The call can destroy this window.
 
     _exit.setId("NpcDialogue_Exit");
-    _exit.clicked().connect(this, escape);
+    _exit.clicked().connect(this, [this] { escape(); });
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
     columnBottom().addChild(&_exit, {3, 93});
@@ -216,6 +230,10 @@ GUIWindow_Dialogue::~GUIWindow_Dialogue() {
     current_screen_type = prev_screen_type;
     currentSpeakingActor = nullptr;
     pParty->switchToNextActiveCharacter();
+}
+
+void GUIWindow_Dialogue::escape() {
+    endDialogue(); // Destroys this window.
 }
 
 void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {

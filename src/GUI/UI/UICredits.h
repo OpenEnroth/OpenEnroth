@@ -22,11 +22,27 @@ class GUICredits : public GUIWindow {
     virtual void Update() override;
     virtual Gui *gui() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Emits `closeRequested()`.
+     */
+    virtual void escape() override;
+
     /**
      * @return                          Signal for the end of the text, emitted where the frame runs deferred calls.
      */
     [[nodiscard]] SignalView<> finished() {
         return _finished.view();
+    }
+
+    /**
+     * @return                          Signal for Escape. Whoever shows the credits closes them.
+     */
+    [[nodiscard]] SignalView<> closeRequested() {
+        return _closeRequested.view();
     }
 
  private:
@@ -50,4 +66,5 @@ class GUICredits : public GUIWindow {
     std::unique_ptr<CreditsText> _text;
     std::unique_ptr<CreditsGui> _gui;
     Signal<> _finished{this, SIGNAL_DELIVERY_DEFERRED};
+    Signal<> _closeRequested{this};
 };

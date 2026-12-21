@@ -4,7 +4,6 @@
 #include <array>
 #include <vector>
 
-#include "GUI/CommandHandler.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
@@ -139,10 +138,11 @@ void GUIWindow_Transport::mainDialogue() {
 }
 
 void GUIWindow_Transport::transportDialogue() {
+    // TODO(captainurist): depart from a timer that the payment starts, not from a poll in the draw, in the same frame.
     if (_departureTime && platform->tickCount() >= *_departureTime) {
         depart();
         houseDialogueGoBackToTop();
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
     }
 }
 
@@ -152,7 +152,7 @@ void GUIWindow_Transport::payForTrip() {
     if (pParty->GetGold() < pPrice) {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
         playHouseSound(houseId(), HOUSE_SOUND_TRANSPORT_NOT_ENOUGH_GOLD);
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         return;
     }
 
@@ -181,7 +181,7 @@ void GUIWindow_Transport::payForTrip() {
     }
 
     pAudioPlayer->playUISound(SOUND_error);
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 void GUIWindow_Transport::depart() {

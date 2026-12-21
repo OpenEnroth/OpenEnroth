@@ -33,7 +33,6 @@
 #include "Engine/Spells/Spells.h"
 #include "Engine/Timer.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/LloydsBook.h"
@@ -146,6 +145,11 @@ static void setUpMenuButton(Button *button, std::string_view id, InputAction act
     button->setHint(std::string(hint));
 }
 
+void returnToGameMenu() {
+    current_screen_type = SCREEN_MENU;
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
+}
+
 static void openSaveMenu() {
     if (engine->_currentLoadedMapId == MAP_ARENA) {
         engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
@@ -166,6 +170,7 @@ static void openLoadMenu() {
         loadGame(fileName);
         uGameState = GAME_STATE_LOADING_GAME;
     });
+    menu->closeRequested().connect(menu.get(), [] { returnToGameMenu(); });
     pGUIWindow_CurrentMenu = std::move(menu);
 }
 
@@ -248,6 +253,11 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, C
 }
 
 GUIWindow_GameMenu::~GUIWindow_GameMenu() = default;
+
+void GUIWindow_GameMenu::escape() {
+    gameTimer->setPaused(false);
+    current_screen_type = SCREEN_GAME;
+}
 
 void GUIWindow_GameMenu::startNewGame() {
     if (_confirmation != CONFIRM_NEW_GAME) {
@@ -348,7 +358,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
     view().setBackground(game_ui_options_controls[0]);
 
     setUpMenuButton(&_return, "KeyBinding_Return", INPUT_ACTION_INVALID, "");
-    _return.clicked().connect(this, escape);
+    _return.clicked().connect(this, [this] { escape(); });
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
     setUpMenuButton(&_page2, "", INPUT_ACTION_INVALID, "");
@@ -466,6 +476,19 @@ void GUIWindow_GameKeyBindings::Update() {
     GameScreenOverlay::Update();
 }
 
+void GUIWindow_GameKeyBindings::escape() {
+    bool hasConflicts = !key_map_conflicted.empty();
+
+    if (hasConflicts) {
+        pAudioPlayer->playUISound(SOUND_error);
+        return; // deny to exit options until all key conflicts are solved
+    } else {
+        keyboardActionMapping->applyKeybindings(curr_key_map);
+    }
+
+    returnToGameMenu(); // Destroys this window.
+}
+
 GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WINDOW_VIDEO_OPTIONS, CHARACTERS_INACTIVE) {
     setModal(true);
     setViewFrameStyle(VIEW_FRAME_STONE);
@@ -489,7 +512,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     view().setBackground(game_ui_menu_options_video_background);
 
     setUpMenuButton(&_return, "VideoOptions_Return", INPUT_ACTION_INVALID, "");
-    _return.clicked().connect(this, escape);
+    _return.clicked().connect(this, [this] { escape(); });
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
 
@@ -558,6 +581,10 @@ void GUIWindow_GameVideoOptions::Update() {
     _gammaPreview.setImage(gamma_preview_image);
 
     GameScreenOverlay::Update();
+}
+
+void GUIWindow_GameVideoOptions::escape() {
+    returnToGameMenu(); // Destroys this window.
 }
 
 OptionsMenuSkin options_menu_skin;  // 507C60
@@ -675,7 +702,7 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
     });
 
     setUpMenuButton(&_return, "GameOptions_Return", INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
-    _return.clicked().connect(this, escape);
+    _return.clicked().connect(this, [this] { escape(); });
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
     setUpMenuButton(&_keyBindings, "GameOptions_KeyBindings", INPUT_ACTION_PASS, "");
@@ -705,6 +732,10 @@ void GUIWindow_GameOptions::Update() {
         control->track.setThumb(options_menu_skin.uTextureID_SoundLevels[control->track.value()], {2, 0});
 
     GameScreenOverlay::Update();
+}
+
+void GUIWindow_GameOptions::escape() {
+    returnToGameMenu(); // Destroys this window.
 }
 
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {

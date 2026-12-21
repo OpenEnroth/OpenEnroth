@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "GUI/CommandHandler.h"
 #include "GUI/UI/UIRest.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
@@ -64,7 +63,7 @@ void GUIWindow_Tavern::arcomageVictoryCondDialogue() {
 
 void GUIWindow_Tavern::arcomageResultDialogue() {
     if (!pParty->hasItem(ITEM_QUEST_ARCOMAGE_DECK)) {
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         return;
     }
 
@@ -115,7 +114,7 @@ void GUIWindow_Tavern::payForRoom() {
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 void GUIWindow_Tavern::buyFood() {
@@ -125,19 +124,19 @@ void GUIWindow_Tavern::buyFood() {
         engine->_statusBar->setEvent(LSTR_YOUR_PACKS_ARE_ALREADY_FULL);
         if (pParty->hasActiveCharacter())
             pParty->activeCharacter().playReaction(SPEECH_PACKS_FULL);
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         return;
     }
     if (pParty->GetGold() >= pPriceFood) {
         pParty->TakeGold(pPriceFood);
         pParty->SetFood(houseTable[houseId()].fPriceMultiplier);
         playHouseSound(houseId(), HOUSE_SOUND_TAVERN_BUY_FOOD);
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         return;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 static void playArcomage() {
@@ -184,7 +183,7 @@ void GUIWindow_Tavern::houseSpecificDialogue() {
         learnSkillsDialogue(colorTable.PaleCanary);
         break;
       default:
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         break;
     }
 }

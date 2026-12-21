@@ -14,7 +14,6 @@
 #include "Engine/mm7_data.h"
 #include "Engine/Engine.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
@@ -49,7 +48,7 @@ void GUIWindow_TownHall::payFineDialogue() {
         showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
         showColumnInput();
         return;
-    } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
+    } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): pay the fine where the typed amount is confirmed, not in the draw.
         int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
         if (sum > 0) {
             int party_gold = pParty->GetGold();
@@ -72,7 +71,7 @@ void GUIWindow_TownHall::payFineDialogue() {
         }
     }
     keyboard_input_status = WINDOW_INPUT_NONE;
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 void GUIWindow_TownHall::houseSpecificDialogue() {

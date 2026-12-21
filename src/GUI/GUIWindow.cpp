@@ -159,6 +159,19 @@ bool GUI_HandleHotkey(PlatformKey hotkey) {
     return false;
 }
 
+void escapeTopWindow() {
+    for (GUIWindow *window : lWindowList) {
+        if (Gui *gui = window->gui(); gui && Gui::active() && gui != Gui::active()) // No tree is shown in the first frame after the shown one closed, like the main menu's before the game.
+            continue;
+        if (window->takesEscape()) {
+            window->escape();
+            return;
+        }
+        if (window->isModal())
+            break;
+    }
+}
+
 void GUIWindow::addWidgetButton(Button *button) {
     _widgetButtons.push_back(button);
 }

@@ -28,7 +28,6 @@
 #include "Engine/Spells/Spells.h"
 #include "Engine/Data/AwardEnums.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/GUIMessageQueue.h"
@@ -197,6 +196,20 @@ static constexpr int AWARD_SPACING = 8; // Between two awards.
 
 static WindowType reopenPage = WINDOW_CHARACTER_STATS; // The page the next character screen opens on.
 
+static void leaveShopInventory() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    PlayButtonClickSound();
+    pGUIWindow_CurrentMenu = nullptr;
+    current_screen_type = SCREEN_HOUSE;
+}
+
+static void closeCharacterScreen() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    onEscape();
+}
+
 static void setUpLabel(Label &label, GUIFont *font, LabelAlignment alignment, Sizei size) {
     label.setFont(font);
     label.setAlignment(alignment);
@@ -205,7 +218,7 @@ static void setUpLabel(Label &label, GUIFont *font, LabelAlignment alignment, Si
 }
 
 GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::optional<WindowType> page) :
-    GameScreenOverlay(WINDOW_CHARACTER_RECORD, CHARACTERS_ACTIVE) {
+    GameScreenOverlay(WINDOW_CHARACTER_RECORD, CHARACTERS_ACTIVE), _screen(screen) {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
     current_screen_type = screen;
@@ -254,7 +267,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
         view().addChild(tab.button, {tab.x, 308});
         addWidgetButton(tab.button);
     }
-    _exit.clicked().connect(this, escape);
+    _exit.clicked().connect(this, [this] { escape(); });
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     for (Button *button : std::initializer_list<Button *>{&_around, &_inventory}) {
         addWidgetButton(button);
@@ -505,6 +518,14 @@ void GUIWindow_CharacterRecord::Update() {
     _paperdoll.setCharacter(player);
 
     GameScreenOverlay::Update();
+}
+
+void GUIWindow_CharacterRecord::escape() {
+    if (_screen == SCREEN_SHOP_INVENTORY) {
+        leaveShopInventory(); // Destroys this window.
+    } else {
+        closeCharacterScreen(); // Destroys this window.
+    }
 }
 
 void GUIWindow_CharacterRecord::showPage(WindowType page) {
@@ -1197,8 +1218,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
             IsEnchantingInProgress = false;
             engine->_messageQueue->clear();
             mouse->SetCursorImage("MICON1");
-            AfterEnchClickCommand = escape;
-            AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
+            AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
         } else if (!ptr_50C9A4_ItemToEnchant) {
             pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
         }
@@ -1245,8 +1265,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
                 IsEnchantingInProgress = false;
                 engine->_messageQueue->clear();
                 mouse->SetCursorImage("MICON1");
-                AfterEnchClickCommand = escape;
-                AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
+                AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
             } else if (!ptr_50C9A4_ItemToEnchant) {
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
             }

@@ -1,24 +1,6 @@
 #pragma once
 
-#include <memory>
-
-#include "GUI/CommandHandler.h"
-
-namespace Io {
-class Mouse;
-} // namespace Io
-
-class Menu : public CommandHandler {
- public:
-    Menu();
-    ~Menu();
-
-    void MenuLoop();
-
- private:
-    std::shared_ptr<Io::Mouse> mouse = nullptr;
-
-    void EventLoop();
-    virtual void handleEscape() override;
-    virtual void handleQuickLoad() override;
-};
+/**
+ * Runs the Esc menu over the game until it's closed or the game state changes, as when a game is loaded.
+ */
+void runGameMenu();

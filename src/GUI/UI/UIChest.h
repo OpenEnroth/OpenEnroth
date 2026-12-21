@@ -16,6 +16,15 @@ class GUIWindow_Chest : public GameScreenOverlay {
     explicit GUIWindow_Chest(int chestId);
     virtual ~GUIWindow_Chest() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Closes the chest, or while the active character's inventory takes its place, shows the chest again.
+     */
+    virtual void escape() override;
+
     virtual void fitView(Sizei viewSize) override;
 
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {

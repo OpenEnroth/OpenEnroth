@@ -12,13 +12,22 @@
 #include "Engine/mm7_data.h"
 #include "Engine/Graphics/Viewport.h"
 
-#include "GUI/CommandHandler.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIGame.h"
+#include "GUI/UI/UIStatusBar.h"
 
 #include "Io/KeyboardInputHandler.h"
+
+static void escapeBranchlessDialogue() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    engine->_statusBar->clearEvent();
+
+    releaseBranchlessDialogue();
+}
 
 GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
     : GameScreenOverlay(WINDOW_GREETING_NPC, CHARACTERS_ACTIVE), _opcode(opcode), _continuation(continuation) {
@@ -67,15 +76,19 @@ void GUIWindow_BranchlessDialogue::Update() {
     // Close branchless dialog on any keypress
     if (!keyboardInputHandler->GetTextInput().empty()) {
         keyboardInputHandler->EndTextInput();
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         return;
     }
 
     // Also close branchless dialog on enter
     if (pGUIWindow_BranchlessDialogue->keyboard_input_status != WINDOW_INPUT_IN_PROGRESS) {
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         return;
     }
+}
+
+void GUIWindow_BranchlessDialogue::escape() {
+    escapeBranchlessDialogue(); // Destroys this window.
 }
 
 void startBranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation) {

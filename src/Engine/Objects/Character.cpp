@@ -44,7 +44,6 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
@@ -3124,7 +3123,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         pAudioPlayer->playUISound(SOUND_eat);
 
         if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            engine->_messageQueue->addCommandCurrentFrame(escape);
+            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         //if (v73) {
             if (pParty->bTurnBasedModeOn) {
                 pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
@@ -3365,7 +3364,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             playerAffected->playReaction(SPEECH_DRINK_POTION);
         pAudioPlayer->playUISound(SOUND_drink);
         if (pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL)
-            engine->_messageQueue->addCommandCurrentFrame(escape);
+            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         if (pParty->bTurnBasedModeOn) {
             pParty->pTurnBasedCharacterRecoveryTimes[targetCharacter] = 100_ticks;
             this->SetRecoveryTime(100_ticks);
@@ -3408,7 +3407,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             // Process spell on next frame after game exits inventory window.
             engine->_messageQueue->addCommandNextFrame([scrollSpellId, targetCharacter] { useSpellScroll(scrollSpellId, targetCharacter); });
             if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu && (pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
-                engine->_messageQueue->addCommandCurrentFrame(escape);
+                engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         }
         return;
     }
@@ -3443,7 +3442,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         //         mouse->RemoveHoldingItem();
         //         return;
         //     }
-        //     engine->_messageQueue->addCommandCurrentFrame(escape);
+        //     engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         // }
         //       if ( v73 ) // v73 is always 0 at this point
         //       {
@@ -4092,8 +4091,7 @@ void Character::OnInventoryLeftClick(Pointi gridPoint) {
                 engine->_messageQueue->clear();
 
                 mouse->SetCursorImage("MICON1");
-                AfterEnchClickCommand = escape;
-                AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
+                AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
             }
 
             return;

@@ -13,7 +13,6 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Engine.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
@@ -124,7 +123,7 @@ void Io::KeyboardInputHandler::ProcessPausedAction(InputAction action) {
         if (current_screen_type == SCREEN_GAME || current_screen_type == SCREEN_CHEST)
             engine->_messageQueue->addCommandCurrentFrame(interact);
         if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG) {
-            // engine->_messageQueue->addCommandCurrentFrame(escape);
+            // engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         }
         break;
     default:
@@ -270,7 +269,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
 
         if (current_screen_type == SCREEN_NPC_DIALOGUE) {
             engine->_messageQueue->clear();
-            engine->_messageQueue->addCommandCurrentFrame(escape);
+            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         }
         break;
 
@@ -312,7 +311,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         break;
 
     case INPUT_ACTION_ESCAPE:
-        // engine->_messageQueue->addCommandCurrentFrame(escape);
+        // engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         break;
 
     case INPUT_ACTION_OPEN_INVENTORY:

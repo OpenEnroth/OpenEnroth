@@ -2,6 +2,7 @@
 
 #include <Utility/Exception.h>
 
+#include <cassert>
 #include <utility>
 #include <string>
 #include <memory>
@@ -45,6 +46,11 @@ void Fsm::_performAction(FsmAction &action) {
 
 bool Fsm::hasReachedExitState() const {
     return _hasReachedExitState;
+}
+
+void Fsm::requestTransition(std::string_view transitionName) {
+    assert(_currentState);
+    _currentState->state->requestTransition(transitionName);
 }
 
 void Fsm::_executeTransition(std::string_view transition) {

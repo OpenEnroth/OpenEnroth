@@ -53,6 +53,13 @@ static void returnToHarmondale() {
         character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
 }
 
+static void escapeGameOver() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    if (pGameOverWindow->advance())
+        pGameOverWindow = nullptr;
+}
+
 GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _gameOver(gameOver) {
     root().addChild(&_gameOver->_canvas.layoutBox(), 0, 0);
     addWidget(&_gameOver->_canvas);
@@ -100,6 +107,10 @@ void GUIWindow_GameOver::Update() {
 
 Gui *GUIWindow_GameOver::gui() {
     return _gui.get();
+}
+
+void GUIWindow_GameOver::escape() {
+    escapeGameOver(); // Can destroy this window.
 }
 
 bool GUIWindow_GameOver::advance() {

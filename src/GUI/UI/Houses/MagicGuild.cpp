@@ -17,7 +17,6 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Data/HouseEnumFunctions.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -134,7 +133,7 @@ void GUIWindow_MagicGuild::houseSpecificDialogue() {
         buyBooksDialogue();
         break;
       default:
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         break;
     }
 }

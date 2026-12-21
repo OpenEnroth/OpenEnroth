@@ -554,6 +554,15 @@ class GUIWindow_GameUi : public GUIWindow {
 
     virtual Gui *gui() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Opens the Esc menu, or cancels the spell that waits for its target.
+     */
+    virtual void escape() override;
+
     [[nodiscard]] GameScreenGui *gameScreen() {
         return _gui.get();
     }

@@ -1,9 +1,9 @@
 #include "Temple.h"
 
+#include <cassert>
 #include <string>
 #include <vector>
 
-#include "GUI/CommandHandler.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
@@ -30,14 +30,12 @@ void GUIWindow_Temple::mainDialogue() {
 
 void GUIWindow_Temple::heal() {
     Character &character = pParty->activeCharacter();
-    if (!isPlayerHealableByTemple(character))
-        return;
-
+    assert(isPlayerHealableByTemple(character));
     int price = PriceCalculator::templeHealingCostForPlayer(&character, houseTable[houseId()].fPriceMultiplier);
     if (pParty->GetGold() < price) {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
         playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         return;
     }
 
@@ -55,7 +53,7 @@ void GUIWindow_Temple::heal() {
     character.mana = character.GetMaxMana();
     pAudioPlayer->playExclusiveSound(SOUND_heal);
     character.playReaction(SPEECH_TEMPLE_HEAL);
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 void GUIWindow_Temple::donate() {
@@ -86,7 +84,7 @@ void GUIWindow_Temple::donate() {
     } else {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     }
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 GUIWindow_Temple::GUIWindow_Temple(HouseId houseId) : GUIWindow_House(houseId) {
@@ -95,6 +93,8 @@ GUIWindow_Temple::GUIWindow_Temple(HouseId houseId) : GUIWindow_House(houseId) {
 }
 
 void GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
+    if (option == DIALOGUE_TEMPLE_HEAL && !isPlayerHealableByTemple(pParty->activeCharacter()))
+        return; // Vanilla MM7 ignores the click and stays on the main topics.
     _currentDialogue = option;
     if (option == DIALOGUE_TEMPLE_HEAL) {
         heal();
@@ -118,7 +118,7 @@ void GUIWindow_Temple::houseSpecificDialogue() {
         learnSkillsDialogue(colorTable.PaleCanary);
         break;
       default:
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         break;
     }
 }

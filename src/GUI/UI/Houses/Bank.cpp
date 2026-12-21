@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIFont.h"
 
@@ -29,10 +28,10 @@ void GUIWindow_Bank::putGoldDialogue() {
         showColumnInput();
         return;
     }
-    if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
+    if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): deposit where the typed amount is confirmed, not in the draw.
         int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
         if (sum <= 0) {
-            engine->_messageQueue->addCommandCurrentFrame(escape);
+            defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
             return;
         }
 
@@ -51,7 +50,7 @@ void GUIWindow_Bank::putGoldDialogue() {
         }
     }
     keyboard_input_status = WINDOW_INPUT_NONE;
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 void GUIWindow_Bank::getGoldDialogue() {
@@ -61,11 +60,11 @@ void GUIWindow_Bank::getGoldDialogue() {
         showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_WITHDRAW), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
         showColumnInput();
         return;
-    } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
+    } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): withdraw where the typed amount is confirmed, not in the draw.
         keyboard_input_status = WINDOW_INPUT_NONE;
         int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
         if (sum <= 0) {
-            engine->_messageQueue->addCommandCurrentFrame(escape);
+            defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
             return;
         }
 
@@ -82,7 +81,7 @@ void GUIWindow_Bank::getGoldDialogue() {
         }
     }
     keyboard_input_status = WINDOW_INPUT_NONE;
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 void GUIWindow_Bank::houseDialogueOptionSelected(DialogueId option) {

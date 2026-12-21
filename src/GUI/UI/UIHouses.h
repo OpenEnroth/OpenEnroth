@@ -115,11 +115,18 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
     }
 
     /**
-     * Replaces the topics, for the speaker in `currentHouseNpc`.
+     * Replaces the topics.
      *
      * @param topics                    The topics.
+     * @param speaker                   Who says them, the proprietor or another NPC, which the ids of the topics'
+     *                                  buttons tell apart.
      */
-    void setTopics(const std::vector<DialogueId> &topics);
+    void setTopics(const std::vector<DialogueId> &topics, HouseNpcType speaker);
+
+    /**
+     * Removes the topics.
+     */
+    void clearTopics();
 
     [[nodiscard]] DialogueOptionList &options() {
         return _options;
@@ -161,6 +168,21 @@ class GUIWindow_House : public GameScreenOverlay {
     virtual ~GUIWindow_House() override;
 
     virtual void Update() override;
+
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Goes back, see `goBack()`.
+     */
+    virtual void escape() override;
+
+    /**
+     * Backs the conversation up a level, and from its top, leaves the house. A transaction defers it on the house to
+     * go back once it's done.
+     */
+    void goBack();
 
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
         return _movie.still();
@@ -209,7 +231,15 @@ class GUIWindow_House : public GameScreenOverlay {
     void initializeProprietorDialogue();
     void initializeNPCDialogue(int npc);
     void initializeNPCDialogueButtons(std::vector<DialogueId> optionList);
+
+    /**
+     * Teaches the active character a skill for gold, if the character's class can learn it and the party can pay,
+     * then goes back, see `goBack()`.
+     *
+     * @param skill                     Skill to learn.
+     */
     void learnSelectedSkill(Skill skill);
+
     void reinitDialogueWindow();
     bool checkIfPlayerCanInteract();
 

@@ -28,7 +28,6 @@
 #include "Engine/Tables/TransitionTable.h"
 #include "Engine/mm7_data.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
@@ -609,7 +608,24 @@ static void confirmHouseTransition() {
     }
     engine->_pendingTransition = destination;
     houseDialogueGoBack();
-    engine->_messageQueue->addCommandCurrentFrame(escape); // TODO(captainurist): MM6 data gets here. Mute this Escape's click, as the removed `playButtonSoundOnEscape` did.
+    engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow); // TODO(captainurist): MM6 data gets here. This Escape should play no click.
+}
+
+static void goBackInHouse() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    PlayButtonClickSound();
+    if (uGameState == GAME_STATE_CHANGE_LOCATION) {
+        houseDialogueGoBackToTop();
+    } else {
+        if (houseDialogueGoBack())
+            return;
+    }
+    window_SpeakInHouse->playHouseGoodbyeSpeech();
+    pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
+    pMediaPlayer->Unload();
+
+    onEscape();
 }
 
 void createHouseUI(HouseId houseId) {
@@ -782,7 +798,7 @@ GUIWindow_HouseDialogue &GUIWindow_House::openDialogue() {
             }
         });
     }
-    _dialogue->setTopics({});
+    _dialogue->clearTopics();
     return *_dialogue;
 }
 
@@ -960,7 +976,7 @@ void GUIWindow_House::initializeProprietorDialogue() {
 
     std::vector<DialogueId> optionList = listDialogueOptions();
 
-    _dialogue->setTopics(optionList);
+    _dialogue->setTopics(optionList, HOUSE_PROPRIETOR);
 }
 
 void GUIWindow_House::initializeNPCDialogue(int npc) {
@@ -971,7 +987,7 @@ void GUIWindow_House::initializeNPCDialogue(int npc) {
 }
 
 void GUIWindow_House::initializeNPCDialogueButtons(std::vector<DialogueId> optionList) {
-    _dialogue->setTopics(optionList);
+    _dialogue->setTopics(optionList, HOUSE_NPC);
 }
 
 void GUIWindow_House::learnSkillsDialogue(Color selectColor) {
@@ -1026,6 +1042,7 @@ void GUIWindow_House::learnSelectedSkill(Skill skill) {
             }
         }
     }
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOUSE_INTERIOR, CHARACTERS_ACTIVE), _houseId(houseId) {
@@ -1103,7 +1120,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     }
 
     _exit.setId("House_Exit");
-    _exit.clicked().connect(this, escape);
+    _exit.clicked().connect(this, [this] { escape(); });
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
     columnBottom().addChild(&_exit, {3, 93});
@@ -1122,7 +1139,15 @@ void GUIWindow_House::Update() {
         pParty->PartyTimes.shopBanTimes[houseId()] = Time();
         return;
     }
-    engine->_messageQueue->addCommandCurrentFrame(escape);  // banned from shop so leaving
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);  // banned from shop so leaving
+}
+
+void GUIWindow_House::escape() {
+    goBack();
+}
+
+void GUIWindow_House::goBack() {
+    goBackInHouse(); // Can destroy this window.
 }
 
 GUIWindow_House::~GUIWindow_House() {
@@ -1146,8 +1171,8 @@ GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() {
         window_SpeakInHouse->forgetDialogue(this);
 }
 
-void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics) {
-    _options.setOptions(isProprietorPicked() ? "HouseDialogue_Option" : "HouseNpcDialogue_Option", topics);
+void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics, HouseNpcType speaker) {
+    _options.setOptions(speaker == HOUSE_PROPRIETOR ? "HouseDialogue_Option" : "HouseNpcDialogue_Option", topics);
 
     removeWidgetButtons();
     for (int i = 0; i < _options.size(); i++)
@@ -1155,9 +1180,15 @@ void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics) {
     setKeyboardControlGroup(topics.size(), false, 0, 0);
 }
 
+void GUIWindow_HouseDialogue::clearTopics() {
+    _options.setOptions({}, {});
+    removeWidgetButtons();
+    setKeyboardControlGroup(0, false, 0, 0);
+}
+
 GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
     _no.setId("HouseTransition_No");
-    _no.clicked().connect(this, escape);
+    _no.clicked().connect(this, [] { window_SpeakInHouse->escape(); });
     _no.setAction(INPUT_ACTION_TRANSITION_NO);
     _no.setHint(std::string(localization->str(LSTR_CANCEL)));
     _no.setSize({75, 33});

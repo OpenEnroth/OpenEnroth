@@ -34,6 +34,15 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 
     virtual void Update() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Closes the character screen, or over a shop, goes back to the shop.
+     */
+    virtual void escape() override;
+
     /**
      * Opens a page with its tab shown pressed and a click, as the tab does.
      *
@@ -132,6 +141,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void scrollAwards(int step);
 
  private:
+    ScreenType _screen = SCREEN_CHARACTERS; // `SCREEN_CHARACTERS`, or `SCREEN_SHOP_INVENTORY` over a shop.
     WindowType _page = WINDOW_CHARACTER_STATS;
     int _awardsCharacterId = -1;
     int _shownAwardsStart = -1; // First award of the shown labels, or -1 when they need making.

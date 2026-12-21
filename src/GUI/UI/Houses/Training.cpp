@@ -5,7 +5,6 @@
 #include "GUI/UI/Houses/Training.h"
 
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 
@@ -55,7 +54,7 @@ void GUIWindow_Training::train() {
     uint64_t expForNextLevel = 1000ull * pParty->activeCharacter().uLevel * (pParty->activeCharacter().uLevel + 1) / 2;
 
     if (!checkIfPlayerCanInteract()) {
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         return;
     }
 
@@ -84,19 +83,19 @@ void GUIWindow_Training::train() {
                 engine->_statusBar->setEvent(LSTR_S_IS_NOW_LEVEL_LU_AND_HAS_EARNED_LU, pParty->activeCharacter().name,
                                     pParty->activeCharacter().uLevel, pParty->activeCharacter().uLevel / 10 + 5);
 
-                engine->_messageQueue->addCommandCurrentFrame(escape);
+                defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
                 return;
             }
 
             engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
             playHouseSound(houseId(), HOUSE_SOUND_TRAINING_NOT_ENOUGH_GOLD);
-            engine->_messageQueue->addCommandCurrentFrame(escape);
+            defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
             return;
         }
     }
 
     playHouseSound(houseId(), HOUSE_SOUND_TRAINING_CANT_TRAIN);
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
     return;
 }
 
@@ -127,7 +126,7 @@ void GUIWindow_Training::houseSpecificDialogue() {
         learnSkillsDialogue(colorTable.Sunflower);
         break;
       default:
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         break;
     }
 }

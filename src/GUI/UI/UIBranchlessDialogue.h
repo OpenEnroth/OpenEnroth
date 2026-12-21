@@ -21,6 +21,15 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
 
     virtual void Update() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Closes the dialogue, see `releaseBranchlessDialogue()`.
+     */
+    virtual void escape() override;
+
     EvtOpcode opcode() const {
         return _opcode;
     }

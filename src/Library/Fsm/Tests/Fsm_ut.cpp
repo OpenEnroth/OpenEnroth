@@ -202,3 +202,32 @@ UNIT_TEST_FIXTURE(FsmTest, RequestedTransition) {
     fsm->update(); // No request, stays.
     fsm->update(); // To the second.
 }
+
+UNIT_TEST_FIXTURE(FsmTest, RequestedTransitionFromOutside) {
+    // A transition that code outside the states requests should go to the current state, which should see it pending
+    // in its update() and take it after.
+    auto state1 = std::make_unique<MockFsmState>();
+    auto state2 = std::make_unique<MockFsmState>();
+    MockFsmState *first = state1.get();
+    bool pendingInUpdate = false;
+
+    EXPECT_CALL(*state1.get(), enter()).WillRepeatedly(Return(FsmAction::none()));
+    EXPECT_CALL(*state1.get(), update()).WillOnce(Invoke([&] {
+        pendingInUpdate = first->hasRequestedTransition();
+        return FsmAction::none();
+    }));
+    EXPECT_CALL(*state1.get(), exit()).Times(Exactly(1));
+    EXPECT_CALL(*state2.get(), enter()).Times(Exactly(1)).WillRepeatedly(Return(FsmAction::none()));
+
+    _addState("FirstState", std::move(state1), {
+        { "toSecond", {{ "SecondState" }}}
+    });
+    _addState("SecondState", std::move(state2));
+
+    auto fsm = _createFsm("FirstState");
+    EXPECT_FALSE(first->hasRequestedTransition());
+    fsm->requestTransition("toSecond");
+    fsm->update();
+    EXPECT_TRUE(pendingInUpdate);
+    EXPECT_FALSE(first->hasRequestedTransition());
+}

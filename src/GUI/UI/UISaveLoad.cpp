@@ -21,9 +21,9 @@
 
 #include "Io/KeyboardInputHandler.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/UI/UIGame.h"
 #include "GUI/UiPresentation.h"
 
 #include "Library/Image/Pcx.h"
@@ -158,10 +158,10 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _dialog.addChild(&_saveLoad, {233, 294});
     _cancel.setId(fmt::format("{}_Cancel", prefix));
     _cancel.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
-    _cancel.clicked().connect(this, [inGame] {
+    _cancel.clicked().connect(this, [this, inGame] {
         if (inGame)
             pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
     });
     _cancel.setPressedImage(assets->getIcon("x_d"));
     _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a unit left.
@@ -334,6 +334,10 @@ void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
     }
 }
 
+void GUIWindow_Save::escape() {
+    returnToGameMenu(); // Destroys this window.
+}
+
 GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, ingame) {
     current_screen_type = SCREEN_LOADGAME;
 
@@ -359,6 +363,10 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
     _selectedSlot = slot;
     if (isDoubleClick)
         _saveLoad.click();
+}
+
+void GUIWindow_Load::escape() {
+    _closeRequested.emit();
 }
 
 void GUIWindow_Load::quickLoad() {

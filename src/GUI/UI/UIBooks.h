@@ -31,6 +31,15 @@ class GUIWindow_Book : public GameScreenOverlay {
     GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background);
     virtual ~GUIWindow_Book() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Closes the book.
+     */
+    virtual void escape() override;
+
  protected:
     /**
      * Adds a button on the pages, which stays pressed for a while.

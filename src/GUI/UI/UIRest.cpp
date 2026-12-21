@@ -1,6 +1,7 @@
 #include <array>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Outdoor.h"
@@ -17,7 +18,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/UiTransform.h"
 
-#include "GUI/CommandHandler.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGameScreen.h"
@@ -110,7 +111,7 @@ static void startRestAndHeal() {
                 remainingRestTime = Duration();
                 currentRestType = REST_NONE;
 
-                engine->_messageQueue->addCommandCurrentFrame(escape);
+                engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
                 engine->_statusBar->setEvent(LSTR_ENCOUNTER);
                 pAudioPlayer->playUISound(SOUND_encounter);
                 return;
@@ -125,6 +126,25 @@ static void startRestAndHeal() {
         for (Character &character : pParty->pCharacters)
             character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
     }
+}
+
+static void closeRest() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    if (currentRestType != REST_NONE) {
+        Rest(remainingRestTime);
+        for (Character &character : pParty->pCharacters)
+            character.conditions.reset(CONDITION_SLEEP);
+    }
+    assets->evict(std::move(rest_ui_sky_frame_current));
+
+    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
+        pOutdoor->UpdateSunlightVectors();
+        pOutdoor->UpdateFog();
+    }
+    remainingRestTime = Duration();
+    currentRestType = REST_NONE;
+    onEscape();
 }
 
 GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INACTIVE) {
@@ -176,7 +196,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         view().addChild(spec.button, spec.position);
         addWidgetButton(spec.button);
     }
-    _exit.clicked().connect(this, escape);
+    _exit.clicked().connect(this, [this] { escape(); });
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     _restAndHeal.clicked().connect(this, [] { startRestAndHeal(); });
     for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
@@ -250,6 +270,10 @@ void GUIWindow_Rest::Update() {
 
     if (currentRestType != REST_NONE)
         Party::restOneFrame();
+}
+
+void GUIWindow_Rest::escape() {
+    closeRest(); // Destroys this window.
 }
 
 void GUIWindow_Rest::startWait(Button &button, Duration duration) {

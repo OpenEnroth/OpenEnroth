@@ -12,7 +12,7 @@
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/Tables/NPCTable.h"
 
-#include "GUI/CommandHandler.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -174,7 +174,7 @@ int UseNPCSkill(NpcProfession profession, int id) {
         } break;
 
         case NPC_PROFESSION_GATE_MASTER: {
-            engine->_messageQueue->addCommandCurrentFrame(escape);
+            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
             Pid caster(OBJECT_Character, pParty->pCharacters.size() + id);
             engine->_messageQueue->addCommandNextFrame([caster] { openTownPortalBook(caster, {}); });
         } break;

@@ -14,13 +14,11 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
-#include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
 #include "Engine/EngineIocContainer.h"
 
 #include "Library/Platform/Interface/PlatformEnums.h"
 #include "Io/InputEnums.h"
-#include "Io/KeyboardInputHandler.h"
 
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
@@ -29,58 +27,15 @@
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UiPresentation.h"
 
-#include "Media/Audio/AudioPlayer.h"
 #include "Utility/MapAccess.h"
 
 InputAction currently_selected_action_for_binding = INPUT_ACTION_INVALID;  // 506E68
 std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
 std::unordered_map<InputAction, PlatformKey> curr_key_map;
 
-Menu::Menu() {
-    mouse = EngineIocContainer::ResolveMouse();
-}
+void runGameMenu() {
+    std::shared_ptr<Io::Mouse> mouse = EngineIocContainer::ResolveMouse();
 
-Menu::~Menu() = default;
-
-void Menu::EventLoop() {
-    CommandHandlerScope scope(this);
-    while (engine->_messageQueue->runOne()) {}
-}
-
-void Menu::handleEscape() {
-    if (current_screen_type == SCREEN_MENU) {
-        gameTimer->setPaused(false);
-        current_screen_type = SCREEN_GAME;
-    } else if (current_screen_type == SCREEN_SAVEGAME ||
-               current_screen_type == SCREEN_LOADGAME) {
-        current_screen_type = SCREEN_MENU;
-        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
-    } else if (current_screen_type == SCREEN_OPTIONS) {
-        current_screen_type = SCREEN_MENU;
-        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
-    } else if (current_screen_type == SCREEN_VIDEO_OPTIONS) {
-        current_screen_type = SCREEN_MENU;
-        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
-    } else if (current_screen_type == SCREEN_KEYBOARD_OPTIONS) {
-        bool hasConflicts = !key_map_conflicted.empty();
-
-        if (hasConflicts) {
-            pAudioPlayer->playUISound(SOUND_error);
-            return; // deny to exit options until all key conflicts are solved
-        } else {
-            keyboardActionMapping->applyKeybindings(curr_key_map);
-        }
-
-        current_screen_type = SCREEN_MENU;
-        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
-    }
-}
-
-void Menu::handleQuickLoad() {
-    quickLoadGame();
-}
-
-void Menu::MenuLoop() {
     gameTimer->setPaused(true);
     current_screen_type = SCREEN_MENU;
 
@@ -109,7 +64,7 @@ void Menu::MenuLoop() {
         mouse->DrawCursor();
         render->Present();
 
-        EventLoop();
+        while (engine->_messageQueue->runOne()) {}
     }
 
     pGUIWindow_CurrentMenu = nullptr;

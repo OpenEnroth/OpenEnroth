@@ -40,6 +40,7 @@
 
 #include "Engine/Localization.h"
 
+#include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
@@ -1546,9 +1547,10 @@ GAME_TEST(Prs, Pr3087au) {
 }
 
 GAME_TEST(Prs, Pr3087av) {
-    // The main menu's Load screen should work again after a click on Load and an Esc in the same frame.
-    auto screenTape = tapes.screen();
+    // Of a click on Load and an Esc in the same frame of the main menu's Load screen, the click should be taken and
+    // the save loaded.
     auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
     game.startNewGame(); // Its autosave gives the Load screen a save to load.
     game.goToMainMenu();
     test.startTaping();
@@ -1557,13 +1559,10 @@ GAME_TEST(Prs, Pr3087av) {
     game.pressGuiButton("LoadMenu_Load");
     game.tick(); // The button clicks after it's drawn pressed.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // The main menu shows the frame after the Load screen closes.
-    game.pressGuiButton("MainMenu_LoadGame");
-    game.tick(2);
-    game.pressGuiButton("LoadMenu_Cancel");
-    game.tick(3); // The button clicks after it's drawn pressed, then the main menu shows.
-    EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME, SCREEN_GAME, SCREEN_LOADGAME, SCREEN_GAME));
-    EXPECT_EQ(menuTape, tape(MENU_SAVELOAD, MENU_MAIN, MENU_SAVELOAD, MENU_MAIN));
+    game.tick();
+    game.skipLoadingScreen();
+    EXPECT_EQ(menuTape, tape(MENU_SAVELOAD, MENU_LoadingProcInMainMenu, MENU_NONE));
+    EXPECT_EQ(loadedTape, tape(std::string(), "autosave.mm7"));
 }
 
 GAME_TEST(Prs, Pr3087aw) {
@@ -2309,34 +2308,37 @@ GAME_TEST(Prs, Pr3087cb) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.tick(); // The main menu's buttons take the mouse from the frame after the one the credits close in.
+    game.pressGuiButton("MainMenu_Credits");
+    game.tick();
 
-    EXPECT_EQ(menuTape, tape(MENU_CREDITSPROC, MENU_MAIN));
-    EXPECT_EQ(screenTape, tape(SCREEN_CREATORS, SCREEN_GAME));
-    EXPECT_NO_THROW(game.guiButtonRect("MainMenu_Credits"));
+    EXPECT_EQ(menuTape, tape(MENU_CREDITSPROC, MENU_MAIN, MENU_CREDITSPROC));
+    EXPECT_EQ(screenTape, tape(SCREEN_CREATORS, SCREEN_GAME, SCREEN_CREATORS));
 }
 
 GAME_TEST(Prs, Pr3087cc) {
-    // A key pressed in the frame that Escape leaves the credits in should go to the main menu, so quick load there
-    // should load the quick save.
-    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
-    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
-    game.startNewGame();
-    game.pressAndReleaseKey(PlatformKey::KEY_F5);
-    game.tick();
-    std::string quickSave = getCurrentQuickSave();
-    game.goToMainMenu();
-    game.pressGuiButton("MainMenu_Credits");
-    game.tick();
-    engine->_lastLoadedSaveFileName.clear();
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.pressAndReleaseKey(PlatformKey::KEY_F9);
-    game.tick();
-    game.skipLoadingScreen();
-    game.tick();
+    // A key pressed in the frame that Escape leaves the credits or the main menu's load screen in should go to the
+    // main menu, so quick load there should load the quick save.
+    for (auto [button, frames] : {std::pair("MainMenu_Credits", 1), std::pair("MainMenu_LoadGame", 2)}) {
+        SCOPED_TRACE(button);
+        test.prepareForNextTest();
+        auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+        auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
+        engine->config->gameplay.QuickSavesCount.reset(); // The quick save below wraps it to 0, quicksave0.mm7.
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        game.goToMainMenu();
+        game.pressGuiButton(button);
+        game.tick(frames); // The load screen shows "Reading..." in a frame of its own.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        game.tick();
+        game.skipLoadingScreen();
 
-    EXPECT_EQ(menuTape, tape(MENU_MAIN, MENU_LoadingProcInMainMenu, MENU_NONE));
-    EXPECT_EQ(loadedTape, tape(std::string(), quickSave));
+        EXPECT_EQ(menuTape, tape(MENU_MAIN, MENU_LoadingProcInMainMenu, MENU_NONE));
+        EXPECT_EQ(loadedTape, tape(std::string(), "quicksave0.mm7"));
+    }
 }
 
 GAME_TEST(Prs, Pr3087cd) {
@@ -2361,8 +2363,9 @@ GAME_TEST(Prs, Pr3087cd) {
 }
 
 GAME_TEST(Prs, Pr3087ce) {
-    // The exit button of a book should close it.
+    // The exit button of a book should close it and unpause the game.
     auto screenTape = tapes.screen();
+    auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
     game.startNewGame();
     test.startTaping();
     game.pressGuiButton("Game_QuestBook");
@@ -2371,23 +2374,23 @@ GAME_TEST(Prs, Pr3087ce) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
+    EXPECT_EQ(pausedTape, tape(true, false));
 }
 
 GAME_TEST(Prs, Pr3087cf) {
-    // Cancel in the window that waits for the item of a spell should close it and leave the item as it is.
-    engine->config->debug.AllMagic.setValue(true);
-    game.startNewGame();
-    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
-    test.startTaping();
+    // Cancel in the window that waits for the item of a spell should close it without casting the spell.
     auto screenTape = tapes.screen();
-    auto enchantmentTape = tapes.custom([] { return pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND)->specialEnchantment; });
-    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    auto manaTape = charTapes.mp(3);
+    game.startNewGame();
+    pParty->pCharacters[3].bHaveSpell[SPELL_FIRE_FIRE_AURA] = true;
+    test.startTaping();
+    game.castSpell(3, SPELL_FIRE_FIRE_AURA);
     game.tick(); // The window that waits for the item opens a frame after the spellbook click.
     game.pressGuiButton("CastSpell_Cancel");
     game.tick();
 
-    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
-    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
+    EXPECT_EQ(manaTape, tape(36));
 }
 
 GAME_TEST(Prs, Pr3087cg) {
@@ -2447,8 +2450,9 @@ GAME_TEST(Prs, Pr3087ch) {
 }
 
 GAME_TEST(Prs, Pr3087ci) {
-    // The exit button of a chest should close it.
+    // The exit button of a chest should close it and unpause the game.
     auto screenTape = tapes.screen();
+    auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
     game.startNewGame();
     pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
     game.tick();
@@ -2459,6 +2463,63 @@ GAME_TEST(Prs, Pr3087ci) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_GAME));
+    EXPECT_EQ(pausedTape, tape(true, false));
+}
+
+GAME_TEST(Prs, Pr3087cj) {
+    // Of two choices made with their keys in one frame of the main menu, the first should be taken and the second
+    // dropped with the main menu.
+    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto screenTape = tapes.screen();
+    auto soundsTape = tapes.sounds();
+    game.goToMainMenu();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_C); // Credits.
+    game.pressAndReleaseKey(PlatformKey::KEY_L); // Load Game.
+    game.tick();
+
+    EXPECT_EQ(menuTape, tape(MENU_CREDITSPROC));
+    EXPECT_EQ(screenTape, tape(SCREEN_CREATORS));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02));
+}
+
+GAME_TEST(Prs, Pr3087ck) {
+    // Heal in a temple, picked with the keyboard for a character the temple can't heal, should do nothing and keep the
+    // temple's topics, as vanilla MM7 does.
+    auto dialogueTape = tapes.dialogueType();
+    auto goldTape = tapes.gold();
+    auto hpsTape = charTapes.hps();
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    game.teleportTo(MAP_MOUNT_NIGHON, Vec3f(5894, -11456, 576), 0); // In front of Offerings and Blessings.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // The keyboard starts on Heal, hidden for Zoltan at full health.
+    game.tick();
+
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+    EXPECT_EQ(goldTape, tape(200));
+    EXPECT_EQ(hpsTape, tape({45, 39, 35, 22}));
+    EXPECT_TRUE(soundsTape.flatten().empty());
+}
+
+GAME_TEST(Prs, Pr3087cl) {
+    // Esc pressed while a game chosen in the main menu loads should open the Esc menu over the game.
+    auto screenTape = tapes.screen();
+    game.startNewGame(); // Its autosave gives the Load screen a save to load.
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_LoadGame");
+    game.tick(2);
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick(3); // The button clicks after it's drawn pressed, the game loads, then its loading screen shows.
+    ASSERT_TRUE(pGameLoadingUI_ProgressBar->IsActive());
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(10); // The loading screen shows for nine more frames, the menu opens in the game's first one.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU));
 }
 
 GAME_TEST(Issues, Issue3130) {

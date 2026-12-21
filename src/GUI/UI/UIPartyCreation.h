@@ -6,7 +6,6 @@
 
 #include "Engine/Objects/CharacterEnums.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 
 class PartyCreationGui;
@@ -18,13 +17,22 @@ bool PartyCreationUI_Loop();
 /**
  * Party creation: the 640x480 screen at the interface scale in the middle of the window.
  */
-class GUIWindow_PartyCreation : public GUIWindow, public CommandHandler {
+class GUIWindow_PartyCreation : public GUIWindow {
  public:
     GUIWindow_PartyCreation();
     virtual ~GUIWindow_PartyCreation() override;
 
     virtual void Update() override;
     virtual Gui *gui() override;
+
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Cancels party creation, while Escape is enabled.
+     */
+    virtual void escape() override;
 
     /**
      * @return                          Index of the character whose column the keyboard is in.
@@ -69,9 +77,6 @@ class GUIWindow_PartyCreation : public GUIWindow, public CommandHandler {
      *                                  where it shows none.
      */
     [[nodiscard]] std::pair<std::string, std::string> popupAt(Pointi point) const;
-
- private:
-    virtual void handleEscape() override;
 
  private:
     std::unique_ptr<PartyCreationGui> _gui;

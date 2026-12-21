@@ -7,7 +7,6 @@
 
 #include "Arcomage/Arcomage.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/UI/UIPopup.h"
 
 #include "Engine/Engine.h"
@@ -21,9 +20,13 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Timer.h"
+#include "Engine/SaveLoad.h"
+#include "Engine/Localization.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/UI/UISaveLoad.h"
+#include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -34,6 +37,7 @@
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 
+#include "Library/Fsm/Fsm.h"
 #include "Library/Image/Png.h"
 #include "Library/Logger/Logger.h"
 #include "Library/Platform/Application/PlatformApplication.h"
@@ -292,6 +296,45 @@ void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, bool left_
 
 extern InputAction currently_selected_action_for_binding;
 
+/**
+ * What the quick save key does: saves the game, except in the Arena. Outside the game, as in the main menu, it does
+ * nothing.
+ */
+static void quickSave() {
+    if (GetCurrentMenuID() != MENU_NONE)
+        return;
+
+    if (engine->_currentLoadedMapId == MAP_ARENA) {
+        engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
+        pAudioPlayer->playUISound(SOUND_error);
+    } else {
+        quickSaveGame();
+    }
+}
+
+/**
+ * What the quick load key does: loads the quick save in the game and in its Esc menu, and in the main menu and its
+ * load screen, where there's an error sound when there's no quick save.
+ */
+static void quickLoad() {
+    if (GetCurrentMenuID() == MENU_NONE) {
+        quickLoadGame();
+    } else if (GetCurrentMenuID() == MENU_MAIN) {
+        std::string fileName = getCurrentQuickSave();
+        if (ufs->exists(fmt::format("saves/{}", fileName))) {
+            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+            engine->_pendingLoadFileName = fileName;
+            SetCurrentMenuID(MENU_LoadingProcInMainMenu);
+            application->component<Fsm>()->requestTransition("quickLoadGame");
+        } else {
+            MM_DEBUG("No quick save could be found!");
+            pAudioPlayer->playUISound(SOUND_error);
+        }
+    } else if (GetCurrentMenuID() == MENU_SAVELOAD) {
+        static_cast<GUIWindow_Load *>(pGUIWindow_CurrentMenu.get())->quickLoad();
+    }
+}
+
 void GameWindowHandler::OnKey(PlatformKey key) {
     if (!keyboardInputHandler || !keyboardActionMapping)
         return;
@@ -322,7 +365,7 @@ void GameWindowHandler::OnKey(PlatformKey key) {
         if (keyboardActionMapping->isBound(INPUT_ACTION_PARTY_CREATION_DONE, key)) {
             UI_OnKeyDown(key);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, key)) {
-            engine->_messageQueue->addCommandCurrentFrame(escape);
+            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
             OnToggleWindowMode();
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {

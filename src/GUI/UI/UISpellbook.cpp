@@ -19,7 +19,6 @@
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 
 #include "Io/KeyboardInputHandler.h"
@@ -128,6 +127,12 @@ static void castSpellFromBook(SpellId spell) {
     });
 }
 
+static void closeSpellbook() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    onEscape();
+}
+
 GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK, CHARACTERS_INACTIVE) {
     current_screen_type = SCREEN_SPELL_BOOK;
     gameTimer->setPaused(true);
@@ -159,7 +164,7 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     _quickSpell.setImage(ui_spellbook_btn_quckspell);
     _quickSpell.setPressedImage(ui_spellbook_btn_quckspell_click);
     lower().addChild(&_quickSpell, {8, 136});
-    _close.clicked().connect(this, escape);
+    _close.clicked().connect(this, [this] { escape(); });
     _close.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _close.setImage(ui_spellbook_btn_close);
     _close.setPressedImage(ui_spellbook_btn_close_click);
@@ -311,6 +316,10 @@ std::string GUIWindow_Spellbook::quickSpellHint() const {
 GUIWindow_Spellbook::~GUIWindow_Spellbook() {
     onCloseSpellBookPage();
     onCloseSpellBook();
+}
+
+void GUIWindow_Spellbook::escape() {
+    closeSpellbook(); // Destroys this window.
 }
 
 void GUIWindow_Spellbook::loadSpellbook() {

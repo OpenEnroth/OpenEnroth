@@ -19,7 +19,7 @@
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Graphics/Viewport.h"
 
-#include "GUI/CommandHandler.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIGame.h"
@@ -190,7 +190,7 @@ void GUIWindow_TownPortalBook::portalTo(int townId) {
         pParty->pHirelings[casterId - pParty->pCharacters.size()].hasUsedAbility = 1;
     }
 
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
 }
 
 std::string GUIWindow_TownPortalBook::townHint(int townId) const {

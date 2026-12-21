@@ -25,6 +25,15 @@ class GUIWindow_Rest : public GameScreenOverlay {
      */
     virtual void Update() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Closes the rest screen. A rest that's in progress passes the rest of its time at once.
+     */
+    virtual void escape() override;
+
  private:
     /**
      * Starts a wait, or refuses it while the party rests and heals.

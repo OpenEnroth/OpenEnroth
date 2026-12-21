@@ -3,11 +3,34 @@
 #include <initializer_list>
 #include <string>
 
+#include "Engine/Engine.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
+#include "Engine/TurnEngine/TurnEngine.h"
+#include "Engine/mm7_data.h"
 
-#include "GUI/CommandHandler.h"
+#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
+
+static void closeCastWindow() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    if (enchantingActiveCharacter != -1) {
+        pParty->setActiveCharacterIndex(enchantingActiveCharacter);
+        pParty->switchToNextActiveCharacter();
+        enchantingActiveCharacter = -1;
+        if (pParty->bTurnBasedModeOn)
+            pTurnEngine->ApplyPlayerAction();
+        AfterEnchClickEscapeTimeout = 0_ticks;
+    }
+    if (ptr_50C9A4_ItemToEnchant &&
+        ptr_50C9A4_ItemToEnchant->itemId != ITEM_NULL) {
+        ptr_50C9A4_ItemToEnchant->flags &= ~ITEM_ENCHANT_ANIMATION_MASK;
+        ItemEnchantmentTimer = 0_ticks;
+        ptr_50C9A4_ItemToEnchant = nullptr;
+    }
+    onEscape();
+}
 
 GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo) :
     TargetedSpellUI(WINDOW_CAST_SPELL_IN_INVENTORY, spellInfo, CHARACTERS_ACTIVE), _inventory("CastSpell_InventoryGrid") {
@@ -18,7 +41,7 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     view().setSize({460, 344});
     view().addChild(&_inventory, {0, 0});
     _cancel.setId("CastSpell_Cancel");
-    _cancel.clicked().connect(this, escape);
+    _cancel.clicked().connect(this, [this] { escape(); });
     _cancel.setHint(std::string(localization->str(LSTR_CANCEL)));
     _cancel.setImage(dialogue_ui_x_x_u);
     view().addChild(&_cancel, {384, 310});
@@ -38,4 +61,8 @@ void GUIWindow_Inventory_CastSpell::Update() {
     _inventory.setInventory(&pParty->activeCharacter().inventory);
     _paperdoll.setCharacter(&pParty->activeCharacter());
     GameScreenOverlay::Update();
+}
+
+void GUIWindow_Inventory_CastSpell::escape() {
+    closeCastWindow(); // Destroys this window.
 }

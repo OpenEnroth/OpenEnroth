@@ -14,6 +14,7 @@
 
 #include "Application/Game.h"
 #include "Application/GameConfig.h"
+#include "Application/GameMenu.h"
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
@@ -29,8 +30,9 @@
 #include "Engine/Party.h"
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
+#include "Engine/mm7_data.h"
 
-#include "GUI/CommandHandler.h"
+#include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/AutonotesBook.h"
@@ -42,9 +44,12 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIQuickReference.h"
 #include "GUI/UI/UIRest.h"
+#include "GUI/UI/UISpell.h"
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/FrameArt.h"
+
+#include "Io/Mouse.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -191,7 +196,7 @@ static bool isWindowSwitchable() {
  */
 static bool makeWayForScreen(bool open) {
     if (open) {
-        engine->_messageQueue->addCommandCurrentFrame(escape);
+        engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
         return false;
     }
     if (!isWindowSwitchable())
@@ -928,7 +933,7 @@ void GameScreenGui::openGameMenu() {
 
     _gameSettings.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
 }
 
 GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings) :
@@ -1056,6 +1061,23 @@ GUIWindow_GameUi::~GUIWindow_GameUi() = default;
 
 Gui *GUIWindow_GameUi::gui() {
     return _gui.get();
+}
+
+void GUIWindow_GameUi::escape() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    if (!pGUIWindow_CastTargetedSpell) {
+        _gui->gameSettingsButton().showPressed();
+
+        engine->_messageQueue->clear();
+        runGameMenu();
+    } else {
+        pGUIWindow_CastTargetedSpell = nullptr;
+        mouse->SetCursorImage("MICON1");
+        engine->_statusBar->clearEvent();
+        IsEnchantingInProgress = false;
+        back_to_game();
+    }
 }
 
 void GUIWindow_GameUi::createGui() {

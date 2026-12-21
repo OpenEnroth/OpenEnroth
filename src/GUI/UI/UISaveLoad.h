@@ -42,6 +42,10 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
 
     virtual Gui *gui() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
     /**
      * @return                      Slots shown in this menu, in display order.
      */
@@ -124,6 +128,11 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
 
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
 
+    /**
+     * Goes back to the Esc menu.
+     */
+    virtual void escape() override;
+
  private:
     void save();
 };
@@ -133,6 +142,11 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
     explicit GUIWindow_Load(bool ingame);
 
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
+
+    /**
+     * Emits `closeRequested()`.
+     */
+    virtual void escape() override;
 
     void quickLoad();
 
@@ -144,8 +158,16 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
         return _loadChosen.view();
     }
 
+    /**
+     * @return                          Signal for Escape and for Cancel. Whoever opens the menu closes it.
+     */
+    [[nodiscard]] SignalView<> closeRequested() {
+        return _closeRequested.view();
+    }
+
  private:
     Signal<std::string> _loadChosen{this};
+    Signal<> _closeRequested{this};
 };
 
 /**

@@ -17,12 +17,26 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID);
 void buttonbox(int x, int y, std::string_view text, int col);
 
 /**
+ * Replaces the page of the Esc menu that's open, like the options, with the menu itself.
+ */
+void returnToGameMenu();
+
+/**
  * The menu that Esc opens over the game.
  */
 class GUIWindow_GameMenu : public GameScreenOverlay {
  public:
     GUIWindow_GameMenu();
     virtual ~GUIWindow_GameMenu() override;
+
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Closes the menu, back to the game.
+     */
+    virtual void escape() override;
 
  private:
     /**
@@ -58,6 +72,15 @@ class GUIWindow_GameOptions : public GameScreenOverlay {
 
     virtual void Update() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Goes back to the Esc menu.
+     */
+    virtual void escape() override;
+
  private:
     /**
      * Volume slider with its arrows.
@@ -91,6 +114,16 @@ class GUIWindow_GameKeyBindings : public GameScreenOverlay {
     virtual ~GUIWindow_GameKeyBindings() override;
 
     virtual void Update() override;
+
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Applies the bindings and goes back to the Esc menu, or refuses with an error sound while two actions share a
+     * key.
+     */
+    virtual void escape() override;
 
  private:
     static constexpr int ROWS = 7; // Bindings in each of the two columns of a page.
@@ -128,6 +161,15 @@ class GUIWindow_GameVideoOptions : public GameScreenOverlay {
     virtual ~GUIWindow_GameVideoOptions() override;
 
     virtual void Update() override;
+
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Goes back to the Esc menu.
+     */
+    virtual void escape() override;
 
  private:
     Button _return;

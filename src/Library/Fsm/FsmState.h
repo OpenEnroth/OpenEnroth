@@ -43,6 +43,15 @@ class FsmState: public FsmEventHandler, public SignalEndpoint {
     }
 
     /**
+     * @return                          Whether a transition was asked for with `requestTransition()` and not taken
+     *                                  yet. A state stops running its input once it has asked for one, and leaves
+     *                                  the rest of the frame's input to the next state.
+     */
+    [[nodiscard]] bool hasRequestedTransition() const {
+        return !_requestedTransition.empty();
+    }
+
+    /**
      * @return                          The transition asked for with `requestTransition()`, or none. Clears the
      *                                  request.
      */

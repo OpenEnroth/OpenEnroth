@@ -1,7 +1,6 @@
 #include "GUI/UI/Houses/MercenaryGuild.h"
 
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIFont.h"
 
@@ -72,5 +71,5 @@ void GUIWindow_MercenaryGuild::houseDialogueOptionSelected(DialogueId option) {
             playHouseSound(houseId(), HouseSoundType(v27));
         }
     }
-    engine->_messageQueue->addCommandCurrentFrame(escape);
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }

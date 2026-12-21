@@ -332,7 +332,7 @@ GAME_TEST(Issues, Issue1569) {
     game.pressGuiButton("HouseDialogue_Option1"); // Chain. The topic before it is hidden, Zoltan has its skill.
     game.tick();
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS, DIALOGUE_LEARN_CHAIN));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS));
     EXPECT_EQ(chainTape, tape(false, true));
     EXPECT_EQ(goldTape.delta(), -500);
 }

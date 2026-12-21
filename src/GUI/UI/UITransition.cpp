@@ -137,6 +137,17 @@ void GUIWindow_Transition::setTexts(std::string_view title, std::string_view tex
     _text.setVisible(!text.empty());
 }
 
+static void stayAfterTravelQuestion() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    PlayButtonClickSound();
+    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
+    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+    pMediaPlayer->Unload();
+    DialogueEnding();
+    onEscape();
+}
+
 GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREEN_CHANGE_LOCATION) {
     std::string hint;
 
@@ -165,6 +176,10 @@ void GUIWindow_Travel::Update() {
         setTexts(pMapTable->pInfos[destinationMap].name, str);
     }
     GameScreenOverlay::Update();
+}
+
+void GUIWindow_Travel::escape() {
+    stayAfterTravelQuestion(); // Destroys this window.
 }
 
 static void travelByFoot() {
@@ -211,6 +226,23 @@ void GUIWindow_Travel::cancel() {
     PlayButtonClickSound();
     pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
     pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+    DialogueEnding();
+    current_screen_type = SCREEN_GAME;
+}
+
+static void stayAfterEntryQuestion() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    PlayButtonClickSound();
+    if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
+        playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
+    pMediaPlayer->Unload();
+    if (npcIdToDismissAfterDialogue) {
+        pParty->hirelingScrollPosition = 0;
+        pNPCStats->pNPCData[npcIdToDismissAfterDialogue].flags &= ~NPC_HIRED;
+        pParty->CountHirelings();
+        npcIdToDismissAfterDialogue = 0;
+    }
     DialogueEnding();
     current_screen_type = SCREEN_GAME;
 }
@@ -273,6 +305,10 @@ void GUIWindow_IndoorEntryExit::Update() {
     }
     setTexts(pMapTable->pInfos[map_id].name, text);
     GameScreenOverlay::Update();
+}
+
+void GUIWindow_IndoorEntryExit::escape() {
+    stayAfterEntryQuestion(); // Destroys this window.
 }
 
 /**

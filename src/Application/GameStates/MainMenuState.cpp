@@ -2,12 +2,9 @@
 
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
-#include <Engine/SaveLoad.h>
-#include <Engine/Resources/EngineFileSystem.h>
 #include <GUI/GUIMessageQueue.h>
 #include <GUI/GUIWindow.h>
 #include <GUI/UI/UIBranchlessDialogue.h>
-#include <Library/Logger/Logger.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
 
 #include <memory>
@@ -45,25 +42,11 @@ FsmAction MainMenuState::enter() {
 }
 
 FsmAction MainMenuState::update() {
-    CommandHandlerScope scope(this);
-    while (engine->_messageQueue->runOne()) {}
+    while (!hasRequestedTransition() && engine->_messageQueue->runOne()) {}
 
     return FsmAction::none();
 }
 
 void MainMenuState::exit() {
     _mainMenuUI = nullptr;
-}
-
-void MainMenuState::handleQuickLoad() {
-    std::string fileName = getCurrentQuickSave();
-    if (ufs->exists(fmt::format("saves/{}", fileName))) {
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        engine->_pendingLoadFileName = fileName;
-        SetCurrentMenuID(MENU_LoadingProcInMainMenu);
-        requestTransition("quickLoadGame");
-    } else {
-        MM_DEBUG("No quick save could be found!");
-        pAudioPlayer->playUISound(SOUND_error);
-    }
 }

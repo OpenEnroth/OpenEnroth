@@ -20,6 +20,15 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     GUIWindow_Spellbook();
     virtual ~GUIWindow_Spellbook() override;
 
+    [[nodiscard]] virtual bool takesEscape() const override {
+        return true;
+    }
+
+    /**
+     * Closes the spellbook.
+     */
+    virtual void escape() override;
+
     /**
      * @return                          The spell whose icon is under the mouse, or `SPELL_NONE`.
      */

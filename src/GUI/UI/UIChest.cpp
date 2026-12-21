@@ -11,9 +11,16 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Tables/ChestTable.h"
 #include "Engine/Graphics/Viewport.h"
+#include "Engine/Engine.h"
 
-#include "GUI/CommandHandler.h"
+#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
+
+static void closeChest() {
+    pGUIWindow_CurrentChest = nullptr;
+    current_screen_type = SCREEN_GAME;
+    gameTimer->setPaused(false);
+}
 
 GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     GameScreenOverlay(WINDOW_CHEST, CHARACTERS_ACTIVE), _chestId(chestId), _inventory("Chest_Inventory") {
@@ -30,7 +37,7 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     view().addChild(&_inventory, {0, 0});
 
     _exit.setId("Chest_Exit");
-    _exit.clicked().connect(this, escape);
+    _exit.clicked().connect(this, [this] { escape(); });
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
     lower().addChild(&_exit, {3, 131});
@@ -47,6 +54,17 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
 }
 
 GUIWindow_Chest::~GUIWindow_Chest() = default;
+
+void GUIWindow_Chest::escape() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    PlayButtonClickSound();
+    if (current_screen_type == SCREEN_CHEST_INVENTORY) {
+        current_screen_type = SCREEN_CHEST;
+    } else {
+        closeChest(); // Destroys this window.
+    }
+}
 
 void GUIWindow_Chest::fitView(Sizei viewSize) {
     bool inventory = current_screen_type == SCREEN_CHEST_INVENTORY && pParty->hasActiveCharacter();

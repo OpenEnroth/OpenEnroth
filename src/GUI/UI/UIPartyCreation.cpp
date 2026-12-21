@@ -60,8 +60,7 @@ bool PlayerCreation_Choose4Skills() {
     return true;
 }
 
-void CreateParty_EventLoop(GUIWindow_PartyCreation *window) {
-    CommandHandlerScope scope(window);
+void CreateParty_EventLoop() {
     while (engine->_messageQueue->runOne()) {}
 }
 
@@ -653,6 +652,12 @@ Gui *GUIWindow_PartyCreation::gui() {
     return _gui.get();
 }
 
+void GUIWindow_PartyCreation::escape() {
+    if (!(engineFlags & ENGINE_ESCAPE_ENABLED))
+        return;
+    cancel();
+}
+
 int GUIWindow_PartyCreation::selectedCharacter() const {
     return (pCurrentPosActiveItem - pStartingPosActiveItem) / 7;
 }
@@ -667,12 +672,6 @@ Attribute GUIWindow_PartyCreation::selectedAttribute() const {
 
 std::pair<std::string, std::string> GUIWindow_PartyCreation::popupAt(Pointi point) const {
     return _gui->popupAt(point);
-}
-
-void GUIWindow_PartyCreation::handleEscape() {
-    if (!(engineFlags & ENGINE_ESCAPE_ENABLED))
-        return;
-    cancel();
 }
 
 //----- (00497526) --------------------------------------------------------
@@ -692,7 +691,7 @@ bool PartyCreationUI_LoopInternal() {
 
         // PlayerCreationUI_Draw();
         // MainMenu_EventLoop();
-        CreateParty_EventLoop(window);
+        CreateParty_EventLoop();
         updateUiPresentation();
         render->ClearTarget(); // The screen doesn't cover a bigger window.
         render->BeginScene2D();
