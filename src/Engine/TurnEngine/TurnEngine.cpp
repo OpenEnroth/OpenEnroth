@@ -74,8 +74,10 @@ void stru262_TurnBased::updateCharacterRecoveryTimes() {
 void stru262_TurnBased::updateTurnOrder() {
     removeIncapacitated();
     sortQueue();
+
     if (pQueue.empty()) {
-        // The whole party is down and no monster near can act. The death has to start before anything reads pQueue[0].
+        // Nobody in the queue can act. If that's because the whole party is down, the death starts now, so the frame
+        // skips the draw that reads `pQueue[0]` and turn-based mode is off by the next one.
         updatePartyDeathState();
         return;
     }
