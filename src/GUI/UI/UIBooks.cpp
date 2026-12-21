@@ -1,4 +1,5 @@
 #include <cassert>
+#include <functional>
 #include <memory>
 #include <string>
 #include <utility>
@@ -50,10 +51,10 @@ void GUIWindow_Book::initializeFonts() {
         assets->pFontBookLloyds = GUIFont::LoadFont("spell.fnt");
 }
 
-Button &GUIWindow_Book::addButton(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint) {
+Button &GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction hotkey, std::string_view hint) {
     assert(_buttonCount < _buttons.size());
     Button &button = _buttons[_buttonCount++];
-    button.clicked().connect(this, [this, action] { _pendingAction = action; });
+    button.clicked().connect(this, std::move(onClick));
     button.setAction(hotkey);
     button.setHint(std::string(hint));
     button.setSize(size);
@@ -63,10 +64,10 @@ Button &GUIWindow_Book::addButton(Pointi position, Sizei size, BookButtonAction 
     return button;
 }
 
-Button &GUIWindow_Book::addTab(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint,
+Button &GUIWindow_Book::addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction hotkey, std::string_view hint,
                                std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down,
                                Pointi downPosition) {
-    Button &button = addButton(position, size, action, hotkey, hint);
+    Button &button = addButton(position, size, std::move(onClick), hotkey, hint);
     button.setImage(std::move(up), upPosition - position);
     button.setPressedImage(down, downPosition - position);
     button.setCheckedImage(std::move(down), downPosition - position);

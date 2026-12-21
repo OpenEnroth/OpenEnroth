@@ -23,6 +23,8 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 #include "Utility/String/Ascii.h"
 
 std::array<int, 5> lloydsBeaconsPreviewXs = {{61, 281, 61, 281, 171}};
@@ -50,13 +52,15 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
     ui_book_button1_on = assets->getIcon("tab-an-6b");
     ui_book_button1_off = assets->getIcon("tab-an-6a");
 
-    _setBeacon.clicked().connect(this, [this] { flipButtonClicked(false); });
+    _setBeacon.setId("LloydsBook_SetBeacon");
+    _setBeacon.clicked().connect(this, [this] { showSetPage(); });
     _setBeacon.setHint(localization->str(LSTR_SET_BEACON));
     _setBeacon.setSize({39, 36});
     _setBeacon.setImage(ui_book_button1_on);
     _setBeacon.setCheckedImage(ui_book_button1_off);
     view().addChild(&_setBeacon, {407, 5});
-    _recallBeacon.clicked().connect(this, [this] { flipButtonClicked(true); });
+    _recallBeacon.setId("LloydsBook_RecallBeacon");
+    _recallBeacon.clicked().connect(this, [this] { showRecallPage(); });
     _recallBeacon.setHint(localization->str(LSTR_RECALL_BEACON));
     _recallBeacon.setSize({39, 36});
     _recallBeacon.setImage(ui_book_button1_on);
@@ -153,9 +157,37 @@ void GUIWindow_LloydsBook::Update() {
     GUIWindow_Book::Update();
 }
 
-void GUIWindow_LloydsBook::flipButtonClicked(bool isRecalling) {
-    _recallingBeacon = isRecalling;
-    pAudioPlayer->playUISound(_recallingBeacon ? SOUND_TurnPage2 : SOUND_TurnPage1);
+void GUIWindow_LloydsBook::showSetPage() {
+    _recallingBeacon = false;
+    pAudioPlayer->playUISound(SOUND_TurnPage1);
+}
+
+void GUIWindow_LloydsBook::showRecallPage() {
+    _recallingBeacon = true;
+    pAudioPlayer->playUISound(SOUND_TurnPage2);
+}
+
+/**
+ * Moves the party to a beacon and closes the book.
+ *
+ * @param beacon                        Beacon to recall to.
+ */
+static void recallBeacon(LloydBeacon beacon) {
+    if (engine->_currentLoadedMapId != beacon.mapId) {
+        // TODO(Nik-RE-dev): need separate function for teleportation to other maps
+        autoSave();
+        onMapLeave();
+        engine->_pendingTransition = MapDestination(beacon.mapId, PartyPlacement(beacon._partyPos, beacon._partyViewYaw, beacon._partyViewPitch, 0));
+        engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
+        uGameState = GAME_STATE_CHANGE_LOCATION;
+    } else {
+        pParty->pos = beacon._partyPos;
+        pParty->uFallStartZ = pParty->pos.z;
+        pParty->_viewYaw = beacon._partyViewYaw;
+        pParty->_viewPitch = beacon._partyViewPitch;
+    }
+    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+    pGUIWindow_CurrentMenu = nullptr;
 }
 
 void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
@@ -176,25 +208,11 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
     }
     pAudioPlayer->playSpellSound(SPELL_WATER_LLOYDS_BEACON, false, SOUND_MODE_UI);
     if (_recallingBeacon) {
-        LloydBeacon &beacon = *character.vBeacons[beaconId];
-        if (engine->_currentLoadedMapId != beacon.mapId) {
-            // TODO(Nik-RE-dev): need separate function for teleportation to other maps
-            autoSave();
-            onMapLeave();
-            engine->_pendingTransition = MapDestination(beacon.mapId, PartyPlacement(beacon._partyPos, beacon._partyViewYaw, beacon._partyViewPitch, 0));
-            engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
-            uGameState = GAME_STATE_CHANGE_LOCATION;
-        } else {
-            pParty->pos = beacon._partyPos;
-            pParty->uFallStartZ = pParty->pos.z;
-            pParty->_viewYaw = beacon._partyViewYaw;
-            pParty->_viewPitch = beacon._partyViewPitch;
-        }
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
-        pGUIWindow_CurrentMenu = nullptr;
+        recallBeacon(*character.vBeacons[beaconId]); // Destroys this window.
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
-        engine->_messageQueue->addCommandNextFrame([] { engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0); });
+        deferredCalls().post(this, [] { engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0); },
+                             DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     }
 }
 

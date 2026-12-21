@@ -27,8 +27,12 @@
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/ResourceManager.h"
 #include "Engine/SaveLoad.h"
+#include "Engine/Spells/SpellEnumFunctions.h"
+#include "Engine/Tables/AutonoteTable.h"
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Tables/ChestTable.h"
+#include "Engine/Tables/HistoryTable.h"
+#include "Engine/Tables/QuestTable.h"
 
 #include "Application/GameConfig.h"
 
@@ -90,6 +94,12 @@ static const Button *findGuiButton(std::string_view id) {
             if (button->id() == id)
                 return button;
     return nullptr;
+}
+
+static int checkedState(std::string_view buttonId) {
+    // 1 if the button is checked, 0 if it isn't, -1 if no window has it.
+    const Button *button = findGuiButton(buttonId);
+    return button ? static_cast<int>(button->isChecked()) : -1;
 }
 
 static int droppedSwordCount() {
@@ -772,7 +782,10 @@ GAME_TEST(Prs, Pr3087p) {
     game.startNewGame();
     test.startTaping();
     auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
-    auto selectedTape = tapes.custom([] { return spellbookSelectedSpell; });
+    auto selectedTape = tapes.custom([] {
+        auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
+        return book ? book->selectedSpell() : SPELL_NONE;
+    });
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_C);
@@ -1532,6 +1545,169 @@ GAME_TEST(Prs, Pr3087aw) {
     game.tick(2); // The option changes after the frame is presented.
     EXPECT_EQ(optionTape, tape(true, false));
     EXPECT_EQ(checkedTape, tape(-1, 1, 0));
+}
+
+GAME_TEST(Prs, Pr3087ax) {
+    // The spellbook's quick spell button should make the selected spell the quick spell, and take it away on a second
+    // press.
+    auto quickSpellTape = charTapes.custom(3, [](const Character &character) { return character.uQuickSpell; });
+    auto selectedTape = tapes.custom([] {
+        auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
+        return book ? book->selectedSpell() : SPELL_NONE;
+    });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    game.pressGuiButton("SpellBook_Spell0"); // Torch Light.
+    game.tick();
+    game.pressGuiButton("SpellBook_QuickSpell");
+    game.tick();
+    game.pressGuiButton("SpellBook_QuickSpell");
+    game.tick();
+
+    EXPECT_EQ(quickSpellTape, tape(SPELL_NONE, SPELL_FIRE_TORCH_LIGHT, SPELL_NONE));
+    EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_TORCH_LIGHT, SPELL_NONE));
+}
+
+GAME_TEST(Prs, Pr3087ay) {
+    // Tab should turn the spellbook to the next school's page and check its tab, and Shift+Tab to the previous one.
+    auto pageTape = charTapes.custom(0, [](const Character &character) { return character.lastOpenedSpellbookPage; });
+    auto tabTape = tapes.custom([] { // The school whose tab is checked, -1 for none.
+        for (MagicSchool school : allMagicSchools()) {
+            const Button *button = findGuiButton(fmt::format("SpellBook_School{}", std::to_underlying(school)));
+            if (button && button->isChecked())
+                return std::to_underlying(school);
+        }
+        return -1;
+    });
+    engine->config->debug.AllMagic.setValue(true); // Gives the knight a page for every school.
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+    game.tick();
+    game.pressKey(PlatformKey::KEY_SHIFT);
+    game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+    game.tick();
+    game.releaseKey(PlatformKey::KEY_SHIFT);
+
+    EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_AIR, MAGIC_SCHOOL_WATER, MAGIC_SCHOOL_AIR));
+    EXPECT_EQ(tabTape, tape(std::to_underlying(MAGIC_SCHOOL_FIRE), std::to_underlying(MAGIC_SCHOOL_AIR),
+                            std::to_underlying(MAGIC_SCHOOL_WATER), std::to_underlying(MAGIC_SCHOOL_AIR)));
+}
+
+GAME_TEST(Prs, Pr3087az) {
+    // The tabs of the Lloyd's Beacon book should switch between the page that sets beacons and the one that recalls
+    // them, and check the tab of the page shown.
+    auto textTape = tapes.allGUIWindowsText();
+    auto setTape = tapes.custom([] { return checkedState("LloydsBook_SetBeacon"); });
+    auto recallTape = tapes.custom([] { return checkedState("LloydsBook_RecallBeacon"); });
+    game.startNewGame();
+    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Alexis reads the scroll.
+    game.tick(3); // The scroll casts the spell, then the spell opens the book.
+    game.pressGuiButton("LloydsBook_RecallBeacon");
+    game.tick();
+    game.pressGuiButton("LloydsBook_SetBeacon");
+    game.tick();
+
+    auto emptySlotsTape = textTape.map([](const auto &frame) { return frame.count(std::string(localization->str(LSTR_AVAILABLE))); });
+    EXPECT_EQ(emptySlotsTape, tape(0, 5, 0, 5)); // The recall page hides the empty slots.
+    EXPECT_EQ(setTape, tape(-1, 1, 0, 1));
+    EXPECT_EQ(recallTape, tape(-1, 0, 1, 0));
+}
+
+GAME_TEST(Prs, Pr3087ba) {
+    // The quest book's arrows should turn its pages, and check the arrow that can't turn.
+    auto textTape = tapes.allGUIWindowsText();
+    auto previousTape = tapes.custom([] { return checkedState("QuestBook_Previous"); });
+    auto nextTape = tapes.custom([] { return checkedState("QuestBook_Next"); });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_Q);
+    game.tick();
+    game.pressGuiButton("QuestBook_Next");
+    game.tick();
+    game.pressGuiButton("QuestBook_Previous");
+    game.tick();
+
+    auto potionTape = textTape.map([](const auto &frame) { return frame.contains(pQuestTable[QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE]); });
+    auto hatTape = textTape.map([](const auto &frame) { return frame.contains(pQuestTable[QBIT_EMERALD_ISLAND_HAT_ACTIVE]); });
+    EXPECT_EQ(potionTape, tape(true, false, true)); // The first page's first quest.
+    EXPECT_EQ(hatTape, tape(false, true, false)); // The second page's only quest.
+    EXPECT_EQ(previousTape, tape(1, 0, 1));
+    EXPECT_EQ(nextTape, tape(0, 1, 0));
+}
+
+GAME_TEST(Prs, Pr3087bb) {
+    // The journal's arrows should turn its pages, and check the arrow that can't turn.
+    auto textTape = tapes.allGUIWindowsText();
+    auto previousTape = tapes.custom([] { return checkedState("JournalBook_Previous"); });
+    auto nextTape = tapes.custom([] { return checkedState("JournalBook_Next"); });
+    game.startNewGame();
+    pParty->PartyTimes.HistoryEventTimes[0] = pParty->GetPlayingTime(); // Author's Forward, a page.
+    pParty->PartyTimes.HistoryEventTimes[1] = pParty->GetPlayingTime(); // What Has Gone Before, two pages.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_H);
+    game.tick();
+    game.pressGuiButton("JournalBook_Next");
+    game.tick();
+    game.pressGuiButton("JournalBook_Previous");
+    game.tick();
+
+    auto forwardTape = textTape.map([](const auto &frame) { return frame.contains(pHistoryTable->historyLines[1].pPageTitle); });
+    auto historyTape = textTape.map([](const auto &frame) { return frame.contains(pHistoryTable->historyLines[2].pPageTitle); });
+    EXPECT_EQ(forwardTape, tape(true, false, true));
+    EXPECT_EQ(historyTape, tape(false, true, false));
+    EXPECT_EQ(previousTape, tape(1, 0, 1));
+    EXPECT_EQ(nextTape, tape(0)); // The second entry has a page more.
+}
+
+GAME_TEST(Prs, Pr3087bc) {
+    // A tab of the autonotes book should show the notes of its type, and stick out while they're shown.
+    auto textTape = tapes.allGUIWindowsText();
+    auto potionTape = tapes.custom([] { return checkedState("AutonotesBook_Notes0"); });
+    auto obeliskTape = tapes.custom([] { return checkedState("AutonotesBook_Notes2"); });
+    game.startNewGame();
+    pParty->pCharacters[0].giveAutonote(53); // A potion recipe.
+    pParty->pCharacters[0].giveAutonote(114); // An obelisk's message, the book opens on these.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_N);
+    game.tick();
+    game.pressGuiButton("AutonotesBook_Notes0");
+    game.tick();
+
+    auto recipeTape = textTape.map([](const auto &frame) { return frame.contains(pAutonoteTxt[53].pText); });
+    auto messageTape = textTape.map([](const auto &frame) { return frame.contains(pAutonoteTxt[114].pText); });
+    EXPECT_EQ(recipeTape, tape(false, true));
+    EXPECT_EQ(messageTape, tape(true, false));
+    EXPECT_EQ(potionTape, tape(0, 1));
+    EXPECT_EQ(obeliskTape, tape(1, 0));
+}
+
+GAME_TEST(Prs, Pr3087bd) {
+    // An Esc in the frame that set a beacon in the Lloyd's Beacon book closed the book, and the book's own Escape opened
+    // the game menu in the next frame.
+    auto screenTape = tapes.screen();
+    auto beaconTape = charTapes.hasBeacon(3, 0);
+    game.startNewGame();
+    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Alexis reads the scroll.
+    game.tick(3); // The scroll casts the spell, then the spell opens the book.
+    game.pressGuiButton("LloydsBook_Slot0");
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2); // The Esc closes the book, then the book's Escape would come.
+
+    EXPECT_EQ(beaconTape, tape(false, true));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
 }
 
 GAME_TEST(Issues, Issue3130) {

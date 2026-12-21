@@ -20,6 +20,19 @@ struct GUIWindow_MapBook : public GUIWindow_Book {
     [[nodiscard]] std::string hintUnderMouse();
 
  private:
+    void zoomIn();
+    void zoomOut();
+    void scrollUp();
+    void scrollDown();
+    void scrollRight();
+    void scrollLeft();
+
+    /**
+     * Checks the tabs that can't act at the map's zoom and position.
+     */
+    void updateTabs();
+
+ private:
     Button *_zoomIn = nullptr;
     Button *_zoomOut = nullptr;
     Button *_up = nullptr;

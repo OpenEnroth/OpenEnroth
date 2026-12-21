@@ -1,6 +1,7 @@
 #include <array>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Engine/AssetsManager.h"
@@ -29,6 +30,8 @@ void GUIWindow_AutonotesBook::recalculateCurrentNotesTypePages() {
     for (int i : pParty->_autonoteBits.indices())
         if (pParty->_autonoteBits[i] && autonoteBookDisplayType == pAutonoteTxt[i].eType && !pAutonoteTxt[i].pText.empty())
             _activeNotesIdx.push_back(i);
+    for (const NoteTabButton &tab : _noteTabs)
+        tab.button->setChecked(autonoteBookDisplayType == tab.type);
     showPage();
 }
 
@@ -56,35 +59,63 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
     ui_book_button7_off = assets->getIcon("tab-an-4a");
     ui_book_button8_off = assets->getIcon("tab-an-8a");
 
-    _previous = &addTab({398, 1}, {50, 34}, BOOK_PREV_PAGE, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_DOWN),
+    _previous = &addTab({398, 1}, {50, 34}, [this] { previousPage(); }, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_DOWN),
                         ui_book_button1_on, {398, 1}, ui_book_button1_off, {407, 2});
-    _next = &addTab({398, 38}, {50, 34}, BOOK_NEXT_PAGE, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_UP),
+    _next = &addTab({398, 38}, {50, 34}, [this] { nextPage(); }, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_UP),
                     ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
+    _previous->setId("AutonotesBook_Previous");
+    _next->setId("AutonotesBook_Next");
 
     struct NoteTab {
         Pointi position;
-        BookButtonAction action;
         AutonoteType type;
         LstrId hint;
         std::shared_ptr<GraphicsImage> up;
         std::shared_ptr<GraphicsImage> down;
         Pointi downPosition;
     };
-    for (const NoteTab &tab : {NoteTab{{398, 113}, BOOK_NOTES_POTION, AUTONOTE_POTION_RECIPE, LSTR_POTION_NOTES, ui_book_button3_on, ui_book_button3_off, {408, 113}},
-                               NoteTab{{399, 150}, BOOK_NOTES_FOUNTAIN, AUTONOTE_STAT_HINT, LSTR_FOUNTAIN_NOTES, ui_book_button4_on, ui_book_button4_off, {408, 150}},
-                               NoteTab{{397, 188}, BOOK_NOTES_OBELISK, AUTONOTE_OBELISK, LSTR_OBELISK_NOTES, ui_book_button5_on, ui_book_button5_off, {408, 188}},
-                               NoteTab{{397, 226}, BOOK_NOTES_SEER, AUTONOTE_SEER, LSTR_SEER_NOTES, ui_book_button6_on, ui_book_button6_off, {408, 226}},
-                               NoteTab{{397, 264}, BOOK_NOTES_MISC, AUTONOTE_MISC, LSTR_MISCELLANEOUS_NOTES, ui_book_button7_on, ui_book_button7_off, {408, 263}},
-                               NoteTab{{397, 302}, BOOK_NOTES_INSTRUCTORS, AUTONOTE_TEACHER, LSTR_INSTRUCTORS, ui_book_button8_on, ui_book_button8_off,
-                                       {408, 302}}}) {
-        Button &button = addButton(tab.position, {50, 34}, tab.action, INPUT_ACTION_INVALID, localization->str(tab.hint));
+    for (const NoteTab &tab : {NoteTab{{398, 113}, AUTONOTE_POTION_RECIPE, LSTR_POTION_NOTES, ui_book_button3_on, ui_book_button3_off, {408, 113}},
+                               NoteTab{{399, 150}, AUTONOTE_STAT_HINT, LSTR_FOUNTAIN_NOTES, ui_book_button4_on, ui_book_button4_off, {408, 150}},
+                               NoteTab{{397, 188}, AUTONOTE_OBELISK, LSTR_OBELISK_NOTES, ui_book_button5_on, ui_book_button5_off, {408, 188}},
+                               NoteTab{{397, 226}, AUTONOTE_SEER, LSTR_SEER_NOTES, ui_book_button6_on, ui_book_button6_off, {408, 226}},
+                               NoteTab{{397, 264}, AUTONOTE_MISC, LSTR_MISCELLANEOUS_NOTES, ui_book_button7_on, ui_book_button7_off, {408, 263}},
+                               NoteTab{{397, 302}, AUTONOTE_TEACHER, LSTR_INSTRUCTORS, ui_book_button8_on, ui_book_button8_off, {408, 302}}}) {
+        Button &button = addButton(tab.position, {50, 34}, [this, type = tab.type] { showNotes(type); }, INPUT_ACTION_INVALID, localization->str(tab.hint));
+        button.setId(fmt::format("AutonotesBook_Notes{}", std::to_underlying(tab.type)));
         button.setImage(tab.down, tab.downPosition - tab.position);
         button.setCheckedImage(tab.up); // The tab of the notes shown sticks out, the others are pressed in.
-        _noteTabs.push_back({&button, tab.action, tab.type});
+        _noteTabs.push_back({&button, tab.type});
     }
 
     setTitle(std::string(localization->str(LSTR_AUTO_NOTES)), ui_book_autonotes_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
     recalculateCurrentNotesTypePages();
+}
+
+void GUIWindow_AutonotesBook::showNotes(AutonoteType type) {
+    if (autonoteBookDisplayType == type)
+        return;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    autonoteBookDisplayType = type;
+    recalculateCurrentNotesTypePages();
+}
+
+void GUIWindow_AutonotesBook::nextPage() {
+    if (_startingNotesIdx + _currentPageNotes >= _activeNotesIdx.size())
+        return;
+    pAudioPlayer->playUISound(SOUND_openbook);
+    _startingNotesIdx += _currentPageNotes;
+    _notesPerPage[_currentPage] = _currentPageNotes;
+    _currentPage++;
+    showPage();
+}
+
+void GUIWindow_AutonotesBook::previousPage() {
+    if (!_startingNotesIdx)
+        return;
+    pAudioPlayer->playUISound(SOUND_openbook);
+    _currentPage--;
+    _startingNotesIdx -= _notesPerPage[_currentPage];
+    showPage();
 }
 
 void GUIWindow_AutonotesBook::showPage() {
@@ -92,35 +123,6 @@ void GUIWindow_AutonotesBook::showPage() {
     for (int i = _startingNotesIdx; i < _activeNotesIdx.size(); i++)
         notes.push_back(pAutonoteTxt[_activeNotesIdx[i]].pText);
     _currentPageNotes = showEntries(notes, ui_book_autonotes_text_color);
-}
-
-void GUIWindow_AutonotesBook::Update() {
-    std::optional<BookButtonAction> action = takeAction();
-    for (const NoteTabButton &tab : _noteTabs) {
-        if (action == tab.action && autonoteBookDisplayType != tab.type) {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            autonoteBookDisplayType = tab.type;
-            recalculateCurrentNotesTypePages();
-        }
-    }
-    if (action == BOOK_NEXT_PAGE && (_startingNotesIdx + _currentPageNotes) < _activeNotesIdx.size()) {
-        pAudioPlayer->playUISound(SOUND_openbook);
-        _startingNotesIdx += _currentPageNotes;
-        _notesPerPage[_currentPage] = _currentPageNotes;
-        _currentPage++;
-        showPage();
-    }
-    if (action == BOOK_PREV_PAGE && _startingNotesIdx) {
-        pAudioPlayer->playUISound(SOUND_openbook);
-        _currentPage--;
-        _startingNotesIdx -= _notesPerPage[_currentPage];
-        showPage();
-    }
-
-    _previous->setChecked(!(_startingNotesIdx > 0));
-    _next->setChecked(!(_startingNotesIdx + _currentPageNotes < _activeNotesIdx.size()));
-    for (const NoteTabButton &tab : _noteTabs)
-        tab.button->setChecked(autonoteBookDisplayType == tab.type);
-
-    GUIWindow_Book::Update();
+    _previous->setChecked(_startingNotesIdx == 0);
+    _next->setChecked(_startingNotesIdx + _currentPageNotes >= _activeNotesIdx.size());
 }

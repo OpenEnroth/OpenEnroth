@@ -17,7 +17,12 @@ class GUIWindow_TownPortalBook : public GUIWindow_Book {
     virtual void Update() override;
 
  private:
-    void clickTown(int townId);
+    /**
+     * Moves the party to a town if the town is open, pays for the spell and closes the book.
+     *
+     * @param townId                    Index of the town.
+     */
+    void portalTo(int townId);
 
     /**
      * @param townId                    Index of the town.

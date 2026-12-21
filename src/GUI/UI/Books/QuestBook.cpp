@@ -31,10 +31,12 @@ GUIWindow_QuestBook::GUIWindow_QuestBook() :
     ui_book_button1_off = assets->getIcon("tab-an-6a");
     ui_book_button2_off = assets->getIcon("tab-an-7a");
 
-    _previous = &addTab({398, 1}, ui_book_button1_on->size(), BOOK_PREV_PAGE, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_UP),
+    _previous = &addTab({398, 1}, ui_book_button1_on->size(), [this] { previousPage(); }, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_UP),
                         ui_book_button1_on, {398, 1}, ui_book_button1_off, {407, 2});
-    _next = &addTab({398, 38}, ui_book_button2_on->size(), BOOK_NEXT_PAGE, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_DOWN),
+    _next = &addTab({398, 38}, ui_book_button2_on->size(), [this] { nextPage(); }, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_DOWN),
                     ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
+    _previous->setId("QuestBook_Previous");
+    _next->setId("QuestBook_Next");
 
     for (auto i : pQuestTable.indices())
         if (pParty->_questBits[i] && !pQuestTable[i].empty())
@@ -44,30 +46,30 @@ GUIWindow_QuestBook::GUIWindow_QuestBook() :
     showPage();
 }
 
+void GUIWindow_QuestBook::nextPage() {
+    if (_startingQuestIdx + _currentPageQuests >= _activeQuestsIdx.size())
+        return;
+    pAudioPlayer->playUISound(SOUND_openbook);
+    _startingQuestIdx += _currentPageQuests;
+    _questsPerPage[_currentPage] = _currentPageQuests;
+    _currentPage++;
+    showPage();
+}
+
+void GUIWindow_QuestBook::previousPage() {
+    if (!_startingQuestIdx)
+        return;
+    pAudioPlayer->playUISound(SOUND_openbook);
+    _currentPage--;
+    _startingQuestIdx -= _questsPerPage[_currentPage];
+    showPage();
+}
+
 void GUIWindow_QuestBook::showPage() {
     std::vector<std::string> quests;
     for (int i = _startingQuestIdx; i < _activeQuestsIdx.size(); i++)
         quests.push_back(pQuestTable[_activeQuestsIdx[i]]);
     _currentPageQuests = showEntries(quests, ui_book_quests_text_color);
-}
-
-void GUIWindow_QuestBook::Update() {
-    std::optional<BookButtonAction> action = takeAction();
-    if (action == BOOK_NEXT_PAGE && (_startingQuestIdx + _currentPageQuests) < _activeQuestsIdx.size()) {
-        pAudioPlayer->playUISound(SOUND_openbook);
-        _startingQuestIdx += _currentPageQuests;
-        _questsPerPage[_currentPage] = _currentPageQuests;
-        _currentPage++;
-        showPage();
-    }
-    if (action == BOOK_PREV_PAGE && _startingQuestIdx) {
-        pAudioPlayer->playUISound(SOUND_openbook);
-        _currentPage--;
-        _startingQuestIdx -= _questsPerPage[_currentPage];
-        showPage();
-    }
-    _previous->setChecked(!(_startingQuestIdx > 0));
-    _next->setChecked(!(_startingQuestIdx + _currentPageQuests < _activeQuestsIdx.size()));
-
-    GUIWindow_Book::Update();
+    _previous->setChecked(_startingQuestIdx == 0);
+    _next->setChecked(_startingQuestIdx + _currentPageQuests >= _activeQuestsIdx.size());
 }

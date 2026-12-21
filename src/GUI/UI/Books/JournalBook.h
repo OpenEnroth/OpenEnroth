@@ -7,9 +7,9 @@ struct GUIWindow_JournalBook : public GUIWindow_Book {
     GUIWindow_JournalBook();
     virtual ~GUIWindow_JournalBook() {}
 
-    virtual void Update() override;
-
  private:
+    void nextPage();
+    void previousPage();
     void showPage();
 
  private:

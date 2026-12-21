@@ -114,7 +114,7 @@ GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags
     for (int i = 0; i < count; ++i) {
         std::unique_ptr<Button> &marker = _markers.emplace_back(std::make_unique<Button>());
         marker->setId(fmt::format("TownPortalBook_Marker{}", i));
-        marker->clicked().connect(this, [this, i] { clickTown(i); });
+        marker->clicked().connect(this, [this, i] { portalTo(i); });
         marker->setHintFunction([this, i] { return townHint(i); });
         marker->setSize(townPortalButtonsPos[i].size());
         if (i >= TOWN_PORTAL_DESTINATION_COUNT)
@@ -136,7 +136,7 @@ void GUIWindow_TownPortalBook::Update() {
     GUIWindow_Book::Update();
 }
 
-void GUIWindow_TownPortalBook::clickTown(int townId) {
+void GUIWindow_TownPortalBook::portalTo(int townId) {
     // check if tp location is unlocked
     if (!engine->config->debug.TownPortal.value() && !pParty->_questBits[townPortalList[townId].qBit])
         return;

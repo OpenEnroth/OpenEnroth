@@ -1,10 +1,9 @@
 #pragma once
 
 #include <array>
+#include <functional>
 #include <memory>
-#include <optional>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include "GUI/UI/UIGameScreen.h"
@@ -13,27 +12,6 @@
 #include "GUI/Widgets/Picture.h"
 
 class GraphicsImage;
-
-enum class BookButtonAction {
-    BOOK_ZOOM_IN = 0,
-    BOOK_ZOOM_OUT = 1,
-    BOOK_SCROLL_UP = 2,
-    BOOK_SCROLL_DOWN = 3,
-    BOOK_SCROLL_RIGHT = 4,
-    BOOK_SCROLL_LEFT = 5,
-    BOOK_NOTES_POTION = 6,
-    BOOK_NOTES_FOUNTAIN = 7,
-    BOOK_NOTES_OBELISK = 8,
-    BOOK_NOTES_SEER = 9,
-    BOOK_NOTES_MISC = 10,
-    BOOK_NOTES_INSTRUCTORS = 11,
-    BOOK_NEXT_PAGE = 12,
-    BOOK_PREV_PAGE = 13,
-
-    BOOK_BUTTON_FIRST = BOOK_ZOOM_IN,
-    BOOK_BUTTON_LAST = BOOK_PREV_PAGE
-};
-using enum BookButtonAction;
 
 /**
  * Parchment of the books' pages, left of the tabs.
@@ -55,16 +33,16 @@ class GUIWindow_Book : public GameScreenOverlay {
 
  protected:
     /**
-     * Adds a button on the pages, which stays pressed for a while. A click on it leaves its action for `takeAction()`.
+     * Adds a button on the pages, which stays pressed for a while.
      *
      * @param position                  Top left corner on the pages.
      * @param size                      Size of the button.
-     * @param action                    What the button does.
+     * @param onClick                   What the button does, called with this book as the receiver.
      * @param hotkey                    Action whose key presses the button.
      * @param hint                      Status bar text.
      * @return                          The button.
      */
-    Button &addButton(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint);
+    Button &addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction hotkey, std::string_view hint);
 
     /**
      * Adds a tab on the side of the pages, a button with the tab's art: up while it can act, and down, a bit to the
@@ -72,7 +50,7 @@ class GUIWindow_Book : public GameScreenOverlay {
      *
      * @param position                  Top left corner of the button on the pages.
      * @param size                      Size of the button.
-     * @param action                    What the tab does.
+     * @param onClick                   What the tab does, called with this book as the receiver.
      * @param hotkey                    Action whose key presses the tab.
      * @param hint                      Status bar text.
      * @param up                        Art of the tab sticking out.
@@ -81,16 +59,8 @@ class GUIWindow_Book : public GameScreenOverlay {
      * @param downPosition              Top left corner of that art on the pages.
      * @return                          The button.
      */
-    Button &addTab(Pointi position, Sizei size, BookButtonAction action, InputAction hotkey, std::string_view hint,
+    Button &addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction hotkey, std::string_view hint,
                    std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down, Pointi downPosition);
-
-    /**
-     * @return                          What the last clicked button asked for, once. Empty when nothing was clicked
-     *                                  since the last call.
-     */
-    [[nodiscard]] std::optional<BookButtonAction> takeAction() {
-        return std::exchange(_pendingAction, std::nullopt);
-    }
 
     /**
      * @param text                      Title of the pages.
@@ -141,7 +111,6 @@ class GUIWindow_Book : public GameScreenOverlay {
     void initializeFonts();
 
  private:
-    std::optional<BookButtonAction> _pendingAction;
     Button _exit;
     std::array<Button, 8> _buttons;
     int _buttonCount = 0;

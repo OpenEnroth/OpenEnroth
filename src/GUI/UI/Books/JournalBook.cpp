@@ -26,10 +26,12 @@ GUIWindow_JournalBook::GUIWindow_JournalBook() :
     ui_book_button1_off = assets->getIcon("tab-an-6a");
     ui_book_button2_off = assets->getIcon("tab-an-7a");
 
-    _previous = &addTab({398, 1}, ui_book_button1_on->size(), BOOK_PREV_PAGE, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_UP),
+    _previous = &addTab({398, 1}, ui_book_button1_on->size(), [this] { previousPage(); }, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_UP),
                         ui_book_button1_on, {398, 1}, ui_book_button1_off, {407, 2});
-    _next = &addTab({398, 38}, ui_book_button2_on->size(), BOOK_NEXT_PAGE, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_DOWN),
+    _next = &addTab({398, 38}, ui_book_button2_on->size(), [this] { nextPage(); }, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_DOWN),
                     ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
+    _previous->setId("JournalBook_Previous");
+    _next->setId("JournalBook_Next");
 
     // The page is as wide as vanilla's, centered on the parchment.
     _page.setFont(assets->pFontBookOnlyShadow.get());
@@ -71,7 +73,26 @@ static std::string pageLines(GUIFont *font, const std::string &text, int pageHei
     return text;
 }
 
+void GUIWindow_JournalBook::nextPage() {
+    if (_currentIdx + 1 >= _journalIdx.size())
+        return;
+    pAudioPlayer->playUISound(SOUND_openbook);
+    _currentIdx++;
+    showPage();
+}
+
+void GUIWindow_JournalBook::previousPage() {
+    if (!_currentIdx)
+        return;
+    pAudioPlayer->playUISound(SOUND_openbook);
+    _currentIdx--;
+    showPage();
+}
+
 void GUIWindow_JournalBook::showPage() {
+    _previous->setChecked(_currentIdx == 0);
+    _next->setChecked(_currentIdx + 1 >= _journalIdx.size());
+
     if (_journalIdx.empty()) {
         setTitle({}, ui_book_journal_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));
         return;
@@ -85,22 +106,4 @@ void GUIWindow_JournalBook::showPage() {
     std::string str = BuildDialogueString(line.pText, 0, &dummyNpc, 0, HOUSE_INVALID, SHOP_SCREEN_INVALID,
                                           &pParty->PartyTimes.HistoryEventTimes[_journalIdx[_currentIdx] - 1]);
     _page.setText(pageLines(assets->pFontBookOnlyShadow.get(), assets->pFontBookOnlyShadow->GetPageText(str, {360, 264}, 1, _journalEntryPage[_currentIdx]), 264));
-}
-
-void GUIWindow_JournalBook::Update() {
-    std::optional<BookButtonAction> action = takeAction();
-    if (action == BOOK_NEXT_PAGE && (_currentIdx + 1) < _journalIdx.size()) {
-        pAudioPlayer->playUISound(SOUND_openbook);
-        _currentIdx++;
-        showPage();
-    }
-    if (action == BOOK_PREV_PAGE && _currentIdx) {
-        pAudioPlayer->playUISound(SOUND_openbook);
-        _currentIdx--;
-        showPage();
-    }
-    _previous->setChecked(!(_currentIdx > 0));
-    _next->setChecked(!(_currentIdx + 1 < _journalIdx.size()));
-
-    GUIWindow_Book::Update();
 }

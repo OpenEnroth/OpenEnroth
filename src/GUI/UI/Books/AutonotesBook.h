@@ -11,8 +11,6 @@ struct GUIWindow_AutonotesBook : public GUIWindow_Book {
     GUIWindow_AutonotesBook();
     virtual ~GUIWindow_AutonotesBook() {}
 
-    virtual void Update() override;
-
  protected:
     void recalculateCurrentNotesTypePages();
 
@@ -22,10 +20,17 @@ struct GUIWindow_AutonotesBook : public GUIWindow_Book {
      */
     struct NoteTabButton {
         Button *button = nullptr;
-        BookButtonAction action = BOOK_NOTES_POTION;
         AutonoteType type = AUTONOTE_MISC;
     };
 
+    /**
+     * Shows the first page of the notes of a type, unless they're shown already.
+     *
+     * @param type                      Type of the notes.
+     */
+    void showNotes(AutonoteType type);
+    void nextPage();
+    void previousPage();
     void showPage();
 
  private:

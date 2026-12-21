@@ -37,17 +37,17 @@ GUIWindow_MapBook::GUIWindow_MapBook() :
     ui_book_button5_off = assets->getIcon("tabEoff");
     ui_book_button6_off = assets->getIcon("tabWoff");
 
-    _zoomIn = &addTab({398, 1}, {50, 34}, BOOK_ZOOM_IN, INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN),
+    _zoomIn = &addTab({398, 1}, {50, 34}, [this] { zoomIn(); }, INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN),
                       ui_book_button1_on, {398, 1}, ui_book_button1_off, {408, 2});
-    _zoomOut = &addTab({398, 38}, {50, 34}, BOOK_ZOOM_OUT, INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT),
+    _zoomOut = &addTab({398, 38}, {50, 34}, [this] { zoomOut(); }, INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT),
                        ui_book_button2_on, {398, 38}, ui_book_button2_off, {408, 38});
-    _up = &addTab({397, 113}, {50, 34}, BOOK_SCROLL_UP, INPUT_ACTION_DIALOG_UP, localization->str(LSTR_SCROLL_UP),
+    _up = &addTab({397, 113}, {50, 34}, [this] { scrollUp(); }, INPUT_ACTION_DIALOG_UP, localization->str(LSTR_SCROLL_UP),
                   ui_book_button3_on, {398, 113}, ui_book_button3_off, {408, 113});
-    _down = &addTab({397, 150}, {50, 34}, BOOK_SCROLL_DOWN, INPUT_ACTION_DIALOG_DOWN, localization->str(LSTR_SCROLL_DOWN),
+    _down = &addTab({397, 150}, {50, 34}, [this] { scrollDown(); }, INPUT_ACTION_DIALOG_DOWN, localization->str(LSTR_SCROLL_DOWN),
                     ui_book_button4_on, {399, 150}, ui_book_button4_off, {408, 150});
-    _right = &addTab({397, 188}, {50, 34}, BOOK_SCROLL_RIGHT, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_RIGHT),
+    _right = &addTab({397, 188}, {50, 34}, [this] { scrollRight(); }, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_RIGHT),
                      ui_book_button5_on, {397, 188}, ui_book_button5_off, {408, 188});
-    _left = &addTab({397, 226}, {50, 34}, BOOK_SCROLL_LEFT, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_LEFT),
+    _left = &addTab({397, 226}, {50, 34}, [this] { scrollLeft(); }, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_LEFT),
                     ui_book_button6_on, {397, 226}, ui_book_button6_off, {408, 226});
     _zoomIn->setId("MapBook_ZoomIn");
     _zoomOut->setId("MapBook_ZoomOut");
@@ -55,6 +55,7 @@ GUIWindow_MapBook::GUIWindow_MapBook() :
     _down->setId("MapBook_Down");
     _right->setId("MapBook_Right");
     _left->setId("MapBook_Left");
+    updateTabs();
 
     _frame.setImage(ui_book_map_frame);
     view().addChild(&_frame, {67, 14});
@@ -70,39 +71,6 @@ GUIWindow_MapBook::GUIWindow_MapBook() :
 }
 
 void GUIWindow_MapBook::Update() {
-    auto [minX, maxX] = viewparams->GetMapViewMinMaxX();
-    auto [minY, maxY] = viewparams->GetMapViewMinMaxY();
-
-    std::optional<BookButtonAction> action = takeAction();
-    if (action == BOOK_ZOOM_IN && viewparams->uMapBookMapZoom / 128 < 12) {
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        viewparams->CenterOnPartyZoomIn();
-    } else if (action == BOOK_ZOOM_OUT && viewparams->uMapBookMapZoom / 128 > 3) {
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        viewparams->CenterOnPartyZoomOut();
-    } else if (action == BOOK_SCROLL_UP && viewparams->sViewCenterY < maxY) {
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        viewparams->MapViewUp();
-    } else if (action == BOOK_SCROLL_DOWN && viewparams->sViewCenterY > minY) {
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        viewparams->MapViewDown();
-    } else if (action == BOOK_SCROLL_RIGHT && viewparams->sViewCenterX < maxX) {
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        viewparams->MapViewRight();
-    } else if (action == BOOK_SCROLL_LEFT && viewparams->sViewCenterX > minX) {
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        viewparams->MapViewLeft();
-    }
-
-    auto [newMinX, newMaxX] = viewparams->GetMapViewMinMaxX(); // The action can change the range.
-    auto [newMinY, newMaxY] = viewparams->GetMapViewMinMaxY();
-    _zoomIn->setChecked(!(viewparams->uMapBookMapZoom / 128 < 12));
-    _zoomOut->setChecked(!(viewparams->uMapBookMapZoom / 128 > 3));
-    _up->setChecked(!(viewparams->sViewCenterY < newMaxY));
-    _down->setChecked(!(viewparams->sViewCenterY > newMinY));
-    _right->setChecked(!(viewparams->sViewCenterX < newMaxX));
-    _left->setChecked(!(viewparams->sViewCenterX > newMinX));
-
     if (engine->_currentLoadedMapId != MAP_INVALID)
         setTitle(pMapTable->pInfos[engine->_currentLoadedMapId].name, ui_book_map_title_color, Recti(MAP_RECT.x, 12, MAP_RECT.w, 0));
     _coordinates.setText(localization->format(LSTR_X_D_Y_D, static_cast<int>(pParty->pos.x), static_cast<int>(pParty->pos.y)));
@@ -116,3 +84,65 @@ std::string GUIWindow_MapBook::hintUnderMouse() {
     return _map.hintAt(mouse->position() - _map.rect().topLeft());
 }
 
+void GUIWindow_MapBook::zoomIn() {
+    if (viewparams->uMapBookMapZoom / 128 >= 12)
+        return;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    viewparams->CenterOnPartyZoomIn();
+    updateTabs();
+}
+
+void GUIWindow_MapBook::zoomOut() {
+    if (viewparams->uMapBookMapZoom / 128 <= 3)
+        return;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    viewparams->CenterOnPartyZoomOut();
+    updateTabs();
+}
+
+void GUIWindow_MapBook::scrollUp() {
+    auto [minY, maxY] = viewparams->GetMapViewMinMaxY();
+    if (viewparams->sViewCenterY >= maxY)
+        return;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    viewparams->MapViewUp();
+    updateTabs();
+}
+
+void GUIWindow_MapBook::scrollDown() {
+    auto [minY, maxY] = viewparams->GetMapViewMinMaxY();
+    if (viewparams->sViewCenterY <= minY)
+        return;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    viewparams->MapViewDown();
+    updateTabs();
+}
+
+void GUIWindow_MapBook::scrollRight() {
+    auto [minX, maxX] = viewparams->GetMapViewMinMaxX();
+    if (viewparams->sViewCenterX >= maxX)
+        return;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    viewparams->MapViewRight();
+    updateTabs();
+}
+
+void GUIWindow_MapBook::scrollLeft() {
+    auto [minX, maxX] = viewparams->GetMapViewMinMaxX();
+    if (viewparams->sViewCenterX <= minX)
+        return;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    viewparams->MapViewLeft();
+    updateTabs();
+}
+
+void GUIWindow_MapBook::updateTabs() {
+    auto [minX, maxX] = viewparams->GetMapViewMinMaxX();
+    auto [minY, maxY] = viewparams->GetMapViewMinMaxY();
+    _zoomIn->setChecked(viewparams->uMapBookMapZoom / 128 >= 12);
+    _zoomOut->setChecked(viewparams->uMapBookMapZoom / 128 <= 3);
+    _up->setChecked(viewparams->sViewCenterY >= maxY);
+    _down->setChecked(viewparams->sViewCenterY <= minY);
+    _right->setChecked(viewparams->sViewCenterX >= maxX);
+    _left->setChecked(viewparams->sViewCenterX <= minX);
+}

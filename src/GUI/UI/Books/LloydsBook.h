@@ -19,7 +19,15 @@ class GUIWindow_LloydsBook : public GUIWindow_Book {
     virtual void Update() override;
 
  private:
-    void flipButtonClicked(bool isRecalling);
+    void showSetPage();
+    void showRecallPage();
+
+    /**
+     * Pays for the spell and sets a beacon in a slot, closing the book in the next frame, or recalls the party to the
+     * slot's beacon and closes the book. Does nothing on the recall page for an empty slot.
+     *
+     * @param beaconId                  Slot of the beacon.
+     */
     void installOrRecallBeacon(int beaconId);
 
     /**

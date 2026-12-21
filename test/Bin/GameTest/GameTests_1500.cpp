@@ -287,7 +287,7 @@ GAME_TEST(Issues, Issue1535) {
 
     // Then we start a new test.
     test.prepareForNextTest(); // This call used to assert.
-    EXPECT_TRUE(deferredCalls().empty()); // Please don't roll over the messages between tests!
+    EXPECT_TRUE(deferredCalls().empty()); // Please don't roll over the commands between tests!
 }
 
 GAME_TEST(Issues, Issue1536) {

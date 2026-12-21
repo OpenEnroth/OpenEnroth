@@ -8,9 +8,9 @@ struct GUIWindow_QuestBook : public GUIWindow_Book {
     GUIWindow_QuestBook();
     virtual ~GUIWindow_QuestBook() {}
 
-    virtual void Update() override;
-
  private:
+    void nextPage();
+    void previousPage();
     void showPage();
 
  private:
