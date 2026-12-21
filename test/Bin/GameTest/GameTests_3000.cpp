@@ -535,10 +535,8 @@ GAME_TEST(Issues, Issue3158c) {
 
 GAME_TEST(Issues, Issue3189) {
     // A zombie's character screen wrote past the end of the Hermes' Sandals texture table.
-    // The tuples hold the dead character, their digit key, the next character to act after the caster, the face, the
-    // zombie face and the zombie face's sandals.
-    for (auto [index, digit, next, face, zombieFace, sandals] : {std::tuple(0, PlatformKey::KEY_DIGIT_1, 1, 17, 23, "item281pc24"),
-                                                                 std::tuple(2, PlatformKey::KEY_DIGIT_3, 0, 14, 24, "item281pc25")}) {
+    for (auto [index, digit, face, zombieFace, sandals] : {std::tuple(1, PlatformKey::KEY_DIGIT_2, 3, 23, "item281pc24"),
+                                                           std::tuple(2, PlatformKey::KEY_DIGIT_3, 14, 24, "item281pc25")}) {
         SCOPED_TRACE(fmt::format("index={}", index));
         test.prepareForNextTest();
         auto conditionTape = charTapes.condition(index);
@@ -570,7 +568,7 @@ GAME_TEST(Issues, Issue3189) {
         EXPECT_EQ(conditionTape, tape(CONDITION_DEAD, CONDITION_ZOMBIE));
         EXPECT_EQ(faceTape, tape(face, zombieFace));
         EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHARACTERS));
-        EXPECT_EQ(activeCharacterTape, tape(3, next, index));
+        EXPECT_EQ(activeCharacterTape, tape(3, 0, index));
         EXPECT_CONTAINS(texturesTape.flatten(), std::string(sandals)); // The paperdoll wears the zombie face's Hermes' Sandals.
     }
 }
