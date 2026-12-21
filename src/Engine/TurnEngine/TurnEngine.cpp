@@ -74,8 +74,11 @@ void stru262_TurnBased::updateCharacterRecoveryTimes() {
 void stru262_TurnBased::updateTurnOrder() {
     removeIncapacitated();
     sortQueue();
-    if (pQueue.empty())
+    if (pQueue.empty()) {
+        // The whole party is down and no monster near can act. The death has to start before anything reads pQueue[0].
+        updatePartyDeathState();
         return;
+    }
 
     updateActiveCharacter();
     updateCharacterRecoveryTimes();
@@ -275,7 +278,7 @@ void stru262_TurnBased::AITurnBasedAction() {
                 SetAIRecoveryTimes();
                 return;
             }
-            if (turn_initiative > 0 || pQueue.empty() || pQueue[0].actor_initiative <= 0) {
+            if (turn_initiative > 0 || pQueue[0].actor_initiative <= 0) {
                 _4065B0();
                 SetAIRecoveryTimes();
                 return;
@@ -464,10 +467,6 @@ void stru262_TurnBased::_406457(int a2) {
     signed int v4;
     Duration v6;
     int i;
-
-    if (pQueue.empty())
-        return;
-
     if (pQueue[a2].uPackedID.type() == OBJECT_Character) {
         v4 = pQueue[a2].uPackedID.id();
         if (pParty->pTurnBasedCharacterRecoveryTimes[v4]) {
