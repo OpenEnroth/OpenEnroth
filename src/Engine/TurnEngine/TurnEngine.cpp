@@ -76,8 +76,11 @@ void stru262_TurnBased::SortTurnQueue() {
         }
     }
     this->pQueue.resize(active_actors);
-    if (pQueue.empty())
-        return; // All characters are dead & no monsters around.
+    if (pQueue.empty()) {
+        // The whole party is down and no monster near can act. The death has to start before anything reads pQueue[0].
+        updatePartyDeathState();
+        return;
+    }
 
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {  // we have player at queue top
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
@@ -281,7 +284,7 @@ void stru262_TurnBased::AITurnBasedAction() {
                 SetAIRecoveryTimes();
                 return;
             }
-            if (turn_initiative > 0 || pQueue.empty() || pQueue[0].actor_initiative <= 0) {
+            if (turn_initiative > 0 || pQueue[0].actor_initiative <= 0) {
                 _4065B0();
                 SetAIRecoveryTimes();
                 return;
@@ -471,10 +474,6 @@ void stru262_TurnBased::_406457(int a2) {
     signed int v4;  // ecx@2
     Duration v6;  // eax@2
     int i;
-
-    if (pQueue.empty())
-        return;
-
     if (pQueue[a2].uPackedID.type() == OBJECT_Character) {
         v4 = pQueue[a2].uPackedID.id();
         if (pParty->pTurnBasedCharacterRecoveryTimes[v4]) {
