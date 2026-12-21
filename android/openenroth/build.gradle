@@ -70,7 +70,7 @@ android {
         if (buildAsApplication) {
             applicationId "org.openenroth.game"
         }
-        minSdkVersion 24 // Also pinned in the Dependencies repo and README.md. CMakeLists' `_FILE_OFFSET_BITS=64` for Android needs at least 24.
+        minSdkVersion 24 // Also pinned in README.md and the Dependencies repo. CMakeLists' `_FILE_OFFSET_BITS=64` for Android needs at least 24.
         targetSdkVersion 31
         versionCode 1
         versionName "1.0"
