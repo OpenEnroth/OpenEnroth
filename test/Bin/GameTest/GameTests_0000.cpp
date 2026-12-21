@@ -454,7 +454,7 @@ GAME_TEST(Issues, Issue331) {
 }
 
 GAME_TEST(Prs, Pr347) {
-    // Shops didn't work as shops.
+    // Clicking a weapon on a shop's rack buys it.
     auto houseTape = tapes.house();
     auto dialogueTape = tapes.dialogueType();
     auto tridentTape = tapes.hasItem(ITEM_TRIDENT);
