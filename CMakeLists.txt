@@ -111,12 +111,14 @@ if(OE_USE_SANITIZERS)
     add_link_options(-fsanitize=${OE_USE_SANITIZERS})
     if(OE_USE_SANITIZERS MATCHES "address")
         add_compile_definitions(_GLIBCXX_SANITIZE_VECTOR) # ASan then reports access past a vector's size, into its spare capacity.
+        add_compile_options(-U_FORTIFY_SOURCE) # ASan doesn't intercept glibc's fortified functions, which Ubuntu's GCC turns on at any optimization level.
     endif()
 endif()
 
 # Set compiler options. We do a lot of tweaks here.
 if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC") OR CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    # -Og is a better choice than -O0 for producing debuggable code because some compiler passes that collect debug information are disabled at -O0.
+    # -Og is a better choice than -O0 for producing debuggable code with GCC, which disables some of the passes that
+    # collect debug information at -O0. Clang treats -Og as -O1.
     string(APPEND CMAKE_C_FLAGS_DEBUG " -Og")
     string(APPEND CMAKE_CXX_FLAGS_DEBUG " -Og")
 

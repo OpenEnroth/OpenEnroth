@@ -19,6 +19,7 @@ add_subdirectory(imgui EXCLUDE_FROM_ALL)
 # sol2
 add_subdirectory(sol2 EXCLUDE_FROM_ALL)
 target_compile_definitions(sol2 INTERFACE SOL_EXCEPTIONS_ALWAYS_UNSAFE=1) # Make sure sol2 doesn't propagate C++ exceptions to luajit.
+target_compile_definitions(sol2 INTERFACE $<$<CONFIG:Debug>:SOL_IN_DEBUG_DETECTED=1>) # Sol2 counts a GCC or Clang build as debug only without __OPTIMIZE__, which -Og defines.
 
 # fmt
 add_subdirectory(fmt EXCLUDE_FROM_ALL)
