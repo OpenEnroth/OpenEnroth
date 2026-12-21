@@ -628,7 +628,7 @@ UNIT_TEST(Encoding, SingleByteEncodingsDecodeEveryByte) {
     for (TextEncoding encoding : singleByteEncodings) {
         for (int b = 0; b < 256; b++) {
             std::u32string utf32 = txt::encodedToUtf32(std::string(1, static_cast<char>(b)), encoding);
-            ASSERT_EQ(utf32.size(), 1u) << "encoding " << static_cast<int>(encoding) << ", byte " << b;
+            ASSERT_EQ(utf32.size(), 1) << "encoding " << static_cast<int>(encoding) << ", byte " << b;
             EXPECT_EQ(txt::encodedToChar32(static_cast<char>(b), encoding), utf32[0])
                 << "encoding " << static_cast<int>(encoding) << ", byte " << b;
         }

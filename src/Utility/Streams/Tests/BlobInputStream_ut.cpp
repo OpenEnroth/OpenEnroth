@@ -15,20 +15,20 @@ UNIT_TEST(BlobInputStream, MixedBlobAndNonBlobReads) {
     EXPECT_EQ(hello.str(), "Hello");
 
     char buf[5];
-    EXPECT_EQ(stream.read(buf, 5), 5u);
+    EXPECT_EQ(stream.read(buf, 5), 5);
     EXPECT_EQ(std::string_view(buf, 5), "World");
 
     Blob rest = stream.readAllAsBlob();
     EXPECT_EQ(rest.str(), "Foo");
 
-    EXPECT_EQ(stream.read(buf, 1), 0u); // Stream exhausted.
+    EXPECT_EQ(stream.read(buf, 1), 0); // Stream exhausted.
 }
 
 UNIT_TEST(BlobInputStream, SkipThenReadAsBlob) {
     Blob blob = Blob::fromString("HeaderPayload");
     BlobInputStream stream(std::move(blob));
 
-    EXPECT_EQ(stream.skip(6), 6u);
+    EXPECT_EQ(stream.skip(6), 6);
 
     Blob payload = stream.readAsBlobOrFail(7);
     EXPECT_EQ(payload.str(), "Payload");
@@ -50,16 +50,16 @@ UNIT_TEST(BlobInputStream, ReadAllAsBlobEmpty) {
     BlobInputStream stream(std::move(blob));
 
     Blob result = stream.readAllAsBlob();
-    EXPECT_EQ(result.size(), 0u);
+    EXPECT_EQ(result.size(), 0);
 }
 
 UNIT_TEST(BlobInputStream, ReadAllAsBlobAfterExhausting) {
     Blob blob = Blob::fromString("abc");
     BlobInputStream stream(std::move(blob));
 
-    EXPECT_EQ(stream.skip(3), 3u);
+    EXPECT_EQ(stream.skip(3), 3);
     Blob result = stream.readAllAsBlob();
-    EXPECT_EQ(result.size(), 0u);
+    EXPECT_EQ(result.size(), 0);
 }
 
 UNIT_TEST(BlobInputStream, ReadAsBlobOrFailThrows) {
@@ -114,13 +114,13 @@ UNIT_TEST(BlobInputStream, ReopenAfterClose) {
 UNIT_TEST(BlobInputStream, SizeMatchesBlobSize) {
     Blob blob = Blob::fromString("hello world");
     BlobInputStream stream(std::move(blob));
-    EXPECT_EQ(stream.size(), 11u);
+    EXPECT_EQ(stream.size(), 11);
 }
 
 UNIT_TEST(BlobInputStream, PositionStartsAtZero) {
     Blob blob = Blob::fromString("hello");
     BlobInputStream stream(std::move(blob));
-    EXPECT_EQ(stream.position(), 0u);
+    EXPECT_EQ(stream.position(), 0);
 }
 
 UNIT_TEST(BlobInputStream, PositionAdvancesOnRead) {
@@ -128,11 +128,11 @@ UNIT_TEST(BlobInputStream, PositionAdvancesOnRead) {
     BlobInputStream stream(std::move(blob));
 
     Blob hello = stream.readAsBlob(5);
-    EXPECT_EQ(stream.position(), 5u);
+    EXPECT_EQ(stream.position(), 5);
 
     char buf[3];
     stream.readOrFail(buf, 3);
-    EXPECT_EQ(stream.position(), 8u);
+    EXPECT_EQ(stream.position(), 8);
 }
 
 UNIT_TEST(BlobInputStream, PositionAfterReadAllAsBlob) {
@@ -140,7 +140,7 @@ UNIT_TEST(BlobInputStream, PositionAfterReadAllAsBlob) {
     BlobInputStream stream(std::move(blob));
 
     (void) stream.readAllAsBlob();
-    EXPECT_EQ(stream.position(), 4u);
+    EXPECT_EQ(stream.position(), 4);
     EXPECT_EQ(stream.position(), stream.size());
 }
 
@@ -150,11 +150,11 @@ UNIT_TEST(BlobInputStream, PositionResetsOnReopen) {
 
     BlobInputStream stream(std::move(blob1));
     (void) stream.skip(3);
-    EXPECT_EQ(stream.position(), 3u);
+    EXPECT_EQ(stream.position(), 3);
 
     stream.close();
     stream.open(std::move(blob2));
-    EXPECT_EQ(stream.position(), 0u);
-    EXPECT_EQ(stream.size(), 7u);
+    EXPECT_EQ(stream.position(), 0);
+    EXPECT_EQ(stream.size(), 7);
 }
 

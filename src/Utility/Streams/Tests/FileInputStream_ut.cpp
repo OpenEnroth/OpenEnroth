@@ -177,9 +177,9 @@ UNIT_TEST(FileInputStream, LargeSkipAfterFileGrows) {
 
     FileInputStream in(tmpfile, 4);
     FileOutputStream(tmpfile).write(data);
-    EXPECT_EQ(in.skip(50), 50u);
-    EXPECT_EQ(in.skip(20), 20u);
-    EXPECT_EQ(in.position(), 70u);
+    EXPECT_EQ(in.skip(50), 50);
+    EXPECT_EQ(in.skip(20), 20);
+    EXPECT_EQ(in.position(), 70);
     EXPECT_EQ(in.readAll(), data.substr(70));
 }
 
@@ -192,8 +192,8 @@ UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinks) {
 
     FileInputStream in(tmpfile, 4);
     FileOutputStream(tmpfile).write(data.substr(0, 10));
-    EXPECT_EQ(in.skip(50), 10u);
-    EXPECT_EQ(in.position(), 10u);
+    EXPECT_EQ(in.skip(50), 10);
+    EXPECT_EQ(in.position(), 10);
     EXPECT_EQ(in.readAll(), "");
 }
 
@@ -210,9 +210,9 @@ UNIT_TEST(FileInputStream, DevNull) {
     FileInputStream in(Path("/dev/null"), 64);
 #endif
     EXPECT_EQ(in.size(), static_cast<size_t>(-1));
-    EXPECT_EQ(in.skip(1000), 0u);
+    EXPECT_EQ(in.skip(1000), 0);
     EXPECT_EQ(in.readAll(), "");
-    EXPECT_EQ(in.position(), 0u);
+    EXPECT_EQ(in.position(), 0);
 }
 
 #ifndef _WINDOWS
@@ -220,8 +220,8 @@ UNIT_TEST(FileInputStream, DevZero) {
     // /dev/zero should open as an unsized stream, and a large skip should read through it.
     FileInputStream in(Path("/dev/zero"), 64);
     EXPECT_EQ(in.size(), static_cast<size_t>(-1));
-    EXPECT_EQ(in.skip(5000), 5000u);
-    EXPECT_EQ(in.position(), 5000u);
+    EXPECT_EQ(in.skip(5000), 5000);
+    EXPECT_EQ(in.position(), 5000);
 }
 
 UNIT_TEST(FileInputStream, Pipe) {
@@ -376,7 +376,7 @@ UNIT_TEST(FileInputStream, ReadAllAfterReadPastSize) {
     FileInputStream in(tmpfile);
     FileOutputStream(tmpfile).write(data);
     char buf[50];
-    ASSERT_EQ(in.read(buf, sizeof(buf)), 50u);
+    ASSERT_EQ(in.read(buf, sizeof(buf)), 50);
     EXPECT_EQ(in.readAll(), data.substr(50));
 }
 
@@ -390,7 +390,7 @@ UNIT_TEST(FileInputStream, ReadAllAfterFileShrinks) {
     FileInputStream in(tmpfile);
     FileOutputStream(tmpfile).write(data.substr(0, 10));
     std::string result;
-    EXPECT_EQ(in.readAll(&result), 10u);
+    EXPECT_EQ(in.readAll(&result), 10);
     EXPECT_EQ(result, data.substr(0, 10));
 }
 
@@ -401,7 +401,7 @@ UNIT_TEST(FileInputStream, SizeMatchesFileSize) {
     FileOutputStream(tmpfile).write("hello world!");
 
     FileInputStream in(tmpfile);
-    EXPECT_EQ(in.size(), 12u);
+    EXPECT_EQ(in.size(), 12);
     in.close();
 }
 
@@ -410,7 +410,7 @@ UNIT_TEST(FileInputStream, EmptyFileSize) {
     Path tmpfile = Path("tmp_empty_size_test.txt");
     ScopedTestFileSlot tmp(tmpfile);
     FileOutputStream(tmpfile).close();
-    EXPECT_EQ(FileInputStream(tmpfile).size(), 0u);
+    EXPECT_EQ(FileInputStream(tmpfile).size(), 0);
 }
 
 UNIT_TEST(FileInputStream, PositionStartsAtZero) {
@@ -420,7 +420,7 @@ UNIT_TEST(FileInputStream, PositionStartsAtZero) {
     FileOutputStream(tmpfile).write("hello");
 
     FileInputStream in(tmpfile);
-    EXPECT_EQ(in.position(), 0u);
+    EXPECT_EQ(in.position(), 0);
     in.close();
 }
 
@@ -433,7 +433,7 @@ UNIT_TEST(FileInputStream, PositionAdvancesOnRead) {
     FileInputStream in(tmpfile);
     char buf[5];
     in.readOrFail(buf, 5);
-    EXPECT_EQ(in.position(), 5u);
+    EXPECT_EQ(in.position(), 5);
     in.close();
 }
 
@@ -448,10 +448,10 @@ UNIT_TEST(FileInputStream, PositionAdvancesOnSkip) {
     FileInputStream in(tmpfile, 128);
 
     (void) in.skip(50);
-    EXPECT_EQ(in.position(), 50u);
+    EXPECT_EQ(in.position(), 50);
 
     (void) in.skip(200);
-    EXPECT_EQ(in.position(), 250u);
+    EXPECT_EQ(in.position(), 250);
 
     EXPECT_EQ(in.readAll(), data.substr(250));
     EXPECT_EQ(in.position(), in.size());
@@ -466,7 +466,7 @@ UNIT_TEST(FileInputStream, PositionAfterReadAll) {
 
     FileInputStream in(tmpfile);
     EXPECT_EQ(in.readAll(), "hello");
-    EXPECT_EQ(in.position(), 5u);
+    EXPECT_EQ(in.position(), 5);
     EXPECT_EQ(in.position(), in.size());
     in.close();
 }
@@ -487,12 +487,12 @@ UNIT_TEST(FileInputStream, PositionResetsOnReopen) {
 
     FileInputStream in(tmpfile1);
     (void) in.skip(3);
-    EXPECT_EQ(in.position(), 3u);
+    EXPECT_EQ(in.position(), 3);
     in.close();
 
     in.open(tmpfile2);
-    EXPECT_EQ(in.position(), 0u);
-    EXPECT_EQ(in.size(), 7u);
+    EXPECT_EQ(in.position(), 0);
+    EXPECT_EQ(in.size(), 7);
     in.close();
 }
 

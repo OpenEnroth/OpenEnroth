@@ -170,7 +170,7 @@ UNIT_TEST(View, SizeAndEmpty) {
     std::vector<int> v = {1, 2, 3};
 
     auto wrapped = view(v);
-    EXPECT_EQ(wrapped.size(), 3u);
+    EXPECT_EQ(wrapped.size(), 3);
     EXPECT_FALSE(wrapped.empty());
 
     auto dropped = view(v).drop(3);

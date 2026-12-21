@@ -99,18 +99,18 @@ UNIT_TEST(InputStream, SkipOrFailSucceeds) {
     MemoryInputStream input("hello", 5);
     EXPECT_NO_THROW(input.skipOrFail(5));
     char buf;
-    EXPECT_EQ(input.read(&buf, 1), 0u); // Stream exhausted.
+    EXPECT_EQ(input.read(&buf, 1), 0); // Stream exhausted.
 }
 
 UNIT_TEST(InputStream, ReadZeroBytes) {
     MemoryInputStream input("hello", 5);
-    EXPECT_EQ(input.read(nullptr, 0), 0u);
+    EXPECT_EQ(input.read(nullptr, 0), 0);
     EXPECT_EQ(input.readAll(), "hello"); // Nothing consumed.
 }
 
 UNIT_TEST(InputStream, SkipZeroBytes) {
     MemoryInputStream input("hello", 5);
-    EXPECT_EQ(input.skip(0), 0u);
+    EXPECT_EQ(input.skip(0), 0);
     EXPECT_EQ(input.readAll(), "hello"); // Nothing consumed.
 }
 
@@ -136,7 +136,7 @@ UNIT_TEST(InputStream, ReadUntilDelimiterNotFound) {
     MemoryInputStream input("hello", 5);
     std::string result = input.readUntil('\0');
     EXPECT_EQ(result, "hello");
-    EXPECT_EQ(input.position(), 5u);
+    EXPECT_EQ(input.position(), 5);
 }
 
 UNIT_TEST(InputStream, ReadUntilConsumesDelimiter) {
@@ -177,7 +177,7 @@ UNIT_TEST(InputStream, ReadUntilEmpty) {
 
 UNIT_TEST(InputStream, SizeKnownForMemoryStream) {
     MemoryInputStream input("hello", 5);
-    EXPECT_EQ(input.size(), 5u);
+    EXPECT_EQ(input.size(), 5);
 }
 
 UNIT_TEST(InputStream, SizeUnknownByDefault) {
@@ -185,24 +185,24 @@ UNIT_TEST(InputStream, SizeUnknownByDefault) {
     // Default InputStream has size_t(-1) as size.
     // We can only test this through MemoryInputStream which sets size.
     MemoryInputStream input("", 0);
-    EXPECT_EQ(input.size(), 0u);
+    EXPECT_EQ(input.size(), 0);
 }
 
 UNIT_TEST(InputStream, PositionStartsAtZero) {
     MemoryInputStream input("hello world", 11);
-    EXPECT_EQ(input.position(), 0u);
+    EXPECT_EQ(input.position(), 0);
 }
 
 UNIT_TEST(InputStream, PositionAdvancesOnSkip) {
     MemoryInputStream input("hello world", 11);
     (void) input.skip(3);
-    EXPECT_EQ(input.position(), 3u);
+    EXPECT_EQ(input.position(), 3);
 }
 
 UNIT_TEST(InputStream, PositionAtEnd) {
     MemoryInputStream input("hello", 5);
     EXPECT_EQ(input.readAll(), "hello");
-    EXPECT_EQ(input.position(), 5u);
+    EXPECT_EQ(input.position(), 5);
     EXPECT_EQ(input.position(), input.size());
 }
 
@@ -210,19 +210,19 @@ UNIT_TEST(InputStream, PositionAfterPartialRead) {
     MemoryInputStream input("hello world", 11);
     char buf[5];
     input.readOrFail(buf, 5);
-    EXPECT_EQ(input.position(), 5u);
+    EXPECT_EQ(input.position(), 5);
     input.readOrFail(buf, 3);
-    EXPECT_EQ(input.position(), 8u);
+    EXPECT_EQ(input.position(), 8);
 }
 
 UNIT_TEST(InputStream, PositionResetsOnReopen) {
     MemoryInputStream input("hello", 5);
     (void) input.skip(3);
-    EXPECT_EQ(input.position(), 3u);
+    EXPECT_EQ(input.position(), 3);
 
     input.open("world!", 6);
-    EXPECT_EQ(input.position(), 0u);
-    EXPECT_EQ(input.size(), 6u);
+    EXPECT_EQ(input.position(), 0);
+    EXPECT_EQ(input.size(), 6);
 }
 
 UNIT_TEST(InputStream, UnsizedReadAll) {
@@ -241,7 +241,7 @@ UNIT_TEST(InputStream, UnsizedReadAllEmpty) {
     UnsizedInputStream input("", 0);
     std::string result;
     size_t bytes = input.readAll(&result);
-    EXPECT_EQ(bytes, 0u);
+    EXPECT_EQ(bytes, 0);
     EXPECT_EQ(result, "");
 }
 
@@ -263,11 +263,11 @@ UNIT_TEST(InputStream, ReadInPlace) {
         });
     };
 
-    EXPECT_EQ(consume(2), 2u);
+    EXPECT_EQ(consume(2), 2);
     EXPECT_EQ(seen, "hello");
-    EXPECT_EQ(consume(10), 3u);
+    EXPECT_EQ(consume(10), 3);
     EXPECT_EQ(seen, "llo");
-    EXPECT_EQ(consume(10), 0u);
+    EXPECT_EQ(consume(10), 0);
     EXPECT_EQ(seen, "");
-    EXPECT_EQ(input.position(), 5u);
+    EXPECT_EQ(input.position(), 5);
 }

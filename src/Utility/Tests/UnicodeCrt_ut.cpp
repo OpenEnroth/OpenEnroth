@@ -134,7 +134,7 @@ UNIT_TEST(UnicodeCrt, fstreams) {
 UNIT_TEST(UnicodeCrt, SurrogatesInCommandLine) {
     // A lone surrogate in a command-line argument has to survive into argv.
     std::vector<std::string> argv = detail::parseCommandLine(L"OpenEnroth.exe play \"lol\xDC00kek.json\"");
-    ASSERT_EQ(argv.size(), 3u);
+    ASSERT_EQ(argv.size(), 3);
     EXPECT_EQ(argv[0], "OpenEnroth.exe");
     EXPECT_EQ(argv[2], "lol\xed\xb0\x80kek.json");
     EXPECT_EQ(txt::wtf8ToWide(argv[2]), L"lol\xDC00kek.json");
