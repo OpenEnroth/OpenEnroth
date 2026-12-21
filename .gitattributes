@@ -1,11 +1,18 @@
-* text=auto
+# Git detects which files are text and stores them with LF line endings. eol=lf also checks every text file out
+# with LF on every platform, Windows included, so shell scripts and gradlew run as they are in a Windows clone too.
+* text=auto eol=lf
 
+# C and C++ sources are always text, without git's detection.
 *.c text
 *.cpp text
 *.h text
 *.hpp text
 
-*.sln text eol=crlf
-*.vcxproj text eol=crlf
-*.vcxproj.filters text eol=crlf
-*.vcxproj.user text eol=crlf
+# Windows-only files get the line endings of the platform they are checked out on, CRLF on Windows and LF on
+# macOS and Linux. !eol takes back the eol=lf above, so git falls back to core.autocrlf and core.eol, which are
+# CRLF on Windows by default. The Visual Studio entries cover solutions that CMake generates in the source tree.
+*.bat text !eol
+*.sln text !eol
+*.vcxproj text !eol
+*.vcxproj.filters text !eol
+*.vcxproj.user text !eol
