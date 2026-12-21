@@ -160,10 +160,15 @@ UNIT_TEST(Fs, WriteCreatesDirectories) {
 }
 
 UNIT_TEST(Fs, WriteErrors) {
-    // Writing over a directory throws an `Exception` that names the path, like the other `fs` functions do.
+    // A write that fails, whether at opening the file or at writing it, throws an `Exception` that names the path, like
+    // the other `fs` functions do.
     ScopedTestFolder dir("tmp_fs_write_errors");
     EXPECT_THROW_MESSAGE(fs::write("tmp_fs_write_errors", Blob::view("lol")), "write");
     EXPECT_THROW_MESSAGE(fs::write("tmp_fs_write_errors", Blob::view("lol")), "'tmp_fs_write_errors'");
+#ifdef __linux__
+    EXPECT_THROW_MESSAGE(fs::write("/dev/full", Blob::view("lol")), "write"); // /dev/full opens, but every write to it fails.
+    EXPECT_THROW_MESSAGE(fs::write("/dev/full", Blob::view("lol")), "'/dev/full'");
+#endif
 }
 
 UNIT_TEST(Fs, Tmp) {
