@@ -147,13 +147,10 @@ void fs::write(PathView path, const Blob &data) {
     if (PathView parent = path.parent(); !parent.isEmpty())
         fs::mkdirs(parent);
 
-    // TODO(captainurist): writing a file from a mapping of itself is the caller's problem. Drop the copy, and let callers
-    //                     like LodTool's `convert`, which passes a PNG input through as a mapping, copy their data.
-    Blob copy = Blob::copy(data); // Opening the file for writing truncates it, and `data` can be a mapping of it.
     FileHandle file;
     if (auto result = file.openForWriting(path); !result)
         throwError("write", path, result.error());
-    if (auto result = file.write(copy.data(), copy.size()); !result)
+    if (auto result = file.write(data.data(), data.size()); !result)
         throwError("write", path, result.error());
     if (auto result = file.close(); !result)
         throwError("write", path, result.error());

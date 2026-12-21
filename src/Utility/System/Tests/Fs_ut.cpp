@@ -166,21 +166,6 @@ UNIT_TEST(Fs, WriteErrors) {
     EXPECT_THROW_MESSAGE(fs::write("tmp_fs_write_errors", Blob::view("lol")), "'tmp_fs_write_errors'");
 }
 
-UNIT_TEST(Fs, WriteOwnMapping) {
-    // Writing a file from a part of a mapping of itself writes that part, except on Windows, where it throws and leaves the
-    // file as it was.
-    ScopedTestFile file("tmp_fs_own_mapping.txt", "lol");
-    Blob data = fs::read("tmp_fs_own_mapping.txt");
-#ifdef _WINDOWS
-    EXPECT_THROW(fs::write("tmp_fs_own_mapping.txt", data.subBlob(1, 2)), Exception); // Windows won't truncate a file while a mapping of it is open.
-    data = Blob();
-    EXPECT_EQ(fs::read("tmp_fs_own_mapping.txt").str(), "lol");
-#else
-    fs::write("tmp_fs_own_mapping.txt", data.subBlob(1, 2));
-    EXPECT_EQ(fs::read("tmp_fs_own_mapping.txt").str(), "ol");
-#endif
-}
-
 UNIT_TEST(Fs, Tmp) {
     // The temp directory exists.
     EXPECT_EQ(fs::stat(fs::tmp()).type, FILE_DIRECTORY);

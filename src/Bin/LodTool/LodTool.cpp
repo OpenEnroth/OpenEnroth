@@ -57,7 +57,7 @@ static Blob readFile(PathView path) {
 static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
     switch (magic(data)) {
     case MAGIC_PNG:
-        return Blob::share(data);
+        return Blob::copy(data); // `convert` can write over its input, and `data` maps it.
     case MAGIC_PCX:
         return png::encode(pcx::decode(data));
     case MAGIC_LOD_IMAGE_MM6:
