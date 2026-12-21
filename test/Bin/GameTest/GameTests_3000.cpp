@@ -49,6 +49,9 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UISaveLoad.h"
+#include "GUI/Widgets/ScrollBar.h"
+
+#include "Io/InputEnumFunctions.h"
 
 #include "Utility/ScopeGuard.h"
 
@@ -2520,6 +2523,277 @@ GAME_TEST(Prs, Pr3087cl) {
     game.tick(10); // The loading screen shows for nine more frames, the menu opens in the game's first one.
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU));
+}
+
+GAME_TEST(Prs, Pr3087cm) {
+    // Holding an arrow of the save list should scroll it a row, then after half a second a row every 67 ms, with a click
+    // for each row, and show the arrow pressed until it's let go.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 67 ms, so that its clicks come frames apart.
+    auto topTape = tapes.custom([] {
+        auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+        return menu ? menu->scrollPosition() : -1;
+    });
+    auto soundsTape = tapes.sounds();
+    auto texturesTape = tapes.hudTextures();
+    game.startNewGame();
+    game.runGameRoutine([] { // With the new game's autosave, 20 rows for a list that shows 7.
+        for (int i = 0; i < 19; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(2);
+    for (auto [arrow, pressedArt] : {std::tuple("LoadMenu_ScrollDown", "ar_dn_dn"), std::tuple("LoadMenu_ScrollUp", "ar_up_dn")}) {
+        Pointi point = game.guiButtonRect(arrow).center();
+        game.pressButton(BUTTON_LEFT, point);
+        game.tick(30); // A row for the press, half a second of waiting, then a row every 67 ms.
+        EXPECT_CONTAINS(texturesTape.back(), std::string(pressedArt));
+        game.releaseButton(BUTTON_LEFT, point);
+        game.tick(); // The last repeat's row shows, with the arrow up.
+        EXPECT_MISSES(texturesTape.back(), std::string(pressedArt));
+    }
+
+    EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 10);
+}
+
+GAME_TEST(Prs, Pr3087cn) {
+    // Holding the awards page's down arrow should scroll the awards, stop while the mouse is off the arrow, and wait
+    // again when it's back.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 67 ms, so that its clicks come frames apart.
+    auto topTape = tapes.custom([] {
+        auto *bar = dynamic_cast<const ScrollBar *>(findGuiButton("CharacterScreen_AwardsScroll"));
+        return bar ? bar->value() : -1;
+    });
+    auto soundsTape = tapes.sounds();
+    auto texturesTape = tapes.hudTextures();
+    game.startNewGame();
+    for (AwardId award : allAwards())
+        if (!pAwards[award].pText.empty() && !pAwards[award].pText.contains('%'))
+            pParty->pCharacters[0]._achievedAwardsBits.set(award);
+    test.startTaping();
+    game.goToInventory(0);
+    game.pressGuiButton("CharacterScreen_Awards");
+    game.tick();
+    Pointi down = game.guiButtonRect("CharacterScreen_AwardsDown").center();
+    game.pressButton(BUTTON_LEFT, down);
+    game.tick(24); // An award for the press, half a second of waiting, then an award every 67 ms.
+    game.moveMouse(down.x - 30, down.y); // Off the arrow, over the awards.
+    game.tick(30);
+    EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 3));
+    EXPECT_MISSES(texturesTape.back(), std::string("ar_dn_dn"));
+    game.moveMouse(down);
+    game.tick(22); // The arrow waits again before it repeats.
+    game.releaseButton(BUTTON_LEFT, down);
+    game.tick();
+
+    EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 3, 4));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 4);
+}
+
+GAME_TEST(Prs, Pr3087co) {
+    // Holding a volume arrow should step the level with its sound, then after half a second every 67 ms, up to the end
+    // of the track.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 67 ms, so that its sounds come frames apart.
+    auto levelTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    engine->config->settings.SoundLevel.setValue(4);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+    Pointi right(track.x + track.w + 8, track.y + track.h / 2); // The right arrow.
+    game.pressButton(BUTTON_LEFT, right);
+    game.tick(40); // The level reaches the end of the track before the arrow is let go.
+    game.releaseButton(BUTTON_LEFT, right);
+    game.tick();
+
+    EXPECT_EQ(levelTape, tape(4, 5, 6, 7, 8, 9));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_church), 5);
+}
+
+GAME_TEST(Prs, Pr3087cp) {
+    // Holding a gamma arrow should step the gamma with a click, then after half a second every 67 ms.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 67 ms, so that its clicks come frames apart.
+    auto gammaTape = tapes.custom([] { return engine->config->graphics.Gamma.value(); });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    engine->config->graphics.Gamma.setValue(0);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.pressGuiButton("GameOptions_Video");
+    game.tick(2);
+    Pointi right(221, 169); // The right arrow of the gamma slider.
+    game.pressButton(BUTTON_LEFT, right);
+    game.tick(30);
+    game.releaseButton(BUTTON_LEFT, right);
+    game.tick();
+
+    EXPECT_EQ(gammaTape, tape(0, 1, 2, 3, 4, 5));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_ClickMovingSelector), 5);
+}
+
+GAME_TEST(Prs, Pr3087cq) {
+    // The mouse wheel over the quest book should turn its pages as its arrows do.
+    auto textTape = tapes.allGUIWindowsText();
+    auto previousTape = tapes.custom([] { return checkedState("QuestBook_Previous"); });
+    auto nextTape = tapes.custom([] { return checkedState("QuestBook_Next"); });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_Q);
+    game.tick(2); // A frame without a sound in between, since the tape merges equal frames.
+    game.moveMouse(pViewport.center()); // On the pages.
+    game.turnWheel(-1);
+    game.tick(2);
+    game.turnWheel(1);
+    game.tick();
+
+    auto potionTape = textTape.map([](const auto &frame) { return frame.contains(pQuestTable[QBIT_EMERALD_ISLAND_RED_POTION_ACTIVE]); });
+    auto hatTape = textTape.map([](const auto &frame) { return frame.contains(pQuestTable[QBIT_EMERALD_ISLAND_HAT_ACTIVE]); });
+    EXPECT_EQ(potionTape.unique(), tape(true, false, true)); // The first page's first quest.
+    EXPECT_EQ(hatTape.unique(), tape(false, true, false)); // The second page's only quest.
+    EXPECT_EQ(previousTape, tape(1, 0, 1));
+    EXPECT_EQ(nextTape, tape(0, 1, 0));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_openbook, SOUND_openbook, SOUND_openbook)); // The book opens, then turns a page each way.
+}
+
+GAME_TEST(Prs, Pr3087cr) {
+    // The mouse wheel over the journal should turn its pages as its arrows do.
+    auto textTape = tapes.allGUIWindowsText();
+    auto previousTape = tapes.custom([] { return checkedState("JournalBook_Previous"); });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    pParty->PartyTimes.HistoryEventTimes[0] = pParty->GetPlayingTime(); // Author's Forward, a page.
+    pParty->PartyTimes.HistoryEventTimes[1] = pParty->GetPlayingTime(); // What Has Gone Before, two pages.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_H);
+    game.tick(2); // A frame without a sound in between, since the tape merges equal frames.
+    game.moveMouse(pViewport.center()); // On the pages.
+    game.turnWheel(-1);
+    game.tick(2);
+    game.turnWheel(1);
+    game.tick();
+
+    auto forwardTape = textTape.map([](const auto &frame) { return frame.contains(pHistoryTable->historyLines[1].pPageTitle); });
+    auto historyTape = textTape.map([](const auto &frame) { return frame.contains(pHistoryTable->historyLines[2].pPageTitle); });
+    EXPECT_EQ(forwardTape.unique(), tape(true, false, true));
+    EXPECT_EQ(historyTape.unique(), tape(false, true, false));
+    EXPECT_EQ(previousTape, tape(1, 0, 1));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_openbook, SOUND_openbook, SOUND_openbook)); // The book opens, then turns a page each way.
+}
+
+GAME_TEST(Prs, Pr3087cs) {
+    // The mouse wheel over the autonotes book should turn its pages as its arrows do.
+    auto textTape = tapes.allGUIWindowsText();
+    auto previousTape = tapes.custom([] { return checkedState("AutonotesBook_Previous"); });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    std::vector<int> recipes;
+    for (int i : pParty->_autonoteBits.indices())
+        if (pAutonoteTxt[i].eType == AUTONOTE_POTION_RECIPE && !pAutonoteTxt[i].pText.empty())
+            recipes.push_back(i);
+    for (int recipe : recipes)
+        pParty->pCharacters[0].giveAutonote(recipe); // More than a page holds, and the book opens on them.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_N);
+    game.tick(2); // A frame without a sound in between, since the tape merges equal frames.
+    game.moveMouse(pViewport.center()); // On the pages.
+    game.turnWheel(-1);
+    game.tick(2);
+    game.turnWheel(1);
+    game.tick();
+
+    auto firstTape = textTape.map([&](const auto &frame) { return frame.contains(pAutonoteTxt[recipes[0]].pText); });
+    EXPECT_EQ(firstTape.unique(), tape(true, false, true));
+    EXPECT_EQ(previousTape, tape(1, 0, 1));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_openbook, SOUND_openbook, SOUND_openbook)); // The book opens, then turns a page each way.
+}
+
+GAME_TEST(Prs, Pr3087ct) {
+    // The mouse wheel over the map book should zoom its map a step for each notch, as its zoom tabs do.
+    auto zoomTape = tapes.custom([] { return viewparams->uMapBookMapZoom; });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+    game.moveMouse(pViewport.center()); // On the map.
+    game.turnWheel(2);
+    game.tick(2); // A frame without a click in between, since the tape merges equal frames.
+    game.turnWheel(-2);
+    game.tick();
+
+    EXPECT_EQ(zoomTape, tape(384, 1536, 384)); // The map book's zoom doubles with each step.
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 4);
+}
+
+GAME_TEST(Prs, Pr3087cu) {
+    // The mouse wheel over the minimap should zoom it as its zoom buttons do.
+    auto zoomTape = tapes.custom([] { return viewparams->uMinimapZoom; });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    test.startTaping();
+    game.moveMouse(556, 74); // The middle of the minimap.
+    game.turnWheel(1);
+    game.tick(2); // A frame without a click in between, since the tape merges equal frames.
+    game.turnWheel(-1);
+    game.tick();
+
+    EXPECT_EQ(zoomTape, tape(1024, 512)); // In from the outdoor minimum, then back.
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02));
+}
+
+GAME_TEST(Prs, Pr3087cv) {
+    // The mouse wheel over the hirelings should scroll their portraits as their arrows do.
+    auto texturesTape = tapes.hudTextures();
+    auto scrollTape = tapes.custom([] { return pParty->hirelingScrollPosition; });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    hireTwoHirelings();
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling1");
+    game.turnWheel(-1);
+    game.tick(2); // A frame without a click in between, since the tape merges equal frames.
+    game.turnWheel(1);
+    game.tick();
+
+    EXPECT_EQ(scrollTape, tape(1, 0));
+    EXPECT_EQ(texturesTape.map(hirelingPortraits).unique(), tape("npc002 npc162", "npc001 npc002"));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02));
+}
+
+GAME_TEST(Prs, Pr3087cw) {
+    // The mouse wheel over the key bindings should switch their pages as the page buttons do.
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.pressGuiButton("GameOptions_KeyBindings");
+    game.tick(2);
+    game.moveMouse(pViewport.center()); // On the bindings.
+    game.turnWheel(-1);
+    game.tick();
+    game.turnWheel(1);
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+
+    auto pageTape = textTape.map([](const auto &frame) {
+        if (frame.contains(GetDisplayName(INPUT_ACTION_MOVE_FORWARD)))
+            return 1;
+        return frame.contains(GetDisplayName(INPUT_ACTION_OPEN_QUICK_REFERENCE)) ? 2 : 0; // The first action of the second page.
+    });
+    EXPECT_EQ(pageTape.unique(), tape(0, 1, 2, 1));
 }
 
 GAME_TEST(Issues, Issue3130) {

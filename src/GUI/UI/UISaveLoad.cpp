@@ -169,27 +169,18 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _scrollBar.setSize({17, 107});
     _scrollBar.setThumb(assets->getIcon("con_x"), {1, 1}, 89);
     _scrollBar.setPageStep(7);
+    _scrollBar.setArrows({17, 17}, assets->getIcon("ar_up_dn"), assets->getIcon("ar_dn_dn"));
+    _scrollBar.upArrow().setId(fmt::format("{}_ScrollUp", prefix));
+    _scrollBar.downArrow().setId(fmt::format("{}_ScrollDown", prefix));
     _dialog.addChild(&_scrollBar, {207, 208});
+    _dialog.addChild(&_scrollBar.upArrow(), {207, 191});
+    _dialog.addChild(&_scrollBar.downArrow(), {207, 315});
     _dialog.setWheelTarget(&_scrollBar);
-    _scrollBar.paged().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
-    _up.setSize({17, 17});
-    _up.clicked().connect(this, [this] {
-        _scrollBar.stepBy(-1);
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    });
-    _up.setPressedImage(assets->getIcon("ar_up_dn"));
-    _dialog.addChild(&_up, {207, 191});
-    _down.setSize({17, 17});
-    _down.clicked().connect(this, [this] {
-        _scrollBar.stepBy(1);
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    });
-    _down.setPressedImage(assets->getIcon("ar_dn_dn"));
-    _dialog.addChild(&_down, {207, 315});
+    _scrollBar.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
 
     for (Button &button : _slotButtons)
         addWidgetButton(&button);
-    for (Button *button : std::initializer_list<Button *>{&_saveLoad, &_cancel, &_up, &_down, &_scrollBar})
+    for (Button *button : std::initializer_list<Button *>{&_saveLoad, &_cancel, &_scrollBar.upArrow(), &_scrollBar.downArrow(), &_scrollBar})
         addWidgetButton(button);
 
     _dialog.addChild(&_thumbnail, {268, 163});

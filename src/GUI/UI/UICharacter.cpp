@@ -425,20 +425,15 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     _awardsScroll.setId("CharacterScreen_AwardsScroll");
     _awardsScroll.setSize({16, 232});
     _awardsScroll.setThumb(assets->getIcon("con_x"), {-1, 3}, 211);
+    _awardsScroll.setArrows(assets->getIcon("ar_up_up")->size(), assets->getIcon("ar_up_dn"), assets->getIcon("ar_dn_dn"));
+    _awardsScroll.upArrow().setId("CharacterScreen_AwardsUp");
+    _awardsScroll.downArrow().setId("CharacterScreen_AwardsDown");
     _awardsPage.addChild(&_awardsScroll, {432, 54});
+    _awardsPage.addChild(&_awardsScroll.upArrow(), {430, 38});
+    _awardsPage.addChild(&_awardsScroll.downArrow(), {430, 284});
     _awardsPage.setWheelTarget(&_awardsScroll);
-    _awardsScroll.paged().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
-    _awardsUp.setId("CharacterScreen_AwardsUp");
-    _awardsUp.clicked().connect(this, [this] { scrollAwards(-1); });
-    _awardsUp.setSize(assets->getIcon("ar_up_up")->size());
-    _awardsUp.setPressedImage(assets->getIcon("ar_up_dn"));
-    _awardsPage.addChild(&_awardsUp, {430, 38});
-    _awardsDown.setId("CharacterScreen_AwardsDown");
-    _awardsDown.clicked().connect(this, [this] { scrollAwards(1); });
-    _awardsDown.setSize(assets->getIcon("ar_dn_up")->size());
-    _awardsDown.setPressedImage(assets->getIcon("ar_dn_dn"));
-    _awardsPage.addChild(&_awardsDown, {430, 284});
-    for (Button *button : std::initializer_list<Button *>{&_awardsUp, &_awardsDown, &_awardsScroll})
+    _awardsScroll.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
+    for (Button *button : std::initializer_list<Button *>{&_awardsScroll.upArrow(), &_awardsScroll.downArrow(), &_awardsScroll})
         addWidgetButton(button);
 }
 
@@ -590,11 +585,6 @@ std::string GUIWindow_CharacterRecord::getAchievedAwardsString(int idx) {
         str = std::string(pAwards[_achievedAwardsList[idx]].pText);
 
     return str;
-}
-
-void GUIWindow_CharacterRecord::scrollAwards(int step) {
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    _awardsScroll.stepBy(step);
 }
 
 //----- (0041A2C1) --------------------------------------------------------

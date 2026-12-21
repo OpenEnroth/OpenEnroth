@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -63,6 +65,15 @@ class Button : public Widget {
      */
     void setPressedFrames(int frames) {
         _pressedFrames = frames;
+    }
+
+    /**
+     * @param autoRepeat                Whether the button clicks again while the left mouse button holds it down, as
+     *                                  `QAbstractButton::autoRepeat` does: after a delay, then at a steady rate. It
+     *                                  shows pressed while it's held, and waits while the mouse is off it.
+     */
+    void setAutoRepeat(bool autoRepeat) {
+        _autoRepeat = autoRepeat;
     }
 
     /**
@@ -178,7 +189,7 @@ class Button : public Widget {
      * @return                          Whether the next paint shows the pressed art.
      */
     [[nodiscard]] bool isShowingPressed() const {
-        return _pressedFramesLeft > 0;
+        return _pressedFramesLeft > 0 || isHeldDown();
     }
 
     /**
@@ -189,7 +200,17 @@ class Button : public Widget {
 
     virtual void paint() override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+    virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
     virtual void hoverEvent(bool hovered) override;
+
+ private:
+    /**
+     * @return                          Whether the left mouse button holds an auto-repeat button down with the mouse
+     *                                  over it.
+     */
+    [[nodiscard]] bool isHeldDown() const {
+        return _nextRepeatTick && isHovered();
+    }
 
  private:
     std::string _id;
@@ -216,5 +237,7 @@ class Button : public Widget {
     bool _doubleClickAfterPaint = false;
     int _pressedFrames = 1;
     int _pressedFramesLeft = 0;
+    bool _autoRepeat = false;
+    std::optional<int64_t> _nextRepeatTick; // While an auto-repeat button is held, the platform tick of its next click.
     Signal<bool> _clicked{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
 };

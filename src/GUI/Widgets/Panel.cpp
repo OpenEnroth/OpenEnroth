@@ -2,7 +2,10 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstdlib>
 #include <ranges>
+
+#include "Button.h"
 
 Panel::~Panel() {
     for (Widget *child : _children)
@@ -48,7 +51,14 @@ bool Panel::mousePressEvent(const WidgetMouseEvent &event) {
 }
 
 bool Panel::wheelEvent(const WidgetWheelEvent &event) {
-    return _wheelTarget && _wheelTarget->wheelEvent(event);
+    if (_wheelTarget)
+        return _wheelTarget->wheelEvent(event);
+    Button *button = event.notches > 0 ? _wheelAway : _wheelToward;
+    if (!button)
+        return false;
+    for (int i = 0; i < std::abs(event.notches); i++)
+        button->press();
+    return true;
 }
 
 void Panel::paintChildren() {

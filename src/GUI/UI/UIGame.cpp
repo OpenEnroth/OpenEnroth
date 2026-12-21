@@ -379,6 +379,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
     _page2.setCheckedImage(game_ui_options_controls[4]);
     _page1.clicked().connect(this, [this] { showPage(0); });
     _page2.clicked().connect(this, [this] { showPage(1); });
+    view().setWheelButtons(&_page1, &_page2);
     _options.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
     _default.clicked().connect(this, [] {
         curr_key_map = keyboardActionMapping->defaultKeybindings(KEYBINDINGS_CONFIGURABLE);
@@ -519,6 +520,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     setUpMenuButton(&_gammaLeft, "", INPUT_ACTION_INVALID, "");
     _gammaLeft.setSize({17, 17});
     _gammaLeft.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
+    _gammaLeft.setAutoRepeat(true);
     view().addChild(&_gammaLeft, {13, 153});
     setUpMenuButton(&_gamma, "", INPUT_ACTION_INVALID, "");
     _gamma.setSize({170, 17});
@@ -529,6 +531,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     setUpMenuButton(&_gammaRight, "", INPUT_ACTION_INVALID, "");
     _gammaRight.setSize({17, 17});
     _gammaRight.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
+    _gammaRight.setAutoRepeat(true);
     view().addChild(&_gammaRight, {205, 153});
     _gammaLeft.clicked().connect(this, [this] { _gamma.stepBy(-1); });
     _gammaRight.clicked().connect(this, [this] { _gamma.stepBy(1); });
@@ -679,10 +682,12 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
         setUpMenuButton(&control.left, "", INPUT_ACTION_INVALID, "");
         control.left.setSize({16, 16});
         control.left.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
+        control.left.setAutoRepeat(true);
         view().addChild(&control.left, {235, volume.y});
         setUpMenuButton(&control.right, "", INPUT_ACTION_INVALID, "");
         control.right.setSize({16, 16});
         control.right.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
+        control.right.setAutoRepeat(true);
         view().addChild(&control.right, {427, volume.y});
         control.left.clicked().connect(this, [&control] { control.track.stepBy(-1); });
         control.right.clicked().connect(this, [&control] { control.track.stepBy(1); });

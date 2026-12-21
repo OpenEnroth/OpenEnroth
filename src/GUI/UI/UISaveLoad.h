@@ -110,8 +110,6 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
     std::array<Button, 7> _slotButtons;
     std::array<Label, 7> _slotNames;
     Button _cancel;
-    Button _up;
-    Button _down;
     ScrollBar _scrollBar;
     Picture _thumbnail;
     Label _location;

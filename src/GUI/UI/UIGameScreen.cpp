@@ -291,6 +291,8 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _info.addChild(&_hirelings[1], {93, 19});
     _info.addChild(&_npcLeft, {1, 48});
     _info.addChild(&_npcRight, {158, 48});
+    _minimap.setWheelButtons(&_zoomIn, &_zoomOut);
+    _info.setWheelButtons(&_npcLeft, &_npcRight);
 
     // Food and gold, the bookshelf and the four buttons.
     _lower.addChild(&_counters, {0, 8});

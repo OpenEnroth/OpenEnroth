@@ -37,6 +37,7 @@ GUIWindow_QuestBook::GUIWindow_QuestBook() :
                     ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
     _previous->setId("QuestBook_Previous");
     _next->setId("QuestBook_Next");
+    view().setWheelButtons(_previous, _next);
 
     for (auto i : pQuestTable.indices())
         if (pParty->_questBits[i] && !pQuestTable[i].empty())

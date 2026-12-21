@@ -32,6 +32,7 @@ GUIWindow_JournalBook::GUIWindow_JournalBook() :
                     ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
     _previous->setId("JournalBook_Previous");
     _next->setId("JournalBook_Next");
+    view().setWheelButtons(_previous, _next);
 
     // The page is as wide as vanilla's, centered on the parchment.
     _page.setFont(assets->pFontBookOnlyShadow.get());

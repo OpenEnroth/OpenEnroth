@@ -5,6 +5,8 @@
 
 #include "Widget.h"
 
+class Button;
+
 /**
  * Widget with children. A panel paints itself and then its children in the order they were added, and gives input to
  * the last child under the mouse first. A child is placed by the panel's layout, which a derived class provides.
@@ -41,6 +43,19 @@ class Panel : public Widget {
         _wheelTarget = target;
     }
 
+    /**
+     * Makes the mouse wheel over the panel press buttons, once for each notch, as their hotkeys do. A wheel target
+     * takes the wheel before them.
+     *
+     * @param away                      Button that a turn away from the player presses, like the one that goes back,
+     *                                  up or zooms in, or null.
+     * @param toward                    Button that a turn towards the player presses, or null.
+     */
+    void setWheelButtons(Button *away, Button *toward) {
+        _wheelAway = away;
+        _wheelToward = toward;
+    }
+
     virtual void paint() override;
     virtual void placed() override;
     virtual void unplaced() override;
@@ -69,4 +84,6 @@ class Panel : public Widget {
     std::vector<Widget *> _children;
     bool _absorbsInput = false;
     Widget *_wheelTarget = nullptr;
+    Button *_wheelAway = nullptr;
+    Button *_wheelToward = nullptr;
 };

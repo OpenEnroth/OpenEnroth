@@ -138,7 +138,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 
     void placeDetailButton();
     void toggleRingView();
-    void scrollAwards(int step);
 
  private:
     ScreenType _screen = SCREEN_CHARACTERS; // `SCREEN_CHARACTERS`, or `SCREEN_SHOP_INVENTORY` over a shop.
@@ -183,8 +182,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     CanvasPanel _awardsPage;
     Label _awardsTitle;
     std::vector<std::unique_ptr<Label>> _awardLabels;
-    Button _awardsUp;
-    Button _awardsDown;
     ScrollBar _awardsScroll;
 
     InventoryGrid _inventory;

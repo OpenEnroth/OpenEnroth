@@ -65,6 +65,7 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
                     ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
     _previous->setId("AutonotesBook_Previous");
     _next->setId("AutonotesBook_Next");
+    view().setWheelButtons(_previous, _next);
 
     struct NoteTab {
         Pointi position;

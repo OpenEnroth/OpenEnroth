@@ -1,15 +1,20 @@
 #include "Button.h"
 
+#include <algorithm>
 #include <string>
 #include <utility>
 
 #include "Engine/Engine.h"
 #include "Engine/EngineCallObserver.h"
+#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/InputQueue.h"
 
 #include "GUI/GUIFont.h"
+
+static constexpr int64_t AUTO_REPEAT_DELAY_MS = 500; // The game's key repeat, see `KeyboardInputHandler.cpp`.
+static constexpr int64_t AUTO_REPEAT_INTERVAL_MS = 67;
 
 Button::Button() = default;
 
@@ -110,6 +115,15 @@ void Button::paint() {
         _postAfterPaint = false;
         click(_doubleClickAfterPaint);
     }
+    if (_nextRepeatTick) {
+        int64_t now = platform->tickCount();
+        if (!isHovered()) {
+            _nextRepeatTick = now + AUTO_REPEAT_DELAY_MS; // Off the button the delay starts over.
+        } else if (now >= *_nextRepeatTick) {
+            _nextRepeatTick = std::max(*_nextRepeatTick, now - AUTO_REPEAT_INTERVAL_MS) + AUTO_REPEAT_INTERVAL_MS; // Frames longer than the interval leave no backlog.
+            click();
+        }
+    }
 }
 
 bool Button::mousePressEvent(const WidgetMouseEvent &event) {
@@ -117,7 +131,13 @@ bool Button::mousePressEvent(const WidgetMouseEvent &event) {
         return false;
     clearInput();
     press(event.isDoubleClick);
+    if (_autoRepeat)
+        _nextRepeatTick = platform->tickCount() + AUTO_REPEAT_DELAY_MS;
     return true;
+}
+
+void Button::mouseReleaseEvent(const WidgetMouseEvent &event) {
+    _nextRepeatTick.reset();
 }
 
 void Button::hoverEvent(bool hovered) {
