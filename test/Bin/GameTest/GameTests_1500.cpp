@@ -1273,10 +1273,8 @@ GAME_TEST(Issues, Issue1983) {
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tried to sell unsellable items
 
     // Merchant should have reacted properly to unsellable items.
-    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.contains("Body Resistance Recipe") && text.contains("is beyond my meager knowledge"); });
-    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.contains("Rejuvenation Recipe") && text.contains("is beyond my meager knowledge"); });
-    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.contains("Water Resistance Recipe") && text.contains("is beyond my meager knowledge"); });
-    EXPECT_CONTAINS(textsTape.flatten(), [] (std::string_view text) { return text.contains("Letter from Mr. Stantley") && text.contains("is beyond my meager knowledge"); });
+    for (std::string_view name : {"Body Resistance Recipe", "Rejuvenation Recipe", "Water Resistance Recipe", "Letter from Mr. Stantley"})
+        EXPECT_CONTAINS(textsTape.flatten(), fmt::format("I'm a simple Magician and that \f65523{}\f00000\n is beyond my meager knowledge.", name)); // \f65523 colors the name.
 }
 
 GAME_TEST(Issues, Issue1989) {
