@@ -809,18 +809,27 @@ GAME_TEST(Issues, Issue1807) {
 }
 
 GAME_TEST(Issues, Issue1808) {
-    // Vase quest item stays in inventory.
+    // The vase stayed in the inventory after the Rogue promotion.
     auto activeCharTape = tapes.activeCharacterIndex();
     auto classTape = charTapes.clazz(1);
-    auto vaseTape = charTapes.hasItem(3, ITEM_QUEST_VASE);
-    auto vasesTape = tapes.hasItem(ITEM_QUEST_VASE);
+    auto vaseTape = charTapes.hasItem(2, ITEM_QUEST_VASE);
+    auto vasesTape = tapes.totalItemCount(ITEM_QUEST_VASE);
     auto goldTape = tapes.gold();
-    test.playTraceFromTestData("issue_1808.mm7", "issue_1808.json");
+    game.startNewGame();
+    pParty->pCharacters[2].inventory.add(Item(ITEM_QUEST_VASE)); // Neither the active character nor the fourth, whom Lasker's script targets when it takes the vase.
+    test.startTaping();
+    game.teleportTo(MAP_ERATHIAN_SEWERS, Vec3f(735, 14848, 0), 0); // In front of William Lasker's door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Rogue, he asks for the vase.
+    game.tick();
+    game.pressGuiButton("HouseNpcDialogue_Option0"); // Rogue again, he takes it.
+    game.tick();
     EXPECT_EQ(activeCharTape, tape(0)); // First character was active.
     EXPECT_EQ(vaseTape, tape(true, false)); // Vase was taken from 3rd char.
-    EXPECT_EQ(vasesTape, tape(true, false)); // And it was the only vase we had.
+    EXPECT_EQ(vasesTape, tape(1, 0)); // And it was the only vase we had.
     EXPECT_EQ(classTape, tape(CLASS_THIEF, CLASS_ROGUE)); // 2nd char was promoted.
-    EXPECT_EQ(goldTape.delta(), +5000); // Quest reward.
+    EXPECT_EQ(goldTape.delta(), +5000); // Quest reward, paid after he takes the vase.
 }
 
 GAME_TEST(Issues, Issue1849_1831) {
