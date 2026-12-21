@@ -20,7 +20,7 @@ struct FileStat {
     }
 
     FileType type = FILE_INVALID;
-    std::int64_t size = -1; // -1 for no size, which is always the case for anything but a regular file.
+    std::int64_t size = -1; // -1 for no size, which a regular file can have too.
 
     explicit operator bool() const {
         return type != FILE_INVALID;

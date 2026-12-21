@@ -16,6 +16,7 @@ UNIT_TEST(Fs, ExistsStat) {
 
     EXPECT_FALSE(fs::exists("tmp_fs_doesnt_exist"));
     EXPECT_EQ(fs::stat("tmp_fs_doesnt_exist"), FileStat());
+    EXPECT_EQ(fs::stat("tmp_fs_doesnt_exist").size, -1);
 }
 
 UNIT_TEST(Fs, Walk) {
