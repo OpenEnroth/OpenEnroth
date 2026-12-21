@@ -90,10 +90,9 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
         return png::encode(makeRgbaImage(lodSprite.image, palette));
     }
     case MAGIC_LOD_FONT_MM6:
-    case MAGIC_LOD_FONT_MM6_COMPACT: {
-        Palette palette = Palette::fromColors({Color(0, 0, 0), Color(255, 255, 255), Color(128, 128, 128)}, Color(0, 0, 0)); // White text, gray shadow.
-        return png::encode(renderFontSheet(Font::fromLodFont(lod::decodeFont(data), ENCODING_ISO_8859_1), palette));
-    }
+    case MAGIC_LOD_FONT_MM6_COMPACT:
+        return png::encode(renderFontSheet(Font::fromLodFont(lod::decodeFont(data), ENCODING_ISO_8859_1),
+                                           Palette::fromColors({Color(0, 0, 0), Color(255, 255, 255), Color(128, 128, 128)}, Color(0, 0, 0)))); // White text, gray shadow.
     default:
         throw Exception("Can't convert {} '{}' to png", formatDescription(magic(data)), data.displayPath());
     }
