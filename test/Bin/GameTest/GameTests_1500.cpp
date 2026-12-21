@@ -1262,11 +1262,12 @@ GAME_TEST(Issues, Issue1983) {
         game.pressAndReleaseButton(BUTTON_LEFT, 30 + 64 * i, 33); // The middle of the item's first cell. The grid starts at (14, 17).
         game.tick();
     }
+    // The recipes should still be there.
     EXPECT_EQ(bodyRecipeTape, tape(true));
     EXPECT_EQ(rejuvenationRecipeTape, tape(true));
     EXPECT_EQ(waterRecipeTape, tape(true));
-    EXPECT_EQ(letterTape, tape(true));
-    EXPECT_EQ(bookTape, tape(true, false));
+    EXPECT_EQ(letterTape, tape(true)); // The letter should still be there
+    EXPECT_EQ(bookTape, tape(true, false)); // The spellbook should be gone
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_MAGIC_SHOP_EMERALD_ISLAND));
     EXPECT_EQ(goldTape.delta(), 285); // Sold the spellbook
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tried to sell unsellable items
