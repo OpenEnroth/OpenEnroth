@@ -1,10 +1,9 @@
 # Formats one entry of the license texts that `OpenEnroth --license` prints, a header with NAME and URL followed by
 # each license file under a sub-header.
 #
-# OUT is the variable to store the entry in, NAME and URL head the entry, URL being where the source of the software
-# lives. The remaining arguments are the files holding its license texts, relative to DIR, and each text is headed with
-# its path as given, or with its file name when that path is absolute. A relative DIR resolves against the calling
-# directory.
+# OUT is the variable to store the entry in, and URL is where the source of the software lives. The remaining arguments
+# are the files holding its license texts, relative to DIR, and each text is headed with its path as given, or with its
+# file name when that path is absolute. A relative DIR resolves against the calling directory.
 function(format_notice_entry OUT NAME URL DIR)
     string(REPEAT "*" 80 RULE) # No license text has a line like this.
     set(ENTRY "${RULE}\n${NAME}\n${URL}\n${RULE}\n")
@@ -16,9 +15,6 @@ function(format_notice_entry OUT NAME URL DIR)
             set(LABEL "${FILE}")
         endif()
         cmake_path(ABSOLUTE_PATH FILE BASE_DIRECTORY "${DIR}" NORMALIZE)
-        if(NOT EXISTS "${FILE}")
-            message(FATAL_ERROR "License file '${FILE}' of '${NAME}' doesn't exist.")
-        endif()
         file(READ "${FILE}" TEXT)
         string(REPLACE "\r" "" TEXT "${TEXT}") # Some libraries commit license files with CRLF, and Git on Windows can check out others with CRLF.
         string(REGEX REPLACE "^\n+|\n+$" "" TEXT "${TEXT}")
@@ -76,14 +72,13 @@ function(write_notice OUTPUT)
     if(OE_USE_PREBUILT_DEPENDENCIES)
         set(LICENSES_DIR "${PREBUILT_DEPS_DIR}/share/licenses")
         if(NOT IS_DIRECTORY "${LICENSES_DIR}")
-            message(FATAL_ERROR "Prebuilt dependencies in '${PREBUILT_DEPS_DIR}' predate their license texts. "
-                                "Delete that folder and configure again.")
+            message(FATAL_ERROR "Prebuilt dependencies '${PREBUILT_DEPS_TAG}' carry no license texts in '${LICENSES_DIR}'.")
         endif()
 
         file(GLOB LIBRARIES RELATIVE "${LICENSES_DIR}" "${LICENSES_DIR}/*")
         foreach(LIBRARY IN LISTS LIBRARIES)
             file(GLOB_RECURSE FILES RELATIVE "${LICENSES_DIR}/${LIBRARY}" "${LICENSES_DIR}/${LIBRARY}/*")
-            format_notice_entry(ENTRY "${LIBRARY}" "https://github.com/OpenEnroth/OpenEnroth_Dependencies/tree/${PREBUILT_DEPS_TAG}"
+            format_notice_entry(ENTRY "${LIBRARY}" "https://github.com/OpenEnroth/OpenEnroth_Dependencies/tree/${PREBUILT_DEPS_TAG}/repos"
                 "${LICENSES_DIR}/${LIBRARY}" ${FILES})
             string(APPEND TEXT "${ENTRY}")
         endforeach()

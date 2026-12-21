@@ -138,7 +138,7 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
 
     FetchContent_GetProperties(libdwarf)
     if(libdwarf_POPULATED) # Cpptrace symbolizes with dbghelp on Windows, and can use a system libdwarf or addr2line elsewhere.
-        add_notice(libdwarf https://github.com/jeremy-rifkin/libdwarf-lite ${libdwarf_SOURCE_DIR}/src/lib/libdwarf LIBDWARFCOPYRIGHT LGPL.txt)
+        add_notice(libdwarf https://github.com/jeremy-rifkin/libdwarf-lite ${libdwarf_SOURCE_DIR} src/lib/libdwarf/LIBDWARFCOPYRIGHT src/lib/libdwarf/LGPL.txt)
         FetchContent_GetProperties(zstd)
         add_notice(zstd https://github.com/facebook/zstd ${zstd_SOURCE_DIR} LICENSE) # zstd is BSD or GPLv2, LICENSE holds the BSD text.
     endif()
