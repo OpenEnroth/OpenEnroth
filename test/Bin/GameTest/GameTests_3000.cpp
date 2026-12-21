@@ -327,7 +327,10 @@ GAME_TEST(Issues, Issue3128) {
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
     EXPECT_CONTAINS(statusTape, "The chest is full!");
-    EXPECT_EQ(soundsTape.back(), tape(SOUND_error));
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    for (const Character &character : pParty->pCharacters)
+        for (SoundId sound : character.speechSounds(SPEECH_NO_ROOM))
+            EXPECT_MISSES(soundsTape.flatten(), sound);
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }
 
@@ -515,6 +518,9 @@ GAME_TEST(Issues, Issue3158c) {
     EXPECT_EQ(activeTape, tape(2, 3, -1));
     EXPECT_EQ(heldTape, tape(ITEM_LEATHER_ARMOR));
     EXPECT_CONTAINS(statusTape, "Pack is Full!");
-    EXPECT_EQ(soundsTape.back(), tape(SOUND_error));
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    for (const Character &character : pParty->pCharacters)
+        for (SoundId sound : character.speechSounds(SPEECH_NO_ROOM))
+            EXPECT_MISSES(soundsTape.flatten(), sound);
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }
