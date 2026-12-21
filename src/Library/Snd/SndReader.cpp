@@ -69,13 +69,13 @@ bool SndReader::exists(std::string_view filename) const {
     return _files.contains(ascii::toLower(filename));
 }
 
-size_t SndReader::size(std::string_view filename) const {
-    const SndEntry &entry = findEntry(filename);
-    return entry.decompressedSize ? entry.decompressedSize : entry.size;
-}
-
 Blob SndReader::read(std::string_view filename) const {
-    const SndEntry &entry = findEntry(filename);
+    assert(isOpen());
+
+    const auto pos = _files.find(ascii::toLower(filename));
+    if (pos == _files.cend())
+        throw Exception("Entry '{}' doesn't exist in SND file '{}'", filename, _snd.displayPath());
+    const SndEntry &entry = pos->second;
 
     Blob result = _snd.subBlob(entry.offset, entry.size);
     std::string path = fmt::format("{}/{}", _snd.displayPath(), filename);
@@ -104,15 +104,6 @@ std::vector<std::string> SndReader::ls() const {
         result.push_back(name);
     std::sort(result.begin(), result.end());
     return result;
-}
-
-const SndEntry &SndReader::findEntry(std::string_view filename) const {
-    assert(isOpen());
-
-    const auto pos = _files.find(ascii::toLower(filename));
-    if (pos == _files.cend())
-        throw Exception("Entry '{}' doesn't exist in SND file '{}'", filename, _snd.displayPath());
-    return pos->second;
 }
 
 bool snd::detect(const Blob &data) {

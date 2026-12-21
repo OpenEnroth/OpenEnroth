@@ -48,13 +48,6 @@ class VidReader {
 
     /**
      * @param filename                  Name of the VID file entry.
-     * @return                          Size of the `Blob` that `read` returns for the entry, without reading it.
-     * @throws Exception                If file doesn't exist inside the VID.
-     */
-    [[nodiscard]] size_t size(std::string_view filename) const;
-
-    /**
-     * @param filename                  Name of the VID file entry.
      * @return                          Contents of the file inside the VID as a `Blob`.
      * @throws Exception                If file doesn't exist inside the VID.
      */
@@ -70,8 +63,6 @@ class VidReader {
         size_t offset = 0;
         size_t size = 0;
     };
-
-    [[nodiscard]] const VidRegion &findRegion(std::string_view filename) const;
 
  private:
     Blob _vid;

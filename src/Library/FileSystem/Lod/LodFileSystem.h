@@ -19,8 +19,8 @@
  * do.
  *
  * LOD and VID entries read as stored and share the archive's memory, so a mapped archive stays mapped while an entry
- * read from it is alive. SND entries read unpacked. `stat` gives the size the SND declares for an entry, and a corrupt
- * entry can read back at another size.
+ * read from it is alive. SND entries read unpacked. `stat` gives a size of -1 for every entry, read an entry to learn
+ * its size.
  */
 class LodFileSystem : public ReadOnlyFileSystem {
  public:

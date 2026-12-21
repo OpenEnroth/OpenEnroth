@@ -40,10 +40,10 @@ UNIT_TEST(LodFileSystem, Ls) {
 }
 
 UNIT_TEST(LodFileSystem, StatExists) {
-    // An entry should exist and stat as a file of its stored size, and a missing one shouldn't.
+    // An entry should exist and stat as a file of unknown size, and a missing one shouldn't.
     LodFileSystem fs(makeLodBlob({{"a.fnt", "first"}}));
     EXPECT_TRUE(fs.exists("a.fnt"));
-    EXPECT_EQ(fs.stat("a.fnt"), FileStat(FILE_REGULAR, 5));
+    EXPECT_EQ(fs.stat("a.fnt"), FileStat(FILE_REGULAR, -1));
     EXPECT_FALSE(fs.exists("c.fnt"));
     EXPECT_EQ(fs.stat("c.fnt"), FileStat());
 }

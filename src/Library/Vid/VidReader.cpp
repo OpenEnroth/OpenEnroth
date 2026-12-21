@@ -78,12 +78,14 @@ bool VidReader::exists(std::string_view filename) const {
     return _files.contains(ascii::toLower(filename));
 }
 
-size_t VidReader::size(std::string_view filename) const {
-    return findRegion(filename).size;
-}
-
 Blob VidReader::read(std::string_view filename) const {
-    const VidRegion &region = findRegion(filename);
+    assert(isOpen());
+
+    const auto pos = _files.find(ascii::toLower(filename));
+    if (pos == _files.cend())
+        throw Exception("Entry '{}' doesn't exist in VID file '{}'", filename, _vid.displayPath());
+    const VidRegion &region = pos->second;
+
     return _vid.subBlob(region.offset, region.size).withDisplayPath(fmt::format("{}/{}", _vid.displayPath(), filename));
 }
 
@@ -95,15 +97,6 @@ std::vector<std::string> VidReader::ls() const {
         result.push_back(name);
     std::sort(result.begin(), result.end());
     return result;
-}
-
-const VidReader::VidRegion &VidReader::findRegion(std::string_view filename) const {
-    assert(isOpen());
-
-    const auto pos = _files.find(ascii::toLower(filename));
-    if (pos == _files.cend())
-        throw Exception("Entry '{}' doesn't exist in VID file '{}'", filename, _vid.displayPath());
-    return pos->second;
 }
 
 bool vid::detect(const Blob &data) {

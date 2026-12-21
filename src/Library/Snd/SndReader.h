@@ -54,15 +54,6 @@ class SndReader {
 
     /**
      * @param filename                  Name of the SND file entry.
-     * @return                          Size of the `Blob` that `read` returns for the entry, without reading it.
-     *                                  For a compressed entry this is the size the SND declares after unpacking, and a
-     *                                  corrupt entry can read back shorter.
-     * @throws Exception                If file doesn't exist inside the SND.
-     */
-    [[nodiscard]] size_t size(std::string_view filename) const;
-
-    /**
-     * @param filename                  Name of the SND file entry.
      * @return                          Contents of the file inside the SND as a `Blob`.
      * @throws Exception                If file doesn't exist inside the SND.
      */
@@ -72,9 +63,6 @@ class SndReader {
      * @return                          List of all files in the SND.
      */
     [[nodiscard]] std::vector<std::string> ls() const;
-
- private:
-    [[nodiscard]] const SndEntry &findEntry(std::string_view filename) const;
 
  private:
     Blob _snd;
