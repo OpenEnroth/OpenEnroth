@@ -1019,8 +1019,7 @@ GAME_TEST(Issues, Issue2317) {
     game.startNewGame();
     test.startTaping();
 
-    // Move next to a chest.
-    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90);
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
 
     // Press spacebar and HOLD it for several frames to simulate the bug condition.
     // The keyrepeat delay is 500ms. At 30ms/frame, holding for 10 frames (300ms)
