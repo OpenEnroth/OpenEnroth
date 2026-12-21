@@ -811,7 +811,7 @@ GAME_TEST(Issues, Issue1807) {
     game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
     game.tick();
     EXPECT_EQ(deckTape, tape(false)); // No deck.
-    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_TAVERN_HARMONDALE));
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_TAVERN_HARMONDALE)); // We've visited the Harmondale tavern.
     EXPECT_CONTAINS(textTape.flatten(), "Victory Conditions"); // We've seen the Arcomage dialog.
     EXPECT_MISSES(textTape.flatten(), "Play"); // But there was no "Play" option.
 }
