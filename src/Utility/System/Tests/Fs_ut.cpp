@@ -48,9 +48,8 @@ UNIT_TEST(Fs, Walk) {
 }
 
 UNIT_TEST(Fs, MkdirsRoot) {
-    // Creating a root directory, which always exists, does nothing, a drive root on Windows included.
-    Path cwd = fs::cwd();
-    EXPECT_NO_THROW(fs::mkdirs(cwd.root()));
+    // Creating the root directory, a drive root on Windows, does nothing.
+    EXPECT_NO_THROW(fs::mkdirs(fs::cwd().root()));
 }
 
 UNIT_TEST(Fs, LsRemoveMkdirs) {
