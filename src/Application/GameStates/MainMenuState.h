@@ -4,7 +4,6 @@
 #include <Library/Fsm/FsmState.h>
 
 #include <memory>
-#include <string_view>
 
 class MainMenuState : public FsmState {
  public:
@@ -15,5 +14,4 @@ class MainMenuState : public FsmState {
 
  private:
     std::unique_ptr<GUIWindow_MainMenu> _mainMenuUI;
-    std::string_view _transition; // Chosen by a button, taken at the end of the frame's messages.
 };

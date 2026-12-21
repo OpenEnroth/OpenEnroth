@@ -316,8 +316,8 @@ bool UI_OnKeyDown(PlatformKey key) {
                 if (current_screen_type == SCREEN_PARTY_CREATION)
                     pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             }
-            if (win->_msgOnKeyboardSelect)
-                win->postControlMessage(win->pCurrentPosActiveItem);
+            if (win->_clickOnKeyboardSelect)
+                win->clickControl(win->pCurrentPosActiveItem);
             break;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_RIGHT, key)) {
             int newPos = win->pCurrentPosActiveItem + win->_selectStep;
@@ -326,8 +326,8 @@ bool UI_OnKeyDown(PlatformKey key) {
                 if (current_screen_type == SCREEN_PARTY_CREATION)
                     pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
             }
-            if (win->_msgOnKeyboardSelect)
-                win->postControlMessage(win->pCurrentPosActiveItem);
+            if (win->_clickOnKeyboardSelect)
+                win->clickControl(win->pCurrentPosActiveItem);
             break;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)) {
             int v17 = win->pStartingPosActiveItem;
@@ -337,8 +337,8 @@ bool UI_OnKeyDown(PlatformKey key) {
             } else {
                 win->pCurrentPosActiveItem = v18 + 1;
             }
-            if (win->_msgOnKeyboardSelect)
-                win->postControlMessage(win->pCurrentPosActiveItem);
+            if (win->_clickOnKeyboardSelect)
+                win->clickControl(win->pCurrentPosActiveItem);
             return true;
         } else if (key == PlatformKey::KEY_SELECT) {
             Pointi mousePos = EngineIocContainer::ResolveMouse()->position();
@@ -365,13 +365,13 @@ bool UI_OnKeyDown(PlatformKey key) {
             } else {
                 win->pCurrentPosActiveItem = v22 - 1;
             }
-            if (win->_msgOnKeyboardSelect)
-                win->postControlMessage(win->pCurrentPosActiveItem);
+            if (win->_clickOnKeyboardSelect)
+                win->clickControl(win->pCurrentPosActiveItem);
             return true;
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
-            win->postControlMessage(win->pCurrentPosActiveItem);
+            win->clickControl(win->pCurrentPosActiveItem);
         } else if (key == PlatformKey::KEY_PAGEDOWN) { // not button event from user, but a call from GUI_UpdateWindows to track mouse
-            if (!win->_msgOnKeyboardSelect) {
+            if (!win->_clickOnKeyboardSelect) {
                 Pointi mousePos = EngineIocContainer::ResolveMouse()->position();
                 int v29 = win->pStartingPosActiveItem + win->pNumPresenceButton;
                 for (int v4 = win->pStartingPosActiveItem; v4 < v29; ++v4) {

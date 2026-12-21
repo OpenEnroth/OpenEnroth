@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <optional>
 
 #include "GUI/GUIEnums.h"
@@ -13,18 +14,18 @@ struct GUIMessage {
 };
 
 /**
- * Messages of the interface, kept in the deferred calls, see `DeferredCalls`, so that messages and calls run in the order
- * they were posted.
+ * Messages of the interface, kept as input in the deferred calls, see `DeferredCalls`, so that messages and calls run
+ * in the order they were posted.
  */
 class GUIMessageQueue : public SignalEndpoint {
  public:
     /**
-     * Drops the messages and the deferred calls of the current frame.
+     * Drops the input of the current frame, messages and clicks.
      */
     void clear();
 
     /**
-     * Drops the messages and the deferred calls of the current and the next frame.
+     * Drops the input of the current and the next frame.
      */
     void clearAll();
 
@@ -33,6 +34,18 @@ class GUIMessageQueue : public SignalEndpoint {
     void addMessageCurrentFrame(UIMessageType msg, int param = 0, int param2 = 0);
 
     void addMessageNextFrame(UIMessageType msg, int param = 0, int param2 = 0);
+
+    /**
+     * Queues a command, input that game code posts in place of a message.
+     *
+     * @param command                   Function to call where the current frame handles its messages.
+     */
+    void addCommandCurrentFrame(std::function<void()> command);
+
+    /**
+     * @param command                   Function to call where the next frame handles its messages.
+     */
+    void addCommandNextFrame(std::function<void()> command);
 
     /**
      * Runs the deferred calls in order up to the oldest message of the current frame, and takes it. A loop that handles

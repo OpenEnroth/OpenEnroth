@@ -160,25 +160,52 @@ static void openLoadMenu() {
     engine->_messageQueue->clear();
     engine->_statusBar->clearEvent();
     current_screen_type = SCREEN_LOADGAME;
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Load>(true);
+    auto menu = std::make_unique<GUIWindow_Load>(true);
+    GUIWindow_Load *load = menu.get();
+    load->saveLoadButton().clicked().connect(load, [load] {
+        if (!load->hasSelectedSlot())
+            return;
+        loadGame(load->selectedSlot().fileName);
+        uGameState = GAME_STATE_LOADING_GAME;
+    });
+    pGUIWindow_CurrentMenu = std::move(menu);
 }
 
-static void openOptions() {
-    engine->_messageQueue->clear();
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameOptions>();
-    current_screen_type = SCREEN_OPTIONS;
+/**
+ * Keeps a button checked while a config option is on, and makes its clicks toggle the option.
+ *
+ * @param window                        Window of the button, the listener's and the connection's owner.
+ * @param button                        Button to bind.
+ * @param option                        Option to bind it to.
+ */
+static void bindToggle(GUIWindow *window, Button *button, ConfigEntry<bool> &option) {
+    button->setChecked(option.value());
+    option.addListener(window, [button](bool value) { button->setChecked(value); });
+    button->clicked().connect(window, [&option] { option.toggle(); });
 }
 
-static void openKeyBindings() {
-    engine->_messageQueue->clear();
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameKeyBindings>();
-    current_screen_type = SCREEN_KEYBOARD_OPTIONS;
+/**
+ * Keeps a slider at the value of a config option.
+ *
+ * @param window                        Window of the slider, the listener's owner.
+ * @param slider                        Slider to bind.
+ * @param option                        Option to bind it to.
+ */
+static void bindSlider(GUIWindow *window, Slider *slider, ConfigEntry<int> &option) {
+    slider->setValue(option.value());
+    option.addListener(window, [slider](int value) { slider->setValue(value); });
 }
 
-static void openVideoOptions() {
+/**
+ * Replaces the Esc menu's current page.
+ *
+ * @param screen                        Screen type of the page.
+ */
+template<class Page>
+static void openMenuPage(ScreenType screen) {
     engine->_messageQueue->clear();
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameVideoOptions>();
-    current_screen_type = SCREEN_VIDEO_OPTIONS;
+    pGUIWindow_CurrentMenu = std::make_unique<Page>();
+    current_screen_type = screen;
 }
 
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, CHARACTERS_INACTIVE) {
@@ -209,7 +236,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, C
     _newGame.clicked().connect(this, [this] { startNewGame(); });
     _saveGame.clicked().connect(this, [] { openSaveMenu(); });
     _loadGame.clicked().connect(this, [] { openLoadMenu(); });
-    _controls.clicked().connect(this, [] { openOptions(); });
+    _controls.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
     _quit.clicked().connect(this, [this] { quit(); });
     _resume.clicked().connect(this, [] {
         gameTimer->setPaused(false);
@@ -338,7 +365,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
         addWidgetButton(button);
     _page1.clicked().connect(this, [] { KeyboardPageNum = 1; });
     _page2.clicked().connect(this, [] { KeyboardPageNum = 2; });
-    _options.clicked().connect(this, [] { openOptions(); });
+    _options.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
     _default.clicked().connect(this, [] {
         curr_key_map = keyboardActionMapping->defaultKeybindings(KEYBINDINGS_CONFIGURABLE);
         keyboardActionMapping->applyKeybindings(curr_key_map);
@@ -466,7 +493,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     _gamma.setSize({170, 17});
     _gamma.setStepWidth(17);
     _gamma.setMaximum(9);
-    _gamma.setValue(engine->config->graphics.Gamma.value());
+    bindSlider(this, &_gamma, engine->config->graphics.Gamma);
     view().addChild(&_gamma, {34, 152});
     setUpMenuButton(&_gammaRight, "", INPUT_ACTION_INVALID, "");
     _gammaRight.setSize({17, 17});
@@ -493,9 +520,9 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
         toggle.button->setCheckedImage(toggle.image, {1, 1}); // The art of an effect that's on sits a unit inside.
         view().addChild(toggle.button, {11, toggle.y});
     }
-    _bloodSplats.clicked().connect(this, [] { engine->config->graphics.BloodSplats.toggle(); });
-    _coloredLights.clicked().connect(this, [] { engine->config->graphics.ColoredLights.toggle(); });
-    _tinting.clicked().connect(this, [] { engine->config->graphics.Tinting.toggle(); });
+    bindToggle(this, &_bloodSplats, engine->config->graphics.BloodSplats);
+    bindToggle(this, &_coloredLights, engine->config->graphics.ColoredLights);
+    bindToggle(this, &_tinting, engine->config->graphics.Tinting);
 
     for (Button *button : std::initializer_list<Button *>{&_return, &_gammaLeft, &_gamma, &_gammaRight, &_bloodSplats,
                                                          &_coloredLights, &_tinting})
@@ -515,16 +542,17 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
 }
 
-GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
+GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() {
+    GameConfig::Graphics &graphics = engine->config->graphics;
+    for (AnyConfigEntry *option : std::initializer_list<AnyConfigEntry *>{&graphics.Gamma, &graphics.BloodSplats,
+                                                                         &graphics.ColoredLights, &graphics.Tinting})
+        option->removeListeners(this);
+}
 
 //----- (00414D9A) --------------------------------------------------------
 void GUIWindow_GameVideoOptions::Update() {
     _gamma.setThumb(game_ui_menu_options_video_gamma_positions[_gamma.value()], {0, 2});
     _gammaPreview.setImage(gamma_preview_image);
-
-    _bloodSplats.setChecked(engine->config->graphics.BloodSplats.value());
-    _coloredLights.setChecked(engine->config->graphics.ColoredLights.value());
-    _tinting.setChecked(engine->config->graphics.Tinting.value());
 
     GameScreenOverlay::Update();
 }
@@ -571,6 +599,13 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
             engine->config->settings.TurnSpeed.setValue(speed);
         });
     }
+    auto checkTurnSpeed = [this](int speed) {
+        int selected = speed == 128 ? 0 : speed == 64 ? 1 : 2;
+        for (int i = 0; i < 3; i++)
+            _turnSpeeds[i].setChecked(i == selected);
+    };
+    checkTurnSpeed(engine->config->settings.TurnSpeed.value());
+    engine->config->settings.TurnSpeed.addListener(this, checkTurnSpeed);
 
     struct Toggle {
         Button *button;
@@ -587,26 +622,26 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
         toggle.button->setCheckedImage(toggle.image);
         view().addChild(toggle.button, toggle.position);
     }
-    _walkSound.clicked().connect(this, [] { engine->config->settings.WalkSound.toggle(); });
-    _showDamage.clicked().connect(this, [] { engine->config->settings.ShowHits.toggle(); });
-    _alwaysRun.clicked().connect(this, [] { engine->config->settings.AlwaysRun.toggle(); });
-    _flipOnExit.clicked().connect(this, [] { engine->config->settings.FlipOnExit.toggle(); });
+    bindToggle(this, &_walkSound, engine->config->settings.WalkSound);
+    bindToggle(this, &_showDamage, engine->config->settings.ShowHits);
+    bindToggle(this, &_alwaysRun, engine->config->settings.AlwaysRun);
+    bindToggle(this, &_flipOnExit, engine->config->settings.FlipOnExit);
 
     struct Volume {
         VolumeControl *control;
         std::string_view id;
-        int level;
+        ConfigEntry<int> &level;
         int y;
     };
-    for (const Volume &volume : {Volume{&_sound, "GameOptions_SoundVolume", engine->config->settings.SoundLevel.value(), 154},
-                                 Volume{&_music, "GameOptions_MusicVolume", engine->config->settings.MusicLevel.value(), 208},
-                                 Volume{&_voice, "GameOptions_VoiceVolume", engine->config->settings.VoiceLevel.value(), 262}}) {
+    for (const Volume &volume : {Volume{&_sound, "GameOptions_SoundVolume", engine->config->settings.SoundLevel, 154},
+                                 Volume{&_music, "GameOptions_MusicVolume", engine->config->settings.MusicLevel, 208},
+                                 Volume{&_voice, "GameOptions_VoiceVolume", engine->config->settings.VoiceLevel, 262}}) {
         VolumeControl &control = *volume.control;
         setUpMenuButton(&control.track, volume.id, INPUT_ACTION_INVALID, "");
         control.track.setSize({172, 17});
         control.track.setStepWidth(17);
         control.track.setMaximum(9);
-        control.track.setValue(volume.level);
+        bindSlider(this, &control.track, volume.level);
         view().addChild(&control.track, {255, volume.y}); // The right arrow wins the column they share.
         setUpMenuButton(&control.left, "", INPUT_ACTION_INVALID, "");
         control.left.setSize({16, 16});
@@ -643,11 +678,11 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
     setUpMenuButton(&_keyBindings, "GameOptions_KeyBindings", INPUT_ACTION_PASS, "");
     _keyBindings.setSize({214, 40});
     view().addChild(&_keyBindings, {11, 132});
-    setUpMenuButton(&_video, "", INPUT_ACTION_OPEN_OPTIONS, "");
+    setUpMenuButton(&_video, "GameOptions_Video", INPUT_ACTION_OPEN_OPTIONS, "");
     _video.setSize({214, 40});
     view().addChild(&_video, {11, 186});
-    _keyBindings.clicked().connect(this, [] { openKeyBindings(); });
-    _video.clicked().connect(this, [] { openVideoOptions(); });
+    _keyBindings.clicked().connect(this, [] { openMenuPage<GUIWindow_GameKeyBindings>(SCREEN_KEYBOARD_OPTIONS); });
+    _video.clicked().connect(this, [] { openMenuPage<GUIWindow_GameVideoOptions>(SCREEN_VIDEO_OPTIONS); });
 
     for (Button &button : _turnSpeeds)
         addWidgetButton(&button);
@@ -660,19 +695,16 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
         addWidgetButton(button);
 }
 
-GUIWindow_GameOptions::~GUIWindow_GameOptions() = default;
+GUIWindow_GameOptions::~GUIWindow_GameOptions() {
+    GameConfig::Settings &settings = engine->config->settings;
+    for (AnyConfigEntry *option : std::initializer_list<AnyConfigEntry *>{&settings.TurnSpeed, &settings.WalkSound,
+                                                                         &settings.ShowHits, &settings.FlipOnExit,
+                                                                         &settings.AlwaysRun, &settings.SoundLevel,
+                                                                         &settings.MusicLevel, &settings.VoiceLevel})
+        option->removeListeners(this);
+}
 
 void GUIWindow_GameOptions::Update() {
-    int turnSpeed = engine->config->settings.TurnSpeed.value();
-    int selectedTurnSpeed = turnSpeed == 128 ? 0 : turnSpeed == 64 ? 1 : 2;
-    for (int i = 0; i < 3; i++)
-        _turnSpeeds[i].setChecked(i == selectedTurnSpeed);
-
-    _walkSound.setChecked(engine->config->settings.WalkSound.value());
-    _showDamage.setChecked(engine->config->settings.ShowHits.value());
-    _flipOnExit.setChecked(engine->config->settings.FlipOnExit.value());
-    _alwaysRun.setChecked(engine->config->settings.AlwaysRun.value());
-
     for (VolumeControl *control : {&_sound, &_music, &_voice})
         control->track.setThumb(options_menu_skin.uTextureID_SoundLevels[control->track.value()], {2, 0});
 

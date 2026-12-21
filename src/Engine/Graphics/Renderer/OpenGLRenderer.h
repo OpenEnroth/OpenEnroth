@@ -125,7 +125,7 @@ class OpenGLRenderer : public BaseRenderer {
     void _set_3d_projection_matrix();
     void _set_3d_modelview_matrix();
     void _set_ortho_projection(bool gameviewport = false);
-    void clearWindow();
+    void clearFrame();
 
     /**
      * Clears the window around the interface once a frame. The interface isn't cleared, as vanilla screens draw over
@@ -192,6 +192,7 @@ class OpenGLRenderer : public BaseRenderer {
     OpenGLShader xbrshader;
     OpenGLShader paintingshader;
     OpenGLShader blurshader;
+    OpenGLShader copyshader;
 
     GLuint _emptyVertexArray = 0;
     GLuint _upscaleFramebuffer = 0;

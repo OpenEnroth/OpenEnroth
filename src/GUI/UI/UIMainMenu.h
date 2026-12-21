@@ -2,14 +2,12 @@
 
 #include <array>
 #include <memory>
-#include <span>
 #include <utility>
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/CanvasPanel.h"
-
 
 /**
  * Main menu. The painting fills the interface's area at whatever factor fits, and the sword with its buttons is drawn
@@ -20,11 +18,20 @@ class MainMenuGui : public Gui {
     MainMenuGui();
     virtual ~MainMenuGui() override;
 
-    /**
-     * @return                          The menu's buttons, top to bottom.
-     */
-    [[nodiscard]] std::span<Button> buttons() {
-        return _buttons;
+    [[nodiscard]] Button &newGameButton() {
+        return _newGame;
+    }
+
+    [[nodiscard]] Button &loadGameButton() {
+        return _loadGame;
+    }
+
+    [[nodiscard]] Button &creditsButton() {
+        return _credits;
+    }
+
+    [[nodiscard]] Button &exitButton() {
+        return _exit;
     }
 
     /**
@@ -41,7 +48,10 @@ class MainMenuGui : public Gui {
     std::unique_ptr<GraphicsImage> _sword; // The difference of the two, cropped to `_swordRect`.
     Recti _swordRect; // Where the sword is in the title, in title pixels.
     CanvasPanel _swordPanel; // The sword, with the buttons where they are painted on it.
-    std::array<Button, 4> _buttons;
+    Button _newGame;
+    Button _loadGame;
+    Button _credits;
+    Button _exit;
 };
 
 class GUIWindow_MainMenu : public GUIWindow {
@@ -52,10 +62,9 @@ class GUIWindow_MainMenu : public GUIWindow {
     virtual void Update() override;
     virtual Gui *gui() override;
 
-    /**
-     * @return                          New Game, Load Game, Credits and Exit, in this order.
-     */
-    [[nodiscard]] std::span<Button> buttons();
+    [[nodiscard]] MainMenuGui &mainMenu() {
+        return *_gui;
+    }
 
  private:
     std::unique_ptr<MainMenuGui> _gui;

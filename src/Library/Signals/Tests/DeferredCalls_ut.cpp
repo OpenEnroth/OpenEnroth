@@ -31,14 +31,15 @@ UNIT_TEST(DeferredCalls, OwnerDestroyed) {
     EXPECT_EQ(calls, std::vector<int>({2}));
 }
 
-UNIT_TEST(DeferredCalls, Clear) {
-    // Clearing should drop the calls that haven't run.
+UNIT_TEST(DeferredCalls, ClearInput) {
+    // Clearing the input should drop the input calls that haven't run, and keep the others.
     SignalEndpoint owner;
-    int calls = 0;
-    owner.defer([&] { calls++; });
-    deferredCalls().clear();
-    EXPECT_FALSE(deferredCalls().runOne());
-    EXPECT_EQ(calls, 0);
+    std::vector<int> calls;
+    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_INPUT);
+    owner.defer([&] { calls.push_back(2); });
+    deferredCalls().clearInput();
+    while (deferredCalls().runOne()) {}
+    EXPECT_EQ(calls, std::vector<int>({2}));
 }
 
 UNIT_TEST(DeferredCalls, CallDestroysOwner) {
@@ -52,11 +53,11 @@ UNIT_TEST(DeferredCalls, CallDestroysOwner) {
 }
 
 UNIT_TEST(DeferredCalls, CallClears) {
-    // A call that clears the deferred calls should drop the ones after it.
+    // A call that clears the input should drop the input after it.
     SignalEndpoint owner;
     std::vector<int> calls;
-    owner.defer([&] { calls.push_back(1); deferredCalls().clear(); });
-    owner.defer([&] { calls.push_back(2); });
+    owner.defer([&] { calls.push_back(1); deferredCalls().clearInput(); });
+    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_INPUT);
     while (deferredCalls().runOne()) {}
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
@@ -75,7 +76,7 @@ UNIT_TEST(DeferredCalls, NextFrame) {
     // A call deferred to the next frame should wait for the next frame, then run after the calls of this one.
     SignalEndpoint owner;
     std::vector<int> calls;
-    owner.deferNextFrame([&] { calls.push_back(2); });
+    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_NEXT_FRAME);
     owner.defer([&] { calls.push_back(1); });
     while (deferredCalls().runOne()) {}
     EXPECT_EQ(calls, std::vector<int>({1}));
@@ -84,27 +85,36 @@ UNIT_TEST(DeferredCalls, NextFrame) {
     EXPECT_EQ(calls, std::vector<int>({1, 2}));
 }
 
-UNIT_TEST(DeferredCalls, ClearKeepsNextFrame) {
-    // Clearing should drop only this frame's calls, clearing all should drop the next frame's too.
+UNIT_TEST(DeferredCalls, ClearInputKeepsNextFrame) {
+    // Clearing the input should keep the input deferred to the next frame.
     SignalEndpoint owner;
     std::vector<int> calls;
-    owner.defer([&] { calls.push_back(1); });
-    owner.deferNextFrame([&] { calls.push_back(2); });
-    deferredCalls().clear();
-    EXPECT_FALSE(deferredCalls().empty());
-    owner.defer([&] { calls.push_back(3); });
-    deferredCalls().clearAll();
-    EXPECT_TRUE(deferredCalls().empty());
+    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_INPUT | DEFERRED_NEXT_FRAME);
+    deferredCalls().clearInput();
     deferredCalls().nextFrame();
-    EXPECT_FALSE(deferredCalls().runOne());
-    EXPECT_TRUE(calls.empty());
+    while (deferredCalls().runOne()) {}
+    EXPECT_EQ(calls, std::vector<int>({1}));
+}
+
+UNIT_TEST(DeferredCalls, ClearAllInput) {
+    // Clearing all input should drop the input of this frame and the next, and keep the other calls.
+    SignalEndpoint owner;
+    std::vector<int> calls;
+    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_INPUT);
+    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_INPUT | DEFERRED_NEXT_FRAME);
+    deferredCalls().post(&owner, [&] { calls.push_back(3); }, DEFERRED_NEXT_FRAME);
+    deferredCalls().clearAllInput();
+    while (deferredCalls().runOne()) {}
+    deferredCalls().nextFrame();
+    while (deferredCalls().runOne()) {}
+    EXPECT_EQ(calls, std::vector<int>({3}));
 }
 
 UNIT_TEST(DeferredCalls, OwnerDestroyedBeforeNextFrame) {
     // A call deferred to the next frame should be dropped when its owner is destroyed first.
     auto owner = std::make_unique<SignalEndpoint>();
     int calls = 0;
-    owner->deferNextFrame([&] { calls++; });
+    deferredCalls().post(owner.get(), [&] { calls++; }, DEFERRED_NEXT_FRAME);
     owner.reset();
     EXPECT_TRUE(deferredCalls().empty());
     deferredCalls().nextFrame();

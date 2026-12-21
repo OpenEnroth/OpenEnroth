@@ -74,8 +74,8 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
     virtual void slotClicked(int slotIndex, bool isDoubleClick) = 0;
 
     /**
-     * @return                          The Save or Load button. Saving and loading in the game are handled by the
-     *                                  menu, loading from the main menu by whoever opened the menu.
+     * @return                          The Save or Load button. The save menu saves by itself, whoever opens a load
+     *                                  menu connects the load.
      */
     [[nodiscard]] Button &saveLoadButton() {
         return _saveLoad;
@@ -141,9 +141,6 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
 
     void quickLoad();
-
- private:
-    void load();
 };
 
 /**

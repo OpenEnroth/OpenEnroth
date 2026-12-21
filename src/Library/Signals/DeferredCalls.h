@@ -3,11 +3,21 @@
 #include <deque>
 #include <functional>
 
+#include "Utility/Flags.h"
+
 class SignalEndpoint;
 
+enum class DeferredCallFlag {
+    DEFERRED_NEXT_FRAME = 0x1, // Runs in the next frame.
+    DEFERRED_INPUT = 0x2, // A click or a command, which `clearInput()` drops. A signal's notification isn't input.
+};
+using enum DeferredCallFlag;
+MM_DECLARE_FLAGS(DeferredCallFlags, DeferredCallFlag)
+MM_DECLARE_OPERATORS_FOR_FLAGS(DeferredCallFlags)
+
 /**
- * Calls that endpoints defer to a point of the frame, the one where the interface handles its input. Calls deferred to
- * the next frame wait until `nextFrame()`.
+ * Calls that endpoints defer to a point of the frame, where the frame handles the interface's messages. Calls deferred
+ * to the next frame wait until `nextFrame()`.
  *
  * TODO(captainurist): handlers could run right at the input event once the traces are retraced for it.
  */
@@ -15,15 +25,10 @@ class DeferredCalls {
  public:
     /**
      * @param owner                     Endpoint the call belongs to, it's dropped if the owner is destroyed first.
-     * @param call                      Function to call in this frame.
+     * @param call                      Function to call.
+     * @param flags                     When the call runs and whether it's input.
      */
-    void post(SignalEndpoint *owner, std::function<void()> call);
-
-    /**
-     * @param owner                     Endpoint the call belongs to, it's dropped if the owner is destroyed first.
-     * @param call                      Function to call in the next frame.
-     */
-    void postNextFrame(SignalEndpoint *owner, std::function<void()> call);
+    void post(SignalEndpoint *owner, std::function<void()> call, DeferredCallFlags flags = {});
 
     /**
      * Runs the oldest call of this frame.
@@ -45,14 +50,14 @@ class DeferredCalls {
     }
 
     /**
-     * Drops the calls of this frame that haven't run.
+     * Drops the input of this frame that hasn't run, the way a click drops what's queued.
      */
-    void clear();
+    void clearInput();
 
     /**
-     * Drops the calls of this frame and the next.
+     * Drops the input of this frame and the next that hasn't run.
      */
-    void clearAll();
+    void clearAllInput();
 
     /**
      * @param owner                     Endpoint whose calls to drop.
@@ -63,6 +68,7 @@ class DeferredCalls {
     struct Call {
         SignalEndpoint *owner = nullptr;
         std::function<void()> call;
+        bool input = false;
     };
 
     std::deque<Call> _calls;

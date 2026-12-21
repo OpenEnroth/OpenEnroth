@@ -18,6 +18,9 @@ void Fsm::update() {
         return;
 
     FsmAction action = _currentState->state->update();
+    FsmAction requested = _currentState->state->takeRequestedTransition();
+    if (!action)
+        action = std::move(requested);
     _performAction(action);
 }
 

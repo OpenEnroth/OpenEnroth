@@ -163,9 +163,9 @@ void GUIWindow::addWidgetButton(Button *button) {
     _widgetButtons.push_back(button);
 }
 
-void GUIWindow::setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition) {
+void GUIWindow::setKeyboardControlGroup(int buttonsCount, bool clickOnSelect, int selectStep, int initialPosition) {
     this->pNumPresenceButton = buttonsCount;
-    this->_msgOnKeyboardSelect = msgOnSelect;
+    this->_clickOnKeyboardSelect = clickOnSelect;
     this->_selectStep = selectStep;
 
     if (buttonsCount) {
@@ -185,7 +185,7 @@ GUIWindow::~GUIWindow() {
     MM_TRACE("Release window: {}", toString(eWindowType));
 }
 
-void GUIWindow::postControlMessage(int index) {
+void GUIWindow::clickControl(int index) {
     assert(index >= 0 && index < std::ssize(_widgetButtons));
     _widgetButtons[index]->click();
 }

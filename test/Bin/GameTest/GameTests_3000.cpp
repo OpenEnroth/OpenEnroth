@@ -1413,6 +1413,58 @@ GAME_TEST(Prs, Pr3087ar) {
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02)); // The track clicks, the wheel and the thumb don't.
 }
 
+GAME_TEST(Prs, Pr3087as) {
+    // A volume slider should take a click on a step, a drag of its thumb and the mouse wheel.
+    auto levelTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
+    game.startNewGame();
+    engine->config->settings.SoundLevel.setValue(0);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2);
+    Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+    int y = track.y + track.h / 2;
+    auto step = [&](int index) { return track.x + 17 * index + 8; }; // The steps are 17 units wide.
+    game.pressAndReleaseButton(BUTTON_LEFT, step(3), y);
+    game.tick();
+    game.pressButton(BUTTON_LEFT, step(5), y);
+    game.tick();
+    game.moveMouse(step(7), y);
+    game.tick();
+    game.releaseButton(BUTTON_LEFT, step(7), y);
+    game.tick();
+    game.turnWheel(1);
+    game.tick(2); // The level changes after the frame is presented.
+    EXPECT_EQ(levelTape, tape(0, 3, 5, 7, 8));
+}
+
+GAME_TEST(Prs, Pr3087at) {
+    // A volume arrow should move the level and play its sound, and do neither at the end of the track.
+    for (bool atEnd : {true, false}) {
+        test.prepareForNextTest();
+        auto levelTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        engine->config->settings.SoundLevel.setValue(atEnd ? 9 : 8);
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+        game.pressGuiButton("GameMenu_Controls");
+        game.tick(2);
+        Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+        game.pressAndReleaseButton(BUTTON_LEFT, track.x + track.w + 8, track.y + track.h / 2); // The right arrow.
+        game.tick(2); // The level changes after the frame is presented.
+        if (atEnd) {
+            EXPECT_EQ(levelTape, tape(9));
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_church);
+        } else {
+            EXPECT_EQ(levelTape, tape(8, 9));
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_church);
+        }
+    }
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();

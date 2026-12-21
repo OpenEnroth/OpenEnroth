@@ -341,16 +341,6 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
 
     // Pre-select the last loaded save.
     preselectSlot(engine->_lastLoadedSaveFileName);
-
-    if (ingame)
-        saveLoadButton().clicked().connect(this, [this] { load(); });
-}
-
-void GUIWindow_Load::load() {
-    if (!hasSelectedSlot())
-        return;
-    loadGame(selectedSlot().fileName);
-    uGameState = GAME_STATE_LOADING_GAME;
 }
 
 void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {

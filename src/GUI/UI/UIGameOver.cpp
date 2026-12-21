@@ -87,7 +87,7 @@ GUIWindow_GameOver::GUIWindow_GameOver() : GUIWindow(WINDOW_GAME_OVER, {0, 0}, r
 }
 
 GUIWindow_GameOver::~GUIWindow_GameOver() {
-    engine->_messageQueue->defer([] { returnToHarmondale(); }); // The window's own deferred calls die with it.
+    engine->_messageQueue->addCommandCurrentFrame([] { returnToHarmondale(); });
 
     current_screen_type = prev_screen_type;
     GameOverNoSound = false;

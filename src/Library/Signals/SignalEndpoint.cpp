@@ -17,6 +17,3 @@ void SignalEndpoint::defer(std::function<void()> call) {
     deferredCalls().post(this, std::move(call));
 }
 
-void SignalEndpoint::deferNextFrame(std::function<void()> call) {
-    deferredCalls().postNextFrame(this, std::move(call));
-}

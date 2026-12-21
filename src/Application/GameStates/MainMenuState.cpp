@@ -25,23 +25,18 @@ FsmAction MainMenuState::enter() {
     pGUIWindow_BranchlessDialogue = nullptr;
 
     _mainMenuUI = std::make_unique<GUIWindow_MainMenu>();
-    struct Choice {
-        MenuType menu;
-        std::string_view transition;
-    };
-    static constexpr std::array<Choice, 4> choices = {{
-        {MENU_NEWGAME, "newGame"},
-        {MENU_SAVELOAD, "loadGame"},
-        {MENU_CREDITS, "credits"},
-        {MENU_EXIT_GAME, "exitGame"},
-    }};
-    for (size_t i = 0; i < choices.size(); i++) {
-        _mainMenuUI->buttons()[i].clicked().connect(_mainMenuUI.get(), [this, choice = choices[i]] {
+    auto choose = [this](Button &button, MenuType menu, std::string_view transition) {
+        button.clicked().connect(this, [this, menu, transition] {
             pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            SetCurrentMenuID(choice.menu);
-            _transition = choice.transition;
+            SetCurrentMenuID(menu);
+            requestTransition(transition);
         });
-    }
+    };
+    MainMenuGui &mainMenu = _mainMenuUI->mainMenu();
+    choose(mainMenu.newGameButton(), MENU_NEWGAME, "newGame");
+    choose(mainMenu.loadGameButton(), MENU_SAVELOAD, "loadGame");
+    choose(mainMenu.creditsButton(), MENU_CREDITS, "credits");
+    choose(mainMenu.exitButton(), MENU_EXIT_GAME, "exitGame");
 
     // In the future we won't need a concept of "CurrentMenuID" if all the states are managed inside an Fsm
     SetCurrentMenuID(MENU_MAIN);
@@ -59,7 +54,7 @@ FsmAction MainMenuState::update() {
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 engine->_pendingLoadFileName = fileName;
                 SetCurrentMenuID(MENU_LoadingProcInMainMenu);
-                _transition = "quickLoadGame";
+                requestTransition("quickLoadGame");
             } else {
                 MM_DEBUG("UIMSG_QuickLoad - No quick save could be found!");
                 pAudioPlayer->playUISound(SOUND_error);
@@ -69,13 +64,6 @@ FsmAction MainMenuState::update() {
         default:
             break;
         }
-    }
-
-    if (!_transition.empty()) {
-        // TODO(Gerark) Remove this GUI_UpdateWindows once we have a proper Retained Mode UI system.
-        // Right now we're forced to call this to cause the proper removal of temporary "buttons"
-        GUI_UpdateWindows();
-        return FsmAction::transition(std::exchange(_transition, ""));
     }
 
     return FsmAction::none();

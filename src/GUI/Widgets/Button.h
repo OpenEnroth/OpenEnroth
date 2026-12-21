@@ -189,7 +189,7 @@ class Button : public Widget {
     void click(bool isDoubleClick = false);
 
     /**
-     * Shows the pressed art from the next frame on without posting anything.
+     * Shows the pressed art from the next frame on without clicking.
      */
     void showPressed() {
         _pressedFramesLeft = _pressedFrames;

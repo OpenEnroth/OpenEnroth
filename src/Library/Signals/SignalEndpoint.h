@@ -26,14 +26,6 @@ class SignalEndpoint {
      */
     void defer(std::function<void()> call);
 
-    /**
-     * Queues a call to run where the next frame runs deferred calls. The call is dropped if this endpoint is destroyed
-     * first.
-     *
-     * @param call                      Function to call.
-     */
-    void deferNextFrame(std::function<void()> call);
-
  private:
     friend class SignalBase;
 

@@ -216,11 +216,11 @@ RgbaImage OpenGLRenderer::ReadScreenPixels() {
 }
 
 void OpenGLRenderer::ClearTarget() {
-    clearWindow();
+    clearFrame();
 }
 
 
-void OpenGLRenderer::clearWindow() {
+void OpenGLRenderer::clearFrame() {
     glDisable(GL_SCISSOR_TEST); // The scissor would limit the clear to the interface.
     glClearColor(0, 0, 0, 0);
     glClearDepthf(1.0f);
@@ -326,7 +326,7 @@ void OpenGLRenderer::BeginScene3D() {
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
 
-    clearWindow();
+    clearFrame();
     ResetUIClipRect();
     _set_ortho_projection(true);
 
@@ -2583,6 +2583,7 @@ void OpenGLRenderer::bindFrameFramebuffer() {
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _frameTexture, 0);
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, _frameDepthStencil);
         GL_Check_Framebuffer("bindFrameFramebuffer");
+        clearFrame(); // A new texture's contents are undefined.
     }
     glBindFramebuffer(GL_FRAMEBUFFER, _frameFramebuffer);
 }
@@ -2599,16 +2600,12 @@ void OpenGLRenderer::presentFrame() {
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glViewport(0, 0, outputPresent.w, outputPresent.h);
 
-    blurshader.use(); // With a sigma of 0 it copies.
-    glUniform1i(blurshader.uniformLocation("source"), 0);
-    glUniform2f(blurshader.uniformLocation("origin"), 0.0f, 0.0f);
-    glUniform2f(blurshader.uniformLocation("size"), _frameSize.w, _frameSize.h);
-    glUniform2f(blurshader.uniformLocation("direction"), 0.0f, 0.0f);
-    glUniform1f(blurshader.uniformLocation("sigma"), 0.0f);
+    copyshader.use();
+    glUniform1i(copyshader.uniformLocation("source"), 0);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, _frameTexture);
     drawViewportTriangle();
-    blurshader.unuse();
+    copyshader.unuse();
     glBindTexture(GL_TEXTURE_2D, 0);
     glActiveTexture(activeTexture);
 
@@ -3807,8 +3804,6 @@ bool OpenGLRenderer::Reinitialize(bool firstInit) {
     glDepthFunc(GL_LEQUAL);
 
     bindFrameFramebuffer();
-    if (firstInit) // Clear only on first init as it will introduce brief black artifacts on window resize.
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     glViewport(0, 0, outputPresent.w, outputPresent.h);
     glEnable(GL_SCISSOR_TEST);
@@ -3889,7 +3884,8 @@ bool OpenGLRenderer::ReloadShaders() {
         {&forcepershader,   "glforcepershader", "glforcepershader", "Forced perspective"},
         {&xbrshader,        "glviewport",       "glxbrshader",      "Upscaling"},
         {&paintingshader,   "glviewport",       "glpaintingshader", "Painting"},
-        {&blurshader,       "glviewport",       "glblurshader",     "Blur"}
+        {&blurshader,       "glviewport",       "glblurshader",     "Blur"},
+        {&copyshader,       "glviewport",       "glcopyshader",     "Copy"}
     };
 
     SubFileSystem shadersFs("shaders", dfs);

@@ -90,12 +90,12 @@ class GUIWindow : public SignalEndpoint {
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
 
     /**
-     * Posts the message of a control of the keyboard group, see `setKeyboardControlGroup()`. The controls are the
-     * window's widget buttons.
+     * Clicks a control of the keyboard group, see `setKeyboardControlGroup()`. The controls are the window's widget
+     * buttons.
      *
      * @param index                     Index of the control.
      */
-    void postControlMessage(int index);
+    void clickControl(int index);
 
     /**
      * @param index                     Index of a control of the keyboard group.
@@ -107,7 +107,7 @@ class GUIWindow : public SignalEndpoint {
     /**
      * @offset 0x41D08F
      */
-    void setKeyboardControlGroup(int buttonsCount, bool msgOnSelect, int selectStep, int initialPosition);
+    void setKeyboardControlGroup(int buttonsCount, bool clickOnSelect, int selectStep, int initialPosition);
 
     virtual void Update() {}
 
@@ -116,7 +116,7 @@ class GUIWindow : public SignalEndpoint {
     int field_24 = 0;
     int pNumPresenceButton = 0;
     int pCurrentPosActiveItem = 0;
-    bool _msgOnKeyboardSelect = true;
+    bool _clickOnKeyboardSelect = true;
     int _selectStep = 0;
     int pStartingPosActiveItem = 0;
     WindowInputStatus keyboard_input_status = WINDOW_INPUT_NONE;

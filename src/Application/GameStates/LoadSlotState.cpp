@@ -18,12 +18,12 @@ FsmAction LoadSlotState::enter() {
     // Unfortunately there's a need to set this global pointer if we don't want to refactor the entire SaveLoad UI ( not worth it right now )
     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Load>(isInGame);
     _uiLoadSaveSlot = static_cast<GUIWindow_Load*>(pGUIWindow_CurrentMenu.get());
-    _uiLoadSaveSlot->saveLoadButton().clicked().connect(_uiLoadSaveSlot, [this] {
+    _uiLoadSaveSlot->saveLoadButton().clicked().connect(this, [this] {
         if (!_uiLoadSaveSlot->hasSelectedSlot())
             return;
         engine->_pendingLoadFileName = _uiLoadSaveSlot->selectedSlot().fileName;
         SetCurrentMenuID(MENU_LoadingProcInMainMenu);
-        _transition = "slotConfirmed";
+        requestTransition("slotConfirmed");
     });
     return FsmAction::none();
 }
@@ -48,8 +48,6 @@ FsmAction LoadSlotState::update() {
         }
     }
 
-    if (!_transition.empty())
-        return FsmAction::transition(std::exchange(_transition, ""));
     return FsmAction::none();
 }
 

@@ -1,16 +1,13 @@
 #include "DeferredCalls.h"
 
 #include <cassert>
+#include <deque>
 #include <utility>
 
-void DeferredCalls::post(SignalEndpoint *owner, std::function<void()> call) {
+void DeferredCalls::post(SignalEndpoint *owner, std::function<void()> call, DeferredCallFlags flags) {
     assert(owner && call);
-    _calls.push_back({owner, std::move(call)});
-}
-
-void DeferredCalls::postNextFrame(SignalEndpoint *owner, std::function<void()> call) {
-    assert(owner && call);
-    _nextFrameCalls.push_back({owner, std::move(call)});
+    std::deque<Call> &calls = (flags & DEFERRED_NEXT_FRAME) ? _nextFrameCalls : _calls;
+    calls.push_back({owner, std::move(call), static_cast<bool>(flags & DEFERRED_INPUT)});
 }
 
 bool DeferredCalls::runOne() {
@@ -27,13 +24,13 @@ void DeferredCalls::nextFrame() {
     _calls.swap(_nextFrameCalls);
 }
 
-void DeferredCalls::clear() {
-    _calls.clear();
+void DeferredCalls::clearInput() {
+    std::erase_if(_calls, [](const Call &call) { return call.input; });
 }
 
-void DeferredCalls::clearAll() {
-    _calls.clear();
-    _nextFrameCalls.clear();
+void DeferredCalls::clearAllInput() {
+    std::erase_if(_calls, [](const Call &call) { return call.input; });
+    std::erase_if(_nextFrameCalls, [](const Call &call) { return call.input; });
 }
 
 void DeferredCalls::drop(SignalEndpoint *owner) {

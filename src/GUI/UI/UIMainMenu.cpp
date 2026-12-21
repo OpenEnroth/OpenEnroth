@@ -131,25 +131,22 @@ MainMenuGui::MainMenuGui() {
     _swordPanel.setSize(_swordRect.size());
 
     struct ButtonSpec {
+        Button *button;
         std::string_view id;
         std::string_view image;
         Pointi position; // On the title.
         InputAction action;
     };
-    static constexpr std::array<ButtonSpec, 4> specs = {{
-        {"MainMenu_NewGame", "title_new", {495, 172}, INPUT_ACTION_NEW_GAME},
-        {"MainMenu_LoadGame", "title_load", {495, 227}, INPUT_ACTION_LOAD_GAME},
-        {"MainMenu_Credits", "title_cred", {495, 282}, INPUT_ACTION_SHOW_CREDITS},
-        {"MainMenu_ExitGame", "title_exit", {495, 337}, INPUT_ACTION_EXIT_GAME},
-    }};
-
-    for (size_t i = 0; i < specs.size(); i++) {
-        std::shared_ptr<GraphicsImage> image = assets->getIcon(specs[i].image);
-        _buttons[i].setId(std::string(specs[i].id));
-        _buttons[i].setAction(specs[i].action);
-        _buttons[i].setHoverImage(image);
-        _buttons[i].setPressedImage(image);
-        _swordPanel.addChild(&_buttons[i], specs[i].position - _swordRect.topLeft());
+    for (const ButtonSpec &spec : {ButtonSpec{&_newGame, "MainMenu_NewGame", "title_new", {495, 172}, INPUT_ACTION_NEW_GAME},
+                                   ButtonSpec{&_loadGame, "MainMenu_LoadGame", "title_load", {495, 227}, INPUT_ACTION_LOAD_GAME},
+                                   ButtonSpec{&_credits, "MainMenu_Credits", "title_cred", {495, 282}, INPUT_ACTION_SHOW_CREDITS},
+                                   ButtonSpec{&_exit, "MainMenu_ExitGame", "title_exit", {495, 337}, INPUT_ACTION_EXIT_GAME}}) {
+        std::shared_ptr<GraphicsImage> image = assets->getIcon(spec.image);
+        spec.button->setId(std::string(spec.id));
+        spec.button->setAction(spec.action);
+        spec.button->setHoverImage(image);
+        spec.button->setPressedImage(image);
+        _swordPanel.addChild(spec.button, spec.position - _swordRect.topLeft());
     }
 
     root().addChild(&_swordPanel.layoutBox(), 1, 1);
@@ -181,8 +178,8 @@ void MainMenuGui::prepareLayout(Sizei size) {
 GUIWindow_MainMenu::GUIWindow_MainMenu() :
     GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
     _gui = std::make_unique<MainMenuGui>();
-    for (Button &button : _gui->buttons())
-        addWidgetButton(&button);
+    for (Button *button : {&_gui->newGameButton(), &_gui->loadGameButton(), &_gui->creditsButton(), &_gui->exitButton()})
+        addWidgetButton(button);
 }
 
 GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
@@ -195,6 +192,3 @@ Gui *GUIWindow_MainMenu::gui() {
     return _gui.get();
 }
 
-std::span<Button> GUIWindow_MainMenu::buttons() {
-    return _gui->buttons();
-}

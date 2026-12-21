@@ -1,13 +1,15 @@
 #include "GUIMessageQueue.h"
 
+#include <utility>
+
 #include "Library/Signals/DeferredCalls.h"
 
 void GUIMessageQueue::clear() {
-    deferredCalls().clear();
+    deferredCalls().clearInput();
 }
 
 void GUIMessageQueue::clearAll() {
-    deferredCalls().clearAll();
+    deferredCalls().clearAllInput();
 }
 
 void GUIMessageQueue::swapFrames() {
@@ -15,11 +17,19 @@ void GUIMessageQueue::swapFrames() {
 }
 
 void GUIMessageQueue::addMessageCurrentFrame(UIMessageType msg, int param, int param2) {
-    defer([this, message = GUIMessage{msg, param, param2}] { _taken = message; });
+    addCommandCurrentFrame([this, message = GUIMessage{msg, param, param2}] { _taken = message; });
 }
 
 void GUIMessageQueue::addMessageNextFrame(UIMessageType msg, int param, int param2) {
-    deferNextFrame([this, message = GUIMessage{msg, param, param2}] { _taken = message; });
+    addCommandNextFrame([this, message = GUIMessage{msg, param, param2}] { _taken = message; });
+}
+
+void GUIMessageQueue::addCommandCurrentFrame(std::function<void()> command) {
+    deferredCalls().post(this, std::move(command), DEFERRED_INPUT);
+}
+
+void GUIMessageQueue::addCommandNextFrame(std::function<void()> command) {
+    deferredCalls().post(this, std::move(command), DEFERRED_INPUT | DEFERRED_NEXT_FRAME);
 }
 
 bool GUIMessageQueue::popMessage(UIMessageType *msg, int *param, int *param2) {
