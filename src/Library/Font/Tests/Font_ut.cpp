@@ -14,7 +14,7 @@ static_assert(std::is_move_constructible_v<Font> && std::is_move_assignable_v<Fo
 
 UNIT_TEST(Font, Equality) {
     // Fonts should be equal when they have the same glyphs, whatever order `fromData` got them in, and differ when a
-    // glyph has other pixels or metrics.
+    // glyph has another character, other pixels or other metrics.
     auto build = [](std::u32string_view order, uint8_t colorOfA, uint8_t colorOfB, int spacingOfA, int spacingOfB) {
         std::vector<char32_t> characters;
         std::vector<GlyphMetrics> metrics;
@@ -29,10 +29,13 @@ UNIT_TEST(Font, Equality) {
         return Font::fromData(1, 1, std::move(characters), std::move(metrics), std::move(offsets), Blob::fromString(std::move(pixels)));
     };
 
-    EXPECT_EQ(build(U"AB", 1, 2, 0, 0), build(U"AB", 1, 2, 0, 0));
-    EXPECT_EQ(build(U"AB", 1, 2, 0, 0), build(U"BA", 1, 2, 0, 0));
-    EXPECT_NE(build(U"AB", 1, 2, 0, 0), build(U"AB", 3, 2, 0, 0));
-    EXPECT_NE(build(U"AB", 1, 2, 0, 0), build(U"AB", 1, 2, 1, 0));
+    EXPECT_EQ(build(U"AB", 1, 2, 0, 1), build(U"AB", 1, 2, 0, 1));
+    EXPECT_EQ(build(U"AB", 1, 2, 0, 1), build(U"BA", 1, 2, 0, 1));
+    EXPECT_NE(build(U"AB", 1, 2, 0, 1), build(U"AC", 1, 2, 0, 1));
+    EXPECT_NE(build(U"AB", 1, 2, 0, 1), build(U"AB", 3, 2, 0, 1));
+    EXPECT_NE(build(U"AB", 1, 2, 0, 1), build(U"AB", 1, 3, 0, 1));
+    EXPECT_NE(build(U"AB", 1, 2, 0, 1), build(U"AB", 1, 2, 2, 1));
+    EXPECT_NE(build(U"AB", 1, 2, 0, 1), build(U"AB", 1, 2, 0, 2));
 }
 
 UNIT_TEST(Font, NoGlyphs) {
