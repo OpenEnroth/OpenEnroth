@@ -17,7 +17,7 @@ struct FileStat {
     FileStat(FileType type, std::int64_t size) : type(type), size(size) {}
 
     FileType type = FILE_INVALID;
-    std::int64_t size = 0; // Always zero for directories.
+    std::int64_t size = 0; // -1 for directories.
 
     explicit operator bool() const {
         return type != FILE_INVALID;

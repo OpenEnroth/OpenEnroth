@@ -48,7 +48,7 @@ FileStat fs::stat(PathView path) noexcept {
     if (!isRegular && !isDirectory)
         return {};
 
-    std::int64_t size = 0;
+    std::int64_t size = -1;
     if (isRegular) {
         size = entry.file_size(ec); // Cached in the entry on Windows, so no second syscall there.
         if (ec)

@@ -49,7 +49,7 @@ UNIT_TEST(MergingFileSystem, ShrodingerMaxxxing) {
 
     MergingFileSystem fs({&fs0, &fs1, &fs2});
 
-    EXPECT_EQ(fs.stat("a/c"), FileStat(FILE_DIRECTORY, 0));
+    EXPECT_EQ(fs.stat("a/c"), FileStat(FILE_DIRECTORY, -1));
     EXPECT_EQ(fs.stat("a/b"), FileStat(FILE_REGULAR, 1));
     EXPECT_TRUE(fs.exists("a/b"));
     EXPECT_EQ(fs.read("a/b").str(), "B");

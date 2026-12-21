@@ -32,7 +32,7 @@ FileStat MergingFileSystem::_stat(NormalPathView path) const noexcept {
         if (stat.type == FILE_DIRECTORY)
             dirFound = true;
     }
-    return dirFound ? FileStat(FILE_DIRECTORY, 0) : FileStat();
+    return dirFound ? FileStat(FILE_DIRECTORY, -1) : FileStat();
 }
 
 void MergingFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const {

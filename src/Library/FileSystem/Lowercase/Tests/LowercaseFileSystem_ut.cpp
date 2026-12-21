@@ -14,7 +14,7 @@ UNIT_TEST(LowercaseFileSystem, Empty) {
 
     EXPECT_TRUE(fs.ls("").empty());
     EXPECT_TRUE(fs.exists(""));
-    EXPECT_EQ(fs.stat(""), FileStat(FILE_DIRECTORY, 0));
+    EXPECT_EQ(fs.stat(""), FileStat(FILE_DIRECTORY, -1));
 }
 
 UNIT_TEST(LowercaseFileSystem, ExistsStatUppercase) {
