@@ -236,11 +236,7 @@ void Chest::OnChestLeftClick() {
             chest->inventory.add(*pos, pParty->takeHoldingItem());
         } else {
             engine->_statusBar->setEvent(LSTR_THE_CHEST_IS_FULL);
-            if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct()) {
-                pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
-            } else {
-                pAudioPlayer->playUISound(SOUND_error);
-            }
+            pAudioPlayer->playUISound(SOUND_error); // SPEECH_NO_ROOM is about the speaker's own bags, not a chest.
         }
     } else {
         if (InventoryEntry entry = chest->inventory.entry(inventoryPos)) {

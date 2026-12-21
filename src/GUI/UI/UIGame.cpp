@@ -546,10 +546,8 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
         if (player->CanAct()) {
             player->playReaction(SPEECH_NO_ROOM);
-        } else if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct()) {
-            pParty->activeCharacter().playReaction(SPEECH_NO_ROOM);
         } else {
-            pAudioPlayer->playUISound(SOUND_error);
+            pAudioPlayer->playUISound(SOUND_error); // Only the pack's owner can say SPEECH_NO_ROOM about it.
         }
     }
 
