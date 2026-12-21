@@ -111,7 +111,7 @@ if(OE_USE_SANITIZERS)
     add_link_options(-fsanitize=${OE_USE_SANITIZERS})
     if(OE_USE_SANITIZERS MATCHES "address")
         add_compile_definitions(_GLIBCXX_SANITIZE_VECTOR) # ASan then reports access past a vector's size, into its spare capacity.
-        add_compile_options(-U_FORTIFY_SOURCE) # ASan doesn't intercept glibc's fortified functions, which Ubuntu's GCC turns on at any optimization level.
+        add_compile_options(-U_FORTIFY_SOURCE) # ASan doesn't intercept most of glibc's fortified functions, which Ubuntu's GCC turns on whenever it optimizes.
     endif()
 endif()
 
