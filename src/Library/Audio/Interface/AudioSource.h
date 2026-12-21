@@ -1,0 +1,92 @@
+#pragma once
+
+#include <memory>
+
+#include "Library/Geometry/Vec.h"
+
+#include "AudioEnums.h"
+
+class AudioBuffer;
+
+/**
+ * Sound source in an `AudioContext` that plays the buffers queued on it one after another.
+ *
+ * State transitions:
+ * - `play()` on a stopped source rewinds it to the start of its queue, on a paused one resumes it, and on a playing
+ *   one does nothing. A source with an empty queue stays stopped.
+ * - `pause()` pauses a playing source and does nothing otherwise.
+ * - `stop()` stops a playing or paused source.
+ * - A source that isn't looping stops by itself after its last buffer.
+ *
+ * A buffer counts as played once playback has gone past its end, and once a source stops, every buffer queued before
+ * that counts as played. Buffers on a looping source never count as played.
+ */
+class AudioSource {
+ public:
+    virtual ~AudioSource() = default;
+
+    /**
+     * @return                          Source position, in world coordinates, or relative to the listener if
+     *                                  `isRelative()` is set.
+     */
+    virtual Vec3f position() const = 0;
+    virtual void setPosition(Vec3f position) = 0;
+
+    /**
+     * @return                          Whether `position()` is relative to the listener.
+     */
+    virtual bool isRelative() const = 0;
+    virtual void setRelative(bool relative) = 0;
+
+    /**
+     * @return                          Distance from the listener past which the source gets no quieter.
+     */
+    virtual float maxDistance() const = 0;
+    virtual void setMaxDistance(float maxDistance) = 0;
+
+    virtual bool isLooping() const = 0;
+    virtual void setLooping(bool looping) = 0;
+
+    /**
+     * @return                          Volume, in [0, 1].
+     */
+    virtual float volume() const = 0;
+
+    /**
+     * @param volume                    New volume, clamped into [0, 1].
+     */
+    virtual void setVolume(float volume) = 0;
+
+    virtual AudioState state() const = 0;
+    virtual void setState(AudioState state) = 0;
+
+    /**
+     * Drops the buffers that have already played from the queue, then appends a new one.
+     *
+     * @param buffer                    Buffer to append, created by the same context.
+     */
+    virtual void enqueueBuffer(std::shared_ptr<AudioBuffer> buffer) = 0;
+
+    /**
+     * Stops the source and empties its queue.
+     */
+    virtual void clearBuffers() = 0;
+
+    /**
+     * @return                          Number of queued buffers that haven't played yet, including the one that's
+     *                                  playing now.
+     */
+    virtual int queuedBufferCount() const = 0;
+
+    void play() {
+        setState(AUDIO_PLAYING);
+    }
+
+    void pause() {
+        setState(AUDIO_PAUSED);
+    }
+
+    void stop() {
+        setState(AUDIO_STOPPED);
+    }
+};
