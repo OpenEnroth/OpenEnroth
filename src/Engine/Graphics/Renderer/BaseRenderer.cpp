@@ -317,7 +317,7 @@ void BaseRenderer::DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() {
 std::vector<Actor*> BaseRenderer::getActorsInViewport(int pDepth) {
     std::vector<Actor*> foundActors;
 
-    for (int i = 0; i < uNumBillboardsToDraw; i++) {
+    for (int i = 0; i < this->uNumBillboardsToDraw; i++) {
         int renderId = pSortedBillboardRenderListD3D[i]->sParentBillboardID;
         if(renderId == -1)
             continue; // E.g. spell particle.

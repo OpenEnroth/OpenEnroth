@@ -294,7 +294,7 @@ void OpenGLRenderer::BeginScene3D() {
     glClearDepthf(1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    uNumBillboardsToDraw = 0;  // moved from drawbillboards - cant reset this until mouse picking finished
+    this->uNumBillboardsToDraw = 0;  // moved from drawbillboards - cant reset this until mouse picking finished
 
     SetFogParametersGL();
     gamma = 0.6f + 0.1f * config->graphics.Gamma.value();
