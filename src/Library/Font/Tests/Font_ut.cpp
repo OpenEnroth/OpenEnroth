@@ -13,8 +13,8 @@ static_assert(!std::is_copy_constructible_v<Font> && !std::is_copy_assignable_v<
 static_assert(std::is_move_constructible_v<Font> && std::is_move_assignable_v<Font>);
 
 UNIT_TEST(Font, Equality) {
-    // Fonts should be equal when they have the same glyphs at the same glyph indices, and differ when a glyph has
-    // other pixels or metrics, or sits at another index.
+    // Fonts should be equal when they have the same glyphs, whatever order `fromData` got them in, and differ when a
+    // glyph has other pixels or metrics.
     auto build = [](std::u32string_view order, uint8_t colorOfA, int spacingOfA) {
         std::vector<char32_t> characters;
         std::vector<GlyphMetrics> metrics;
@@ -30,8 +30,7 @@ UNIT_TEST(Font, Equality) {
     };
 
     EXPECT_EQ(build(U"AB", 1, 0), build(U"AB", 1, 0));
-    EXPECT_NE(build(U"AB", 1, 0), build(U"BA", 1, 0));
-    EXPECT_NE(build(U"AB", 2, 0), build(U"BA", 2, 0)); // Same images and metrics at each index, only the characters differ.
+    EXPECT_EQ(build(U"AB", 1, 0), build(U"BA", 1, 0));
     EXPECT_NE(build(U"AB", 1, 0), build(U"AB", 3, 0));
     EXPECT_NE(build(U"AB", 1, 0), build(U"AB", 1, 1));
 }

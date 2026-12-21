@@ -4,7 +4,6 @@
 #include <cstdlib>
 #include <algorithm>
 #include <memory>
-#include <numeric>
 #include <utility>
 #include <vector>
 
@@ -38,26 +37,18 @@ void FontBuilder::add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&
 }
 
 Font FontBuilder::build() && {
-    std::vector<size_t> order(_characters.size());
-    std::iota(order.begin(), order.end(), 0);
-    std::ranges::sort(order, std::ranges::less(), [&](size_t i) { return _characters[i]; });
-
-    std::vector<char32_t> characters;
-    std::vector<GlyphMetrics> metrics;
     std::vector<size_t> offsets;
     size_t size = 0;
-    for (size_t i : order) {
-        characters.push_back(_characters[i]);
-        metrics.push_back(_metrics[i]);
+    for (const GrayscaleImage &image : _images) {
         offsets.push_back(size);
-        size += _images[i].pixels().size();
+        size += image.pixels().size();
     }
 
     std::unique_ptr<uint8_t, FreeDeleter> pixels(static_cast<uint8_t *>(std::malloc(size)));
-    for (size_t j = 0; j < order.size(); j++)
-        std::ranges::copy(_images[order[j]].pixels(), pixels.get() + offsets[j]);
+    for (size_t i = 0; i < _images.size(); i++)
+        std::ranges::copy(_images[i].pixels(), pixels.get() + offsets[i]);
 
-    Font result = Font::fromData(_height, _baseline, std::move(characters), std::move(metrics), std::move(offsets),
+    Font result = Font::fromData(_height, _baseline, std::move(_characters), std::move(_metrics), std::move(offsets),
                                  Blob::fromMalloc(std::move(pixels), size));
     *this = FontBuilder(_height, _baseline);
     return result;

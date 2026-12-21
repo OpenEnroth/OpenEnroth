@@ -29,8 +29,8 @@ class FontBuilder {
     void add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&image);
 
     /**
-     * @return                          Assembled font, with its glyphs in code point order, or an invalid font if no
-     *                                  glyphs were added. The builder is left empty.
+     * @return                          Assembled font, or an invalid font if no glyphs were added. The builder is left
+     *                                  empty.
      */
     [[nodiscard]] Font build() &&;
 

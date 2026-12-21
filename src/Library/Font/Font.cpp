@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <algorithm>
 #include <limits>
+#include <numeric>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -58,21 +59,25 @@ Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, 
     assert(height > 0);
     assert(baseline >= 0 && baseline <= height);
 
+    std::vector<size_t> order(characters.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::ranges::sort(order, std::ranges::less(), [&](size_t i) { return characters[i]; });
+
     Font result;
     result._height = height;
     result._baseline = baseline;
-    for (size_t i = 0; i < characters.size(); i++) {
+    for (size_t i : order) {
         assert(unicode::isScalarValue(characters[i]));
         assert(result._indexByCharacter.value(characters[i]) == -1);
         assert(metrics[i].width >= 0);
         uint64_t glyphPixels = static_cast<uint64_t>(metrics[i].width) * height;
         assert(glyphPixels <= std::numeric_limits<int>::max()); // Image's pixel count is an int.
         assert(offsets[i] + glyphPixels <= pixels.size());
-        result._indexByCharacter.insert(characters[i], static_cast<int>(i));
+        result._indexByCharacter.insert(characters[i], static_cast<int>(result._characters.size()));
+        result._characters.push_back(characters[i]);
+        result._metrics.push_back(metrics[i]);
+        result._offsets.push_back(offsets[i]);
     }
-    result._characters = std::move(characters);
-    result._metrics = std::move(metrics);
-    result._offsets = std::move(offsets);
     result._pixels = std::move(pixels);
     return result;
 }

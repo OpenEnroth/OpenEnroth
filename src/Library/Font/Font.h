@@ -66,9 +66,10 @@ struct GlyphMetrics {
  * An immutable Unicode bitmap font. Use `FontBuilder` to assemble a font glyph by glyph, or `fromData` if the data is
  * already laid out. A font without glyphs is invalid, same as `Font()`.
  *
- * Glyphs are addressed by a dense glyph index in `[0, size())`, with `index()` translating characters into
- * glyph indices. Look a character up once with `index()`, then pass the index to `metrics()` and `image()`.
- * Being dense, glyph indices can also key per-glyph data kept outside the font, like the cells of a texture atlas.
+ * Glyphs are addressed by a dense glyph index in `[0, size())`, in code point order whatever order the glyphs came in,
+ * with `index()` translating characters into glyph indices. Look a character up once with `index()`, then pass the
+ * index to `metrics()` and `image()`. Being dense, glyph indices can also key per-glyph data kept outside the font,
+ * like the cells of a texture atlas.
  */
 class Font {
  public:
