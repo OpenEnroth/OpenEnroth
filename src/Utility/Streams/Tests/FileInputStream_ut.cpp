@@ -212,10 +212,10 @@ UNIT_TEST(FileInputStream, LargeSkipAfterFileShrinksBelowPosition) {
     FileOutputStream(tmpfile).write(data);
 
     FileInputStream in(tmpfile, 4);
-    EXPECT_EQ(in.skip(50), 50u);
+    EXPECT_EQ(in.skip(50), 50);
     FileOutputStream(tmpfile).write(data.substr(0, 10));
-    EXPECT_EQ(in.skip(20), 0u);
-    EXPECT_EQ(in.position(), 50u);
+    EXPECT_EQ(in.skip(20), 0);
+    EXPECT_EQ(in.position(), 50);
     EXPECT_EQ(in.readAll(), "");
 }
 
@@ -274,7 +274,7 @@ UNIT_TEST(FileInputStream, SysFile) {
     // 18 bytes, though it reports the size of a page.
     FileInputStream in(Path("/sys/class/net/lo/address"), 4);
     EXPECT_EQ(in.size(), static_cast<size_t>(-1));
-    EXPECT_EQ(in.skip(100), 18u);
+    EXPECT_EQ(in.skip(100), 18);
 }
 #endif
 
