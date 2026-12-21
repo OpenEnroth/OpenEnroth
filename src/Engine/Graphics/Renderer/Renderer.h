@@ -151,6 +151,13 @@ class Renderer {
 
     virtual void flushAndScale() = 0;
     virtual void swapBuffers() = 0;
+    /**
+     * Initializes the renderer's ImGui backends for the current ImGui context.
+     *
+     * @return                              Whether this renderer draws overlays.
+     */
+    virtual bool initOverlays() = 0;
+    virtual void shutdownOverlays() = 0;
     virtual void beginOverlays() = 0;
     virtual void endOverlays() = 0;
 
