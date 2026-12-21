@@ -148,7 +148,8 @@ UNIT_TEST(Fs, ReadErrors) {
     ScopedTestFolder dir("tmp_fs_read_errors");
     EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors/missing"), "read");
     EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors/missing"), "'tmp_fs_read_errors/missing'");
-    EXPECT_THROW((void) fs::read("tmp_fs_read_errors"), Exception);
+    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors"), "read");
+    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors"), "'tmp_fs_read_errors'");
 }
 
 UNIT_TEST(Fs, WriteCreatesDirectories) {
