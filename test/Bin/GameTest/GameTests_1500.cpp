@@ -1261,6 +1261,7 @@ GAME_TEST(Issues, Issue1983) {
     for (size_t i = 0; i < items.size(); i++) {
         game.pressAndReleaseButton(BUTTON_LEFT, 30 + 64 * i, 33); // The middle of the item's first cell. The grid starts at (14, 17).
         game.tick();
+        EXPECT_EQ(soundsTape.back(), tape(items[i] == ITEM_SPELLBOOK_LIGHT_BOLT ? SOUND_gold01 : SOUND_error)); // Tried to sell unsellable items, and sold the spellbook.
     }
     EXPECT_EQ(bodyRecipeTape, tape(true)); // The recipes should still be there.
     EXPECT_EQ(rejuvenationRecipeTape, tape(true));
@@ -1269,7 +1270,6 @@ GAME_TEST(Issues, Issue1983) {
     EXPECT_EQ(bookTape, tape(true, false)); // The spellbook should be gone
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_MAGIC_SHOP_EMERALD_ISLAND));
     EXPECT_EQ(goldTape.delta(), 285); // Sold the spellbook
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error); // Tried to sell unsellable items
 
     // Merchant should have reacted properly to unsellable items.
     for (std::string_view name : {"Body Resistance Recipe", "Rejuvenation Recipe", "Water Resistance Recipe", "Letter from Mr. Stantley"})
