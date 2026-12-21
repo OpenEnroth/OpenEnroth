@@ -334,10 +334,10 @@ GAME_TEST(Issues, Issue1569) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option1"); // Chain. Leather's topic comes before it and is hidden because Zoltan has the skill.
     game.tick();
-    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA));
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_ARMOR_SHOP_ERATHIA)); // Visited the shop.
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS, DIALOGUE_LEARN_CHAIN));
-    EXPECT_EQ(chainTape, tape(false, true));
-    EXPECT_EQ(goldTape.delta(), -500);
+    EXPECT_EQ(chainTape, tape(false, true)); // Learned chain mail.
+    EXPECT_EQ(goldTape.delta(), -500); // And paid for it.
 }
 
 GAME_TEST(Issues, Issue1579a) {
