@@ -1203,7 +1203,7 @@ void GameUI_DrawPortraits() {
     }
     if (pParty->bTurnBasedModeOn) {
         if (pTurnEngine->turn_stage != TE_WAIT) {
-            if (pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
+            if (!pTurnEngine->pQueue.empty() && pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) { // Empty on the frame the whole party goes down.
                 for (unsigned i = 0; i < pTurnEngine->pQueue.size(); ++i) {
                     if (pTurnEngine->pQueue[i].uPackedID.type() != OBJECT_Character)
                         break;

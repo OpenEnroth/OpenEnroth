@@ -61,6 +61,21 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
+static void castArmageddonInTurnBasedMode(EngineController &game, TestController &test) {
+    engine->config->debug.NoActors.setValue(true); // A monster would stay in the turn queue.
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    test.startTaping();
+
+    Character &caster = pParty->pCharacters[0];
+    caster.setSkillValue(SKILL_DARK, CombinedSkillValue(1, MASTERY_GRANDMASTER));
+    caster.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
+    caster.mana = 100;
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes up.
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -571,4 +586,32 @@ GAME_TEST(Issues, Issue3189) {
         EXPECT_EQ(activeCharacterTape, tape(3, 0, index));
         EXPECT_CONTAINS(texturesTape.flatten(), sandals); // The paperdoll wears the zombie face's Hermes' Sandals.
     }
+}
+
+GAME_TEST(Issues, Issue3200a) {
+    // Armageddon that took down the whole party in turn-based mode aborted the game.
+    auto canActTape = tapes.custom([] { return pParty->canActCount(); });
+    auto deathsTape = tapes.deaths();
+    auto turnBasedTape = tapes.turnBasedMode();
+    castArmageddonInTurnBasedMode(game, test);
+    game.tick(21); // Armageddon counts down and strikes, then the party dies.
+
+    EXPECT_EQ(canActTape, tape(4, 0, 4)); // Armageddon took everyone down, and the party death revived them.
+    EXPECT_EQ(deathsTape, tape(0, 1));
+    EXPECT_EQ(turnBasedTape, tape(true, false));
+}
+
+GAME_TEST(Issues, Issue3200b) {
+    // Toggling turn-based mode on the frame after Armageddon took down the whole party aborted the game.
+    auto canActTape = tapes.custom([] { return pParty->canActCount(); });
+    auto deathsTape = tapes.deaths();
+    auto turnBasedTape = tapes.turnBasedMode();
+    castArmageddonInTurnBasedMode(game, test);
+    game.tick(20); // Armageddon counts down and strikes.
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(canActTape, tape(4, 0, 4)); // Armageddon took everyone down, and the party death revived them.
+    EXPECT_EQ(deathsTape, tape(0, 1));
+    EXPECT_EQ(turnBasedTape, tape(true, false));
 }

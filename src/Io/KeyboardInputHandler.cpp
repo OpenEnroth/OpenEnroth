@@ -208,7 +208,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
     case INPUT_ACTION_TOGGLE_TURN_BASED:
         if (current_screen_type == SCREEN_GAME) {
             if (pParty->bTurnBasedModeOn) {
-                if (pTurnEngine->turn_stage == TE_MOVEMENT ||
+                if (pTurnEngine->turn_stage == TE_MOVEMENT || pTurnEngine->pQueue.empty() ||
                     pTurnEngine->pQueue[0].uPackedID.type() == OBJECT_Character) {
                     pParty->bTurnBasedModeOn = false;
                     pTurnEngine->End(true);
