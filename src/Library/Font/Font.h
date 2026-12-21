@@ -177,10 +177,11 @@ class Font {
     }
 
     [[nodiscard]] bool operator!() const {
-        return _height == 0;
+        return !static_cast<bool>(*this);
     }
 
     [[nodiscard]] explicit operator bool() const {
+        assert((_height == 0) == _metrics.empty());
         return _height != 0;
     }
 

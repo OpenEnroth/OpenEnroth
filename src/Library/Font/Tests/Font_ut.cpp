@@ -51,16 +51,22 @@ UNIT_TEST(Font, CodePointOrder) {
 }
 
 UNIT_TEST(Font, MovedFrom) {
-    // A moved-from font should be invalid, with no glyphs and a height of 0.
-    Font font = Font::fromData(1, 1, {U'A'}, {GlyphMetrics(0, 1, 0)}, {0}, Blob::fromString("\1"));
-    Font moved = std::move(font);
+    // A moved-from font should be invalid with no glyphs, and the font it moved into should hold its glyphs.
+    auto build = [] { return Font::fromData(1, 1, {U'A'}, {GlyphMetrics(0, 1, 0)}, {0}, Blob::fromString("\1")); };
+
+    Font font = build();
+    Font constructed = std::move(font);
     EXPECT_EQ(font, Font()); // NOLINT(bugprone-use-after-move)
-    EXPECT_TRUE(static_cast<bool>(moved));
+    EXPECT_FALSE(font.supports(U'A')); // NOLINT(bugprone-use-after-move)
+    EXPECT_EQ(constructed, build());
+    EXPECT_EQ(constructed.index(U'A'), 0);
 
     Font assigned;
-    assigned = std::move(moved);
-    EXPECT_EQ(moved, Font()); // NOLINT(bugprone-use-after-move)
-    EXPECT_TRUE(static_cast<bool>(assigned));
+    assigned = std::move(constructed);
+    EXPECT_EQ(constructed, Font()); // NOLINT(bugprone-use-after-move)
+    EXPECT_FALSE(constructed.supports(U'A')); // NOLINT(bugprone-use-after-move)
+    EXPECT_EQ(assigned, build());
+    EXPECT_EQ(assigned.index(U'A'), 0);
 }
 
 UNIT_TEST(Font, NoGlyphs) {
