@@ -38,6 +38,31 @@ UNIT_TEST(Font, Equality) {
     EXPECT_NE(build(U"AB", 1, 2, 0, 1), build(U"AB", 1, 2, 0, 2));
 }
 
+UNIT_TEST(Font, CodePointOrder) {
+    // Glyphs should be in ascending code point order whatever order `fromData` got them in, with their pixels.
+    Font font = Font::fromData(1, 1, {U'\u20AC', U'B', U'A'}, {GlyphMetrics(0, 1, 0), GlyphMetrics(0, 1, 0), GlyphMetrics(0, 1, 0)},
+                               {0, 1, 2}, Blob::fromString("\3\2\1"));
+    ASSERT_EQ(font.size(), 3);
+    EXPECT_EQ(font.character(0), U'A');
+    EXPECT_EQ(font.character(1), U'B');
+    EXPECT_EQ(font.character(2), U'\u20AC');
+    for (int i = 0; i < font.size(); i++)
+        EXPECT_EQ(font.image(i)[0][0], i + 1);
+}
+
+UNIT_TEST(Font, MovedFrom) {
+    // A moved-from font should be invalid, with no glyphs and a height of 0.
+    Font font = Font::fromData(1, 1, {U'A'}, {GlyphMetrics(0, 1, 0)}, {0}, Blob::fromString("\1"));
+    Font moved = std::move(font);
+    EXPECT_EQ(font, Font()); // NOLINT(bugprone-use-after-move)
+    EXPECT_TRUE(static_cast<bool>(moved));
+
+    Font assigned;
+    assigned = std::move(moved);
+    EXPECT_EQ(moved, Font()); // NOLINT(bugprone-use-after-move)
+    EXPECT_TRUE(static_cast<bool>(assigned));
+}
+
 UNIT_TEST(Font, NoGlyphs) {
     // A font without glyphs should be invalid, same as a default-constructed one.
     EXPECT_EQ(Font::fromData(0, 0, {}, {}, {}, Blob()), Font());

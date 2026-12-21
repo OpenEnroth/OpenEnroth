@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <array>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "Library/Image/Image.h"
@@ -64,11 +65,11 @@ struct GlyphMetrics {
 
 /**
  * An immutable Unicode bitmap font. Use `FontBuilder` to assemble a font glyph by glyph, or `fromData` if the data is
- * already laid out. A font without glyphs is invalid, same as `Font()`.
+ * already laid out. A font without glyphs, a moved-from one included, is invalid, same as `Font()`.
  *
- * Glyphs are addressed by a dense glyph index in `[0, size())`, in code point order whatever order the glyphs came in,
- * with `index()` translating characters into glyph indices. Look a character up once with `index()`, then pass the
- * index to `metrics()` and `image()`. Being dense, glyph indices can also key per-glyph data kept outside the font,
+ * Glyphs are addressed by a dense glyph index in `[0, size())`, in ascending code point order whatever order the glyphs
+ * came in, with `index()` translating characters into glyph indices. Look a character up once with `index()`, then pass
+ * the index to `metrics()` and `image()`. Being dense, glyph indices can also key per-glyph data kept outside the font,
  * like the cells of a texture atlas.
  */
 class Font {
@@ -79,9 +80,29 @@ class Font {
     Font() = default;
 
     Font(const Font &) = delete;
-    Font(Font &&) = default;
+
+    Font(Font &&other) {
+        swap(*this, other);
+    }
+
     Font &operator=(const Font &) = delete;
-    Font &operator=(Font &&) = default;
+
+    Font &operator=(Font &&other) {
+        Font tmp(std::move(other));
+        swap(*this, tmp);
+        return *this;
+    }
+
+    friend void swap(Font &l, Font &r) {
+        using std::swap;
+        swap(l._height, r._height);
+        swap(l._baseline, r._baseline);
+        swap(l._indexByCharacter, r._indexByCharacter);
+        swap(l._characters, r._characters);
+        swap(l._metrics, r._metrics);
+        swap(l._offsets, r._offsets);
+        swap(l._pixels, r._pixels);
+    }
 
     [[nodiscard]] static Font fromData(int height, int baseline, std::vector<char32_t> characters,
                                        std::vector<GlyphMetrics> metrics, std::vector<size_t> offsets, Blob pixels);
