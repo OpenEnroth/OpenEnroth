@@ -134,8 +134,8 @@ class Renderer {
     void DrawPainting(Ptr<GraphicsImage> image, const Recti &pixelRect);
 
     /**
-     * Blurs what's drawn so far in a rectangle, in place, with a gaussian blur as wide in interface units at every
-     * interface scale. A renderer that draws nothing does nothing.
+     * Blurs what's drawn so far in a rectangle, in place, with a gaussian whose width in interface units is the same at
+     * every interface scale. On OpenGL ES it does nothing in a multisampled window.
      *
      * @param rect                      Rectangle in interface units.
      */

@@ -458,6 +458,7 @@ void GameScreenGui::prepareLayout(Sizei size) {
         widget->setEnabled(!overlay);
     for (Tome &tome : _tomes)
         tome.pulledOut.setVisible(std::ranges::any_of(_parts, [&](const Part &part) { return part.window->eWindowType == tome.book; }));
+    _viewportIcons.setVisible(!coversView());
 
     // Like under vanilla's windows, which cover the whole screen, windows under the topmost one don't take the mouse.
     bool takesMouse = true;

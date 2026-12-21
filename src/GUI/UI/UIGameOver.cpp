@@ -88,7 +88,10 @@ bool GUIWindow_GameOver::toggleAndTestFinished() {
 
 void GUIWindow_GameOver::saveCertificate() {
     UiTransform transform = render->uiTransform();
-    render->setUiTransform(legacyUiTransform(render->GetPresentDimensions()));
+    UiTransform capture = legacyUiTransform(render->GetPresentDimensions());
+    if (capture.scale > 1.0f)
+        capture = UiTransform{1.0f, Pointi(0, 0), LEGACY_UI_SIZE}; // The saved picture is vanilla's, not a rescaled copy.
+    render->setUiTransform(capture);
     render->Present();
     render->BeginScene2D();
     render->DrawQuad2D(_art, {0, 0});

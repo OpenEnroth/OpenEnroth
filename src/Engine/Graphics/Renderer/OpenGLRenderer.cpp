@@ -824,10 +824,27 @@ RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int heig
     RgbaImage pPixels = RgbaImage::solid(Color(), width, height);
 
     if (uCurrentlyLoadedLevelType != LEVEL_NULL) {
-        for (int y = 0; y < height; ++y)
-            for (int x = 0; x < width; ++x)
-                pPixels[y][x] = sPixels[std::clamp<int>(outputPresent.h - (y + 1) * interval_y - viewport.y, 0, sPixels.height() - 1)]
-                                       [std::clamp<int>(x * interval_x + viewport.x, 0, sPixels.width() - 1)];
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                // The average of the window pixels the thumbnail pixel covers, so that a large view doesn't alias.
+                int x0 = std::clamp<int>(viewport.x + x * interval_x, 0, sPixels.width() - 1);
+                int x1 = std::clamp<int>(viewport.x + (x + 1) * interval_x, x0 + 1, sPixels.width());
+                int y0 = std::clamp<int>(viewport.y + y * interval_y, 0, sPixels.height() - 1);
+                int y1 = std::clamp<int>(viewport.y + (y + 1) * interval_y, y0 + 1, sPixels.height());
+                std::array<int, 4> sum = {};
+                for (int sy = y0; sy < y1; sy++) {
+                    for (int sx = x0; sx < x1; sx++) {
+                        Color color = sPixels[outputPresent.h - 1 - sy][sx]; // GL counts rows from the bottom.
+                        sum[0] += color.r;
+                        sum[1] += color.g;
+                        sum[2] += color.b;
+                        sum[3] += color.a;
+                    }
+                }
+                int count = (x1 - x0) * (y1 - y0);
+                pPixels[y][x] = Color(sum[0] / count, sum[1] / count, sum[2] / count, sum[3] / count);
+            }
+        }
     }
 
     _uiTransform = savedTransform;
@@ -2276,11 +2293,24 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
     DrawTwodVerts();
     EndTextNew();
 
+    if (OpenGLES) {
+        if (_windowSampleBuffers < 0)
+            glGetIntegerv(GL_SAMPLE_BUFFERS, &_windowSampleBuffers);
+        if (_windowSampleBuffers > 0)
+            return; // GLES resolves a multisampled framebuffer only into one of the same bounds and format.
+    }
+
     Recti pixels = _uiTransform.toPixels(rect);
     if (pixels.w <= 0 || pixels.h <= 0)
         return;
 
-    auto levelSize = [&](int level) { return Sizei(std::max(1, pixels.w >> level), std::max(1, pixels.h >> level)); };
+    // The blur's sigma is 10 interface units. It runs on a copy shrunk so that the sigma is 3 to 6 of its texels,
+    // which a bilinear stretch back to the window's size keeps smooth.
+    float sigma = 10.0f * _uiTransform.scale;
+    int level = std::clamp(static_cast<int>(std::floor(std::log2(sigma / 3.0f))), 0, BLUR_LEVELS - 1);
+    float levelSigma = sigma / static_cast<float>(1 << level);
+
+    auto levelSize = [&](int i) { return Sizei(std::max(1, pixels.w >> i), std::max(1, pixels.h >> i)); };
     auto makeTarget = [](GLuint &texture, GLuint &framebuffer, Sizei size) {
         if (!texture) {
             glGenTextures(1, &texture);
@@ -2296,23 +2326,24 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
         GL_Check_Framebuffer("blurRect");
     };
-    if (_blurSize != pixels.size()) {
+    if (_blurSize != pixels.size() || _blurLevel != level) {
         _blurSize = pixels.size();
+        _blurLevel = level;
         for (int i = 0; i < BLUR_LEVELS; i++) {
-            makeTarget(_blurTextures[i], _blurFramebuffers[i], levelSize(i));
-            makeTarget(_blurPassTextures[i], _blurPassFramebuffers[i], levelSize(i));
+            if (i <= level) {
+                makeTarget(_blurTextures[i], _blurFramebuffers[i], levelSize(i));
+            } else if (_blurTextures[i]) {
+                glDeleteFramebuffers(1, &_blurFramebuffers[i]);
+                glDeleteTextures(1, &_blurTextures[i]);
+                _blurFramebuffers[i] = 0;
+                _blurTextures[i] = 0;
+            }
         }
+        makeTarget(_blurPassTexture, _blurPassFramebuffer, levelSize(level));
         glBindTexture(GL_TEXTURE_2D, 0);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
 
-    // The blur's sigma is 10 interface units. It runs on a copy shrunk so that the sigma is 3 to 6 of its texels,
-    // which a bilinear stretch back to the window's size keeps smooth.
-    float sigma = 10.0f * _uiTransform.scale;
-    int level = std::clamp(static_cast<int>(std::floor(std::log2(sigma / 3.0f))), 1, BLUR_LEVELS - 1);
-    float levelSigma = sigma / static_cast<float>(1 << level);
-
-    // A multisampled framebuffer can only be blitted to one of the same size, so the copy comes first.
     Recti window(pixels.x, outputPresent.h - pixels.y - pixels.h, pixels.w, pixels.h); // GL counts rows from the bottom.
     auto blit = [](GLuint from, const Recti &source, GLuint to, const Recti &target) {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, from);
@@ -2324,7 +2355,7 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
     auto whole = [&](int i) { return Recti(Pointi(0, 0), levelSize(i)); };
     glDisable(GL_SCISSOR_TEST);
     glDisable(GL_BLEND);
-    blit(0, window, _blurFramebuffers[0], whole(0));
+    blit(0, window, _blurFramebuffers[0], whole(0)); // GL blits a multisampled framebuffer only at the same size.
     for (int i = 1; i <= level; i++)
         blit(_blurFramebuffers[i - 1], whole(i - 1), _blurFramebuffers[i], whole(i));
 
@@ -2342,8 +2373,8 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
         drawViewportTriangle();
     };
     Sizei small = levelSize(level);
-    pass(_blurTextures[level], _blurPassFramebuffers[level], whole(level), Vec2f(1.0f / small.w, 0.0f), levelSigma);
-    pass(_blurPassTextures[level], _blurFramebuffers[level], whole(level), Vec2f(0.0f, 1.0f / small.h), levelSigma);
+    pass(_blurTextures[level], _blurPassFramebuffer, whole(level), Vec2f(1.0f / small.w, 0.0f), levelSigma);
+    pass(_blurPassTexture, _blurFramebuffers[level], whole(level), Vec2f(0.0f, 1.0f / small.h), levelSigma);
     pass(_blurTextures[level], 0, window, Vec2f(), 0.0f);
     blurshader.unuse();
 
@@ -3792,26 +3823,26 @@ bool OpenGLRenderer::ReloadShaders() {
     _forcePerBuffer.reset();
     _forcePerVertices.clear();
 
-    const std::initializer_list<std::tuple<OpenGLShader *, std::string_view, std::string_view>> shaders = {
-        {&terrainshader,    "glterrain",        "Terrain"},
-        {&outbuildshader,   "gloutbuild",       "Outdoor buildings"},
-        {&bspshader,        "glbspshader",      "Indoor BSP"},
-        {&textshader,       "gltextshader",     "Text"},
-        {&lineshader,       "gllinesshader",    "Lines"},
-        {&twodshader,       "gltwodshader",     "2D"},
-        {&billbshader,      "glbillbshader",    "Billboards"},
-        {&decalshader,      "gldecalshader",    "Decals"},
-        {&forcepershader,   "glforcepershader", "Forced perspective"},
-        {&xbrshader,        "glxbrshader",      "Upscaling"},
-        {&paintingshader,   "glpaintingshader", "Painting"},
-        {&blurshader,       "glblurshader",     "Blur"}
+    const std::initializer_list<std::tuple<OpenGLShader *, std::string_view, std::string_view, std::string_view>> shaders = {
+        {&terrainshader,    "glterrain",        "glterrain",        "Terrain"},
+        {&outbuildshader,   "gloutbuild",       "gloutbuild",       "Outdoor buildings"},
+        {&bspshader,        "glbspshader",      "glbspshader",      "Indoor BSP"},
+        {&textshader,       "gltextshader",     "gltextshader",     "Text"},
+        {&lineshader,       "gllinesshader",    "gllinesshader",    "Lines"},
+        {&twodshader,       "gltwodshader",     "gltwodshader",     "2D"},
+        {&billbshader,      "glbillbshader",    "glbillbshader",    "Billboards"},
+        {&decalshader,      "gldecalshader",    "gldecalshader",    "Decals"},
+        {&forcepershader,   "glforcepershader", "glforcepershader", "Forced perspective"},
+        {&xbrshader,        "glviewport",       "glxbrshader",      "Upscaling"},
+        {&paintingshader,   "glviewport",       "glpaintingshader", "Painting"},
+        {&blurshader,       "glviewport",       "glblurshader",     "Blur"}
     };
 
     SubFileSystem shadersFs("shaders", dfs);
 
-    for (const auto &[shader, fileName, readableName] : shaders) {
-        if (!shader->load(shadersFs.read(fmt::format("{}.vert", fileName)),
-                          shadersFs.read(fmt::format("{}.frag", fileName)), OpenGLES, &shadersFs)) {
+    for (const auto &[shader, vertexName, fragmentName, readableName] : shaders) {
+        if (!shader->load(shadersFs.read(fmt::format("{}.vert", vertexName)),
+                          shadersFs.read(fmt::format("{}.frag", fragmentName)), OpenGLES, &shadersFs)) {
             platform->showMessageBox("CRITICAL ERROR: shader compilation failure",
                                      fmt::format("{} shader failed to compile!\nPlease consult the log and consider issuing a bug report!", readableName));
             return false;

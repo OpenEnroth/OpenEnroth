@@ -43,9 +43,8 @@ set(RESOURCE_SOURCES
         scripts/utils.lua
         shaders/fog.glsl
         shaders/glbillbshader.frag
-        shaders/glblurshader.frag
-        shaders/glblurshader.vert
         shaders/glbillbshader.vert
+        shaders/glblurshader.frag
         shaders/glbspshader.frag
         shaders/glbspshader.vert
         shaders/gldecalshader.frag
@@ -57,15 +56,14 @@ set(RESOURCE_SOURCES
         shaders/gloutbuild.frag
         shaders/gloutbuild.vert
         shaders/glpaintingshader.frag
-        shaders/glpaintingshader.vert
         shaders/glterrain.frag
         shaders/glterrain.vert
         shaders/gltextshader.frag
         shaders/gltextshader.vert
         shaders/gltwodshader.frag
         shaders/gltwodshader.vert
+        shaders/glviewport.vert
         shaders/glxbrshader.frag
-        shaders/glxbrshader.vert
         shaders/lighting.glsl
         shaders/precision.glsl)
 
