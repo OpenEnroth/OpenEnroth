@@ -35,3 +35,11 @@ class GUIWindow_TownPortalBook : public GUIWindow_Book {
     const SpellCastFlags _castFlags;
     std::vector<std::unique_ptr<Button>> _markers;
 };
+
+/**
+ * Opens the Town Portal book for the spell's caster.
+ *
+ * @param casterPid                     Character or hireling that cast the spell.
+ * @param castFlags                     How the spell was cast, `ON_CAST_CastViaScroll` or nothing.
+ */
+void openTownPortalBook(Pid casterPid, SpellCastFlags castFlags);

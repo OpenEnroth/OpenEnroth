@@ -14,6 +14,7 @@
 
 #include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UIStatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -174,7 +175,8 @@ int UseNPCSkill(NpcProfession profession, int id) {
 
         case NPC_PROFESSION_GATE_MASTER: {
             engine->_messageQueue->addCommandCurrentFrame(escape);
-            engine->_messageQueue->addMessageNextFrame(UIMSG_OnCastTownPortal, Pid(OBJECT_Character, pParty->pCharacters.size() + id).packed(), 0);
+            Pid caster(OBJECT_Character, pParty->pCharacters.size() + id);
+            engine->_messageQueue->addCommandNextFrame([caster] { openTownPortalBook(caster, {}); });
         } break;
 
         case NPC_PROFESSION_CHAPLAIN:

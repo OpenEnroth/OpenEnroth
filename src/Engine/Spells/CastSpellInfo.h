@@ -124,6 +124,23 @@ void pushNPCSpell(SpellId spell);
 void pushScrollSpell(SpellId spell, int casterIndex);
 
 /**
+ * Registers the spell of a read scroll, unless the party moves in turn-based mode.
+ *
+ * @param spell                         Spell id.
+ * @param casterIndex                   0-based index of the character reading the scroll.
+ */
+void useSpellScroll(SpellId spell, int casterIndex);
+
+/**
+ * Registers the active character's quick spell. Shows an error underwater, and does nothing without an active
+ * character or while it recovers.
+ *
+ * @param target                        Actor to cast at, or an empty pid for the spell to find its own target or
+ *                                      ask for one.
+ */
+void castQuickSpell(Pid target);
+
+/**
  * @param school                        Magic school of the spell.
  * @return                              Whether spells of this school cost no mana right now. Dark spells are free at
  *                                      midnight, and Light spells at noon.

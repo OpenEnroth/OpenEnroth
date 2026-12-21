@@ -17,8 +17,8 @@ MM_DECLARE_FLAGS(DeferredCallFlags, DeferredCallFlag)
 MM_DECLARE_OPERATORS_FOR_FLAGS(DeferredCallFlags)
 
 /**
- * Calls that endpoints defer to a point of the frame, where the frame handles the interface's messages. Calls deferred
- * to the next frame wait until `nextFrame()`.
+ * Calls that endpoints defer to a point of the frame, where the frame runs the interface's input. Calls deferred to the
+ * next frame wait until `nextFrame()`.
  */
 class DeferredCalls {
  public:

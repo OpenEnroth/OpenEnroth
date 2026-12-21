@@ -235,3 +235,7 @@ std::string GUIWindow_LloydsBook::beaconSlotHint(int beaconId) const {
         return localization->format(LSTR_SET_S_OVER_S, mapName, pMapTable->pInfos[beacon.mapId].name);
     return localization->format(LSTR_SET_TO_S, mapName);
 }
+
+void openLloydsBook(Pid casterPid, SpellCastFlags castFlags) {
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_LloydsBook>(casterPid, castFlags);
+}

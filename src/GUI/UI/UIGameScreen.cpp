@@ -168,6 +168,11 @@ static void setMinimapZoom(int zoom) {
     viewparams->uMinimapZoom = zoom;
 }
 
+static void clickViewport() {
+    engine->_messageQueue->clear();
+    engine->onGameViewportClick();
+}
+
 static bool isWindowSwitchable() {
     if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_HOUSE
         || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION) {
@@ -381,7 +386,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     root().addChild(&_leftStrip.box(), 1, 0);
     _viewport.clicked().connect(this, [] {
         engine->_messageQueue->clear();
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_MouseLeftClickInScreen, 0, 0);
+        engine->_messageQueue->addCommandCurrentFrame(clickViewport);
     });
     root().addChild(&_viewport.box(), 1, 1);
     root().addChild(&_viewportIcons.box(), 1, 1);

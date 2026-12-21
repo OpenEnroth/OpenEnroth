@@ -1,7 +1,6 @@
 #include "Game.h"
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <optional>
 #include <string>
@@ -13,9 +12,7 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/EngineCallObserver.h"
 #include "Engine/EngineGlobals.h"
-#include "Engine/Interaction.h"
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/Evt/Processor.h"
@@ -25,15 +22,12 @@
 #include "Engine/Graphics/Lighting.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Outdoor.h"
-#include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Overlays.h"
-#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/TurnBasedOverlay.h"
 #include "Engine/Localization.h"
 #include "Engine/PartyPlacement.h"
 #include "Engine/Objects/Actor.h"
-#include "Engine/Objects/Chest.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Party.h"
@@ -50,10 +44,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/UI/Books/LloydsBook.h"
-#include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UIBooks.h"
-#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
@@ -76,12 +67,9 @@
 #include "Media/MediaPlayer.h"
 
 #include "Library/Platform/Application/PlatformApplication.h"
-#include "Library/Logger/Logger.h"
 #include "Library/Fsm/Fsm.h"
-#include "Library/Serialization/Serialization.h"
 
 #include "Utility/String/Format.h"
-#include "Utility/String/Split.h"
 #include "Utility/ScopeGuard.h"
 
 #include "Application/GameStates/GameFsmBuilder.h"
@@ -204,14 +192,6 @@ bool Game::loop() {
 
 std::shared_ptr<GraphicsImage> gamma_preview_image;  // 506E40
 
-void Game_StartDialogue(int actor_id) {
-    if (pParty->hasActiveCharacter()) {
-        engine->_messageQueue->clear();
-
-        initializeNPCDialogue(pActors[actor_id].npcId, true, &pActors[actor_id]);
-    }
-}
-
 void Game::processQueuedMessages() {
     if (bDialogueUI_InitializeActor_NPC_ID) {
         initializeNPCDialogue(bDialogueUI_InitializeActor_NPC_ID, false);
@@ -219,160 +199,7 @@ void Game::processQueuedMessages() {
     }
 
     CommandHandlerScope scope(this);
-    UIMessageType uMessage = UIMSG_0;
-    int uMessageParam = 0;
-    int uMessageParam2 = 0;
-    while (engine->_messageQueue->popMessage(&uMessage, &uMessageParam, &uMessageParam2)) {
-        if (engine->callObserver)
-            engine->callObserver->notify(CALL_PROCESS_UIMSG, uMessage);
-        switch (uMessage) {
-            case UIMSG_StartNPCDialogue:
-                Game_StartDialogue(uMessageParam);
-                continue;
-            case UIMSG_CycleCharacters:
-                if (pParty->hasActiveCharacter())
-                    pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
-                continue;
-
-            case UIMSG_OnCastTownPortal:
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_TownPortalBook>(Pid::fromPacked(uMessageParam), static_cast<SpellCastFlags>(uMessageParam2));
-                continue;
-
-            case UIMSG_OnCastLloydsBeacon:
-                pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_LloydsBook>(Pid::fromPacked(uMessageParam), static_cast<SpellCastFlags>(uMessageParam2));
-                continue;
-
-            case UIMSG_DD: {
-                assert(false);
-                std::array<std::string_view, 3> tokens = split(keyboardInputHandler->GetTextInput()).by(' ').skip("");
-                std::string status_string;
-                if (tokens[1].empty()) {
-                    // 1-token form: map index.
-                    if (tokens[0].empty()) continue;
-                    MapId map_index = static_cast<MapId>(fromString<int>(tokens[0]));
-                    if (!allMaps().contains(map_index))
-                        continue;
-                    engine->_pendingTransition = MapDestination(map_index, MAP_START_POINT_PARTY);
-                    engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
-                    uGameState = GAME_STATE_CHANGE_LOCATION;
-                    onMapLeave();
-                    continue;
-                } else {
-                    // 3-token form: x y z. 2-token input is malformed.
-                    if (tokens[2].empty()) continue;
-                    int x = fromString<int>(tokens[0]);
-                    int y = fromString<int>(tokens[1]);
-                    int z = fromString<int>(tokens[2]);
-                    if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
-                        if (pIndoor->GetSector(x, y, z)) {
-                            pParty->pos = Vec3f(x, y, z);
-                            pParty->uFallStartZ = z;
-                            continue;
-                        }
-                    } else {
-                        if ((x > -32768) && (x < 32768) && (y > -32768) && (y < 32768) && (z >= 0) && (z < 10000)) {
-                            pParty->pos = Vec3f(x, y, z);
-                            pParty->uFallStartZ = z;
-                            continue;
-                        }
-                    }
-                    pAudioPlayer->playUISound(SOUND_error);
-                    status_string = "Can't jump to that location!";
-                }
-                engine->_statusBar->setEvent(status_string);
-                continue;
-            }
-            case UIMSG_CastQuickSpell:
-            case UIMSG_CastQuickSpellAtActor: {
-                if (engine->IsUnderwater()) {
-                    engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
-                    pAudioPlayer->playUISound(SOUND_error);
-                    continue;
-                }
-                if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery)
-                    continue;
-                Pid target = uMessage == UIMSG_CastQuickSpellAtActor ? Pid(OBJECT_Actor, uMessageParam) : Pid();
-                pushSpellOrRangedAttack(pParty->activeCharacter().uQuickSpell, pParty->activeCharacterIndex(),
-                                        CombinedSkillValue::none(), ON_CAST_CastViaQuickSpell, target);
-                continue;
-            }
-
-            case UIMSG_1C:
-                assert(false);
-                if (!pParty->hasActiveCharacter() || current_screen_type != SCREEN_GAME)
-                    continue;
-                assert(false);  // ptr_507BC8 = GUIWindow::Create(0, 0,
-                                // window->GetWidth(), window->GetHeight(),
-                                // WINDOW_68, uMessageParam, 0);
-                current_screen_type = SCREEN_19;
-                gameTimer->setPaused(true);
-                continue;
-            case UIMSG_STEALFROMACTOR:
-                if (!pParty->hasActiveCharacter()) continue;
-                if (!pParty->bTurnBasedModeOn) {
-                    if (pActors[uMessageParam].aiState == AIState::Dead) {
-                        pActors[uMessageParam].LootActor();
-                    } else {
-                        Actor::StealFrom(uMessageParam);
-                    }
-                    continue;
-                }
-                if (pTurnEngine->turn_stage == TE_WAIT ||
-                    pTurnEngine->turn_stage == TE_MOVEMENT)
-                    continue;
-                if (!(pTurnEngine->flags & TE_HAVE_PENDING_ACTIONS)) {
-                    if (pActors[uMessageParam].aiState == AIState::Dead) {
-                        pActors[uMessageParam].LootActor();
-                    } else {
-                        Actor::StealFrom(uMessageParam);
-                    }
-                }
-                continue;
-
-            case UIMSG_Attack:
-                if (!pParty->hasActiveCharacter()) continue;
-                if (!pParty->bTurnBasedModeOn) {
-                    Character::_42ECB5_CharacterAttacksActor();
-                    continue;
-                }
-                if (pTurnEngine->turn_stage == TE_WAIT ||
-                    pTurnEngine->turn_stage == TE_MOVEMENT)
-                    continue;
-                if (!(pTurnEngine->flags & TE_HAVE_PENDING_ACTIONS))
-                    Character::_42ECB5_CharacterAttacksActor();
-                continue;
-            case UIMSG_SpellScrollUse:
-                if (pTurnEngine->turn_stage != TE_MOVEMENT)
-                    pushScrollSpell(static_cast<SpellId>(uMessageParam), uMessageParam2);
-                continue;
-
-            case UIMSG_MouseLeftClickInScreen:
-                engine->_messageQueue->clear();
-                engine->onGameViewportClick();
-                continue;
-            case UIMSG_Game_Action:
-                engine->_messageQueue->clear();
-                // if currently in a chest
-                if (current_screen_type == SCREEN_CHEST) {
-                    Chest::GrabItem(keyboardInputHandler->IsTakeAllToggled());
-                } else {
-                    onPressSpace();
-                }
-                continue;
-            case UIMSG_OpenInventory: {
-                if (current_screen_type != SCREEN_GAME)
-                    break; // Another key of the same frame opened a screen, like a quick spell's item window.
-                if (pParty->hasActiveCharacter()) {
-                    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
-                    characterRecord()->showPage(WINDOW_CHARACTER_INVENTORY);
-                }
-                break;
-            }
-            default:
-                MM_WARNING("Game::processQueuedMessages - Unhandled message type: {}", static_cast<int>(uMessage));
-                continue;
-        }
-    }
+    while (engine->_messageQueue->runOne()) {}
 
     engine->_messageQueue->swapFrames();
 
@@ -581,14 +408,6 @@ void Game::handleQuickSave() {
 
 void Game::handleQuickLoad() {
     quickLoadGame();
-}
-
-//----- (0046A14B) --------------------------------------------------------
-void Game::onPressSpace() {
-    Pid pid = engine->PickKeyboard(engine->config->gameplay.KeyboardInteractionDepth.value(),
-                                    &vis_decoration_noevent_filter, &vis_door_filter).pid;
-    if (pid)
-        DoInteractionWithTopmostZObject(pid);
 }
 
 void Game::gameLoop() {

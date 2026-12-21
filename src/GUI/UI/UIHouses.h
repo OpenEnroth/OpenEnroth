@@ -66,7 +66,7 @@ bool houseDialogueGoBack();
 
 /**
  * Backs the house dialogue all the way out, to the house screen with no speaker selected. Doesn't leave the house.
- * Clears the message queue, so a message that should leave the house goes in after the call.
+ * Clears the message queue, so a command that should leave the house goes in after the call.
  */
 void houseDialogueGoBackToTop();
 

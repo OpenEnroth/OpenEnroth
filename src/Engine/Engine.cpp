@@ -495,20 +495,20 @@ void Engine::onGameViewportClick() {
                 if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
                     pTurnEngine->flags |= TE_FLAG_8_finished;
                 } else {
-                    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
+                    engine->_messageQueue->addCommandCurrentFrame(attackWithActiveCharacter);
                 }
             }
         } else if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
             pParty->setAirborne(true);
         } else if (quickSpell != SPELL_NONE && IsSpellQuickCastableOnShiftClick(quickSpell)) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_CastQuickSpellAtActor, mon_id, 0);
+            engine->_messageQueue->addCommandCurrentFrame([mon_id] { castQuickSpell(Pid(OBJECT_Actor, mon_id)); });
         } else if (pParty->pPickedItem.itemId != ITEM_NULL) {
             pParty->dropHeldItem();
         } else if (!pParty->hasActiveCharacter()) {
             engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             pAudioPlayer->playUISound(SOUND_error);
         } else {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(attackWithActiveCharacter);
         }
     } else if (pid.type() == OBJECT_Decoration) {
         int id = pid.id();

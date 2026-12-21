@@ -1,38 +1,6 @@
 #pragma once
 
-#include <cstdint>
-
 #include "Library/Serialization/SerializationFwd.h"
-
-enum UIMessageType : uint32_t {
-    UIMSG_0 = 0,
-
-    UIMSG_MouseLeftClickInScreen = 14,
-
-    UIMSG_OpenInventory = 20,
-
-    UIMSG_Attack = 23,
-
-    UIMSG_CastQuickSpell = 25,
-
-    UIMSG_STEALFROMACTOR = 27,
-    UIMSG_1C = 28,
-
-    UIMSG_SpellScrollUse = 146,
-
-    UIMSG_StartNPCDialogue = 161,
-    UIMSG_CycleCharacters = 176,
-    UIMSG_OnCastLloydsBeacon = 177,
-
-    UIMSG_OnCastTownPortal = 195,
-
-    UIMSG_DD = 221,
-
-    UIMSG_Game_Action = 404,
-
-    // OE-specific UIMSG values.
-    UIMSG_CastQuickSpellAtActor = 2003, // Shift-click on an actor, param is its id. No picker opens.
-};
 
 enum class MenuType {
     MENU_MAIN = 0,

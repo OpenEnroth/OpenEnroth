@@ -298,6 +298,15 @@ void setCharacterScreenPage(WindowType page) {
     reopenPage = page;
 }
 
+void openInventory() {
+    if (current_screen_type != SCREEN_GAME)
+        return; // Another key of the same frame opened a screen, like a quick spell's item window.
+    if (pParty->hasActiveCharacter()) {
+        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
+        characterRecord()->showPage(WINDOW_CHARACTER_INVENTORY);
+    }
+}
+
 void GUIWindow_CharacterRecord::setUpStatsPage() {
     _statsPage.setSize({460, 344});
     view().addChild(&_statsPage, {0, 0});

@@ -198,3 +198,7 @@ std::string GUIWindow_TownPortalBook::townHint(int townId) const {
         return {};
     return localization->format(LSTR_TOWN_PORTAL_TO_S, pMapTable->pInfos[townPortalList[townId].mapInfoID].name);
 }
+
+void openTownPortalBook(Pid casterPid, SpellCastFlags castFlags) {
+    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_TownPortalBook>(casterPid, castFlags);
+}

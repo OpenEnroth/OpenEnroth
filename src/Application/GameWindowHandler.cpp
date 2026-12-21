@@ -447,7 +447,7 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
     char c = PlatformKeyToChar(key, mods);
 
     // Skip the char call when a button hotkey already consumed the key, both calls fall through to
-    // GUI_HandleHotkey and the button message would be posted twice.
+    // GUI_HandleHotkey and the button would be clicked twice.
     if (c != 0 && !hotkeyHandled)
         OnChar(key, c);
 }

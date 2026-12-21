@@ -33,6 +33,8 @@
 
 #include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/UI/Books/LloydsBook.h"
+#include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpell.h"
 
@@ -289,16 +291,18 @@ void CastSpellInfoHelpers::castSpell() {
                 }
             }
             if (castSuccessful) {
-                int param2 = std::to_underlying(pCastSpell->flags & ON_CAST_CastViaScroll);
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_OnCastTownPortal, Pid(OBJECT_Character, pCastSpell->casterCharacterIndex).packed(), param2);
+                Pid caster(OBJECT_Character, pCastSpell->casterCharacterIndex);
+                SpellCastFlags castFlags = pCastSpell->flags & ON_CAST_CastViaScroll;
+                engine->_messageQueue->addCommandCurrentFrame([caster, castFlags] { openTownPortalBook(caster, castFlags); });
                 pAudioPlayer->playSpellSound(pCastSpell->uSpellID, false, SOUND_MODE_EXCLUSIVE);
             }
         } else if (pCastSpell->uSpellID == SPELL_WATER_LLOYDS_BEACON) {
             if (engine->_currentLoadedMapId == MAP_ARENA) {
                 spellFailed(pCastSpell, LSTR_SPELL_FAILED);
             } else {
-                int param2 = std::to_underlying(pCastSpell->flags & ON_CAST_CastViaScroll);
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_OnCastLloydsBeacon, Pid(OBJECT_Character, pCastSpell->casterCharacterIndex).packed(), param2);
+                Pid caster(OBJECT_Character, pCastSpell->casterCharacterIndex);
+                SpellCastFlags castFlags = pCastSpell->flags & ON_CAST_CastViaScroll;
+                engine->_messageQueue->addCommandCurrentFrame([caster, castFlags] { openLloydsBook(caster, castFlags); });
                 pCastSpell->flags |= ON_CAST_NoRecoverySpell;
             }
         } else {
@@ -3125,6 +3129,23 @@ void pushNPCSpell(SpellId spell) {
 
 void pushScrollSpell(SpellId spell, int casterIndex) {
     pushSpellOrRangedAttack(spell, casterIndex, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
+}
+
+void useSpellScroll(SpellId spell, int casterIndex) {
+    if (pTurnEngine->turn_stage != TE_MOVEMENT)
+        pushScrollSpell(spell, casterIndex);
+}
+
+void castQuickSpell(Pid target) {
+    if (engine->IsUnderwater()) {
+        engine->_statusBar->setEvent(LSTR_YOU_CAN_NOT_DO_THAT_WHILE_YOU_ARE);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery)
+        return;
+    pushSpellOrRangedAttack(pParty->activeCharacter().uQuickSpell, pParty->activeCharacterIndex(),
+                            CombinedSkillValue::none(), ON_CAST_CastViaQuickSpell, target);
 }
 
 bool isSpellFreeNow(Skill school) {

@@ -597,7 +597,7 @@ GAME_TEST(Issues, Issue2754) {
 
         auto hpTape = actorTapes.hp(0);
         auto aggressorTape = actorTapes.custom(0, [](const Actor &a) { return a.ActorEnemy(); });
-        auto msgTape = tapes.uiMessages();
+        auto soundsTape = tapes.sounds();
         Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, depth, 0), MONSTER_PEASANT_DWARF_FEMALE_A_A,
                                            friendly ? SPAWN_DUMMY | SPAWN_FRIENDLY : SPAWN_DUMMY);
         peasant->buffs[ACTOR_BUFF_PARALYZED].Apply(pParty->GetPlayingTime() + Duration::fromDays(1), MASTERY_GRANDMASTER, 0, 0, 0);
@@ -612,11 +612,11 @@ GAME_TEST(Issues, Issue2754) {
         test.stopTaping();
 
         if (friendly) {
-            EXPECT_MISSES(msgTape.flatten(), UIMSG_Attack); // A swing can miss, the queued message cannot.
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01); // A swing can miss, its sound plays anyway.
             EXPECT_EQ(hpTape.delta(), 0);
             EXPECT_EQ(aggressorTape, tape(false));
         } else {
-            EXPECT_CONTAINS(msgTape.flatten(), UIMSG_Attack);
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_swing_with_blunt_weapon01);
             EXPECT_LT(hpTape.delta(), 0);
         }
     }

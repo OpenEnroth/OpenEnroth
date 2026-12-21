@@ -96,6 +96,14 @@ void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor) {
     }
 }
 
+void startActorDialogue(int actorId) {
+    if (pParty->hasActiveCharacter()) {
+        engine->_messageQueue->clear();
+
+        initializeNPCDialogue(pActors[actorId].npcId, true, &pActors[actorId]);
+    }
+}
+
 void BuildHireableNpcDialogue() {
     pDialogueWindow = std::make_unique<GUIWindow_Dialogue>(DIALOG_WINDOW_HIRE_FIRE_SHORT);
 }

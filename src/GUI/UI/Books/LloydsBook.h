@@ -52,3 +52,11 @@ class GUIWindow_LloydsBook : public GUIWindow_Book {
     std::array<Label, 5> _times;
     std::array<Label, 5> _available;
 };
+
+/**
+ * Opens the Lloyd's Beacon book for the spell's caster.
+ *
+ * @param casterPid                     Character that cast the spell.
+ * @param castFlags                     How the spell was cast, `ON_CAST_CastViaScroll` or nothing.
+ */
+void openLloydsBook(Pid casterPid, SpellCastFlags castFlags);

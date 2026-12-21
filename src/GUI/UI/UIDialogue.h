@@ -74,5 +74,12 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
 
 void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor = nullptr);
 
+/**
+ * Starts a conversation with an actor's NPC. Does nothing without an active character.
+ *
+ * @param actorId                       Actor to talk to.
+ */
+void startActorDialogue(int actorId);
+
 extern int speakingNpcId;
 

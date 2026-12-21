@@ -420,8 +420,8 @@ void EngineController::castQuickSpell(int characterIndex, SpellId spell) {
     SpellId oldQuickSpell = character.uQuickSpell;
     character.uQuickSpell = spell;
     pressAndReleaseKey(PlatformKey::KEY_S);
-    // UIMSG_CastQuickSpell is processed in the next frame, and we need to wait for it to be processed before we can
-    // roll back the quick spell. Thus two ticks.
+    // The quick spell key's command runs in the next frame, and we need to wait for it to run before we can roll back
+    // the quick spell. Thus two ticks.
     tick(2);
     character.uQuickSpell = oldQuickSpell;
 }

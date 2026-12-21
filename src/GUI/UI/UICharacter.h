@@ -195,6 +195,12 @@ GUIWindow_CharacterRecord *characterRecord();
 void setCharacterScreenPage(WindowType page);
 
 /**
+ * Opens the active character's inventory, for the inventory key. Does nothing outside the game screen or without an
+ * active character.
+ */
+void openInventory();
+
+/**
  * Handles a click on the active character's paperdoll: equips or uses the item the party holds, or else picks up the
  * clicked item, or makes it the target of the spell that waits for an item. A held scroll whose spell targets an item
  * closes the character screen at once, so the call can destroy the window that holds the paperdoll.

@@ -30,7 +30,6 @@ class Game : public CommandHandler {
     virtual void handleQuickSave() override;
     virtual void handleQuickLoad() override;
     void gameLoop();
-    void onPressSpace();
 
  private:
     PlatformApplication *_application = nullptr;

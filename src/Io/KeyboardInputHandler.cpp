@@ -5,7 +5,9 @@
 
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Weather.h"
+#include "Engine/Interaction.h"
 #include "Engine/Objects/Actor.h"
+#include "Engine/Objects/Character.h"
 #include "Engine/Party.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/TurnEngine/TurnEngine.h"
@@ -14,6 +16,7 @@
 #include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/UI/UICharacter.h"
 
 #include "InputEnumFunctions.h"
 #include "Mouse.h"
@@ -27,6 +30,11 @@ static constexpr Duration DELAY_TOGGLE_TIME_PERIOD = Duration::fromRealtimeMilli
 std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler = nullptr;
 
 extern InputAction currently_selected_action_for_binding;  // 506E68
+
+static void cycleActiveCharacter() {
+    if (pParty->hasActiveCharacter())
+        pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
+}
 
 static bool PartyDoTurnBasedAwareAction(PartyAction action) {
     if (pParty->bTurnBasedModeOn) {
@@ -110,11 +118,11 @@ void Io::KeyboardInputHandler::ProcessPausedAction(InputAction action) {
     case INPUT_ACTION_NEXT_CHAR:
         // TODO(Nik-RE-dev): why next frame?
         if (current_screen_type != SCREEN_SPELL_BOOK)
-            engine->_messageQueue->addMessageNextFrame(UIMSG_CycleCharacters, 0, 0);
+            engine->_messageQueue->addCommandNextFrame(cycleActiveCharacter);
         break;
     case INPUT_ACTION_INTERACT:
         if (current_screen_type == SCREEN_GAME || current_screen_type == SCREEN_CHEST)
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Game_Action, 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(interact);
         if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG) {
             // engine->_messageQueue->addCommandCurrentFrame(escape);
         }
@@ -234,10 +242,10 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
             break;
 
         if (pParty->activeCharacter().castableQuickSpell() == SPELL_NONE || engine->IsUnderwater()) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(attackWithActiveCharacter);
         } else {
             // TODO(Nik-RE-dev): why next frame?
-            engine->_messageQueue->addMessageNextFrame(UIMSG_CastQuickSpell, 0, 0);
+            engine->_messageQueue->addCommandNextFrame([] { castQuickSpell(Pid()); });
         }
 
         break;
@@ -250,13 +258,13 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
             pTurnEngine->flags |= TE_FLAG_8_finished;
         } else {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Attack, 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(attackWithActiveCharacter);
         }
         break;
 
     case INPUT_ACTION_INTERACT:
         if (current_screen_type == SCREEN_GAME) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Game_Action, 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(interact);
             break;
         }
 
@@ -269,7 +277,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
     case INPUT_ACTION_NEXT_CHAR:
         // TODO(Nik-RE-dev): why next frame?
         if (current_screen_type != SCREEN_SPELL_BOOK)
-            engine->_messageQueue->addMessageNextFrame(UIMSG_CycleCharacters, 0, 0);
+            engine->_messageQueue->addCommandNextFrame(cycleActiveCharacter);
         break;
 
     case INPUT_ACTION_LOOK_UP:
@@ -309,7 +317,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
 
     case INPUT_ACTION_OPEN_INVENTORY:
         if (current_screen_type == SCREEN_GAME)
-            engine->_messageQueue->addMessageNextFrame(UIMSG_OpenInventory, 0, 0);
+            engine->_messageQueue->addCommandNextFrame(openInventory);
         break;
 
     default:

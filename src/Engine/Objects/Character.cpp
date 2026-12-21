@@ -3406,7 +3406,7 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
         } else {
             pParty->takeHoldingItem();
             // Process spell on next frame after game exits inventory window.
-            engine->_messageQueue->addMessageNextFrame(UIMSG_SpellScrollUse, std::to_underlying(scrollSpellId), targetCharacter);
+            engine->_messageQueue->addCommandNextFrame([scrollSpellId, targetCharacter] { useSpellScroll(scrollSpellId, targetCharacter); });
             if (current_screen_type != SCREEN_GAME && pGUIWindow_CurrentMenu && (pGUIWindow_CurrentMenu->eWindowType != WINDOW_NULL))
                 engine->_messageQueue->addCommandCurrentFrame(escape);
         }
