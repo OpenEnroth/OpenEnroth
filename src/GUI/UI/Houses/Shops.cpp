@@ -24,6 +24,7 @@
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Data/AwardEnums.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/ItemGrid.h"
@@ -314,7 +315,7 @@ void GUIWindow_Shop::houseSpecificDialogue() {
         learnSkillsDialogue(colorTable.Sunflower);
         break;
       default:
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+        engine->_messageQueue->addCommandCurrentFrame(escape);
         break;
     }
 }

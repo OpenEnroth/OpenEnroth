@@ -28,6 +28,7 @@
 #include "Engine/Spells/Spells.h"
 #include "Engine/Data/AwardEnums.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/GUIMessageQueue.h"
@@ -253,7 +254,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
         view().addChild(tab.button, {tab.x, 308});
         addWidgetButton(tab.button);
     }
-    _exit.setMessage(UIMSG_Escape);
+    _exit.clicked().connect(this, escape);
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     for (Button *button : std::initializer_list<Button *>{&_around, &_inventory}) {
         addWidgetButton(button);
@@ -1187,8 +1188,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
             IsEnchantingInProgress = false;
             engine->_messageQueue->clear();
             mouse->SetCursorImage("MICON1");
-            AfterEnchClickEventId = UIMSG_Escape;
-            AfterEnchClickEventSecondParam = 0;
+            AfterEnchClickCommand = escape;
             AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
         } else if (!ptr_50C9A4_ItemToEnchant) {
             pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
@@ -1236,8 +1236,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
                 IsEnchantingInProgress = false;
                 engine->_messageQueue->clear();
                 mouse->SetCursorImage("MICON1");
-                AfterEnchClickEventId = UIMSG_Escape;
-                AfterEnchClickEventSecondParam = 0;
+                AfterEnchClickCommand = escape;
                 AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(2);
             } else if (!ptr_50C9A4_ItemToEnchant) {
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));

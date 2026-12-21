@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_SOURCES
+        CommandHandler.cpp
         GUIEnums.cpp
         GUIFont.cpp
         GUIProgressBar.cpp
@@ -10,6 +11,7 @@ set(GUI_SOURCES
         UiPresentation.cpp)
 
 set(GUI_HEADERS
+        CommandHandler.h
         GUIDialogues.h
         GUIEnums.h
         GUIFont.h

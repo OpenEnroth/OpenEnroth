@@ -2,11 +2,13 @@
 
 #include <memory>
 
+#include "GUI/CommandHandler.h"
+
 namespace Io {
 class Mouse;
 } // namespace Io
 
-class Menu {
+class Menu : public CommandHandler {
  public:
     Menu();
     ~Menu();
@@ -14,7 +16,9 @@ class Menu {
     void MenuLoop();
 
  private:
-     std::shared_ptr<Io::Mouse> mouse = nullptr;
+    std::shared_ptr<Io::Mouse> mouse = nullptr;
 
-     void EventLoop();
+    void EventLoop();
+    virtual void handleEscape() override;
+    virtual void handleQuickLoad() override;
 };

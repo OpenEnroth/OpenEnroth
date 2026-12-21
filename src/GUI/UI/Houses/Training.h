@@ -19,7 +19,7 @@ class GUIWindow_Training : public GUIWindow_House {
 
  protected:
     void mainDialogue();
-    void trainDialogue();
+    void train();
 
  private:
     std::vector<int> _charactersTrainedLevels;

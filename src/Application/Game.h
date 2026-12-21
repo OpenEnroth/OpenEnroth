@@ -3,6 +3,8 @@
 #include <memory>
 #include <string_view>
 
+#include "GUI/CommandHandler.h"
+
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
@@ -14,7 +16,7 @@ class PlatformApplication;
 class Platform;
 class Menu;
 
-class Game {
+class Game : public CommandHandler {
  public:
     Game(PlatformApplication *application, std::shared_ptr<GameConfig> config);
     ~Game();
@@ -24,6 +26,9 @@ class Game {
  private:
     bool loop();
     void processQueuedMessages();
+    virtual void handleEscape() override;
+    virtual void handleQuickSave() override;
+    virtual void handleQuickLoad() override;
     void gameLoop();
     void onPressSpace();
 

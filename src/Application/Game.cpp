@@ -218,6 +218,7 @@ void Game::processQueuedMessages() {
         bDialogueUI_InitializeActor_NPC_ID = 0;
     }
 
+    CommandHandlerScope scope(this);
     UIMessageType uMessage = UIMSG_0;
     int uMessageParam = 0;
     int uMessageParam2 = 0;
@@ -228,193 +229,6 @@ void Game::processQueuedMessages() {
             case UIMSG_StartNPCDialogue:
                 Game_StartDialogue(uMessageParam);
                 continue;
-            case UIMSG_Escape:
-                back_to_game();
-                engine->_messageQueue->clear();
-                switch (current_screen_type) {
-                    case SCREEN_SHOP_INVENTORY:
-                    case SCREEN_NPC_DIALOGUE:
-                    case SCREEN_CHEST:
-                    case SCREEN_CHEST_INVENTORY:
-                    case SCREEN_CHANGE_LOCATION:
-                    case SCREEN_INPUT_BLV:
-                    case SCREEN_QUICK_REFERENCE:
-                    case SCREEN_HOUSE:
-                        PlayButtonClickSound();
-                        uMessageParam = 1;
-                        break;
-                    default:
-                        break;
-                }
-
-                if (pGameOverWindow) {
-                    if (pGameOverWindow->advance())
-                        pGameOverWindow = nullptr;
-                    continue;
-                }
-
-                if (current_screen_type == SCREEN_GAME) {
-                    if (!pGUIWindow_CastTargetedSpell) {  // Draw Menu
-                        gameScreen()->gameSettingsButton().showPressed();
-
-                        engine->_messageQueue->clear();
-                        _menu->MenuLoop();
-                    } else {
-                        pGUIWindow_CastTargetedSpell = nullptr;
-                        mouse->SetCursorImage("MICON1");
-                        engine->_statusBar->clearEvent();
-                        IsEnchantingInProgress = false;
-                        back_to_game();
-                    }
-                    continue;
-                } else if (current_screen_type == SCREEN_MENU) {
-                    break;
-                } else if (
-                    current_screen_type == SCREEN_SAVEGAME ||
-                    current_screen_type == SCREEN_LOADGAME) {
-                    break;
-                } else if (current_screen_type == SCREEN_OPTIONS) {
-                    break;
-                } else if (current_screen_type == SCREEN_VIDEO_OPTIONS) {
-                    break;
-                } else if (current_screen_type == SCREEN_KEYBOARD_OPTIONS) {
-                    break;
-                } else {
-                    if (current_screen_type > SCREEN_67) {
-                        if (current_screen_type == SCREEN_QUICK_REFERENCE) {
-                            onEscape();
-                            continue;
-                        }
-                    } else {
-                        if (current_screen_type < SCREEN_64) {
-                            switch (current_screen_type) {
-                                case SCREEN_CASTING:
-                                    if (enchantingActiveCharacter != -1) {
-                                        pParty->setActiveCharacterIndex(enchantingActiveCharacter);
-                                        pParty->switchToNextActiveCharacter();
-                                        enchantingActiveCharacter = -1;
-                                        if (pParty->bTurnBasedModeOn)
-                                            pTurnEngine->ApplyPlayerAction();
-                                        AfterEnchClickEventId = UIMSG_0;
-                                        AfterEnchClickEventSecondParam = 0;
-                                        AfterEnchClickEventTimeout = 0_ticks;
-                                    }
-                                    if (ptr_50C9A4_ItemToEnchant &&
-                                        ptr_50C9A4_ItemToEnchant->itemId != ITEM_NULL) {
-                                        ptr_50C9A4_ItemToEnchant->flags &= ~ITEM_ENCHANT_ANIMATION_MASK;
-                                        ItemEnchantmentTimer = 0_ticks;
-                                        ptr_50C9A4_ItemToEnchant = nullptr;
-                                    }
-                                    onEscape();
-                                    continue;
-                                case SCREEN_BOOKS:
-                                    gameTimer->setPaused(false);
-                                    onEscape();
-                                    continue;
-                                case SCREEN_CHEST_INVENTORY:
-                                    current_screen_type = SCREEN_CHEST;
-                                    continue;
-                                case SCREEN_CHEST:
-                                    pGUIWindow_CurrentChest = nullptr;
-                                    current_screen_type = SCREEN_GAME;
-                                    gameTimer->setPaused(false);
-                                    continue;
-                                case SCREEN_REST:  // close rest screen
-                                    if (currentRestType != REST_NONE) {
-                                        Rest(remainingRestTime);
-                                        for (Character &character : pParty->pCharacters)
-                                            character.conditions.reset(CONDITION_SLEEP);
-                                    }
-                                    assets->evict(std::move(rest_ui_sky_frame_current));
-
-                                    if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
-                                        pOutdoor->UpdateSunlightVectors();
-                                        pOutdoor->UpdateFog();
-                                    }
-                                    remainingRestTime = Duration();
-                                    currentRestType = REST_NONE;
-                                    onEscape();
-                                    continue;
-                                case SCREEN_SHOP_INVENTORY:
-                                    pGUIWindow_CurrentMenu = nullptr;
-                                    current_screen_type = SCREEN_HOUSE;
-                                    continue;
-                                case SCREEN_HOUSE:
-                                    if (uGameState == GAME_STATE_CHANGE_LOCATION) {
-                                        houseDialogueGoBackToTop();
-                                    } else {
-                                        if (houseDialogueGoBack())
-                                            continue;
-                                    }
-                                    window_SpeakInHouse->playHouseGoodbyeSpeech();
-                                    pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
-                                    pMediaPlayer->Unload();
-
-                                    onEscape();
-                                    continue;
-                                case SCREEN_INPUT_BLV:  // click escape
-                                    if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
-                                        playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
-                                    pMediaPlayer->Unload();
-                                    if (npcIdToDismissAfterDialogue) {
-                                        pParty->hirelingScrollPosition = 0;
-                                        pNPCStats->pNPCData[npcIdToDismissAfterDialogue].flags &= ~NPC_HIRED;
-                                        pParty->CountHirelings();
-                                        npcIdToDismissAfterDialogue = 0;
-                                    }
-                                    DialogueEnding();
-                                    current_screen_type = SCREEN_GAME;
-                                    continue;
-                                case SCREEN_NPC_DIALOGUE:  // click escape
-                                    if (npcIdToDismissAfterDialogue) {
-                                        pParty->hirelingScrollPosition = 0;
-                                        pNPCStats->pNPCData[npcIdToDismissAfterDialogue].flags &= ~NPC_HIRED;
-                                        pParty->CountHirelings();
-                                        npcIdToDismissAfterDialogue = 0;
-                                    }
-                                    // goto LABEL_317;
-                                    DialogueEnding();
-                                    current_screen_type = SCREEN_GAME;
-                                    continue;
-                                case SCREEN_BRANCHLESS_NPC_DIALOG:  // click escape
-                                    engine->_statusBar->clearEvent();
-
-                                    releaseBranchlessDialogue();
-                                    continue;
-                                case SCREEN_CHANGE_LOCATION: // escape
-                                    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
-                                    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
-                                    pMediaPlayer->Unload();
-                                    DialogueEnding();
-                                    onEscape();
-                                    continue;
-                                case SCREEN_VIDEO:
-                                    pMediaPlayer->Unload();
-                                    continue;
-                                case SCREEN_CHARACTERS:
-                                    onEscape();
-                                    continue;
-                                case SCREEN_SPELL_BOOK:
-                                    onEscape();
-                                    continue;
-
-                                default:
-                                    assert(false);  // which GAME_MENU is this?
-                                    onEscape();
-                                    continue;
-                            }
-                            assert(false);  // which GAME_MENU is this?
-                            onEscape();
-                            continue;
-                        }
-                        assert(false);  // which GAME_MENU is this?
-                    }
-                    // assert(false);  // which GAME_MENU is this? debug / fallback
-                    onEscape();
-                    continue;
-                }
-                continue;
-
             case UIMSG_CycleCharacters:
                 if (pParty->hasActiveCharacter())
                     pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
@@ -554,17 +368,6 @@ void Game::processQueuedMessages() {
                 }
                 break;
             }
-            case UIMSG_QuickSave:
-                if (engine->_currentLoadedMapId == MAP_ARENA) {
-                    engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
-                    pAudioPlayer->playUISound(SOUND_error);
-                } else {
-                    quickSaveGame();
-                }
-                continue;
-            case UIMSG_QuickLoad:
-                quickLoadGame();
-                continue;
             default:
                 MM_WARNING("Game::processQueuedMessages - Unhandled message type: {}", static_cast<int>(uMessage));
                 continue;
@@ -573,15 +376,211 @@ void Game::processQueuedMessages() {
 
     engine->_messageQueue->swapFrames();
 
-    if (AfterEnchClickEventId != UIMSG_0) {
+    if (AfterEnchClickCommand) {
         AfterEnchClickEventTimeout = std::max(0_ticks, AfterEnchClickEventTimeout - gameTimer->dt());
         if (!AfterEnchClickEventTimeout) {
-            engine->_messageQueue->addMessageCurrentFrame(AfterEnchClickEventId, AfterEnchClickEventSecondParam, 0);
-            AfterEnchClickEventId = UIMSG_0;
-            AfterEnchClickEventSecondParam = 0;
+            engine->_messageQueue->addCommandCurrentFrame(AfterEnchClickCommand);
+            AfterEnchClickCommand = nullptr;
         }
     }
     CastSpellInfoHelpers::castSpell();
+}
+
+void Game::handleEscape() {
+    back_to_game();
+    engine->_messageQueue->clear();
+    switch (current_screen_type) {
+        case SCREEN_SHOP_INVENTORY:
+        case SCREEN_NPC_DIALOGUE:
+        case SCREEN_CHEST:
+        case SCREEN_CHEST_INVENTORY:
+        case SCREEN_CHANGE_LOCATION:
+        case SCREEN_INPUT_BLV:
+        case SCREEN_QUICK_REFERENCE:
+        case SCREEN_HOUSE:
+            PlayButtonClickSound();
+            break;
+        default:
+            break;
+    }
+
+    if (pGameOverWindow) {
+        if (pGameOverWindow->advance())
+            pGameOverWindow = nullptr;
+        return;
+    }
+
+    if (current_screen_type == SCREEN_GAME) {
+        if (!pGUIWindow_CastTargetedSpell) {  // Draw Menu
+            gameScreen()->gameSettingsButton().showPressed();
+
+            engine->_messageQueue->clear();
+            _menu->MenuLoop();
+        } else {
+            pGUIWindow_CastTargetedSpell = nullptr;
+            mouse->SetCursorImage("MICON1");
+            engine->_statusBar->clearEvent();
+            IsEnchantingInProgress = false;
+            back_to_game();
+        }
+        return;
+    } else if (current_screen_type == SCREEN_MENU) {
+        return;
+    } else if (
+        current_screen_type == SCREEN_SAVEGAME ||
+        current_screen_type == SCREEN_LOADGAME) {
+        return;
+    } else if (current_screen_type == SCREEN_OPTIONS) {
+        return;
+    } else if (current_screen_type == SCREEN_VIDEO_OPTIONS) {
+        return;
+    } else if (current_screen_type == SCREEN_KEYBOARD_OPTIONS) {
+        return;
+    } else {
+        if (current_screen_type > SCREEN_67) {
+            if (current_screen_type == SCREEN_QUICK_REFERENCE) {
+                onEscape();
+                return;
+            }
+        } else {
+            if (current_screen_type < SCREEN_64) {
+                switch (current_screen_type) {
+                    case SCREEN_CASTING:
+                        if (enchantingActiveCharacter != -1) {
+                            pParty->setActiveCharacterIndex(enchantingActiveCharacter);
+                            pParty->switchToNextActiveCharacter();
+                            enchantingActiveCharacter = -1;
+                            if (pParty->bTurnBasedModeOn)
+                                pTurnEngine->ApplyPlayerAction();
+                            AfterEnchClickCommand = nullptr;
+                            AfterEnchClickEventTimeout = 0_ticks;
+                        }
+                        if (ptr_50C9A4_ItemToEnchant &&
+                            ptr_50C9A4_ItemToEnchant->itemId != ITEM_NULL) {
+                            ptr_50C9A4_ItemToEnchant->flags &= ~ITEM_ENCHANT_ANIMATION_MASK;
+                            ItemEnchantmentTimer = 0_ticks;
+                            ptr_50C9A4_ItemToEnchant = nullptr;
+                        }
+                        onEscape();
+                        return;
+                    case SCREEN_BOOKS:
+                        gameTimer->setPaused(false);
+                        onEscape();
+                        return;
+                    case SCREEN_CHEST_INVENTORY:
+                        current_screen_type = SCREEN_CHEST;
+                        return;
+                    case SCREEN_CHEST:
+                        pGUIWindow_CurrentChest = nullptr;
+                        current_screen_type = SCREEN_GAME;
+                        gameTimer->setPaused(false);
+                        return;
+                    case SCREEN_REST:  // close rest screen
+                        if (currentRestType != REST_NONE) {
+                            Rest(remainingRestTime);
+                            for (Character &character : pParty->pCharacters)
+                                character.conditions.reset(CONDITION_SLEEP);
+                        }
+                        assets->evict(std::move(rest_ui_sky_frame_current));
+
+                        if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
+                            pOutdoor->UpdateSunlightVectors();
+                            pOutdoor->UpdateFog();
+                        }
+                        remainingRestTime = Duration();
+                        currentRestType = REST_NONE;
+                        onEscape();
+                        return;
+                    case SCREEN_SHOP_INVENTORY:
+                        pGUIWindow_CurrentMenu = nullptr;
+                        current_screen_type = SCREEN_HOUSE;
+                        return;
+                    case SCREEN_HOUSE:
+                        if (uGameState == GAME_STATE_CHANGE_LOCATION) {
+                            houseDialogueGoBackToTop();
+                        } else {
+                            if (houseDialogueGoBack())
+                                return;
+                        }
+                        window_SpeakInHouse->playHouseGoodbyeSpeech();
+                        pAudioPlayer->playHouseSound(SOUND_WoodDoorClosing, false);
+                        pMediaPlayer->Unload();
+
+                        onEscape();
+                        return;
+                    case SCREEN_INPUT_BLV:  // click escape
+                        if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
+                            playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
+                        pMediaPlayer->Unload();
+                        if (npcIdToDismissAfterDialogue) {
+                            pParty->hirelingScrollPosition = 0;
+                            pNPCStats->pNPCData[npcIdToDismissAfterDialogue].flags &= ~NPC_HIRED;
+                            pParty->CountHirelings();
+                            npcIdToDismissAfterDialogue = 0;
+                        }
+                        DialogueEnding();
+                        current_screen_type = SCREEN_GAME;
+                        return;
+                    case SCREEN_NPC_DIALOGUE:  // click escape
+                        if (npcIdToDismissAfterDialogue) {
+                            pParty->hirelingScrollPosition = 0;
+                            pNPCStats->pNPCData[npcIdToDismissAfterDialogue].flags &= ~NPC_HIRED;
+                            pParty->CountHirelings();
+                            npcIdToDismissAfterDialogue = 0;
+                        }
+                        // goto LABEL_317;
+                        DialogueEnding();
+                        current_screen_type = SCREEN_GAME;
+                        return;
+                    case SCREEN_BRANCHLESS_NPC_DIALOG:  // click escape
+                        engine->_statusBar->clearEvent();
+
+                        releaseBranchlessDialogue();
+                        return;
+                    case SCREEN_CHANGE_LOCATION: // escape
+                        pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
+                        pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+                        pMediaPlayer->Unload();
+                        DialogueEnding();
+                        onEscape();
+                        return;
+                    case SCREEN_VIDEO:
+                        pMediaPlayer->Unload();
+                        return;
+                    case SCREEN_CHARACTERS:
+                        onEscape();
+                        return;
+                    case SCREEN_SPELL_BOOK:
+                        onEscape();
+                        return;
+
+                    default:
+                        assert(false);  // which GAME_MENU is this?
+                        onEscape();
+                        return;
+                }
+                assert(false);  // which GAME_MENU is this?
+                onEscape();
+                return;
+            }
+            assert(false);  // which GAME_MENU is this?
+        }
+        // assert(false);  // which GAME_MENU is this? debug / fallback
+        onEscape();
+    }
+}
+
+void Game::handleQuickSave() {
+    if (engine->_currentLoadedMapId == MAP_ARENA) {
+        engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
+        pAudioPlayer->playUISound(SOUND_error);
+    } else {
+        quickSaveGame();
+    }
+}
+
+void Game::handleQuickLoad() {
+    quickLoadGame();
 }
 
 //----- (0046A14B) --------------------------------------------------------

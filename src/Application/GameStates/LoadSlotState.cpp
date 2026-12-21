@@ -28,24 +28,9 @@ FsmAction LoadSlotState::enter() {
 }
 
 FsmAction LoadSlotState::update() {
-    UIMessageType message;
-    int param1, param2;
-    while (engine->_messageQueue->popMessage(&message, &param1, &param2)) {
-        switch (message) {
-        case UIMSG_Escape: {
-            gameTimer->setPaused(false);
-            SetCurrentMenuID(MENU_MAIN);
-            current_screen_type = SCREEN_GAME;
-            return FsmAction::transition("back");
-        }
-        case UIMSG_QuickLoad: {
-            _uiLoadSaveSlot->quickLoad();
-            break;
-        }
-        default:
-            break;
-        }
-    }
+    CommandHandlerScope scope(this);
+    _leaving = false;
+    while (!_leaving && engine->_messageQueue->runOne()) {}
 
     return FsmAction::none();
 }
@@ -53,4 +38,16 @@ FsmAction LoadSlotState::update() {
 void LoadSlotState::exit() {
     pGUIWindow_CurrentMenu = nullptr;
     _uiLoadSaveSlot = nullptr;
+}
+
+void LoadSlotState::handleEscape() {
+    gameTimer->setPaused(false);
+    SetCurrentMenuID(MENU_MAIN);
+    current_screen_type = SCREEN_GAME;
+    requestTransition("back");
+    _leaving = true;
+}
+
+void LoadSlotState::handleQuickLoad() {
+    _uiLoadSaveSlot->quickLoad();
 }

@@ -14,6 +14,7 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Tables/MapTable.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/LloydsBook.h"
@@ -186,7 +187,7 @@ static void recallBeacon(LloydBeacon beacon) {
         pParty->_viewYaw = beacon._partyViewYaw;
         pParty->_viewPitch = beacon._partyViewPitch;
     }
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+    engine->_messageQueue->addCommandCurrentFrame(escape);
     pGUIWindow_CurrentMenu = nullptr;
 }
 
@@ -211,7 +212,7 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
         recallBeacon(*character.vBeacons[beaconId]); // Destroys this window.
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
-        defer([] { engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+        defer([] { engine->_messageQueue->addCommandCurrentFrame(escape); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     }
 }
 

@@ -43,45 +43,41 @@ Menu::Menu() {
 Menu::~Menu() = default;
 
 void Menu::EventLoop() {
-    UIMessageType msg;
-    int param, param2;
-    while (engine->_messageQueue->popMessage(&msg, &param, &param2)) {
-        switch (msg) {
-            case UIMSG_Escape:
-                if (current_screen_type == SCREEN_MENU) {
-                    gameTimer->setPaused(false);
-                    current_screen_type = SCREEN_GAME;
-                } else if (current_screen_type == SCREEN_SAVEGAME ||
-                           current_screen_type == SCREEN_LOADGAME) {
-                    current_screen_type = SCREEN_MENU;
-                    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
-                } else if (current_screen_type == SCREEN_OPTIONS) {
-                    current_screen_type = SCREEN_MENU;
-                    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
-                } else if (current_screen_type == SCREEN_VIDEO_OPTIONS) {
-                    current_screen_type = SCREEN_MENU;
-                    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
-                } else if (current_screen_type == SCREEN_KEYBOARD_OPTIONS) {
-                    bool hasConflicts = !key_map_conflicted.empty();
+    CommandHandlerScope scope(this);
+    while (engine->_messageQueue->runOne()) {}
+}
 
-                    if (hasConflicts) {
-                        pAudioPlayer->playUISound(SOUND_error);
-                        break; // deny to exit options until all key conflicts are solved
-                    } else {
-                        keyboardActionMapping->applyKeybindings(curr_key_map);
-                    }
+void Menu::handleEscape() {
+    if (current_screen_type == SCREEN_MENU) {
+        gameTimer->setPaused(false);
+        current_screen_type = SCREEN_GAME;
+    } else if (current_screen_type == SCREEN_SAVEGAME ||
+               current_screen_type == SCREEN_LOADGAME) {
+        current_screen_type = SCREEN_MENU;
+        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
+    } else if (current_screen_type == SCREEN_OPTIONS) {
+        current_screen_type = SCREEN_MENU;
+        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
+    } else if (current_screen_type == SCREEN_VIDEO_OPTIONS) {
+        current_screen_type = SCREEN_MENU;
+        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
+    } else if (current_screen_type == SCREEN_KEYBOARD_OPTIONS) {
+        bool hasConflicts = !key_map_conflicted.empty();
 
-                    current_screen_type = SCREEN_MENU;
-                    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
-                }
-                continue;
-            case UIMSG_QuickLoad:
-                quickLoadGame();
-                break;
-            default:
-                break;
+        if (hasConflicts) {
+            pAudioPlayer->playUISound(SOUND_error);
+            return; // deny to exit options until all key conflicts are solved
+        } else {
+            keyboardActionMapping->applyKeybindings(curr_key_map);
         }
+
+        current_screen_type = SCREEN_MENU;
+        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
     }
+}
+
+void Menu::handleQuickLoad() {
+    quickLoadGame();
 }
 
 void Menu::MenuLoop() {

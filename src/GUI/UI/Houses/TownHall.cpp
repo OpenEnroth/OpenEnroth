@@ -14,6 +14,7 @@
 #include "Engine/mm7_data.h"
 #include "Engine/Engine.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
@@ -71,7 +72,7 @@ void GUIWindow_TownHall::payFineDialogue() {
         }
     }
     keyboard_input_status = WINDOW_INPUT_NONE;
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+    engine->_messageQueue->addCommandCurrentFrame(escape);
 }
 
 void GUIWindow_TownHall::houseSpecificDialogue() {

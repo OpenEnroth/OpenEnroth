@@ -4,6 +4,7 @@
 #include <array>
 #include <vector>
 
+#include "GUI/CommandHandler.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
@@ -138,21 +139,20 @@ void GUIWindow_Transport::mainDialogue() {
 }
 
 void GUIWindow_Transport::transportDialogue() {
-    if (_departureTime) {
-        if (platform->tickCount() >= *_departureTime) {
-            depart();
-            houseDialogueGoBackToTop();
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-        }
-        return;
+    if (_departureTime && platform->tickCount() >= *_departureTime) {
+        depart();
+        houseDialogueGoBackToTop();
+        engine->_messageQueue->addCommandCurrentFrame(escape);
     }
+}
 
+void GUIWindow_Transport::payForTrip() {
     int pPrice = PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
     if (pParty->GetGold() < pPrice) {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
         playHouseSound(houseId(), HOUSE_SOUND_TRANSPORT_NOT_ENOUGH_GOLD);
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+        engine->_messageQueue->addCommandCurrentFrame(escape);
         return;
     }
 
@@ -181,7 +181,7 @@ void GUIWindow_Transport::transportDialogue() {
     }
 
     pAudioPlayer->playUISound(SOUND_error);
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    engine->_messageQueue->addCommandCurrentFrame(escape);
 }
 
 void GUIWindow_Transport::depart() {
@@ -228,6 +228,8 @@ void GUIWindow_Transport::updateDialogueOnEscape() {
 
 void GUIWindow_Transport::houseDialogueOptionSelected(DialogueId option) {
     _currentDialogue = option;
+    if (option >= DIALOGUE_TRANSPORT_SCHEDULE_1 && option <= DIALOGUE_TRANSPORT_SCHEDULE_4)
+        payForTrip();
 }
 
 std::vector<DialogueId> GUIWindow_Transport::listDialogueOptions() {

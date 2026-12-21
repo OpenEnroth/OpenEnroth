@@ -46,3 +46,10 @@ bool GUIMessageQueue::popMessage(UIMessageType *msg, int *param, int *param2) {
     }
     return false;
 }
+
+bool GUIMessageQueue::runOne() {
+    if (!deferredCalls().runOne())
+        return false;
+    _taken.reset();
+    return true;
+}

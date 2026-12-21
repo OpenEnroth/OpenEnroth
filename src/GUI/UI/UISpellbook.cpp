@@ -19,6 +19,7 @@
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 
 #include "Io/KeyboardInputHandler.h"
@@ -158,7 +159,7 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     _quickSpell.setImage(ui_spellbook_btn_quckspell);
     _quickSpell.setPressedImage(ui_spellbook_btn_quckspell_click);
     lower().addChild(&_quickSpell, {8, 136});
-    _close.setMessage(UIMSG_Escape);
+    _close.clicked().connect(this, escape);
     _close.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _close.setImage(ui_spellbook_btn_close);
     _close.setPressedImage(ui_spellbook_btn_close_click);

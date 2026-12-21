@@ -21,6 +21,7 @@
 
 #include "Io/KeyboardInputHandler.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UiPresentation.h"
@@ -160,7 +161,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _cancel.clicked().connect(this, [inGame] {
         if (inGame)
             pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+        engine->_messageQueue->addCommandCurrentFrame(escape);
     });
     _cancel.setPressedImage(assets->getIcon("x_d"));
     _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a unit left.

@@ -6,6 +6,7 @@
 
 #include "Engine/Objects/CharacterEnums.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 
 class PartyCreationGui;
@@ -17,7 +18,7 @@ bool PartyCreationUI_Loop();
 /**
  * Party creation: the 640x480 screen at the interface scale in the middle of the window.
  */
-class GUIWindow_PartyCreation : public GUIWindow {
+class GUIWindow_PartyCreation : public GUIWindow, public CommandHandler {
  public:
     GUIWindow_PartyCreation();
     virtual ~GUIWindow_PartyCreation() override;
@@ -68,6 +69,9 @@ class GUIWindow_PartyCreation : public GUIWindow {
      *                                  where it shows none.
      */
     [[nodiscard]] std::pair<std::string, std::string> popupAt(Pointi point) const;
+
+ private:
+    virtual void handleEscape() override;
 
  private:
     std::unique_ptr<PartyCreationGui> _gui;

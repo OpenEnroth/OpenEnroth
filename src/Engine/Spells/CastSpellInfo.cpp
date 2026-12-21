@@ -31,6 +31,7 @@
 #include "Engine/Spells/Spells.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpell.h"
@@ -667,8 +668,7 @@ void CastSpellInfoHelpers::castSpell() {
                             item->specialEnchantment != ITEM_ENCHANTMENT_NULL ||
                             item->standardEnchantment ||
                             !item->isWeapon()) {
-                        AfterEnchClickEventId = UIMSG_Escape;
-                        AfterEnchClickEventSecondParam = 0;
+                        AfterEnchClickCommand = escape;
                         AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(1); // was 1 tick, increased to make message readable
                         spellFailed(pCastSpell, LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure
@@ -1295,8 +1295,7 @@ void CastSpellInfoHelpers::castSpell() {
                 {
                     InventoryEntry entry = pParty->pCharacters[pCastSpell->targetCharacterIndex].inventory.entry(pCastSpell->targetInventoryIndex);
                     if (!entry || !entry->isWand() || entry->IsBroken()) {
-                        AfterEnchClickEventId = UIMSG_Escape;
-                        AfterEnchClickEventSecondParam = 0;
+                        AfterEnchClickCommand = escape;
                         AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(1); // was 1 tick, increased to make message readable
                         spellFailed(pCastSpell, LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure
@@ -1330,8 +1329,7 @@ void CastSpellInfoHelpers::castSpell() {
                     }
 
                     if (uNewCharges <= 0 || chargeFailed) {
-                        AfterEnchClickEventId = UIMSG_Escape;
-                        AfterEnchClickEventSecondParam = 0;
+                        AfterEnchClickCommand = escape;
                         AfterEnchClickEventTimeout = Duration::fromRealtimeSeconds(1); // was 1 tick, increased to make message readable
                         spellFailed(pCastSpell, chargeFailed ? LSTR_WAND_ALREADY_CHARGED : LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure

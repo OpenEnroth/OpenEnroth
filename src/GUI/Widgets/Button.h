@@ -4,8 +4,6 @@
 #include <string>
 #include <utility>
 
-#include "GUI/GUIEnums.h"
-
 #include "Library/Color/Color.h"
 
 #include "Io/InputEnums.h"
@@ -28,10 +26,9 @@ enum class ButtonPressMode {
 using enum ButtonPressMode;
 
 /**
- * Button that clicks when it's pressed with the left mouse button or by its hotkey: it emits `clicked()`, or posts its
- * `UIMSG_*` message if it has one. It draws its image, or instead of it the image of its state: shown pressed for some
- * frames after a press, then checked. Over that it draws an image while the mouse is over it and it isn't shown
- * pressed, and a line of text centered on it.
+ * Button that clicks when it's pressed with the left mouse button or by its hotkey: it emits `clicked()`. It draws its
+ * image, or instead of it the image of its state: shown pressed for some frames after a press, then checked. Over that
+ * it draws an image while the mouse is over it and it isn't shown pressed, and a line of text centered on it.
  */
 class Button : public Widget {
  public:
@@ -55,24 +52,6 @@ class Button : public Widget {
      */
     [[nodiscard]] SignalView<bool> clicked() {
         return _clicked.view();
-    }
-
-    /**
-     * @param message                   Message to post when the button is pressed, in place of `clicked()`.
-     * @param param                     First parameter of the message. The second one says whether the press was a
-     *                                  double click.
-     */
-    void setMessage(UIMessageType message, int param = 0) {
-        _message = message;
-        _param = param;
-    }
-
-    [[nodiscard]] UIMessageType message() const {
-        return _message;
-    }
-
-    [[nodiscard]] int param() const {
-        return _param;
     }
 
     void setPressMode(ButtonPressMode mode) {
@@ -214,8 +193,6 @@ class Button : public Widget {
 
  private:
     std::string _id;
-    UIMessageType _message = UIMSG_0;
-    int _param = 0;
     InputAction _action = INPUT_ACTION_INVALID;
     ButtonPressMode _pressMode = BUTTON_PRESS_IMMEDIATE;
     std::shared_ptr<GraphicsImage> _image;

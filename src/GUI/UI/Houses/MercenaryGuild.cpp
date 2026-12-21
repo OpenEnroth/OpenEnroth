@@ -1,6 +1,7 @@
 #include "GUI/UI/Houses/MercenaryGuild.h"
 
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIFont.h"
 
@@ -15,6 +16,20 @@
 std::array<AwardId, 49> word_4F0754;
 
 void GUIWindow_MercenaryGuild::houseSpecificDialogue() {
+    if (_currentDialogue != DIALOGUE_MAIN)
+        return;
+    if (!pParty->activeCharacter()._achievedAwardsBits[word_4F0754[2 * std::to_underlying(window_SpeakInHouse->houseId())]]) {
+        // 171 looks like Mercenary Stronghold message from NPCNews.txt in MM6
+        showColumnMessage(pNPCTopics[171].pText, colorTable.PaleCanary);
+        dialogue()->pNumPresenceButton = 0;
+        return;
+    }
+    learnSkillsDialogue(colorTable.PaleCanary);
+}
+
+void GUIWindow_MercenaryGuild::houseDialogueOptionSelected(DialogueId option) {
+    _currentDialogue = option;
+
     /**
      * archiving this code just in case
      * I believe it is 250 gold cost for mercenary guild from mm6 and 100 for all other skill-learning house types in mm6
@@ -26,17 +41,6 @@ void GUIWindow_MercenaryGuild::houseSpecificDialogue() {
      *  if (pPrice < v3 / 3) pPrice = v3 / 3;
      */
     int pPrice = PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[window_SpeakInHouse->houseId()]);
-
-    if (_currentDialogue == DIALOGUE_MAIN) {
-        if (!pParty->activeCharacter()._achievedAwardsBits[word_4F0754[2 * std::to_underlying(window_SpeakInHouse->houseId())]]) {
-            // 171 looks like Mercenary Stronghold message from NPCNews.txt in MM6
-            showColumnMessage(pNPCTopics[171].pText, colorTable.PaleCanary);
-            dialogue()->pNumPresenceButton = 0;
-            return;
-        }
-        learnSkillsDialogue(colorTable.PaleCanary);
-        return;
-    }
 
     if (checkIfPlayerCanInteract()) {
         assert(false);  // what type of house that even is?
@@ -68,9 +72,5 @@ void GUIWindow_MercenaryGuild::houseSpecificDialogue() {
             playHouseSound(houseId(), HouseSoundType(v27));
         }
     }
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
-}
-
-void GUIWindow_MercenaryGuild::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
+    engine->_messageQueue->addCommandCurrentFrame(escape);
 }

@@ -28,6 +28,7 @@
 #include "Engine/Tables/TransitionTable.h"
 #include "Engine/mm7_data.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
@@ -608,7 +609,7 @@ static void confirmHouseTransition() {
     }
     engine->_pendingTransition = destination;
     houseDialogueGoBack();
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0); // TODO(captainurist): MM6 data gets here. Mute this Escape's click, as the removed `playButtonSoundOnEscape` did.
+    engine->_messageQueue->addCommandCurrentFrame(escape); // TODO(captainurist): MM6 data gets here. Mute this Escape's click, as the removed `playButtonSoundOnEscape` did.
 }
 
 void createHouseUI(HouseId houseId) {
@@ -1102,7 +1103,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     }
 
     _exit.setId("House_Exit");
-    _exit.setMessage(UIMSG_Escape);
+    _exit.clicked().connect(this, escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
     columnBottom().addChild(&_exit, {3, 93});
@@ -1121,7 +1122,7 @@ void GUIWindow_House::Update() {
         pParty->PartyTimes.shopBanTimes[houseId()] = Time();
         return;
     }
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);  // banned from shop so leaving
+    engine->_messageQueue->addCommandCurrentFrame(escape);  // banned from shop so leaving
 }
 
 GUIWindow_House::~GUIWindow_House() {
@@ -1156,7 +1157,7 @@ void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics) {
 
 GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
     _no.setId("HouseTransition_No");
-    _no.setMessage(UIMSG_Escape);
+    _no.clicked().connect(this, escape);
     _no.setAction(INPUT_ACTION_TRANSITION_NO);
     _no.setHint(std::string(localization->str(LSTR_CANCEL)));
     _no.setSize({75, 33});

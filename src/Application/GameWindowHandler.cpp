@@ -7,6 +7,7 @@
 
 #include "Arcomage/Arcomage.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/UI/UIPopup.h"
 
 #include "Engine/Engine.h"
@@ -321,15 +322,15 @@ void GameWindowHandler::OnKey(PlatformKey key) {
         if (keyboardActionMapping->isBound(INPUT_ACTION_PARTY_CREATION_DONE, key)) {
             UI_OnKeyDown(key);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, key)) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, window_SpeakInHouse != 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(escape);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
             OnToggleWindowMode();
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
             engine->toggleOverlays();
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_SAVE, key) && current_screen_type == SCREEN_GAME) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_QuickSave, window_SpeakInHouse != 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(quickSave);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_LOAD, key)) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_QuickLoad, window_SpeakInHouse != 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(quickLoad);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_LEFT, key) || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_RIGHT, key)
             || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_UP, key) || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)
             || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {

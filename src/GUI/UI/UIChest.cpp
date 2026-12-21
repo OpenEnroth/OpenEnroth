@@ -12,6 +12,7 @@
 #include "Engine/Tables/ChestTable.h"
 #include "Engine/Graphics/Viewport.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/UI/UICharacter.h"
 
 GUIWindow_Chest::GUIWindow_Chest(int chestId) :
@@ -29,7 +30,7 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     view().addChild(&_inventory, {0, 0});
 
     _exit.setId("Chest_Exit");
-    _exit.setMessage(UIMSG_Escape);
+    _exit.clicked().connect(this, escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
     lower().addChild(&_exit, {3, 131});

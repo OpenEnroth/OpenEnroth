@@ -21,6 +21,6 @@ class GUIWindow_Tavern : public GUIWindow_House {
     void arcomageRulesDialogue();
     void arcomageVictoryCondDialogue();
     void arcomageResultDialogue();
-    void restDialogue();
-    void buyFoodDialogue();
+    void payForRoom();
+    void buyFood();
 };

@@ -19,8 +19,8 @@ class GUIWindow_Temple : public GUIWindow_House {
 
  protected:
     void mainDialogue();
-    void healDialogue();
-    void donateDialogue();
+    void heal();
+    void donate();
 
     /**
      * @offset 0x4B6FF9

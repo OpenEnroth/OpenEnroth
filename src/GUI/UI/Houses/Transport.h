@@ -20,6 +20,7 @@ class GUIWindow_Transport : public GUIWindow_House {
  protected:
     void mainDialogue();
     void transportDialogue();
+    void payForTrip();
 
     /**
      * Sends the paid party on its way: rests it for the trip and moves it to the destination.

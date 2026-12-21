@@ -36,6 +36,7 @@
 
 #include "Io/Mouse.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/MonsterDoll.h"
@@ -1564,7 +1565,7 @@ void Inventory_ItemPopupAndAlchemy() {
             }
 
             pAudioPlayer->playUISound(SOUND_fireBall);
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(escape);
 
             Vec3f pos = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) + Vec3f::fromPolar(64, pParty->_viewYaw, pParty->_viewPitch);
             SpriteObject::dropItemAt(SPRITE_SPELL_FIRE_FIREBALL_IMPACT, pos, 0);

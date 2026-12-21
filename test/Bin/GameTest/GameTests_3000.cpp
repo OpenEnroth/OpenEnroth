@@ -2272,6 +2272,195 @@ GAME_TEST(Prs, Pr3087bz) {
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_SelectingANewCharacter, SOUND_SelectingANewCharacter));
 }
 
+GAME_TEST(Prs, Pr3087ca) {
+    // The quick save key should save the game, except in the Arena, where it should say "No saving in the Arena".
+    for (auto [map, pos] : {std::pair(MAP_HARMONDALE, Vec3f(-5692, 11137, 1)), std::pair(MAP_ARENA, Vec3f(3844, 2906, 193))}) {
+        SCOPED_TRACE(fmt::format("map={}", std::to_underlying(map)));
+        test.prepareForNextTest();
+        auto statusTape = tapes.statusBar();
+        auto soundsTape = tapes.sounds();
+        auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
+        game.startNewGame();
+        game.teleportTo(map, pos, 0);
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+
+        if (map == MAP_ARENA) {
+            EXPECT_EQ(statusTape, tape("No saving in the Arena"));
+            EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error));
+            EXPECT_EQ(savesTape, tape(1)); // The new game's autosave.
+        } else {
+            EXPECT_EQ(statusTape, tape("Game Saved!"));
+            EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02));
+            EXPECT_EQ(savesTape, tape(2));
+        }
+    }
+}
+
+GAME_TEST(Prs, Pr3087cb) {
+    // Escape should leave the credits for the main menu, whose buttons should take clicks again.
+    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto screenTape = tapes.screen();
+    game.goToMainMenu();
+    test.startTaping();
+    game.pressGuiButton("MainMenu_Credits");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.tick(); // The main menu's buttons take the mouse from the frame after the one the credits close in.
+
+    EXPECT_EQ(menuTape, tape(MENU_CREDITSPROC, MENU_MAIN));
+    EXPECT_EQ(screenTape, tape(SCREEN_CREATORS, SCREEN_GAME));
+    EXPECT_NO_THROW(game.guiButtonRect("MainMenu_Credits"));
+}
+
+GAME_TEST(Prs, Pr3087cc) {
+    // A key pressed in the frame that Escape leaves the credits in should go to the main menu, so quick load there
+    // should load the quick save.
+    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    std::string quickSave = getCurrentQuickSave();
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_Credits");
+    game.tick();
+    engine->_lastLoadedSaveFileName.clear();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressAndReleaseKey(PlatformKey::KEY_F9);
+    game.tick();
+    game.skipLoadingScreen();
+    game.tick();
+
+    EXPECT_EQ(menuTape, tape(MENU_MAIN, MENU_LoadingProcInMainMenu, MENU_NONE));
+    EXPECT_EQ(loadedTape, tape(std::string(), quickSave));
+}
+
+GAME_TEST(Prs, Pr3087cd) {
+    // The Return buttons of the video options and of the game options should go back to the game menu.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The menu handles a click after the frame it's in, here and for every click below.
+    game.pressGuiButton("GameOptions_Video");
+    game.tick(2);
+    game.pressGuiButton("VideoOptions_Return");
+    game.tick(2);
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2);
+    game.pressGuiButton("GameOptions_Return");
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_VIDEO_OPTIONS, SCREEN_MENU, SCREEN_OPTIONS, SCREEN_MENU));
+}
+
+GAME_TEST(Prs, Pr3087ce) {
+    // The exit button of a book should close it.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    game.pressGuiButton("Game_QuestBook");
+    game.tick();
+    game.pressGuiButton("Book_Exit");
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087cf) {
+    // Cancel in the window that waits for the item of a spell should close it and leave the item as it is.
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
+    test.startTaping();
+    auto screenTape = tapes.screen();
+    auto enchantmentTape = tapes.custom([] { return pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND)->specialEnchantment; });
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick(); // The window that waits for the item opens a frame after the spellbook click.
+    game.pressGuiButton("CastSpell_Cancel");
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL));
+}
+
+GAME_TEST(Prs, Pr3087cg) {
+    // Filling the packs in a tavern should take the price and give the food, or say the packs are full when they are,
+    // and the innkeeper's topics should come back.
+    for (int food : {2, 7}) { // On the House fills the packs to 6.
+        SCOPED_TRACE(fmt::format("food={}", food));
+        test.prepareForNextTest();
+        auto goldTape = tapes.gold();
+        auto foodTape = tapes.food();
+        auto statusTape = tapes.statusBar();
+        auto dialogueTape = tapes.dialogueType();
+        game.startNewGame();
+        pParty->SetFood(food);
+        test.startTaping();
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option1"); // Fill packs.
+        game.tick();
+
+        if (food == 2) {
+            EXPECT_EQ(goldTape, tape(200, 198));
+            EXPECT_EQ(foodTape, tape(2, 6));
+            EXPECT_MISSES(statusTape, "Your packs are already full!");
+        } else {
+            EXPECT_EQ(goldTape, tape(200));
+            EXPECT_EQ(foodTape, tape(7));
+            EXPECT_CONTAINS(statusTape, "Your packs are already full!");
+        }
+        EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
+    }
+}
+
+GAME_TEST(Prs, Pr3087ch) {
+    // Training in a training hall should take the price and raise the level, and the hall's topics should come back.
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    auto goldTape = tapes.gold();
+    auto levelTape = charTapes.level(0);
+    auto statusTape = tapes.statusBar();
+    auto dialogueTape = tapes.dialogueType();
+    game.startNewGame();
+    pParty->pCharacters[0].experience = 1000; // What level 2 takes.
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(10056, 7402, 96), 270); // In front of the Island Training Grounds.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option0"); // Train to level 2.
+    game.tick();
+
+    EXPECT_EQ(goldTape, tape(200, 190));
+    EXPECT_EQ(levelTape, tape(1, 2));
+    EXPECT_CONTAINS(statusTape, "Zoltan is now Level 2 and has earned 5 Skill Points!");
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN));
+}
+
+GAME_TEST(Prs, Pr3087ci) {
+    // The exit button of a chest should close it.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    pParty->pos = Vec3f(8600, 5200, 1); // Next to a chest.
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("Chest_Exit");
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_GAME));
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();

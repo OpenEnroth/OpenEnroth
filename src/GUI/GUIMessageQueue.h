@@ -59,6 +59,14 @@ class GUIMessageQueue : public SignalEndpoint {
      */
     [[nodiscard]] bool popMessage(UIMessageType *msg, int *param, int *param2);
 
+    /**
+     * Runs the oldest deferred call of the current frame, for a loop that takes no messages. A message that comes up is
+     * dropped.
+     *
+     * @return                          Whether there was a call to run.
+     */
+    bool runOne();
+
  private:
     std::optional<GUIMessage> _taken;
 };

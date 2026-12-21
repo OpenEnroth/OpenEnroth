@@ -17,6 +17,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/UiTransform.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGameScreen.h"
@@ -109,7 +110,7 @@ static void startRestAndHeal() {
                 remainingRestTime = Duration();
                 currentRestType = REST_NONE;
 
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+                engine->_messageQueue->addCommandCurrentFrame(escape);
                 engine->_statusBar->setEvent(LSTR_ENCOUNTER);
                 pAudioPlayer->playUISound(SOUND_encounter);
                 return;
@@ -175,7 +176,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         view().addChild(spec.button, spec.position);
         addWidgetButton(spec.button);
     }
-    _exit.setMessage(UIMSG_Escape);
+    _exit.clicked().connect(this, escape);
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     _restAndHeal.clicked().connect(this, [] { startRestAndHeal(); });
     for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})

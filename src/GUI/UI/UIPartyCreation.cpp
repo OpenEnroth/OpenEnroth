@@ -61,18 +61,8 @@ bool PlayerCreation_Choose4Skills() {
 }
 
 void CreateParty_EventLoop(GUIWindow_PartyCreation *window) {
-    UIMessageType msg;
-    int param, param2;
-    while (engine->_messageQueue->popMessage(&msg, &param, &param2)) {
-        switch (msg) {
-        case UIMSG_Escape:
-            if (!(engineFlags & ENGINE_ESCAPE_ENABLED)) break;
-            window->cancel();
-            break;
-        default:
-            break;
-        }
-    }
+    CommandHandlerScope scope(window);
+    while (engine->_messageQueue->runOne()) {}
 }
 
 bool PartyCreationUI_Loop() {
@@ -677,6 +667,12 @@ Attribute GUIWindow_PartyCreation::selectedAttribute() const {
 
 std::pair<std::string, std::string> GUIWindow_PartyCreation::popupAt(Pointi point) const {
     return _gui->popupAt(point);
+}
+
+void GUIWindow_PartyCreation::handleEscape() {
+    if (!(engineFlags & ENGINE_ESCAPE_ENABLED))
+        return;
+    cancel();
 }
 
 //----- (00497526) --------------------------------------------------------

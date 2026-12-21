@@ -832,7 +832,7 @@ void MPlayer::PlayFullscreenMovie(std::string_view pFilename) {
     current_screen_type = SCREEN_GAME;
     pMovie_Track = nullptr;
 
-    // prevent passing UIMSG_Escape event if video stopped by ESC key
+    // prevent passing an Escape if video stopped by ESC key
     engine->_messageQueue->clear();
 
     platform->setCursorShown(true);

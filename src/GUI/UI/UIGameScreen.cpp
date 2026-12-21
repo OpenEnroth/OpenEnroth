@@ -30,6 +30,7 @@
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/AutonotesBook.h"
@@ -185,7 +186,7 @@ static bool isWindowSwitchable() {
  */
 static bool makeWayForScreen(bool open) {
     if (open) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+        engine->_messageQueue->addCommandCurrentFrame(escape);
         return false;
     }
     if (!isWindowSwitchable())
@@ -922,7 +923,7 @@ void GameScreenGui::openGameMenu() {
 
     _gameSettings.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+    engine->_messageQueue->addCommandCurrentFrame(escape);
 }
 
 GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings) :

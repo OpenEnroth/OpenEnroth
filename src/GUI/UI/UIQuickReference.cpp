@@ -13,6 +13,7 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/UiTransform.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIQuickReference.h"
 
@@ -66,7 +67,7 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
     view().addChild(&_fame, {367 - 150, 315});
 
     _exit.setId("QuickReference_Exit");
-    _exit.setMessage(UIMSG_Escape);
+    _exit.clicked().connect(this, escape);
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setSize({75, 33});
     view().addChild(&_exit, {383, 308});

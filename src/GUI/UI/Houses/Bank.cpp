@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIFont.h"
 
@@ -31,7 +32,7 @@ void GUIWindow_Bank::putGoldDialogue() {
     if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
         if (sum <= 0) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+            engine->_messageQueue->addCommandCurrentFrame(escape);
             return;
         }
 
@@ -50,7 +51,7 @@ void GUIWindow_Bank::putGoldDialogue() {
         }
     }
     keyboard_input_status = WINDOW_INPUT_NONE;
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+    engine->_messageQueue->addCommandCurrentFrame(escape);
 }
 
 void GUIWindow_Bank::getGoldDialogue() {
@@ -64,7 +65,7 @@ void GUIWindow_Bank::getGoldDialogue() {
         keyboard_input_status = WINDOW_INPUT_NONE;
         int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
         if (sum <= 0) {
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+            engine->_messageQueue->addCommandCurrentFrame(escape);
             return;
         }
 
@@ -81,7 +82,7 @@ void GUIWindow_Bank::getGoldDialogue() {
         }
     }
     keyboard_input_status = WINDOW_INPUT_NONE;
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+    engine->_messageQueue->addCommandCurrentFrame(escape);
 }
 
 void GUIWindow_Bank::houseDialogueOptionSelected(DialogueId option) {

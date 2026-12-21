@@ -72,11 +72,7 @@ void Button::press(bool isDoubleClick) {
 }
 
 void Button::click(bool isDoubleClick) {
-    if (_message != UIMSG_0) {
-        engine->_messageQueue->addMessageCurrentFrame(_message, _param, isDoubleClick);
-    } else {
-        _clicked.emit(isDoubleClick);
-    }
+    _clicked.emit(isDoubleClick);
 }
 
 Recti Button::hitRect() const {

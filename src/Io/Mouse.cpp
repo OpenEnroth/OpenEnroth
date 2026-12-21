@@ -17,6 +17,7 @@
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/AssetsManager.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
@@ -214,7 +215,7 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
         return;
 
     if (pGUIWindow_BranchlessDialogue && pGUIWindow_BranchlessDialogue->opcode() == EVENT_PressAnyKey) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+        engine->_messageQueue->addCommandCurrentFrame(escape);
         return;
     }
 

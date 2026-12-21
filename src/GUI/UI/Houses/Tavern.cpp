@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "GUI/CommandHandler.h"
 #include "GUI/UI/UIRest.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
@@ -63,7 +64,7 @@ void GUIWindow_Tavern::arcomageVictoryCondDialogue() {
 
 void GUIWindow_Tavern::arcomageResultDialogue() {
     if (!pParty->hasItem(ITEM_QUEST_ARCOMAGE_DECK)) {
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+        engine->_messageQueue->addCommandCurrentFrame(escape);
         return;
     }
 
@@ -98,7 +99,7 @@ static void rentRoom(HouseId tavern) {
         character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
 }
 
-void GUIWindow_Tavern::restDialogue() {
+void GUIWindow_Tavern::payForRoom() {
     int pPriceRoom = PriceCalculator::tavernRoomCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
     if (pParty->GetGold() >= pPriceRoom) {
@@ -114,29 +115,29 @@ void GUIWindow_Tavern::restDialogue() {
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+    engine->_messageQueue->addCommandCurrentFrame(escape);
 }
 
-void GUIWindow_Tavern::buyFoodDialogue() {
+void GUIWindow_Tavern::buyFood() {
     int pPriceFood = PriceCalculator::tavernFoodCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
     if ((double)pParty->GetFood() >= houseTable[houseId()].fPriceMultiplier) {
         engine->_statusBar->setEvent(LSTR_YOUR_PACKS_ARE_ALREADY_FULL);
         if (pParty->hasActiveCharacter())
             pParty->activeCharacter().playReaction(SPEECH_PACKS_FULL);
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+        engine->_messageQueue->addCommandCurrentFrame(escape);
         return;
     }
     if (pParty->GetGold() >= pPriceFood) {
         pParty->TakeGold(pPriceFood);
         pParty->SetFood(houseTable[houseId()].fPriceMultiplier);
         playHouseSound(houseId(), HOUSE_SOUND_TAVERN_BUY_FOOD);
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+        engine->_messageQueue->addCommandCurrentFrame(escape);
         return;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+    engine->_messageQueue->addCommandCurrentFrame(escape);
 }
 
 static void playArcomage() {
@@ -149,6 +150,10 @@ void GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
     _currentDialogue = option;
     if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT) {
         playArcomage();
+    } else if (option == DIALOGUE_TAVERN_REST) {
+        payForRoom();
+    } else if (option == DIALOGUE_TAVERN_BUY_FOOD) {
+        buyFood();
     } else if (IsSkillLearningDialogue(option)) {
         learnSelectedSkill(GetLearningDialogueSkill(option));
     }
@@ -175,17 +180,11 @@ void GUIWindow_Tavern::houseSpecificDialogue() {
       case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
         arcomageResultDialogue();
         break;
-      case DIALOGUE_TAVERN_REST:
-        restDialogue();
-        break;
-      case DIALOGUE_TAVERN_BUY_FOOD:
-        buyFoodDialogue();
-        break;
       case DIALOGUE_LEARN_SKILLS:
         learnSkillsDialogue(colorTable.PaleCanary);
         break;
       default:
-        engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+        engine->_messageQueue->addCommandCurrentFrame(escape);
         break;
     }
 }

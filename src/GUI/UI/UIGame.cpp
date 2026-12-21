@@ -33,6 +33,7 @@
 #include "Engine/Spells/Spells.h"
 #include "Engine/Timer.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/LloydsBook.h"
@@ -347,7 +348,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
     view().setBackground(game_ui_options_controls[0]);
 
     setUpMenuButton(&_return, "KeyBinding_Return", INPUT_ACTION_INVALID, "");
-    _return.setMessage(UIMSG_Escape);
+    _return.clicked().connect(this, escape);
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
     setUpMenuButton(&_page2, "", INPUT_ACTION_INVALID, "");
@@ -487,8 +488,8 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     game_ui_menu_options_video_gamma_positions[9] = assets->getIcon("convol00");
     view().setBackground(game_ui_menu_options_video_background);
 
-    setUpMenuButton(&_return, "", INPUT_ACTION_INVALID, "");
-    _return.setMessage(UIMSG_Escape);
+    setUpMenuButton(&_return, "VideoOptions_Return", INPUT_ACTION_INVALID, "");
+    _return.clicked().connect(this, escape);
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
 
@@ -673,8 +674,8 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
             pAudioPlayer->playSound(SOUND_hf445a, SOUND_MODE_SPEECH);
     });
 
-    setUpMenuButton(&_return, "", INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
-    _return.setMessage(UIMSG_Escape);
+    setUpMenuButton(&_return, "GameOptions_Return", INPUT_ACTION_INVALID, localization->str(LSTR_RETURN_TO_GAME));
+    _return.clicked().connect(this, escape);
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
     setUpMenuButton(&_keyBindings, "GameOptions_KeyBindings", INPUT_ACTION_PASS, "");

@@ -24,11 +24,9 @@ FsmAction CreditsState::enter() {
 }
 
 FsmAction CreditsState::update() {
-    UIMessageType messageType;
-    while (engine->_messageQueue->popMessage(&messageType, nullptr, nullptr)) {
-        if (messageType == UIMSG_Escape)
-            return FsmAction::transition("back");
-    }
+    CommandHandlerScope scope(this);
+    _leaving = false;
+    while (!_leaving && engine->_messageQueue->runOne()) {}
 
     return FsmAction::none();
 }
@@ -38,4 +36,9 @@ void CreditsState::exit() {
 
     pAudioPlayer->MusicStop();
     pAudioPlayer->stopSounds();
+}
+
+void CreditsState::handleEscape() {
+    requestTransition("back");
+    _leaving = true;
 }

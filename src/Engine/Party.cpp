@@ -25,6 +25,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Tables/MapTable.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
@@ -795,7 +796,7 @@ void Party::restOneFrame() {
         if (currentRestType == REST_HEAL) {
             // Close rest screen when healing is done.
             // Resting type is reset on Escape processing
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+            engine->_messageQueue->addCommandCurrentFrame(escape);
         } else if (currentRestType == REST_WAIT) {
             // Reset resting type after waiting is done.
             currentRestType = REST_NONE;

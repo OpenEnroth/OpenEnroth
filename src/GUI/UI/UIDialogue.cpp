@@ -18,6 +18,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Viewport.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
@@ -133,7 +134,7 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+            engine->_messageQueue->addCommandCurrentFrame(escape);
         }
         return;
     }
@@ -163,7 +164,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); }); // The call can destroy this window.
 
     _exit.setId("NpcDialogue_Exit");
-    _exit.setMessage(UIMSG_Escape);
+    _exit.clicked().connect(this, escape);
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_DIALOGUE)));
     columnBottom().addChild(&_exit, {3, 93});

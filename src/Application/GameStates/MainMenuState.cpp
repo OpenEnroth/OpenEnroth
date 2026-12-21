@@ -45,30 +45,25 @@ FsmAction MainMenuState::enter() {
 }
 
 FsmAction MainMenuState::update() {
-    UIMessageType messageType;
-    while (engine->_messageQueue->popMessage(&messageType, nullptr, nullptr)) {
-        switch (messageType) {
-        case UIMSG_QuickLoad: {
-            std::string fileName = getCurrentQuickSave();
-            if (ufs->exists(fmt::format("saves/{}", fileName))) {
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                engine->_pendingLoadFileName = fileName;
-                SetCurrentMenuID(MENU_LoadingProcInMainMenu);
-                requestTransition("quickLoadGame");
-            } else {
-                MM_DEBUG("UIMSG_QuickLoad - No quick save could be found!");
-                pAudioPlayer->playUISound(SOUND_error);
-            }
-            break;
-        }
-        default:
-            break;
-        }
-    }
+    CommandHandlerScope scope(this);
+    while (engine->_messageQueue->runOne()) {}
 
     return FsmAction::none();
 }
 
 void MainMenuState::exit() {
     _mainMenuUI = nullptr;
+}
+
+void MainMenuState::handleQuickLoad() {
+    std::string fileName = getCurrentQuickSave();
+    if (ufs->exists(fmt::format("saves/{}", fileName))) {
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        engine->_pendingLoadFileName = fileName;
+        SetCurrentMenuID(MENU_LoadingProcInMainMenu);
+        requestTransition("quickLoadGame");
+    } else {
+        MM_DEBUG("No quick save could be found!");
+        pAudioPlayer->playUISound(SOUND_error);
+    }
 }

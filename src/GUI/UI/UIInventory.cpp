@@ -6,6 +6,7 @@
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 
+#include "GUI/CommandHandler.h"
 #include "GUI/UI/UICharacter.h"
 
 GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo) :
@@ -17,7 +18,7 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     view().setSize({460, 344});
     view().addChild(&_inventory, {0, 0});
     _cancel.setId("CastSpell_Cancel");
-    _cancel.setMessage(UIMSG_Escape);
+    _cancel.clicked().connect(this, escape);
     _cancel.setHint(std::string(localization->str(LSTR_CANCEL)));
     _cancel.setImage(dialogue_ui_x_x_u);
     view().addChild(&_cancel, {384, 310});

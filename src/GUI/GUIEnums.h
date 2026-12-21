@@ -18,8 +18,6 @@ enum UIMessageType : uint32_t {
     UIMSG_STEALFROMACTOR = 27,
     UIMSG_1C = 28,
 
-    UIMSG_Escape = 113,
-
     UIMSG_SpellScrollUse = 146,
 
     UIMSG_StartNPCDialogue = 161,
@@ -33,8 +31,6 @@ enum UIMessageType : uint32_t {
     UIMSG_Game_Action = 404,
 
     // OE-specific UIMSG values.
-    UIMSG_QuickSave = 2000,
-    UIMSG_QuickLoad = 2001,
     UIMSG_CastQuickSpellAtActor = 2003, // Shift-click on an actor, param is its id. No picker opens.
 };
 
