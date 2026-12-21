@@ -87,7 +87,8 @@ class FileSystem {
     /**
      * @param path                      Path to a file to write. If parent directory doesn't exist, it will be created.
      *                                  If a file with the provided name exists, it will be overwritten.
-     * @param data                      File contents to write.
+     * @param data                      File contents to write. Must not be what `read` returned for the same `path`,
+     *                                  which can be a mapping of the file that writing it truncates.
      * @throws std::runtime_error       On error, e.g. if the current user doesn't have the necessary permissions.
      */
     void write(PathView path, const Blob &data);
