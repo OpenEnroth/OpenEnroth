@@ -599,7 +599,7 @@ GAME_TEST(Issues, Issue3200) {
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(6); // The first character's turn comes up.
         game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-        for (int frame = 0; frame < 21; frame++) { // Armageddon counts down and strikes on frame 19, and the party dies on frame 20.
+        for (int frame = 0; frame < 21; frame++) { // Armageddon strikes after two seconds, 20 frames of 100 ms, and the party dies on the next frame.
             if (frame >= firstFrame && frame < firstFrame + presses)
                 game.pressAndReleaseKey(key);
             game.tick();
