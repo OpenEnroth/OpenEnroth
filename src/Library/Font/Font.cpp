@@ -51,9 +51,12 @@ static int estimateBaseline(const LodFont &lodFont) {
 
 Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
                     std::vector<size_t> offsets, Blob pixels) {
+    assert(characters.size() == metrics.size() && characters.size() == offsets.size());
+    if (characters.empty())
+        return Font();
+
     assert(height > 0);
     assert(baseline >= 0 && baseline <= height);
-    assert(characters.size() == metrics.size() && characters.size() == offsets.size());
 
     Font result;
     result._height = height;

@@ -36,6 +36,12 @@ UNIT_TEST(Font, Equality) {
     EXPECT_NE(build(U"AB", 1, 0), build(U"AB", 1, 1));
 }
 
+UNIT_TEST(Font, NoGlyphs) {
+    // A font without glyphs should be invalid, same as a default-constructed one.
+    EXPECT_EQ(Font::fromData(0, 0, {}, {}, {}, Blob()), Font());
+    EXPECT_EQ(Font::fromData(5, 4, {}, {}, {}, Blob()), Font());
+}
+
 UNIT_TEST(Font, Invalid) {
     // A default-constructed font should be invalid and support no characters.
     Font font;

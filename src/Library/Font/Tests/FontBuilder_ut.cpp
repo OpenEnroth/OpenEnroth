@@ -10,14 +10,8 @@ static GrayscaleImageView glyphImageView(const char *pixels, int width, int heig
 }
 
 UNIT_TEST(FontBuilder, Empty) {
-    // A builder with no glyphs should build a valid font with no glyphs.
-    Font font = FontBuilder(10, 8).build();
-
-    EXPECT_TRUE(static_cast<bool>(font));
-    EXPECT_EQ(font.height(), 10);
-    EXPECT_EQ(font.baseline(), 8);
-    EXPECT_EQ(font.size(), 0);
-    EXPECT_FALSE(font.supports(U'A'));
+    // A builder with no glyphs should build an invalid font.
+    EXPECT_EQ(FontBuilder(10, 8).build(), Font());
 }
 
 UNIT_TEST(FontBuilder, Add) {

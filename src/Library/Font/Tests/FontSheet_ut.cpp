@@ -8,9 +8,8 @@
 #include "Library/Image/Palette.h"
 
 UNIT_TEST(FontSheet, NoGlyphs) {
-    // An invalid font, and a valid font without glyphs, should render into an empty image.
-    for (const Font &font : {Font(), FontBuilder(5, 4).build()})
-        EXPECT_FALSE(renderFontSheet(font, Palette::grayscale()));
+    // An invalid font should render into an empty image.
+    EXPECT_FALSE(renderFontSheet(Font(), Palette::grayscale()));
 }
 
 UNIT_TEST(FontSheet, ZeroWidthGlyphs) {
