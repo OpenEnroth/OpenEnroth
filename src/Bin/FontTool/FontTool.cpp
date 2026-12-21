@@ -118,15 +118,14 @@ static int runMerge(const FontToolOptions &options) {
             throw Exception("Can't merge '{}' of height {} into a font of height {}", options.inputs[i].displayString(),
                             fonts[i].height(), height);
         }
-
-        for (int j = 0; j < fonts[i].size(); j++)
-            builder.add(fonts[i].character(j), fonts[i].metrics(j), fonts[i].image(j)); // Replaces the glyph of an earlier font.
-
         if (int rise = baseline - fonts[i].baseline(); rise != 0) {
             fmt::println(stderr, "'{}' has its baseline at row {}, the first font at row {}. Glyphs are copied as they are, "
                          "so its text will sit {} {} than the rest.", options.inputs[i].displayString(), fonts[i].baseline(),
                          baseline, formatCount(std::abs(rise), "row"), rise > 0 ? "higher" : "lower");
         }
+
+        for (int j = 0; j < fonts[i].size(); j++)
+            builder.add(fonts[i].character(j), fonts[i].metrics(j), fonts[i].image(j));
     }
 
     writeFont(options.output, withShadow(std::move(builder).build(), options.shadow));

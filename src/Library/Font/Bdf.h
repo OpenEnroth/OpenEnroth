@@ -16,7 +16,7 @@ namespace bdf {
  * becomes color `1`. A glyph at encoding 0 is kept as U+0000, even where a font keeps a placeholder there.
  *
  * @param blob                          BDF font.
- * @return                              Decoded font, with glyphs in code point order.
+ * @return                              Decoded font, invalid if the BDF has no glyphs.
  * @throws Exception                    If the data isn't a 1-bit BDF font with a Unicode charset, has
  *                                      `FreeTypeFace::MAX_BDF_GLYPHS` glyphs or more or a glyph for a surrogate, its
  *                                      ascent and descent are invalid, or a glyph can't be read, doesn't fit between

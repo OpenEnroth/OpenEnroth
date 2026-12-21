@@ -206,7 +206,8 @@ Path fs::absolute(PathView path) {
 }
 
 Path fs::canonical(PathView path) {
-    checkNotEmpty("resolve", path);
+    if (path.isEmpty())
+        throwEmptyPathError("resolve");
 
     std::error_code ec;
     std::filesystem::path result = std::filesystem::canonical(toStdPath(path), ec);

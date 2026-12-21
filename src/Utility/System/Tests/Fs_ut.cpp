@@ -104,7 +104,7 @@ UNIT_TEST(Fs, Absolute) {
 }
 
 UNIT_TEST(Fs, Canonical) {
-    // A directory resolves to the same absolute path when spelled absolute, through `..` and through a symlink, and a
+    // A directory resolves to one path whether spelled relative, absolute, through `..` or through a symlink, and a
     // missing one throws.
     ScopedTestFolder dir("tmp_fs_canonical");
     fs::mkdirs("tmp_fs_canonical/a");

@@ -1,6 +1,7 @@
 #include "FontFiles.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -31,7 +32,7 @@ static Font recolorShadowOnlyGlyphs(const Font &font) {
 }
 
 Palette sheetPalette() {
-    return Palette::fromColors({Color(0, 0, 0), Color(255, 255, 255), Color(128, 128, 128)}, Color(64, 64, 64));
+    return Palette::fromColors({Color(0, 0, 0), Color(255, 255, 255), Color(128, 128, 128)}, Color(0, 0, 0));
 }
 
 Font readFont(PathView path, TextEncoding encoding) {
@@ -67,8 +68,7 @@ void writeFont(PathView path, const Font &font) {
     checkFontOutput(path, std::nullopt);
     std::string extension = ascii::toLower(path.extension());
 
-    if (font.size() == 0)
-        throw Exception("Can't write a font without glyphs into '{}'", path.displayString());
+    assert(font);
 
     if (extension == ".png") {
         fs::write(path, png::encode(renderFontSheet(font, sheetPalette())));
