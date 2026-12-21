@@ -300,7 +300,7 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
     // none, e.g. when playing a new game - then the new save slot stays selected.
     preselectSlot(engine->_lastLoadedSaveFileName);
 
-    saveLoadButton().clicked().connect(this, [this] { save(); });
+    _saveLoad.clicked().connect(this, [this] { save(); });
 }
 
 void GUIWindow_Save::save() {
@@ -341,6 +341,11 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
 
     // Pre-select the last loaded save.
     preselectSlot(engine->_lastLoadedSaveFileName);
+
+    _saveLoad.clicked().connect(this, [this] {
+        if (hasSelectedSlot())
+            _loadChosen.emit(selectedSlot().fileName);
+    });
 }
 
 void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {

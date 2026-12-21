@@ -45,7 +45,7 @@ void GUICredits::Update() {
     render->DrawPainting(_mm6TitleTexture, placePainting(_mm6TitleTexture->size()).rect);
     _gui->paint();
     if (_text->scroll(0.25)) // TODO(captainurist): #time gotta be dt-based.
-        defer([this] { _finished.emit(); });
+        _finished.emit();
 }
 
 Gui *GUICredits::gui() {

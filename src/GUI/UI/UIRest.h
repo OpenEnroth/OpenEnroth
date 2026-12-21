@@ -34,6 +34,7 @@ class GUIWindow_Rest : public GameScreenOverlay {
      */
     void startWait(Button &button, Duration duration);
 
+ private:
     Duration hourglassLoopTimer;
     Picture _sky;
     Picture _hourglass;

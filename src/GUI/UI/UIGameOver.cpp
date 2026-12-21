@@ -87,8 +87,6 @@ GUIWindow_GameOver::GUIWindow_GameOver() : GUIWindow(WINDOW_GAME_OVER, {0, 0}, r
 }
 
 GUIWindow_GameOver::~GUIWindow_GameOver() {
-    engine->_messageQueue->addCommandCurrentFrame([] { returnToHarmondale(); });
-
     current_screen_type = prev_screen_type;
     GameOverNoSound = false;
     gameTimer->setPaused(false);
@@ -104,12 +102,14 @@ Gui *GUIWindow_GameOver::gui() {
     return _gui.get();
 }
 
-bool GUIWindow_GameOver::toggleAndTestFinished() {
-    if (_showPopUp) return true;
-
-    _showPopUp = true;
-    _box.setVisible(true);
-    return false;
+bool GUIWindow_GameOver::advance() {
+    if (!_showPopUp) {
+        _showPopUp = true;
+        _box.setVisible(true);
+        return false;
+    }
+    engine->_messageQueue->defer([] { returnToHarmondale(); }); // Not input, a click that comes after can't drop it.
+    return true;
 }
 
 void GUIWindow_GameOver::saveCertificate() {

@@ -33,7 +33,7 @@ bool ScrollBar::mousePressEvent(const WidgetMouseEvent &event) {
         _grabOffset = event.position.y - thumb.y;
     } else {
         stepBy(event.position.y < thumb.y ? -_pageStep : _pageStep);
-        defer([this] { _paged.emit(); });
+        _paged.emit();
     }
     return true;
 }

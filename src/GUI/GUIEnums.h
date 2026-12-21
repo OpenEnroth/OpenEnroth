@@ -23,8 +23,6 @@ enum UIMessageType : uint32_t {
     UIMSG_1C = 28,
     UIMSG_PlayArcomage = 29,
 
-    UIMSG_SpellBook_PressTab = 51,
-
     UIMSG_PlayerCreationChangeName = 60,
 
     UIMSG_PlayerCreationClickPlus = 62,
@@ -36,7 +34,6 @@ enum UIMessageType : uint32_t {
     UIMSG_44 = 68,
     UIMSG_CastSpell_TargetCharacter = 69,
     UIMSG_CastSpell_TargetActor = 70,
-    UIMSG_ClickBooksBtn = 71,
     UIMSG_48 = 72,  // fixed skill 1
     UIMSG_49 = 73,  // fixed skill 2
     UIMSG_PlayerCreationRemoveUpSkill = 74,  // choice skill 1
@@ -44,9 +41,6 @@ enum UIMessageType : uint32_t {
 
     UIMSG_HouseScreenClick = 81,
     UIMSG_ChangeDetaliz = 85,
-    UIMSG_SelectSpell = 86,
-    UIMSG_OpenSpellbookPage = 87,
-    UIMSG_ClickInstallRemoveQuickSpellBtn = 88,
 
     UIMSG_RestWindow = 104,
     UIMSG_SpellBookWindow = 105,
@@ -63,10 +57,7 @@ enum UIMessageType : uint32_t {
 
     UIMSG_InventoryLeftClick = 120,
     UIMSG_SkillUp = 121,
-    UIMSG_StartNewGame = 124,
-    UIMSG_Game_OpenLoadGameDialog = 125,
 
-    UIMSG_Quit = 132,
     UIMSG_ClickPaperdoll = 133,
     UIMSG_StartHireling1Dialogue = 134,
     UIMSG_StartHireling2Dialogue = 135,
@@ -75,7 +66,6 @@ enum UIMessageType : uint32_t {
 
     UIMSG_CastSpell_TargetActorBuff = 140,
     //UIMSG_CastSpell_TargetCharacter = 141, // semantics duplicates UIMSG 69
-    UIMSG_CastSpellFromBook = 142,
     UIMSG_CastSpell_Hireling = 143,
     UIMSG_PlayerCreation_VoicePrev = 144,
     UIMSG_PlayerCreation_VoiceNext = 145,
@@ -89,10 +79,6 @@ enum UIMessageType : uint32_t {
     UIMSG_SelectHouseNPCDialogueOption = 175,
     UIMSG_CycleCharacters = 176,
     UIMSG_OnCastLloydsBeacon = 177,
-    UIMSG_LloydBookFlipButton = 178,
-    UIMSG_InstallOrRecallBeacon = 179,
-    UIMSG_CloseAfterInstallBeacon = 181,
-    UIMSG_ClickTownInTP = 183,
     UIMSG_ScrollNPCPanel = 188,
     UIMSG_CastSpell_Telekinesis = 190,
     UIMSG_HouseTransitionConfirmation = 191,

@@ -35,7 +35,7 @@ UNIT_TEST(DeferredCalls, ClearInput) {
     // Clearing the input should drop the input calls that haven't run, and keep the others.
     SignalEndpoint owner;
     std::vector<int> calls;
-    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_INPUT);
+    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_CALL_INPUT);
     owner.defer([&] { calls.push_back(2); });
     deferredCalls().clearInput();
     while (deferredCalls().runOne()) {}
@@ -57,7 +57,7 @@ UNIT_TEST(DeferredCalls, CallClears) {
     SignalEndpoint owner;
     std::vector<int> calls;
     owner.defer([&] { calls.push_back(1); deferredCalls().clearInput(); });
-    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_INPUT);
+    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_CALL_INPUT);
     while (deferredCalls().runOne()) {}
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
@@ -76,7 +76,7 @@ UNIT_TEST(DeferredCalls, NextFrame) {
     // A call deferred to the next frame should wait for the next frame, then run after the calls of this one.
     SignalEndpoint owner;
     std::vector<int> calls;
-    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_NEXT_FRAME);
+    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_CALL_NEXT_FRAME);
     owner.defer([&] { calls.push_back(1); });
     while (deferredCalls().runOne()) {}
     EXPECT_EQ(calls, std::vector<int>({1}));
@@ -89,7 +89,7 @@ UNIT_TEST(DeferredCalls, ClearInputKeepsNextFrame) {
     // Clearing the input should keep the input deferred to the next frame.
     SignalEndpoint owner;
     std::vector<int> calls;
-    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_INPUT | DEFERRED_NEXT_FRAME);
+    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     deferredCalls().clearInput();
     deferredCalls().nextFrame();
     while (deferredCalls().runOne()) {}
@@ -100,9 +100,9 @@ UNIT_TEST(DeferredCalls, ClearAllInput) {
     // Clearing all input should drop the input of this frame and the next, and keep the other calls.
     SignalEndpoint owner;
     std::vector<int> calls;
-    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_INPUT);
-    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_INPUT | DEFERRED_NEXT_FRAME);
-    deferredCalls().post(&owner, [&] { calls.push_back(3); }, DEFERRED_NEXT_FRAME);
+    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_CALL_INPUT);
+    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+    deferredCalls().post(&owner, [&] { calls.push_back(3); }, DEFERRED_CALL_NEXT_FRAME);
     deferredCalls().clearAllInput();
     while (deferredCalls().runOne()) {}
     deferredCalls().nextFrame();
@@ -114,7 +114,7 @@ UNIT_TEST(DeferredCalls, OwnerDestroyedBeforeNextFrame) {
     // A call deferred to the next frame should be dropped when its owner is destroyed first.
     auto owner = std::make_unique<SignalEndpoint>();
     int calls = 0;
-    deferredCalls().post(owner.get(), [&] { calls++; }, DEFERRED_NEXT_FRAME);
+    deferredCalls().post(owner.get(), [&] { calls++; }, DEFERRED_CALL_NEXT_FRAME);
     owner.reset();
     EXPECT_TRUE(deferredCalls().empty());
     deferredCalls().nextFrame();

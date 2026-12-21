@@ -23,5 +23,5 @@ void AbstractSlider::changeValue(int value) {
     if (value == _value)
         return;
     _value = value;
-    defer([this, value] { _valueChanged.emit(value); });
+    _valueEdited.emit(value);
 }

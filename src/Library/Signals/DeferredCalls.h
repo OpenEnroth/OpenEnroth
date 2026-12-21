@@ -8,8 +8,9 @@
 class SignalEndpoint;
 
 enum class DeferredCallFlag {
-    DEFERRED_NEXT_FRAME = 0x1, // Runs in the next frame.
-    DEFERRED_INPUT = 0x2, // A click or a command, which `clearInput()` drops. A signal's notification isn't input.
+    DEFERRED_CALL_NEXT_FRAME = 0x1,
+    DEFERRED_CALL_INPUT = 0x2, // A request that hasn't acted yet, like a click, which `clearInput()` drops. A
+                               // notification of a change already made isn't input.
 };
 using enum DeferredCallFlag;
 MM_DECLARE_FLAGS(DeferredCallFlags, DeferredCallFlag)
@@ -18,8 +19,6 @@ MM_DECLARE_OPERATORS_FOR_FLAGS(DeferredCallFlags)
 /**
  * Calls that endpoints defer to a point of the frame, where the frame handles the interface's messages. Calls deferred
  * to the next frame wait until `nextFrame()`.
- *
- * TODO(captainurist): handlers could run right at the input event once the traces are retraced for it.
  */
 class DeferredCalls {
  public:
@@ -50,12 +49,12 @@ class DeferredCalls {
     }
 
     /**
-     * Drops the input of this frame that hasn't run, the way a click drops what's queued.
+     * Drops the calls of this frame posted with `DEFERRED_CALL_INPUT` that haven't run.
      */
     void clearInput();
 
     /**
-     * Drops the input of this frame and the next that hasn't run.
+     * Drops the calls of this frame and the next posted with `DEFERRED_CALL_INPUT` that haven't run.
      */
     void clearAllInput();
 

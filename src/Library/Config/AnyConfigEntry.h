@@ -6,9 +6,11 @@
 #include <vector>
 #include <utility>
 
+#include "Library/Signals/Signal.h"
+
 #include "ConfigFwd.h"
 
-class AnyConfigEntry {
+class AnyConfigEntry : public SignalEndpoint {
  public:
     using Validator = std::function<std::any(std::any)>;
 
@@ -52,6 +54,13 @@ class AnyConfigEntry {
         return _description;
     }
 
+    /**
+     * @return                          Signal for each change of the value, emitted in `setValue()`.
+     */
+    [[nodiscard]] SignalView<> changed() {
+        return _changed.view();
+    }
+
     void addListener(void *ctx, std::function<void()> listener) {
         _listeners.emplace_back(ctx, std::move(listener));
     }
@@ -74,4 +83,5 @@ class AnyConfigEntry {
     std::any _value;
     Validator _validator = nullptr;
     std::vector<std::pair<void *, std::function<void()>>> _listeners;
+    Signal<> _changed{this};
 };

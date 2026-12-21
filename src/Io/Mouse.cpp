@@ -219,7 +219,7 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
     }
 
     if (pGameOverWindow) {
-        if (pGameOverWindow->toggleAndTestFinished())
+        if (pGameOverWindow->advance())
             pGameOverWindow = nullptr;
         return;
     }

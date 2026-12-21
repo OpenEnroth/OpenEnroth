@@ -20,7 +20,7 @@ struct GUIMessage {
 class GUIMessageQueue : public SignalEndpoint {
  public:
     /**
-     * Drops the input of the current frame, messages and clicks.
+     * Drops the input of the current frame: messages, commands and clicks.
      */
     void clear();
 
@@ -36,7 +36,8 @@ class GUIMessageQueue : public SignalEndpoint {
     void addMessageNextFrame(UIMessageType msg, int param = 0, int param2 = 0);
 
     /**
-     * Queues a command, input that game code posts in place of a message.
+     * Queues a command, input that game code posts in place of a message. A command outlives whoever posted it, so it
+     * captures values, not pointers to what can die before it runs.
      *
      * @param command                   Function to call where the current frame handles its messages.
      */

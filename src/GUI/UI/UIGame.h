@@ -38,6 +38,7 @@ class GUIWindow_GameMenu : public GameScreenOverlay {
     void startNewGame();
     void quit();
 
+ private:
     Confirmation _confirmation = CONFIRM_NONE;
     Button _newGame;
     Button _saveGame;
@@ -95,12 +96,19 @@ class GUIWindow_GameKeyBindings : public GameScreenOverlay {
     static constexpr int ROWS = 7; // Bindings in each of the two columns of a page.
 
     /**
+     * @param page                      Page of bindings to show, 0 or 1.
+     */
+    void showPage(int page);
+
+    /**
      * Starts listening for the key of a binding, or refuses while another one listens.
      *
      * @param index                     Index of the binding on the page.
      */
     void changeKey(int index);
 
+ private:
+    int _page = 0;
     Button _return;
     Button _page1;
     Button _page2;

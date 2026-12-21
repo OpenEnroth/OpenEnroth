@@ -1,6 +1,7 @@
 #include "LoadSlotState.h"
 
 #include <memory>
+#include <string>
 
 #include "Engine/Engine.h"
 #include "Engine/SaveLoad.h"
@@ -18,10 +19,8 @@ FsmAction LoadSlotState::enter() {
     // Unfortunately there's a need to set this global pointer if we don't want to refactor the entire SaveLoad UI ( not worth it right now )
     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Load>(isInGame);
     _uiLoadSaveSlot = static_cast<GUIWindow_Load*>(pGUIWindow_CurrentMenu.get());
-    _uiLoadSaveSlot->saveLoadButton().clicked().connect(this, [this] {
-        if (!_uiLoadSaveSlot->hasSelectedSlot())
-            return;
-        engine->_pendingLoadFileName = _uiLoadSaveSlot->selectedSlot().fileName;
+    _uiLoadSaveSlot->loadChosen().connect(this, [this](const std::string &fileName) {
+        engine->_pendingLoadFileName = fileName;
         SetCurrentMenuID(MENU_LoadingProcInMainMenu);
         requestTransition("slotConfirmed");
     });

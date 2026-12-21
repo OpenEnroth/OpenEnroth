@@ -160,3 +160,44 @@ UNIT_TEST_FIXTURE(FsmTest, WrongTargetStateTransition) {
     auto fsm = _createFsm("FirstState");
     EXPECT_THROW(fsm->update(), std::exception);
 }
+
+UNIT_TEST_FIXTURE(FsmTest, RequestedTransition) {
+    // A transition requested in update() should be taken after it, lose to one that update() returns, and not
+    // outlive the visit that asked for it.
+    auto state1 = std::make_unique<MockFsmState>();
+    auto state2 = std::make_unique<MockFsmState>();
+    auto state3 = std::make_unique<MockFsmState>();
+    MockFsmState *first = state1.get();
+
+    EXPECT_CALL(*state1.get(), enter()).WillRepeatedly(Return(FsmAction::none()));
+    EXPECT_CALL(*state1.get(), update())
+        .WillOnce(Invoke([first] {
+            first->requestTransition("toSecond");
+            return FsmAction::transition("toThird");
+        }))
+        .WillOnce(Return(FsmAction::none()))
+        .WillOnce(Invoke([first] {
+            first->requestTransition("toSecond");
+            return FsmAction::none();
+        }));
+    EXPECT_CALL(*state1.get(), exit()).Times(Exactly(2));
+    EXPECT_CALL(*state2.get(), enter()).Times(Exactly(1)).WillRepeatedly(Return(FsmAction::none()));
+    EXPECT_CALL(*state3.get(), enter()).WillRepeatedly(Return(FsmAction::none()));
+    EXPECT_CALL(*state3.get(), update()).WillOnce(Return(FsmAction::transition("back")));
+    EXPECT_CALL(*state3.get(), exit()).Times(Exactly(1));
+
+    _addState("FirstState", std::move(state1), {
+        { "toSecond", {{ "SecondState" }}},
+        { "toThird", {{ "ThirdState" }}}
+    });
+    _addState("SecondState", std::move(state2));
+    _addState("ThirdState", std::move(state3), {
+        { "back", {{ "FirstState" }}}
+    });
+
+    auto fsm = _createFsm("FirstState");
+    fsm->update(); // To the third state, the request is dropped.
+    fsm->update(); // Back to the first.
+    fsm->update(); // No request, stays.
+    fsm->update(); // To the second.
+}

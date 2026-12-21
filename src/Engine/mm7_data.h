@@ -62,7 +62,6 @@ extern std::vector<unsigned int> ai_near_actors_ids;
 extern int ai_arrays_size;
 
 extern Pid uLastPointedObjectID;
-extern int KeyboardPageNum;
 extern Color uGameUIFontShadow;
 extern Color uGameUIFontMain;
 extern bool OpenedTelekinesis;

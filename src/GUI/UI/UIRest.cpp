@@ -74,7 +74,7 @@ static void calculateRequiredFood() {
         foodRequiredToRest = 0;
 }
 
-static void restAndHealEightHours() {
+static void startRestAndHeal() {
     if (currentRestType != REST_NONE) {
         engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
         pAudioPlayer->playUISound(SOUND_error);
@@ -177,7 +177,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     }
     _exit.setMessage(UIMSG_Escape);
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
-    _restAndHeal.clicked().connect(this, [] { restAndHealEightHours(); });
+    _restAndHeal.clicked().connect(this, [] { startRestAndHeal(); });
     for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
         wait->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Refused while the party rests and heals.
     _waitUntilDawn.clicked().connect(this, [this] { startWait(_waitUntilDawn, timeUntilDawn()); });

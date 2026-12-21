@@ -166,14 +166,27 @@ class OpenGLRenderer : public BaseRenderer {
     void drawViewportTriangle();
 
     /**
-     * Makes the frame's framebuffer the size of the window if it isn't, and binds it. Every frame is drawn into it, see
-     * `presentFrame()`.
+     * Makes the frame's framebuffers the size of the window if they aren't, and binds the one that's drawn into. Every
+     * frame is drawn into it, see `presentFrame()`. It's multisampled with the window's sample count, which a driver
+     * can force, and resolved into `_frameTexture` before anything reads the frame.
      */
     void bindFrameFramebuffer();
 
     /**
-     * Copies the frame to the window, texel for pixel. The window's framebuffer may be multisampled or of another
-     * format, the frame's is neither.
+     * @return                          The framebuffer that the frame is drawn into.
+     */
+    [[nodiscard]] GLuint frameDrawFramebuffer() const {
+        return _frameMultisampledFramebuffer ? _frameMultisampledFramebuffer : _frameFramebuffer;
+    }
+
+    /**
+     * Resolves a multisampled frame into `_frameFramebuffer`, which reads then see. Does nothing for a single-sampled
+     * frame.
+     */
+    void resolveFrame();
+
+    /**
+     * Copies the frame to the window, texel for pixel. The window's framebuffer may be of another format.
      */
     void presentFrame();
     void _set_ortho_modelview();
@@ -206,7 +219,11 @@ class OpenGLRenderer : public BaseRenderer {
     GLuint _frameTexture = 0;
     GLuint _frameDepthStencil = 0;
     GLuint _frameFramebuffer = 0;
-    Sizei _frameSize; // Size of the frame's framebuffer, the window's.
+    GLuint _frameMultisampledColor = 0;
+    GLuint _frameMultisampledDepthStencil = 0;
+    GLuint _frameMultisampledFramebuffer = 0; // Drawn into when the window is multisampled, 0 otherwise.
+    GLint _frameSamples = -1; // Samples of the window's framebuffer, -1 until asked.
+    Sizei _frameSize; // Size of the frame's framebuffers, the window's.
     std::map<std::tuple<GLuint, int, int, int, int, int, int>, UpscaledTexture> _upscaledTextures; // By source texture, rectangle and parity.
     std::vector<LineVertex> _lineQuadVertices; // 2D lines drawn as quads, at scales other than 1x.
     bool _barsCleared = false; // Whether the window around the interface was cleared this frame.

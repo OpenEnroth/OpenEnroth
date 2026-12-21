@@ -84,6 +84,14 @@ static void sellInShopAt1920x1080(EngineController &game, TestController &test, 
     EXPECT_GT(goldTape.delta(), 0);
 }
 
+static const Button *findGuiButton(std::string_view id) {
+    for (GUIWindow *window : lWindowList)
+        for (Button *button : window->widgetButtons())
+            if (button->id() == id)
+                return button;
+    return nullptr;
+}
+
 static int droppedSwordCount() {
     return static_cast<int>(std::ranges::count_if(pSpriteObjects, [](const SpriteObject &sprite) {
         return sprite.uObjectDescID != 0 && (sprite.uAttributes & SPRITE_DROPPED_BY_PLAYER) && sprite.containing_item.itemId == ITEM_CRUDE_LONGSWORD;
@@ -1420,9 +1428,9 @@ GAME_TEST(Prs, Pr3087as) {
     engine->config->settings.SoundLevel.setValue(0);
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2);
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
     Recti track = game.guiButtonRect("GameOptions_SoundVolume");
     int y = track.y + track.h / 2;
     auto step = [&](int index) { return track.x + 17 * index + 8; }; // The steps are 17 units wide.
@@ -1449,20 +1457,81 @@ GAME_TEST(Prs, Pr3087at) {
         engine->config->settings.SoundLevel.setValue(atEnd ? 9 : 8);
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+        game.tick();
         game.pressGuiButton("GameMenu_Controls");
-        game.tick(2);
+        game.tick(2); // The Esc menu's loop handles input after it presents the frame.
         Recti track = game.guiButtonRect("GameOptions_SoundVolume");
         game.pressAndReleaseButton(BUTTON_LEFT, track.x + track.w + 8, track.y + track.h / 2); // The right arrow.
         game.tick(2); // The level changes after the frame is presented.
         if (atEnd) {
             EXPECT_EQ(levelTape, tape(9));
-            EXPECT_MISSES(soundsTape.flatten(), SOUND_church);
+            EXPECT_TRUE(soundsTape.flatten().empty());
         } else {
             EXPECT_EQ(levelTape, tape(8, 9));
-            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_church);
+            EXPECT_EQ(soundsTape.flatten(), tape(SOUND_church));
         }
     }
+}
+
+GAME_TEST(Prs, Pr3087au) {
+    // A click on a volume track should keep the level it set when another click comes in the same frame.
+    auto levelTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
+    auto walkSoundTape = tapes.custom([] { return engine->config->settings.WalkSound.value(); });
+    game.startNewGame();
+    engine->config->settings.SoundLevel.setValue(0);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+    game.pressAndReleaseButton(BUTTON_LEFT, track.x + 17 * 3 + 8, track.y + track.h / 2); // The fourth step.
+    game.pressGuiButton("GameOptions_WalkSound");
+    game.tick(2); // The options change after the frame is presented.
+    EXPECT_EQ(levelTape, tape(0, 3));
+    EXPECT_EQ(walkSoundTape, tape(true, false));
+}
+
+GAME_TEST(Prs, Pr3087av) {
+    // The main menu's Load screen should work again after a click on Load and an Esc in the same frame.
+    auto screenTape = tapes.screen();
+    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    game.startNewGame(); // Its autosave gives the Load screen a save to load.
+    game.goToMainMenu();
+    test.startTaping();
+    game.pressGuiButton("MainMenu_LoadGame");
+    game.tick(2);
+    game.pressGuiButton("LoadMenu_Load");
+    game.tick(); // The button clicks after it's drawn pressed.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2); // The main menu shows the frame after the Load screen closes.
+    game.pressGuiButton("MainMenu_LoadGame");
+    game.tick(2);
+    game.pressGuiButton("LoadMenu_Cancel");
+    game.tick(3); // The button clicks after it's drawn pressed, then the main menu shows.
+    EXPECT_EQ(screenTape, tape(SCREEN_LOADGAME, SCREEN_GAME, SCREEN_LOADGAME, SCREEN_GAME));
+    EXPECT_EQ(menuTape, tape(MENU_SAVELOAD, MENU_MAIN, MENU_SAVELOAD, MENU_MAIN));
+}
+
+GAME_TEST(Prs, Pr3087aw) {
+    // A video option's toggle should show the option, and follow a click on it.
+    auto optionTape = tapes.custom([] { return engine->config->graphics.BloodSplats.value(); });
+    auto checkedTape = tapes.custom([] {
+        const Button *button = findGuiButton("VideoOptions_BloodSplats");
+        return button ? static_cast<int>(button->isChecked()) : -1;
+    });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.pressGuiButton("GameOptions_Video");
+    game.tick(2);
+    game.pressGuiButton("VideoOptions_BloodSplats");
+    game.tick(2); // The option changes after the frame is presented.
+    EXPECT_EQ(optionTape, tape(true, false));
+    EXPECT_EQ(checkedTape, tape(-1, 1, 0));
 }
 
 GAME_TEST(Issues, Issue3130) {

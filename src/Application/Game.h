@@ -34,9 +34,4 @@ class Game {
     DecalBuilder *_decalBuilder = nullptr;
 };
 
-/**
- * Closes the targeted spell window, the house, the menu and the chest, and returns to the game screen unpaused.
- */
-void onEscape();
-
 extern std::shared_ptr<GraphicsImage> gamma_preview_image;  // 506E40

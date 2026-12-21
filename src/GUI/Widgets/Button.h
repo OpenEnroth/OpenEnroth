@@ -239,5 +239,5 @@ class Button : public Widget {
     bool _doubleClickAfterPaint = false;
     int _pressedFrames = 1;
     int _pressedFramesLeft = 0;
-    Signal<bool> _clicked{this};
+    Signal<bool> _clicked{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
 };

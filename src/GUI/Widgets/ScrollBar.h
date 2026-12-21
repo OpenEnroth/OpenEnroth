@@ -55,5 +55,5 @@ class ScrollBar : public AbstractSlider {
     int _thumbTravel = 0;
     int _pageStep = 1;
     std::optional<int> _grabOffset; // While the thumb is dragged, how far below its top the player grabbed it.
-    Signal<> _paged{this};
+    Signal<> _paged{this, SIGNAL_DELIVERY_DEFERRED};
 };

@@ -33,6 +33,7 @@ void Fsm::_goToState(std::string_view stateName) {
         _currentState->state->exit();
     _currentState = nextState;
     nextState = nullptr;
+    (void) _currentState->state->takeRequestedTransition(); // Asked for on an earlier visit.
     FsmAction action = _currentState->state->enter();
     _performAction(action);
 }

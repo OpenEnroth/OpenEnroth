@@ -261,35 +261,6 @@ void Game_StartHirelingDialogue(int hireling_id) {
     }
 }
 
-static void closeTargetedSpellWindow() {
-    if (pGUIWindow_CastTargetedSpell) {
-        if (current_screen_type == SCREEN_CHARACTERS) {
-            mouse->SetCursorImage("MICON2");
-        } else {
-            pGUIWindow_CastTargetedSpell = nullptr;
-            mouse->SetCursorImage("MICON1");
-            engine->_statusBar->clearEvent();
-            IsEnchantingInProgress = false;
-            back_to_game();
-        }
-    }
-}
-
-void onEscape() {
-    closeTargetedSpellWindow();
-
-    pParty->switchToNextActiveCharacter();  // always check this - could leave
-                                           // shops with characters who couldnt
-                                           // act sctive
-
-    window_SpeakInHouse = nullptr;
-    pGUIWindow_CurrentMenu = nullptr;
-    pGUIWindow_CurrentChest = nullptr;
-
-    gameTimer->setPaused(false);
-    current_screen_type = SCREEN_GAME;
-}
-
 bool IsWindowSwitchable() {
     if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_HOUSE
         || current_screen_type == SCREEN_INPUT_BLV || current_screen_type == SCREEN_CHANGE_LOCATION) {
@@ -348,11 +319,6 @@ void Game::processQueuedMessages() {
             case UIMSG_ClickHouseNPCPortrait:
                 updateHouseNPCTopics(uMessageParam);
                 continue;
-                // case UIMSG_StartNewGame:
-                // Game_StartNewGameWhilePlaying(uMessageParam); continue;
-                // case UIMSG_Game_OpenLoadGameDialog:
-                // Game_OpenLoadGameDialog(); continue; case UIMSG_Quit:
-                // Game_QuitGameWhilePlaying(uMessageParam); continue;
             case UIMSG_OpenQuestBook:
                 engine->_messageQueue->clear();
                 // toggle
@@ -476,7 +442,7 @@ void Game::processQueuedMessages() {
                 }
 
                 if (pGameOverWindow) {
-                    if (pGameOverWindow->toggleAndTestFinished())
+                    if (pGameOverWindow->advance())
                         pGameOverWindow = nullptr;
                     continue;
                 }

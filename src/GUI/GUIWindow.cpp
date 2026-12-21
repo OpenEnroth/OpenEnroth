@@ -28,6 +28,7 @@
 #include "Engine/Tables/IconFrameTable.h"
 #include "Engine/Timer.h"
 #include "Engine/Tables/MapTable.h"
+#include "Engine/mm7_data.h"
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
@@ -42,6 +43,7 @@
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 
@@ -266,6 +268,33 @@ void DialogueEnding() {
     pDialogueWindow = nullptr;
     animTimer->setPaused(false);
     gameTimer->setPaused(false);
+}
+
+void closeTargetedSpellWindow() {
+    if (pGUIWindow_CastTargetedSpell) {
+        if (current_screen_type == SCREEN_CHARACTERS) {
+            mouse->SetCursorImage("MICON2");
+        } else {
+            pGUIWindow_CastTargetedSpell = nullptr;
+            mouse->SetCursorImage("MICON1");
+            engine->_statusBar->clearEvent();
+            IsEnchantingInProgress = false;
+            back_to_game();
+        }
+    }
+}
+
+void onEscape() {
+    closeTargetedSpellWindow();
+
+    pParty->switchToNextActiveCharacter(); // A shop could leave a character who can't act active.
+
+    window_SpeakInHouse = nullptr;
+    pGUIWindow_CurrentMenu = nullptr;
+    pGUIWindow_CurrentChest = nullptr;
+
+    gameTimer->setPaused(false);
+    current_screen_type = SCREEN_GAME;
 }
 
 void GUI_UpdateWindows() {

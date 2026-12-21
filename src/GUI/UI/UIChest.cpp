@@ -36,8 +36,10 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     addWidgetButton(&_items);
     addWidgetButton(&_inventory.grid());
     addWidgetButton(&_exit);
-    for (InventoryGrid *grid : {&_items, &_inventory.grid()})
-        grid->clicked().connect(this, [this] { gridClicked(); });
+    _items.clicked().connect(this, [this] { Chest::OnChestLeftClick(_items.mousePoint()); });
+    _inventory.grid().clicked().connect(this, [this] {
+        pParty->activeCharacter().OnInventoryLeftClick(_inventory.grid().mousePoint());
+    });
 
     current_screen_type = SCREEN_CHEST;
     gameTimer->setPaused(true);
@@ -61,10 +63,3 @@ void GUIWindow_Chest::fitView(Sizei viewSize) {
     }
 }
 
-void GUIWindow_Chest::gridClicked() {
-    if (current_screen_type == SCREEN_CHEST_INVENTORY) {
-        pParty->activeCharacter().OnInventoryLeftClick(inventoryGrid().mousePoint());
-        return;
-    }
-    Chest::OnChestLeftClick(inventoryGrid().mousePoint());
-}

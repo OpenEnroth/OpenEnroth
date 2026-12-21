@@ -6,8 +6,8 @@
 
 void DeferredCalls::post(SignalEndpoint *owner, std::function<void()> call, DeferredCallFlags flags) {
     assert(owner && call);
-    std::deque<Call> &calls = (flags & DEFERRED_NEXT_FRAME) ? _nextFrameCalls : _calls;
-    calls.push_back({owner, std::move(call), static_cast<bool>(flags & DEFERRED_INPUT)});
+    std::deque<Call> &calls = (flags & DEFERRED_CALL_NEXT_FRAME) ? _nextFrameCalls : _calls;
+    calls.push_back({owner, std::move(call), static_cast<bool>(flags & DEFERRED_CALL_INPUT)});
 }
 
 bool DeferredCalls::runOne() {

@@ -10,6 +10,8 @@
 #include "Engine/SaveLoad.h"
 #include "Engine/Graphics/Image.h"
 
+#include "Library/Signals/Signal.h"
+
 #include "GUI/GUIEnums.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
@@ -73,13 +75,6 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
      */
     virtual void slotClicked(int slotIndex, bool isDoubleClick) = 0;
 
-    /**
-     * @return                          The Save or Load button. The save menu saves by itself, whoever opens a load
-     *                                  menu connects the load.
-     */
-    [[nodiscard]] Button &saveLoadButton() {
-        return _saveLoad;
-    }
 
     /**
      * @return                          Index of the save in the top row of the list.
@@ -141,6 +136,17 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
 
     void quickLoad();
+
+    /**
+     * @return                          Signal with the file name of the save to load, for each click on Load with a
+     *                                  save selected. Whoever opens the menu does the loading.
+     */
+    [[nodiscard]] SignalView<std::string> loadChosen() {
+        return _loadChosen.view();
+    }
+
+ private:
+    Signal<std::string> _loadChosen{this};
 };
 
 /**

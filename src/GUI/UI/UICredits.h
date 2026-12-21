@@ -49,5 +49,5 @@ class GUICredits : public GUIWindow {
     std::shared_ptr<GraphicsImage> _mm6TitleTexture;
     std::unique_ptr<CreditsText> _text;
     std::unique_ptr<CreditsGui> _gui;
-    Signal<> _finished{this};
+    Signal<> _finished{this, SIGNAL_DELIVERY_DEFERRED};
 };

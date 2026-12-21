@@ -11,7 +11,6 @@
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 
-#include "Library/Signals/DeferredCalls.h"
 
 Button::Button() = default;
 
@@ -77,7 +76,7 @@ void Button::click(bool isDoubleClick) {
     if (_message != UIMSG_0) {
         engine->_messageQueue->addMessageCurrentFrame(_message, _param, isDoubleClick);
     } else {
-        deferredCalls().post(this, [this, isDoubleClick] { _clicked.emit(isDoubleClick); }, DEFERRED_INPUT);
+        _clicked.emit(isDoubleClick);
     }
 }
 

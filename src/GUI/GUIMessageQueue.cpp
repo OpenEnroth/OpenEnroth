@@ -25,11 +25,11 @@ void GUIMessageQueue::addMessageNextFrame(UIMessageType msg, int param, int para
 }
 
 void GUIMessageQueue::addCommandCurrentFrame(std::function<void()> command) {
-    deferredCalls().post(this, std::move(command), DEFERRED_INPUT);
+    deferredCalls().post(this, std::move(command), DEFERRED_CALL_INPUT);
 }
 
 void GUIMessageQueue::addCommandNextFrame(std::function<void()> command) {
-    deferredCalls().post(this, std::move(command), DEFERRED_INPUT | DEFERRED_NEXT_FRAME);
+    deferredCalls().post(this, std::move(command), DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
 }
 
 bool GUIMessageQueue::popMessage(UIMessageType *msg, int *param, int *param2) {

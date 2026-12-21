@@ -67,6 +67,7 @@ class GUIWindow_Transition : public GameScreenOverlay {
      */
     virtual void cancel() = 0;
 
+ private:
     NpcPortrait _icon;
     Label _title;
     Label _text;
@@ -103,6 +104,7 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
     virtual void confirm() override;
     virtual void cancel() override;
 
+ private:
     MapDestination _destination; // Where the party goes if the player confirms.
     EvtContinuation _continuation; // Event paused on this dialogue, to resume if the party stays where it is.
 };

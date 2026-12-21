@@ -37,7 +37,6 @@
 
 #include "Utility/String/Ascii.h"
 
-#include "Application/Game.h"
 
 /**
  * all locations which should have special tranfer message:
@@ -169,7 +168,7 @@ void GUIWindow_Travel::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_Travel::confirm() {
+static void travelByFoot() {
     engine->_messageQueue->clear();
 
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -203,6 +202,10 @@ void GUIWindow_Travel::confirm() {
             ++pParty->days_played_without_rest;
         }
     }
+}
+
+void GUIWindow_Travel::confirm() {
+    travelByFoot(); // Destroys this window.
 }
 
 void GUIWindow_Travel::cancel() {
@@ -273,11 +276,13 @@ void GUIWindow_IndoorEntryExit::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_IndoorEntryExit::confirm() {
-    assert(pDialogueWindow.get() == this);
-    MapDestination destination = _destination;
-    EvtContinuation continuation = _continuation;
-
+/**
+ * Enters or leaves a place as the question asked, closing the question's window.
+ *
+ * @param destination                   Where the party goes, or no map to stay.
+ * @param continuation                  Event to resume when the party stays.
+ */
+static void enterOrLeave(MapDestination destination, EvtContinuation continuation) {
     engine->_messageQueue->clear();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
@@ -304,6 +309,11 @@ void GUIWindow_IndoorEntryExit::confirm() {
     onEscape();
     if (stayingPut)
         runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
+}
+
+void GUIWindow_IndoorEntryExit::confirm() {
+    assert(pDialogueWindow.get() == this);
+    enterOrLeave(_destination, _continuation); // Destroys this window.
 }
 
 void GUIWindow_IndoorEntryExit::cancel() {

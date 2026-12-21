@@ -20,7 +20,13 @@ class GUIWindow_GameOver : public GUIWindow {
     virtual void Update() override;
     virtual Gui *gui() override;
 
-    bool toggleAndTestFinished();
+    /**
+     * Shows the box with the game's totals over the certificate, or once it's shown, sends the party back to
+     * Harmondale.
+     *
+     * @return                          Whether the window should close.
+     */
+    bool advance();
 
  protected:
     bool _showPopUp = false;
