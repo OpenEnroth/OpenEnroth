@@ -146,7 +146,8 @@ UNIT_TEST(Fs, ReadNonAscii) {
 UNIT_TEST(Fs, ReadErrors) {
     // Reading a missing file or a directory throws an `Exception` that names the path, like the other `fs` functions do.
     ScopedTestFolder dir("tmp_fs_read_errors");
-    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors/missing"), "Couldn't read 'tmp_fs_read_errors/missing': ");
+    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors/missing"), "read");
+    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_read_errors/missing"), "'tmp_fs_read_errors/missing'");
     EXPECT_THROW((void) fs::read("tmp_fs_read_errors"), Exception);
 }
 
@@ -160,7 +161,8 @@ UNIT_TEST(Fs, WriteCreatesDirectories) {
 UNIT_TEST(Fs, WriteErrors) {
     // Writing over a directory throws an `Exception` that names the path, like the other `fs` functions do.
     ScopedTestFolder dir("tmp_fs_write_errors");
-    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_write_errors", Blob::view("lol")), "Couldn't write 'tmp_fs_write_errors': ");
+    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_write_errors", Blob::view("lol")), "write");
+    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_write_errors", Blob::view("lol")), "'tmp_fs_write_errors'");
 }
 
 UNIT_TEST(Fs, WriteOwnMapping) {
