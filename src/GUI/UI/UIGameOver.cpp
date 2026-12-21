@@ -108,7 +108,7 @@ bool GUIWindow_GameOver::advance() {
         _box.setVisible(true);
         return false;
     }
-    engine->_messageQueue->defer([] { returnToHarmondale(); }); // Not input, a click that comes after can't drop it.
+    engine->_messageQueue->defer(&returnToHarmondale); // Not input, a click that comes after can't drop it.
     return true;
 }
 

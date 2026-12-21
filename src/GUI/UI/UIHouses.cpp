@@ -294,15 +294,17 @@ static constexpr IndexedArray<const char *, HOUSE_TYPE_WEAPON_SHOP, HOUSE_TYPE_M
     {HOUSE_TYPE_MIRRORED_PATH_GUILD,   "MAGSHELF"}
 }};
 
+static void showGameOverWindow() {
+    pGameOverWindow = std::make_unique<GUIWindow_GameOver>();
+    uGameState = GAME_STATE_FINAL_WINDOW;
+}
+
 bool enterHouse(HouseId uHouseID) {
     engine->_statusBar->clearAll();
     engine->_messageQueue->clear();
 
     if (uHouseID == HOUSE_THRONEROOM_WIN_GOOD || uHouseID == HOUSE_THRONEROOM_WIN_EVIL) {
-        engine->_messageQueue->addCommandCurrentFrame([] {
-            pGameOverWindow = std::make_unique<GUIWindow_GameOver>();
-            uGameState = GAME_STATE_FINAL_WINDOW;
-        });
+        engine->_messageQueue->addCommandCurrentFrame(&showGameOverWindow);
         return false;
     }
 
@@ -457,6 +459,7 @@ void NPCHireableDialogPrepare() {
 
 static void selectHouseNPCDialogueOption(DialogueId topic) {
     NPCData *pCurrentNPCInfo = houseNpcs[currentHouseNpc].npc;
+    topic = selectableNPCTopic(topic, pCurrentNPCInfo);
 
     if (topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6) {
         DialogueId newTopic = handleScriptedNPCTopicSelection(topic, pCurrentNPCInfo);
@@ -507,9 +510,13 @@ static void selectHouseNPCDialogueOption(DialogueId topic) {
 }
 
 /**
+ * Picks whom the party talks to in the house, and shows their topics, or for a way into another map, the question
+ * whether to go.
+ *
+ * @param npc                           Index in `houseNpcs` of whom to talk to.
  * @offset 0x4B4224
  */
-static void updateHouseNPCTopics(int npc) {
+static void pickHouseSpeaker(int npc) {
     currentHouseNpc = npc;
     if (houseNpcs[npc].type == HOUSE_TRANSITION) {
         pDialogueWindow = std::make_unique<GUIWindow_HouseTransition>(houseNpcs[npc].label);
@@ -524,18 +531,15 @@ static void updateHouseNPCTopics(int npc) {
     }
 }
 
-/**
- * @offset 0x4BCACC
- */
-static void selectProprietorDialogueOption(DialogueId option) {
-    if (!pDialogueWindow || !pDialogueWindow->pNumPresenceButton)
+void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
+    if (!_dialogue->pNumPresenceButton)
         return;
 
     pParty->placeHeldItemInInventoryOrDrop();
 
-    window_SpeakInHouse->houseDialogueOptionSelected(option);
-    window_SpeakInHouse->reinitDialogueWindow();
-    window_SpeakInHouse->initializeProprietorDialogue();
+    houseDialogueOptionSelected(option);
+    reinitDialogueWindow();
+    initializeProprietorDialogue();
 }
 
 bool houseDialogueGoBack() {
@@ -547,7 +551,7 @@ bool houseDialogueGoBack() {
         return false;
 
     if (window_SpeakInHouse->currentDialogue() == DIALOGUE_OTHER) {
-        updateHouseNPCTopics(currentHouseNpc);
+        pickHouseSpeaker(currentHouseNpc);
         BackToHouseMenu();
         return true;
     }
@@ -557,7 +561,9 @@ bool houseDialogueGoBack() {
         currentHouseNpc = -1;
         window_SpeakInHouse->updateDialogueOnEscape();
         // we are in the middle of the update windows loop, so we need to delay closing the dialogue window until the end of the frame
-        engine->_messageQueue->addCommandCurrentFrame([] { pDialogueWindow = nullptr; });
+        if (pDialogueWindow) {
+            pDialogueWindow->defer([] { pDialogueWindow = nullptr; }, DEFERRED_CALL_INPUT);
+        }
 
         if (houseNpcs.size() == 1)
             return false;
@@ -581,6 +587,10 @@ static bool isTransitionPicked() {
     return currentHouseNpc != -1 && houseNpcs[currentHouseNpc].type == HOUSE_TRANSITION;
 }
 
+static bool isProprietorPicked() {
+    return currentHouseNpc != -1 && houseNpcs[currentHouseNpc].type == HOUSE_PROPRIETOR;
+}
+
 static void confirmHouseTransition() {
     assert(false);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -598,7 +608,7 @@ static void confirmHouseTransition() {
     }
     engine->_pendingTransition = destination;
     houseDialogueGoBack();
-    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
+    engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0); // TODO(captainurist): MM6 data gets here. Mute this Escape's click, as the removed `playButtonSoundOnEscape` did.
 }
 
 void createHouseUI(HouseId houseId) {
@@ -660,7 +670,7 @@ void createHouseUI(HouseId houseId) {
     }
 
     if (houseNpcs.size() == 1)
-        updateHouseNPCTopics(0);
+        pickHouseSpeaker(0);
 }
 
 void BackToHouseMenu() {
@@ -746,13 +756,8 @@ void GUIWindow_House::showNpcHouseDialogueOptions(NPCData *npcData) {
 
     DialogueOptionList &options = _dialogue->options();
     std::vector<std::string> optionsText;
-    for (int i = 0; i < options.size(); ++i) {
-        DialogueId topic = options.topic(i);
-        std::string str = npcDialogueOptionString(topic, npcData);
-        if (str.empty() && topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6)
-            options.setTopic(i, DIALOGUE_NULL);
-        optionsText.push_back(str);
-    }
+    for (int i = 0; i < options.size(); ++i)
+        optionsText.push_back(npcDialogueOptionString(options.topic(i), npcData));
 
     if (optionsText.size())
         showOptions(optionsText, colorTable.Sunflower);
@@ -767,8 +772,16 @@ GUIWindow_HouseDialogue &GUIWindow_House::openDialogue() {
         auto dialogue = std::make_unique<GUIWindow_HouseDialogue>();
         _dialogue = dialogue.get();
         pDialogueWindow = std::move(dialogue);
+        _dialogue->options().topicClicked().connect(this, [this](DialogueId topic) {
+            assert(currentHouseNpc != -1);
+            if (isProprietorPicked()) {
+                selectProprietorDialogueOption(topic);
+            } else {
+                selectHouseNPCDialogueOption(topic); // The call can destroy this window.
+            }
+        });
     }
-    _dialogue->setTopics({}, nullptr, {});
+    _dialogue->setTopics({});
     return *_dialogue;
 }
 
@@ -946,7 +959,7 @@ void GUIWindow_House::initializeProprietorDialogue() {
 
     std::vector<DialogueId> optionList = listDialogueOptions();
 
-    _dialogue->setTopics("HouseDialogue_Option", &selectProprietorDialogueOption, optionList);
+    _dialogue->setTopics(optionList);
 }
 
 void GUIWindow_House::initializeNPCDialogue(int npc) {
@@ -957,7 +970,7 @@ void GUIWindow_House::initializeNPCDialogue(int npc) {
 }
 
 void GUIWindow_House::initializeNPCDialogueButtons(std::vector<DialogueId> optionList) {
-    _dialogue->setTopics("HouseNpcDialogue_Option", &selectHouseNPCDialogueOption, optionList);
+    _dialogue->setTopics(optionList);
 }
 
 void GUIWindow_House::learnSkillsDialogue(Color selectColor) {
@@ -1051,7 +1064,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     for (int i = 0; i < _portraits.size(); ++i) {
         Button &button = _portraits[i].button();
         button.setId(fmt::format("House_Npc{}", i));
-        button.clicked().connect(this, [i] { updateHouseNPCTopics(i); });
+        button.clicked().connect(this, [i] { pickHouseSpeaker(i); });
         addWidgetButton(&button);
         columnBody().addChild(&_portraits[i], {0, 0});
         _portraitNames[i].setFont(create);
@@ -1132,16 +1145,12 @@ GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() {
         window_SpeakInHouse->forgetDialogue(this);
 }
 
-void GUIWindow_HouseDialogue::setTopics(std::string_view idPrefix, void (*select)(DialogueId), const std::vector<DialogueId> &topics) {
-    assert(select || topics.empty());
-    _options.setOptions(idPrefix, topics);
+void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics) {
+    _options.setOptions(isProprietorPicked() ? "HouseDialogue_Option" : "HouseNpcDialogue_Option", topics);
 
     removeWidgetButtons();
-    for (int i = 0; i < _options.size(); i++) {
-        Button &button = _options.button(i);
-        button.clicked().connect(this, [this, select, i] { select(_options.topic(i)); }); // The call can destroy this window.
-        addWidgetButton(&button);
-    }
+    for (int i = 0; i < _options.size(); i++)
+        addWidgetButton(&_options.button(i));
     setKeyboardControlGroup(topics.size(), false, 0, 0);
 }
 

@@ -2226,8 +2226,8 @@ GAME_TEST(Prs, Pr3087by) {
     auto statusTape = tapes.statusBar();
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
-    pParty->_questBits.set(QBIT_MALWICK_FIREBALL_WAND_ACCEPTED);
-    pParty->_questBits.set(QBIT_MERCENARY_GUILD_VISIT_ACTIVE); // Niles Stantley meets the party at the guild door.
+    pParty->_questBits.set(QBIT_MALWICK_FIREBALL_WAND_ACCEPTED); // The guild door looks for Niles only after the deal with Malwick.
+    pParty->_questBits.set(QBIT_MERCENARY_GUILD_VISIT_ACTIVE); // With the deal, this one has Niles Stantley meet the party at the guild door.
     pParty->_questBits.set(QBIT_LIGHT_PATH); // He offers the quest only once a path is chosen.
     pParty->pCharacters[0].inventory.add(Item(ITEM_BIG_TAPESTRY));
     game.teleportTo(MAP_TATALIA, Vec3f(17920, 16652, 3120), 90); // In front of the Mercenary Guild.

@@ -582,6 +582,12 @@ std::string npcDialogueOptionString(DialogueId topic, NPCData *npcData) {
     }
 }
 
+DialogueId selectableNPCTopic(DialogueId topic, NPCData *npcData) {
+    if (topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6 && npcDialogueOptionString(topic, npcData).empty())
+        return DIALOGUE_NULL;
+    return topic;
+}
+
 std::vector<DialogueId> prepareScriptedNPCDialogueTopics(NPCData *npcData) {
     std::vector<DialogueId> optionList;
 

@@ -3,6 +3,7 @@
 #include <string>
 #include <utility>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "Engine/Engine.h"
@@ -1227,21 +1228,14 @@ void ShowPopupShopSkills() {
     if (!dialogue || dialogue->pNumPresenceButton == 0)
         return;
 
-    DialogueOptionList &options = dialogue->options();
-    for (int i = 0; i < options.size(); i++) {
-        Button &button = options.button(i);
-        if (!button.isVisible() || !button.hitRect().contains(mouse->position()))
-            continue;
-        DialogueId topic = options.topic(i);
-        if (IsSkillLearningDialogue(topic)) {
-            Skill skill_id = GetLearningDialogueSkill(topic);
-            if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill_id] != MASTERY_NONE &&
-                !pParty->activeCharacter().pActiveSkills[skill_id]) {
-                // is this skill visible
-                std::string pSkillDescText = CharacterUI_GetSkillDescText(pParty->activeCharacterIndex(), skill_id);
-                CharacterUI_DrawTooltip(localization->skillName(skill_id), pSkillDescText);
-                return;
-            }
+    std::optional<DialogueId> topic = dialogue->options().topicAt(mouse->position());
+    if (topic && IsSkillLearningDialogue(*topic)) {
+        Skill skill_id = GetLearningDialogueSkill(*topic);
+        if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill_id] != MASTERY_NONE &&
+            !pParty->activeCharacter().pActiveSkills[skill_id]) {
+            // is this skill visible
+            std::string pSkillDescText = CharacterUI_GetSkillDescText(pParty->activeCharacterIndex(), skill_id);
+            CharacterUI_DrawTooltip(localization->skillName(skill_id), pSkillDescText);
         }
     }
 }

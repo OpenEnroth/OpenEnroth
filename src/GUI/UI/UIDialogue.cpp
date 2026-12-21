@@ -99,10 +99,11 @@ void BuildHireableNpcDialogue() {
     pDialogueWindow = std::make_unique<GUIWindow_Dialogue>(DIALOG_WINDOW_HIRE_FIRE_SHORT);
 }
 
-static void selectNPCDialogueOption(DialogueId option) {
+static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId option) {
     NPCData *speakingNPC = getNPCData(speakingNpcId);
+    option = selectableNPCTopic(option, speakingNPC);
 
-    static_cast<GUIWindow_Dialogue *>(pDialogueWindow.get())->setDisplayedDialogueType(option);
+    dialogue->setDisplayedDialogueType(option);
 
     if (!speakingNPC->flags)
         speakingNPC->flags = NPC_GREETED_FIRST;
@@ -111,7 +112,6 @@ static void selectNPCDialogueOption(DialogueId option) {
         DialogueId newTopic = handleScriptedNPCTopicSelection(option, speakingNPC);
 
         if (newTopic != DIALOGUE_MAIN) {
-            auto *dialogue = static_cast<GUIWindow_Dialogue *>(pDialogueWindow.get());
             dialogue->setDisplayedDialogueType(newTopic);
             dialogue->setTopics(listNPCDialogueOptions(newTopic));
         }
@@ -160,6 +160,7 @@ GUIWindow_Dialogue::GUIWindow_Dialogue(DialogWindowType type) : GameScreenOverla
     _name.setAlignment(LABEL_ALIGN_CENTER);
     columnTop().addChild(&_name, {16, SIDE_TEXT_BOX_POS_Y});
     columnBody().addChild(&_options, {0, 0});
+    _options.topicClicked().connect(this, [this](DialogueId topic) { selectNPCDialogueOption(this, topic); }); // The call can destroy this window.
 
     _exit.setId("NpcDialogue_Exit");
     _exit.setMessage(UIMSG_Escape);
@@ -213,11 +214,8 @@ void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
 
     removeWidgetButtons();
     addWidgetButton(&_exit);
-    for (int i = 0; i < _options.size(); i++) {
-        Button &button = _options.button(i);
-        button.clicked().connect(this, [this, i] { selectNPCDialogueOption(_options.topic(i)); }); // The call can destroy this window.
-        addWidgetButton(&button);
-    }
+    for (int i = 0; i < _options.size(); i++)
+        addWidgetButton(&_options.button(i));
     setKeyboardControlGroup(topics.size(), false, 0, 1);
 }
 
@@ -249,10 +247,7 @@ void GUIWindow_Dialogue::Update() {
 
     std::vector<std::string> texts;
     for (int i = 0; i < _options.size(); i++) {
-        DialogueId topic = _options.topic(i);
-        std::string text = npcDialogueOptionString(topic, pNPC);
-        if (text.empty() && topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6)
-            _options.setTopic(i, DIALOGUE_NULL);
+        std::string text = npcDialogueOptionString(_options.topic(i), pNPC);
         if (arenaWon)
             text = localization->str(LSTR_COLLECT_PRIZE);
         texts.push_back(std::move(text));

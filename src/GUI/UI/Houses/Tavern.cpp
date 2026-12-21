@@ -82,11 +82,6 @@ void GUIWindow_Tavern::arcomageResultDialogue() {
     showColumnMessage(pText, colorTable.PaleCanary, COLUMN_MESSAGE_REPLY);
 }
 
-/**
- * Closes the tavern, heals the party and puts it to sleep on the rest screen.
- *
- * @param tavern                        Tavern the party rented the room in.
- */
 static void rentRoom(HouseId tavern) {
     assert(isTavern(tavern));
 
@@ -114,7 +109,7 @@ void GUIWindow_Tavern::restDialogue() {
         playHouseGoodbyeSpeech();
         pMediaPlayer->Unload();
 
-        engine->_messageQueue->addCommandCurrentFrame([tavern = houseId()] { rentRoom(tavern); });
+        defer([tavern = houseId()] { rentRoom(tavern); }, DEFERRED_CALL_INPUT);
         return;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
@@ -144,14 +139,16 @@ void GUIWindow_Tavern::buyFoodDialogue() {
     engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 1, 0);
 }
 
+static void playArcomage() {
+    BackToHouseMenu();
+    pArcomageGame->_gameInProgress = true;
+    ArcomageGame::PrepareArcomage();
+}
+
 void GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
     _currentDialogue = option;
     if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT) {
-        engine->_messageQueue->addCommandCurrentFrame([] {
-            BackToHouseMenu();
-            pArcomageGame->_gameInProgress = true;
-            ArcomageGame::PrepareArcomage();
-        });
+        playArcomage();
     } else if (IsSkillLearningDialogue(option)) {
         learnSelectedSkill(GetLearningDialogueSkill(option));
     }

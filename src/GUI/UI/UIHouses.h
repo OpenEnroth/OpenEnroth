@@ -115,13 +115,11 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
     }
 
     /**
-     * Replaces the topics.
+     * Replaces the topics, for the speaker in `currentHouseNpc`.
      *
-     * @param idPrefix                  Ids of the topics' buttons are the prefix and the topic's index.
-     * @param select                    Function a topic's button calls with the topic, null when there are none.
      * @param topics                    The topics.
      */
-    void setTopics(std::string_view idPrefix, void (*select)(DialogueId), const std::vector<DialogueId> &topics);
+    void setTopics(const std::vector<DialogueId> &topics);
 
     [[nodiscard]] DialogueOptionList &options() {
         return _options;
@@ -302,6 +300,11 @@ class GUIWindow_House : public GameScreenOverlay {
     bool _transactionPerformed = false;
 
  private:
+    /**
+     * @offset 0x4BCACC
+     */
+    void selectProprietorDialogueOption(DialogueId option);
+
     void hideFrameContent();
 
     void showNpcHouseNameAndTitle(NPCData *npcData);

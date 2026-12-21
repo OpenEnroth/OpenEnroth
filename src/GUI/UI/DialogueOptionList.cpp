@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,6 +30,7 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
     for (int i = 0; i < std::ssize(topics); i++) {
         Option &option = *_options.emplace_back(std::make_unique<Option>());
         option.button.setId(fmt::format("{}{}", idPrefix, i));
+        option.button.clicked().connect(this, [this, topic = topics[i]] { _topicClicked.emit(topic); }); // A slot can destroy this button and this list.
         option.topic = topics[i];
         option.label.setFont(assets->pFontArrus.get());
         option.label.setWordWrap(true);
@@ -39,6 +41,13 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
         option.button.setVisible(false);
         option.label.setVisible(false);
     }
+}
+
+std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) const {
+    for (const std::unique_ptr<Option> &option : _options)
+        if (option->button.isVisible() && option->button.hitRect().contains(point))
+            return option->topic;
+    return std::nullopt;
 }
 
 void DialogueOptionList::update(const std::vector<std::string> &texts, int selected, const DialogueOptionStyle &style,

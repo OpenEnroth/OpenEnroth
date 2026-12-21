@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -11,6 +12,7 @@
 #include "GUI/Widgets/CanvasPanel.h"
 
 #include "Library/Color/Color.h"
+#include "Library/Signals/Signal.h"
 
 /**
  * How the options of a dialogue are stacked in the text box of the right column.
@@ -52,6 +54,14 @@ class DialogueOptionList : public CanvasPanel {
      */
     void setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics);
 
+    /**
+     * @return                          Signal of a click on an option, with its topic, emitted where the click is
+     *                                  handled. A slot can replace the options or destroy the list.
+     */
+    [[nodiscard]] SignalView<DialogueId> topicClicked() {
+        return _topicClicked.view();
+    }
+
     [[nodiscard]] Button &button(int index) {
         return _options[index]->button;
     }
@@ -64,9 +74,12 @@ class DialogueOptionList : public CanvasPanel {
         return _options[index]->topic;
     }
 
-    void setTopic(int index, DialogueId topic) {
-        _options[index]->topic = topic;
-    }
+    /**
+     * @param point                     Point in the interface.
+     * @return                          Topic of the first shown option whose button takes the mouse at the point, or
+     *                                  none.
+     */
+    [[nodiscard]] std::optional<DialogueId> topicAt(Pointi point) const;
 
     /**
      * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room,
@@ -94,5 +107,7 @@ class DialogueOptionList : public CanvasPanel {
         DialogueId topic = DIALOGUE_NULL;
     };
 
+ private:
     std::vector<std::unique_ptr<Option>> _options;
+    Signal<DialogueId> _topicClicked{this};
 };
