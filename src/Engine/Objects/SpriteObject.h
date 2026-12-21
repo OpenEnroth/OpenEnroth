@@ -98,6 +98,8 @@ void arrangeSpriteObjects();
 
 void CompactLayingItemsList();
 
+void UpdateObjects();
+
 extern std::vector<SpriteObject> pSpriteObjects;
 
 /**

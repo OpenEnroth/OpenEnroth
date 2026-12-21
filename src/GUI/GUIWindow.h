@@ -255,6 +255,7 @@ void CharacterUI_DrawPickedItemUnderlay(Vec2i offset);
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery);
 
 void GUI_UpdateWindows();
+bool PauseGameDrawing();
 Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
