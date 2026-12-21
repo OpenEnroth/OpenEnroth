@@ -61,21 +61,6 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     return result;
 }
 
-static void castArmageddonInTurnBasedMode(EngineController &game, TestController &test) {
-    engine->config->debug.NoActors.setValue(true); // A monster would stay in the turn queue.
-    game.startNewGame();
-    engine->config->debug.NoActors.setValue(false);
-    test.startTaping();
-
-    Character &caster = pParty->pCharacters[0];
-    caster.setSkillValue(SKILL_DARK, CombinedSkillValue(1, MASTERY_GRANDMASTER));
-    caster.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
-    caster.mana = 100;
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // The first character's turn comes up.
-    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-}
-
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -588,30 +573,37 @@ GAME_TEST(Issues, Issue3189) {
     }
 }
 
-GAME_TEST(Issues, Issue3200a) {
-    // Armageddon that took down the whole party in turn-based mode aborted the game.
-    auto canActTape = tapes.custom([] { return pParty->canActCount(); });
-    auto deathsTape = tapes.deaths();
-    auto turnBasedTape = tapes.turnBasedMode();
-    castArmageddonInTurnBasedMode(game, test);
-    game.tick(21); // Armageddon counts down and strikes, then the party dies.
+// 3200
 
-    EXPECT_EQ(canActTape, tape(4, 0, 4)); // Armageddon took everyone down, and the party death revived them.
-    EXPECT_EQ(deathsTape, tape(0, 1));
-    EXPECT_EQ(turnBasedTape, tape(true, false));
-}
+GAME_TEST(Issues, Issue3200) {
+    // Armageddon killing the party in turn-based mode crashed the game.
+    for (auto [key, firstFrame, lastFrame] : {std::tuple(PlatformKey::KEY_NONE, 0, -1), // The wipe alone.
+                                              std::tuple(PlatformKey::KEY_RETURN, 20, 20), // Leave turn-based mode on the frame after the wipe.
+                                              std::tuple(PlatformKey::KEY_B, 20, 20), // Pass on the frame after the wipe.
+                                              std::tuple(PlatformKey::KEY_B, 17, 19)}) { // Three passes, the last one ends the turn on the frame of the wipe.
+        SCOPED_TRACE(fmt::format("key={} frames={}-{}", toString(key), firstFrame, lastFrame));
+        test.prepareForNextTest();
+        auto stateTape = tapes.custom([] { return std::tuple(pParty->bTurnBasedModeOn, pParty->canActCount()); });
+        auto deathsTape = tapes.deaths();
+        engine->config->debug.NoActors.setValue(true); // A monster would stay in the turn queue.
+        game.startNewGame();
+        engine->config->debug.NoActors.setValue(false);
+        test.startTaping();
 
-GAME_TEST(Issues, Issue3200b) {
-    // Toggling turn-based mode on the frame after Armageddon took down the whole party aborted the game.
-    auto canActTape = tapes.custom([] { return pParty->canActCount(); });
-    auto deathsTape = tapes.deaths();
-    auto turnBasedTape = tapes.turnBasedMode();
-    castArmageddonInTurnBasedMode(game, test);
-    game.tick(20); // Armageddon counts down and strikes.
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick();
+        Character &caster = pParty->pCharacters[0];
+        caster.setSkillValue(SKILL_DARK, CombinedSkillValue(1, MASTERY_MASTER));
+        caster.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
+        caster.mana = 100;
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        game.tick(6); // The first character's turn comes up.
+        game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+        for (int frame = 0; frame < 21; frame++) { // Armageddon counts down and strikes on frame 19, and the party dies on frame 20.
+            if (frame >= firstFrame && frame <= lastFrame)
+                game.pressAndReleaseKey(key);
+            game.tick();
+        }
 
-    EXPECT_EQ(canActTape, tape(4, 0, 4)); // Armageddon took everyone down, and the party death revived them.
-    EXPECT_EQ(deathsTape, tape(0, 1));
-    EXPECT_EQ(turnBasedTape, tape(true, false));
+        EXPECT_EQ(stateTape, tape(std::tuple(true, 4), std::tuple(true, 0), std::tuple(false, 4))); // Everyone went down in turn-based mode, and the party death revived them.
+        EXPECT_EQ(deathsTape, tape(0, 1));
+    }
 }

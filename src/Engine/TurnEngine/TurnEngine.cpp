@@ -281,7 +281,7 @@ void stru262_TurnBased::AITurnBasedAction() {
                 SetAIRecoveryTimes();
                 return;
             }
-            if (turn_initiative > 0 || pQueue[0].actor_initiative <= 0) {
+            if (turn_initiative > 0 || pQueue.empty() || pQueue[0].actor_initiative <= 0) {
                 _4065B0();
                 SetAIRecoveryTimes();
                 return;
@@ -351,6 +351,9 @@ void stru262_TurnBased::NextTurn() {
     int monster_id;  // eax@5
 
     SortTurnQueue();
+    if (pQueue.empty())
+        return;
+
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
     } else {
@@ -465,6 +468,9 @@ void stru262_TurnBased::_406457(int a2) {
     signed int v4;  // ecx@2
     Duration v6;  // eax@2
     int i;
+    if (pQueue.empty())
+        return;
+
     if (pQueue[a2].uPackedID.type() == OBJECT_Character) {
         v4 = pQueue[a2].uPackedID.id();
         if (pParty->pTurnBasedCharacterRecoveryTimes[v4]) {
