@@ -327,7 +327,7 @@ GAME_TEST(Issues, Issue3128) {
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
     EXPECT_CONTAINS(statusTape, "The chest is full!");
-    EXPECT_EQ(soundsTape.back(), tape(SOUND_error)); // Nobody says there's no room.
+    EXPECT_EQ(soundsTape.back(), tape(SOUND_error));
     EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
 }
 
