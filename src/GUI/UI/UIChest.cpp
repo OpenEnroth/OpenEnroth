@@ -62,4 +62,3 @@ void GUIWindow_Chest::fitView(Sizei viewSize) {
         view().setBackground(_chestArt);
     }
 }
-

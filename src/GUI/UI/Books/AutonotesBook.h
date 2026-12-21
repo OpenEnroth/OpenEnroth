@@ -23,11 +23,6 @@ struct GUIWindow_AutonotesBook : public GUIWindow_Book {
         AutonoteType type = AUTONOTE_MISC;
     };
 
-    /**
-     * Shows the first page of the notes of a type, unless they're shown already.
-     *
-     * @param type                      Type of the notes.
-     */
     void showNotes(AutonoteType type);
     void nextPage();
     void previousPage();

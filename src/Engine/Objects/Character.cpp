@@ -4068,9 +4068,6 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
 }
 
 void Character::OnInventoryLeftClick(Pointi gridPoint) {
-    if (current_character_screen_window != WINDOW_CHARACTER_INVENTORY)
-        return;
-
     Pointi inventoryPos = mapToInventoryGrid(gridPoint + mouse->pickedItemOffset, Pointi(0, 0), &(pParty->pPickedItem));
     // If a held item is overlapping outside the grid
     if (pParty->pPickedItem.itemId != ITEM_NULL && !inventory.gridRect().contains(Recti(inventoryPos, pParty->pPickedItem.inventorySize()))) {

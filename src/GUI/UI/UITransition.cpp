@@ -37,7 +37,6 @@
 
 #include "Utility/String/Ascii.h"
 
-
 /**
  * all locations which should have special tranfer message:
  * dragon caves, markham, bandit cave, haunted mansion,

@@ -27,6 +27,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIRest.h"
 
@@ -534,7 +535,7 @@ void Party::Reset() {
     for (SpellBuff &buff : this->pPartyBuffs)
         buff.Reset();
 
-    current_character_screen_window = WINDOW_CHARACTER_STATS;  // default character ui - stats
+    setCharacterScreenPage(WINDOW_CHARACTER_STATS);
     uFlags = 0;
     _autonoteBits.reset();
 

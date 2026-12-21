@@ -162,8 +162,8 @@ UNIT_TEST_FIXTURE(FsmTest, WrongTargetStateTransition) {
 }
 
 UNIT_TEST_FIXTURE(FsmTest, RequestedTransition) {
-    // A transition requested in update() should be taken after it, lose to one that update() returns, and not
-    // outlive the visit that asked for it.
+    // A transition requested in update() should be taken after it and lose to one that update() returns. One requested
+    // while another state is current should be dropped when the state is entered.
     auto state1 = std::make_unique<MockFsmState>();
     auto state2 = std::make_unique<MockFsmState>();
     auto state3 = std::make_unique<MockFsmState>();
@@ -197,7 +197,8 @@ UNIT_TEST_FIXTURE(FsmTest, RequestedTransition) {
 
     auto fsm = _createFsm("FirstState");
     fsm->update(); // To the third state, the request is dropped.
-    fsm->update(); // Back to the first.
+    first->requestTransition("toSecond");
+    fsm->update(); // Back to the first, which drops the request made while it wasn't current.
     fsm->update(); // No request, stays.
     fsm->update(); // To the second.
 }

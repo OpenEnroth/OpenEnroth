@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdio>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -193,6 +194,8 @@ static constexpr int TEXT_INSET = 6; // From the left and right edges of a box t
 static constexpr int COMBAT_SPACING = 16; // Between the combat names and their values.
 static constexpr int AWARD_SPACING = 8; // Between two awards.
 
+static WindowType reopenPage = WINDOW_CHARACTER_STATS; // The page the next character screen opens on.
+
 static void setUpLabel(Label &label, GUIFont *font, LabelAlignment alignment, Sizei size) {
     label.setFont(font);
     label.setAlignment(alignment);
@@ -200,7 +203,8 @@ static void setUpLabel(Label &label, GUIFont *font, LabelAlignment alignment, Si
     label.setFixedHeight(size.h);
 }
 
-GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameScreenOverlay(WINDOW_CHARACTER_RECORD, CHARACTERS_ACTIVE) {
+GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::optional<WindowType> page) :
+    GameScreenOverlay(WINDOW_CHARACTER_RECORD, CHARACTERS_ACTIVE) {
     gameTimer->setPaused(true);
     CharacterUI_LoadPaperdollTextures();
     current_screen_type = screen;
@@ -224,37 +228,39 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
 
     struct Tab {
         Button *button;
+        WindowType page; // `WINDOW_NULL` for the exit.
         std::string_view id;
         int x;
         InputAction action;
         LstrId hint;
         std::string_view pressedImage;
     };
-    for (const Tab &tab : {Tab{&_statsTab, "CharacterScreen_Stats", 12, INPUT_ACTION_OPEN_STATS, LSTR_STATS, "ib-cd1-d"},
-                           Tab{&_skillsTab, "CharacterScreen_Skills", 102, INPUT_ACTION_OPEN_SKILLS, LSTR_SKILLS, "ib-cd2-d"},
-                           Tab{&_inventoryTab, "CharacterScreen_Inventory", 192, INPUT_ACTION_OPEN_INVENTORY, LSTR_INVENTORY, "ib-cd3-d"},
-                           Tab{&_awardsTab, "CharacterScreen_Awards", 282, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, "ib-cd4-d"},
-                           Tab{&_exit, "CharacterScreen_Exit", 371, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, "ib-cd5-d"}}) {
+    for (const Tab &tab : {Tab{&_statsTab, WINDOW_CHARACTER_STATS, "CharacterScreen_Stats", 12, INPUT_ACTION_OPEN_STATS, LSTR_STATS, "ib-cd1-d"},
+                           Tab{&_skillsTab, WINDOW_CHARACTER_SKILLS, "CharacterScreen_Skills", 102, INPUT_ACTION_OPEN_SKILLS, LSTR_SKILLS, "ib-cd2-d"},
+                           Tab{&_inventoryTab, WINDOW_CHARACTER_INVENTORY, "CharacterScreen_Inventory", 192, INPUT_ACTION_OPEN_INVENTORY, LSTR_INVENTORY,
+                               "ib-cd3-d"},
+                           Tab{&_awardsTab, WINDOW_CHARACTER_AWARDS, "CharacterScreen_Awards", 282, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, "ib-cd4-d"},
+                           Tab{&_exit, WINDOW_NULL, "CharacterScreen_Exit", 371, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, "ib-cd5-d"}}) {
         tab.button->setId(std::string(tab.id));
         tab.button->setAction(tab.action);
         tab.button->setHint(localization->str(tab.hint));
         tab.button->setPressedImage(assets->getIcon(tab.pressedImage));
-        if (tab.button != &_exit) // A page tab shows pressed while its page is open.
-            tab.button->setCheckedImage(assets->getIcon(tab.pressedImage));
+        if (tab.page != WINDOW_NULL) {
+            tab.button->setCheckedImage(assets->getIcon(tab.pressedImage)); // A page tab shows pressed while its page is open.
+            tab.button->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // `showPage()` shows it pressed.
+            tab.button->clicked().connect(this, [this, page = tab.page] { showPage(page); });
+        }
         view().addChild(tab.button, {tab.x, 308});
         addWidgetButton(tab.button);
     }
-    for (Button *tab : {&_statsTab, &_skillsTab, &_inventoryTab, &_awardsTab})
-        tab->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // The Show*Tab() methods show them pressed.
-    _statsTab.clicked().connect(this, [this] { ShowStatsTab(); });
-    _skillsTab.clicked().connect(this, [this] { ShowSkillsTab(); });
-    _inventoryTab.clicked().connect(this, [this] { ShowInventoryTab(); });
-    _awardsTab.clicked().connect(this, [this] { ShowAwardsTab(); });
     _exit.setMessage(UIMSG_Escape);
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
     for (Button *button : std::initializer_list<Button *>{&_around, &_inventory}) {
         addWidgetButton(button);
-        button->clicked().connect(this, [this] { pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint()); });
+        button->clicked().connect(this, [this] {
+            if (_page == WINDOW_CHARACTER_INVENTORY) // The stats page takes the clicks around it too, and does nothing with them.
+                pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
+        });
     }
 
     CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
@@ -264,9 +270,14 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();
     columnBottom();
+    _paperdoll.clickArea().clicked().connect(this, [this] {
+        Pointi point = _paperdoll.mousePoint();
+        OnPaperdollLeftClick(point, _paperdoll.slotAt(point), _paperdoll.isRingViewShown()); // Can destroy this window.
+    });
     addWidgetButton(&_paperdoll.clickArea());
     addWidgetButton(&_detail);
 
+    setPage(page.value_or(reopenPage));
     fillAwardsData();
 }
 
@@ -283,6 +294,10 @@ Paperdoll *shownPaperdoll() {
 GUIWindow_CharacterRecord *characterRecord() {
     assert(pGUIWindow_CurrentMenu && pGUIWindow_CurrentMenu->eWindowType == WINDOW_CHARACTER_RECORD);
     return static_cast<GUIWindow_CharacterRecord *>(pGUIWindow_CurrentMenu.get());
+}
+
+void setCharacterScreenPage(WindowType page) {
+    reopenPage = page;
 }
 
 void GUIWindow_CharacterRecord::setUpStatsPage() {
@@ -421,11 +436,9 @@ void GUIWindow_CharacterRecord::placeDetailButton() {
     }
 }
 
-void GUIWindow_CharacterRecord::Update() {
-    if (!pParty->hasActiveCharacter())
-        return;
-    Character *player = &pParty->activeCharacter();
-    WindowType page = current_character_screen_window;
+void GUIWindow_CharacterRecord::setPage(WindowType page) {
+    _page = page;
+    reopenPage = page;
 
     // The stats and inventory pages take the clicks around the page, the others have buttons there.
     _around.setEnabled(page == WINDOW_CHARACTER_STATS || page == WINDOW_CHARACTER_INVENTORY);
@@ -437,8 +450,28 @@ void GUIWindow_CharacterRecord::Update() {
     _skillsTab.setChecked(page == WINDOW_CHARACTER_SKILLS);
     _inventoryTab.setChecked(page == WINDOW_CHARACTER_INVENTORY);
     _awardsTab.setChecked(page == WINDOW_CHARACTER_AWARDS);
+}
 
+Button &GUIWindow_CharacterRecord::pageTab(WindowType page) {
     switch (page) {
+    case WINDOW_CHARACTER_STATS:
+        return _statsTab;
+    case WINDOW_CHARACTER_SKILLS:
+        return _skillsTab;
+    case WINDOW_CHARACTER_INVENTORY:
+        return _inventoryTab;
+    default:
+        assert(page == WINDOW_CHARACTER_AWARDS);
+        return _awardsTab;
+    }
+}
+
+void GUIWindow_CharacterRecord::Update() {
+    if (!pParty->hasActiveCharacter())
+        return;
+    Character *player = &pParty->activeCharacter();
+
+    switch (_page) {
     case WINDOW_CHARACTER_STATS:
         view().setBackground(ui_character_stats_background);
         updateStatsPage(*player);
@@ -459,7 +492,7 @@ void GUIWindow_CharacterRecord::Update() {
         assert(false);
         break;
     }
-    if (page != WINDOW_CHARACTER_SKILLS)
+    if (_page != WINDOW_CHARACTER_SKILLS)
         releaseSkillRows();
 
     _paperdoll.setCharacter(player);
@@ -467,29 +500,12 @@ void GUIWindow_CharacterRecord::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_CharacterRecord::ShowStatsTab() {
-    current_character_screen_window = WINDOW_CHARACTER_STATS;
-    _statsTab.showPressed();
+void GUIWindow_CharacterRecord::showPage(WindowType page) {
+    setPage(page);
+    pageTab(page).showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-}
-
-void GUIWindow_CharacterRecord::ShowSkillsTab() {
-    current_character_screen_window = WINDOW_CHARACTER_SKILLS;
-    _skillsTab.showPressed();
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-}
-
-void GUIWindow_CharacterRecord::ShowInventoryTab() {
-    current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
-    _inventoryTab.showPressed();
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-}
-
-void GUIWindow_CharacterRecord::ShowAwardsTab() {
-    current_character_screen_window = WINDOW_CHARACTER_AWARDS;
-    _awardsTab.showPressed();
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    fillAwardsData();
+    if (page == WINDOW_CHARACTER_AWARDS)
+        fillAwardsData();
 }
 
 void GUIWindow_CharacterRecord::toggleRingView() {
@@ -882,8 +898,7 @@ void GUIWindow_CharacterRecord::fillAwardsData() {
 }
 
 //----- (00468F8A) --------------------------------------------------------
-void OnPaperdollLeftClick(const Paperdoll &paperdoll) {
-    Pointi point = paperdoll.mousePoint();
+void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown) {
     ItemSlot pos = ITEM_SLOT_INVALID;
 
     // uint16_t v5; // ax@7
@@ -991,7 +1006,7 @@ void OnPaperdollLeftClick(const Paperdoll &paperdoll) {
                     return;
                 }
 
-                if (!paperdoll.isRingViewShown()) {
+                if (!ringViewShown) {
                     for (ItemSlot equippos : allRingSlots()) {
                         if (pParty->activeCharacter().inventory.canEquip(equippos)) {
                             pParty->activeCharacter().inventory.equip(equippos, pParty->takeHoldingItem());
@@ -1012,8 +1027,8 @@ void OnPaperdollLeftClick(const Paperdoll &paperdoll) {
                     return;
 
                 } else {  // rings displayed if in ring area
-                    if (ItemSlot slot = paperdoll.slotAt(point); std::ranges::contains(allRingSlots(), slot))
-                        pos = slot;
+                    if (std::ranges::contains(allRingSlots(), clickedSlot))
+                        pos = clickedSlot;
 
                     if (pos != ITEM_SLOT_INVALID) {  // we have a position to aim for
                         InventoryEntry entry = pParty->activeCharacter().inventory.entry(pos);
@@ -1154,8 +1169,8 @@ void OnPaperdollLeftClick(const Paperdoll &paperdoll) {
     // no hold item
 
     // check if on rings screen - it doesnt use zbuffer
-    if (paperdoll.isRingViewShown()) {
-        pos = paperdoll.slotAt(point);
+    if (ringViewShown) {
+        pos = clickedSlot;
 
         InventoryEntry entry;
         if (pos != ITEM_SLOT_INVALID)
@@ -1199,7 +1214,7 @@ void OnPaperdollLeftClick(const Paperdoll &paperdoll) {
         // player->pEquipment.uGlove);
 
     } else {  // z picking as before
-        pos = paperdoll.slotAt(point);
+        pos = clickedSlot;
         InventoryEntry entry;
         if (pos != ITEM_SLOT_INVALID)
             entry = pParty->activeCharacter().inventory.entry(pos);

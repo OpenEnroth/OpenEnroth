@@ -716,12 +716,11 @@ GAME_TEST(Issues, Issue1293) {
 GAME_TEST(Issues, Issue1294_1389) {
     // Bow and Blaster recovery times
     // Character::GetAttackRecoveryTime assert when character is using blaster
-    auto windowTape = tapes.custom([] { return current_character_screen_window; });
+    auto windowTape = tapes.characterScreenPage();
     test.playTraceFromTestData("issue_1294.mm7", "issue_1294.json");
 
     // Check that we get back to stats screen without asserting
-    EXPECT_CONTAINS(windowTape, WINDOW_CHARACTER_INVENTORY);
-    EXPECT_EQ(windowTape.back(), WINDOW_CHARACTER_STATS);
+    EXPECT_EQ(windowTape, tape(WINDOW_NULL, WINDOW_CHARACTER_STATS, WINDOW_CHARACTER_INVENTORY, WINDOW_CHARACTER_STATS, WINDOW_NULL));
     // Check min values are used
     EXPECT_EQ(pParty->pCharacters[0].GetAttackRecoveryTime(false), Duration::fromTicks(engine->config->gameplay.MinRecoveryBlasters.value()));
     EXPECT_EQ(pParty->pCharacters[2].GetAttackRecoveryTime(true), Duration::fromTicks(engine->config->gameplay.MinRecoveryRanged.value()));

@@ -1441,20 +1441,14 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                 break;
             pX = legacy.x;
             pY = legacy.y;
+            WindowType page = current_screen_type == SCREEN_CHEST_INVENTORY ? WINDOW_CHARACTER_INVENTORY : characterRecord()->page(); // A chest shows the inventory in its own window.
             if ((signed int)pY >= 345) {
                 break;
-            } else if (current_character_screen_window ==
-                     WINDOW_CHARACTER_STATS) {  // 2DEvent -
-                                                    // CharacerScreenStats
+            } else if (page == WINDOW_CHARACTER_STATS) {  // 2DEvent - CharacerScreenStats
                 CharacterUI_StatsTab_ShowHint();
-            } else if (current_character_screen_window ==
-                     WINDOW_CHARACTER_SKILLS) {  // 2DEvent -
-                                                     // CharacerScreenSkills
+            } else if (page == WINDOW_CHARACTER_SKILLS) {  // 2DEvent - CharacerScreenSkills
                 CharacterUI_SkillsTab_ShowHint();
-            } else if (
-                current_character_screen_window ==
-                WINDOW_CHARACTER_INVENTORY) {  // 2DEvent -
-                                                   // CharacerScreenInventory
+            } else if (page == WINDOW_CHARACTER_INVENTORY) {  // 2DEvent - CharacerScreenInventory
                 Inventory_ItemPopupAndAlchemy();
             }
             break;

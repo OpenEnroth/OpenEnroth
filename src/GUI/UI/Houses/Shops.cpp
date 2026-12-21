@@ -27,6 +27,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/ItemGrid.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIPopup.h"
@@ -360,7 +361,7 @@ void GUIWindow_Shop::houseScreenClick() {
 
     switch (_currentDialogue) {
         case DIALOGUE_SHOP_DISPLAY_EQUIPMENT: {
-            current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
+            setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The equipment view counts as the character screen's inventory page.
             pParty->activeCharacter().OnInventoryLeftClick(inventoryMousePoint());
             break;
         }

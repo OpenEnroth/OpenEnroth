@@ -11,6 +11,7 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 
@@ -222,7 +223,7 @@ void EngineController::goToInventory(int characterIndex) {
     pressAndReleaseKey(PlatformKey::KEY_I);
     tick(2); // Need two ticks for inventory to be shown.
 
-    if (current_screen_type != SCREEN_CHARACTERS || current_character_screen_window != WINDOW_CHARACTER_INVENTORY)
+    if (current_screen_type != SCREEN_CHARACTERS || characterRecord()->page() != WINDOW_CHARACTER_INVENTORY)
         throw Exception("Couldn't to go to inventory");
 }
 

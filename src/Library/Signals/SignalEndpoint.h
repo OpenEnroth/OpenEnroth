@@ -3,6 +3,8 @@
 #include <functional>
 #include <vector>
 
+#include "DeferredCalls.h"
+
 class SignalBase;
 
 /**
@@ -23,8 +25,9 @@ class SignalEndpoint {
      * endpoint is destroyed first.
      *
      * @param call                      Function to call.
+     * @param flags                     When the call runs and whether it's input.
      */
-    void defer(std::function<void()> call);
+    void defer(std::function<void()> call, DeferredCallFlags flags = {});
 
  private:
     friend class SignalBase;

@@ -637,7 +637,7 @@ void Game::processQueuedMessages() {
                     break; // Another key of the same frame opened a screen, like a quick spell's item window.
                 if (pParty->hasActiveCharacter()) {
                     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
-                    characterRecord()->ShowInventoryTab();
+                    characterRecord()->showPage(WINDOW_CHARACTER_INVENTORY);
                 }
                 break;
             }

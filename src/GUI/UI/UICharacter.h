@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <optional>
 
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Objects/CharacterEnums.h"
@@ -24,15 +25,30 @@
  */
 class GUIWindow_CharacterRecord : public GameScreenOverlay {
  public:
-    explicit GUIWindow_CharacterRecord(ScreenType screen);
+    /**
+     * @param screen                    `SCREEN_CHARACTERS`, or `SCREEN_SHOP_INVENTORY` over a shop.
+     * @param page                      Page to open on, or none for the page the last character screen was left on.
+     */
+    explicit GUIWindow_CharacterRecord(ScreenType screen, std::optional<WindowType> page = {});
     virtual ~GUIWindow_CharacterRecord() override;
 
     virtual void Update() override;
 
-    void ShowStatsTab();
-    void ShowSkillsTab();
-    void ShowInventoryTab();
-    void ShowAwardsTab();
+    /**
+     * Opens a page with its tab shown pressed and a click, as the tab does.
+     *
+     * @param page                      `WINDOW_CHARACTER_STATS`, `WINDOW_CHARACTER_SKILLS`,
+     *                                  `WINDOW_CHARACTER_INVENTORY` or `WINDOW_CHARACTER_AWARDS`.
+     */
+    void showPage(WindowType page);
+
+    /**
+     * @return                          The open page, `WINDOW_CHARACTER_STATS`, `WINDOW_CHARACTER_SKILLS`,
+     *                                  `WINDOW_CHARACTER_INVENTORY` or `WINDOW_CHARACTER_AWARDS`.
+     */
+    [[nodiscard]] WindowType page() const {
+        return _page;
+    }
 
     [[nodiscard]] InventoryGrid &inventoryGrid() {
         return _inventory;
@@ -82,6 +98,9 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void setUpSkillsPage();
     void setUpAwardsPage();
 
+    void setPage(WindowType page);
+    [[nodiscard]] Button &pageTab(WindowType page);
+
     void updateStatsPage(Character &character);
 
     /**
@@ -109,20 +128,11 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     std::string getAchievedAwardsString(int idx);
 
     void placeDetailButton();
-
-    /**
-     * Shows or hides the paperdoll's close-up of the hands.
-     */
     void toggleRingView();
-
-    /**
-     * Scrolls the awards by one, with the click sound.
-     *
-     * @param step                      -1 to scroll up, 1 to scroll down.
-     */
     void scrollAwards(int step);
 
  private:
+    WindowType _page = WINDOW_CHARACTER_STATS;
     int _awardsCharacterId = -1;
     int _shownAwardsStart = -1; // First award of the shown labels, or -1 when they need making.
     std::vector<AwardId> _achievedAwardsList;
@@ -176,6 +186,24 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
  * @return                              The character screen. Should only be called when it's open.
  */
 GUIWindow_CharacterRecord *characterRecord();
+
+/**
+ * Makes the next character screen open on a page, as if the last one was left on it.
+ *
+ * @param page                          Page to open on.
+ */
+void setCharacterScreenPage(WindowType page);
+
+/**
+ * Handles a click on the active character's paperdoll: equips or uses the item the party holds, or else picks up the
+ * clicked item, or makes it the target of the spell that waits for an item. A held scroll whose spell targets an item
+ * closes the character screen at once, so the call can destroy the window that holds the paperdoll.
+ *
+ * @param point                         Mouse position in units from the paperdoll's top left corner.
+ * @param clickedSlot                   Slot the paperdoll shows at the point, see `Paperdoll::slotAt()`.
+ * @param ringViewShown                 Whether the paperdoll shows the close-up of the hands.
+ */
+void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown);
 
 /**
  * @return                              Paperdoll of the open character screen or of the window that waits for the item

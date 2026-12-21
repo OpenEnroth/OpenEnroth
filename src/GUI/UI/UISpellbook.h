@@ -53,12 +53,6 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
 
  private:
     void openSpellbookPage(MagicSchool page);
-
-    /**
-     * Opens the page of a school, unless it's open already or the party is moving in turn-based mode.
-     *
-     * @param school                    School of the clicked tab.
-     */
     void openSchool(MagicSchool school);
 
     /**
@@ -75,15 +69,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
      */
     void selectSpell(SpellId spell);
 
-    /**
-     * Makes the selected spell the active character's quick spell, or removes the quick spell if it's selected or
-     * nothing is.
-     */
     void installOrRemoveQuickSpell();
-
-    /**
-     * @param spell                     Spell to select on the open page, or `SPELL_NONE`. Its icon shows selected.
-     */
     void setSelectedSpell(SpellId spell);
 
     /**

@@ -73,6 +73,8 @@ class CommonTapeRecorder {
 
     TestTape<ScreenType> screen();
 
+    TestTape<WindowType> characterScreenPage(); // `WINDOW_NULL` while the character screen is closed.
+
     TestTape<std::string> statusBar();
 
     TestTape<DialogueId> dialogueType();

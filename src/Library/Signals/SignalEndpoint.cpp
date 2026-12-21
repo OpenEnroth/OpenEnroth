@@ -13,7 +13,7 @@ SignalEndpoint::~SignalEndpoint() {
     deferredCalls().drop(this);
 }
 
-void SignalEndpoint::defer(std::function<void()> call) {
-    deferredCalls().post(this, std::move(call));
+void SignalEndpoint::defer(std::function<void()> call, DeferredCallFlags flags) {
+    deferredCalls().post(this, std::move(call), flags);
 }
 

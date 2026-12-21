@@ -26,10 +26,6 @@ struct GUIWindow_MapBook : public GUIWindow_Book {
     void scrollDown();
     void scrollRight();
     void scrollLeft();
-
-    /**
-     * Checks the tabs that can't act at the map's zoom and position.
-     */
     void updateTabs();
 
  private:

@@ -3,8 +3,6 @@
 #include <string>
 #include <functional>
 #include <any>
-#include <vector>
-#include <utility>
 
 #include "Library/Signals/Signal.h"
 
@@ -61,14 +59,6 @@ class AnyConfigEntry : public SignalEndpoint {
         return _changed.view();
     }
 
-    void addListener(void *ctx, std::function<void()> listener) {
-        _listeners.emplace_back(ctx, std::move(listener));
-    }
-
-    void removeListeners(void *ctx) {
-        std::erase_if(_listeners, [ctx] (const auto &pair) { return pair.first == ctx;});
-    }
-
  protected:
     Validator validator() const {
         return _validator;
@@ -82,6 +72,5 @@ class AnyConfigEntry : public SignalEndpoint {
     std::any _defaultValue;
     std::any _value;
     Validator _validator = nullptr;
-    std::vector<std::pair<void *, std::function<void()>>> _listeners;
     Signal<> _changed{this};
 };

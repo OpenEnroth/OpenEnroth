@@ -11,7 +11,7 @@
 GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo) :
     TargetedSpellUI(WINDOW_CAST_SPELL_IN_INVENTORY, spellInfo, CHARACTERS_ACTIVE), _inventory("CastSpell_InventoryGrid") {
     _inventory.grid().clicked().connect(this, [this] { pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint()); });
-    current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
+    setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The window counts as the character screen's inventory page.
     current_screen_type = SCREEN_CASTING;
 
     view().setSize({460, 344});
@@ -24,6 +24,10 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
 
     CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
     _paperdoll.addTo(dollWindow, columnTop(), "CastSpell_Paperdoll");
+    _paperdoll.clickArea().clicked().connect(this, [this] {
+        Pointi point = _paperdoll.mousePoint();
+        OnPaperdollLeftClick(point, _paperdoll.slotAt(point), _paperdoll.isRingViewShown());
+    });
     columnBottom();
 
     for (Button *button : std::initializer_list<Button *>{&_inventory.grid(), &_cancel, &_paperdoll.clickArea()})

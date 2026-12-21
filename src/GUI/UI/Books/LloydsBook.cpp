@@ -211,8 +211,7 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
         recallBeacon(*character.vBeacons[beaconId]); // Destroys this window.
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
-        deferredCalls().post(this, [] { engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0); },
-                             DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+        defer([] { engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     }
 }
 

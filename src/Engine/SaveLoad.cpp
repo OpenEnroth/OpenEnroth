@@ -31,6 +31,7 @@
 #include "Engine/Spells/CastSpellInfo.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 
@@ -54,7 +55,7 @@ void loadGame(std::string_view fileName) {
 
     // TODO(captainurist): remained from Party::Reset, doesn't really belong here (or in Party::Reset).
     CastSpellInfoHelpers::cancelSpellCastInProgress();
-    current_character_screen_window = WINDOW_CHARACTER_STATS;
+    setCharacterScreenPage(WINDOW_CHARACTER_STATS);
     if (pParty->bTurnBasedModeOn) {
         pTurnEngine->End(false);
         pParty->bTurnBasedModeOn = false;

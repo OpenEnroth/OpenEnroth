@@ -75,7 +75,6 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
      */
     virtual void slotClicked(int slotIndex, bool isDoubleClick) = 0;
 
-
     /**
      * @return                          Index of the save in the top row of the list.
      */

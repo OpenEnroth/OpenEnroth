@@ -736,7 +736,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
 
     if (current_screen_type == SCREEN_CHEST) {
         if (pParty->activeCharacterIndex() == uPlayerID) {
-            current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
+            setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
             current_screen_type = SCREEN_CHEST_INVENTORY;
             return;
         }
@@ -755,7 +755,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
             return;
         }
         if (pParty->activeCharacterIndex() == uPlayerID) {
-            current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
+            setCharacterScreenPage(WINDOW_CHARACTER_INVENTORY); // The chest's inventory counts as the character screen's inventory page.
             current_screen_type = SCREEN_CHEST_INVENTORY;
             pParty->setActiveCharacterIndex(uPlayerID);
             return;
@@ -775,8 +775,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
 
     if (window_SpeakInHouse->currentDialogue() == DIALOGUE_SHOP_BUY_STANDARD ||
         window_SpeakInHouse->currentDialogue() == DIALOGUE_SHOP_BUY_SPECIAL) {
-        current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
-        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_SHOP_INVENTORY);
+        pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_SHOP_INVENTORY, WINDOW_CHARACTER_INVENTORY);
         return;
     }
 }
@@ -903,8 +902,7 @@ void GameUI_WritePointedObjectStatusString() {
         // if (pX <= (window->GetWidth() - 1) * 0.73125 && pY <=
         // (window->GetHeight() - 1) * 0.73125) {
         if (current_screen_type == SCREEN_CHARACTERS) {
-            if (current_character_screen_window ==
-                WINDOW_CHARACTER_INVENTORY) {
+            if (characterRecord()->page() == WINDOW_CHARACTER_INVENTORY) {
                 if (pParty->hasActiveCharacter() && pY > 0 && pY < 350 && pX >= 13 &&
                     pX <= 462) {  // inventory poitned
                     // inventoryYCoord = (pY - 17) / 32;

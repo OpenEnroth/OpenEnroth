@@ -11,7 +11,6 @@
 #include "GUI/GUIFont.h"
 #include "GUI/GUIMessageQueue.h"
 
-
 Button::Button() = default;
 
 Button::~Button() = default;

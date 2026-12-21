@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <initializer_list>
 #include <numbers>
 #include <set>
 #include <span>
@@ -1733,17 +1734,30 @@ GAME_TEST(Prs, Pr3087bd) {
 }
 
 GAME_TEST(Prs, Pr3087be) {
-    // The character screen's tabs should open their pages.
-    auto pageTape = tapes.custom([] { return current_character_screen_window; });
+    // The character screen's tabs should open their pages with a click, and stick out while their page is open.
+    auto pageTape = tapes.characterScreenPage();
+    auto statsTape = tapes.custom([] { return checkedState("CharacterScreen_Stats"); });
+    auto skillsTape = tapes.custom([] { return checkedState("CharacterScreen_Skills"); });
+    auto awardsTape = tapes.custom([] { return checkedState("CharacterScreen_Awards"); });
+    auto inventoryTape = tapes.custom([] { return checkedState("CharacterScreen_Inventory"); });
+    auto soundsTape = tapes.sounds();
     game.startNewGame();
-    game.goToInventory(0);
     test.startTaping();
+    game.goToInventory(0);
     for (std::string_view tab : {"CharacterScreen_Stats", "CharacterScreen_Skills", "CharacterScreen_Awards", "CharacterScreen_Inventory"}) {
+        game.tick(); // A frame without a click before each one, since the tape merges equal frames.
         game.pressGuiButton(tab);
         game.tick();
     }
 
-    EXPECT_EQ(pageTape, tape(WINDOW_CHARACTER_STATS, WINDOW_CHARACTER_SKILLS, WINDOW_CHARACTER_AWARDS, WINDOW_CHARACTER_INVENTORY));
+    EXPECT_EQ(pageTape, tape(WINDOW_NULL, WINDOW_CHARACTER_INVENTORY, WINDOW_CHARACTER_STATS, WINDOW_CHARACTER_SKILLS, WINDOW_CHARACTER_AWARDS,
+                             WINDOW_CHARACTER_INVENTORY));
+    EXPECT_EQ(statsTape, tape(-1, 0, 1, 0));
+    EXPECT_EQ(skillsTape, tape(-1, 0, 1, 0));
+    EXPECT_EQ(awardsTape, tape(-1, 0, 1, 0));
+    EXPECT_EQ(inventoryTape, tape(-1, 1, 0, 1));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02,
+                                         SOUND_StartMainChoice02));
 }
 
 GAME_TEST(Prs, Pr3087bf) {
@@ -1754,9 +1768,10 @@ GAME_TEST(Prs, Pr3087bf) {
     auto statusTape = tapes.statusBar();
     auto soundsTape = tapes.sounds();
     game.startNewGame();
+    test.startTaping();
     pParty->pCharacters[0].uSkillPoints = 2; // What raising the sword skill from 1 to 2 takes.
     game.goToInventory(0);
-    test.startTaping();
+    game.tick(); // A frame without a click, since the tape merges equal frames.
     game.pressAndReleaseKey(PlatformKey::KEY_S);
     game.tick();
     std::string swordButton = fmt::format("CharacterScreen_Skill{}", std::to_underlying(SKILL_SWORD));
@@ -1767,22 +1782,23 @@ GAME_TEST(Prs, Pr3087bf) {
 
     EXPECT_EQ(swordTape, tape(1, 2));
     EXPECT_EQ(pointsTape, tape(2, 0));
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_quest);
-    EXPECT_EQ(statusTape.back(), localization->str(LSTR_YOU_DONT_HAVE_ENOUGH_SKILL_POINTS));
+    using Sounds = std::initializer_list<SoundId>;
+    EXPECT_EQ(soundsTape, tape(Sounds{}, {SOUND_StartMainChoice02}, Sounds{}, {SOUND_StartMainChoice02}, {SOUND_quest}, Sounds{}));
+    EXPECT_EQ(statusTape, tape(std::string(localization->str(LSTR_GAME_OPTIONS)), std::string(),
+                               localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, 3),
+                               std::string(localization->str(LSTR_YOU_DONT_HAVE_ENOUGH_SKILL_POINTS))));
 }
 
 GAME_TEST(Prs, Pr3087bg) {
     // A right click on a skill on the skills page should describe the skill.
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
+    test.startTaping();
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_S);
     game.tick();
-    test.startTaping();
     Pointi sword = game.guiButtonRect(fmt::format("CharacterScreen_Skill{}", std::to_underlying(SKILL_SWORD))).center();
     game.pressButton(BUTTON_RIGHT, sword);
-    game.tick();
-    game.releaseButton(BUTTON_RIGHT, sword);
     game.tick();
 
     std::string_view description = localization->skillDescription(SKILL_SWORD);
@@ -1794,6 +1810,7 @@ GAME_TEST(Prs, Pr3087bh) {
     auto textTape = tapes.allGUIWindowsText();
     auto soundsTape = tapes.sounds();
     game.startNewGame();
+    test.startTaping();
     std::vector<std::string> texts;
     for (AwardId award : allAwards()) {
         const std::string &text = pAwards[award].pText;
@@ -1804,21 +1821,20 @@ GAME_TEST(Prs, Pr3087bh) {
     }
     ASSERT_EQ(texts.size(), 13);
     game.goToInventory(0);
-    test.startTaping();
-    game.pressGuiButton("CharacterScreen_Awards");
-    game.tick(2); // A frame without the click in between, since the tape merges equal frames.
-    game.pressGuiButton("CharacterScreen_AwardsDown");
-    game.tick(2);
-    game.pressGuiButton("CharacterScreen_AwardsUp");
-    game.tick();
+    for (std::string_view button : {"CharacterScreen_Awards", "CharacterScreen_AwardsDown", "CharacterScreen_AwardsUp"}) {
+        game.tick(); // A frame without a click before each one, since the tape merges equal frames.
+        game.pressGuiButton(button);
+        game.tick();
+    }
 
     auto shown = textTape.map([&](const AccessibleVector<std::string> &frame) {
         return frame.filter([&](const std::string &text) { return std::ranges::contains(texts, text); });
     }).unique();
-    ASSERT_EQ(shown.size(), 3);
-    EXPECT_EQ(shown[1].front(), shown[0][1]); // The second award is on top.
-    EXPECT_EQ(shown[2], shown[0]);
-    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02));
+    ASSERT_EQ(shown.size(), 4);
+    EXPECT_TRUE(shown[0].empty()); // The inventory page.
+    EXPECT_EQ(shown[2].front(), shown[1][1]); // The second award is on top.
+    EXPECT_EQ(shown[3], shown[1]);
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02, SOUND_StartMainChoice02));
 }
 
 GAME_TEST(Prs, Pr3087bi) {
@@ -1826,15 +1842,15 @@ GAME_TEST(Prs, Pr3087bi) {
     auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
     auto soundsTape = tapes.sounds();
     game.startNewGame();
+    test.startTaping();
     game.goToInventory(0);
     pParty->setHoldingItem(Item(ITEM_BROADSWORD));
-    test.startTaping();
     Recti grid = game.guiButtonRect("CharacterScreen_InventoryGrid");
     game.pressAndReleaseButton(BUTTON_LEFT, grid.x - 5, grid.center().y); // On the frame's strip left of the page.
     game.tick();
 
-    EXPECT_EQ(heldTape, tape(ITEM_BROADSWORD));
-    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BROADSWORD));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_error));
 }
 
 GAME_TEST(Prs, Pr3087bj) {
@@ -1844,8 +1860,8 @@ GAME_TEST(Prs, Pr3087bj) {
     pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
     test.startTaping();
     auto enchantmentTape = tapes.custom([] { return pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND)->specialEnchantment; });
-    game.castSpell(0, SPELL_FIRE_FIRE_AURA); // Opens the inventory that waits for the item.
-    game.tick();
+    game.castSpell(0, SPELL_FIRE_FIRE_AURA);
+    game.tick(); // The window that waits for the item opens a frame after the spellbook click.
     Pointi doll = game.guiButtonRect("CastSpell_Paperdoll").topLeft();
     game.pressAndReleaseButton(BUTTON_LEFT, doll + Pointi(45, 95)); // On the sword in the doll's hand.
     game.tick();
@@ -1945,6 +1961,47 @@ GAME_TEST(Prs, Pr3087bo) {
 
     EXPECT_EQ(scrollTape, tape(0, 1));
     EXPECT_EQ(sacrificeTape, tape(std::pair(false, false), std::pair(false, true)));
+}
+
+GAME_TEST(Prs, Pr3087bp) {
+    // A scroll of a spell that targets an item, dropped on the character screen's paperdoll, should open the window that
+    // waits for the item, and cast the spell on the item clicked there.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[0].inventory.equip(ITEM_SLOT_MAIN_HAND, Item(ITEM_BROADSWORD));
+    auto enchantmentTape = tapes.custom([] { return pParty->pCharacters[0].inventory.entry(ITEM_SLOT_MAIN_HAND)->specialEnchantment; });
+    game.goToInventory(0);
+    pParty->setHoldingItem(Item(ITEM_SCROLL_FIRE_AURA));
+    game.pressAndReleaseButton(BUTTON_LEFT, game.guiButtonRect("CharacterScreen_Paperdoll").center());
+    game.tick();
+    Pointi doll = game.guiButtonRect("CastSpell_Paperdoll").topLeft();
+    game.pressAndReleaseButton(BUTTON_LEFT, doll + Pointi(45, 95)); // On the sword in the doll's hand.
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_CASTING));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL)); // The scroll leaves the cursor in the frame it's dropped.
+    EXPECT_EQ(enchantmentTape, tape(ITEM_ENCHANTMENT_NULL, ITEM_ENCHANTMENT_OF_INFERNOS));
+}
+
+GAME_TEST(Prs, Pr3087bq) {
+    // A click around the stats page with an item in hand should do nothing.
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    test.startTaping();
+    game.goToInventory(0);
+    Recti grid = game.guiButtonRect("CharacterScreen_InventoryGrid");
+    game.tick(); // A frame without a click, since the tape merges equal frames.
+    game.pressGuiButton("CharacterScreen_Stats");
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_BROADSWORD));
+    game.pressAndReleaseButton(BUTTON_LEFT, grid.x - 5, grid.center().y); // On the frame's strip left of the page.
+    game.tick();
+
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BROADSWORD));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02));
 }
 
 GAME_TEST(Issues, Issue3130) {

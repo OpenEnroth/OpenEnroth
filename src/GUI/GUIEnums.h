@@ -9,8 +9,6 @@ enum UIMessageType : uint32_t {
 
     UIMSG_ChangeGameState = 5,
 
-    UIMSG_MouseLeftClickInGame = 10,
-
     UIMSG_MouseLeftClickInScreen = 14,
 
     UIMSG_OpenInventory = 20,
@@ -32,70 +30,35 @@ enum UIMessageType : uint32_t {
     UIMSG_PlayerCreationClickOK = 66,
     UIMSG_PlayerCreationClickReset = 67,
     UIMSG_44 = 68,
-    UIMSG_CastSpell_TargetCharacter = 69,
-    UIMSG_CastSpell_TargetActor = 70,
     UIMSG_48 = 72,  // fixed skill 1
     UIMSG_49 = 73,  // fixed skill 2
     UIMSG_PlayerCreationRemoveUpSkill = 74,  // choice skill 1
     UIMSG_PlayerCreationRemoveDownSkill = 75,  // choice skill 2
 
     UIMSG_HouseScreenClick = 81,
-    UIMSG_ChangeDetaliz = 85,
 
-    UIMSG_RestWindow = 104,
-    UIMSG_SpellBookWindow = 105,
-    UIMSG_QuickReference = 106,
-    UIMSG_GameMenuButton = 107,
-
-    UIMSG_SelectCharacter = 110,
     UIMSG_Escape = 113,
-    UIMSG_ClickSkillsBtn = 114,
-    UIMSG_ClickStatsBtn = 115,
-    UIMSG_ClickInventoryBtn = 116,
-    UIMSG_ClickAwardsBtn = 117,
     UIMSG_PlayerCreation_SelectAttribute = 118,
 
-    UIMSG_InventoryLeftClick = 120,
-    UIMSG_SkillUp = 121,
-
-    UIMSG_ClickPaperdoll = 133,
-    UIMSG_StartHireling1Dialogue = 134,
-    UIMSG_StartHireling2Dialogue = 135,
     UIMSG_SelectNPCDialogueOption = 136,
     UIMSG_CloseDialogueWindow = 137, // OE addition
 
-    UIMSG_CastSpell_TargetActorBuff = 140,
-    //UIMSG_CastSpell_TargetCharacter = 141, // semantics duplicates UIMSG 69
-    UIMSG_CastSpell_Hireling = 143,
     UIMSG_PlayerCreation_VoicePrev = 144,
     UIMSG_PlayerCreation_VoiceNext = 145,
     UIMSG_SpellScrollUse = 146,
 
     UIMSG_StartNPCDialogue = 161,
-    UIMSG_ClickAwardsUpBtn = 169,
-    UIMSG_ClickAwardsDownBtn = 170,
     UIMSG_PlayerCreation_FacePrev = 171,
     UIMSG_PlayerCreation_FaceNext = 172,
     UIMSG_SelectHouseNPCDialogueOption = 175,
     UIMSG_CycleCharacters = 176,
     UIMSG_OnCastLloydsBeacon = 177,
-    UIMSG_ScrollNPCPanel = 188,
-    UIMSG_CastSpell_Telekinesis = 190,
     UIMSG_HouseTransitionConfirmation = 191,
 
     UIMSG_OnCastTownPortal = 195,
     UIMSG_ShowGameOverWindow = 197,
-    UIMSG_OpenQuestBook = 200,
-    UIMSG_OpenAutonotes = 201,
-    UIMSG_OpenMapBook = 202,
-    UIMSG_OpenCalendar = 203,
 
     UIMSG_DD = 221,
-
-    UIMSG_OpenHistoryBook = 224,
-
-    UIMSG_ClickZoomOutBtn = 367,
-    UIMSG_ClickZoomInBtn = 368,
 
     UIMSG_Game_Action = 404,
     UIMSG_SelectProprietorDialogueOption = 405,

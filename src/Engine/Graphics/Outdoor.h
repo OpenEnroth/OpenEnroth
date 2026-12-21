@@ -13,6 +13,7 @@
 #include "Core/Time/Time.h"
 
 #include "Library/Color/Color.h"
+#include "Library/Signals/SignalEndpoint.h"
 
 #include "BSPModel.h"
 #include "MapWeather.h"
@@ -29,9 +30,8 @@ struct DMap {
     uint8_t field1 = 0;
 };
 
-struct OutdoorLocation {
+struct OutdoorLocation : public SignalEndpoint {
     OutdoorLocation();
-    ~OutdoorLocation();
     // int New_SKY_NIGHT_ID;
     void ExecDraw();
     void PrepareActorsDrawList();

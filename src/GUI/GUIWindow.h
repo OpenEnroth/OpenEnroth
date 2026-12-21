@@ -44,7 +44,6 @@ class GUIWindow_Chest;
 class GUIWindow_MessageScroll;
 class GUIWindow_BranchlessDialogue;
 class GUIWindow_GameOver;
-class Paperdoll;
 class Character;
 struct NPCData;
 class GraphicsImage;
@@ -130,7 +129,6 @@ class GUIWindow : public SignalEndpoint {
     std::vector<Button *> _widgetButtons;
 };
 
-extern WindowType current_character_screen_window;
 extern std::list<GUIWindow*> lWindowList;
 
 /**
@@ -183,15 +181,6 @@ void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
 void SetUserInterface(PartyAlignment alignment);
 void CreateMsgScrollWindow(ItemId mscroll_id);
 void CreateScrollWindow();
-
-/**
- * Handles a click on the active character's paperdoll: equips or uses the item the party holds, or else picks up the
- * clicked item, or makes it the target of the spell that waits for an item.
- *
- * @param paperdoll                     The clicked paperdoll.
- */
-void OnPaperdollLeftClick(const Paperdoll &paperdoll);
-
 void DialogueEnding();
 
 /**
