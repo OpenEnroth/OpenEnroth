@@ -69,7 +69,6 @@
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
-#include "GUI/UI/UIInventory.h"
 #include "GUI/UI/UITransition.h"
 #include "GUI/UI/UIMainMenu.h"
 #include "GUI/UI/UIGameOver.h"
@@ -969,61 +968,9 @@ void Game::processQueuedMessages() {
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
                 continue;
-            case UIMSG_ClickAwardsUpBtn:
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                characterRecord()->clickAwardsUp();
-                continue;
-            case UIMSG_ClickAwardsDownBtn:
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-                characterRecord()->clickAwardsDown();
-                continue;
-            case UIMSG_ChangeDetaliz:
-                characterRecord()->ToggleRingsOverlay();
-                continue;
-            case UIMSG_ClickPaperdoll:
-                OnPaperdollLeftClick();
-                continue;
-            case UIMSG_SkillUp:
-            {
-                Skill skill = static_cast<Skill>(uMessageParam);
-                Character *character = &pParty->activeCharacter();
-                CombinedSkillValue skillValue = character->getSkillValue(skill);
-                int cost = skillValue.level() + 1;
-
-                if (character->uSkillPoints < cost) {
-                    engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_SKILL_POINTS);
-                } else if (skillValue.level() < skills_max_level[skill]) {
-                    character->setSkillValue(skill, CombinedSkillValue::increaseLevel(skillValue));
-                    character->uSkillPoints -= cost;
-                    character->playReaction(SPEECH_SKILL_INCREASE);
-                    pAudioPlayer->playUISound(SOUND_quest);
-                } else {
-                    engine->_statusBar->setEvent(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL);
-                }
-                continue;
-            }
-            case UIMSG_ClickStatsBtn:
-                characterRecord()->ShowStatsTab();
-                continue;
-            case UIMSG_ClickSkillsBtn:
-                characterRecord()->ShowSkillsTab();
-                continue;
-            case UIMSG_ClickInventoryBtn:
-                characterRecord()->ShowInventoryTab();
-                continue;
-            case UIMSG_ClickAwardsBtn:
-                characterRecord()->ShowAwardsTab();
-                continue;
             case UIMSG_SelectCharacter:
                 engine->_messageQueue->clear();
                 GameUI_OnPlayerPortraitLeftClick(uMessageParam);
-                continue;
-            case UIMSG_InventoryLeftClick:
-                if (current_screen_type == SCREEN_CASTING) {
-                    pParty->activeCharacter().OnInventoryLeftClick(static_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get())->inventoryMousePoint());
-                } else {
-                    pParty->activeCharacter().OnInventoryLeftClick(characterRecord()->inventoryGrid().mousePoint());
-                }
                 continue;
             case UIMSG_MouseLeftClickInGame:
                 engine->_messageQueue->clear();

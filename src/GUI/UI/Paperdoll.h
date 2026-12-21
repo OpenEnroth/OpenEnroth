@@ -16,7 +16,7 @@ class GraphicsImage;
 /**
  * A character's paperdoll: the doll in its equipment, or the ring view, the close-up of its hands with the rings, the
  * amulet and the gauntlets. The widget is the doll's background picture, and it tells what's at a point the way it was
- * last drawn. Clicks go to a button over it, `clickArea()`.
+ * last drawn. Clicks go to a button over it, `clickArea()`, and on to `OnPaperdollLeftClick()`.
  */
 class Paperdoll : public Widget {
  public:

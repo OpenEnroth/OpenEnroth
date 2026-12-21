@@ -33,9 +33,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void ShowSkillsTab();
     void ShowInventoryTab();
     void ShowAwardsTab();
-    void ToggleRingsOverlay();
-    void clickAwardsUp();
-    void clickAwardsDown();
 
     [[nodiscard]] InventoryGrid &inventoryGrid() {
         return _inventory;
@@ -44,6 +41,12 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     [[nodiscard]] Paperdoll &paperdoll() {
         return _paperdoll;
     }
+
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Skill of the skills page's row at the point, or `SKILL_INVALID`.
+     */
+    [[nodiscard]] Skill skillAt(Pointi point) const;
 
     /**
      * @param point                     Point in interface units.
@@ -106,6 +109,18 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     std::string getAchievedAwardsString(int idx);
 
     void placeDetailButton();
+
+    /**
+     * Shows or hides the paperdoll's close-up of the hands.
+     */
+    void toggleRingView();
+
+    /**
+     * Scrolls the awards by one, with the click sound.
+     *
+     * @param step                      -1 to scroll up, 1 to scroll down.
+     */
+    void scrollAwards(int step);
 
  private:
     int _awardsCharacterId = -1;

@@ -675,7 +675,7 @@ void Paperdoll::addTo(CanvasPanel &columnWindow, CanvasPanel &columnTop, std::st
     box().setFixedSize(size);
     columnWindow.addChild(this, {-1, 0}); // The doll's background starts a unit left of the column.
     _clickArea.setId(std::string(clickId));
-    _clickArea.setMessage(UIMSG_ClickPaperdoll);
+    _clickArea.clicked().connect(this, [this] { OnPaperdollLeftClick(*this); });
     _clickArea.setSize({164, 345});
     columnTop.addChild(&_clickArea, {8, 0});
 }

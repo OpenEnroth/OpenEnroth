@@ -10,7 +10,7 @@
 
 GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo) :
     TargetedSpellUI(WINDOW_CAST_SPELL_IN_INVENTORY, spellInfo, CHARACTERS_ACTIVE), _inventory("CastSpell_InventoryGrid") {
-    _inventory.grid().setMessage(UIMSG_InventoryLeftClick);
+    _inventory.grid().clicked().connect(this, [this] { pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint()); });
     current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
     current_screen_type = SCREEN_CASTING;
 

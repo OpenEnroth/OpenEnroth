@@ -32,6 +32,7 @@
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIInventory.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/GUIFont.h"
 
@@ -207,7 +208,6 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     ui_character_awards_background = assets->getIcon("fr_award");
     ui_character_stats_background = assets->getIcon("fr_stats");
 
-    _around.setMessage(UIMSG_InventoryLeftClick);
     viewArea().addChild(&_around, 0, 0);
 
     view().setSize({460, 344});
@@ -217,7 +217,6 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     setUpAwardsPage();
 
     _inventory.setId("CharacterScreen_InventoryGrid");
-    _inventory.setMessage(UIMSG_InventoryLeftClick);
     _inventory.setSize({460, 344});
     _inventory.setGridOrigin({6, 9});
     _inventory.setLook(INVENTORY_GRID_MARKED);
@@ -227,19 +226,16 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
         Button *button;
         std::string_view id;
         int x;
-        UIMessageType message;
         InputAction action;
         LstrId hint;
         std::string_view pressedImage;
     };
-    for (const Tab &tab : {Tab{&_statsTab, "CharacterScreen_Stats", 12, UIMSG_ClickStatsBtn, INPUT_ACTION_OPEN_STATS, LSTR_STATS, "ib-cd1-d"},
-                           Tab{&_skillsTab, "CharacterScreen_Skills", 102, UIMSG_ClickSkillsBtn, INPUT_ACTION_OPEN_SKILLS, LSTR_SKILLS, "ib-cd2-d"},
-                           Tab{&_inventoryTab, "CharacterScreen_Inventory", 192, UIMSG_ClickInventoryBtn, INPUT_ACTION_OPEN_INVENTORY, LSTR_INVENTORY,
-                               "ib-cd3-d"},
-                           Tab{&_awardsTab, "CharacterScreen_Awards", 282, UIMSG_ClickAwardsBtn, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, "ib-cd4-d"},
-                           Tab{&_exit, "CharacterScreen_Exit", 371, UIMSG_Escape, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, "ib-cd5-d"}}) {
+    for (const Tab &tab : {Tab{&_statsTab, "CharacterScreen_Stats", 12, INPUT_ACTION_OPEN_STATS, LSTR_STATS, "ib-cd1-d"},
+                           Tab{&_skillsTab, "CharacterScreen_Skills", 102, INPUT_ACTION_OPEN_SKILLS, LSTR_SKILLS, "ib-cd2-d"},
+                           Tab{&_inventoryTab, "CharacterScreen_Inventory", 192, INPUT_ACTION_OPEN_INVENTORY, LSTR_INVENTORY, "ib-cd3-d"},
+                           Tab{&_awardsTab, "CharacterScreen_Awards", 282, INPUT_ACTION_OPEN_AWARDS, LSTR_AWARDS, "ib-cd4-d"},
+                           Tab{&_exit, "CharacterScreen_Exit", 371, INPUT_ACTION_INVALID, LSTR_EXIT_DIALOGUE, "ib-cd5-d"}}) {
         tab.button->setId(std::string(tab.id));
-        tab.button->setMessage(tab.message);
         tab.button->setAction(tab.action);
         tab.button->setHint(localization->str(tab.hint));
         tab.button->setPressedImage(assets->getIcon(tab.pressedImage));
@@ -250,14 +246,21 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen) : GameSc
     }
     for (Button *tab : {&_statsTab, &_skillsTab, &_inventoryTab, &_awardsTab})
         tab->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // The Show*Tab() methods show them pressed.
+    _statsTab.clicked().connect(this, [this] { ShowStatsTab(); });
+    _skillsTab.clicked().connect(this, [this] { ShowSkillsTab(); });
+    _inventoryTab.clicked().connect(this, [this] { ShowInventoryTab(); });
+    _awardsTab.clicked().connect(this, [this] { ShowAwardsTab(); });
+    _exit.setMessage(UIMSG_Escape);
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
-    for (Button *button : std::initializer_list<Button *>{&_around, &_inventory})
+    for (Button *button : std::initializer_list<Button *>{&_around, &_inventory}) {
         addWidgetButton(button);
+        button->clicked().connect(this, [this] { pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint()); });
+    }
 
     CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
     _paperdoll.addTo(dollWindow, columnTop(), "CharacterScreen_Paperdoll");
     _detail.setId("CharacterScreen_Detail");
-    _detail.setMessage(UIMSG_ChangeDetaliz);
+    _detail.clicked().connect(this, [this] { toggleRingView(); });
     _detail.setHint(localization->str(LSTR_DETAIL_TOGGLE));
     placeDetailButton();
     columnBottom();
@@ -390,11 +393,13 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     _awardsPage.addChild(&_awardsScroll, {432, 54});
     _awardsPage.setWheelTarget(&_awardsScroll);
     _awardsScroll.paged().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
-    _awardsUp.setMessage(UIMSG_ClickAwardsUpBtn);
+    _awardsUp.setId("CharacterScreen_AwardsUp");
+    _awardsUp.clicked().connect(this, [this] { scrollAwards(-1); });
     _awardsUp.setSize(assets->getIcon("ar_up_up")->size());
     _awardsUp.setPressedImage(assets->getIcon("ar_up_dn"));
     _awardsPage.addChild(&_awardsUp, {430, 38});
-    _awardsDown.setMessage(UIMSG_ClickAwardsDownBtn);
+    _awardsDown.setId("CharacterScreen_AwardsDown");
+    _awardsDown.clicked().connect(this, [this] { scrollAwards(1); });
     _awardsDown.setSize(assets->getIcon("ar_dn_up")->size());
     _awardsDown.setPressedImage(assets->getIcon("ar_dn_dn"));
     _awardsPage.addChild(&_awardsDown, {430, 284});
@@ -487,7 +492,7 @@ void GUIWindow_CharacterRecord::ShowAwardsTab() {
     fillAwardsData();
 }
 
-void GUIWindow_CharacterRecord::ToggleRingsOverlay() {
+void GUIWindow_CharacterRecord::toggleRingView() {
     _paperdoll.setRingViewShown(!_paperdoll.isRingViewShown());
     placeDetailButton();
 }
@@ -543,12 +548,9 @@ std::string GUIWindow_CharacterRecord::getAchievedAwardsString(int idx) {
     return str;
 }
 
-void GUIWindow_CharacterRecord::clickAwardsUp() {
-    _awardsScroll.stepBy(-1);
-}
-
-void GUIWindow_CharacterRecord::clickAwardsDown() {
-    _awardsScroll.stepBy(1);
+void GUIWindow_CharacterRecord::scrollAwards(int step) {
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    _awardsScroll.stepBy(step);
 }
 
 //----- (0041A2C1) --------------------------------------------------------
@@ -568,6 +570,23 @@ static std::string skillUpHint(Skill skill) {
     if (character.uSkillPoints < requiredSkillPoints)
         return localization->format(LSTR_YOU_NEED_D_MORE_SKILL_POINTS_TO_ADVANCE, requiredSkillPoints - character.uSkillPoints);
     return localization->format(LSTR_CLICKING_HERE_WILL_SPEND_D_SKILL_POINTS, requiredSkillPoints);
+}
+
+static void raiseSkill(Skill skill) {
+    Character *character = &pParty->activeCharacter();
+    CombinedSkillValue skillValue = character->getSkillValue(skill);
+    int cost = skillValue.level() + 1;
+
+    if (character->uSkillPoints < cost) {
+        engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_SKILL_POINTS);
+    } else if (skillValue.level() < skills_max_level[skill]) {
+        character->setSkillValue(skill, CombinedSkillValue::increaseLevel(skillValue));
+        character->uSkillPoints -= cost;
+        character->playReaction(SPEECH_SKILL_INCREASE);
+        pAudioPlayer->playUISound(SOUND_quest);
+    } else {
+        engine->_statusBar->setEvent(LSTR_YOU_HAVE_ALREADY_MASTERED_THIS_SKILL);
+    }
 }
 
 void GUIWindow_CharacterRecord::createSkillRows() {
@@ -599,7 +618,7 @@ void GUIWindow_CharacterRecord::createSkillRows() {
             row.level = std::make_unique<Label>();
             Sizei size(box.w - 2 * TEXT_INSET, pitch - 1); // The hit area, a unit taller, ends at the next row.
             row.button->setId(fmt::format("CharacterScreen_Skill{}", std::to_underlying(skill)));
-            row.button->setMessage(UIMSG_SkillUp, std::to_underlying(skill));
+            row.button->clicked().connect(this, [skill] { raiseSkill(skill); });
             row.button->setHintFunction([skill] { return skillUpHint(skill); });
             row.button->setSize(size);
             setUpLabel(*row.name, font, LABEL_ALIGN_LEFT, {size.w, font->GetHeight()});
@@ -634,7 +653,7 @@ void GUIWindow_CharacterRecord::releaseSkillRows() {
 
     std::vector<Button *> keep;
     for (Button *button : widgetButtons())
-        if (button->message() != UIMSG_SkillUp)
+        if (!std::ranges::contains(_skillRows, button, [](const SkillRow &row) { return row.button.get(); }))
             keep.push_back(button);
     removeWidgetButtons();
     for (Button *button : keep)
@@ -681,6 +700,13 @@ void GUIWindow_CharacterRecord::updateSkillsPage(const Character &character) {
         row.level->setColor(color);
         row.level->setText(investable || mastery != MASTERY_NOVICE ? std::to_string(level) : "-");
     }
+}
+
+Skill GUIWindow_CharacterRecord::skillAt(Pointi point) const {
+    for (const SkillRow &row : _skillRows)
+        if (row.button->hitRect().contains(point))
+            return row.skill;
+    return SKILL_INVALID;
 }
 
 int GUIWindow_CharacterRecord::statAt(Pointi point) const {
@@ -856,11 +882,7 @@ void GUIWindow_CharacterRecord::fillAwardsData() {
 }
 
 //----- (00468F8A) --------------------------------------------------------
-void OnPaperdollLeftClick() {
-    const Paperdoll *shown = shownPaperdoll();
-    if (!shown)
-        return;
-    const Paperdoll &paperdoll = *shown;
+void OnPaperdollLeftClick(const Paperdoll &paperdoll) {
     Pointi point = paperdoll.mousePoint();
     ItemSlot pos = ITEM_SLOT_INVALID;
 

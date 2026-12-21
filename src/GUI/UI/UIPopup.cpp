@@ -914,13 +914,10 @@ void CharacterUI_SkillsTab_ShowHint() {
     int pY = mousePos.y;
 
     if (pX < 24 || pX > 455 || pY < 18 || pY > 36) {
-        for (Button *button : pGUIWindow_CurrentMenu->widgetButtons()) {
-            if (button->message() == UIMSG_SkillUp && button->hitRect().contains(mouse->position())) {
-                Skill skill = static_cast<Skill>(button->param());
-                std::string pSkillDescText = CharacterUI_GetSkillDescText(pParty->activeCharacterIndex(), skill);
-                CharacterUI_DrawTooltip(localization->skillName(skill), pSkillDescText);
-                return;
-            }
+        Skill skill = characterRecord()->skillAt(mouse->position());
+        if (skill != SKILL_INVALID) {
+            std::string pSkillDescText = CharacterUI_GetSkillDescText(pParty->activeCharacterIndex(), skill);
+            CharacterUI_DrawTooltip(localization->skillName(skill), pSkillDescText);
         }
     } else {
         CharacterUI_DrawTooltip(localization->str(LSTR_SKILL_POINTS), localization->skillPointsDescription());
