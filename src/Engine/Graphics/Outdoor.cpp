@@ -926,7 +926,7 @@ void OutdoorLocation::DrawSpriteObjects() {
 }
 
 float ODM_GetFloorLevel(const Vec3f &pos, bool *pIsOnWater, int *faceId) {
-    std::array<int, 20> current_Face_id{};                   // dword_721110
+    std::array<int, 20> current_Face_id{}; // dword_721110
     std::array<float, 20> odm_floor_level{};
     current_Face_id[0] = -1;
     odm_floor_level[0] = pOutdoor->pTerrain.heightByPos(pos);

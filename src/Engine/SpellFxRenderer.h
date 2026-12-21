@@ -154,9 +154,9 @@ struct SpellFxRenderer {
     Duration uFadeTime;
     Duration uFadeLength;
     Color uFadeColor;
-    std::shared_ptr<GraphicsImage> effpar01;            // unsigned int effpar01; // trail fire
-    std::shared_ptr<GraphicsImage> effpar02;            // unsigned int effpar02;
-    std::shared_ptr<GraphicsImage> effpar03;            // unsigned int effpar03; // trail particle
+    std::shared_ptr<GraphicsImage> effpar01; // unsigned int effpar01; // trail fire
+    std::shared_ptr<GraphicsImage> effpar02; // unsigned int effpar02;
+    std::shared_ptr<GraphicsImage> effpar03; // unsigned int effpar03; // trail particle
     unsigned int _unused_uSpriteID_sp57c = 0;
     int field_5F4 = 0;
 

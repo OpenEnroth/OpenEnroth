@@ -49,14 +49,14 @@
 #include "Library/Logger/Logger.h"
 
 std::shared_ptr<GraphicsImage> parchment;
-std::shared_ptr<GraphicsImage> messagebox_corner_x;                 // 5076AC
-std::shared_ptr<GraphicsImage> messagebox_corner_y;                 // 5076B4
-std::shared_ptr<GraphicsImage> messagebox_corner_z;                 // 5076A8
-std::shared_ptr<GraphicsImage> messagebox_corner_w;                 // 5076B0
-std::shared_ptr<GraphicsImage> messagebox_border_top;               // 507698
-std::shared_ptr<GraphicsImage> messagebox_border_bottom;            // 5076A4
-std::shared_ptr<GraphicsImage> messagebox_border_left;              // 50769C
-std::shared_ptr<GraphicsImage> messagebox_border_right;             // 5076A0
+std::shared_ptr<GraphicsImage> messagebox_corner_x;      // 5076AC
+std::shared_ptr<GraphicsImage> messagebox_corner_y;      // 5076B4
+std::shared_ptr<GraphicsImage> messagebox_corner_z;      // 5076A8
+std::shared_ptr<GraphicsImage> messagebox_corner_w;      // 5076B0
+std::shared_ptr<GraphicsImage> messagebox_border_top;    // 507698
+std::shared_ptr<GraphicsImage> messagebox_border_bottom; // 5076A4
+std::shared_ptr<GraphicsImage> messagebox_border_left;   // 50769C
+std::shared_ptr<GraphicsImage> messagebox_border_right;  // 5076A0
 
 bool holdingMouseRightButton = false;
 bool rightClickItemActionPerformed = false;
@@ -639,17 +639,17 @@ static void DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait, int Y_Of
  */
 std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
     /// Geometry hardcoded constants
-    const int X_LEFT_COLUMN = 12                            // "Effects" label
-        , X_EFFECT_LIST = X_LEFT_COLUMN + 16                // Effects list
-        , X_RIGHT_COLUMN = 150                              // Most right-side labels
-        , X_RIGHT_INDENTED = X_RIGHT_COLUMN + 20            // Resistance labels & extended spells/specials
-        , X_RIGHT_DEFAULT_SPELLS = X_RIGHT_COLUMN + 70      // Spells when "extended" is off
-        , X_RIGHT_DATA = X_RIGHT_COLUMN + 91                // Numbers
-        , X_POS_DOLL = X_LEFT_COLUMN + 1                    // 1px frame
+    const int X_LEFT_COLUMN = 12                       // "Effects" label
+        , X_EFFECT_LIST = X_LEFT_COLUMN + 16           // Effects list
+        , X_RIGHT_COLUMN = 150                         // Most right-side labels
+        , X_RIGHT_INDENTED = X_RIGHT_COLUMN + 20       // Resistance labels & extended spells/specials
+        , X_RIGHT_DEFAULT_SPELLS = X_RIGHT_COLUMN + 70 // Spells when "extended" is off
+        , X_RIGHT_DATA = X_RIGHT_COLUMN + 91           // Numbers
+        , X_POS_DOLL = X_LEFT_COLUMN + 1               // 1px frame
         , Y_POS_DOLL = 52
         , SIZE_DOLL = 128
-        , Y_EFFECT_LIST = Y_POS_DOLL + SIZE_DOLL            // Lower edge doll frame - add an empty line!
-        , RIGHT_BOTTOM_MARGIN = 16;                         // Added to measured bottom and right edge of rendered text
+        , Y_EFFECT_LIST = Y_POS_DOLL + SIZE_DOLL // Lower edge doll frame - add an empty line!
+        , RIGHT_BOTTOM_MARGIN = 16;              // Added to measured bottom and right edge of rendered text
 
     // TODO(captainurist): function-local static, the doll's animation state should live in the popup window.
     static Actor pMonsterInfoUI_Doll;
@@ -1836,16 +1836,16 @@ void UI_OnMouseRightClick(Pointi mousePos) {
                 break;
             } else if (current_character_screen_window ==
                      WINDOW_CHARACTER_STATS) { // 2DEvent -
-                                                    // CharacerScreenStats
+                                               // CharacerScreenStats
                 CharacterUI_StatsTab_ShowHint();
             } else if (current_character_screen_window ==
                      WINDOW_CHARACTER_SKILLS) { // 2DEvent -
-                                                     // CharacerScreenSkills
+                                                // CharacerScreenSkills
                 CharacterUI_SkillsTab_ShowHint();
             } else if (
                 current_character_screen_window ==
                 WINDOW_CHARACTER_INVENTORY) { // 2DEvent -
-                                                   // CharacerScreenInventory
+                                              // CharacerScreenInventory
                 Inventory_ItemPopupAndAlchemy();
             }
             break;
@@ -1979,7 +1979,7 @@ void Inventory_ItemPopupAndAlchemy() {
 
     Pointi gridPos = mapToInventoryGrid(mousePos, Pointi(14, 17));
 
-    if (pX <= 13 || pX >= 462) {   // items on the player ragdoll
+    if (pX <= 13 || pX >= 462) { // items on the player ragdoll
         static const int glovex = 586;
         static const int glovey = 88;
 

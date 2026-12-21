@@ -208,11 +208,11 @@ IndexedArray<std::array<std::array<std::shared_ptr<GraphicsImage>, 3>, 17>, BODY
 std::shared_ptr<GraphicsImage> paperdoll_dlaus[5];
 std::shared_ptr<GraphicsImage> paperdoll_dlads[4];
 std::array<std::shared_ptr<GraphicsImage>, 25> paperdoll_flying_feet; // 005115E0
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 6>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_boots_texture;   // 511638
+IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 6>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_boots_texture; // 511638
 IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_collar_texture;
 IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_texture;
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 16>, BODY_TYPE_HUMAN_MALE, BODY_TYPE_HUMAN_FEMALE> paperdoll_helm_texture;   // 511698
-IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_belt_texture;   // 511718
+IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 16>, BODY_TYPE_HUMAN_MALE, BODY_TYPE_HUMAN_FEMALE> paperdoll_helm_texture; // 511698
+IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 7>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_belt_texture;               // 511718
 
 const IndexedArray<std::array<std::array<int, 2>, 16>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Weapon = { // 4E4C30
     {BODY_TYPE_HUMAN_MALE, {{
@@ -403,8 +403,8 @@ const IndexedArray<std::array<int, 2>, BODY_TYPE_FIRST, BODY_TYPE_LAST> pPaperdo
     {BODY_TYPE_DWARF_FEMALE, {0x7B, 0xD8}},
 };
 
-int pPaperdoll_BodyX = 481;                  // 004E4C28
-int pPaperdoll_BodyY = 0;                    // 004E4C2C
+int pPaperdoll_BodyX = 481; // 004E4C28
+int pPaperdoll_BodyY = 0;   // 004E4C2C
 const IndexedArray<std::array<std::array<int, 2>, 17>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_Armor_Coord = { // 4E4E30
     {BODY_TYPE_HUMAN_MALE, {{
         {0x2C, 0x67}, {0x30, 0x69}, {0x2D, 0x67}, {0x2C, 0x64}, {0x14, 0x66}, {0x22, 0x67}, {0x20, 0x66}, {0x25, 0x66},
@@ -1761,7 +1761,7 @@ void OnPaperdollLeftClick() {
 
             case ITEM_TYPE_RING:
                 if (pParty->activeCharacter().hasUnderwaterSuitEquipped()) { // cant put anything
-                                                                                        // on wearing wetsuit
+                                                                             // on wearing wetsuit
                     pAudioPlayer->playUISound(SOUND_error);
                     return;
                 }

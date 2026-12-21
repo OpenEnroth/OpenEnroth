@@ -1370,7 +1370,7 @@ int Character::receiveDamage(signed int amount, DamageType dmg_type) {
     signed int recieved_dmg = CalculateIncommingDamage(dmg_type, amount); // get damage
     // for no damage cheat - moved from elsewhere
     if (!engine->config->debug.NoDamage.value())
-        health -= recieved_dmg;     // reduce health
+        health -= recieved_dmg; // reduce health
 
     if (health < 1) { // character unconscious or if too hurt - dead
         if ((health + GetBaseEndurance() >= 1) ||

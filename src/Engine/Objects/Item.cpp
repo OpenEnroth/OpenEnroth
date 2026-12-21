@@ -211,7 +211,7 @@ std::string Item::GetIdentifiedName() const {
             || specialEnchantment == ITEM_ENCHANTMENT_UNDEAD_SLAYING
             || specialEnchantment == ITEM_ENCHANTMENT_ASSASINS
             || specialEnchantment == ITEM_ENCHANTMENT_BARBARIANS
-        ) {            // enchantment and name positions inverted!
+        ) { // enchantment and name positions inverted!
             return fmt::format(
                 "{} {}",
                 pItemTable->specialEnchantments[specialEnchantment].itemSuffixOrPrefix,

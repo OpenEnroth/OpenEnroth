@@ -21,11 +21,11 @@ an entry name is a single segment, and there are no archives inside archives.
 ## Commands
 
 ```sh
-LodTool ls ARCHIVE                      # archive entries, sorted
-LodTool cat [--raw] FILE                # write to stdout, decompressed unless --raw
-LodTool extract [--raw] ARCHIVE OUT     # every entry into directory OUT
+LodTool ls ARCHIVE                  # archive entries, sorted
+LodTool cat [--raw] FILE            # write to stdout, decompressed unless --raw
+LodTool extract [--raw] ARCHIVE OUT # every entry into directory OUT
 LodTool convert [--palettes-lod-path BITMAPS_LOD] FILE OUT.png
-LodTool magic FILE                      # print the format
+LodTool magic FILE                  # print the format
 ```
 
 `FILE` is an archive entry or a plain file on disk, `cat` and `magic` work the same on both, so an extracted

@@ -36,8 +36,8 @@ class GUIProgressBar {
     int uProgressCurrent = 0;
     Type uType = TYPE_None;
 
-    std::shared_ptr<GraphicsImage> progressbar_dungeon;            // struct Texture_MM7 pBardata;
-    std::shared_ptr<GraphicsImage> progressbar_loading;            // struct Texture_MM7 pLoadingProgress;
+    std::shared_ptr<GraphicsImage> progressbar_dungeon; // struct Texture_MM7 pBardata;
+    std::shared_ptr<GraphicsImage> progressbar_loading; // struct Texture_MM7 pLoadingProgress;
     std::shared_ptr<GraphicsImage> loading_bg;
     int turnHourIconId = 0;
 };

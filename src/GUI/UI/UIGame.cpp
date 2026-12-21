@@ -111,8 +111,8 @@ std::shared_ptr<GraphicsImage> game_ui_monster_hp_background;
 std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_left;
 std::shared_ptr<GraphicsImage> game_ui_monster_hp_border_right;
 
-std::shared_ptr<GraphicsImage> game_ui_minimap_frame;              // 5079D8
-std::shared_ptr<GraphicsImage> game_ui_minimap_compass;            // 5079B4
+std::shared_ptr<GraphicsImage> game_ui_minimap_frame;   // 5079D8
+std::shared_ptr<GraphicsImage> game_ui_minimap_compass; // 5079B4
 std::array<std::shared_ptr<GraphicsImage>, 8> game_ui_minimap_dirs;
 
 std::shared_ptr<GraphicsImage> game_ui_menu_quit;
@@ -149,10 +149,10 @@ std::array<std::array<std::shared_ptr<GraphicsImage>, 56>, 4> game_ui_player_fac
 std::shared_ptr<GraphicsImage> game_ui_player_face_eradicated;
 std::shared_ptr<GraphicsImage> game_ui_player_face_dead;
 
-std::shared_ptr<GraphicsImage> game_ui_player_selection_frame;            // 50C98C
-std::shared_ptr<GraphicsImage> game_ui_player_alert_yellow;               // 5079C8
-std::shared_ptr<GraphicsImage> game_ui_player_alert_red;                  // 5079CC
-std::shared_ptr<GraphicsImage> game_ui_player_alert_green;                // 5079D0
+std::shared_ptr<GraphicsImage> game_ui_player_selection_frame; // 50C98C
+std::shared_ptr<GraphicsImage> game_ui_player_alert_yellow;    // 5079C8
+std::shared_ptr<GraphicsImage> game_ui_player_alert_red;       // 5079CC
+std::shared_ptr<GraphicsImage> game_ui_player_alert_green;     // 5079D0
 
 std::shared_ptr<GraphicsImage> game_ui_bar_red;
 std::shared_ptr<GraphicsImage> game_ui_bar_yellow;

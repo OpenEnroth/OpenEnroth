@@ -27,7 +27,7 @@ struct CollisionState {
     // actor is modeled as two spheres, basically "feet" & "head". Collisions are then done for both spheres.
 
     bool check_hi = false; // Check the hi sphere collisions. If not set, only the lo sphere is checked.
-    float radius_lo = 0;   // radius of the lo ("feet") sphere.
+    float radius_lo = 0; // radius of the lo ("feet") sphere.
     float radius_hi = 0; // radius of the hi ("head") sphere.
     Vec3f position_lo; // center of the lo sphere.
     Vec3f position_hi; // center of the hi sphere.

@@ -116,17 +116,17 @@ extern bool bFlashAutonotesBook;
 extern bool bFlashQuestBook;
 
 struct OptionsMenuSkin {
-    std::shared_ptr<GraphicsImage> uTextureID_Background;                 // 507C60
-    std::shared_ptr<GraphicsImage> uTextureID_TurnSpeed[3];               // 507C64
-    std::shared_ptr<GraphicsImage> uTextureID_ArrowLeft;                  // 507C70
-    std::shared_ptr<GraphicsImage> uTextureID_ArrowRight;                 // 507C74
-    std::shared_ptr<GraphicsImage> uTextureID_unused_0;                   // 507C78
-    std::shared_ptr<GraphicsImage> uTextureID_unused_1;                   // 507C7C
-    std::shared_ptr<GraphicsImage> uTextureID_unused_2;                   // 507C80
-    std::shared_ptr<GraphicsImage> uTextureID_FlipOnExit;                 // 507C84
-    std::shared_ptr<GraphicsImage> uTextureID_SoundLevels[10];            // 507C88
-    std::shared_ptr<GraphicsImage> uTextureID_AlwaysRun;                  // 507CB0
-    std::shared_ptr<GraphicsImage> uTextureID_WalkSound;                  // 507CB4
-    std::shared_ptr<GraphicsImage> uTextureID_ShowDamage;                 // 507CB8
+    std::shared_ptr<GraphicsImage> uTextureID_Background;      // 507C60
+    std::shared_ptr<GraphicsImage> uTextureID_TurnSpeed[3];    // 507C64
+    std::shared_ptr<GraphicsImage> uTextureID_ArrowLeft;       // 507C70
+    std::shared_ptr<GraphicsImage> uTextureID_ArrowRight;      // 507C74
+    std::shared_ptr<GraphicsImage> uTextureID_unused_0;        // 507C78
+    std::shared_ptr<GraphicsImage> uTextureID_unused_1;        // 507C7C
+    std::shared_ptr<GraphicsImage> uTextureID_unused_2;        // 507C80
+    std::shared_ptr<GraphicsImage> uTextureID_FlipOnExit;      // 507C84
+    std::shared_ptr<GraphicsImage> uTextureID_SoundLevels[10]; // 507C88
+    std::shared_ptr<GraphicsImage> uTextureID_AlwaysRun;       // 507CB0
+    std::shared_ptr<GraphicsImage> uTextureID_WalkSound;       // 507CB4
+    std::shared_ptr<GraphicsImage> uTextureID_ShowDamage;      // 507CB8
 };
 extern OptionsMenuSkin options_menu_skin; // 507C60

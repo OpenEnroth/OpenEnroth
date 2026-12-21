@@ -36,7 +36,7 @@
     } else if (max == r) {
         hcalc = (g - b) / delta; // yellow and mag
     } else if (max == g) {
-        hcalc = (b - r) / delta + 2.0;    // cyan and yellow
+        hcalc = (b - r) / delta + 2.0; // cyan and yellow
     } else {
         hcalc = (r - g) / delta + 4.0; // mag and cyan
     }

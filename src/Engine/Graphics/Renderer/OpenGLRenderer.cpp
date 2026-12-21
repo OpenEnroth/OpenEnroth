@@ -157,7 +157,7 @@ void SkyBillboardStruct::CalcSkyFrustumVec(int x1, int y1, int z1, int x2, int y
 
         this->CamVecLeft_Y = (v17 * cosx) + (z1 * sinx); // dz
         this->CamVecLeft_X = (y1 * cosz) - (x1 * sinz); // dx
-        this->CamVecLeft_Z = (z1 * cosx) /*-*/ + (v17 * sinx);  // dy
+        this->CamVecLeft_Z = (z1 * cosx) /*-*/ + (v17 * sinx); // dy
     } else {
         this->CamVecLeft_Y = (x1 * cosz) + (y1 * sinz); // dz
         this->CamVecLeft_X = (y1 * cosz) - (x1 * sinz); // dx
@@ -170,7 +170,7 @@ void SkyBillboardStruct::CalcSkyFrustumVec(int x1, int y1, int z1, int x2, int y
 
         this->CamVecFront_Y = (v19 * cosx) + (z2 * sinx); // dz
         this->CamVecFront_X = (y2 * cosz) - (x2 * sinz); // dx
-        this->CamVecFront_Z = (z2 * cosx) /*-*/ + (v19 * sinx);  // dy
+        this->CamVecFront_Z = (z2 * cosx) /*-*/ + (v19 * sinx); // dy
     } else {
         this->CamVecFront_Y = (x2 * cosz) + (y2 * sinz); // dz
         this->CamVecFront_X = (y2 * cosz) - (x2 * sinz); // dx
@@ -3285,7 +3285,7 @@ void OpenGLRenderer::Initialize() {
 bool OpenGLRenderer::Reinitialize(bool firstInit) {
     BaseRenderer::Reinitialize(firstInit);
 
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);       // Black Background
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f); // Black Background
     glClearDepthf(1.0f);
 
     glEnable(GL_DEPTH_TEST);

@@ -2294,7 +2294,7 @@ float fTurnSpeedMultiplier = 1.0f;
 int uPlayerCreationUI_SelectedCharacter;
 int uPlayerCreationUI_NameEditCharacter;
 // int dword_F8B144; // nexindex [-1] to the following
-std::string current_npc_text;                        // F8B1E8
+std::string current_npc_text; // F8B1E8
 char dialogue_show_profession_details = false; // F8B1EC
 
 bool GameOverNoSound = false;

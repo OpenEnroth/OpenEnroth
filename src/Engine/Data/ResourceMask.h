@@ -8,10 +8,10 @@
  * How the transparent pixels of a game image are picked.
  */
 enum class MaskMode {
-    MASK_DEFAULT,   // Palette entry #0 is transparent if the image's `zeroIsTransparent` flag says so.
-    MASK_NONE,      // Opaque, whatever the flag says.
-    MASK_ZERO,      // Palette entry #0 is transparent, whatever the flag says.
-    MASK_COLOR,     // Pixels of the mask color are transparent.
+    MASK_DEFAULT, // Palette entry #0 is transparent if the image's `zeroIsTransparent` flag says so.
+    MASK_NONE,    // Opaque, whatever the flag says.
+    MASK_ZERO,    // Palette entry #0 is transparent, whatever the flag says.
+    MASK_COLOR,   // Pixels of the mask color are transparent.
 };
 using enum MaskMode;
 MM_DECLARE_SERIALIZATION_FUNCTIONS(MaskMode)

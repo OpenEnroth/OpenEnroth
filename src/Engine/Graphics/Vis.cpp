@@ -699,10 +699,10 @@ Vis_PIDAndDepth Vis::PickMouse(float fDepth, float fMouseX, float fMouseY,
         PickOutdoorFaces_Mouse(fDepth, rayOrigin, rayStep, &_selectionList, face_filter, false);
     } else {
         MM_WARNING("Picking mouse in undefined level"); // picking in main menu is
-                                                  // default (buggy) game
-                                                  // behaviour. should've
-                                                  // returned false in
-                                                  // Game::PickMouse
+                                                        // default (buggy) game
+                                                        // behaviour. should've
+                                                        // returned false in
+                                                        // Game::PickMouse
         return Vis_PIDAndDepth();
     }
     _selectionList.create_object_pointers(Vis_SelectionList::All);
