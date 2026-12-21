@@ -17,7 +17,7 @@ TEST_F(IntegrationTest, Issue1167a) {
 
 TEST_F(IntegrationTest, Issue1167b) {
     // The game ignored openenroth.ini on startup, ran with the defaults and wrote them over the file on exit.
-    fs::write(userPath() / configName, Blob::fromString("[gameplay]\nparty_walk_speed = 400\n"));
+    fs::write(userPath() / configName, Blob::view("[gameplay]\nparty_walk_speed = 400\n"));
 
     ProcessResult result = runOpenEnroth({"--headless", "--exit-after-start", "--user-path", userPath().str()});
     EXPECT_EQ(result.exitCode, 0) << result.stdErr;

@@ -131,7 +131,7 @@ Blob fs::read(PathView path) {
 
     std::error_code ec;
     std::shared_ptr<mio::mmap_source> mmap = std::make_shared<mio::mmap_source>();
-    mmap->map(path.native(), ec); // native() is a wchar_t string on Windows, so a WTF-16 name is passed as-is.
+    mmap->map(path.native(), ec); // `native()` is a `wchar_t` string on Windows, so a WTF-16 name is passed as-is.
     if (ec)
         throwError("read", path, ec);
 

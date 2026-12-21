@@ -112,7 +112,7 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_THROW(fs::mkdirs(""), Exception);
     EXPECT_THROW((void) fs::absolute(""), Exception);
     EXPECT_THROW((void) fs::read(""), Exception);
-    EXPECT_THROW(fs::write("", Blob::fromString("lol")), Exception);
+    EXPECT_THROW(fs::write("", Blob::view("lol")), Exception);
 }
 
 UNIT_TEST(Fs, Read) {
@@ -151,12 +151,10 @@ UNIT_TEST(Fs, ReadNonAscii) {
 UNIT_TEST(Fs, ReadErrors) {
     // Reading a missing file or a directory throws an `Exception` naming the path.
     ScopedTestFolder dir("tmp_fs_errors");
-    EXPECT_THROW((void) fs::read("tmp_fs_errors/missing"), Exception);
-    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_errors/missing"), "read");
-    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_errors/missing"), "'tmp_fs_errors/missing'");
-    EXPECT_THROW((void) fs::read("tmp_fs_errors"), Exception);
-    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_errors"), "read");
-    EXPECT_THROW_MESSAGE((void) fs::read("tmp_fs_errors"), "'tmp_fs_errors'");
+    EXPECT_THAT([] { (void) fs::read("tmp_fs_errors/missing"); },
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("read"), testing::HasSubstr("'tmp_fs_errors/missing'"))));
+    EXPECT_THAT([] { (void) fs::read("tmp_fs_errors"); },
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("read"), testing::HasSubstr("'tmp_fs_errors'"))));
 }
 
 UNIT_TEST(Fs, WriteCreatesDirectories) {
@@ -169,13 +167,11 @@ UNIT_TEST(Fs, WriteCreatesDirectories) {
 UNIT_TEST(Fs, WriteErrors) {
     // A write that fails at opening the file or at writing it throws an `Exception` naming the path.
     ScopedTestFolder dir("tmp_fs_errors");
-    EXPECT_THROW(fs::write("tmp_fs_errors", Blob::view("lol")), Exception);
-    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_errors", Blob::view("lol")), "write");
-    EXPECT_THROW_MESSAGE(fs::write("tmp_fs_errors", Blob::view("lol")), "'tmp_fs_errors'");
+    EXPECT_THAT([] { fs::write("tmp_fs_errors", Blob::view("lol")); },
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("write"), testing::HasSubstr("'tmp_fs_errors'"))));
 #ifdef __linux__
-    EXPECT_THROW(fs::write("/dev/full", Blob::view("lol")), Exception); // `/dev/full` opens, but every write to it fails.
-    EXPECT_THROW_MESSAGE(fs::write("/dev/full", Blob::view("lol")), "write");
-    EXPECT_THROW_MESSAGE(fs::write("/dev/full", Blob::view("lol")), "'/dev/full'");
+    EXPECT_THAT([] { fs::write("/dev/full", Blob::view("lol")); }, // `/dev/full` opens, but every write to it fails.
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("write"), testing::HasSubstr("'/dev/full'"))));
 #endif
 }
 
