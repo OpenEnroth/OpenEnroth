@@ -171,7 +171,7 @@ UNIT_TEST(FileOutputStream, PositionStartsAtZero) {
     ScopedTestFileSlot tmp(tmpfile);
 
     FileOutputStream out(tmpfile);
-    EXPECT_EQ(out.position(), 0u);
+    EXPECT_EQ(out.position(), 0);
     out.close();
 }
 
@@ -181,9 +181,9 @@ UNIT_TEST(FileOutputStream, PositionAdvancesOnWrite) {
 
     FileOutputStream out(tmpfile);
     out.write("hello");
-    EXPECT_EQ(out.position(), 5u);
+    EXPECT_EQ(out.position(), 5);
     out.write(" world");
-    EXPECT_EQ(out.position(), 11u);
+    EXPECT_EQ(out.position(), 11);
     out.close();
 }
 
@@ -194,9 +194,9 @@ UNIT_TEST(FileOutputStream, PositionAfterFlush) {
     FileOutputStream out(tmpfile);
     out.write("hello");
     out.flush();
-    EXPECT_EQ(out.position(), 5u);
+    EXPECT_EQ(out.position(), 5);
     out.write(" world");
-    EXPECT_EQ(out.position(), 11u);
+    EXPECT_EQ(out.position(), 11);
     out.close();
 }
 
@@ -207,7 +207,7 @@ UNIT_TEST(FileOutputStream, PositionAfterLargeWrite) {
     FileOutputStream out(tmpfile, 64);
     std::string large(1024, 'x');
     out.write(large);
-    EXPECT_EQ(out.position(), 1024u);
+    EXPECT_EQ(out.position(), 1024);
     out.close();
 }
 
@@ -231,11 +231,11 @@ UNIT_TEST(FileOutputStream, PositionResetsOnReopen) {
 
     FileOutputStream out(tmpfile);
     out.write("hello");
-    EXPECT_EQ(out.position(), 5u);
+    EXPECT_EQ(out.position(), 5);
     out.close();
 
     out.open(tmpfile);
-    EXPECT_EQ(out.position(), 0u);
+    EXPECT_EQ(out.position(), 0);
     out.close();
 }
 

@@ -35,7 +35,7 @@ UNIT_TEST(BlobOutputStream, CloseWithoutWriting) {
     Blob blob = Blob::fromString("old");
     BlobOutputStream output(&blob);
     output.close();
-    EXPECT_EQ(blob.size(), 0u);
+    EXPECT_EQ(blob.size(), 0);
 }
 
 UNIT_TEST(BlobOutputStream, FlushMidStream) {
@@ -150,7 +150,7 @@ UNIT_TEST(BlobOutputStream, WriteZero) {
 UNIT_TEST(BlobOutputStream, PositionStartsAtZero) {
     Blob blob;
     BlobOutputStream output(&blob);
-    EXPECT_EQ(output.position(), 0u);
+    EXPECT_EQ(output.position(), 0);
     output.close();
 }
 
@@ -158,9 +158,9 @@ UNIT_TEST(BlobOutputStream, PositionAdvancesOnWrite) {
     Blob blob;
     BlobOutputStream output(&blob);
     output.write("hello");
-    EXPECT_EQ(output.position(), 5u);
+    EXPECT_EQ(output.position(), 5);
     output.write(" world");
-    EXPECT_EQ(output.position(), 11u);
+    EXPECT_EQ(output.position(), 11);
     output.close();
 }
 
@@ -169,9 +169,9 @@ UNIT_TEST(BlobOutputStream, PositionAfterFlush) {
     BlobOutputStream output(&blob);
     output.write("hello");
     output.flush();
-    EXPECT_EQ(output.position(), 5u);
+    EXPECT_EQ(output.position(), 5);
     output.write(" world");
-    EXPECT_EQ(output.position(), 11u);
+    EXPECT_EQ(output.position(), 11);
     output.close();
 }
 
@@ -180,7 +180,7 @@ UNIT_TEST(BlobOutputStream, PositionAfterLargeWrite) {
     BlobOutputStream output(&blob);
     std::string large(8192, 'x');
     output.write(large);
-    EXPECT_EQ(output.position(), 8192u);
+    EXPECT_EQ(output.position(), 8192);
     output.close();
 }
 
@@ -188,11 +188,11 @@ UNIT_TEST(BlobOutputStream, PositionResetsOnReopen) {
     Blob blob;
     BlobOutputStream output(&blob);
     output.write("hello");
-    EXPECT_EQ(output.position(), 5u);
+    EXPECT_EQ(output.position(), 5);
     output.close();
 
     output.open(&blob);
-    EXPECT_EQ(output.position(), 0u);
+    EXPECT_EQ(output.position(), 0);
     output.close();
 }
 
