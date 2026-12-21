@@ -80,8 +80,12 @@ macro(resolve_dependencies) # Intentionally a macro - we want set() to work in p
             list(APPEND CMAKE_PREFIX_PATH "${PREBUILT_DEPS_DIR}")
         endif()
 
-        # Prebuilt zlib is static, so we instruct the find_package to look for the static one.
+        # The Android archives have no zlib, so FindZLIB finds the NDK's there, and this makes it take the static one.
         set(ZLIB_USE_STATIC_LIBS ON)
+
+        # FindZLIB and FindPNG look up both a release and a debug library whatever the build type, and fill the one the
+        # archive doesn't have from the system. The CMake packages in the archive hold only the build it was made from.
+        set(CMAKE_FIND_PACKAGE_PREFER_CONFIG ON)
 
         # Frameworks get in the way of finding proper headers for prebuilt dependencies.
         # On MacOS find_library looks for frameworks first by default, and thus finds png.h in Mono.framework, which
@@ -123,6 +127,10 @@ macro(resolve_dependencies) # Intentionally a macro - we want set() to work in p
         add_library(OpenGL::GL ALIAS OpenGL_GL)
     else()
         find_package(OpenGL REQUIRED)
+    endif()
+
+    if(OE_USE_PREBUILT_DEPENDENCIES)
+        unset(CMAKE_FIND_PACKAGE_PREFER_CONFIG)
     endif()
 
     print_library_found_message(OpenAL OpenAL::OpenAL "")
