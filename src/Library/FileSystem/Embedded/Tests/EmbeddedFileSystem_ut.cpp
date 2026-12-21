@@ -12,13 +12,13 @@ UNIT_TEST(EmbeddedFileSystem, StatExists) {
     EmbeddedFileSystem fs(cmrc::testrc::get_filesystem(), "testrc");
 
     EXPECT_TRUE(fs.exists("Tests"));
-    EXPECT_EQ(fs.stat("Tests"), FileStat(FILE_DIRECTORY, -1));
+    EXPECT_EQ(fs.stat("Tests"), FileStat(FILE_DIRECTORY));
 
     EXPECT_TRUE(fs.exists("Tests/EmbeddedFileSystem_ut.cpp"));
     EXPECT_EQ(fs.stat("Tests/EmbeddedFileSystem_ut.cpp").type, FILE_REGULAR);
 
     EXPECT_FALSE(fs.exists("DoesntExist"));
-    EXPECT_EQ(fs.stat("DoesntExist"), FileStat(FILE_INVALID, 0));
+    EXPECT_EQ(fs.stat("DoesntExist"), FileStat());
 }
 
 UNIT_TEST(EmbeddedFileSystem, Ls) {

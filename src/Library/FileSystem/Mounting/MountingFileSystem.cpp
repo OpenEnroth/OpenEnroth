@@ -46,7 +46,7 @@ bool MountingFileSystem::_exists(NormalPathView path) const noexcept {
 FileStat MountingFileSystem::_stat(NormalPathView path) const noexcept {
     assert(!path.isEmpty());
     auto [node, mount, tail] = walk(path);
-    return node ? FileStat(FILE_DIRECTORY, -1) : mount ? mount->stat(tail) : FileStat();
+    return node ? FileStat(FILE_DIRECTORY) : mount ? mount->stat(tail) : FileStat();
 }
 
 void MountingFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const {

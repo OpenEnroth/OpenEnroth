@@ -27,7 +27,7 @@ struct LowercaseFileData {
  * - Caches the contents of the underlying filesystem. Call `refresh` to clear cache.
  * - Preserves empty folders that exist on the underlying FS, but also supports file systems that automatically prune
  *   empty folders.
- * - Conflicts are visible as empty files but are not readable / writeable / removeable (conflict is when both
+ * - Conflicts are visible as files with no size but are not readable / writeable / removeable (conflict is when both
  *   "file.txt" and "FILE.txt" exist).
  * - Is not thread-safe. Even const methods update the underlying cache.
  *

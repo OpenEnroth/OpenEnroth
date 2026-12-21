@@ -51,7 +51,7 @@ bool FileSystem::exists(NormalPathView path) const noexcept {
 }
 
 FileStat FileSystem::stat(NormalPathView path) const noexcept {
-    return !path.isAccessible() ? FileStat() : path.isEmpty() ? FileStat(FILE_DIRECTORY, -1) : _stat(path);
+    return !path.isAccessible() ? FileStat() : path.isEmpty() ? FileStat(FILE_DIRECTORY) : _stat(path);
 }
 
 std::vector<DirectoryEntry> FileSystem::ls(NormalPathView path) const {

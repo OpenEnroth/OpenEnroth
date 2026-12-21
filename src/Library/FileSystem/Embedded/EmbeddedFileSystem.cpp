@@ -24,7 +24,7 @@ FileStat EmbeddedFileSystem::_stat(NormalPathView path) const noexcept {
         return {};
 
     if (_base.is_directory(stringPath))
-        return FileStat(FILE_DIRECTORY, -1);
+        return FileStat(FILE_DIRECTORY);
 
     cmrc::file file = _base.open(stringPath);
     return FileStat(FILE_REGULAR, file.size());

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cassert>
 #include <compare>
 #include <cstdint>
 #include <string>
@@ -14,10 +15,12 @@ using enum FileType;
 
 struct FileStat {
     FileStat() = default;
-    FileStat(FileType type, std::int64_t size) : type(type), size(size) {}
+    explicit FileStat(FileType type, std::int64_t size = -1) : type(type), size(size) {
+        assert(type == FILE_REGULAR || size == -1);
+    }
 
     FileType type = FILE_INVALID;
-    std::int64_t size = 0; // -1 for directories.
+    std::int64_t size = -1; // -1 for no size, which is always the case for anything but a regular file.
 
     explicit operator bool() const {
         return type != FILE_INVALID;
