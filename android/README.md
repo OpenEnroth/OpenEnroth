@@ -18,11 +18,14 @@ On an arm64 host the NDK and the SDK build tools need x86-64 emulation, and the 
 
 Changing the Gradle version
 ---------------------------
-The wrapper's jar and scripts come from whichever Gradle runs the `wrapper` task. `./gradlew wrapper` runs the
-version the wrapper points at now, so it writes that old version's files. Run it twice, and the second run, under the
-new version, writes that version's jar and scripts:
+The wrapper's jar and scripts come from whichever Gradle runs the `wrapper` task. Run it twice in this folder.
+The first run points the wrapper at the new version but writes the current version's jar and scripts, and the second run, under the new version, writes its own.
+
 ```
-./gradlew wrapper --gradle-version <version> --distribution-type bin --gradle-distribution-sha256-sum <sha256 of gradle-<version>-bin.zip>
-./gradlew wrapper --gradle-version <version> --distribution-type bin --gradle-distribution-sha256-sum <sha256 of gradle-<version>-bin.zip>
+./gradlew :wrapper --gradle-version <version> --distribution-type bin --gradle-distribution-sha256-sum <sha256>
+./gradlew :wrapper --gradle-version <version> --distribution-type bin --gradle-distribution-sha256-sum <sha256>
 ```
-Without `--gradle-distribution-sha256-sum`, the checksum line is dropped and the download is no longer verified.
+
+`<sha256>` is the contents of `https://services.gradle.org/distributions/gradle-<version>-bin.zip.sha256`.
+`:wrapper` names the root project's task, and with `org.gradle.configureondemand` on only the root project is configured, so the app's `-Pabi` check doesn't stop it.
+Gradle 7.4 drops the checksum line without `--gradle-distribution-sha256-sum`, and the download is then no longer verified.
