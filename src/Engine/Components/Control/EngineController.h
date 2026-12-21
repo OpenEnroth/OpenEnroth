@@ -257,4 +257,5 @@ class EngineController {
 
  private:
     EngineControlStateHandle _state;
+    PlatformMouseButtons _heldButtons; // Pressed with `pressButton()` and not released yet.
 };

@@ -4,6 +4,8 @@
 #include <cassert>
 #include <ranges>
 
+#include "ScrollBar.h"
+
 Panel::~Panel() {
     for (Widget *child : _children)
         child->_parent = nullptr;
@@ -45,6 +47,13 @@ Widget *Panel::widgetAt(Pointi point) {
 
 bool Panel::mousePressEvent(const WidgetMouseEvent &event) {
     return _absorbsInput;
+}
+
+bool Panel::wheelEvent(const WidgetWheelEvent &event) {
+    if (!_wheelTarget)
+        return false;
+    _wheelTarget->scrollBy(-event.notches);
+    return true;
 }
 
 void Panel::paintChildren() {

@@ -17,7 +17,6 @@
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/ScrollBar.h"
-#include "GUI/Widgets/ScrollPanel.h"
 
 /**
  * The character screen over the game screen: the stats, skills, inventory or awards page in the middle of the 3D
@@ -37,7 +36,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     void ToggleRingsOverlay();
     void clickAwardsUp();
     void clickAwardsDown();
-
 
     [[nodiscard]] InventoryGrid &inventoryGrid() {
         return _inventory;
@@ -111,7 +109,6 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 
  private:
     int _awardsCharacterId = -1;
-    int _startAwardElem = 0;
     int _shownAwardsStart = -1; // First award of the shown labels, or -1 when they need making.
     std::vector<AwardId> _achievedAwardsList;
     int _skillsCharacterId = -1; // Whose skill rows are made, or -1.
@@ -148,7 +145,7 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     std::array<Label, 4> _noSkills;
     std::vector<SkillRow> _skillRows;
 
-    ScrollPanel _awardsPage; // The mouse wheel anywhere over it scrolls the awards.
+    CanvasPanel _awardsPage;
     Label _awardsTitle;
     std::vector<std::unique_ptr<Label>> _awardLabels;
     Button _awardsUp;

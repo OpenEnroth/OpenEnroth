@@ -6,8 +6,7 @@
 class Object;
 
 /**
- * Calls that objects defer to a point of the frame. The frame runs them where it handles the interface's messages,
- * so that a handler runs where the message it replaces would have.
+ * Calls that objects defer to a point of the frame. The frame runs them where it handles the interface's messages.
  *
  * TODO(captainurist): handlers could run right at the input event once the traces are retraced for it.
  */
@@ -31,7 +30,7 @@ class DeferredCalls {
     }
 
     /**
-     * Drops the calls that haven't run, the way a click drops the interface's queued messages.
+     * Drops the calls that haven't run.
      */
     void clear();
 

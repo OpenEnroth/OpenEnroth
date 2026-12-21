@@ -387,12 +387,8 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     _awardsScroll.setId("CharacterScreen_AwardsScroll");
     _awardsScroll.setSize({16, 232});
     _awardsScroll.setThumb(assets->getIcon("con_x"), {-1, 3}, 211);
-    _awardsScroll.valueChanged().connect(this, [this](int value) {
-        _startAwardElem = value;
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    });
     _awardsPage.addChild(&_awardsScroll, {432, 54});
-    _awardsPage.setScrollBar(&_awardsScroll);
+    _awardsPage.setWheelTarget(&_awardsScroll);
     _awardsUp.setMessage(UIMSG_ClickAwardsUpBtn);
     _awardsUp.setSize(assets->getIcon("ar_up_up")->size());
     _awardsUp.setPressedImage(assets->getIcon("ar_up_dn"));
@@ -547,13 +543,11 @@ std::string GUIWindow_CharacterRecord::getAchievedAwardsString(int idx) {
 }
 
 void GUIWindow_CharacterRecord::clickAwardsUp() {
-    if (_startAwardElem)
-        _startAwardElem--;
+    _awardsScroll.setValue(_awardsScroll.value() - 1);
 }
 
 void GUIWindow_CharacterRecord::clickAwardsDown() {
-    if (_startAwardElem < _awardsScroll.maximum())
-        _startAwardElem++;
+    _awardsScroll.setValue(_awardsScroll.value() + 1);
 }
 
 //----- (0041A2C1) --------------------------------------------------------
@@ -801,11 +795,10 @@ void GUIWindow_CharacterRecord::updateAwardsPage() {
     const Character &character = pParty->activeCharacter();
     _awardsTitle.setText(fmt::format("{} {::}{}", localization->str(LSTR_AWARDS_FOR), ui_character_header_text_color.tag(),
                                      NameAndTitle(character.name, character.classType)));
-    _awardsScroll.setValue(_startAwardElem);
-
-    if (_shownAwardsStart == _startAwardElem)
+    int start = _awardsScroll.value();
+    if (_shownAwardsStart == start)
         return;
-    _shownAwardsStart = _startAwardElem;
+    _shownAwardsStart = start;
 
     for (std::unique_ptr<Label> &label : _awardLabels)
         _awardsPage.removeChild(label.get());
@@ -814,7 +807,7 @@ void GUIWindow_CharacterRecord::updateAwardsPage() {
     GUIFont *font = assets->pFontArrus.get();
     int width = AWARDS_BOX.w - 2 * TEXT_INSET;
     int y = AWARDS_BOX.y + TEXT_INSET;
-    for (int i = _startAwardElem; i < _achievedAwardsList.size(); i++) {
+    for (int i = start; i < _achievedAwardsList.size(); i++) {
         std::string text = getAchievedAwardsString(i);
         std::unique_ptr<Label> label = std::make_unique<Label>();
         label->setFont(font);
@@ -835,7 +828,7 @@ void GUIWindow_CharacterRecord::fillAwardsData() {
     const Character &character = pParty->activeCharacter();
 
     _awardsCharacterId = pParty->activeCharacterIndex();
-    _startAwardElem = 0;
+    _awardsScroll.setValue(0);
     _shownAwardsStart = -1;
 
     _achievedAwardsList.clear();
@@ -845,7 +838,7 @@ void GUIWindow_CharacterRecord::fillAwardsData() {
 
     std::ranges::stable_sort(_achievedAwardsList, std::less{}, [](AwardId award) { return pAwards[award].uPriority; });
 
-    // The last position shows the last awards that fit.
+    // The last value shows the last awards that fit.
     GUIFont *font = assets->pFontArrus.get();
     int width = AWARDS_BOX.w - 2 * TEXT_INSET;
     int space = AWARDS_BOX.h - 2 * TEXT_INSET;

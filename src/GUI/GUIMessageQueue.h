@@ -57,14 +57,14 @@ class GUIMessageQueue {
 
     /**
      * Runs the deferred calls, see `DeferredCalls`, then takes the oldest message of the current frame. A loop that
-     * handles messages calls this until it returns false, so the calls run where the messages they replace would.
+     * handles messages calls this until it returns false.
      *
      * @param msg                       Type of the message.
      * @param param                     First parameter, or null.
      * @param param2                    Second parameter, or null.
      * @return                          Whether there was a message, the arguments are left as they are otherwise.
      */
-    bool popMessage(UIMessageType *msg, int *param, int *param2);
+    [[nodiscard]] bool popMessage(UIMessageType *msg, int *param, int *param2);
 
     void peekMessage(UIMessageType *msg, int *param, int *param2) {
         _currentFrameQueue.peekMessage(msg, param, param2);

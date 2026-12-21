@@ -208,7 +208,6 @@ enum UIMessageType : uint32_t {
     UIMSG_MMT_MainMenu_MM8 = 428,
     UIMSG_MMT_MainMenu_Continue = 429,
 
-
     // OE-specific UIMSG values.
     UIMSG_QuickSave = 2000,
     UIMSG_QuickLoad = 2001,

@@ -418,7 +418,7 @@ GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
 //----- (00414D9A) --------------------------------------------------------
 void GUIWindow_GameVideoOptions::Update() {
     int gammaLevel = engine->config->graphics.Gamma.value();
-    _gamma.setKnob(game_ui_menu_options_video_gamma_positions[gammaLevel], {0, 2});
+    _gamma.setThumb(game_ui_menu_options_video_gamma_positions[gammaLevel], {0, 2});
     _gamma.setStep(gammaLevel);
     _gammaPreview.setImage(gamma_preview_image);
 
@@ -545,7 +545,7 @@ void GUIWindow_GameOptions::Update() {
     for (auto [control, level] : {std::pair{&_sound, engine->config->settings.SoundLevel.value()},
                                   std::pair{&_music, engine->config->settings.MusicLevel.value()},
                                   std::pair{&_voice, engine->config->settings.VoiceLevel.value()}}) {
-        control->track.setKnob(options_menu_skin.uTextureID_SoundLevels[level], {2, 0});
+        control->track.setThumb(options_menu_skin.uTextureID_SoundLevels[level], {2, 0});
         control->track.setStep(level);
     }
 

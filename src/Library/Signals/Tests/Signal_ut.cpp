@@ -43,7 +43,7 @@ UNIT_TEST(Signal, ReceiverDestroyed) {
     EXPECT_EQ(calls, 1);
 }
 
-UNIT_TEST(Signal, SignalTestEmitterDestroyed) {
+UNIT_TEST(Signal, EmitterDestroyed) {
     // A receiver should outlive the emitters connected to it, and the connections should end with the emitter.
     Object receiver;
     int calls = 0;
@@ -68,7 +68,7 @@ UNIT_TEST(Signal, SlotDestroysReceiver) {
     EXPECT_EQ(calls, std::vector<int>({1, 2, 2}));
 }
 
-UNIT_TEST(Signal, SlotDestroysSignalTestEmitter) {
+UNIT_TEST(Signal, SlotDestroysEmitter) {
     // A slot should be able to destroy the emitter, and no slot after it should be called.
     auto emitter = std::make_unique<SignalTestEmitter>();
     Object receiver;
@@ -92,4 +92,30 @@ UNIT_TEST(Signal, SlotConnects) {
     emitter.setValue(1);
     emitter.setValue(2);
     EXPECT_EQ(calls, std::vector<int>({1, 2, 20}));
+}
+
+UNIT_TEST(Signal, SlotDestroysOtherReceiver) {
+    // A slot should be able to destroy the receiver of a later slot, which then isn't called.
+    SignalTestEmitter emitter;
+    Object first;
+    auto second = std::make_unique<Object>();
+    std::vector<int> calls;
+    emitter.valueChanged().connect(&first, [&](int) { calls.push_back(1); second.reset(); });
+    emitter.valueChanged().connect(second.get(), [&](int) { calls.push_back(2); });
+    emitter.setValue(0);
+    EXPECT_EQ(calls, std::vector<int>({1}));
+}
+
+UNIT_TEST(Signal, ReceiverConnectedTwice) {
+    // A receiver connected twice should get both calls, and destroying it should end both connections.
+    SignalTestEmitter emitter;
+    int calls = 0;
+    {
+        Object receiver;
+        emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
+        emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
+        emitter.setValue(0);
+    }
+    emitter.setValue(0);
+    EXPECT_EQ(calls, 2);
 }

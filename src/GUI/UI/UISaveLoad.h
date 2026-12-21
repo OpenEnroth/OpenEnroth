@@ -18,7 +18,6 @@
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/ScrollBar.h"
-#include "GUI/Widgets/ScrollPanel.h"
 
 struct SavegameSlot {
     std::string fileName;
@@ -78,15 +77,10 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
     void downArrowPressed();
 
     /**
-     * @param position                  Scroll position the scroll bar was clicked at.
-     */
-    void scrollTo(int position);
-
-    /**
      * @return                          Index of the save in the top row of the list.
      */
     [[nodiscard]] int scrollPosition() const {
-        return _scrollPosition;
+        return _scrollBar.value();
     }
 
     virtual void Update() override;
@@ -102,13 +96,12 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
  protected:
     std::vector<SavegameSlot> _slots;
     int _selectedSlot = 0;
-    int _scrollPosition = 0;
 
  private:
     void updateWidgets();
 
  private:
-    ScrollPanel _dialog; // The mouse wheel anywhere over it scrolls the list.
+    CanvasPanel _dialog;
     Picture _title;
     std::array<Button, 7> _slotButtons;
     std::array<Label, 7> _slotNames;

@@ -11,17 +11,17 @@ Slider::Slider() = default;
 
 Slider::~Slider() = default;
 
-void Slider::setKnob(std::shared_ptr<GraphicsImage> knob, Pointi offset) {
-    _knob = std::move(knob);
-    _knobOffset = offset;
+void Slider::setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset) {
+    _thumb = std::move(thumb);
+    _thumbOffset = offset;
 }
 
 void Slider::paint() {
     Button::paint();
-    if (!_knob)
+    if (!_thumb)
         return;
     Pointi stepOffset = _orientation == SLIDER_HORIZONTAL ? Pointi(_step * _stepWidth, 0) : Pointi(0, _step * _stepWidth);
-    render->DrawQuad2D(_knob, rect().topLeft() + _knobOffset + stepOffset);
+    render->DrawQuad2D(_thumb, rect().topLeft() + _thumbOffset + stepOffset);
 }
 
 bool Slider::mousePressEvent(const WidgetMouseEvent &event) {

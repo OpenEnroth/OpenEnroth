@@ -94,9 +94,14 @@ void Gui::mouseRelease(const WidgetMouseEvent &event) {
         grabber->mouseReleaseEvent(event);
 }
 
-void Gui::mouseMove(Pointi point) {
-    if (_grabber)
+void Gui::mouseMove(Pointi point, bool leftButtonHeld) {
+    if (!_grabber)
+        return;
+    if (leftButtonHeld) {
         _grabber->mouseMoveEvent({.button = BUTTON_LEFT, .position = point});
+    } else {
+        mouseRelease({.button = BUTTON_LEFT, .position = point}); // Lost to an overlay or to the window losing focus.
+    }
 }
 
 bool Gui::wheel(const WidgetWheelEvent &event) {

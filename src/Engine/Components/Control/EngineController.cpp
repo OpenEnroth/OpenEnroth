@@ -146,7 +146,7 @@ void EngineController::moveMouse(int x, int y) {
     event->type = EVENT_MOUSE_MOVE;
     event->window = ::application->window();
     event->button = BUTTON_NONE;
-    event->buttons = BUTTON_NONE;
+    event->buttons = _heldButtons;
     event->pos = render->MapToPresent({ x, y });
     event->isDoubleClick = false;
     postEvent(std::move(event));
@@ -160,7 +160,7 @@ void EngineController::turnWheel(int notches) {
     std::unique_ptr<PlatformWheelEvent> event = std::make_unique<PlatformWheelEvent>();
     event->type = EVENT_MOUSE_WHEEL;
     event->window = ::application->window();
-    event->angleDelta = Pointi(0, notches * 120); // A notch is 15 degrees, in eighths of a degree.
+    event->angleDelta = Pointi(0, notches * WHEEL_NOTCH);
     postEvent(std::move(event));
 }
 
@@ -505,6 +505,11 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
     event->button = button;
     if (type == EVENT_MOUSE_BUTTON_RELEASE)
         event->buttons = button;
+    if (type == EVENT_MOUSE_BUTTON_PRESS) {
+        _heldButtons |= button;
+    } else {
+        _heldButtons &= ~PlatformMouseButtons(button);
+    }
     event->pos = render->MapToPresent({ x, y });
     event->isDoubleClick = isDoubleClick;
     postEvent(std::move(event));

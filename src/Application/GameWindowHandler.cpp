@@ -284,7 +284,7 @@ void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, bool left_
             mouse->DoMouseLook(relative);
         }
         if (Gui *gui = Gui::active())
-            gui->mouseMove(position);
+            gui->mouseMove(position, left_button);
     }
 }
 
@@ -498,14 +498,13 @@ bool GameWindowHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
 }
 
 bool GameWindowHandler::wheelEvent(const PlatformWheelEvent *event) {
-    static constexpr int NOTCH = 120; // A notch of the wheel turns it 15 degrees.
     _wheelDelta += event->angleDelta.y;
-    int steps = _wheelDelta / NOTCH;
-    _wheelDelta -= steps * NOTCH;
-    if (steps == 0 || pArcomageGame->_gameInProgress || !mouse)
+    int notches = _wheelDelta / WHEEL_NOTCH;
+    _wheelDelta -= notches * WHEEL_NOTCH;
+    if (notches == 0 || pArcomageGame->_gameInProgress || !mouse)
         return false;
     if (Gui *gui = Gui::active())
-        gui->wheel({.position = mouse->position(), .steps = steps});
+        gui->wheel({.position = mouse->position(), .notches = notches});
     return false;
 }
 

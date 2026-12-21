@@ -63,7 +63,7 @@ void ScrollBar::mouseReleaseEvent(const WidgetMouseEvent &event) {
 }
 
 bool ScrollBar::wheelEvent(const WidgetWheelEvent &event) {
-    scrollBy(-event.steps);
+    scrollBy(-event.notches);
     return true;
 }
 

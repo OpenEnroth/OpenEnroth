@@ -25,7 +25,7 @@ struct WidgetMouseEvent {
  */
 struct WidgetWheelEvent {
     Pointi position; // Of the mouse, in interface units.
-    int steps = 0; // Whole notches, positive away from the player.
+    int notches = 0; // Positive away from the player.
 };
 
 /**

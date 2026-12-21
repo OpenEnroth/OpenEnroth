@@ -727,7 +727,7 @@ GAME_TEST(Prs, Pr3087n) {
     game.tick();
     EXPECT_FALSE(std::ranges::all_of(texts, [&](const std::string &text) { return textTape.back().contains(text); }));
     Recti track = game.guiButtonRect("CharacterScreen_AwardsScroll");
-    game.pressAndReleaseButton(BUTTON_LEFT, track.center().x, track.y + track.h - 3); // The end, above the down arrow.
+    game.pressAndReleaseButton(BUTTON_LEFT, track.center().x, track.y + track.h - 3); // A page down, on the track above the down arrow.
     game.tick();
 
     for (const std::string &text : texts)
@@ -1375,32 +1375,40 @@ GAME_TEST(Prs, Pr3087aq) {
 GAME_TEST(Prs, Pr3087ar) {
     // The save list should scroll a row per notch of the mouse wheel, follow its thumb when it's dragged, and page with
     // a click on its track.
-    auto topTape = tapes.custom([] { return current_screen_type == SCREEN_LOADGAME ? saveLoadMenu()->scrollPosition() : -1; });
+    auto topTape = tapes.custom([] {
+        auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+        return menu ? menu->scrollPosition() : -1;
+    });
     game.startNewGame();
-    game.runGameRoutine([] { // With the new game's autosave, 13 rows for a list that shows 7.
-        for (int i = 0; i < 12; i++)
+    game.runGameRoutine([] { // With the new game's autosave, 20 rows for a list that shows 7.
+        for (int i = 0; i < 19; i++)
             saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
     });
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2);
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(2);
     Recti rows = game.guiButtonRect("LoadMenu_Slot3");
     Recti bar = game.guiButtonRect("LoadMenu_Scroll");
+    int barX = bar.x + bar.w / 2;
     game.moveMouse(rows.center());
     game.tick();
-    game.turnWheel(-2);
+    game.turnWheel(-1);
     game.tick();
-    game.pressButton(BUTTON_LEFT, bar.x + bar.w / 2, bar.y + 42); // On the thumb, which shows the third of seven positions.
+    game.turnWheel(-1);
     game.tick();
-    game.moveMouse(bar.x + bar.w / 2, bar.y + bar.h - 1);
+    game.pressButton(BUTTON_LEFT, barX, bar.y + 18); // Four units into the thumb, whose top is 14 units down at row 2.
     game.tick();
-    game.releaseButton(BUTTON_LEFT, bar.x + bar.w / 2, bar.y + bar.h - 1);
+    game.moveMouse(barX, bar.y + 53); // The thumb's top 48 units down, where row 7 puts it.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, bar.x + bar.w / 2, bar.y + 3); // On the track above the thumb.
-    game.tick(2); // The Esc menu's loop handles a click after it presents the frame.
-    EXPECT_EQ(topTape, tape(-1, 0, 2, 6, 0));
+    game.releaseButton(BUTTON_LEFT, barX, bar.y + 53);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, barX, bar.y + bar.h - 3); // On the track below the thumb.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, barX, bar.y + 3); // On the track above the thumb.
+    game.tick();
+    EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 7, 13, 6));
 }
 
 GAME_TEST(Issues, Issue3130) {

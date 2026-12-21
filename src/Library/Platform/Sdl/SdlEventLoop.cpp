@@ -215,7 +215,7 @@ void SdlEventLoop::dispatchMouseWheelEvent(PlatformEventHandler *eventHandler, c
     e.type = EVENT_MOUSE_WHEEL;
     e.window = _state->window(event->windowID);
     // SDL inverts event->y for us when event->direction == SDL_MOUSEWHEEL_FLIPPED, so we don't need to check for it.
-    e.angleDelta = Pointi(std::lround(event->x * 120), std::lround(event->y * 120)); // SDL counts notches of 15 degrees.
+    e.angleDelta = Pointi(std::lround(event->x * WHEEL_NOTCH), std::lround(event->y * WHEEL_NOTCH)); // SDL counts notches.
     dispatchEvent(eventHandler, &e);
 }
 

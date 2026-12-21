@@ -165,9 +165,8 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _scrollBar.setSize({17, 107});
     _scrollBar.setThumb(assets->getIcon("con_x"), {1, 1}, 89);
     _scrollBar.setPageStep(7);
-    _scrollBar.valueChanged().connect(this, [this](int value) { scrollTo(value); });
     _dialog.addChild(&_scrollBar, {207, 208});
-    _dialog.setScrollBar(&_scrollBar);
+    _dialog.setWheelTarget(&_scrollBar);
     _up.setMessage(UIMSG_ArrowUp);
     _up.setSize({17, 17});
     _up.setPressedImage(assets->getIcon("ar_up_dn"));
@@ -208,7 +207,8 @@ void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
     if (pos == _slots.end())
         return;
     _selectedSlot = pos - _slots.begin();
-    _scrollPosition = std::min(_selectedSlot, std::max<int>(0, std::ssize(_slots) - 7));
+    _scrollBar.setMaximum(std::max<int>(0, std::ssize(_slots) - 7));
+    _scrollBar.setValue(_selectedSlot);
 }
 
 void GUIWindow_SaveLoad::showReading() {
@@ -224,20 +224,12 @@ void GUIWindow_SaveLoad::showReading() {
 }
 
 void GUIWindow_SaveLoad::upArrowPressed() {
-    _scrollPosition = std::max(0, _scrollPosition - 1);
+    _scrollBar.setValue(_scrollBar.value() - 1);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
 void GUIWindow_SaveLoad::downArrowPressed() {
-    if (_scrollPosition + 7 < std::ssize(_slots))
-        ++_scrollPosition;
-    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-}
-
-void GUIWindow_SaveLoad::scrollTo(int position) {
-    if (std::ssize(_slots) < 7)
-        return; // Too few saves to scroll yet.
-    _scrollPosition = std::clamp(position, 0, static_cast<int>(std::ssize(_slots)) - 7);
+    _scrollBar.setValue(_scrollBar.value() + 1);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
@@ -258,11 +250,10 @@ void GUIWindow_SaveLoad::updateWidgets() {
 
     int slotCount = std::ssize(_slots);
     _scrollBar.setMaximum(std::max(0, slotCount - 7));
-    _scrollBar.setValue(_scrollPosition);
 
     for (int row = 0; row < 7; row++) {
         Label &name = _slotNames[row];
-        int i = _scrollPosition + row;
+        int i = _scrollBar.value() + row;
         if (i >= slotCount || !_reading.text().empty()) {
             name.setText("");
             continue;
@@ -313,7 +304,7 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
 void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
     if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
         keyboardInputHandler->EndTextInput();
-    int slot = _scrollPosition + slotIndex;
+    int slot = scrollPosition() + slotIndex;
     if (slot >= std::ssize(_slots))
         return; // Clicked below the last slot.
     _selectedSlot = slot;
@@ -338,7 +329,7 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
 void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
     if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
         keyboardInputHandler->EndTextInput();
-    int slot = _scrollPosition + slotIndex;
+    int slot = scrollPosition() + slotIndex;
     if (slot >= std::ssize(_slots))
         return; // Clicked below the last save.
     _selectedSlot = slot;

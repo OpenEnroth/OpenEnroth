@@ -5,6 +5,8 @@
 
 #include "Widget.h"
 
+class ScrollBar;
+
 /**
  * Widget with children. A panel paints itself and then its children in the order they were added, and gives input to
  * the last child under the mouse first. A child is placed by the panel's layout, which a derived class provides.
@@ -33,11 +35,19 @@ class Panel : public Widget {
         _absorbsInput = absorbsInput;
     }
 
+    /**
+     * @param scrollBar                 Scroll bar that the mouse wheel over the panel scrolls, or null.
+     */
+    void setWheelTarget(ScrollBar *scrollBar) {
+        _wheelTarget = scrollBar;
+    }
+
     virtual void paint() override;
     virtual void placed() override;
     virtual void unplaced() override;
     [[nodiscard]] virtual Widget *widgetAt(Pointi point) override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+    virtual bool wheelEvent(const WidgetWheelEvent &event) override;
 
  protected:
     /**
@@ -59,4 +69,5 @@ class Panel : public Widget {
  private:
     std::vector<Widget *> _children;
     bool _absorbsInput = false;
+    ScrollBar *_wheelTarget = nullptr;
 };
