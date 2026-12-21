@@ -116,10 +116,15 @@ UNIT_TEST(Fs, Read) {
     EXPECT_EQ(blob.str(), "0123456789");
     // On Windows the OS spells the cwd with backslashes, and joins add "/".
     EXPECT_EQ(PathView(blob.displayPath()).normalized(), (fs::cwd() / "tmp_fs_read.txt").normalized());
+}
 
+UNIT_TEST(Fs, ReadSubBlob) {
+    // A part of a file's blob keeps the mapping alive after the blob itself is gone.
+    ScopedTestFile file("tmp_fs_read_sub.txt", "0123456789");
+    Blob blob = fs::read("tmp_fs_read_sub.txt");
     Blob tail = blob.subBlob(5, 5);
     blob = Blob();
-    EXPECT_EQ(tail.str(), "56789"); // A part of the mapping keeps it alive.
+    EXPECT_EQ(tail.str(), "56789");
 }
 
 UNIT_TEST(Fs, ReadEmptyFile) {
