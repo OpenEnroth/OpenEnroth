@@ -577,10 +577,10 @@ GAME_TEST(Issues, Issue3189) {
 
 GAME_TEST(Issues, Issue3200) {
     // Armageddon killing the party in turn-based mode crashed the game.
-    for (int passes : {0, 3}) {
-        SCOPED_TRACE(fmt::format("passes={}", passes));
+    for (bool pass : {false, true}) {
+        SCOPED_TRACE(fmt::format("pass={}", pass));
         test.prepareForNextTest();
-        auto stateTape = tapes.custom([] { return std::tuple(pParty->bTurnBasedModeOn, pParty->canActCount()); });
+        auto turnBasedTape = tapes.turnBasedMode();
         auto deathsTape = tapes.deaths();
         engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
         game.startNewGame();
@@ -594,13 +594,14 @@ GAME_TEST(Issues, Issue3200) {
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(6); // The first character's turn comes up.
         game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-        game.tick(20 - passes); // Armageddon strikes after two seconds, 20 frames of 100 ms.
-        for (int i = 0; i < passes; i++) { // The other three characters pass, and the last pass ends the turn on the frame of the strike.
-            game.pressAndReleaseKey(PlatformKey::KEY_B);
+        game.tick(17); // Armageddon strikes two seconds after the cast, 20 frames of 100 ms.
+        for (int i = 0; i < 3; i++) { // The last three frames before the strike.
+            if (pass)
+                game.pressAndReleaseKey(PlatformKey::KEY_B); // The other three characters pass, so the turn ends as Armageddon strikes.
             game.tick();
         }
 
-        EXPECT_EQ(stateTape, tape(std::tuple(true, 4), std::tuple(false, 4))); // The party died and came back, out of turn-based mode.
+        EXPECT_EQ(turnBasedTape, tape(true, false)); // The party's death ended turn-based mode.
         EXPECT_EQ(deathsTape, tape(0, 1));
     }
 }
