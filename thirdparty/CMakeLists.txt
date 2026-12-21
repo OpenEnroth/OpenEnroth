@@ -136,8 +136,8 @@ if(NOT OE_BUILD_PLATFORM STREQUAL "android")
     add_subdirectory(cpptrace EXCLUDE_FROM_ALL)
     add_notice(cpptrace https://github.com/jeremy-rifkin/cpptrace cpptrace LICENSE)
 
-    if(NOT OE_BUILD_PLATFORM STREQUAL "windows") # Cpptrace symbolizes with dbghelp on Windows, and fetches no libdwarf there.
-        FetchContent_GetProperties(libdwarf)
+    FetchContent_GetProperties(libdwarf)
+    if(libdwarf_POPULATED) # Cpptrace symbolizes with dbghelp on Windows, and can use a system libdwarf or addr2line elsewhere.
         add_notice(libdwarf https://github.com/jeremy-rifkin/libdwarf-lite ${libdwarf_SOURCE_DIR}/src/lib/libdwarf LIBDWARFCOPYRIGHT LGPL.txt)
         FetchContent_GetProperties(zstd)
         add_notice(zstd https://github.com/facebook/zstd ${zstd_SOURCE_DIR} LICENSE) # zstd is BSD or GPLv2, LICENSE holds the BSD text.
