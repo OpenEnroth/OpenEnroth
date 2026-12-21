@@ -477,8 +477,8 @@ GAME_TEST(Prs, Pr347) {
     EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_WEAPON_SHOP_EMERALD_ISLAND));
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_SHOP_BUY_STANDARD));
     EXPECT_EQ(tridentTape, tape(false, true));
-    EXPECT_EQ(itemsTape.delta(), +1);
-    EXPECT_EQ(goldTape.delta(), -150);
+    EXPECT_EQ(itemsTape.delta(), +1); // Bought smth.
+    EXPECT_EQ(goldTape.delta(), -150); // Spent on items.
 }
 
 GAME_TEST(Issues, Issue355_2520) {
