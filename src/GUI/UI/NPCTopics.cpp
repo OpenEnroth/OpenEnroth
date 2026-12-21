@@ -14,6 +14,7 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/NPC.h"
@@ -28,7 +29,6 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/UI/UIDialogue.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIStatusBar.h"
 
@@ -264,7 +264,7 @@ DialogueId arenaMainDialogue() {
     } else {
         teleportPartyToArena();
         pAudioPlayer->playUISound(SOUND_51heroism03);
-        engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+        postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         return DIALOGUE_NULL;
     }
 }
@@ -291,7 +291,7 @@ void prepareArenaFight(ArenaLevel level) {
     render->Present();
 
     teleportPartyToArena();
-    engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+    postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
 
     int characterMaxLevel = std::ranges::max(pParty->pCharacters | std::views::transform(&Character::GetActualLevel));
     int monsterMinLevel = std::clamp(characterMaxLevel / 2, 2, 100);
@@ -686,7 +686,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
                 pParty->activeCharacter().setSkillValue(skillBeingTaught, skillValue);
                 pParty->activeCharacter().playReaction(SPEECH_SKILL_MASTERY_INC);
                 pParty->TakeGold(gold_transaction_amount);
-                engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+                postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
             }
         }
     } else if (topic == DIALOGUE_MAGIC_GUILD_JOIN) {
@@ -725,7 +725,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
                 break;
             }
 
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
             if (pParty->hasActiveCharacter())
                 pParty->activeCharacter().playReaction(SPEECH_JOINED_GUILD);
         }
@@ -742,7 +742,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
         if (UseNPCSkill(npcData->profession, hirelingId) == 0) {
             if (npcData->profession != NPC_PROFESSION_GATE_MASTER)
                 npcData->hasUsedAbility = 1;
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         } else {
             engine->_statusBar->setEvent(LSTR_YOUR_PACKS_ARE_ALREADY_FULL);
         }
@@ -760,7 +760,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
             return;
         }
         if (!pParty->pHirelings[0].name.empty() && !pParty->pHirelings[1].name.empty()) {
@@ -788,7 +788,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
             if (pParty->hasActiveCharacter())
                 pParty->activeCharacter().playReaction(SPEECH_HIRE_NPC);
         }

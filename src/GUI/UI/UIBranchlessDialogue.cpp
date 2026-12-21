@@ -8,13 +8,13 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Party.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Graphics/Viewport.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -23,7 +23,7 @@
 
 static void escapeBranchlessDialogue() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     engine->_statusBar->clearEvent();
 
     releaseBranchlessDialogue();
@@ -76,13 +76,13 @@ void GUIWindow_BranchlessDialogue::Update() {
     // Close branchless dialog on any keypress
     if (!keyboardInputHandler->GetTextInput().empty()) {
         keyboardInputHandler->EndTextInput();
-        engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+        postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         return;
     }
 
     // Also close branchless dialog on enter
     if (pGUIWindow_BranchlessDialogue->keyboard_input_status != WINDOW_INPUT_IN_PROGRESS) {
-        engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+        postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         return;
     }
 }

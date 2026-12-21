@@ -83,7 +83,6 @@ extern int uCurrentHouse_Animation;
 extern std::string branchless_dialogue_str;
 
 extern int npcIdToDismissAfterDialogue;
-extern int bDialogueUI_InitializeActor_NPC_ID;
 
 extern int uDefaultTravelTime_ByFoot;
 

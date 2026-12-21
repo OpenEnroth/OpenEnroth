@@ -4,7 +4,6 @@ set(GUI_SOURCES
         GUIEnums.cpp
         GUIFont.cpp
         GUIProgressBar.cpp
-        GUIMessageQueue.cpp
         GUIWindow.cpp
         LoadingBar.cpp
         UiPresentation.cpp)
@@ -14,7 +13,6 @@ set(GUI_HEADERS
         GUIEnums.h
         GUIFont.h
         GUIProgressBar.h
-        GUIMessageQueue.h
         GUIWindow.h
         LoadingBar.h
         UiPresentation.h)

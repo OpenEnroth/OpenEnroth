@@ -22,7 +22,7 @@ class Game {
 
  private:
     bool loop();
-    void processQueuedMessages();
+    void runInput();
     void gameLoop();
 
  private:

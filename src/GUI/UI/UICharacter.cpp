@@ -13,6 +13,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Objects/Character.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Objects/ItemEnumFunctions.h"
@@ -30,7 +31,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIInventory.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -198,7 +198,7 @@ static WindowType reopenPage = WINDOW_CHARACTER_STATS; // The page the next char
 
 static void leaveShopInventory() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     PlayButtonClickSound();
     pGUIWindow_CurrentMenu = nullptr;
     current_screen_type = SCREEN_HOUSE;
@@ -206,7 +206,7 @@ static void leaveShopInventory() {
 
 static void closeCharacterScreen() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     onEscape();
 }
 
@@ -1216,7 +1216,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
 
             ptr_50C9A4_ItemToEnchant = entry.get();
             IsEnchantingInProgress = false;
-            engine->_messageQueue->clear();
+            clearInput();
             mouse->SetCursorImage("MICON1");
             AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
         } else if (!ptr_50C9A4_ItemToEnchant) {
@@ -1263,7 +1263,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
 
                 ptr_50C9A4_ItemToEnchant = entry.get();
                 IsEnchantingInProgress = false;
-                engine->_messageQueue->clear();
+                clearInput();
                 mouse->SetCursorImage("MICON1");
                 AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
             } else if (!ptr_50C9A4_ItemToEnchant) {

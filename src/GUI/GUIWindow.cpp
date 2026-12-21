@@ -13,6 +13,7 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/EngineCallObserver.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
@@ -31,7 +32,6 @@
 #include "Engine/mm7_data.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
@@ -770,7 +770,7 @@ void WindowManager::DeleteAllVisibleWindows() {
 
     // reset screen state after deleting all windows
     current_screen_type = SCREEN_GAME;
-    engine->_messageQueue->clearAll();
+    clearAllInput();
 
     // TODO(captainurist): Unload() un-pauses the game timer, which is not always the right thing to do.
     //                     So we hack. Find a better way.

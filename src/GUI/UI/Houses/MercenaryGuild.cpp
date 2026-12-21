@@ -1,7 +1,6 @@
 #include "GUI/UI/Houses/MercenaryGuild.h"
 
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIFont.h"
 
 #include "Engine/AssetsManager.h"

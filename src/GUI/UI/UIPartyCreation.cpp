@@ -11,6 +11,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
@@ -24,7 +25,6 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPartyCreation.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/CanvasPanel.h"
@@ -61,7 +61,7 @@ bool PlayerCreation_Choose4Skills() {
 }
 
 void CreateParty_EventLoop() {
-    while (engine->_messageQueue->runOne()) {}
+    runDeferredCalls();
 }
 
 bool PartyCreationUI_Loop() {
@@ -631,7 +631,7 @@ void PartyCreationGui::editName(int characterIndex) {
 //----- (0049695A) --------------------------------------------------------
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions()) {
-    engine->_messageQueue->clear();
+    clearInput();
 
     current_screen_type = SCREEN_PARTY_CREATION;
 

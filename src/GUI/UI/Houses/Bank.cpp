@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIFont.h"
 
 #include "Engine/AssetsManager.h"

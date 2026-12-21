@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Party.h"
@@ -13,7 +14,6 @@
 #include "Engine/Tables/NPCTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UIStatusBar.h"
 
@@ -174,9 +174,9 @@ int UseNPCSkill(NpcProfession profession, int id) {
         } break;
 
         case NPC_PROFESSION_GATE_MASTER: {
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
             Pid caster(OBJECT_Character, pParty->pCharacters.size() + id);
-            engine->_messageQueue->addCommandNextFrame([caster] { openTownPortalBook(caster, {}); });
+            postCommand([caster] { openTownPortalBook(caster, {}); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
         } break;
 
         case NPC_PROFESSION_CHAPLAIN:

@@ -4,8 +4,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-
-#include "GUI/GUIMessageQueue.h"
+#include "Engine/InputQueue.h"
 
 Slider::Slider() = default;
 
@@ -28,7 +27,7 @@ void Slider::paint() {
 bool Slider::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
-    engine->_messageQueue->clear(); // A click drops what's queued, the way a button's does.
+    clearInput(); // A click drops what's queued, the way a button's does.
     changeValue(stepAt(event.position));
     _dragged = true;
     return true;

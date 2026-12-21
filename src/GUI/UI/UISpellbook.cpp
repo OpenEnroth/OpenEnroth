@@ -6,6 +6,7 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
@@ -18,8 +19,6 @@
 #include "Engine/Timer.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/TurnEngine/TurnEngine.h"
-
-#include "GUI/GUIMessageQueue.h"
 
 #include "Io/KeyboardInputHandler.h"
 
@@ -121,15 +120,14 @@ static void castSpellFromBook(SpellId spell) {
     current_screen_type = SCREEN_GAME;
     // Processing must happen on next frame because need to close spell book and update
     // drawing object list which is used to count actors for some spells
-    engine->_messageQueue->addCommandNextFrame([spell, casterIndex = pParty->activeCharacterIndex()] {
-        if (pTurnEngine->turn_stage != TE_MOVEMENT)
-            pushSpellOrRangedAttack(spell, casterIndex, CombinedSkillValue::none(), 0);
-    });
+    postCommand([spell, casterIndex = pParty->activeCharacterIndex()] {
+        pushSpellUnlessPartyMoves(spell, casterIndex, CombinedSkillValue::none(), 0);
+    }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
 }
 
 static void closeSpellbook() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     onEscape();
 }
 

@@ -7,22 +7,17 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
-#include "Engine/Interaction.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/Objects/Actor.h"
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Party.h"
-#include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UISpell.h"
-#include "GUI/UI/UIGameOver.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -214,50 +209,26 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
     if (current_screen_type == SCREEN_VIDEO || isHoldingMouseRightButton())
         return;
 
+    // TODO(captainurist): the branchless dialogue should take this click through its own widget tree.
     if (pGUIWindow_BranchlessDialogue && pGUIWindow_BranchlessDialogue->opcode() == EVENT_PressAnyKey) {
-        engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
-        return;
-    }
-
-    if (pGameOverWindow) {
-        if (pGameOverWindow->advance())
-            pGameOverWindow = nullptr;
+        postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         return;
     }
 
     Pointi mousePos = this->position();
-    int x = mousePos.x;
-    int y = mousePos.y;
-
-    if (GetCurrentMenuID() != MENU_NONE || current_screen_type != SCREEN_GAME ||
-        !keyboardInputHandler->IsStealingToggled() || !pViewport.contains(Pointi(x, y))) {
-        std::list<GUIWindow*> targetedSpellUI = {pGUIWindow_CastTargetedSpell.get()};
-        std::list<GUIWindow*> *checkWindowList = &lWindowList;
-        if (pGUIWindow_CastTargetedSpell)
-            checkWindowList = &targetedSpellUI; // Block regular UI if targeted spell casting is active.
-        for (GUIWindow *win : *checkWindowList) {
-            // A window shown through the active widget tree gets the press at its place among the windows.
-            if (Gui *gui = win->gui(); gui && gui == Gui::active() && (!pGUIWindow_CastTargetedSpell || pGUIWindow_CastTargetedSpell->hasParts()) &&
-                gui->mousePress({.button = BUTTON_LEFT, .position = mousePos, .isDoubleClick = isDoubleClick})) {
-                return;
-            }
-
-            if (win->Contains(x, y))
-                break; // A click inside a window doesn't reach the windows under it.
+    std::list<GUIWindow*> targetedSpellUI = {pGUIWindow_CastTargetedSpell.get()};
+    std::list<GUIWindow*> *checkWindowList = &lWindowList;
+    if (pGUIWindow_CastTargetedSpell)
+        checkWindowList = &targetedSpellUI; // Block regular UI if targeted spell casting is active.
+    for (GUIWindow *win : *checkWindowList) {
+        // A window shown through the active widget tree gets the press at its place among the windows.
+        if (Gui *gui = win->gui(); gui && gui == Gui::active() && (!pGUIWindow_CastTargetedSpell || pGUIWindow_CastTargetedSpell->hasParts()) &&
+            gui->mousePress({.button = BUTTON_LEFT, .position = mousePos, .isDoubleClick = isDoubleClick})) {
+            return;
         }
-        return;
-    }
 
-    Vis_PIDAndDepth picked_object = engine->PickMouseForInteraction();
-
-    ObjectType type = picked_object.pid.type();
-    if (type == OBJECT_Actor && pParty->hasActiveCharacter() &&
-        pParty->activeCharacter().CanAct() &&
-        pParty->activeCharacter().CanSteal()) {
-        engine->_messageQueue->addCommandCurrentFrame([actorId = picked_object.pid.id()] { stealFromActor(actorId); });
-
-        if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT)
-            pTurnEngine->flags |= TE_FLAG_8_finished;
+        if (win->Contains(mousePos.x, mousePos.y))
+            break; // A click inside a window doesn't reach the windows under it.
     }
 }
 

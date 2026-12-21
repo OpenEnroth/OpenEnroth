@@ -2274,8 +2274,6 @@ std::string branchless_dialogue_str;
 int npcIdToDismissAfterDialogue;
 // std::array<char, 777> byte_5C3427;
 
-int bDialogueUI_InitializeActor_NPC_ID;
-
 // std::array<char, 777> byte_5C8D1A;
 
 std::array<char, 777> byte_5E4C15;

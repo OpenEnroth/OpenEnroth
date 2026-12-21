@@ -7,9 +7,9 @@
 #include "Engine/EngineCallObserver.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 
 Button::Button() = default;
 
@@ -115,7 +115,7 @@ void Button::paint() {
 bool Button::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
-    engine->_messageQueue->clear();
+    clearInput();
     press(event.isDoubleClick);
     return true;
 }

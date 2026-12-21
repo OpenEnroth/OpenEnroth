@@ -84,7 +84,6 @@
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/Overlay/OverlaySystem.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -455,6 +454,17 @@ void Engine::onGameViewportClick() {
     if (current_screen_type != SCREEN_GAME)
         return;
 
+    if (keyboardInputHandler->IsStealingToggled()) {
+        Pid pid = engine->PickMouseForInteraction().pid;
+        if (pid.type() == OBJECT_Actor && pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct() &&
+            pParty->activeCharacter().CanSteal()) {
+            if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT)
+                pTurnEngine->flags |= TE_FLAG_8_finished;
+            stealFromActor(pid.id());
+        }
+        return;
+    }
+
     auto pidAndDepth = engine->PickMouseForTargeting();
     Pid pid = pidAndDepth.pid;
     int distance = pidAndDepth.depth;
@@ -495,20 +505,20 @@ void Engine::onGameViewportClick() {
                 if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
                     pTurnEngine->flags |= TE_FLAG_8_finished;
                 } else {
-                    engine->_messageQueue->addCommandCurrentFrame(attackWithActiveCharacter);
+                    attackWithActiveCharacter();
                 }
             }
         } else if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
             pParty->setAirborne(true);
         } else if (quickSpell != SPELL_NONE && IsSpellQuickCastableOnShiftClick(quickSpell)) {
-            engine->_messageQueue->addCommandCurrentFrame([mon_id] { castQuickSpell(Pid(OBJECT_Actor, mon_id)); });
+            castQuickSpell(Pid(OBJECT_Actor, mon_id));
         } else if (pParty->pPickedItem.itemId != ITEM_NULL) {
             pParty->dropHeldItem();
         } else if (!pParty->hasActiveCharacter()) {
             engine->_statusBar->setEvent(LSTR_NOBODY_IS_IN_CONDITION);
             pAudioPlayer->playUISound(SOUND_error);
         } else {
-            engine->_messageQueue->addCommandCurrentFrame(attackWithActiveCharacter);
+            attackWithActiveCharacter();
         }
     } else if (pid.type() == OBJECT_Decoration) {
         int id = pid.id();
@@ -781,7 +791,7 @@ void DoPrepareWorld(bool bLoading, int _1_fullscreen_loading_2_box) {
             if (actor.monsterInfo.spell2Id == SPELL_SPIRIT_SPIRIT_LASH)
                 actor.monsterInfo.spell2Id = SPELL_SPIRIT_BLESS;
 
-    bDialogueUI_InitializeActor_NPC_ID = 0;
+    engine->_pendingDialogueNpcId.reset();
     engine->_pendingTransition.reset();
     onMapLoad();
 
@@ -834,8 +844,6 @@ void Engine::MM7_Initialize() {
     pParty->eyeLevel = engine->config->gameplay.PartyEyeLevel.value();
     pParty->height = engine->config->gameplay.PartyHeight.value();
     pParty->walkSpeed = engine->config->gameplay.PartyWalkSpeed.value();
-
-    _messageQueue = std::make_unique<GUIMessageQueue>();
 
     MM6_Initialize();
 

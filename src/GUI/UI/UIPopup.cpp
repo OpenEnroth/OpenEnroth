@@ -15,6 +15,7 @@
 #include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
@@ -37,7 +38,6 @@
 #include "Io/Mouse.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/MonsterDoll.h"
 #include "GUI/UI/MonsterHealthBar.h"
@@ -1565,7 +1565,7 @@ void Inventory_ItemPopupAndAlchemy() {
             }
 
             pAudioPlayer->playUISound(SOUND_fireBall);
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
 
             Vec3f pos = pParty->pos + Vec3f(0, 0, pParty->eyeLevel) + Vec3f::fromPolar(64, pParty->_viewYaw, pParty->_viewPitch);
             SpriteObject::dropItemAt(SPRITE_SPELL_FIRE_FIREBALL_IMPACT, pos, 0);

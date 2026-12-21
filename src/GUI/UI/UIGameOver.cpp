@@ -5,13 +5,12 @@
 #include <string>
 #include <utility>
 
-#include "GUI/GUIMessageQueue.h"
-
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Party.h"
@@ -53,16 +52,22 @@ static void returnToHarmondale() {
         character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
 }
 
-static void escapeGameOver() {
-    back_to_game();
-    engine->_messageQueue->clear();
+static void advanceGameOver() {
     if (pGameOverWindow->advance())
         pGameOverWindow = nullptr;
 }
 
+static void escapeGameOver() {
+    back_to_game();
+    clearInput();
+    advanceGameOver();
+}
+
 GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _gameOver(gameOver) {
     root().addChild(&_gameOver->_canvas.layoutBox(), 0, 0);
+    root().addChild(&_gameOver->_advanceButton.box(), 0, 0);
     addWidget(&_gameOver->_canvas);
+    addWidget(&_gameOver->_advanceButton);
 }
 
 void GUIWindow_GameOver::GameOverGui::prepareLayout(Sizei size) {
@@ -90,6 +95,7 @@ GUIWindow_GameOver::GUIWindow_GameOver() : GUIWindow(WINDOW_GAME_OVER, {0, 0}, r
     _box.setVisible(false);
     _canvas.addChild(&_text, {0, 0});
     _canvas.addChild(&_box, {0, 0});
+    _advanceButton.clicked().connect(this, &advanceGameOver); // Can destroy this window.
     _gui = std::make_unique<GameOverGui>(this);
 }
 
@@ -119,7 +125,7 @@ bool GUIWindow_GameOver::advance() {
         _box.setVisible(true);
         return false;
     }
-    engine->_messageQueue->defer(&returnToHarmondale); // Not input, a click that comes after can't drop it.
+    postCommand(&returnToHarmondale, {}); // Not input, a click that comes after can't drop it.
     return true;
 }
 

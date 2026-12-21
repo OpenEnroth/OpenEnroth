@@ -153,7 +153,7 @@ class Button : public Widget {
     [[nodiscard]] bool isHovered() const;
 
     /**
-     * Presses the button as its press mode says. A press with the mouse clears the message queue first, as vanilla
+     * Presses the button as its press mode says. A press with the mouse drops the frame's input first, as vanilla
      * clicks do.
      *
      * @param isDoubleClick             Whether the press is the second click of a double click.

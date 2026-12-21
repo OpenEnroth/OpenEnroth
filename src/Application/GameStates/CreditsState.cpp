@@ -2,7 +2,7 @@
 
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
-#include <GUI/GUIMessageQueue.h>
+#include <Engine/InputQueue.h>
 #include <GUI/UI/UICredits.h>
 
 #include <memory>
@@ -12,7 +12,7 @@ CreditsState::CreditsState() {
 
 FsmAction CreditsState::enter() {
     pAudioPlayer->MusicStop();
-    engine->_messageQueue->clear();
+    clearInput();
 
     pAudioPlayer->MusicPlayTrack(MUSIC_CREDITS);
 
@@ -25,7 +25,7 @@ FsmAction CreditsState::enter() {
 }
 
 FsmAction CreditsState::update() {
-    while (!hasRequestedTransition() && engine->_messageQueue->runOne()) {}
+    runDeferredCalls([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

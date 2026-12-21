@@ -2,7 +2,7 @@
 
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
-#include <GUI/GUIMessageQueue.h>
+#include <Engine/InputQueue.h>
 #include <GUI/GUIWindow.h>
 #include <GUI/UI/UIBranchlessDialogue.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
@@ -42,7 +42,7 @@ FsmAction MainMenuState::enter() {
 }
 
 FsmAction MainMenuState::update() {
-    while (!hasRequestedTransition() && engine->_messageQueue->runOne()) {}
+    runDeferredCalls([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

@@ -10,6 +10,7 @@
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Tables/ObjectTable.h"
@@ -26,7 +27,6 @@
 #include "Engine/Tables/MapTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIRest.h"
@@ -795,7 +795,7 @@ void Party::restOneFrame() {
         if (currentRestType == REST_HEAL) {
             // Close rest screen when healing is done.
             // Resting type is reset on Escape processing
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         } else if (currentRestType == REST_WAIT) {
             // Reset resting type after waiting is done.
             currentRestType = REST_NONE;

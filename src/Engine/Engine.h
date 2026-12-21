@@ -32,7 +32,6 @@ struct SpellFxRenderer;
 class Vis;
 class ParticleEngine;
 struct ClippingFunctions;
-class GUIMessageQueue;
 class ResourceManager;
 class StatusBar;
 class EngineCallObserver;
@@ -149,11 +148,14 @@ class Engine {
     std::array<unsigned char, 50> _OE_transientVariables; // These are cleared on loading a new map
     MapId _currentLoadedMapId = MAP_INVALID;
     std::optional<MapDestination> _pendingTransition; // Set while a map change is in flight, consumed by the loaders.
+    /** NPC that a `SpeakNPC` run by a map load talks to, at the start of the next frame's input. It's polled because
+     * the game loop loads a map after its input and the game over loads one while it runs, and a posted call can't
+     * name a frame that comes next for both. */
+    std::optional<int> _pendingDialogueNpcId;
     std::string _lastLoadedSaveFileName; // File name of the last loaded savegame, pre-selected in the save & load menus.
     std::string _pendingLoadFileName; // Savegame to load when the main menu FSM exits into the game loop.
     OverlaySystem &_overlaySystem;
 
-    std::unique_ptr<GUIMessageQueue> _messageQueue;
     std::unique_ptr<StatusBar> _statusBar;
     std::unique_ptr<IndoorLocation> _indoor;
     std::unique_ptr<OutdoorLocation> _outdoor;

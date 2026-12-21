@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "Engine/AssetsManager.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Spells/Spells.h"
@@ -14,7 +15,6 @@
 #include "Engine/Graphics/Renderer/UiTransform.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIQuickReference.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -23,7 +23,7 @@ std::shared_ptr<GraphicsImage> ui_game_quickref_background;
 
 static void closeQuickReference() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     PlayButtonClickSound();
     onEscape();
 }

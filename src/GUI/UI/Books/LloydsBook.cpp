@@ -4,6 +4,7 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/PartyPlacement.h"
@@ -16,7 +17,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/LloydsBook.h"
 
 #include "Engine/Graphics/Viewport.h"
@@ -187,7 +187,7 @@ static void recallBeacon(LloydBeacon beacon) {
         pParty->_viewYaw = beacon._partyViewYaw;
         pParty->_viewPitch = beacon._partyViewPitch;
     }
-    engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+    postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
     pGUIWindow_CurrentMenu = nullptr;
 }
 
@@ -212,7 +212,7 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
         recallBeacon(*character.vBeacons[beaconId]); // Destroys this window.
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
-        defer([] { engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+        defer([] { postCommand(escapeTopWindow, DEFERRED_CALL_INPUT); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     }
 }
 

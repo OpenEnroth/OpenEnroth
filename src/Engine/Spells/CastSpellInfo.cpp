@@ -8,6 +8,7 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/Camera.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Vis.h"
@@ -31,7 +32,6 @@
 #include "Engine/Spells/Spells.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/LloydsBook.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -292,7 +292,7 @@ void CastSpellInfoHelpers::castSpell() {
             if (castSuccessful) {
                 Pid caster(OBJECT_Character, pCastSpell->casterCharacterIndex);
                 SpellCastFlags castFlags = pCastSpell->flags & ON_CAST_CastViaScroll;
-                engine->_messageQueue->addCommandCurrentFrame([caster, castFlags] { openTownPortalBook(caster, castFlags); });
+                postCommand([caster, castFlags] { openTownPortalBook(caster, castFlags); }, DEFERRED_CALL_INPUT);
                 pAudioPlayer->playSpellSound(pCastSpell->uSpellID, false, SOUND_MODE_EXCLUSIVE);
             }
         } else if (pCastSpell->uSpellID == SPELL_WATER_LLOYDS_BEACON) {
@@ -301,7 +301,7 @@ void CastSpellInfoHelpers::castSpell() {
             } else {
                 Pid caster(OBJECT_Character, pCastSpell->casterCharacterIndex);
                 SpellCastFlags castFlags = pCastSpell->flags & ON_CAST_CastViaScroll;
-                engine->_messageQueue->addCommandCurrentFrame([caster, castFlags] { openLloydsBook(caster, castFlags); });
+                postCommand([caster, castFlags] { openLloydsBook(caster, castFlags); }, DEFERRED_CALL_INPUT);
                 pCastSpell->flags |= ON_CAST_NoRecoverySpell;
             }
         } else {
@@ -3127,9 +3127,9 @@ void pushScrollSpell(SpellId spell, int casterIndex) {
     pushSpellOrRangedAttack(spell, casterIndex, SCROLL_OR_NPC_SPELL_SKILL_VALUE, ON_CAST_CastViaScroll);
 }
 
-void useSpellScroll(SpellId spell, int casterIndex) {
+void pushSpellUnlessPartyMoves(SpellId spell, int casterIndex, CombinedSkillValue skill, SpellCastFlags flags) {
     if (pTurnEngine->turn_stage != TE_MOVEMENT)
-        pushScrollSpell(spell, casterIndex);
+        pushSpellOrRangedAttack(spell, casterIndex, skill, flags);
 }
 
 void castQuickSpell(Pid target) {

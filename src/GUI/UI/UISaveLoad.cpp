@@ -22,7 +22,6 @@
 #include "Io/KeyboardInputHandler.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UiPresentation.h"
 

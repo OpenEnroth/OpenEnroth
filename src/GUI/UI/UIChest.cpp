@@ -4,6 +4,7 @@
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Timer.h"
@@ -13,7 +14,6 @@
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Engine.h"
 
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
 
 static void closeChest() {
@@ -57,7 +57,7 @@ GUIWindow_Chest::~GUIWindow_Chest() = default;
 
 void GUIWindow_Chest::escape() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     PlayButtonClickSound();
     if (current_screen_type == SCREEN_CHEST_INVENTORY) {
         current_screen_type = SCREEN_CHEST;

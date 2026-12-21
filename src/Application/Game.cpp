@@ -25,6 +25,7 @@
 #include "Engine/Graphics/Overlays.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/TurnBasedOverlay.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/PartyPlacement.h"
 #include "Engine/Objects/Actor.h"
@@ -42,7 +43,6 @@
 #include "Engine/Tables/MapTable.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/UI/UIBooks.h"
 #include "GUI/UI/UIGameScreen.h"
@@ -68,6 +68,7 @@
 
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Fsm/Fsm.h"
+#include "Library/Signals/DeferredCalls.h"
 
 #include "Utility/String/Format.h"
 #include "Utility/ScopeGuard.h"
@@ -190,20 +191,20 @@ bool Game::loop() {
 
 std::shared_ptr<GraphicsImage> gamma_preview_image;  // 506E40
 
-void Game::processQueuedMessages() {
-    if (bDialogueUI_InitializeActor_NPC_ID) {
-        initializeNPCDialogue(bDialogueUI_InitializeActor_NPC_ID, false);
-        bDialogueUI_InitializeActor_NPC_ID = 0;
+void Game::runInput() {
+    if (engine->_pendingDialogueNpcId) {
+        initializeNPCDialogue(*engine->_pendingDialogueNpcId, false);
+        engine->_pendingDialogueNpcId.reset();
     }
 
-    while (engine->_messageQueue->runOne()) {}
+    runDeferredCalls();
 
-    engine->_messageQueue->swapFrames();
+    deferredCalls().nextFrame();
 
     if (AfterEnchClickEscapeTimeout) {
         AfterEnchClickEscapeTimeout = std::max(0_ticks, AfterEnchClickEscapeTimeout - gameTimer->dt());
         if (!AfterEnchClickEscapeTimeout)
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
     }
     CastSpellInfoHelpers::castSpell();
 }
@@ -226,7 +227,7 @@ void Game::gameLoop() {
     // pAudioPlayer->SetMusicVolume(engine->config->music_level);
 
     while (true) {
-        engine->_messageQueue->clear();
+        clearInput();
 
         pPartyActionQueue->uNumActions = 0;
 
@@ -250,7 +251,7 @@ void Game::gameLoop() {
                 engine->uNumStationaryLights_in_pStationaryLightsStack = pStationaryLightsStack->uNumLightsActive;
 
             keyboardInputHandler->GenerateInputActions();
-            processQueuedMessages();
+            runInput();
             if (pArcomageGame->_gameInProgress) {
                 ArcomageGame::Loop();
                 render->Present();
@@ -394,7 +395,8 @@ void Game::gameLoop() {
                 engine->_statusBar->setEvent(LSTR_ONCE_AGAIN_YOUVE_CHEATED_DEATH);
                 uGameState = GAME_STATE_PLAYING;
 
-                // need to clear messages here??
+                // TODO(captainurist): input queued for the next frame runs after the respawn, unless the map changed or
+                //                     the losegame movie played. Should it be dropped here?
             }
         } while (!game_finished);
 

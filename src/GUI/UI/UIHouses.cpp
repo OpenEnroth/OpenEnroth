@@ -17,6 +17,7 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Party.h"
@@ -30,7 +31,6 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
@@ -301,10 +301,10 @@ static void showGameOverWindow() {
 
 bool enterHouse(HouseId uHouseID) {
     engine->_statusBar->clearAll();
-    engine->_messageQueue->clear();
+    clearInput();
 
     if (uHouseID == HOUSE_THRONEROOM_WIN_GOOD || uHouseID == HOUSE_THRONEROOM_WIN_EVIL) {
-        engine->_messageQueue->addCommandCurrentFrame(&showGameOverWindow);
+        postCommand(&showGameOverWindow, DEFERRED_CALL_INPUT);
         return false;
     }
 
@@ -543,7 +543,7 @@ void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
 }
 
 bool houseDialogueGoBack() {
-    engine->_messageQueue->clear();
+    clearInput();
     current_npc_text.clear();
     pParty->placeHeldItemInInventoryOrDrop();
 
@@ -608,12 +608,12 @@ static void confirmHouseTransition() {
     }
     engine->_pendingTransition = destination;
     houseDialogueGoBack();
-    engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow); // TODO(captainurist): MM6 data gets here. This Escape should play no click.
+    postCommand(escapeTopWindow, DEFERRED_CALL_INPUT); // TODO(captainurist): MM6 data gets here. This Escape should play no click.
 }
 
 static void goBackInHouse() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     PlayButtonClickSound();
     if (uGameState == GAME_STATE_CHANGE_LOCATION) {
         houseDialogueGoBackToTop();

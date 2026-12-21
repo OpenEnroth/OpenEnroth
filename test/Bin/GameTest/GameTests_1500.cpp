@@ -27,7 +27,6 @@
 #include "Library/Signals/DeferredCalls.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -277,7 +276,7 @@ GAME_TEST(Issues, Issue1532) {
 }
 
 GAME_TEST(Issues, Issue1535) {
-    // Queued messages stay in the event queue and roll over between tests.
+    // Queued input stays in the queue and rolls over between tests.
     game.startNewGame();
     engine->config->debug.AllMagic.setValue(true);
 

@@ -7,14 +7,13 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Components/Trace/EngineTracePlayer.h"
 #include "Engine/Components/Trace/EngineTraceStateAccessor.h"
 #include "Engine/Components/Control/EngineController.h"
 #include "Engine/Components/Deterministic/EngineDeterministicComponent.h"
 #include "Engine/Spells/CastSpellInfo.h"
-
-#include "GUI/GUIMessageQueue.h"
 
 #include "Io/KeyboardController.h"
 #include "Io/Mouse.h"
@@ -136,9 +135,9 @@ void TestController::prepareForNextTestInternal() {
     mouse->SetMouseLook(Io::Mouse::MouseLookState::Disabled);
     ::application->component<KeyboardController>()->reset();
 
-    // Clear the message queue, otherwise spells can roll over between test runs.
+    // Drop the queued input, otherwise spells can roll over between test runs.
     // TODO(captainurist): this should really happen somewhere in the main loop. When new game is started, or a save is loaded.
-    engine->_messageQueue->clear();
+    clearInput();
 
     _controller->goToMainMenu();
     adjustMaxFps(); // Set max fps AFTER going to the main menu, so that the latter one is done quickly.

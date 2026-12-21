@@ -7,6 +7,7 @@
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
@@ -20,7 +21,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/NPCTopics.h"
@@ -98,7 +98,7 @@ void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor) {
 
 void startActorDialogue(int actorId) {
     if (pParty->hasActiveCharacter()) {
-        engine->_messageQueue->clear();
+        clearInput();
 
         initializeNPCDialogue(pActors[actorId].npcId, true, &pActors[actorId]);
     }
@@ -142,7 +142,7 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         }
         return;
     }
@@ -155,7 +155,7 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
 
 static void endDialogue() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     PlayButtonClickSound();
     if (npcIdToDismissAfterDialogue) {
         pParty->hirelingScrollPosition = 0;

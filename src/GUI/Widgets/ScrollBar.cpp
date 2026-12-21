@@ -6,8 +6,7 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-
-#include "GUI/GUIMessageQueue.h"
+#include "Engine/InputQueue.h"
 
 ScrollBar::ScrollBar() = default;
 ScrollBar::~ScrollBar() = default;
@@ -27,7 +26,7 @@ void ScrollBar::paint() {
 bool ScrollBar::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
-    engine->_messageQueue->clear(); // A click drops what's queued, the way a button's does.
+    clearInput(); // A click drops what's queued, the way a button's does.
     Recti thumb = thumbRect();
     if (thumb.contains(event.position)) {
         _grabOffset = event.position.y - thumb.y;

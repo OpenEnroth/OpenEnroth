@@ -12,6 +12,7 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/Timer.h"
@@ -20,7 +21,6 @@
 #include "Library/Platform/Interface/PlatformEnums.h"
 #include "Io/InputEnums.h"
 
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UISaveLoad.h"
@@ -64,7 +64,7 @@ void runGameMenu() {
         mouse->DrawCursor();
         render->Present();
 
-        while (engine->_messageQueue->runOne()) {}
+        runDeferredCalls();
     }
 
     pGUIWindow_CurrentMenu = nullptr;

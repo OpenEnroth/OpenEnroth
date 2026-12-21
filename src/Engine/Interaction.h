@@ -9,10 +9,10 @@ void DecorationInteraction(int id, Pid pid);
 void DoInteractionWithTopmostZObject(Pid pid);
 
 /**
- * Takes an item from the open chest, or interacts with the object the keyboard picks. It's the command of the interact
- * key.
+ * Interacts with the object in front of the party that the keyboard picks, as the interact key does in the game
+ * screen.
  */
-void interact();
+void interactWithPickedObject();
 
 /**
  * Makes the active character attack. Does nothing without an active character, or in turn-based mode while the

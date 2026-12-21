@@ -16,6 +16,7 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Evt/Processor.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Tables/ObjectTable.h"
@@ -34,7 +35,6 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/Books/LloydsBook.h"
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UICharacter.h"
@@ -162,7 +162,7 @@ static void openSaveMenu() {
 }
 
 static void openLoadMenu() {
-    engine->_messageQueue->clear();
+    clearInput();
     engine->_statusBar->clearEvent();
     current_screen_type = SCREEN_LOADGAME;
     auto menu = std::make_unique<GUIWindow_Load>(true);
@@ -208,7 +208,7 @@ static void bindSlider(GUIWindow *window, Slider *slider, ConfigEntry<int> &opti
  */
 template<class Page>
 static void openMenuPage(ScreenType screen) {
-    engine->_messageQueue->clear();
+    clearInput();
     pGUIWindow_CurrentMenu = std::make_unique<Page>();
     current_screen_type = screen;
 }
@@ -266,7 +266,7 @@ void GUIWindow_GameMenu::startNewGame() {
         _confirmation = CONFIRM_NEW_GAME;
         return;
     }
-    engine->_messageQueue->clear();
+    clearInput();
     uGameState = GAME_STATE_NEWGAME_OUT_GAMEMENU;
     current_screen_type = SCREEN_GAME;
     engine->_statusBar->clearAll();
@@ -279,7 +279,7 @@ void GUIWindow_GameMenu::quit() {
         _confirmation = CONFIRM_QUIT;
         return;
     }
-    engine->_messageQueue->clear();
+    clearInput();
     current_screen_type = SCREEN_GAME;
     pAudioPlayer->stopSounds();
     pAudioPlayer->playUISound(SOUND_WoodDoorClosing);

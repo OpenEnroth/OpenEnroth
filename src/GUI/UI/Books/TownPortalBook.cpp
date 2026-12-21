@@ -7,6 +7,7 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/PartyPlacement.h"
@@ -20,7 +21,6 @@
 #include "Engine/Graphics/Viewport.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UIGame.h"
 
@@ -190,7 +190,7 @@ void GUIWindow_TownPortalBook::portalTo(int townId) {
         pParty->pHirelings[casterId - pParty->pCharacters.size()].hasUsedAbility = 1;
     }
 
-    engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+    postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
 }
 
 std::string GUIWindow_TownPortalBook::townHint(int townId) const {

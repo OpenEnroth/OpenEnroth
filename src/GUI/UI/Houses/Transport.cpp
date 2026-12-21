@@ -6,7 +6,6 @@
 
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 
 #include "Engine/Data/HouseEnumFunctions.h"
 #include "Engine/AssetsManager.h"

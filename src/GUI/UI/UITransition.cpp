@@ -11,6 +11,7 @@
 #include "Engine/Engine.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Evt/Processor.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
@@ -25,7 +26,6 @@
 #include "Engine/mm7_data.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIDialogue.h"
@@ -139,7 +139,7 @@ void GUIWindow_Transition::setTexts(std::string_view title, std::string_view tex
 
 static void stayAfterTravelQuestion() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     PlayButtonClickSound();
     pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
     pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
@@ -183,7 +183,7 @@ void GUIWindow_Travel::escape() {
 }
 
 static void travelByFoot() {
-    engine->_messageQueue->clear();
+    clearInput();
 
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     MapDestination travelDestination = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y);
@@ -232,7 +232,7 @@ void GUIWindow_Travel::cancel() {
 
 static void stayAfterEntryQuestion() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     PlayButtonClickSound();
     if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
         playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
@@ -318,7 +318,7 @@ void GUIWindow_IndoorEntryExit::escape() {
  * @param continuation                  Event to resume when the party stays.
  */
 static void enterOrLeave(MapDestination destination, EvtContinuation continuation) {
-    engine->_messageQueue->clear();
+    clearInput();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
     if (pMovie_Track)

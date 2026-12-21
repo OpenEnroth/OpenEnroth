@@ -124,12 +124,14 @@ void pushNPCSpell(SpellId spell);
 void pushScrollSpell(SpellId spell, int casterIndex);
 
 /**
- * Registers the spell of a read scroll, unless the party moves in turn-based mode.
+ * Registers a spell cast as `pushSpellOrRangedAttack()` does, unless the party moves in turn-based mode.
  *
  * @param spell                         Spell id.
- * @param casterIndex                   0-based index of the character reading the scroll.
+ * @param casterIndex                   0-based index of the character casting the spell.
+ * @param skill                         Skill value that the spell is cast with.
+ * @param flags                         Spell flags.
  */
-void useSpellScroll(SpellId spell, int casterIndex);
+void pushSpellUnlessPartyMoves(SpellId spell, int casterIndex, CombinedSkillValue skill, SpellCastFlags flags);
 
 /**
  * Registers the active character's quick spell. Shows an error underwater, and does nothing without an active

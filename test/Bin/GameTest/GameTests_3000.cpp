@@ -1398,7 +1398,7 @@ GAME_TEST(Prs, Pr3087ap) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_S);
     game.pressAndReleaseKey(PlatformKey::KEY_I);
-    game.tick(2); // The keys post their messages for the next frame.
+    game.tick(2); // The keys post their commands for the next frame.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, 521, 95); // Where the window's paperdoll was.

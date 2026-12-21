@@ -4,9 +4,9 @@
 #include <string>
 
 #include "Engine/Engine.h"
+#include "Engine/InputQueue.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UISaveLoad.h"
 
@@ -34,7 +34,7 @@ FsmAction LoadSlotState::enter() {
 }
 
 FsmAction LoadSlotState::update() {
-    while (!hasRequestedTransition() && engine->_messageQueue->runOne()) {}
+    runDeferredCalls([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

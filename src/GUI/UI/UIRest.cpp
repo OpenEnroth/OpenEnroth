@@ -8,6 +8,7 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/MapTable.h"
@@ -20,7 +21,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIRest.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -111,7 +111,7 @@ static void startRestAndHeal() {
                 remainingRestTime = Duration();
                 currentRestType = REST_NONE;
 
-                engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+                postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
                 engine->_statusBar->setEvent(LSTR_ENCOUNTER);
                 pAudioPlayer->playUISound(SOUND_encounter);
                 return;
@@ -130,7 +130,7 @@ static void startRestAndHeal() {
 
 static void closeRest() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     if (currentRestType != REST_NONE) {
         Rest(remainingRestTime);
         for (Character &character : pParty->pCharacters)

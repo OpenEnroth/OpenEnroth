@@ -10,6 +10,7 @@
 #include "GUI/UI/UIPopup.h"
 
 #include "Engine/Engine.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Components/Control/EngineControlComponent.h"
@@ -24,7 +25,6 @@
 #include "Engine/Localization.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/Gui.h"
@@ -365,15 +365,15 @@ void GameWindowHandler::OnKey(PlatformKey key) {
         if (keyboardActionMapping->isBound(INPUT_ACTION_PARTY_CREATION_DONE, key)) {
             UI_OnKeyDown(key);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, key)) {
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
             OnToggleWindowMode();
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
             engine->toggleOverlays();
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_SAVE, key) && current_screen_type == SCREEN_GAME) {
-            engine->_messageQueue->addCommandCurrentFrame(quickSave);
+            postCommand(quickSave, DEFERRED_CALL_INPUT);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_LOAD, key)) {
-            engine->_messageQueue->addCommandCurrentFrame(quickLoad);
+            postCommand(quickLoad, DEFERRED_CALL_INPUT);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_LEFT, key) || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_RIGHT, key)
             || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_UP, key) || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)
             || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {

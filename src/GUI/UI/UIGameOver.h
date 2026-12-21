@@ -5,6 +5,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/CertificateText.h"
 #include "GUI/UI/ParchmentBox.h"
+#include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/CanvasPanel.h"
 
@@ -43,7 +44,8 @@ class GUIWindow_GameOver : public GUIWindow {
 
  private:
     /**
-     * Tree of the certificate: its text and the message box at their places over the art.
+     * Tree of the certificate: its text and the message box at their places over the art, under a button that covers
+     * it all and advances the certificate.
      */
     class GameOverGui : public Gui {
      public:
@@ -66,5 +68,6 @@ class GUIWindow_GameOver : public GUIWindow {
     CanvasPanel _canvas;
     CertificateText _text;
     ParchmentBox _box;
+    Button _advanceButton;
     std::unique_ptr<GameOverGui> _gui;
 };

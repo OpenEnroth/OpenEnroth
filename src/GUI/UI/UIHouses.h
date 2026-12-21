@@ -56,7 +56,7 @@ bool enterHouse(HouseId uHouseID);
 /**
  * Backs the house dialogue up one level, the way the player's escape does. The level above a house option comes from
  * `GUIWindow_House::updateDialogueOnEscape`. At the speaker's menu the speaker is deselected and the dialogue window
- * is queued to close. Also clears the message queue.
+ * is queued to close. Also drops the frame's input.
  *
  * @return                              Whether there is more to back out of. In a house with one NPC, the call
  *                                      that deselects it already returns `false`. With several NPCs it returns
@@ -66,7 +66,7 @@ bool houseDialogueGoBack();
 
 /**
  * Backs the house dialogue all the way out, to the house screen with no speaker selected. Doesn't leave the house.
- * Clears the message queue, so a command that should leave the house goes in after the call.
+ * Drops the frame's input, so a command that should leave the house goes in after the call.
  */
 void houseDialogueGoBackToTop();
 

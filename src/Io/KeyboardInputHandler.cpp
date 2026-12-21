@@ -5,16 +5,17 @@
 
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Weather.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Interaction.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Character.h"
+#include "Engine/Objects/Chest.h"
 #include "Engine/Party.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Engine.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
 
 #include "InputEnumFunctions.h"
@@ -33,6 +34,19 @@ extern InputAction currently_selected_action_for_binding;  // 506E68
 static void cycleActiveCharacter() {
     if (pParty->hasActiveCharacter())
         pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
+}
+
+/**
+ * Drops the rest of the frame's input. Then takes the first item from the open chest, or all of them while the
+ * take-all key is held, or interacts with the object the keyboard picks.
+ */
+static void interact() {
+    clearInput();
+    if (current_screen_type == SCREEN_CHEST) {
+        Chest::GrabItem(keyboardInputHandler->IsTakeAllToggled());
+    } else {
+        interactWithPickedObject();
+    }
 }
 
 static bool PartyDoTurnBasedAwareAction(PartyAction action) {
@@ -117,13 +131,13 @@ void Io::KeyboardInputHandler::ProcessPausedAction(InputAction action) {
     case INPUT_ACTION_NEXT_CHAR:
         // TODO(Nik-RE-dev): why next frame?
         if (current_screen_type != SCREEN_SPELL_BOOK)
-            engine->_messageQueue->addCommandNextFrame(cycleActiveCharacter);
+            postCommand(cycleActiveCharacter, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
         break;
     case INPUT_ACTION_INTERACT:
         if (current_screen_type == SCREEN_GAME || current_screen_type == SCREEN_CHEST)
-            engine->_messageQueue->addCommandCurrentFrame(interact);
+            postCommand(interact, DEFERRED_CALL_INPUT);
         if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG) {
-            // engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            // postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         }
         break;
     default:
@@ -241,10 +255,10 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
             break;
 
         if (pParty->activeCharacter().castableQuickSpell() == SPELL_NONE || engine->IsUnderwater()) {
-            engine->_messageQueue->addCommandCurrentFrame(attackWithActiveCharacter);
+            postCommand(attackWithActiveCharacter, DEFERRED_CALL_INPUT);
         } else {
             // TODO(Nik-RE-dev): why next frame?
-            engine->_messageQueue->addCommandNextFrame([] { castQuickSpell(Pid()); });
+            postCommand([] { castQuickSpell(Pid()); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
         }
 
         break;
@@ -257,26 +271,26 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         if (pParty->bTurnBasedModeOn && pTurnEngine->turn_stage == TE_MOVEMENT) {
             pTurnEngine->flags |= TE_FLAG_8_finished;
         } else {
-            engine->_messageQueue->addCommandCurrentFrame(attackWithActiveCharacter);
+            postCommand(attackWithActiveCharacter, DEFERRED_CALL_INPUT);
         }
         break;
 
     case INPUT_ACTION_INTERACT:
         if (current_screen_type == SCREEN_GAME) {
-            engine->_messageQueue->addCommandCurrentFrame(interact);
+            postCommand(interact, DEFERRED_CALL_INPUT);
             break;
         }
 
         if (current_screen_type == SCREEN_NPC_DIALOGUE) {
-            engine->_messageQueue->clear();
-            engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+            clearInput();
+            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         }
         break;
 
     case INPUT_ACTION_NEXT_CHAR:
         // TODO(Nik-RE-dev): why next frame?
         if (current_screen_type != SCREEN_SPELL_BOOK)
-            engine->_messageQueue->addCommandNextFrame(cycleActiveCharacter);
+            postCommand(cycleActiveCharacter, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
         break;
 
     case INPUT_ACTION_LOOK_UP:
@@ -311,12 +325,12 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         break;
 
     case INPUT_ACTION_ESCAPE:
-        // engine->_messageQueue->addCommandCurrentFrame(escapeTopWindow);
+        // postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         break;
 
     case INPUT_ACTION_OPEN_INVENTORY:
         if (current_screen_type == SCREEN_GAME)
-            engine->_messageQueue->addCommandNextFrame(openInventory);
+            postCommand(openInventory, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
         break;
 
     default:

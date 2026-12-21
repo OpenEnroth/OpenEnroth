@@ -4,17 +4,17 @@
 #include <string>
 
 #include "Engine/Engine.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/mm7_data.h"
 
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UICharacter.h"
 
 static void closeCastWindow() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     if (enchantingActiveCharacter != -1) {
         pParty->setActiveCharacterIndex(enchantingActiveCharacter);
         pParty->switchToNextActiveCharacter();

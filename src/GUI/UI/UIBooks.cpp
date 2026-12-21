@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "Engine/Engine.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
@@ -13,14 +14,13 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIFont.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIBooks.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
 static void closeBook() {
     back_to_game();
-    engine->_messageQueue->clear();
+    clearInput();
     gameTimer->setPaused(false);
     onEscape();
 }

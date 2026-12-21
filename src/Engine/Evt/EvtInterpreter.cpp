@@ -11,6 +11,7 @@
 #include "Engine/Evt/EvtInstruction.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Evt/Processor.h"
+#include "Engine/InputQueue.h"
 #include "Engine/Party.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
@@ -33,7 +34,6 @@
 #include "Utility/String/Transformations.h"
 
 #include "GUI/GUIProgressBar.h"
-#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIBranchlessDialogue.h"
@@ -262,7 +262,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                     houseDialogueGoBackToTop();
                     pMediaPlayer->Unload();
                     window_SpeakInHouse = nullptr;
-                    engine->_messageQueue->clear();
+                    clearInput();
                     current_screen_type = SCREEN_GAME;
                     pDialogueWindow = nullptr;
                 }
@@ -399,7 +399,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
 
                 initializeNPCDialogue(ir.data.npc_descr.npc_id, false);
             } else {
-                bDialogueUI_InitializeActor_NPC_ID = ir.data.npc_descr.npc_id;
+                engine->_pendingDialogueNpcId = ir.data.npc_descr.npc_id;
             }
             break;
         case EVENT_SetFacesBit:
