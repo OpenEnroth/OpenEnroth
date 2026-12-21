@@ -63,8 +63,8 @@ struct GlyphMetrics {
 };
 
 /**
- * An immutable Unicode bitmap font. All glyph images are stored in a single `Blob`. Use `FontBuilder` to assemble
- * a font glyph by glyph, or `fromData` if the data is already laid out.
+ * An immutable Unicode bitmap font. Use `FontBuilder` to assemble a font glyph by glyph, or `fromData` if the data is
+ * already laid out.
  *
  * Glyphs are addressed by a dense glyph index in `[0, size())`, with `index()` translating characters into
  * glyph indices. Look a character up once with `index()`, then pass the index to `metrics()` and `image()`.
@@ -89,7 +89,7 @@ class Font {
      * Converts a LOD font into a `Font`. The byte each glyph is stored under is mapped to a code point with the
      * provided encoding, so e.g. `ENCODING_ISO_8859_1` keys the font by raw byte value. Bytes that don't map to a
      * character and blank glyphs other than spaces are left out. Text becomes color `1`, and the shadow color `2`. LOD
-     * fonts don't store a baseline, so it's estimated from the lowercase letters without descenders, and a font without
+     * fonts don't store a baseline, so it's estimated from the lowercase letters that sit on it, and a font without
      * them gets its height as the baseline.
      *
      * @param lodFont                   LOD font.
@@ -140,19 +140,11 @@ class Font {
         return index(c) != -1;
     }
 
-    /**
-     * @param index                     Glyph index, must be in `[0, size())`.
-     * @return                          Character this glyph is for.
-     */
     [[nodiscard]] char32_t character(int index) const {
         assert(index >= 0 && index < size());
         return _characters[index];
     }
 
-    /**
-     * @param index                     Glyph index, must be in `[0, size())`.
-     * @return                          Metrics for the glyph.
-     */
     [[nodiscard]] const GlyphMetrics &metrics(int index) const {
         assert(index >= 0 && index < size());
         return _metrics[index];
@@ -176,8 +168,8 @@ class Font {
     int _height = 0;
     int _baseline = 0;
     detail::UnicodeMap<int> _indexByCharacter = detail::UnicodeMap<int>(-1);
-    std::vector<char32_t> _characters; // Glyph index -> character.
-    std::vector<GlyphMetrics> _metrics; // Glyph index -> metrics.
+    std::vector<char32_t> _characters;
+    std::vector<GlyphMetrics> _metrics;
     std::vector<size_t> _offsets; // Glyph index -> offset of the glyph image in `_pixels`.
     Blob _pixels;
 };

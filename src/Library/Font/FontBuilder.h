@@ -17,17 +17,8 @@ class FontBuilder {
      */
     FontBuilder(int height, int baseline);
 
-    [[nodiscard]] int height() const {
-        return _height;
-    }
-
-    [[nodiscard]] int baseline() const {
-        return _baseline;
-    }
-
     /**
-     * Adds a glyph for the given character. The view overload copies the image, the other one takes it over. If the
-     * character already has a glyph, the old glyph is replaced.
+     * Adds a glyph for the given character. If the character already has a glyph, the old glyph is replaced.
      *
      * @param c                         Character to add the glyph for, a Unicode scalar value.
      * @param metrics                   Glyph metrics. Width in the metrics must match the image width.

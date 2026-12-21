@@ -9,7 +9,6 @@
 
 #include "Library/Font/Font.h"
 
-
 static_assert(!std::is_copy_constructible_v<Font> && !std::is_copy_assignable_v<Font>);
 static_assert(std::is_move_constructible_v<Font> && std::is_move_assignable_v<Font>);
 

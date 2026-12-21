@@ -18,8 +18,8 @@ static bool isLodText(uint8_t pixel) {
 }
 
 static int estimateBaseline(const LodFont &lodFont) {
-    // The most common bottom of the text in lowercase letters without descenders. The game fonts often draw f with a
-    // tail below the baseline, so it's left out too. Round letters can dip a pixel below the baseline, so no single
+    // The most common bottom of the text in lowercase letters without descenders. The game fonts often draw `f` with
+    // a tail below the baseline, so it's left out too. Round letters can dip a pixel below the baseline, so no single
     // letter will do.
     std::vector<int> bottomVotes(lodFont.height(), 0);
     for (char c : std::string_view("abcdehiklmnorstuvwxz")) {
@@ -51,7 +51,7 @@ static int estimateBaseline(const LodFont &lodFont) {
 
 Font Font::fromData(int height, int baseline, std::vector<char32_t> characters, std::vector<GlyphMetrics> metrics,
                     std::vector<size_t> offsets, Blob pixels) {
-    assert(height > 0 || (height == 0 && characters.empty()));
+    assert(height > 0);
     assert(baseline >= 0 && baseline <= height);
     assert(characters.size() == metrics.size() && characters.size() == offsets.size());
 
@@ -93,6 +93,7 @@ Font Font::fromLodFont(const LodFont &lodFont, TextEncoding encoding) {
                 uint8_t pixel = lodImage[y][x];
                 if (pixel == 0)
                     continue;
+
                 blank = false;
                 image[y][x] = isLodText(pixel) ? 1 : 2;
             }

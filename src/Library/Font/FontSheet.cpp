@@ -23,6 +23,7 @@ RgbaImage renderFontSheet(const Font &font, const Palette &palette) {
     // The byte count stays within an `int`, so `Image`'s allocation fits a 32-bit `size_t` on x86.
     if (sheetPixels > std::numeric_limits<int>::max() / sizeof(Color))
         throw Exception("Cannot render a sheet of {} glyphs {} pixels high, it's too big", font.size(), font.height());
+
     RgbaImage image = RgbaImage::solid(palette.colors[0], cellWidth * columns, rowHeight * rows);
 
     for (int i = 0; i < font.size(); i++) {
