@@ -3,7 +3,6 @@
 #include <memory>
 #include <string>
 
-#include "GUI/GUIEnums.h"
 #include "GUI/UI/InventoryGrid.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
@@ -21,9 +20,8 @@ class InventoryView : public CanvasPanel {
 
     /**
      * @param id                        Test id of the grid.
-     * @param message                   Message a click on the grid posts.
      */
-    InventoryView(std::string id, UIMessageType message);
+    explicit InventoryView(std::string id);
     virtual ~InventoryView() override;
 
     void setInventory(CharacterInventory *inventory);

@@ -248,7 +248,8 @@ DialogueId getSkillLearnDualogueForItemClass(RandomItemType itemClass) {
     }
 }
 
-GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground), _inventory("House_Inventory", UIMSG_HouseScreenClick) {
+GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _shelves(_shopBackground), _inventory("House_Inventory") {
+    _inventory.grid().setMessage(UIMSG_HouseScreenClick);
     scene().addChild(&_shelves, {0, 0});
     scene().addChild(&_inventory, {0, 0});
     addWidgetButton(&_inventory.grid());

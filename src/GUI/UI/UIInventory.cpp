@@ -9,7 +9,8 @@
 #include "GUI/UI/UICharacter.h"
 
 GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spellInfo) :
-    TargetedSpellUI(WINDOW_CAST_SPELL_IN_INVENTORY, spellInfo, CHARACTERS_ACTIVE), _inventory("CastSpell_InventoryGrid", UIMSG_InventoryLeftClick) {
+    TargetedSpellUI(WINDOW_CAST_SPELL_IN_INVENTORY, spellInfo, CHARACTERS_ACTIVE), _inventory("CastSpell_InventoryGrid") {
+    _inventory.grid().setMessage(UIMSG_InventoryLeftClick);
     current_character_screen_window = WINDOW_CHARACTER_INVENTORY;
     current_screen_type = SCREEN_CASTING;
 

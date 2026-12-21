@@ -20,8 +20,8 @@ using enum InventoryGridLook;
 
 /**
  * Button with the cells of an inventory somewhere in it, 32 by 32 units each, and the items in them. While the party
- * holds an item, the cells it would go to are shaded. The handler of the button's message gets the mouse position
- * relative to the first cell from `mousePoint()`.
+ * holds an item, the cells it would go to are shaded. The handler of a click gets the mouse position relative to the
+ * first cell from `mousePoint()`.
  */
 class InventoryGrid : public Button {
  public:

@@ -13,11 +13,17 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Localization.h"
+#include "Engine/Objects/Actor.h"
+#include "Engine/Party.h"
+#include "Engine/PartyPlacement.h"
 #include "Engine/Resources/EngineFileSystem.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
 #include "Engine/mm7_data.h"
 
 #include "GUI/UI/UIPainting.h"
+
+#include "Media/Audio/AudioPlayer.h"
 
 #include "Application/GameOver.h"
 
@@ -26,6 +32,26 @@
 static constexpr Pointi TEXT_POSITION(84, 60); // On the certificate, in its pixels. The text is centered on the art's axis at x 318.5.
 static constexpr Pointi BOX_POSITION(120, 140); // On the certificate, in its pixels.
 static constexpr int BOX_WIDTH = 400;
+
+static void returnToHarmondale() {
+    pAudioPlayer->stopSounds();
+    autoSave();
+
+    pParty->pos = Vec3f(-17331, 12547, 465); // respawn point in Harmondale
+    pParty->velocity = Vec3f();
+    pParty->_viewYaw = 0;
+    pParty->uFallStartZ = pParty->pos.z;
+    pParty->_viewPitch = 0;
+
+    engine->_pendingTransition = MapDestination(MAP_HARMONDALE, PartyPlacement(pParty->pos, pParty->_viewYaw, pParty->_viewPitch, 0));
+    PrepareWorld(1);
+    Actor::InitializeActors();
+
+    uGameState = GAME_STATE_PLAYING;
+
+    for (Character &character : pParty->pCharacters)
+        character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
+}
 
 GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _gameOver(gameOver) {
     root().addChild(&_gameOver->_canvas.layoutBox(), 0, 0);
@@ -39,7 +65,7 @@ void GUIWindow_GameOver::GameOverGui::prepareLayout(Sizei size) {
     _gameOver->_canvas.moveChild(&_gameOver->_box, panelOverPainting(placement, Recti(BOX_POSITION, _gameOver->_box.layoutBox().minSize())));
 }
 
-GUIWindow_GameOver::GUIWindow_GameOver(UIMessageType releaseEvent) : GUIWindow(WINDOW_GAME_OVER, {0, 0}, render->GetRenderDimensions()), _releaseEvent(releaseEvent) {
+GUIWindow_GameOver::GUIWindow_GameOver() : GUIWindow(WINDOW_GAME_OVER, {0, 0}, render->GetRenderDimensions()) {
     gameTimer->setPaused(true);
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_GAMEOVER_WINDOW;
@@ -61,7 +87,7 @@ GUIWindow_GameOver::GUIWindow_GameOver(UIMessageType releaseEvent) : GUIWindow(W
 }
 
 GUIWindow_GameOver::~GUIWindow_GameOver() {
-    engine->_messageQueue->addMessageCurrentFrame(_releaseEvent, 0, 0);
+    engine->_messageQueue->defer([] { returnToHarmondale(); }); // The window's own deferred calls die with it.
 
     current_screen_type = prev_screen_type;
     GameOverNoSound = false;

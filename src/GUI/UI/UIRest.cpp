@@ -8,6 +8,8 @@
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Objects/NPC.h"
+#include "Engine/Random/Random.h"
+#include "Engine/Tables/MapTable.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
@@ -19,6 +21,7 @@
 #include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIRest.h"
+#include "GUI/UI/UIStatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -71,6 +74,58 @@ static void calculateRequiredFood() {
         foodRequiredToRest = 0;
 }
 
+static void restAndHealEightHours() {
+    if (currentRestType != REST_NONE) {
+        engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    if (pParty->GetFood() < foodRequiredToRest) {
+        engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_FOOD_TO_REST);
+        if (pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct())
+            pParty->activeCharacter().playReaction(SPEECH_NOT_ENOUGH_FOOD);
+    } else {
+        for (Character &character : pParty->pCharacters)
+            character.conditions.set(CONDITION_SLEEP, pParty->GetPlayingTime());
+        MapId mapIdx = engine->_currentLoadedMapId;
+        assert(mapIdx != MAP_INVALID);
+        const MapData &mapData = pMapTable->pInfos[mapIdx];
+
+        // Encounters when resting
+        if ((grng->random(100) + 1) <= mapData.encounterChance && !engine->config->debug.NoActors.value()) {
+            int encRand = grng->random(100) + 1;
+            int encounterIndex;
+            if (encRand <= mapData.encounters[0].chance) {
+                encounterIndex = 0;
+            } else if (encRand <= mapData.encounters[0].chance + mapData.encounters[1].chance) {
+                encounterIndex = 1;
+            } else {
+                encounterIndex = 2;
+            }
+
+            if (SpawnEncounterMonsters(mapData, encounterIndex)) {
+                pParty->pCharacters[grng->random(pParty->pCharacters.size())].conditions.reset(CONDITION_SLEEP);
+                Rest(Duration::fromHours(1) + Duration::fromMinutes(grng->random(6)));
+                remainingRestTime = Duration();
+                currentRestType = REST_NONE;
+
+                engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
+                engine->_statusBar->setEvent(LSTR_ENCOUNTER);
+                pAudioPlayer->playUISound(SOUND_encounter);
+                return;
+            }
+        }
+
+        pParty->TakeFood(foodRequiredToRest);
+        remainingRestTime = Duration::fromHours(8);
+        currentRestType = REST_HEAL;
+        pParty->restAndHeal();
+        pParty->days_played_without_rest = 0;
+        for (Character &character : pParty->pCharacters)
+            character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
+    }
+}
+
 GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INACTIVE) {
     prepareToLoadRestUI();
     calculateRequiredFood();
@@ -97,23 +152,21 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         std::string_view id;
         Pointi position;
         Sizei size;
-        UIMessageType message;
         InputAction action;
         std::shared_ptr<GraphicsImage> pressed;
         std::string_view text;
     };
     for (const ButtonSpec &spec : { // The waits go bottom up, each wins the row it shares with the one under it.
-             ButtonSpec{&_exit, "Rest_Exit", {272, 289}, {154, 37}, UIMSG_Escape, INPUT_ACTION_INVALID, rest_ui_btn_exit,
+             ButtonSpec{&_exit, "Rest_Exit", {272, 289}, {154, 37}, INPUT_ACTION_INVALID, rest_ui_btn_exit,
                         localization->str(LSTR_EXIT_REST)},
-             ButtonSpec{&_restAndHeal, "Rest_RestAndHeal", {16, 146}, {225, 37}, UIMSG_Rest8Hour, INPUT_ACTION_REST_HEAL, nullptr, {}},
-             ButtonSpec{&_wait5Minutes, "Rest_Wait5Minutes", {53, 288}, {154, 33}, UIMSG_Wait5Minutes, INPUT_ACTION_REST_WAIT_5_MINUTES,
+             ButtonSpec{&_restAndHeal, "Rest_RestAndHeal", {16, 146}, {225, 37}, INPUT_ACTION_REST_HEAL, nullptr, {}},
+             ButtonSpec{&_wait5Minutes, "Rest_Wait5Minutes", {53, 288}, {154, 33}, INPUT_ACTION_REST_WAIT_5_MINUTES,
                         rest_ui_btn_3, localization->str(LSTR_WAIT_5_MINUTES)},
-             ButtonSpec{&_wait1Hour, "Rest_Wait1Hour", {53, 256}, {154, 33}, UIMSG_Wait1Hour, INPUT_ACTION_REST_WAIT_1_HOUR, rest_ui_btn_2,
+             ButtonSpec{&_wait1Hour, "Rest_Wait1Hour", {53, 256}, {154, 33}, INPUT_ACTION_REST_WAIT_1_HOUR, rest_ui_btn_2,
                         localization->str(LSTR_WAIT_1_HOUR)},
-             ButtonSpec{&_waitUntilDawn, "Rest_WaitTillDawn", {53, 224}, {154, 33}, UIMSG_WaitTillDawn, INPUT_ACTION_REST_WAIT_TILL_DAWN,
+             ButtonSpec{&_waitUntilDawn, "Rest_WaitTillDawn", {53, 224}, {154, 33}, INPUT_ACTION_REST_WAIT_TILL_DAWN,
                         rest_ui_btn_1, localization->str(LSTR_WAIT_UNTIL_DAWN)}}) {
         spec.button->setId(std::string(spec.id));
-        spec.button->setMessage(spec.message);
         spec.button->setAction(spec.action);
         spec.button->setSize(spec.size);
         spec.button->setPressedImage(spec.pressed);
@@ -122,9 +175,14 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         view().addChild(spec.button, spec.position);
         addWidgetButton(spec.button);
     }
+    _exit.setMessage(UIMSG_Escape);
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
+    _restAndHeal.clicked().connect(this, [] { restAndHealEightHours(); });
     for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
         wait->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Refused while the party rests and heals.
+    _waitUntilDawn.clicked().connect(this, [this] { startWait(_waitUntilDawn, timeUntilDawn()); });
+    _wait1Hour.clicked().connect(this, [this] { startWait(_wait1Hour, Duration::fromHours(1)); });
+    _wait5Minutes.clicked().connect(this, [this] { startWait(_wait5Minutes, Duration::fromMinutes(5)); });
 
     struct LabelSpec {
         Label *label;
@@ -156,11 +214,6 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
 }
 
 GUIWindow_Rest::~GUIWindow_Rest() = default;
-
-GUIWindow_Rest *restMenu() {
-    assert(current_screen_type == SCREEN_REST);
-    return static_cast<GUIWindow_Rest *>(pGUIWindow_CurrentMenu.get());
-}
 
 void GUIWindow_Rest::Update() {
     int liveCharacters = 0;
@@ -198,9 +251,14 @@ void GUIWindow_Rest::Update() {
         Party::restOneFrame();
 }
 
-void GUIWindow_Rest::waitButtonPressed(UIMessageType message) {
-    for (Button *button : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
-        if (button->message() == message)
-            button->showPressed();
+void GUIWindow_Rest::startWait(Button &button, Duration duration) {
+    if (currentRestType == REST_HEAL) {
+        engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
+        pAudioPlayer->playUISound(SOUND_error);
+        return;
+    }
+    button.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    currentRestType = REST_WAIT;
+    remainingRestTime = duration;
 }

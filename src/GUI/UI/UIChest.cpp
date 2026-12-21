@@ -15,13 +15,12 @@
 #include "GUI/UI/UICharacter.h"
 
 GUIWindow_Chest::GUIWindow_Chest(int chestId) :
-    GameScreenOverlay(WINDOW_CHEST, CHARACTERS_ACTIVE), _chestId(chestId), _inventory("Chest_Inventory", UIMSG_CHEST_ClickItem) {
+    GameScreenOverlay(WINDOW_CHEST, CHARACTERS_ACTIVE), _chestId(chestId), _inventory("Chest_Inventory") {
     _chestArt = assets->getIcon(chestTable[vChests[chestId].chestTypeId].textureName);
     view().setBackground(_chestArt);
     setViewFrameStyle(VIEW_FRAME_STONE);
     setHidesWorld(true);
     _items.setId("Chest_Items");
-    _items.setMessage(UIMSG_CHEST_ClickItem);
     _items.setSize(VIEW_OPENING_SIZE);
     _items.setInventory(&vChests[chestId].inventory);
     _items.setGridOrigin(chestTable[vChests[chestId].chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft());
@@ -37,6 +36,8 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     addWidgetButton(&_items);
     addWidgetButton(&_inventory.grid());
     addWidgetButton(&_exit);
+    for (InventoryGrid *grid : {&_items, &_inventory.grid()})
+        grid->clicked().connect(this, [this] { gridClicked(); });
 
     current_screen_type = SCREEN_CHEST;
     gameTimer->setPaused(true);
@@ -58,4 +59,12 @@ void GUIWindow_Chest::fitView(Sizei viewSize) {
     } else {
         view().setBackground(_chestArt);
     }
+}
+
+void GUIWindow_Chest::gridClicked() {
+    if (current_screen_type == SCREEN_CHEST_INVENTORY) {
+        pParty->activeCharacter().OnInventoryLeftClick(inventoryGrid().mousePoint());
+        return;
+    }
+    Chest::OnChestLeftClick(inventoryGrid().mousePoint());
 }

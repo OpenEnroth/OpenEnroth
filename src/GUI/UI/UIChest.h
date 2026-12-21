@@ -34,6 +34,8 @@ class GUIWindow_Chest : public GameScreenOverlay {
     }
 
  private:
+    void gridClicked();
+
     int _chestId = 0;
     std::shared_ptr<GraphicsImage> _chestArt;
     InventoryGrid _items;

@@ -25,14 +25,15 @@ class GUIWindow_Rest : public GameScreenOverlay {
      */
     virtual void Update() override;
 
-    /**
-     * Shows the pressed button of a wait with its label in white for a frame, with the click sound.
-     *
-     * @param message                   Message of the button.
-     */
-    void waitButtonPressed(UIMessageType message);
-
  private:
+    /**
+     * Starts a wait, or refuses it while the party rests and heals.
+     *
+     * @param button                    Button of the wait, shown pressed if the wait starts.
+     * @param duration                  How long the party waits.
+     */
+    void startWait(Button &button, Duration duration);
+
     Duration hourglassLoopTimer;
     Picture _sky;
     Picture _hourglass;
@@ -52,11 +53,6 @@ class GUIWindow_Rest : public GameScreenOverlay {
     Label _monthValue;
     Label _yearValue;
 };
-
-/**
- * @return                              The rest screen. Should only be called when it's open.
- */
-GUIWindow_Rest *restMenu();
 
 enum class RestType {
     REST_NONE = 0,

@@ -25,8 +25,6 @@ class Game {
     bool loop();
     void processQueuedMessages();
     void gameLoop();
-    void closeTargetedSpellWindow();
-    void onEscape();
     void onPressSpace();
 
  private:
@@ -35,5 +33,10 @@ class Game {
     std::unique_ptr<Menu> _menu;
     DecalBuilder *_decalBuilder = nullptr;
 };
+
+/**
+ * Closes the targeted spell window, the house, the menu and the chest, and returns to the game screen unpaused.
+ */
+void onEscape();
 
 extern std::shared_ptr<GraphicsImage> gamma_preview_image;  // 506E40

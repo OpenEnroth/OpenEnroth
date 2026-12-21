@@ -41,17 +41,14 @@ class GUIWindow_Transition : public GameScreenOverlay {
 
  protected:
     /**
-     * Builds the window's widgets.
+     * Builds the window's widgets. The controls that say yes call `confirm()`, and No calls `cancel()`.
      *
      * @param icon                      Picture of the place.
      * @param frame                     Whether the picture is in a portrait frame.
      * @param okHint                    Status bar text over the controls that say yes.
      * @param cancelHint                Status bar text over No.
-     * @param confirmMsg                Message of the controls that say yes.
-     * @param cancelMsg                 Message of No.
      */
-    void createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint, const std::string &cancelHint,
-                       UIMessageType confirmMsg, UIMessageType cancelMsg);
+    void createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint, const std::string &cancelHint);
 
     /**
      * @param title                     Name of the place at the top of the column.
@@ -60,6 +57,16 @@ class GUIWindow_Transition : public GameScreenOverlay {
     void setTexts(std::string_view title, std::string_view text);
 
  private:
+    /**
+     * Takes the party to the place if it can go there. Closes the window.
+     */
+    virtual void confirm() = 0;
+
+    /**
+     * Stays where the party is. Closes the window.
+     */
+    virtual void cancel() = 0;
+
     NpcPortrait _icon;
     Label _title;
     Label _text;
@@ -75,6 +82,10 @@ class GUIWindow_Travel : public GUIWindow_Transition {
     virtual ~GUIWindow_Travel() override = default;
 
     virtual void Update() override;
+
+ private:
+    virtual void confirm() override;
+    virtual void cancel() override;
 };
 
 class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
@@ -85,20 +96,13 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
 
     virtual void Update() override;
 
-    /**
-     * @return                          Where the party goes if the player confirms.
-     */
-    [[nodiscard]] const MapDestination &destination() const { return _destination; }
-
-    /**
-     * @return                          Event paused on this dialogue, to resume if the party stays where it is.
-     */
-    [[nodiscard]] EvtContinuation continuation() const { return _continuation; }
-
     std::string _mapName = "";
     int _transitionStringId = 0;
 
  private:
-    MapDestination _destination;
-    EvtContinuation _continuation;
+    virtual void confirm() override;
+    virtual void cancel() override;
+
+    MapDestination _destination; // Where the party goes if the player confirms.
+    EvtContinuation _continuation; // Event paused on this dialogue, to resume if the party stays where it is.
 };

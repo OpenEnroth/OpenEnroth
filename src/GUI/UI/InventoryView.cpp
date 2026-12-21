@@ -18,7 +18,7 @@ static constexpr int TRIMMED_TOP = 3; // About three units more green above the 
 static constexpr int TRIMMED_STRIP = 4; // The strip's light top line and three rows of green.
 static_assert(InventoryView::TRIMMED_SIZE == Sizei(WHOLE_SIZE.w, STRIP_TOP - TRIMMED_TOP + TRIMMED_STRIP));
 
-InventoryView::InventoryView(std::string id, UIMessageType message) {
+InventoryView::InventoryView(std::string id) {
     setMouseTransparent(true);
     setBackground(ui_leather_mm7); // Shows around MM6's smaller art.
     _art.setImage(ui_character_inventory_background);
@@ -26,7 +26,6 @@ InventoryView::InventoryView(std::string id, UIMessageType message) {
     _strip.setImage(assets->getIcon("fr_strip"));
     addChild(&_strip, {0, STRIP_TOP});
     _grid.setId(std::move(id));
-    _grid.setMessage(message);
     _grid.setSize(WHOLE_SIZE);
     _grid.setGridOrigin({6, 9});
     _grid.setLook(INVENTORY_GRID_ALL_MARKED);

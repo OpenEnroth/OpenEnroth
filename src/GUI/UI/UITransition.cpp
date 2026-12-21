@@ -1,12 +1,16 @@
 #include "UITransition.h"
 
+#include <algorithm>
+#include <cassert>
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
 #include "Engine/Engine.h"
 #include "Engine/AssetsManager.h"
+#include "Engine/Evt/Processor.h"
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
@@ -15,11 +19,13 @@
 #include "Engine/Localization.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Party.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
 #include "Engine/Tables/TransitionTable.h"
 #include "Engine/mm7_data.h"
 
 #include "GUI/GUIFont.h"
+#include "GUI/GUIMessageQueue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIDialogue.h"
@@ -30,6 +36,8 @@
 #include "Library/Logger/Logger.h"
 
 #include "Utility/String/Ascii.h"
+
+#include "Application/Game.h"
 
 /**
  * all locations which should have special tranfer message:
@@ -69,13 +77,12 @@ GUIWindow_Transition::~GUIWindow_Transition() {
 }
 
 void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint,
-                                         const std::string &cancelHint, UIMessageType confirmMsg, UIMessageType cancelMsg) {
+                                         const std::string &cancelHint) {
     this->sHint = okHint;
 
     showColumnTablet();
 
     _icon.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
-    _icon.button().setMessage(confirmMsg, 1);
     _icon.button().setAction(INPUT_ACTION_INTERACT);
     _icon.button().setHint(okHint);
     columnTop().addChild(&_icon, {pNPCPortraits_x[0][0] - 468 - 4, pNPCPortraits_y[0][0] - 4});
@@ -92,13 +99,11 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     columnBody().addChild(&_text, {16, 101});
 
     _no.setId("Transition_No");
-    _no.setMessage(cancelMsg);
     _no.setAction(INPUT_ACTION_TRANSITION_NO);
     _no.setHint(cancelHint);
     _no.setSize({75, 33});
     _no.setImage(dialogue_ui_x_x_u, {0, 6});
     _yes.setId("Transition_Yes");
-    _yes.setMessage(confirmMsg);
     _yes.setAction(INPUT_ACTION_TRANSITION_YES);
     _yes.setHint(okHint);
     _yes.setSize({75, 33});
@@ -108,7 +113,6 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
 
     // A house movie plays in the middle of the 3D view. Without one, the whole 3D view says yes.
     _viewButton.setId("Transition_View");
-    _viewButton.setMessage(confirmMsg, 1);
     _viewButton.setHint(okHint);
     if (pMovie_Track) {
         _viewButton.setSize({460, 344});
@@ -123,6 +127,9 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
 
     for (Button *button : {&_no, &_yes, &_icon.button(), &_viewButton})
         addWidgetButton(button);
+    for (Button *button : {&_yes, &_icon.button(), &_viewButton})
+        button->clicked().connect(this, [this] { confirm(); });
+    _no.clicked().connect(this, [this] { cancel(); });
 }
 
 void GUIWindow_Transition::setTexts(std::string_view title, std::string_view text) {
@@ -141,8 +148,7 @@ GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREE
         hint = localization->str(LSTR_EXIT_DIALOGUE);
     }
 
-    createButtons(assets->getIcon("outside"), TRANSITION_ICON_UNFRAMED, hint, std::string(localization->str(LSTR_STAY_IN_THIS_AREA)), UIMSG_OnTravelByFoot,
-                  UIMSG_CancelTravelByFoot);
+    createButtons(assets->getIcon("outside"), TRANSITION_ICON_UNFRAMED, hint, std::string(localization->str(LSTR_STAY_IN_THIS_AREA)));
 }
 
 void GUIWindow_Travel::Update() {
@@ -161,6 +167,50 @@ void GUIWindow_Travel::Update() {
         setTexts(pMapTable->pInfos[destinationMap].name, str);
     }
     GameScreenOverlay::Update();
+}
+
+void GUIWindow_Travel::confirm() {
+    engine->_messageQueue->clear();
+
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    MapDestination travelDestination = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y);
+    if (!engine->IsUnderwater() && pParty->bFlying || travelDestination.map() == MAP_INVALID) {
+        PlayButtonClickSound();
+        pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
+        pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+        DialogueEnding();
+        current_screen_type = SCREEN_GAME;
+    } else {
+        DialogueEnding();
+        pAudioPlayer->stopSounds();
+        gameTimer->setPaused(true);
+        autoSave();
+        uGameState = GAME_STATE_CHANGE_LOCATION;
+        engine->_pendingTransition = travelDestination;
+        // TODO(Nik-RE-dev): rest and heal uncoditionally even if party does not have food?
+        restAndHeal(Duration::fromDays(getTravelTime()));
+        if (pParty->GetFood() > 0) {
+            pParty->restAndHeal();
+            if (pParty->GetFood() < getTravelTime()) {
+                for (Character &character : pParty->pCharacters)
+                    character.SetCondition(CONDITION_WEAK, 0);
+                ++pParty->days_played_without_rest;
+            }
+            pParty->TakeFood(getTravelTime());
+        } else {
+            for (Character &character : pParty->pCharacters)
+                character.SetCondition(CONDITION_WEAK, 0);
+            ++pParty->days_played_without_rest;
+        }
+    }
+}
+
+void GUIWindow_Travel::cancel() {
+    PlayButtonClickSound();
+    pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
+    pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
+    DialogueEnding();
+    current_screen_type = SCREEN_GAME;
 }
 
 //----- (00444839) --------------------------------------------------------
@@ -203,8 +253,7 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
             pParty->activeCharacter().playReaction(SPEECH_LEAVE_DUNGEON);
     }
 
-    createButtons(assets->getIcon(pHouse_ExitPictures[exit_pic_id]), TRANSITION_ICON_FRAMED, hint, std::string(localization->str(LSTR_CANCEL)),
-                  UIMSG_OnIndoorEntryExit, UIMSG_CancelIndoorEntryExit);
+    createButtons(assets->getIcon(pHouse_ExitPictures[exit_pic_id]), TRANSITION_ICON_FRAMED, hint, std::string(localization->str(LSTR_CANCEL)));
 }
 
 void GUIWindow_IndoorEntryExit::Update() {
@@ -222,4 +271,45 @@ void GUIWindow_IndoorEntryExit::Update() {
     }
     setTexts(pMapTable->pInfos[map_id].name, text);
     GameScreenOverlay::Update();
+}
+
+void GUIWindow_IndoorEntryExit::confirm() {
+    assert(pDialogueWindow.get() == this);
+    MapDestination destination = _destination;
+    EvtContinuation continuation = _continuation;
+
+    engine->_messageQueue->clear();
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+
+    if (pMovie_Track)
+        pMediaPlayer->Unload();
+    DialogueEnding(); // Destroys this window.
+
+    bool stayingPut = false;
+    if (destination.map() != MAP_INVALID) {
+        bool leavingArena = engine->_currentLoadedMapId == MAP_ARENA;
+        onMapLeave();
+        startMapTransition(destination);
+        if (leavingArena)
+            pParty->GetPlayingTime() += Duration::fromDays(4);
+    } else if (std::optional<PartyPlacement> placement = destination.resolvePlacement()) {
+        placeParty(*placement);
+    } else {
+        stayingPut = true;
+    }
+
+    PlayButtonClickSound();
+    DialogueEnding();
+    back_to_game();
+    onEscape();
+    if (stayingPut)
+        runEvent(continuation.context, continuation.step); // Can open another dialogue, so nothing may run after it.
+}
+
+void GUIWindow_IndoorEntryExit::cancel() {
+    PlayButtonClickSound();
+    pMediaPlayer->Unload();
+    DialogueEnding();
+    back_to_game();
+    onEscape();
 }

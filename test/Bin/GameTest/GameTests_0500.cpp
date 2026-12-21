@@ -211,7 +211,7 @@ GAME_TEST(Issues, Issue578) {
 
     auto healthTape = tapes.totalHp();
     auto screenTape = tapes.screen();
-    auto msgTape = tapes.uiMessages();
+    auto timeTape = tapes.time();
     test.startTaping();
     game.tick(2);
     // set characters hp to 1 to make sure we can see the effect of rest & heal
@@ -221,11 +221,11 @@ GAME_TEST(Issues, Issue578) {
     game.tick(2);
     game.pressGuiButton("Rest_Wait1Hour"); // wait for 1 hour
     game.tick(2);
+    EXPECT_CONTAINS(timeTape, timeTape.back() - Duration::fromHours(1)); // the clock went an hour forward
     game.pressGuiButton("Rest_RestAndHeal"); // rest and heal
     game.tick(2);
     EXPECT_EQ(healthTape.front(), healthTape.back()); // we should be healed
     EXPECT_CONTAINS(healthTape, 4); // and the party was damaged
-    EXPECT_CONTAINS(msgTape.flatten(), UIMSG_Wait1Hour); // and we waited for 1 hour
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_REST)); // and we never left the rest menu
 }
 
