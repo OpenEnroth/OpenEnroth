@@ -62,156 +62,18 @@ bool PlayerCreation_Choose4Skills() {
 }
 
 void CreateParty_EventLoop() {
-    auto pPlayer = pParty->pCharacters.data();
     UIMessageType msg;
     int param, param2;
     while (engine->_messageQueue->popMessage(&msg, &param, &param2)) {
         switch (msg) {
-        case UIMSG_PlayerCreation_SelectAttribute:
-        {
-            pGUIWindow_CurrentMenu->pCurrentPosActiveItem =
-                (pGUIWindow_CurrentMenu->pCurrentPosActiveItem -
-                    pGUIWindow_CurrentMenu->pStartingPosActiveItem) %
-                7 +
-                pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
-            uPlayerCreationUI_SelectedCharacter = param;
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-            break;
-        }
-        case UIMSG_PlayerCreation_VoicePrev:
-        {
-            Sex sex = pParty->pCharacters[param].GetSexByVoice();
-            do {
-                if (pParty->pCharacters[param].uVoiceID == 0) {
-                    pParty->pCharacters[param].uVoiceID = 19;
-                } else {
-                    --pParty->pCharacters[param].uVoiceID;
-                }
-            } while (pParty->pCharacters[param].GetSexByVoice() != sex);
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-            pAudioPlayer->stopVoiceSounds();
-            pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
-            break;
-        }
-        case UIMSG_PlayerCreation_VoiceNext:
-        {
-            Sex sex = pParty->pCharacters[param].GetSexByVoice();
-            do {
-                pParty->pCharacters[param].uVoiceID =
-                    (pParty->pCharacters[param].uVoiceID + 1) % 20;
-            } while (pParty->pCharacters[param].GetSexByVoice() != sex);
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-            pAudioPlayer->stopVoiceSounds();
-            pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
-            break;
-        }
-        case UIMSG_PlayerCreation_FacePrev:
-            // pPlayer = &pParty->pCharacters[pParam];
-            if (!pParty->pCharacters[param].uCurrentFace) {
-                pParty->pCharacters[param].uCurrentFace = 19;
-            } else {
-                pParty->pCharacters[param].uCurrentFace -= 1;
-            }
-            pParty->pCharacters[param].uVoiceID =
-                pParty->pCharacters[param].uCurrentFace;
-            pParty->pCharacters[param].SetInitialStats();
-            pParty->pCharacters[param].SetSexByVoice();
-            pParty->pCharacters[param].RandomizeName();
-            pGUIWindow_CurrentMenu->pCurrentPosActiveItem =
-                (pGUIWindow_CurrentMenu->pCurrentPosActiveItem -
-                    pGUIWindow_CurrentMenu->pStartingPosActiveItem) %
-                7 +
-                pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
-            uPlayerCreationUI_SelectedCharacter = param;
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-            pAudioPlayer->stopVoiceSounds();
-            pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
-            break;
-        case UIMSG_PlayerCreation_FaceNext:
-            // pPlayer = &pParty->pCharacters[pParam];
-            int v20;
-            v20 =
-                (char)((int)pParty->pCharacters[param].uCurrentFace + 1) % 20;
-            pParty->pCharacters[param].uCurrentFace = v20;
-            pParty->pCharacters[param].uVoiceID = v20;
-            pParty->pCharacters[param].SetInitialStats();
-            pParty->pCharacters[param].SetSexByVoice();
-            pParty->pCharacters[param].RandomizeName();
-            pGUIWindow_CurrentMenu->pCurrentPosActiveItem =
-                (pGUIWindow_CurrentMenu->pCurrentPosActiveItem -
-                    pGUIWindow_CurrentMenu->pStartingPosActiveItem) %
-                7 +
-                pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
-            uPlayerCreationUI_SelectedCharacter = param;
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-            pAudioPlayer->stopVoiceSounds();
-            pParty->pCharacters[param].playReaction(SPEECH_PICK_ME);
-            break;
-        case UIMSG_PlayerCreationClickPlus:
-            pPlayer[uPlayerCreationUI_SelectedCharacter].IncreaseAttribute(
-                static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
-            pAudioPlayer->playUISound(SOUND_ClickMinus);
-            break;
-        case UIMSG_PlayerCreationClickMinus:
-            pPlayer[uPlayerCreationUI_SelectedCharacter].DecreaseAttribute(
-                static_cast<Attribute>((pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem) % 7));
-            pAudioPlayer->playUISound(SOUND_ClickPlus);
-            break;
-        case UIMSG_PlayerCreationSelectActiveSkill:
-            if (pPlayer[uPlayerCreationUI_SelectedCharacter].GetSkillIdxByOrder(3) == SKILL_INVALID)
-                pParty->pCharacters[uPlayerCreationUI_SelectedCharacter].pActiveSkills[pPlayer[uPlayerCreationUI_SelectedCharacter]
-                    .GetSkillIdxByOrder(param + 4)] = CombinedSkillValue::novice();
-            pAudioPlayer->playUISound(SOUND_ClickSkill);
-            break;
-        case UIMSG_PlayerCreationSelectClass:
-            pPlayer[uPlayerCreationUI_SelectedCharacter].ChangeClass((Class)param);
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-            break;
-        case UIMSG_PlayerCreationClickOK:
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
-                errorMessageExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4); // show message for 4 seconds
-            } else {
-                uGameState = GAME_STATE_STARTING_NEW_GAME;
-            }
-            break;
-        case UIMSG_PlayerCreationClickReset:
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            pParty->Reset();
-            break;
-        case UIMSG_PlayerCreationRemoveUpSkill:
-        {
-            int v4;
-            v4 = pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem;
-            pGUIWindow_CurrentMenu->pCurrentPosActiveItem = v4 % 7 + pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
-            if (pPlayer[param].GetSkillIdxByOrder(2) != SKILL_INVALID)
-                pParty->pCharacters[param].pActiveSkills[pPlayer[param].GetSkillIdxByOrder(2)] = CombinedSkillValue::none();
-            break;
-        }
-        case UIMSG_PlayerCreationRemoveDownSkill:
-        {
-            int v4;
-            v4 = pGUIWindow_CurrentMenu->pCurrentPosActiveItem - pGUIWindow_CurrentMenu->pStartingPosActiveItem;
-            pGUIWindow_CurrentMenu->pCurrentPosActiveItem = v4 % 7 + pGUIWindow_CurrentMenu->pStartingPosActiveItem + 7 * param;
-            if (pPlayer[param].GetSkillIdxByOrder(3) != SKILL_INVALID)
-                pParty->pCharacters[param].pActiveSkills[pPlayer[param].GetSkillIdxByOrder(3)] = CombinedSkillValue::none();
-        } break;
-        case UIMSG_PlayerCreationChangeName:
-            pAudioPlayer->playUISound(SOUND_ClickSkill);
-            uPlayerCreationUI_NameEditCharacter = param;
-            keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, pGUIWindow_CurrentMenu.get());
-            break;
         case UIMSG_Escape:
             if (!(engineFlags & ENGINE_ESCAPE_ENABLED)) break;
             if (GetCurrentMenuID() == MENU_MAIN ||
                 GetCurrentMenuID() == MENU_MMT_MAIN_MENU ||
                 GetCurrentMenuID() == MENU_CREATEPARTY ||
                 GetCurrentMenuID() == MENU_NAMEPANELESC) {
-                engine->_messageQueue->addMessageCurrentFrame(UIMSG_ChangeGameState, 0, 0);
+                engine->_messageQueue->addCommandCurrentFrame([] { uGameState = GAME_FINISHED; });
             }
-            break;
-        case UIMSG_ChangeGameState:
-            uGameState = GAME_FINISHED;
             break;
         default:
             break;
@@ -254,7 +116,10 @@ static Recti availableSkillCell(int k, int row) {
 
 class PartyCreationGui : public Gui, public PopupHost {
  public:
-    PartyCreationGui();
+    /**
+     * @param window                    The party creation window, whose keyboard state the buttons change.
+     */
+    explicit PartyCreationGui(GUIWindow_PartyCreation *window);
     virtual ~PartyCreationGui() override;
 
     /**
@@ -263,12 +128,20 @@ class PartyCreationGui : public Gui, public PopupHost {
     [[nodiscard]] std::vector<Button *> buttons();
 
     /**
-     * Brings the widgets up to date with the party and the window's keyboard state, then paints them. It also selects
-     * the character whose column the keyboard is in, and gives a character the name the player confirmed for it.
+     * Brings the widgets up to date with the party and the window's keyboard state, then paints them. It also gives a
+     * character the name the player confirmed for it.
      *
      * @param window                    The party creation window.
      */
-    void draw(GUIWindow *window);
+    void draw(GUIWindow_PartyCreation *window);
+
+    /**
+     * @param window                    The party creation window.
+     * @param point                     Mouse position in the window.
+     * @return                          Title and text of the popup for the point. The text is empty where there's
+     *                                  none.
+     */
+    [[nodiscard]] std::pair<std::string, std::string> popupAt(const GUIWindow_PartyCreation *window, Pointi point) const;
 
     /**
      * @param anchor                    Makes no difference, party creation keeps vanilla's layout on its screen.
@@ -343,7 +216,132 @@ static constexpr std::array<Class, 9> classesByButton = {CLASS_KNIGHT, CLASS_PAL
 static constexpr std::array<Attribute, 7> statsInRows = {ATTRIBUTE_MIGHT, ATTRIBUTE_INTELLIGENCE, ATTRIBUTE_PERSONALITY, ATTRIBUTE_ENDURANCE,
                                                          ATTRIBUTE_ACCURACY, ATTRIBUTE_SPEED, ATTRIBUTE_LUCK};
 
-PartyCreationGui::PartyCreationGui() {
+static void selectCharacter(GUIWindow_PartyCreation *window, int characterIndex) {
+    window->pCurrentPosActiveItem = (window->pCurrentPosActiveItem - window->pStartingPosActiveItem) % 7 + window->pStartingPosActiveItem + 7 * characterIndex;
+    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+}
+
+static void previousVoice(int characterIndex) {
+    Character &character = pParty->pCharacters[characterIndex];
+    Sex sex = character.GetSexByVoice();
+    do {
+        if (character.uVoiceID == 0) {
+            character.uVoiceID = 19;
+        } else {
+            --character.uVoiceID;
+        }
+    } while (character.GetSexByVoice() != sex);
+    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+    pAudioPlayer->stopVoiceSounds();
+    character.playReaction(SPEECH_PICK_ME);
+}
+
+static void nextVoice(int characterIndex) {
+    Character &character = pParty->pCharacters[characterIndex];
+    Sex sex = character.GetSexByVoice();
+    do {
+        character.uVoiceID = (character.uVoiceID + 1) % 20;
+    } while (character.GetSexByVoice() != sex);
+    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+    pAudioPlayer->stopVoiceSounds();
+    character.playReaction(SPEECH_PICK_ME);
+}
+
+static void previousFace(GUIWindow_PartyCreation *window, int characterIndex) {
+    Character &character = pParty->pCharacters[characterIndex];
+    if (!character.uCurrentFace) {
+        character.uCurrentFace = 19;
+    } else {
+        character.uCurrentFace -= 1;
+    }
+    character.uVoiceID = character.uCurrentFace;
+    character.SetInitialStats();
+    character.SetSexByVoice();
+    character.RandomizeName();
+    selectCharacter(window, characterIndex);
+    pAudioPlayer->stopVoiceSounds();
+    character.playReaction(SPEECH_PICK_ME);
+}
+
+static void nextFace(GUIWindow_PartyCreation *window, int characterIndex) {
+    Character &character = pParty->pCharacters[characterIndex];
+    int face = (char)((int)character.uCurrentFace + 1) % 20;
+    character.uCurrentFace = face;
+    character.uVoiceID = face;
+    character.SetInitialStats();
+    character.SetSexByVoice();
+    character.RandomizeName();
+    selectCharacter(window, characterIndex);
+    pAudioPlayer->stopVoiceSounds();
+    character.playReaction(SPEECH_PICK_ME);
+}
+
+static void increaseAttribute(GUIWindow_PartyCreation *window) {
+    pParty->pCharacters[window->selectedCharacter()].IncreaseAttribute(
+        static_cast<Attribute>((window->pCurrentPosActiveItem - window->pStartingPosActiveItem) % 7));
+    pAudioPlayer->playUISound(SOUND_ClickMinus);
+}
+
+static void decreaseAttribute(GUIWindow_PartyCreation *window) {
+    pParty->pCharacters[window->selectedCharacter()].DecreaseAttribute(
+        static_cast<Attribute>((window->pCurrentPosActiveItem - window->pStartingPosActiveItem) % 7));
+    pAudioPlayer->playUISound(SOUND_ClickPlus);
+}
+
+/**
+ * Makes an available skill one of the selected character's skills, if the character has a skill to choose left.
+ *
+ * @param window                        The party creation window.
+ * @param index                         Place of the skill among the available ones.
+ */
+static void chooseAvailableSkill(GUIWindow_PartyCreation *window, int index) {
+    Character &character = pParty->pCharacters[window->selectedCharacter()];
+    if (character.GetSkillIdxByOrder(3) == SKILL_INVALID)
+        character.pActiveSkills[character.GetSkillIdxByOrder(index + 4)] = CombinedSkillValue::novice();
+    pAudioPlayer->playUISound(SOUND_ClickSkill);
+}
+
+static void changeClass(GUIWindow_PartyCreation *window, Class classType) {
+    pParty->pCharacters[window->selectedCharacter()].ChangeClass(classType);
+    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+}
+
+static void acceptParty() {
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    if (CharacterCreation_GetUnspentAttributePointCount() || !PlayerCreation_Choose4Skills()) {
+        errorMessageExpireTime = animTimer->time() + Duration::fromRealtimeSeconds(4); // show message for 4 seconds
+    } else {
+        uGameState = GAME_STATE_STARTING_NEW_GAME;
+    }
+}
+
+static void resetParty() {
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    pParty->Reset();
+}
+
+/**
+ * Moves the keyboard to a character's column, keeping its row, and takes away one of the skills the player chose for
+ * the character.
+ *
+ * @param window                        The party creation window.
+ * @param characterIndex                The character.
+ * @param order                         Place of the skill in the character's column, 2 or 3.
+ */
+static void removeSkill(GUIWindow_PartyCreation *window, int characterIndex, int order) {
+    window->pCurrentPosActiveItem = (window->pCurrentPosActiveItem - window->pStartingPosActiveItem) % 7 + window->pStartingPosActiveItem + 7 * characterIndex;
+    Character &character = pParty->pCharacters[characterIndex];
+    if (character.GetSkillIdxByOrder(order) != SKILL_INVALID)
+        character.pActiveSkills[character.GetSkillIdxByOrder(order)] = CombinedSkillValue::none();
+}
+
+static void editName(GUIWindow_PartyCreation *window, int characterIndex) {
+    pAudioPlayer->playUISound(SOUND_ClickSkill);
+    uPlayerCreationUI_NameEditCharacter = characterIndex;
+    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, window);
+}
+
+PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) {
     _backgroundImage = assets->getIcon("makeme.pcx");
     static constexpr std::array<std::string_view, 9> classIconNames = {"IC_KNIGHT", "IC_THIEF", "IC_MONK", "IC_PALAD", "IC_ARCH",
                                                                       "IC_RANGER", "IC_CLER", "IC_DRUID", "IC_SORC"};
@@ -445,7 +443,6 @@ PartyCreationGui::PartyCreationGui() {
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
             Button &button = _columns[i].stats[k];
-            button.setMessage(UIMSG_0, 7 * i + k);
             button.setSize({120, 20});
             _screen.addChild(&button, {23 + 158 * i, 169 + k * row});
         }
@@ -454,7 +451,8 @@ PartyCreationGui::PartyCreationGui() {
                                                                  INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4};
     for (int i = 0; i < 4; ++i) {
         Button &select = _columns[i].select;
-        select.setMessage(UIMSG_PlayerCreation_SelectAttribute, i);
+        select.setId(fmt::format("PartyCreation_Character_{}", i));
+        select.clicked().connect(this, [window, i] { selectCharacter(window, i); });
         select.setAction(selectActions[i]);
         select.setSize({153, 365});
         _screen.addChild(&select, {selectX[i], 21});
@@ -463,38 +461,43 @@ PartyCreationGui::PartyCreationGui() {
     std::shared_ptr<GraphicsImage> right = assets->getIcon("presrigh");
     for (int i = 0; i < 4; ++i) {
         Column &column = _columns[i];
-        column.nameButton.setMessage(UIMSG_PlayerCreationChangeName, i);
+        column.nameButton.setId(fmt::format("PartyCreation_Name_{}", i));
+        column.nameButton.clicked().connect(this, [window, i] { editName(window, i); });
         column.nameButton.setSize({145, 25});
         _screen.addChild(&column.nameButton, {8 + 158 * i, 120});
-        for (auto [button, message, image, x, y] : {std::tuple(&column.faceLeft, UIMSG_PlayerCreation_FacePrev, left, faceLeftX[i], 32),
-                                                    std::tuple(&column.faceRight, UIMSG_PlayerCreation_FaceNext, right, faceRightX[i], 32),
-                                                    std::tuple(&column.voiceLeft, UIMSG_PlayerCreation_VoicePrev, left, faceLeftX[i], 103),
-                                                    std::tuple(&column.voiceRight, UIMSG_PlayerCreation_VoiceNext, right, faceRightX[i], 103)}) {
-            button->setMessage(message, i);
+        for (auto [button, id, image, x, y] : {std::tuple(&column.faceLeft, "FaceLeft", left, faceLeftX[i], 32),
+                                               std::tuple(&column.faceRight, "FaceRight", right, faceRightX[i], 32),
+                                               std::tuple(&column.voiceLeft, "VoiceLeft", left, faceLeftX[i], 103),
+                                               std::tuple(&column.voiceRight, "VoiceRight", right, faceRightX[i], 103)}) {
+            button->setId(fmt::format("PartyCreation_{}_{}", id, i));
             button->setSize({11, 13});
             button->setPressedImage(image);
             _screen.addChild(button, {x, y});
         }
-        static constexpr std::array<UIMessageType, 4> skillMessages = {UIMSG_48, UIMSG_49, UIMSG_PlayerCreationRemoveUpSkill,
-                                                                       UIMSG_PlayerCreationRemoveDownSkill};
+        column.faceLeft.clicked().connect(this, [window, i] { previousFace(window, i); });
+        column.faceRight.clicked().connect(this, [window, i] { nextFace(window, i); });
+        column.voiceLeft.clicked().connect(this, [i] { previousVoice(i); });
+        column.voiceRight.clicked().connect(this, [i] { nextVoice(i); });
         for (int k = 0; k < 4; ++k) {
             Button &button = column.skillButtons[k];
-            if (k >= 2)
+            if (k >= 2) {
                 button.setId(fmt::format("PartyCreation_RemoveSkill{}_{}", k + 1, i));
-            button.setMessage(skillMessages[k], i);
+                button.clicked().connect(this, [window, i, k] { removeSkill(window, i, k); });
+            }
             button.setSize({150, row});
             _screen.addChild(&button, {8 + 158 * i, 311 + k * row}); // On the skill's text.
         }
     }
-    static constexpr std::array<int, 9> classParams = {0, 0xC, 0x14, 0x18, 0x1C, 0x20, 0x10, 8, 4};
     for (int k = 0; k < 9; ++k) {
-        _classButtons[k].setMessage(UIMSG_PlayerCreationSelectClass, classParams[k]);
+        _classButtons[k].setId(fmt::format("PartyCreation_Class{}", std::to_underlying(classesByButton[k])));
+        _classButtons[k].clicked().connect(this, [window, classType = classesByButton[k]] { changeClass(window, classType); });
         _classButtons[k].setSize({65, row});
         _screen.addChild(&_classButtons[k], {classX[k / 3], 417 + row * (k % 3)});
     }
     for (int k = 0; k < 9; ++k) {
         Recti cell = availableSkillCell(k, row);
-        _availableSkillButtons[k].setMessage(UIMSG_PlayerCreationSelectActiveSkill, k);
+        _availableSkillButtons[k].setId(fmt::format("PartyCreation_AvailableSkill{}", k));
+        _availableSkillButtons[k].clicked().connect(this, [window, k] { chooseAvailableSkill(window, k); });
         _availableSkillButtons[k].setSize(cell.size());
         _screen.addChild(&_availableSkillButtons[k], cell.topLeft());
     }
@@ -503,22 +506,23 @@ PartyCreationGui::PartyCreationGui() {
         std::string_view id;
         Pointi position;
         Sizei size;
-        UIMessageType message;
-        int param;
         InputAction action;
         std::string_view image;
     };
-    for (const Spec &spec : {Spec{&_ok, "PartyCreation_OK", {580, 431}, {51, 39}, UIMSG_PlayerCreationClickOK, 0, INPUT_ACTION_PARTY_CREATION_DONE, "BUTTMAKE"},
-                             Spec{&_clear, "PartyCreation_Clear", {527, 431}, {51, 39}, UIMSG_PlayerCreationClickReset, 0, INPUT_ACTION_PARTY_CREATION_CLEAR, "BUTTMAKE2"},
-                             Spec{&_minus, {}, {523, 393}, {20, 35}, UIMSG_PlayerCreationClickMinus, 0, INPUT_ACTION_PARTY_CREATION_DEC, "buttminu"},
-                             Spec{&_plus, {}, {613, 393}, {20, 35}, UIMSG_PlayerCreationClickPlus, 1, INPUT_ACTION_PARTY_CREATION_INC, "buttplus"}}) {
+    for (const Spec &spec : {Spec{&_ok, "PartyCreation_OK", {580, 431}, {51, 39}, INPUT_ACTION_PARTY_CREATION_DONE, "BUTTMAKE"},
+                             Spec{&_clear, "PartyCreation_Clear", {527, 431}, {51, 39}, INPUT_ACTION_PARTY_CREATION_CLEAR, "BUTTMAKE2"},
+                             Spec{&_minus, "PartyCreation_Minus", {523, 393}, {20, 35}, INPUT_ACTION_PARTY_CREATION_DEC, "buttminu"},
+                             Spec{&_plus, "PartyCreation_Plus", {613, 393}, {20, 35}, INPUT_ACTION_PARTY_CREATION_INC, "buttplus"}}) {
         spec.button->setId(std::string(spec.id));
-        spec.button->setMessage(spec.message, spec.param);
         spec.button->setAction(spec.action);
         spec.button->setSize(spec.size);
         spec.button->setPressedImage(assets->getIcon(spec.image));
         _screen.addChild(spec.button, spec.position);
     }
+    _ok.clicked().connect(this, [] { acceptParty(); });
+    _clear.clicked().connect(this, [] { resetParty(); });
+    _minus.clicked().connect(this, [window] { decreaseAttribute(window); });
+    _plus.clicked().connect(this, [window] { increaseAttribute(window); });
 
     _screen.addChild(&_error, {170, 140});
 }
@@ -592,11 +596,10 @@ void PartyCreationGui::updateColumn(GUIWindow *window, int i) {
     }
 }
 
-void PartyCreationGui::draw(GUIWindow *window) {
-    uPlayerCreationUI_SelectedCharacter = (window->pCurrentPosActiveItem - window->pStartingPosActiveItem) / 7;
-    Character &selected = pParty->pCharacters[uPlayerCreationUI_SelectedCharacter];
+void PartyCreationGui::draw(GUIWindow_PartyCreation *window) {
+    Character &selected = pParty->pCharacters[window->selectedCharacter()];
 
-    _screen.moveChild(&_frame, {frameX[uPlayerCreationUI_SelectedCharacter], 29});
+    _screen.moveChild(&_frame, {frameX[window->selectedCharacter()], 29});
     int stat = window->pCurrentPosActiveItem - window->pStartingPosActiveItem;
     Pointi statPosition = {23 + 158 * (stat / 7), 169 + (assets->pFontCreate->GetHeight() - 2) * (stat % 7)};
     // Cycle the arrows backwards.
@@ -639,6 +642,64 @@ void PartyCreationGui::draw(GUIWindow *window) {
     paint();
 }
 
+std::pair<std::string, std::string> PartyCreationGui::popupAt(const GUIWindow_PartyCreation *window, Pointi point) const {
+    auto isAt = [&](const Button &button) { return button.isVisible() && button.hitRect().contains(point); };
+
+    // A skill of a column has the popup over the buttons after it in `buttons()`.
+    for (int i = 0; i < 4; ++i) {
+        for (int k = 0; k < 4; ++k) {
+            if (!isAt(_columns[i].skillButtons[k]))
+                continue;
+            Skill skill = pParty->pCharacters[i].GetSkillIdxByOrder(k);
+            if (skill == SKILL_INVALID)
+                return {};
+            return {std::string(localization->skillName(skill)), CharacterUI_GetSkillDescText(i, skill)};
+        }
+    }
+
+    // Of the others, the last one at the point in `buttons()` has it.
+    std::string title;
+    std::string text;
+    for (int i = 0; i < 4; ++i) {
+        if (isAt(_columns[i].select)) {
+            title = pParty->pCharacters[i].name;
+            text = localization->classDescription(pParty->pCharacters[i].classType);
+        }
+    }
+    for (const Column &column : _columns) {
+        for (int k = 0; k < 7; ++k) {
+            if (isAt(column.stats[k])) {
+                title = localization->attributeName(statsInRows[k]);
+                text = localization->attributeDescription(statsInRows[k]);
+            }
+        }
+    }
+    for (int k = 0; k < 9; ++k) {
+        if (isAt(_classButtons[k])) {
+            title = localization->expand(localization->className(classesByButton[k]));
+            text = localization->classDescription(classesByButton[k]);
+        }
+    }
+    Character &selected = pParty->pCharacters[window->selectedCharacter()];
+    for (int k = 0; k < 9; ++k) {
+        if (isAt(_availableSkillButtons[k])) {
+            Skill skill = selected.GetSkillIdxByOrder(k + 4);
+            title = localization->skillName(skill);
+            text = localization->skillDescription(skill);
+        }
+    }
+    for (auto [button, buttonTitle, buttonText] : {std::tuple(&_ok, LSTR_OK_BUTTON, LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND),
+                                                   std::tuple(&_clear, LSTR_CLEAR_BUTTON, LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS),
+                                                   std::tuple(&_minus, LSTR_SUBTRACT, LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED),
+                                                   std::tuple(&_plus, LSTR_ADD, LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL)}) {
+        if (isAt(*button)) {
+            title = localization->str(buttonTitle);
+            text = localization->str(buttonText);
+        }
+    }
+    return {title, text};
+}
+
 //----- (0049695A) --------------------------------------------------------
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions()) {
@@ -646,9 +707,8 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     errorMessageExpireTime = Duration(); // Clear any lingering error popup from previous session.
 
     current_screen_type = SCREEN_PARTY_CREATION;
-    uPlayerCreationUI_SelectedCharacter = 0;
 
-    _gui = std::make_unique<PartyCreationGui>();
+    _gui = std::make_unique<PartyCreationGui>(this);
     for (Button *button : _gui->buttons())
         addWidgetButton(button);
     setKeyboardControlGroup(28, true, 7, 40);
@@ -663,6 +723,14 @@ void GUIWindow_PartyCreation::Update() {
 
 Gui *GUIWindow_PartyCreation::gui() {
     return _gui.get();
+}
+
+int GUIWindow_PartyCreation::selectedCharacter() const {
+    return (pCurrentPosActiveItem - pStartingPosActiveItem) / 7;
+}
+
+std::pair<std::string, std::string> GUIWindow_PartyCreation::popupAt(Pointi point) const {
+    return _gui->popupAt(this, point);
 }
 
 //----- (00497526) --------------------------------------------------------

@@ -47,6 +47,7 @@
 #include "ItemGrid.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/FrameArt.h"
@@ -866,14 +867,6 @@ static void showMonsterPopup(int actorId) {
     box.show(Recti(popupBesideMouse({320, 320}).topLeft(), Sizei(width, height)));
 }
 
-/**
-  * @offset 0x00417BB5
-  *
-  * @brief Generating message for skill description popup.
-  *
-  * @param uPlayerID                     Character identifier.
-  * @param uPlayerSkillType              Skill type identifier.
-  */
 std::string CharacterUI_GetSkillDescText(int uPlayerID, Skill uPlayerSkillType) {
     size_t line_width = std::max({
         assets->pFontSmallnum->GetLineWidth(localization->str(LSTR_NORMAL)),
@@ -1466,83 +1459,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             break;
         }
         case SCREEN_PARTY_CREATION: {
-            std::string sHint;
-            std::string pStr;
-            for (Button *pButton : pGUIWindow_CurrentMenu->widgetButtons()) {
-                if (pButton->isVisible() && pButton->hitRect().contains(Pointi(pX, pY))) {
-                    switch (pButton->message()) {
-                        case UIMSG_0:  // stats info
-                            sHint = localization->attributeDescription(static_cast<Attribute>(pButton->param() % 7));
-                            pStr = localization->attributeName(static_cast<Attribute>(pButton->param() % 7));
-                            break;
-                        case UIMSG_PlayerCreationClickPlus:  // Plus button info
-                            pStr = localization->str(LSTR_ADD);
-                            sHint = localization->str(LSTR_ADDS_A_POINT_FROM_THE_HIGHLIGHTED_SKILL);
-                            break;
-                        case UIMSG_PlayerCreationClickMinus:  // Minus button
-                                                              // info
-                            pStr = localization->str(LSTR_SUBTRACT);
-                            sHint = localization->str(LSTR_SUBTRACTS_A_POINT_FROM_THE_HIGHLIGHTED);
-                            break;
-                        case UIMSG_PlayerCreationSelectActiveSkill:  // Available
-                                                                     // skill
-                                                                     // button
-                                                                     // info
-                            pStr = localization->skillName(
-                                pParty->pCharacters
-                                        [uPlayerCreationUI_SelectedCharacter]
-                                    .GetSkillIdxByOrder(pButton->param() +
-                                                        4));
-                            sHint = localization->skillDescription(
-                                pParty->pCharacters
-                                        [uPlayerCreationUI_SelectedCharacter]
-                                    .GetSkillIdxByOrder(pButton->param() +
-                                                        4));
-                            break;
-                        case UIMSG_PlayerCreationSelectClass:  // Available
-                                                               // Class Info
-                            sHint = localization->classDescription(static_cast<Class>(pButton->param()));
-                            pStr = localization->expand(localization->className(static_cast<Class>(pButton->param())));
-                            break;
-                        case UIMSG_PlayerCreationClickOK:  // OK Info
-                            sHint = localization->str(
-                                LSTR_CLICK_HERE_TO_ACCEPT_THIS_PARTY_AND);
-                            pStr = localization->str(LSTR_OK_BUTTON);
-                            break;
-                        case UIMSG_PlayerCreationClickReset:  // Clear info
-                            sHint = localization->str(
-                                LSTR_CLEARS_ALL_PARTY_STATS_AND_SKILLS);
-                            pStr = localization->str(LSTR_CLEAR_BUTTON);
-                            break;
-                        case UIMSG_PlayerCreation_SelectAttribute:  // Character
-                                                                    // info
-                            pStr = pParty->pCharacters[pButton->param()].name;
-                            sHint = localization->classDescription(
-                                pParty->pCharacters[pButton->param()].classType);
-                            break;
-                        default:
-                            break;
-                    }
-                    if (pButton->message() > UIMSG_44 &&
-                        pButton->message() <=
-                            UIMSG_PlayerCreationRemoveDownSkill) {  // Sellected
-                                                                    // skills info
-                        pY = 0;
-                        if (pParty->pCharacters[pButton->param()].GetSkillIdxByOrder(pButton->message() - UIMSG_48) != SKILL_INVALID) {
-                            sHint = CharacterUI_GetSkillDescText(
-                                pButton->param(),
-                                pParty->pCharacters[pButton->param()]
-                                    .GetSkillIdxByOrder(pButton->message() -
-                                                        UIMSG_48));
-
-                            pStr = localization->skillName(
-                                pParty->pCharacters[pButton->param()]
-                                    .GetSkillIdxByOrder(pButton->message() -
-                                                        UIMSG_48));
-                        }
-                    }
-                }
-            }
+            auto [pStr, sHint] = static_cast<GUIWindow_PartyCreation *>(pGUIWindow_CurrentMenu.get())->popupAt(Pointi(pX, pY));
             if (!sHint.empty()) {
                 int lucidaHeight = assets->pFontLucida->GetHeight();
                 int height = assets->pFontSmallnum->CalcTextHeight(sHint, 384, 24) + 2 * lucidaHeight + 24;

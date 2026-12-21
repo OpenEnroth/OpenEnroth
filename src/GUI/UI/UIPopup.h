@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 
+#include "Engine/Objects/CharacterEnums.h"
 #include "Engine/Objects/ItemEnums.h"
 
 #include "Library/Geometry/Point.h"
@@ -54,6 +55,16 @@ void GameUI_DrawItemInfo(Item *inspect_item);
  * @param spellbook                     The spellbook.
  */
 void showSpellbookInfo(ItemId spellbook);
+
+/**
+ * @offset 0x00417BB5
+ *
+ * @param uPlayerID                     Index of the character in the party.
+ * @param uPlayerSkillType              The skill.
+ * @return                              Text of the skill's popup: its description, what each mastery gives, and the
+ *                                      bonus on top of the character's level.
+ */
+std::string CharacterUI_GetSkillDescText(int uPlayerID, Skill uPlayerSkillType);
 
 /**
  * If `mousePos` is over a character portrait, uses the picked item on that character and return true. Note that using

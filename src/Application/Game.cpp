@@ -228,9 +228,6 @@ void Game::processQueuedMessages() {
         if (engine->callObserver)
             engine->callObserver->notify(CALL_PROCESS_UIMSG, uMessage);
         switch (uMessage) {
-            case UIMSG_ChangeGameState:
-                uGameState = GAME_FINISHED;
-                continue;
             case UIMSG_PlayArcomage:
                 BackToHouseMenu();
                 pArcomageGame->_gameInProgress = true;

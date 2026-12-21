@@ -7,8 +7,6 @@
 enum UIMessageType : uint32_t {
     UIMSG_0 = 0,
 
-    UIMSG_ChangeGameState = 5,
-
     UIMSG_MouseLeftClickInScreen = 14,
 
     UIMSG_OpenInventory = 20,
@@ -21,35 +19,16 @@ enum UIMessageType : uint32_t {
     UIMSG_1C = 28,
     UIMSG_PlayArcomage = 29,
 
-    UIMSG_PlayerCreationChangeName = 60,
-
-    UIMSG_PlayerCreationClickPlus = 62,
-    UIMSG_PlayerCreationClickMinus = 63,
-    UIMSG_PlayerCreationSelectActiveSkill = 64,
-    UIMSG_PlayerCreationSelectClass = 65,
-    UIMSG_PlayerCreationClickOK = 66,
-    UIMSG_PlayerCreationClickReset = 67,
-    UIMSG_44 = 68,
-    UIMSG_48 = 72,  // fixed skill 1
-    UIMSG_49 = 73,  // fixed skill 2
-    UIMSG_PlayerCreationRemoveUpSkill = 74,  // choice skill 1
-    UIMSG_PlayerCreationRemoveDownSkill = 75,  // choice skill 2
-
     UIMSG_HouseScreenClick = 81,
 
     UIMSG_Escape = 113,
-    UIMSG_PlayerCreation_SelectAttribute = 118,
 
     UIMSG_SelectNPCDialogueOption = 136,
     UIMSG_CloseDialogueWindow = 137, // OE addition
 
-    UIMSG_PlayerCreation_VoicePrev = 144,
-    UIMSG_PlayerCreation_VoiceNext = 145,
     UIMSG_SpellScrollUse = 146,
 
     UIMSG_StartNPCDialogue = 161,
-    UIMSG_PlayerCreation_FacePrev = 171,
-    UIMSG_PlayerCreation_FaceNext = 172,
     UIMSG_SelectHouseNPCDialogueOption = 175,
     UIMSG_CycleCharacters = 176,
     UIMSG_OnCastLloydsBeacon = 177,

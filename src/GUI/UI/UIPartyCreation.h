@@ -1,6 +1,8 @@
 #pragma once
 
 #include <memory>
+#include <string>
+#include <utility>
 
 #include "GUI/GUIWindow.h"
 
@@ -20,6 +22,18 @@ class GUIWindow_PartyCreation : public GUIWindow {
 
     virtual void Update() override;
     virtual Gui *gui() override;
+
+    /**
+     * @return                          Index of the character whose column the keyboard is in.
+     */
+    [[nodiscard]] int selectedCharacter() const;
+
+    /**
+     * @param point                     Mouse position in the window.
+     * @return                          Title and text of the popup that a right click there shows. The text is empty
+     *                                  where it shows none.
+     */
+    [[nodiscard]] std::pair<std::string, std::string> popupAt(Pointi point) const;
 
  private:
     std::unique_ptr<PartyCreationGui> _gui;
