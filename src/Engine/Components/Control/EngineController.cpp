@@ -156,6 +156,14 @@ void EngineController::moveMouse(Pointi point) {
     moveMouse(point.x, point.y);
 }
 
+void EngineController::turnWheel(int notches) {
+    std::unique_ptr<PlatformWheelEvent> event = std::make_unique<PlatformWheelEvent>();
+    event->type = EVENT_MOUSE_WHEEL;
+    event->window = ::application->window();
+    event->angleDelta = Pointi(0, notches * 120); // A notch is 15 degrees, in eighths of a degree.
+    postEvent(std::move(event));
+}
+
 void EngineController::pressAndReleaseKey(PlatformKey key) {
     pressKey(key);
     releaseKey(key);

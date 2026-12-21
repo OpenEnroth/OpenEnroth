@@ -2,6 +2,8 @@
 
 #include <queue>
 
+#include "Library/Signals/DeferredCalls.h"
+
 void GUIFrameMessageQueue::clear() {
     std::queue<GUIMessage> empty;
 
@@ -41,4 +43,23 @@ void GUIFrameMessageQueue::addGUIMessage(UIMessageType msg, int param, int param
     message.param = param;
     message.param2 = param2;
     messageQueue.push(message);
+}
+
+void GUIMessageQueue::clear() {
+    _currentFrameQueue.clear();
+    deferredCalls().clear();
+}
+
+void GUIMessageQueue::clearAll() {
+    _currentFrameQueue.clear();
+    _nextFrameQueue.clear();
+    deferredCalls().clear();
+}
+
+bool GUIMessageQueue::popMessage(UIMessageType *msg, int *param, int *param2) {
+    while (deferredCalls().runOne()) {}
+    if (_currentFrameQueue.empty())
+        return false;
+    _currentFrameQueue.popMessage(msg, param, param2);
+    return true;
 }

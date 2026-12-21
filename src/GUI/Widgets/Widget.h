@@ -7,6 +7,7 @@
 #include "Library/Geometry/Rect.h"
 #include "Library/Layout/LeafBox.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
+#include "Library/Signals/Object.h"
 
 class Panel;
 
@@ -20,10 +21,18 @@ struct WidgetMouseEvent {
 };
 
 /**
+ * Turn of the mouse wheel.
+ */
+struct WidgetWheelEvent {
+    Pointi position; // Of the mouse, in interface units.
+    int steps = 0; // Whole notches, positive away from the player.
+};
+
+/**
  * Something drawn in the interface. A widget is placed by its layout box, which is put into the layout of its panel or
  * of its screen. The box's data points back at the widget.
  */
-class Widget {
+class Widget : public Object {
  public:
     Widget();
     virtual ~Widget();
@@ -148,6 +157,21 @@ class Widget {
      * @param event                     The release.
      */
     virtual void mouseReleaseEvent(const WidgetMouseEvent &event) {}
+
+    /**
+     * Called for the widget that took a press while its button is held, when the mouse moves.
+     *
+     * @param event                     The held button and where the mouse is now.
+     */
+    virtual void mouseMoveEvent(const WidgetMouseEvent &event) {}
+
+    /**
+     * @param event                     The turn of the wheel.
+     * @return                          Whether the turn was handled. An unhandled turn goes to the panel.
+     */
+    virtual bool wheelEvent(const WidgetWheelEvent &event) {
+        return false;
+    }
 
     /**
      * Called when the mouse comes over the widget or leaves it.

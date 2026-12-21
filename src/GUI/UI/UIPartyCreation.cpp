@@ -63,11 +63,9 @@ bool PlayerCreation_Choose4Skills() {
 
 void CreateParty_EventLoop() {
     auto pPlayer = pParty->pCharacters.data();
-    while (engine->_messageQueue->haveMessages()) {
-        UIMessageType msg;
-        int param, param2;
-        engine->_messageQueue->popMessage(&msg, &param, &param2);
-
+    UIMessageType msg;
+    int param, param2;
+    while (engine->_messageQueue->popMessage(&msg, &param, &param2)) {
         switch (msg) {
         case UIMSG_PlayerCreation_SelectAttribute:
         {

@@ -20,6 +20,8 @@
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
 
+#include "Library/Signals/Object.h"
+
 #include "Core/Time/Time.h"
 
 #include "Library/Platform/Interface/PlatformEnums.h"
@@ -48,7 +50,7 @@ class GraphicsImage;
 class TargetedSpellUI;
 struct Item;
 
-class GUIWindow {
+class GUIWindow : public Object {
  public:
     GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::string_view hint = {});
     virtual ~GUIWindow();

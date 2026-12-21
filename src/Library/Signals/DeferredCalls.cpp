@@ -1,0 +1,31 @@
+#include "DeferredCalls.h"
+
+#include <cassert>
+#include <utility>
+
+void DeferredCalls::post(Object *owner, std::function<void()> call) {
+    assert(owner && call);
+    _calls.push_back({owner, std::move(call)});
+}
+
+bool DeferredCalls::runOne() {
+    if (_calls.empty())
+        return false;
+    std::function<void()> call = std::move(_calls.front().call);
+    _calls.pop_front();
+    call();
+    return true;
+}
+
+void DeferredCalls::clear() {
+    _calls.clear();
+}
+
+void DeferredCalls::drop(Object *owner) {
+    std::erase_if(_calls, [owner](const Call &call) { return call.owner == owner; });
+}
+
+DeferredCalls &deferredCalls() {
+    static DeferredCalls result;
+    return result;
+}

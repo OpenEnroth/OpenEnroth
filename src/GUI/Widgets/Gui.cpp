@@ -94,6 +94,18 @@ void Gui::mouseRelease(const WidgetMouseEvent &event) {
         grabber->mouseReleaseEvent(event);
 }
 
+void Gui::mouseMove(Pointi point) {
+    if (_grabber)
+        _grabber->mouseMoveEvent({.button = BUTTON_LEFT, .position = point});
+}
+
+bool Gui::wheel(const WidgetWheelEvent &event) {
+    for (Widget *widget = widgetAt(event.position); widget; widget = widget->parent())
+        if (widget->wheelEvent(event))
+            return true;
+    return false;
+}
+
 void Gui::updateHover(Pointi point) {
     Widget *hovered = widgetAt(point);
     if (hovered == _hovered)

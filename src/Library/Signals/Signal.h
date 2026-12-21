@@ -1,0 +1,148 @@
+#pragma once
+
+#include <algorithm>
+#include <cassert>
+#include <functional>
+#include <memory>
+#include <utility>
+#include <vector>
+
+#include "Object.h"
+
+/**
+ * The part of a signal that doesn't depend on its arguments. It keeps the receivers' lists of incoming signals in
+ * step with its connections.
+ */
+class SignalBase {
+ public:
+    explicit SignalBase(Object *owner) : _owner(owner) {
+        assert(owner);
+    }
+
+    SignalBase(const SignalBase &) = delete;
+    SignalBase &operator=(const SignalBase &) = delete;
+
+    [[nodiscard]] Object *owner() const {
+        return _owner;
+    }
+
+    /**
+     * @param receiver                  Object whose connections to drop. Destroying an object calls this for each
+     *                                  signal connected into it.
+     */
+    virtual void disconnect(Object *receiver) = 0;
+
+ protected:
+    ~SignalBase() = default;
+
+    void registerReceiver(Object *receiver) {
+        receiver->_incoming.push_back(this);
+    }
+
+    void unregisterReceiver(Object *receiver) {
+        auto pos = std::ranges::find(receiver->_incoming, this);
+        assert(pos != receiver->_incoming.end());
+        receiver->_incoming.erase(pos);
+    }
+
+ private:
+    Object *_owner = nullptr;
+};
+
+template<class... Args>
+class Signal;
+
+/**
+ * What a signal shows outside its owner: connecting, but not emitting.
+ */
+template<class... Args>
+class SignalView {
+ public:
+    explicit SignalView(Signal<Args...> *signal) : _signal(signal) {}
+
+    /**
+     * @param receiver                  Object the call belongs to. The connection ends when either the receiver or the
+     *                                  signal's owner is destroyed.
+     * @param call                      Function to call on each emission.
+     */
+    void connect(Object *receiver, std::function<void(Args...)> call) {
+        _signal->connect(receiver, std::move(call));
+    }
+
+ private:
+    Signal<Args...> *_signal = nullptr;
+};
+
+/**
+ * Signal in the style of Qt: a member of the object that emits it, which calls the functions connected to it. Every
+ * connection belongs to a receiver object, and ends when the receiver or the signal is destroyed. A slot may connect,
+ * disconnect, or destroy the signal's owner while it's called. Single-threaded.
+ *
+ * Owners expose a signal through an accessor that returns `view()`, so that only the owner emits it:
+ * ```
+ * [[nodiscard]] SignalView<int> valueChanged() { return _valueChanged.view(); }
+ * ```
+ */
+template<class... Args>
+class Signal final : public SignalBase {
+ public:
+    explicit Signal(Object *owner) : SignalBase(owner) {}
+
+    ~Signal() {
+        *_alive = false;
+        for (const std::shared_ptr<Slot> &slot : _slots)
+            if (slot->receiver)
+                unregisterReceiver(slot->receiver);
+    }
+
+    [[nodiscard]] SignalView<Args...> view() {
+        return SignalView<Args...>(this);
+    }
+
+    /**
+     * @param receiver                  Object the call belongs to.
+     * @param call                      Function to call on each emission.
+     */
+    void connect(Object *receiver, std::function<void(Args...)> call) {
+        assert(receiver && call);
+        registerReceiver(receiver);
+        _slots.push_back(std::make_shared<Slot>(receiver, std::move(call)));
+    }
+
+    virtual void disconnect(Object *receiver) override {
+        std::erase_if(_slots, [&](const std::shared_ptr<Slot> &slot) {
+            if (slot->receiver != receiver)
+                return false;
+            slot->receiver = nullptr; // An emission in progress skips it.
+            unregisterReceiver(receiver);
+            return true;
+        });
+    }
+
+    /**
+     * Calls the connected functions in the order they were connected. Connections made during the call wait for the
+     * next emission.
+     */
+    void emit(Args... args) {
+        std::shared_ptr<bool> alive = _alive;
+        std::vector<std::shared_ptr<Slot>> slots = _slots;
+        for (const std::shared_ptr<Slot> &slot : slots) {
+            if (!slot->receiver)
+                continue;
+            slot->call(args...);
+            if (!*alive)
+                return;
+        }
+    }
+
+ private:
+    struct Slot {
+        Slot(Object *receiver, std::function<void(Args...)> call) : receiver(receiver), call(std::move(call)) {}
+
+        Object *receiver = nullptr; // Null once disconnected.
+        std::function<void(Args...)> call;
+    };
+
+    std::vector<std::shared_ptr<Slot>> _slots;
+    std::shared_ptr<bool> _alive = std::make_shared<bool>(true); // False once destroyed, for an emission in progress.
+};

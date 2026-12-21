@@ -13,6 +13,7 @@ set(GUI_WIDGETS_SOURCES
         Panel.cpp
         Picture.cpp
         ScrollBar.cpp
+        ScrollPanel.cpp
         Slider.cpp
         Widget.cpp)
 
@@ -29,10 +30,11 @@ set(GUI_WIDGETS_HEADERS
         Panel.h
         Picture.h
         ScrollBar.h
+        ScrollPanel.h
         Slider.h
         Widget.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})
 target_check_style(gui_widgets)
 
-target_link_libraries(gui_widgets PUBLIC library_layout library_image engine utility)
+target_link_libraries(gui_widgets PUBLIC library_layout library_image library_signals engine utility)

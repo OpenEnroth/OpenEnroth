@@ -826,7 +826,7 @@ RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int heig
     if (uCurrentlyLoadedLevelType != LEVEL_NULL) {
         for (int y = 0; y < height; ++y) {
             for (int x = 0; x < width; ++x) {
-                // The average of the window pixels the thumbnail pixel covers, so that a large view doesn't alias.
+                // A box filter, so that a large view doesn't alias.
                 int x0 = std::clamp<int>(viewport.x + x * interval_x, 0, sPixels.width() - 1);
                 int x1 = std::clamp<int>(viewport.x + (x + 1) * interval_x, x0 + 1, sPixels.width());
                 int y0 = std::clamp<int>(viewport.y + y * interval_y, 0, sPixels.height() - 1);
@@ -2304,7 +2304,7 @@ void OpenGLRenderer::blurRect(const Recti &rect) {
     if (pixels.w <= 0 || pixels.h <= 0)
         return;
 
-    // The blur's sigma is 10 interface units. It runs on a copy shrunk so that the sigma is 3 to 6 of its texels,
+    // The blur's sigma is 10 interface units. It runs on a copy halved as often as keeps the sigma at 3 texels or more,
     // which a bilinear stretch back to the window's size keeps smooth.
     float sigma = 10.0f * _uiTransform.scale;
     int level = std::clamp(static_cast<int>(std::floor(std::log2(sigma / 3.0f))), 0, BLUR_LEVELS - 1);

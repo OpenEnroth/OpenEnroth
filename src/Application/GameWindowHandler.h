@@ -68,4 +68,5 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
  private:
     std::shared_ptr<Io::Mouse> mouse = nullptr;
     bool _closing = false;
+    int _wheelDelta = 0; // Turn of the wheel short of a whole notch, in eighths of a degree.
 };

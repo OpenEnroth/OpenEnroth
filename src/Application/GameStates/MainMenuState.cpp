@@ -34,10 +34,8 @@ FsmAction MainMenuState::enter() {
 
 FsmAction MainMenuState::update() {
     std::string_view transition;
-    while (engine->_messageQueue->haveMessages()) {
-        UIMessageType messageType;
-        engine->_messageQueue->popMessage(&messageType, nullptr, nullptr);
-
+    UIMessageType messageType;
+    while (engine->_messageQueue->popMessage(&messageType, nullptr, nullptr)) {
         _mainMenuUI->playClickSound(messageType);
 
         switch (messageType) {

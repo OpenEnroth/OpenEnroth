@@ -6,15 +6,17 @@
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Size.h"
 #include "Library/Layout/GridLayout.h"
+#include "Library/Signals/Object.h"
 
 class Widget;
 struct WidgetMouseEvent;
+struct WidgetWheelEvent;
 
 /**
  * Widget tree of one screen: a root grid that fills the interface, and the widgets in it in the order they are painted.
  * With the resizable interface switched off the interface is vanilla's 640x480.
  */
-class Gui {
+class Gui : public Object {
  public:
     Gui();
     virtual ~Gui();
@@ -91,6 +93,21 @@ class Gui {
      * @param event                     Release of a mouse button.
      */
     void mouseRelease(const WidgetMouseEvent &event);
+
+    /**
+     * Tells the widget that took a press that the mouse moved while the button is held.
+     *
+     * @param point                     Mouse position in interface units.
+     */
+    void mouseMove(Pointi point);
+
+    /**
+     * Gives a turn of the mouse wheel to the widget under the mouse, or to the first panel above it that takes it.
+     *
+     * @param event                     The turn of the wheel.
+     * @return                          Whether a widget took the turn.
+     */
+    bool wheel(const WidgetWheelEvent &event);
 
     /**
      * Lets the widgets know where the mouse is.

@@ -26,6 +26,7 @@
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Resources/ResourceManager.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Tables/ChestTable.h"
 
@@ -39,6 +40,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIHouses.h"
+#include "GUI/UI/UISaveLoad.h"
 
 #include "Utility/ScopeGuard.h"
 
@@ -1368,6 +1370,37 @@ GAME_TEST(Prs, Pr3087aq) {
     EXPECT_EQ(tomesTape, tape(std::string("ib-td2-a ib-td1-a"), std::string("ib-td2-a"), std::string("ib-td2-a"), std::string(),
                               std::string("ib-td3-a"), std::string(), std::string("ib-td4-a"), std::string(), std::string("ib-td5-a"),
                               std::string()));
+}
+
+GAME_TEST(Prs, Pr3087ar) {
+    // The save list should scroll a row per notch of the mouse wheel, follow its thumb when it's dragged, and page with
+    // a click on its track.
+    auto topTape = tapes.custom([] { return current_screen_type == SCREEN_LOADGAME ? saveLoadMenu()->scrollPosition() : -1; });
+    game.startNewGame();
+    game.runGameRoutine([] { // With the new game's autosave, 13 rows for a list that shows 7.
+        for (int i = 0; i < 12; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2);
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(2);
+    Recti rows = game.guiButtonRect("LoadMenu_Slot3");
+    Recti bar = game.guiButtonRect("LoadMenu_Scroll");
+    game.moveMouse(rows.center());
+    game.tick();
+    game.turnWheel(-2);
+    game.tick();
+    game.pressButton(BUTTON_LEFT, bar.x + bar.w / 2, bar.y + 42); // On the thumb, which shows the third of seven positions.
+    game.tick();
+    game.moveMouse(bar.x + bar.w / 2, bar.y + bar.h - 1);
+    game.tick();
+    game.releaseButton(BUTTON_LEFT, bar.x + bar.w / 2, bar.y + bar.h - 1);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, bar.x + bar.w / 2, bar.y + 3); // On the track above the thumb.
+    game.tick(2); // The Esc menu's loop handles a click after it presents the frame.
+    EXPECT_EQ(topTape, tape(-1, 0, 2, 6, 0));
 }
 
 GAME_TEST(Issues, Issue3130) {

@@ -150,7 +150,6 @@ enum UIMessageType : uint32_t {
     UIMSG_BD = 189,
     UIMSG_CastSpell_Telekinesis = 190,
     UIMSG_HouseTransitionConfirmation = 191,
-    UIMSG_ClickAwardScrollBar = 192,
     UIMSG_C1 = 193,
     UIMSG_C2 = 194,
 
@@ -209,7 +208,6 @@ enum UIMessageType : uint32_t {
     UIMSG_MMT_MainMenu_MM8 = 428,
     UIMSG_MMT_MainMenu_Continue = 429,
 
-    UIMSG_SaveLoadScroll = 970,
 
     // OE-specific UIMSG values.
     UIMSG_QuickSave = 2000,

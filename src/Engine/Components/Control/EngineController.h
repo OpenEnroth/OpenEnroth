@@ -68,6 +68,11 @@ class EngineController {
     void moveMouse(int x, int y);
     void moveMouse(Pointi point);
 
+    /**
+     * @param notches                   Notches to turn the mouse wheel by, positive away from the player.
+     */
+    void turnWheel(int notches);
+
     void pressAndReleaseKey(PlatformKey key);
     // TODO(captainurist): the two overloads that take a position should take mods too.
     void pressAndReleaseButton(PlatformMouseButton button, int x, int y);

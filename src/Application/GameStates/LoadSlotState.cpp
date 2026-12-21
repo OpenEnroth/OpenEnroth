@@ -22,10 +22,9 @@ FsmAction LoadSlotState::enter() {
 }
 
 FsmAction LoadSlotState::update() {
-    while (engine->_messageQueue->haveMessages()) {
-        UIMessageType message;
-        int param1, param2;
-        engine->_messageQueue->popMessage(&message, &param1, &param2);
+    UIMessageType message;
+    int param1, param2;
+    while (engine->_messageQueue->popMessage(&message, &param1, &param2)) {
         switch (message) {
         case UIMSG_LoadGame: {
             if (!_uiLoadSaveSlot->hasSelectedSlot())
@@ -55,10 +54,6 @@ FsmAction LoadSlotState::update() {
             SetCurrentMenuID(MENU_MAIN);
             current_screen_type = SCREEN_GAME;
             return FsmAction::transition("back");
-        }
-        case UIMSG_SaveLoadScroll: {
-            _uiLoadSaveSlot->scrollTo(param2);
-            break;
         }
         case UIMSG_QuickLoad: {
             _uiLoadSaveSlot->quickLoad();

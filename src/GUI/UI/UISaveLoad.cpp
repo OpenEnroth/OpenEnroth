@@ -162,10 +162,12 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a unit left.
     // The arrows win the rows they share with the scroll bar.
     _scrollBar.setId(fmt::format("{}_Scroll", prefix));
-    _scrollBar.setMessage(UIMSG_SaveLoadScroll);
     _scrollBar.setSize({17, 107});
-    _scrollBar.setKnob(assets->getIcon("con_x"), {1, 1}, 89);
+    _scrollBar.setThumb(assets->getIcon("con_x"), {1, 1}, 89);
+    _scrollBar.setPageStep(7);
+    _scrollBar.valueChanged().connect(this, [this](int value) { scrollTo(value); });
     _dialog.addChild(&_scrollBar, {207, 208});
+    _dialog.setScrollBar(&_scrollBar);
     _up.setMessage(UIMSG_ArrowUp);
     _up.setSize({17, 17});
     _up.setPressedImage(assets->getIcon("ar_up_dn"));
@@ -256,7 +258,7 @@ void GUIWindow_SaveLoad::updateWidgets() {
 
     int slotCount = std::ssize(_slots);
     _scrollBar.setMaximum(std::max(0, slotCount - 7));
-    _scrollBar.setPosition(_scrollPosition);
+    _scrollBar.setValue(_scrollPosition);
 
     for (int row = 0; row < 7; row++) {
         Label &name = _slotNames[row];

@@ -309,8 +309,7 @@ void Game::processQueuedMessages() {
     UIMessageType uMessage = UIMSG_0;
     int uMessageParam = 0;
     int uMessageParam2 = 0;
-    while (engine->_messageQueue->haveMessages()) {
-        engine->_messageQueue->popMessage(&uMessage, &uMessageParam, &uMessageParam2);
+    while (engine->_messageQueue->popMessage(&uMessage, &uMessageParam, &uMessageParam2)) {
         if (engine->callObserver)
             engine->callObserver->notify(CALL_PROCESS_UIMSG, uMessage);
         switch (uMessage) {
@@ -1302,10 +1301,6 @@ void Game::processQueuedMessages() {
                 gameScreen()->gameSettingsButton().showPressed();
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 engine->_messageQueue->addMessageCurrentFrame(UIMSG_Escape, 0, 0);
-                continue;
-            case UIMSG_ClickAwardScrollBar:
-                characterRecord()->clickAwardsScroll(uMessageParam2);
-                pAudioPlayer->playUISound(SOUND_StartMainChoice02);
                 continue;
             case UIMSG_ClickAwardsUpBtn:
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);

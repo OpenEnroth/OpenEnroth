@@ -90,11 +90,9 @@ Menu::Menu() {
 Menu::~Menu() = default;
 
 void Menu::EventLoop() {
-    while (engine->_messageQueue->haveMessages()) {
-        UIMessageType msg;
-        int param, param2;
-        engine->_messageQueue->popMessage(&msg, &param, &param2);
-
+    UIMessageType msg;
+    int param, param2;
+    while (engine->_messageQueue->popMessage(&msg, &param, &param2)) {
         switch (msg) {
             case UIMSG_StartNewGame:
                 Game_StartNewGameWhilePlaying(param);
@@ -154,9 +152,6 @@ void Menu::EventLoop() {
                 }
                 continue;
             }
-            case UIMSG_SaveLoadScroll:
-                saveLoadMenu()->scrollTo(param2);
-                continue;
             case UIMSG_Game_OpenOptionsDialog:  // Open
             {
                 engine->_messageQueue->clear();

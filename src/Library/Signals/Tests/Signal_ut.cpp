@@ -1,0 +1,95 @@
+#include <memory>
+#include <vector>
+
+#include "Testing/Unit/UnitTest.h"
+
+#include "Library/Signals/Signal.h"
+
+class SignalTestEmitter : public Object {
+ public:
+    [[nodiscard]] SignalView<int> valueChanged() {
+        return _valueChanged.view();
+    }
+
+    void setValue(int value) {
+        _valueChanged.emit(value);
+    }
+
+ private:
+    Signal<int> _valueChanged{this};
+};
+
+UNIT_TEST(Signal, CallsInConnectionOrder) {
+    // Every connected function should be called with the emitted value, in the order they were connected.
+    SignalTestEmitter emitter;
+    Object receiver;
+    std::vector<int> calls;
+    emitter.valueChanged().connect(&receiver, [&](int value) { calls.push_back(value); });
+    emitter.valueChanged().connect(&receiver, [&](int value) { calls.push_back(value * 10); });
+    emitter.setValue(4);
+    EXPECT_EQ(calls, std::vector<int>({4, 40}));
+}
+
+UNIT_TEST(Signal, ReceiverDestroyed) {
+    // A connection should end when its receiver is destroyed.
+    SignalTestEmitter emitter;
+    int calls = 0;
+    {
+        Object receiver;
+        emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
+        emitter.setValue(1);
+    }
+    emitter.setValue(2);
+    EXPECT_EQ(calls, 1);
+}
+
+UNIT_TEST(Signal, SignalTestEmitterDestroyed) {
+    // A receiver should outlive the emitters connected to it, and the connections should end with the emitter.
+    Object receiver;
+    int calls = 0;
+    {
+        SignalTestEmitter emitter;
+        emitter.valueChanged().connect(&receiver, [&](int) { calls++; });
+        emitter.setValue(1);
+    }
+    EXPECT_EQ(calls, 1);
+}
+
+UNIT_TEST(Signal, SlotDestroysReceiver) {
+    // A slot should be able to destroy its own receiver, and the slots after it should still be called.
+    SignalTestEmitter emitter;
+    auto receiver = std::make_unique<Object>();
+    Object other;
+    std::vector<int> calls;
+    emitter.valueChanged().connect(receiver.get(), [&](int) { calls.push_back(1); receiver.reset(); });
+    emitter.valueChanged().connect(&other, [&](int) { calls.push_back(2); });
+    emitter.setValue(0);
+    emitter.setValue(0);
+    EXPECT_EQ(calls, std::vector<int>({1, 2, 2}));
+}
+
+UNIT_TEST(Signal, SlotDestroysSignalTestEmitter) {
+    // A slot should be able to destroy the emitter, and no slot after it should be called.
+    auto emitter = std::make_unique<SignalTestEmitter>();
+    Object receiver;
+    std::vector<int> calls;
+    emitter->valueChanged().connect(&receiver, [&](int) { calls.push_back(1); emitter.reset(); });
+    emitter->valueChanged().connect(&receiver, [&](int) { calls.push_back(2); });
+    emitter->setValue(0);
+    EXPECT_EQ(calls, std::vector<int>({1}));
+}
+
+UNIT_TEST(Signal, SlotConnects) {
+    // A connection made during an emission should be called from the next emission on.
+    SignalTestEmitter emitter;
+    Object receiver;
+    std::vector<int> calls;
+    emitter.valueChanged().connect(&receiver, [&](int value) {
+        calls.push_back(value);
+        if (value == 1)
+            emitter.valueChanged().connect(&receiver, [&](int value) { calls.push_back(value * 10); });
+    });
+    emitter.setValue(1);
+    emitter.setValue(2);
+    EXPECT_EQ(calls, std::vector<int>({1, 2, 20}));
+}

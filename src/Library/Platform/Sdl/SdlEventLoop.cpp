@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <vector>
 
 #include "Library/Platform/Interface/PlatformEventHandler.h"
@@ -77,6 +78,7 @@ void SdlEventLoop::dispatchEvent(PlatformEventHandler *eventHandler, const SDL_E
         break;
     case SDL_EVENT_MOUSE_WHEEL:
         dispatchMouseWheelEvent(eventHandler, &event->wheel);
+        break;
     case SDL_EVENT_FINGER_UP:
     case SDL_EVENT_FINGER_DOWN:
     case SDL_EVENT_FINGER_MOTION:
@@ -213,7 +215,7 @@ void SdlEventLoop::dispatchMouseWheelEvent(PlatformEventHandler *eventHandler, c
     e.type = EVENT_MOUSE_WHEEL;
     e.window = _state->window(event->windowID);
     // SDL inverts event->y for us when event->direction == SDL_MOUSEWHEEL_FLIPPED, so we don't need to check for it.
-    e.angleDelta = Pointi(event->x, event->y);
+    e.angleDelta = Pointi(std::lround(event->x * 120), std::lround(event->y * 120)); // SDL counts notches of 15 degrees.
     dispatchEvent(eventHandler, &e);
 }
 

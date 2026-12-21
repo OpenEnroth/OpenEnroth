@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "Engine/Engine.h"
+#include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "GUI/GUIMessageQueue.h"
@@ -12,26 +13,71 @@
 ScrollBar::ScrollBar() = default;
 ScrollBar::~ScrollBar() = default;
 
-void ScrollBar::setKnob(std::shared_ptr<GraphicsImage> knob, Pointi offset, int travel) {
-    _knob = std::move(knob);
-    _knobOffset = offset;
-    _knobTravel = travel;
+void ScrollBar::setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset, int travel) {
+    _thumb = std::move(thumb);
+    _thumbOffset = offset;
+    _thumbTravel = travel;
+}
+
+void ScrollBar::setMaximum(int maximum) {
+    _maximum = std::max(0, maximum);
+    _value = std::clamp(_value, 0, _maximum);
+}
+
+void ScrollBar::setValue(int value) {
+    _value = std::clamp(value, 0, _maximum);
+}
+
+void ScrollBar::scrollBy(int rows) {
+    changeValue(_value + rows);
 }
 
 void ScrollBar::paint() {
     Button::paint();
-    if (!_knob)
-        return;
-    int knobY = _maximum > 0 ? std::clamp(_position, 0, _maximum) * _knobTravel / _maximum : 0;
-    render->DrawQuad2D(_knob, rect().topLeft() + _knobOffset + Pointi(0, knobY));
+    if (_thumb)
+        render->DrawQuad2D(_thumb, thumbRect().topLeft());
 }
 
 bool ScrollBar::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
-    engine->_messageQueue->clear();
-    float fraction = static_cast<float>(event.position.y - rect().y) / rect().h;
-    int position = std::clamp(static_cast<int>(std::lround(fraction * _maximum)), 0, _maximum);
-    engine->_messageQueue->addMessageCurrentFrame(message(), param(), position);
+    engine->_messageQueue->clear(); // A click drops what's queued, the way a button's does.
+    Recti thumb = thumbRect();
+    if (thumb.contains(event.position)) {
+        _grabOffset = event.position.y - thumb.y;
+    } else {
+        changeValue(_value + (event.position.y < thumb.y ? -_pageStep : _pageStep));
+    }
     return true;
+}
+
+void ScrollBar::mouseMoveEvent(const WidgetMouseEvent &event) {
+    if (!_grabOffset || _thumbTravel <= 0)
+        return;
+    int top = event.position.y - *_grabOffset - rect().y - _thumbOffset.y;
+    changeValue(static_cast<int>(std::lround(static_cast<double>(top) * _maximum / _thumbTravel)));
+}
+
+void ScrollBar::mouseReleaseEvent(const WidgetMouseEvent &event) {
+    _grabOffset.reset();
+}
+
+bool ScrollBar::wheelEvent(const WidgetWheelEvent &event) {
+    scrollBy(-event.steps);
+    return true;
+}
+
+Recti ScrollBar::thumbRect() const {
+    if (!_thumb)
+        return {};
+    int y = _maximum > 0 ? _value * _thumbTravel / _maximum : 0;
+    return Recti(rect().topLeft() + _thumbOffset + Pointi(0, y), _thumb->size());
+}
+
+void ScrollBar::changeValue(int value) {
+    value = std::clamp(value, 0, _maximum);
+    if (value == _value)
+        return;
+    _value = value;
+    defer([this, value] { _valueChanged.emit(value); });
 }

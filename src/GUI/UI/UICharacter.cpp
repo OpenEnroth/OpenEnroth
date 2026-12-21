@@ -385,10 +385,14 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
 
     // The arrows win the rows they share with the scroll bar.
     _awardsScroll.setId("CharacterScreen_AwardsScroll");
-    _awardsScroll.setMessage(UIMSG_ClickAwardScrollBar);
     _awardsScroll.setSize({16, 232});
-    _awardsScroll.setKnob(assets->getIcon("con_x"), {-1, 3}, 211);
+    _awardsScroll.setThumb(assets->getIcon("con_x"), {-1, 3}, 211);
+    _awardsScroll.valueChanged().connect(this, [this](int value) {
+        _startAwardElem = value;
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    });
     _awardsPage.addChild(&_awardsScroll, {432, 54});
+    _awardsPage.setScrollBar(&_awardsScroll);
     _awardsUp.setMessage(UIMSG_ClickAwardsUpBtn);
     _awardsUp.setSize(assets->getIcon("ar_up_up")->size());
     _awardsUp.setPressedImage(assets->getIcon("ar_up_dn"));
@@ -550,10 +554,6 @@ void GUIWindow_CharacterRecord::clickAwardsUp() {
 void GUIWindow_CharacterRecord::clickAwardsDown() {
     if (_startAwardElem < _awardsScroll.maximum())
         _startAwardElem++;
-}
-
-void GUIWindow_CharacterRecord::clickAwardsScroll(int position) {
-    _startAwardElem = std::clamp(position, 0, _awardsScroll.maximum());
 }
 
 //----- (0041A2C1) --------------------------------------------------------
@@ -801,7 +801,7 @@ void GUIWindow_CharacterRecord::updateAwardsPage() {
     const Character &character = pParty->activeCharacter();
     _awardsTitle.setText(fmt::format("{} {::}{}", localization->str(LSTR_AWARDS_FOR), ui_character_header_text_color.tag(),
                                      NameAndTitle(character.name, character.classType)));
-    _awardsScroll.setPosition(_startAwardElem);
+    _awardsScroll.setValue(_startAwardElem);
 
     if (_shownAwardsStart == _startAwardElem)
         return;
@@ -858,6 +858,7 @@ void GUIWindow_CharacterRecord::fillAwardsData() {
         maximum--;
     }
     _awardsScroll.setMaximum(maximum);
+    _awardsScroll.setPageStep(std::max<int>(1, std::ssize(_achievedAwardsList) - maximum)); // As many as the last page shows.
 }
 
 //----- (00468F8A) --------------------------------------------------------
