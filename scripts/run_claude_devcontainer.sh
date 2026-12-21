@@ -26,7 +26,7 @@ if ! devcontainer exec --workspace-folder "$REPO_DIR" bash -lc 'claude --version
 
     if ! devcontainer exec --workspace-folder "$REPO_DIR" bash -lc 'claude --version' &>/dev/null; then
         echo "Error: could not repair Claude Code in the container."
-        echo "Rebuild the image with: devcontainer up --build-no-cache --workspace-folder \"$REPO_DIR\""
+        echo "Recreate the container with: devcontainer up --remove-existing-container --workspace-folder \"$REPO_DIR\""
         exit 1
     fi
 fi
