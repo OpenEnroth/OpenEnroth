@@ -1262,8 +1262,7 @@ GAME_TEST(Issues, Issue1983) {
         game.pressAndReleaseButton(BUTTON_LEFT, 30 + 64 * i, 33); // The middle of the item's first cell. The grid starts at (14, 17).
         game.tick();
     }
-    // The recipes should still be there.
-    EXPECT_EQ(bodyRecipeTape, tape(true));
+    EXPECT_EQ(bodyRecipeTape, tape(true)); // The recipes should still be there.
     EXPECT_EQ(rejuvenationRecipeTape, tape(true));
     EXPECT_EQ(waterRecipeTape, tape(true));
     EXPECT_EQ(letterTape, tape(true)); // The letter should still be there
@@ -1274,7 +1273,7 @@ GAME_TEST(Issues, Issue1983) {
 
     // Merchant should have reacted properly to unsellable items.
     for (std::string_view name : {"Body Resistance Recipe", "Rejuvenation Recipe", "Water Resistance Recipe", "Letter from Mr. Stantley"})
-        EXPECT_CONTAINS(textsTape.flatten(), fmt::format("I'm a simple Magician and that \f65523{}\f00000\n is beyond my meager knowledge.", name)); // \f65523 colors the name.
+        EXPECT_CONTAINS(textsTape.flatten(), fmt::format("I'm a simple Magician and that \f65523{}\f00000\n is beyond my meager knowledge.", name)); // The name is drawn in pale yellow and followed by a line break.
 }
 
 GAME_TEST(Issues, Issue1989) {
