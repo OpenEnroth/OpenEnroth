@@ -577,8 +577,8 @@ GAME_TEST(Issues, Issue3189) {
 
 GAME_TEST(Issues, Issue3200) {
     // Armageddon killing the party in turn-based mode crashed the game.
-    for (bool pass : {false, true}) {
-        SCOPED_TRACE(fmt::format("pass={}", pass));
+    for (bool othersPass : {false, true}) {
+        SCOPED_TRACE(fmt::format("othersPass={}", othersPass));
         test.prepareForNextTest();
         auto turnBasedTape = tapes.turnBasedMode();
         auto deathsTape = tapes.deaths();
@@ -594,9 +594,9 @@ GAME_TEST(Issues, Issue3200) {
         game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
         game.tick(6); // The first character's turn comes up.
         game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-        game.tick(17); // Armageddon strikes two seconds after the cast, 20 frames of 100 ms.
-        for (int i = 0; i < 3; i++) { // The last three frames before the strike.
-            if (pass)
+        game.tick(17); // Armageddon strikes two seconds after the cast, 20 frames of 100 ms, so on the last frame below.
+        for (int i = 0; i < 3; i++) {
+            if (othersPass)
                 game.pressAndReleaseKey(PlatformKey::KEY_B); // The other three characters pass, so the turn ends as Armageddon strikes.
             game.tick();
         }
