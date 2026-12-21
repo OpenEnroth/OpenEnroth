@@ -4,6 +4,7 @@
 #include <span>
 #include <memory>
 #include <algorithm>
+#include <utility>
 
 #include "Library/Color/Color.h"
 #include "Library/Geometry/Point.h"
@@ -110,9 +111,25 @@ class Image : public detail::ImageBase<T, std::unique_ptr<T, FreeDeleter>> {
  public:
     Image() = default;
     Image(const Image &) = delete; // Non-copyable.
-    Image(Image &&) = default; // Movable.
+
+    Image(Image &&other) {
+        swap(*this, other);
+    }
+
     Image &operator=(const Image &) = delete; // Non-copyable.
-    Image &operator=(Image &&) = default; // Movable.
+
+    Image &operator=(Image &&other) {
+        Image tmp(std::move(other));
+        swap(*this, tmp);
+        return *this;
+    }
+
+    friend void swap(Image &l, Image &r) {
+        using std::swap;
+        swap(l._width, r._width);
+        swap(l._height, r._height);
+        swap(l._pixels, r._pixels);
+    }
 
     /**
      * Constructs an uninitialized image of given size.
