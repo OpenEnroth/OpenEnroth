@@ -58,6 +58,7 @@ UNIT_TEST(Font, MovedFrom) {
     Font constructed = std::move(font);
     EXPECT_EQ(font, Font()); // NOLINT(bugprone-use-after-move)
     EXPECT_FALSE(font.supports(U'A'));
+    EXPECT_TRUE(static_cast<bool>(constructed));
     EXPECT_EQ(constructed, build());
     EXPECT_EQ(constructed.index(U'A'), 0);
 
