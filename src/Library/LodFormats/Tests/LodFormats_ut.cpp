@@ -16,7 +16,8 @@
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobOutputStream.h"
 
-static_assert(std::is_nothrow_move_constructible_v<LodFont> && std::is_nothrow_move_assignable_v<LodFont>);
+static_assert(std::is_nothrow_move_constructible_v<LodFont>);
+static_assert(std::is_nothrow_move_assignable_v<LodFont>);
 
 static const std::string testData = std::string(1000, 'x') + "map data";
 

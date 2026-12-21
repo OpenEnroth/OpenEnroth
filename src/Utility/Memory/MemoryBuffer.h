@@ -17,9 +17,6 @@ class MemoryBuffer {
  public:
     explicit MemoryBuffer(size_t maxChunkSize = 1024 * 1024) : _chunks(maxChunkSize) {}
 
-    MemoryBuffer(MemoryBuffer &&) = delete; // Non-movable, and so non-copyable.
-    MemoryBuffer &operator=(MemoryBuffer &&) = delete;
-
     /**
      * Copies the passed data into this buffer.
      *

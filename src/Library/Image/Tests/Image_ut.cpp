@@ -5,7 +5,8 @@
 
 #include "Library/Image/Image.h"
 
-static_assert(std::is_nothrow_move_constructible_v<RgbaImage> && std::is_nothrow_move_assignable_v<RgbaImage>);
+static_assert(std::is_nothrow_move_constructible_v<RgbaImage>);
+static_assert(std::is_nothrow_move_assignable_v<RgbaImage>);
 
 UNIT_TEST(Image, MovedFrom) {
     // A moved-from image should be empty with a size of 0, and the image it moved into should hold its pixels.

@@ -10,7 +10,8 @@
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/System/Fs.h"
 
-static_assert(std::is_nothrow_move_constructible_v<Blob> && std::is_nothrow_move_assignable_v<Blob>);
+static_assert(std::is_nothrow_move_constructible_v<Blob>);
+static_assert(std::is_nothrow_move_assignable_v<Blob>);
 
 UNIT_TEST(Blob, FromFile) {
     Path fileName = Path("abcdefghijklmnopqrstuvwxyz.tmp");

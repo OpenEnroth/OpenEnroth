@@ -7,7 +7,8 @@
 
 #include "Utility/Memory/MemoryScratchpad.h"
 
-static_assert(!std::is_move_constructible_v<MemoryScratchpad> && !std::is_move_assignable_v<MemoryScratchpad>);
+static_assert(!std::is_move_constructible_v<MemoryScratchpad>);
+static_assert(!std::is_move_assignable_v<MemoryScratchpad>);
 
 UNIT_TEST(MemoryScratchpad, Empty) {
     MemoryScratchpad scratchpad;

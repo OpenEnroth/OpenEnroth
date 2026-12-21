@@ -59,9 +59,13 @@ class LodFont {
         assert(isValid(_header, _atlas, _pixels));
     }
 
+    LodFont(const LodFont &) = delete; // Non-copyable.
+
     LodFont(LodFont &&other) noexcept {
         swap(*this, other);
     }
+
+    LodFont &operator=(const LodFont &) = delete; // Non-copyable.
 
     LodFont &operator=(LodFont &&other) noexcept {
         LodFont tmp(std::move(other));
