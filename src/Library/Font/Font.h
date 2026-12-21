@@ -98,14 +98,6 @@ class Font {
      */
     [[nodiscard]] static Font fromLodFont(const LodFont &lodFont, TextEncoding encoding);
 
-    [[nodiscard]] bool operator!() const {
-        return _height == 0;
-    }
-
-    [[nodiscard]] explicit operator bool() const {
-        return _height != 0;
-    }
-
     /**
      * @return                          Font height in pixels. Zero for an invalid font.
      */
@@ -160,6 +152,14 @@ class Font {
         return GrayscaleImageView(static_cast<const uint8_t *>(_pixels.data()) + _offsets[index],
                                   _metrics[index].width,
                                   _height);
+    }
+
+    [[nodiscard]] bool operator!() const {
+        return _height == 0;
+    }
+
+    [[nodiscard]] explicit operator bool() const {
+        return _height != 0;
     }
 
     friend bool operator==(const Font &l, const Font &r);
