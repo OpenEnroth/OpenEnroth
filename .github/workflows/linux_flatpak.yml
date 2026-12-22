@@ -51,7 +51,7 @@ jobs:
           git submodule update --init --recursive --depth 1 --jobs 8
 
       - name: 'Install flatpak-builder'
-        uses: Wandalen/wretry.action@v3.8.0
+        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action
         with:
           attempt_limit: 3
           attempt_delay: 5000
@@ -61,7 +61,7 @@ jobs:
             flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
       - name: 'Set up ccache'
-        uses: hendrikmuhs/ccache-action@v1.2.28
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
           key: linux-flatpak-${{matrix.configuration}}-${{matrix.architecture}}
           verbose: 2
@@ -82,12 +82,18 @@ jobs:
 
       - name: 'Publish release'
         if: inputs.releaseTag != ''
-        uses: softprops/action-gh-release@v3.0.6
-        with:
-          prerelease: true
-          tag_name: ${{inputs.releaseTag}}
-          files: ${{env.RELEASE_FILE}}
-          fail_on_unmatched_files: true
+        run: |
+          # Fails if the release doesn't exist, or if an overlapping nightly uploads the same file at the same time.
+          for attempt in 1 2 3; do
+            gh release upload "$RELEASE_TAG" "$RELEASE_FILE" --clobber && exit 0
+            echo "Upload attempt $attempt failed."
+            sleep 5
+          done
+          exit 1
+        env:
+          GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          GH_REPO: ${{github.repository}}
+          RELEASE_TAG: ${{inputs.releaseTag}}
 
       - name: 'Clean up ccache'
         run: |
