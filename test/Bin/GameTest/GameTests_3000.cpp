@@ -23,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
@@ -59,6 +60,16 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     for (int i : characterIndices)
         std::ranges::copy(pParty->pCharacters[i].speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
     return result;
+}
+
+static void castArmageddonInTurnBasedMode(EngineController &game) {
+    Character &caster = pParty->pCharacters[0];
+    caster.setSkillValue(SKILL_DARK, CombinedSkillValue(1, MASTERY_MASTER));
+    caster.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
+    caster.mana = 100;
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes up.
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
 }
 
 // 3000
@@ -587,14 +598,8 @@ GAME_TEST(Issues, Issue3200a) {
         engine->config->debug.NoActors.setValue(false);
         test.startTaping();
 
-        Character &caster = pParty->pCharacters[0];
-        caster.setSkillValue(SKILL_DARK, CombinedSkillValue(1, MASTERY_MASTER));
-        caster.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
-        caster.mana = 100;
-        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-        game.tick(6); // The first character's turn comes up.
-        game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-        game.tick(17); // Armageddon strikes two seconds after the cast, 20 frames of 100 ms, so on the last frame below.
+        castArmageddonInTurnBasedMode(game);
+        game.tick(17); // Armageddon strikes two seconds after the cast, on the third frame below.
         for (int i = 0; i < 3; i++) {
             if (othersPass)
                 game.pressAndReleaseKey(PlatformKey::KEY_B); // The other three characters pass, so the turn ends as Armageddon strikes.
@@ -607,9 +612,10 @@ GAME_TEST(Issues, Issue3200a) {
 }
 
 GAME_TEST(Issues, Issue3200b) {
-    // Armageddon waking a sleeping character and killing everyone else in turn-based mode crashed the game.
-    auto conditionTape = charTapes.condition(3);
+    // Armageddon waking a sleeping character and knocking out everyone else in turn-based mode crashed the game.
+    auto conditionsTape = charTapes.conditions();
     auto deathsTape = tapes.deaths();
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
     auto turnBasedTape = tapes.turnBasedMode();
     auto activeTape = tapes.activeCharacterIndex();
     engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
@@ -618,20 +624,16 @@ GAME_TEST(Issues, Issue3200b) {
     test.startTaping();
 
     pParty->pCharacters[3].health = 200; // Survives Armageddon.
-    pParty->pCharacters[3].SetCondition(CONDITION_SLEEP, false);
-    Character &caster = pParty->pCharacters[0];
-    caster.setSkillValue(SKILL_DARK, CombinedSkillValue(1, MASTERY_MASTER));
-    caster.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
-    caster.mana = 100;
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(6); // The first character's turn comes up.
-    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
-    game.tick(21); // Armageddon strikes two seconds after the cast, 20 frames of 100 ms, then the movement phase starts.
+    pParty->pCharacters[3].SetCondition(CONDITION_SLEEP, 0);
+    castArmageddonInTurnBasedMode(game);
+    game.tick(21); // Armageddon strikes after two seconds, and the movement phase starts on the next frame.
     game.pressAndReleaseKey(PlatformKey::KEY_B); // Ends the movement phase.
     game.tick(7); // The next turn starts.
 
-    EXPECT_EQ(conditionTape, tape(CONDITION_SLEEP, CONDITION_GOOD));
+    EXPECT_EQ(conditionsTape.frontBack(), tape({CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_SLEEP},
+                                               {CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_GOOD}));
     EXPECT_EQ(deathsTape, tape(0));
     EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_EQ(activeTape.back(), 3); // The woken character has the turn.
+    EXPECT_EQ(stageTape.back(), TE_ATTACK);
+    EXPECT_EQ(activeTape.back(), 3); // The woken character has the next turn.
 }
