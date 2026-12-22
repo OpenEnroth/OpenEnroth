@@ -54,7 +54,7 @@ UNIT_TEST(Fs, LsRemoveMkdirs) {
 
     fs::mkdirs("tmp_fs_dir/a/b");
     EXPECT_TRUE(fs::exists("tmp_fs_dir/a/b"));
-    EXPECT_EQ(fs::stat("tmp_fs_dir/a/b"), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(fs::stat("tmp_fs_dir/a/b"), FileStat(FILE_DIRECTORY, -1));
     fs::mkdirs("tmp_fs_dir/a/b"); // Already exists.
 
     ScopedTestFile tmp("tmp_fs_dir/1.txt", "");

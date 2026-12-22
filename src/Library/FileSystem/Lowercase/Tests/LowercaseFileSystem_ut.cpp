@@ -14,7 +14,7 @@ UNIT_TEST(LowercaseFileSystem, Empty) {
 
     EXPECT_TRUE(fs.ls("").empty());
     EXPECT_TRUE(fs.exists(""));
-    EXPECT_EQ(fs.stat(""), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(fs.stat(""), FileStat(FILE_DIRECTORY, -1));
 }
 
 UNIT_TEST(LowercaseFileSystem, ExistsStatUppercase) {
@@ -72,7 +72,7 @@ UNIT_TEST(LowercaseFileSystem, Conflict) {
 
     LowercaseFileSystem fs(&fs0);
     EXPECT_TRUE(fs.exists("a.bin"));
-    EXPECT_EQ(fs.stat("a.bin"), FileStat(FILE_REGULAR));
+    EXPECT_EQ(fs.stat("a.bin"), FileStat(FILE_REGULAR, -1));
     EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({{"a.bin", FILE_REGULAR}}));
 
     EXPECT_ANY_THROW((void) fs.read("a.bin"));
@@ -92,7 +92,7 @@ UNIT_TEST(LowercaseFileSystem, ConflictFolders) {
 
     LowercaseFileSystem fs(&fs0);
     EXPECT_TRUE(fs.exists("a"));
-    EXPECT_EQ(fs.stat("a"), FileStat(FILE_REGULAR));
+    EXPECT_EQ(fs.stat("a"), FileStat(FILE_REGULAR, -1));
     EXPECT_FALSE(fs.exists("a/1"));
     EXPECT_EQ(fs.stat("a/1"), FileStat());
     EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({{"a", FILE_REGULAR}}));

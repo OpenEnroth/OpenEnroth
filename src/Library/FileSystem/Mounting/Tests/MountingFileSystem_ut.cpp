@@ -20,9 +20,9 @@ UNIT_TEST(MountingFileSystem, StatExists) {
     EXPECT_TRUE(fs.exists("a/b/c"));
     EXPECT_TRUE(fs.exists("a/b/c/d"));
 
-    EXPECT_EQ(fs.stat("a"), FileStat(FILE_DIRECTORY));
-    EXPECT_EQ(fs.stat("a/b"), FileStat(FILE_DIRECTORY));
-    EXPECT_EQ(fs.stat("a/b/c"), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(fs.stat("a"), FileStat(FILE_DIRECTORY, -1));
+    EXPECT_EQ(fs.stat("a/b"), FileStat(FILE_DIRECTORY, -1));
+    EXPECT_EQ(fs.stat("a/b/c"), FileStat(FILE_DIRECTORY, -1));
     EXPECT_EQ(fs.stat("a/b/c/d"), FileStat(FILE_REGULAR, 0));
 }
 
@@ -36,7 +36,7 @@ UNIT_TEST(MountingFileSystem, Override) {
 
     EXPECT_TRUE(fs.exists("a"));
     EXPECT_TRUE(fs.exists("a/a"));
-    EXPECT_EQ(fs.stat("a"), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(fs.stat("a"), FileStat(FILE_DIRECTORY, -1));
     EXPECT_EQ(fs.stat("a/a"), FileStat(FILE_REGULAR, 0));
 
     EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({{"a", FILE_DIRECTORY}}));
@@ -125,7 +125,7 @@ UNIT_TEST(MountingFileSystem, ReadWriteThrough) {
     fs.write("a/b/b", Blob::fromString("123"));
 
     EXPECT_EQ(mfs.stat("b"), FileStat(FILE_REGULAR, 3));
-    EXPECT_EQ(fs.stat("a/b"), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(fs.stat("a/b"), FileStat(FILE_DIRECTORY, -1));
     EXPECT_EQ(fs.read("x/b").str(), "123");
     EXPECT_EQ(fs.read("a/b/b").str(), "123");
 }

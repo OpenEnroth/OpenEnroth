@@ -12,7 +12,7 @@ UNIT_TEST(EmbeddedFileSystem, StatExists) {
     EmbeddedFileSystem fs(cmrc::testrc::get_filesystem(), "testrc");
 
     EXPECT_TRUE(fs.exists("Tests"));
-    EXPECT_EQ(fs.stat("Tests"), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(fs.stat("Tests"), FileStat(FILE_DIRECTORY, -1));
 
     EXPECT_TRUE(fs.exists("Tests/EmbeddedFileSystem_ut.cpp"));
     EXPECT_EQ(fs.stat("Tests/EmbeddedFileSystem_ut.cpp").type, FILE_REGULAR);

@@ -15,7 +15,7 @@ using enum FileType;
 
 struct FileStat {
     FileStat() = default;
-    explicit FileStat(FileType type, std::int64_t size = -1) : type(type), size(size) {
+    FileStat(FileType type, std::int64_t size) : type(type), size(size) {
         assert(type == FILE_REGULAR || size == -1);
     }
 

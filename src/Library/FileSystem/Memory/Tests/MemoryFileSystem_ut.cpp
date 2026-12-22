@@ -14,7 +14,7 @@ UNIT_TEST(MemoryFileSystem, EmptyRoot) {
     MemoryFileSystem fs("");
     EXPECT_TRUE(fs.ls("").empty());
     EXPECT_TRUE(fs.exists(""));
-    EXPECT_EQ(fs.stat(""), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(fs.stat(""), FileStat(FILE_DIRECTORY, -1));
 
     EXPECT_ANY_THROW((void) fs.read(""));
     EXPECT_ANY_THROW(fs.write("", Blob()));
@@ -70,8 +70,8 @@ UNIT_TEST(MemoryFileSystem, ExistsStat) {
     EXPECT_TRUE(fs.exists("a"));
     EXPECT_TRUE(fs.exists("a/b"));
     EXPECT_TRUE(fs.exists("a/b/c"));
-    EXPECT_EQ(fs.stat("a"), FileStat(FILE_DIRECTORY));
-    EXPECT_EQ(fs.stat("a/b"), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(fs.stat("a"), FileStat(FILE_DIRECTORY, -1));
+    EXPECT_EQ(fs.stat("a/b"), FileStat(FILE_DIRECTORY, -1));
     EXPECT_EQ(fs.stat("a/b/c"), FileStat(FILE_REGULAR, 3));
 }
 

@@ -76,7 +76,7 @@ UNIT_TEST(SubFileSystem, RootWhenBasePathDoesntExist) {
     SubFileSystem sub("this_dir_doesnt_exist", &base);
 
     EXPECT_TRUE(sub.exists(""));
-    EXPECT_EQ(sub.stat(""), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(sub.stat(""), FileStat(FILE_DIRECTORY, -1));
     EXPECT_TRUE(sub.ls("").empty());
 
     // But it's a directory, so we can't read or write it as a file.
@@ -95,7 +95,7 @@ UNIT_TEST(SubFileSystem, RootWhenBasePathIsFile) {
     SubFileSystem sub("1.txt", &base);
 
     EXPECT_TRUE(sub.exists(""));
-    EXPECT_EQ(sub.stat(""), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(sub.stat(""), FileStat(FILE_DIRECTORY, -1));
     EXPECT_TRUE(sub.ls("").empty());
 
     EXPECT_ANY_THROW((void) sub.read(""));
@@ -110,7 +110,7 @@ UNIT_TEST(SubFileSystem, RootWhenBasePathIsEmpty) {
     SubFileSystem sub("", &base);
 
     EXPECT_TRUE(sub.exists(""));
-    EXPECT_EQ(sub.stat(""), FileStat(FILE_DIRECTORY));
+    EXPECT_EQ(sub.stat(""), FileStat(FILE_DIRECTORY, -1));
     EXPECT_EQ(sub.ls("").size(), 1);
     EXPECT_EQ(sub.read("1.txt").str(), "lol");
 }
