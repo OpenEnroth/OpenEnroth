@@ -9,7 +9,35 @@
 #include "Library/Platform/Interface/PlatformEnums.h"
 #include "Library/Signals/SignalEndpoint.h"
 
+#include "Io/InputEnums.h"
+
 class Panel;
+
+/**
+ * What gives a widget the keyboard focus of its tree, see `Widget::setFocus()`. The mouse only moves the focus between
+ * the children of the panel that has it, see `Gui::focusUnderMouse()`.
+ */
+enum class FocusPolicy {
+    FOCUS_NONE,     // Nothing does.
+    FOCUS_KEYS,     // The arrow keys, see `Panel::keyPressEvent()`.
+    FOCUS_PRESS,    // The arrow keys, and a press of the left button in its hit rect.
+    FOCUS_HOVER,    // The arrow keys, and the mouse in its hit rect, checked in every frame.
+};
+using enum FocusPolicy;
+
+/**
+ * Press of a key.
+ */
+struct WidgetKeyEvent {
+    PlatformKey key = PlatformKey::KEY_NONE;
+
+    /**
+     * @param action                    Action of the key bindings.
+     * @return                          Whether the key is bound to the action, as `QKeyEvent::matches()` checks a
+     *                                  standard key.
+     */
+    [[nodiscard]] bool matches(InputAction action) const;
+};
 
 /**
  * Press or release of a mouse button, or a move of the mouse.
@@ -114,6 +142,27 @@ class Widget : public SignalEndpoint {
         return _mouseTracking;
     }
 
+    void setFocusPolicy(FocusPolicy policy) {
+        _focusPolicy = policy;
+    }
+
+    [[nodiscard]] FocusPolicy focusPolicy() const {
+        return _focusPolicy;
+    }
+
+    /**
+     * Makes the widget the focus widget of its tree, the one that gets the keys, whatever its policy. The widget has
+     * to be in a tree.
+     */
+    void setFocus();
+
+    /**
+     * Leaves the widget's tree without a focus widget, if the widget has the focus.
+     */
+    void clearFocus();
+
+    [[nodiscard]] bool hasFocus() const;
+
     /**
      * @param hint                      Text for the status bar while the mouse is over the widget.
      */
@@ -192,6 +241,16 @@ class Widget : public SignalEndpoint {
     }
 
     /**
+     * Called for the focus widget when a key is pressed.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was handled. An unhandled key goes to the panel.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) {
+        return false;
+    }
+
+    /**
      * Called when the mouse comes over the widget or leaves it.
      *
      * @param hovered                   Whether the mouse is over the widget now.
@@ -228,6 +287,7 @@ class Widget : public SignalEndpoint {
     bool _enabled = true;
     bool _mouseTransparent = false;
     bool _mouseTracking = false;
+    FocusPolicy _focusPolicy = FOCUS_NONE;
     std::string _hint;
     std::function<std::string()> _hintFunction;
 };

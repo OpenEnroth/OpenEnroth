@@ -83,8 +83,4 @@ class KeyboardInputHandler {
 };
 }  // namespace Io
 
-
-bool UI_OnKeyDown(PlatformKey key);
-
-
 extern std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler;

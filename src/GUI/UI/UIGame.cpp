@@ -237,6 +237,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, C
                              Spec{&_resume, "GameMenu_Resume", {233, 255}, INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}}) {
         setUpMenuButton(spec.button, spec.id, spec.action, localization->str(spec.hint));
         spec.button->setSize({214, 40});
+        spec.button->setFocusPolicy(FOCUS_HOVER);
         view().addChild(spec.button, spec.position);
         addWidgetButton(spec.button);
     }
@@ -250,7 +251,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, C
         current_screen_type = SCREEN_GAME;
     });
 
-    setKeyboardControlGroup(6, false, 0, 0);
+    _newGame.setFocus();
 }
 
 GUIWindow_GameMenu::~GUIWindow_GameMenu() = default;

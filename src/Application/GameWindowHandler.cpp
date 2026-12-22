@@ -193,8 +193,8 @@ void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
 
         position = mouse->setPosition(position);
 
-        if (GetCurrentMenuID() == MENU_CREATEPARTY)
-            UI_OnKeyDown(PlatformKey::KEY_SELECT);
+        if (Gui *gui = Gui::active())
+            gui->focusUnderMouse(position, FOCUS_PRESS);
 
         if (engine) {
             engine->PickMouse(engine->config->gameplay.MouseInteractionDepth.value(), position.x, position.y,
@@ -302,6 +302,11 @@ static void quickLoad() {
     quickLoadGame();
 }
 
+static void keyPressInGui(PlatformKey key) {
+    if (Gui *gui = Gui::active())
+        gui->keyPress(key);
+}
+
 void GameWindowHandler::OnKey(PlatformKey key) {
     if (!keyboardInputHandler || !keyboardActionMapping)
         return;
@@ -330,7 +335,7 @@ void GameWindowHandler::OnKey(PlatformKey key) {
     } else {
         pMediaPlayer->StopMovie();
         if (keyboardActionMapping->isBound(INPUT_ACTION_PARTY_CREATION_DONE, key)) {
-            UI_OnKeyDown(key);
+            keyPressInGui(key);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, key)) {
             postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
@@ -345,7 +350,7 @@ void GameWindowHandler::OnKey(PlatformKey key) {
             || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_UP, key) || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)
             || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
             if (current_screen_type != SCREEN_GAME && current_screen_type != SCREEN_GAMEOVER_WINDOW)
-                UI_OnKeyDown(key);
+                keyPressInGui(key);
         }
     }
 }

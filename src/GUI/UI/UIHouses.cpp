@@ -534,7 +534,7 @@ static void pickHouseSpeaker(int npc) {
 }
 
 void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
-    if (!_dialogue->pNumPresenceButton)
+    if (!_dialogue->options().isSelectable())
         return;
 
     pParty->placeHeldItemInInventoryOrDrop();
@@ -819,10 +819,10 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
         return true;
 
     if (pParty->activeCharacter().CanAct()) {
-        _dialogue->pNumPresenceButton = _dialogue->options().size();
+        _dialogue->options().setSelectable(true);
         return true;
     } else {
-        _dialogue->pNumPresenceButton = 0;
+        _dialogue->options().setSelectable(false);
         std::string str = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_DO_ANYTHING));
         showColumnMessage(str, ui_house_player_cant_interact_color);
         return false;
@@ -834,10 +834,9 @@ void GUIWindow_House::showOptions(const std::vector<std::string> &optionsText, C
     if (!_dialogue)
         return;
 
-    assert(optionsText.size() == _dialogue->pNumPresenceButton);
-    _dialogue->options().update(optionsText, _dialogue->pCurrentPosActiveItem - _dialogue->pStartingPosActiveItem,
-                               {.color = colorTable.White, .selectedColor = selectColor, .textAsHint = houseNpcs[currentHouseNpc].type == HOUSE_NPC},
-                               spacing, topOptionShift);
+    assert(optionsText.empty() || _dialogue->options().isSelectable());
+    _dialogue->options().update(optionsText, {.color = colorTable.White, .selectedColor = selectColor, .textAsHint = houseNpcs[currentHouseNpc].type == HOUSE_NPC},
+                                spacing, topOptionShift);
 }
 
 void GUIWindow_House::showColumnLine(int y, std::string_view text, Color color) {
@@ -1181,13 +1180,11 @@ void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics, H
     removeWidgetButtons();
     for (int i = 0; i < _options.size(); i++)
         addWidgetButton(&_options.button(i));
-    setKeyboardControlGroup(topics.size(), false, 0, 0);
 }
 
 void GUIWindow_HouseDialogue::clearTopics() {
     _options.setOptions({}, {});
     removeWidgetButtons();
-    setKeyboardControlGroup(0, false, 0, 0);
 }
 
 GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {

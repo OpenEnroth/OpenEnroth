@@ -10,6 +10,7 @@
 #include "Library/Signals/SignalEndpoint.h"
 
 class Widget;
+enum class FocusPolicy;
 struct WidgetWheelEvent;
 
 /**
@@ -30,7 +31,14 @@ class Gui : public SignalEndpoint {
     [[nodiscard]] static Gui *active();
 
     /**
-     * Lets every tree know that a widget is destroyed, so that none of them keeps it as hovered or grabbing.
+     * @param widget                    Widget to look for.
+     * @return                          Tree that has the widget as one of its widgets or overlays, or in one of them,
+     *                                  or null.
+     */
+    [[nodiscard]] static Gui *containing(const Widget *widget);
+
+    /**
+     * Lets every tree know that a widget is destroyed, so that none of them keeps it as hovered, grabbing or focused.
      *
      * @param widget                    Widget being destroyed.
      */
@@ -120,11 +128,41 @@ class Gui : public SignalEndpoint {
     bool wheel(const WidgetWheelEvent &event);
 
     /**
-     * Lets the widgets know where the mouse is.
+     * Lets the widgets know where the mouse is, and moves the focus as `FOCUS_HOVER` says, see `focusUnderMouse()`.
      *
      * @param point                     Mouse position in interface units.
      */
     void updateHover(Pointi point);
+
+    /**
+     * @return                          Widget that gets the keys, or null.
+     */
+    [[nodiscard]] Widget *focusWidget() const {
+        return _focus;
+    }
+
+    /**
+     * @param widget                    Widget of this tree to get the keys, or null for none.
+     */
+    void setFocusWidget(Widget *widget);
+
+    /**
+     * Gives a key press to the focus widget, and then to the panels above it until one takes it.
+     *
+     * @param key                       The key pressed.
+     * @return                          Whether a widget took the key.
+     */
+    bool keyPress(PlatformKey key);
+
+    /**
+     * Gives the focus to the first child of the focus widget's panel that takes it from the mouse this way, is shown,
+     * and has the point in its hit rect. A widget drawn over the child doesn't stop it.
+     *
+     * @param point                     Mouse position in interface units.
+     * @param policy                    `FOCUS_PRESS` for a press of the left button at the point, `FOCUS_HOVER` for
+     *                                  the mouse resting there.
+     */
+    void focusUnderMouse(Pointi point, FocusPolicy policy);
 
     /**
      * @param point                     Point in interface units.
@@ -178,6 +216,7 @@ class Gui : public SignalEndpoint {
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
     Pointi _mousePosition; // Of the last mouse event, for the releases that end a grab without one.
     Widget *_hovered = nullptr;
+    Widget *_focus = nullptr;
     GridLayout _root;
     Sizei _size; // Of the last layout.
     bool _laidOut = false;

@@ -30,6 +30,7 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
     for (int i = 0; i < std::ssize(topics); i++) {
         Option &option = *_options.emplace_back(std::make_unique<Option>());
         option.button.setId(fmt::format("{}{}", idPrefix, i));
+        option.button.setFocusPolicy(FOCUS_HOVER);
         option.button.clicked().connect(this, [this, topic = topics[i]] { _topicClicked.emit(topic); }); // A slot can destroy this button and this list.
         option.topic = topics[i];
         option.label.setFont(assets->pFontArrus.get());
@@ -41,6 +42,25 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
         option.button.setVisible(false);
         option.label.setVisible(false);
     }
+    _selectable = true;
+    _focusToRestore = -1;
+    if (!_options.empty())
+        _options.front()->button.setFocus();
+}
+
+void DialogueOptionList::setSelectable(bool selectable) {
+    if (selectable == _selectable)
+        return;
+    _selectable = selectable;
+    if (selectable) {
+        if (_focusToRestore >= 0)
+            _options[_focusToRestore]->button.setFocus();
+        return;
+    }
+    auto focus = std::ranges::find_if(_options, [](const std::unique_ptr<Option> &option) { return option->button.hasFocus(); });
+    _focusToRestore = focus == _options.end() ? -1 : std::distance(_options.begin(), focus);
+    if (focus != _options.end())
+        (*focus)->button.clearFocus();
 }
 
 std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) const {
@@ -50,7 +70,7 @@ std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) const {
     return std::nullopt;
 }
 
-void DialogueOptionList::update(const std::vector<std::string> &texts, int selected, const DialogueOptionStyle &style,
+void DialogueOptionList::update(const std::vector<std::string> &texts, const DialogueOptionStyle &style,
                                 DialogueOptionSpacing spacing, int topShift) {
     assert(texts.size() == _options.size());
 
@@ -93,7 +113,7 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, int selec
         moveChild(&option.button, {TEXT_X, y - style.buttonMargin / 2});
         option.label.setText(texts[i]);
         option.button.setHint(style.textAsHint ? texts[i] : std::string());
-        option.label.setColor(i == selected ? style.selectedColor : style.color);
+        option.label.setColor(option.button.hasFocus() ? style.selectedColor : style.color);
         moveChild(&option.label, {TEXT_X, y});
 
         if (spacing == DIALOGUE_OPTIONS_DENSE) {

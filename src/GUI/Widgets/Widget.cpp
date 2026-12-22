@@ -1,9 +1,16 @@
 #include "Widget.h"
 
+#include <cassert>
 #include <string>
+
+#include "Io/KeyboardActionMapping.h"
 
 #include "Gui.h"
 #include "Panel.h"
+
+bool WidgetKeyEvent::matches(InputAction action) const {
+    return keyboardActionMapping->isBound(action, key);
+}
 
 Widget::Widget() {
     _box.setData(this);
@@ -30,6 +37,22 @@ bool Widget::isEnabled() const {
         if (!widget->_enabled)
             return false;
     return true;
+}
+
+void Widget::setFocus() {
+    Gui *gui = Gui::containing(this);
+    assert(gui);
+    gui->setFocusWidget(this);
+}
+
+void Widget::clearFocus() {
+    if (Gui *gui = Gui::containing(this); gui && gui->focusWidget() == this)
+        gui->setFocusWidget(nullptr);
+}
+
+bool Widget::hasFocus() const {
+    Gui *gui = Gui::containing(this);
+    return gui && gui->focusWidget() == this;
 }
 
 Widget *Widget::widgetAt(Pointi point) {

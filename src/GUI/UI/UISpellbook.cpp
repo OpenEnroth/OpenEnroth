@@ -141,6 +141,7 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     _nextPage.clicked().connect(this, [this] { cyclePage(); });
     _nextPage.setAction(INPUT_ACTION_NEXT_CHAR);
     view().addChild(&_nextPage, {0, 0});
+    view().focusNavigated().connect(this, [this] { clickFocusedSpell(); }); // An arrow key selects the spell it leaves the focus on, or casts it if it's selected.
     setViewFrameStyle(VIEW_FRAME_CHAIN);
 
     const Character &player = pParty->activeCharacter();
@@ -252,6 +253,12 @@ void GUIWindow_Spellbook::setSelectedSpell(SpellId spell) {
     }
 }
 
+void GUIWindow_Spellbook::clickFocusedSpell() {
+    for (const auto &[spell, button] : _spells)
+        if (button->hasFocus())
+            button->click();
+}
+
 void GUIWindow_Spellbook::openSpellbook() {
     const Character &player = pParty->activeCharacter();
     loadSpellbook();
@@ -278,9 +285,12 @@ void GUIWindow_Spellbook::openSpellbook() {
         });
         button.setSize(SBPageSSpellsTextureList[index + 1]->size());
         button.setHoverImage(SBPageCSpellsTextureList[index + 1]);
+        button.setFocusPolicy(FOCUS_KEYS);
         view().addChild(&button, {iconPos.Xpos, iconPos.Ypos});
         addWidgetButton(&button);
     }
+    if (!_spells.empty())
+        _spells.front().second->setFocus();
 
     if (player.uQuickSpell != SPELL_NONE && magicSchoolForSpell(player.uQuickSpell) == chapter) {
         setSelectedSpell(player.uQuickSpell);
@@ -289,7 +299,6 @@ void GUIWindow_Spellbook::openSpellbook() {
     }
 
     addWidgetButton(&_nextPage);
-    setKeyboardControlGroup(_spells.size(), true, 0, 0);
 
     for (const std::unique_ptr<Button> &button : _schools)
         if (button)

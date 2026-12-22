@@ -6,7 +6,6 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
-#include "Engine/EngineIocContainer.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -18,8 +17,6 @@
 #include "GUI/UI/UISpell.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
-
-#include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -260,92 +257,6 @@ void Io::Mouse::DoMouseLook(Pointi relChange) {
 void Io::Mouse::RestoreMouseLook() {
     if (_mouseLook == MouseLookState::Suspended)
         SetMouseLook(MouseLookState::Enabled);
-}
-
-// TODO(pskelton): Move this to keyboard
-bool UI_OnKeyDown(PlatformKey key) {
-    for (GUIWindow *win : lWindowList) {
-        if (!win->receives_keyboard_input)
-            continue;
-        if (win->pNumPresenceButton <= 0)
-            break; // Nothing to select, like in a guild that won't talk to the active character.
-
-        if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_LEFT, key)) {
-            if (win->pCurrentPosActiveItem - win->pStartingPosActiveItem - win->_selectStep >= 0) {
-                win->pCurrentPosActiveItem -= win->_selectStep;
-                if (current_screen_type == SCREEN_PARTY_CREATION)
-                    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-            }
-            if (win->_clickOnKeyboardSelect)
-                win->clickControl(win->pCurrentPosActiveItem);
-            break;
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_RIGHT, key)) {
-            int newPos = win->pCurrentPosActiveItem + win->_selectStep;
-            if (newPos < win->pNumPresenceButton + win->pStartingPosActiveItem) {
-                win->pCurrentPosActiveItem = newPos;
-                if (current_screen_type == SCREEN_PARTY_CREATION)
-                    pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-            }
-            if (win->_clickOnKeyboardSelect)
-                win->clickControl(win->pCurrentPosActiveItem);
-            break;
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)) {
-            int v17 = win->pStartingPosActiveItem;
-            int v18 = win->pCurrentPosActiveItem;
-            if (v18 >= win->pNumPresenceButton + v17 - 1) {
-                win->pCurrentPosActiveItem = v17;
-            } else {
-                win->pCurrentPosActiveItem = v18 + 1;
-            }
-            if (win->_clickOnKeyboardSelect)
-                win->clickControl(win->pCurrentPosActiveItem);
-            return true;
-        } else if (key == PlatformKey::KEY_SELECT) {
-            Pointi mousePos = EngineIocContainer::ResolveMouse()->position();
-            int v4 = win->pStartingPosActiveItem;
-            int v28 = v4 + win->pNumPresenceButton;
-            if (v4 < v4 + win->pNumPresenceButton) {
-                while (true) {
-                    if (win->controlContains(v4, mousePos))  // test for StatsTab in PlayerCreation Window
-                        break;
-                    ++v4;
-                    if (v4 >= v28)
-                        return false;
-                }
-                win->pCurrentPosActiveItem = v4;
-                return true;
-            }
-            break;
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_UP, key)) {
-            int v22 = win->pCurrentPosActiveItem;
-            int v23 = win->pStartingPosActiveItem;
-            if (v22 <= v23) {
-                win->pCurrentPosActiveItem =
-                    win->pNumPresenceButton + v23 - 1;
-            } else {
-                win->pCurrentPosActiveItem = v22 - 1;
-            }
-            if (win->_clickOnKeyboardSelect)
-                win->clickControl(win->pCurrentPosActiveItem);
-            return true;
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
-            win->clickControl(win->pCurrentPosActiveItem);
-        } else if (key == PlatformKey::KEY_PAGEDOWN) { // not button event from user, but a call from GUI_UpdateWindows to track mouse
-            if (!win->_clickOnKeyboardSelect) {
-                Pointi mousePos = EngineIocContainer::ResolveMouse()->position();
-                int v29 = win->pStartingPosActiveItem + win->pNumPresenceButton;
-                for (int v4 = win->pStartingPosActiveItem; v4 < v29; ++v4) {
-                    if (win->controlContains(v4, mousePos)) {
-                        win->pCurrentPosActiveItem = v4;
-                        return true;
-                    }
-                }
-            }
-            break;
-        }
-    }
-
-    return 0;
 }
 
 void Io::Mouse::warpMouse(Pointi position) {

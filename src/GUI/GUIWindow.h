@@ -106,38 +106,12 @@ class GUIWindow : public SignalEndpoint {
     static void InitializeGUI();
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
 
-    /**
-     * Clicks a control of the keyboard group, see `setKeyboardControlGroup()`. The controls are the window's widget
-     * buttons.
-     *
-     * @param index                     Index of the control.
-     */
-    void clickControl(int index);
-
-    /**
-     * @param index                     Index of a control of the keyboard group.
-     * @param point                     Mouse position.
-     * @return                          Whether the control takes the mouse at the point.
-     */
-    [[nodiscard]] bool controlContains(int index, Pointi point);
-
-    /**
-     * @offset 0x41D08F
-     */
-    void setKeyboardControlGroup(int buttonsCount, bool clickOnSelect, int selectStep, int initialPosition);
-
     virtual void Update() {}
 
     Recti frameRect;
     WindowType eWindowType = WINDOW_NULL;
     int field_24 = 0;
-    int pNumPresenceButton = 0;
-    int pCurrentPosActiveItem = 0;
-    bool _clickOnKeyboardSelect = true;
-    int _selectStep = 0;
-    int pStartingPosActiveItem = 0;
     WindowInputStatus keyboard_input_status = WINDOW_INPUT_NONE;
-    bool receives_keyboard_input = false;
     std::string sHint;
 
     std::shared_ptr<Io::Mouse> mouse = nullptr;

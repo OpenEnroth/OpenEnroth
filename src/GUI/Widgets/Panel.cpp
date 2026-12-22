@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <functional>
 #include <ranges>
+#include <vector>
 
 Panel::~Panel() {
     for (Widget *child : _children)
@@ -55,6 +56,36 @@ bool Panel::wheelEvent(const WidgetWheelEvent &event) {
         return false;
     for (int i = 0; i < std::abs(event.notches); i++)
         action();
+    return true;
+}
+
+bool Panel::keyPressEvent(const WidgetKeyEvent &event) {
+    std::vector<Widget *> chain;
+    for (Widget *child : _children)
+        if (child->focusPolicy() != FOCUS_NONE)
+            chain.push_back(child);
+    auto focus = std::ranges::find_if(chain, &Widget::hasFocus);
+    if (focus == chain.end())
+        return false;
+
+    int count = std::ssize(chain);
+    int index = std::distance(chain.begin(), focus);
+    bool stepped = false;
+    if (event.matches(INPUT_ACTION_DIALOG_LEFT) || event.matches(INPUT_ACTION_DIALOG_RIGHT)) {
+        int next = index + (event.matches(INPUT_ACTION_DIALOG_LEFT) ? -_focusStep : _focusStep);
+        stepped = next != index && next >= 0 && next < count;
+        if (stepped)
+            index = next;
+    } else if (event.matches(INPUT_ACTION_DIALOG_DOWN)) {
+        index = index == count - 1 ? 0 : index + 1;
+    } else if (event.matches(INPUT_ACTION_DIALOG_UP)) {
+        index = index == 0 ? count - 1 : index - 1;
+    } else {
+        return false;
+    }
+
+    chain[index]->setFocus();
+    _focusNavigated.emit(stepped);
     return true;
 }
 

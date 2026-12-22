@@ -5,6 +5,8 @@
 #include <utility>
 #include <vector>
 
+#include "Library/Signals/Signal.h"
+
 #include "Widget.h"
 
 /**
@@ -47,12 +49,39 @@ class Panel : public Widget {
         _wheelToward = std::move(toward);
     }
 
+    /**
+     * Sets how far left and right move the focus between the children that take it, see `keyPressEvent()`.
+     *
+     * @param step                      How many of those children left and right go by, 0 by default.
+     */
+    void setFocusStep(int step) {
+        _focusStep = step;
+    }
+
+    /**
+     * @return                          Signal emitted at once after each arrow key that the panel takes, with whether
+     *                                  the key was left or right and moved the focus.
+     */
+    [[nodiscard]] SignalView<bool> focusNavigated() {
+        return _focusNavigated.view();
+    }
+
     virtual void paint() override;
     virtual void placed() override;
     virtual void unplaced() override;
     [[nodiscard]] virtual Widget *widgetAt(Pointi point) override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
     virtual bool wheelEvent(const WidgetWheelEvent &event) override;
+
+    /**
+     * Moves the focus between the children that take it, in the order they were added, while one of them has it. Up
+     * and down go to the previous and the next one, around the ends. Left and right go back and forth by the focus
+     * step, and leave the focus where it is when the step would go past an end.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was an arrow key that the panel took.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
  protected:
     /**
@@ -76,4 +105,6 @@ class Panel : public Widget {
     bool _absorbsInput = false;
     std::function<void()> _wheelAway;
     std::function<void()> _wheelToward;
+    int _focusStep = 0;
+    Signal<bool> _focusNavigated{this};
 };

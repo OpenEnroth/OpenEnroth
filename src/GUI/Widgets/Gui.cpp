@@ -27,6 +27,16 @@ Gui *Gui::active() {
     return activeGui;
 }
 
+Gui *Gui::containing(const Widget *widget) {
+    const Widget *top = widget;
+    while (top->parent())
+        top = top->parent();
+    for (Gui *gui : allGuis)
+        if (std::ranges::contains(gui->_widgets, top) || std::ranges::contains(gui->_overlays, top))
+            return gui;
+    return nullptr;
+}
+
 void Gui::widgetDestroyed(Widget *widget) {
     for (Gui *gui : allGuis) {
         if (gui->_grabber == widget) {
@@ -35,6 +45,8 @@ void Gui::widgetDestroyed(Widget *widget) {
         }
         if (gui->_hovered == widget)
             gui->_hovered = nullptr;
+        if (gui->_focus == widget)
+            gui->_focus = nullptr;
     }
 }
 
@@ -132,14 +144,39 @@ bool Gui::wheel(const WidgetWheelEvent &event) {
 }
 
 void Gui::updateHover(Pointi point) {
-    Widget *hovered = widgetAt(point);
-    if (hovered == _hovered)
+    if (Widget *hovered = widgetAt(point); hovered != _hovered) {
+        if (_hovered)
+            _hovered->hoverEvent(false);
+        _hovered = hovered;
+        if (_hovered)
+            _hovered->hoverEvent(true);
+    }
+
+    focusUnderMouse(point, FOCUS_HOVER);
+}
+
+void Gui::setFocusWidget(Widget *widget) {
+    assert(!widget || containing(widget) == this);
+    _focus = widget;
+}
+
+bool Gui::keyPress(PlatformKey key) {
+    WidgetKeyEvent event = {.key = key};
+    for (Widget *widget = _focus; widget; widget = widget->parent())
+        if (widget->keyPressEvent(event))
+            return true;
+    return false;
+}
+
+void Gui::focusUnderMouse(Pointi point, FocusPolicy policy) {
+    if (!_focus || !_focus->parent())
         return;
-    if (_hovered)
-        _hovered->hoverEvent(false);
-    _hovered = hovered;
-    if (_hovered)
-        _hovered->hoverEvent(true);
+    for (Widget *child : _focus->parent()->children()) {
+        if (child->focusPolicy() == policy && child->isVisible() && child->hitRect().contains(point)) {
+            _focus = child;
+            return;
+        }
+    }
 }
 
 std::string Gui::hint(Pointi point) const {
@@ -186,6 +223,8 @@ void Gui::forget(Widget *widget) {
         releaseGrab();
     if (isInside(_hovered, widget))
         _hovered = nullptr;
+    if (isInside(_focus, widget))
+        _focus = nullptr;
 }
 
 void Gui::releaseGrab() {

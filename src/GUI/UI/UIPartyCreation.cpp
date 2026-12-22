@@ -11,6 +11,7 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
+#include "Engine/Objects/CharacterEnums.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
@@ -85,8 +86,7 @@ bool PartyCreationUI_Loop() {
 
 /**
  * Tree of party creation: the screen's art with the four characters, their stats and skills, the classes and the
- * skills to pick from, laid out where vanilla has them. The buttons are in the order vanilla makes them, so that the
- * keyboard's place in the stats is the same.
+ * skills to pick from, laid out where vanilla has them. The buttons are in the order vanilla makes them.
  */
 static constexpr Recti AVAILABLE_SKILLS_BOX(6, 395, 311, 79); // Inside of the box of available skills in makeme.pcx.
 
@@ -111,6 +111,23 @@ class PartyCreationGui : public Gui, public PopupHost {
     [[nodiscard]] std::vector<Button *> buttons();
 
     /**
+     * @return                          Index of the character whose stat has the focus.
+     */
+    [[nodiscard]] int selectedCharacter() const;
+
+    /**
+     * Moves the focus to the stat of a character in the row the focus is in.
+     *
+     * @param characterIndex            The character.
+     */
+    void setSelectedCharacter(int characterIndex);
+
+    /**
+     * @return                          The stat whose row has the focus.
+     */
+    [[nodiscard]] Attribute selectedAttribute() const;
+
+    /**
      * Brings the widgets up to date with the party and the window's keyboard state, then paints them. It also gives a
      * character the name the player confirmed for it.
      */
@@ -132,6 +149,7 @@ class PartyCreationGui : public Gui, public PopupHost {
     }
 
  private:
+    [[nodiscard]] int focusedStat() const;
     void updateColumn(int i);
     void selectCharacter(int characterIndex);
     void stepFace(int characterIndex, int step);
@@ -310,10 +328,18 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
             Button &button = _columns[i].stats[k];
+            button.setId(fmt::format("PartyCreation_Stat{}_{}", k, i));
             button.setSize({120, 20});
+            button.setFocusPolicy(FOCUS_PRESS);
             _screen.addChild(&button, {23 + 158 * i, 169 + k * row});
         }
     }
+    _screen.setFocusStep(7); // Left and right go to the same stat of the next character.
+    _screen.focusNavigated().connect(this, [](bool stepped) {
+        if (stepped)
+            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+    });
+    _columns[0].stats[0].setFocus();
     static constexpr std::array<InputAction, 4> selectActions = {INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2,
                                                                  INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4};
     for (int i = 0; i < 4; ++i) {
@@ -423,12 +449,24 @@ std::vector<Button *> PartyCreationGui::buttons() {
     return result;
 }
 
-void PartyCreationGui::draw() {
-    Character &selected = pParty->pCharacters[_window->selectedCharacter()];
+int PartyCreationGui::selectedCharacter() const {
+    return focusedStat() / 7;
+}
 
-    _screen.moveChild(&_frame, {frameX[_window->selectedCharacter()], 29});
-    int statRow = std::ranges::find(statsInRows, _window->selectedAttribute()) - statsInRows.begin();
-    Pointi statPosition = {23 + 158 * _window->selectedCharacter(), 169 + (assets->pFontCreate->GetHeight() - 2) * statRow};
+void PartyCreationGui::setSelectedCharacter(int characterIndex) {
+    _columns[characterIndex].stats[focusedStat() % 7].setFocus();
+}
+
+Attribute PartyCreationGui::selectedAttribute() const {
+    return statsInRows[focusedStat() % 7];
+}
+
+void PartyCreationGui::draw() {
+    Character &selected = pParty->pCharacters[selectedCharacter()];
+
+    _screen.moveChild(&_frame, {frameX[selectedCharacter()], 29});
+    int statRow = std::ranges::find(statsInRows, selectedAttribute()) - statsInRows.begin();
+    Pointi statPosition = {23 + 158 * selectedCharacter(), 169 + (assets->pFontCreate->GetHeight() - 2) * statRow};
     // Cycle the arrows backwards.
     int frame = _arrowlFrames.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / _arrowlFrames.size());
     _arrowLeft.setImage(_arrowrFrames[frame]); // Vanilla draws arrowr left of the stat and arrowl right of it.
@@ -488,7 +526,7 @@ std::pair<std::string, std::string> PartyCreationGui::popupAt(Pointi point) cons
     for (int k = 0; k < 9; ++k)
         if (isAt(_classButtons[k]))
             return {localization->expand(localization->className(classesByButton[k])), localization->classDescription(classesByButton[k])};
-    Character &selected = pParty->pCharacters[_window->selectedCharacter()];
+    Character &selected = pParty->pCharacters[selectedCharacter()];
     for (int k = 0; k < 9; ++k) {
         if (isAt(_availableSkillButtons[k])) {
             Skill skill = selected.GetSkillIdxByOrder(k + 4);
@@ -505,6 +543,15 @@ std::pair<std::string, std::string> PartyCreationGui::popupAt(Pointi point) cons
         if (isAt(_columns[i].select))
             return {pParty->pCharacters[i].name, localization->classDescription(pParty->pCharacters[i].classType)};
     return {};
+}
+
+int PartyCreationGui::focusedStat() const {
+    for (int i = 0; i < 4; ++i)
+        for (int k = 0; k < 7; ++k)
+            if (_columns[i].stats[k].hasFocus())
+                return 7 * i + k;
+    assert(false && "A stat has the focus from the start, and only the stats take it.");
+    return 0;
 }
 
 void PartyCreationGui::updateColumn(int i) {
@@ -548,7 +595,7 @@ void PartyCreationGui::updateColumn(int i) {
 }
 
 void PartyCreationGui::selectCharacter(int characterIndex) {
-    _window->setSelectedCharacter(characterIndex);
+    setSelectedCharacter(characterIndex);
     pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
 }
 
@@ -576,24 +623,24 @@ void PartyCreationGui::stepVoice(int characterIndex, int step) {
 }
 
 void PartyCreationGui::increaseAttribute() {
-    pParty->pCharacters[_window->selectedCharacter()].IncreaseAttribute(_window->selectedAttribute());
+    pParty->pCharacters[selectedCharacter()].IncreaseAttribute(selectedAttribute());
     pAudioPlayer->playUISound(SOUND_ClickMinus); // Vanilla MM7 plays the minus click for the plus button.
 }
 
 void PartyCreationGui::decreaseAttribute() {
-    pParty->pCharacters[_window->selectedCharacter()].DecreaseAttribute(_window->selectedAttribute());
+    pParty->pCharacters[selectedCharacter()].DecreaseAttribute(selectedAttribute());
     pAudioPlayer->playUISound(SOUND_ClickPlus); // Vanilla MM7 plays the plus click for the minus button.
 }
 
 void PartyCreationGui::chooseAvailableSkill(int index) {
-    Character &character = pParty->pCharacters[_window->selectedCharacter()];
+    Character &character = pParty->pCharacters[selectedCharacter()];
     if (character.GetSkillIdxByOrder(3) == SKILL_INVALID) // The character has a skill left to choose.
         character.pActiveSkills[character.GetSkillIdxByOrder(index + 4)] = CombinedSkillValue::novice();
     pAudioPlayer->playUISound(SOUND_ClickSkill);
 }
 
 void PartyCreationGui::changeClass(Class classType) {
-    pParty->pCharacters[_window->selectedCharacter()].ChangeClass(classType);
+    pParty->pCharacters[selectedCharacter()].ChangeClass(classType);
     pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
 }
 
@@ -613,7 +660,7 @@ void PartyCreationGui::resetParty() {
 
 void PartyCreationGui::removeSkill(int characterIndex, int order) {
     assert(order == 2 || order == 3);
-    _window->setSelectedCharacter(characterIndex);
+    setSelectedCharacter(characterIndex);
     Character &character = pParty->pCharacters[characterIndex];
     if (character.GetSkillIdxByOrder(order) != SKILL_INVALID)
         character.pActiveSkills[character.GetSkillIdxByOrder(order)] = CombinedSkillValue::none();
@@ -635,7 +682,6 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     _gui = std::make_unique<PartyCreationGui>(this);
     for (Button *button : _gui->buttons())
         addWidgetButton(button);
-    setKeyboardControlGroup(28, true, 7, 40);
 }
 
 GUIWindow_PartyCreation::~GUIWindow_PartyCreation() = default;
@@ -657,15 +703,7 @@ bool GUIWindow_PartyCreation::escape() {
 }
 
 int GUIWindow_PartyCreation::selectedCharacter() const {
-    return (pCurrentPosActiveItem - pStartingPosActiveItem) / 7;
-}
-
-void GUIWindow_PartyCreation::setSelectedCharacter(int characterIndex) {
-    pCurrentPosActiveItem = pStartingPosActiveItem + 7 * characterIndex + (pCurrentPosActiveItem - pStartingPosActiveItem) % 7;
-}
-
-Attribute GUIWindow_PartyCreation::selectedAttribute() const {
-    return statsInRows[(pCurrentPosActiveItem - pStartingPosActiveItem) % 7];
+    return _gui->selectedCharacter();
 }
 
 std::pair<std::string, std::string> GUIWindow_PartyCreation::popupAt(Pointi point) const {

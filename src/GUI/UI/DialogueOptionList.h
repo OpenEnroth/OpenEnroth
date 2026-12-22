@@ -31,7 +31,7 @@ struct DialogueOptionStyle {
     int buttonMargin = 6;           // Units that an option's button is taller than its text, half above and half below.
     bool emptyOptionsTakeRoom = false; // Whether an option without text still takes a row, with a button.
     Color color;                    // Color of an option that isn't selected.
-    Color selectedColor;            // Color of the option that keyboard navigation or the mouse is on.
+    Color selectedColor;            // Color of the option that has the focus.
     bool textAsHint = false;        // Whether the status bar shows an option's text while the mouse is over it.
 };
 
@@ -47,12 +47,24 @@ class DialogueOptionList : public CanvasPanel {
     virtual ~DialogueOptionList() override;
 
     /**
-     * Replaces the options.
+     * Replaces the options, and gives the first one the focus. The arrow keys move the focus between the options, and
+     * so does the mouse over them, see `FOCUS_HOVER`.
      *
      * @param idPrefix                  Ids of the buttons are the prefix and the option's index.
      * @param topics                    Topic of each option.
      */
     void setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics);
+
+    /**
+     * @param selectable                Whether the options take the keys and follow the mouse. A list that stops
+     *                                  being selectable gives up the focus, and gives it back to the same option once
+     *                                  it's selectable again. New options are selectable.
+     */
+    void setSelectable(bool selectable);
+
+    [[nodiscard]] bool isSelectable() const {
+        return _selectable;
+    }
 
     /**
      * @return                          Signal of a click on an option, with its topic, emitted where the click is
@@ -83,16 +95,15 @@ class DialogueOptionList : public CanvasPanel {
 
     /**
      * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room,
-     * unless the style's `emptyOptionsTakeRoom` says so.
+     * unless the style's `emptyOptionsTakeRoom` says so. The option that has the focus is drawn in the selected color.
      *
      * @param texts                     Text of each option.
-     * @param selected                  Index of the selected option, or -1 for none.
      * @param style                     Margins and colors of the options.
      * @param spacing                   How the options are stacked.
      * @param topShift                  Units the options start further down. With dense spacing, the y where the
      *                                  first option starts.
      */
-    void update(const std::vector<std::string> &texts, int selected, const DialogueOptionStyle &style,
+    void update(const std::vector<std::string> &texts, const DialogueOptionStyle &style,
                 DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD, int topShift = 0);
 
     /**
@@ -109,5 +120,7 @@ class DialogueOptionList : public CanvasPanel {
 
  private:
     std::vector<std::unique_ptr<Option>> _options;
+    bool _selectable = true;
+    int _focusToRestore = -1; // Option that had the focus when the list stopped being selectable, or -1.
     Signal<DialogueId> _topicClicked{this};
 };

@@ -209,6 +209,25 @@ static Pointi arcomageBoardOrigin() {
     return render->presentedUiTransform().toUnits({320, 60});
 }
 
+static std::string focusedButtonId() {
+    // Id of the window button that has the keyboard focus, or empty when none has it.
+    for (GUIWindow *window : lWindowList)
+        for (Button *button : window->widgetButtons())
+            if (button->hasFocus())
+                return button->id();
+    return {};
+}
+
+static void openArenaLevels(EngineController &game) {
+    // Talks to the Arena Master and presses Enter on his first topic, Enter Arena Combat, which lists the four levels.
+    game.teleportTo(MAP_ARENA, Vec3f(3840, 2810, 193), 270); // In front of the Arena Master's door.
+    game.moveMouse(240, 180); // Over the 3D view, away from the topics.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+}
+
 // 3000
 
 GAME_TEST(Issues, Issue3002) {
@@ -3146,6 +3165,107 @@ GAME_TEST(Prs, Pr3087di) {
                              {13, 28, 12}, {13, 28, 12, 57}, {13, 28, 12, 57, 4}, {13, 28, 12, 57, 4, 75},
                              {13, 12, 57, 4, 75})); // The second game deals six cards too, and its second card is played.
     EXPECT_EQ(bricksTape, tape(-1, 12, 11, -1, 12)); // The second game starts with 12 bricks too.
+}
+
+GAME_TEST(Prs, Pr3087dj) {
+    // The arrow keys should move the focus between a conversation's topics, around the ends, and Enter should pick the
+    // topic that has it.
+    auto focusTape = tapes.custom([] { return focusedButtonId(); });
+    auto dialogueTape = tapes.dialogueType();
+    game.startNewGame();
+    test.startTaping();
+    openArenaLevels(game);
+    for (PlatformKey key : {PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(focusTape, tape("", "NpcDialogue_Option0", "NpcDialogue_Option3", "NpcDialogue_Option0", "NpcDialogue_Option1"));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_ARENA_WELCOME, DIALOGUE_ARENA_SELECT_SQUIRE));
+}
+
+GAME_TEST(Prs, Pr3087dk) {
+    // The mouse over a conversation's topic should give it the focus in every frame it stays there, whatever the arrow
+    // keys do, and Enter should pick it.
+    auto focusTape = tapes.custom([] { return focusedButtonId(); });
+    auto dialogueTape = tapes.dialogueType();
+    game.startNewGame();
+    test.startTaping();
+    openArenaLevels(game);
+    game.hoverGuiButton("NpcDialogue_Option2"); // Knight.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(focusTape, tape("", "NpcDialogue_Option0", "NpcDialogue_Option2"));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_ARENA_WELCOME, DIALOGUE_ARENA_SELECT_KNIGHT));
+}
+
+GAME_TEST(Prs, Pr3087dl) {
+    // The arrow keys should move the focus between the Esc menu's buttons, around the ends, and Enter should click the
+    // button that has it.
+    auto focusTape = tapes.custom([] { return focusedButtonId(); });
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    game.moveMouse(240, 60); // Over the 3D view, above the menu's buttons.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_UP, PlatformKey::KEY_UP, PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(2); // The Esc menu's loop runs the click after it presents the frame.
+
+    EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_Resume", "GameMenu_Quit", "GameMenu_Resume", "GameMenu_NewGame", "GameMenu_SaveGame", ""));
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME));
+}
+
+GAME_TEST(Prs, Pr3087dm) {
+    // The mouse over a button of the Esc menu should give it the focus in every frame it stays there, whatever the
+    // arrow keys do, and Enter should click it.
+    auto focusTape = tapes.custom([] { return focusedButtonId(); });
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    game.moveMouse(240, 60); // Over the 3D view, above the menu's buttons.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.hoverGuiButton("GameMenu_LoadGame");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(2); // The Esc menu's loop runs the click after it presents the frame.
+
+    EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_LoadGame"));
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_LOADGAME));
+}
+
+GAME_TEST(Prs, Pr3087dn) {
+    // A click on a stat in party creation should give it the focus, and left and right should take the focus to the
+    // same stat of the character beside, with the sound of picking a character, but not past the last character.
+    auto focusTape = tapes.custom([] { return focusedButtonId(); });
+    auto soundsTape = tapes.sounds();
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    test.startTaping();
+    game.tick(); // The tapes start with a frame before the click.
+    game.pressAndReleaseButton(BUTTON_LEFT, findGuiButton("PartyCreation_Stat1_1")->rect().center()); // The second character's Intellect, under the button of the character's column.
+    game.tick(2); // A frame without a sound after each input, since the tape merges equal frames.
+    for (PlatformKey key : {PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT}) {
+        game.pressAndReleaseKey(key);
+        game.tick(2);
+    }
+
+    EXPECT_EQ(focusTape, tape("PartyCreation_Stat0_0", "PartyCreation_Stat1_1", "PartyCreation_Stat1_2", "PartyCreation_Stat1_3",
+                              "PartyCreation_Stat1_2"));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_SelectingANewCharacter, SOUND_SelectingANewCharacter, SOUND_SelectingANewCharacter,
+                                         SOUND_SelectingANewCharacter)); // The click picks the character, the third right moves nowhere.
 }
 
 GAME_TEST(Issues, Issue3130) {

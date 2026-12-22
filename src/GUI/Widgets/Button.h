@@ -137,17 +137,6 @@ class Button : public Widget {
     void setTextColors(Color color, Color shadowColor, Color pressedColor, Color pressedShadowColor);
 
     /**
-     * @param selected                  Whether keyboard navigation is on the button, which draws it hovered.
-     */
-    void setSelected(bool selected) {
-        _selected = selected;
-    }
-
-    [[nodiscard]] bool isSelected() const {
-        return _selected;
-    }
-
-    /**
      * @return                          Whether the mouse is over the button and nothing covers it there.
      */
     [[nodiscard]] bool isHovered() const;
@@ -161,7 +150,7 @@ class Button : public Widget {
     void press(bool isDoubleClick = false);
 
     /**
-     * Clicks without showing the button pressed, as keyboard navigation does.
+     * Clicks without showing the button pressed, as the dialog select key does while the button has the focus.
      *
      * @param isDoubleClick             Whether the click is the second one of a double click.
      */
@@ -191,6 +180,14 @@ class Button : public Widget {
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
     virtual void hoverEvent(bool hovered) override;
 
+    /**
+     * Clicks for the dialog select key, Enter by default, see `click()`.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was the dialog select key.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+
  private:
     std::string _id;
     InputAction _action = INPUT_ACTION_INVALID;
@@ -209,7 +206,6 @@ class Button : public Widget {
     Color _pressedTextColor;
     Color _pressedTextShadowColor;
     bool _sized = false;
-    bool _selected = false;
     bool _checked = false;
     bool _hovered = false;
     bool _postAfterPaint = false;

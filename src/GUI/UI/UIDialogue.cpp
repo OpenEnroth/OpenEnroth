@@ -245,7 +245,6 @@ void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
     addWidgetButton(&_exit);
     for (int i = 0; i < _options.size(); i++)
         addWidgetButton(&_options.button(i));
-    setKeyboardControlGroup(topics.size(), false, 0, 1);
 }
 
 void GUIWindow_Dialogue::paintSpokenText(std::string_view text) {
@@ -281,9 +280,8 @@ void GUIWindow_Dialogue::Update() {
             text = localization->str(LSTR_COLLECT_PRIZE);
         texts.push_back(std::move(text));
     }
-    _options.update(texts, pCurrentPosActiveItem - pStartingPosActiveItem,
-                    {.gap = 0, .buttonMargin = 1, .emptyOptionsTakeRoom = true, .color = ui_game_dialogue_option_normal_color,
-                     .selectedColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
+    _options.update(texts, {.gap = 0, .buttonMargin = 1, .emptyOptionsTakeRoom = true, .color = ui_game_dialogue_option_normal_color,
+                            .selectedColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
 
     GameScreenOverlay::Update();
 }

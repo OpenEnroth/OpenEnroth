@@ -78,6 +78,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
 
     void installOrRemoveQuickSpell();
     void setSelectedSpell(SpellId spell);
+    void clickFocusedSpell();
 
     /**
      * @return                          Status bar text of the button that sets or removes the quick spell.

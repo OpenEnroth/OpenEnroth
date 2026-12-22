@@ -93,7 +93,7 @@ void Button::paint() {
     } else if (_image) {
         render->DrawQuad2D(_image, position + _imageOffset);
     }
-    if (_hoverImage && !pressed && (_selected || isHovered()))
+    if (_hoverImage && !pressed && isHovered())
         render->DrawQuad2D(_hoverImage, position);
 
     if (!_text.empty() && _font) {
@@ -123,4 +123,11 @@ bool Button::mousePressEvent(const WidgetMouseEvent &event) {
 
 void Button::hoverEvent(bool hovered) {
     _hovered = hovered;
+}
+
+bool Button::keyPressEvent(const WidgetKeyEvent &event) {
+    if (!event.matches(INPUT_ACTION_DIALOG_PRESS))
+        return false;
+    click();
+    return true;
 }

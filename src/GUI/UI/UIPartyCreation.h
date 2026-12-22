@@ -4,8 +4,6 @@
 #include <string>
 #include <utility>
 
-#include "Engine/Objects/CharacterEnums.h"
-
 #include "GUI/GUIWindow.h"
 
 class PartyCreationGui;
@@ -33,21 +31,9 @@ class GUIWindow_PartyCreation : public GUIWindow {
     virtual bool escape() override;
 
     /**
-     * @return                          Index of the character whose column the keyboard is in.
+     * @return                          Index of the character whose stat has the focus.
      */
     [[nodiscard]] int selectedCharacter() const;
-
-    /**
-     * Moves the keyboard to a character's column, keeping its row.
-     *
-     * @param characterIndex            The character.
-     */
-    void setSelectedCharacter(int characterIndex);
-
-    /**
-     * @return                          The stat whose row the keyboard is in.
-     */
-    [[nodiscard]] Attribute selectedAttribute() const;
 
     /**
      * Makes party creation end with the party at the end of the frame, unless it's cancelled in the same frame.

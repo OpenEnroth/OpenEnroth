@@ -38,3 +38,16 @@ add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})
 target_check_style(gui_widgets)
 
 target_link_libraries(gui_widgets PUBLIC library_layout library_image library_signals engine utility)
+
+if(OE_BUILD_TESTS)
+    set(TEST_GUI_WIDGETS_SOURCES
+            Tests/Gui_ut.cpp
+            Tests/Panel_ut.cpp)
+
+    add_library(test_gui_widgets OBJECT ${TEST_GUI_WIDGETS_SOURCES})
+    target_link_libraries(test_gui_widgets PUBLIC testing_unit gui_widgets)
+
+    target_check_style(test_gui_widgets)
+
+    target_link_libraries(OpenEnroth_GameTest PUBLIC test_gui_widgets)
+endif()

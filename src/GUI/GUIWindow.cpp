@@ -174,35 +174,10 @@ void GUIWindow::addWidgetButton(Button *button) {
     _widgetButtons.push_back(button);
 }
 
-void GUIWindow::setKeyboardControlGroup(int buttonsCount, bool clickOnSelect, int selectStep, int initialPosition) {
-    this->pNumPresenceButton = buttonsCount;
-    this->_clickOnKeyboardSelect = clickOnSelect;
-    this->_selectStep = selectStep;
-
-    if (buttonsCount) {
-        this->pCurrentPosActiveItem = initialPosition;
-        this->pStartingPosActiveItem = initialPosition;
-        this->receives_keyboard_input = true;
-    } else {
-        this->pCurrentPosActiveItem = 0;
-        this->pStartingPosActiveItem = 0;
-        this->receives_keyboard_input = false;
-    }
-}
-
 GUIWindow::~GUIWindow() {
     lWindowList.remove(this);
     // TODO(captainurist): logger can be NULL here if we're called from cxa_finalize.
     MM_TRACE("Release window: {}", toString(eWindowType));
-}
-
-void GUIWindow::clickControl(int index) {
-    assert(index >= 0 && index < std::ssize(_widgetButtons));
-    _widgetButtons[index]->click();
-}
-
-bool GUIWindow::controlContains(int index, Pointi point) {
-    return index >= 0 && index < std::ssize(_widgetButtons) && _widgetButtons[index]->isVisible() && _widgetButtons[index]->hitRect().contains(point);
 }
 
 std::string MakeDateTimeString(Duration time) {
@@ -269,7 +244,6 @@ GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, s
     frameRect = Recti(position.x, position.y, dimensions.w, dimensions.h);
 
     this->sHint = hint;
-    this->receives_keyboard_input = false;
 }
 
 void DialogueEnding() {
@@ -307,11 +281,6 @@ void onEscape() {
 }
 
 void GUI_UpdateWindows() {
-    if (GetCurrentMenuID() != MENU_CREATEPARTY) {
-        extern bool UI_OnKeyDown(PlatformKey key);
-        UI_OnKeyDown(PlatformKey::KEY_PAGEDOWN); // hack to highlight dialog options under mouse cursor
-    }
-
     // should never activte this - gameui window should always be open
     if (lWindowList.size() < 1) assert(false);
 
