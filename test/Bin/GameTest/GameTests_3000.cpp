@@ -593,6 +593,11 @@ GAME_TEST(Issues, Issue3200a) {
         test.prepareForNextTest();
         auto turnBasedTape = tapes.turnBasedMode();
         auto deathsTape = tapes.deaths();
+        auto recoveringTape = tapes.custom([] {
+            return std::ranges::count_if(pParty->pCharacters, [](const Character &character) {
+                return character.timeToRecovery > 0_ticks;
+            });
+        });
         engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
         game.startNewGame();
         engine->config->debug.NoActors.setValue(false);
@@ -606,6 +611,7 @@ GAME_TEST(Issues, Issue3200a) {
             game.tick();
         }
 
+        EXPECT_EQ(recoveringTape.back(), othersPass ? 4 : 1); // The caster, and whoever passed.
         EXPECT_EQ(turnBasedTape, tape(true, false)); // The party's death ended turn-based mode.
         EXPECT_EQ(deathsTape, tape(0, 1));
     }
