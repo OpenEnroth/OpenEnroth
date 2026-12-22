@@ -229,7 +229,7 @@ std::string Item::GetIdentifiedName() const {
 
 //----- (004505CC) --------------------------------------------------------
 bool Item::GenerateArtifact() {
-    signed int uNumArtifactsNotGenerated;  // esi@1
+    signed int uNumArtifactsNotGenerated;
     std::array<ItemId, 32> artifacts_list;
 
     artifacts_list.fill(ITEM_NULL);

@@ -311,9 +311,6 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings()
 
 //----- (004142D3) --------------------------------------------------------
 void GUIWindow_GameKeyBindings::Update() {
-    // int v4;  // ecx@7
-    // int v5;  // eax@8
-
     if (pGUIWindow_CurrentMenu->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         InputAction action = currently_selected_action_for_binding;
         PlatformKey newKey = keyboardInputHandler->LastPressedKey();
@@ -617,12 +614,12 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
 }
 
 std::string GameUI_GetMinimapHintText() {
-    double v3;            // st7@1
-    int v7;               // eax@4
-    int global_coord_X;   // [sp+10h] [bp-1Ch]@1
-    int global_coord_Y;   // [sp+14h] [bp-18h]@1
-    int pY;      // [sp+1Ch] [bp-10h]@1
-    int pX;      // [sp+28h] [bp-4h]@1
+    double v3;
+    int v7;
+    int global_coord_X;
+    int global_coord_Y;
+    int pY;
+    int pX;
 
     std::string result;
     Pointi mousePos = mouse->position();
@@ -710,7 +707,7 @@ static std::string toCompactString(int value) {
 
 //----- (0041AEBB) --------------------------------------------------------
 void GameUI_DrawFoodAndGold() {
-    int text_y;  // esi@2
+    int text_y;
 
     if (uGameState != GAME_STATE_FINAL_WINDOW) {
         text_y = _44100D_should_alter_right_panel() != 0 ? 381 : 322;
@@ -785,19 +782,16 @@ void GameUI_DrawRightPanelFrames() {
 }
 
 void GameUI_WritePointedObjectStatusString() {
-    // GUIWindow *pWindow;                // edi@7
-    // GUIButton *pButton;                // ecx@11
-    int requiredSkillpoints;           // ecx@19
-    UIMessageType pMessageType1;  // esi@24
-    int invmatrixindex;                // eax@41
-    // int v16;                           // ecx@46
-    Vis_PIDAndDepth pickedObject;        // eax@55
-    signed int pickedObjectID = 0;     // ecx@63
-    BLVFace *pFace;                    // eax@69
-    UIMessageType pMessageType2;  // esi@110
-    UIMessageType pMessageType3;  // edx@117
-    int pX;                   // [sp+D4h] [bp-Ch]@1
-    int pY;                   // [sp+D8h] [bp-8h]@1
+    int requiredSkillpoints;
+    UIMessageType pMessageType1;
+    int invmatrixindex;
+    Vis_PIDAndDepth pickedObject;
+    signed int pickedObjectID = 0;
+    BLVFace *pFace;
+    UIMessageType pMessageType2;
+    UIMessageType pMessageType3;
+    int pX;
+    int pY;
 
     // int testing;
 
@@ -843,7 +837,7 @@ void GameUI_WritePointedObjectStatusString() {
                 }  // intentional fallthrough
             } else if (pickedObject.pid.type() == OBJECT_Decoration) {
                 if (!pLevelDecorations[pickedObjectID].uEventID) {
-                    std::string pText;                 // ecx@79
+                    std::string pText;
                     if (pLevelDecorations[pickedObjectID].IsInteractive()) {
                         pText = pNPCTopics[engine->_persistentVariables.decorVars[pLevelDecorations[pickedObjectID].eventVarId] + 380].pTopic; // 380 is the MM7 dispatch base, see EVENT_ChangeEvent.
                     } else {
@@ -1123,7 +1117,7 @@ void GameUI_DrawPartySpells() {
         // Flight / water walk animation is purposefully slowed down compared to what's in the data files.
         Duration frameTime = animTimer->time() * 50 / 128;
 
-        std::shared_ptr<GraphicsImage> spell_texture;  // [sp-4h] [bp-1Ch]@12
+        std::shared_ptr<GraphicsImage> spell_texture;
 
         if (pParty->FlyActive()) {
             if (pParty->bFlying) {
@@ -1158,7 +1152,7 @@ void GameUI_DrawPartySpells() {
 
 //----- (004921C1) --------------------------------------------------------
 void GameUI_DrawPortraits() {
-    std::shared_ptr<GraphicsImage> pPortrait;                 // [sp-4h] [bp-1Ch]@27
+    std::shared_ptr<GraphicsImage> pPortrait;
 
     pParty->updateDelayedReaction();
 
@@ -1238,22 +1232,11 @@ void GameUI_DrawPortraits() {
 
 //----- (00441D38) --------------------------------------------------------
 void GameUI_DrawMinimap(const Recti &rect, int zoom) {
-    // signed int pW;   // ebx@23
-    int LineGreyDim;         // eax@23
-    //double startx;      // st7@30
-    // signed int ypix;  // eax@37
-    // uint16_t *v28; // ecx@37
-    // signed int xpix;       // edi@40
-    int pPoint_X;         // edi@72
-    int pPoint_Y;         // ebx@72
-    // unsigned int lPitch;  // [sp+20h] [bp-34h]@1
-    // signed int pY;        // [sp+20h] [bp-34h]@23
-    // signed int pX;        // [sp+24h] [bp-30h]@23
-    signed int xpixoffset16;       // [sp+24h] [bp-30h]@37
-    signed int ypixoffset16;    // [sp+28h] [bp-2Ch]@37
-    // int map_scale;              // [sp+2Ch] [bp-28h]@30
-    // signed int pZ;        // [sp+60h] [bp+Ch]@23
-    //double starty;            // [sp+60h] [bp+Ch]@30
+    int LineGreyDim;
+    int pPoint_X;
+    int pPoint_Y;
+    signed int xpixoffset16;
+    signed int ypixoffset16;
     Color pColor;
 
     Pointi center = rect.center();
@@ -1507,7 +1490,7 @@ void GameUI_DrawTorchlightAndWizardEye() {
 
 //----- (00491F87) --------------------------------------------------------
 void GameUI_DrawHiredNPCs() {
-    signed int uFrameID;            // [sp+24h] [bp-18h]@19
+    signed int uFrameID;
 
     if (!isHirelingsBlockedOnMap(engine->_currentLoadedMapId)) {
         FlatHirelings buf;

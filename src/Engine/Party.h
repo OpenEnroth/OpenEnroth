@@ -42,7 +42,7 @@ struct PartyTimeStruct {
     IndexedArray<Time, HOUSE_FIRST_SHOP, HOUSE_LAST_SHOP> shopBanTimes;
     std::array<Time, 10> CounterEventValues;  // (0xACD314h in Silvo's binary)
     std::array<Time, 29> HistoryEventTimes;  // (0xACD364h in Silvo's binary)
-    std::array<Time, 20> _s_times;  // 5d8 440h+8*51     //(0xACD44Ch in Silvo's binary)
+    std::array<Time, 20> _s_times;  // (0xACD44Ch in Silvo's binary)
 };
 
 struct Party {
@@ -323,7 +323,7 @@ struct Party {
     ArenaState arenaState = ARENA_STATE_INITIAL;
     ArenaLevel arenaLevel = ARENA_LEVEL_INVALID;
     IndexedArray<uint8_t, ARENA_LEVEL_FIRST_VALID, ARENA_LEVEL_LAST_VALID> uNumArenaWins;
-    IndexedArray<bool, ITEM_FIRST_SPAWNABLE_ARTIFACT, ITEM_LAST_SPAWNABLE_ARTIFACT> isArtifactGenerated;  // 7ba
+    IndexedArray<bool, ITEM_FIRST_SPAWNABLE_ARTIFACT, ITEM_LAST_SPAWNABLE_ARTIFACT> isArtifactGenerated;
     IndexedBitset<1, 208> _autonoteBits;
     int uNumArcomageWins = 0;
     int uNumArcomageLoses = 0;

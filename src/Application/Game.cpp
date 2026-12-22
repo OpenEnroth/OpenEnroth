@@ -1587,7 +1587,7 @@ void Game::gameLoop() {
                 for (Character &character : pParty->pCharacters)
                     character.giveAward(AWARD_DEATHS);
                 pParty->days_played_without_rest = 0;
-                pParty->GetPlayingTime() += Duration::fromDays(7);  // += 2580480
+                pParty->GetPlayingTime() += Duration::fromDays(7);
                 pParty->last_regenerated = pParty->GetPlayingTime(); // No regeneration over the skipped week.
                 pParty->uFlags &= ~(PARTY_FLAG_WATER_DAMAGE | PARTY_FLAG_BURNING);
                 pParty->SetGold(0);

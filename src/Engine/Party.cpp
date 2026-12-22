@@ -687,8 +687,8 @@ void Party::updateCharactersAndHirelingsEmotions() {
 }
 
 void Party::restAndHeal() {
-    Character *pPlayer;         // esi@4
-    bool have_vessels_soul;  // [sp+10h] [bp-8h]@10
+    Character *pPlayer;
+    bool have_vessels_soul;
 
     for (SpellBuff &buff : pParty->pPartyBuffs)
         buff.Reset();
@@ -972,7 +972,7 @@ size_t Party::immolationAffectedActors(int *affected, size_t affectedArrSize, si
 }
 
 int getTravelTime() {
-    signed int new_travel_time;  // esi@1
+    signed int new_travel_time;
 
     new_travel_time = uDefaultTravelTime_ByFoot;
     if (CheckHiredNPCSpeciality(NPC_PROFESSION_GUIDE)) --new_travel_time;

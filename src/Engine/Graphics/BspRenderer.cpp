@@ -226,9 +226,9 @@ void BspRenderer::AddNode() {
 
 //----- (004406BC) --------------------------------------------------------
 void BspRenderer::AddBSPFaces(const int node_id, const int initialBSPNodeId) {
-    BLVSector *pSector;       // esi@2
-    BSPNode *bspNode;         // edi@2
-    BLVFace *pFace;           // eax@2
+    BLVSector *pSector;
+    BSPNode *bspNode;
+    BLVFace *pFace;
     int bspNodeId = initialBSPNodeId;  // for tail recursion optimisation, see below
 
     BspRenderer_ViewportNode *node = &nodes[node_id];

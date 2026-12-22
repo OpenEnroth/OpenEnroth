@@ -589,7 +589,7 @@ int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
     }
 
     if (player->wall_height >= 10) {
-        card_power += mastery_coeff[P_WALL_M10][mastery] * element_power;  // 1
+        card_power += mastery_coeff[P_WALL_M10][mastery] * element_power;
     } else {
         card_power += 5 * element_power;
     }
@@ -676,15 +676,15 @@ int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
                   (pCard->to_enemy_buildings + pCard->to_enemy_buildings2);
 
     if (pCard->to_enemy_quarry_lvl == 99 || pCard->to_enemy_quarry_lvl2 == 99) {
-        element_power = player->quarry_level - enemy->quarry_level;  // 5
+        element_power = player->quarry_level - enemy->quarry_level;
     } else {
         element_power =
-            -(pCard->to_enemy_quarry_lvl + pCard->to_enemy_quarry_lvl2);  // 5
+            -(pCard->to_enemy_quarry_lvl + pCard->to_enemy_quarry_lvl2);
     }
     card_power += mastery_coeff[E_QUARRY][mastery] * element_power;
 
     if (pCard->to_enemy_magic_lvl == 99 || pCard->to_enemy_magic_lvl2 == 99) {
-        element_power = player->magic_level - enemy->magic_level;  // 40
+        element_power = player->magic_level - enemy->magic_level;
     } else {
         element_power =
             -(pCard->to_enemy_magic_lvl + pCard->to_enemy_magic_lvl2);
@@ -692,28 +692,28 @@ int CalculateCardPower(ArcomagePlayer *player, ArcomagePlayer *enemy,
     card_power += mastery_coeff[E_MAGIC][mastery] * element_power;
 
     if (pCard->to_enemy_zoo_lvl == 99 || pCard->to_enemy_zoo_lvl2 == 99) {
-        element_power = player->zoo_level - enemy->zoo_level;  // 40
+        element_power = player->zoo_level - enemy->zoo_level;
     } else {
         element_power = -(pCard->to_enemy_zoo_lvl + pCard->to_enemy_zoo_lvl2);
     }
     card_power += mastery_coeff[E_ZOO][mastery] * element_power;
 
     if (pCard->to_enemy_bricks == 99 || pCard->to_enemy_bricks2 == 99) {
-        element_power = player->resource_bricks - enemy->resource_bricks;  // 2
+        element_power = player->resource_bricks - enemy->resource_bricks;
     } else {
         element_power = -(pCard->to_enemy_bricks + pCard->to_enemy_bricks2);
     }
     card_power += mastery_coeff[E_RES][mastery] * element_power;
 
     if (pCard->to_enemy_gems == 99 || pCard->to_enemy_gems2 == 99) {
-        element_power = player->resource_gems - enemy->resource_gems;  // 2
+        element_power = player->resource_gems - enemy->resource_gems;
     } else {
         element_power = -(pCard->to_enemy_gems + pCard->to_enemy_gems2);
     }
     card_power += mastery_coeff[E_RES][mastery] * element_power;
 
     if (pCard->to_enemy_beasts == 99 || pCard->to_enemy_beasts2 == 99) {
-        element_power = player->resource_beasts - enemy->resource_beasts;  // 2
+        element_power = player->resource_beasts - enemy->resource_beasts;
     } else {
         element_power = -(pCard->to_enemy_beasts + pCard->to_enemy_beasts2);
     }
@@ -952,10 +952,10 @@ void ArcomageGame::Loop() {
 }
 
 void SetStartGameData() {
-    signed int j;                       // edx@7
-    int card_id_counter;                // edx@13
-    signed int i;                       // ecx@13
-    signed int card_dispenser_counter;  // eax@13
+    signed int j;
+    int card_id_counter;
+    signed int i;
+    signed int card_dispenser_counter;
 
     SetStartConditions();
 
@@ -1066,9 +1066,9 @@ void InitalHandsFill() {
 }
 
 void GetNextCardFromDeck(int player_num) {
-    signed int deck_index;      // eax@1
-    int new_card_id;            // edi@1
-    signed int card_slot_indx;  // eax@7
+    signed int deck_index;
+    int new_card_id;
+    signed int card_slot_indx;
 
     deck_index = deck_walk_index;
     for (;;) {
@@ -2658,11 +2658,11 @@ int ApplyDamageToBuildings(int player_num, int damage) {
 }
 
 void GameResultsApply() {
-    int winner;               // esi@1
-    int victory_type;         // edi@1
-    int pl_resource;          // edx@25
-    int en_resource;          // eax@28
-    int tavern_num;  // eax@54
+    int winner;
+    int victory_type;
+    int pl_resource;
+    int en_resource;
+    int tavern_num;
 
     winner = -1;
     victory_type = -1;

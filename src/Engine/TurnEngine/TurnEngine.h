@@ -53,10 +53,10 @@ struct stru262_TurnBased {
     TurnEngineStep turn_stage;  // if = 2 - action
     Duration ai_turn_timer;
     int turn_initiative = 0;
-    int uActionPointsLeft = 0;  // 14
+    int uActionPointsLeft = 0;
     TurnEngineFlags flags;
     int pending_actions = 0;
-    std::vector<TurnBased_QueueElem> pQueue;  // 20
+    std::vector<TurnBased_QueueElem> pQueue;
 };
 
 extern stru262_TurnBased *pTurnEngine;

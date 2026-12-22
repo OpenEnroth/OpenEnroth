@@ -64,7 +64,7 @@ struct BLVDoor {
     DoorState state;
 };
 
-struct BLVMapOutline {  // 0C
+struct BLVMapOutline {
     uint16_t uVertex1ID;
     uint16_t uVertex2ID;
     uint16_t uFace1ID;

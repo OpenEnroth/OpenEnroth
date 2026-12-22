@@ -233,14 +233,10 @@ bool Camera3D::ClipFaceToFrustum(RenderVertexSoft *pInVertices,
     const Planef *CameraFrustrum) {
     // DebugLines 0 or 1 - 1 when debug lines
 
-    RenderVertexSoft *v14;  // eax@8
-    RenderVertexSoft *v15;  // edx@8
-    // float v17; // [sp+44h] [bp-10h]@1
-    // int v18; // [sp+48h] [bp-Ch]@5
-    bool VertsAdjusted = false;  // [sp+53h] [bp-1h]@5
-    // bool a6a; // [sp+70h] [bp+1Ch]@5
+    RenderVertexSoft *v14;
+    RenderVertexSoft *v15;
+    bool VertsAdjusted = false;
 
-    // v17 = 0.0;
     // thisa = engine->pStru9Instance;
 
     RenderVertexSoft sr_vertices_50D9D8[64];
@@ -273,7 +269,6 @@ bool Camera3D::ClipFaceToFrustum(RenderVertexSoft *pInVertices,
             *pOutNumVertices = 0;
             return true;
         }
-        // result = a6a;
         // v13 += 24;
     }
     return VertsAdjusted;

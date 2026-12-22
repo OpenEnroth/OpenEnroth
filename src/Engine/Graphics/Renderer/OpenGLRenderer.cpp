@@ -1414,17 +1414,17 @@ void OpenGLRenderer::DrawOutdoorSky() {
         //  |8,351                468,351 |
         // 1._____________________________.2
         //
-        VertexRenderList[0].vWorldViewProj.x = (double)pViewport.x;  // 8
-        VertexRenderList[0].vWorldViewProj.y = (double)pViewport.y;  // 8
+        VertexRenderList[0].vWorldViewProj.x = (double)pViewport.x;
+        VertexRenderList[0].vWorldViewProj.y = (double)pViewport.y;
 
-        VertexRenderList[1].vWorldViewProj.x = (double)pViewport.x;   // 8
-        VertexRenderList[1].vWorldViewProj.y = (double)bot_y_proj + 1;  // 247
+        VertexRenderList[1].vWorldViewProj.x = (double)pViewport.x;
+        VertexRenderList[1].vWorldViewProj.y = (double)bot_y_proj + 1;
 
-        VertexRenderList[2].vWorldViewProj.x = (double)(pViewport.x + pViewport.w - 1);   // 468
-        VertexRenderList[2].vWorldViewProj.y = (double)bot_y_proj + 1;  // 247
+        VertexRenderList[2].vWorldViewProj.x = (double)(pViewport.x + pViewport.w - 1);
+        VertexRenderList[2].vWorldViewProj.y = (double)bot_y_proj + 1;
 
-        VertexRenderList[3].vWorldViewProj.x = (double)(pViewport.x + pViewport.w - 1);  // 468
-        VertexRenderList[3].vWorldViewProj.y = (double)pViewport.y;  // 8
+        VertexRenderList[3].vWorldViewProj.x = (double)(pViewport.x + pViewport.w - 1);
+        VertexRenderList[3].vWorldViewProj.y = (double)pViewport.y;
 
         float widthperpixel = 1 / pCamera3D->ViewPlaneDistPixels;
 

@@ -55,7 +55,7 @@ struct Particle {
     GraphicsImage *texture = nullptr;  // unsigned int resource_id;// bitmap IDirect3DTexture
                        // idx or sprite idx depending on type
     int paletteID = 0;
-    float particle_size = 0;  // field_28
+    float particle_size = 0;
     float _x = 0;
     float _y = 0;
     float _z = 0;

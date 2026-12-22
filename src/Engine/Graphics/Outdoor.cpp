@@ -307,8 +307,8 @@ MapDestination OutdoorLocation::getTravelDestination(int partyX, int partyY) {
 
 //----- (004892E6) --------------------------------------------------------
 void OutdoorLocation::UpdateSunlightVectors() {
-    unsigned int minutes;  // edi@3
-    double v8;        // st7@4
+    unsigned int minutes;
+    double v8;
 
     if (pParty->uCurrentHour >= 5 && pParty->uCurrentHour < 21) {
         minutes = pParty->uCurrentMinute + 60 * (pParty->uCurrentHour - 5);
@@ -589,8 +589,7 @@ bool OutdoorLocation::PrepareDecorations() {
 
 //----- (0047F2D3) --------------------------------------------------------
 bool OutdoorLocation::InitalizeActors(MapId a1) {
-    bool alert_status;  // [sp+348h] [bp-8h]@1
-                       //  int v9; // [sp+34Ch] [bp-4h]@1
+    bool alert_status;
 
     alert_status = false;
     for (Actor &actor : pActors) {
@@ -651,10 +650,10 @@ bool OutdoorLocation::InitalizeActors(MapId a1) {
 //  combined with IndoorLocation::PrepareActorRenderList_BLV() (0043FDED) ----
 //----- (0047B42C) --------------------------------------------------------
 void OutdoorLocation::PrepareActorsDrawList() {
-    unsigned int Angle_To_Cam;   // eax@11
-    Duration Cur_Action_Time;    // eax@16
-    SpriteFrame *frame;  // eax@24
-    int Sprite_Octant;           // [sp+24h] [bp-3Ch]@11
+    unsigned int Angle_To_Cam;
+    Duration Cur_Action_Time;
+    SpriteFrame *frame;
+    int Sprite_Octant;
 
     for (int i = 0; i < pActors.size(); ++i) {
         pActors[i].attributes &= ~ACTOR_VISIBLE;
@@ -757,12 +756,12 @@ void OutdoorLocation::PrepareActorsDrawList() {
 
 // TODO(pskelton): clean up
 void OutdoorLocation::PrepareDecorationsRenderList_ODM() {
-    Duration v6;        // edi@9
-    int v7;                 // eax@9
-    SpriteFrame *frame;     // eax@9
-    int v13;                // ecx@9
+    Duration v6;
+    int v7;
+    SpriteFrame *frame;
+    int v13;
     Color color;
-    BillboardFlags v38;                // [sp+88h] [bp-1Ch]@9
+    BillboardFlags v38;
 
     for (unsigned int i = 0; i < pLevelDecorations.size(); ++i) {
         if (uNumBillboardsToDraw >= pBillboardRenderList.size()) {
