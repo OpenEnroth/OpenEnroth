@@ -2,6 +2,8 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 #include "Testing/Unit/UnitTest.h"
 
@@ -13,6 +15,9 @@
 #include "Utility/Exception.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/Streams/BlobOutputStream.h"
+
+static_assert(std::is_nothrow_move_constructible_v<LodFont>);
+static_assert(std::is_nothrow_move_assignable_v<LodFont>);
 
 static const std::string testData = std::string(1000, 'x') + "map data";
 
@@ -304,4 +309,17 @@ UNIT_TEST(LodFormats, FontMm6AndMm6Compact_TrailingData) {
         EXPECT_EQ(lod::decodeFont(mm6), mm6Font);
         EXPECT_EQ(lod::decodeFont(compact), compactFont);
     }
+}
+
+UNIT_TEST(LodFont, MovedFrom) {
+    // A moved-from font should be empty, and the font it moved into should hold its glyphs.
+    LodFont font = testFont(0, 0);
+    LodFont constructed = std::move(font);
+    EXPECT_EQ(font, LodFont()); // NOLINT(bugprone-use-after-move)
+    EXPECT_EQ(constructed, testFont(0, 0));
+
+    LodFont assigned = testFont(1, 1);
+    assigned = std::move(constructed);
+    EXPECT_EQ(constructed, LodFont()); // NOLINT(bugprone-use-after-move)
+    EXPECT_EQ(assigned, testFont(0, 0));
 }
