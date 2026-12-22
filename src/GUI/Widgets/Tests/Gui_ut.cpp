@@ -12,6 +12,8 @@
 
 #include "Io/KeyboardActionMapping.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 class KeyRecorder : public Widget {
  public:
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override {
@@ -79,12 +81,39 @@ UNIT_TEST(Gui, AutoDefault) {
     Button button;
     panel.addChild(&button, {0, 0});
     button.setFocus();
+    int clicks = 0;
+    button.clicked().connect(&gui, [&] { clicks++; });
     PlatformKey select = keyboardActionMapping->keyFor(INPUT_ACTION_DIALOG_PRESS);
 
     EXPECT_TRUE(gui.keyPress({.key = select}));
     EXPECT_FALSE(gui.keyPress({.key = select, .isAutoRepeat = true}));
     button.setAutoDefault(false);
     EXPECT_FALSE(gui.keyPress({.key = select}));
+    deferredCalls().runAll();
+    EXPECT_EQ(clicks, 1);
+}
+
+UNIT_TEST(Gui, ShortcutOverride) {
+    // The focus button should want the dialog select key before the shortcuts see it, unless it doesn't click for it,
+    // and its panel should want the arrow keys. Other keys, and every key without a focus widget, should go to the
+    // shortcuts.
+    Gui gui;
+    CanvasPanel panel;
+    gui.root().addChild(&panel.layoutBox(), 0, 0);
+    gui.addWidget(&panel);
+    Button button;
+    button.setFocusPolicy(FOCUS_ARROWS);
+    panel.addChild(&button, {0, 0});
+    auto wants = [&](InputAction action) { return gui.shortcutOverride({.key = keyboardActionMapping->keyFor(action)}); };
+
+    EXPECT_FALSE(wants(INPUT_ACTION_DIALOG_PRESS));
+    button.setFocus();
+    for (InputAction action : {INPUT_ACTION_DIALOG_PRESS, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_LEFT,
+                               INPUT_ACTION_DIALOG_RIGHT})
+        EXPECT_TRUE(wants(action));
+    EXPECT_FALSE(wants(INPUT_ACTION_OPEN_QUESTS));
+    button.setAutoDefault(false);
+    EXPECT_FALSE(wants(INPUT_ACTION_DIALOG_PRESS));
 }
 
 UNIT_TEST(Gui, FocusLifetime) {
@@ -152,7 +181,10 @@ UNIT_TEST(Gui, FocusLifetime) {
 
 UNIT_TEST(Gui, FocusScopes) {
     // Each window should keep its focus widget, the keys should go to the active window's, and a window that is active
-    // again should have its focus widget back. A window's focus widget that leaves the tree should go.
+    // again should have its focus widget back. A window's focus widget that leaves the tree should go. The tree should
+    // tell each change of the active window's focus widget, also when another window becomes the active one, and
+    // nothing of the windows under it.
+    std::vector<std::pair<const Widget *, const Widget *>> changes;
     WindowedGui gui;
     FocusScope menu;
     CanvasPanel conversation;
@@ -167,29 +199,56 @@ UNIT_TEST(Gui, FocusScopes) {
     menuButton.takesKeys = true;
     conversation.addChild(&topic, {0, 0});
     menuPanel.addChild(&menuButton, {0, 0});
-    std::vector<std::pair<const Widget *, const Widget *>> changes;
     gui.focusChanged().connect(&gui, [&](Widget *old, Widget *now) { changes.emplace_back(old, now); });
 
     topic.setFocus();
     gui.activeScope = &menu;
+    gui.activeFocusScopeChanged();
     EXPECT_EQ(gui.focusWidget(), nullptr);
     menuButton.setFocus();
     EXPECT_EQ(gui.focusWidget(), &menuButton);
     EXPECT_FALSE(topic.hasFocus());
     EXPECT_TRUE(gui.keyPress({.key = PlatformKey::KEY_A}));
     gui.activeScope = nullptr;
+    gui.activeFocusScopeChanged();
     EXPECT_EQ(gui.focusWidget(), &topic);
     EXPECT_TRUE(gui.keyPress({.key = PlatformKey::KEY_B}));
+    menuButton.clearFocus();
+    menuButton.setFocus();
+    gui.removeOverlay(&menuPanel);
 
     using Keys = std::vector<PlatformKey>;
     EXPECT_EQ(menuButton.keys, Keys({PlatformKey::KEY_A}));
     EXPECT_EQ(topic.keys, Keys({PlatformKey::KEY_B}));
-    using Changes = std::vector<std::pair<const Widget *, const Widget *>>;
-    EXPECT_EQ(changes, Changes({{nullptr, &topic}, {nullptr, &menuButton}}));
-
-    gui.removeOverlay(&menuPanel);
     EXPECT_EQ(menu.focusWidget(), nullptr);
     EXPECT_EQ(gui.focusWidget(), &topic);
+    using Changes = std::vector<std::pair<const Widget *, const Widget *>>;
+    EXPECT_EQ(changes, Changes({{nullptr, &topic}, {&topic, nullptr}, {nullptr, &menuButton}, {&menuButton, &topic}}));
+}
+
+UNIT_TEST(Gui, FocusLeavesTree) {
+    // The tree should tell when its focus widget leaves its panel and when it's destroyed.
+    std::vector<std::pair<const Widget *, const Widget *>> changes;
+    Gui gui;
+    CanvasPanel panel;
+    gui.root().addChild(&panel.layoutBox(), 0, 0);
+    gui.addWidget(&panel);
+    gui.focusChanged().connect(&gui, [&](Widget *old, Widget *now) { changes.emplace_back(old, now); });
+
+    KeyRecorder removed;
+    panel.addChild(&removed, {0, 0});
+    removed.setFocus();
+    panel.removeChild(&removed);
+    const Widget *destroyedAddress = nullptr;
+    {
+        KeyRecorder destroyed;
+        gui.addWidget(&destroyed);
+        destroyed.setFocus();
+        destroyedAddress = &destroyed;
+    }
+
+    using Changes = std::vector<std::pair<const Widget *, const Widget *>>;
+    EXPECT_EQ(changes, Changes({{nullptr, &removed}, {&removed, nullptr}, {nullptr, destroyedAddress}, {destroyedAddress, nullptr}}));
 }
 
 UNIT_TEST(Gui, ClickFocus) {
@@ -216,7 +275,7 @@ UNIT_TEST(Gui, ClickFocus) {
     panel.addChild(&cover, {40, 0});
     for (Widget *widget : std::initializer_list<Widget *>{&first, &covered, &list})
         widget->setFocusPolicy(FOCUS_STRONG);
-    keysOnly.setFocusPolicy(FOCUS_TAB);
+    keysOnly.setFocusPolicy(FOCUS_ARROWS);
     pressOnly.setFocusPolicy(FOCUS_CLICK);
     gui.layout({640, 480});
     auto at = [&](int x) { return panel.rect().topLeft() + Pointi(x + 10, 10); };

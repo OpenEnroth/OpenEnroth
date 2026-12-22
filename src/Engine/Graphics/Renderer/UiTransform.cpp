@@ -77,3 +77,13 @@ UiTransform integerUiTransform(Sizei window) {
 UiTransform fullUiTransform(Sizei window) {
     return wholeWindowUiTransform(window, uiScaleForWindow(window));
 }
+
+UiTransform extendedLegacyUiTransform(Sizei window) {
+    UiTransform legacy = legacyUiTransform(window);
+    Pointi margin(static_cast<int>(legacy.origin.x / legacy.scale), static_cast<int>(legacy.origin.y / legacy.scale));
+    UiTransform result = legacy;
+    result.origin = legacy.origin - (legacy.translated(margin).origin - legacy.origin);
+    result.size.w = static_cast<int>((window.w - result.origin.x) / legacy.scale);
+    result.size.h = static_cast<int>((window.h - result.origin.y) / legacy.scale);
+    return result;
+}

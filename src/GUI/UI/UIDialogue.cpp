@@ -240,6 +240,7 @@ bool GUIWindow_Dialogue::escape() {
 
 void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
     _options.setOptions("NpcDialogue_Option", topics);
+    _options.setFocus();
 }
 
 void GUIWindow_Dialogue::paintSpokenText(std::string_view text) {
@@ -276,7 +277,7 @@ void GUIWindow_Dialogue::Update() {
         texts.push_back(std::move(text));
     }
     _options.update(texts, {.gap = 0, .buttonMargin = 1, .emptyOptionsTakeRoom = true, .color = ui_game_dialogue_option_normal_color,
-                            .selectedColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
+                            .currentColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
 
     GameScreenOverlay::Update();
 }

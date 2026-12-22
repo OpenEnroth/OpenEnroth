@@ -18,9 +18,9 @@
 #include "Engine/EngineIocContainer.h"
 
 #include "Library/Platform/Interface/PlatformEnums.h"
-#include "Library/Signals/DeferredCalls.h"
 #include "Io/InputEnums.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UISaveLoad.h"
@@ -64,7 +64,7 @@ void runGameMenu() {
         mouse->DrawCursor();
         render->Present();
 
-        deferredCalls().runAll();
+        runGuiInput();
     }
 
     pGUIWindow_CurrentMenu = nullptr;

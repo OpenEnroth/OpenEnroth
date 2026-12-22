@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <functional>
 #include <iterator>
 #include <string>
 #include <sstream>
@@ -44,7 +45,9 @@
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -144,12 +147,21 @@ bool PauseGameDrawing() {
     return false;
 }
 
+bool focusOverridesShortcuts(const WidgetKeyEvent &event) {
+    GUIWindow *window = activeWindow();
+    return window && window->gui()->shortcutOverride(event);
+}
+
 bool activateShortcut(const WidgetKeyEvent &event) {
-    GUIWindow *top = topScreenWindow();
-    Gui *gui = top ? top->gui() : nullptr;
+    GUIWindow *active = activeWindow();
+    if (!active)
+        return false;
+
+    Gui *gui = active->gui();
     bool underModal = false;
-    for (GUIWindow *window : lWindowList) {
-        if (Gui *windowGui = window->gui(); windowGui && windowGui != gui)
+    for (auto pos = std::ranges::find(lWindowList, active); pos != lWindowList.end(); ++pos) {
+        GUIWindow *window = *pos;
+        if (window->gui() != gui || !window->isVisible())
             continue;
 
         std::vector<Shortcut *> matches;
@@ -164,7 +176,7 @@ bool activateShortcut(const WidgetKeyEvent &event) {
         if (matches.size() > 1) {
             MM_WARNING("Key '{}' is bound to {} shortcuts of the window '{}', none of them acts", toString(event.key),
                        matches.size(), toString(window->eWindowType));
-            return true;
+            return false;
         }
 
         underModal = underModal || window->isModal();
@@ -173,8 +185,15 @@ bool activateShortcut(const WidgetKeyEvent &event) {
 }
 
 bool deliverKeyPress(const WidgetKeyEvent &event) {
-    GUIWindow *window = topScreenWindow();
+    GUIWindow *window = activeWindow();
     return window && (window->gui()->keyPress(event) || window->keyPressEvent(event));
+}
+
+void runGuiInput(const std::function<bool()> &stop) {
+    if (Gui *gui = Gui::active())
+        gui->updateHover(mouse->position());
+    GuiTimer::runTimers();
+    deferredCalls().runAll(stop);
 }
 
 /**
@@ -196,10 +215,24 @@ static void escapeFrom(GUIWindow *window) {
 }
 
 bool GUIWindow::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat || !event.matches(INPUT_ACTION_ESCAPE))
+    if (event.isAutoRepeat)
         return false;
-    defer([this] { escapeFrom(this); }, DEFERRED_CALL_INPUT);
-    return true;
+
+    if (event.matches(INPUT_ACTION_ESCAPE)) {
+        defer([this] { escapeFrom(this); }, DEFERRED_CALL_INPUT);
+        return true;
+    }
+
+    if (event.matches(INPUT_ACTION_DIALOG_PRESS) && keyboard_input_status == WINDOW_INPUT_NONE) {
+        for (Widget *widget : widgets()) {
+            if (auto *button = dynamic_cast<Button *>(widget); button && button->isDefault() && button->isVisible()) {
+                if (button->isEnabled())
+                    button->click();
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 void escapeTopWindow() {
@@ -238,6 +271,12 @@ std::vector<Widget *> GUIWindow::topLevelWidgets() {
     if (!gui)
         return {};
     return std::vector<Widget *>(gui->widgets().begin(), gui->widgets().end());
+}
+
+void GUIWindow::setVisible(bool visible) {
+    _visible = visible;
+    if (Gui *gui = this->gui())
+        gui->activeFocusScopeChanged();
 }
 
 GUIWindow::~GUIWindow() {
@@ -864,6 +903,7 @@ void UI_Create() {
     ui_buttyes2 = assets->getIcon("BUTTYES2");
 
     auto primaryWindow = std::make_unique<GUIWindow_GameUi>();
+    primaryWindow->setVisible(pPrimaryWindow && pPrimaryWindow->isVisible()); // A game that runs keeps its screen.
     GUIWindow_GameUi *gameUi = primaryWindow.get();
     pPrimaryWindow = std::move(primaryWindow);
     game_ui_tome_quests = assets->getIcon("ib-td1-A");
@@ -880,7 +920,10 @@ void UI_Create() {
     gameUi->createGui();
 }
 
-GUIWindow *topScreenWindow() {
-    auto top = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return window->gui() != nullptr; });
-    return top == lWindowList.end() ? nullptr : *top;
+GUIWindow *activeWindow(const Gui *gui) {
+    auto active = std::ranges::find_if(lWindowList, [gui](GUIWindow *window) {
+        Gui *windowGui = window->gui();
+        return window->isVisible() && windowGui && (!gui || windowGui == gui);
+    });
+    return active == lWindowList.end() ? nullptr : *active;
 }

@@ -115,7 +115,7 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
     }
 
     /**
-     * Replaces the topics.
+     * Replaces the topics, which then take input and the conversation's focus.
      *
      * @param topics                    The topics.
      * @param speaker                   Who says them, the proprietor or another NPC, which the ids of the topics'
@@ -245,12 +245,12 @@ class GUIWindow_House : public GameScreenOverlay {
      * Gives the topics of the conversation their texts for the frame being drawn.
      *
      * @param optionsText               Text of each topic, empty for one that isn't shown.
-     * @param selectColor               Color of the current topic, see `DialogueOptionList`.
+     * @param currentColor              Color of the current topic, see `DialogueOptionList`.
      * @param topOptionShift            Units the topics start further down. With dense spacing, the y where the
      *                                  first topic starts.
      * @param spacing                   How the topics are stacked.
      */
-    void showOptions(const std::vector<std::string> &optionsText, Color selectColor, int topOptionShift = 0,
+    void showOptions(const std::vector<std::string> &optionsText, Color currentColor, int topOptionShift = 0,
                      DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
 
     /**
@@ -320,7 +320,7 @@ class GUIWindow_House : public GameScreenOverlay {
      */
     void setCoveringScene(std::optional<Sizei> size);
 
-    void learnSkillsDialogue(Color selectColor);
+    void learnSkillsDialogue(Color currentColor);
 
     HouseId _houseId = HOUSE_INVALID;
     DialogueId _currentDialogue = DIALOGUE_NULL;

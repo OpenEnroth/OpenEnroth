@@ -58,7 +58,7 @@ class AbstractSlider : public Widget {
     /**
      * @param rect                      Track, from the slider's top left corner. The slider grows to cover it.
      */
-    void setTrack(Recti rect);
+    void setTrackRect(Recti rect);
 
     /**
      * @return                          Rectangle of the track in interface units, as of the last layout.
@@ -66,19 +66,20 @@ class AbstractSlider : public Widget {
     [[nodiscard]] Recti trackRect() const;
 
     /**
-     * Gives the slider its arrows, and grows it to cover them. The art under the slider has them up, the slider draws
-     * them pressed. An arrow steps the value when it's pressed, again after a delay and then at a steady rate while
-     * it's held, see `AUTO_REPEAT_DELAY`. It shows pressed while it's held with the mouse on it. While the mouse is off
-     * it, it stops, and it waits again once the mouse is back, as `QScrollBar`'s arrows do.
+     * Gives the slider its arrows, placed from its track, which is set first, and grows it to cover them. The arrows
+     * are the slider's sub-controls, as in `QScrollBar`, and they move with the track. The art under the slider has
+     * them up, the slider draws them pressed. An arrow steps the value when it's pressed, again after a delay and then
+     * at a steady rate while it's held, see `AUTO_REPEAT_DELAY`. It shows pressed while it's held with the mouse on it.
+     * While the mouse is off it, it stops, and it waits again once the mouse is back, as `QScrollBar`'s arrows do.
      *
      * @param size                      Size of each arrow.
      * @param subLinePressed            Image of the arrow towards 0 while it's pressed.
-     * @param subLinePosition           Where that arrow goes from the slider's top left corner.
+     * @param subLineOffset             Where that arrow goes from the track's top left corner.
      * @param addLinePressed            Image of the arrow towards `maximum()` while it's pressed.
-     * @param addLinePosition           Where that arrow goes from the slider's top left corner.
+     * @param addLineOffset             Where that arrow goes from the track's top left corner.
      */
-    void setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLinePosition,
-                   std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLinePosition);
+    void setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLineOffset,
+                   std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLineOffset);
 
     /**
      * @return                          Rectangle of the arrow towards 0 in interface units, as of the last layout.
@@ -143,7 +144,7 @@ class AbstractSlider : public Widget {
  private:
     struct Arrow {
         SliderAction action = SLIDER_SINGLE_STEP_SUB;
-        Pointi position; // From the slider's top left corner.
+        Pointi offset; // From the track's top left corner.
         std::shared_ptr<GraphicsImage> pressedImage;
         int pressedFramesLeft = 0; // A click shows the arrow pressed for a frame.
     };

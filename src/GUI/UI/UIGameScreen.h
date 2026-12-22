@@ -157,8 +157,8 @@ class GameScreenGui : public Gui, public PopupHost {
 
  protected:
     /**
-     * @return                          Focus of the topmost window that has widgets on the screen, or the screen's own
-     *                                  when there is none.
+     * @return                          Focus of the screen's active window, see `activeWindow()`, the screen's own for
+     *                                  the primary window.
      */
     [[nodiscard]] virtual const FocusScope *activeFocusScope() const override;
 
@@ -573,7 +573,8 @@ class GameScreenOverlay : public GUIWindow {
 };
 
 /**
- * The primary window, whose widget tree is the game screen. Its shortcuts save the game and load the quick save.
+ * The primary window, whose widget tree is the game screen. It's shown while a game runs, see `Game::gameLoop()`, so
+ * that the game screen takes no keys before a game is loaded. Its shortcuts save the game and load the quick save.
  */
 class GUIWindow_GameUi : public GUIWindow {
  public:

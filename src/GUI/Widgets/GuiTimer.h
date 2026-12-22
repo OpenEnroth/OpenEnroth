@@ -36,8 +36,8 @@ class GuiTimer : public SignalEndpoint {
     }
 
     /**
-     * Emits the timeouts of the started timers that are due. The interface runs it once a frame, where it updates the
-     * active widget tree, see `updateUiPresentation()`.
+     * Emits the timeouts of the started timers that are due. The interface runs it once a frame, where it runs the
+     * frame's input, see `runGuiInput()`.
      */
     static void runTimers();
 

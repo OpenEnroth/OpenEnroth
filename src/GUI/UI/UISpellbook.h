@@ -62,7 +62,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
  private:
     /**
      * The spells of the open page, over the whole page. An arrow key moves the focus between them and then clicks the
-     * spell that has it, also when the key didn't move it, so that a second left or right casts the spell.
+     * spell that has it. Left and right don't move the focus, so they cast the spell the last arrow selected.
      */
     class SpellPage : public CanvasPanel {
      public:

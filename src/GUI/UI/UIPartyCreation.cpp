@@ -62,7 +62,7 @@ bool PlayerCreation_Choose4Skills() {
 }
 
 void CreateParty_EventLoop() {
-    deferredCalls().runAll();
+    runGuiInput();
 }
 
 bool PartyCreationUI_Loop() {
@@ -350,7 +350,7 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
         select.setSize({153, 365});
         _screen.addChild(&select, {selectX[i], 21});
     }
-    int overlap = std::max(0, 21 - row); // Vanilla's stats are 21 units tall and a row apart, and the stat above takes the units they share.
+    int overlap = std::max(0, 21 - row); // Vanilla's stats take their 20 rows and the row a button takes past its size, a row of text apart, and the stat above takes the rows they share.
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
             Button &button = _columns[i].stats[k];
@@ -437,6 +437,7 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
         spec.button->setPressedImage(assets->getIcon(spec.image));
         _screen.addChild(spec.button, spec.position);
     }
+    _ok.setDefault(true);
     _ok.clicked().connect(this, [this] { tryAcceptParty(); });
     _clear.clicked().connect(this, [this] { resetParty(); });
     _minus.clicked().connect(this, [this] { decreaseAttribute(); });

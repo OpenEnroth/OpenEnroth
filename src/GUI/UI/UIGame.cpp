@@ -237,7 +237,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, C
                              Spec{&_resume, "GameMenu_Resume", {233, 255}, INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}}) {
         setUpMenuButton(spec.button, spec.id, spec.action, localization->str(spec.hint));
         spec.button->setSize({214, 40});
-        spec.button->setFocusPolicy(FOCUS_TAB);
+        spec.button->setFocusPolicy(FOCUS_ARROWS);
         spec.button->hovered().connect(this, [button = spec.button] { button->setFocus(); });
         view().addChild(spec.button, spec.position);
     }
@@ -518,10 +518,10 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
 
-    _gamma.setTrack({21, 0, 170, 17});
+    _gamma.setTrackRect({21, 0, 170, 17});
     _gamma.setStepWidth(17);
     _gamma.setMaximum(9);
-    _gamma.setArrows({17, 17}, options_menu_skin.uTextureID_ArrowLeft, {0, 1}, options_menu_skin.uTextureID_ArrowRight, {192, 1});
+    _gamma.setArrows({17, 17}, options_menu_skin.uTextureID_ArrowLeft, {-21, 1}, options_menu_skin.uTextureID_ArrowRight, {171, 1});
     bindSlider(this, &_gamma, engine->config->graphics.Gamma);
     view().addChild(&_gamma, {13, 152});
     _gamma.valueEdited().connect(this, [] {
@@ -660,10 +660,10 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
                                  Volume{&_voice, "GameOptions_VoiceVolume", engine->config->settings.VoiceLevel, 262}}) {
         Slider &slider = *volume.slider;
         slider.setId(std::string(volume.id));
-        slider.setTrack({20, 0, 172, 17});
+        slider.setTrackRect({20, 0, 172, 17});
         slider.setStepWidth(17);
         slider.setMaximum(9);
-        slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {0, 0}, options_menu_skin.uTextureID_ArrowRight, {192, 0}); // The right arrow wins the column they share.
+        slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {-20, 0}, options_menu_skin.uTextureID_ArrowRight, {172, 0}); // The right arrow wins the column it shares with the track.
         bindSlider(this, &slider, volume.level);
         view().addChild(&slider, {235, volume.y});
     }
@@ -808,8 +808,8 @@ void GameUI_WritePointedObjectStatusString() {
 
     relayoutPresentedGui();
     if (Gui *gui = Gui::active()) {
-        GUIWindow *top = topScreenWindow();
-        if (top && top->gui() == gui) {
+        GUIWindow *active = activeWindow();
+        if (active && active->gui() == gui) {
             if (std::string hint = gui->hint(mousePos); !hint.empty()) {
                 engine->_statusBar->setPermanent(hint);
                 uLastPointedObjectID = Pid::dummy();

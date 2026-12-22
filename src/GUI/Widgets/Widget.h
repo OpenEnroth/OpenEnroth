@@ -21,7 +21,7 @@ class Shortcut;
  */
 enum class FocusPolicy {
     FOCUS_NONE,     // Nothing does, as `Qt::NoFocus`.
-    FOCUS_TAB,      // The arrow keys, see `Panel::keyPressEvent()`. Qt's `Qt::TabFocus` is Tab, which the game doesn't use.
+    FOCUS_ARROWS,   // The arrow keys, see `Panel::keyPressEvent()`, as `Qt::TabFocus` with Tab, which the game has no use for.
     FOCUS_CLICK,    // A press of a mouse button on it, see `Gui::mousePress()`, as `Qt::ClickFocus`.
     FOCUS_STRONG,   // Both, as `Qt::StrongFocus`.
 };
@@ -295,6 +295,18 @@ class Widget : public SignalEndpoint {
      * @return                          Whether the key was handled.
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event) {
+        return false;
+    }
+
+    /**
+     * Called for the focus widget before the shortcuts see a key, and then for every panel above it until one wants
+     * the key, as Qt's `QEvent::ShortcutOverride`. A key that a widget wants goes to the focus as a key press, see
+     * `keyPressEvent()`, and no shortcut takes it.
+     *
+     * @param event                     The press.
+     * @return                          Whether the widget wants the key as a key press.
+     */
+    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) {
         return false;
     }
 

@@ -1,6 +1,7 @@
 #include "AbstractSlider.h"
 
 #include <algorithm>
+#include <cassert>
 #include <memory>
 #include <utility>
 
@@ -25,7 +26,7 @@ void AbstractSlider::setValue(int value) {
     _value = std::clamp(value, 0, _maximum);
 }
 
-void AbstractSlider::setTrack(Recti rect) {
+void AbstractSlider::setTrackRect(Recti rect) {
     _track = rect;
     updateSize();
 }
@@ -34,12 +35,12 @@ Recti AbstractSlider::trackRect() const {
     return Recti(rect().topLeft() + _track.topLeft(), _track.size());
 }
 
-void AbstractSlider::setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLinePosition,
-                               std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLinePosition) {
+void AbstractSlider::setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLineOffset,
+                               std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLineOffset) {
     _arrowSize = size;
-    _arrows[0].position = subLinePosition;
+    _arrows[0].offset = subLineOffset;
     _arrows[0].pressedImage = std::move(subLinePressed);
-    _arrows[1].position = addLinePosition;
+    _arrows[1].offset = addLineOffset;
     _arrows[1].pressedImage = std::move(addLinePressed);
     updateSize();
 }
@@ -134,7 +135,7 @@ void AbstractSlider::changeValue(int value) {
 }
 
 Recti AbstractSlider::arrowRect(const Arrow &arrow) const {
-    return Recti(rect().topLeft() + arrow.position, _arrowSize);
+    return Recti(rect().topLeft() + _track.topLeft() + arrow.offset, _arrowSize);
 }
 
 AbstractSlider::Arrow *AbstractSlider::arrowAt(Pointi point) {
@@ -154,8 +155,10 @@ void AbstractSlider::updateSize() {
     Sizei size(_track.x + _track.w, _track.y + _track.h);
     if (!_arrowSize.isEmpty()) {
         for (const Arrow &arrow : _arrows) {
-            size.w = std::max(size.w, arrow.position.x + _arrowSize.w);
-            size.h = std::max(size.h, arrow.position.y + _arrowSize.h);
+            Pointi position = _track.topLeft() + arrow.offset;
+            assert(position.x >= 0 && position.y >= 0);
+            size.w = std::max(size.w, position.x + _arrowSize.w);
+            size.h = std::max(size.h, position.y + _arrowSize.h);
         }
     }
     box().setFixedSize(size);

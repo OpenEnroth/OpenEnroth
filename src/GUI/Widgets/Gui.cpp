@@ -54,6 +54,8 @@ void Gui::widgetDestroyed(Widget *widget) {
         for (const Overlay &overlay : gui->_overlays)
             if (overlay.scope->_focus == widget)
                 overlay.scope->_focus = nullptr;
+        if (gui->_notifiedFocus == widget)
+            gui->_focusChanged.emit(std::exchange(gui->_notifiedFocus, nullptr), nullptr);
     }
 }
 
@@ -175,6 +177,17 @@ void Gui::updateHover(Pointi point) {
     }
 }
 
+void Gui::activeFocusScopeChanged() {
+    notifyFocusChange();
+}
+
+bool Gui::shortcutOverride(const WidgetKeyEvent &event) {
+    for (Widget *widget = focusWidget(); widget; widget = widget->parent())
+        if (widget->shortcutOverrideEvent(event))
+            return true;
+    return false;
+}
+
 bool Gui::keyPress(const WidgetKeyEvent &event) {
     for (Widget *widget = focusWidget(); widget; widget = widget->parent())
         if (widget->keyPressEvent(event))
@@ -230,9 +243,13 @@ FocusScope *Gui::focusScope(const Widget *widget) {
 
 void Gui::setScopeFocus(FocusScope *scope, Widget *widget) {
     assert(!widget || focusScope(widget) == scope);
-    Widget *old = std::exchange(scope->_focus, widget);
-    if (old != widget)
-        _focusChanged.emit(old, widget);
+    scope->_focus = widget;
+    notifyFocusChange();
+}
+
+void Gui::notifyFocusChange() {
+    if (Widget *now = focusWidget(); now != _notifiedFocus)
+        _focusChanged.emit(std::exchange(_notifiedFocus, now), now);
 }
 
 void Gui::clearFocusIn(const Widget *widget) {
@@ -249,6 +266,8 @@ void Gui::forget(Widget *widget) {
     FocusScope *scope = focusScope(widget);
     if (isInside(scope->_focus, widget))
         scope->_focus = nullptr;
+    if (isInside(_notifiedFocus, widget))
+        _focusChanged.emit(std::exchange(_notifiedFocus, nullptr), nullptr);
 }
 
 void Gui::releaseGrab() {

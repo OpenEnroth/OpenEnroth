@@ -151,3 +151,7 @@ bool Button::keyPressEvent(const WidgetKeyEvent &event) {
     click();
     return true;
 }
+
+bool Button::shortcutOverrideEvent(const WidgetKeyEvent &event) {
+    return _autoDefault && event.matches(INPUT_ACTION_DIALOG_PRESS);
+}

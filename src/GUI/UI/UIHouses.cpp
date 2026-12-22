@@ -833,13 +833,13 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
     }
 }
 
-// TODO(Nik-RE-dev): maybe need to unify selectColor for all dialogue
-void GUIWindow_House::showOptions(const std::vector<std::string> &optionsText, Color selectColor, int topOptionShift, DialogueOptionSpacing spacing) {
+// TODO(Nik-RE-dev): maybe need to unify currentColor for all dialogue
+void GUIWindow_House::showOptions(const std::vector<std::string> &optionsText, Color currentColor, int topOptionShift, DialogueOptionSpacing spacing) {
     if (!_dialogue)
         return;
 
     assert(optionsText.empty() || _dialogue->options().isEnabled());
-    _dialogue->options().update(optionsText, {.color = colorTable.White, .selectedColor = selectColor, .textAsHint = houseNpcs[currentHouseNpc].type == HOUSE_NPC},
+    _dialogue->options().update(optionsText, {.color = colorTable.White, .currentColor = currentColor, .textAsHint = houseNpcs[currentHouseNpc].type == HOUSE_NPC},
                                 spacing, topOptionShift);
 }
 
@@ -996,7 +996,7 @@ void GUIWindow_House::initializeNPCDialogueButtons(std::vector<DialogueId> optio
     _dialogue->setTopics(optionList, HOUSE_NPC);
 }
 
-void GUIWindow_House::learnSkillsDialogue(Color selectColor) {
+void GUIWindow_House::learnSkillsDialogue(Color currentColor) {
     if (!checkIfPlayerCanInteract())
         return;
 
@@ -1024,7 +1024,7 @@ void GUIWindow_House::learnSkillsDialogue(Color selectColor) {
         showColumnLine(146, localization->format(LSTR_SKILL_COST_LU, cost), colorTable.White);
     }
 
-    showOptions(optionsText, selectColor, 18);
+    showOptions(optionsText, currentColor, 18);
 }
 
 void GUIWindow_House::learnSelectedSkill(Skill skill) {
@@ -1177,6 +1177,8 @@ GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() {
 
 void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics, HouseNpcType speaker) {
     _options.setOptions(speaker == HOUSE_PROPRIETOR ? "HouseDialogue_Option" : "HouseNpcDialogue_Option", topics);
+    _options.setEnabled(true);
+    _options.setFocus();
 }
 
 void GUIWindow_HouseDialogue::clearTopics() {

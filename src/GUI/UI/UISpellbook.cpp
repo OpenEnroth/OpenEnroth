@@ -1,5 +1,6 @@
 #include "GUI/UI/UISpellbook.h"
 
+#include <cassert>
 #include <memory>
 #include <string>
 #include <utility>
@@ -19,6 +20,8 @@
 #include "Engine/Timer.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/TurnEngine/TurnEngine.h"
+
+#include "GUI/Widgets/Gui.h"
 
 #include "Io/KeyboardInputHandler.h"
 
@@ -281,7 +284,7 @@ void GUIWindow_Spellbook::openSpellbook() {
         });
         button.setSize(SBPageSSpellsTextureList[index + 1]->size());
         button.setHoverImage(SBPageCSpellsTextureList[index + 1]);
-        button.setFocusPolicy(FOCUS_TAB);
+        button.setFocusPolicy(FOCUS_ARROWS);
         _page.addChild(&button, {iconPos.Xpos, iconPos.Ypos});
     }
     if (!_spells.empty())
@@ -364,8 +367,8 @@ void GUIWindow_Spellbook::onCloseSpellBookPage() {
 bool GUIWindow_Spellbook::SpellPage::keyPressEvent(const WidgetKeyEvent &event) {
     if (!CanvasPanel::keyPressEvent(event))
         return false;
-    for (Widget *child : children())
-        if (auto *spell = dynamic_cast<Button *>(child); spell && spell->hasFocus())
-            spell->click();
+    Widget *spell = Gui::containing(this)->focusWidget();
+    assert(spell && spell->parent() == this);
+    static_cast<Button *>(spell)->click();
     return true;
 }

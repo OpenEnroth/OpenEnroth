@@ -164,12 +164,11 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     });
     _cancel.setPressedImage(assets->getIcon("x_d"));
     _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a unit left.
-    // The arrows win the rows they share with the scroll bar.
     _scrollBar.setId(fmt::format("{}_Scroll", prefix));
-    _scrollBar.setTrack({0, 17, 17, 107});
+    _scrollBar.setTrackRect({0, 17, 17, 107});
     _scrollBar.setThumb(assets->getIcon("con_x"), {1, 1}, 89);
     _scrollBar.setPageStep(7);
-    _scrollBar.setArrows({17, 17}, assets->getIcon("ar_up_dn"), {0, 0}, assets->getIcon("ar_dn_dn"), {0, 124});
+    _scrollBar.setArrows({17, 17}, assets->getIcon("ar_up_dn"), {0, -17}, assets->getIcon("ar_dn_dn"), {0, 107}); // The arrows win the rows they share with the track.
     _dialog.addChild(&_scrollBar, {207, 191});
     _dialog.setWheelActions([this] { _scrollBar.triggerAction(SLIDER_SINGLE_STEP_SUB); },
                             [this] { _scrollBar.triggerAction(SLIDER_SINGLE_STEP_ADD); });

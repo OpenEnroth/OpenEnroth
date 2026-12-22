@@ -25,7 +25,7 @@ UNIT_TEST(Panel, UpAndDown) {
     for (Button *button : {&first, &pressOnly, &hidden, &disabled, &second, &third})
         panel.addChild(button, {0, 0});
     for (Button *button : {&first, &hidden, &disabled, &second, &third})
-        button->setFocusPolicy(FOCUS_TAB);
+        button->setFocusPolicy(FOCUS_ARROWS);
     pressOnly.setFocusPolicy(FOCUS_CLICK);
     hidden.setVisible(false);
     disabled.setEnabled(false);
@@ -42,6 +42,7 @@ UNIT_TEST(Panel, UpAndDown) {
 UNIT_TEST(Panel, LeftAndRight) {
     // Left and right should move the focus by the panel's step, and leave it where it is when the step would go past
     // an end. The tree should tell each move of the focus, and only the moves.
+    std::vector<std::pair<const Widget *, const Widget *>> changes;
     Gui gui;
     CanvasPanel panel;
     gui.root().addChild(&panel.layoutBox(), 0, 0);
@@ -49,10 +50,9 @@ UNIT_TEST(Panel, LeftAndRight) {
     std::array<Button, 5> buttons;
     for (Button &button : buttons) {
         panel.addChild(&button, {0, 0});
-        button.setFocusPolicy(FOCUS_TAB);
+        button.setFocusPolicy(FOCUS_ARROWS);
     }
     panel.setFocusStep(2);
-    std::vector<std::pair<const Widget *, const Widget *>> changes;
     gui.focusChanged().connect(&gui, [&](Widget *old, Widget *now) { changes.emplace_back(old, now); });
     buttons[0].setFocus();
 
@@ -80,7 +80,7 @@ UNIT_TEST(Panel, OtherKeys) {
     panel.addChild(&button, {0, 0});
     panel.addChild(&inner, {0, 0});
     inner.addChild(&nested, {0, 0});
-    button.setFocusPolicy(FOCUS_TAB);
+    button.setFocusPolicy(FOCUS_ARROWS);
     button.setFocus();
 
     EXPECT_FALSE(gui.keyPress({.key = PlatformKey::KEY_A}));

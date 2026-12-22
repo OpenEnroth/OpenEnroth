@@ -69,7 +69,7 @@ bool Panel::keyPressEvent(const WidgetKeyEvent &event) {
 
     std::vector<Widget *> chain; // The focus, and the children it can go to.
     for (Widget *child : _children) {
-        bool takesKeys = child->focusPolicy() == FOCUS_TAB || child->focusPolicy() == FOCUS_STRONG;
+        bool takesKeys = child->focusPolicy() == FOCUS_ARROWS || child->focusPolicy() == FOCUS_STRONG;
         if (takesKeys && (child->hasFocus() || (child->isVisible() && child->isEnabled())))
             chain.push_back(child);
     }
@@ -93,6 +93,14 @@ bool Panel::keyPressEvent(const WidgetKeyEvent &event) {
 
     chain[index]->setFocus();
     return true;
+}
+
+bool Panel::shortcutOverrideEvent(const WidgetKeyEvent &event) {
+    bool arrow = event.matches(INPUT_ACTION_DIALOG_LEFT) || event.matches(INPUT_ACTION_DIALOG_RIGHT) ||
+                 event.matches(INPUT_ACTION_DIALOG_UP) || event.matches(INPUT_ACTION_DIALOG_DOWN);
+    return arrow && std::ranges::any_of(_children, [](const Widget *child) {
+        return child->hasFocus() && (child->focusPolicy() == FOCUS_ARROWS || child->focusPolicy() == FOCUS_STRONG);
+    });
 }
 
 void Panel::paintChildren() {

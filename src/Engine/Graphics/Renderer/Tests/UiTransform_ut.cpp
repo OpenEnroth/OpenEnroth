@@ -57,6 +57,34 @@ UNIT_TEST(UiTransform, Full) {
     EXPECT_EQ(fullUiTransform({404, 303}).size, Sizei(640, 480));
 }
 
+UNIT_TEST(UiTransform, ExtendedLegacy) {
+    // The vanilla layout's units should fall on the pixels of the legacy transform, with the extra units before them
+    // half of all, rounded down, and the units should cover the window but for less than a unit at each edge.
+    for (int w = 640; w < 2700; w += 7) {
+        for (int h : {480, 481, 600, 601, 720, 768, 960, 1000, 1001, 1080, 1440, 1441}) {
+            Sizei window(w, h);
+            UiTransform legacy = legacyUiTransform(window);
+            UiTransform extended = extendedLegacyUiTransform(window);
+            Pointi board((extended.size.w - LEGACY_UI_SIZE.w) / 2, (extended.size.h - LEGACY_UI_SIZE.h) / 2);
+            EXPECT_EQ(extended.scale, legacy.scale);
+            EXPECT_EQ(extended.translated(board).origin, legacy.origin);
+            Recti covered = extended.toPixels(Recti(Pointi(0, 0), extended.size));
+            Recti grown = extended.toPixels(Recti(-1, -1, extended.size.w + 2, extended.size.h + 2));
+            EXPECT_GE(covered.x, 0);
+            EXPECT_GE(covered.y, 0);
+            EXPECT_LE(covered.x + covered.w, w);
+            EXPECT_LE(covered.y + covered.h, h);
+            EXPECT_LE(grown.x, 0);
+            EXPECT_LE(grown.y, 0);
+            EXPECT_GE(grown.x + grown.w, w);
+            EXPECT_GE(grown.y + grown.h, h);
+        }
+    }
+
+    EXPECT_EQ(extendedLegacyUiTransform({1366, 768}).origin, Pointi(1, 0));
+    EXPECT_EQ(extendedLegacyUiTransform({1366, 768}).size, Sizei(910, 512));
+}
+
 UNIT_TEST(UiTransform, Mapping) {
     // A pixel should map to the unit drawn on it, and the pixel picked for a unit should map back to that unit.
     UiTransform transform = legacyUiTransform({1600, 900});

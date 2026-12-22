@@ -46,8 +46,10 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnToggleWindowMode();
 
     /**
-     * Gives a key to the text input, then to Arcomage or to the windows, see `activateShortcut()` and
-     * `deliverKeyPress()`. A key that none of them takes runs its command, see `handleCommandKey()`.
+     * Gives a key to the text input, to the command keys, see `handleCommandKey()`, and then to Arcomage or to the
+     * windows. A key that the focus wants as a key press, see `focusOverridesShortcuts()`, and a key that the text
+     * input took skip the shortcuts, see `activateShortcut()`, and the rest goes to the focus, see
+     * `deliverKeyPress()`. A key that none of them takes opens or closes the console when it's the console key.
      *
      * @param key                       The key pressed.
      * @param mods                      Modifiers held.
@@ -57,11 +59,13 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void handleKeyRelease(PlatformKey key);
 
     /**
-     * Does what a key that no window took does, like taking a screenshot or switching the window mode.
+     * Does what the screenshot, window mode and mouse look keys do. They act before a movie stops and before Arcomage
+     * or the windows see the key.
      *
      * @param key                       The key pressed.
+     * @return                          Whether the key was one of them.
      */
-    void handleCommandKey(PlatformKey key);
+    bool handleCommandKey(PlatformKey key);
 
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     virtual bool keyReleaseEvent(const PlatformKeyEvent *event) override;

@@ -2,6 +2,7 @@
 
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
+#include <GUI/GUIWindow.h>
 #include <GUI/UI/UICredits.h>
 #include <Library/Signals/DeferredCalls.h>
 
@@ -25,7 +26,7 @@ FsmAction CreditsState::enter() {
 }
 
 FsmAction CreditsState::update() {
-    deferredCalls().runAll([this] { return hasRequestedTransition(); });
+    runGuiInput([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

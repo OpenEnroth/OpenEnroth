@@ -9,8 +9,6 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UISaveLoad.h"
 
-#include "Library/Signals/DeferredCalls.h"
-
 LoadSlotState::LoadSlotState() = default;
 LoadSlotState::~LoadSlotState() = default;
 
@@ -35,7 +33,7 @@ FsmAction LoadSlotState::enter() {
 }
 
 FsmAction LoadSlotState::update() {
-    deferredCalls().runAll([this] { return hasRequestedTransition(); });
+    runGuiInput([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

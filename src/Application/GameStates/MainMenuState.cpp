@@ -49,7 +49,7 @@ FsmAction MainMenuState::enter() {
 }
 
 FsmAction MainMenuState::update() {
-    deferredCalls().runAll([this] { return hasRequestedTransition(); });
+    runGuiInput([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

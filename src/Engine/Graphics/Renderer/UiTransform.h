@@ -81,3 +81,13 @@ struct UiTransform {
  *                                      whole steps, so a 1.5x step gives way to 1x.
  */
 [[nodiscard]] UiTransform integerUiTransform(Sizei window);
+
+/**
+ * @param window                        Window size in pixels.
+ * @return                              `legacyUiTransform()` grown by whole units towards the edges of the window, for
+ *                                      a screen that fills the window around the vanilla layout. Its units fall on the
+ *                                      pixels of `legacyUiTransform()`, whose 640x480 units start
+ *                                      `(size - LEGACY_UI_SIZE) / 2` units from its top left corner, rounded down. Less
+ *                                      than a unit of the window is left at each edge.
+ */
+[[nodiscard]] UiTransform extendedLegacyUiTransform(Sizei window);

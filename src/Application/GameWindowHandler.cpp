@@ -357,6 +357,8 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
     char text = PlatformKeyToChar(key, mods);
     if (text != 0)
         keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, text);
+    if (!isAutoRepeat && handleCommandKey(key))
+        return;
     if (currently_selected_action_for_binding != INPUT_ACTION_INVALID)
         return; // The key options take the key as the binding they wait for.
 
@@ -367,18 +369,19 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
     } else {
         if (!isAutoRepeat)
             pMediaPlayer->StopMovie();
-        taken = (!textInput && activateShortcut(event)) || deliverKeyPress(event);
+        bool shortcuts = !textInput && !focusOverridesShortcuts(event);
+        taken = (shortcuts && activateShortcut(event)) || deliverKeyPress(event);
     }
 
-    if (!taken && !isAutoRepeat)
-        handleCommandKey(key);
+    if (!taken && !isAutoRepeat && keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key))
+        engine->toggleOverlays();
 }
 
 void GameWindowHandler::handleKeyRelease(PlatformKey key) {
     (void) key;
 }
 
-void GameWindowHandler::handleCommandKey(PlatformKey key) {
+bool GameWindowHandler::handleCommandKey(PlatformKey key) {
     if (keyboardActionMapping->isBound(INPUT_ACTION_TAKE_SCREENSHOT, key)) {
         OnScreenshot();
     } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key)) {
@@ -386,9 +389,10 @@ void GameWindowHandler::handleCommandKey(PlatformKey key) {
     } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_MOUSE_LOOK, key)) {
         if (current_screen_type == SCREEN_GAME)
             mouse->ToggleMouseLook();
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
-        engine->toggleOverlays();
+    } else {
+        return false;
     }
+    return true;
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {

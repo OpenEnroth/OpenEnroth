@@ -76,6 +76,13 @@ class Panel : public Widget {
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
+    /**
+     * @param event                     The press.
+     * @return                          Whether the key is an arrow key while a child that takes the focus from the
+     *                                  arrow keys has it, see `keyPressEvent()`.
+     */
+    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
+
  protected:
     /**
      * Draws what's under the children.

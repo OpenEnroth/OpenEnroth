@@ -1502,8 +1502,8 @@ void ArcomageBoard::pressKey(const WidgetKeyEvent &event) {
 
 Pointi ArcomageBoard::boardOrigin() const {
     Recti area = rect();
-    int x = std::max(0, (area.w - LEGACY_UI_SIZE.w + 1) / 2); // An odd unit of margin goes before the board.
-    int y = std::max(0, (area.h - LEGACY_UI_SIZE.h + 1) / 2);
+    int x = std::max(0, (area.w - LEGACY_UI_SIZE.w) / 2); // An odd unit of margin goes after the board, as an odd pixel does in the vanilla layout.
+    int y = std::max(0, (area.h - LEGACY_UI_SIZE.h) / 2);
     return area.topLeft() + Pointi(x, y);
 }
 

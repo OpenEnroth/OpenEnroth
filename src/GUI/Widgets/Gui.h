@@ -65,10 +65,10 @@ class Gui : public SignalEndpoint {
 
     /**
      * Lets the tree that has a widget forget it and the widgets in it as hovered, grabbing or focused, as
-     * `removeWidget()` does, for a widget that leaves the tree with its panel. The grab ends with the releases of its
-     * buttons.
+     * `removeWidget()` does, for a widget that leaves the tree with its panel and for a panel being destroyed. The grab
+     * ends with the releases of its buttons.
      *
-     * @param widget                    Widget about to leave its panel.
+     * @param widget                    Widget about to leave its panel, or panel being destroyed.
      */
     static void widgetRemoved(Widget *widget);
 
@@ -181,13 +181,31 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * @return                          Signal emitted at once when the focus widget of a window of the tree changes,
-     *                                  with the old one and the new one, either of them null for none. A focus widget
-     *                                  that is destroyed or leaves the tree goes without it.
+     * @return                          Signal emitted at once when `focusWidget()` changes, with the old one and the
+     *                                  new one, either of them null for none, as `QApplication::focusChanged()`: when
+     *                                  the active window's focus widget changes, when another window becomes the
+     *                                  active one, see `activeFocusScopeChanged()`, and when the focus widget leaves
+     *                                  the tree or is destroyed, which passes it as the old one while it's being
+     *                                  destroyed.
      */
     [[nodiscard]] SignalView<Widget *, Widget *> focusChanged() {
         return _focusChanged.view();
     }
+
+    /**
+     * Lets the tree know that `activeFocusScope()` can return another window's focus, so that `focusChanged()` tells
+     * when the focus widget changes with it. Whoever makes another window of the tree the active one calls it.
+     */
+    void activeFocusScopeChanged();
+
+    /**
+     * Asks the focus widget and then the panels above it whether one wants a key as a key press before the shortcuts
+     * see it, as Qt sends `QEvent::ShortcutOverride`, see `Widget::shortcutOverrideEvent()`.
+     *
+     * @param event                     The press.
+     * @return                          Whether a widget wants the key.
+     */
+    [[nodiscard]] bool shortcutOverride(const WidgetKeyEvent &event);
 
     /**
      * Gives a key press to the focus widget, and then to the panels above it until one takes it.
@@ -260,7 +278,19 @@ class Gui : public SignalEndpoint {
      */
     [[nodiscard]] FocusScope *focusScope(const Widget *widget);
 
+    /**
+     * Makes a widget the focus widget of a window, for `Widget::setFocus()`, `Widget::clearFocus()` and a widget that
+     * stops taking input, and emits `focusChanged()` if that changes `focusWidget()`.
+     *
+     * @param scope                     Focus of the window, the one `focusScope()` returns for the widget.
+     * @param widget                    Widget of the window, or null for none.
+     */
     void setScopeFocus(FocusScope *scope, Widget *widget);
+
+    /**
+     * Emits `focusChanged()` if `focusWidget()` isn't the widget it was in the last emit.
+     */
+    void notifyFocusChange();
 
     /**
      * Leaves the window of a widget without a focus widget, if its focus widget is the widget or in it.
@@ -280,6 +310,7 @@ class Gui : public SignalEndpoint {
     Pointi _mousePosition; // Of the last mouse event, for the releases that end a grab without one.
     Widget *_hovered = nullptr;
     FocusScope _focusScope; // Of the widgets added with `addWidget()`.
+    Widget *_notifiedFocus = nullptr; // `focusWidget()` as `focusChanged()` last told it.
     GridLayout _root;
     Sizei _size; // Of the last layout.
     bool _laidOut = false;

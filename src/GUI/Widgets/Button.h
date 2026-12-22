@@ -85,6 +85,20 @@ class Button : public Widget {
     }
 
     /**
+     * @param isDefault                 Whether the button is its window's default button, which the dialog select
+     *                                  key clicks when the focus widget doesn't take the key, as
+     *                                  `QPushButton::setDefault()` makes it in a `QDialog`, see
+     *                                  `GUIWindow::keyPressEvent()`.
+     */
+    void setDefault(bool isDefault) {
+        _default = isDefault;
+    }
+
+    [[nodiscard]] bool isDefault() const {
+        return _default;
+    }
+
+    /**
      * @param size                      Size of the button. An image set later doesn't change it.
      */
     void setSize(Sizei size);
@@ -196,6 +210,13 @@ class Button : public Widget {
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
+    /**
+     * @param event                     The press.
+     * @return                          Whether the key is the dialog select key, which the button takes while it has
+     *                                  the focus, unless it isn't `setAutoDefault()`.
+     */
+    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
+
  private:
     std::unique_ptr<Shortcut> _shortcut;
     ButtonPressMode _pressMode = BUTTON_PRESS_IMMEDIATE;
@@ -213,6 +234,7 @@ class Button : public Widget {
     Color _pressedTextColor;
     Color _pressedTextShadowColor;
     bool _autoDefault = true;
+    bool _default = false;
     bool _sized = false;
     bool _checked = false;
     bool _underMouse = false;

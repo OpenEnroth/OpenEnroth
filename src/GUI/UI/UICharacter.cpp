@@ -418,11 +418,10 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     setUpLabel(_awardsTitle, assets->pFontArrus.get(), LABEL_ALIGN_LEFT, {PAGE_HEADER_BOX.w - 2 * TEXT_INSET, PAGE_HEADER_BOX.h});
     _awardsPage.addChild(&_awardsTitle, {PAGE_HEADER_BOX.x + TEXT_INSET, PAGE_HEADER_BOX.y});
 
-    // The arrows win the rows they share with the scroll bar.
     _awardsScroll.setId("CharacterScreen_AwardsScroll");
-    _awardsScroll.setTrack({2, 16, 16, 232});
+    _awardsScroll.setTrackRect({2, 16, 16, 232});
     _awardsScroll.setThumb(assets->getIcon("con_x"), {-1, 3}, 211);
-    _awardsScroll.setArrows(assets->getIcon("ar_up_up")->size(), assets->getIcon("ar_up_dn"), {0, 0}, assets->getIcon("ar_dn_dn"), {0, 246});
+    _awardsScroll.setArrows(assets->getIcon("ar_up_up")->size(), assets->getIcon("ar_up_dn"), {-2, -16}, assets->getIcon("ar_dn_dn"), {-2, 230}); // The arrows win the rows they share with the track.
     _awardsPage.addChild(&_awardsScroll, {430, 38});
     _awardsPage.setWheelActions([this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_SUB); },
                                 [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_ADD); });

@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <list>
 #include <memory>
 #include <vector>
@@ -76,6 +77,17 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
+     * @param visible                   Whether the window is shown, as `QWidget::setVisible()`. A hidden window isn't
+     *                                  the active one, see `activeWindow()`, so it takes no keys and its tree isn't
+     *                                  drawn. A window is shown when it's made.
+     */
+    void setVisible(bool visible);
+
+    [[nodiscard]] bool isVisible() const {
+        return _visible;
+    }
+
+    /**
      * Does what Escape does in the window, like closing it. The window's exit button calls it too.
      *
      * @return                          Whether the window took the Escape. One that doesn't leaves it to the windows
@@ -88,8 +100,9 @@ class GUIWindow : public SignalEndpoint {
     /**
      * Called for a key that neither a shortcut nor the window's focus widget and the panels above it took, as a key
      * reaches a Qt window last, see `deliverKeyPress()`. Escape calls `escape()` where the frame runs deferred calls,
-     * and when the window doesn't take it, the `escape()` of the windows under it, as `escapeTopWindow()` does. A held
-     * Escape does nothing again.
+     * and when the window doesn't take it, the `escape()` of the windows under it, as `escapeTopWindow()` does. The
+     * dialog select key clicks the window's shown default button, see `Button::setDefault()`, as `QDialog` does,
+     * unless the window takes text. A held key does nothing again.
      *
      * @param event                     The press.
      * @return                          Whether the key was handled.
@@ -144,15 +157,20 @@ class GUIWindow : public SignalEndpoint {
 
  private:
     bool _modal = false;
+    bool _visible = true;
     std::vector<Shortcut *> _shortcuts;
 };
 
 extern std::list<GUIWindow*> lWindowList;
 
 /**
- * @return                              The topmost window that has a widget tree, or null when there is none.
+ * @param gui                           Widget tree, or null for any.
+ * @return                              The active window, as `QApplication::activeWindow()`: the topmost shown window
+ *                                      that has a widget tree, or that has the given tree, or null. The active window
+ *                                      of all gets the keys and its tree is drawn, and the active window of a tree has
+ *                                      the tree's focus, see `Gui::activeFocusScope()`.
  */
-[[nodiscard]] GUIWindow *topScreenWindow();
+[[nodiscard]] GUIWindow *activeWindow(const Gui *gui = nullptr);
 
 class WindowManager {
  public:
@@ -189,28 +207,46 @@ Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
 /**
+ * @param event                         The press.
+ * @return                              Whether the active window's focus widget or a panel above it wants a key as a
+ *                                      key press, so that no shortcut takes it, as Qt's `QEvent::ShortcutOverride`,
+ *                                      see `Gui::shortcutOverride()`.
+ */
+[[nodiscard]] bool focusOverridesShortcuts(const WidgetKeyEvent &event);
+
+/**
  * Activates the shortcut that a key is bound to in the topmost window that has one, as Qt's shortcut map does before
- * the key reaches a widget, see `Shortcut`. The windows go from the top down. Only the windows of the tree of
- * `topScreenWindow()` take shortcuts, and under a modal window only the shortcuts of `SHORTCUT_APPLICATION` act. When
- * the key is bound to more than one enabled shortcut of the first window that has one, none of them acts, as in Qt,
- * and the clash is logged. A held key takes the shortcut without activating it when it doesn't repeat, see
- * `Shortcut::setAutoRepeat()`.
+ * the key reaches a widget, see `Shortcut`. The windows go from the active one down, see `activeWindow()`, and only
+ * the shown windows of its tree take shortcuts. Under a modal window only the shortcuts of `SHORTCUT_APPLICATION` act.
+ * When the key is bound to more than one enabled shortcut of the first window that has one, none of them acts and the
+ * clash is logged, and the key goes on to the focus as a key that no shortcut took. A held key takes the shortcut
+ * without activating it when it doesn't repeat, see `Shortcut::setAutoRepeat()`.
  *
  * @param event                         The press.
- * @return                              Whether a shortcut took the key, also when it was bound to more than one.
+ * @return                              Whether a shortcut took the key.
  */
 bool activateShortcut(const WidgetKeyEvent &event);
 
 /**
- * Gives a key press to the topmost window that has a widget tree, as Qt gives it to the active window: to the window's
- * focus widget and then to the panels above it until one takes it, see `Gui::keyPress()`, and then to the window,
- * see `GUIWindow::keyPressEvent()`. The window is the one on top when the key comes, also in the first frame of a
+ * Gives a key press to the active window, see `activeWindow()`, as Qt does: to the window's focus widget and then to
+ * the panels above it until one takes it, see `Gui::keyPress()`, and then to the window, see
+ * `GUIWindow::keyPressEvent()`. The window is the one that is active when the key comes, also in the first frame of a
  * screen, before the screen is drawn.
  *
  * @param event                         The press.
  * @return                              Whether a widget or the window took the key.
  */
 bool deliverKeyPress(const WidgetKeyEvent &event);
+
+/**
+ * Runs the interface's input of a pass of a loop, after the platform's events, as Qt's event loop does: lets the drawn
+ * tree know where the mouse is, see `Gui::updateHover()`, emits the timeouts of the timers that are due, see
+ * `GuiTimer`, and runs the deferred calls of the frame.
+ *
+ * @param stop                          Checked before each deferred call, see `DeferredCalls::runAll()`. Empty to run
+ *                                      them all.
+ */
+void runGuiInput(const std::function<bool()> &stop = {});
 
 /**
  * Calls `escape()` of the windows from the top down, until one takes the Escape. The windows of a widget tree that

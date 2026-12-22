@@ -592,7 +592,7 @@ void GameScreenGui::unplace() {
 }
 
 const FocusScope *GameScreenGui::activeFocusScope() const {
-    if (GameScreenOverlay *overlay = topOverlay())
+    if (auto *overlay = dynamic_cast<GameScreenOverlay *>(activeWindow(this)))
         return &overlay->focusScope();
     return Gui::activeFocusScope();
 }
@@ -938,11 +938,16 @@ void GameScreenGui::openGameMenu() {
 GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings) :
     GUIWindow(type, {0, 0}, render->GetRenderDimensions()),
     _characters(characters),
-    _hirelings(hirelings) {}
+    _hirelings(hirelings) {
+    if (GameScreenGui *screen = gameScreen())
+        screen->activeFocusScopeChanged(); // The new window is the screen's active one.
+}
 
 GameScreenOverlay::~GameScreenOverlay() {
-    if (GameScreenGui *screen = gameScreen())
+    if (GameScreenGui *screen = gameScreen()) {
+        setVisible(false); // The window under it becomes the active one before this one's parts leave the screen.
         screen->removeParts(this);
+    }
 }
 
 Gui *GameScreenOverlay::gui() {

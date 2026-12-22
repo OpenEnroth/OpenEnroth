@@ -31,7 +31,7 @@ struct DialogueOptionStyle {
     int buttonMargin = 6;           // Units that an option's button is taller than its text, half above and half below.
     bool emptyOptionsTakeRoom = false; // Whether an option without text still takes a row, with a button.
     Color color;                    // Color of an option that isn't the current one.
-    Color selectedColor;            // Color of the current option.
+    Color currentColor;             // Color of the current option.
     bool textAsHint = false;        // Whether the status bar shows an option's text while the mouse is over it.
 };
 
@@ -42,7 +42,9 @@ struct DialogueOptionStyle {
  * text.
  *
  * The list takes the focus as one widget and keeps a current option, as `QListView` keeps its current index. Up and
- * down move it, and so does the mouse when it comes over an option. A list that doesn't take input keeps it.
+ * down move it, and so does the mouse when it comes over an option. A list that doesn't take input keeps it. A hidden
+ * option is never the current one once the list is laid out, see `update()`, so the list can have none, as a
+ * `QListView` can have an invalid current index.
  */
 class DialogueOptionList : public CanvasPanel {
  public:
@@ -50,8 +52,8 @@ class DialogueOptionList : public CanvasPanel {
     virtual ~DialogueOptionList() override;
 
     /**
-     * Replaces the options, makes the first one the current one, and makes the list take input and the focus of its
-     * window. The list has to be in a tree.
+     * Replaces the options, and makes the first one the current one, as `QAbstractItemView::setModel()` does. The
+     * options are hidden until the next `update()`.
      *
      * @param idPrefix                  Ids of the buttons are the prefix and the option's index.
      * @param topics                    Topic of each option.
@@ -59,10 +61,10 @@ class DialogueOptionList : public CanvasPanel {
     void setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics);
 
     /**
-     * @return                          Index of the current option, 0 in a list without options.
+     * @return                          Index of the current option, or -1 when the list has none.
      */
-    [[nodiscard]] int currentRow() const {
-        return _currentRow;
+    [[nodiscard]] int currentOption() const {
+        return _currentOption;
     }
 
     /**
@@ -94,7 +96,8 @@ class DialogueOptionList : public CanvasPanel {
 
     /**
      * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room,
-     * unless the style's `emptyOptionsTakeRoom` says so. The current option is drawn in the selected color.
+     * unless the style's `emptyOptionsTakeRoom` says so. A current option that is hidden leaves the list without one,
+     * and the current option is drawn in the style's `currentColor`.
      *
      * @param texts                     Text of each option.
      * @param style                     Margins and colors of the options.
@@ -112,12 +115,20 @@ class DialogueOptionList : public CanvasPanel {
 
     /**
      * Moves the current option with up and down, around the ends and past the hidden options, and clicks it with the
-     * dialog select key, Enter by default, also when it's hidden. A held key does nothing again.
+     * dialog select key, Enter by default. Without a current option, down picks the first shown option, up the last
+     * one and the dialog select key does nothing, as in a `QListView` with an invalid current index. A held key does
+     * nothing again.
      *
      * @param event                     The press.
      * @return                          Whether the key was one of those, in a list with options.
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+
+    /**
+     * @param event                     The press.
+     * @return                          Whether the key is up, down or the dialog select key, in a list with options.
+     */
+    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
 
  private:
     struct Option {
@@ -126,8 +137,16 @@ class DialogueOptionList : public CanvasPanel {
         DialogueId topic = DIALOGUE_NULL;
     };
 
+    /**
+     * Makes the next shown option the current one, going around the ends, or the first or the last shown one when the
+     * list has none. The current option stays where it is when no other option is shown.
+     *
+     * @param step                      1 to go down, -1 to go up.
+     */
+    void stepCurrentOption(int step);
+
  private:
     std::vector<std::unique_ptr<Option>> _options;
-    int _currentRow = 0;
+    int _currentOption = 0;
     Signal<DialogueId> _topicClicked{this};
 };

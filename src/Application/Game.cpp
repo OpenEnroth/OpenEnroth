@@ -197,7 +197,7 @@ void Game::runInput() {
         engine->_pendingDialogueNpcId.reset();
     }
 
-    deferredCalls().runAll();
+    runGuiInput();
 
     deferredCalls().nextFrame();
 
@@ -210,6 +210,9 @@ void Game::runInput() {
 }
 
 void Game::gameLoop() {
+    pPrimaryWindow->setVisible(true);
+    MM_AT_SCOPE_EXIT(pPrimaryWindow->setVisible(false));
+
     bool bLoading;
     MapId mapid;
 
