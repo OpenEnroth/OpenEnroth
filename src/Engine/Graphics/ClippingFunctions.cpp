@@ -9,7 +9,6 @@ bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding,  //
                                           RenderVertexSoft *pVertices2,
                                           unsigned int *pOutNumVertices) {
     // portal corners
-    // 4
     // portal frustum normal
     // faceverts
     // num face verts
@@ -293,7 +292,6 @@ bool ClippingFunctions::AdjustVertToClipEdge(RenderVertexSoft *a1, RenderVertexS
           static_AE3388.y * a4->y;
     v8 = static_AE3378.x * a4->x + static_AE3378.z * a4->z +
          static_AE3378.y * a4->y;
-    // UNDEF(v9);
     if (a1a != 0.0) {
         v10 = -(v8 / a1a);
         if (a1a <= 0.0) {

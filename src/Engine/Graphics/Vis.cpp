@@ -553,7 +553,6 @@ void Vis::CastPickRay(float fMouseX, float fMouseY, float fPickDepth, Vec3f *ori
 //----- (004C2551) --------------------------------------------------------
 Vis_ObjectInfo *Vis_SelectionList::SelectionPointers(VisObjectType pVisObjectType,
                                                      Pid pid) {
-    // v3 = this->uSize;
     if (this->uSize > 0) {
         for (unsigned i = 0; i < this->uSize; ++i)
             if (this->object_pool[i].object_type == pVisObjectType && this->object_pool[i].object_pid == pid)

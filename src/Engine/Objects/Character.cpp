@@ -1693,8 +1693,6 @@ int Character::ReceiveSpecialAttackEffect(MonsterSpecialAttack attType, Actor *p
     }
 }
 
-// 48DCF6: using guessed type char var_94[140];
-
 //----- (0048E1B5) --------------------------------------------------------
 Duration Character::GetAttackRecoveryTime(bool attackUsesBow) const {
     InventoryConstEntry weapon;

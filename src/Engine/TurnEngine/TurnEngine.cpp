@@ -554,17 +554,11 @@ void stru262_TurnBased::AIAttacks(unsigned int queue_index) {
     AIDirection a3;
     AIDirection a4;
 
-    // v1 = &pQueue[queue_index];
-    // v28 = v1;
-    // v3 = pQueue[queue_index].uPackedID;
     if (pQueue[queue_index].uPackedID.type() == OBJECT_Actor) {
         actor_id = pQueue[queue_index].uPackedID.id();
-        // a2a = ai_near_actors_targets_pid[v4];
         Actor::GetDirectionInfo(pQueue[queue_index].uPackedID,
                                 ai_near_actors_targets_pid[actor_id], &a3, 0);
         a4 = a3;
-        // v5 = &pActors[v4];
-        // LOWORD(v3) = v5->uAIState;
         if ((pActors[actor_id].aiState != Dead) &&
             (pActors[actor_id].aiState != Disabled) &&
             (pActors[actor_id].aiState != Removed)) {

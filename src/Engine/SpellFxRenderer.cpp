@@ -266,7 +266,6 @@ void SpellFX_Billboard::_47829F_sphere_particle(Vec3f center, float scale, Color
 void SpellFxRenderer::DoAddProjectile(float srcX, float srcY, float srcZ,
                                       float dstX, float dstY, float dstZ,
                                       Ptr<GraphicsImage> texture) {
-    // v8 = uNumProjectiles;
     if (uNumProjectiles < 32) {
         pProjectiles[uNumProjectiles].srcX = srcX;
         pProjectiles[uNumProjectiles].srcY = srcY;
@@ -705,7 +704,6 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
     SpriteId result;
 
     // assert(false); // need to refactor carefully & collect data
-    // v2 = this;
     result = a2->spriteId;
 
     switch (a2->spriteId) {
@@ -920,7 +918,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
 
         case SPRITE_SPELL_AIR_SPARKS:
             //_4A78AE_sparks_spell(a2);
-            //AddMobileLight(a2, 0x2F3351, 128);  // 0x64640F
+            //AddMobileLight(a2, 0x2F3351, 128);
             return true;
             //return false;
 
@@ -1111,7 +1109,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
 void SpellFxRenderer::SetPlayerBuffAnim(SpellId uSpellID,
                                         uint16_t uPlayerID) {
     PlayerBuffAnim *pBuffAnim = &pCharacterBuffs[uPlayerID];
-    const char *iconName;  // was v6
+    const char *iconName;
 
     pBuffAnim->uSpellAnimTimeElapsed = 0_ticks;
     pBuffAnim->bRender = uSpellID != SPELL_NONE;

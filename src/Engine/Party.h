@@ -42,7 +42,7 @@ struct PartyTimeStruct {
     IndexedArray<Time, HOUSE_FIRST_SHOP, HOUSE_LAST_SHOP> shopBanTimes;
     std::array<Time, 10> CounterEventValues;  // (0xACD314h in Silvo's binary)
     std::array<Time, 29> HistoryEventTimes;  // (0xACD364h in Silvo's binary)
-    std::array<Time, 20> _s_times;  // 5d8 440h+8*51     //(0xACD44Ch in Silvo's binary)
+    std::array<Time, 20> _s_times;  // (0xACD44Ch in Silvo's binary)
 };
 
 struct Party {

@@ -1471,7 +1471,6 @@ void Actor::AI_MissileAttack1(unsigned int uActorID, Pid sTargetPid,
     Duration pDira;
 
     v3 = &pActors[uActorID];
-    // a2 = edx0;
     if (sTargetPid.type() == OBJECT_Actor) {
         v6 = sTargetPid.id();
         xpos = pActors[v6].pos.x;
@@ -1485,7 +1484,6 @@ void Actor::AI_MissileAttack1(unsigned int uActorID, Pid sTargetPid,
         xpos = pDir->vDirection.x * 65536; // make a target point at distance
         ypos = pDir->vDirection.y * 65536;
     }
-    //v19 = v3->uActorHeight;
     v7.z = v3->pos.z + (v3->height * 0.75);
     v7.y = v3->pos.y;
     v7.x = v3->pos.x;
@@ -1740,7 +1738,7 @@ void Actor::resurrect(unsigned int uActorID) {
     pActor->monsterInfo.treasureLevel = ITEM_TREASURE_LEVEL_INVALID;
     pActor->monsterInfo.treasureType = RANDOM_ITEM_ANY;
     pActor->hostilityGroup = MONSTER_TYPE_INVALID;
-    pActor->ResetAggressor();  // ~0x80000
+    pActor->ResetAggressor();
     pActor->group = 0;
     pActor->buffs[ACTOR_BUFF_BERSERK].Reset();
     pActor->buffs[ACTOR_BUFF_CHARM].Reset();
@@ -2672,7 +2670,7 @@ void Actor::UpdateActorAI() {
             if (v81 < 0)
                 v81 = 0;
             // rand();
-            pActor->attributes &= ~ACTOR_LAST_SPELL_MISSED;  // ~0x40000
+            pActor->attributes &= ~ACTOR_LAST_SPELL_MISSED;
             if (v81 < 5120) {
                 v45 = pActor->special_ability_use_check(actor_id);
                 if (v45 == ABILITY_ATTACK1) {
@@ -2908,9 +2906,9 @@ void Actor::InitializeActors() {
 
         if (!bCelestia || good)
             if (!bPit || evil)
-                if (actor->IsPeasant()) actor->ResetAggressor();  // ~0x80000
+                if (actor->IsPeasant()) actor->ResetAggressor();
 
-        actor->ResetHasItem();  // ~0x800000
+        actor->ResetHasItem();
         if (actor->attributes & ACTOR_UNKNOW9)
             Actor::_4031C1_update_job_never_gets_called(i, pParty->uCurrentHour,
                                                         1);

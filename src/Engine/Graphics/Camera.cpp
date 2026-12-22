@@ -237,7 +237,6 @@ bool Camera3D::ClipFaceToFrustum(RenderVertexSoft *pInVertices,
     RenderVertexSoft *v15;
     bool VertsAdjusted = false;
 
-    // v17 = 0.0;
     // thisa = engine->pStru9Instance;
 
     RenderVertexSoft sr_vertices_50D9D8[64];
@@ -270,7 +269,6 @@ bool Camera3D::ClipFaceToFrustum(RenderVertexSoft *pInVertices,
             *pOutNumVertices = 0;
             return true;
         }
-        // result = a6a;
         // v13 += 24;
     }
     return VertsAdjusted;
