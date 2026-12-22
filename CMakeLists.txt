@@ -111,17 +111,11 @@ if(OE_USE_SANITIZERS)
     add_link_options(-fsanitize=${OE_USE_SANITIZERS})
     if(OE_USE_SANITIZERS MATCHES "address")
         add_compile_definitions(_GLIBCXX_SANITIZE_VECTOR) # ASan then reports access past a vector's size, into its spare capacity.
-        add_compile_options(-U_FORTIFY_SOURCE) # ASan doesn't intercept most of glibc's fortified functions, which Ubuntu's GCC turns on whenever it optimizes.
     endif()
 endif()
 
 # Set compiler options. We do a lot of tweaks here.
 if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND NOT CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC") OR CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    # -Og is a better choice than -O0 for producing debuggable code with GCC, which disables some of the passes that
-    # collect debug information at -O0. Clang treats -Og as -O1.
-    string(APPEND CMAKE_C_FLAGS_DEBUG " -Og")
-    string(APPEND CMAKE_CXX_FLAGS_DEBUG " -Og")
-
     # Keep frame pointers. Clang drops them at -O2 on x86, and then nothing can walk a stack through code that
     # has no unwind info - jit traces, the luajit interpreter, a call through a bad pointer.
     add_compile_options(-fno-omit-frame-pointer)
