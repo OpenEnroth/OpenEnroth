@@ -96,11 +96,11 @@ struct OutdoorLocation {
     Time lastVisitTime;
     MapWeather weather;
     std::array<std::array<uint8_t, 11>, 88> uFullyRevealedCellOnMap;
-                                          // 968         the inner array is 11
+                                          // The inner array is 11
                                           // bytes long, because every bit is
                                           // used for a separate cell, so in the
                                           // end it's 11 * 8 bits = 88 values
-    std::array<std::array<uint8_t, 11>, 88> uPartiallyRevealedCellOnMap;  // [968]
+    std::array<std::array<uint8_t, 11>, 88> uPartiallyRevealedCellOnMap;
     int max_terrain_dimming_level = 0;
     Vec3f vSunlight;
     float fFogDensity = 0;
