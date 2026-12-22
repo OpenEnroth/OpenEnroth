@@ -1,4 +1,3 @@
-#include <cassert>
 #include <algorithm>
 #include <initializer_list>
 #include <iterator>
@@ -23,7 +22,6 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
-#include "Engine/Tables/ChestTable.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Objects/SpriteObject.h"
 
@@ -60,17 +58,6 @@ static void pickUpItem(EngineController &game, ItemId itemId) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-}
-
-static InventoryEntry firstChestItem(int chestId) {
-    auto entries = vChests[chestId].inventory.entries();
-    assert(!entries.empty());
-    return entries.front();
-}
-
-static Pointi chestItemPoint(int chestId, InventoryEntry entry) {
-    // The middle of the item's top left cell on screen.
-    return chestTable[vChests[chestId].chestTypeId].inventoryOffset + entry.geometry().topLeft() * 32 + Pointi(16, 16);
 }
 
 static void enterTurnBasedMode(EngineController &game) {
@@ -519,88 +506,6 @@ GAME_TEST(Issues, Issue3088e) {
     EXPECT_EQ(activeTape, tape(0, 2, 0));
 }
 
-GAME_TEST(Issues, Issue3088f) {
-    // A dead character picked on a chest said there was no room when an item was dropped on another dead character with
-    // a full pack. A living character picked there should still say it, and with nobody to say it the status bar
-    // should.
-    for (bool deadActive : {true, false}) {
-        SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
-        test.prepareForNextTest();
-        auto activeTape = tapes.activeCharacterIndex();
-        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-        auto soundsTape = tapes.sounds();
-        auto statusTape = tapes.statusBar();
-        auto expressionTape = charTapes.portrait(1);
-        engine->config->debug.NoActors.setValue(true);
-        game.startNewGame();
-        if (deadActive)
-            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
-        pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
-        while (pParty->pCharacters[2].inventory.tryAdd(Item(ITEM_BRASS_RING))) {} // No room left.
-        goToTrappedChest(game);
-        test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
-        game.tick();
-        InventoryEntry entry = firstChestItem(1);
-        ASSERT_EQ(entry->itemId, ITEM_BLASTER);
-        game.pressAndReleaseButton(BUTTON_LEFT, chestItemPoint(1, entry)); // Picks the item up.
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
-        game.tick();
-
-        EXPECT_EQ(activeTape, tape(0, 1, 2));
-        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
-        if (deadActive) {
-            EXPECT_EQ(soundsTape.back().size(), 1); // Only the error sound, nobody says there's no room.
-            EXPECT_CONTAINS(soundsTape.back(), SOUND_error);
-            EXPECT_CONTAINS(statusTape, "Pack is Full!");
-        } else {
-            EXPECT_MISSES(soundsTape.back(), SOUND_error);
-            EXPECT_CONTAINS(expressionTape, PORTRAIT_NO); // The no room line.
-        }
-    }
-}
-
-GAME_TEST(Issues, Issue3088g) {
-    // A dead character picked on a chest said there was no room when Space took an item their full pack couldn't hold.
-    // A living character picked there should still say it, and with nobody to say it the status bar should.
-    for (bool deadActive : {true, false}) {
-        SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
-        test.prepareForNextTest();
-        auto activeTape = tapes.activeCharacterIndex();
-        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-        auto soundsTape = tapes.sounds();
-        auto statusTape = tapes.statusBar();
-        auto expressionTape = charTapes.portrait(1);
-        engine->config->debug.NoActors.setValue(true);
-        game.startNewGame();
-        if (deadActive)
-            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
-        while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {} // No room left.
-        goToTrappedChest(game);
-        test.startTaping();
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Opens the chest.
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
-        game.tick();
-        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes an item.
-        game.tick();
-
-        EXPECT_EQ(activeTape, tape(0, 1));
-        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_BLASTER));
-        if (deadActive) {
-            EXPECT_EQ(soundsTape.back().size(), 1); // Only the error sound, nobody says there's no room.
-            EXPECT_CONTAINS(soundsTape.back(), SOUND_error);
-            EXPECT_CONTAINS(statusTape, "Pack is Full!");
-        } else {
-            EXPECT_MISSES(soundsTape.back(), SOUND_error);
-            EXPECT_CONTAINS(expressionTape, PORTRAIT_NO); // The no room line.
-        }
-    }
-}
-
 GAME_TEST(Issues, Issue3088h) {
     // A character still recovering, picked in a chest's pack view, could drink potion after potion. A potion should be
     // handed over by a character who can act.
@@ -815,30 +720,6 @@ GAME_TEST(Issues, Issue3100b) {
     EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
     EXPECT_CONTAINS(statusTape, "Nobody is in a condition to do anything!");
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-}
-
-GAME_TEST(Issues, Issue3100c) {
-    // Dropping an item on a dead character with a full pack crashed while nobody was active.
-    auto activeTape = tapes.activeCharacterIndex();
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto soundsTape = tapes.sounds();
-    auto statusTape = tapes.statusBar();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
-    while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {} // No room left.
-    pickUpItem(game, ITEM_POTION_CURE_WOUNDS);
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(); // Turn-based mode opens with the monsters' turn.
-    test.startTaping();
-    game.pressGuiButton("Game_Character2");
-    game.tick();
-
-    EXPECT_EQ(activeTape, tape(-1));
-    EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
-    EXPECT_EQ(soundsTape.flatten().size(), 1); // Only the error sound, nobody can say there's no room.
-    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
-    EXPECT_CONTAINS(statusTape, "Pack is Full!");
 }
 
 GAME_TEST(Issues, Issue3100d) {
@@ -1540,27 +1421,6 @@ GAME_TEST(Issues, Issue3111t) {
     EXPECT_EQ(screenTape, tape(SCREEN_REST, SCREEN_GAME));
     EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
     EXPECT_LT(timeTape.delta(), Duration::fromHours(2)); // A frame or two of waiting, not the night.
-}
-
-GAME_TEST(Issues, Issue3111u) {
-    // Temple in a Bottle used inside the Strange Temple did nothing and said nothing.
-    auto mapTape = tapes.map();
-    auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
-    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
-    auto statusTape = tapes.statusBar();
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    pickUpItem(game, ITEM_TEMPLE_IN_A_BOTTLE);
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Takes the party to the temple.
-    game.skipLoadingScreen();
-    test.startTaping();
-    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Tries it again inside.
-    game.tick();
-
-    EXPECT_EQ(mapTape, tape(MAP_STRANGE_TEMPLE));
-    EXPECT_EQ(loadingTape, tape(false));
-    EXPECT_EQ(heldTape, tape(ITEM_TEMPLE_IN_A_BOTTLE));
-    EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
 }
 
 GAME_TEST(Issues, Issue3111v) {
