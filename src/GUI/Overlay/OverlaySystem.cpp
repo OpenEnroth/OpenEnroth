@@ -67,8 +67,6 @@ static void initImGuiStyle() {
 OverlaySystem::OverlaySystem(Renderer &renderer, PlatformApplication &platformApplication)
     : _renderer(renderer)
     , _application(platformApplication) {
-    _application.installComponent(std::make_unique<OverlayEventHandler>());
-
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO &io = ImGui::GetIO();
@@ -80,20 +78,22 @@ OverlaySystem::OverlaySystem(Renderer &renderer, PlatformApplication &platformAp
     initImGuiStyle();
 
     if (!_renderer.initOverlays()) {
-        ImGui::DestroyContext(); // ImGui can't run a frame without backends, and the rest of `OverlaySystem` checks for a context.
+        ImGui::DestroyContext(); // ImGui can't run a frame without a renderer backend, and the rest of `OverlaySystem` checks for a context.
         return;
     }
 
-    // `InitForOther` works with any graphics API only as long as overlays stay inside the single game window. With
-    // `ImGuiConfigFlags_ViewportsEnable` ImGui opens windows of its own, and needs the init for the API in use.
-    ImGui_ImplSDL3_InitForOther(static_cast<SDL_Window *>(window->nativeHandle())); // We're always running with SDL.
+    // We depend on there being a single window. If ImGui is ever allowed to open its own with
+    // `ImGuiConfigFlags_ViewportsEnable`, then OpenGL needs `ImGui_ImplSDL3_InitForOpenGL` here.
+    ImGui_ImplSDL3_InitForOther(static_cast<SDL_Window *>(_application.window()->nativeHandle()));
+
+    _application.installComponent(std::make_unique<OverlayEventHandler>());
 }
 
 OverlaySystem::~OverlaySystem() {
-    _application.removeComponent<OverlayEventHandler>();
     _overlays.clear(); // Scripted overlays run their Lua close functions here, and those may call ImGui.
 
     if (ImGui::GetCurrentContext()) {
+        _application.removeComponent<OverlayEventHandler>();
         _renderer.shutdownOverlays();
         ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();

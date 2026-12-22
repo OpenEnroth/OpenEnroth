@@ -11,7 +11,6 @@ class ProxyOpenGLContext: public ProxyBase<PlatformOpenGLContext> {
 
     virtual bool bind() override;
     virtual bool unbind() override;
-    virtual void *nativeHandle() override;
     virtual void swapBuffers() override;
     virtual void *getProcAddress(const char *name) override;
 };

@@ -19,7 +19,7 @@ class Renderer;
  * mainly used for debug purposes ( Console, Render Stats, Debug View Buttons, etc... ).
  *
  * The Overlay System is the class responsible to keep track of all the registered Overlays and update them accordingly.
- * It owns the ImGui context, and creates none when the renderer draws no overlays.
+ * It owns the ImGui context, and keeps none when the renderer draws no overlays.
  */
 class OverlaySystem {
  public:
