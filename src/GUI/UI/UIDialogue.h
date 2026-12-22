@@ -36,14 +36,12 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
     explicit GUIWindow_Dialogue(DialogWindowType type);
     virtual ~GUIWindow_Dialogue() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Ends the conversation, and dismisses the hireling it was dismissing.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     void setDisplayedDialogueType(DialogueId type) {
         _displayedDialogue = type;

@@ -24,14 +24,6 @@ class Fsm : public FsmEventHandler {
     [[nodiscard]] bool hasReachedExitState() const;
 
     /**
-     * Asks the current state for a transition, see `FsmState::requestTransition()`, for code that runs outside the
-     * states.
-     *
-     * @param transitionName            Transition of the current state to take.
-     */
-    void requestTransition(std::string_view transitionName);
-
-    /**
      * Global string used to specify the state used to exit from the Fsm.
      * When the Fsm jumps to this state, Fsm::hasReachedExitState() will return true.
      */

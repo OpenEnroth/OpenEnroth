@@ -34,14 +34,12 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Closes the character screen, or over a shop, goes back to the shop.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     /**
      * Opens a page with its tab shown pressed and a click, as the tab does.

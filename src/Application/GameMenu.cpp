@@ -12,13 +12,13 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/Timer.h"
 #include "Engine/EngineIocContainer.h"
 
 #include "Library/Platform/Interface/PlatformEnums.h"
+#include "Library/Signals/DeferredCalls.h"
 #include "Io/InputEnums.h"
 
 #include "GUI/UI/UIGame.h"
@@ -64,7 +64,7 @@ void runGameMenu() {
         mouse->DrawCursor();
         render->Present();
 
-        runDeferredCalls();
+        deferredCalls().runAll();
     }
 
     pGUIWindow_CurrentMenu = nullptr;

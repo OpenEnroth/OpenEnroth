@@ -324,8 +324,9 @@ void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
     }
 }
 
-void GUIWindow_Save::escape() {
+bool GUIWindow_Save::escape() {
     returnToGameMenu(); // Destroys this window.
+    return true;
 }
 
 GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, ingame) {
@@ -355,8 +356,9 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
         _saveLoad.click();
 }
 
-void GUIWindow_Load::escape() {
+bool GUIWindow_Load::escape() {
     _closeRequested.emit();
+    return true;
 }
 
 void GUIWindow_Load::quickLoad() {

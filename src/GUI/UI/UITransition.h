@@ -35,10 +35,6 @@ class GUIWindow_Transition : public GameScreenOverlay {
     GUIWindow_Transition(WindowType windowType, ScreenType screenType);
     virtual ~GUIWindow_Transition() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
         return _movie.still();
     }
@@ -90,8 +86,10 @@ class GUIWindow_Travel : public GUIWindow_Transition {
 
     /**
      * Stays where the party is, inside the map's bounds. Closes the window.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
  private:
     virtual void confirm() override;
@@ -108,8 +106,10 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
 
     /**
      * Stays where the party is, and dismisses the hireling a conversation was dismissing. Closes the window.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     std::string _mapName = "";
     int _transitionStringId = 0;

@@ -7,7 +7,6 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -16,7 +15,6 @@
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIBranchlessDialogue.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
@@ -208,12 +206,6 @@ void Io::Mouse::DrawPickedItem() {
 void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
     if (current_screen_type == SCREEN_VIDEO || isHoldingMouseRightButton())
         return;
-
-    // TODO(captainurist): the branchless dialogue should take this click through its own widget tree.
-    if (pGUIWindow_BranchlessDialogue && pGUIWindow_BranchlessDialogue->opcode() == EVENT_PressAnyKey) {
-        postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
-        return;
-    }
 
     Pointi mousePos = this->position();
     std::list<GUIWindow*> targetedSpellUI = {pGUIWindow_CastTargetedSpell.get()};

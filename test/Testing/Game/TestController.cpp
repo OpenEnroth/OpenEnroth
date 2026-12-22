@@ -7,7 +7,6 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/Components/Trace/EngineTracePlayer.h"
 #include "Engine/Components/Trace/EngineTraceStateAccessor.h"
@@ -20,6 +19,7 @@
 
 #include "Library/FileSystem/Interface/FileSystem.h"
 #include "Library/Platform/Application/PlatformApplication.h"
+#include "Library/Signals/DeferredCalls.h"
 
 class TestControllerTickCallback : public ProxyOpenGLContext {
  public:
@@ -137,7 +137,7 @@ void TestController::prepareForNextTestInternal() {
 
     // Drop the queued input, otherwise spells can roll over between test runs.
     // TODO(captainurist): this should really happen somewhere in the main loop. When new game is started, or a save is loaded.
-    clearInput();
+    deferredCalls().clearInput();
 
     _controller->goToMainMenu();
     adjustMaxFps(); // Set max fps AFTER going to the main menu, so that the latter one is done quickly.

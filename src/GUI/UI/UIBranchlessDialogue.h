@@ -9,6 +9,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/DialoguePanel.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/Widgets/Button.h"
 
 /**
  * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by any key. The status bar
@@ -21,14 +22,12 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Closes the dialogue, see `releaseBranchlessDialogue()`.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     EvtOpcode opcode() const {
         return _opcode;
@@ -42,6 +41,7 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
     EvtOpcode _opcode = EVENT_Invalid;
     std::optional<EvtContinuation> _continuation;
     DialoguePanel _panel;
+    Button _closeButton; // Over the whole screen, for the dialogue of `EVENT_PressAnyKey`, which a click closes too.
 };
 
 /**

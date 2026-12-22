@@ -1,4 +1,4 @@
-#include "InputQueue.h"
+#include "Commands.h"
 
 #include <utility>
 
@@ -12,16 +12,4 @@ static SignalEndpoint &commandOwner() {
 
 void postCommand(std::function<void()> command, DeferredCallFlags flags) {
     commandOwner().defer(std::move(command), flags);
-}
-
-void clearInput() {
-    deferredCalls().clearInput();
-}
-
-void clearAllInput() {
-    deferredCalls().clearAllInput();
-}
-
-void runDeferredCalls(const std::function<bool()> &stop) {
-    while ((!stop || !stop()) && deferredCalls().runOne()) {}
 }

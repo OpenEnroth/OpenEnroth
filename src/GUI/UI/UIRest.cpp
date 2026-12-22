@@ -8,7 +8,6 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Random/Random.h"
 #include "Engine/Tables/MapTable.h"
@@ -26,6 +25,8 @@
 #include "GUI/UI/UIStatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 std::shared_ptr<GraphicsImage> rest_ui_btn_4;
 std::shared_ptr<GraphicsImage> rest_ui_btn_exit;
@@ -76,7 +77,7 @@ static void calculateRequiredFood() {
         foodRequiredToRest = 0;
 }
 
-static void startRestAndHeal() {
+static void startRestAndHeal(GUIWindow_Rest *rest) {
     if (currentRestType != REST_NONE) {
         engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_RESTING);
         pAudioPlayer->playUISound(SOUND_error);
@@ -111,7 +112,7 @@ static void startRestAndHeal() {
                 remainingRestTime = Duration();
                 currentRestType = REST_NONE;
 
-                postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+                rest->defer([rest] { rest->escape(); }, DEFERRED_CALL_INPUT);
                 engine->_statusBar->setEvent(LSTR_ENCOUNTER);
                 pAudioPlayer->playUISound(SOUND_encounter);
                 return;
@@ -130,7 +131,7 @@ static void startRestAndHeal() {
 
 static void closeRest() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     if (currentRestType != REST_NONE) {
         Rest(remainingRestTime);
         for (Character &character : pParty->pCharacters)
@@ -198,7 +199,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     }
     _exit.clicked().connect(this, [this] { escape(); });
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
-    _restAndHeal.clicked().connect(this, [] { startRestAndHeal(); });
+    _restAndHeal.clicked().connect(this, [this] { startRestAndHeal(this); });
     for (Button *wait : {&_waitUntilDawn, &_wait1Hour, &_wait5Minutes})
         wait->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Refused while the party rests and heals.
     _waitUntilDawn.clicked().connect(this, [this] { startWait(_waitUntilDawn, timeUntilDawn()); });
@@ -272,8 +273,9 @@ void GUIWindow_Rest::Update() {
         Party::restOneFrame();
 }
 
-void GUIWindow_Rest::escape() {
+bool GUIWindow_Rest::escape() {
     closeRest(); // Destroys this window.
+    return true;
 }
 
 void GUIWindow_Rest::startWait(Button &button, Duration duration) {

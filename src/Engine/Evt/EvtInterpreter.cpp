@@ -11,7 +11,6 @@
 #include "Engine/Evt/EvtInstruction.h"
 #include "Engine/Evt/EvtVariables.h"
 #include "Engine/Evt/Processor.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Party.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
@@ -41,6 +40,7 @@
 #include "GUI/UI/UIStatusBar.h"
 
 #include "Library/Logger/Logger.h"
+#include "Library/Signals/DeferredCalls.h"
 
 /**
  * @offset 0x4465DF
@@ -262,7 +262,7 @@ EvtFlow EvtInterpreter::executeInstruction(EvtInstruction ir) {
                     houseDialogueGoBackToTop();
                     pMediaPlayer->Unload();
                     window_SpeakInHouse = nullptr;
-                    clearInput();
+                    deferredCalls().clearInput();
                     current_screen_type = SCREEN_GAME;
                     pDialogueWindow = nullptr;
                 }

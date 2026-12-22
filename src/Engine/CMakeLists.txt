@@ -3,12 +3,12 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(ENGINE_SOURCES
         AssetsManager.cpp
         AttackList.cpp
+        Commands.cpp
         Conditions.cpp
         Engine.cpp
         EngineGlobals.cpp
         EngineIocContainer.cpp
         GpuHints.cpp
-        InputQueue.cpp
         Interaction.cpp
         Localization.cpp
         MapEnums.cpp
@@ -29,6 +29,7 @@ set(ENGINE_HEADERS
         ArenaEnums.h
         AssetsManager.h
         AttackList.h
+        Commands.h
         Conditions.h
         Engine.h
         EngineCallObserver.h
@@ -36,7 +37,6 @@ set(ENGINE_HEADERS
         EngineGlobals.h
         EngineIocContainer.h
         HitMap.h
-        InputQueue.h
         Interaction.h
         Localization.h
         LocalizationEnums.h

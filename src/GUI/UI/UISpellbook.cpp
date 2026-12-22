@@ -6,7 +6,7 @@
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
-#include "Engine/InputQueue.h"
+#include "Engine/Commands.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
@@ -23,6 +23,8 @@
 #include "Io/KeyboardInputHandler.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 static constexpr IndexedArray<const char *, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> spellbook_texture_filename_suffices = {
     {MAGIC_SCHOOL_FIRE,   "f"},
@@ -127,7 +129,7 @@ static void castSpellFromBook(SpellId spell) {
 
 static void closeSpellbook() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     onEscape();
 }
 
@@ -316,8 +318,9 @@ GUIWindow_Spellbook::~GUIWindow_Spellbook() {
     onCloseSpellBook();
 }
 
-void GUIWindow_Spellbook::escape() {
+bool GUIWindow_Spellbook::escape() {
     closeSpellbook(); // Destroys this window.
+    return true;
 }
 
 void GUIWindow_Spellbook::loadSpellbook() {

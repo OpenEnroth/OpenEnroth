@@ -9,7 +9,6 @@
 #include "Engine/Graphics/LocationFunctions.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Vis.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/NPC.h"
@@ -27,6 +26,8 @@
 #include "UIStatusBar.h"
 #include "Engine/Graphics/Viewport.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 static void pickActor() {
     Pid pid = engine->PickMouseForTargeting().pid;
     if (pid.type() == OBJECT_Actor) {
@@ -36,7 +37,7 @@ static void pickActor() {
 }
 
 static void pickTelekinesisTarget() {
-    clearInput();
+    deferredCalls().clearInput();
     Pid pid = engine->PickMouseForTargeting().pid;
     ObjectType type = pid.type();
     int id = pid.id();
@@ -63,7 +64,7 @@ static void pickTelekinesisTarget() {
 }
 
 static void pickCharacter(int index) {
-    clearInput();
+    deferredCalls().clearInput();
     if (IsEnchantingInProgress) {
         // Change character while enchanting is active
         // TODO(Nik-RE-dev): need separate handler
@@ -81,7 +82,7 @@ static void pickHireling(int slot) {
     if (flatHirelingId >= buf.Size())
         return; // Can't cast sacrifice on an empty slot.
 
-    clearInput();
+    deferredCalls().clearInput();
     spellTargetPicked(Pid(), slot);
     closeTargetedSpellWindow();
 }

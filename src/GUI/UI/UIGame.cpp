@@ -16,7 +16,6 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Evt/Processor.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Tables/ObjectTable.h"
@@ -52,6 +51,8 @@
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Core/Serialization/PlatformKeySerialization.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 std::array<int, 8> BtnTurnCoord = {
     {0xA4, 0x5D, 0x16, 0xB, 0x5, 0xD, 0x7, 0x3B}};
@@ -162,7 +163,7 @@ static void openSaveMenu() {
 }
 
 static void openLoadMenu() {
-    clearInput();
+    deferredCalls().clearInput();
     engine->_statusBar->clearEvent();
     current_screen_type = SCREEN_LOADGAME;
     auto menu = std::make_unique<GUIWindow_Load>(true);
@@ -208,7 +209,7 @@ static void bindSlider(GUIWindow *window, Slider *slider, ConfigEntry<int> &opti
  */
 template<class Page>
 static void openMenuPage(ScreenType screen) {
-    clearInput();
+    deferredCalls().clearInput();
     pGUIWindow_CurrentMenu = std::make_unique<Page>();
     current_screen_type = screen;
 }
@@ -254,9 +255,10 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, C
 
 GUIWindow_GameMenu::~GUIWindow_GameMenu() = default;
 
-void GUIWindow_GameMenu::escape() {
+bool GUIWindow_GameMenu::escape() {
     gameTimer->setPaused(false);
     current_screen_type = SCREEN_GAME;
+    return true;
 }
 
 void GUIWindow_GameMenu::startNewGame() {
@@ -266,7 +268,7 @@ void GUIWindow_GameMenu::startNewGame() {
         _confirmation = CONFIRM_NEW_GAME;
         return;
     }
-    clearInput();
+    deferredCalls().clearInput();
     uGameState = GAME_STATE_NEWGAME_OUT_GAMEMENU;
     current_screen_type = SCREEN_GAME;
     engine->_statusBar->clearAll();
@@ -279,7 +281,7 @@ void GUIWindow_GameMenu::quit() {
         _confirmation = CONFIRM_QUIT;
         return;
     }
-    clearInput();
+    deferredCalls().clearInput();
     current_screen_type = SCREEN_GAME;
     pAudioPlayer->stopSounds();
     pAudioPlayer->playUISound(SOUND_WoodDoorClosing);
@@ -477,17 +479,18 @@ void GUIWindow_GameKeyBindings::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_GameKeyBindings::escape() {
+bool GUIWindow_GameKeyBindings::escape() {
     bool hasConflicts = !key_map_conflicted.empty();
 
     if (hasConflicts) {
         pAudioPlayer->playUISound(SOUND_error);
-        return; // deny to exit options until all key conflicts are solved
+        return true; // deny to exit options until all key conflicts are solved
     } else {
         keyboardActionMapping->applyKeybindings(curr_key_map);
     }
 
     returnToGameMenu(); // Destroys this window.
+    return true;
 }
 
 GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WINDOW_VIDEO_OPTIONS, CHARACTERS_INACTIVE) {
@@ -586,8 +589,9 @@ void GUIWindow_GameVideoOptions::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_GameVideoOptions::escape() {
+bool GUIWindow_GameVideoOptions::escape() {
     returnToGameMenu(); // Destroys this window.
+    return true;
 }
 
 OptionsMenuSkin options_menu_skin;  // 507C60
@@ -739,8 +743,9 @@ void GUIWindow_GameOptions::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_GameOptions::escape() {
+bool GUIWindow_GameOptions::escape() {
     returnToGameMenu(); // Destroys this window.
+    return true;
 }
 
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {

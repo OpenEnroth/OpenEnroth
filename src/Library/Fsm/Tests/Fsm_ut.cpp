@@ -203,9 +203,8 @@ UNIT_TEST_FIXTURE(FsmTest, RequestedTransition) {
     fsm->update(); // To the second.
 }
 
-UNIT_TEST_FIXTURE(FsmTest, RequestedTransitionFromOutside) {
-    // A transition that code outside the states requests should go to the current state, which should see it pending
-    // in its update() and take it after.
+UNIT_TEST_FIXTURE(FsmTest, RequestedTransitionPending) {
+    // A transition requested before the current state's update() should be pending in it, and be taken after it.
     auto state1 = std::make_unique<MockFsmState>();
     auto state2 = std::make_unique<MockFsmState>();
     MockFsmState *first = state1.get();
@@ -226,7 +225,7 @@ UNIT_TEST_FIXTURE(FsmTest, RequestedTransitionFromOutside) {
 
     auto fsm = _createFsm("FirstState");
     EXPECT_FALSE(first->hasRequestedTransition());
-    fsm->requestTransition("toSecond");
+    first->requestTransition("toSecond");
     fsm->update();
     EXPECT_TRUE(pendingInUpdate);
     EXPECT_FALSE(first->hasRequestedTransition());

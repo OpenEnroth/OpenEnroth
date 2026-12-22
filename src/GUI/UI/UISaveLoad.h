@@ -42,10 +42,6 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
 
     virtual Gui *gui() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * @return                      Slots shown in this menu, in display order.
      */
@@ -128,8 +124,10 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
 
     /**
      * Goes back to the Esc menu.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
  private:
     void save();
@@ -143,8 +141,10 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
 
     /**
      * Emits `closeRequested()`.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     void quickLoad();
 

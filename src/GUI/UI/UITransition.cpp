@@ -11,7 +11,6 @@
 #include "Engine/Engine.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Evt/Processor.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Tables/HouseTable.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
@@ -34,6 +33,7 @@
 #include "Media/MediaPlayer.h"
 
 #include "Library/Logger/Logger.h"
+#include "Library/Signals/DeferredCalls.h"
 
 #include "Utility/String/Ascii.h"
 
@@ -139,7 +139,7 @@ void GUIWindow_Transition::setTexts(std::string_view title, std::string_view tex
 
 static void stayAfterTravelQuestion() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     PlayButtonClickSound();
     pParty->pos.x = std::clamp(pParty->pos.x, -maxPartyAxisDistance, maxPartyAxisDistance);
     pParty->pos.y = std::clamp(pParty->pos.y, -maxPartyAxisDistance, maxPartyAxisDistance);
@@ -178,12 +178,13 @@ void GUIWindow_Travel::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_Travel::escape() {
+bool GUIWindow_Travel::escape() {
     stayAfterTravelQuestion(); // Destroys this window.
+    return true;
 }
 
 static void travelByFoot() {
-    clearInput();
+    deferredCalls().clearInput();
 
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     MapDestination travelDestination = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y);
@@ -232,7 +233,7 @@ void GUIWindow_Travel::cancel() {
 
 static void stayAfterEntryQuestion() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     PlayButtonClickSound();
     if (uCurrentHouse_Animation == 153) // TODO(Nik-RE-dev): what is this? Btw, 153 == HOUSE_EARTH_GUILD_STONE_CITY.
         playHouseSound(HOUSE_EARTH_GUILD_STONE_CITY, HOUSE_SOUND_MAGIC_GUILD_MEMBERS_ONLY);
@@ -307,8 +308,9 @@ void GUIWindow_IndoorEntryExit::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_IndoorEntryExit::escape() {
+bool GUIWindow_IndoorEntryExit::escape() {
     stayAfterEntryQuestion(); // Destroys this window.
+    return true;
 }
 
 /**
@@ -318,7 +320,7 @@ void GUIWindow_IndoorEntryExit::escape() {
  * @param continuation                  Event to resume when the party stays.
  */
 static void enterOrLeave(MapDestination destination, EvtContinuation continuation) {
-    clearInput();
+    deferredCalls().clearInput();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
     if (pMovie_Track)

@@ -45,6 +45,7 @@ enum class GameScreenPlace {
     GAME_SCREEN_WORLD, // Over the 3D view, filling it.
     GAME_SCREEN_BAND, // Over the band with the status bar and the characters' portraits.
     GAME_SCREEN_INFO, // Over the panel of the right column with the hirelings.
+    GAME_SCREEN_ALL, // Over the whole screen.
 };
 using enum GameScreenPlace;
 
@@ -234,8 +235,8 @@ class GameScreenGui : public Gui, public PopupHost {
     void toggleQuickReference();
 
     /**
-     * Closes the screen shown and posts an Escape, which opens the game menu. While the window that waits for a spell's
-     * target is open, the Escape cancels the spell instead.
+     * Closes the screen shown and defers the Escape of the primary window, which opens the game menu. While the window
+     * that waits for a spell's target is open, the Escape cancels the spell instead.
      */
     void openGameMenu();
 
@@ -503,6 +504,13 @@ class GameScreenOverlay : public GUIWindow {
      */
     GridPanel &world();
 
+    /**
+     * @return                          Panel over the whole screen, with a grid of one cell that fills it. It goes on
+     *                                  the screen with the first call, over the panels that the window put there
+     *                                  before, and only its children take the mouse.
+     */
+    GridPanel &wholeScreen();
+
     void setShowsStatusText(bool shows) {
         _showsStatusText = shows;
     }
@@ -539,6 +547,7 @@ class GameScreenOverlay : public GUIWindow {
     CanvasPanel _columnWindow;
     GridPanel _viewArea;
     GridPanel _world;
+    GridPanel _wholeScreen;
     ComposedPicture _tablet;
     FoodAndGoldCounters _counters;
     std::vector<Panel *> _parts; // The panels on the screen, in the order they are painted.
@@ -554,14 +563,12 @@ class GUIWindow_GameUi : public GUIWindow {
 
     virtual Gui *gui() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Opens the Esc menu, or cancels the spell that waits for its target.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     [[nodiscard]] GameScreenGui *gameScreen() {
         return _gui.get();

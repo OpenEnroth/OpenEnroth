@@ -31,14 +31,12 @@ class GUIWindow_Book : public GameScreenOverlay {
     GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> background);
     virtual ~GUIWindow_Book() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Closes the book.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
  protected:
     /**

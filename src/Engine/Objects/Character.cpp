@@ -9,7 +9,7 @@
 
 #include "Engine/Engine.h"
 #include "Engine/EngineCallObserver.h"
-#include "Engine/InputQueue.h"
+#include "Engine/Commands.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Data/AwardEnums.h"
 #include "Engine/Spells/CastSpellInfo.h"
@@ -56,6 +56,7 @@
 #include "GUI/UI/UIGameScreen.h"
 
 #include "Library/Logger/Logger.h"
+#include "Library/Signals/DeferredCalls.h"
 
 #include "Utility/IndexedArray.h"
 
@@ -4090,7 +4091,7 @@ void Character::OnInventoryLeftClick(Pointi gridPoint) {
                 ptr_50C9A4_ItemToEnchant = enchantedItemPos.get();
                 IsEnchantingInProgress = false;
 
-                clearInput();
+                deferredCalls().clearInput();
 
                 mouse->SetCursorImage("MICON1");
                 AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);

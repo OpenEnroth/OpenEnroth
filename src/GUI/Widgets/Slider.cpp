@@ -4,7 +4,8 @@
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 Slider::Slider() = default;
 
@@ -27,7 +28,7 @@ void Slider::paint() {
 bool Slider::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
-    clearInput(); // A click drops what's queued, the way a button's does.
+    deferredCalls().clearInput(); // A click drops what's queued, the way a button's does.
     changeValue(stepAt(event.position));
     _dragged = true;
     return true;

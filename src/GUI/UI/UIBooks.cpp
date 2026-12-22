@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "Engine/Engine.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
@@ -18,9 +17,11 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 static void closeBook() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     gameTimer->setPaused(false);
     onEscape();
 }
@@ -46,8 +47,9 @@ GUIWindow_Book::~GUIWindow_Book() {
     pAudioPlayer->playUISound(SOUND_closebook);
 }
 
-void GUIWindow_Book::escape() {
+bool GUIWindow_Book::escape() {
     closeBook(); // Destroys this window.
+    return true;
 }
 
 void GUIWindow_Book::initializeFonts() {

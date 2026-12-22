@@ -22,14 +22,12 @@ class GUICredits : public GUIWindow {
     virtual void Update() override;
     virtual Gui *gui() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Emits `closeRequested()`.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     /**
      * @return                          Signal for the end of the text, emitted where the frame runs deferred calls.

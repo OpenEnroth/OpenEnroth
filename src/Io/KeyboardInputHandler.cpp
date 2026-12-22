@@ -5,7 +5,7 @@
 
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Weather.h"
-#include "Engine/InputQueue.h"
+#include "Engine/Commands.h"
 #include "Engine/Interaction.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Character.h"
@@ -20,6 +20,8 @@
 
 #include "InputEnumFunctions.h"
 #include "Mouse.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 // Delayed keyrepeat registers after 500ms.
 static constexpr Duration DELAY_TOGGLE_TIME_FIRST = Duration::fromRealtimeMilliseconds(500);
@@ -41,7 +43,7 @@ static void cycleActiveCharacter() {
  * take-all key is held, or interacts with the object the keyboard picks.
  */
 static void interact() {
-    clearInput();
+    deferredCalls().clearInput();
     if (current_screen_type == SCREEN_CHEST) {
         Chest::GrabItem(keyboardInputHandler->IsTakeAllToggled());
     } else {
@@ -282,7 +284,7 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         }
 
         if (current_screen_type == SCREEN_NPC_DIALOGUE) {
-            clearInput();
+            deferredCalls().clearInput();
             postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         }
         break;

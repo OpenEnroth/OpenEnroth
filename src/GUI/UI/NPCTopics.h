@@ -6,6 +6,8 @@
 #include "Engine/Tables/NPCTable.h"
 #include "GUI/GUIDialogues.h"
 
+class GUIWindow;
+
 std::string npcDialogueOptionString(DialogueId topic, NPCData *npcData);
 
 /**
@@ -18,9 +20,26 @@ DialogueId selectableNPCTopic(DialogueId topic, NPCData *npcData);
 
 std::vector<DialogueId> prepareScriptedNPCDialogueTopics(NPCData *npcData);
 
-DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData);
+/**
+ * Acts on a scripted topic: runs its event, or has the Oracle give back a lost quest item, or opens the Arena, a
+ * guild's offer or a teacher's offer.
+ *
+ * @param topic                         Scripted topic the player clicked.
+ * @param npcData                       NPC the party talks to.
+ * @param conversation                  Window of the conversation. Going back into an Arena fight defers its Escape.
+ * @return                              The dialogue to show with its options, or `DIALOGUE_MAIN` to keep the topics.
+ */
+DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation);
 std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic);
 
-void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData);
+/**
+ * Acts on an option of an NPC's dialogue that isn't scripted, like joining a guild, learning a mastery, an Arena fight,
+ * a hireling's ability, or hiring and firing.
+ *
+ * @param topic                         Option the player clicked.
+ * @param npcData                       NPC the party talks to.
+ * @param conversation                  Window of the conversation. An option that's done defers its Escape.
+ */
+void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation);
 
 extern int gold_transaction_amount;

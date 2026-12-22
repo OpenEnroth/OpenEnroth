@@ -11,7 +11,6 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
@@ -42,6 +41,7 @@
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Library/Logger/Logger.h"
+#include "Library/Signals/DeferredCalls.h"
 
 static const int ARROW_SPIN_PERIOD_MS = 475;
 
@@ -61,7 +61,7 @@ bool PlayerCreation_Choose4Skills() {
 }
 
 void CreateParty_EventLoop() {
-    runDeferredCalls();
+    deferredCalls().runAll();
 }
 
 bool PartyCreationUI_Loop() {
@@ -631,7 +631,7 @@ void PartyCreationGui::editName(int characterIndex) {
 //----- (0049695A) --------------------------------------------------------
 GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     GUIWindow(WINDOW_PARTY_CREATION, {0, 0}, render->GetRenderDimensions()) {
-    clearInput();
+    deferredCalls().clearInput();
 
     current_screen_type = SCREEN_PARTY_CREATION;
 
@@ -652,10 +652,11 @@ Gui *GUIWindow_PartyCreation::gui() {
     return _gui.get();
 }
 
-void GUIWindow_PartyCreation::escape() {
+bool GUIWindow_PartyCreation::escape() {
     if (!(engineFlags & ENGINE_ESCAPE_ENABLED))
-        return;
+        return true;
     cancel();
+    return true;
 }
 
 int GUIWindow_PartyCreation::selectedCharacter() const {

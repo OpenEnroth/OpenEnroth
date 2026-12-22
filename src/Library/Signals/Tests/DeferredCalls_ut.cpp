@@ -19,6 +19,19 @@ UNIT_TEST(DeferredCalls, RunInOrder) {
     EXPECT_EQ(calls, std::vector<int>({1, 2}));
 }
 
+UNIT_TEST(DeferredCalls, RunAllStops) {
+    // Running all calls should stop once the condition holds, and leave the calls after it for the next run.
+    SignalEndpoint owner;
+    std::vector<int> calls;
+    bool stop = false;
+    owner.defer([&] { calls.push_back(1); stop = true; });
+    owner.defer([&] { calls.push_back(2); });
+    deferredCalls().runAll([&] { return stop; });
+    EXPECT_EQ(calls, std::vector<int>({1}));
+    deferredCalls().runAll();
+    EXPECT_EQ(calls, std::vector<int>({1, 2}));
+}
+
 UNIT_TEST(DeferredCalls, OwnerDestroyed) {
     // A deferred call should be dropped when its owner is destroyed before it runs.
     auto owner = std::make_unique<SignalEndpoint>();
@@ -27,7 +40,7 @@ UNIT_TEST(DeferredCalls, OwnerDestroyed) {
     owner->defer([&] { calls.push_back(1); });
     other.defer([&] { calls.push_back(2); });
     owner.reset();
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     EXPECT_EQ(calls, std::vector<int>({2}));
 }
 
@@ -38,7 +51,7 @@ UNIT_TEST(DeferredCalls, ClearInput) {
     deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_CALL_INPUT);
     owner.defer([&] { calls.push_back(2); });
     deferredCalls().clearInput();
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     EXPECT_EQ(calls, std::vector<int>({2}));
 }
 
@@ -47,7 +60,7 @@ UNIT_TEST(DeferredCalls, CallDestroysOwner) {
     auto owner = std::make_unique<SignalEndpoint>();
     int calls = 0;
     owner->defer([&] { calls++; owner.reset(); });
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     EXPECT_EQ(calls, 1);
     EXPECT_FALSE(owner);
 }
@@ -58,7 +71,7 @@ UNIT_TEST(DeferredCalls, CallClears) {
     std::vector<int> calls;
     owner.defer([&] { calls.push_back(1); deferredCalls().clearInput(); });
     deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_CALL_INPUT);
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
@@ -68,7 +81,7 @@ UNIT_TEST(DeferredCalls, CallDefers) {
     std::vector<int> calls;
     owner.defer([&] { calls.push_back(1); owner.defer([&] { calls.push_back(3); }); });
     owner.defer([&] { calls.push_back(2); });
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     EXPECT_EQ(calls, std::vector<int>({1, 2, 3}));
 }
 
@@ -78,10 +91,10 @@ UNIT_TEST(DeferredCalls, NextFrame) {
     std::vector<int> calls;
     deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_CALL_NEXT_FRAME);
     owner.defer([&] { calls.push_back(1); });
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     EXPECT_EQ(calls, std::vector<int>({1}));
     deferredCalls().nextFrame();
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     EXPECT_EQ(calls, std::vector<int>({1, 2}));
 }
 
@@ -92,7 +105,7 @@ UNIT_TEST(DeferredCalls, ClearInputKeepsNextFrame) {
     deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     deferredCalls().clearInput();
     deferredCalls().nextFrame();
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     EXPECT_EQ(calls, std::vector<int>({1}));
 }
 
@@ -104,9 +117,9 @@ UNIT_TEST(DeferredCalls, ClearAllInput) {
     deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     deferredCalls().post(&owner, [&] { calls.push_back(3); }, DEFERRED_CALL_NEXT_FRAME);
     deferredCalls().clearAllInput();
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     deferredCalls().nextFrame();
-    while (deferredCalls().runOne()) {}
+    deferredCalls().runAll();
     EXPECT_EQ(calls, std::vector<int>({3}));
 }
 

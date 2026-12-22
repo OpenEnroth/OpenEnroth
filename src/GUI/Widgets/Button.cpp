@@ -9,9 +9,10 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
 
 #include "GUI/GUIFont.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 static constexpr int64_t AUTO_REPEAT_DELAY_MS = 500; // The game's key repeat, see `KeyboardInputHandler.cpp`.
 static constexpr int64_t AUTO_REPEAT_INTERVAL_MS = 67;
@@ -129,7 +130,7 @@ void Button::paint() {
 bool Button::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
-    clearInput();
+    deferredCalls().clearInput();
     press(event.isDoubleClick);
     if (_autoRepeat)
         _nextRepeatTick = platform->tickCount() + AUTO_REPEAT_DELAY_MS;

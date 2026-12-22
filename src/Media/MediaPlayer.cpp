@@ -25,7 +25,6 @@ extern "C" {
 
 #include "Engine/Engine.h"
 #include "Engine/EngineCallObserver.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -33,6 +32,7 @@ extern "C" {
 #include "Engine/Timer.h"
 
 #include "Library/Logger/Logger.h"
+#include "Library/Signals/DeferredCalls.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/Audio/OpenALSoundProvider.h"
@@ -832,7 +832,7 @@ void MPlayer::PlayFullscreenMovie(std::string_view pFilename) {
     pMovie_Track = nullptr;
 
     // prevent passing an Escape if video stopped by ESC key
-    clearInput();
+    deferredCalls().clearInput();
 
     platform->setCursorShown(true);
 }

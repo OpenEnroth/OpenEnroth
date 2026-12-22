@@ -18,14 +18,12 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Closes the window. Once the item is picked, it also ends the item's enchantment animation.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     /**
      * @return                          Mouse position relative to the first cell of the inventory, in units.

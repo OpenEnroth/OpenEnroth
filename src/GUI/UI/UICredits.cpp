@@ -52,6 +52,7 @@ Gui *GUICredits::gui() {
     return _gui.get();
 }
 
-void GUICredits::escape() {
+bool GUICredits::escape() {
     _closeRequested.emit();
+    return true;
 }

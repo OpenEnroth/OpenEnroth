@@ -37,6 +37,14 @@ class DeferredCalls {
     bool runOne();
 
     /**
+     * Runs the calls of this frame in the order they were posted, and the calls they post for it.
+     *
+     * @param stop                      Checked before each call. Once it returns true, the calls left wait for the
+     *                                  next run. Empty to run them all.
+     */
+    void runAll(const std::function<bool()> &stop = {});
+
+    /**
      * Makes the calls deferred to the next frame the calls of this frame. This frame's calls must have run.
      */
     void nextFrame();

@@ -8,7 +8,6 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Party.h"
 #include "Engine/mm7_data.h"
 #include "Engine/Graphics/Viewport.h"
@@ -21,9 +20,11 @@
 
 #include "Io/KeyboardInputHandler.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 static void escapeBranchlessDialogue() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     engine->_statusBar->clearEvent();
 
     releaseBranchlessDialogue();
@@ -36,6 +37,10 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 
     world().addChild(&_panel, 0, 0);
+    if (opcode == EVENT_PressAnyKey) {
+        _closeButton.clicked().connect(this, [this] { escape(); });
+        wholeScreen().addChild(&_closeButton, 0, 0);
+    }
     setShowsStatusText(false);
 }
 
@@ -76,19 +81,20 @@ void GUIWindow_BranchlessDialogue::Update() {
     // Close branchless dialog on any keypress
     if (!keyboardInputHandler->GetTextInput().empty()) {
         keyboardInputHandler->EndTextInput();
-        postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
         return;
     }
 
     // Also close branchless dialog on enter
     if (pGUIWindow_BranchlessDialogue->keyboard_input_status != WINDOW_INPUT_IN_PROGRESS) {
-        postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
         return;
     }
 }
 
-void GUIWindow_BranchlessDialogue::escape() {
+bool GUIWindow_BranchlessDialogue::escape() {
     escapeBranchlessDialogue(); // Destroys this window.
+    return true;
 }
 
 void startBranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation) {

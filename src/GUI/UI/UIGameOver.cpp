@@ -10,7 +10,7 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
+#include "Engine/Commands.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Party.h"
@@ -27,6 +27,7 @@
 #include "Application/GameOver.h"
 
 #include "Library/Image/Pcx.h"
+#include "Library/Signals/DeferredCalls.h"
 
 static constexpr Pointi TEXT_POSITION(84, 60); // On the certificate, in its pixels. The text is centered on the art's axis at x 318.5.
 static constexpr Pointi BOX_POSITION(120, 140); // On the certificate, in its pixels.
@@ -59,7 +60,7 @@ static void advanceGameOver() {
 
 static void escapeGameOver() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     advanceGameOver();
 }
 
@@ -115,8 +116,9 @@ Gui *GUIWindow_GameOver::gui() {
     return _gui.get();
 }
 
-void GUIWindow_GameOver::escape() {
+bool GUIWindow_GameOver::escape() {
     escapeGameOver(); // Can destroy this window.
+    return true;
 }
 
 bool GUIWindow_GameOver::advance() {

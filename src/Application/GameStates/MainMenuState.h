@@ -13,5 +13,13 @@ class MainMenuState : public FsmState {
     virtual void exit() override;
 
  private:
+    virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
+
+    /**
+     * Loads the quick save, or plays the error sound when there's none.
+     */
+    void quickLoad();
+
+ private:
     std::unique_ptr<GUIWindow_MainMenu> _mainMenuUI;
 };

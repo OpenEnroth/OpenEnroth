@@ -21,15 +21,13 @@ class GUIWindow_GameOver : public GUIWindow {
     virtual void Update() override;
     virtual Gui *gui() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Shows the box with the game's totals, or once it's shown, closes the certificate and sends the party back to
      * Harmondale.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     /**
      * Shows the box with the game's totals over the certificate, or once it's shown, sends the party back to

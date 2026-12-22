@@ -17,7 +17,7 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
+#include "Engine/Commands.h"
 #include "Engine/Localization.h"
 #include "Engine/Tables/MapTable.h"
 #include "Engine/Party.h"
@@ -54,6 +54,8 @@
 #include "Media/MediaPlayer.h"
 
 #include "Utility/Math/TrigLut.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 std::shared_ptr<GraphicsImage> _591428_endcap;
 
@@ -301,7 +303,7 @@ static void showGameOverWindow() {
 
 bool enterHouse(HouseId uHouseID) {
     engine->_statusBar->clearAll();
-    clearInput();
+    deferredCalls().clearInput();
 
     if (uHouseID == HOUSE_THRONEROOM_WIN_GOOD || uHouseID == HOUSE_THRONEROOM_WIN_EVIL) {
         postCommand(&showGameOverWindow, DEFERRED_CALL_INPUT);
@@ -462,7 +464,7 @@ static void selectHouseNPCDialogueOption(DialogueId topic) {
     topic = selectableNPCTopic(topic, pCurrentNPCInfo);
 
     if (topic >= DIALOGUE_SCRIPTED_LINE_1 && topic <= DIALOGUE_SCRIPTED_LINE_6) {
-        DialogueId newTopic = handleScriptedNPCTopicSelection(topic, pCurrentNPCInfo);
+        DialogueId newTopic = handleScriptedNPCTopicSelection(topic, pCurrentNPCInfo, window_SpeakInHouse.get());
 
         if (newTopic != DIALOGUE_MAIN) {
             window_SpeakInHouse->setCurrentDialogue(DIALOGUE_OTHER);
@@ -482,7 +484,7 @@ static void selectHouseNPCDialogueOption(DialogueId topic) {
         return;
     }
 
-    selectSpecialNPCTopicSelection(topic, pCurrentNPCInfo);
+    selectSpecialNPCTopicSelection(topic, pCurrentNPCInfo, window_SpeakInHouse.get());
 
     if (topic != DIALOGUE_HIRE_FIRE) {
         if (topic == DIALOGUE_PROFESSION_DETAILS) {
@@ -543,7 +545,7 @@ void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
 }
 
 bool houseDialogueGoBack() {
-    clearInput();
+    deferredCalls().clearInput();
     current_npc_text.clear();
     pParty->placeHeldItemInInventoryOrDrop();
 
@@ -608,12 +610,13 @@ static void confirmHouseTransition() {
     }
     engine->_pendingTransition = destination;
     houseDialogueGoBack();
-    postCommand(escapeTopWindow, DEFERRED_CALL_INPUT); // TODO(captainurist): MM6 data gets here. This Escape should play no click.
+    GUIWindow_House *house = window_SpeakInHouse.get();
+    house->defer([house] { house->escape(); }, DEFERRED_CALL_INPUT); // TODO(captainurist): MM6 data gets here. This Escape should play no click.
 }
 
 static void goBackInHouse() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     PlayButtonClickSound();
     if (uGameState == GAME_STATE_CHANGE_LOCATION) {
         houseDialogueGoBackToTop();
@@ -1142,8 +1145,9 @@ void GUIWindow_House::Update() {
     defer([this] { goBack(); }, DEFERRED_CALL_INPUT);  // banned from shop so leaving
 }
 
-void GUIWindow_House::escape() {
+bool GUIWindow_House::escape() {
     goBack();
+    return true;
 }
 
 void GUIWindow_House::goBack() {

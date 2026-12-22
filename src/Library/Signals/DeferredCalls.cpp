@@ -19,6 +19,10 @@ bool DeferredCalls::runOne() {
     return true;
 }
 
+void DeferredCalls::runAll(const std::function<bool()> &stop) {
+    while ((!stop || !stop()) && runOne()) {}
+}
+
 void DeferredCalls::nextFrame() {
     assert(_calls.empty());
     _calls.swap(_nextFrameCalls);

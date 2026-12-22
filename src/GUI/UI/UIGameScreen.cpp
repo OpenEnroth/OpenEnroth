@@ -23,7 +23,6 @@
 #include "Engine/Graphics/LocationFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/MapEnumFunctions.h"
 #include "Engine/Objects/Actor.h"
@@ -52,6 +51,7 @@
 #include "Io/Mouse.h"
 
 #include "Library/Logger/Logger.h"
+#include "Library/Signals/DeferredCalls.h"
 
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
@@ -183,15 +183,16 @@ static bool isWindowSwitchable() {
 
 /**
  * Makes way for the screen of a button that opens a screen, or closes it when it's open. When that screen is open, it
- * posts an Escape that closes it. Otherwise it closes the screen shown and clears the status bar, unless the screen
- * shown is a conversation, a house, or a question to enter, leave or travel.
+ * defers the screen's Escape, which closes it. Otherwise it closes the screen shown and clears the status bar, unless
+ * the screen shown is a conversation, a house, or a question to enter, leave or travel.
  *
- * @param open                          Whether the button's screen is open.
+ * @param open                          Whether the button's screen is open, as the current menu.
  * @return                              Whether the button opens its screen now.
  */
 static bool makeWayForScreen(bool open) {
     if (open) {
-        postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+        GUIWindow *screen = pGUIWindow_CurrentMenu.get();
+        screen->defer([screen] { screen->escape(); }, DEFERRED_CALL_INPUT);
         return false;
     }
     if (!isWindowSwitchable())
@@ -208,7 +209,7 @@ static void startHirelingDialogue(int slot) {
     if (isHirelingsBlockedOnMap(engine->_currentLoadedMapId) || current_screen_type != SCREEN_GAME)
         return;
 
-    clearInput();
+    deferredCalls().clearInput();
 
     FlatHirelings buf;
     buf.Prepare();
@@ -234,7 +235,7 @@ static std::unique_ptr<GUIWindow> makeBook() {
  * @param makeWindow                    Makes the book's window.
  */
 static void toggleBook(WindowType book, std::unique_ptr<GUIWindow> (*makeWindow)()) {
-    clearInput();
+    deferredCalls().clearInput();
     if (makeWayForScreen(current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == book))
         pGUIWindow_CurrentMenu = makeWindow();
 }
@@ -356,7 +357,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     for (int i = 0; i < _characters.size(); i++) {
         _bandPanel.addChild(&_characters[i], {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 11, 28});
         _characters[i].portrait().clicked().connect(this, [i] {
-            clearInput();
+            deferredCalls().clearInput();
             GameUI_OnPlayerPortraitLeftClick(i);
         });
     }
@@ -387,7 +388,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     root().addChild(&_topStrip.box(), 0, 0, 1, 2);
     root().addChild(&_leftStrip.box(), 1, 0);
     _viewport.clicked().connect(this, [] {
-        clearInput();
+        deferredCalls().clearInput();
         engine->onGameViewportClick();
     });
     root().addChild(&_viewport.box(), 1, 1);
@@ -503,6 +504,9 @@ void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenP
         break;
     case GAME_SCREEN_WORLD:
         root().addChild(&panel->layoutBox(), 1, 1);
+        break;
+    case GAME_SCREEN_ALL:
+        root().addChild(&panel->layoutBox(), 0, 0, 3, 4);
         break;
     }
     addOverlay(panel);
@@ -848,7 +852,7 @@ void GameScreenGui::toggleSpellbook() {
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
-    clearInput();
+    deferredCalls().clearInput();
     if (!pParty->hasActiveCharacter() || pParty->activeCharacter().timeToRecovery || !makeWayForScreen(current_screen_type == SCREEN_SPELL_BOOK))
         return;
     _castSpell.showPressed();
@@ -857,7 +861,7 @@ void GameScreenGui::toggleSpellbook() {
 }
 
 void GameScreenGui::openRest() {
-    clearInput();
+    deferredCalls().clearInput();
     if (current_screen_type != SCREEN_GAME)
         return;
     closeTargetedSpellWindow();
@@ -911,7 +915,7 @@ void GameScreenGui::openRest() {
 }
 
 void GameScreenGui::toggleQuickReference() {
-    clearInput();
+    deferredCalls().clearInput();
     if (!makeWayForScreen(current_screen_type == SCREEN_QUICK_REFERENCE))
         return;
     _quickReference.showPressed();
@@ -930,7 +934,7 @@ void GameScreenGui::openGameMenu() {
 
     _gameSettings.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+    defer([this] { _primaryWindow->escape(); }, DEFERRED_CALL_INPUT);
 }
 
 GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings) :
@@ -1032,6 +1036,14 @@ GridPanel &GameScreenOverlay::world() {
     return _world;
 }
 
+GridPanel &GameScreenOverlay::wholeScreen() {
+    _wholeScreen.setMouseTransparent(true);
+    _wholeScreen.grid().setRow(0, {.stretch = 1});
+    _wholeScreen.grid().setColumn(0, {.stretch = 1});
+    addPart(&_wholeScreen, GAME_SCREEN_ALL);
+    return _wholeScreen;
+}
+
 CanvasPanel &GameScreenOverlay::columnWindow() {
     _columnWindow.setMouseTransparent(true);
     addPart(&_columnWindow, GAME_SCREEN_COLUMN_WINDOW);
@@ -1060,13 +1072,13 @@ Gui *GUIWindow_GameUi::gui() {
     return _gui.get();
 }
 
-void GUIWindow_GameUi::escape() {
+bool GUIWindow_GameUi::escape() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     if (!pGUIWindow_CastTargetedSpell) {
         _gui->gameSettingsButton().showPressed();
 
-        clearInput();
+        deferredCalls().clearInput();
         runGameMenu();
     } else {
         pGUIWindow_CastTargetedSpell = nullptr;
@@ -1075,6 +1087,7 @@ void GUIWindow_GameUi::escape() {
         IsEnchantingInProgress = false;
         back_to_game();
     }
+    return true;
 }
 
 void GUIWindow_GameUi::createGui() {

@@ -1291,10 +1291,11 @@ GAME_TEST(Issues, Issue987) {
 
         NPCData teacher;
         teacher.dialogue_1_evt_id = 200 + 3 * std::to_underlying(skill) + 2;
-        ASSERT_EQ(handleScriptedNPCTopicSelection(DIALOGUE_SCRIPTED_LINE_1, &teacher), DIALOGUE_MASTERY_TEACHER_OFFER);
+        GUIWindow conversation(WINDOW_DIALOGUE, {0, 0}, {0, 0}); // Learning the mastery defers its Escape.
+        ASSERT_EQ(handleScriptedNPCTopicSelection(DIALOGUE_SCRIPTED_LINE_1, &teacher, &conversation), DIALOGUE_MASTERY_TEACHER_OFFER);
 
         npcDialogueOptionString(DIALOGUE_MASTERY_TEACHER_LEARN, &teacher);
-        selectSpecialNPCTopicSelection(DIALOGUE_MASTERY_TEACHER_LEARN, &teacher);
+        selectSpecialNPCTopicSelection(DIALOGUE_MASTERY_TEACHER_LEARN, &teacher, &conversation);
 
         EXPECT_EQ(character.getSkillValue(skill).mastery(), MASTERY_GRANDMASTER);
     };

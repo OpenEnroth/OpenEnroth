@@ -14,7 +14,6 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/NPC.h"
@@ -33,6 +32,8 @@
 #include "GUI/UI/UIStatusBar.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 #include "Utility/String/Ascii.h"
 
@@ -225,6 +226,10 @@ static constexpr std::array<std::pair<QuestBit, ItemId>, 27> _4F0882_evt_VAR_Pla
     {QBIT_ORACLE_RECOVERS_PERFECT_BOW,              ITEM_SPECIAL_THE_PERFECT_BOW}
 }};
 
+static void deferEscape(GUIWindow *conversation) {
+    conversation->defer([conversation] { conversation->escape(); }, DEFERRED_CALL_INPUT);
+}
+
 static void teleportPartyToArena() {
     pParty->pos = Vec3f(3849, 5770, 1);
     pParty->velocity = Vec3f();
@@ -233,7 +238,13 @@ static void teleportPartyToArena() {
     pParty->_viewPitch = 0;
 }
 
-DialogueId arenaMainDialogue() {
+/**
+ * @param conversation                  Window of the conversation with the Arena Master, whose Escape is deferred when
+ *                                      the party goes back into its fight.
+ * @return                              The dialogue to show, or `DIALOGUE_NULL` when the party goes back into its
+ *                                      fight.
+ */
+DialogueId arenaMainDialogue(GUIWindow *conversation) {
     if (pParty->arenaState == ARENA_STATE_INITIAL)
         return DIALOGUE_ARENA_WELCOME;
 
@@ -264,15 +275,20 @@ DialogueId arenaMainDialogue() {
     } else {
         teleportPartyToArena();
         pAudioPlayer->playUISound(SOUND_51heroism03);
-        postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+        deferEscape(conversation);
         return DIALOGUE_NULL;
     }
 }
 
 /**
+ * Teleports the party into the arena, defers the conversation's Escape and summons the monsters of the fight.
+ *
  * @offset 0x4BC109
+ *
+ * @param level                         Level of the fight.
+ * @param conversation                  Window of the conversation with the Arena Master.
  */
-void prepareArenaFight(ArenaLevel level) {
+void prepareArenaFight(ArenaLevel level, GUIWindow *conversation) {
     pParty->arenaState = ARENA_STATE_FIGHTING;
     pParty->arenaLevel = level;
 
@@ -291,7 +307,7 @@ void prepareArenaFight(ArenaLevel level) {
     render->Present();
 
     teleportPartyToArena();
-    postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+    deferEscape(conversation);
 
     int characterMaxLevel = std::ranges::max(pParty->pCharacters | std::views::transform(&Character::GetActualLevel));
     int monsterMinLevel = std::clamp(characterMaxLevel / 2, 2, 100);
@@ -614,7 +630,7 @@ std::vector<DialogueId> prepareScriptedNPCDialogueTopics(NPCData *npcData) {
     return optionList;
 }
 
-DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData) {
+DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation) {
     int eventId;
 
     if (topic == DIALOGUE_SCRIPTED_LINE_1) {
@@ -643,7 +659,7 @@ DialogueId handleScriptedNPCTopicSelection(DialogueId topic, NPCData *npcData) {
     if (eventId == 139) {
         oracleDialogue();
     } else if (eventId == 399) {
-        return arenaMainDialogue();
+        return arenaMainDialogue(conversation);
     } else if (eventId >= 400 && eventId <= 410) {
         guildMembershipNPCTopicId = topic;
         current_npc_text = pNPCTopics[eventId - 301].pText;
@@ -675,7 +691,7 @@ std::vector<DialogueId> listNPCDialogueOptions(DialogueId topic) {
 }
 
 
-void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
+void selectSpecialNPCTopicSelection(DialogueId topic, NPCData *npcData, GUIWindow *conversation) {
     if (topic == DIALOGUE_MASTERY_TEACHER_LEARN) {
         if (membershipOrTrainingApproved) {
             if (pParty->hasActiveCharacter()) {
@@ -686,7 +702,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
                 pParty->activeCharacter().setSkillValue(skillBeingTaught, skillValue);
                 pParty->activeCharacter().playReaction(SPEECH_SKILL_MASTERY_INC);
                 pParty->TakeGold(gold_transaction_amount);
-                postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+                deferEscape(conversation);
             }
         }
     } else if (topic == DIALOGUE_MAGIC_GUILD_JOIN) {
@@ -725,14 +741,14 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
                 break;
             }
 
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+            deferEscape(conversation);
             if (pParty->hasActiveCharacter())
                 pParty->activeCharacter().playReaction(SPEECH_JOINED_GUILD);
         }
     } else if (topic == DIALOGUE_PROFESSION_DETAILS) {
         dialogue_show_profession_details = ~dialogue_show_profession_details;
     } else if (topic >= DIALOGUE_ARENA_SELECT_PAGE && topic <= DIALOGUE_ARENA_SELECT_LORD) {
-        prepareArenaFight(arenaLevelForDialogue(topic));
+        prepareArenaFight(arenaLevelForDialogue(topic), conversation);
     } else if (topic == DIALOGUE_USE_HIRED_NPC_ABILITY) {
         int hirelingId;
         for (hirelingId = 0; hirelingId < pParty->pHirelings.size(); hirelingId++)
@@ -742,7 +758,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
         if (UseNPCSkill(npcData->profession, hirelingId) == 0) {
             if (npcData->profession != NPC_PROFESSION_GATE_MASTER)
                 npcData->hasUsedAbility = 1;
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+            deferEscape(conversation);
         } else {
             engine->_statusBar->setEvent(LSTR_YOUR_PACKS_ARE_ALREADY_FULL);
         }
@@ -760,7 +776,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+            deferEscape(conversation);
             return;
         }
         if (!pParty->pHirelings[0].name.empty() && !pParty->pHirelings[1].name.empty()) {
@@ -788,7 +804,7 @@ void selectSpecialNPCTopicSelection(DialogueId topic, NPCData* npcData) {
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+            deferEscape(conversation);
             if (pParty->hasActiveCharacter())
                 pParty->activeCharacter().playReaction(SPEECH_HIRE_NPC);
         }

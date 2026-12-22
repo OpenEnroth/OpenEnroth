@@ -13,7 +13,6 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/EngineCallObserver.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
@@ -56,6 +55,7 @@
 
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Logger/Logger.h"
+#include "Library/Signals/DeferredCalls.h"
 
 std::unique_ptr<GUIWindow> pPrimaryWindow;
 std::unique_ptr<GUIWindow> pGUIWindow_CurrentMenu;
@@ -163,10 +163,8 @@ void escapeTopWindow() {
     for (GUIWindow *window : lWindowList) {
         if (Gui *gui = window->gui(); gui && Gui::active() && gui != Gui::active()) // No tree is shown in the first frame after the shown one closed, like the main menu's before the game.
             continue;
-        if (window->takesEscape()) {
-            window->escape();
+        if (window->escape())
             return;
-        }
         if (window->isModal())
             break;
     }
@@ -770,7 +768,7 @@ void WindowManager::DeleteAllVisibleWindows() {
 
     // reset screen state after deleting all windows
     current_screen_type = SCREEN_GAME;
-    clearAllInput();
+    deferredCalls().clearAllInput();
 
     // TODO(captainurist): Unload() un-pauses the game timer, which is not always the right thing to do.
     //                     So we hack. Find a better way.

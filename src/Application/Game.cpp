@@ -25,7 +25,7 @@
 #include "Engine/Graphics/Overlays.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/TurnBasedOverlay.h"
-#include "Engine/InputQueue.h"
+#include "Engine/Commands.h"
 #include "Engine/Localization.h"
 #include "Engine/PartyPlacement.h"
 #include "Engine/Objects/Actor.h"
@@ -197,7 +197,7 @@ void Game::runInput() {
         engine->_pendingDialogueNpcId.reset();
     }
 
-    runDeferredCalls();
+    deferredCalls().runAll();
 
     deferredCalls().nextFrame();
 
@@ -227,7 +227,7 @@ void Game::gameLoop() {
     // pAudioPlayer->SetMusicVolume(engine->config->music_level);
 
     while (true) {
-        clearInput();
+        deferredCalls().clearInput();
 
         pPartyActionQueue->uNumActions = 0;
 

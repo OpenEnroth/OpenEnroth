@@ -3,7 +3,6 @@
 #include <utility>
 
 #include "Engine/AssetsManager.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Spells/Spells.h"
@@ -19,11 +18,13 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 std::shared_ptr<GraphicsImage> ui_game_quickref_background;
 
 static void closeQuickReference() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     PlayButtonClickSound();
     onEscape();
 }
@@ -122,6 +123,7 @@ void GUIWindow_QuickReference::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_QuickReference::escape() {
+bool GUIWindow_QuickReference::escape() {
     closeQuickReference(); // Destroys this window.
+    return true;
 }

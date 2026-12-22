@@ -2321,14 +2321,13 @@ GAME_TEST(Prs, Pr3087cb) {
 }
 
 GAME_TEST(Prs, Pr3087cc) {
-    // A key pressed in the frame that Escape leaves the credits or the main menu's load screen in should go to the
-    // main menu, so quick load there should load the quick save.
+    // Quick load pressed in the frame that Escape leaves the credits or the main menu's load screen in should load
+    // nothing, as the key goes to the screen that the Escape closes.
     for (auto [button, frames] : {std::pair("MainMenu_Credits", 1), std::pair("MainMenu_LoadGame", 2)}) {
         SCOPED_TRACE(button);
         test.prepareForNextTest();
         auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
         auto loadedTape = tapes.custom([] { return engine->_lastLoadedSaveFileName; });
-        engine->config->gameplay.QuickSavesCount.reset(); // The quick save below wraps it to 0, quicksave0.mm7.
         game.startNewGame();
         game.pressAndReleaseKey(PlatformKey::KEY_F5);
         game.tick();
@@ -2338,11 +2337,10 @@ GAME_TEST(Prs, Pr3087cc) {
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.pressAndReleaseKey(PlatformKey::KEY_F9);
-        game.tick();
-        game.skipLoadingScreen();
+        game.tick(2); // The main menu runs what's left of the frame's input in the next one.
 
-        EXPECT_EQ(menuTape, tape(MENU_MAIN, MENU_LoadingProcInMainMenu, MENU_NONE));
-        EXPECT_EQ(loadedTape, tape(std::string(), "quicksave0.mm7"));
+        EXPECT_EQ(menuTape, tape(MENU_MAIN));
+        EXPECT_EQ(loadedTape, tape(std::string()));
     }
 }
 
@@ -2830,6 +2828,76 @@ GAME_TEST(Prs, Pr3087cx) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
+}
+
+GAME_TEST(Prs, Pr3087cy) {
+    // Recalling a Lloyd's Beacon set on the same map should move the party to it and close the book, back to the game.
+    auto screenTape = tapes.screen();
+    auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
+    auto xTape = tapes.custom([] { return pParty->pos.x; });
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    pParty->pCharacters[3].setBeacon(0, Duration::fromDays(7));
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13510, 4480, 128), 0); // In front of the weapon shop door.
+    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Alexis reads the scroll.
+    game.tick(3); // The scroll casts the spell, then the spell opens the book.
+    game.pressGuiButton("LloydsBook_RecallBeacon");
+    game.tick();
+    game.pressGuiButton("LloydsBook_Slot0");
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
+    EXPECT_EQ(pausedTape, tape(false, true, false));
+    EXPECT_EQ(xTape, tape(13510.0f, 12552.0f)); // From the door back to where the game starts.
+}
+
+GAME_TEST(Prs, Pr3087cz) {
+    // Recalling a Lloyd's Beacon set on another map should take the party to that map and close the book, back to the
+    // game.
+    auto screenTape = tapes.screen();
+    auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
+    auto mapTape = tapes.map();
+    game.startNewGame();
+    pParty->pCharacters[3].setBeacon(0, Duration::fromDays(7));
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Alexis reads the scroll.
+    game.tick(3); // The scroll casts the spell, then the spell opens the book.
+    game.pressGuiButton("LloydsBook_RecallBeacon");
+    game.tick();
+    game.pressGuiButton("LloydsBook_Slot0");
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_EMERALD_ISLAND));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS, SCREEN_GAME));
+    EXPECT_EQ(pausedTape, tape(false, true, false));
+}
+
+GAME_TEST(Prs, Pr3087da) {
+    // A click anywhere should close the dialogue that an event shows until a key is pressed, and the event should go
+    // on. MM6's scripts show it, the test gives the Hidden Tomb's exit one.
+    auto screenTape = tapes.screen();
+    auto goldTape = tapes.gold();
+    auto activeTape = tapes.activeCharacterIndex();
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    EvtInstruction add(EVENT_Add);
+    add.data.variable_descr.type = VAR_FixedGold;
+    add.data.variable_descr.value = 100;
+    scriptHiddenTombExit({EvtInstruction(EVENT_PressAnyKey), add});
+    Pointi portrait = game.guiButtonRect("Game_Character2").center(); // The portraits take clicks under the dialogue.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, portrait);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
+    EXPECT_EQ(goldTape, tape(200, 300));
+    EXPECT_EQ(activeTape, tape(0));
 }
 
 GAME_TEST(Issues, Issue3130) {

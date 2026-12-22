@@ -2,8 +2,8 @@
 
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
-#include <Engine/InputQueue.h>
 #include <GUI/UI/UICredits.h>
+#include <Library/Signals/DeferredCalls.h>
 
 #include <memory>
 
@@ -12,7 +12,7 @@ CreditsState::CreditsState() {
 
 FsmAction CreditsState::enter() {
     pAudioPlayer->MusicStop();
-    clearInput();
+    deferredCalls().clearInput();
 
     pAudioPlayer->MusicPlayTrack(MUSIC_CREDITS);
 
@@ -25,7 +25,7 @@ FsmAction CreditsState::enter() {
 }
 
 FsmAction CreditsState::update() {
-    runDeferredCalls([this] { return hasRequestedTransition(); });
+    deferredCalls().runAll([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

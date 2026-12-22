@@ -13,7 +13,6 @@
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Objects/Character.h"
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Objects/ItemEnumFunctions.h"
@@ -40,6 +39,8 @@
 #include "Io/Mouse.h"
 
 #include "Media/Audio/AudioPlayer.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 Color ui_mainmenu_copyright_color;
 
@@ -198,7 +199,7 @@ static WindowType reopenPage = WINDOW_CHARACTER_STATS; // The page the next char
 
 static void leaveShopInventory() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     PlayButtonClickSound();
     pGUIWindow_CurrentMenu = nullptr;
     current_screen_type = SCREEN_HOUSE;
@@ -206,7 +207,7 @@ static void leaveShopInventory() {
 
 static void closeCharacterScreen() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     onEscape();
 }
 
@@ -515,12 +516,13 @@ void GUIWindow_CharacterRecord::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_CharacterRecord::escape() {
+bool GUIWindow_CharacterRecord::escape() {
     if (_screen == SCREEN_SHOP_INVENTORY) {
         leaveShopInventory(); // Destroys this window.
     } else {
         closeCharacterScreen(); // Destroys this window.
     }
+    return true;
 }
 
 void GUIWindow_CharacterRecord::showPage(WindowType page) {
@@ -1206,7 +1208,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
 
             ptr_50C9A4_ItemToEnchant = entry.get();
             IsEnchantingInProgress = false;
-            clearInput();
+            deferredCalls().clearInput();
             mouse->SetCursorImage("MICON1");
             AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
         } else if (!ptr_50C9A4_ItemToEnchant) {
@@ -1253,7 +1255,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
 
                 ptr_50C9A4_ItemToEnchant = entry.get();
                 IsEnchantingInProgress = false;
-                clearInput();
+                deferredCalls().clearInput();
                 mouse->SetCursorImage("MICON1");
                 AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
             } else if (!ptr_50C9A4_ItemToEnchant) {

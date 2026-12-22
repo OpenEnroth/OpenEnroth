@@ -4,7 +4,6 @@
 #include <string>
 
 #include "Engine/Engine.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/TurnEngine/TurnEngine.h"
@@ -12,9 +11,11 @@
 
 #include "GUI/UI/UICharacter.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 static void closeCastWindow() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     if (enchantingActiveCharacter != -1) {
         pParty->setActiveCharacterIndex(enchantingActiveCharacter);
         pParty->switchToNextActiveCharacter();
@@ -63,6 +64,7 @@ void GUIWindow_Inventory_CastSpell::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_Inventory_CastSpell::escape() {
+bool GUIWindow_Inventory_CastSpell::escape() {
     closeCastWindow(); // Destroys this window.
+    return true;
 }

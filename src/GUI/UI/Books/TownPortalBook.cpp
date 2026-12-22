@@ -7,7 +7,6 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/PartyPlacement.h"
@@ -28,6 +27,7 @@
 
 
 #include "Library/Geometry/Rect.h"
+#include "Library/Signals/DeferredCalls.h"
 
 struct TownPortalData {
     Vec3f pos;
@@ -190,7 +190,7 @@ void GUIWindow_TownPortalBook::portalTo(int townId) {
         pParty->pHirelings[casterId - pParty->pCharacters.size()].hasUsedAbility = 1;
     }
 
-    postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+    defer([this] { escape(); }, DEFERRED_CALL_INPUT);
 }
 
 std::string GUIWindow_TownPortalBook::townHint(int townId) const {

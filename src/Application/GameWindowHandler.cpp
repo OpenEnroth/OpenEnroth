@@ -10,7 +10,7 @@
 #include "GUI/UI/UIPopup.h"
 
 #include "Engine/Engine.h"
-#include "Engine/InputQueue.h"
+#include "Engine/Commands.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Components/Control/EngineControlComponent.h"
@@ -25,7 +25,6 @@
 #include "Engine/Localization.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UISaveLoad.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
@@ -37,7 +36,6 @@
 #include "Media/Audio/AudioPlayer.h"
 #include "Media/MediaPlayer.h"
 
-#include "Library/Fsm/Fsm.h"
 #include "Library/Image/Png.h"
 #include "Library/Logger/Logger.h"
 #include "Library/Platform/Application/PlatformApplication.h"
@@ -307,26 +305,14 @@ static void quickSave() {
 }
 
 /**
- * What the quick load key does: loads the quick save in the game and in its Esc menu, and in the main menu and its
- * load screen, where there's an error sound when there's no quick save.
+ * What the quick load key does in the game and in its Esc menu: loads the quick save. Outside the game it does nothing,
+ * the main menu and its load screen take the key in their states, `MainMenuState` and `LoadSlotState`.
  */
 static void quickLoad() {
-    if (GetCurrentMenuID() == MENU_NONE) {
-        quickLoadGame();
-    } else if (GetCurrentMenuID() == MENU_MAIN) {
-        std::string fileName = getCurrentQuickSave();
-        if (ufs->exists(fmt::format("saves/{}", fileName))) {
-            pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-            engine->_pendingLoadFileName = fileName;
-            SetCurrentMenuID(MENU_LoadingProcInMainMenu);
-            application->component<Fsm>()->requestTransition("quickLoadGame");
-        } else {
-            MM_DEBUG("No quick save could be found!");
-            pAudioPlayer->playUISound(SOUND_error);
-        }
-    } else if (GetCurrentMenuID() == MENU_SAVELOAD) {
-        static_cast<GUIWindow_Load *>(pGUIWindow_CurrentMenu.get())->quickLoad();
-    }
+    if (GetCurrentMenuID() != MENU_NONE)
+        return;
+
+    quickLoadGame();
 }
 
 void GameWindowHandler::OnKey(PlatformKey key) {

@@ -25,14 +25,12 @@ class GUIWindow_PartyCreation : public GUIWindow {
     virtual void Update() override;
     virtual Gui *gui() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Cancels party creation, while Escape is enabled.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     /**
      * @return                          Index of the character whose column the keyboard is in.

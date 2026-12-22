@@ -169,14 +169,12 @@ class GUIWindow_House : public GameScreenOverlay {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Goes back, see `goBack()`.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
     /**
      * Backs the conversation up a level, and from its top, leaves the house. A transaction defers it on the house to

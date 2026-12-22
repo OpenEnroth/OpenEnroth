@@ -7,7 +7,8 @@
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 ScrollBar::ScrollBar() {
     for (auto [arrow, step] : {std::pair(&_upArrow, -1), std::pair(&_downArrow, 1)}) {
@@ -43,7 +44,7 @@ void ScrollBar::paint() {
 bool ScrollBar::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
-    clearInput(); // A click drops what's queued, the way a button's does.
+    deferredCalls().clearInput(); // A click drops what's queued, the way a button's does.
     Recti thumb = thumbRect();
     if (thumb.contains(event.position)) {
         _grabOffset = event.position.y - thumb.y;

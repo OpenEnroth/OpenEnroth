@@ -4,7 +4,6 @@
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Chest.h"
 #include "Engine/Timer.h"
@@ -15,6 +14,8 @@
 #include "Engine/Engine.h"
 
 #include "GUI/UI/UICharacter.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 static void closeChest() {
     pGUIWindow_CurrentChest = nullptr;
@@ -55,15 +56,16 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
 
 GUIWindow_Chest::~GUIWindow_Chest() = default;
 
-void GUIWindow_Chest::escape() {
+bool GUIWindow_Chest::escape() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     PlayButtonClickSound();
     if (current_screen_type == SCREEN_CHEST_INVENTORY) {
         current_screen_type = SCREEN_CHEST;
     } else {
         closeChest(); // Destroys this window.
     }
+    return true;
 }
 
 void GUIWindow_Chest::fitView(Sizei viewSize) {

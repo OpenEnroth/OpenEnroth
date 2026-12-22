@@ -4,7 +4,6 @@
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
 #include "Engine/PartyPlacement.h"
@@ -169,7 +168,7 @@ void GUIWindow_LloydsBook::showRecallPage() {
 }
 
 /**
- * Moves the party to a beacon and closes the book.
+ * Moves the party to a beacon, or for a beacon on another map, starts the move there.
  *
  * @param beacon                        Beacon to recall to.
  */
@@ -187,8 +186,6 @@ static void recallBeacon(LloydBeacon beacon) {
         pParty->_viewYaw = beacon._partyViewYaw;
         pParty->_viewPitch = beacon._partyViewPitch;
     }
-    postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
-    pGUIWindow_CurrentMenu = nullptr;
 }
 
 void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
@@ -209,10 +206,11 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
     }
     pAudioPlayer->playSpellSound(SPELL_WATER_LLOYDS_BEACON, false, SOUND_MODE_UI);
     if (_recallingBeacon) {
-        recallBeacon(*character.vBeacons[beaconId]); // Destroys this window.
+        recallBeacon(*character.vBeacons[beaconId]);
+        escape(); // Destroys this window.
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
-        defer([] { postCommand(escapeTopWindow, DEFERRED_CALL_INPUT); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+        defer([this] { escape(); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     }
 }
 

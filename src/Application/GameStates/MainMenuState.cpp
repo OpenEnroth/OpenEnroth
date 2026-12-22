@@ -2,10 +2,15 @@
 
 #include <Media/Audio/AudioPlayer.h>
 #include <Engine/Engine.h>
-#include <Engine/InputQueue.h>
+#include <Engine/Resources/EngineFileSystem.h>
+#include <Engine/SaveLoad.h>
 #include <GUI/GUIWindow.h>
 #include <GUI/UI/UIBranchlessDialogue.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
+#include <Io/KeyboardActionMapping.h>
+#include <Library/Logger/Logger.h>
+#include <Library/Platform/Interface/PlatformEvents.h>
+#include <Library/Signals/DeferredCalls.h>
 
 #include <memory>
 #include <string>
@@ -42,11 +47,31 @@ FsmAction MainMenuState::enter() {
 }
 
 FsmAction MainMenuState::update() {
-    runDeferredCalls([this] { return hasRequestedTransition(); });
+    deferredCalls().runAll([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }
 
 void MainMenuState::exit() {
     _mainMenuUI = nullptr;
+}
+
+bool MainMenuState::keyPressEvent(const PlatformKeyEvent *event) {
+    if (!event->isAutoRepeat && keyboardActionMapping->isBound(INPUT_ACTION_QUICK_LOAD, event->key)) {
+        _mainMenuUI->defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT);
+    }
+    return false;
+}
+
+void MainMenuState::quickLoad() {
+    std::string fileName = getCurrentQuickSave();
+    if (ufs->exists(fmt::format("saves/{}", fileName))) {
+        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+        engine->_pendingLoadFileName = fileName;
+        SetCurrentMenuID(MENU_LoadingProcInMainMenu);
+        requestTransition("quickLoadGame");
+    } else {
+        MM_DEBUG("No quick save could be found!");
+        pAudioPlayer->playUISound(SOUND_error);
+    }
 }

@@ -29,14 +29,12 @@ class GUIWindow_GameMenu : public GameScreenOverlay {
     GUIWindow_GameMenu();
     virtual ~GUIWindow_GameMenu() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Closes the menu, back to the game.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
  private:
     /**
@@ -72,14 +70,12 @@ class GUIWindow_GameOptions : public GameScreenOverlay {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Goes back to the Esc menu.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
  private:
     /**
@@ -115,15 +111,13 @@ class GUIWindow_GameKeyBindings : public GameScreenOverlay {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Applies the bindings and goes back to the Esc menu, or refuses with an error sound while two actions share a
      * key.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
  private:
     static constexpr int ROWS = 7; // Bindings in each of the two columns of a page.
@@ -162,14 +156,12 @@ class GUIWindow_GameVideoOptions : public GameScreenOverlay {
 
     virtual void Update() override;
 
-    [[nodiscard]] virtual bool takesEscape() const override {
-        return true;
-    }
-
     /**
      * Goes back to the Esc menu.
+     *
+     * @return                          True.
      */
-    virtual void escape() override;
+    virtual bool escape() override;
 
  private:
     Button _return;

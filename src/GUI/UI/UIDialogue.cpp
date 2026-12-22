@@ -7,7 +7,6 @@
 
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/InputQueue.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
@@ -30,6 +29,8 @@
 #include "Media/Audio/AudioPlayer.h"
 
 #include "Utility/String/Ascii.h"
+
+#include "Library/Signals/DeferredCalls.h"
 
 int speakingNpcId;
 Actor *currentSpeakingActor = nullptr;
@@ -98,7 +99,7 @@ void initializeNPCDialogue(int npcId, int bPlayerSaysHello, Actor *actor) {
 
 void startActorDialogue(int actorId) {
     if (pParty->hasActiveCharacter()) {
-        clearInput();
+        deferredCalls().clearInput();
 
         initializeNPCDialogue(pActors[actorId].npcId, true, &pActors[actorId]);
     }
@@ -118,7 +119,7 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
         speakingNPC->flags = NPC_GREETED_FIRST;
 
     if (option >= DIALOGUE_SCRIPTED_LINE_1 && option <= DIALOGUE_SCRIPTED_LINE_6) {
-        DialogueId newTopic = handleScriptedNPCTopicSelection(option, speakingNPC);
+        DialogueId newTopic = handleScriptedNPCTopicSelection(option, speakingNPC, dialogue);
 
         if (newTopic != DIALOGUE_MAIN) {
             dialogue->setDisplayedDialogueType(newTopic);
@@ -142,12 +143,12 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
             }
             pParty->hirelingScrollPosition = 0;
             pParty->CountHirelings();
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
+            dialogue->defer([dialogue] { dialogue->escape(); }, DEFERRED_CALL_INPUT);
         }
         return;
     }
 
-    selectSpecialNPCTopicSelection(option, speakingNPC);
+    selectSpecialNPCTopicSelection(option, speakingNPC, dialogue);
 
     if (option == DIALOGUE_HIRE_FIRE && speakingNPC->Hired() && currentSpeakingActor && currentSpeakingActor->npcId >= 0)
         currentSpeakingActor->aiState = Removed;
@@ -155,7 +156,7 @@ static void selectNPCDialogueOption(GUIWindow_Dialogue *dialogue, DialogueId opt
 
 static void endDialogue() {
     back_to_game();
-    clearInput();
+    deferredCalls().clearInput();
     PlayButtonClickSound();
     if (npcIdToDismissAfterDialogue) {
         pParty->hirelingScrollPosition = 0;
@@ -232,8 +233,9 @@ GUIWindow_Dialogue::~GUIWindow_Dialogue() {
     pParty->switchToNextActiveCharacter();
 }
 
-void GUIWindow_Dialogue::escape() {
+bool GUIWindow_Dialogue::escape() {
     endDialogue(); // Destroys this window.
+    return true;
 }
 
 void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
