@@ -587,7 +587,7 @@ GAME_TEST(Issues, Issue3189) {
 // 3200
 
 GAME_TEST(Issues, Issue3200a) {
-    // Armageddon killing the party in turn-based mode crashed the game.
+    // Armageddon knocking out the party in turn-based mode crashed the game.
     for (bool othersPass : {false, true}) {
         SCOPED_TRACE(fmt::format("othersPass={}", othersPass));
         test.prepareForNextTest();
@@ -599,10 +599,10 @@ GAME_TEST(Issues, Issue3200a) {
         test.startTaping();
 
         castArmageddonInTurnBasedMode(game);
-        game.tick(17); // Armageddon strikes two seconds after the cast, on the third frame below.
+        game.tick(17); // Armageddon strikes two seconds after the cast, this stops just short of it.
         for (int i = 0; i < 3; i++) {
             if (othersPass)
-                game.pressAndReleaseKey(PlatformKey::KEY_B); // The other three characters pass, so the turn ends as Armageddon strikes.
+                game.pressAndReleaseKey(PlatformKey::KEY_B); // The other three pass, the last one as Armageddon strikes.
             game.tick();
         }
 
@@ -626,14 +626,14 @@ GAME_TEST(Issues, Issue3200b) {
     pParty->pCharacters[3].health = 200; // Survives Armageddon.
     pParty->pCharacters[3].SetCondition(CONDITION_SLEEP, 0);
     castArmageddonInTurnBasedMode(game);
-    game.tick(21); // Armageddon strikes after two seconds, and the movement phase starts on the next frame.
-    game.pressAndReleaseKey(PlatformKey::KEY_B); // Ends the movement phase.
+    game.tick(21); // Armageddon strikes after two seconds and the turn ends. The party can move now.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // Ends the party's move.
     game.tick(7); // The next turn starts.
 
-    EXPECT_EQ(conditionsTape.frontBack(), tape({CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_SLEEP},
-                                               {CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_GOOD}));
+    EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_SLEEP},
+                                   {CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_GOOD}));
     EXPECT_EQ(deathsTape, tape(0));
     EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_EQ(stageTape.back(), TE_ATTACK);
-    EXPECT_EQ(activeTape.back(), 3); // The woken character has the next turn.
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT, TE_WAIT, TE_ATTACK)); // The next turn came.
+    EXPECT_EQ(activeTape.back(), 3); // The woken character has it.
 }

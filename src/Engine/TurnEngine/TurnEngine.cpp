@@ -78,10 +78,10 @@ void stru262_TurnBased::SortTurnQueue() {
     this->pQueue.resize(active_actors);
 
     if (pQueue.empty()) {
-        // A character who got up mid-turn, like a sleeper woken by a hit, isn't in the queue until `StartTurn()`, and
-        // an empty queue never gets there.
         maybeWakeSoloSurvivor();
 
+        // A character who got up mid-turn, like a sleeper woken by a hit, isn't in the queue until `StartTurn()`, and a
+        // turn under way never gets there with an empty queue.
         for (i = 0; i < pParty->pCharacters.size(); ++i) {
             if (pParty->pCharacters[i].CanAct()) {
                 TurnBased_QueueElem &element = this->pQueue.emplace_back();
