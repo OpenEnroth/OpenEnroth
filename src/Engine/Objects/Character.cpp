@@ -3604,6 +3604,11 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             engine->_statusBar->setEvent(LSTR_2_SKILL_POINTS);
             playerAffected->uSkillPoints += 2;
         } else if (pParty->pPickedItem.itemId == ITEM_TEMPLE_IN_A_BOTTLE) {
+            if (engine->_currentLoadedMapId == MAP_STRANGE_TEMPLE) {
+                engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE);
+                pAudioPlayer->playUISound(SOUND_error);
+                return;
+            }
             TeleportToNWCDungeon();
             return;
         } else {

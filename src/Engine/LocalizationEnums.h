@@ -696,9 +696,10 @@ enum class LstrId {
     LSTR_ARMOR_HALVED                   = 690,  // "Armor Halved"
     LSTR_S_HALVES_ARMOR_OF_S            = 691,  // "%s halves armor of %s"
     LSTR_THE_CHEST_IS_FULL              = 692,  // "The chest is full!"
+    LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE = 693,  // "You are already inside the bottle!"
 
     LSTR_FIRST = LSTR_AC,
-    LSTR_LAST = LSTR_THE_CHEST_IS_FULL,
+    LSTR_LAST = LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE,
 
     LSTR_FIRST_MM7 = LSTR_AC,
     LSTR_LAST_MM7 = LSTR_EVIL_ENDING,
