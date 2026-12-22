@@ -787,8 +787,8 @@ bool IsSpellQuickCastableOnShiftClick(SpellId uSpellID) {
 }
 
 int CalcSpellDamage(SpellId uSpellID, int spellLevel, Mastery skillMastery, int currentHp) {
-    int result;       // eax@1
-    unsigned int diceSides;  // [sp-4h] [bp-8h]@9
+    int result;
+    unsigned int diceSides;
 
     result = 0;
     if (uSpellID == SPELL_FIRE_FIRE_SPIKE) {

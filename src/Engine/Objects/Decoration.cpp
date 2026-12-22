@@ -18,20 +18,6 @@ LevelDecoration::LevelDecoration() { memset(this, 0, sizeof(*this)); }
 
 //----- (00450929) --------------------------------------------------------
 int LevelDecoration::GetGlobalEvent() {
-    // LevelDecoration *v1; // esi@1
-    // signed int v2; // eax@1
-    // int v3; // eax@5
-    // int v4; // eax@6
-    // int v5; // eax@7
-    // int v6; // eax@8
-    // int v7; // eax@9
-    // int result; // eax@14
-    // int v9; // eax@18
-    // int v10; // eax@19
-    // int v11; // eax@20
-    // int v12; // eax@21
-    // int v13; // eax@22
-
     switch (uDecorationDescID) {
         case DECORATION_NULL:
         case DECORATION_PENDING_1:
@@ -315,9 +301,6 @@ int LevelDecoration::GetGlobalEvent() {
 
 //----- (0047A825) --------------------------------------------------------
 bool LevelDecoration::IsObeliskChestActive() {
-    // bool v1; // ebx@1
-    // LevelDecoration *v2; // edi@1
-
     static constexpr std::array<QuestBit, 14> aObeliskQuests = {{
         QBIT_OBELISK_IN_HARMONDALE_FOUND,
         QBIT_OBELISK_IN_ERATHIA_FOUND,

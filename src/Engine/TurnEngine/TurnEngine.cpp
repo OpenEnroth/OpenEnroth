@@ -28,8 +28,8 @@ stru262_TurnBased *pTurnEngine = new stru262_TurnBased;
 //----- (00404544) --------------------------------------------------------
 void stru262_TurnBased::SortTurnQueue() {
     int active_actors;
-    TurnBased_QueueElem *current_top;   // eax@16
-    TurnBased_QueueElem *test_element;  // ecx@18
+    TurnBased_QueueElem *current_top;
+    TurnBased_QueueElem *test_element;
     int i, j;
     ObjectType p_type;
     unsigned int p_id;
@@ -42,7 +42,7 @@ void stru262_TurnBased::SortTurnQueue() {
         p_id = pQueue[i].uPackedID.id();
 
         if (p_type == OBJECT_Actor) {
-            pActors[p_id].attributes |= ACTOR_STAND_IN_QUEUE;  // 0x80
+            pActors[p_id].attributes |= ACTOR_STAND_IN_QUEUE;
             if (!pActors[p_id].CanAct()) {
                 --active_actors;
                 pQueue[i].actor_initiative = 1001;
@@ -99,10 +99,10 @@ void stru262_TurnBased::ApplyPlayerAction() {
 
 //----- (004059DB) --------------------------------------------------------
 void stru262_TurnBased::Start() {
-    int v17;          // edx@22
-    AIDirection v30;  // [sp+Ch] [bp-68h]@10
-    AIDirection v31;  // [sp+28h] [bp-4Ch]@10
-    AIDirection a3;   // [sp+44h] [bp-30h]@10
+    int v17;
+    AIDirection v30;
+    AIDirection v31;
+    AIDirection a3;
     int activ_players[4] {};
     int players_recovery_time[4] {};
     int a_players_count;
@@ -134,7 +134,7 @@ void stru262_TurnBased::Start() {
         if (pActors[ai_near_actors_ids[i]].CanAct()) {
             if (pActors[ai_near_actors_ids[i]].ActorNearby()) {
                 pActors[ai_near_actors_ids[i]].attributes |=
-                    ACTOR_STAND_IN_QUEUE;  // 0x80
+                    ACTOR_STAND_IN_QUEUE;
                 Actor::GetDirectionInfo(
                     Pid(OBJECT_Actor, ai_near_actors_ids[i]),
                     ai_near_actors_targets_pid[ai_near_actors_ids[i]], &v31, 0);
@@ -198,8 +198,8 @@ void stru262_TurnBased::Start() {
 
 //----- (00405CFF) --------------------------------------------------------
 void stru262_TurnBased::End(bool bPlaySound) {
-    ObjectType objType;  // eax@13
-    int objID;           // esi@13
+    ObjectType objType;
+    int objID;
     int i;
 
     this->turn_stage = TE_NONE;
@@ -231,12 +231,12 @@ void stru262_TurnBased::End(bool bPlaySound) {
 
 //----- (00405E14) --------------------------------------------------------
 void stru262_TurnBased::AITurnBasedAction() {
-    AIDirection v6;     // esi@21
-    AIDirection a3;     // [sp+4h] [bp-68h]@21
-    AIDirection v14;    // [sp+20h] [bp-4Ch]@21
-    AIDirection v15;    // [sp+3Ch] [bp-30h]@21
-    Actor *curr_actor;  // [sp+58h] [bp-14h]@2
-    Pid target_pid;     // [sp+5Ch] [bp-10h]@6
+    AIDirection v6;
+    AIDirection a3;
+    AIDirection v14;
+    AIDirection v15;
+    Actor *curr_actor;
+    Pid target_pid;
     int j;
 
     for (unsigned i = 0; i < pActors.size(); ++i) {
@@ -347,8 +347,8 @@ void stru262_TurnBased::StartTurn() {
 
 //----- (004061CA) --------------------------------------------------------
 void stru262_TurnBased::NextTurn() {
-    int v13;         // [sp+10h] [bp-4h]@7
-    int monster_id;  // eax@5
+    int v13;
+    int monster_id;
 
     SortTurnQueue();
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {
@@ -424,7 +424,7 @@ void stru262_TurnBased::NextTurn() {
 
 //----- (004063A1) --------------------------------------------------------
 bool stru262_TurnBased::StepTurnQueue() {
-    AIState v9;  // dx@12
+    AIState v9;
     int j;
 
     SortTurnQueue();
@@ -462,8 +462,8 @@ bool stru262_TurnBased::StepTurnQueue() {
 
 //----- (00406457) --------------------------------------------------------
 void stru262_TurnBased::_406457(int a2) {
-    signed int v4;  // ecx@2
-    Duration v6;  // eax@2
+    signed int v4;
+    Duration v6;
     int i;
     if (pQueue[a2].uPackedID.type() == OBJECT_Character) {
         v4 = pQueue[a2].uPackedID.id();
@@ -501,7 +501,7 @@ void stru262_TurnBased::_406457(int a2) {
 void stru262_TurnBased::SetAIRecoveryTimes() {
     int i;
     AIState monster_ai_state;
-    Actor *monster;  // eax@5
+    Actor *monster;
 
     for (i = 0; i < this->pQueue.size(); ++i) {
         if (pQueue[i].actor_initiative == 0 && pQueue[i].uActionLength > 0_ticks) {
@@ -549,15 +549,10 @@ void stru262_TurnBased::_4065B0() {
 
 //----- (00406648) --------------------------------------------------------
 void stru262_TurnBased::AIAttacks(unsigned int queue_index) {
-    // TurnBased_QueueElem *v1; // ecx@1
-    // int v3; // eax@1
-    unsigned int actor_id;  // ebx@2
-    // Actor *v5; // esi@2
-    ActorAbility v19;        // al@24
-    AIDirection a3;  // [sp+Ch] [bp-3Ch]@2
-    AIDirection a4;  // [sp+28h] [bp-20h]@2
-    // TurnBased_QueueElem *v28; // [sp+44h] [bp-4h]@1
-    // unsigned int a2a; // [sp+50h] [bp+8h]@2
+    unsigned int actor_id;
+    ActorAbility v19;
+    AIDirection a3;
+    AIDirection a4;
 
     // v1 = &pQueue[queue_index];
     // v28 = v1;
@@ -622,14 +617,14 @@ void stru262_TurnBased::AIAttacks(unsigned int queue_index) {
 
 //----- (0040680F) --------------------------------------------------------
 void stru262_TurnBased::AI_Action_(int queue_index) {
-    unsigned int actor_id;  // edi@2
-    AIDirection v7;         // esi@10
-    int v9;                 // ecx@10
-    MonsterHostility v10;         // eax@13
-    ActorAbility v14;                // eax@29
-    AIDirection a3;         // [sp+Ch] [bp-44h]@10
-    AIDirection v18;        // [sp+28h] [bp-28h]@10
-    Pid v22;         // [sp+58h] [bp+8h]@10
+    unsigned int actor_id;
+    AIDirection v7;
+    int v9;
+    MonsterHostility v10;
+    ActorAbility v14;
+    AIDirection a3;
+    AIDirection v18;
+    Pid v22;
 
     pQueue[queue_index].uActionLength = 0_ticks;
     if (pQueue[queue_index].uPackedID.type() == OBJECT_Actor) {
@@ -741,8 +736,8 @@ void stru262_TurnBased::AI_Action_(int queue_index) {
 
 //----- (00406A63) --------------------------------------------------------
 void stru262_TurnBased::ActorAISetMovementDecision() {
-    AIDirection a3;           // [sp+8h] [bp-44h]@5
-    AIDirection v7;           // [sp+24h] [bp-28h]@5
+    AIDirection a3;
+    AIDirection v7;
     int i;
 
     this->ai_turn_timer = 64_ticks;
@@ -762,8 +757,8 @@ void stru262_TurnBased::ActorAISetMovementDecision() {
 
 //----- (00406AFE) --------------------------------------------------------
 void stru262_TurnBased::ActorAIStopMovement() {
-    AIDirection a3;  // [sp+4h] [bp-48h]@5
-    AIDirection v7;  // [sp+20h] [bp-2Ch]@5
+    AIDirection a3;
+    AIDirection v7;
     int i;
 
     SortTurnQueue();
@@ -783,8 +778,8 @@ void stru262_TurnBased::ActorAIStopMovement() {
 
 //----- (00406B9F) --------------------------------------------------------
 void stru262_TurnBased::ActorAIDoAdditionalMove() {
-    AIDirection a3;    // [sp+0h] [bp-50h]@15
-    AIDirection v9;    // [sp+1Ch] [bp-34h]@15
+    AIDirection a3;
+    AIDirection v9;
     unsigned int monster_id;
 
     for (int i = 0; i < this->pQueue.size(); ++i) {
@@ -826,12 +821,12 @@ void stru262_TurnBased::ActorAIDoAdditionalMove() {
 
 //----- (00406D10) --------------------------------------------------------
 bool stru262_TurnBased::ActorMove(signed int queue_position) {
-    AIDirection v9;                // esi@10
-    int v11;                       // ecx@10
-    MonsterHostility pHostileType;  // al@12
-    AIDirection a3;                // [sp+Ch] [bp-48h]@10
-    AIDirection pDir;              // [sp+28h] [bp-2Ch]@10
-    unsigned int uActorID;         // [sp+50h] [bp-4h]@2
+    AIDirection v9;
+    int v11;
+    MonsterHostility pHostileType;
+    AIDirection a3;
+    AIDirection pDir;
+    unsigned int uActorID;
 
     if (pQueue[queue_position].uPackedID.type() == OBJECT_Character) return 0;
     uActorID = pQueue[queue_position].uPackedID.id();
@@ -969,12 +964,12 @@ bool stru262_TurnBased::ActorMove(signed int queue_position) {
 
 //----- (00406FA8) --------------------------------------------------------
 void stru262_TurnBased::ActorAIChooseNewTargets() {
-    Actor *curr_acror;        // ebx@4
-    AIDirection a3;           // [sp+Ch] [bp-6Ch]@8
-    AIDirection v9;           // [sp+28h] [bp-50h]@8
-    AIDirection a4;           // [sp+44h] [bp-34h]@8
-    Pid target_pid;  // [sp+60h] [bp-18h]@1
-    int uActorID;             // [sp+68h] [bp-10h]@4
+    Actor *curr_acror;
+    AIDirection a3;
+    AIDirection v9;
+    AIDirection a4;
+    Pid target_pid;
+    int uActorID;
     int i;
 
     for (i = 0; i < this->pQueue.size(); ++i) {

@@ -495,7 +495,7 @@ bool CollideIndoorWithPortals() {
     // Causes issue where portal "collision" overrides actual wall collision
     return true;
 
-    int portal_id = 0;            // [sp+10h] [bp-4h]@15
+    int portal_id = 0;
     float min_move_distance = std::numeric_limits<float>::max();
     for (uint16_t portalFaceId : pIndoor->sectors[collision_state.uSectorID].portalIds) {
         BLVFace *face = &pIndoor->faces[portalFaceId];

@@ -21,7 +21,7 @@ void ActiveOverlayList::Reset() {
 
 //----- (004418B6) --------------------------------------------------------
 int ActiveOverlayList::_4418B6(int uOverlayID, Pid pid, Duration animLength, int fpDamageMod, int16_t projSize) {
-    Duration v11;    // dx@11
+    Duration v11;
 
     for (unsigned int i = 0; i < 50; ++i) {
         if (this->pOverlays[i].animLength <= 0) {

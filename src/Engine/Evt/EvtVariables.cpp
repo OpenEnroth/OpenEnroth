@@ -89,13 +89,13 @@ static bool CmpSkillValue(int valToCompare, CombinedSkillValue skillValue) {
 
 //----- (00449BB4) --------------------------------------------------------
 bool compareEvtVariable(Character &character, EvtVariable VarNum, int pValue) {
-    signed int v4;                         // edi@1
-    uint8_t test_bit_value;        // eax@25
-    uint8_t byteWithRequestedBit;  // cl@25
-    LocationInfo *v19;                   // eax@122
-    LocationInfo *v21;                   // eax@126
-    int actStat;                           // ebx@161
-    int baseStat;                          // eax@161
+    signed int v4;
+    uint8_t test_bit_value;
+    uint8_t byteWithRequestedBit;
+    LocationInfo *v19;
+    LocationInfo *v21;
+    int actStat;
+    int baseStat;
 
     if (VarNum >= VAR_MapPersistentVariable_0 && VarNum <= VAR_MapPersistentVariable_74)
         return (uint8_t)engine->_persistentVariables.mapVars[std::to_underlying(VarNum) - std::to_underlying(VAR_MapPersistentVariable_0)] >= pValue;
@@ -1609,7 +1609,7 @@ void addEvtVariable(Character &character, EvtVariable var_type, signed int val) 
 
 //----- (0044B9C4) --------------------------------------------------------
 bool subtractEvtVariable(Character &character, EvtVariable VarNum, signed int pValue) {
-    LocationInfo *locationHeader;  // eax@90
+    LocationInfo *locationHeader;
     int randGold;
     int randFood;
 

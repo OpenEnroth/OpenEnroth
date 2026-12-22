@@ -318,8 +318,8 @@ void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight) {
 
 //----- (0041D895) --------------------------------------------------------
 void GameUI_DrawItemInfo(Item *inspect_item) {
-    unsigned int frameXpos;     // eax@3
-    int v34;             // esi@81
+    unsigned int frameXpos;
+    int v34;
     int v85;
 
     if (inspect_item->itemId == ITEM_NULL)
@@ -1087,10 +1087,10 @@ void CharacterUI_SkillsTab_ShowHint() {
 
 //----- (00418083) --------------------------------------------------------
 void CharacterUI_StatsTab_ShowHint() {
-    int pStringNum;         // edi@1
-    Color pTextColor;  // eax@15
-    std::string pHourWord;  // ecx@17
-    std::string pDayWord;   // eax@20
+    int pStringNum;
+    Color pTextColor;
+    std::string pHourWord;
+    std::string pDayWord;
 
     Pointi pt = mouse->position();
     for (pStringNum = 0; pStringNum < stat_string_coord.size(); ++pStringNum) {
@@ -1263,8 +1263,8 @@ void CharacterUI_StatsTab_ShowHint() {
 
 //----- (00410B28) --------------------------------------------------------
 void DrawSpellDescriptionPopup(SpellId spell_id) {
-    SpellInfo *spell;             // esi@1
-    unsigned int v3;              // eax@2
+    SpellInfo *spell;
+    unsigned int v3;
 
     Pointi pt = mouse->position();
 
@@ -1455,7 +1455,7 @@ void ShowPopupShopSkills() {
 //----- (004B1A2D) --------------------------------------------------------
 void ShowPopupShopItem() {
     // TODO(pskelton): Extract common item picking code
-    Item *item;  // ecx@13
+    Item *item;
     int invindex;
     int testpos;
     HouseType houseType = window_SpeakInHouse->buildingType();
@@ -1617,10 +1617,10 @@ void ShowPopupShopItem() {
 
 //----- (0041D3B7) --------------------------------------------------------
 void GameUI_CharacterQuickRecord_Draw(Recti window, int characterIndex) {
-    std::shared_ptr<GraphicsImage> v13;              // eax@6
-    std::string spellName;   // eax@16
-    int v36;                 // esi@22
-    int uFramesetIDa;        // [sp+20h] [bp-8h]@18
+    std::shared_ptr<GraphicsImage> v13;
+    std::string spellName;
+    int v36;
+    int uFramesetIDa;
     Character *player = &pParty->pCharacters[characterIndex];
 
     unsigned numActivePlayerBuffs = 0;

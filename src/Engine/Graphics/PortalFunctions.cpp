@@ -133,25 +133,25 @@ void CalcPolygonLimits(const BLVFace *pFace, RenderVertexSoft *pOutVertices) {
         }
     }
 
-    RenderVertexSoft v1;  // [sp+30Ch] [bp-54h]@24
+    RenderVertexSoft v1;
     v1.vWorldPosition.x = pIndoor->vertices[pFace->vertexIds[x_min_idx]].x;
     v1.vWorldPosition.y = pIndoor->vertices[pFace->vertexIds[x_min_idx]].y;
     v1.vWorldPosition.z = pIndoor->vertices[pFace->vertexIds[x_min_idx]].z;
     pOutVertices[0] = v1;
 
-    RenderVertexSoft v2;  // [sp+30Ch] [bp-54h]@24
+    RenderVertexSoft v2;
     v2.vWorldPosition.x = pIndoor->vertices[pFace->vertexIds[y_min_idx]].x;
     v2.vWorldPosition.y = pIndoor->vertices[pFace->vertexIds[y_min_idx]].y;
     v2.vWorldPosition.z = pIndoor->vertices[pFace->vertexIds[y_min_idx]].z;
     pOutVertices[1] = v2;
 
-    RenderVertexSoft v3;  // [sp+30Ch] [bp-54h]@24
+    RenderVertexSoft v3;
     v3.vWorldPosition.x = pIndoor->vertices[pFace->vertexIds[x_max_idx]].x;
     v3.vWorldPosition.y = pIndoor->vertices[pFace->vertexIds[x_max_idx]].y;
     v3.vWorldPosition.z = pIndoor->vertices[pFace->vertexIds[x_max_idx]].z;
     pOutVertices[2] = v3;
 
-    RenderVertexSoft v4;  // [sp+30Ch] [bp-54h]@24
+    RenderVertexSoft v4;
     v4.vWorldPosition.x = pIndoor->vertices[pFace->vertexIds[y_max_idx]].x;
     v4.vWorldPosition.y = pIndoor->vertices[pFace->vertexIds[y_max_idx]].y;
     v4.vWorldPosition.z = pIndoor->vertices[pFace->vertexIds[y_max_idx]].z;
@@ -302,7 +302,7 @@ bool CalcFaceBounding(const BLVFace *pFace, RenderVertexSoft *pFaceLimits,
     a1.z = pFace->facePlane.normal.z;
 
 
-    RenderVertexSoft v25 = pOutBounding[0];  // [sp+10h] [bp-90h]@20
+    RenderVertexSoft v25 = pOutBounding[0];
     float _dp = (v25.vWorldPosition.x - pCamera3D->vCameraPos.x) * a1.x +
                 (v25.vWorldPosition.y - pCamera3D->vCameraPos.y) * a1.y +
                 (v25.vWorldPosition.z - pCamera3D->vCameraPos.z) * a1.z;

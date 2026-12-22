@@ -158,7 +158,7 @@ bool Chest::ChestUI_WritePointedObjectStatusString() {
 void Chest::PlaceItems(int uChestID) { // only used for setup
     Chest &chest = vChests[uChestID];
 
-    char chest_cells_map[144];   // [sp+Ch] [bp-A0h]@1
+    char chest_cells_map[144];
 
     int uChestArea = chestTable[chest.chestTypeId].size.w * chestTable[chest.chestTypeId].size.h;
     memset(chest_cells_map, 0, 144);

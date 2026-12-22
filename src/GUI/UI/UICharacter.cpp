@@ -1664,16 +1664,13 @@ void OnPaperdollLeftClick() {
     int cellSize = 32;
     ItemSlot pos = ITEM_SLOT_INVALID;
 
-    // uint16_t v5; // ax@7
-    // int equippos; // esi@27
-    // int v8; // eax@29
     Skill pSkillType = SKILL_INVALID;
 
     ItemType pEquipType = ITEM_TYPE_INVALID;
     CastSpellInfo *pSpellInfo;
 
     InventoryEntry twohandedequip;
-    Item _this;  // [sp+Ch] [bp-40h]@1
+    Item _this;
     _this.Reset();
     InventoryEntry mainhandequip = pParty->activeCharacter().inventory.entry(ITEM_SLOT_MAIN_HAND);
     InventoryEntry shieldequip = pParty->activeCharacter().inventory.entry(ITEM_SLOT_OFF_HAND);

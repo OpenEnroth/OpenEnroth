@@ -188,7 +188,7 @@ void ParticleEngine::UpdateParticles() {
 }
 
 bool ParticleEngine::ViewProject_TrueIfStillVisible_BLV(unsigned int uParticleID) {
-    Particle *pParticle;  // esi@1
+    Particle *pParticle;
 
     pParticle = &this->pParticles[uParticleID];
     if (pParticle->type == ParticleType_Invalid) return 0;

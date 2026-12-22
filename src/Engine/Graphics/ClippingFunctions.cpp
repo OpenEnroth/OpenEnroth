@@ -14,10 +14,10 @@ bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding,  //
     // faceverts
     // num face verts
 
-    int result;             // eax@7
-    RenderVertexSoft *v9 = nullptr;   // ecx@9
-    RenderVertexSoft *v19 = nullptr;  // [sp+14h] [bp-14h]@0
-    int v21;         // [sp+1Ch] [bp-Ch]@7
+    int result;
+    RenderVertexSoft *v9 = nullptr;
+    RenderVertexSoft *v19 = nullptr;
+    int v21;
 
     // assert(false);
     // thisa = this;
@@ -175,9 +175,9 @@ bool ClippingFunctions::ClipVertsToFrustumPlane(RenderVertexSoft *pInVertices, s
     // this cycles through adjust vertice posisiton to supplied frustum plane
     // points are inside frstum plane when point dot product is greater than camera dot distance
 
-    RenderVertexSoft *pLineEnd;  // ecx@9
-    double pLinelength2;         // st7@9
-    double t;                    // st6@12
+    RenderVertexSoft *pLineEnd;
+    double pLinelength2;
+    double t;
 
     RenderVertexSoft *pLineStart = &pInVertices[0];
     // pVertices = a3;
@@ -267,16 +267,15 @@ bool ClippingFunctions::AdjustVertToClipEdge(RenderVertexSoft *a1, RenderVertexS
     // a5 - verts out
 
 
-    RenderVertexSoft *v6;  // ecx@5
-    double v8;             // st7@5
-                           //  int16_t v9; // fps@5
-    double v10;            // st7@6
-    double v11;            // st6@8
-    double v12;            // st6@18
-    char v13;              // c0@24
-    char v14;              // c2@24
-    char v15;              // c3@24
-    float a1a;             // [sp+10h] [bp+8h]@5
+    RenderVertexSoft *v6;
+    double v8;
+    double v10;
+    double v11;
+    double v12;
+    char v13;
+    char v14;
+    char v15;
+    float a1a;
 
     // assert(false);
 
@@ -391,11 +390,11 @@ bool ClippingFunctions::ClipVertsToFace(RenderVertexSoft *a1, unsigned int uNumV
     // last two are light map / decal
 
 
-    RenderVertexSoft *v12;  // ecx@9
-    double v13;             // st7@12
-    double v14;             // st6@12
-    double v15;             // st5@12
-    signed int v25;         // [sp+18h] [bp-Ch]@7
+    RenderVertexSoft *v12;
+    double v13;
+    double v14;
+    double v15;
+    signed int v25;
 
     RenderVertexSoft stru_AE4BFC;
     Vec3f static_sub_4980B9_stru_AE4BEC;

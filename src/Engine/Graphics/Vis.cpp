@@ -35,10 +35,7 @@ Vis_SelectionFilter vis_decoration_noevent_filter = {
 
 //----- (004C1026) --------------------------------------------------------
 Vis_ObjectInfo *Vis::DetermineFacetIntersection(BLVFace *face, Pid pid, float pick_depth) {
-    //  char *v4; // eax@4
-    //  signed int v5; // ecx@4
-    Vec3f rayOrigin, rayStep;  // [sp+20h] [bp-70h]@17
-                               //  int v20; // [sp+84h] [bp-Ch]@10
+    Vec3f rayOrigin, rayStep;
 
     // TODO(captainurist): function-local static, the returned pointer points into it. Return the result by value.
     static Vis_SelectionList SelectedPointersList;  // stru_F8FE00
@@ -188,10 +185,6 @@ void Vis::GetPolygonCenter(RenderVertexD3D3 *pVertices,
 void Vis::GetPolygonScreenSpaceCenter(RenderVertexSoft *vertices,
                                       int num_vertices, float *out_center_x,
                                       float *out_center_y) {
-    //  char *v5; // eax@2
-    //  signed int v6; // ecx@2
-    //  float *result; // eax@5
-
     std::array<RenderVertexSoft, 64> array_F8DDF8;
     assert(num_vertices <= array_F8DDF8.size());
     std::copy(vertices, vertices + num_vertices, array_F8DDF8.begin());
@@ -378,7 +371,7 @@ void Vis::PickOutdoorFaces_Mouse(float fDepth, const Vec3f &rayOrigin, const Vec
 //----- (004C1944) --------------------------------------------------------
 Pid Vis::PickClosestActor(ObjectType object_type, unsigned int pick_depth,
                                      VisSelectFlags select_flags, int not_at_ai_state, int at_ai_state) {
-    Vis_SelectionFilter selectionFilter;  // [sp+18h] [bp-20h]@3
+    Vis_SelectionFilter selectionFilter;
 
     Vis_SelectionList Vis_static_sub_4C1944_stru_F8BDE8;
 
@@ -465,15 +458,15 @@ bool Vis::CheckIntersectFace(BLVFace *pFace, Vec3f IntersectPoint, signed int sM
 
     return true;
     /*
-      int v5; // esi@10
-      bool v6; // edi@10
-      signed int v10; // ebx@14
-      int v11; // edi@16
-      signed int v12; // ST28_4@18
-      int64_t v13; // qtt@18
-      signed int result; // eax@21
-      int v15; // [sp+10h] [bp-Ch]@10
-      signed int v16; // [sp+18h] [bp-4h]@10
+      int v5;
+      bool v6;
+      signed int v10;
+      int v11;
+      signed int v12;
+      int64_t v13;
+      signed int result;
+      int v15;
+      signed int v16;
 
       int a = 0, b = 0;
 
@@ -560,11 +553,6 @@ void Vis::CastPickRay(float fMouseX, float fMouseY, float fPickDepth, Vec3f *ori
 //----- (004C2551) --------------------------------------------------------
 Vis_ObjectInfo *Vis_SelectionList::SelectionPointers(VisObjectType pVisObjectType,
                                                      Pid pid) {
-    // unsigned int v3; // esi@1
-    // signed int v4; // edx@1
-    // char *v5; // eax@2
-    // Vis_ObjectInfo *result; // eax@6
-
     // v3 = this->uSize;
     if (this->uSize > 0) {
         for (unsigned i = 0; i < this->uSize; ++i)

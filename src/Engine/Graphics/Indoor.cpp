@@ -634,7 +634,7 @@ void BLV_UpdateDoors() {
 
         door->timeSinceTriggered += gameTimer->dt();
 
-        int closeDistance = 0;     // [sp+60h] [bp-4h]@6
+        int closeDistance = 0;
         if (door->state == DOOR_CLOSING) {
             closeDistance = door->timeSinceTriggered.realtimeMilliseconds() * door->closeSpeed / 1000;
 
@@ -876,10 +876,10 @@ void BLV_UpdateActors() {
 void loadAndPrepareBLV(MapId mapid, bool bLoading) {
     assert(isMapIndoor(mapid));
 
-    unsigned int respawn_interval;  // ebx@1
-    bool v28;                       // zf@81
-    bool alertStatus;                        // [sp+404h] [bp-10h]@1
-    bool indoor_was_respawned = true;                      // [sp+40Ch] [bp-8h]@1
+    unsigned int respawn_interval;
+    bool v28;
+    bool alertStatus;
+    bool indoor_was_respawned = true;
     std::string mapFilename;
 
     pGameLoadingUI_ProgressBar->Reset(8);
@@ -1102,11 +1102,11 @@ float BLV_GetFloorLevel(const Vec3f &pos, int uSectorID, int *pFaceID) {
 
 //----- (0043FA33) --------------------------------------------------------
 void IndoorLocation::PrepareDecorationsRenderList_BLV(unsigned int uDecorationID, int uSectorID) {
-    unsigned int v8;       // edi@5
-    int v9;                // edi@5
-    int v10;               // eax@7
-    SpriteFrame *v11;      // eax@7
-    BillboardFlags v30;               // [sp+8Ch] [bp-20h]@7
+    unsigned int v8;
+    int v9;
+    int v10;
+    SpriteFrame *v11;
+    BillboardFlags v30;
 
     if (pLevelDecorations[uDecorationID].uFlags & LEVEL_DECORATION_INVISIBLE)
         return;

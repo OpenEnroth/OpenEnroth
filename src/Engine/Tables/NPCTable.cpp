@@ -164,14 +164,13 @@ void NPCStats::InitializeNPCProfs(const Blob &npcProfs) {
 void NPCStats::InitializeAdditionalNPCs(NPCData *pNPCDataBuff, MonsterId npc_uid,
                                         HouseId uLocation2D, MapId uMapId) {
     int rep_gen;
-    int uGeneratedPortret;    // ecx@23
-    int test_prof_summ;       // ecx@37
-    int max_prof_cap;         // edx@37
-                              // signed int result; // eax@39
-    Race uRace;                // [sp+Ch] [bp-Ch]@1
-    bool break_gen;           // [sp+10h] [bp-8h]@1
-    signed int gen_attempts;  // [sp+14h] [bp-4h]@1
-    int uPortretMin;          // [sp+24h] [bp+Ch]@1
+    int uGeneratedPortret;
+    int test_prof_summ;
+    int max_prof_cap;
+    Race uRace;
+    bool break_gen;
+    signed int gen_attempts;
+    int uPortretMin;
     int uPortretMax;
 
     MonsterType monsterType = monsterTypeForMonsterId(npc_uid);

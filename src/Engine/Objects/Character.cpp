@@ -1956,7 +1956,7 @@ int Character::GetActualAge() const {
 
 //----- (0048E73F) --------------------------------------------------------
 int Character::GetBaseResistance(Attribute a2) const {
-    int v7;  // esi@20
+    int v7;
     int racialBonus = 0;
     const int16_t *resStat;
     int result;
@@ -2000,7 +2000,7 @@ int Character::GetBaseResistance(Attribute a2) const {
 
 //----- (0048E7D0) --------------------------------------------------------
 int Character::GetActualResistance(Attribute resistance) const {
-    signed int v10 = 0;  // [sp+14h] [bp-4h]@1
+    signed int v10 = 0;
     const int16_t *resStat;
     int result;
     int baseRes;
@@ -2100,7 +2100,7 @@ Condition Character::GetMajorConditionIdx() const {
 
 //----- (0048EA1B) --------------------------------------------------------
 int Character::GetParameterBonus(int player_parameter) const {
-    int i;  // eax@1
+    int i;
     i = 0;
     while (param_to_bonus_table[i]) {
         if (player_parameter >= param_to_bonus_table[i]) break;
@@ -2123,15 +2123,15 @@ int Character::GetSpecialItemBonus(ItemEnchantment enchantment) const {
 
 //----- (0048EAAE) --------------------------------------------------------
 int Character::GetItemsBonus(Attribute attr, bool getOnlyMainHandDmg /*= false*/) const {
-    int v5;                     // edi@1
-    int v14;                    // ecx@58
-    int v15;                    // eax@58
-    int v25;                    // ecx@80
-    int v26;                    // edi@80
-    int v56;                    // eax@365
-    Skill v58;             // [sp-4h] [bp-20h]@10
-    int v61;                    // [sp+10h] [bp-Ch]@1
-    int v62;                    // [sp+14h] [bp-8h]@1
+    int v5;
+    int v14;
+    int v15;
+    int v25;
+    int v26;
+    int v56;
+    Skill v58;
+    int v61;
+    int v62;
     bool no_skills;
 
     v5 = 0;
@@ -2368,8 +2368,8 @@ int Character::GetItemsBonus(Attribute attr, bool getOnlyMainHandDmg /*= false*/
 
 //----- (0048F73C) --------------------------------------------------------
 int Character::GetMagicalBonus(Attribute a2) const {
-    int v3 = 0;  // eax@4
-    int v4 = 0;  // ecx@5
+    int v3 = 0;
+    int v4 = 0;
 
     switch (a2) {
         case ATTRIBUTE_RESIST_FIRE:
@@ -2971,7 +2971,7 @@ void Character::ChangeClass(Class cls) {
 
 //----- (004903C9) --------------------------------------------------------
 Skill Character::GetSkillIdxByOrder(signed int order) {
-    int counter;  // edx@5
+    int counter;
     bool canBeInactive;
     SkillAffinity requiredValue;
     signed int offset;
@@ -3006,10 +3006,10 @@ Skill Character::GetSkillIdxByOrder(signed int order) {
 //----- (0049048D) --------------------------------------------------------
 // uint16_t PartyCreation_BtnMinusClick(Character *_this, int eAttribute)
 void Character::DecreaseAttribute(Attribute eAttribute) {
-    int pBaseValue;    // ecx@1
-    int pDroppedStep;  // ebx@1
-    int pStep;         // esi@1
-    int uMinValue;     // [sp+Ch] [bp-4h]@1
+    int pBaseValue;
+    int pDroppedStep;
+    int pStep;
+    int uMinValue;
 
     Race raceId = GetRace();
     pBaseValue = StatTable[raceId][eAttribute].uBaseValue;
@@ -3024,12 +3024,12 @@ void Character::DecreaseAttribute(Attribute eAttribute) {
 //----- (004905F5) --------------------------------------------------------
 // signed int  PartyCreation_BtnPlusClick(Character *this, int eAttribute)
 void Character::IncreaseAttribute(Attribute eAttribute) {
-    int maxValue;            // ebx@1
-    signed int baseStep;     // edi@1
-    signed int tmp;          // eax@17
-    signed int result;       // eax@18
-    int baseValue;           // [sp+Ch] [bp-8h]@1
-    signed int droppedStep;  // [sp+10h] [bp-4h]@1
+    int maxValue;
+    signed int baseStep;
+    signed int tmp;
+    signed int result;
+    int baseValue;
+    signed int droppedStep;
 
     Race raceId = GetRace();
     maxValue = StatTable[raceId][eAttribute].uMaxValue;
@@ -3758,8 +3758,8 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
     // target character? if any
 
     SpellId spellId;
-    signed int recvdMagicDmg;     // eax@139
-    int healthBeforeRecvdDamage;  // [sp+48h] [bp-Ch]@3
+    signed int recvdMagicDmg;
+    int healthBeforeRecvdDamage;
 
     ObjectType pidtype = uObjID.type();
 
@@ -3894,7 +3894,7 @@ void DamageCharacterFromMonster(Pid uObjID, ActorAbility dmgSource, signed int t
         int uActorID = spritefrom->spell_caster_pid.id();
 
         if (uActorType == OBJECT_Sprite) {
-            Character *playerPtr;  // eax@81
+            Character *playerPtr;
 
             // select char target or pick random
             if (targetchar != -1) {
@@ -4570,11 +4570,11 @@ bool Character::isClass(Class class_type, bool check_honorary) const {
 //----- (00490EEE) --------------------------------------------------------
 MerchantPhrase Character::SelectPhrasesTransaction(Item *pItem, HouseType building_type, HouseId houseId, ShopScreen ShopMenuType) {
     // TODO(_): probably move this somewhere else, not really Character:: stuff
-    ItemId idemId;   // edx@1
-    ItemType equipType;  // esi@1
-    float multiplier;      // ST04_4@26
-    int price;             // edi@26
-    int merchantLevel;     // [sp+10h] [bp-8h]@1
+    ItemId idemId;
+    ItemType equipType;
+    float multiplier;
+    int price;
+    int merchantLevel;
     int itemValue;
 
     merchantLevel = getActualSkillValue(SKILL_MERCHANT).level();

@@ -274,23 +274,23 @@ bool PartyCreationUI_Loop() {
 //----- (00495B39) --------------------------------------------------------
 // void PlayerCreationUI_Draw()
 void GUIWindow_PartyCreation::Update() {
-    int pTextCenter;                // eax@3
-    int pX;                         // ecx@7
-    GUIButton *uPosActiveItem;      // edi@12
-    int v17;                        // eax@33
-    Color pStatColor;        // eax@44
-    Skill pSkillsType;  // eax@44
-    Class uClassType;   // edi@53
-    Color pColorText;                 // eax@53
-    Skill pSkillId;     // edi@72
-    size_t pLenText;                // eax@72
-    signed int v104;                // ecx@72
-    signed int pBonusNum;           // edi@82
-    std::string pText;                // [sp+10h] [bp-160h]@14
-    int v126;                       // [sp+148h] [bp-28h]@25
-    int pIntervalY;                 // [sp+150h] [bp-20h]@14
-    int pX_Numbers;                 // [sp+154h] [bp-1Ch]@18
-    int uX;                         // [sp+160h] [bp-10h]@18
+    int pTextCenter;
+    int pX;
+    GUIButton *uPosActiveItem;
+    int v17;
+    Color pStatColor;
+    Skill pSkillsType;
+    Class uClassType;
+    Color pColorText;
+    Skill pSkillId;
+    size_t pLenText;
+    signed int v104;
+    signed int pBonusNum;
+    std::string pText;
+    int v126;
+    int pIntervalY;
+    int pX_Numbers;
+    int uX;
     int pIntervalX;
     int pCorrective;
 
@@ -347,7 +347,7 @@ void GUIWindow_PartyCreation::Update() {
     pIntervalX = 18;
     pIntervalY = assets->pFontCreate->GetHeight() - 2;
     uX = 32;
-    pX_Numbers = 640 - 147;  // 493;
+    pX_Numbers = 640 - 147;
 
     for (int i = 0; i < 4; ++i) {
         DrawText(assets->pFontCreate.get(), {pIntervalX + 73, 100}, colorTable.White,
@@ -527,7 +527,7 @@ void GUIWindow_PartyCreation::Update() {
         if (pText.starts_with(' '))
             pText.clear();
 
-        pCorrective = -10;             // -5
+        pCorrective = -10;
         //if ((signed int)pLenText < 8)  // if ( (signed int)v124 > 2 )
         //    pCorrective = 0;
         pColorText = colorTable.Aqua;

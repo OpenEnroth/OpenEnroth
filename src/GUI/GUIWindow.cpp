@@ -715,8 +715,8 @@ Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_ma
 
 std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *npc, Item *item, HouseId houseId, ShopScreen shop_screen, Time *a6) {
     std::string v1;
-    Character *pPlayer;       // ebx@3
-    int v29;               // eax@68
+    Character *pPlayer;
+    int v29;
     std::vector<AwardId> addressingBits;
     CivilTime time;
     std::string result;

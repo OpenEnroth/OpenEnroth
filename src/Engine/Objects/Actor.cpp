@@ -200,7 +200,7 @@ bool Actor::IsNotAlive() {
 
 //----- (004086E9) --------------------------------------------------------
 void Actor::SetRandomGoldIfTheresNoItem() {
-    int v2;  // edi@1
+    int v2;
 
     v2 = 0;
     if (this->items[3].itemId == ITEM_NULL) {
@@ -728,10 +728,10 @@ void Actor::AI_RangedAttack(unsigned int uActorID, AIDirection *pDir,
     if (type == MONSTER_PROJECTILE_NONE)
         return;
 
-    char specAb;  // al@1
-    int v13;      // edx@28
+    char specAb;
+    int v13;
 
-    SpriteObject a1;  // [sp+Ch] [bp-74h]@1
+    SpriteObject a1;
     a1.spriteId = spriteForMonsterProjectile(type);
 
     a1.uObjectDescID = pObjectTable->ObjectIDByItemID(a1.spriteId);
@@ -763,7 +763,6 @@ void Actor::AI_RangedAttack(unsigned int uActorID, AIDirection *pDir,
     }
 
     a1.spellCasterAbility = a4;
-    // 1
     a1.Create(pDir->uYawAngle, pDir->uPitchAngle,
               pObjectTable->pObjects[(int16_t)a1.uObjectDescID].uSpeed, 0);
 
@@ -1012,15 +1011,15 @@ void Actor::StandAwhile(unsigned int uActorID) {
 //----- (00403C6C) --------------------------------------------------------
 void Actor::AI_MeleeAttack(unsigned int uActorID, Pid sTargetPid,
                            AIDirection *arg0) {
-    int v6;        // esi@6
-    int16_t v7;        // edi@6
-    signed int v8;     // eax@7
-    Vec3f v10;     // ST04_12@9
-    AIDirection *v12;  // eax@11
-    AIDirection a3;    // [sp+Ch] [bp-48h]@12
-    AIDirection v20;   // [sp+28h] [bp-2Ch]@12
-    int v23;           // [sp+4Ch] [bp-8h]@6
-    Duration v25;  // [sp+5Ch] [bp+8h]@13
+    int v6;
+    int16_t v7;
+    signed int v8;
+    Vec3f v10;
+    AIDirection *v12;
+    AIDirection a3;
+    AIDirection v20;
+    int v23;
+    Duration v25;
 
     assert(uActorID < pActors.size());
 
@@ -1221,10 +1220,10 @@ bool Actor::IsPeasant() {
 
 //----- (0042EBEE) --------------------------------------------------------
 void Actor::StealFrom(unsigned int uActorID) {
-    Character *pPlayer;     // edi@1
-    int v4 = 0;              // ebx@2
-    LocationInfo *v6;  // esi@4
-    Duration v8;              // [sp+8h] [bp-4h]@6
+    Character *pPlayer;
+    int v4 = 0;
+    LocationInfo *v6;
+    Duration v8;
 
     pPlayer = &pParty->pCharacters[pParty->activeCharacterIndex()];
     if (pPlayer->CanAct()) {
@@ -1244,19 +1243,19 @@ void Actor::StealFrom(unsigned int uActorID) {
 //----- (00403A60) --------------------------------------------------------
 void Actor::AI_SpellAttack2(unsigned int uActorID, Pid edx0,
                             AIDirection *pDir) {
-    Actor *v3;           // ebx@1
-    int16_t v4;          // esi@3
-    int16_t v5;          // edi@3
-    signed int v6;       // eax@4
-    Vec3f v7;        // ST04_12@6
-    AIDirection *v9;     // eax@8
-    Duration v13;         // ax@10
-    AIDirection a3;      // [sp+Ch] [bp-48h]@9
-    AIDirection v18;     // [sp+28h] [bp-2Ch]@9
-    int v19;             // [sp+44h] [bp-10h]@6
-    Pid a2;       // [sp+48h] [bp-Ch]@1
-    int v21;             // [sp+4Ch] [bp-8h]@3
-    Duration pDira;  // [sp+5Ch] [bp+8h]@10
+    Actor *v3;
+    int16_t v4;
+    int16_t v5;
+    signed int v6;
+    Vec3f v7;
+    AIDirection *v9;
+    Duration v13;
+    AIDirection a3;
+    AIDirection v18;
+    int v19;
+    Pid a2;
+    int v21;
+    Duration pDira;
 
     v3 = &pActors[uActorID];
     a2 = edx0;
@@ -1318,19 +1317,19 @@ void Actor::AI_SpellAttack2(unsigned int uActorID, Pid edx0,
 //----- (00403854) --------------------------------------------------------
 void Actor::AI_SpellAttack1(unsigned int uActorID, Pid sTargetPid,
                             AIDirection *pDir) {
-    Actor *v3;           // ebx@1
-    int16_t v4;          // esi@3
-    int16_t v5;          // edi@3
-    signed int v6;       // eax@4
-    Vec3f v7;        // ST04_12@6
-    AIDirection *v9;     // eax@8
-    Duration v13;         // ax@10
-    SpellId v16;      // ecx@17
-    AIDirection a3;      // [sp+Ch] [bp-48h]@9
-    AIDirection v18;     // [sp+28h] [bp-2Ch]@9
-    int v19;             // [sp+44h] [bp-10h]@6
-    int v21;             // [sp+4Ch] [bp-8h]@3
-    Duration pDira;  // [sp+5Ch] [bp+8h]@10
+    Actor *v3;
+    int16_t v4;
+    int16_t v5;
+    signed int v6;
+    Vec3f v7;
+    AIDirection *v9;
+    Duration v13;
+    SpellId v16;
+    AIDirection a3;
+    AIDirection v18;
+    int v19;
+    int v21;
+    Duration pDira;
 
     v3 = &pActors[uActorID];
     if (sTargetPid.type() == OBJECT_Actor) {
@@ -1394,18 +1393,18 @@ void Actor::AI_SpellAttack1(unsigned int uActorID, Pid sTargetPid,
 //----- (0040368B) --------------------------------------------------------
 void Actor::AI_MissileAttack2(unsigned int uActorID, Pid sTargetPid,
                               AIDirection *pDir) {
-    Actor *v3;           // ebx@1
-    int16_t v4;          // esi@3
-    int16_t v5;          // edi@3
-    signed int v6;       // eax@4
-    Vec3f v7;        // ST04_12@6
-    AIDirection *v9;     // eax@8
-    Duration v13;         // ax@10
-    AIDirection a3;      // [sp+Ch] [bp-48h]@9
-    AIDirection v17;     // [sp+28h] [bp-2Ch]@9
-    int v18;             // [sp+44h] [bp-10h]@6
-    int v20;             // [sp+4Ch] [bp-8h]@3
-    Duration pDira;  // [sp+5Ch] [bp+8h]@10
+    Actor *v3;
+    int16_t v4;
+    int16_t v5;
+    signed int v6;
+    Vec3f v7;
+    AIDirection *v9;
+    Duration v13;
+    AIDirection a3;
+    AIDirection v17;
+    int v18;
+    int v20;
+    Duration pDira;
 
     v3 = &pActors[uActorID];
     if (sTargetPid.type() == OBJECT_Actor) {
@@ -1459,19 +1458,17 @@ void Actor::AI_MissileAttack2(unsigned int uActorID, Pid sTargetPid,
 //----- (00403476) --------------------------------------------------------
 void Actor::AI_MissileAttack1(unsigned int uActorID, Pid sTargetPid,
                               AIDirection *pDir) {
-    Actor *v3;         // ebx@1
-    int xpos;            // esi@3
-    int ypos;            // edi@3
-    signed int v6;     // eax@4
-    Vec3f v7;      // ST04_12@6
-    AIDirection *v10;  // eax@9
-    Duration v14;       // ax@11
-    AIDirection a3;    // [sp+Ch] [bp-48h]@10
-    AIDirection v18;   // [sp+28h] [bp-2Ch]@10
-    //int v19;           // [sp+44h] [bp-10h]@6
-    // signed int a2; // [sp+48h] [bp-Ch]@1
-    int zpos = 0;             // [sp+50h] [bp-4h]@3
-    Duration pDira;  // [sp+5Ch] [bp+8h]@11
+    Actor *v3;
+    int xpos;
+    int ypos;
+    signed int v6;
+    Vec3f v7;
+    AIDirection *v10;
+    Duration v14;
+    AIDirection a3;
+    AIDirection v18;
+    int zpos = 0;
+    Duration pDira;
 
     v3 = &pActors[uActorID];
     // a2 = edx0;
@@ -1528,14 +1525,14 @@ void Actor::AI_MissileAttack1(unsigned int uActorID, Pid sTargetPid,
 //----- (004032B2) --------------------------------------------------------
 void Actor::AI_RandomMove(unsigned int uActor_id, Pid uTarget_id,
                           int radius, Duration uActionLength) {
-    int x;                                             // ebx@1
-    int absy;                                          // eax@1
-    unsigned int v9;                                   // ebx@11
-    int v10;                                           // ebx@13
+    int x;
+    int absy;
+    unsigned int v9;
+    int v10;
     // TODO(captainurist): yaw/pitch angles are actually initialized to 0 despite the name!
-    AIDirection doNotInitializeBecauseShouldBeRandom;  // [sp+Ch] [bp-30h]@7
-    int y;                                             // [sp+30h] [bp-Ch]@1
-    int absx;                                          // [sp+38h] [bp-4h]@1
+    AIDirection doNotInitializeBecauseShouldBeRandom;
+    int y;
+    int absx;
 
     x = pActors[uActor_id].initialPosition.x - pActors[uActor_id].pos.x;
     y = pActors[uActor_id].initialPosition.y - pActors[uActor_id].pos.y;
@@ -1592,15 +1589,15 @@ char Actor::_4031C1_update_job_never_gets_called(
     int a3) {  // attempted to implement something like jobs for actors, but
                // apparently was never finished
     return 0;
-    /*unsigned int v3; // edi@1
-    Actor *v4; // esi@1
-    ActorJob *v5; // eax@1
-    signed int v6; // edx@2
-    ActorJob *v7; // eax@2
-    signed int v8; // edi@2
-    ActorJob *v9; // ecx@2
-    int16_t v10; // cx@15
-    signed int v12; // [sp+8h] [bp-4h]@1
+    /*unsigned int v3;
+    Actor *v4;
+    ActorJob *v5;
+    signed int v6;
+    ActorJob *v7;
+    signed int v8;
+    ActorJob *v9;
+    int16_t v10;
+    signed int v12;
 
     v3 = uActorID;
     v12 = a2;
@@ -1650,8 +1647,8 @@ char Actor::_4031C1_update_job_never_gets_called(
 //----- (004030AD) --------------------------------------------------------
 void Actor::AI_Pain(unsigned int uActorID, Pid edx0,
                     int painRegardlessOfState) {
-    Duration v7;      // ax@16
-    AIDirection a3;  // [sp+Ch] [bp-40h]@16
+    Duration v7;
+    AIDirection a3;
 
     if (pActors[uActorID].aiState == Fleeing)
         pActors[uActorID].attributes |= ACTOR_FLEEING;
@@ -1687,12 +1684,12 @@ void Actor::AI_Pain(unsigned int uActorID, Pid edx0,
 //----- (00402F87) --------------------------------------------------------
 void Actor::AI_Bored(unsigned int uActorID, Pid uObjID,
                      AIDirection *a4) {
-    unsigned int v7;  // eax@3
-    unsigned int v9;  // eax@3
+    unsigned int v7;
+    unsigned int v9;
 
     Actor *actor = &pActors[uActorID];
 
-    AIDirection a3;  // [sp+Ch] [bp-5Ch]@2
+    AIDirection a3;
     if (!a4) {
         Actor::GetDirectionInfo(Pid(OBJECT_Actor, uActorID), uObjID, &a3, 0);
         a4 = &a3;
@@ -1815,11 +1812,11 @@ void Actor::playSound(unsigned int uActorID, ActorSound uSoundID) {
 //----- (00402AD7) --------------------------------------------------------
 void Actor::AI_Pursue1(unsigned int uActorID, Pid a2, signed int arg0,
                        Duration uActionLength, AIDirection *pDir) {
-    Actor *v7;         // ebx@1
-    Pid v8;   // ecx@1
-    AIDirection *v10;  // esi@6
-    AIDirection a3;    // [sp+Ch] [bp-5Ch]@7
-    unsigned int v18;  // [sp+64h] [bp-4h]@1
+    Actor *v7;
+    Pid v8;
+    AIDirection *v10;
+    AIDirection a3;
+    unsigned int v18;
 
     int WantedZ = 0;
     v7 = &pActors[uActorID];
@@ -1873,11 +1870,11 @@ void Actor::AI_Pursue1(unsigned int uActorID, Pid a2, signed int arg0,
 //----- (00402968) --------------------------------------------------------
 void Actor::AI_Flee(unsigned int uActorID, Pid sTargetPid,
                     Duration uActionLength, AIDirection *a4) {
-    Actor *v5;         // ebx@1
-    Pid v7;            // ecx@2
-    AIDirection v10;   // [sp+8h] [bp-7Ch]@4
-    AIDirection a3;    // [sp+24h] [bp-60h]@3
-    AIDirection *v13;  // [sp+5Ch] [bp-28h]@4
+    Actor *v5;
+    Pid v7;
+    AIDirection v10;
+    AIDirection a3;
+    AIDirection *v13;
 
     v5 = &pActors[uActorID];
     if (v5->CanAct()) {
@@ -1916,14 +1913,14 @@ void Actor::AI_Flee(unsigned int uActorID, Pid sTargetPid,
 //----- (0040281C) --------------------------------------------------------
 void Actor::AI_Pursue2(unsigned int uActorID, Pid a2,
                        Duration uActionLength, AIDirection *pDir, int a5) {
-    int v6;                // eax@1
-    Actor *v7;             // ebx@1
-    Pid v8;       // ecx@1
-    AIDirection *v10;      // esi@7
-    int16_t v13;    // cx@19
-    uint16_t v14;  // ax@25
-    AIDirection a3;        // [sp+Ch] [bp-40h]@8
-    AIDirection v18;       // [sp+28h] [bp-24h]@8
+    int v6;
+    Actor *v7;
+    Pid v8;
+    AIDirection *v10;
+    int16_t v13;
+    uint16_t v14;
+    AIDirection a3;
+    AIDirection v18;
 
     v6 = 0;
     v7 = &pActors[uActorID];
@@ -1974,14 +1971,14 @@ void Actor::AI_Pursue2(unsigned int uActorID, Pid a2,
 //----- (00402686) --------------------------------------------------------
 void Actor::AI_Pursue3(unsigned int uActorID, Pid a2,
                        Duration uActionLength, AIDirection *a4) {
-    int v5;                // eax@1
-    Actor *v6;             // ebx@1
-    Pid v7;                // ecx@1
-    int16_t v12;    // cx@19
-    int16_t v14;           // ax@25
-    uint16_t v16;  // ax@28
-    AIDirection a3;        // [sp+Ch] [bp-40h]@8
-    AIDirection *v20;      // [sp+28h] [bp-24h]@8
+    int v5;
+    Actor *v6;
+    Pid v7;
+    int16_t v12;
+    int16_t v14;
+    uint16_t v16;
+    AIDirection a3;
+    AIDirection *v20;
 
     v5 = 0;
     v6 = &pActors[uActorID];
@@ -2036,19 +2033,16 @@ void Actor::AI_Pursue3(unsigned int uActorID, Pid a2,
 //----- (00401221) --------------------------------------------------------
 void Actor::_SelectTarget(unsigned int uActorID, Pid *OutTargetPID,
                           bool can_target_party) {
-    int v5;                     // ecx@1
-    MonsterHostility v10;             // eax@13
-    unsigned v11;                   // ebx@16
-    unsigned v12;                   // eax@16
-    MonsterHostility v14;             // eax@31
-    unsigned v15;                   // edi@43
-    //unsigned v16;                   // ebx@45
-    //unsigned v17;                   // eax@45
-    signed int closestId;       // [sp+14h] [bp-1Ch]@1
-    unsigned v23;                   // [sp+1Ch] [bp-14h]@16
-    unsigned int lowestRadius;  // [sp+24h] [bp-Ch]@1
-    unsigned v27;                   // [sp+2Ch] [bp-4h]@16
-    //unsigned v28;                   // [sp+2Ch] [bp-4h]@45
+    int v5;
+    MonsterHostility v10;
+    unsigned v11;
+    unsigned v12;
+    MonsterHostility v14;
+    unsigned v15;
+    signed int closestId;
+    unsigned v23;
+    unsigned int lowestRadius;
+    unsigned v27;
 
     lowestRadius = UINT_MAX;
     v5 = 0;
@@ -2246,8 +2240,8 @@ void Actor::Reset() {
 
 //----- (0045959A) --------------------------------------------------------
 void Actor::PrepareSprites(char load_sounds_if_bit1_set) {
-    MonsterData *v3;  // esi@1
-    MonsterInfo *v9;  // [sp+84h] [bp-10h]@1
+    MonsterData *v3;
+    MonsterInfo *v9;
 
     v3 = &pMonsterTable->monsters[monsterInfo.id];
     v9 = &pMonsterStats->infos[monsterInfo.id /*- 1 + 1*/];
@@ -2267,11 +2261,11 @@ void Actor::Remove() { this->aiState = Removed; }
 void Actor::ActorDamageFromMonster(Pid attacker_id,
                                    unsigned int actor_id, const Vec3f &pVelocity,
                                    ActorAbility a4) {
-    int v4;            // ebx@1
-    int dmgToRecv;     // qax@8
-    DamageType v12;    // ecx@20
-    int finalDmg;      // edi@30
-    int pushDistance;  // [sp+20h] [bp+Ch]@34
+    int v4;
+    int dmgToRecv;
+    DamageType v12;
+    int finalDmg;
+    int pushDistance;
 
     v4 = 0;
     if (attacker_id.type() == OBJECT_Sprite) {
@@ -2358,18 +2352,17 @@ std::string Actor::GetDisplayName() const {
 
 //----- (0044FD29) --------------------------------------------------------
 void Actor::SummonMinion(int summonerId) {
-    uint8_t extraSummonLevel;  // al@1
-    MonsterId summonMonsterId;         // esi@1
-    int v5;                            // edx@2
-    int v7;                            // edi@10
-    MonsterInfo *v9;                   // ebx@10
-    // MonsterData *v10; // edi@10
-    int v13;                 // ebx@10
-    int64_t v15;                 // edi@10
-    int64_t v17;                 // ebx@10
-    MonsterType v19;        // qax@10
-    int v27;                 // [sp+18h] [bp-10h]@10
-    int actorSector;         // [sp+1Ch] [bp-Ch]@8
+    uint8_t extraSummonLevel;
+    MonsterId summonMonsterId;
+    int v5;
+    int v7;
+    MonsterInfo *v9;
+    int v13;
+    int64_t v15;
+    int64_t v17;
+    MonsterType v19;
+    int v27;
+    int actorSector;
 
     actorSector = 0;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR)
@@ -2465,19 +2458,19 @@ void Actor::updateBuffs(Time now) {
 
 //----- (00401A91) --------------------------------------------------------
 void Actor::UpdateActorAI() {
-    double v42;              // st7@176
-    double v43;              // st6@176
-    ActorAbility v45;                 // eax@192
-    SpellId v46;     // cl@197
-    Duration v47;          // st7@206
-    Duration v58;                // st7@246
-    unsigned int v65{};        // [sp-10h] [bp-C0h]@144
-    int v70;                 // [sp-10h] [bp-C0h]@213
-    AIDirection v72;         // [sp+0h] [bp-B0h]@246
-    ObjectType target_pid_type;     // [sp+70h] [bp-40h]@83
-    AIDirection *pDir;       // [sp+7Ch] [bp-34h]@129
-    int v81;                 // [sp+9Ch] [bp-14h]@100
-    Pid target_pid;   // [sp+ACh] [bp-4h]@83
+    double v42;
+    double v43;
+    ActorAbility v45;
+    SpellId v46;
+    Duration v47;
+    Duration v58;
+    unsigned int v65{};
+    int v70;
+    AIDirection v72;
+    ObjectType target_pid_type;
+    AIDirection *pDir;
+    int v81;
+    Pid target_pid;
     unsigned v38;
 
     // Build AI array
@@ -2925,18 +2918,17 @@ void Actor::InitializeActors() {
 }
 //----- (00439474) --------------------------------------------------------
 int Actor::DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const Vec3f &pVelocity) {
-    SpriteObject *projectileSprite;  // ebx@1
-    Actor *pMonster;                 // esi@7
-    Duration extraRecoveryTime;           // qax@125
-    uint16_t v43 = 0;            // ax@132
-    uint16_t v45 = 0;            // ax@132
-    // uint64_t v46; // [sp+Ch] [bp-60h]@6
-    int skillLevel = 0;                    // [sp+44h] [bp-28h]@1
-    bool IsAdditionalDamagePossible;  // [sp+50h] [bp-1Ch]@1
-    int v61;                          // [sp+58h] [bp-14h]@1
-    bool isLifeStealing;              // [sp+5Ch] [bp-10h]@1
-    int uDamageAmount;                // [sp+60h] [bp-Ch]@1
-    DamageType attackElement;        // [sp+64h] [bp-8h]@27
+    SpriteObject *projectileSprite;
+    Actor *pMonster;
+    Duration extraRecoveryTime;
+    uint16_t v43 = 0;
+    uint16_t v45 = 0;
+    int skillLevel = 0;
+    bool IsAdditionalDamagePossible;
+    int v61;
+    bool isLifeStealing;
+    int uDamageAmount;
+    DamageType attackElement;
 
     projectileSprite = 0;
     uDamageAmount = 0;
@@ -2999,7 +2991,7 @@ int Actor::DamageMonsterFromParty(Pid a1, unsigned int uActorID_Monster, const V
             int d3 = pParty->pos.z - projectileSprite->vPosition.z;
             v61 = Vec3i(d1, d2, d3).length();
 
-            if (v61 >= 5120 && !(pMonster->attributes & ACTOR_FULL_AI_STATE)) {  // 0x400
+            if (v61 >= 5120 && !(pMonster->attributes & ACTOR_FULL_AI_STATE)) {
                 return 0;
             } else if (v61 >= 2560) {
                 v61 = 2;
@@ -3258,7 +3250,7 @@ int stru319::which_player_to_attack(Actor *pActor) {
 
 //----- (00427546) --------------------------------------------------------
 int stru319::_427546(int a2) {
-    int result;  // eax@2
+    int result;
 
     if (a2 >= 0) {
         if (a2 >= 1) {
@@ -3273,35 +3265,11 @@ int stru319::_427546(int a2) {
 }
 //----- (0042F184) --------------------------------------------------------
 Pid stru319::FindClosestActor(int pick_depth, int a3 /*Relates to targeting/not targeting allies?*/, int target_undead) {
-    int v4;       // edi@1
-    stru319 *v5;  // esi@1
-    VisSelectFlags select_flags;       // eax@2
-    int v7;       // eax@4
-    //  int result; // eax@5
-    //  int *v9; // edx@8
-    //  signed int v10; // ebx@10
-    //  int v11; // edi@11
-    // Actor *v12; // esi@12
-    // uint16_t v13; // ax@12
-    //  int v14; // eax@22
-    // char v15; // zf@30
-    //  int v16; // esi@32
-    //  int v17; // ecx@34
-    //  stru319 *v18; // eax@39
-    //  int v19; // edx@39
-    //  int v20; // ecx@41
-    //  uint16_t v21; // ax@42
-    //  unsigned int v22; // [sp+8h] [bp-24h]@11
-    // unsigned int v23; // [sp+Ch] [bp-20h]@7
-    stru319 *v24;  // [sp+10h] [bp-1Ch]@1
-    //  unsigned int v25; // [sp+14h] [bp-18h]@8
-    //  int *v26; // [sp+18h] [bp-14h]@8
-    //  int v27; // [sp+1Ch] [bp-10h]@10
-    //  int *v28; // [sp+20h] [bp-Ch]@10
-    // unsigned int v29; // [sp+24h] [bp-8h]@7
-    //  int v30; // [sp+28h] [bp-4h]@6
-    //  int i; // [sp+38h] [bp+Ch]@33
-    //  signed int v32; // [sp+3Ch] [bp+10h]@32
+    int v4;
+    stru319 *v5;
+    VisSelectFlags select_flags;
+    int v7;
+    stru319 *v24;
 
     v4 = 0;
     v5 = this;
@@ -3427,10 +3395,10 @@ Pid stru319::FindClosestActor(int pick_depth, int a3 /*Relates to targeting/not 
 
 //----- (0042F4DA) --------------------------------------------------------
 bool CheckActors_proximity() {
-    int distance;  // edi@1
-    int for_x;            // ebx@5
-    int for_y;            // [sp+Ch] [bp-10h]@5
-    int for_z;            // [sp+10h] [bp-Ch]@5
+    int distance;
+    int for_x;
+    int for_y;
+    int for_z;
 
     distance = 5120;
     if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) distance = 2560;
@@ -3458,8 +3426,8 @@ void StatusBarItemFound(int num_gold_found, std::string_view item_unidentified_n
 
 //----- (00426A5A) --------------------------------------------------------
 void Actor::LootActor() {
-    Item Dst;         // [sp+Ch] [bp-2Ch]@1
-    bool itemFound;      // [sp+30h] [bp-8h]@1
+    Item Dst;
+    bool itemFound;
 
     pParty->placeHeldItemInInventoryOrDrop();
     Dst.Reset();
@@ -3610,10 +3578,10 @@ ActorAbility Actor::special_ability_use_check(int a2) {
 
 //----- (004273BB) --------------------------------------------------------
 bool Actor::_4273BB_DoesHitOtherActor(Actor *defender, int a3, int a4) {
-    signed int v6;   // ebx@1
-    signed int v7;   // esi@1
-    int armorSum;    // ebx@10
-    signed int a2a;  // [sp+18h] [bp+Ch]@1
+    signed int v6;
+    signed int v7;
+    int armorSum;
+    signed int a2a;
 
     v6 = defender->monsterInfo.ac;
     v7 = 0;
@@ -3641,9 +3609,9 @@ bool Actor::_4273BB_DoesHitOtherActor(Actor *defender, int a3, int a4) {
 
 //----- (004274AD) --------------------------------------------------------
 bool Actor::ActorHitOrMiss(Character *pPlayer) {
-    signed int v3;  // edi@1
-    signed int v4;  // esi@8
-    int v5;         // esi@8
+    signed int v3;
+    signed int v4;
+    int v5;
 
     v3 = 0;
     if (this->buffs[ACTOR_BUFF_HOUR_OF_POWER].Active())
@@ -3663,11 +3631,11 @@ bool Actor::ActorHitOrMiss(Character *pPlayer) {
 //----- (0042756B) --------------------------------------------------------
 int Actor::CalcMagicalDamageToActor(DamageType dmgType,
                                     signed int incomingDmg) {
-    int v4;             // edx@1
-    int v5;             // ecx@1
-    signed int v6;      // eax@4
-    signed int result;  // eax@17
-    signed int v8;      // esi@18
+    int v4;
+    int v5;
+    signed int v6;
+    signed int result;
+    signed int v8;
 
     v4 = 0;
     v5 = 0;
@@ -3729,7 +3697,7 @@ int Actor::CalcMagicalDamageToActor(DamageType dmgType,
 
 //----- (00427662) --------------------------------------------------------
 bool Actor::DoesDmgTypeDoDamage(DamageType uType) {
-    signed int resist;  // esi@2
+    signed int resist;
 
     switch (uType) {
         case DAMAGE_FIRE:
@@ -4090,9 +4058,7 @@ bool Detect_Between_Objects(Pid uObjID, Pid uObj2ID) {
 
 //----- (0044FA4C) --------------------------------------------------------
 void Spawn_Light_Elemental(int spell_power, Mastery caster_skill_mastery, Duration duration) {
-    // size_t uActorIndex;            // [sp+10h] [bp-10h]@6
-
-    const char *cMonsterName;       // [sp-4h] [bp-24h]@2
+    const char *cMonsterName;
     if (caster_skill_mastery == MASTERY_GRANDMASTER) {
         cMonsterName = "Elemental Light C";
     } else if (caster_skill_mastery == MASTERY_MASTER) {
@@ -4361,10 +4327,9 @@ void evaluateAoeDamage() {
 
 //----- (0043AE12) --------------------------------------------------------
 double sub_43AE12(signed int a1) {
-    // signed int v1; // ST00_4@1
-    signed int v2;  // ecx@1
-    double v3;      // st7@1
-    double result;  // st7@6
+    signed int v2;
+    double v3;
+    double result;
 
     v3 = (double)a1;
     for (v2 = 0; v2 < 5; ++v2)

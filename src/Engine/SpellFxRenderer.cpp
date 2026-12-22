@@ -266,8 +266,6 @@ void SpellFX_Billboard::_47829F_sphere_particle(Vec3f center, float scale, Color
 void SpellFxRenderer::DoAddProjectile(float srcX, float srcY, float srcZ,
                                       float dstX, float dstY, float dstZ,
                                       Ptr<GraphicsImage> texture) {
-    // int v8; // eax@1
-
     // v8 = uNumProjectiles;
     if (uNumProjectiles < 32) {
         pProjectiles[uNumProjectiles].srcX = srcX;
@@ -320,15 +318,15 @@ void SpellFxRenderer::_4A73AA_hanging_trace_particles___like_fire_strike_ice_bla
         return;
     }
 
-    SpellFxRenderer *thisspellfxrend;  // edi@1
-    SpriteObject *v5;     // esi@1
-    int v6;               // eax@1
-    stru6_stru2 *v7;      // eax@2
-    double y;            // st7@2
-    double z;            // st6@2
-    double v10;           // st7@3
-    Particle_sw local_0;  // [sp+8h] [bp-68h]@1
-    float x;              // [sp+78h] [bp+8h]@2
+    SpellFxRenderer *thisspellfxrend;
+    SpriteObject *v5;
+    int v6;
+    stru6_stru2 *v7;
+    double y;
+    double z;
+    double v10;
+    Particle_sw local_0;
+    float x;
 
     thisspellfxrend = this;
     v5 = a2;
@@ -387,9 +385,9 @@ void SpellFxRenderer::_4A73AA_hanging_trace_particles___like_fire_strike_ice_bla
 //----- (004A75CC) --------------------------------------------------------
 void SpellFxRenderer::_4A75CC_single_spell_collision_particle(
     SpriteObject *a1, Color uDiffuse, Ptr<GraphicsImage> texture) {
-    double v4;            // st7@1
-    signed int v5;        // edi@1
-    Particle_sw local_0;  // [sp+8h] [bp-68h]@1
+    double v4;
+    signed int v5;
+    Particle_sw local_0;
 
     local_0.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Dropping;
     local_0.x = (float)a1->vPosition.x;
@@ -485,16 +483,16 @@ bool SpellFxRenderer::AddMobileLight(SpriteObject *a1, Color uDiffuse,
 void SpellFxRenderer::
     _4A7A66_miltiple_spell_collision_partifles___like_after_sparks_or_lightning(
         SpriteObject *a1, Color uDiffuse, Ptr<GraphicsImage> texture, float a4) {
-    int v5;               // eax@1
-    double v7;            // st6@1
-    double v8;            // st6@1
-    double v9;            // st7@1
-    double v10;           // st6@1
-    Particle_sw local_0;  // [sp+0h] [bp-6Ch]@1
-    float v12;            // [sp+68h] [bp-4h]@1
-    float a1a;            // [sp+74h] [bp+8h]@1
-    float uDiffusea;      // [sp+78h] [bp+Ch]@1
-    float uTextureIDa;    // [sp+7Ch] [bp+10h]@1
+    int v5;
+    double v7;
+    double v8;
+    double v9;
+    double v10;
+    Particle_sw local_0;
+    float v12;
+    float a1a;
+    float uDiffusea;
+    float uTextureIDa;
 
     local_0.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Dropping;
     local_0.x = (float)a1->vPosition.x;
@@ -653,11 +651,11 @@ void SpellFxRenderer::addFireParticle(Vec3f pos) {
 
 //----- (004A7F74) --------------------------------------------------------
 void SpellFxRenderer::_4A7F74(int x, int y, int z) {
-    signed int v6;        // edi@1
-    Particle_sw local_0;  // [sp+8h] [bp-78h]@1
-    double v11;           // [sp+70h] [bp-10h]@1
-    double v12;           // [sp+78h] [bp-8h]@1
-    float z1;             // [sp+88h] [bp+8h]@2
+    signed int v6;
+    Particle_sw local_0;
+    double v11;
+    double v12;
+    float z1;
 
     local_0.type = ParticleType_Bitmap | ParticleType_Rotating | ParticleType_Dropping;
     local_0.uDiffuse = colorTable.MediumGrey;
@@ -704,25 +702,7 @@ float SpellFxRenderer::_4A806F_get_mass_distortion_value(Actor *pActor) {
 
 //----- (004A81CA) --------------------------------------------------------
 bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
-    // SpellFxRenderer *v2; // ebx@1
-    SpriteId result;  // eax@1
-                 //  int v4; // eax@27
-    // unsigned int diffuse; // esi@41
-    // int v6; // ecx@49
-    //  int v7; // eax@54
-    //  int v8; // eax@55
-    //  char v9; // zf@56
-    //  int v10; // eax@59
-    //  int v11; // eax@61
-    //  int v12; // eax@85
-    //  int v13; // eax@86
-    //  int v14; // eax@96
-    //  int v15; // eax@111
-    //  int v16; // eax@118
-    //  int v17; // eax@139
-    //  int v18; // eax@140
-    //  int v19; // eax@141
-    //  int v20; // eax@151
+    SpriteId result;
 
     // assert(false); // need to refactor carefully & collect data
     // v2 = this;
@@ -1264,11 +1244,11 @@ void SpellFxRenderer::_4A8BFC_prismatic_light() {  // for SPELL_LIGHT_PRISMATIC_
 
 //----- (004A8C27) --------------------------------------------------------
 void SpellFxRenderer::RenderSpecialEffects() {
-    double fadeProgress;         // st7@4 (renamed from v4)
-    double fadeAmount;           // st6@4 (renamed from v5)
-    float fadeAlpha;             // ST14_4@6 (renamed from v7)
-    Duration animElapsed;        // ST14_4@8 (renamed from v8)
-    SpriteFrame *prismaticFrame; // eax@8 (renamed from v10)
+    double fadeProgress;
+    double fadeAmount;
+    float fadeAlpha;
+    Duration animElapsed;
+    SpriteFrame *prismaticFrame;
 
     if (uNumProjectiles) {
         DrawProjectiles();
