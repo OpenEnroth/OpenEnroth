@@ -252,7 +252,6 @@ GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _she
     _inventory.grid().clicked().connect(this, [this] { houseScreenClick(); });
     scene().addChild(&_shelves, {0, 0});
     scene().addChild(&_inventory, {0, 0});
-    addWidgetButton(&_inventory.grid());
     hideSceneContent();
 }
 

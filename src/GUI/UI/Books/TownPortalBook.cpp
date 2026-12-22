@@ -121,7 +121,6 @@ GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags
         if (i >= TOWN_PORTAL_DESTINATION_COUNT)
             marker->setImage(ui_townportal_cheat_destination_icon); // The book's art has the other towns painted in.
         view().addChild(marker.get(), townPortalButtonsPos[i].topLeft() - LEGACY_VIEWPORT.topLeft());
-        addWidgetButton(marker.get());
     }
 
     setTitle(std::string(localization->str(LSTR_TOWN_PORTAL)), colorTable.White, Recti(0, 22, LEGACY_VIEWPORT.w, 0));

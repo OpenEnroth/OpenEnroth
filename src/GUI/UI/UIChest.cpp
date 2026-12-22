@@ -30,7 +30,7 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     setViewFrameStyle(VIEW_FRAME_STONE);
     setHidesWorld(true);
     _items.setId("Chest_Items");
-    _items.setSize(VIEW_OPENING_SIZE);
+    _items.box().setFixedSize(VIEW_OPENING_SIZE);
     _items.setInventory(&vChests[chestId].inventory);
     _items.setGridOrigin(chestTable[vChests[chestId].chestTypeId].inventoryOffset - LEGACY_VIEWPORT.topLeft());
     view().addChild(&_items, {0, 0});
@@ -42,9 +42,6 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
     lower().addChild(&_exit, {3, 131});
-    addWidgetButton(&_items);
-    addWidgetButton(&_inventory.grid());
-    addWidgetButton(&_exit);
     _items.clicked().connect(this, [this] { Chest::OnChestLeftClick(_items.mousePoint()); });
     _inventory.grid().clicked().connect(this, [this] {
         pParty->activeCharacter().OnInventoryLeftClick(_inventory.grid().mousePoint());

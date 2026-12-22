@@ -37,7 +37,7 @@ void Panel::unplaced() {
 }
 
 Widget *Panel::widgetAt(Pointi point) {
-    if (!isVisible() || !isEnabled() || !rect().contains(point))
+    if (!isVisible() || !isEnabled() || isTransparentForMouseEvents() || !rect().contains(point))
         return nullptr;
 
     for (Widget *child : std::views::reverse(_children))

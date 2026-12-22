@@ -1,5 +1,6 @@
 #pragma once
 
+#include <span>
 #include <string>
 #include <vector>
 
@@ -64,6 +65,13 @@ class Gui : public SignalEndpoint {
      *                                  them. Its box has to be put into the tree under `root()` separately.
      */
     void addWidget(Widget *widget);
+
+    /**
+     * @return                          Widgets added with `addWidget()`, in the order they were added.
+     */
+    [[nodiscard]] std::span<Widget *const> widgets() const {
+        return _widgets;
+    }
 
     /**
      * @param widget                    Widget added with `addWidget()`, to take out of the tree's painting and input.

@@ -178,8 +178,6 @@ void MainMenuGui::prepareLayout(Sizei size) {
 GUIWindow_MainMenu::GUIWindow_MainMenu() :
     GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
     _gui = std::make_unique<MainMenuGui>();
-    for (Button *button : {&_gui->newGameButton(), &_gui->loadGameButton(), &_gui->creditsButton(), &_gui->exitButton()})
-        addWidgetButton(button);
 }
 
 GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;

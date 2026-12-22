@@ -136,11 +136,6 @@ class GameScreenGui : public Gui, public PopupHost {
      */
     [[nodiscard]] virtual Pointi popupOffset(PopupAnchor anchor) const override;
 
-    /**
-     * @return                          The buttons of the game screen, for the primary window to register.
-     */
-    [[nodiscard]] std::vector<Button *> buttons();
-
     [[nodiscard]] Button &restButton() {
         return _rest;
     }
@@ -422,6 +417,12 @@ class GameScreenOverlay : public GUIWindow {
     void setColumnHeight(int height);
 
  protected:
+    /**
+     * @return                          The window's panels on the game screen, in the order they went on it, or the
+     *                                  widgets of its own tree for a window that has one.
+     */
+    [[nodiscard]] virtual std::vector<Widget *> topLevelWidgets() override;
+
     /**
      * @return                          Panel of the window in the middle of the 3D view, which goes on the screen
      *                                  with the first call. The window gives it a background or a size, and children.

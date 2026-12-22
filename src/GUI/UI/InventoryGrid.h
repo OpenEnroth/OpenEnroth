@@ -5,7 +5,9 @@
 
 #include "Engine/Objects/Inventory.h"
 
-#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Widget.h"
+
+#include "Library/Signals/Signal.h"
 
 /**
  * How an inventory grid draws its items.
@@ -19,11 +21,11 @@ enum class InventoryGridLook {
 using enum InventoryGridLook;
 
 /**
- * Button with the cells of an inventory somewhere in it, 32 by 32 units each, and the items in them. While the party
+ * Widget with the cells of an inventory somewhere in it, 32 by 32 units each, and the items in them. While the party
  * holds an item, the cells it would go to are shaded. The handler of a click gets the mouse position relative to the
  * first cell from `mousePoint()`.
  */
-class InventoryGrid : public Button {
+class InventoryGrid : public Widget {
  public:
     InventoryGrid();
     virtual ~InventoryGrid() override;
@@ -68,11 +70,26 @@ class InventoryGrid : public Button {
      */
     [[nodiscard]] Pointi mousePoint() const;
 
+    /**
+     * @return                          Signal for each press of the left mouse button on the widget, emitted where the
+     *                                  frame runs deferred calls.
+     */
+    [[nodiscard]] SignalView<> clicked() {
+        return _clicked.view();
+    }
+
+    /**
+     * @return                          `rect()` and the column and row after it, see `vanillaHitRect()`.
+     */
+    [[nodiscard]] virtual Recti hitRect() const override;
+
     virtual void paint() override;
+    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
 
  private:
     std::function<std::vector<InventoryEntry>()> _entries;
     Sizei _gridSize;
     Pointi _gridOrigin;
     InventoryGridLook _look = INVENTORY_GRID_PLAIN;
+    Signal<> _clicked{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
 };

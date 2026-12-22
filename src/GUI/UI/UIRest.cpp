@@ -195,7 +195,6 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
         spec.button->setText(std::string(spec.text), font);
         spec.button->setTextColors(colorTable.Diesel, colorTable.StarkWhite, colorTable.White, colorTable.Black);
         view().addChild(spec.button, spec.position);
-        addWidgetButton(spec.button);
     }
     _exit.clicked().connect(this, [this] { escape(); });
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);

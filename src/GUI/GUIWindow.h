@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <list>
 #include <memory>
-#include <span>
 #include <vector>
 #include <string>
 
@@ -38,7 +37,7 @@ class Mouse;
 
 class GUIFont;
 class Gui;
-class Button;
+class Widget;
 class GUIWindow_House;
 class GUIWindow_Chest;
 class GUIWindow_MessageScroll;
@@ -85,21 +84,11 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
-     * @param button                    Widget button of this window. Its hotkey works while the window is open, and
-     *                                  tests find it by id. It has to live as long as the window.
+     * @return                          Every widget of the window, depth first in the order they were added. Tests
+     *                                  find the widgets by id, and the buttons among them take their hotkeys, see
+     *                                  `GUI_HandleHotkey()`.
      */
-    void addWidgetButton(Button *button);
-
-    [[nodiscard]] std::span<Button *const> widgetButtons() const {
-        return _widgetButtons;
-    }
-
-    /**
-     * Forgets the window's widget buttons, for a window that makes new ones.
-     */
-    void removeWidgetButtons() {
-        _widgetButtons.clear();
-    }
+    [[nodiscard]] std::vector<Widget *> widgets();
 
     bool Contains(unsigned int x, unsigned int y);
 
@@ -121,8 +110,13 @@ class GUIWindow : public SignalEndpoint {
         _modal = modal;
     }
 
+    /**
+     * @return                          The window's widgets that no panel holds, in the order they were added. Those
+     *                                  are the widgets of its tree, see `gui()`.
+     */
+    [[nodiscard]] virtual std::vector<Widget *> topLevelWidgets();
+
  private:
-    std::vector<Button *> _widgetButtons;
     bool _modal = false;
 };
 
@@ -168,8 +162,10 @@ Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
 /**
- * Presses the button of the topmost window whose hotkey the key is. The windows of a widget tree that isn't shown and
- * the windows under a modal window take no hotkeys.
+ * Presses the button of the topmost window whose hotkey the key is. A button takes its hotkey while it's shown and
+ * enabled, as a Qt shortcut does, and of two buttons of a window with the same hotkey the first in
+ * `GUIWindow::widgets()` wins. The windows of a widget tree that isn't shown and the windows under a modal window take
+ * no hotkeys.
  *
  * @param hotkey                        Key that was pressed.
  * @return                              Whether a button was pressed.

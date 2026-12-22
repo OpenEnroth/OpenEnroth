@@ -1085,7 +1085,6 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
         Button &button = _portraits[i].button();
         button.setId(fmt::format("House_Npc{}", i));
         button.clicked().connect(this, [i] { pickHouseSpeaker(i); });
-        addWidgetButton(&button);
         columnBody().addChild(&_portraits[i], {0, 0});
         _portraitNames[i].setFont(create);
         _portraitNames[i].setColor(colorTable.EasternBlue);
@@ -1126,8 +1125,6 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
     columnBottom().addChild(&_exit, {3, 93});
-    addWidgetButton(&_exit);
-    addWidgetButton(&_viewButton);
 }
 
 void GUIWindow_House::Update() {
@@ -1176,15 +1173,10 @@ GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() {
 
 void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics, HouseNpcType speaker) {
     _options.setOptions(speaker == HOUSE_PROPRIETOR ? "HouseDialogue_Option" : "HouseNpcDialogue_Option", topics);
-
-    removeWidgetButtons();
-    for (int i = 0; i < _options.size(); i++)
-        addWidgetButton(&_options.button(i));
 }
 
 void GUIWindow_HouseDialogue::clearTopics() {
     _options.setOptions({}, {});
-    removeWidgetButtons();
 }
 
 GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
@@ -1200,17 +1192,14 @@ GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : Ga
     _yes.setHint(std::string(hint));
     _yes.setSize({75, 33});
     _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
+    columnBottom().addChild(&_no, {88, 93}); // The answers go before the portrait, so that Yes wins the gamepad's A, which is the portrait's hotkey too.
     columnBottom().addChild(&_yes, {8, 93});
-    columnBottom().addChild(&_no, {88, 93});
 
     _portrait.clicked().connect(this, [] { confirmHouseTransition(); });
     _portrait.setAction(INPUT_ACTION_INTERACT);
     _portrait.setHint(std::string(hint));
     _portrait.setSize({63, 73});
     columnTop().addChild(&_portrait, {pNPCPortraits_x[0][0] - 468, pNPCPortraits_y[0][0]});
-
-    for (Button *button : {&_no, &_yes, &_portrait})
-        addWidgetButton(button);
 }
 
 GUIWindow_HouseTransition::~GUIWindow_HouseTransition() = default;

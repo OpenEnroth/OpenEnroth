@@ -63,14 +63,17 @@ void AbstractSlider::triggerAction(SliderAction action) {
     _actionTriggered.emit(action);
 }
 
+Recti AbstractSlider::hitRect() const {
+    return vanillaHitRect(rect());
+}
+
 Widget *AbstractSlider::widgetAt(Pointi point) {
-    if (arrowAt(point) && isVisible() && isEnabled())
+    if (arrowAt(point) && isVisible() && isEnabled() && !isTransparentForMouseEvents())
         return this;
-    return Button::widgetAt(point);
+    return Widget::widgetAt(point);
 }
 
 void AbstractSlider::paint() {
-    Button::paint();
     paintThumb();
 
     for (Arrow &arrow : _arrows) {

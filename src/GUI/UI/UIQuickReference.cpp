@@ -79,7 +79,6 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setSize({75, 33});
     view().addChild(&_exit, {383, 308});
-    addWidgetButton(&_exit);
 }
 
 GUIWindow_QuickReference::~GUIWindow_QuickReference() = default;

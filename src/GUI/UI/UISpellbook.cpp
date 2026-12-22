@@ -287,7 +287,6 @@ void GUIWindow_Spellbook::openSpellbook() {
         button.setHoverImage(SBPageCSpellsTextureList[index + 1]);
         button.setFocusPolicy(FOCUS_KEYS);
         view().addChild(&button, {iconPos.Xpos, iconPos.Ypos});
-        addWidgetButton(&button);
     }
     if (!_spells.empty())
         _spells.front().second->setFocus();
@@ -297,14 +296,6 @@ void GUIWindow_Spellbook::openSpellbook() {
     } else {
         setSelectedSpell(SPELL_NONE);
     }
-
-    addWidgetButton(&_nextPage);
-
-    for (const std::unique_ptr<Button> &button : _schools)
-        if (button)
-            addWidgetButton(button.get());
-    addWidgetButton(&_quickSpell);
-    addWidgetButton(&_close);
 }
 
 SpellId GUIWindow_Spellbook::hoveredSpell() const {
@@ -371,6 +362,5 @@ void GUIWindow_Spellbook::onCloseSpellBook() {
 void GUIWindow_Spellbook::onCloseSpellBookPage() {
     SBPageCSpellsTextureList.fill(nullptr);
     SBPageSSpellsTextureList.fill(nullptr);
-    removeWidgetButtons();
     _spells.clear();
 }

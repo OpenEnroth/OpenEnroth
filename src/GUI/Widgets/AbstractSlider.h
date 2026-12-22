@@ -7,7 +7,7 @@
 
 #include "Library/Signals/Signal.h"
 
-#include "Button.h"
+#include "Widget.h"
 
 class GraphicsImage;
 
@@ -28,7 +28,7 @@ using enum SliderAction;
  * changes the player makes are emitted through `valueEdited()` where the frame runs deferred calls, a value set with
  * `setValue()` isn't.
  */
-class AbstractSlider : public Button {
+class AbstractSlider : public Widget {
  public:
     AbstractSlider();
     virtual ~AbstractSlider() override;
@@ -103,6 +103,11 @@ class AbstractSlider : public Button {
     [[nodiscard]] SignalView<SliderAction> actionTriggered() {
         return _actionTriggered.view();
     }
+
+    /**
+     * @return                          `rect()` and the column and row after it, see `vanillaHitRect()`.
+     */
+    [[nodiscard]] virtual Recti hitRect() const override;
 
     [[nodiscard]] virtual Widget *widgetAt(Pointi point) override;
     virtual void paint() override;

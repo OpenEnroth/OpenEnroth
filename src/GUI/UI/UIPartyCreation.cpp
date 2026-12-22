@@ -106,11 +106,6 @@ class PartyCreationGui : public Gui, public PopupHost {
     virtual ~PartyCreationGui() override;
 
     /**
-     * @return                          The buttons in the order vanilla makes them.
-     */
-    [[nodiscard]] std::vector<Button *> buttons();
-
-    /**
      * @return                          Index of the character whose stat has the focus.
      */
     [[nodiscard]] int selectedCharacter() const;
@@ -425,30 +420,6 @@ PartyCreationGui::~PartyCreationGui() {
     assets->evict(std::move(_backgroundImage));
 }
 
-std::vector<Button *> PartyCreationGui::buttons() {
-    std::vector<Button *> result;
-    for (Column &column : _columns)
-        result.push_back(&column.nameButton);
-    for (Button Column::*button : {&Column::faceLeft, &Column::faceRight, &Column::voiceLeft, &Column::voiceRight})
-        for (Column &column : _columns)
-            result.push_back(&(column.*button));
-    for (Column &column : _columns)
-        for (Button &button : column.skillButtons)
-            result.push_back(&button);
-    for (Column &column : _columns)
-        result.push_back(&column.select);
-    for (Column &column : _columns)
-        for (Button &button : column.stats)
-            result.push_back(&button);
-    for (Button &button : _classButtons)
-        result.push_back(&button);
-    for (Button &button : _availableSkillButtons)
-        result.push_back(&button);
-    for (Button *button : {&_ok, &_clear, &_minus, &_plus})
-        result.push_back(button);
-    return result;
-}
-
 int PartyCreationGui::selectedCharacter() const {
     return focusedStat() / 7;
 }
@@ -680,8 +651,6 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     current_screen_type = SCREEN_PARTY_CREATION;
 
     _gui = std::make_unique<PartyCreationGui>(this);
-    for (Button *button : _gui->buttons())
-        addWidgetButton(button);
 }
 
 GUIWindow_PartyCreation::~GUIWindow_PartyCreation() = default;

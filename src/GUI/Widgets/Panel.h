@@ -18,7 +18,7 @@ class Panel : public Widget {
     Panel() = default;
     virtual ~Panel() override;
 
-    [[nodiscard]] std::span<Widget *const> children() const {
+    [[nodiscard]] virtual std::span<Widget *const> children() const override {
         return _children;
     }
 

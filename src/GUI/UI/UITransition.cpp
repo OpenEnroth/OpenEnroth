@@ -80,6 +80,19 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
 
     showColumnTablet();
 
+    _no.setId("Transition_No");
+    _no.setAction(INPUT_ACTION_TRANSITION_NO);
+    _no.setHint(cancelHint);
+    _no.setSize({75, 33});
+    _no.setImage(dialogue_ui_x_x_u, {0, 6});
+    _yes.setId("Transition_Yes");
+    _yes.setAction(INPUT_ACTION_TRANSITION_YES);
+    _yes.setHint(okHint);
+    _yes.setSize({75, 33});
+    _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
+    columnBottom().addChild(&_no, {88, 93}); // The answers go before the icon, so that Yes wins the gamepad's A, which is the icon's hotkey too.
+    columnBottom().addChild(&_yes, {8, 93});
+
     _icon.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
     _icon.button().setAction(INPUT_ACTION_INTERACT);
     _icon.button().setHint(okHint);
@@ -96,19 +109,6 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     columnTop().addChild(&_title, {25, 4});
     columnBody().addChild(&_text, {16, 101});
 
-    _no.setId("Transition_No");
-    _no.setAction(INPUT_ACTION_TRANSITION_NO);
-    _no.setHint(cancelHint);
-    _no.setSize({75, 33});
-    _no.setImage(dialogue_ui_x_x_u, {0, 6});
-    _yes.setId("Transition_Yes");
-    _yes.setAction(INPUT_ACTION_TRANSITION_YES);
-    _yes.setHint(okHint);
-    _yes.setSize({75, 33});
-    _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
-    columnBottom().addChild(&_yes, {8, 93});
-    columnBottom().addChild(&_no, {88, 93});
-
     // A house movie plays in the middle of the 3D view. Without one, the whole 3D view says yes.
     _viewButton.setId("Transition_View");
     _viewButton.setHint(okHint);
@@ -123,8 +123,6 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
         world().addChild(&_viewButton, 0, 0);
     }
 
-    for (Button *button : {&_no, &_yes, &_icon.button(), &_viewButton})
-        addWidgetButton(button);
     for (Button *button : {&_yes, &_icon.button(), &_viewButton})
         button->clicked().connect(this, [this] { confirm(); });
     _no.clicked().connect(this, [this] { cancel(); });

@@ -300,10 +300,23 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         panel->setWheelActions([this] { zoomIn(); }, [this] { zoomOut(); });
     _hirelingsRow.setWheelActions([this] { scrollHirelingsLeft(); }, [this] { scrollHirelingsRight(); });
 
-    // Food and gold, the bookshelf and the four buttons.
+    // Food and gold, the four buttons and the bookshelf. The buttons go first to win a hotkey they share with a tome.
     _lower.addChild(&_counters, {0, 8});
     _lower.addChild(&_foodHint, {8, 8});
     _lower.addChild(&_goldHint, {87, 8});
+
+    setUpButton(&_castSpell, "Game_CastSpell", INPUT_ACTION_OPEN_SPELLBOOK, localization->str(LSTR_CAST_SPELL), game_ui_btn_cast);
+    setUpButton(&_rest, "Game_Rest", INPUT_ACTION_REST, localization->str(LSTR_REST), game_ui_btn_rest);
+    setUpButton(&_quickReference, "Game_QuickReference", INPUT_ACTION_OPEN_QUICK_REFERENCE, localization->str(LSTR_QUICK_REFERENCE), game_ui_btn_quickref);
+    setUpButton(&_gameSettings, "Game_GameSettings", INPUT_ACTION_INVALID, localization->str(LSTR_GAME_OPTIONS), game_ui_btn_settings);
+    _castSpell.clicked().connect(this, [this] { toggleSpellbook(); });
+    _rest.clicked().connect(this, [this] { openRest(); });
+    _quickReference.clicked().connect(this, [this] { toggleQuickReference(); });
+    _gameSettings.clicked().connect(this, [this] { openGameMenu(); });
+    _lower.addChild(&_castSpell, {8, 136});
+    _lower.addChild(&_rest, {50, 136});
+    _lower.addChild(&_quickReference, {92, 136});
+    _lower.addChild(&_gameSettings, {134, 136});
 
     struct TomeSpec {
         std::string_view id;
@@ -338,19 +351,6 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     }
     for (size_t i = 0; i < tomes.size(); i++)
         _lower.addChild(&_tomes[i].pulledOut, tomes[i].position + tomes[i].imageOffset);
-
-    setUpButton(&_castSpell, "Game_CastSpell", INPUT_ACTION_OPEN_SPELLBOOK, localization->str(LSTR_CAST_SPELL), game_ui_btn_cast);
-    setUpButton(&_rest, "Game_Rest", INPUT_ACTION_REST, localization->str(LSTR_REST), game_ui_btn_rest);
-    setUpButton(&_quickReference, "Game_QuickReference", INPUT_ACTION_OPEN_QUICK_REFERENCE, localization->str(LSTR_QUICK_REFERENCE), game_ui_btn_quickref);
-    setUpButton(&_gameSettings, "Game_GameSettings", INPUT_ACTION_INVALID, localization->str(LSTR_GAME_OPTIONS), game_ui_btn_settings);
-    _castSpell.clicked().connect(this, [this] { toggleSpellbook(); });
-    _rest.clicked().connect(this, [this] { openRest(); });
-    _quickReference.clicked().connect(this, [this] { toggleQuickReference(); });
-    _gameSettings.clicked().connect(this, [this] { openGameMenu(); });
-    _lower.addChild(&_castSpell, {8, 136});
-    _lower.addChild(&_rest, {50, 136});
-    _lower.addChild(&_quickReference, {92, 136});
-    _lower.addChild(&_gameSettings, {134, 136});
 
     for (Button *button : {&_zoomIn, &_zoomOut, &_npcLeft, &_npcRight, &_castSpell, &_rest, &_quickReference, &_gameSettings})
         button->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Their handlers show them pressed when they act.
@@ -567,16 +567,6 @@ Pointi GameScreenGui::popupOffset(PopupAnchor anchor) const {
     return Pointi(x, frame.y - legacy.y);
 }
 
-std::vector<Button *> GameScreenGui::buttons() {
-    std::vector<Button *> result = {&_viewport, &_zoomIn, &_zoomOut, &_hirelings[0], &_hirelings[1], &_npcLeft, &_npcRight,
-                                    &_castSpell, &_rest, &_quickReference, &_gameSettings};
-    for (Tome &tome : _tomes)
-        result.push_back(&tome.button);
-    for (CharacterSlot &character : _characters)
-        result.push_back(&character.portrait());
-    return result;
-}
-
 void GameScreenGui::scrollHirelingsLeft() {
     _npcLeft.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
@@ -603,8 +593,8 @@ void GameScreenGui::unplace() {
 void GameScreenGui::prepareLayout(Sizei size) {
     GameScreenOverlay *overlay = topOverlay();
     for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_lower, &_buffIcons, &_zoomRow, &_hirelings[0], &_hirelings[1]})
-        widget->setEnabled(!overlay);
-    _info.setEnabled(!overlay || overlay->hirelingInput() == HIRELINGS_SCROLLABLE);
+        widget->setTransparentForMouseEvents(overlay != nullptr);
+    _info.setTransparentForMouseEvents(overlay && overlay->hirelingInput() != HIRELINGS_SCROLLABLE);
     for (Tome &tome : _tomes)
         tome.pulledOut.setVisible(std::ranges::any_of(_parts, [&](const Part &part) { return part.window->eWindowType == tome.book; }));
     _viewportIcons.setVisible(!coversView());
@@ -617,10 +607,10 @@ void GameScreenGui::prepareLayout(Sizei size) {
             continue;
         for (const Part &windowPart : _parts)
             if (windowPart.window == window)
-                windowPart.panel->setEnabled(takesMouse);
+                windowPart.panel->setTransparentForMouseEvents(!takesMouse);
         takesMouse = takesMouse && part->window->belongsToWindowBelow();
     }
-    _bandPanel.setEnabled(!overlay || overlay->characterInput() == CHARACTERS_ACTIVE);
+    _bandPanel.setTransparentForMouseEvents(overlay && overlay->characterInput() != CHARACTERS_ACTIVE);
     _status.setVisible(!overlay || overlay->showsStatusText());
 
     bool columnCovered = coversColumn();
@@ -971,6 +961,12 @@ void GameScreenOverlay::setColumnHeight(int height) {
         _columnTop.moveChild(&_columnBody, {0, std::max(0, (height - 352) / 2)});
 }
 
+std::vector<Widget *> GameScreenOverlay::topLevelWidgets() {
+    if (gui() != gameScreen())
+        return GUIWindow::topLevelWidgets();
+    return std::vector<Widget *>(_parts.begin(), _parts.end());
+}
+
 CanvasPanel &GameScreenOverlay::view() {
     _view.setAbsorbsInput(true);
     addPart(&_view, GAME_SCREEN_VIEW);
@@ -1093,8 +1089,6 @@ bool GUIWindow_GameUi::escape() {
 
 void GUIWindow_GameUi::createGui() {
     _gui = std::make_unique<GameScreenGui>(this);
-    for (Button *button : _gui->buttons())
-        addWidgetButton(button);
 }
 
 GameScreenGui *gameScreen() {

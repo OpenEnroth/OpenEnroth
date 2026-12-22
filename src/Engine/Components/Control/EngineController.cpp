@@ -12,8 +12,8 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
-#include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Widget.h"
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
@@ -519,13 +519,13 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
 
 Recti EngineController::guiButtonRect(std::string_view buttonId) {
     for (GUIWindow *window : lWindowList) {
-        for (Button *button : window->widgetButtons()) {
-            if (button->id() != buttonId || !button->isVisible())
+        for (Widget *widget : window->widgets()) {
+            if (widget->id() != buttonId || !widget->isVisible())
                 continue;
             Gui *gui = Gui::active();
-            if (!gui || gui->widgetAt(button->rect().center()) != button)
+            if (!gui || gui->widgetAt(widget->rect().center()) != widget)
                 throw Exception("GUI button '{}' is covered or not in the shown screen", buttonId);
-            return button->rect();
+            return widget->rect();
         }
     }
 
@@ -566,8 +566,8 @@ void EngineController::pointMouseAt(Pid target) {
     // viewport button are skipped, because a pick still works there but a click doesn't reach the game. A window that
     // waits for a spell's target takes the clicks on the 3D view with a button of its own.
     bool targeting = std::ranges::any_of(lWindowList, [](GUIWindow *window) {
-        return std::ranges::any_of(window->widgetButtons(), [](Button *button) {
-            return button->id() == "CastSpell_View" && button->isVisible();
+        return std::ranges::any_of(window->widgets(), [](Widget *widget) {
+            return widget->id() == "CastSpell_View" && widget->isVisible();
         });
     });
     Recti viewport = guiButtonRect(targeting ? "CastSpell_View" : "Game_Viewport");

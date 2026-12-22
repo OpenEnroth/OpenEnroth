@@ -56,7 +56,7 @@ bool Widget::hasFocus() const {
 }
 
 Widget *Widget::widgetAt(Pointi point) {
-    return isVisible() && _enabled && !_mouseTransparent && hitRect().contains(point) ? this : nullptr;
+    return isVisible() && _enabled && !_mouseTransparent && !_transparentForMouseEvents && hitRect().contains(point) ? this : nullptr;
 }
 
 bool Widget::mousePressEvent(const WidgetMouseEvent &event) {
@@ -84,4 +84,10 @@ Recti rootGeometry(const LayoutBox *box) {
         result.y += parent->geometry().y;
     }
     return result;
+}
+
+Recti vanillaHitRect(Recti rect) {
+    rect.w++;
+    rect.h++;
+    return rect;
 }

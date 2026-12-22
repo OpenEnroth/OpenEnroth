@@ -166,7 +166,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _dialog.addChild(&_cancel, {inGame ? 343 : 342, 294}); // The main menu's frame has the art a unit left.
     // The arrows win the rows they share with the scroll bar.
     _scrollBar.setId(fmt::format("{}_Scroll", prefix));
-    _scrollBar.setSize({17, 107});
+    _scrollBar.box().setFixedSize({17, 107});
     _scrollBar.setThumb(assets->getIcon("con_x"), {1, 1}, 89);
     _scrollBar.setPageStep(7);
     _scrollBar.setArrows({17, 17}, assets->getIcon("ar_up_dn"), {0, -17}, assets->getIcon("ar_dn_dn"), {0, 107});
@@ -174,11 +174,6 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     _dialog.setWheelActions([this] { _scrollBar.triggerAction(SLIDER_SINGLE_STEP_SUB); },
                             [this] { _scrollBar.triggerAction(SLIDER_SINGLE_STEP_ADD); });
     _scrollBar.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
-
-    for (Button &button : _slotButtons)
-        addWidgetButton(&button);
-    for (Button *button : std::initializer_list<Button *>{&_saveLoad, &_cancel, &_scrollBar})
-        addWidgetButton(button);
 
     _dialog.addChild(&_thumbnail, {268, 163});
     for (Label *label : {&_location, &_time}) {

@@ -236,7 +236,7 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     setUpAwardsPage();
 
     _inventory.setId("CharacterScreen_InventoryGrid");
-    _inventory.setSize({460, 344});
+    _inventory.box().setFixedSize({460, 344});
     _inventory.setGridOrigin({6, 9});
     _inventory.setLook(INVENTORY_GRID_MARKED);
     view().addChild(&_inventory, {0, 0});
@@ -266,17 +266,15 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
             tab.button->clicked().connect(this, [this, page = tab.page] { showPage(page); });
         }
         view().addChild(tab.button, {tab.x, 308});
-        addWidgetButton(tab.button);
     }
     _exit.clicked().connect(this, [this] { escape(); });
     _exit.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
-    for (Button *button : std::initializer_list<Button *>{&_around, &_inventory}) {
-        addWidgetButton(button);
-        button->clicked().connect(this, [this] {
-            if (_page == WINDOW_CHARACTER_INVENTORY) // The stats page takes the clicks around it too, and does nothing with them.
-                pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
-        });
-    }
+    auto inventoryClicked = [this] {
+        if (_page == WINDOW_CHARACTER_INVENTORY) // The stats page takes the clicks around it too, and does nothing with them.
+            pParty->activeCharacter().OnInventoryLeftClick(_inventory.mousePoint());
+    };
+    _around.clicked().connect(this, inventoryClicked);
+    _inventory.clicked().connect(this, inventoryClicked);
 
     CanvasPanel &dollWindow = columnWindow(); // Each call puts its panel on the screen, the window one goes first.
     _paperdoll.addTo(dollWindow, columnTop(), "CharacterScreen_Paperdoll");
@@ -286,8 +284,6 @@ GUIWindow_CharacterRecord::GUIWindow_CharacterRecord(ScreenType screen, std::opt
     placeDetailButton();
     columnBottom();
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick); // Can destroy this window.
-    addWidgetButton(&_paperdoll.clickArea());
-    addWidgetButton(&_detail);
 
     setPage(page.value_or(reopenPage));
     fillAwardsData();
@@ -424,14 +420,13 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
 
     // The arrows win the rows they share with the scroll bar.
     _awardsScroll.setId("CharacterScreen_AwardsScroll");
-    _awardsScroll.setSize({16, 232});
+    _awardsScroll.box().setFixedSize({16, 232});
     _awardsScroll.setThumb(assets->getIcon("con_x"), {-1, 3}, 211);
     _awardsScroll.setArrows(assets->getIcon("ar_up_up")->size(), assets->getIcon("ar_up_dn"), {-2, -16}, assets->getIcon("ar_dn_dn"), {-2, 230});
     _awardsPage.addChild(&_awardsScroll, {432, 54});
     _awardsPage.setWheelActions([this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_SUB); },
                                 [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_ADD); });
     _awardsScroll.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
-    addWidgetButton(&_awardsScroll);
 }
 
 void GUIWindow_CharacterRecord::placeDetailButton() {
@@ -659,7 +654,6 @@ void GUIWindow_CharacterRecord::createSkillRows() {
             _skillsPage.addChild(row.button.get(), position);
             _skillsPage.addChild(row.name.get(), position);
             _skillsPage.addChild(row.level.get(), position);
-            addWidgetButton(row.button.get());
             rows++;
         }
 
@@ -683,13 +677,6 @@ void GUIWindow_CharacterRecord::releaseSkillRows() {
         return;
     _skillsCharacterId = -1;
 
-    std::vector<Button *> keep;
-    for (Button *button : widgetButtons())
-        if (!std::ranges::contains(_skillRows, button, [](const SkillRow &row) { return row.button.get(); }))
-            keep.push_back(button);
-    removeWidgetButtons();
-    for (Button *button : keep)
-        addWidgetButton(button);
     for (SkillRow &row : _skillRows)
         for (Widget *widget : std::initializer_list<Widget *>{row.button.get(), row.name.get(), row.level.get()})
             _skillsPage.removeChild(widget);

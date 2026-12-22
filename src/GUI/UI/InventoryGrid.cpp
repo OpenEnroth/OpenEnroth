@@ -14,6 +14,8 @@
 
 #include "Io/Mouse.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 InventoryGrid::InventoryGrid() = default;
 InventoryGrid::~InventoryGrid() = default;
 
@@ -25,9 +27,11 @@ Pointi InventoryGrid::mousePoint() const {
     return mouse->position() - rect().topLeft() - _gridOrigin;
 }
 
-void InventoryGrid::paint() {
-    Button::paint();
+Recti InventoryGrid::hitRect() const {
+    return vanillaHitRect(rect());
+}
 
+void InventoryGrid::paint() {
     Pointi origin = rect().topLeft() + _gridOrigin;
     if (pParty->pPickedItem.itemId != ITEM_NULL) {
         Pointi cell = cellAt(mousePoint());
@@ -50,4 +54,12 @@ void InventoryGrid::paint() {
             render->DrawQuad2D(texture, position);
         }
     }
+}
+
+bool InventoryGrid::mousePressEvent(const WidgetMouseEvent &event) {
+    if (event.button != BUTTON_LEFT)
+        return false;
+    deferredCalls().clearInput();
+    _clicked.emit();
+    return true;
 }

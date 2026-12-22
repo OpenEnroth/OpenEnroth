@@ -77,10 +77,7 @@ void Button::click(bool isDoubleClick) {
 }
 
 Recti Button::hitRect() const {
-    Recti result = rect();
-    result.w++;
-    result.h++;
-    return result;
+    return vanillaHitRect(rect());
 }
 
 void Button::paint() {

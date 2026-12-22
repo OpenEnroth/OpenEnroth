@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -70,6 +71,17 @@ class Widget : public SignalEndpoint {
     Widget &operator=(const Widget &) = delete;
 
     /**
+     * @param id                        Name that tests find the widget by, as `QObject::objectName()`.
+     */
+    void setId(std::string id) {
+        _id = std::move(id);
+    }
+
+    [[nodiscard]] const std::string &id() const {
+        return _id;
+    }
+
+    /**
      * @return                          Box of a widget that has no children, whose limits are set from outside.
      */
     [[nodiscard]] LeafBox &box() {
@@ -100,6 +112,13 @@ class Widget : public SignalEndpoint {
     }
 
     /**
+     * @return                          Widgets in this one, in the order they were added. Only a panel has them.
+     */
+    [[nodiscard]] virtual std::span<Widget *const> children() const {
+        return {};
+    }
+
+    /**
      * @return                          Rectangle of the widget in interface units, as of the last layout.
      */
     [[nodiscard]] Recti rect() const;
@@ -124,10 +143,23 @@ class Widget : public SignalEndpoint {
 
     /**
      * @param transparent               Whether the mouse goes through the widget to what's under it, for a widget that
-     *                                  only shows something.
+     *                                  only shows something. The widgets in it still take the mouse.
      */
     void setMouseTransparent(bool transparent) {
         _mouseTransparent = transparent;
+    }
+
+    /**
+     * @param transparent               Whether the mouse goes through the widget and the widgets in it to what's
+     *                                  under them, as with Qt's `WA_TransparentForMouseEvents`. Unlike a disabled
+     *                                  widget's, their hotkeys still work.
+     */
+    void setTransparentForMouseEvents(bool transparent) {
+        _transparentForMouseEvents = transparent;
+    }
+
+    [[nodiscard]] bool isTransparentForMouseEvents() const {
+        return _transparentForMouseEvents;
     }
 
     /**
@@ -281,11 +313,13 @@ class Widget : public SignalEndpoint {
  private:
     friend class Panel;
 
+    std::string _id;
     LeafBox _box;
     LayoutBox *_layoutBox = &_box;
     Panel *_parent = nullptr;
     bool _enabled = true;
     bool _mouseTransparent = false;
+    bool _transparentForMouseEvents = false;
     bool _mouseTracking = false;
     FocusPolicy _focusPolicy = FOCUS_NONE;
     std::string _hint;
@@ -297,3 +331,10 @@ class Widget : public SignalEndpoint {
  * @return                              The box's geometry in the coordinates of the root of its tree.
  */
 [[nodiscard]] Recti rootGeometry(const LayoutBox *box);
+
+/**
+ * @param rect                          Rectangle of a widget.
+ * @return                              The rectangle and the column and row after it, where a widget that was a button
+ *                                      in vanilla takes the mouse too. Vanilla's rectangles were closed intervals.
+ */
+[[nodiscard]] Recti vanillaHitRect(Recti rect);

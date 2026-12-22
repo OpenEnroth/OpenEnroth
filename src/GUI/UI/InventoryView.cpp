@@ -26,7 +26,7 @@ InventoryView::InventoryView(std::string id) {
     _strip.setImage(assets->getIcon("fr_strip"));
     addChild(&_strip, {0, STRIP_TOP});
     _grid.setId(std::move(id));
-    _grid.setSize(WHOLE_SIZE);
+    _grid.box().setFixedSize(WHOLE_SIZE);
     _grid.setGridOrigin({6, 9});
     _grid.setLook(INVENTORY_GRID_ALL_MARKED);
     addChild(&_grid, {0, 0});
@@ -57,6 +57,6 @@ void InventoryView::setTrimmed(bool trimmed) {
     _strip.setVisible(!trimmed);
     setBackground(trimmed ? nullptr : ui_leather_mm7);
     setSize(trimmed ? TRIMMED_SIZE : WHOLE_SIZE);
-    _grid.setSize(trimmed ? TRIMMED_SIZE : WHOLE_SIZE);
+    _grid.box().setFixedSize(trimmed ? TRIMMED_SIZE : WHOLE_SIZE);
     _grid.setGridOrigin({6, trimmed ? 9 - TRIMMED_TOP : 9});
 }

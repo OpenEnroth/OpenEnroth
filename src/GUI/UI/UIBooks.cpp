@@ -38,7 +38,6 @@ GUIWindow_Book::GUIWindow_Book(WindowType type, std::shared_ptr<GraphicsImage> b
     _exit.setHint(localization->str(LSTR_EXIT_DIALOGUE));
     _exit.setImage(ui_exit_cancel_button_background);
     lower().addChild(&_exit, {3, 131});
-    addWidgetButton(&_exit);
 
     current_screen_type = SCREEN_BOOKS;
     gameTimer->setPaused(true);
@@ -77,7 +76,6 @@ Button &GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<voi
     button.setSize(size);
     button.setPressedFrames(10);
     view().addChild(&button, position);
-    addWidgetButton(&button);
     return button;
 }
 

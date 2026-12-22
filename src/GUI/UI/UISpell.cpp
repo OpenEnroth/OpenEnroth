@@ -137,7 +137,6 @@ void TargetedSpellUI::targetCharacters() {
         button.setAction(actions[i]);
         button.setSize({71, 71});
         band().addChild(&button, {lefts[i], 34});
-        addWidgetButton(&button);
     }
 }
 
@@ -145,7 +144,6 @@ void TargetedSpellUI::targetView(void (*pickTarget)()) {
     _view.setId("CastSpell_View");
     _view.clicked().connect(this, pickTarget);
     world().addChild(&_view, 0, 0);
-    addWidgetButton(&_view);
 }
 
 void TargetedSpellUI::targetHirelings() {
@@ -157,6 +155,5 @@ void TargetedSpellUI::targetHirelings() {
         hireling.setAction(actions[i]);
         hireling.setSize({64, 74});
         info().addChild(&hireling, {23 + 70 * i, 19});
-        addWidgetButton(&hireling);
     }
 }

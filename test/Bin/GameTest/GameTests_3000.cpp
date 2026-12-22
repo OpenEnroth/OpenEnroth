@@ -101,24 +101,26 @@ static void sellInShopAt1920x1080(EngineController &game, TestController &test, 
     EXPECT_GT(goldTape.delta(), 0);
 }
 
-static const Button *findGuiButton(std::string_view id) {
+template<class T>
+static const T *findGuiWidget(std::string_view id) {
+    // The widget of a window with the id, or null when no window has one or it isn't a `T`.
     for (GUIWindow *window : lWindowList)
-        for (Button *button : window->widgetButtons())
-            if (button->id() == id)
-                return button;
+        for (Widget *widget : window->widgets())
+            if (widget->id() == id)
+                return dynamic_cast<const T *>(widget);
     return nullptr;
 }
 
 static Pointi sliderArrow(std::string_view sliderId, SliderAction action) {
     // The middle of the arrow of a slider that makes a single step.
-    const auto *slider = dynamic_cast<const AbstractSlider *>(findGuiButton(sliderId));
+    const auto *slider = findGuiWidget<AbstractSlider>(sliderId);
     assert(slider);
     return (action == SLIDER_SINGLE_STEP_SUB ? slider->subLineRect() : slider->addLineRect()).center();
 }
 
 static int checkedState(std::string_view buttonId) {
     // 1 if the button is checked, 0 if it isn't, -1 if no window has it.
-    const Button *button = findGuiButton(buttonId);
+    const Button *button = findGuiWidget<Button>(buttonId);
     return button ? static_cast<int>(button->isChecked()) : -1;
 }
 
@@ -210,11 +212,11 @@ static Pointi arcomageBoardOrigin() {
 }
 
 static std::string focusedButtonId() {
-    // Id of the window button that has the keyboard focus, or empty when none has it.
+    // Id of the window widget that has the keyboard focus, or empty when none has it.
     for (GUIWindow *window : lWindowList)
-        for (Button *button : window->widgetButtons())
-            if (button->hasFocus())
-                return button->id();
+        for (Widget *widget : window->widgets())
+            if (widget->hasFocus())
+                return widget->id();
     return {};
 }
 
@@ -1634,7 +1636,7 @@ GAME_TEST(Prs, Pr3087aw) {
     // A video option's toggle should show the option, and follow a click on it.
     auto optionTape = tapes.custom([] { return engine->config->graphics.BloodSplats.value(); });
     auto checkedTape = tapes.custom([] {
-        const Button *button = findGuiButton("VideoOptions_BloodSplats");
+        const Button *button = findGuiWidget<Button>("VideoOptions_BloodSplats");
         return button ? static_cast<int>(button->isChecked()) : -1;
     });
     game.startNewGame();
@@ -1681,7 +1683,7 @@ GAME_TEST(Prs, Pr3087ay) {
     auto pageTape = charTapes.custom(0, [](const Character &character) { return character.lastOpenedSpellbookPage; });
     auto tabTape = tapes.custom([] { // The school whose tab is checked, -1 for none.
         for (MagicSchool school : allMagicSchools()) {
-            const Button *button = findGuiButton(fmt::format("SpellBook_School{}", std::to_underlying(school)));
+            const Button *button = findGuiWidget<Button>(fmt::format("SpellBook_School{}", std::to_underlying(school)));
             if (button && button->isChecked())
                 return std::to_underlying(school);
         }
@@ -2627,7 +2629,7 @@ GAME_TEST(Prs, Pr3087cn) {
     // again when it's back.
     test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 62.5 ms, so that its clicks come frames apart.
     auto topTape = tapes.custom([] {
-        auto *bar = dynamic_cast<const ScrollBar *>(findGuiButton("CharacterScreen_AwardsScroll"));
+        const auto *bar = findGuiWidget<ScrollBar>("CharacterScreen_AwardsScroll");
         return bar ? bar->value() : -1;
     });
     auto soundsTape = tapes.sounds();
@@ -3255,7 +3257,7 @@ GAME_TEST(Prs, Pr3087dn) {
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
     test.startTaping();
     game.tick(); // The tapes start with a frame before the click.
-    game.pressAndReleaseButton(BUTTON_LEFT, findGuiButton("PartyCreation_Stat1_1")->rect().center()); // The second character's Intellect, under the button of the character's column.
+    game.pressAndReleaseButton(BUTTON_LEFT, findGuiWidget<Button>("PartyCreation_Stat1_1")->rect().center()); // The second character's Intellect, under the button of the character's column.
     game.tick(2); // A frame without a sound after each input, since the tape merges equal frames.
     for (PlatformKey key : {PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT}) {
         game.pressAndReleaseKey(key);
@@ -3266,6 +3268,51 @@ GAME_TEST(Prs, Pr3087dn) {
                               "PartyCreation_Stat1_2"));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_SelectingANewCharacter, SOUND_SelectingANewCharacter, SOUND_SelectingANewCharacter,
                                          SOUND_SelectingANewCharacter)); // The click picks the character, the third right moves nowhere.
+}
+
+GAME_TEST(Prs, Pr3087do) {
+    // The bookshelf's hotkeys should work while a book covers the bookshelf: a tome's key should switch to its book
+    // from another one, and close its own book.
+    auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_Q, PlatformKey::KEY_M, PlatformKey::KEY_M}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(bookTape, tape(WINDOW_QUEST_BOOK, WINDOW_MAPS_BOOK, WINDOW_NULL));
+    EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087dp) {
+    // The cast spell and quick reference hotkeys should close the spellbook and the quick reference, which cover their
+    // buttons.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_C, PlatformKey::KEY_C, PlatformKey::KEY_Z, PlatformKey::KEY_Z}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(screenTape, tape(SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_QUICK_REFERENCE, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087dq) {
+    // A character's hotkey should make the character active while a book covers the portraits.
+    auto activeTape = tapes.custom([] { return pParty->activeCharacterIndex(); });
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_Q, PlatformKey::KEY_DIGIT_2}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(screenTape, tape(SCREEN_BOOKS));
 }
 
 GAME_TEST(Issues, Issue3130) {

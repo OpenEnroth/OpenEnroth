@@ -36,17 +36,6 @@ class Button : public Widget {
     virtual ~Button() override;
 
     /**
-     * @param id                        Name that tests find the button by.
-     */
-    void setId(std::string id) {
-        _id = std::move(id);
-    }
-
-    [[nodiscard]] const std::string &id() const {
-        return _id;
-    }
-
-    /**
      * @return                          Signal for each click, emitted where the frame runs deferred calls. Its argument
      *                                  says whether the click was the second one of a double click.
      */
@@ -171,8 +160,7 @@ class Button : public Widget {
     }
 
     /**
-     * @return                          `rect()` and the column and row after it. Vanilla buttons take the mouse there
-     *                                  too, their rectangles were closed intervals.
+     * @return                          `rect()` and the column and row after it, see `vanillaHitRect()`.
      */
     [[nodiscard]] virtual Recti hitRect() const override;
 
@@ -189,7 +177,6 @@ class Button : public Widget {
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
  private:
-    std::string _id;
     InputAction _action = INPUT_ACTION_INVALID;
     ButtonPressMode _pressMode = BUTTON_PRESS_IMMEDIATE;
     std::shared_ptr<GraphicsImage> _image;

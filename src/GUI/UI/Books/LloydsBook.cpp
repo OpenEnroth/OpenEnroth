@@ -66,8 +66,6 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
     _recallBeacon.setImage(ui_book_button1_on);
     _recallBeacon.setCheckedImage(ui_book_button1_off);
     view().addChild(&_recallBeacon, {407, 40});
-    addWidgetButton(&_setBeacon);
-    addWidgetButton(&_recallBeacon);
 
     int casterId = casterPid.id();
     assert(casterId < pParty->pCharacters.size());
@@ -107,7 +105,6 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
         slot.setHintFunction([this, i] { return beaconSlotHint(i); });
         slot.setSize({92, 68});
         view().addChild(&slot, Pointi(lloydsBeaconsPreviewXs[i], lloydsBeaconsPreviewYs[i]) - LEGACY_VIEWPORT.topLeft());
-        addWidgetButton(&slot);
     }
 
     // purges expired beacons

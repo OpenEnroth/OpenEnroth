@@ -240,11 +240,6 @@ bool GUIWindow_Dialogue::escape() {
 
 void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
     _options.setOptions("NpcDialogue_Option", topics);
-
-    removeWidgetButtons();
-    addWidgetButton(&_exit);
-    for (int i = 0; i < _options.size(); i++)
-        addWidgetButton(&_options.button(i));
 }
 
 void GUIWindow_Dialogue::paintSpokenText(std::string_view text) {

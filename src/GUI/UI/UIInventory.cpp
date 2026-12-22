@@ -51,9 +51,6 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     _paperdoll.addTo(dollWindow, columnTop(), "CastSpell_Paperdoll");
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
     columnBottom();
-
-    for (Button *button : std::initializer_list<Button *>{&_inventory.grid(), &_cancel, &_paperdoll.clickArea()})
-        addWidgetButton(button);
 }
 
 GUIWindow_Inventory_CastSpell::~GUIWindow_Inventory_CastSpell() = default;

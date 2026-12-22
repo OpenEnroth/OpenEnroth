@@ -145,9 +145,9 @@ bool GUI_HandleHotkey(PlatformKey hotkey) {
         if (Gui *gui = pWindow->gui(); gui && gui != Gui::active())
             continue;
 
-        for (Button *button : pWindow->widgetButtons()) {
-            if (button->action() != INPUT_ACTION_INVALID && button->isVisible() &&
-                keyboardActionMapping->isBound(button->action(), hotkey)) {
+        for (Widget *widget : pWindow->widgets()) {
+            auto *button = dynamic_cast<Button *>(widget);
+            if (button && button->isVisible() && button->isEnabled() && keyboardActionMapping->isBound(button->action(), hotkey)) {
                 button->press();
                 return true;
             }
@@ -170,8 +170,24 @@ void escapeTopWindow() {
     }
 }
 
-void GUIWindow::addWidgetButton(Button *button) {
-    _widgetButtons.push_back(button);
+static void appendWidgetTree(Widget *widget, std::vector<Widget *> *result) {
+    result->push_back(widget);
+    for (Widget *child : widget->children())
+        appendWidgetTree(child, result);
+}
+
+std::vector<Widget *> GUIWindow::widgets() {
+    std::vector<Widget *> result;
+    for (Widget *widget : topLevelWidgets())
+        appendWidgetTree(widget, &result);
+    return result;
+}
+
+std::vector<Widget *> GUIWindow::topLevelWidgets() {
+    Gui *gui = this->gui();
+    if (!gui)
+        return {};
+    return std::vector<Widget *>(gui->widgets().begin(), gui->widgets().end());
 }
 
 GUIWindow::~GUIWindow() {

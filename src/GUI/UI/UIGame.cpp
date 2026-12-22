@@ -239,7 +239,6 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, C
         spec.button->setSize({214, 40});
         spec.button->setFocusPolicy(FOCUS_HOVER);
         view().addChild(spec.button, spec.position);
-        addWidgetButton(spec.button);
     }
     _newGame.clicked().connect(this, [this] { startNewGame(); });
     _saveGame.clicked().connect(this, [] { openSaveMenu(); });
@@ -376,8 +375,6 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
     setUpMenuButton(&_default, "KeyBinding_Default", INPUT_ACTION_INVALID, "");
     _default.setSize({108, 20});
     view().addChild(&_default, {119, 316}); // Wins the column it shares with the options button.
-    for (Button *button : {&_return, &_page1, &_page2, &_default, &_options})
-        addWidgetButton(button);
     _page1.setCheckedImage(game_ui_options_controls[3]);
     _page2.setCheckedImage(game_ui_options_controls[4]);
     _page1.clicked().connect(this, [this] { showPage(0); });
@@ -401,7 +398,6 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
         setUpMenuButton(&_keys[i], "", INPUT_ACTION_INVALID, "");
         _keys[i].setSize({110, 19});
         view().addChild(&_keys[i], keyCell);
-        addWidgetButton(&_keys[i]);
         _keys[i].clicked().connect(this, [this, i] { changeKey(i); });
 
         for (Label *label : {&_actionNames[i], &_keyNames[i]}) {
@@ -521,8 +517,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
 
-    setUpMenuButton(&_gamma, "", INPUT_ACTION_INVALID, "");
-    _gamma.setSize({170, 17});
+    _gamma.box().setFixedSize({170, 17});
     _gamma.setStepWidth(17);
     _gamma.setMaximum(9);
     _gamma.setArrows({17, 17}, options_menu_skin.uTextureID_ArrowLeft, {-21, 1}, options_menu_skin.uTextureID_ArrowRight, {171, 1});
@@ -550,9 +545,6 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     bindToggle(this, &_bloodSplats, engine->config->graphics.BloodSplats);
     bindToggle(this, &_coloredLights, engine->config->graphics.ColoredLights);
     bindToggle(this, &_tinting, engine->config->graphics.Tinting);
-
-    for (Button *button : std::initializer_list<Button *>{&_return, &_gamma, &_bloodSplats, &_coloredLights, &_tinting})
-        addWidgetButton(button);
 
     view().addChild(&_gammaPreview, {266, 161});
 
@@ -666,8 +658,8 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
                                  Volume{&_music, "GameOptions_MusicVolume", engine->config->settings.MusicLevel, 208},
                                  Volume{&_voice, "GameOptions_VoiceVolume", engine->config->settings.VoiceLevel, 262}}) {
         Slider &slider = *volume.slider;
-        setUpMenuButton(&slider, volume.id, INPUT_ACTION_INVALID, "");
-        slider.setSize({172, 17});
+        slider.setId(std::string(volume.id));
+        slider.box().setFixedSize({172, 17});
         slider.setStepWidth(17);
         slider.setMaximum(9);
         slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {-20, 0}, options_menu_skin.uTextureID_ArrowRight, {172, 0}); // The right arrow wins the column they share.
@@ -700,15 +692,6 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
     view().addChild(&_video, {11, 186});
     _keyBindings.clicked().connect(this, [] { openMenuPage<GUIWindow_GameKeyBindings>(SCREEN_KEYBOARD_OPTIONS); });
     _video.clicked().connect(this, [] { openMenuPage<GUIWindow_GameVideoOptions>(SCREEN_VIDEO_OPTIONS); });
-
-    for (Button &button : _turnSpeeds)
-        addWidgetButton(&button);
-    for (Button *button : {&_walkSound, &_showDamage, &_alwaysRun, &_flipOnExit})
-        addWidgetButton(button);
-    for (Slider *slider : {&_sound, &_music, &_voice})
-        addWidgetButton(slider);
-    for (Button *button : {&_return, &_keyBindings, &_video})
-        addWidgetButton(button);
 }
 
 GUIWindow_GameOptions::~GUIWindow_GameOptions() = default;
