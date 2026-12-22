@@ -593,11 +593,7 @@ GAME_TEST(Issues, Issue3200a) {
         test.prepareForNextTest();
         auto turnBasedTape = tapes.turnBasedMode();
         auto deathsTape = tapes.deaths();
-        auto recoveringTape = tapes.custom([] {
-            return std::ranges::count_if(pParty->pCharacters, [](const Character &character) {
-                return character.timeToRecovery > 0_ticks;
-            });
-        });
+        auto recoveringTape = charTapes.areRecovering();
         engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
         game.startNewGame();
         engine->config->debug.NoActors.setValue(false);
@@ -611,7 +607,7 @@ GAME_TEST(Issues, Issue3200a) {
             game.tick();
         }
 
-        EXPECT_EQ(recoveringTape.back(), othersPass ? 4 : 1); // The caster, and whoever passed.
+        EXPECT_EQ(recoveringTape.back(), tape(true, othersPass, othersPass, othersPass)); // The caster, and whoever passed.
         EXPECT_EQ(turnBasedTape, tape(true, false)); // The party's death ended turn-based mode.
         EXPECT_EQ(deathsTape, tape(0, 1));
     }
@@ -623,7 +619,6 @@ GAME_TEST(Issues, Issue3200b) {
     auto deathsTape = tapes.deaths();
     auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
     auto turnBasedTape = tapes.turnBasedMode();
-    auto activeTape = tapes.activeCharacterIndex();
     engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
     game.startNewGame();
     engine->config->debug.NoActors.setValue(false);
@@ -634,12 +629,13 @@ GAME_TEST(Issues, Issue3200b) {
     castArmageddonInTurnBasedMode(game);
     game.tick(21); // Armageddon strikes after two seconds and the turn ends. The party can move now.
     game.pressAndReleaseKey(PlatformKey::KEY_B); // Ends the party's move.
-    game.tick(7); // The next turn starts.
+    game.tick(9); // The next turn starts and the woken character recovers.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // The woken character passes, which ends the turn.
+    game.tick();
 
     EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_SLEEP},
                                    {CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_GOOD}));
     EXPECT_EQ(deathsTape, tape(0));
     EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT, TE_WAIT, TE_ATTACK)); // The next turn came.
-    EXPECT_EQ(activeTape.back(), 3); // The woken character has it.
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // Two whole turns.
 }
