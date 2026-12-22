@@ -594,9 +594,9 @@ GAME_TEST(Issues, Issue3200a) {
         auto turnBasedTape = tapes.turnBasedMode();
         auto deathsTape = tapes.deaths();
         auto recoveringTape = charTapes.areRecovering();
+        auto actorsTape = actorTapes.totalCount();
         engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
         game.startNewGame();
-        engine->config->debug.NoActors.setValue(false);
         test.startTaping();
 
         castArmageddonInTurnBasedMode(game);
@@ -607,6 +607,7 @@ GAME_TEST(Issues, Issue3200a) {
             game.tick();
         }
 
+        EXPECT_EQ(actorsTape, tape(0)); // Only characters could be in the turn queue.
         EXPECT_EQ(recoveringTape.back(), tape(true, othersPass, othersPass, othersPass)); // Whoever cast or passed.
         EXPECT_EQ(turnBasedTape, tape(true, false)); // The party's death ended turn-based mode.
         EXPECT_EQ(deathsTape, tape(0, 1));
@@ -616,12 +617,13 @@ GAME_TEST(Issues, Issue3200a) {
 GAME_TEST(Issues, Issue3200b) {
     // Armageddon waking a sleeping character and knocking out everyone else in turn-based mode crashed the game.
     auto conditionsTape = charTapes.conditions();
+    auto hpTape = charTapes.hp(3);
+    auto actorsTape = actorTapes.totalCount();
     auto deathsTape = tapes.deaths();
     auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
     auto turnBasedTape = tapes.turnBasedMode();
     engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
     game.startNewGame();
-    engine->config->debug.NoActors.setValue(false);
     test.startTaping();
 
     pParty->pCharacters[3].health = 200; // Survives Armageddon.
@@ -629,13 +631,15 @@ GAME_TEST(Issues, Issue3200b) {
     castArmageddonInTurnBasedMode(game);
     game.tick(21); // Armageddon strikes after two seconds and the turn ends. The party can move now.
     game.pressAndReleaseKey(PlatformKey::KEY_B); // Ends the party's move.
-    game.tick(9); // The next turn starts and the woken character recovers.
+    game.tick(12); // The next turn starts and the woken character recovers.
     game.pressAndReleaseKey(PlatformKey::KEY_B); // The woken character passes, which ends the turn.
     game.tick();
 
+    EXPECT_EQ(actorsTape, tape(0)); // Only characters could be in the turn queue.
+    EXPECT_LT(hpTape.back(), 200); // Armageddon hit the sleeper too.
     EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_SLEEP},
                                    {CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_GOOD}));
     EXPECT_EQ(deathsTape, tape(0));
     EXPECT_EQ(turnBasedTape, tape(true));
-    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT, TE_WAIT, TE_ATTACK, TE_MOVEMENT)); // Two whole turns.
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT, TE_WAIT, TE_ATTACK, TE_MOVEMENT));
 }
