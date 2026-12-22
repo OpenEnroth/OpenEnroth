@@ -35,6 +35,10 @@ void SdlOpenGLContext::swapBuffers() {
         _state->logSdlError("SDL_GL_SwapWindow");
 }
 
+void *SdlOpenGLContext::nativeHandle() {
+    return _context;
+}
+
 void *SdlOpenGLContext::getProcAddress(const char *name) {
     if (SDL_GL_GetCurrentWindow() != _window || SDL_GL_GetCurrentContext() != _context)
         if (!bind())
