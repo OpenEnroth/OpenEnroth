@@ -201,15 +201,12 @@ jobs:
         if: matrix.platform == 'android'
         working-directory: android
         run: |
-          # Runs for pull requests from forks get no secrets and build unsigned. The keystore only exists while Gradle runs,
-          # and --no-daemon keeps the signing passwords from outliving the build in a daemon.
-          if [[ -n "$KEYSTORE" ]]; then
+          if [[ -n "$KEYSTORE" ]]; then # Empty for pull requests from forks, which build unsigned.
             export SIGNING_KEYSTORE="$RUNNER_TEMP/android_keystore.jks"
             trap 'rm -f "$SIGNING_KEYSTORE"' EXIT
-            # The stored secret can't be read back to check what else it holds. --ignore-garbage skips anything outside
-            # the base64 alphabet, such as spaces, which plain --decode rejects.
-            printf '%s' "$KEYSTORE" | base64 --decode --ignore-garbage > "$SIGNING_KEYSTORE"
+            printf '%s' "$KEYSTORE" | base64 --decode --ignore-garbage > "$SIGNING_KEYSTORE" # Plain --decode rejects spaces.
           fi
+          # A Gradle daemon would outlive the build with the signing passwords in its environment.
           ./gradlew --no-daemon assemble${{matrix.gradle_build_type}} -Pabi=${{matrix.architecture}} --info -Pandroid.native.buildOutput=verbose
         env:
           KEYSTORE: ${{secrets.KEYSTORE}}
@@ -265,9 +262,13 @@ jobs:
       - name: '[darwin/windows/android] Publish release'
         if: inputs.releaseTag != '' && matrix.platform != 'linux' # Linux ships as a Flatpak.
         run: |
-          # gh release upload needs an existing release, which Build Release creates before this runs. --clobber replaces
-          # the file a previous run uploaded under the same name.
-          gh release upload "$RELEASE_TAG" "$RELEASE_FILE" --clobber
+          # Fails if the release doesn't exist, or if an overlapping nightly uploads the same file at the same time.
+          for attempt in 1 2 3; do
+            gh release upload "$RELEASE_TAG" "$RELEASE_FILE" --clobber && exit 0
+            echo "Upload attempt $attempt failed."
+            sleep 5
+          done
+          exit 1
         env:
           GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
           GH_REPO: ${{github.repository}}

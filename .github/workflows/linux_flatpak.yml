@@ -83,9 +83,13 @@ jobs:
       - name: 'Publish release'
         if: inputs.releaseTag != ''
         run: |
-          # gh release upload needs an existing release, which Build Release creates before this runs. --clobber replaces
-          # the file a previous run uploaded under the same name.
-          gh release upload "$RELEASE_TAG" "$RELEASE_FILE" --clobber
+          # Fails if the release doesn't exist, or if an overlapping nightly uploads the same file at the same time.
+          for attempt in 1 2 3; do
+            gh release upload "$RELEASE_TAG" "$RELEASE_FILE" --clobber && exit 0
+            echo "Upload attempt $attempt failed."
+            sleep 5
+          done
+          exit 1
         env:
           GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
           GH_REPO: ${{github.repository}}
