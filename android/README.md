@@ -15,17 +15,3 @@ Building in the devcontainer
 The devcontainer has the JDK, the SDK and the NDK that the build needs. Run `./gradlew assembleDebug -Pabi=universal` in this folder, and the APK lands in `openenroth/build/outputs/apk/debug`.
 
 On an arm64 host the NDK and the SDK build tools need x86-64 emulation, and the 32-bit targets need i386 emulation. Docker Desktop on Apple Silicon provides both.
-
-Changing the Gradle version
----------------------------
-The wrapper's jar and scripts come from whichever Gradle runs the `wrapper` task. Run it twice in this folder.
-The first run points the wrapper at the new version but writes the current version's jar and scripts, and the second run, under the new version, writes its own.
-
-```
-./gradlew :wrapper --gradle-version <version> --distribution-type bin --gradle-distribution-sha256-sum <sha256>
-./gradlew :wrapper --gradle-version <version> --distribution-type bin --gradle-distribution-sha256-sum <sha256>
-```
-
-`<sha256>` is the contents of `https://services.gradle.org/distributions/gradle-<version>-bin.zip.sha256`.
-`:wrapper` names the root project's task, and with `org.gradle.configureondemand` on only the root project is configured, so the app's `-Pabi` check doesn't stop it.
-Gradle 7.4 drops the checksum line without `--gradle-distribution-sha256-sum`, and the download is then no longer verified.
