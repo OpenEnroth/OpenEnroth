@@ -5,6 +5,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Wait until a release is two weeks old, so that a compromised one has time to be found. Security updates don't wait.
+    cooldown:
+      default-days: 14
     labels:
       - '📦 Dependencies'
     groups:

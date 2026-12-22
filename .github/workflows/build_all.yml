@@ -72,11 +72,11 @@ jobs:
     steps:
       - name: '[linux/android] Configure fast APT mirror'
         if: matrix.platform == 'linux' || matrix.platform == 'android'
-        uses: vegardit/fast-apt-mirror.sh@1.4.5
+        uses: vegardit/fast-apt-mirror.sh@806c59276adfff2df420124ad5e4587f018c358a # 1.4.5
 
       - name: '[darwin] Set up Xcode'
         if: matrix.platform == 'darwin'
-        uses: maxim-lobanov/setup-xcode@v1.7.0
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: ${{env.XCODE_VERSION}}
 
@@ -98,7 +98,7 @@ jobs:
       # luajit-cmake builds buildvm with -m32 for the armeabi-v7a and x86 targets, which needs gcc-multilib.
       - name: '[android] Install dependencies'
         if: matrix.platform == 'android'
-        uses: Wandalen/wretry.action@v3.8.0
+        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action, because v3.8.0 only calls this one by its tag, which a hash on v3.8.0 would not pin.
         with:
           attempt_limit: 3
           attempt_delay: 5000
@@ -117,7 +117,7 @@ jobs:
 
       - name: '[linux] Install dependencies'
         if: matrix.platform == 'linux'
-        uses: Wandalen/wretry.action@v3.8.0
+        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action, because v3.8.0 only calls this one by its tag, which a hash on v3.8.0 would not pin.
         with:
           attempt_limit: 3
           attempt_delay: 5000
@@ -155,7 +155,7 @@ jobs:
 
       - name: '[windows] Set up MSVC environment'
         if: matrix.platform == 'windows'
-        uses: ilammy/msvc-dev-cmd@v1.13.0
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: ${{matrix.architecture}}
 
@@ -170,7 +170,7 @@ jobs:
           enableCrossOsArchive: ${{matrix.platform == 'windows'}}
 
       - name: 'Set up ccache'
-        uses: hendrikmuhs/ccache-action@v1.2.28
+        uses: hendrikmuhs/ccache-action@d13549f86cd58e3d99fb3f66158fef93990948af # v1.2.28
         with:
           key: ${{matrix.platform}}-${{matrix.configuration}}-${{matrix.architecture}}
           verbose: 2
