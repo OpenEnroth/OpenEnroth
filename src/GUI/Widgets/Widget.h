@@ -12,10 +12,11 @@
 class Panel;
 
 /**
- * Press or release of a mouse button.
+ * Press or release of a mouse button, or a move of the mouse.
  */
 struct WidgetMouseEvent {
-    PlatformMouseButton button = BUTTON_LEFT;
+    PlatformMouseButton button = BUTTON_LEFT; // `BUTTON_NONE` for a move.
+    PlatformMouseButtons buttons; // Held after the event, as `QMouseEvent::buttons()`.
     Pointi position; // In interface units.
     bool isDoubleClick = false;
 };
@@ -103,7 +104,7 @@ class Widget : public SignalEndpoint {
 
     /**
      * @param tracking                  Whether the widget gets `mouseMoveEvent()` for the moves over it while no press
-     *                                  is held, for a widget that follows the mouse.
+     *                                  is grabbed, for a widget that follows the mouse.
      */
     void setMouseTracking(bool tracking) {
         _mouseTracking = tracking;
@@ -158,23 +159,27 @@ class Widget : public SignalEndpoint {
     [[nodiscard]] virtual Widget *widgetAt(Pointi point);
 
     /**
+     * A widget that takes a press grabs the mouse, as in Qt: until every button pressed since is up, the presses of the
+     * other buttons go to it too, wherever the mouse is.
+     *
      * @param event                     The press.
-     * @return                          Whether the press was handled. An unhandled press goes to the panel.
+     * @return                          Whether the press was handled. An unhandled first press goes to the panel.
      */
     virtual bool mousePressEvent(const WidgetMouseEvent &event);
 
     /**
-     * Called for the widget that took the press, wherever the mouse is when the button goes up.
+     * Called for the widget that grabs the mouse, for each button pressed during the grab, wherever the mouse is when
+     * the button goes up.
      *
      * @param event                     The release.
      */
     virtual void mouseReleaseEvent(const WidgetMouseEvent &event) {}
 
     /**
-     * Called for the widget that took a press while its button is held, when the mouse moves. A widget with mouse
-     * tracking also gets the moves over it while no press is held, with `BUTTON_NONE` for the button.
+     * Called for the widget that grabs the mouse when the mouse moves. A widget with mouse tracking also gets the moves
+     * over it while no widget grabs the mouse.
      *
-     * @param event                     The held button and where the mouse is now.
+     * @param event                     The move, with the buttons held and where the mouse is now.
      */
     virtual void mouseMoveEvent(const WidgetMouseEvent &event) {}
 

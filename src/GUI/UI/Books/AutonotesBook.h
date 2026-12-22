@@ -34,8 +34,6 @@ struct GUIWindow_AutonotesBook : public GUIWindow_Book {
     int _currentPageNotes = 0;
     std::vector<int> _activeNotesIdx;
     std::unordered_map<int, int> _notesPerPage;
-    Button *_previous = nullptr;
-    Button *_next = nullptr;
     std::vector<NoteTabButton> _noteTabs;
 };
 

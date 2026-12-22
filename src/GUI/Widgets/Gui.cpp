@@ -29,8 +29,10 @@ Gui *Gui::active() {
 
 void Gui::widgetDestroyed(Widget *widget) {
     for (Gui *gui : allGuis) {
-        if (gui->_grabber == widget)
+        if (gui->_grabber == widget) {
             gui->_grabber = nullptr;
+            gui->_grabButtons = {};
+        }
         if (gui->_hovered == widget)
             gui->_hovered = nullptr;
     }
@@ -79,30 +81,46 @@ Widget *Gui::widgetAt(Pointi point) const {
     return nullptr;
 }
 
-bool Gui::mousePress(const WidgetMouseEvent &event) {
-    for (Widget *widget = widgetAt(event.position); widget; widget = widget->parent()) {
+bool Gui::mousePress(PlatformMouseButton button, Pointi position, bool isDoubleClick) {
+    _mousePosition = position;
+    if (_grabButtons & button)
+        mouseRelease(button, position); // Its release was lost to an overlay or to the window losing focus.
+
+    WidgetMouseEvent event = {.button = button, .buttons = _grabButtons | button, .position = position, .isDoubleClick = isDoubleClick};
+    if (_grabber) {
+        _grabButtons |= button;
+        _grabber->mousePressEvent(event);
+        return true;
+    }
+    for (Widget *widget = widgetAt(position); widget; widget = widget->parent()) {
         if (widget->mousePressEvent(event)) {
             _grabber = widget;
-            _grabButton = event.button;
+            _grabButtons = button;
             return true;
         }
     }
     return false;
 }
 
-void Gui::mouseRelease(const WidgetMouseEvent &event) {
-    if (_grabber && event.button == _grabButton)
-        std::exchange(_grabber, nullptr)->mouseReleaseEvent(event);
+void Gui::mouseRelease(PlatformMouseButton button, Pointi position) {
+    _mousePosition = position;
+    if (!(_grabButtons & button))
+        return;
+    _grabButtons &= ~PlatformMouseButtons(button);
+    Widget *grabber = _grabButtons ? _grabber : std::exchange(_grabber, nullptr);
+    grabber->mouseReleaseEvent({.button = button, .buttons = _grabButtons, .position = position});
 }
 
 void Gui::mouseMove(Pointi point, PlatformMouseButtons buttons) {
-    if (_grabber && !(buttons & _grabButton))
-        mouseRelease({.button = _grabButton, .position = point}); // Lost to an overlay or to the window losing focus.
+    _mousePosition = point;
+    for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
+        if ((_grabButtons & button) && !(buttons & button))
+            mouseRelease(button, point); // Lost to an overlay or to the window losing focus.
 
     if (_grabber) {
-        _grabber->mouseMoveEvent({.button = _grabButton, .position = point});
+        _grabber->mouseMoveEvent({.button = BUTTON_NONE, .buttons = buttons, .position = point});
     } else if (Widget *widget = widgetAt(point); widget && widget->hasMouseTracking()) {
-        widget->mouseMoveEvent({.button = BUTTON_NONE, .position = point});
+        widget->mouseMoveEvent({.button = BUTTON_NONE, .buttons = buttons, .position = point});
     }
 }
 
@@ -148,6 +166,7 @@ void Gui::relayout() {
 }
 
 void Gui::unplace() {
+    releaseGrab();
     if (_hovered)
         _hovered->hoverEvent(false);
     _hovered = nullptr;
@@ -164,7 +183,12 @@ void Gui::paint() {
 
 void Gui::forget(Widget *widget) {
     if (isInside(_grabber, widget))
-        _grabber = nullptr;
+        releaseGrab();
     if (isInside(_hovered, widget))
         _hovered = nullptr;
+}
+
+void Gui::releaseGrab() {
+    for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
+        mouseRelease(button, _mousePosition);
 }

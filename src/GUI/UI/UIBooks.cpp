@@ -2,6 +2,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -88,6 +89,23 @@ Button &GUIWindow_Book::addTab(Pointi position, Sizei size, std::function<void()
     button.setPressedImage(down, downPosition - position);
     button.setCheckedImage(std::move(down), downPosition - position);
     return button;
+}
+
+void GUIWindow_Book::addPageTabs(std::string_view idPrefix, Sizei size, LstrId previousHint, LstrId nextHint,
+                                 std::function<void()> previousPage, std::function<void()> nextPage) {
+    _previousPageTab = &addTab({398, 1}, size, previousPage, INPUT_ACTION_DIALOG_LEFT, localization->str(previousHint),
+                               assets->getIcon("tab-an-6b"), {398, 1}, assets->getIcon("tab-an-6a"), {407, 2});
+    _nextPageTab = &addTab({398, 38}, size, nextPage, INPUT_ACTION_DIALOG_RIGHT, localization->str(nextHint),
+                           assets->getIcon("tab-an-7b"), {398, 38}, assets->getIcon("tab-an-7a"), {407, 38});
+    _previousPageTab->setId(fmt::format("{}_Previous", idPrefix));
+    _nextPageTab->setId(fmt::format("{}_Next", idPrefix));
+    view().setWheelActions([this, previousPage = std::move(previousPage)] {
+        _previousPageTab->showPressed();
+        previousPage();
+    }, [this, nextPage = std::move(nextPage)] {
+        _nextPageTab->showPressed();
+        nextPage();
+    });
 }
 
 void GUIWindow_Book::setTitle(std::string text, Color color, const Recti &area) {

@@ -8,6 +8,7 @@ set(IO_SOURCES
         Mouse.cpp)
 
 set(IO_HEADERS
+        AutoRepeat.h
         KeyboardController.h
         InputEnums.h
         InputEnumFunctions.h

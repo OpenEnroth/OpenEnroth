@@ -41,8 +41,6 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
 
     ui_book_quest_div_bar = assets->getIcon("divbar");
 
-    ui_book_button1_on = assets->getIcon("tab-an-6b");
-    ui_book_button2_on = assets->getIcon("tab-an-7b");
     ui_book_button3_on = assets->getIcon("tab-an-1b");
     ui_book_button4_on = assets->getIcon("tab-an-2b");
     ui_book_button5_on = assets->getIcon("tab-an-3b");
@@ -50,8 +48,6 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
     ui_book_button7_on = assets->getIcon("tab-an-4b");
     ui_book_button8_on = assets->getIcon("tab-an-8b");
 
-    ui_book_button1_off = assets->getIcon("tab-an-6a");
-    ui_book_button2_off = assets->getIcon("tab-an-7a");
     ui_book_button3_off = assets->getIcon("tab-an-1a");
     ui_book_button4_off = assets->getIcon("tab-an-2a");
     ui_book_button5_off = assets->getIcon("tab-an-3a");
@@ -59,13 +55,7 @@ GUIWindow_AutonotesBook::GUIWindow_AutonotesBook() :
     ui_book_button7_off = assets->getIcon("tab-an-4a");
     ui_book_button8_off = assets->getIcon("tab-an-8a");
 
-    _previous = &addTab({398, 1}, {50, 34}, [this] { previousPage(); }, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_DOWN),
-                        ui_book_button1_on, {398, 1}, ui_book_button1_off, {407, 2});
-    _next = &addTab({398, 38}, {50, 34}, [this] { nextPage(); }, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_UP),
-                    ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
-    _previous->setId("AutonotesBook_Previous");
-    _next->setId("AutonotesBook_Next");
-    view().setWheelButtons(_previous, _next);
+    addPageTabs("AutonotesBook", {50, 34}, LSTR_SCROLL_DOWN, LSTR_SCROLL_UP, [this] { previousPage(); }, [this] { nextPage(); });
 
     struct NoteTab {
         Pointi position;
@@ -124,6 +114,6 @@ void GUIWindow_AutonotesBook::showPage() {
     for (int i = _startingNotesIdx; i < _activeNotesIdx.size(); i++)
         notes.push_back(pAutonoteTxt[_activeNotesIdx[i]].pText);
     _currentPageNotes = showEntries(notes, ui_book_autonotes_text_color);
-    _previous->setChecked(_startingNotesIdx == 0);
-    _next->setChecked(_startingNotesIdx + _currentPageNotes >= _activeNotesIdx.size());
+    _previousPageTab->setChecked(_startingNotesIdx == 0);
+    _nextPageTab->setChecked(_startingNotesIdx + _currentPageNotes >= _activeNotesIdx.size());
 }

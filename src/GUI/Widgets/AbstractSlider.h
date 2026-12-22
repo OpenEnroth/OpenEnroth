@@ -1,11 +1,30 @@
 #pragma once
 
+#include <array>
+#include <memory>
+
+#include "Core/Time/Duration.h"
+
 #include "Library/Signals/Signal.h"
 
 #include "Button.h"
 
+class GraphicsImage;
+
+/**
+ * Step that the player makes on a slider, as `QAbstractSlider::SliderAction`.
+ */
+enum class SliderAction {
+    SLIDER_SINGLE_STEP_SUB,     // A step towards 0, by an arrow or a notch of the wheel.
+    SLIDER_SINGLE_STEP_ADD,     // A step towards `maximum()`.
+    SLIDER_PAGE_STEP_SUB,       // A page towards 0, by a click on the track.
+    SLIDER_PAGE_STEP_ADD,       // A page towards `maximum()`.
+};
+using enum SliderAction;
+
 /**
  * Control that the player moves through the values from 0 to `maximum()`, the base of `ScrollBar` and `Slider`. The
+ * widget is the track, and it can have an arrow on each side, the sub-line and add-line controls of `QScrollBar`. The
  * changes the player makes are emitted through `valueEdited()` where the frame runs deferred calls, a value set with
  * `setValue()` isn't.
  */
@@ -30,11 +49,44 @@ class AbstractSlider : public Button {
     }
 
     /**
-     * Moves the value as the player would, see `valueEdited()`.
-     *
-     * @param steps                     Steps to move by, negative to move towards 0.
+     * @param steps                     How far a page action moves the value.
      */
-    void stepBy(int steps);
+    void setPageStep(int steps) {
+        _pageStep = steps;
+    }
+
+    /**
+     * Gives the slider its arrows. The art under the slider has them up, the slider draws them pressed. An arrow steps
+     * the value when it's pressed, again after a delay and then at a steady rate while it's held, see
+     * `AUTO_REPEAT_DELAY`. It shows pressed while it's held with the mouse on it, and waits while the mouse is off it.
+     *
+     * @param size                      Size of each arrow.
+     * @param subLinePressed            Image of the arrow towards 0 while it's pressed.
+     * @param subLineOffset             Where that arrow goes from the track's top left corner.
+     * @param addLinePressed            Image of the arrow towards `maximum()` while it's pressed.
+     * @param addLineOffset             Where that arrow goes from the track's top left corner.
+     */
+    void setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLineOffset,
+                   std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLineOffset);
+
+    /**
+     * @return                          Rectangle of the arrow towards 0 in interface units, as of the last layout.
+     */
+    [[nodiscard]] Recti subLineRect() const;
+
+    /**
+     * @return                          Rectangle of the arrow towards `maximum()` in interface units, as of the last
+     *                                  layout.
+     */
+    [[nodiscard]] Recti addLineRect() const;
+
+    /**
+     * Moves the value as the player would, see `valueEdited()`, and emits `actionTriggered()`. The arrows, the track
+     * and the wheel all act through it, as through `QAbstractSlider::triggerAction()`.
+     *
+     * @param action                    The step to make.
+     */
+    void triggerAction(SliderAction action);
 
     /**
      * @return                          Signal with the new value, for each change the player makes, as
@@ -44,6 +96,20 @@ class AbstractSlider : public Button {
         return _valueEdited.view();
     }
 
+    /**
+     * @return                          Signal for each action, also one that the value is already at the end for. A
+     *                                  held arrow's repeats emit it only while they move the value.
+     */
+    [[nodiscard]] SignalView<SliderAction> actionTriggered() {
+        return _actionTriggered.view();
+    }
+
+    [[nodiscard]] virtual Widget *widgetAt(Pointi point) override;
+    virtual void paint() override;
+    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+    virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
+    virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
+
  protected:
     /**
      * Sets the value as the player would, see `valueEdited()`.
@@ -52,8 +118,31 @@ class AbstractSlider : public Button {
      */
     void changeValue(int value);
 
+    /**
+     * Draws the thumb over the track, under the arrows.
+     */
+    virtual void paintThumb() {}
+
+ private:
+    struct Arrow {
+        SliderAction action = SLIDER_SINGLE_STEP_SUB;
+        Pointi offset; // From the track's top left corner.
+        std::shared_ptr<GraphicsImage> pressedImage;
+        int pressedFramesLeft = 0; // A click shows the arrow pressed for a frame.
+    };
+
+    [[nodiscard]] Recti arrowRect(const Arrow &arrow) const;
+    [[nodiscard]] Arrow *arrowAt(Pointi point);
+
  private:
     int _maximum = 0;
     int _value = 0;
+    int _pageStep = 1;
+    Sizei _arrowSize;
+    std::array<Arrow, 2> _arrows = {Arrow{.action = SLIDER_SINGLE_STEP_SUB}, Arrow{.action = SLIDER_SINGLE_STEP_ADD}};
+    Arrow *_heldArrow = nullptr;
+    bool _onHeldArrow = false; // Whether the mouse is on `_heldArrow`.
+    Duration _nextRepeatTime; // Of the platform's clock, see `Platform::tickCount()`.
     Signal<int> _valueEdited{this, SIGNAL_DELIVERY_DEFERRED};
+    Signal<SliderAction> _actionTriggered{this, SIGNAL_DELIVERY_DEFERRED};
 };

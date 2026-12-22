@@ -18,16 +18,11 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
 
+#include "AutoRepeat.h"
 #include "InputEnumFunctions.h"
 #include "Mouse.h"
 
 #include "Library/Signals/DeferredCalls.h"
-
-// Delayed keyrepeat registers after 500ms.
-static constexpr Duration DELAY_TOGGLE_TIME_FIRST = Duration::fromRealtimeMilliseconds(500);
-
-// Further keyrepeats happen every 1/15th of a second.
-static constexpr Duration DELAY_TOGGLE_TIME_PERIOD = Duration::fromRealtimeMilliseconds(67);
 
 std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler = nullptr;
 
@@ -100,9 +95,9 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
                         resettimer = false;
                     }
                     // Big delay after first press, then small delay for repeat.
-                    if (this->keydelaytimer >= DELAY_TOGGLE_TIME_FIRST) {
+                    if (this->keydelaytimer >= AUTO_REPEAT_DELAY) {
                         isTriggered = true;
-                        this->keydelaytimer -= DELAY_TOGGLE_TIME_PERIOD;
+                        this->keydelaytimer -= AUTO_REPEAT_INTERVAL;
                     }
                 }
                 break;
@@ -123,7 +118,7 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
 
     if (resettimer) {
         this->keydelaytimer = gameTimer->dt();
-    } else if (this->keydelaytimer < DELAY_TOGGLE_TIME_FIRST) {
+    } else if (this->keydelaytimer < AUTO_REPEAT_DELAY) {
         this->keydelaytimer += gameTimer->dt();
     }
 }

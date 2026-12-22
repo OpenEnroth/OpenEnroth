@@ -26,18 +26,8 @@ GUIWindow_QuestBook::GUIWindow_QuestBook() :
 
     ui_book_quest_div_bar = assets->getIcon("divbar");
 
-    ui_book_button1_on = assets->getIcon("tab-an-6b");
-    ui_book_button2_on = assets->getIcon("tab-an-7b");
-    ui_book_button1_off = assets->getIcon("tab-an-6a");
-    ui_book_button2_off = assets->getIcon("tab-an-7a");
-
-    _previous = &addTab({398, 1}, ui_book_button1_on->size(), [this] { previousPage(); }, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_UP),
-                        ui_book_button1_on, {398, 1}, ui_book_button1_off, {407, 2});
-    _next = &addTab({398, 38}, ui_book_button2_on->size(), [this] { nextPage(); }, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_DOWN),
-                    ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
-    _previous->setId("QuestBook_Previous");
-    _next->setId("QuestBook_Next");
-    view().setWheelButtons(_previous, _next);
+    addPageTabs("QuestBook", assets->getIcon("tab-an-6b")->size(), LSTR_SCROLL_UP, LSTR_SCROLL_DOWN, [this] { previousPage(); },
+                [this] { nextPage(); });
 
     for (auto i : pQuestTable.indices())
         if (pParty->_questBits[i] && !pQuestTable[i].empty())
@@ -71,6 +61,6 @@ void GUIWindow_QuestBook::showPage() {
     for (int i = _startingQuestIdx; i < _activeQuestsIdx.size(); i++)
         quests.push_back(pQuestTable[_activeQuestsIdx[i]]);
     _currentPageQuests = showEntries(quests, ui_book_quests_text_color);
-    _previous->setChecked(_startingQuestIdx == 0);
-    _next->setChecked(_startingQuestIdx + _currentPageQuests >= _activeQuestsIdx.size());
+    _previousPageTab->setChecked(_startingQuestIdx == 0);
+    _nextPageTab->setChecked(_startingQuestIdx + _currentPageQuests >= _activeQuestsIdx.size());
 }

@@ -286,14 +286,19 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _npcRight.clicked().connect(this, [this] { scrollHirelingsRight(); });
     for (int i = 0; i < _hirelings.size(); i++)
         _hirelings[i].clicked().connect(this, [i] { startHirelingDialogue(i); });
-    _info.addChild(&_zoomIn, {51, 6});
-    _info.addChild(&_zoomOut, {106, 6});
-    _info.addChild(&_hirelings[0], {23, 19});
-    _info.addChild(&_hirelings[1], {93, 19});
-    _info.addChild(&_npcLeft, {1, 48});
-    _info.addChild(&_npcRight, {158, 48});
-    _minimap.setWheelButtons(&_zoomIn, &_zoomOut);
-    _info.setWheelButtons(&_npcLeft, &_npcRight);
+    _zoomRow.setSize({172, 19});
+    _zoomRow.addChild(&_zoomIn, {51, 6});
+    _zoomRow.addChild(&_zoomOut, {106, 6});
+    _info.addChild(&_zoomRow, {0, 0});
+    _hirelingsRow.setSize({172, 75}); // The portraits take the mouse a row below them, as buttons do.
+    _hirelingsRow.addChild(&_hirelings[0], {23, 0});
+    _hirelingsRow.addChild(&_hirelings[1], {93, 0});
+    _hirelingsRow.addChild(&_npcLeft, {1, 29});
+    _hirelingsRow.addChild(&_npcRight, {158, 29});
+    _info.addChild(&_hirelingsRow, {0, 19});
+    for (Panel *panel : std::initializer_list<Panel *>{&_minimap, &_zoomRow})
+        panel->setWheelActions([this] { zoomIn(); }, [this] { zoomOut(); });
+    _hirelingsRow.setWheelActions([this] { scrollHirelingsLeft(); }, [this] { scrollHirelingsRight(); });
 
     // Food and gold, the bookshelf and the four buttons.
     _lower.addChild(&_counters, {0, 8});
@@ -601,7 +606,7 @@ void GameScreenGui::unplace() {
 
 void GameScreenGui::prepareLayout(Sizei size) {
     GameScreenOverlay *overlay = topOverlay();
-    for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_lower, &_buffIcons, &_zoomIn, &_zoomOut, &_hirelings[0], &_hirelings[1]})
+    for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_lower, &_buffIcons, &_zoomRow, &_hirelings[0], &_hirelings[1]})
         widget->setEnabled(!overlay);
     _info.setEnabled(!overlay || overlay->hirelingInput() == HIRELINGS_SCROLLABLE);
     for (Tome &tome : _tomes)

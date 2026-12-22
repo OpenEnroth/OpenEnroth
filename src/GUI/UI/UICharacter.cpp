@@ -426,16 +426,12 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
     _awardsScroll.setId("CharacterScreen_AwardsScroll");
     _awardsScroll.setSize({16, 232});
     _awardsScroll.setThumb(assets->getIcon("con_x"), {-1, 3}, 211);
-    _awardsScroll.setArrows(assets->getIcon("ar_up_up")->size(), assets->getIcon("ar_up_dn"), assets->getIcon("ar_dn_dn"));
-    _awardsScroll.upArrow().setId("CharacterScreen_AwardsUp");
-    _awardsScroll.downArrow().setId("CharacterScreen_AwardsDown");
+    _awardsScroll.setArrows(assets->getIcon("ar_up_up")->size(), assets->getIcon("ar_up_dn"), {-2, -16}, assets->getIcon("ar_dn_dn"), {-2, 230});
     _awardsPage.addChild(&_awardsScroll, {432, 54});
-    _awardsPage.addChild(&_awardsScroll.upArrow(), {430, 38});
-    _awardsPage.addChild(&_awardsScroll.downArrow(), {430, 284});
-    _awardsPage.setWheelTarget(&_awardsScroll);
+    _awardsPage.setWheelActions([this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_SUB); },
+                                [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_ADD); });
     _awardsScroll.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });
-    for (Button *button : std::initializer_list<Button *>{&_awardsScroll.upArrow(), &_awardsScroll.downArrow(), &_awardsScroll})
-        addWidgetButton(button);
+    addWidgetButton(&_awardsScroll);
 }
 
 void GUIWindow_CharacterRecord::placeDetailButton() {

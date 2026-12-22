@@ -4,7 +4,10 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
+
+#include "Engine/LocalizationEnums.h"
 
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
@@ -70,6 +73,20 @@ class GUIWindow_Book : public GameScreenOverlay {
                    std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down, Pointi downPosition);
 
     /**
+     * Adds the tabs that turn the pages back and forward, `_previousPageTab` and `_nextPageTab`, at the top of the side
+     * of the pages, and makes the mouse wheel over the book turn the pages as they do, a page for each notch.
+     *
+     * @param idPrefix                  Start of the tabs' ids, which end in `_Previous` and `_Next`.
+     * @param size                      Size of each tab.
+     * @param previousHint              Status bar text of the tab that turns back.
+     * @param nextHint                  Status bar text of the tab that turns forward.
+     * @param previousPage              What the tab that turns back does, called with this book as the receiver.
+     * @param nextPage                  What the tab that turns forward does.
+     */
+    void addPageTabs(std::string_view idPrefix, Sizei size, LstrId previousHint, LstrId nextHint, std::function<void()> previousPage,
+                     std::function<void()> nextPage);
+
+    /**
      * @param text                      Title of the pages.
      * @param color                     Its color.
      * @param area                      Part of the pages it's centered in, and the top of the title.
@@ -110,6 +127,8 @@ class GUIWindow_Book : public GameScreenOverlay {
     std::shared_ptr<GraphicsImage> ui_book_button1_on;
     std::shared_ptr<GraphicsImage> ui_book_map_frame;
     std::shared_ptr<GraphicsImage> ui_book_quest_div_bar;
+    Button *_previousPageTab = nullptr;
+    Button *_nextPageTab = nullptr;
 
  private:
     /**

@@ -1,11 +1,11 @@
 #pragma once
 
+#include <functional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "Widget.h"
-
-class Button;
 
 /**
  * Widget with children. A panel paints itself and then its children in the order they were added, and gives input to
@@ -36,24 +36,15 @@ class Panel : public Widget {
     }
 
     /**
-     * @param target                    Widget that takes the mouse wheel over the panel, like the scroll bar of a list,
-     *                                  or null.
-     */
-    void setWheelTarget(Widget *target) {
-        _wheelTarget = target;
-    }
-
-    /**
-     * Makes the mouse wheel over the panel press buttons, once for each notch, as their hotkeys do. A wheel target
-     * takes the wheel before them.
+     * Makes the panel take the mouse wheel over it, as an override of `QWidget::wheelEvent()` would, and act once for
+     * each notch.
      *
-     * @param away                      Button that a turn away from the player presses, like the one that goes back,
-     *                                  up or zooms in, or null.
-     * @param toward                    Button that a turn towards the player presses, or null.
+     * @param away                      What a notch away from the player does, like going back, up or zooming in.
+     * @param toward                    What a notch towards the player does.
      */
-    void setWheelButtons(Button *away, Button *toward) {
-        _wheelAway = away;
-        _wheelToward = toward;
+    void setWheelActions(std::function<void()> away, std::function<void()> toward) {
+        _wheelAway = std::move(away);
+        _wheelToward = std::move(toward);
     }
 
     virtual void paint() override;
@@ -83,7 +74,6 @@ class Panel : public Widget {
  private:
     std::vector<Widget *> _children;
     bool _absorbsInput = false;
-    Widget *_wheelTarget = nullptr;
-    Button *_wheelAway = nullptr;
-    Button *_wheelToward = nullptr;
+    std::function<void()> _wheelAway;
+    std::function<void()> _wheelToward;
 };

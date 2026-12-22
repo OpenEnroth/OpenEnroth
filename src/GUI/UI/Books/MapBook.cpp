@@ -55,7 +55,13 @@ GUIWindow_MapBook::GUIWindow_MapBook() :
     _down->setId("MapBook_Down");
     _right->setId("MapBook_Right");
     _left->setId("MapBook_Left");
-    view().setWheelButtons(_zoomIn, _zoomOut);
+    view().setWheelActions([this] {
+        _zoomIn->showPressed();
+        zoomIn();
+    }, [this] {
+        _zoomOut->showPressed();
+        zoomOut();
+    });
     updateTabs();
 
     _frame.setImage(ui_book_map_frame);

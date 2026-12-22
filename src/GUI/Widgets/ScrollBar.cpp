@@ -1,6 +1,7 @@
 #include "ScrollBar.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <utility>
 
@@ -10,16 +11,7 @@
 
 #include "Library/Signals/DeferredCalls.h"
 
-ScrollBar::ScrollBar() {
-    for (auto [arrow, step] : {std::pair(&_upArrow, -1), std::pair(&_downArrow, 1)}) {
-        arrow->setAutoRepeat(true);
-        arrow->clicked().connect(this, [this, step] {
-            stepBy(step);
-            _actionTriggered.emit();
-        });
-    }
-}
-
+ScrollBar::ScrollBar() = default;
 ScrollBar::~ScrollBar() = default;
 
 void ScrollBar::setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset, int travel) {
@@ -28,20 +20,9 @@ void ScrollBar::setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset, in
     _thumbTravel = travel;
 }
 
-void ScrollBar::setArrows(Sizei size, std::shared_ptr<GraphicsImage> upPressed, std::shared_ptr<GraphicsImage> downPressed) {
-    _upArrow.setSize(size);
-    _upArrow.setPressedImage(std::move(upPressed));
-    _downArrow.setSize(size);
-    _downArrow.setPressedImage(std::move(downPressed));
-}
-
-void ScrollBar::paint() {
-    Button::paint();
-    if (_thumb)
-        render->DrawQuad2D(_thumb, thumbRect().topLeft());
-}
-
 bool ScrollBar::mousePressEvent(const WidgetMouseEvent &event) {
+    if (AbstractSlider::mousePressEvent(event))
+        return true;
     if (event.button != BUTTON_LEFT)
         return false;
     deferredCalls().clearInput(); // A click drops what's queued, the way a button's does.
@@ -49,13 +30,13 @@ bool ScrollBar::mousePressEvent(const WidgetMouseEvent &event) {
     if (thumb.contains(event.position)) {
         _grabOffset = event.position.y - thumb.y;
     } else {
-        stepBy(event.position.y < thumb.y ? -_pageStep : _pageStep);
-        _actionTriggered.emit();
+        triggerAction(event.position.y < thumb.y ? SLIDER_PAGE_STEP_SUB : SLIDER_PAGE_STEP_ADD);
     }
     return true;
 }
 
 void ScrollBar::mouseMoveEvent(const WidgetMouseEvent &event) {
+    AbstractSlider::mouseMoveEvent(event);
     if (!_grabOffset || _thumbTravel <= 0)
         return;
     int top = event.position.y - *_grabOffset - rect().y - _thumbOffset.y;
@@ -63,12 +44,20 @@ void ScrollBar::mouseMoveEvent(const WidgetMouseEvent &event) {
 }
 
 void ScrollBar::mouseReleaseEvent(const WidgetMouseEvent &event) {
-    _grabOffset.reset();
+    AbstractSlider::mouseReleaseEvent(event);
+    if (event.button == BUTTON_LEFT)
+        _grabOffset.reset();
 }
 
 bool ScrollBar::wheelEvent(const WidgetWheelEvent &event) {
-    stepBy(-event.notches);
+    for (int i = 0; i < std::abs(event.notches); i++)
+        triggerAction(event.notches > 0 ? SLIDER_SINGLE_STEP_SUB : SLIDER_SINGLE_STEP_ADD);
     return true;
+}
+
+void ScrollBar::paintThumb() {
+    if (_thumb)
+        render->DrawQuad2D(_thumb, thumbRect().topLeft());
 }
 
 Recti ScrollBar::thumbRect() const {

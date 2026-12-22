@@ -180,6 +180,7 @@ class ArcomageWidget : public Widget {
 
  private:
     int _animationStage = 0;
+    PlatformMouseButtons _pressedButtons; // Held since a press on the board.
 };
 
 /**

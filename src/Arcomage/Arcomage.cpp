@@ -1346,18 +1346,23 @@ void ArcomageWidget::paint() {
 }
 
 bool ArcomageWidget::mousePressEvent(const WidgetMouseEvent &event) {
+    _pressedButtons = event.buttons;
     ArcomageGame::OnMouseClick(event.button == BUTTON_RIGHT, true);
     return true;
 }
 
 void ArcomageWidget::mouseReleaseEvent(const WidgetMouseEvent &event) {
+    _pressedButtons = event.buttons;
     ArcomageGame::OnMouseClick(event.button == BUTTON_RIGHT, false);
 }
 
 void ArcomageWidget::mouseMoveEvent(const WidgetMouseEvent &event) {
     ArcomageGame::OnMouseMove(event.position - rect().topLeft());
-    if (event.button != BUTTON_NONE)
-        ArcomageGame::OnMouseClick(event.button == BUTTON_RIGHT, true); // A move with the button held clicks again.
+    PlatformMouseButtons held = event.buttons & _pressedButtons; // A move clicks again with what's held since a press on the board.
+    if (held & BUTTON_LEFT)
+        ArcomageGame::OnMouseClick(0, true);
+    if (held & BUTTON_RIGHT)
+        ArcomageGame::OnMouseClick(1, true); // With both held the play wins, a frame takes one message.
 }
 
 void ArcomageWidget::hoverEvent(bool hovered) {

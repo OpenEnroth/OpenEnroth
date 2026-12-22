@@ -381,7 +381,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDO
     _page2.setCheckedImage(game_ui_options_controls[4]);
     _page1.clicked().connect(this, [this] { showPage(0); });
     _page2.clicked().connect(this, [this] { showPage(1); });
-    view().setWheelButtons(&_page1, &_page2);
+    view().setWheelActions([this] { showPage(0); }, [this] { showPage(1); });
     _options.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
     _default.clicked().connect(this, [] {
         curr_key_map = keyboardActionMapping->defaultKeybindings(KEYBINDINGS_CONFIGURABLE);
@@ -520,24 +520,13 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
 
-    setUpMenuButton(&_gammaLeft, "", INPUT_ACTION_INVALID, "");
-    _gammaLeft.setSize({17, 17});
-    _gammaLeft.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
-    _gammaLeft.setAutoRepeat(true);
-    view().addChild(&_gammaLeft, {13, 153});
     setUpMenuButton(&_gamma, "", INPUT_ACTION_INVALID, "");
     _gamma.setSize({170, 17});
     _gamma.setStepWidth(17);
     _gamma.setMaximum(9);
+    _gamma.setArrows({17, 17}, options_menu_skin.uTextureID_ArrowLeft, {-21, 1}, options_menu_skin.uTextureID_ArrowRight, {171, 1});
     bindSlider(this, &_gamma, engine->config->graphics.Gamma);
     view().addChild(&_gamma, {34, 152});
-    setUpMenuButton(&_gammaRight, "", INPUT_ACTION_INVALID, "");
-    _gammaRight.setSize({17, 17});
-    _gammaRight.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
-    _gammaRight.setAutoRepeat(true);
-    view().addChild(&_gammaRight, {205, 153});
-    _gammaLeft.clicked().connect(this, [this] { _gamma.stepBy(-1); });
-    _gammaRight.clicked().connect(this, [this] { _gamma.stepBy(1); });
     _gamma.valueEdited().connect(this, [] {
         pAudioPlayer->playUISound(SOUND_ClickMovingSelector);
         gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
@@ -561,8 +550,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     bindToggle(this, &_coloredLights, engine->config->graphics.ColoredLights);
     bindToggle(this, &_tinting, engine->config->graphics.Tinting);
 
-    for (Button *button : std::initializer_list<Button *>{&_return, &_gammaLeft, &_gamma, &_gammaRight, &_bloodSplats,
-                                                         &_coloredLights, &_tinting})
+    for (Button *button : std::initializer_list<Button *>{&_return, &_gamma, &_bloodSplats, &_coloredLights, &_tinting})
         addWidgetButton(button);
 
     view().addChild(&_gammaPreview, {266, 161});
@@ -668,7 +656,7 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
     bindToggle(this, &_flipOnExit, engine->config->settings.FlipOnExit);
 
     struct Volume {
-        VolumeControl *control;
+        Slider *slider;
         std::string_view id;
         ConfigEntry<int> &level;
         int y;
@@ -676,35 +664,24 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
     for (const Volume &volume : {Volume{&_sound, "GameOptions_SoundVolume", engine->config->settings.SoundLevel, 154},
                                  Volume{&_music, "GameOptions_MusicVolume", engine->config->settings.MusicLevel, 208},
                                  Volume{&_voice, "GameOptions_VoiceVolume", engine->config->settings.VoiceLevel, 262}}) {
-        VolumeControl &control = *volume.control;
-        setUpMenuButton(&control.track, volume.id, INPUT_ACTION_INVALID, "");
-        control.track.setSize({172, 17});
-        control.track.setStepWidth(17);
-        control.track.setMaximum(9);
-        bindSlider(this, &control.track, volume.level);
-        view().addChild(&control.track, {255, volume.y}); // The right arrow wins the column they share.
-        setUpMenuButton(&control.left, "", INPUT_ACTION_INVALID, "");
-        control.left.setSize({16, 16});
-        control.left.setPressedImage(options_menu_skin.uTextureID_ArrowLeft);
-        control.left.setAutoRepeat(true);
-        view().addChild(&control.left, {235, volume.y});
-        setUpMenuButton(&control.right, "", INPUT_ACTION_INVALID, "");
-        control.right.setSize({16, 16});
-        control.right.setPressedImage(options_menu_skin.uTextureID_ArrowRight);
-        control.right.setAutoRepeat(true);
-        view().addChild(&control.right, {427, volume.y});
-        control.left.clicked().connect(this, [&control] { control.track.stepBy(-1); });
-        control.right.clicked().connect(this, [&control] { control.track.stepBy(1); });
+        Slider &slider = *volume.slider;
+        setUpMenuButton(&slider, volume.id, INPUT_ACTION_INVALID, "");
+        slider.setSize({172, 17});
+        slider.setStepWidth(17);
+        slider.setMaximum(9);
+        slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {-20, 0}, options_menu_skin.uTextureID_ArrowRight, {172, 0}); // The right arrow wins the column they share.
+        bindSlider(this, &slider, volume.level);
+        view().addChild(&slider, {255, volume.y});
     }
-    _sound.track.valueEdited().connect(this, [](int level) {
+    _sound.valueEdited().connect(this, [](int level) {
         pAudioPlayer->SetMasterVolume(level);
         pAudioPlayer->playExclusiveSound(SOUND_church);
     });
-    _music.track.valueEdited().connect(this, [](int level) {
+    _music.valueEdited().connect(this, [](int level) {
         pAudioPlayer->SetMusicVolume(level);
         pAudioPlayer->playSound(SOUND_hurp, SOUND_MODE_MUSIC);
     });
-    _voice.track.valueEdited().connect(this, [](int level) {
+    _voice.valueEdited().connect(this, [](int level) {
         pAudioPlayer->SetVoiceVolume(level);
         if (level > 0)
             pAudioPlayer->playSound(SOUND_hf445a, SOUND_MODE_SPEECH);
@@ -727,9 +704,8 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
         addWidgetButton(&button);
     for (Button *button : {&_walkSound, &_showDamage, &_alwaysRun, &_flipOnExit})
         addWidgetButton(button);
-    for (VolumeControl *control : {&_sound, &_music, &_voice})
-        for (Button *button : std::initializer_list<Button *>{&control->left, &control->right, &control->track})
-            addWidgetButton(button);
+    for (Slider *slider : {&_sound, &_music, &_voice})
+        addWidgetButton(slider);
     for (Button *button : {&_return, &_keyBindings, &_video})
         addWidgetButton(button);
 }
@@ -737,8 +713,8 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
 GUIWindow_GameOptions::~GUIWindow_GameOptions() = default;
 
 void GUIWindow_GameOptions::Update() {
-    for (VolumeControl *control : {&_sound, &_music, &_voice})
-        control->track.setThumb(options_menu_skin.uTextureID_SoundLevels[control->track.value()], {2, 0});
+    for (Slider *slider : {&_sound, &_music, &_voice})
+        slider->setThumb(options_menu_skin.uTextureID_SoundLevels[slider->value()], {2, 0});
 
     GameScreenOverlay::Update();
 }

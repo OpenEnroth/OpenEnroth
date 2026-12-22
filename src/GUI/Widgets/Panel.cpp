@@ -3,9 +3,8 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdlib>
+#include <functional>
 #include <ranges>
-
-#include "Button.h"
 
 Panel::~Panel() {
     for (Widget *child : _children)
@@ -51,13 +50,11 @@ bool Panel::mousePressEvent(const WidgetMouseEvent &event) {
 }
 
 bool Panel::wheelEvent(const WidgetWheelEvent &event) {
-    if (_wheelTarget)
-        return _wheelTarget->wheelEvent(event);
-    Button *button = event.notches > 0 ? _wheelAway : _wheelToward;
-    if (!button)
+    const std::function<void()> &action = event.notches > 0 ? _wheelAway : _wheelToward;
+    if (!action)
         return false;
     for (int i = 0; i < std::abs(event.notches); i++)
-        button->press();
+        action();
     return true;
 }
 

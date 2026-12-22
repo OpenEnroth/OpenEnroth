@@ -271,8 +271,10 @@ class GameScreenGui : public Gui, public PopupHost {
 
     HudPanel _info; // Party buff icons, zoom buttons, hirelings. The compass is the minimap's, under its frame.
     PartyBuffIcons _buffIcons;
+    CanvasPanel _zoomRow; // The zoom buttons, where the wheel zooms the minimap.
     Button _zoomIn;
     Button _zoomOut;
+    CanvasPanel _hirelingsRow; // The portraits and their arrows, where the wheel scrolls the hirelings.
     std::array<HirelingButton, 2> _hirelings = {HirelingButton(0), HirelingButton(1)};
     Button _npcLeft;
     Button _npcRight;

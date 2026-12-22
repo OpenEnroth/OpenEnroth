@@ -187,7 +187,7 @@ bool GameWindowHandler::OnChar(PlatformKey key, int c) {
 
 void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
     if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->_gui->mousePress({.button = BUTTON_LEFT, .position = position, .isDoubleClick = isDoubleClick});
+        pArcomageGame->_gui->mousePress(BUTTON_LEFT, position, isDoubleClick);
     } else {
         pMediaPlayer->StopMovie();
 
@@ -207,7 +207,7 @@ void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
 
 void GameWindowHandler::OnMouseRightClick(Pointi position) {
     if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->_gui->mousePress({.button = BUTTON_RIGHT, .position = position});
+        pArcomageGame->_gui->mousePress(BUTTON_RIGHT, position);
         return;
     }
 
@@ -241,23 +241,17 @@ void GameWindowHandler::OnMouseRightClick(Pointi position) {
 }
 
 void GameWindowHandler::OnMouseLeftUp() {
-    if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->_gui->mouseRelease({.button = BUTTON_LEFT, .position = mouse->position()});
-        return;
-    }
-
     if (Gui *gui = Gui::active())
-        gui->mouseRelease({.button = BUTTON_LEFT, .position = mouse->position()});
-    if (!isHoldingMouseRightButton())
+        gui->mouseRelease(BUTTON_LEFT, mouse->position());
+    if (!pArcomageGame->_gameInProgress && !isHoldingMouseRightButton())
         back_to_game();
 }
 
 void GameWindowHandler::OnMouseRightUp() {
-    if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->_gui->mouseRelease({.button = BUTTON_RIGHT, .position = mouse->position()});
-    } else {
+    if (Gui *gui = Gui::active())
+        gui->mouseRelease(BUTTON_RIGHT, mouse->position());
+    if (!pArcomageGame->_gameInProgress)
         back_to_game();
-    }
 }
 
 void GameWindowHandler::OnMouseLeftDoubleClick(Pointi position) {
@@ -268,21 +262,14 @@ void GameWindowHandler::OnMouseRightDoubleClick(Pointi position) {
     OnMouseRightClick(position);
 }
 
-void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, bool left_button, bool right_button) {
-    if (pArcomageGame->_gameInProgress) {
+void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, PlatformMouseButtons buttons) {
+    if (mouse) {
         mouse->setPosition(position);
-        PlatformMouseButtons buttons = left_button ? PlatformMouseButtons(BUTTON_LEFT) : PlatformMouseButtons();
-        if (right_button)
-            buttons |= BUTTON_RIGHT;
-        pArcomageGame->_gui->mouseMove(position, buttons);
-    } else {
-        if (mouse) {
-            mouse->setPosition(position);
+        if (!pArcomageGame->_gameInProgress)
             mouse->DoMouseLook(relative);
-        }
-        if (Gui *gui = Gui::active())
-            gui->mouseMove(position, left_button ? PlatformMouseButtons(BUTTON_LEFT) : PlatformMouseButtons());
     }
+    if (Gui *gui = Gui::active())
+        gui->mouseMove(position, buttons);
 }
 
 
@@ -490,7 +477,7 @@ bool GameWindowHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
 }
 
 bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
-    OnMouseMove(render->MapToRender(event->pos), event->rel, event->buttons & BUTTON_LEFT, event->buttons & BUTTON_RIGHT);
+    OnMouseMove(render->MapToRender(event->pos), event->rel, event->buttons);
     return false;
 }
 

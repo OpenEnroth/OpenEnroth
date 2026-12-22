@@ -14,7 +14,8 @@ using enum SliderOrientation;
 
 /**
  * Track of steps with the thumb drawn over the step of the value. The player clicks a step, drags the thumb along the
- * steps and turns the mouse wheel. The steps go right, or down on a vertical slider.
+ * steps, turns the mouse wheel and steps with the arrows, see `setArrows()`. The steps go right, or down on a vertical
+ * slider.
  */
 class Slider : public AbstractSlider {
  public:
@@ -38,11 +39,13 @@ class Slider : public AbstractSlider {
      */
     void setThumb(std::shared_ptr<GraphicsImage> thumb, Pointi offset);
 
-    virtual void paint() override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
     virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
     virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
     virtual bool wheelEvent(const WidgetWheelEvent &event) override;
+
+ protected:
+    virtual void paintThumb() override;
 
  private:
     [[nodiscard]] int stepAt(Pointi position) const;

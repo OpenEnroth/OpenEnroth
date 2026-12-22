@@ -21,18 +21,8 @@ GUIWindow_JournalBook::GUIWindow_JournalBook() :
     GUIWindow_Book(WINDOW_JOURNAL_BOOK, assets->getIcon("sbplayrnot")) {
     bFlashHistoryBook = false;
 
-    ui_book_button1_on = assets->getIcon("tab-an-6b");
-    ui_book_button2_on = assets->getIcon("tab-an-7b");
-    ui_book_button1_off = assets->getIcon("tab-an-6a");
-    ui_book_button2_off = assets->getIcon("tab-an-7a");
-
-    _previous = &addTab({398, 1}, ui_book_button1_on->size(), [this] { previousPage(); }, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_UP),
-                        ui_book_button1_on, {398, 1}, ui_book_button1_off, {407, 2});
-    _next = &addTab({398, 38}, ui_book_button2_on->size(), [this] { nextPage(); }, INPUT_ACTION_DIALOG_RIGHT, localization->str(LSTR_SCROLL_DOWN),
-                    ui_book_button2_on, {398, 38}, ui_book_button2_off, {407, 38});
-    _previous->setId("JournalBook_Previous");
-    _next->setId("JournalBook_Next");
-    view().setWheelButtons(_previous, _next);
+    addPageTabs("JournalBook", assets->getIcon("tab-an-6b")->size(), LSTR_SCROLL_UP, LSTR_SCROLL_DOWN, [this] { previousPage(); },
+                [this] { nextPage(); });
 
     // The page is as wide as vanilla's, centered on the parchment.
     _page.setFont(assets->pFontBookOnlyShadow.get());
@@ -91,8 +81,8 @@ void GUIWindow_JournalBook::previousPage() {
 }
 
 void GUIWindow_JournalBook::showPage() {
-    _previous->setChecked(_currentIdx == 0);
-    _next->setChecked(_currentIdx + 1 >= _journalIdx.size());
+    _previousPageTab->setChecked(_currentIdx == 0);
+    _nextPageTab->setChecked(_currentIdx + 1 >= _journalIdx.size());
 
     if (_journalIdx.empty()) {
         setTitle({}, ui_book_journal_title_color, Recti(BOOK_PARCHMENT.x, 22, BOOK_PARCHMENT.w, 0));

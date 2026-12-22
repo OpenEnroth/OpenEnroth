@@ -10,7 +10,6 @@
 #include "Library/Signals/SignalEndpoint.h"
 
 class Widget;
-struct WidgetMouseEvent;
 struct WidgetWheelEvent;
 
 /**
@@ -38,7 +37,7 @@ class Gui : public SignalEndpoint {
     static void widgetDestroyed(Widget *widget);
 
     /**
-     * Makes a tree the one drawn in the current frame. The tree that was active before is unplaced.
+     * Makes a tree the one drawn in the current frame. The tree that was active before is unplaced, see `unplace()`.
      *
      * @param gui                       New active tree, or null when no window has one.
      */
@@ -83,22 +82,29 @@ class Gui : public SignalEndpoint {
 
     /**
      * Gives a press to the widget under it, and then to the panels above that widget until one takes it. The widget
-     * that takes it gets the release of that button too.
+     * that takes it grabs the mouse, as in Qt: the presses of other buttons go to it too, and the grab lasts until
+     * every button pressed since is up. A press of a button that the grab holds releases it first, for a release that
+     * never came.
      *
-     * @param event                     Press of a mouse button.
-     * @return                          Whether a widget took the press.
+     * @param button                    The button pressed.
+     * @param position                  Mouse position in interface units.
+     * @param isDoubleClick             Whether the press is the second click of a double click.
+     * @return                          Whether a widget took the press, or the grab did.
      */
-    bool mousePress(const WidgetMouseEvent &event);
+    bool mousePress(PlatformMouseButton button, Pointi position, bool isDoubleClick = false);
 
     /**
-     * @param event                     Release of a mouse button.
+     * Gives the release of a button that the grab holds to the widget that grabs the mouse.
+     *
+     * @param button                    The button released.
+     * @param position                  Mouse position in interface units.
      */
-    void mouseRelease(const WidgetMouseEvent &event);
+    void mouseRelease(PlatformMouseButton button, Pointi position);
 
     /**
-     * Tells the widget that took a press that the mouse moved while the button is held. A move without that button held
-     * ends the press as a release would, for a release that never came. With no press held, a widget under the mouse
-     * that tracks it gets the move.
+     * Tells the widget that grabs the mouse that the mouse moved. A button that the grab holds and the move doesn't is
+     * released first, for a release that never came. With no grab, a widget under the mouse that tracks it gets the
+     * move.
      *
      * @param point                     Mouse position in interface units.
      * @param buttons                   Mouse buttons held.
@@ -141,7 +147,8 @@ class Gui : public SignalEndpoint {
     void relayout();
 
     /**
-     * Lets every widget know that the tree stops being shown.
+     * Lets every widget know that the tree stops being shown. A grab of the mouse ends with the releases of its
+     * buttons.
      */
     virtual void unplace();
 
@@ -162,12 +169,14 @@ class Gui : public SignalEndpoint {
 
  private:
     void forget(Widget *widget);
+    void releaseGrab();
 
  private:
     std::vector<Widget *> _widgets;
     std::vector<Widget *> _overlays;
     Widget *_grabber = nullptr;
-    PlatformMouseButton _grabButton = BUTTON_LEFT; // The button that pressed `_grabber`.
+    PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
+    Pointi _mousePosition; // Of the last mouse event, for the releases that end a grab without one.
     Widget *_hovered = nullptr;
     GridLayout _root;
     Sizei _size; // Of the last layout.

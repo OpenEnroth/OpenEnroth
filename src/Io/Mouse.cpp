@@ -215,7 +215,7 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
     for (GUIWindow *win : *checkWindowList) {
         // A window shown through the active widget tree gets the press at its place among the windows.
         if (Gui *gui = win->gui(); gui && gui == Gui::active() && (!pGUIWindow_CastTargetedSpell || pGUIWindow_CastTargetedSpell->hasParts()) &&
-            gui->mousePress({.button = BUTTON_LEFT, .position = mousePos, .isDoubleClick = isDoubleClick})) {
+            gui->mousePress(BUTTON_LEFT, mousePos, isDoubleClick)) {
             return;
         }
 

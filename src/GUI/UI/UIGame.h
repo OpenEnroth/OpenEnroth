@@ -78,24 +78,15 @@ class GUIWindow_GameOptions : public GameScreenOverlay {
     virtual bool escape() override;
 
  private:
-    /**
-     * Volume slider with its arrows.
-     */
-    struct VolumeControl {
-        Button left;
-        Slider track;
-        Button right;
-    };
-
     Picture _background;
     std::array<Button, 3> _turnSpeeds; // 16x, 32x and smooth.
     Button _walkSound;
     Button _showDamage;
     Button _alwaysRun;
     Button _flipOnExit;
-    VolumeControl _sound;
-    VolumeControl _music;
-    VolumeControl _voice;
+    Slider _sound;
+    Slider _music;
+    Slider _voice;
     Button _return;
     Button _keyBindings;
     Button _video;
@@ -165,9 +156,7 @@ class GUIWindow_GameVideoOptions : public GameScreenOverlay {
 
  private:
     Button _return;
-    Button _gammaLeft;
     Slider _gamma;
-    Button _gammaRight;
     Button _bloodSplats;
     Button _coloredLights;
     Button _tinting;

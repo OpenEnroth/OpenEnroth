@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <initializer_list>
 #include <numbers>
@@ -51,6 +52,7 @@
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UISaveLoad.h"
+#include "GUI/Widgets/AbstractSlider.h"
 #include "GUI/Widgets/ScrollBar.h"
 
 #include "Io/InputEnumFunctions.h"
@@ -104,6 +106,13 @@ static const Button *findGuiButton(std::string_view id) {
             if (button->id() == id)
                 return button;
     return nullptr;
+}
+
+static Pointi sliderArrow(std::string_view sliderId, SliderAction action) {
+    // The middle of the arrow of a slider that makes a single step.
+    const auto *slider = dynamic_cast<const AbstractSlider *>(findGuiButton(sliderId));
+    assert(slider);
+    return (action == SLIDER_SINGLE_STEP_SUB ? slider->subLineRect() : slider->addLineRect()).center();
 }
 
 static int checkedState(std::string_view buttonId) {
@@ -1477,7 +1486,7 @@ GAME_TEST(Prs, Pr3087ar) {
     game.pressAndReleaseButton(BUTTON_LEFT, barX, bar.y + 3); // On the track above the thumb.
     game.tick();
     EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 7, 13, 6));
-    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02)); // The track clicks, the wheel and the thumb don't.
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02)); // The wheel and the track click, the thumb doesn't.
 }
 
 GAME_TEST(Prs, Pr3087as) {
@@ -1842,11 +1851,14 @@ GAME_TEST(Prs, Pr3087bh) {
     }
     ASSERT_EQ(texts.size(), 13);
     game.goToInventory(0);
-    for (std::string_view button : {"CharacterScreen_Awards", "CharacterScreen_AwardsDown", "CharacterScreen_AwardsUp"}) {
+    auto click = [&](Pointi point) {
         game.tick(); // A frame without a click before each one, since the tape merges equal frames.
-        game.pressGuiButton(button);
+        game.pressAndReleaseButton(BUTTON_LEFT, point);
         game.tick();
-    }
+    };
+    click(game.guiButtonRect("CharacterScreen_Awards").center());
+    for (SliderAction arrow : {SLIDER_SINGLE_STEP_ADD, SLIDER_SINGLE_STEP_SUB})
+        click(sliderArrow("CharacterScreen_AwardsScroll", arrow));
 
     auto shown = textTape.map([&](const AccessibleVector<std::string> &frame) {
         return frame.filter([&](const std::string &text) { return std::ranges::contains(texts, text); });
@@ -2526,9 +2538,9 @@ GAME_TEST(Prs, Pr3087cl) {
 }
 
 GAME_TEST(Prs, Pr3087cm) {
-    // Holding an arrow of the save list should scroll it a row, then after half a second a row every 67 ms, with a click
-    // for each row, and show the arrow pressed until it's let go.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 67 ms, so that its clicks come frames apart.
+    // Holding an arrow of the save list should scroll it a row, then after half a second a row every 62.5 ms, with a
+    // click for each row, and show the arrow pressed until it's let go.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 62.5 ms, so that its clicks come frames apart.
     auto topTape = tapes.custom([] {
         auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
         return menu ? menu->scrollPosition() : -1;
@@ -2542,13 +2554,13 @@ GAME_TEST(Prs, Pr3087cm) {
     });
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
-    game.tick(2);
-    for (auto [arrow, pressedArt] : {std::tuple("LoadMenu_ScrollDown", "ar_dn_dn"), std::tuple("LoadMenu_ScrollUp", "ar_up_dn")}) {
-        Pointi point = game.guiButtonRect(arrow).center();
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    for (auto [arrow, pressedArt] : {std::tuple(SLIDER_SINGLE_STEP_ADD, "ar_dn_dn"), std::tuple(SLIDER_SINGLE_STEP_SUB, "ar_up_dn")}) {
+        Pointi point = sliderArrow("LoadMenu_Scroll", arrow);
         game.pressButton(BUTTON_LEFT, point);
-        game.tick(30); // A row for the press, half a second of waiting, then a row every 67 ms.
+        game.tick(30); // A row for the press, half a second of waiting, then a row every 62.5 ms.
         EXPECT_CONTAINS(texturesTape.back(), std::string(pressedArt));
         game.releaseButton(BUTTON_LEFT, point);
         game.tick(); // The last repeat's row shows, with the arrow up.
@@ -2562,7 +2574,7 @@ GAME_TEST(Prs, Pr3087cm) {
 GAME_TEST(Prs, Pr3087cn) {
     // Holding the awards page's down arrow should scroll the awards, stop while the mouse is off the arrow, and wait
     // again when it's back.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 67 ms, so that its clicks come frames apart.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 62.5 ms, so that its clicks come frames apart.
     auto topTape = tapes.custom([] {
         auto *bar = dynamic_cast<const ScrollBar *>(findGuiButton("CharacterScreen_AwardsScroll"));
         return bar ? bar->value() : -1;
@@ -2577,9 +2589,9 @@ GAME_TEST(Prs, Pr3087cn) {
     game.goToInventory(0);
     game.pressGuiButton("CharacterScreen_Awards");
     game.tick();
-    Pointi down = game.guiButtonRect("CharacterScreen_AwardsDown").center();
+    Pointi down = sliderArrow("CharacterScreen_AwardsScroll", SLIDER_SINGLE_STEP_ADD);
     game.pressButton(BUTTON_LEFT, down);
-    game.tick(24); // An award for the press, half a second of waiting, then an award every 67 ms.
+    game.tick(24); // An award for the press, half a second of waiting, then an award every 62.5 ms.
     game.moveMouse(down.x - 30, down.y); // Off the arrow, over the awards.
     game.tick(30);
     EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 3));
@@ -2594,9 +2606,9 @@ GAME_TEST(Prs, Pr3087cn) {
 }
 
 GAME_TEST(Prs, Pr3087co) {
-    // Holding a volume arrow should step the level with its sound, then after half a second every 67 ms, up to the end
-    // of the track.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 67 ms, so that its sounds come frames apart.
+    // Holding a volume arrow should step the level with its sound, then after half a second every 62.5 ms, up to the
+    // end of the track.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 62.5 ms, so that its sounds come frames apart.
     auto levelTape = tapes.custom([] { return engine->config->settings.SoundLevel.value(); });
     auto soundsTape = tapes.sounds();
     game.startNewGame();
@@ -2618,8 +2630,8 @@ GAME_TEST(Prs, Pr3087co) {
 }
 
 GAME_TEST(Prs, Pr3087cp) {
-    // Holding a gamma arrow should step the gamma with a click, then after half a second every 67 ms.
-    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 67 ms, so that its clicks come frames apart.
+    // Holding a gamma arrow should step the gamma with a click, then after half a second every 62.5 ms.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 62.5 ms, so that its clicks come frames apart.
     auto gammaTape = tapes.custom([] { return engine->config->graphics.Gamma.value(); });
     auto soundsTape = tapes.sounds();
     game.startNewGame();
@@ -2633,7 +2645,7 @@ GAME_TEST(Prs, Pr3087cp) {
     game.tick(2);
     Pointi right(221, 169); // The right arrow of the gamma slider.
     game.pressButton(BUTTON_LEFT, right);
-    game.tick(30);
+    game.tick(30); // A step for the press, half a second of waiting, then a step every 62.5 ms.
     game.releaseButton(BUTTON_LEFT, right);
     game.tick();
 
@@ -2898,6 +2910,124 @@ GAME_TEST(Prs, Pr3087da) {
     EXPECT_EQ(screenTape, tape(SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
     EXPECT_EQ(goldTape, tape(200, 300));
     EXPECT_EQ(activeTape, tape(0));
+}
+
+GAME_TEST(Prs, Pr3087db) {
+    // A held arrow of the save list should stop repeating when a press elsewhere shows that its release was lost.
+    auto topTape = tapes.custom([] {
+        auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+        return menu ? menu->scrollPosition() : -1;
+    });
+    game.startNewGame();
+    game.runGameRoutine([] { // With the new game's autosave, 20 rows for a list that shows 7.
+        for (int i = 0; i < 19; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    Pointi down = sliderArrow("LoadMenu_Scroll", SLIDER_SINGLE_STEP_ADD);
+    game.pressButton(BUTTON_LEFT, down);
+    game.tick();
+    game.pressButton(BUTTON_LEFT, game.guiButtonRect("LoadMenu_Slot3").center()); // The arrow's release never came.
+    game.tick();
+    game.moveMouse(down);
+    game.tick(10); // A second over the arrow, which repeats after half a second while it's held.
+    game.releaseButton(BUTTON_LEFT, down);
+    game.tick();
+
+    EXPECT_EQ(topTape, tape(-1, 0, 1));
+}
+
+GAME_TEST(Prs, Pr3087dc) {
+    // Moving onto a card of the Arcomage board with both mouse buttons held should play the card, as the left button
+    // alone does, and not discard it.
+    auto handTape = tapes.custom([] { return AccessibleVector<int>(std::begin(am_Players[0].cards_at_hand), std::end(am_Players[0].cards_at_hand)); });
+    auto bricksTape = tapes.custom([] { return am_Players[0].resource_bricks; });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Play.
+    game.tick(66); // The cards of the hand are dealt one at a time.
+    Pointi towers(320, 100); // Between the towers, where no card is.
+    Pointi card(162, 391); // The middle of the second card.
+    game.moveMouse(towers);
+    game.tick();
+    test.startTaping();
+    game.pressButton(BUTTON_LEFT, towers);
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, towers);
+    game.tick();
+    game.moveMouse(card);
+    game.tick(); // The board lights the card, the game plays the card that was lit before.
+    game.moveMouse(card + Pointi(1, 0));
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, card);
+    game.releaseButton(BUTTON_LEFT, card);
+    game.tick();
+
+    EXPECT_EQ(handTape, tape({69, 2, 66, 6, 27, 44, -1, -1, -1, -1}, {69, -1, 66, 6, 27, 44, -1, -1, -1, -1})); // Friendly Terrain left the hand.
+    EXPECT_EQ(bricksTape, tape(12, 11)); // It costs a brick, a discard costs nothing.
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+}
+
+GAME_TEST(Prs, Pr3087dd) {
+    // Holding the save list's down arrow past the end of the list should click only for the rows it moves.
+    test.prepareForNextTest(25, RANDOM_ENGINE_MERSENNE_TWISTER); // Frames shorter than the repeat's 62.5 ms, so that its clicks come frames apart.
+    auto topTape = tapes.custom([] {
+        auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+        return menu ? menu->scrollPosition() : -1;
+    });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    game.runGameRoutine([] { // With the new game's autosave, 9 rows for a list that shows 7.
+        for (int i = 0; i < 8; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    Pointi down = sliderArrow("LoadMenu_Scroll", SLIDER_SINGLE_STEP_ADD);
+    game.pressButton(BUTTON_LEFT, down);
+    game.tick(40); // A row for the press and one for the first repeat, then half a second of repeats at the end.
+    game.releaseButton(BUTTON_LEFT, down);
+    game.tick();
+
+    EXPECT_EQ(topTape, tape(-1, 0, 1, 2));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 2);
+}
+
+GAME_TEST(Prs, Pr3087de) {
+    // The mouse wheel over the minimap's zoom buttons should zoom the minimap and leave the hirelings where they are.
+    auto zoomTape = tapes.custom([] { return viewparams->uMinimapZoom; });
+    auto scrollTape = tapes.custom([] { return pParty->hirelingScrollPosition; });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    hireTwoHirelings();
+    test.startTaping();
+    game.hoverGuiButton("Game_ZoomIn");
+    game.turnWheel(1);
+    game.tick(2); // A frame without a click in between, since the tape merges equal frames.
+    game.turnWheel(-1);
+    game.tick();
+
+    EXPECT_EQ(zoomTape, tape(1024, 512)); // In from the outdoor minimum, then back.
+    EXPECT_EQ(scrollTape, tape(0));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02));
 }
 
 GAME_TEST(Issues, Issue3130) {
