@@ -36,7 +36,7 @@ Palette sheetPalette() {
 }
 
 Font readFont(PathView path, TextEncoding encoding) {
-    Blob data = lod::decodeMaybeCompressed(readFileOrArchiveEntry(path));
+    Blob data = lod::decodeMaybeCompressed(LodFileSystem::readMaybeThroughArchive(path));
     Font font;
     switch (magic(data)) {
     case MAGIC_LOD_FONT_MM6:
