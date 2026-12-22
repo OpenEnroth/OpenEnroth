@@ -203,9 +203,10 @@ elseif(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR (CMAKE_CXX_COMPILER_ID STREQUAL 
     endif()
 endif()
 
-# 32-bit glibc defaults to 32-bit off_t, ino_t and time_t. Then open fails with EOVERFLOW on files of 2 GiB or more, and
-# fstat also on inode numbers and timestamps that don't fit into 32 bits. 64-bit glibc ignores these.
-if(OE_BUILD_PLATFORM STREQUAL "linux")
+# On 32-bit Linux `lseek` can't reach past 2 GiB w/o `_FILE_OFFSET_BITS=64`, and `fstat` fails on timestamps after 2038
+# w/o `_TIME_BITS=64`. On Bionic we also need to set `_FILE_OFFSET_BITS`, but `_TIME_BITS` is not supported, so it is
+# ignored. Fortunately, `fstat` there doesn't fail and just truncates.
+if(OE_BUILD_PLATFORM STREQUAL "linux" OR OE_BUILD_PLATFORM STREQUAL "android")
     add_compile_definitions(_FILE_OFFSET_BITS=64 _TIME_BITS=64)
 endif()
 
