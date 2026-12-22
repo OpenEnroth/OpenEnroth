@@ -138,48 +138,44 @@ struct ArcomagePlayer {
     Pointi card_shift[10] {};
 };
 
-enum class ArcomageMessageType {
-    ARCO_MSG_NULL,
-
-    ARCO_MSG_ESCAPE,
-    ARCO_MSG_PLAYCARD,
-    ARCO_MSG_DISCARD,
-    ARCO_MSG_LEFT,
-    ARCO_MSG_RIGHT,
+/**
+ * Where a game of Arcomage is. The phase decides what a frame of the game does, and what a click or a key in it does.
+ */
+enum class ArcomagePhase {
+    ARCOMAGE_LOADING,       // The first frame, drawn before the sprites are loaded, shows the board's background.
+    ARCOMAGE_PLAYER_TURN,   // The player's turn with no card moving, a click or a key plays or discards a card.
+    ARCOMAGE_ANIMATION,     // The player's turn while a card is dealt, played or discarded.
+    ARCOMAGE_OPPONENT_TURN, // The opponent plays or discards, and its cards move.
+    ARCOMAGE_GAME_OVER,     // The loser's buildings fall and fireworks go off until a click or a key.
+    ARCOMAGE_FINISHED,      // The game was resigned or its game over screen left, it ends in a frame of its own.
 };
-using enum ArcomageMessageType;
-
-struct ArcomageGame_InputMSG {
-    ArcomageMessageType am_input_type{ ARCO_MSG_NULL };
-    PlatformKey am_input_key{ PlatformKey::KEY_NONE };
-};
+using enum ArcomagePhase;
 
 class GUIFont;
 
 /**
- * Arcomage's board. The game's drawing code draws it in 640x480 units mapped onto the widget's rectangle, and the mouse
- * over it goes to the game in the same units.
+ * Arcomage's board. The game's drawing code draws it in 640x480 units from the widget's top left corner, and the mouse
+ * goes to the game in the same units, also off the board, on the bars around it.
  */
-class ArcomageWidget : public Widget {
+class ArcomageBoard : public Widget {
  public:
-    ArcomageWidget();
-
-    /**
-     * @param stage                     Stage of the animation of the card being played or discarded, for the next
-     *                                  `paint()`.
-     */
-    void setAnimationStage(int stage) {
-        _animationStage = stage;
-    }
+    ArcomageBoard();
 
     virtual void paint() override;
+    [[nodiscard]] virtual Widget *widgetAt(Pointi point) override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
     virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
     virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
-    virtual void hoverEvent(bool hovered) override;
 
  private:
-    int _animationStage = 0;
+    /**
+     * What a press on the board does, and a move with the button held since then.
+     *
+     * @param button                    The button, left to play the lit card and right to discard it.
+     */
+    static void click(PlatformMouseButton button);
+
+ private:
     PlatformMouseButtons _pressedButtons; // Held since a press on the board.
 };
 
@@ -190,26 +186,35 @@ class ArcomageGui : public Gui {
  public:
     ArcomageGui();
 
-    [[nodiscard]] ArcomageWidget &board() {
-        return _board;
-    }
-
  private:
-    ArcomageWidget _board;
+    ArcomageBoard _board;
 };
 
 struct ArcomageGame {
     ArcomageGame() {}
 
     static bool LoadSprites();
-    static bool MsgLoop(int a1, ArcomageGame_InputMSG *a2);
     static void playSound(int event_id);
+
+    /**
+     * What a key does during a game. Runs as a command posted where the key is pressed.
+     *
+     * @param key                       The key pressed.
+     */
     static void onKeyPress(PlatformKey key);
-    static void OnMouseClick(char right_left, bool bDown);
-    static void OnMouseMove(const Pointi& pos);
+
     static void GetCardRect(int uCardID, Recti *pCardRect);
+
+    /**
+     * Starts a game, whose frames the main loop then plays with `runFrame()`.
+     */
     static void PrepareArcomage();
-    static void Loop();
+
+    /**
+     * Plays a frame of the game in progress: moves the cards, lets the opponent play and draws the board. The game
+     * ends in a frame of its own, which draws nothing.
+     */
+    static void runFrame();
 
     // TODO(captainurist): advance the Arcomage animations with time, they advance once per frame now, so the
     //                     frame rate decides how fast the game plays.
@@ -217,7 +222,9 @@ struct ArcomageGame {
     // TODO(captainurist): drop this, fps_limit in config should be the only target fps.
     int _targetFPS = 32;
 
-    ArcomageGame_InputMSG _amMsg;
+    ArcomagePhase _phase = ARCOMAGE_LOADING;
+    int _gameOverFrames = 0; // Of the game over screen since the loser's buildings last fell, they fall every 8th.
+    bool _inputTaken = false; // Whether the frame took its click or key, the game takes one a frame.
     Pointi _mousePos;
 
     GUIFont *pfntComic = nullptr;  // ptr_48;

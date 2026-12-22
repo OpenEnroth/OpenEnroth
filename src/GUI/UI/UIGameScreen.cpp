@@ -382,12 +382,8 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _rightGrid.addChild(&_lower.layoutBox(), 4, 0);
 
     // Windows' panels keep their size and stay in the middle of the 3D view, and so does the border around them.
-    for (GridLayout *grid : {&_viewGrid, &_viewFrameGrid}) {
-        grid->setRow(0, {.stretch = 1});
-        grid->setRow(2, {.stretch = 1});
-        grid->setColumn(0, {.stretch = 1});
-        grid->setColumn(2, {.stretch = 1});
-    }
+    _viewGrid.centerMiddleCell();
+    _viewFrameGrid.centerMiddleCell();
     _viewFrameGrid.addChild(&_viewFrame.box(), 1, 1);
 
     root().addChild(&_topStrip.box(), 0, 0, 1, 2);

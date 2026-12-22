@@ -87,6 +87,11 @@ class Renderer {
     virtual void ResetUIClipRect() = 0;
 
     /**
+     * @return                          Rectangle in interface units that 2D drawing is clipped to.
+     */
+    [[nodiscard]] virtual Recti uiClipRect() const = 0;
+
+    /**
      * Core 2D quad drawing function. All other 2D texture drawing functions (except `DrawImage`) delegate to this one.
      *
      * @param texture                   The texture to draw.
@@ -282,6 +287,26 @@ class Renderer {
 
  private:
     std::unique_ptr<GraphicsImage> _solidFillTexture;
+};
+
+/**
+ * Moves the origin of the interface for the 2D drawing done while it lives, as `QPainter::translate()` does, and puts
+ * the transform back when it goes. The clip stays where it is.
+ */
+class ScopedUiTranslation {
+ public:
+    /**
+     * @param offset                    Point in units of the current transform that becomes the origin.
+     */
+    explicit ScopedUiTranslation(Pointi offset);
+    ~ScopedUiTranslation();
+
+    ScopedUiTranslation(const ScopedUiTranslation &) = delete;
+    ScopedUiTranslation &operator=(const ScopedUiTranslation &) = delete;
+
+ private:
+    UiTransform _transform;
+    Recti _clip;
 };
 
 extern Renderer *render;

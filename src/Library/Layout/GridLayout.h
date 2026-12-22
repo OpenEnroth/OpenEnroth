@@ -40,6 +40,12 @@ class GridLayout : public LayoutBox {
     void addChild(LayoutBox *child, int row, int column, int rowSpan = 1, int columnSpan = 1);
 
     /**
+     * Makes the grid three rows and three columns whose outer ones stretch, so that a child of a fixed size in the
+     * middle cell, at row 1 and column 1, stays in the middle of the grid.
+     */
+    void centerMiddleCell();
+
+    /**
      * Sets the limits and the stretch of a row, growing the grid when the row is outside it. A track starts with no
      * limits and no stretch.
      *

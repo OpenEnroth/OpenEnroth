@@ -129,6 +129,24 @@ UNIT_TEST(GridLayout, Centering) {
     EXPECT_EQ(a.geometry(), Recti(40, 20, 20, 20));
 }
 
+UNIT_TEST(GridLayout, CenterMiddleCell) {
+    // A child of a fixed size in the middle cell should stay in the middle of the grid at any size, and the grid should
+    // stretch before the child is in it.
+    LeafBox a;
+    setSizes(&a, {20, 20}, {20, 20});
+    GridLayout grid;
+    grid.centerMiddleCell();
+    EXPECT_EQ(grid.rowCount(), 3);
+    EXPECT_EQ(grid.columnCount(), 3);
+    EXPECT_EQ(grid.maxSize(), Sizei(MAX_LAYOUT_SIZE, MAX_LAYOUT_SIZE));
+
+    grid.addChild(&a, 1, 1);
+    grid.layout({0, 0, 100, 60});
+    EXPECT_EQ(a.geometry(), Recti(40, 20, 20, 20));
+    grid.layout({0, 0, 40, 30});
+    EXPECT_EQ(a.geometry(), Recti(10, 5, 20, 20));
+}
+
 UNIT_TEST(GridLayout, Span) {
     // A child spanning several tracks should fill them and the spacing between them, and should make them grow when
     // they are too small for it.

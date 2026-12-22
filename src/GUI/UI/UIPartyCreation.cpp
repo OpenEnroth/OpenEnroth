@@ -229,10 +229,7 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
     int row = font->GetHeight() - 2;
 
     // The screen in the middle of the window.
-    root().setRow(0, {.stretch = 1});
-    root().setRow(2, {.stretch = 1});
-    root().setColumn(0, {.stretch = 1});
-    root().setColumn(2, {.stretch = 1});
+    root().centerMiddleCell();
     _background.setImage(_backgroundImage);
     _screen.setSize(LEGACY_UI_SIZE);
     root().addChild(&_background.layoutBox(), 1, 1);

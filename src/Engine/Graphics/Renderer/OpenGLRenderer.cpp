@@ -2004,6 +2004,10 @@ void OpenGLRenderer::ResetUIClipRect() {
     SetUIClipRect(Recti(Pointi(0, 0), _uiTransform.size));
 }
 
+Recti OpenGLRenderer::uiClipRect() const {
+    return clipRect;
+}
+
 void OpenGLRenderer::BeginScene2D() {
     // Setup for 2D
 

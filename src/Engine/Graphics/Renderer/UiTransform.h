@@ -44,6 +44,12 @@ struct UiTransform {
      */
     [[nodiscard]] Pointi toPixel(Pointi unit) const;
 
+    /**
+     * @param offset                    Point in units.
+     * @return                          This transform with the origin at the pixel where `offset` starts.
+     */
+    [[nodiscard]] UiTransform translated(Pointi offset) const;
+
     [[nodiscard]] friend bool operator==(const UiTransform &l, const UiTransform &r) = default;
 };
 

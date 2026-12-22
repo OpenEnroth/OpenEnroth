@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cmath>
 #include <initializer_list>
+#include <iterator>
 #include <numbers>
 #include <set>
 #include <span>
@@ -175,6 +176,37 @@ static int selectedCreationCharacter() {
     // The character whose column party creation's keyboard is in, or -1 outside party creation.
     auto *creation = dynamic_cast<GUIWindow_PartyCreation *>(pGUIWindow_CurrentMenu.get());
     return creation ? creation->selectedCharacter() : -1;
+}
+
+static void playArcomageInHarmondale(EngineController &game) {
+    // Gives the party a deck and presses Play in Corbie's Arcomage topic in On the House, Harmondale's tavern.
+    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
+    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Play.
+}
+
+static AccessibleVector<int> arcomageHand() {
+    // The cards in the player's hand on the Arcomage board, none while it shows no cards.
+    AccessibleVector<int> result;
+    if (pArcomageGame->pSprites)
+        std::ranges::copy_if(am_Players[0].cards_at_hand, std::back_inserter(result), [](int card) { return card != -1; });
+    return result;
+}
+
+static int arcomageBricks() {
+    // The player's bricks on the Arcomage board, or -1 while it shows no cards.
+    return pArcomageGame->pSprites ? am_Players[0].resource_bricks : -1;
+}
+
+static Pointi arcomageBoardOrigin() {
+    // The top left corner of the Arcomage board, at the same pixel of a 1920x1080 window in both interfaces.
+    return render->presentedUiTransform().toUnits({320, 60});
 }
 
 // 3000
@@ -2812,34 +2844,22 @@ GAME_TEST(Prs, Pr3087cx) {
     // Clicking a card on the Arcomage board in the middle of a large window should play it.
     bool newUi = engine->config->graphics.NewUi.value();
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
-    auto handTape = tapes.custom([] { return AccessibleVector<int>(std::begin(am_Players[0].cards_at_hand), std::end(am_Players[0].cards_at_hand)); });
-    auto bricksTape = tapes.custom([] { return am_Players[0].resource_bricks; });
+    auto handTape = tapes.custom([] { return arcomageHand(); });
+    auto bricksTape = tapes.custom([] { return arcomageBricks(); });
     engine->config->graphics.NewUi.setValue(true);
     game.startNewGame();
-    game.resizeWindow(1920, 1080);
-    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
-    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
-    game.tick();
-    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
-    game.tick();
-    game.pressGuiButton("HouseDialogue_Option2"); // Play.
-    game.tick(66); // The cards of the hand are dealt one at a time.
     test.startTaping();
+    game.resizeWindow(1920, 1080);
+    playArcomageInHarmondale(game);
+    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
     game.moveMouse(322, 421); // The middle of the second card, on the board in the middle of the window.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT);
     game.tick();
 
-    EXPECT_EQ(handTape, tape({69, 2, 66, 6, 27, 44, -1, -1, -1, -1}, {69, -1, 66, 6, 27, 44, -1, -1, -1, -1})); // Friendly Terrain left the hand.
-    EXPECT_EQ(bricksTape, tape(12, 11)); // It costs a brick.
-
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
+    EXPECT_EQ(handTape, tape(std::initializer_list<int>{}, {69}, {69, 2}, {69, 2, 66}, {69, 2, 66, 6}, {69, 2, 66, 6, 27},
+                             {69, 2, 66, 6, 27, 44}, {69, 66, 6, 27, 44})); // Friendly Terrain left the hand.
+    EXPECT_EQ(bricksTape, tape(-1, 12, 11)); // It costs a brick.
 }
 
 GAME_TEST(Prs, Pr3087cy) {
@@ -2944,24 +2964,16 @@ GAME_TEST(Prs, Pr3087db) {
 GAME_TEST(Prs, Pr3087dc) {
     // Moving onto a card of the Arcomage board with both mouse buttons held should play the card, as the left button
     // alone does, and not discard it.
-    auto handTape = tapes.custom([] { return AccessibleVector<int>(std::begin(am_Players[0].cards_at_hand), std::end(am_Players[0].cards_at_hand)); });
-    auto bricksTape = tapes.custom([] { return am_Players[0].resource_bricks; });
+    auto handTape = tapes.custom([] { return arcomageHand(); });
+    auto bricksTape = tapes.custom([] { return arcomageBricks(); });
     game.startNewGame();
-    pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
-    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
-    game.tick();
-    game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
-    game.tick();
-    game.pressGuiButton("HouseDialogue_Option2"); // Play.
-    game.tick(66); // The cards of the hand are dealt one at a time.
+    test.startTaping();
+    playArcomageInHarmondale(game);
+    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
     Pointi towers(320, 100); // Between the towers, where no card is.
     Pointi card(162, 391); // The middle of the second card.
     game.moveMouse(towers);
     game.tick();
-    test.startTaping();
     game.pressButton(BUTTON_LEFT, towers);
     game.tick();
     game.pressButton(BUTTON_RIGHT, towers);
@@ -2974,13 +2986,9 @@ GAME_TEST(Prs, Pr3087dc) {
     game.releaseButton(BUTTON_LEFT, card);
     game.tick();
 
-    EXPECT_EQ(handTape, tape({69, 2, 66, 6, 27, 44, -1, -1, -1, -1}, {69, -1, 66, 6, 27, 44, -1, -1, -1, -1})); // Friendly Terrain left the hand.
-    EXPECT_EQ(bricksTape, tape(12, 11)); // It costs a brick, a discard costs nothing.
-
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
+    EXPECT_EQ(handTape, tape(std::initializer_list<int>{}, {69}, {69, 2}, {69, 2, 66}, {69, 2, 66, 6}, {69, 2, 66, 6, 27},
+                             {69, 2, 66, 6, 27, 44}, {69, 66, 6, 27, 44})); // Friendly Terrain left the hand.
+    EXPECT_EQ(bricksTape, tape(-1, 12, 11)); // It costs a brick, a discard costs nothing.
 }
 
 GAME_TEST(Prs, Pr3087dd) {
@@ -3028,6 +3036,116 @@ GAME_TEST(Prs, Pr3087de) {
     EXPECT_EQ(zoomTape, tape(1024, 512)); // In from the outdoor minimum, then back.
     EXPECT_EQ(scrollTape, tape(0));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02));
+}
+
+GAME_TEST(Prs, Pr3087df) {
+    // Clicking the black bars around the Arcomage board after a game should leave the game for the tavern, which tells
+    // who won.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
+    auto arcomageTape = tapes.custom([] { return pArcomageGame->_gameInProgress; });
+    auto winsTape = tapes.custom([] { return pParty->uNumArcomageWins; });
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    test.startTaping();
+    game.resizeWindow(1920, 1080);
+    playArcomageInHarmondale(game);
+    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    am_Players[0].tower_height = 30; // Harmondale's tavern wins at a tower of 30, the game is over when the turn ends.
+    game.moveMouse(arcomageBoardOrigin() + Pointi(162, 391)); // The middle of the second card.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_RIGHT);
+    game.tick(22); // The card is discarded and flies to the table for 21 frames, then the turn and the game are over.
+    game.pressAndReleaseButton(BUTTON_LEFT, arcomageBoardOrigin() + Pointi(-50, 240)); // On the bar left of the board.
+    game.tick(2); // The game ends in a frame of its own, the tavern draws the next.
+
+    EXPECT_EQ(arcomageTape, tape(false, true, false));
+    EXPECT_EQ(winsTape, tape(0, 1));
+    EXPECT_CONTAINS(textTape.flatten(), localization->str(LSTR_YOU_WON));
+}
+
+GAME_TEST(Prs, Pr3087dg) {
+    // Clicking the black bars around the Arcomage board should take back the question whether to resign, and play no
+    // card.
+    MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
+    auto questionTape = tapes.custom([] { return pArcomageGame->pSprites && pArcomageGame->_checkExit; });
+    auto handTape = tapes.custom([] { return arcomageHand(); });
+    game.startNewGame();
+    test.startTaping();
+    game.resizeWindow(1920, 1080);
+    playArcomageInHarmondale(game);
+    game.tick(65); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last two.
+    Pointi bar = arcomageBoardOrigin() + Pointi(-50, 240); // On the bar left of the board.
+    game.moveMouse(arcomageBoardOrigin() + Pointi(162, 391)); // The middle of the second card, which lights it.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks whether to resign.
+    game.moveMouse(bar);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, bar);
+    game.tick();
+
+    EXPECT_EQ(questionTape, tape(false, true, false));
+    EXPECT_EQ(handTape, tape(std::initializer_list<int>{}, {69}, {69, 2}, {69, 2, 66}, {69, 2, 66, 6}, {69, 2, 66, 6, 27},
+                             {69, 2, 66, 6, 27, 44}));
+}
+
+GAME_TEST(Prs, Pr3087dh) {
+    // Moving onto a card of the Arcomage board with the right button held since a press on the board should discard the
+    // card.
+    auto handTape = tapes.custom([] { return arcomageHand(); });
+    auto bricksTape = tapes.custom([] { return arcomageBricks(); });
+    game.startNewGame();
+    test.startTaping();
+    playArcomageInHarmondale(game);
+    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    Pointi towers(320, 100); // Between the towers, where no card is.
+    Pointi card(162, 391); // The middle of the second card.
+    game.moveMouse(towers);
+    game.tick();
+    game.pressButton(BUTTON_RIGHT, towers);
+    game.tick();
+    game.moveMouse(card);
+    game.tick(); // The board lights the card, the game discards the card that was lit before.
+    game.moveMouse(card + Pointi(1, 0));
+    game.tick();
+    game.releaseButton(BUTTON_RIGHT, card);
+    game.tick();
+
+    EXPECT_EQ(handTape, tape(std::initializer_list<int>{}, {69}, {69, 2}, {69, 2, 66}, {69, 2, 66, 6}, {69, 2, 66, 6, 27},
+                             {69, 2, 66, 6, 27, 44}, {69, 66, 6, 27, 44})); // Friendly Terrain left the hand.
+    EXPECT_EQ(bricksTape, tape(-1, 12)); // A discard costs nothing.
+}
+
+GAME_TEST(Prs, Pr3087di) {
+    // Resigning a game of Arcomage while the card played flew broke the next game, which dealt two cards and gave the
+    // turn to the opponent.
+    auto handTape = tapes.custom([] { return arcomageHand(); });
+    auto bricksTape = tapes.custom([] { return arcomageBricks(); });
+    game.startNewGame();
+    test.startTaping();
+    playArcomageInHarmondale(game);
+    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.moveMouse(162, 391); // The middle of the second card.
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Arcomage asks to press it again.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Resigns while the card flies.
+    game.tick(2); // The game ends in a frame of its own, the tavern takes keys again from the next.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Out of the game's result.
+    game.tick();
+    game.pressGuiButton("HouseDialogue_Option2"); // Play again.
+    game.tick(66); // The board's first frame and the deal, as in the first game.
+    game.moveMouse(162, 391);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+
+    EXPECT_EQ(handTape, tape(std::initializer_list<int>{}, {69}, {69, 2}, {69, 2, 66}, {69, 2, 66, 6}, {69, 2, 66, 6, 27},
+                             {69, 2, 66, 6, 27, 44}, {69, 66, 6, 27, 44}, std::initializer_list<int>{}, {13}, {13, 28},
+                             {13, 28, 12}, {13, 28, 12, 57}, {13, 28, 12, 57, 4}, {13, 28, 12, 57, 4, 75},
+                             {13, 12, 57, 4, 75})); // The second game deals six cards too, and its second card is played.
+    EXPECT_EQ(bricksTape, tape(-1, 12, 11, -1, 12)); // The second game starts with 12 bricks too.
 }
 
 GAME_TEST(Issues, Issue3130) {

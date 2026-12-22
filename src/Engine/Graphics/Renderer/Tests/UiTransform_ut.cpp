@@ -37,6 +37,16 @@ UNIT_TEST(UiTransform, Integer) {
         EXPECT_EQ(integerUiTransform(window), fullUiTransform(window));
 }
 
+UNIT_TEST(UiTransform, Translated) {
+    // A translated transform should put its origin on the pixel where the offset starts, and keep the rest.
+    UiTransform transform = legacyUiTransform({1600, 900});
+    UiTransform translated = transform.translated({10, 20});
+    EXPECT_EQ(translated.origin, transform.toPixels(Recti(10, 20, 5, 5)).topLeft());
+    EXPECT_EQ(translated.origin, Pointi(335, 120));
+    EXPECT_EQ(translated.scale, transform.scale);
+    EXPECT_EQ(translated.size, transform.size);
+}
+
 UNIT_TEST(UiTransform, Full) {
     // The full interface should take as many whole units as fit into the window.
     UiTransform transform = fullUiTransform({1600, 900});

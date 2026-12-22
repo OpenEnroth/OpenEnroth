@@ -25,6 +25,12 @@ Pointi UiTransform::toUnits(Pointi pixel) const {
                   static_cast<int>(std::floor((pixel.y + 0.5f - origin.y) / scale)));
 }
 
+UiTransform UiTransform::translated(Pointi offset) const {
+    UiTransform result = *this;
+    result.origin = toPixels(Recti(offset, Sizei())).topLeft();
+    return result;
+}
+
 Pointi UiTransform::toPixel(Pointi unit) const {
     return Pointi(origin.x + static_cast<int>(std::floor((unit.x + 0.5f) * scale)),
                   origin.y + static_cast<int>(std::floor((unit.y + 0.5f) * scale)));

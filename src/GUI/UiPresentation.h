@@ -10,8 +10,8 @@ class Gui;
  *
  * The loops that draw the ported screens call this: the loop of the game's states, the game's, the Esc menu's, party
  * creation's, the final certificate's and the box progress bar's over the game screen. The loading screen's and the
- * movies' loops call `updateFullScreenUiPresentation()`, and Arcomage's calls `updateWholeScaleUiPresentation()`. The
- * renderer starts every frame with the vanilla layout.
+ * movies' loops call `updateFullScreenUiPresentation()`, and Arcomage's frames call `updateWholeScaleUiPresentation()`.
+ * The renderer starts every frame with the vanilla layout.
  */
 void updateUiPresentation();
 
@@ -23,9 +23,10 @@ void updateUiPresentation();
 void updateFullScreenUiPresentation();
 
 /**
- * Picks the layout of a frame of a screen whose art is only scaled by whole steps, like Arcomage's board, and lays the
- * screen's tree out in it: over the whole window at a whole scale when the resizable interface is switched on, at
- * 640x480 units centered in the window when not. Has to be called before `BeginScene2D()`.
+ * Picks the layout of a frame of a screen whose art is only scaled by whole steps, like Arcomage's board, makes the
+ * screen's tree the active one and lays it out in that layout: over the whole window at a whole scale when the
+ * resizable interface is switched on, at 640x480 units centered in the window when not. Has to be called before
+ * `BeginScene2D()`.
  *
  * @param gui                           Tree of the screen, the one drawn in the frame.
  */

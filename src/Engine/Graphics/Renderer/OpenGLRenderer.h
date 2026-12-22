@@ -58,6 +58,7 @@ class OpenGLRenderer : public BaseRenderer {
 
     virtual void SetUIClipRect(const Recti &rect) override;
     virtual void ResetUIClipRect() override;
+    virtual Recti uiClipRect() const override;
 
     virtual void DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) override;
     virtual void DrawQuad2DScaled(Ptr<GraphicsImage> texture, const Recti &srcRect, Pointi position, Pointi pixelOffset) override;

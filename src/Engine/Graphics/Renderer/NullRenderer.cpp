@@ -50,8 +50,17 @@ void NullRenderer::DeleteTexture(TextureRenderId id) {}
 void NullRenderer::BeginScene2D() {}
 void NullRenderer::ScreenFade(Color color, float t) {}
 
-void NullRenderer::SetUIClipRect(const Recti &rect) {}
-void NullRenderer::ResetUIClipRect() {}
+void NullRenderer::SetUIClipRect(const Recti &rect) {
+    _clipRect = rect;
+}
+
+void NullRenderer::ResetUIClipRect() {
+    _clipRect = Recti(Pointi(0, 0), _uiTransform.size);
+}
+
+Recti NullRenderer::uiClipRect() const {
+    return _clipRect;
+}
 
 void NullRenderer::DrawQuad2D(Ptr<GraphicsImage> texture, const Recti &srcRect, const Recti &dstRect, Color color, Pointi pixelOffset) {
     assert(texture);

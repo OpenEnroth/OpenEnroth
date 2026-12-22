@@ -325,7 +325,7 @@ void GameWindowHandler::OnKey(PlatformKey key) {
         if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
             OnToggleWindowMode();
         } else {
-            pArcomageGame->onKeyPress(key);
+            postCommand([key] { ArcomageGame::onKeyPress(key); }, DEFERRED_CALL_INPUT);
         }
     } else {
         pMediaPlayer->StopMovie();

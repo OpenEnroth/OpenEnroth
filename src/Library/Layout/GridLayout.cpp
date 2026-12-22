@@ -44,6 +44,13 @@ void GridLayout::addChild(LayoutBox *child, int row, int column, int rowSpan, in
     appendChild(child);
 }
 
+void GridLayout::centerMiddleCell() {
+    for (int track : {0, 2}) {
+        setRow(track, {.stretch = 1});
+        setColumn(track, {.stretch = 1});
+    }
+}
+
 void GridLayout::setRow(int row, const LayoutTrack &track) {
     setTrack(&_rows, row, track);
     invalidate();

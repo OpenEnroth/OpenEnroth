@@ -104,7 +104,7 @@ class Widget : public SignalEndpoint {
 
     /**
      * @param tracking                  Whether the widget gets `mouseMoveEvent()` for the moves over it while no press
-     *                                  is grabbed, for a widget that follows the mouse.
+     *                                  is grabbed.
      */
     void setMouseTracking(bool tracking) {
         _mouseTracking = tracking;
