@@ -76,8 +76,26 @@ void stru262_TurnBased::SortTurnQueue() {
         }
     }
     this->pQueue.resize(active_actors);
-    if (pQueue.empty())
-        return; // All characters are dead & no monsters around.
+
+    if (pQueue.empty()) {
+        maybeWakeSoloSurvivor();
+
+        // A character who got up mid-turn, like a sleeper woken by a hit, isn't in the queue until `StartTurn()`, and a
+        // turn under way never gets there with an empty queue.
+        for (i = 0; i < pParty->pCharacters.size(); ++i) {
+            if (pParty->pCharacters[i].CanAct()) {
+                TurnBased_QueueElem &element = this->pQueue.emplace_back();
+                element.uPackedID = Pid(OBJECT_Character, i);
+                element.actor_initiative = 100;
+            }
+        }
+    }
+
+    if (pQueue.empty()) {
+        // The whole party is down. Drawing the portraits reads `pQueue[0]`, so the death can't wait for the next frame.
+        updatePartyDeathState();
+        return;
+    }
 
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {  // we have player at queue top
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
@@ -351,6 +369,12 @@ void stru262_TurnBased::NextTurn() {
     int monster_id;  // eax@5
 
     SortTurnQueue();
+
+    if (pQueue.empty()) {
+        flags &= ~TE_FLAG_1; // No queued monster is left to wait for.
+        return;
+    }
+
     if (pQueue[0].uPackedID.type() == OBJECT_Character) {
         pParty->setActiveCharacterIndex(pQueue[0].uPackedID.id());
     } else {

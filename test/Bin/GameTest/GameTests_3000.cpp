@@ -23,6 +23,7 @@
 #include "Engine/Objects/Chest.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
+#include "Engine/TurnEngine/TurnEngine.h"
 
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
@@ -59,6 +60,16 @@ static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterInd
     for (int i : characterIndices)
         std::ranges::copy(pParty->pCharacters[i].speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
     return result;
+}
+
+static void castArmageddonInTurnBasedMode(EngineController &game) {
+    Character &caster = pParty->pCharacters[0];
+    caster.setSkillValue(SKILL_DARK, CombinedSkillValue(1, MASTERY_MASTER));
+    caster.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
+    caster.mana = 100;
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes up.
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
 }
 
 // 3000
@@ -571,4 +582,64 @@ GAME_TEST(Issues, Issue3189) {
         EXPECT_EQ(activeCharacterTape, tape(3, 0, index));
         EXPECT_CONTAINS(texturesTape.flatten(), sandals); // The paperdoll wears the zombie face's Hermes' Sandals.
     }
+}
+
+// 3200
+
+GAME_TEST(Issues, Issue3200a) {
+    // Armageddon knocking out the party in turn-based mode crashed the game.
+    for (bool othersPass : {false, true}) {
+        SCOPED_TRACE(fmt::format("othersPass={}", othersPass));
+        test.prepareForNextTest();
+        auto turnBasedTape = tapes.turnBasedMode();
+        auto deathsTape = tapes.deaths();
+        auto recoveringTape = charTapes.areRecovering();
+        auto actorsTape = actorTapes.totalCount();
+        engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
+        game.startNewGame();
+        test.startTaping();
+
+        castArmageddonInTurnBasedMode(game);
+        game.tick(17); // Armageddon strikes two seconds after the cast, this stops just short of it.
+        for (int i = 0; i < 3; i++) {
+            if (othersPass)
+                game.pressAndReleaseKey(PlatformKey::KEY_B); // The other three pass, the last as Armageddon strikes.
+            game.tick();
+        }
+
+        EXPECT_EQ(actorsTape, tape(0)); // Only characters could be in the turn queue.
+        EXPECT_EQ(recoveringTape.back(), tape(true, othersPass, othersPass, othersPass)); // Whoever cast or passed.
+        EXPECT_EQ(turnBasedTape, tape(true, false)); // The party's death ended turn-based mode.
+        EXPECT_EQ(deathsTape, tape(0, 1));
+    }
+}
+
+GAME_TEST(Issues, Issue3200b) {
+    // Armageddon waking a sleeping character and knocking out everyone else in turn-based mode crashed the game.
+    auto conditionsTape = charTapes.conditions();
+    auto hpTape = charTapes.hp(3);
+    auto actorsTape = actorTapes.totalCount();
+    auto deathsTape = tapes.deaths();
+    auto stageTape = tapes.custom([] { return pTurnEngine->turn_stage; });
+    auto turnBasedTape = tapes.turnBasedMode();
+    engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
+    game.startNewGame();
+    test.startTaping();
+
+    pParty->pCharacters[3].health = 200; // Survives Armageddon.
+    pParty->pCharacters[3].SetCondition(CONDITION_SLEEP, 0);
+    castArmageddonInTurnBasedMode(game);
+    game.tick(21); // Armageddon strikes after two seconds and the turn ends. The party can move now.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // Ends the party's move.
+    game.tick(12); // The next turn starts and the woken character recovers.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // The woken character passes, which ends the turn.
+    game.tick();
+
+    EXPECT_EQ(actorsTape, tape(0)); // Only characters could be in the turn queue.
+    EXPECT_LT(hpTape.back(), 200); // Armageddon hit the sleeper too.
+    EXPECT_EQ(conditionsTape, tape({CONDITION_GOOD, CONDITION_GOOD, CONDITION_GOOD, CONDITION_SLEEP},
+                                   {CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_UNCONSCIOUS, CONDITION_GOOD}));
+    EXPECT_EQ(deathsTape, tape(0));
+    EXPECT_EQ(turnBasedTape, tape(true));
+    EXPECT_EQ(stageTape, tape(TE_WAIT, TE_ATTACK, TE_MOVEMENT, TE_WAIT, TE_ATTACK, TE_MOVEMENT));
 }
