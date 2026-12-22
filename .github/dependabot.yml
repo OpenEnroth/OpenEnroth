@@ -8,10 +8,11 @@ updates:
     # Wait until a release is two weeks old, so that a compromised one has time to be found.
     cooldown:
       default-days: 14
-    # Update wretry by hand. It's pinned at v3.8.0_js_action, the code that its v3.8.0 wrapper calls, and Dependabot can't
-    # read that tag as a version, so it would propose unreleased commits.
+    # For a hash without a version tag, Dependabot proposes the newest commit of a branch, released or not. Update these
+    # by hand instead.
     ignore:
-      - dependency-name: Wandalen/wretry.action
+      - dependency-name: Wandalen/wretry.action # Pinned at v3.8.0_js_action, the code v3.8.0 calls, which isn't a version.
+      - dependency-name: rui314/setup-mold # Its only version tag is v1, which moves.
     labels:
       - '📦 Dependencies'
     groups:
