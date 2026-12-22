@@ -1,0 +1,44 @@
+#pragma once
+
+#include <vector>
+
+#include "Library/Font/Font.h"
+#include "Library/Image/Image.h"
+
+/**
+ * Assembles a `Font` glyph by glyph.
+ */
+class FontBuilder {
+ public:
+    /**
+     * @param height                    Font height in pixels. Must be positive.
+     * @param baseline                  Distance in pixels from the top of a glyph image to the baseline, in
+     *                                  `[0, height]`.
+     */
+    FontBuilder(int height, int baseline);
+
+    /**
+     * Adds a glyph for the given character. If the character already has a glyph, the old glyph is replaced.
+     *
+     * @param c                         Character to add the glyph for, a Unicode scalar value.
+     * @param metrics                   Glyph metrics. Width in the metrics must match the image width.
+     * @param image                     Glyph image, byte per pixel, of the same height as the font. Empty for a
+     *                                  zero-width glyph.
+     */
+    void add(char32_t c, const GlyphMetrics &metrics, GrayscaleImageView image);
+    void add(char32_t c, const GlyphMetrics &metrics, GrayscaleImage &&image);
+
+    /**
+     * @return                          Assembled font, or an invalid font if no glyphs were added. The builder is left
+     *                                  empty.
+     */
+    [[nodiscard]] Font build() &&;
+
+ private:
+    int _height = 0;
+    int _baseline = 0;
+    detail::UnicodeMap<int> _indexByCharacter = detail::UnicodeMap<int>(-1);
+    std::vector<char32_t> _characters;
+    std::vector<GlyphMetrics> _metrics;
+    std::vector<GrayscaleImage> _images;
+};
