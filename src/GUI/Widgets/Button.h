@@ -1,5 +1,6 @@
 #pragma once
 
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <utility>
@@ -10,6 +11,7 @@
 
 #include "Library/Signals/Signal.h"
 
+#include "Shortcut.h"
 #include "Widget.h"
 
 class GraphicsImage;
@@ -65,13 +67,14 @@ class Button : public Widget {
     /**
      * @param action                    Action whose key presses the button, or `INPUT_ACTION_INVALID` for none.
      */
-    void setAction(InputAction action) {
-        _action = action;
-    }
+    void setAction(InputAction action);
 
-    [[nodiscard]] InputAction action() const {
-        return _action;
-    }
+    /**
+     * Makes the keys of actions press the button, through a shortcut of the button, as `QAction::setShortcuts()`.
+     *
+     * @param actions                   Actions whose keys press the button, or none.
+     */
+    void setActions(std::initializer_list<InputAction> actions);
 
     /**
      * @param autoDefault               Whether the dialog select key clicks the button while it has the focus, as
@@ -185,7 +188,8 @@ class Button : public Widget {
     virtual void hoverEvent(bool hovered) override;
 
     /**
-     * Clicks for the dialog select key, Enter by default, see `click()` and `setAutoDefault()`.
+     * Clicks for the dialog select key, Enter by default, see `click()` and `setAutoDefault()`. A held key doesn't
+     * click again.
      *
      * @param event                     The press.
      * @return                          Whether the button clicked.
@@ -193,7 +197,7 @@ class Button : public Widget {
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
  private:
-    InputAction _action = INPUT_ACTION_INVALID;
+    std::unique_ptr<Shortcut> _shortcut;
     ButtonPressMode _pressMode = BUTTON_PRESS_IMMEDIATE;
     std::shared_ptr<GraphicsImage> _image;
     std::shared_ptr<GraphicsImage> _hoverImage;

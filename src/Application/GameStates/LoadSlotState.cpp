@@ -9,9 +9,6 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UISaveLoad.h"
 
-#include "Io/KeyboardActionMapping.h"
-
-#include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Signals/DeferredCalls.h"
 
 LoadSlotState::LoadSlotState() = default;
@@ -46,12 +43,4 @@ FsmAction LoadSlotState::update() {
 void LoadSlotState::exit() {
     pGUIWindow_CurrentMenu = nullptr;
     _uiLoadSaveSlot = nullptr;
-}
-
-bool LoadSlotState::keyPressEvent(const PlatformKeyEvent *event) {
-    if (!event->isAutoRepeat && keyboardActionMapping->isBound(INPUT_ACTION_QUICK_LOAD, event->key)) {
-        GUIWindow_Load *load = _uiLoadSaveSlot;
-        load->defer([load] { load->quickLoad(); }, DEFERRED_CALL_INPUT);
-    }
-    return false;
 }

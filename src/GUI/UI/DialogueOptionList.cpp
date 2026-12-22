@@ -118,7 +118,7 @@ void DialogueOptionList::hide() {
 
 bool DialogueOptionList::keyPressEvent(const WidgetKeyEvent &event) {
     int count = size();
-    if (count == 0)
+    if (count == 0 || event.isAutoRepeat)
         return false;
 
     if (event.matches(INPUT_ACTION_DIALOG_PRESS)) {

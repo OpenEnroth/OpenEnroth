@@ -21,6 +21,8 @@ class GUIWindow_Rest : public GameScreenOverlay {
     virtual ~GUIWindow_Rest() override;
 
     /**
+     * Passes a frame of the rest in progress, and closes the screen once a heal is done.
+     *
      * @offset 0x41FA01
      */
     virtual void Update() override;

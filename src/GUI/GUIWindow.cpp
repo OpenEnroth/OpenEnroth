@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <iterator>
 #include <string>
 #include <sstream>
 #include <utility>
@@ -43,8 +44,9 @@
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
-#include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Shortcut.h"
+#include "GUI/Widgets/Widget.h"
 
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
@@ -56,6 +58,8 @@
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Logger/Logger.h"
 #include "Library/Signals/DeferredCalls.h"
+
+#include "Core/Serialization/PlatformKeySerialization.h"
 
 std::unique_ptr<GUIWindow> pPrimaryWindow;
 std::unique_ptr<GUIWindow> pGUIWindow_CurrentMenu;
@@ -140,23 +144,62 @@ bool PauseGameDrawing() {
     return false;
 }
 
-bool GUI_HandleHotkey(PlatformKey hotkey) {
-    for (GUIWindow *pWindow : lWindowList) {
-        if (Gui *gui = pWindow->gui(); gui && gui != Gui::active())
+bool activateShortcut(const WidgetKeyEvent &event) {
+    GUIWindow *top = topScreenWindow();
+    Gui *gui = top ? top->gui() : nullptr;
+    bool underModal = false;
+    for (GUIWindow *window : lWindowList) {
+        if (Gui *windowGui = window->gui(); windowGui && windowGui != gui)
             continue;
 
-        for (Widget *widget : pWindow->widgets()) {
-            auto *button = dynamic_cast<Button *>(widget);
-            if (button && button->isVisible() && button->isEnabled() && keyboardActionMapping->isBound(button->action(), hotkey)) {
-                button->press();
-                return true;
-            }
+        std::vector<Shortcut *> matches;
+        for (Shortcut *shortcut : window->shortcuts())
+            if ((!underModal || shortcut->context() == SHORTCUT_APPLICATION) && shortcut->isEnabled() && shortcut->matches(event))
+                matches.push_back(shortcut);
+        if (matches.size() == 1) {
+            if (!event.isAutoRepeat || matches[0]->autoRepeat())
+                matches[0]->activate();
+            return true;
+        }
+        if (matches.size() > 1) {
+            MM_WARNING("Key '{}' is bound to {} shortcuts of the window '{}', none of them acts", toString(event.key),
+                       matches.size(), toString(window->eWindowType));
+            return true;
         }
 
-        if (pWindow->isModal())
-            break;
+        underModal = underModal || window->isModal();
     }
     return false;
+}
+
+bool deliverKeyPress(const WidgetKeyEvent &event) {
+    GUIWindow *window = topScreenWindow();
+    return window && (window->gui()->keyPress(event) || window->keyPressEvent(event));
+}
+
+/**
+ * Calls `escape()` of a window and then of the windows under it, until one takes the Escape. The windows of other
+ * widget trees and the windows under a modal window don't get it.
+ *
+ * @param window                        Window that got the Escape.
+ */
+static void escapeFrom(GUIWindow *window) {
+    Gui *gui = window->gui();
+    for (auto pos = std::ranges::find(lWindowList, window); pos != lWindowList.end(); ++pos) {
+        if (Gui *windowGui = (*pos)->gui(); windowGui && windowGui != gui)
+            continue;
+        if ((*pos)->escape())
+            return;
+        if ((*pos)->isModal())
+            break;
+    }
+}
+
+bool GUIWindow::keyPressEvent(const WidgetKeyEvent &event) {
+    if (event.isAutoRepeat || !event.matches(INPUT_ACTION_ESCAPE))
+        return false;
+    defer([this] { escapeFrom(this); }, DEFERRED_CALL_INPUT);
+    return true;
 }
 
 void escapeTopWindow() {
@@ -180,6 +223,13 @@ std::vector<Widget *> GUIWindow::widgets() {
     std::vector<Widget *> result;
     for (Widget *widget : topLevelWidgets())
         appendWidgetTree(widget, &result);
+    return result;
+}
+
+std::vector<Shortcut *> GUIWindow::shortcuts() {
+    std::vector<Shortcut *> result = _shortcuts;
+    for (Widget *widget : widgets())
+        std::ranges::copy(widget->shortcuts(), std::back_inserter(result));
     return result;
 }
 

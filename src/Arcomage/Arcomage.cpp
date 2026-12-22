@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <utility>
@@ -262,30 +263,6 @@ static void selectCardToRight() {
         current_card_slot_index = 0;
     } else {
         current_card_slot_index++;
-    }
-}
-
-void ArcomageGame::onKeyPress(PlatformKey key) {
-    // only accept one input a frame
-    if (pArcomageGame->_inputTaken)
-        return;
-
-    if (keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, key)) {
-        escapeGame();
-    } else if (pArcomageGame->_checkExit == 1) {
-        pArcomageGame->_checkExit = 0; // absorb the keypress and reset the check status
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_ARCOMAGE_PLAY_CARD, key)) {
-        mouseControl = false;
-        playLitCard();
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_ARCOMAGE_DISCARD, key)) {
-        mouseControl = false;
-        discardLitCard();
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_ARCOMAGE_LEFT, key)) {
-        mouseControl = false;
-        selectCardToLeft();
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_ARCOMAGE_RIGHT, key)) {
-        mouseControl = false;
-        selectCardToRight();
     }
 }
 
@@ -1487,6 +1464,42 @@ void ArcomageBoard::mouseMoveEvent(const WidgetMouseEvent &event) {
     }, DEFERRED_CALL_INPUT);
 }
 
+bool ArcomageBoard::keyPressEvent(const WidgetKeyEvent &event) {
+    if (event.isAutoRepeat)
+        return false;
+    std::initializer_list<InputAction> actions = {INPUT_ACTION_ESCAPE, INPUT_ACTION_ARCOMAGE_PLAY_CARD, INPUT_ACTION_ARCOMAGE_DISCARD,
+                                                  INPUT_ACTION_ARCOMAGE_LEFT, INPUT_ACTION_ARCOMAGE_RIGHT};
+    bool boardKey = std::ranges::any_of(actions, [&](InputAction action) { return event.matches(action); });
+    if (!boardKey && !pArcomageGame->_checkExit)
+        return false;
+    defer([event] { pressKey(event); }, DEFERRED_CALL_INPUT);
+    return true;
+}
+
+void ArcomageBoard::pressKey(const WidgetKeyEvent &event) {
+    // only accept one input a frame
+    if (pArcomageGame->_inputTaken)
+        return;
+
+    if (event.matches(INPUT_ACTION_ESCAPE)) {
+        escapeGame();
+    } else if (pArcomageGame->_checkExit == 1) {
+        pArcomageGame->_checkExit = 0; // absorb the keypress and reset the check status
+    } else if (event.matches(INPUT_ACTION_ARCOMAGE_PLAY_CARD)) {
+        mouseControl = false;
+        playLitCard();
+    } else if (event.matches(INPUT_ACTION_ARCOMAGE_DISCARD)) {
+        mouseControl = false;
+        discardLitCard();
+    } else if (event.matches(INPUT_ACTION_ARCOMAGE_LEFT)) {
+        mouseControl = false;
+        selectCardToLeft();
+    } else if (event.matches(INPUT_ACTION_ARCOMAGE_RIGHT)) {
+        mouseControl = false;
+        selectCardToRight();
+    }
+}
+
 Pointi ArcomageBoard::boardOrigin() const {
     Recti area = rect();
     int x = std::max(0, (area.w - LEGACY_UI_SIZE.w + 1) / 2); // An odd unit of margin goes before the board.
@@ -1497,6 +1510,7 @@ Pointi ArcomageBoard::boardOrigin() const {
 ArcomageGui::ArcomageGui() {
     root().addChild(&_board.box(), 0, 0);
     addWidget(&_board);
+    _board.setFocus();
 }
 
 void DrawRectanglesForText() {

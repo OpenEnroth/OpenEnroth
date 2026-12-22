@@ -38,8 +38,6 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnMouseRightDoubleClick(Pointi position);
     void OnMouseMove(Pointi position, Pointi relative, PlatformMouseButtons buttons);
     void OnScreenshot();
-    void OnKey(PlatformKey key);
-    bool OnChar(PlatformKey key, int c);
     void OnFocus();
     void OnFocusLost();
     void OnPaint();
@@ -47,8 +45,23 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnDeactivated();
     void OnToggleWindowMode();
 
+    /**
+     * Gives a key to the text input, then to Arcomage or to the windows, see `activateShortcut()` and
+     * `deliverKeyPress()`. A key that none of them takes runs its command, see `handleCommandKey()`.
+     *
+     * @param key                       The key pressed.
+     * @param mods                      Modifiers held.
+     * @param isAutoRepeat              Whether the key is held and the press repeats it.
+     */
     void handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
     void handleKeyRelease(PlatformKey key);
+
+    /**
+     * Does what a key that no window took does, like taking a screenshot or switching the window mode.
+     *
+     * @param key                       The key pressed.
+     */
+    void handleCommandKey(PlatformKey key);
 
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     virtual bool keyReleaseEvent(const PlatformKeyEvent *event) override;

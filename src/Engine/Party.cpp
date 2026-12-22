@@ -10,7 +10,6 @@
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Commands.h"
 #include "Engine/Localization.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Tables/ObjectTable.h"
@@ -791,16 +790,8 @@ void Party::restOneFrame() {
         OutdoorLocation::LoadActualSkyFrame();
     }
 
-    if (!remainingRestTime) {
-        if (currentRestType == REST_HEAL) {
-            // Close rest screen when healing is done.
-            // Resting type is reset on Escape processing
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
-        } else if (currentRestType == REST_WAIT) {
-            // Reset resting type after waiting is done.
-            currentRestType = REST_NONE;
-        }
-    }
+    if (!remainingRestTime && currentRestType == REST_WAIT)
+        currentRestType = REST_NONE; // A heal keeps its type until the rest screen closes, see `GUIWindow_Rest::Update()`.
 }
 
 bool TestPartyQuestBit(QuestBit bit) {

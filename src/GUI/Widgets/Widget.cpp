@@ -17,6 +17,7 @@ Widget::Widget() {
 }
 
 Widget::~Widget() {
+    assert(_shortcuts.empty());
     detach();
     Gui::widgetDestroyed(this);
 }

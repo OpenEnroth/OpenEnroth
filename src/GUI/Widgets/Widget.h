@@ -4,6 +4,7 @@
 #include <span>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "Library/Geometry/Rect.h"
 #include "Library/Layout/LeafBox.h"
@@ -13,6 +14,7 @@
 #include "Io/InputEnums.h"
 
 class Panel;
+class Shortcut;
 
 /**
  * What gives a widget the keyboard focus of its window, see `Widget::setFocus()`, as `Qt::FocusPolicy`.
@@ -30,6 +32,8 @@ using enum FocusPolicy;
  */
 struct WidgetKeyEvent {
     PlatformKey key = PlatformKey::KEY_NONE;
+    char text = 0; // Letter or digit the key types, or 0, as `QKeyEvent::text()`.
+    bool isAutoRepeat = false; // Whether the key is held and the press repeats it, as `QKeyEvent::isAutoRepeat()`.
 
     /**
      * @param action                    Action of the key bindings.
@@ -115,6 +119,13 @@ class Widget : public SignalEndpoint {
      */
     [[nodiscard]] virtual std::span<Widget *const> children() const {
         return {};
+    }
+
+    /**
+     * @return                          Shortcuts that belong to this widget, in the order they were made.
+     */
+    [[nodiscard]] std::span<Shortcut *const> shortcuts() const {
+        return _shortcuts;
     }
 
     /**
@@ -317,6 +328,7 @@ class Widget : public SignalEndpoint {
 
  private:
     friend class Panel;
+    friend class Shortcut;
 
     std::string _id;
     LeafBox _box;
@@ -329,6 +341,7 @@ class Widget : public SignalEndpoint {
     FocusPolicy _focusPolicy = FOCUS_NONE;
     std::string _hint;
     std::function<std::string()> _hintFunction;
+    std::vector<Shortcut *> _shortcuts;
 };
 
 /**

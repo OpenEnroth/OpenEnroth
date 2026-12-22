@@ -15,6 +15,7 @@ set(GUI_WIDGETS_SOURCES
         Panel.cpp
         Picture.cpp
         ScrollBar.cpp
+        Shortcut.cpp
         Slider.cpp
         Widget.cpp)
 
@@ -33,6 +34,7 @@ set(GUI_WIDGETS_HEADERS
         Panel.h
         Picture.h
         ScrollBar.h
+        Shortcut.h
         Slider.h
         Widget.h)
 

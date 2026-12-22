@@ -37,7 +37,9 @@ class Mouse;
 
 class GUIFont;
 class Gui;
+class Shortcut;
 class Widget;
+struct WidgetKeyEvent;
 class GUIWindow_House;
 class GUIWindow_Chest;
 class GUIWindow_MessageScroll;
@@ -84,11 +86,27 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
+     * Called for a key that neither a shortcut nor the window's focus widget and the panels above it took, as a key
+     * reaches a Qt window last, see `deliverKeyPress()`. Escape calls `escape()` where the frame runs deferred calls,
+     * and when the window doesn't take it, the `escape()` of the windows under it, as `escapeTopWindow()` does. A held
+     * Escape does nothing again.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was handled.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event);
+
+    /**
      * @return                          Every widget of the window, depth first in the order they were added. Tests
-     *                                  find the widgets by id, and the buttons among them take their hotkeys, see
-     *                                  `GUI_HandleHotkey()`.
+     *                                  find the widgets by id there.
      */
     [[nodiscard]] std::vector<Widget *> widgets();
+
+    /**
+     * @return                          The shortcuts of the window: its own, see `addShortcut()`, and then those of its
+     *                                  widgets, in the order of `widgets()`.
+     */
+    [[nodiscard]] std::vector<Shortcut *> shortcuts();
 
     bool Contains(unsigned int x, unsigned int y);
 
@@ -111,6 +129,14 @@ class GUIWindow : public SignalEndpoint {
     }
 
     /**
+     * @param shortcut                  Shortcut without a widget that acts in the whole window, as a `QShortcut` of a
+     *                                  Qt window. The window doesn't own it.
+     */
+    void addShortcut(Shortcut *shortcut) {
+        _shortcuts.push_back(shortcut);
+    }
+
+    /**
      * @return                          The window's widgets that no panel holds, in the order they were added. Those
      *                                  are the widgets of its tree, see `gui()`.
      */
@@ -118,6 +144,7 @@ class GUIWindow : public SignalEndpoint {
 
  private:
     bool _modal = false;
+    std::vector<Shortcut *> _shortcuts;
 };
 
 extern std::list<GUIWindow*> lWindowList;
@@ -162,15 +189,28 @@ Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
 /**
- * Presses the button of the topmost window whose hotkey the key is. A button takes its hotkey while it's shown and
- * enabled, as a Qt shortcut does, and of two buttons of a window with the same hotkey the first in
- * `GUIWindow::widgets()` wins. The windows of a widget tree that isn't shown and the windows under a modal window take
- * no hotkeys.
+ * Activates the shortcut that a key is bound to in the topmost window that has one, as Qt's shortcut map does before
+ * the key reaches a widget, see `Shortcut`. The windows go from the top down. Only the windows of the tree of
+ * `topScreenWindow()` take shortcuts, and under a modal window only the shortcuts of `SHORTCUT_APPLICATION` act. When
+ * the key is bound to more than one enabled shortcut of the first window that has one, none of them acts, as in Qt,
+ * and the clash is logged. A held key takes the shortcut without activating it when it doesn't repeat, see
+ * `Shortcut::setAutoRepeat()`.
  *
- * @param hotkey                        Key that was pressed.
- * @return                              Whether a button was pressed.
+ * @param event                         The press.
+ * @return                              Whether a shortcut took the key, also when it was bound to more than one.
  */
-bool GUI_HandleHotkey(PlatformKey hotkey);
+bool activateShortcut(const WidgetKeyEvent &event);
+
+/**
+ * Gives a key press to the topmost window that has a widget tree, as Qt gives it to the active window: to the window's
+ * focus widget and then to the panels above it until one takes it, see `Gui::keyPress()`, and then to the window,
+ * see `GUIWindow::keyPressEvent()`. The window is the one on top when the key comes, also in the first frame of a
+ * screen, before the screen is drawn.
+ *
+ * @param event                         The press.
+ * @return                              Whether a widget or the window took the key.
+ */
+bool deliverKeyPress(const WidgetKeyEvent &event);
 
 /**
  * Calls `escape()` of the windows from the top down, until one takes the Escape. The windows of a widget tree that

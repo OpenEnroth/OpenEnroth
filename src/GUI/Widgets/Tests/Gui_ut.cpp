@@ -7,6 +7,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Widget.h"
 
 #include "Io/KeyboardActionMapping.h"
@@ -54,13 +55,13 @@ UNIT_TEST(Gui, KeyPress) {
     outer.addChild(&inner, {0, 0});
     inner.addChild(&child, {0, 0});
 
-    EXPECT_FALSE(gui.keyPress(PlatformKey::KEY_A));
+    EXPECT_FALSE(gui.keyPress({.key = PlatformKey::KEY_A}));
     EXPECT_TRUE(child.keys.empty());
 
     child.setFocus();
-    EXPECT_FALSE(gui.keyPress(PlatformKey::KEY_B));
+    EXPECT_FALSE(gui.keyPress({.key = PlatformKey::KEY_B}));
     inner.takesKeys = true;
-    EXPECT_TRUE(gui.keyPress(PlatformKey::KEY_C));
+    EXPECT_TRUE(gui.keyPress({.key = PlatformKey::KEY_C}));
 
     using Keys = std::vector<PlatformKey>;
     EXPECT_EQ(child.keys, Keys({PlatformKey::KEY_B, PlatformKey::KEY_C}));
@@ -69,7 +70,8 @@ UNIT_TEST(Gui, KeyPress) {
 }
 
 UNIT_TEST(Gui, AutoDefault) {
-    // The dialog select key should click the focus button, unless the button is told not to, and then go past it.
+    // The dialog select key should click the focus button, unless the key is held or the button is told not to, and
+    // then go past it.
     Gui gui;
     CanvasPanel panel;
     gui.root().addChild(&panel.layoutBox(), 0, 0);
@@ -79,9 +81,10 @@ UNIT_TEST(Gui, AutoDefault) {
     button.setFocus();
     PlatformKey select = keyboardActionMapping->keyFor(INPUT_ACTION_DIALOG_PRESS);
 
-    EXPECT_TRUE(gui.keyPress(select));
+    EXPECT_TRUE(gui.keyPress({.key = select}));
+    EXPECT_FALSE(gui.keyPress({.key = select, .isAutoRepeat = true}));
     button.setAutoDefault(false);
-    EXPECT_FALSE(gui.keyPress(select));
+    EXPECT_FALSE(gui.keyPress({.key = select}));
 }
 
 UNIT_TEST(Gui, FocusLifetime) {
@@ -173,10 +176,10 @@ UNIT_TEST(Gui, FocusScopes) {
     menuButton.setFocus();
     EXPECT_EQ(gui.focusWidget(), &menuButton);
     EXPECT_FALSE(topic.hasFocus());
-    EXPECT_TRUE(gui.keyPress(PlatformKey::KEY_A));
+    EXPECT_TRUE(gui.keyPress({.key = PlatformKey::KEY_A}));
     gui.activeScope = nullptr;
     EXPECT_EQ(gui.focusWidget(), &topic);
-    EXPECT_TRUE(gui.keyPress(PlatformKey::KEY_B));
+    EXPECT_TRUE(gui.keyPress({.key = PlatformKey::KEY_B}));
 
     using Keys = std::vector<PlatformKey>;
     EXPECT_EQ(menuButton.keys, Keys({PlatformKey::KEY_A}));
@@ -253,4 +256,34 @@ UNIT_TEST(Gui, Hover) {
 
     EXPECT_EQ(firstHovers, 2);
     EXPECT_TRUE(second.hasFocus());
+}
+
+UNIT_TEST(Shortcut, ButtonActions) {
+    // A button's shortcut should match the keys of each of the button's actions, act only while the button is shown and
+    // enabled, press the button, and go away with the actions.
+    Gui gui;
+    CanvasPanel panel;
+    gui.root().addChild(&panel.layoutBox(), 0, 0);
+    gui.addWidget(&panel);
+    Button button;
+    panel.addChild(&button, {0, 0});
+    button.setActions({INPUT_ACTION_OPEN_QUESTS, INPUT_ACTION_OPEN_MAP});
+    ASSERT_EQ(button.shortcuts().size(), 1);
+    Shortcut *shortcut = button.shortcuts()[0];
+
+    for (InputAction action : {INPUT_ACTION_OPEN_QUESTS, INPUT_ACTION_OPEN_MAP})
+        EXPECT_TRUE(shortcut->matches({.key = keyboardActionMapping->keyFor(action)}));
+    EXPECT_FALSE(shortcut->matches({.key = keyboardActionMapping->keyFor(INPUT_ACTION_OPEN_AUTONOTES)}));
+    EXPECT_TRUE(shortcut->isEnabled());
+    button.setVisible(false);
+    EXPECT_FALSE(shortcut->isEnabled());
+    button.setVisible(true);
+    panel.setEnabled(false);
+    EXPECT_FALSE(shortcut->isEnabled());
+    panel.setEnabled(true);
+    EXPECT_FALSE(button.isShowingPressed());
+    shortcut->activate();
+    EXPECT_TRUE(button.isShowingPressed());
+    button.setAction(INPUT_ACTION_INVALID);
+    EXPECT_TRUE(button.shortcuts().empty());
 }

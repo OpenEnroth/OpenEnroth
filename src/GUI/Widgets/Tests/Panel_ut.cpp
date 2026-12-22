@@ -11,7 +11,7 @@
 #include "Io/KeyboardActionMapping.h"
 
 static bool pressKey(Gui &gui, InputAction action) {
-    return gui.keyPress(keyboardActionMapping->keyFor(action));
+    return gui.keyPress({.key = keyboardActionMapping->keyFor(action)});
 }
 
 UNIT_TEST(Panel, UpAndDown) {
@@ -69,8 +69,8 @@ UNIT_TEST(Panel, LeftAndRight) {
 }
 
 UNIT_TEST(Panel, OtherKeys) {
-    // Keys other than the arrows should go past the panel, and so should the arrows while the focus is deeper in it
-    // than its children.
+    // Keys other than the arrows should go past the panel, and so should a held arrow, and the arrows while the focus
+    // is deeper in it than its children.
     Gui gui;
     CanvasPanel panel;
     CanvasPanel inner;
@@ -83,7 +83,8 @@ UNIT_TEST(Panel, OtherKeys) {
     button.setFocusPolicy(FOCUS_TAB);
     button.setFocus();
 
-    EXPECT_FALSE(gui.keyPress(PlatformKey::KEY_A));
+    EXPECT_FALSE(gui.keyPress({.key = PlatformKey::KEY_A}));
+    EXPECT_FALSE(gui.keyPress({.key = keyboardActionMapping->keyFor(INPUT_ACTION_DIALOG_DOWN), .isAutoRepeat = true}));
     EXPECT_TRUE(button.hasFocus());
     nested.setFocus();
     EXPECT_FALSE(pressKey(gui, INPUT_ACTION_DIALOG_DOWN));

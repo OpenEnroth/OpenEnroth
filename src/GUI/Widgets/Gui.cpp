@@ -175,8 +175,7 @@ void Gui::updateHover(Pointi point) {
     }
 }
 
-bool Gui::keyPress(PlatformKey key) {
-    WidgetKeyEvent event = {.key = key};
+bool Gui::keyPress(const WidgetKeyEvent &event) {
     for (Widget *widget = focusWidget(); widget; widget = widget->parent())
         if (widget->keyPressEvent(event))
             return true;

@@ -12,6 +12,7 @@
 #include "Library/Signals/SignalEndpoint.h"
 
 class Widget;
+struct WidgetKeyEvent;
 struct WidgetWheelEvent;
 
 /**
@@ -191,10 +192,10 @@ class Gui : public SignalEndpoint {
     /**
      * Gives a key press to the focus widget, and then to the panels above it until one takes it.
      *
-     * @param key                       The key pressed.
+     * @param event                     The press.
      * @return                          Whether a widget took the key.
      */
-    bool keyPress(PlatformKey key);
+    bool keyPress(const WidgetKeyEvent &event);
 
     /**
      * @param point                     Point in interface units.

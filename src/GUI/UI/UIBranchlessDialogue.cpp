@@ -32,21 +32,19 @@ static void escapeBranchlessDialogue() {
 
 GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
     : GameScreenOverlay(WINDOW_GREETING_NPC, CHARACTERS_ACTIVE), _opcode(opcode), _continuation(continuation) {
+    setModal(true);
     prev_screen_type = current_screen_type;
-    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 15, this);
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 
     world().addChild(&_panel, 0, 0);
-    if (opcode == EVENT_PressAnyKey) {
-        _closeButton.clicked().connect(this, [this] { escape(); });
-        wholeScreen().addChild(&_closeButton, 0, 0);
-    }
+    _anyKey.setTransparentForMouseEvents(opcode != EVENT_PressAnyKey);
+    wholeScreen().addChild(&_anyKey, 0, 0);
+    _anyKey.setFocus();
     setShowsStatusText(false);
 }
 
 GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() {
     current_screen_type = prev_screen_type;
-    keyboardInputHandler->EndTextInput(this);
 }
 
 void GUIWindow_BranchlessDialogue::Update() {
@@ -77,23 +75,25 @@ void GUIWindow_BranchlessDialogue::Update() {
         return;
     }
 #endif
-
-    // Close branchless dialog on any keypress
-    if (!keyboardInputHandler->GetTextInput().empty()) {
-        keyboardInputHandler->EndTextInput();
-        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
-        return;
-    }
-
-    // Also close branchless dialog on enter
-    if (pGUIWindow_BranchlessDialogue->keyboard_input_status != WINDOW_INPUT_IN_PROGRESS) {
-        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
-        return;
-    }
 }
 
 bool GUIWindow_BranchlessDialogue::escape() {
     escapeBranchlessDialogue(); // Destroys this window.
+    return true;
+}
+
+bool GUIWindow_BranchlessDialogue::AnyKeyArea::mousePressEvent(const WidgetMouseEvent &event) {
+    if (event.button != BUTTON_LEFT)
+        return false;
+    deferredCalls().clearInput();
+    defer([dialogue = _dialogue] { dialogue->escape(); }, DEFERRED_CALL_INPUT);
+    return true;
+}
+
+bool GUIWindow_BranchlessDialogue::AnyKeyArea::keyPressEvent(const WidgetKeyEvent &event) {
+    if (!event.text && event.key != PlatformKey::KEY_SPACE && event.key != PlatformKey::KEY_RETURN)
+        return false;
+    defer([dialogue = _dialogue] { dialogue->escape(); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     return true;
 }
 

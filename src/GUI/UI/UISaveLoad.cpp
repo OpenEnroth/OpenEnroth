@@ -335,6 +335,13 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
         if (hasSelectedSlot())
             _loadChosen.emit(selectedSlot().fileName);
     });
+
+    if (!ingame) {
+        _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
+        _quickLoad.setAutoRepeat(false);
+        _quickLoad.activated().connect(this, [this] { defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT); });
+        addShortcut(&_quickLoad);
+    }
 }
 
 void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {

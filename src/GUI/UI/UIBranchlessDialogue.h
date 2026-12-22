@@ -9,11 +9,12 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/DialoguePanel.h"
 #include "GUI/UI/UIGameScreen.h"
-#include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/Widget.h"
 
 /**
- * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by any key. The status bar
- * is empty while it's shown.
+ * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by any key that types, Return
+ * or Escape. The dialogue takes the keys, so the windows under it take no shortcuts. The status bar is empty while
+ * it's shown.
  */
 class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
  public:
@@ -38,10 +39,27 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
     }
 
  private:
+    /**
+     * Area over the whole screen that holds the dialogue's focus. A key that types a letter or a digit, Space and
+     * Return close the dialogue in the next frame. For `EVENT_PressAnyKey` the area takes the mouse too, and a left
+     * press anywhere closes the dialogue.
+     */
+    class AnyKeyArea : public Widget {
+     public:
+        explicit AnyKeyArea(GUIWindow_BranchlessDialogue *dialogue) : _dialogue(dialogue) {}
+
+        virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+        virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+
+     private:
+        GUIWindow_BranchlessDialogue *_dialogue = nullptr;
+    };
+
+ private:
     EvtOpcode _opcode = EVENT_Invalid;
     std::optional<EvtContinuation> _continuation;
     DialoguePanel _panel;
-    Button _closeButton; // Over the whole screen, for the dialogue of `EVENT_PressAnyKey`, which a click closes too.
+    AnyKeyArea _anyKey{this};
 };
 
 /**

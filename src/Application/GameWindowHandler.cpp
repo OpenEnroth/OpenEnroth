@@ -10,7 +10,6 @@
 #include "GUI/UI/UIPopup.h"
 
 #include "Engine/Engine.h"
-#include "Engine/Commands.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Components/Control/EngineControlComponent.h"
@@ -21,8 +20,6 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Timer.h"
-#include "Engine/SaveLoad.h"
-#include "Engine/Localization.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -167,24 +164,6 @@ void GameWindowHandler::OnScreenshot() {
     }
 }
 
-bool GameWindowHandler::OnChar(PlatformKey key, int c) {
-    bool textInputHandled = false;
-
-    if (!keyboardInputHandler)
-        return false;
-
-    // backspace, enter, esc (text input), controls binding
-    textInputHandled |= keyboardInputHandler->ProcessTextInput(key, c);
-
-    // regular text input
-    if (c != -1)
-        textInputHandled |= keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, c);
-
-    if (!textInputHandled)
-        return GUI_HandleHotkey(key);  // try other hotkeys
-    return false;
-}
-
 void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
     if (pArcomageGame->_gameInProgress) {
         pArcomageGame->_gui->mousePress(BUTTON_LEFT, position, isDoubleClick);
@@ -271,86 +250,6 @@ void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, PlatformMo
 
 
 extern InputAction currently_selected_action_for_binding;
-
-/**
- * What the quick save key does: saves the game, except in the Arena. Outside the game, as in the main menu, it does
- * nothing.
- */
-static void quickSave() {
-    if (GetCurrentMenuID() != MENU_NONE)
-        return;
-
-    if (engine->_currentLoadedMapId == MAP_ARENA) {
-        engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
-        pAudioPlayer->playUISound(SOUND_error);
-    } else {
-        quickSaveGame();
-    }
-}
-
-/**
- * What the quick load key does in the game and in its Esc menu: loads the quick save. Outside the game it does nothing,
- * the main menu and its load screen take the key in their states, `MainMenuState` and `LoadSlotState`.
- */
-static void quickLoad() {
-    if (GetCurrentMenuID() != MENU_NONE)
-        return;
-
-    quickLoadGame();
-}
-
-static void keyPressInGui(PlatformKey key) {
-    if (Gui *gui = Gui::active())
-        gui->keyPress(key);
-}
-
-void GameWindowHandler::OnKey(PlatformKey key) {
-    if (!keyboardInputHandler || !keyboardActionMapping)
-        return;
-
-    if (keyboardActionMapping->isBound(INPUT_ACTION_TAKE_SCREENSHOT, key)) {
-        OnScreenshot();
-        return;
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key)) {
-        OnToggleWindowMode();
-        return;
-    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_MOUSE_LOOK, key)) {
-        if (current_screen_type == SCREEN_GAME)
-            mouse->ToggleMouseLook();
-        return;
-    }
-
-    if (currently_selected_action_for_binding != INPUT_ACTION_INVALID) {
-        // we're setting a key binding in options
-        keyboardInputHandler->ProcessTextInput(key, -1);
-    } else if (pArcomageGame->_gameInProgress) {
-        if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
-            OnToggleWindowMode();
-        } else {
-            postCommand([key] { ArcomageGame::onKeyPress(key); }, DEFERRED_CALL_INPUT);
-        }
-    } else {
-        pMediaPlayer->StopMovie();
-        if (keyboardActionMapping->isBound(INPUT_ACTION_PARTY_CREATION_DONE, key)) {
-            keyPressInGui(key);
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_ESCAPE, key)) {
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key) && !pMovie_Track) {
-            OnToggleWindowMode();
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
-            engine->toggleOverlays();
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_SAVE, key) && current_screen_type == SCREEN_GAME) {
-            postCommand(quickSave, DEFERRED_CALL_INPUT);
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_LOAD, key)) {
-            postCommand(quickLoad, DEFERRED_CALL_INPUT);
-        } else if (keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_LEFT, key) || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_RIGHT, key)
-            || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_UP, key) || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_DOWN, key)
-            || keyboardActionMapping->isBound(INPUT_ACTION_DIALOG_PRESS, key)) {
-            if (current_screen_type != SCREEN_GAME && current_screen_type != SCREEN_GAMEOVER_WINDOW)
-                keyPressInGui(key);
-        }
-    }
-}
 
 void GameWindowHandler::OnFocus() {
     assert(false);
@@ -451,21 +350,45 @@ void GameWindowHandler::OnToggleWindowMode() {
 }
 
 void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat) {
-    bool hotkeyHandled = OnChar(key, -1);
+    if (!keyboardInputHandler || !keyboardActionMapping)
+        return;
 
-    if (!isAutoRepeat) // Do not use autorepeat for game actions, only for text input.
-        OnKey(key);
+    bool textInput = keyboardInputHandler->ProcessTextInput(key, -1);
+    char text = PlatformKeyToChar(key, mods);
+    if (text != 0)
+        keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, text);
+    if (currently_selected_action_for_binding != INPUT_ACTION_INVALID)
+        return; // The key options take the key as the binding they wait for.
 
-    char c = PlatformKeyToChar(key, mods);
+    WidgetKeyEvent event = {.key = key, .text = text, .isAutoRepeat = isAutoRepeat};
+    bool taken = false;
+    if (pArcomageGame->_gameInProgress) {
+        taken = pArcomageGame->_gui->keyPress(event); // Arcomage's screen is a tree without a window.
+    } else {
+        if (!isAutoRepeat)
+            pMediaPlayer->StopMovie();
+        taken = (!textInput && activateShortcut(event)) || deliverKeyPress(event);
+    }
 
-    // Skip the char call when a button hotkey already consumed the key, both calls fall through to
-    // GUI_HandleHotkey and the button would be clicked twice.
-    if (c != 0 && !hotkeyHandled)
-        OnChar(key, c);
+    if (!taken && !isAutoRepeat)
+        handleCommandKey(key);
 }
 
 void GameWindowHandler::handleKeyRelease(PlatformKey key) {
     (void) key;
+}
+
+void GameWindowHandler::handleCommandKey(PlatformKey key) {
+    if (keyboardActionMapping->isBound(INPUT_ACTION_TAKE_SCREENSHOT, key)) {
+        OnScreenshot();
+    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_WINDOW_MODE, key)) {
+        OnToggleWindowMode();
+    } else if (keyboardActionMapping->isBound(INPUT_ACTION_TOGGLE_MOUSE_LOOK, key)) {
+        if (current_screen_type == SCREEN_GAME)
+            mouse->ToggleMouseLook();
+    } else if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
+        engine->toggleOverlays();
+    }
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {

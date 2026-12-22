@@ -166,6 +166,15 @@ class ArcomageBoard : public Widget {
     virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
     virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
 
+    /**
+     * Takes the keys of the Arcomage actions and Escape, and while the game asks whether to resign, any key, see
+     * `pressKey()`. A held key does nothing again.
+     *
+     * @param event                     The press.
+     * @return                          Whether the board took the key.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+
  private:
     /**
      * What a press on the board does, and a move with the button held since then.
@@ -173,6 +182,15 @@ class ArcomageBoard : public Widget {
      * @param button                    The button, left to play the lit card and right to discard it.
      */
     static void click(PlatformMouseButton button);
+
+    /**
+     * What a key does during a game, where the frame runs deferred calls: Escape asks whether to resign, and resigns
+     * when asked already, any other key takes the question back, and the Arcomage actions play or discard the lit card
+     * or light the card beside it. The game takes one click or key a frame.
+     *
+     * @param event                     The press.
+     */
+    static void pressKey(const WidgetKeyEvent &event);
 
     /**
      * @return                          Top left corner of the 640x480 board in interface units, as of the last layout.
@@ -199,13 +217,6 @@ struct ArcomageGame {
 
     static bool LoadSprites();
     static void playSound(int event_id);
-
-    /**
-     * What a key does during a game. Runs as a command posted where the key is pressed.
-     *
-     * @param key                       The key pressed.
-     */
-    static void onKeyPress(PlatformKey key);
 
     static void GetCardRect(int uCardID, Recti *pCardRect);
 

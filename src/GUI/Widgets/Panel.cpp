@@ -64,6 +64,9 @@ bool Panel::wheelEvent(const WidgetWheelEvent &event) {
 }
 
 bool Panel::keyPressEvent(const WidgetKeyEvent &event) {
+    if (event.isAutoRepeat)
+        return false;
+
     std::vector<Widget *> chain; // The focus, and the children it can go to.
     for (Widget *child : _children) {
         bool takesKeys = child->focusPolicy() == FOCUS_TAB || child->focusPolicy() == FOCUS_STRONG;

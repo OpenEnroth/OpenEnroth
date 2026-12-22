@@ -1,5 +1,6 @@
 #include "Button.h"
 
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -15,6 +16,26 @@
 Button::Button() = default;
 
 Button::~Button() = default;
+
+void Button::setAction(InputAction action) {
+    if (action == INPUT_ACTION_INVALID) {
+        setActions({});
+    } else {
+        setActions({action});
+    }
+}
+
+void Button::setActions(std::initializer_list<InputAction> actions) {
+    if (actions.size() == 0) {
+        _shortcut.reset();
+        return;
+    }
+    if (!_shortcut) {
+        _shortcut = std::make_unique<Shortcut>(this);
+        _shortcut->activated().connect(this, [this] { press(); });
+    }
+    _shortcut->setActions(actions);
+}
 
 void Button::setSize(Sizei size) {
     box().setFixedSize(size);
@@ -125,7 +146,7 @@ void Button::hoverEvent(bool hovered) {
 }
 
 bool Button::keyPressEvent(const WidgetKeyEvent &event) {
-    if (!_autoDefault || !event.matches(INPUT_ACTION_DIALOG_PRESS))
+    if (!_autoDefault || event.isAutoRepeat || !event.matches(INPUT_ACTION_DIALOG_PRESS))
         return false;
     click();
     return true;

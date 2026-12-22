@@ -7,9 +7,7 @@
 #include <GUI/GUIWindow.h>
 #include <GUI/UI/UIBranchlessDialogue.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
-#include <Io/KeyboardActionMapping.h>
 #include <Library/Logger/Logger.h>
-#include <Library/Platform/Interface/PlatformEvents.h>
 #include <Library/Signals/DeferredCalls.h>
 
 #include <memory>
@@ -39,6 +37,10 @@ FsmAction MainMenuState::enter() {
     connectChoice(mainMenu.loadGameButton(), MENU_SAVELOAD, "loadGame");
     connectChoice(mainMenu.creditsButton(), MENU_CREDITS, "credits");
     connectChoice(mainMenu.exitButton(), MENU_EXIT_GAME, "exitGame");
+    GUIWindow_MainMenu *window = _mainMenuUI.get();
+    window->quickLoadShortcut().activated().connect(this, [this, window] {
+        window->defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT);
+    });
 
     // In the future we won't need a concept of "CurrentMenuID" if all the states are managed inside an Fsm
     SetCurrentMenuID(MENU_MAIN);
@@ -54,13 +56,6 @@ FsmAction MainMenuState::update() {
 
 void MainMenuState::exit() {
     _mainMenuUI = nullptr;
-}
-
-bool MainMenuState::keyPressEvent(const PlatformKeyEvent *event) {
-    if (!event->isAutoRepeat && keyboardActionMapping->isBound(INPUT_ACTION_QUICK_LOAD, event->key)) {
-        _mainMenuUI->defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT);
-    }
-    return false;
 }
 
 void MainMenuState::quickLoad() {

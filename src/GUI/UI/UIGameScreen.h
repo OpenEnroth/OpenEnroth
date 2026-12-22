@@ -28,6 +28,7 @@
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/GridPanel.h"
 #include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/Shortcut.h"
 
 class GameScreenOverlay;
 class GraphicsImage;
@@ -45,7 +46,7 @@ enum class GameScreenPlace {
     GAME_SCREEN_WORLD, // Over the 3D view, filling it.
     GAME_SCREEN_BAND, // Over the band with the status bar and the characters' portraits.
     GAME_SCREEN_INFO, // Over the panel of the right column with the hirelings.
-    GAME_SCREEN_ALL, // Over the whole screen.
+    GAME_SCREEN_WHOLE_SCREEN, // Over the whole screen.
 };
 using enum GameScreenPlace;
 
@@ -572,7 +573,7 @@ class GameScreenOverlay : public GUIWindow {
 };
 
 /**
- * The primary window, whose widget tree is the game screen.
+ * The primary window, whose widget tree is the game screen. Its shortcuts save the game and load the quick save.
  */
 class GUIWindow_GameUi : public GUIWindow {
  public:
@@ -599,6 +600,8 @@ class GUIWindow_GameUi : public GUIWindow {
 
  private:
     std::unique_ptr<GameScreenGui> _gui;
+    Shortcut _quickSave;
+    Shortcut _quickLoad; // Also under the Esc menu and its pages.
 };
 
 /**

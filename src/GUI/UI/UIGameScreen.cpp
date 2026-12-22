@@ -28,6 +28,7 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Party.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/mm7_data.h"
@@ -300,23 +301,10 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         panel->setWheelActions([this] { zoomIn(); }, [this] { zoomOut(); });
     _hirelingsRow.setWheelActions([this] { scrollHirelingsLeft(); }, [this] { scrollHirelingsRight(); });
 
-    // Food and gold, the four buttons and the bookshelf. The buttons go first to win a hotkey they share with a tome.
+    // Food and gold, the bookshelf and the four buttons.
     _lower.addChild(&_counters, {0, 8});
     _lower.addChild(&_foodHint, {8, 8});
     _lower.addChild(&_goldHint, {87, 8});
-
-    setUpButton(&_castSpell, "Game_CastSpell", INPUT_ACTION_OPEN_SPELLBOOK, localization->str(LSTR_CAST_SPELL), game_ui_btn_cast);
-    setUpButton(&_rest, "Game_Rest", INPUT_ACTION_REST, localization->str(LSTR_REST), game_ui_btn_rest);
-    setUpButton(&_quickReference, "Game_QuickReference", INPUT_ACTION_OPEN_QUICK_REFERENCE, localization->str(LSTR_QUICK_REFERENCE), game_ui_btn_quickref);
-    setUpButton(&_gameSettings, "Game_GameSettings", INPUT_ACTION_INVALID, localization->str(LSTR_GAME_OPTIONS), game_ui_btn_settings);
-    _castSpell.clicked().connect(this, [this] { toggleSpellbook(); });
-    _rest.clicked().connect(this, [this] { openRest(); });
-    _quickReference.clicked().connect(this, [this] { toggleQuickReference(); });
-    _gameSettings.clicked().connect(this, [this] { openGameMenu(); });
-    _lower.addChild(&_castSpell, {8, 136});
-    _lower.addChild(&_rest, {50, 136});
-    _lower.addChild(&_quickReference, {92, 136});
-    _lower.addChild(&_gameSettings, {134, 136});
 
     struct TomeSpec {
         std::string_view id;
@@ -351,6 +339,19 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     }
     for (size_t i = 0; i < tomes.size(); i++)
         _lower.addChild(&_tomes[i].pulledOut, tomes[i].position + tomes[i].imageOffset);
+
+    setUpButton(&_castSpell, "Game_CastSpell", INPUT_ACTION_OPEN_SPELLBOOK, localization->str(LSTR_CAST_SPELL), game_ui_btn_cast);
+    setUpButton(&_rest, "Game_Rest", INPUT_ACTION_REST, localization->str(LSTR_REST), game_ui_btn_rest);
+    setUpButton(&_quickReference, "Game_QuickReference", INPUT_ACTION_OPEN_QUICK_REFERENCE, localization->str(LSTR_QUICK_REFERENCE), game_ui_btn_quickref);
+    setUpButton(&_gameSettings, "Game_GameSettings", INPUT_ACTION_INVALID, localization->str(LSTR_GAME_OPTIONS), game_ui_btn_settings);
+    _castSpell.clicked().connect(this, [this] { toggleSpellbook(); });
+    _rest.clicked().connect(this, [this] { openRest(); });
+    _quickReference.clicked().connect(this, [this] { toggleQuickReference(); });
+    _gameSettings.clicked().connect(this, [this] { openGameMenu(); });
+    _lower.addChild(&_castSpell, {8, 136});
+    _lower.addChild(&_rest, {50, 136});
+    _lower.addChild(&_quickReference, {92, 136});
+    _lower.addChild(&_gameSettings, {134, 136});
 
     for (Button *button : {&_zoomIn, &_zoomOut, &_npcLeft, &_npcRight, &_castSpell, &_rest, &_quickReference, &_gameSettings})
         button->setPressMode(BUTTON_PRESS_IF_ACCEPTED); // Their handlers show them pressed when they act.
@@ -506,7 +507,7 @@ void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenP
     case GAME_SCREEN_WORLD:
         root().addChild(&panel->layoutBox(), 1, 1);
         break;
-    case GAME_SCREEN_ALL:
+    case GAME_SCREEN_WHOLE_SCREEN:
         root().addChild(&panel->layoutBox(), 0, 0, 3, 4);
         break;
     }
@@ -1043,7 +1044,7 @@ GridPanel &GameScreenOverlay::wholeScreen() {
     _wholeScreen.setMouseTransparent(true);
     _wholeScreen.grid().setRow(0, {.stretch = 1});
     _wholeScreen.grid().setColumn(0, {.stretch = 1});
-    addPart(&_wholeScreen, GAME_SCREEN_ALL);
+    addPart(&_wholeScreen, GAME_SCREEN_WHOLE_SCREEN);
     return _wholeScreen;
 }
 
@@ -1067,7 +1068,47 @@ void GameScreenOverlay::addPart(Panel *panel, GameScreenPlace place) {
     }
 }
 
-GUIWindow_GameUi::GUIWindow_GameUi() : GUIWindow(WINDOW_GAME_UI, {0, 0}, render->GetRenderDimensions()) {}
+/**
+ * What the quick save key does: saves the game, except in the Arena. Outside the game, as in the main menu, it does
+ * nothing.
+ */
+static void quickSave() {
+    if (GetCurrentMenuID() != MENU_NONE)
+        return;
+
+    if (engine->_currentLoadedMapId == MAP_ARENA) {
+        engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
+        pAudioPlayer->playUISound(SOUND_error);
+    } else {
+        quickSaveGame();
+    }
+}
+
+/**
+ * What the quick load key does in the game: loads the quick save. Outside the game it does nothing, the main menu and
+ * its load screen have shortcuts of their own.
+ */
+static void quickLoad() {
+    if (GetCurrentMenuID() != MENU_NONE)
+        return;
+
+    quickLoadGame();
+}
+
+GUIWindow_GameUi::GUIWindow_GameUi() : GUIWindow(WINDOW_GAME_UI, {0, 0}, render->GetRenderDimensions()) {
+    _quickSave.setActions({INPUT_ACTION_QUICK_SAVE});
+    _quickSave.setAutoRepeat(false);
+    _quickSave.activated().connect(this, [this] {
+        if (current_screen_type == SCREEN_GAME)
+            defer(quickSave, DEFERRED_CALL_INPUT);
+    });
+    addShortcut(&_quickSave);
+    _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
+    _quickLoad.setContext(SHORTCUT_APPLICATION);
+    _quickLoad.setAutoRepeat(false);
+    _quickLoad.activated().connect(this, [this] { defer(quickLoad, DEFERRED_CALL_INPUT); });
+    addShortcut(&_quickLoad);
+}
 
 GUIWindow_GameUi::~GUIWindow_GameUi() = default;
 

@@ -1192,15 +1192,14 @@ GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : Ga
     _no.setImage(dialogue_ui_x_x_u, {0, 6});
     _yes.setId("HouseTransition_Yes");
     _yes.clicked().connect(this, [] { confirmHouseTransition(); });
-    _yes.setAction(INPUT_ACTION_TRANSITION_YES);
+    _yes.setActions({INPUT_ACTION_TRANSITION_YES, INPUT_ACTION_INTERACT});
     _yes.setHint(std::string(hint));
     _yes.setSize({75, 33});
     _yes.setImage(dialogue_ui_x_ok_u, {0, 6});
-    columnBottom().addChild(&_no, {88, 93}); // The answers go before the portrait, so that Yes wins the gamepad's A, which is the portrait's hotkey too.
     columnBottom().addChild(&_yes, {8, 93});
+    columnBottom().addChild(&_no, {88, 93});
 
     _portrait.clicked().connect(this, [] { confirmHouseTransition(); });
-    _portrait.setAction(INPUT_ACTION_INTERACT);
     _portrait.setHint(std::string(hint));
     _portrait.setSize({63, 73});
     columnTop().addChild(&_portrait, {pNPCPortraits_x[0][0] - 468, pNPCPortraits_y[0][0]});

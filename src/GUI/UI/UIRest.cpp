@@ -270,6 +270,9 @@ void GUIWindow_Rest::Update() {
 
     if (currentRestType != REST_NONE)
         Party::restOneFrame();
+    if (currentRestType == REST_HEAL && !remainingRestTime) {
+        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
+    }
 }
 
 bool GUIWindow_Rest::escape() {

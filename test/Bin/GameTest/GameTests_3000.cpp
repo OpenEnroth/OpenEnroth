@@ -3,6 +3,7 @@
 #include <cmath>
 #include <initializer_list>
 #include <iterator>
+#include <memory>
 #include <numbers>
 #include <set>
 #include <span>
@@ -62,6 +63,7 @@
 #include "Utility/ScopeGuard.h"
 
 #include "Library/Color/ColorTable.h"
+#include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Serialization/Serialization.h"
 #include "Library/TrueType/Mm7Typefaces.h"
 
@@ -226,6 +228,16 @@ static std::string focusedButtonId() {
             if (widget->hasFocus())
                 return widget->id();
     return {};
+}
+
+static void pressAndReleaseGamepadKey(EngineController &game, PlatformKey key) {
+    // Presses a button of a gamepad and lets it go.
+    for (PlatformEventType type : {EVENT_GAMEPAD_KEY_PRESS, EVENT_GAMEPAD_KEY_RELEASE}) {
+        std::unique_ptr<PlatformGamepadKeyEvent> event = std::make_unique<PlatformGamepadKeyEvent>();
+        event->type = type;
+        event->key = key;
+        game.postEvent(std::move(event));
+    }
 }
 
 static std::string currentTopicId() {
@@ -3290,8 +3302,8 @@ GAME_TEST(Prs, Pr3087dn) {
 }
 
 GAME_TEST(Prs, Pr3087do) {
-    // The bookshelf's hotkeys should work while a book covers the bookshelf: a tome's key should switch to its book
-    // from another one, and close its own book.
+    // The bookshelf's hotkeys should work while a book is open: a tome's key should switch to its book from another
+    // one, and close its own book.
     auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
     auto screenTape = tapes.screen();
     game.startNewGame();
@@ -3306,8 +3318,7 @@ GAME_TEST(Prs, Pr3087do) {
 }
 
 GAME_TEST(Prs, Pr3087dp) {
-    // The cast spell and quick reference hotkeys should close the spellbook and the quick reference, which cover their
-    // buttons.
+    // The cast spell and quick reference hotkeys should close the spellbook and the quick reference while they're open.
     auto screenTape = tapes.screen();
     game.startNewGame();
     test.startTaping();
@@ -3320,8 +3331,8 @@ GAME_TEST(Prs, Pr3087dp) {
 }
 
 GAME_TEST(Prs, Pr3087dq) {
-    // A character's hotkey should make the character active while a book covers the portraits.
-    auto activeTape = tapes.custom([] { return pParty->activeCharacterIndex(); });
+    // A character's hotkey should make the character active while a book is open.
+    auto activeTape = tapes.activeCharacterIndex();
     auto screenTape = tapes.screen();
     game.startNewGame();
     test.startTaping();
@@ -3371,6 +3382,123 @@ GAME_TEST(Prs, Pr3087ds) {
     }
 
     EXPECT_EQ(learningTape, tape(false, true)); // Down goes past Fire Magic, which a knight can't learn, to Learning.
+}
+
+GAME_TEST(Prs, Pr3087dt) {
+    // A key bound to two buttons of the game screen should press neither, as in Qt. M opens the map book, unless the
+    // quest book's key is M too.
+    for (bool clash : {false, true}) {
+        SCOPED_TRACE(fmt::format("clash={}", clash));
+        test.prepareForNextTest();
+        auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+        auto screenTape = tapes.screen();
+        game.startNewGame();
+        if (clash)
+            engine->config->keybindings.Quest.setValue(PlatformKey::KEY_M);
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_M);
+        game.tick();
+
+        if (clash) {
+            EXPECT_EQ(bookTape, tape(WINDOW_NULL));
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+        } else {
+            EXPECT_EQ(bookTape, tape(WINDOW_MAPS_BOOK));
+            EXPECT_EQ(screenTape, tape(SCREEN_BOOKS));
+        }
+    }
+}
+
+GAME_TEST(Prs, Pr3087du) {
+    // The gamepad's A should say yes to the question whether to travel. It's the key of Yes and of the interaction.
+    auto mapTape = tapes.map();
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(10); // The party walks off the edge and the travel window opens.
+    game.releaseKey(PlatformKey::KEY_UP);
+    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+    EXPECT_CONTAINS(screenTape, SCREEN_CHANGE_LOCATION);
+}
+
+GAME_TEST(Prs, Pr3087dv) {
+    // The gamepad's B in the Esc menu asked whether to quit as it went back to the game, B was the key of Quit and of
+    // Resume.
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_B);
+    game.tick(2); // The Esc menu's loop runs the click after it presents the frame.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
+    EXPECT_MISSES(statusTape, localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT));
+}
+
+GAME_TEST(Prs, Pr3087dw) {
+    // A key pressed in the first frame of a screen with a tree of its own went to the tree shown before, or nowhere once
+    // that one was gone. The main menu's Credits key did nothing in the frame the main menu came back from its load
+    // menu in.
+    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    auto screenTape = tapes.screen();
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_LoadGame");
+    game.tick(2); // The load menu reads the saves in a frame of its own.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+
+    EXPECT_EQ(menuTape, tape(MENU_MAIN, MENU_CREDITSPROC));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CREATORS));
+}
+
+GAME_TEST(Prs, Pr3087dx) {
+    // The arrow keys should light the cards of the Arcomage hand, and Space should play the lit card.
+    auto handTape = tapes.custom([] { return arcomageHand(); });
+    auto bricksTape = tapes.custom([] { return arcomageBricks(); });
+    game.startNewGame();
+    test.startTaping();
+    playArcomageInHarmondale(game);
+    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    for (PlatformKey key : {PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT, PlatformKey::KEY_SPACE}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(handTape, tape(std::initializer_list<int>{}, {69}, {69, 2}, {69, 2, 66}, {69, 2, 66, 6}, {69, 2, 66, 6, 27},
+                             {69, 2, 66, 6, 27, 44}, {69, 66, 6, 27, 44})); // The second card, Friendly Terrain, left the hand.
+    EXPECT_EQ(bricksTape, tape(-1, 12, 11)); // It costs a brick.
+}
+
+GAME_TEST(Prs, Pr3087dy) {
+    // A key should close the dialogue that an event shows until a key is pressed, and the event should go on. The quest
+    // book's key should close it too, and not open the book under it. MM6's scripts show the dialogue, the test gives
+    // the Hidden Tomb's exit one.
+    auto screenTape = tapes.screen();
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    EvtInstruction add(EVENT_Add);
+    add.data.variable_descr.type = VAR_FixedGold;
+    add.data.variable_descr.value = 100;
+    scriptHiddenTombExit({EvtInstruction(EVENT_PressAnyKey), add});
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_Q);
+    game.tick(2); // A typed key closes the dialogue in the frame after it.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
+    EXPECT_EQ(goldTape, tape(200, 300));
 }
 
 GAME_TEST(Issues, Issue3130) {

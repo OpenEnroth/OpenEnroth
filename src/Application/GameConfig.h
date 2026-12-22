@@ -383,7 +383,7 @@ class GameConfig : public Config {
         Key NewGame = {this, INPUT_ACTION_NEW_GAME, "new_game", PlatformKey::KEY_GAMEPAD_A, "New Game menu key."};
         Key SaveGame = {this, INPUT_ACTION_SAVE_GAME, "save_game", PlatformKey::KEY_GAMEPAD_Y, "Save Game menu key."};
         Key LoadGame = {this, INPUT_ACTION_LOAD_GAME, "load_game", PlatformKey::KEY_GAMEPAD_X, "Load Game menu key."};
-        Key ExitGame = {this, INPUT_ACTION_EXIT_GAME, "exit_game", PlatformKey::KEY_GAMEPAD_B, "Exit Game key."};
+        Key ExitGame = {this, INPUT_ACTION_EXIT_GAME, "exit_game", PlatformKey::KEY_GAMEPAD_BACK, "Exit Game key."};
         Key ReturnToGame = {this, INPUT_ACTION_BACK_TO_GAME, "return_to_game", PlatformKey::KEY_GAMEPAD_B, "Return to Game mode key."};
         Key Controls = {this, INPUT_ACTION_OPEN_CONTROLS, "controls", PlatformKey::KEY_GAMEPAD_L1, "Controls change menu key."};
         Key Options = {this, INPUT_ACTION_OPEN_OPTIONS, "options", PlatformKey::KEY_GAMEPAD_R1, "Options menu key."};

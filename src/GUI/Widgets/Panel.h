@@ -68,7 +68,8 @@ class Panel : public Widget {
      * Moves the focus between the children that take it from the arrow keys, see `FocusPolicy`, in the order they were
      * added, while one of them has it. Hidden children and children that don't take input are passed over, as Qt's
      * navigation passes them. Up and down go to the previous and the next one, around the ends. Left and right go back
-     * and forth by the focus step, and leave the focus where it is when the step would go past an end.
+     * and forth by the focus step, and leave the focus where it is when the step would go past an end. A held arrow
+     * doesn't move the focus again.
      *
      * @param event                     The press.
      * @return                          Whether the key was an arrow key that the panel took.

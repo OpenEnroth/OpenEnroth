@@ -20,6 +20,7 @@
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/ScrollBar.h"
+#include "GUI/Widgets/Shortcut.h"
 
 struct SavegameSlot {
     std::string fileName;
@@ -146,8 +147,6 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
      */
     virtual bool escape() override;
 
-    void quickLoad();
-
     /**
      * @return                          Signal with the file name of the save to load, for each click on Load with a
      *                                  save selected. Whoever opens the menu does the loading.
@@ -164,6 +163,13 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
     }
 
  private:
+    /**
+     * Selects the quick save and clicks Load, or plays the error sound when there's none.
+     */
+    void quickLoad();
+
+ private:
+    Shortcut _quickLoad; // In the main menu's load menu. In the game, the primary window's loads the quick save.
     Signal<std::string> _loadChosen{this};
     Signal<> _closeRequested{this};
 };

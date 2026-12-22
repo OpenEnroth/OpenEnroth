@@ -7,6 +7,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/Shortcut.h"
 
 /**
  * Main menu. The painting fills the interface's area at whatever factor fits, and the sword with its buttons is drawn
@@ -65,6 +66,14 @@ class GUIWindow_MainMenu : public GUIWindow {
         return *_gui;
     }
 
+    /**
+     * @return                          Shortcut of the quick load key in the whole window.
+     */
+    [[nodiscard]] Shortcut &quickLoadShortcut() {
+        return _quickLoad;
+    }
+
  private:
     std::unique_ptr<MainMenuGui> _gui;
+    Shortcut _quickLoad;
 };

@@ -112,7 +112,7 @@ class DialogueOptionList : public CanvasPanel {
 
     /**
      * Moves the current option with up and down, around the ends and past the hidden options, and clicks it with the
-     * dialog select key, Enter by default, also when it's hidden.
+     * dialog select key, Enter by default, also when it's hidden. A held key does nothing again.
      *
      * @param event                     The press.
      * @return                          Whether the key was one of those, in a list with options.

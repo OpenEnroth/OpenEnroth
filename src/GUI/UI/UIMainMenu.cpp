@@ -178,6 +178,9 @@ void MainMenuGui::prepareLayout(Sizei size) {
 GUIWindow_MainMenu::GUIWindow_MainMenu() :
     GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
     _gui = std::make_unique<MainMenuGui>();
+    _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
+    _quickLoad.setAutoRepeat(false);
+    addShortcut(&_quickLoad);
 }
 
 GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
