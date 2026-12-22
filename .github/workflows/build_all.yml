@@ -206,7 +206,7 @@ jobs:
             trap 'rm -f "$SIGNING_KEYSTORE"' EXIT
             printf '%s' "$KEYSTORE" | base64 --decode --ignore-garbage > "$SIGNING_KEYSTORE" # Plain --decode rejects spaces.
           fi
-          # A Gradle daemon would outlive the build with the signing passwords in its environment.
+          # A Gradle daemon would outlive the build with the signing passwords in its environment, so we pass --no-daemon.
           ./gradlew --no-daemon assemble${{matrix.gradle_build_type}} -Pabi=${{matrix.architecture}} --info -Pandroid.native.buildOutput=verbose
         env:
           KEYSTORE: ${{secrets.KEYSTORE}}
