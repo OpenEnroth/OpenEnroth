@@ -39,7 +39,7 @@ FileStat LowercaseFileSystem::_stat(NormalPathView path) const noexcept {
     if (!tail.isEmpty())
         return FileStat();
     if (node->value().conflicting)
-        return FileStat(FILE_REGULAR, -1);
+        return FileStat(FILE_REGULAR, -1); // Conflicts are reported as files with no size.
     return _base->stat(basePath);
 }
 
