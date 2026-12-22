@@ -24,6 +24,7 @@
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteObject.h"
 
+#include "GUI/GUIProgressBar.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIHouses.h"
@@ -571,4 +572,27 @@ GAME_TEST(Issues, Issue3189) {
         EXPECT_EQ(activeCharacterTape, tape(3, 0, index));
         EXPECT_CONTAINS(texturesTape.flatten(), sandals); // The paperdoll wears the zombie face's Hermes' Sandals.
     }
+}
+
+GAME_TEST(Prs, Pr3210) {
+    // Using Temple in a Bottle inside the Strange Temple did nothing and said nothing. The status bar should say the
+    // party is already inside, with the error sound.
+    auto mapTape = tapes.map();
+    auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto soundsTape = tapes.sounds();
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    pParty->setHoldingItem(Item(ITEM_TEMPLE_IN_A_BOTTLE));
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Takes the party to the temple.
+    game.skipLoadingScreen();
+    test.startTaping();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+    game.tick();
+
+    EXPECT_EQ(mapTape, tape(MAP_STRANGE_TEMPLE));
+    EXPECT_EQ(loadingTape, tape(false));
+    EXPECT_EQ(heldTape, tape(ITEM_TEMPLE_IN_A_BOTTLE));
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
 }
