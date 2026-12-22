@@ -153,7 +153,7 @@ class Renderer {
     virtual void swapBuffers() = 0;
 
     /**
-     * Initializes the renderer's ImGui backends for the current ImGui context.
+     * Initializes the renderer's ImGui backend for the current ImGui context.
      *
      * @return                          Whether this renderer draws overlays. On false it initialized
      *                                  nothing, and `shutdownOverlays` must not be called.
@@ -162,7 +162,7 @@ class Renderer {
     virtual void shutdownOverlays() = 0;
 
     /**
-     * Starts the backends' ImGui frame. Call it before `ImGui::NewFrame()`.
+     * Starts the backend's ImGui frame. Call it before `ImGui::NewFrame()`.
      */
     virtual void beginOverlays() = 0;
 

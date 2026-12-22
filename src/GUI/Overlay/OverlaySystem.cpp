@@ -3,12 +3,14 @@
 #include <memory>
 #include <utility>
 
+#include <imgui/backends/imgui_impl_sdl3.h> // NOLINT: not a C system header.
 #include <imgui/imgui.h> // NOLINT: not a C system header.
 
 #include "Application/GameConfig.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Library/Platform/Application/PlatformApplication.h"
+#include "Library/Platform/Interface/PlatformWindow.h"
 #include "Library/Logger/Logger.h"
 
 #include "Overlay.h"
@@ -77,8 +79,14 @@ OverlaySystem::OverlaySystem(Renderer &renderer, PlatformApplication &platformAp
     io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
     initImGuiStyle();
 
-    if (!_renderer.initOverlays())
+    if (!_renderer.initOverlays()) {
         ImGui::DestroyContext(); // ImGui can't run a frame without backends, and the rest of `OverlaySystem` checks for a context.
+        return;
+    }
+
+    // `InitForOther` works with any graphics API only as long as overlays stay inside the single game window. With
+    // `ImGuiConfigFlags_ViewportsEnable` ImGui opens windows of its own, and needs the init for the API in use.
+    ImGui_ImplSDL3_InitForOther(static_cast<SDL_Window *>(window->nativeHandle())); // We're always running with SDL.
 }
 
 OverlaySystem::~OverlaySystem() {
@@ -87,6 +95,7 @@ OverlaySystem::~OverlaySystem() {
 
     if (ImGui::GetCurrentContext()) {
         _renderer.shutdownOverlays();
+        ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();
     }
 }
@@ -110,6 +119,7 @@ void OverlaySystem::drawOverlays() {
 
     // Cycle Imgui even if overlays are disabled and we dont draw anything. This allows it to consume input events at the correct time - #1824.
     _renderer.beginOverlays();
+    ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
     if (_isEnabled) {
         platform->setCursorShown(true);

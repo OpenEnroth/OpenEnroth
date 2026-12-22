@@ -20,7 +20,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <imgui/backends/imgui_impl_opengl3.h> // NOLINT: not a C system header.
-#include <imgui/backends/imgui_impl_sdl3.h> // NOLINT: not a C system header.
 
 #include "Engine/Engine.h"
 #include "Engine/Resources/EngineFileSystem.h"
@@ -3413,21 +3412,16 @@ bool OpenGLRenderer::ReloadShaders() {
 }
 
 bool OpenGLRenderer::initOverlays() {
-    SDL_Window *sdlWindow = static_cast<SDL_Window *>(window->nativeHandle());
-    ImGui_ImplSDL3_InitForOpenGL(sdlWindow, openGLContext->nativeHandle());
     ImGui_ImplOpenGL3_Init();
     return true;
 }
 
 void OpenGLRenderer::shutdownOverlays() {
     ImGui_ImplOpenGL3_Shutdown();
-    ImGui_ImplSDL3_Shutdown();
 }
 
 void OpenGLRenderer::beginOverlays() {
     ImGui_ImplOpenGL3_NewFrame();
-    // we assume we're always running with SDL
-    ImGui_ImplSDL3_NewFrame();
 }
 
 void OpenGLRenderer::endOverlays() {
