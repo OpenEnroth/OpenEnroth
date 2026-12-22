@@ -932,7 +932,7 @@ GAME_TEST(Issues, Issue3200a) {
             game.tick();
         }
 
-        EXPECT_EQ(recoveringTape.back(), tape(true, othersPass, othersPass, othersPass)); // The caster, and whoever passed.
+        EXPECT_EQ(recoveringTape.back(), tape(true, othersPass, othersPass, othersPass)); // Whoever cast or passed.
         EXPECT_EQ(turnBasedTape, tape(true, false)); // The party's death ended turn-based mode.
         EXPECT_EQ(deathsTape, tape(0, 1));
     }
