@@ -98,7 +98,7 @@ jobs:
       # luajit-cmake builds buildvm with -m32 for the armeabi-v7a and x86 targets, which needs gcc-multilib.
       - name: '[android] Install dependencies'
         if: matrix.platform == 'android'
-        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action, because v3.8.0 only calls this one by its tag, which a hash on v3.8.0 would not pin.
+        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action
         with:
           attempt_limit: 3
           attempt_delay: 5000
@@ -117,7 +117,7 @@ jobs:
 
       - name: '[linux] Install dependencies'
         if: matrix.platform == 'linux'
-        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action, because v3.8.0 only calls this one by its tag, which a hash on v3.8.0 would not pin.
+        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action
         with:
           attempt_limit: 3
           attempt_delay: 5000

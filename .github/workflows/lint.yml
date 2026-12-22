@@ -44,7 +44,7 @@ jobs:
 
       # The configure step hard-errors on linux unless lld or mold is present.
       - name: 'Install mold'
-        uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038 # v1, its only release tag.
+        uses: rui314/setup-mold@339e96b4ff1f3bd865856ba4cbbe8818a7acb038 # v1
         with:
           mold-version: ${{env.MOLD_VERSION}}
           make-default: false
@@ -52,7 +52,7 @@ jobs:
       # The configure step resolves OpenGL, so the GL development files have to be there.
       # The shader checks run glslangValidator, which comes from glslang-tools.
       - name: 'Install dependencies'
-        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action, because v3.8.0 only calls this one by its tag, which a hash on v3.8.0 would not pin.
+        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action
         with:
           attempt_limit: 3
           attempt_delay: 5000

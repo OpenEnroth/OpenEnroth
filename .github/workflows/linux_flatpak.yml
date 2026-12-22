@@ -51,7 +51,7 @@ jobs:
           git submodule update --init --recursive --depth 1 --jobs 8
 
       - name: 'Install flatpak-builder'
-        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action, because v3.8.0 only calls this one by its tag, which a hash on v3.8.0 would not pin.
+        uses: Wandalen/wretry.action@71a909ebf09f3ffdc6f42a17bd54ecb43481da49 # v3.8.0_js_action
         with:
           attempt_limit: 3
           attempt_delay: 5000
