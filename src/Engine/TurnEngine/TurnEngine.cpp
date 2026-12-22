@@ -78,8 +78,23 @@ void stru262_TurnBased::SortTurnQueue() {
     this->pQueue.resize(active_actors);
 
     if (pQueue.empty()) {
-        // Nobody in the queue can act. If the whole party is down, the death starts now, so the frame skips the draw
-        // that reads `pQueue[0]` and turn-based mode is off by the next one.
+        // Characters who got up after the turn started, like a sleeper woken by a hit, aren't in the queue. They join
+        // it here for the next turn, others join in `StartTurn()`.
+        maybeWakeSoloSurvivor();
+        for (i = 0; i < pParty->pCharacters.size(); ++i) {
+            if (pParty->pCharacters[i].CanAct()) {
+                TurnBased_QueueElem &element = this->pQueue.emplace_back();
+                element.uPackedID = Pid(OBJECT_Character, i);
+                element.actor_initiative = 100;
+                element.uActionLength = 0_ticks;
+                element.AI_action_type = TE_AI_STAND;
+            }
+        }
+    }
+
+    if (pQueue.empty()) {
+        // The whole party is down. The death starts now, so the frame skips the draw that reads `pQueue[0]` and
+        // turn-based mode is off by the next one.
         updatePartyDeathState();
         return;
     }

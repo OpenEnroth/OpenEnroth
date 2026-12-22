@@ -575,7 +575,7 @@ GAME_TEST(Issues, Issue3189) {
 
 // 3200
 
-GAME_TEST(Issues, Issue3200) {
+GAME_TEST(Issues, Issue3200a) {
     // Armageddon killing the party in turn-based mode crashed the game.
     for (bool othersPass : {false, true}) {
         SCOPED_TRACE(fmt::format("othersPass={}", othersPass));
@@ -604,4 +604,34 @@ GAME_TEST(Issues, Issue3200) {
         EXPECT_EQ(turnBasedTape, tape(true, false)); // The party's death ended turn-based mode.
         EXPECT_EQ(deathsTape, tape(0, 1));
     }
+}
+
+GAME_TEST(Issues, Issue3200b) {
+    // Armageddon waking a sleeping character and killing everyone else in turn-based mode crashed the game.
+    auto conditionTape = charTapes.condition(3);
+    auto deathsTape = tapes.deaths();
+    auto turnBasedTape = tapes.turnBasedMode();
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->debug.NoActors.setValue(true); // Keeps monsters out of the turn queue.
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    test.startTaping();
+
+    pParty->pCharacters[3].health = 200; // Survives Armageddon.
+    pParty->pCharacters[3].SetCondition(CONDITION_SLEEP, false);
+    Character &caster = pParty->pCharacters[0];
+    caster.setSkillValue(SKILL_DARK, CombinedSkillValue(1, MASTERY_MASTER));
+    caster.bHaveSpell[SPELL_DARK_ARMAGEDDON] = true;
+    caster.mana = 100;
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(6); // The first character's turn comes up.
+    game.castSpell(0, SPELL_DARK_ARMAGEDDON);
+    game.tick(21); // Armageddon strikes two seconds after the cast, 20 frames of 100 ms, then the movement phase starts.
+    game.pressAndReleaseKey(PlatformKey::KEY_B); // Ends the movement phase.
+    game.tick(7); // The next turn starts.
+
+    EXPECT_EQ(conditionTape, tape(CONDITION_SLEEP, CONDITION_GOOD));
+    EXPECT_EQ(deathsTape, tape(0));
+    EXPECT_EQ(turnBasedTape, tape(true));
+    EXPECT_EQ(activeTape.back(), 3); // The woken character has the turn.
 }
