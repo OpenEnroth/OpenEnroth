@@ -155,6 +155,12 @@ class GameScreenGui : public Gui, public PopupHost {
     virtual void unplace() override;
 
  protected:
+    /**
+     * @return                          Focus of the topmost window that has widgets on the screen, or the screen's own
+     *                                  when there is none.
+     */
+    [[nodiscard]] virtual const FocusScope *activeFocusScope() const override;
+
     virtual void prepareLayout(Sizei size) override;
     virtual void finishLayout() override;
 
@@ -346,6 +352,14 @@ class GameScreenOverlay : public GUIWindow {
 
     [[nodiscard]] HirelingInput hirelingInput() const {
         return _hirelings;
+    }
+
+    /**
+     * @return                          Focus of the window's widgets, which they keep while windows over this one are
+     *                                  open.
+     */
+    [[nodiscard]] FocusScope &focusScope() {
+        return _focusScope;
     }
 
     /**
@@ -554,6 +568,7 @@ class GameScreenOverlay : public GUIWindow {
     ComposedPicture _tablet;
     FoodAndGoldCounters _counters;
     std::vector<Panel *> _parts; // The panels on the screen, in the order they are painted.
+    FocusScope _focusScope;
 };
 
 /**

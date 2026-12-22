@@ -27,12 +27,16 @@ Gui *Gui::active() {
     return activeGui;
 }
 
+static const Widget *topLevel(const Widget *widget) {
+    while (widget->parent())
+        widget = widget->parent();
+    return widget;
+}
+
 Gui *Gui::containing(const Widget *widget) {
-    const Widget *top = widget;
-    while (top->parent())
-        top = top->parent();
+    const Widget *top = topLevel(widget);
     for (Gui *gui : allGuis)
-        if (std::ranges::contains(gui->_widgets, top) || std::ranges::contains(gui->_overlays, top))
+        if (std::ranges::contains(gui->_widgets, top) || std::ranges::contains(gui->_overlays, top, &Overlay::widget))
             return gui;
     return nullptr;
 }
@@ -45,9 +49,17 @@ void Gui::widgetDestroyed(Widget *widget) {
         }
         if (gui->_hovered == widget)
             gui->_hovered = nullptr;
-        if (gui->_focus == widget)
-            gui->_focus = nullptr;
+        if (gui->_focusScope._focus == widget)
+            gui->_focusScope._focus = nullptr;
+        for (const Overlay &overlay : gui->_overlays)
+            if (overlay.scope->_focus == widget)
+                overlay.scope->_focus = nullptr;
     }
+}
+
+void Gui::widgetRemoved(Widget *widget) {
+    if (Gui *gui = containing(widget))
+        gui->forget(widget);
 }
 
 void Gui::setActive(Gui *gui) {
@@ -74,22 +86,25 @@ void Gui::removeWidget(Widget *widget) {
     forget(widget);
 }
 
-void Gui::addOverlay(Widget *widget) {
-    _overlays.push_back(widget);
+void Gui::addOverlay(Widget *widget, FocusScope *scope) {
+    assert(scope);
+    _overlays.push_back({widget, scope});
 }
 
 void Gui::removeOverlay(Widget *widget) {
-    auto pos = std::ranges::find(_overlays, widget);
+    auto pos = std::ranges::find(_overlays, widget, &Overlay::widget);
     assert(pos != _overlays.end());
-    _overlays.erase(pos);
     forget(widget);
+    _overlays.erase(pos);
 }
 
 Widget *Gui::widgetAt(Pointi point) const {
-    for (const std::vector<Widget *> *widgets : {&_overlays, &_widgets})
-        for (Widget *widget : std::views::reverse(*widgets))
-            if (Widget *result = widget->widgetAt(point))
-                return result;
+    for (const Overlay &overlay : std::views::reverse(_overlays))
+        if (Widget *result = overlay.widget->widgetAt(point))
+            return result;
+    for (Widget *widget : std::views::reverse(_widgets))
+        if (Widget *result = widget->widgetAt(point))
+            return result;
     return nullptr;
 }
 
@@ -104,7 +119,14 @@ bool Gui::mousePress(PlatformMouseButton button, Pointi position, bool isDoubleC
         _grabber->mousePressEvent(event);
         return true;
     }
-    for (Widget *widget = widgetAt(position); widget; widget = widget->parent()) {
+    Widget *target = widgetAt(position);
+    for (Widget *widget = target; widget; widget = widget->parent()) {
+        if (widget->focusPolicy() == FOCUS_CLICK || widget->focusPolicy() == FOCUS_STRONG) {
+            widget->setFocus();
+            break;
+        }
+    }
+    for (Widget *widget = target; widget; widget = widget->parent()) {
         if (widget->mousePressEvent(event)) {
             _grabber = widget;
             _grabButtons = button;
@@ -151,32 +173,14 @@ void Gui::updateHover(Pointi point) {
         if (_hovered)
             _hovered->hoverEvent(true);
     }
-
-    focusUnderMouse(point, FOCUS_HOVER);
-}
-
-void Gui::setFocusWidget(Widget *widget) {
-    assert(!widget || containing(widget) == this);
-    _focus = widget;
 }
 
 bool Gui::keyPress(PlatformKey key) {
     WidgetKeyEvent event = {.key = key};
-    for (Widget *widget = _focus; widget; widget = widget->parent())
+    for (Widget *widget = focusWidget(); widget; widget = widget->parent())
         if (widget->keyPressEvent(event))
             return true;
     return false;
-}
-
-void Gui::focusUnderMouse(Pointi point, FocusPolicy policy) {
-    if (!_focus || !_focus->parent())
-        return;
-    for (Widget *child : _focus->parent()->children()) {
-        if (child->focusPolicy() == policy && child->isVisible() && child->hitRect().contains(point)) {
-            _focus = child;
-            return;
-        }
-    }
 }
 
 std::string Gui::hint(Pointi point) const {
@@ -191,9 +195,10 @@ void Gui::layout(Sizei size) {
     _laidOut = true;
     prepareLayout(size);
     _root.layout(Recti(Pointi(0, 0), size));
-    for (const std::vector<Widget *> *widgets : {&_widgets, &_overlays})
-        for (Widget *widget : *widgets)
-            widget->placed();
+    for (Widget *widget : _widgets)
+        widget->placed();
+    for (const Overlay &overlay : _overlays)
+        overlay.widget->placed();
     finishLayout();
 }
 
@@ -207,9 +212,10 @@ void Gui::unplace() {
     if (_hovered)
         _hovered->hoverEvent(false);
     _hovered = nullptr;
-    for (const std::vector<Widget *> *widgets : {&_widgets, &_overlays})
-        for (Widget *widget : *widgets)
-            widget->unplaced();
+    for (Widget *widget : _widgets)
+        widget->unplaced();
+    for (const Overlay &overlay : _overlays)
+        overlay.widget->unplaced();
 }
 
 void Gui::paint() {
@@ -218,13 +224,32 @@ void Gui::paint() {
             widget->paint();
 }
 
+FocusScope *Gui::focusScope(const Widget *widget) {
+    auto overlay = std::ranges::find(_overlays, topLevel(widget), &Overlay::widget);
+    return overlay == _overlays.end() ? &_focusScope : overlay->scope;
+}
+
+void Gui::setScopeFocus(FocusScope *scope, Widget *widget) {
+    assert(!widget || focusScope(widget) == scope);
+    Widget *old = std::exchange(scope->_focus, widget);
+    if (old != widget)
+        _focusChanged.emit(old, widget);
+}
+
+void Gui::clearFocusIn(const Widget *widget) {
+    FocusScope *scope = focusScope(widget);
+    if (isInside(scope->_focus, widget))
+        setScopeFocus(scope, nullptr);
+}
+
 void Gui::forget(Widget *widget) {
     if (isInside(_grabber, widget))
         releaseGrab();
     if (isInside(_hovered, widget))
         _hovered = nullptr;
-    if (isInside(_focus, widget))
-        _focus = nullptr;
+    FocusScope *scope = focusScope(widget);
+    if (isInside(scope->_focus, widget))
+        scope->_focus = nullptr;
 }
 
 void Gui::releaseGrab() {

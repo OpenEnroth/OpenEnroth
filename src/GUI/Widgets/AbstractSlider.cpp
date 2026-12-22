@@ -4,19 +4,16 @@
 #include <memory>
 #include <utility>
 
-#include "Engine/EngineGlobals.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "Io/AutoRepeat.h"
 
-#include "Library/Platform/Interface/Platform.h"
 #include "Library/Signals/DeferredCalls.h"
 
-static Duration platformTime() {
-    return Duration::fromRealtimeMilliseconds(platform->tickCount());
+AbstractSlider::AbstractSlider() {
+    _repeatTimer.timeout().connect(this, [this] { repeatHeldArrow(); });
 }
 
-AbstractSlider::AbstractSlider() = default;
 AbstractSlider::~AbstractSlider() = default;
 
 void AbstractSlider::setMaximum(int maximum) {
@@ -28,13 +25,23 @@ void AbstractSlider::setValue(int value) {
     _value = std::clamp(value, 0, _maximum);
 }
 
-void AbstractSlider::setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLineOffset,
-                               std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLineOffset) {
+void AbstractSlider::setTrack(Recti rect) {
+    _track = rect;
+    updateSize();
+}
+
+Recti AbstractSlider::trackRect() const {
+    return Recti(rect().topLeft() + _track.topLeft(), _track.size());
+}
+
+void AbstractSlider::setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLinePosition,
+                               std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLinePosition) {
     _arrowSize = size;
-    _arrows[0].offset = subLineOffset;
+    _arrows[0].position = subLinePosition;
     _arrows[0].pressedImage = std::move(subLinePressed);
-    _arrows[1].offset = addLineOffset;
+    _arrows[1].position = addLinePosition;
     _arrows[1].pressedImage = std::move(addLinePressed);
+    updateSize();
 }
 
 Recti AbstractSlider::subLineRect() const {
@@ -64,7 +71,7 @@ void AbstractSlider::triggerAction(SliderAction action) {
 }
 
 Recti AbstractSlider::hitRect() const {
-    return vanillaHitRect(rect());
+    return vanillaHitRect(trackRect());
 }
 
 Widget *AbstractSlider::widgetAt(Pointi point) {
@@ -82,20 +89,6 @@ void AbstractSlider::paint() {
         if (arrow.pressedFramesLeft > 0)
             arrow.pressedFramesLeft--;
     }
-
-    if (!_heldArrow)
-        return;
-    Duration now = platformTime();
-    if (!_onHeldArrow) {
-        _nextRepeatTime = now + AUTO_REPEAT_DELAY; // Off the arrow the delay starts over.
-    } else if (now >= _nextRepeatTime) {
-        _nextRepeatTime = std::max(_nextRepeatTime, now - AUTO_REPEAT_INTERVAL) + AUTO_REPEAT_INTERVAL; // Frames longer than the interval leave no backlog.
-        defer([this, action = _heldArrow->action] {
-            bool atEnd = _value == (action == SLIDER_SINGLE_STEP_SUB ? 0 : _maximum);
-            if (!atEnd)
-                triggerAction(action);
-        }, DEFERRED_CALL_INPUT);
-    }
 }
 
 bool AbstractSlider::mousePressEvent(const WidgetMouseEvent &event) {
@@ -107,18 +100,29 @@ bool AbstractSlider::mousePressEvent(const WidgetMouseEvent &event) {
     arrow->pressedFramesLeft = 1;
     _heldArrow = arrow;
     _onHeldArrow = true;
-    _nextRepeatTime = platformTime() + AUTO_REPEAT_DELAY;
+    _repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
     return true;
 }
 
 void AbstractSlider::mouseMoveEvent(const WidgetMouseEvent &event) {
-    if (_heldArrow)
-        _onHeldArrow = arrowAt(event.position) == _heldArrow;
+    if (!_heldArrow)
+        return;
+    bool onHeldArrow = arrowAt(event.position) == _heldArrow;
+    if (onHeldArrow == _onHeldArrow)
+        return;
+    _onHeldArrow = onHeldArrow;
+    if (onHeldArrow) {
+        _repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
+    } else {
+        _repeatTimer.stop();
+    }
 }
 
 void AbstractSlider::mouseReleaseEvent(const WidgetMouseEvent &event) {
-    if (event.button == BUTTON_LEFT)
-        _heldArrow = nullptr;
+    if (event.button != BUTTON_LEFT)
+        return;
+    _heldArrow = nullptr;
+    _repeatTimer.stop();
 }
 
 void AbstractSlider::changeValue(int value) {
@@ -130,7 +134,7 @@ void AbstractSlider::changeValue(int value) {
 }
 
 Recti AbstractSlider::arrowRect(const Arrow &arrow) const {
-    return Recti(rect().topLeft() + arrow.offset, _arrowSize);
+    return Recti(rect().topLeft() + arrow.position, _arrowSize);
 }
 
 AbstractSlider::Arrow *AbstractSlider::arrowAt(Pointi point) {
@@ -144,4 +148,23 @@ AbstractSlider::Arrow *AbstractSlider::arrowAt(Pointi point) {
             return &arrow;
     }
     return nullptr;
+}
+
+void AbstractSlider::updateSize() {
+    Sizei size(_track.x + _track.w, _track.y + _track.h);
+    if (!_arrowSize.isEmpty()) {
+        for (const Arrow &arrow : _arrows) {
+            size.w = std::max(size.w, arrow.position.x + _arrowSize.w);
+            size.h = std::max(size.h, arrow.position.y + _arrowSize.h);
+        }
+    }
+    box().setFixedSize(size);
+}
+
+void AbstractSlider::repeatHeldArrow() {
+    defer([this, action = _heldArrow->action] {
+        bool atEnd = _value == (action == SLIDER_SINGLE_STEP_SUB ? 0 : _maximum);
+        if (!atEnd)
+            triggerAction(action);
+    }, DEFERRED_CALL_INPUT);
 }

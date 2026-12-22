@@ -8,11 +8,28 @@
 #include "Library/Geometry/Size.h"
 #include "Library/Layout/GridLayout.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
+#include "Library/Signals/Signal.h"
 #include "Library/Signals/SignalEndpoint.h"
 
 class Widget;
-enum class FocusPolicy;
 struct WidgetWheelEvent;
+
+/**
+ * Focus of a window of a widget tree, as Qt keeps one for each window: the widget that gets the keys while the window
+ * is the active one of the tree, see `Gui::activeFocusScope()`. A window under another keeps its focus widget, and it
+ * gets the keys again once the window is on top.
+ */
+class FocusScope {
+ public:
+    [[nodiscard]] Widget *focusWidget() const {
+        return _focus;
+    }
+
+ private:
+    friend class Gui;
+
+    Widget *_focus = nullptr;
+};
 
 /**
  * Widget tree of one screen: a root grid that fills the interface, and the widgets in it in the order they are painted.
@@ -44,6 +61,15 @@ class Gui : public SignalEndpoint {
      * @param widget                    Widget being destroyed.
      */
     static void widgetDestroyed(Widget *widget);
+
+    /**
+     * Lets the tree that has a widget forget it and the widgets in it as hovered, grabbing or focused, as
+     * `removeWidget()` does, for a widget that leaves the tree with its panel. The grab ends with the releases of its
+     * buttons.
+     *
+     * @param widget                    Widget about to leave its panel.
+     */
+    static void widgetRemoved(Widget *widget);
 
     /**
      * Makes a tree the one drawn in the current frame. The tree that was active before is unplaced, see `unplace()`.
@@ -82,8 +108,10 @@ class Gui : public SignalEndpoint {
      * @param widget                    Widget that takes input before the ones added with `addWidget()`, and that
      *                                  whoever added it paints. Its box has to be put into the tree under `root()`
      *                                  separately.
+     * @param scope                     Focus of the window the widget belongs to. The widgets added with
+     *                                  `addWidget()` share the tree's own.
      */
-    void addOverlay(Widget *widget);
+    void addOverlay(Widget *widget, FocusScope *scope);
 
     /**
      * @param widget                    Widget added with `addOverlay()`.
@@ -100,7 +128,8 @@ class Gui : public SignalEndpoint {
      * Gives a press to the widget under it, and then to the panels above that widget until one takes it. The widget
      * that takes it grabs the mouse, as in Qt: the presses of other buttons go to it too, and the grab lasts until
      * every button pressed since is up. A press of a button that the grab holds releases it first, for a release that
-     * never came.
+     * never came. Before the press goes anywhere, the widget under it or the first panel above it that takes the focus
+     * from a click gets the focus, as `FocusPolicy` says, as in Qt.
      *
      * @param button                    The button pressed.
      * @param position                  Mouse position in interface units.
@@ -136,23 +165,28 @@ class Gui : public SignalEndpoint {
     bool wheel(const WidgetWheelEvent &event);
 
     /**
-     * Lets the widgets know where the mouse is, and moves the focus as `FOCUS_HOVER` says, see `focusUnderMouse()`.
+     * Lets the widget under the mouse know that the mouse came over it, and the one that was under it before that the
+     * mouse left it, when the mouse is over another widget than in the last call.
      *
      * @param point                     Mouse position in interface units.
      */
     void updateHover(Pointi point);
 
     /**
-     * @return                          Widget that gets the keys, or null.
+     * @return                          Focus widget of the active window, the widget that gets the keys, or null.
      */
     [[nodiscard]] Widget *focusWidget() const {
-        return _focus;
+        return activeFocusScope()->focusWidget();
     }
 
     /**
-     * @param widget                    Widget of this tree to get the keys, or null for none.
+     * @return                          Signal emitted at once when the focus widget of a window of the tree changes,
+     *                                  with the old one and the new one, either of them null for none. A focus widget
+     *                                  that is destroyed or leaves the tree goes without it.
      */
-    void setFocusWidget(Widget *widget);
+    [[nodiscard]] SignalView<Widget *, Widget *> focusChanged() {
+        return _focusChanged.view();
+    }
 
     /**
      * Gives a key press to the focus widget, and then to the panels above it until one takes it.
@@ -161,16 +195,6 @@ class Gui : public SignalEndpoint {
      * @return                          Whether a widget took the key.
      */
     bool keyPress(PlatformKey key);
-
-    /**
-     * Gives the focus to the first child of the focus widget's panel that takes it from the mouse this way, is shown,
-     * and has the point in its hit rect. A widget drawn over the child doesn't stop it.
-     *
-     * @param point                     Mouse position in interface units.
-     * @param policy                    `FOCUS_PRESS` for a press of the left button at the point, `FOCUS_HOVER` for
-     *                                  the mouse resting there.
-     */
-    void focusUnderMouse(Pointi point, FocusPolicy policy);
 
     /**
      * @param point                     Point in interface units.
@@ -202,6 +226,14 @@ class Gui : public SignalEndpoint {
 
  protected:
     /**
+     * @return                          Focus of the window that gets the keys, the tree's own by default. A screen whose
+     *                                  windows put widgets on it with their own focus returns the topmost window's.
+     */
+    [[nodiscard]] virtual const FocusScope *activeFocusScope() const {
+        return &_focusScope;
+    }
+
+    /**
      * Lets a screen adjust its tree for a new size before it's laid out.
      *
      * @param size                      Size of the interface in units.
@@ -214,18 +246,41 @@ class Gui : public SignalEndpoint {
     virtual void finishLayout() {}
 
  private:
+    friend class Widget;
+
+    struct Overlay {
+        Widget *widget = nullptr;
+        FocusScope *scope = nullptr;
+    };
+
+    /**
+     * @param widget                    Widget of the tree.
+     * @return                          Focus of the window the widget belongs to.
+     */
+    [[nodiscard]] FocusScope *focusScope(const Widget *widget);
+
+    void setScopeFocus(FocusScope *scope, Widget *widget);
+
+    /**
+     * Leaves the window of a widget without a focus widget, if its focus widget is the widget or in it.
+     *
+     * @param widget                    Widget of the tree.
+     */
+    void clearFocusIn(const Widget *widget);
+
     void forget(Widget *widget);
     void releaseGrab();
 
  private:
     std::vector<Widget *> _widgets;
-    std::vector<Widget *> _overlays;
+    std::vector<Overlay> _overlays;
     Widget *_grabber = nullptr;
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
     Pointi _mousePosition; // Of the last mouse event, for the releases that end a grab without one.
     Widget *_hovered = nullptr;
-    Widget *_focus = nullptr;
+    FocusScope _focusScope; // Of the widgets added with `addWidget()`.
     GridLayout _root;
     Sizei _size; // Of the last layout.
     bool _laidOut = false;
+    Signal<Widget *, Widget *> _focusChanged{this};
 };

@@ -24,8 +24,8 @@ void updateFullScreenUiPresentation();
 
 /**
  * Picks the layout of a frame of a screen whose art is only scaled by whole steps, like Arcomage's board, makes the
- * screen's tree the active one and lays it out in that layout: over the whole window at a whole scale when the
- * resizable interface is switched on, at 640x480 units centered in the window when not. Has to be called before
+ * screen's tree the active one and lays it out in that layout over the whole window: at a whole scale when the
+ * resizable interface is switched on, at the scale of the vanilla layout when not. Has to be called before
  * `BeginScene2D()`.
  *
  * @param gui                           Tree of the screen, the one drawn in the frame.

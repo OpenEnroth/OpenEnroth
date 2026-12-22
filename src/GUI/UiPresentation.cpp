@@ -7,6 +7,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/GuiTimer.h"
 
 #include "Io/Mouse.h"
 
@@ -19,6 +20,7 @@ static void updateGuiPresentation(Gui *gui, const UiTransform &transform) {
     render->setUiTransform(transform);
     gui->layout(transform.size);
     gui->updateHover(mouse->position());
+    GuiTimer::runTimers();
 }
 
 void updateUiPresentation() {
@@ -39,7 +41,7 @@ void updateFullScreenUiPresentation() {
 
 void updateWholeScaleUiPresentation(Gui *gui) {
     Sizei window = render->GetPresentDimensions();
-    updateGuiPresentation(gui, engine->config->graphics.NewUi.value() ? integerUiTransform(window) : legacyUiTransform(window));
+    updateGuiPresentation(gui, engine->config->graphics.NewUi.value() ? integerUiTransform(window) : fullUiTransform(window));
 }
 
 void relayoutPresentedGui() {

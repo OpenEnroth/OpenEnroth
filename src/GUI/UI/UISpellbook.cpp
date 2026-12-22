@@ -141,7 +141,6 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     _nextPage.clicked().connect(this, [this] { cyclePage(); });
     _nextPage.setAction(INPUT_ACTION_NEXT_CHAR);
     view().addChild(&_nextPage, {0, 0});
-    view().focusNavigated().connect(this, [this] { clickFocusedSpell(); }); // An arrow key selects the spell it leaves the focus on, or casts it if it's selected.
     setViewFrameStyle(VIEW_FRAME_CHAIN);
 
     const Character &player = pParty->activeCharacter();
@@ -158,6 +157,8 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
         button->setCheckedImage(ui_spellbook_school_tabs[school][1], openTabPositions[school] - tabPositions[school]);
         view().addChild(button.get(), tabPositions[school]); // Before the spells, which win where they overlap the tabs.
     }
+    _page.setMouseTransparent(true);
+    view().addChild(&_page, {0, 0});
 
     _quickSpell.setId("SpellBook_QuickSpell");
     _quickSpell.clicked().connect(this, [this] { installOrRemoveQuickSpell(); });
@@ -253,18 +254,13 @@ void GUIWindow_Spellbook::setSelectedSpell(SpellId spell) {
     }
 }
 
-void GUIWindow_Spellbook::clickFocusedSpell() {
-    for (const auto &[spell, button] : _spells)
-        if (button->hasFocus())
-            button->click();
-}
-
 void GUIWindow_Spellbook::openSpellbook() {
     const Character &player = pParty->activeCharacter();
     loadSpellbook();
 
     MagicSchool chapter = player.lastOpenedSpellbookPage;
     view().setBackground(ui_spellbook_school_backgrounds[chapter]);
+    _page.setSize(ui_spellbook_school_backgrounds[chapter]->size());
     for (MagicSchool school : allMagicSchools())
         if (_schools[school])
             _schools[school]->setChecked(school == chapter);
@@ -285,8 +281,8 @@ void GUIWindow_Spellbook::openSpellbook() {
         });
         button.setSize(SBPageSSpellsTextureList[index + 1]->size());
         button.setHoverImage(SBPageCSpellsTextureList[index + 1]);
-        button.setFocusPolicy(FOCUS_KEYS);
-        view().addChild(&button, {iconPos.Xpos, iconPos.Ypos});
+        button.setFocusPolicy(FOCUS_TAB);
+        _page.addChild(&button, {iconPos.Xpos, iconPos.Ypos});
     }
     if (!_spells.empty())
         _spells.front().second->setFocus();
@@ -363,4 +359,13 @@ void GUIWindow_Spellbook::onCloseSpellBookPage() {
     SBPageCSpellsTextureList.fill(nullptr);
     SBPageSSpellsTextureList.fill(nullptr);
     _spells.clear();
+}
+
+bool GUIWindow_Spellbook::SpellPage::keyPressEvent(const WidgetKeyEvent &event) {
+    if (!CanvasPanel::keyPressEvent(event))
+        return false;
+    for (Widget *child : children())
+        if (auto *spell = dynamic_cast<Button *>(child); spell && spell->hasFocus())
+            spell->click();
+    return true;
 }

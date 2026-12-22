@@ -534,7 +534,7 @@ static void pickHouseSpeaker(int npc) {
 }
 
 void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
-    if (!_dialogue->options().isSelectable())
+    if (!_dialogue->options().isEnabled())
         return;
 
     pParty->placeHeldItemInInventoryOrDrop();
@@ -819,10 +819,14 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
         return true;
 
     if (pParty->activeCharacter().CanAct()) {
-        _dialogue->options().setSelectable(true);
+        DialogueOptionList &options = _dialogue->options();
+        if (!options.isEnabled()) {
+            options.setEnabled(true);
+            options.setFocus(); // A widget that stops taking input gives up the focus.
+        }
         return true;
     } else {
-        _dialogue->options().setSelectable(false);
+        _dialogue->options().setEnabled(false);
         std::string str = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_DO_ANYTHING));
         showColumnMessage(str, ui_house_player_cant_interact_color);
         return false;
@@ -834,7 +838,7 @@ void GUIWindow_House::showOptions(const std::vector<std::string> &optionsText, C
     if (!_dialogue)
         return;
 
-    assert(optionsText.empty() || _dialogue->options().isSelectable());
+    assert(optionsText.empty() || _dialogue->options().isEnabled());
     _dialogue->options().update(optionsText, {.color = colorTable.White, .selectedColor = selectColor, .textAsHint = houseNpcs[currentHouseNpc].type == HOUSE_NPC},
                                 spacing, topOptionShift);
 }

@@ -52,7 +52,7 @@ void Button::setTextColors(Color color, Color shadowColor, Color pressedColor, C
 }
 
 bool Button::isHovered() const {
-    return _hovered && isVisible();
+    return _underMouse && isVisible();
 }
 
 void Button::press(bool isDoubleClick) {
@@ -119,11 +119,13 @@ bool Button::mousePressEvent(const WidgetMouseEvent &event) {
 }
 
 void Button::hoverEvent(bool hovered) {
-    _hovered = hovered;
+    _underMouse = hovered;
+    if (hovered)
+        _hovered.emit();
 }
 
 bool Button::keyPressEvent(const WidgetKeyEvent &event) {
-    if (!event.matches(INPUT_ACTION_DIALOG_PRESS))
+    if (!_autoDefault || !event.matches(INPUT_ACTION_DIALOG_PRESS))
         return false;
     click();
     return true;

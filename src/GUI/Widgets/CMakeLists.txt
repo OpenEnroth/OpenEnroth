@@ -8,6 +8,7 @@ set(GUI_WIDGETS_SOURCES
         FrameArt.cpp
         GridPanel.cpp
         Gui.cpp
+        GuiTimer.cpp
         HintArea.cpp
         Label.cpp
         OvalButton.cpp
@@ -25,6 +26,7 @@ set(GUI_WIDGETS_HEADERS
         FrameArt.h
         GridPanel.h
         Gui.h
+        GuiTimer.h
         HintArea.h
         Label.h
         OvalButton.h

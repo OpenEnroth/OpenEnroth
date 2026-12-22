@@ -43,6 +43,14 @@ class Button : public Widget {
         return _clicked.view();
     }
 
+    /**
+     * @return                          Signal emitted at once when the mouse comes over the button, as
+     *                                  `QAction::hovered()` is. A mouse resting on the button doesn't emit it again.
+     */
+    [[nodiscard]] SignalView<> hovered() {
+        return _hovered.view();
+    }
+
     void setPressMode(ButtonPressMode mode) {
         _pressMode = mode;
     }
@@ -63,6 +71,14 @@ class Button : public Widget {
 
     [[nodiscard]] InputAction action() const {
         return _action;
+    }
+
+    /**
+     * @param autoDefault               Whether the dialog select key clicks the button while it has the focus, as
+     *                                  `QPushButton::autoDefault()`. It does by default.
+     */
+    void setAutoDefault(bool autoDefault) {
+        _autoDefault = autoDefault;
     }
 
     /**
@@ -169,10 +185,10 @@ class Button : public Widget {
     virtual void hoverEvent(bool hovered) override;
 
     /**
-     * Clicks for the dialog select key, Enter by default, see `click()`.
+     * Clicks for the dialog select key, Enter by default, see `click()` and `setAutoDefault()`.
      *
      * @param event                     The press.
-     * @return                          Whether the key was the dialog select key.
+     * @return                          Whether the button clicked.
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
@@ -192,12 +208,14 @@ class Button : public Widget {
     Color _textShadowColor;
     Color _pressedTextColor;
     Color _pressedTextShadowColor;
+    bool _autoDefault = true;
     bool _sized = false;
     bool _checked = false;
-    bool _hovered = false;
+    bool _underMouse = false;
     bool _postAfterPaint = false;
     bool _doubleClickAfterPaint = false;
     int _pressedFrames = 1;
     int _pressedFramesLeft = 0;
     Signal<bool> _clicked{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
+    Signal<> _hovered{this};
 };

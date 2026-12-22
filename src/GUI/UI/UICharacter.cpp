@@ -420,10 +420,10 @@ void GUIWindow_CharacterRecord::setUpAwardsPage() {
 
     // The arrows win the rows they share with the scroll bar.
     _awardsScroll.setId("CharacterScreen_AwardsScroll");
-    _awardsScroll.box().setFixedSize({16, 232});
+    _awardsScroll.setTrack({2, 16, 16, 232});
     _awardsScroll.setThumb(assets->getIcon("con_x"), {-1, 3}, 211);
-    _awardsScroll.setArrows(assets->getIcon("ar_up_up")->size(), assets->getIcon("ar_up_dn"), {-2, -16}, assets->getIcon("ar_dn_dn"), {-2, 230});
-    _awardsPage.addChild(&_awardsScroll, {432, 54});
+    _awardsScroll.setArrows(assets->getIcon("ar_up_up")->size(), assets->getIcon("ar_up_dn"), {0, 0}, assets->getIcon("ar_dn_dn"), {0, 246});
+    _awardsPage.addChild(&_awardsScroll, {430, 38});
     _awardsPage.setWheelActions([this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_SUB); },
                                 [this] { _awardsScroll.triggerAction(SLIDER_SINGLE_STEP_ADD); });
     _awardsScroll.actionTriggered().connect(this, [] { pAudioPlayer->playUISound(SOUND_StartMainChoice02); });

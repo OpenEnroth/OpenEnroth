@@ -1,4 +1,5 @@
 #include <array>
+#include <utility>
 #include <vector>
 
 #include "Testing/Unit/UnitTest.h"
@@ -14,17 +15,20 @@ static bool pressKey(Gui &gui, InputAction action) {
 }
 
 UNIT_TEST(Panel, UpAndDown) {
-    // Up and down should move the focus between the children that take it, in the order they were added, around the
-    // ends.
+    // Up and down should move the focus between the shown children that take it from the keys and take input, in the
+    // order they were added, around the ends.
     Gui gui;
     CanvasPanel panel;
     gui.root().addChild(&panel.layoutBox(), 0, 0);
     gui.addWidget(&panel);
-    Button first, skipped, second, third;
-    for (Button *button : {&first, &skipped, &second, &third})
+    Button first, pressOnly, hidden, disabled, second, third;
+    for (Button *button : {&first, &pressOnly, &hidden, &disabled, &second, &third})
         panel.addChild(button, {0, 0});
-    for (Button *button : {&first, &second, &third})
-        button->setFocusPolicy(FOCUS_KEYS);
+    for (Button *button : {&first, &hidden, &disabled, &second, &third})
+        button->setFocusPolicy(FOCUS_TAB);
+    pressOnly.setFocusPolicy(FOCUS_CLICK);
+    hidden.setVisible(false);
+    disabled.setEnabled(false);
     first.setFocus();
 
     std::vector<const Button *> focus;
@@ -37,7 +41,7 @@ UNIT_TEST(Panel, UpAndDown) {
 
 UNIT_TEST(Panel, LeftAndRight) {
     // Left and right should move the focus by the panel's step, and leave it where it is when the step would go past
-    // an end. The panel should tell which arrow keys took a step.
+    // an end. The tree should tell each move of the focus, and only the moves.
     Gui gui;
     CanvasPanel panel;
     gui.root().addChild(&panel.layoutBox(), 0, 0);
@@ -45,11 +49,11 @@ UNIT_TEST(Panel, LeftAndRight) {
     std::array<Button, 5> buttons;
     for (Button &button : buttons) {
         panel.addChild(&button, {0, 0});
-        button.setFocusPolicy(FOCUS_KEYS);
+        button.setFocusPolicy(FOCUS_TAB);
     }
     panel.setFocusStep(2);
-    std::vector<bool> steps;
-    panel.focusNavigated().connect(&gui, [&](bool stepped) { steps.push_back(stepped); });
+    std::vector<std::pair<const Widget *, const Widget *>> changes;
+    gui.focusChanged().connect(&gui, [&](Widget *old, Widget *now) { changes.emplace_back(old, now); });
     buttons[0].setFocus();
 
     std::vector<const Widget *> focus;
@@ -59,7 +63,9 @@ UNIT_TEST(Panel, LeftAndRight) {
         focus.push_back(gui.focusWidget());
     }
     EXPECT_EQ(focus, std::vector<const Widget *>({&buttons[2], &buttons[4], &buttons[4], &buttons[2], &buttons[0], &buttons[0], &buttons[1]}));
-    EXPECT_EQ(steps, std::vector<bool>({true, true, false, true, true, false, false}));
+    using Changes = std::vector<std::pair<const Widget *, const Widget *>>;
+    EXPECT_EQ(changes, Changes({{nullptr, &buttons[0]}, {&buttons[0], &buttons[2]}, {&buttons[2], &buttons[4]}, {&buttons[4], &buttons[2]},
+                                {&buttons[2], &buttons[0]}, {&buttons[0], &buttons[1]}}));
 }
 
 UNIT_TEST(Panel, OtherKeys) {
@@ -74,7 +80,7 @@ UNIT_TEST(Panel, OtherKeys) {
     panel.addChild(&button, {0, 0});
     panel.addChild(&inner, {0, 0});
     inner.addChild(&nested, {0, 0});
-    button.setFocusPolicy(FOCUS_KEYS);
+    button.setFocusPolicy(FOCUS_TAB);
     button.setFocus();
 
     EXPECT_FALSE(gui.keyPress(PlatformKey::KEY_A));

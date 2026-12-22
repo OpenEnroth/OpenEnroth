@@ -7,7 +7,10 @@
 #include <ranges>
 #include <vector>
 
+#include "Gui.h"
+
 Panel::~Panel() {
+    Gui::widgetRemoved(this);
     for (Widget *child : _children)
         child->_parent = nullptr;
 }
@@ -15,6 +18,7 @@ Panel::~Panel() {
 void Panel::removeChild(Widget *child) {
     auto pos = std::ranges::find(_children, child);
     assert(pos != _children.end());
+    Gui::widgetRemoved(child);
     _children.erase(pos);
     child->_parent = nullptr;
     if (LayoutBox *layout = child->layoutBox().parent())
@@ -60,21 +64,21 @@ bool Panel::wheelEvent(const WidgetWheelEvent &event) {
 }
 
 bool Panel::keyPressEvent(const WidgetKeyEvent &event) {
-    std::vector<Widget *> chain;
-    for (Widget *child : _children)
-        if (child->focusPolicy() != FOCUS_NONE)
+    std::vector<Widget *> chain; // The focus, and the children it can go to.
+    for (Widget *child : _children) {
+        bool takesKeys = child->focusPolicy() == FOCUS_TAB || child->focusPolicy() == FOCUS_STRONG;
+        if (takesKeys && (child->hasFocus() || (child->isVisible() && child->isEnabled())))
             chain.push_back(child);
+    }
     auto focus = std::ranges::find_if(chain, &Widget::hasFocus);
     if (focus == chain.end())
         return false;
 
     int count = std::ssize(chain);
     int index = std::distance(chain.begin(), focus);
-    bool stepped = false;
     if (event.matches(INPUT_ACTION_DIALOG_LEFT) || event.matches(INPUT_ACTION_DIALOG_RIGHT)) {
         int next = index + (event.matches(INPUT_ACTION_DIALOG_LEFT) ? -_focusStep : _focusStep);
-        stepped = next != index && next >= 0 && next < count;
-        if (stepped)
+        if (next >= 0 && next < count)
             index = next;
     } else if (event.matches(INPUT_ACTION_DIALOG_DOWN)) {
         index = index == count - 1 ? 0 : index + 1;
@@ -85,7 +89,6 @@ bool Panel::keyPressEvent(const WidgetKeyEvent &event) {
     }
 
     chain[index]->setFocus();
-    _focusNavigated.emit(stepped);
     return true;
 }
 

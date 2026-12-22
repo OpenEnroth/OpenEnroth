@@ -30,8 +30,8 @@ struct DialogueOptionStyle {
     int gap = 6;                    // Units between an option's text and the next option's spacing, when spread.
     int buttonMargin = 6;           // Units that an option's button is taller than its text, half above and half below.
     bool emptyOptionsTakeRoom = false; // Whether an option without text still takes a row, with a button.
-    Color color;                    // Color of an option that isn't selected.
-    Color selectedColor;            // Color of the option that has the focus.
+    Color color;                    // Color of an option that isn't the current one.
+    Color selectedColor;            // Color of the current option.
     bool textAsHint = false;        // Whether the status bar shows an option's text while the mouse is over it.
 };
 
@@ -40,6 +40,9 @@ struct DialogueOptionStyle {
  * panel is 172 by 352 units, the size of vanilla's top part of the column. The text is centered in the 144 units of
  * the box from x 16, and the buttons cover the same 144 units, as tall as the text and a margin and centered on the
  * text.
+ *
+ * The list takes the focus as one widget and keeps a current option, as `QListView` keeps its current index. Up and
+ * down move it, and so does the mouse when it comes over an option. A list that doesn't take input keeps it.
  */
 class DialogueOptionList : public CanvasPanel {
  public:
@@ -47,8 +50,8 @@ class DialogueOptionList : public CanvasPanel {
     virtual ~DialogueOptionList() override;
 
     /**
-     * Replaces the options, and gives the first one the focus. The arrow keys move the focus between the options, and
-     * so does the mouse over them, see `FOCUS_HOVER`.
+     * Replaces the options, makes the first one the current one, and makes the list take input and the focus of its
+     * window. The list has to be in a tree.
      *
      * @param idPrefix                  Ids of the buttons are the prefix and the option's index.
      * @param topics                    Topic of each option.
@@ -56,14 +59,10 @@ class DialogueOptionList : public CanvasPanel {
     void setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics);
 
     /**
-     * @param selectable                Whether the options take the keys and follow the mouse. A list that stops
-     *                                  being selectable gives up the focus, and gives it back to the same option once
-     *                                  it's selectable again. New options are selectable.
+     * @return                          Index of the current option, 0 in a list without options.
      */
-    void setSelectable(bool selectable);
-
-    [[nodiscard]] bool isSelectable() const {
-        return _selectable;
+    [[nodiscard]] int currentRow() const {
+        return _currentRow;
     }
 
     /**
@@ -95,7 +94,7 @@ class DialogueOptionList : public CanvasPanel {
 
     /**
      * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room,
-     * unless the style's `emptyOptionsTakeRoom` says so. The option that has the focus is drawn in the selected color.
+     * unless the style's `emptyOptionsTakeRoom` says so. The current option is drawn in the selected color.
      *
      * @param texts                     Text of each option.
      * @param style                     Margins and colors of the options.
@@ -111,6 +110,15 @@ class DialogueOptionList : public CanvasPanel {
      */
     void hide();
 
+    /**
+     * Moves the current option with up and down, around the ends and past the hidden options, and clicks it with the
+     * dialog select key, Enter by default, also when it's hidden.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was one of those, in a list with options.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+
  private:
     struct Option {
         Button button;
@@ -120,7 +128,6 @@ class DialogueOptionList : public CanvasPanel {
 
  private:
     std::vector<std::unique_ptr<Option>> _options;
-    bool _selectable = true;
-    int _focusToRestore = -1; // Option that had the focus when the list stopped being selectable, or -1.
+    int _currentRow = 0;
     Signal<DialogueId> _topicClicked{this};
 };

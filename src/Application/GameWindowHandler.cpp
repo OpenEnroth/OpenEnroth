@@ -193,9 +193,6 @@ void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
 
         position = mouse->setPosition(position);
 
-        if (Gui *gui = Gui::active())
-            gui->focusUnderMouse(position, FOCUS_PRESS);
-
         if (engine) {
             engine->PickMouse(engine->config->gameplay.MouseInteractionDepth.value(), position.x, position.y,
                               &vis_decoration_noevent_filter, &vis_door_filter);

@@ -1,3 +1,5 @@
+#include <initializer_list>
+#include <utility>
 #include <vector>
 
 #include "Testing/Unit/UnitTest.h"
@@ -6,6 +8,8 @@
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
+
+#include "Io/KeyboardActionMapping.h"
 
 class KeyRecorder : public Widget {
  public:
@@ -27,6 +31,15 @@ class PanelKeyRecorder : public CanvasPanel {
 
     bool takesKeys = false;
     std::vector<PlatformKey> keys;
+};
+
+class WindowedGui : public Gui {
+ public:
+    virtual const FocusScope *activeFocusScope() const override {
+        return activeScope ? activeScope : Gui::activeFocusScope();
+    }
+
+    const FocusScope *activeScope = nullptr; // Null for the tree's own.
 };
 
 UNIT_TEST(Gui, KeyPress) {
@@ -55,8 +68,26 @@ UNIT_TEST(Gui, KeyPress) {
     EXPECT_EQ(outer.keys, Keys({PlatformKey::KEY_B}));
 }
 
+UNIT_TEST(Gui, AutoDefault) {
+    // The dialog select key should click the focus button, unless the button is told not to, and then go past it.
+    Gui gui;
+    CanvasPanel panel;
+    gui.root().addChild(&panel.layoutBox(), 0, 0);
+    gui.addWidget(&panel);
+    Button button;
+    panel.addChild(&button, {0, 0});
+    button.setFocus();
+    PlatformKey select = keyboardActionMapping->keyFor(INPUT_ACTION_DIALOG_PRESS);
+
+    EXPECT_TRUE(gui.keyPress(select));
+    button.setAutoDefault(false);
+    EXPECT_FALSE(gui.keyPress(select));
+}
+
 UNIT_TEST(Gui, FocusLifetime) {
-    // The focus should go away with its widget, with a panel above it that leaves the tree, and on `clearFocus()`.
+    // The focus should go away with its widget, with a panel above it that leaves the tree, leaves its panel or is
+    // destroyed, on `clearFocus()`, and when the widget or a panel above it stops taking input. A widget that takes no
+    // input shouldn't take the focus.
     Gui gui;
     CanvasPanel panel;
     gui.root().addChild(&panel.layoutBox(), 0, 0);
@@ -81,53 +112,145 @@ UNIT_TEST(Gui, FocusLifetime) {
     first.clearFocus();
     EXPECT_EQ(gui.focusWidget(), nullptr);
 
+    first.setFocus();
+    first.setEnabled(false);
+    EXPECT_EQ(gui.focusWidget(), nullptr);
+    first.setFocus();
+    EXPECT_EQ(gui.focusWidget(), nullptr);
+    first.setEnabled(true);
+
+    CanvasPanel inner;
+    KeyRecorder nested;
+    panel.addChild(&inner, {0, 0});
+    inner.addChild(&nested, {0, 0});
+    nested.setFocus();
+    inner.setEnabled(false);
+    EXPECT_EQ(gui.focusWidget(), nullptr);
+    inner.setEnabled(true);
+    nested.setFocus();
+    panel.removeChild(&inner);
+    EXPECT_EQ(gui.focusWidget(), nullptr);
+
+    KeyRecorder orphan;
+    {
+        CanvasPanel destroyed;
+        panel.addChild(&destroyed, {0, 0});
+        destroyed.addChild(&orphan, {0, 0});
+        orphan.setFocus();
+        EXPECT_TRUE(orphan.hasFocus());
+    }
+    EXPECT_EQ(gui.focusWidget(), nullptr);
+
     second.setFocus();
     gui.removeWidget(&panel);
     EXPECT_EQ(gui.focusWidget(), nullptr);
     EXPECT_FALSE(second.hasFocus());
 }
 
-UNIT_TEST(Gui, FocusUnderMouse) {
-    // The mouse should move the focus to a shown sibling of the focus widget that takes it from the mouse that way,
-    // where the sibling's hit rect holds the mouse, also under a widget drawn over it.
+UNIT_TEST(Gui, FocusScopes) {
+    // Each window should keep its focus widget, the keys should go to the active window's, and a window that is active
+    // again should have its focus widget back. A window's focus widget that leaves the tree should go.
+    WindowedGui gui;
+    FocusScope menu;
+    CanvasPanel conversation;
+    CanvasPanel menuPanel;
+    gui.root().addChild(&conversation.layoutBox(), 0, 0);
+    gui.root().addChild(&menuPanel.layoutBox(), 0, 0);
+    gui.addWidget(&conversation);
+    gui.addOverlay(&menuPanel, &menu);
+    KeyRecorder topic;
+    KeyRecorder menuButton;
+    topic.takesKeys = true;
+    menuButton.takesKeys = true;
+    conversation.addChild(&topic, {0, 0});
+    menuPanel.addChild(&menuButton, {0, 0});
+    std::vector<std::pair<const Widget *, const Widget *>> changes;
+    gui.focusChanged().connect(&gui, [&](Widget *old, Widget *now) { changes.emplace_back(old, now); });
+
+    topic.setFocus();
+    gui.activeScope = &menu;
+    EXPECT_EQ(gui.focusWidget(), nullptr);
+    menuButton.setFocus();
+    EXPECT_EQ(gui.focusWidget(), &menuButton);
+    EXPECT_FALSE(topic.hasFocus());
+    EXPECT_TRUE(gui.keyPress(PlatformKey::KEY_A));
+    gui.activeScope = nullptr;
+    EXPECT_EQ(gui.focusWidget(), &topic);
+    EXPECT_TRUE(gui.keyPress(PlatformKey::KEY_B));
+
+    using Keys = std::vector<PlatformKey>;
+    EXPECT_EQ(menuButton.keys, Keys({PlatformKey::KEY_A}));
+    EXPECT_EQ(topic.keys, Keys({PlatformKey::KEY_B}));
+    using Changes = std::vector<std::pair<const Widget *, const Widget *>>;
+    EXPECT_EQ(changes, Changes({{nullptr, &topic}, {nullptr, &menuButton}}));
+
+    gui.removeOverlay(&menuPanel);
+    EXPECT_EQ(menu.focusWidget(), nullptr);
+    EXPECT_EQ(gui.focusWidget(), &topic);
+}
+
+UNIT_TEST(Gui, ClickFocus) {
+    // A press should give the focus to the widget under it if it takes the focus from a click, or else to the first
+    // panel above that widget that does, and not to a widget under the one drawn there. A press on a widget that takes
+    // the focus only from the keys shouldn't move it.
     Gui gui;
     CanvasPanel panel;
-    CanvasPanel otherPanel;
+    CanvasPanel list;
     panel.setSize({200, 50});
-    otherPanel.setSize({200, 50});
+    list.setSize({20, 20});
     gui.root().addChild(&panel.layoutBox(), 0, 0);
-    gui.root().addChild(&otherPanel.layoutBox(), 1, 0);
     gui.addWidget(&panel);
-    gui.addWidget(&otherPanel);
 
-    Button first, covered, hidden, keysOnly, pressed, cover, elsewhere;
-    for (Button *button : {&first, &covered, &hidden, &keysOnly, &pressed, &cover, &elsewhere})
+    Button first, covered, keysOnly, pressOnly, row, cover;
+    for (Button *button : {&first, &covered, &keysOnly, &pressOnly, &row, &cover})
         button->setSize({20, 20});
     panel.addChild(&first, {0, 0});
     panel.addChild(&covered, {40, 0});
-    panel.addChild(&hidden, {80, 0});
-    panel.addChild(&keysOnly, {120, 0});
-    panel.addChild(&pressed, {160, 0});
+    panel.addChild(&keysOnly, {80, 0});
+    panel.addChild(&pressOnly, {120, 0});
+    panel.addChild(&list, {160, 0});
+    list.addChild(&row, {0, 0});
     panel.addChild(&cover, {40, 0});
-    otherPanel.addChild(&elsewhere, {0, 0});
-    for (Button *button : {&first, &covered, &hidden, &elsewhere})
-        button->setFocusPolicy(FOCUS_HOVER);
-    keysOnly.setFocusPolicy(FOCUS_KEYS);
-    pressed.setFocusPolicy(FOCUS_PRESS);
-    hidden.setVisible(false);
+    for (Widget *widget : std::initializer_list<Widget *>{&first, &covered, &list})
+        widget->setFocusPolicy(FOCUS_STRONG);
+    keysOnly.setFocusPolicy(FOCUS_TAB);
+    pressOnly.setFocusPolicy(FOCUS_CLICK);
     gui.layout({640, 480});
-    first.setFocus();
-    auto at = [](const CanvasPanel &panel, int x) { return panel.rect().topLeft() + Pointi(x + 10, 10); };
+    auto at = [&](int x) { return panel.rect().topLeft() + Pointi(x + 10, 10); };
 
-    gui.updateHover(at(panel, 40));
-    EXPECT_TRUE(covered.hasFocus());
-    for (Pointi point : {at(panel, 80), at(panel, 120), at(panel, 160), at(otherPanel, 0), Pointi(600, 400)}) {
-        gui.updateHover(point);
-        EXPECT_TRUE(covered.hasFocus());
+    std::vector<const Widget *> focus;
+    for (int x : {0, 40, 80, 120, 160}) {
+        gui.mousePress(BUTTON_LEFT, at(x));
+        gui.mouseRelease(BUTTON_LEFT, at(x));
+        focus.push_back(gui.focusWidget());
     }
+    EXPECT_EQ(focus, std::vector<const Widget *>({&first, &first, &first, &pressOnly, &list}));
+}
 
-    gui.focusUnderMouse(at(panel, 0), FOCUS_PRESS);
-    EXPECT_TRUE(covered.hasFocus());
-    gui.focusUnderMouse(at(panel, 160), FOCUS_PRESS);
-    EXPECT_TRUE(pressed.hasFocus());
+UNIT_TEST(Gui, Hover) {
+    // The mouse coming over a button should tell the button once, however long the mouse stays there, and shouldn't
+    // move the focus.
+    Gui gui;
+    CanvasPanel panel;
+    panel.setSize({200, 50});
+    gui.root().addChild(&panel.layoutBox(), 0, 0);
+    gui.addWidget(&panel);
+    Button first, second;
+    for (Button *button : {&first, &second}) {
+        button->setSize({20, 20});
+        button->setFocusPolicy(FOCUS_STRONG);
+    }
+    panel.addChild(&first, {0, 0});
+    panel.addChild(&second, {40, 0});
+    gui.layout({640, 480});
+    auto at = [&](int x) { return panel.rect().topLeft() + Pointi(x + 10, 10); };
+    int firstHovers = 0;
+    first.hovered().connect(&gui, [&] { firstHovers++; });
+    second.setFocus();
+
+    for (int x : {0, 0, 40, 0, 0})
+        gui.updateHover(at(x));
+
+    EXPECT_EQ(firstHovers, 2);
+    EXPECT_TRUE(second.hasFocus());
 }

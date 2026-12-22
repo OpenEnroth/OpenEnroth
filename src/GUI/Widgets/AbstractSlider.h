@@ -3,10 +3,9 @@
 #include <array>
 #include <memory>
 
-#include "Core/Time/Duration.h"
-
 #include "Library/Signals/Signal.h"
 
+#include "GuiTimer.h"
 #include "Widget.h"
 
 class GraphicsImage;
@@ -23,10 +22,11 @@ enum class SliderAction {
 using enum SliderAction;
 
 /**
- * Control that the player moves through the values from 0 to `maximum()`, the base of `ScrollBar` and `Slider`. The
- * widget is the track, and it can have an arrow on each side, the sub-line and add-line controls of `QScrollBar`. The
- * changes the player makes are emitted through `valueEdited()` where the frame runs deferred calls, a value set with
- * `setValue()` isn't.
+ * Control that the player moves through the values from 0 to `maximum()`, the base of `ScrollBar` and `Slider`. It has
+ * a track, and it can have an arrow on each side, the sub-line and add-line controls of `QScrollBar`. As a
+ * `QScrollBar`, the widget covers the track and the arrows, but the mouse goes through the rest of it. The changes the
+ * player makes are emitted through `valueEdited()` where the frame runs deferred calls, a value set with `setValue()`
+ * isn't.
  */
 class AbstractSlider : public Widget {
  public:
@@ -56,18 +56,29 @@ class AbstractSlider : public Widget {
     }
 
     /**
-     * Gives the slider its arrows. The art under the slider has them up, the slider draws them pressed. An arrow steps
-     * the value when it's pressed, again after a delay and then at a steady rate while it's held, see
-     * `AUTO_REPEAT_DELAY`. It shows pressed while it's held with the mouse on it, and waits while the mouse is off it.
+     * @param rect                      Track, from the slider's top left corner. The slider grows to cover it.
+     */
+    void setTrack(Recti rect);
+
+    /**
+     * @return                          Rectangle of the track in interface units, as of the last layout.
+     */
+    [[nodiscard]] Recti trackRect() const;
+
+    /**
+     * Gives the slider its arrows, and grows it to cover them. The art under the slider has them up, the slider draws
+     * them pressed. An arrow steps the value when it's pressed, again after a delay and then at a steady rate while
+     * it's held, see `AUTO_REPEAT_DELAY`. It shows pressed while it's held with the mouse on it. While the mouse is off
+     * it, it stops, and it waits again once the mouse is back, as `QScrollBar`'s arrows do.
      *
      * @param size                      Size of each arrow.
      * @param subLinePressed            Image of the arrow towards 0 while it's pressed.
-     * @param subLineOffset             Where that arrow goes from the track's top left corner.
+     * @param subLinePosition           Where that arrow goes from the slider's top left corner.
      * @param addLinePressed            Image of the arrow towards `maximum()` while it's pressed.
-     * @param addLineOffset             Where that arrow goes from the track's top left corner.
+     * @param addLinePosition           Where that arrow goes from the slider's top left corner.
      */
-    void setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLineOffset,
-                   std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLineOffset);
+    void setArrows(Sizei size, std::shared_ptr<GraphicsImage> subLinePressed, Pointi subLinePosition,
+                   std::shared_ptr<GraphicsImage> addLinePressed, Pointi addLinePosition);
 
     /**
      * @return                          Rectangle of the arrow towards 0 in interface units, as of the last layout.
@@ -105,7 +116,8 @@ class AbstractSlider : public Widget {
     }
 
     /**
-     * @return                          `rect()` and the column and row after it, see `vanillaHitRect()`.
+     * @return                          The track and the column and row after it, see `vanillaHitRect()`. The arrows
+     *                                  take the mouse too, see `widgetAt()`.
      */
     [[nodiscard]] virtual Recti hitRect() const override;
 
@@ -131,7 +143,7 @@ class AbstractSlider : public Widget {
  private:
     struct Arrow {
         SliderAction action = SLIDER_SINGLE_STEP_SUB;
-        Pointi offset; // From the track's top left corner.
+        Pointi position; // From the slider's top left corner.
         std::shared_ptr<GraphicsImage> pressedImage;
         int pressedFramesLeft = 0; // A click shows the arrow pressed for a frame.
     };
@@ -139,15 +151,26 @@ class AbstractSlider : public Widget {
     [[nodiscard]] Recti arrowRect(const Arrow &arrow) const;
     [[nodiscard]] Arrow *arrowAt(Pointi point);
 
+    /**
+     * Sizes the slider to cover the track and the arrows.
+     */
+    void updateSize();
+
+    /**
+     * Steps the value for the held arrow where the frame runs deferred calls, unless the value is at its end by then.
+     */
+    void repeatHeldArrow();
+
  private:
     int _maximum = 0;
     int _value = 0;
     int _pageStep = 1;
+    Recti _track; // From the slider's top left corner.
     Sizei _arrowSize;
     std::array<Arrow, 2> _arrows = {Arrow{.action = SLIDER_SINGLE_STEP_SUB}, Arrow{.action = SLIDER_SINGLE_STEP_ADD}};
     Arrow *_heldArrow = nullptr;
     bool _onHeldArrow = false; // Whether the mouse is on `_heldArrow`.
-    Duration _nextRepeatTime; // Of the platform's clock, see `Platform::tickCount()`.
+    GuiTimer _repeatTimer; // Of `_heldArrow`, while the mouse is on it.
     Signal<int> _valueEdited{this, SIGNAL_DELIVERY_DEFERRED};
     Signal<SliderAction> _actionTriggered{this, SIGNAL_DELIVERY_DEFERRED};
 };

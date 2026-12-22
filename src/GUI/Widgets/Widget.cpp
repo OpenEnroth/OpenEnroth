@@ -39,15 +39,25 @@ bool Widget::isEnabled() const {
     return true;
 }
 
+void Widget::setEnabled(bool enabled) {
+    _enabled = enabled;
+    if (enabled)
+        return;
+    if (Gui *gui = Gui::containing(this))
+        gui->clearFocusIn(this);
+}
+
 void Widget::setFocus() {
     Gui *gui = Gui::containing(this);
     assert(gui);
-    gui->setFocusWidget(this);
+    if (isEnabled())
+        gui->setScopeFocus(gui->focusScope(this), this);
 }
 
 void Widget::clearFocus() {
-    if (Gui *gui = Gui::containing(this); gui && gui->focusWidget() == this)
-        gui->setFocusWidget(nullptr);
+    Gui *gui = Gui::containing(this);
+    if (FocusScope *scope = gui ? gui->focusScope(this) : nullptr; scope && scope->focusWidget() == this)
+        gui->setScopeFocus(scope, nullptr);
 }
 
 bool Widget::hasFocus() const {

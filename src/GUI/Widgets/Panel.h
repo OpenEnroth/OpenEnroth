@@ -5,8 +5,6 @@
 #include <utility>
 #include <vector>
 
-#include "Library/Signals/Signal.h"
-
 #include "Widget.h"
 
 /**
@@ -23,7 +21,8 @@ class Panel : public Widget {
     }
 
     /**
-     * Takes a child out of the panel and its layout, without destroying it.
+     * Takes a child out of the panel and its layout, without destroying it. The tree forgets the child and the widgets
+     * in it, see `Gui::widgetRemoved()`.
      *
      * @param child                     One of `children()`.
      */
@@ -58,14 +57,6 @@ class Panel : public Widget {
         _focusStep = step;
     }
 
-    /**
-     * @return                          Signal emitted at once after each arrow key that the panel takes, with whether
-     *                                  the key was left or right and moved the focus.
-     */
-    [[nodiscard]] SignalView<bool> focusNavigated() {
-        return _focusNavigated.view();
-    }
-
     virtual void paint() override;
     virtual void placed() override;
     virtual void unplaced() override;
@@ -74,9 +65,10 @@ class Panel : public Widget {
     virtual bool wheelEvent(const WidgetWheelEvent &event) override;
 
     /**
-     * Moves the focus between the children that take it, in the order they were added, while one of them has it. Up
-     * and down go to the previous and the next one, around the ends. Left and right go back and forth by the focus
-     * step, and leave the focus where it is when the step would go past an end.
+     * Moves the focus between the children that take it from the arrow keys, see `FocusPolicy`, in the order they were
+     * added, while one of them has it. Hidden children and children that don't take input are passed over, as Qt's
+     * navigation passes them. Up and down go to the previous and the next one, around the ends. Left and right go back
+     * and forth by the focus step, and leave the focus where it is when the step would go past an end.
      *
      * @param event                     The press.
      * @return                          Whether the key was an arrow key that the panel took.
@@ -106,5 +98,4 @@ class Panel : public Widget {
     std::function<void()> _wheelAway;
     std::function<void()> _wheelToward;
     int _focusStep = 0;
-    Signal<bool> _focusNavigated{this};
 };

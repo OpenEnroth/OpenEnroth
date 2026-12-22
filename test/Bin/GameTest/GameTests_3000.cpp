@@ -46,6 +46,7 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIGame.h"
@@ -118,6 +119,13 @@ static Pointi sliderArrow(std::string_view sliderId, SliderAction action) {
     return (action == SLIDER_SINGLE_STEP_SUB ? slider->subLineRect() : slider->addLineRect()).center();
 }
 
+static Recti sliderTrack(std::string_view sliderId) {
+    // The track of a slider, which its arrows are beside.
+    const auto *slider = findGuiWidget<AbstractSlider>(sliderId);
+    assert(slider);
+    return slider->trackRect();
+}
+
 static int checkedState(std::string_view buttonId) {
     // 1 if the button is checked, 0 if it isn't, -1 if no window has it.
     const Button *button = findGuiWidget<Button>(buttonId);
@@ -175,7 +183,7 @@ static std::string creationPortraits(const AccessibleVector<std::string> &textur
 }
 
 static int selectedCreationCharacter() {
-    // The character whose column party creation's keyboard is in, or -1 outside party creation.
+    // The character party creation has selected, whose column shows the frame, or -1 outside party creation.
     auto *creation = dynamic_cast<GUIWindow_PartyCreation *>(pGUIWindow_CurrentMenu.get());
     return creation ? creation->selectedCharacter() : -1;
 }
@@ -217,6 +225,15 @@ static std::string focusedButtonId() {
         for (Widget *widget : window->widgets())
             if (widget->hasFocus())
                 return widget->id();
+    return {};
+}
+
+static std::string currentTopicId() {
+    // Id of the button of a conversation's current topic, the one drawn highlighted, or empty outside a conversation.
+    for (GUIWindow *window : lWindowList)
+        for (Widget *widget : window->widgets())
+            if (auto *topics = dynamic_cast<DialogueOptionList *>(widget); topics && topics->size() > 0)
+                return topics->button(topics->currentRow()).id();
     return {};
 }
 
@@ -610,7 +627,7 @@ GAME_TEST(Prs, Pr3087f) {
     game.pressGuiButton("GameMenu_Controls");
     game.tick(2); // The menu handles a click after the frame it's in.
     EXPECT_EQ(game.guiButtonRect("GameOptions_WalkSound").topLeft(), Pointi(180, 333));
-    Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+    Recti track = sliderTrack("GameOptions_SoundVolume");
     game.pressAndReleaseButton(BUTTON_LEFT, track.x + 3 * 17 + 8, track.center().y); // The fourth step.
     game.tick();
     game.pressGuiButton("GameOptions_WalkSound");
@@ -852,7 +869,7 @@ GAME_TEST(Prs, Pr3087n) {
     game.pressGuiButton("CharacterScreen_Awards");
     game.tick();
     EXPECT_FALSE(std::ranges::all_of(texts, [&](const std::string &text) { return textTape.back().contains(text); }));
-    Recti track = game.guiButtonRect("CharacterScreen_AwardsScroll");
+    Recti track = sliderTrack("CharacterScreen_AwardsScroll");
     game.pressAndReleaseButton(BUTTON_LEFT, track.center().x, track.y + track.h - 3); // A page down, on the track above the down arrow.
     game.tick();
 
@@ -1520,7 +1537,7 @@ GAME_TEST(Prs, Pr3087ar) {
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(2);
     Recti rows = game.guiButtonRect("LoadMenu_Slot3");
-    Recti bar = game.guiButtonRect("LoadMenu_Scroll");
+    Recti bar = sliderTrack("LoadMenu_Scroll");
     int barX = bar.x + bar.w / 2;
     game.moveMouse(rows.center());
     game.tick();
@@ -1552,7 +1569,7 @@ GAME_TEST(Prs, Pr3087as) {
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
     game.tick(2); // The Esc menu's loop handles input after it presents the frame.
-    Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+    Recti track = sliderTrack("GameOptions_SoundVolume");
     int y = track.y + track.h / 2;
     auto step = [&](int index) { return track.x + 17 * index + 8; }; // The steps are 17 units wide.
     game.pressAndReleaseButton(BUTTON_LEFT, step(3), y);
@@ -1581,7 +1598,7 @@ GAME_TEST(Prs, Pr3087at) {
         game.tick();
         game.pressGuiButton("GameMenu_Controls");
         game.tick(2); // The Esc menu's loop handles input after it presents the frame.
-        Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+        Recti track = sliderTrack("GameOptions_SoundVolume");
         game.pressAndReleaseButton(BUTTON_LEFT, track.x + track.w + 8, track.y + track.h / 2); // The right arrow.
         game.tick(2); // The level changes after the frame is presented.
         if (atEnd) {
@@ -1605,7 +1622,7 @@ GAME_TEST(Prs, Pr3087au) {
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
     game.tick(2); // The Esc menu's loop handles input after it presents the frame.
-    Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+    Recti track = sliderTrack("GameOptions_SoundVolume");
     game.pressAndReleaseButton(BUTTON_LEFT, track.x + 17 * 3 + 8, track.y + track.h / 2); // The fourth step.
     game.pressGuiButton("GameOptions_WalkSound");
     game.tick(2); // The options change after the frame is presented.
@@ -2250,7 +2267,7 @@ GAME_TEST(Prs, Pr3087bx) {
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
     test.startTaping();
     auto titleLine = [](std::string_view title) { return fmt::format("{::}{}\f00000", colorTable.PaleCanary.tag(), title); };
-    Pointi column = game.guiButtonRect("PartyCreation_Character_0").topLeft();
+    Pointi column = findGuiWidget<Button>("PartyCreation_Character_0")->rect().topLeft(); // The column's button is under the stats.
     for (auto [point, title, text] : {
              std::tuple(column + Pointi(78, 158), localization->attributeName(ATTRIBUTE_MIGHT), localization->attributeDescription(ATTRIBUTE_MIGHT)), // On Might.
              std::tuple(column + Pointi(35, 39), localization->str(LSTR_NAME_ZOLTAN), localization->classDescription(CLASS_KNIGHT)), // On Zoltan's portrait.
@@ -2671,7 +2688,7 @@ GAME_TEST(Prs, Pr3087co) {
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
     game.tick(2); // The Esc menu's loop handles input after it presents the frame.
-    Recti track = game.guiButtonRect("GameOptions_SoundVolume");
+    Recti track = sliderTrack("GameOptions_SoundVolume");
     Pointi right(track.x + track.w + 8, track.y + track.h / 2); // The right arrow.
     game.pressButton(BUTTON_LEFT, right);
     game.tick(40); // The level reaches the end of the track before the arrow is let go.
@@ -3170,9 +3187,8 @@ GAME_TEST(Prs, Pr3087di) {
 }
 
 GAME_TEST(Prs, Pr3087dj) {
-    // The arrow keys should move the focus between a conversation's topics, around the ends, and Enter should pick the
-    // topic that has it.
-    auto focusTape = tapes.custom([] { return focusedButtonId(); });
+    // The arrow keys should move the current topic of a conversation, around the ends, and Enter should pick it.
+    auto topicTape = tapes.custom([] { return currentTopicId(); });
     auto dialogueTape = tapes.dialogueType();
     game.startNewGame();
     test.startTaping();
@@ -3182,14 +3198,14 @@ GAME_TEST(Prs, Pr3087dj) {
         game.tick();
     }
 
-    EXPECT_EQ(focusTape, tape("", "NpcDialogue_Option0", "NpcDialogue_Option3", "NpcDialogue_Option0", "NpcDialogue_Option1"));
+    EXPECT_EQ(topicTape, tape("", "NpcDialogue_Option0", "NpcDialogue_Option3", "NpcDialogue_Option0", "NpcDialogue_Option1"));
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_ARENA_WELCOME, DIALOGUE_ARENA_SELECT_SQUIRE));
 }
 
 GAME_TEST(Prs, Pr3087dk) {
-    // The mouse over a conversation's topic should give it the focus in every frame it stays there, whatever the arrow
-    // keys do, and Enter should pick it.
-    auto focusTape = tapes.custom([] { return focusedButtonId(); });
+    // The arrow keys did nothing in a conversation while the mouse rested on a topic, which took the highlight back in
+    // every frame.
+    auto topicTape = tapes.custom([] { return currentTopicId(); });
     auto dialogueTape = tapes.dialogueType();
     game.startNewGame();
     test.startTaping();
@@ -3201,8 +3217,8 @@ GAME_TEST(Prs, Pr3087dk) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
 
-    EXPECT_EQ(focusTape, tape("", "NpcDialogue_Option0", "NpcDialogue_Option2"));
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_ARENA_WELCOME, DIALOGUE_ARENA_SELECT_KNIGHT));
+    EXPECT_EQ(topicTape, tape("", "NpcDialogue_Option0", "NpcDialogue_Option2", "NpcDialogue_Option3"));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_ARENA_WELCOME, DIALOGUE_ARENA_SELECT_LORD));
 }
 
 GAME_TEST(Prs, Pr3087dl) {
@@ -3227,8 +3243,8 @@ GAME_TEST(Prs, Pr3087dl) {
 }
 
 GAME_TEST(Prs, Pr3087dm) {
-    // The mouse over a button of the Esc menu should give it the focus in every frame it stays there, whatever the
-    // arrow keys do, and Enter should click it.
+    // The arrow keys did nothing in the Esc menu while the mouse rested on a button, which took the focus back in every
+    // frame.
     auto focusTape = tapes.custom([] { return focusedButtonId(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
@@ -3243,31 +3259,34 @@ GAME_TEST(Prs, Pr3087dm) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick(2); // The Esc menu's loop runs the click after it presents the frame.
 
-    EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_LoadGame"));
-    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_LOADGAME));
+    EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_LoadGame", "GameMenu_Controls", ""));
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS));
 }
 
 GAME_TEST(Prs, Pr3087dn) {
-    // A click on a stat in party creation should give it the focus, and left and right should take the focus to the
+    // A click on a stat in party creation should select its character and row, and left and right should select the
     // same stat of the character beside, with the sound of picking a character, but not past the last character.
-    auto focusTape = tapes.custom([] { return focusedButtonId(); });
+    auto intellectTape = charTapes.stat(2, ATTRIBUTE_INTELLIGENCE);
     auto soundsTape = tapes.sounds();
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
+    game.pressGuiButton("PartyCreation_Minus"); // The default party spends every point, so this frees some from the first character's Might.
+    game.tick();
     test.startTaping();
     game.tick(); // The tapes start with a frame before the click.
-    game.pressAndReleaseButton(BUTTON_LEFT, findGuiWidget<Button>("PartyCreation_Stat1_1")->rect().center()); // The second character's Intellect, under the button of the character's column.
+    game.pressGuiButton("PartyCreation_Stat1_1"); // The second character's Intellect.
     game.tick(2); // A frame without a sound after each input, since the tape merges equal frames.
     for (PlatformKey key : {PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_RIGHT, PlatformKey::KEY_LEFT}) {
         game.pressAndReleaseKey(key);
         game.tick(2);
     }
+    game.pressGuiButton("PartyCreation_Plus"); // Adds to the third character's Intellect.
+    game.tick();
 
-    EXPECT_EQ(focusTape, tape("PartyCreation_Stat0_0", "PartyCreation_Stat1_1", "PartyCreation_Stat1_2", "PartyCreation_Stat1_3",
-                              "PartyCreation_Stat1_2"));
+    EXPECT_EQ(intellectTape.delta(), 1);
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_SelectingANewCharacter, SOUND_SelectingANewCharacter, SOUND_SelectingANewCharacter,
-                                         SOUND_SelectingANewCharacter)); // The click picks the character, the third right moves nowhere.
+                                         SOUND_SelectingANewCharacter, SOUND_ClickMinus)); // The click picks the character, the third right moves nowhere.
 }
 
 GAME_TEST(Prs, Pr3087do) {
@@ -3313,6 +3332,45 @@ GAME_TEST(Prs, Pr3087dq) {
 
     EXPECT_EQ(activeTape, tape(0, 1));
     EXPECT_EQ(screenTape, tape(SCREEN_BOOKS));
+}
+
+GAME_TEST(Prs, Pr3087dr) {
+    // A guild's topics should take the arrow keys and Enter from their first topic again once the active character who
+    // isn't a member makes way for one who is.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto learningTape = charTapes.hasSkill(1, SKILL_LEARNING);
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = false;
+    pParty->pCharacters[1]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+    pParty->SetGold(1000); // What the guild asks for a skill.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_UP, PlatformKey::KEY_RETURN}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(learningTape, tape(false, true)); // Up goes around from Buy Spells to Learning, the last topic.
+}
+
+GAME_TEST(Prs, Pr3087ds) {
+    // Down from a guild's first topic went to the topic of a skill the active character can't learn, which isn't
+    // shown, and Enter did nothing there.
+    auto learningTape = charTapes.hasSkill(0, SKILL_LEARNING);
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    pParty->pCharacters[0]._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = true;
+    pParty->SetGold(1000); // What the guild asks for a skill.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(learningTape, tape(false, true)); // Down goes past Fire Magic, which a knight can't learn, to Learning.
 }
 
 GAME_TEST(Issues, Issue3130) {

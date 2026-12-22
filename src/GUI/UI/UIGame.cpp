@@ -237,7 +237,8 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, C
                              Spec{&_resume, "GameMenu_Resume", {233, 255}, INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}}) {
         setUpMenuButton(spec.button, spec.id, spec.action, localization->str(spec.hint));
         spec.button->setSize({214, 40});
-        spec.button->setFocusPolicy(FOCUS_HOVER);
+        spec.button->setFocusPolicy(FOCUS_TAB);
+        spec.button->hovered().connect(this, [button = spec.button] { button->setFocus(); });
         view().addChild(spec.button, spec.position);
     }
     _newGame.clicked().connect(this, [this] { startNewGame(); });
@@ -517,12 +518,12 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WIN
     _return.setSize({214, 40});
     view().addChild(&_return, {233, 294});
 
-    _gamma.box().setFixedSize({170, 17});
+    _gamma.setTrack({21, 0, 170, 17});
     _gamma.setStepWidth(17);
     _gamma.setMaximum(9);
-    _gamma.setArrows({17, 17}, options_menu_skin.uTextureID_ArrowLeft, {-21, 1}, options_menu_skin.uTextureID_ArrowRight, {171, 1});
+    _gamma.setArrows({17, 17}, options_menu_skin.uTextureID_ArrowLeft, {0, 1}, options_menu_skin.uTextureID_ArrowRight, {192, 1});
     bindSlider(this, &_gamma, engine->config->graphics.Gamma);
-    view().addChild(&_gamma, {34, 152});
+    view().addChild(&_gamma, {13, 152});
     _gamma.valueEdited().connect(this, [] {
         pAudioPlayer->playUISound(SOUND_ClickMovingSelector);
         gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
@@ -659,12 +660,12 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_O
                                  Volume{&_voice, "GameOptions_VoiceVolume", engine->config->settings.VoiceLevel, 262}}) {
         Slider &slider = *volume.slider;
         slider.setId(std::string(volume.id));
-        slider.box().setFixedSize({172, 17});
+        slider.setTrack({20, 0, 172, 17});
         slider.setStepWidth(17);
         slider.setMaximum(9);
-        slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {-20, 0}, options_menu_skin.uTextureID_ArrowRight, {172, 0}); // The right arrow wins the column they share.
+        slider.setArrows({16, 16}, options_menu_skin.uTextureID_ArrowLeft, {0, 0}, options_menu_skin.uTextureID_ArrowRight, {192, 0}); // The right arrow wins the column they share.
         bindSlider(this, &slider, volume.level);
-        view().addChild(&slider, {255, volume.y});
+        view().addChild(&slider, {235, volume.y});
     }
     _sound.valueEdited().connect(this, [](int level) {
         pAudioPlayer->SetMasterVolume(level);

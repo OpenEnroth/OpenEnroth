@@ -1409,12 +1409,11 @@ void DrawGameUI() {
 }
 
 ArcomageBoard::ArcomageBoard() {
-    box().setFixedSize(LEGACY_UI_SIZE);
     setMouseTracking(true);
 }
 
 void ArcomageBoard::paint() {
-    ScopedUiTranslation translation(rect().topLeft());
+    ScopedUiTranslation translation(boardOrigin());
 
     // draw background
     render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});
@@ -1452,10 +1451,6 @@ void ArcomageBoard::paint() {
     }
 }
 
-Widget *ArcomageBoard::widgetAt(Pointi point) {
-    return this; // The game takes the mouse on the bars around the board too, where no card is.
-}
-
 void ArcomageBoard::click(PlatformMouseButton button) {
     mouseControl = true;
     // only accept one input a frame
@@ -1482,7 +1477,7 @@ void ArcomageBoard::mouseReleaseEvent(const WidgetMouseEvent &event) {
 
 void ArcomageBoard::mouseMoveEvent(const WidgetMouseEvent &event) {
     PlatformMouseButtons held = event.buttons & _pressedButtons; // A move clicks again with what's held since a press on the board.
-    defer([position = event.position - rect().topLeft(), held] {
+    defer([position = event.position - boardOrigin(), held] {
         mouseControl = true;
         pArcomageGame->_mousePos = position;
         if (held & BUTTON_LEFT)
@@ -1492,9 +1487,15 @@ void ArcomageBoard::mouseMoveEvent(const WidgetMouseEvent &event) {
     }, DEFERRED_CALL_INPUT);
 }
 
+Pointi ArcomageBoard::boardOrigin() const {
+    Recti area = rect();
+    int x = std::max(0, (area.w - LEGACY_UI_SIZE.w + 1) / 2); // An odd unit of margin goes before the board.
+    int y = std::max(0, (area.h - LEGACY_UI_SIZE.h + 1) / 2);
+    return area.topLeft() + Pointi(x, y);
+}
+
 ArcomageGui::ArcomageGui() {
-    root().centerMiddleCell();
-    root().addChild(&_board.box(), 1, 1);
+    root().addChild(&_board.box(), 0, 0);
     addWidget(&_board);
 }
 

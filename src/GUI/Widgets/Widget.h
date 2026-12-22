@@ -15,14 +15,13 @@
 class Panel;
 
 /**
- * What gives a widget the keyboard focus of its tree, see `Widget::setFocus()`. The mouse only moves the focus between
- * the children of the panel that has it, see `Gui::focusUnderMouse()`.
+ * What gives a widget the keyboard focus of its window, see `Widget::setFocus()`, as `Qt::FocusPolicy`.
  */
 enum class FocusPolicy {
-    FOCUS_NONE,     // Nothing does.
-    FOCUS_KEYS,     // The arrow keys, see `Panel::keyPressEvent()`.
-    FOCUS_PRESS,    // The arrow keys, and a press of the left button in its hit rect.
-    FOCUS_HOVER,    // The arrow keys, and the mouse in its hit rect, checked in every frame.
+    FOCUS_NONE,     // Nothing does, as `Qt::NoFocus`.
+    FOCUS_TAB,      // The arrow keys, see `Panel::keyPressEvent()`. Qt's `Qt::TabFocus` is Tab, which the game doesn't use.
+    FOCUS_CLICK,    // A press of a mouse button on it, see `Gui::mousePress()`, as `Qt::ClickFocus`.
+    FOCUS_STRONG,   // Both, as `Qt::StrongFocus`.
 };
 using enum FocusPolicy;
 
@@ -137,9 +136,11 @@ class Widget : public SignalEndpoint {
      */
     [[nodiscard]] bool isEnabled() const;
 
-    void setEnabled(bool enabled) {
-        _enabled = enabled;
-    }
+    /**
+     * @param enabled                   Whether the widget takes input. A widget that stops taking it gives up the focus
+     *                                  of its window, if it or a widget in it has it.
+     */
+    void setEnabled(bool enabled);
 
     /**
      * @param transparent               Whether the mouse goes through the widget to what's under it, for a widget that
@@ -183,16 +184,20 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * Makes the widget the focus widget of its tree, the one that gets the keys, whatever its policy. The widget has
-     * to be in a tree.
+     * Makes the widget the focus widget of its window, whatever its policy, as `QWidget::setFocus()` does. It gets the
+     * keys while its window is the active one of its tree, see `Gui::focusWidget()`. A widget that doesn't take input
+     * stays without it. The widget has to be in a tree.
      */
     void setFocus();
 
     /**
-     * Leaves the widget's tree without a focus widget, if the widget has the focus.
+     * Leaves the widget's window without a focus widget, if the widget is its focus widget.
      */
     void clearFocus();
 
+    /**
+     * @return                          Whether the widget gets the keys, see `Gui::focusWidget()`.
+     */
     [[nodiscard]] bool hasFocus() const;
 
     /**
@@ -273,10 +278,10 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * Called for the focus widget when a key is pressed.
+     * Called for the focus widget when a key is pressed, and then for every panel above it until one takes the key.
      *
      * @param event                     The press.
-     * @return                          Whether the key was handled. An unhandled key goes to the panel.
+     * @return                          Whether the key was handled.
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event) {
         return false;

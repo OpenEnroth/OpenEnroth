@@ -84,10 +84,6 @@ bool PartyCreationUI_Loop() {
     return !PartyCreationUI_LoopInternal();
 }
 
-/**
- * Tree of party creation: the screen's art with the four characters, their stats and skills, the classes and the
- * skills to pick from, laid out where vanilla has them. The buttons are in the order vanilla makes them.
- */
 static constexpr Recti AVAILABLE_SKILLS_BOX(6, 395, 311, 79); // Inside of the box of available skills in makeme.pcx.
 
 static Recti availableSkillCell(int k, int row) {
@@ -97,34 +93,56 @@ static Recti availableSkillCell(int k, int row) {
     return Recti(left, 417 + row * (k % 3), right - left, row);
 }
 
+/**
+ * Party creation's 640x480 screen. Left and right that take the focus to the same stat of the character beside play
+ * the sound of picking a character.
+ */
+class PartyCreationScreen : public CanvasPanel {
+ public:
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override {
+        Gui *gui = Gui::containing(this);
+        Widget *old = gui->focusWidget();
+        if (!CanvasPanel::keyPressEvent(event))
+            return false;
+        bool sideways = event.matches(INPUT_ACTION_DIALOG_LEFT) || event.matches(INPUT_ACTION_DIALOG_RIGHT);
+        if (sideways && gui->focusWidget() != old)
+            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+        return true;
+    }
+};
+
+/**
+ * Tree of party creation: the screen's art with the four characters, their stats and skills, the classes and the
+ * skills to pick from, laid out where vanilla has them. A character and a row of stats are selected. The arrow keys
+ * move the focus between the stats, and a click gives it to a stat, which selects the stat's character and row.
+ */
 class PartyCreationGui : public Gui, public PopupHost {
  public:
     /**
-     * @param window                    The party creation window, whose keyboard state and outcome the buttons set.
+     * @param window                    The party creation window, whose name input and outcome the buttons set.
      */
     explicit PartyCreationGui(GUIWindow_PartyCreation *window);
     virtual ~PartyCreationGui() override;
 
-    /**
-     * @return                          Index of the character whose stat has the focus.
-     */
-    [[nodiscard]] int selectedCharacter() const;
+    [[nodiscard]] int selectedCharacter() const {
+        return _selectedCharacter;
+    }
 
     /**
-     * Moves the focus to the stat of a character in the row the focus is in.
+     * Selects a character, and gives the focus to its stat of the selected row.
      *
      * @param characterIndex            The character.
      */
     void setSelectedCharacter(int characterIndex);
 
     /**
-     * @return                          The stat whose row has the focus.
+     * @return                          The stat of the selected row.
      */
     [[nodiscard]] Attribute selectedAttribute() const;
 
     /**
-     * Brings the widgets up to date with the party and the window's keyboard state, then paints them. It also gives a
-     * character the name the player confirmed for it.
+     * Brings the widgets up to date with the party, the selection and the name being typed, then paints them. It also
+     * gives a character the name the player confirmed for it.
      */
     void draw();
 
@@ -144,7 +162,6 @@ class PartyCreationGui : public Gui, public PopupHost {
     }
 
  private:
-    [[nodiscard]] int focusedStat() const;
     void updateColumn(int i);
     void selectCharacter(int characterIndex);
     void stepFace(int characterIndex, int step);
@@ -182,6 +199,8 @@ class PartyCreationGui : public Gui, public PopupHost {
     GUIWindow_PartyCreation *_window = nullptr;
     Duration _errorExpireTime;
     int _nameEditCharacter = 0;
+    int _selectedCharacter = 0;
+    int _selectedRow = 0; // Of the stats, see `statsInRows`.
 
     std::shared_ptr<GraphicsImage> _backgroundImage;
     std::array<std::shared_ptr<GraphicsImage>, 9> _classIcons;
@@ -192,7 +211,7 @@ class PartyCreationGui : public Gui, public PopupHost {
 
     Picture _background;
     ScrollingSky _sky;
-    CanvasPanel _screen;
+    PartyCreationScreen _screen;
     Picture _top;
     Label _title;
     std::array<Column, 4> _columns;
@@ -319,22 +338,8 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
     _bonusHeader.setText(std::string(localization->str(LSTR_BONUS_1)));
     label(_bonus, colorTable.White, 70, LABEL_ALIGN_CENTER, {543, 410});
 
-    // Buttons, the ones vanilla checks first on top: stats under the columns, the columns under the rest.
-    for (int i = 0; i < 4; ++i) {
-        for (int k = 0; k < 7; ++k) {
-            Button &button = _columns[i].stats[k];
-            button.setId(fmt::format("PartyCreation_Stat{}_{}", k, i));
-            button.setSize({120, 20});
-            button.setFocusPolicy(FOCUS_PRESS);
-            _screen.addChild(&button, {23 + 158 * i, 169 + k * row});
-        }
-    }
-    _screen.setFocusStep(7); // Left and right go to the same stat of the next character.
-    _screen.focusNavigated().connect(this, [](bool stepped) {
-        if (stepped)
-            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
-    });
-    _columns[0].stats[0].setFocus();
+    // Buttons, the ones vanilla checks first on top: the columns under the rest. A stat is over its column, and a click
+    // on it does what the column's does.
     static constexpr std::array<InputAction, 4> selectActions = {INPUT_ACTION_SELECT_CHAR_1, INPUT_ACTION_SELECT_CHAR_2,
                                                                  INPUT_ACTION_SELECT_CHAR_3, INPUT_ACTION_SELECT_CHAR_4};
     for (int i = 0; i < 4; ++i) {
@@ -345,6 +350,31 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
         select.setSize({153, 365});
         _screen.addChild(&select, {selectX[i], 21});
     }
+    int overlap = std::max(0, 21 - row); // Vanilla's stats are 21 units tall and a row apart, and the stat above takes the units they share.
+    for (int i = 0; i < 4; ++i) {
+        for (int k = 0; k < 7; ++k) {
+            Button &button = _columns[i].stats[k];
+            int shared = k == 0 ? 0 : overlap;
+            button.setId(fmt::format("PartyCreation_Stat{}_{}", k, i));
+            button.clicked().connect(this, [this, i] { selectCharacter(i); });
+            button.setAutoDefault(false);
+            button.setSize({120, 20 - shared});
+            button.setFocusPolicy(FOCUS_STRONG);
+            _screen.addChild(&button, {23 + 158 * i, 169 + k * row + shared});
+        }
+    }
+    _screen.setFocusStep(7); // Left and right go to the same stat of the next character.
+    focusChanged().connect(this, [this](Widget *, Widget *now) {
+        for (int i = 0; i < 4; ++i) {
+            for (int k = 0; k < 7; ++k) {
+                if (now == &_columns[i].stats[k]) {
+                    _selectedCharacter = i;
+                    _selectedRow = k;
+                }
+            }
+        }
+    });
+    _columns[0].stats[0].setFocus();
     std::shared_ptr<GraphicsImage> left = assets->getIcon("presleft");
     std::shared_ptr<GraphicsImage> right = assets->getIcon("presrigh");
     for (int i = 0; i < 4; ++i) {
@@ -420,24 +450,20 @@ PartyCreationGui::~PartyCreationGui() {
     assets->evict(std::move(_backgroundImage));
 }
 
-int PartyCreationGui::selectedCharacter() const {
-    return focusedStat() / 7;
-}
-
 void PartyCreationGui::setSelectedCharacter(int characterIndex) {
-    _columns[characterIndex].stats[focusedStat() % 7].setFocus();
+    _selectedCharacter = characterIndex;
+    _columns[characterIndex].stats[_selectedRow].setFocus();
 }
 
 Attribute PartyCreationGui::selectedAttribute() const {
-    return statsInRows[focusedStat() % 7];
+    return statsInRows[_selectedRow];
 }
 
 void PartyCreationGui::draw() {
     Character &selected = pParty->pCharacters[selectedCharacter()];
 
     _screen.moveChild(&_frame, {frameX[selectedCharacter()], 29});
-    int statRow = std::ranges::find(statsInRows, selectedAttribute()) - statsInRows.begin();
-    Pointi statPosition = {23 + 158 * selectedCharacter(), 169 + (assets->pFontCreate->GetHeight() - 2) * statRow};
+    Pointi statPosition = {23 + 158 * selectedCharacter(), 169 + (assets->pFontCreate->GetHeight() - 2) * _selectedRow};
     // Cycle the arrows backwards.
     int frame = _arrowlFrames.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / _arrowlFrames.size());
     _arrowLeft.setImage(_arrowrFrames[frame]); // Vanilla draws arrowr left of the stat and arrowl right of it.
@@ -514,15 +540,6 @@ std::pair<std::string, std::string> PartyCreationGui::popupAt(Pointi point) cons
         if (isAt(_columns[i].select))
             return {pParty->pCharacters[i].name, localization->classDescription(pParty->pCharacters[i].classType)};
     return {};
-}
-
-int PartyCreationGui::focusedStat() const {
-    for (int i = 0; i < 4; ++i)
-        for (int k = 0; k < 7; ++k)
-            if (_columns[i].stats[k].hasFocus())
-                return 7 * i + k;
-    assert(false && "A stat has the focus from the start, and only the stats take it.");
-    return 0;
 }
 
 void PartyCreationGui::updateColumn(int i) {

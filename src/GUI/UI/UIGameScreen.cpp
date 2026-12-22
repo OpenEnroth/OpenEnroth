@@ -510,7 +510,7 @@ void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenP
         root().addChild(&panel->layoutBox(), 0, 0, 3, 4);
         break;
     }
-    addOverlay(panel);
+    addOverlay(panel, &window->focusScope());
     _parts.push_back({window, panel, place});
 }
 
@@ -588,6 +588,12 @@ void GameScreenGui::unplace() {
     Gui::unplace();
     for (const Part &part : _parts)
         part.window->frameRect = Recti(Pointi(0, 0), LEGACY_UI_SIZE);
+}
+
+const FocusScope *GameScreenGui::activeFocusScope() const {
+    if (GameScreenOverlay *overlay = topOverlay())
+        return &overlay->focusScope();
+    return Gui::activeFocusScope();
 }
 
 void GameScreenGui::prepareLayout(Sizei size) {

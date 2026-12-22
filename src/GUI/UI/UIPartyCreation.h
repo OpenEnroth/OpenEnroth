@@ -31,7 +31,7 @@ class GUIWindow_PartyCreation : public GUIWindow {
     virtual bool escape() override;
 
     /**
-     * @return                          Index of the character whose stat has the focus.
+     * @return                          Index of the selected character, whose stat the plus and minus buttons change.
      */
     [[nodiscard]] int selectedCharacter() const;
 

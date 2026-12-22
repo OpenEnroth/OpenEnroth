@@ -229,7 +229,7 @@ void GUIWindow_MagicGuild::mainDialogue() {
     if (!pParty->activeCharacter()._achievedAwardsBits[membershipAwardForGuild(houseId())]) {
         // you must be a member
         showColumnMessage(pNPCTopics[121].pText, colorTable.PaleCanary);
-        dialogue()->options().setSelectable(false);
+        dialogue()->options().setEnabled(false);
         return;
     }
 

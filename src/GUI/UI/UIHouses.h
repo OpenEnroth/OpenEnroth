@@ -101,9 +101,9 @@ struct HouseNpcDesc {
 };
 
 /**
- * Topics of a conversation in a house, over the house's window. It keeps the keyboard's place in the topics. The
- * house's window gives the topics their texts in its `Update()`, which comes first because the house is under its
- * conversation. The house's exit steps the conversation back, and ends it from its main topics.
+ * Topics of a conversation in a house, over the house's window. The house's window gives the topics their texts in its
+ * `Update()`, which comes first because the house is under its conversation. The house's exit steps the conversation
+ * back, and ends it from its main topics.
  */
 class GUIWindow_HouseDialogue : public GameScreenOverlay {
  public:
@@ -245,7 +245,7 @@ class GUIWindow_House : public GameScreenOverlay {
      * Gives the topics of the conversation their texts for the frame being drawn.
      *
      * @param optionsText               Text of each topic, empty for one that isn't shown.
-     * @param selectColor               Color of the topic that keyboard navigation or the mouse is on.
+     * @param selectColor               Color of the current topic, see `DialogueOptionList`.
      * @param topOptionShift            Units the topics start further down. With dense spacing, the y where the
      *                                  first topic starts.
      * @param spacing                   How the topics are stacked.

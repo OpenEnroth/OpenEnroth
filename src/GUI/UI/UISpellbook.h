@@ -10,6 +10,7 @@
 
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/CanvasPanel.h"
 
 /**
  * The active character's spellbook over the 3D view, a page per magic school, with the buttons that set the quick
@@ -59,6 +60,15 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     std::array<std::shared_ptr<GraphicsImage>, 12> SBPageSSpellsTextureList;
 
  private:
+    /**
+     * The spells of the open page, over the whole page. An arrow key moves the focus between them and then clicks the
+     * spell that has it, also when the key didn't move it, so that a second left or right casts the spell.
+     */
+    class SpellPage : public CanvasPanel {
+     public:
+        virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+    };
+
     void openSpellbookPage(MagicSchool page);
     void openSchool(MagicSchool school);
 
@@ -78,7 +88,6 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
 
     void installOrRemoveQuickSpell();
     void setSelectedSpell(SpellId spell);
-    void clickFocusedSpell();
 
     /**
      * @return                          Status bar text of the button that sets or removes the quick spell.
@@ -87,7 +96,8 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
 
  private:
     SpellId _selectedSpell = SPELL_NONE;
-    std::vector<std::pair<SpellId, std::unique_ptr<Button>>> _spells; // Of the open page.
+    SpellPage _page;
+    std::vector<std::pair<SpellId, std::unique_ptr<Button>>> _spells; // Of the open page, on `_page`.
     Button _nextPage; // Only a hotkey.
     IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.
     Button _quickSpell;

@@ -19,7 +19,7 @@ void GUIWindow_MercenaryGuild::houseSpecificDialogue() {
     if (!pParty->activeCharacter()._achievedAwardsBits[word_4F0754[2 * std::to_underlying(window_SpeakInHouse->houseId())]]) {
         // 171 looks like Mercenary Stronghold message from NPCNews.txt in MM6
         showColumnMessage(pNPCTopics[171].pText, colorTable.PaleCanary);
-        dialogue()->options().setSelectable(false);
+        dialogue()->options().setEnabled(false);
         return;
     }
     learnSkillsDialogue(colorTable.PaleCanary);
