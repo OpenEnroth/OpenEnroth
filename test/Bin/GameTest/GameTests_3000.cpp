@@ -603,7 +603,7 @@ GAME_TEST(Issues, Issue3200a) {
         game.tick(17); // Armageddon strikes two seconds after the cast, this stops just short of it.
         for (int i = 0; i < 3; i++) {
             if (othersPass)
-                game.pressAndReleaseKey(PlatformKey::KEY_B); // The other three pass, the last one as Armageddon strikes.
+                game.pressAndReleaseKey(PlatformKey::KEY_B); // The other three pass, the last as Armageddon strikes.
             game.tick();
         }
 
