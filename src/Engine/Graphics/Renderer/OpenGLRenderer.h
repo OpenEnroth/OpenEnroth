@@ -28,8 +28,7 @@ class OpenGLRenderer : public BaseRenderer {
     OpenGLRenderer(
         std::shared_ptr<GameConfig> config,
         DecalBuilder *decal_builder,
-        SpellFxRenderer *spellfx,
-        Vis *vis
+        SpellFxRenderer *spellfx
     );
     virtual ~OpenGLRenderer();
 

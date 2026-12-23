@@ -147,14 +147,7 @@ void Engine::drawWorld() {
     pCamera3D->CreateViewMatrixAndProjectionScale();
     pCamera3D->BuildViewFrustum();
 
-    if (pMovie_Track) {
-        /*if ( !render->pRenderD3D )
-        {
-        render->BeginScene3D();
-        pMouse->DrawCursorToTarget();
-        render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
-        }*/
-    } else {
+    if (!pMovie_Track) {
         render->BeginScene3D();
 
         // if ( !render->pRenderD3D )
@@ -169,7 +162,9 @@ void Engine::drawWorld() {
 
             decal_builder->DrawBloodsplats();
         }
-        render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
+        render->DoRenderBillboards_D3D();
+        draw_debug_outlines();
+        spell_fx_renedrer->RenderSpecialEffects();
     }
 }
 

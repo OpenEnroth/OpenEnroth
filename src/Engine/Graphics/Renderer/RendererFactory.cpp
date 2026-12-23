@@ -16,8 +16,7 @@ std::unique_ptr<Renderer> RendererFactory::createRenderer(RendererType type, std
         return std::make_unique<OpenGLRenderer>(
             config,
             EngineIocContainer::ResolveDecalBuilder(),
-            EngineIocContainer::ResolveSpellFxRenderer(),
-            EngineIocContainer::ResolveVis()
+            EngineIocContainer::ResolveSpellFxRenderer()
         );
 
     case RENDERER_OPENGL_ES:
@@ -25,8 +24,7 @@ std::unique_ptr<Renderer> RendererFactory::createRenderer(RendererType type, std
         return std::make_unique<OpenGLRenderer>(
             config,
             EngineIocContainer::ResolveDecalBuilder(),
-            EngineIocContainer::ResolveSpellFxRenderer(),
-            EngineIocContainer::ResolveVis()
+            EngineIocContainer::ResolveSpellFxRenderer()
         );
 
     default:
@@ -38,8 +36,7 @@ std::unique_ptr<Renderer> RendererFactory::createRenderer(RendererType type, std
         return std::make_unique<NullRenderer>(
             config,
             EngineIocContainer::ResolveDecalBuilder(),
-            EngineIocContainer::ResolveSpellFxRenderer(),
-            EngineIocContainer::ResolveVis()
+            EngineIocContainer::ResolveSpellFxRenderer()
         );
     }
 }

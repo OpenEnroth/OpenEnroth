@@ -13,6 +13,7 @@
 #include "Engine/Graphics/LightsStack.h"
 #include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/Sprites.h"
+#include "Engine/Graphics/Viewport.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 #include "Engine/Objects/Actor.h"
@@ -1240,6 +1241,12 @@ void SpellFxRenderer::_4A8BFC_prismatic_light() {  // for SPELL_LIGHT_PRISMATIC_
                 .animationLength;
 }
 
+static void DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palette) {
+    // TODO(captainurist): Old code used BR - TL (one less than actual width/height), preserving that behavior for now.
+    Recti targetrect(pViewport.x, pViewport.y, pViewport.w - 1, pViewport.h - 1);
+    render->DrawImage(texture, targetrect, palette, colorTable.MediumGrey);
+}
+
 //----- (004A8C27) --------------------------------------------------------
 void SpellFxRenderer::RenderSpecialEffects() {
     double fadeProgress;
@@ -1269,7 +1276,7 @@ void SpellFxRenderer::RenderSpecialEffects() {
         prismaticFrame = pSpriteFrameTable->GetFrame(pSpriteFrameTable->FastFindSprite("spell84"), animElapsed);
         uAnimLength -= gameTimer->dt();
 
-        render->DrawSpecialEffectsQuad(prismaticFrame->sprites[0], prismaticFrame->paletteId);
+        DrawSpecialEffectsQuad(prismaticFrame->sprites[0], prismaticFrame->paletteId);
     }
 }
 

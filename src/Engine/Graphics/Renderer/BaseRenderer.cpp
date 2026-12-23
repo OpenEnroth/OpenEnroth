@@ -3,19 +3,15 @@
 #include <algorithm>
 #include <cassert>
 #include <utility>
-#include <vector>
 
-#include "Engine/Engine.h"
+#include "Application/GameConfig.h"
+
 #include "Engine/SpellFxRenderer.h"
-
-#include "Engine/Objects/Actor.h"
 
 #include "Engine/Graphics/Camera.h"
 #include "Engine/Graphics/Lighting.h"
 #include "Engine/Graphics/Indoor.h"
-#include "Engine/Graphics/Sprites.h"
 #include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/EngineGlobals.h"
@@ -287,57 +283,6 @@ void BaseRenderer::BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) 
         pBillboardRenderListD3D[v5].pQuads[i].texcoord.x = 0.5;
         pBillboardRenderListD3D[v5].pQuads[i].texcoord.y = 0.5;
     }
-}
-
-void BaseRenderer::DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait, int Y_Offset) {
-    Recti rct;
-    rct.x = rc.x + 64 - Portrait->sprites[0]->width() / 2;
-    rct.y = rc.y + Y_Offset;
-    rct.w = Portrait->sprites[0]->width();
-    rct.h = Portrait->sprites[0]->height();
-
-    SetUIClipRect(rc);
-    DrawImage(Portrait->sprites[0], rct, Portrait->paletteId);
-    ResetUIClipRect();
-}
-
-void BaseRenderer::DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palette) {
-    // TODO(captainurist): Old code used BR - TL (one less than actual width/height), preserving that behavior for now.
-    Recti targetrect(pViewport.x, pViewport.y, pViewport.w - 1, pViewport.h - 1);
-    DrawImage(texture, targetrect, palette, colorTable.MediumGrey);
-}
-
-void BaseRenderer::DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() {
-    DoRenderBillboards_D3D();
-    engine->draw_debug_outlines();
-    spell_fx_renderer->RenderSpecialEffects();
-}
-
-// TODO: should this be combined / moved out of render
-std::vector<Actor*> BaseRenderer::getActorsInViewport(int pDepth) {
-    std::vector<Actor*> foundActors;
-
-    for (int i = 0; i < this->uNumBillboardsToDraw; i++) {
-        int renderId = pSortedBillboardRenderListD3D[i]->sParentBillboardID;
-        if(renderId == -1)
-            continue; // E.g. spell particle.
-
-        Pid pid = pBillboardRenderList[renderId].object_pid;
-        if (pid.type() == OBJECT_Actor) {
-            if (pBillboardRenderList[renderId].view_space_z <= pDepth) {
-                int id = pid.id();
-                if (pActors[id].aiState != Dead &&
-                    pActors[id].aiState != Dying &&
-                    pActors[id].aiState != Removed &&
-                    pActors[id].aiState != Disabled &&
-                    pActors[id].aiState != Materializing) {
-                    if (vis->DoesRayIntersectBillboard(static_cast<float>(pDepth), i))
-                        foundActors.push_back(&pActors[id]);
-                }
-            }
-        }
-    }
-    return foundActors;
 }
 
 bool BaseRenderer::Reinitialize(bool firstInit) {

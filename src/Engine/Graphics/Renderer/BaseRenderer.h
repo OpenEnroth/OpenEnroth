@@ -2,7 +2,6 @@
 
 #include <memory>
 #include <string>
-#include <vector>
 
 #include "Renderer.h"
 
@@ -13,9 +12,8 @@ class BaseRenderer : public Renderer {
     inline BaseRenderer(
         std::shared_ptr<GameConfig> config,
         DecalBuilder *decal_builder,
-        SpellFxRenderer *spellfx,
-        Vis *vis
-    ) : Renderer(config, decal_builder, spellfx, vis) {
+        SpellFxRenderer *spellfx
+    ) : Renderer(config, decal_builder, spellfx) {
     }
 
     virtual void Initialize() override;
@@ -26,11 +24,6 @@ class BaseRenderer : public Renderer {
     virtual void MakeParticleBillboardAndPush(const Particle& p) override;
 
     virtual void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) override;
-    virtual void DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait_Sprite, int Y_Offset) override;
-    virtual void DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palette) override;
-    virtual void DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() override;
-
-    virtual std::vector<Actor*> getActorsInViewport(int pDepth) override;
 
     virtual bool Reinitialize(bool firstInit) override;
 
