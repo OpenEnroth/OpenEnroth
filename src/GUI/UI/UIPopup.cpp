@@ -21,6 +21,7 @@
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Random/Random.h"
+#include "Engine/Tables/ChestTable.h"
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Tables/PortraitFrameTable.h"
 #include "Engine/Spells/Spells.h"
@@ -1769,10 +1770,10 @@ void UI_OnMouseRightClick(Pointi mousePos) {
             } else {
                 // this could be put into a chest function
 
-                int inventoryYCoord = (pY - 34) / 32;  // TODO(captainurist): use pchestoffsets
-                int inventoryXCoord = (pX - 42) / 32;
+                Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+                Pointi inventoryPos = mapToInventoryGrid(mousePos, chestTable[chest.chestTypeId].inventoryOffset);
 
-                InventoryEntry entry = vChests[pGUIWindow_CurrentChest->chestId()].inventory.entry({inventoryXCoord, inventoryYCoord});
+                InventoryEntry entry = chest.inventory.entry(inventoryPos);
                 if (entry)
                     GameUI_DrawItemInfo(entry.get());
             }

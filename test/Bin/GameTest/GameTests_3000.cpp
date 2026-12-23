@@ -377,6 +377,39 @@ GAME_TEST(Issues, Issue3129) {
     EXPECT_CONTAINS(textTape.flatten(), "For your numerous crimes and evil deeds, you have been sentenced to one year in prison.");
 }
 
+GAME_TEST(Issues, Issue3130) {
+    // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left,
+    // and over most of the first column it showed no popup.
+    for (auto [chestType, topLeftCellCenter] : {std::tuple(0, Pointi(58, 50)), std::tuple(2, Pointi(34, 46))}) {
+        SCOPED_TRACE(fmt::format("chestType={}", chestType));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto statusTape = tapes.statusBar();
+        auto textTape = tapes.allGUIWindowsText();
+        game.startNewGame();
+        test.startTaping();
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
+        Chest &chest = vChests[6];
+        chest.chestTypeId = chestType; // All MM7 chests are type 0, MM6 has type 2 ones.
+        chest.inventory.clear();
+        chest.inventory.add(Pointi(0, 0), Item(ITEM_POTION_CURE_WOUNDS))->SetIdentified();
+        chest.inventory.add(Pointi(1, 0), Item(ITEM_POTION_MAGIC))->SetIdentified();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressButton(BUTTON_RIGHT, topLeftCellCenter);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT);
+        game.pressButton(BUTTON_RIGHT, topLeftCellCenter + Pointi(32, 0)); // The cell to its right.
+        game.tick();
+
+        auto popupTape = textTape.flatten().filter([](const std::string &text) { return text.starts_with("Type: "); });
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
+        EXPECT_CONTAINS(statusTape, "Cure Wounds");
+        EXPECT_CONTAINS(statusTape, "Magic Potion");
+        EXPECT_EQ(popupTape, tape("Type: Red Potion", "Type: Blue Potion"));
+    }
+}
+
 GAME_TEST(Issues, Issue3157a) {
     // The game aborted when the swords dropped in front of the party took the last free slot in the billboard list.
     auto billboardsTape = tapes.custom([] { return uNumBillboardsToDraw; });
