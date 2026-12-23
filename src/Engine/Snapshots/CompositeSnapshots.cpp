@@ -25,6 +25,7 @@
 #include "Engine/Party.h"
 #include "Engine/SaveLoad.h"
 #include "Engine/Data/TileEnumFunctions.h"
+#include "Engine/Resources/LegacyEncodingDetector.h"
 #include "Engine/Tables/TileTable.h"
 
 
@@ -44,7 +45,6 @@
 #include "Engine/Graphics/Image.h"
 
 #include "EnumSnapshots.h"
-#include "LegacyEncodingDetector.h"
 
 /**
  * OpenEnroth's own save data, stored in `z.json` next to the vanilla files.

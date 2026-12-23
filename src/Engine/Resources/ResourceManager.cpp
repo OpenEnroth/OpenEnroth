@@ -24,6 +24,7 @@
 #include "Utility/MapAccess.h"
 
 #include "EngineFileSystem.h"
+#include "LegacyEncodingDetector.h"
 #include "TileGenerator.h"
 
 static Palette maskedPalette(const LodImage &image, const ResourceMask &mask) {
@@ -97,13 +98,6 @@ static Color processTransparentPixel(const GrayscaleImage &image, const Palette 
     return Color(static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), 0);
 }
 
-/**
- * Every localization ships an `items.txt` with swords in it, and the Russian one calls them "меч" in windows-1251. The
- * other localizations, English, French and German, are in windows-1252. The Czech fan translation is in windows-1250,
- * and its text and fonts are both read as windows-1252.
- */
-static constexpr std::string_view RUSSIAN_SWORDS[] = {"\xEC\xE5\xF7", "\xCC\xE5\xF7"}; // "меч" and "Меч".
-
 ResourceManager::ResourceManager() : _tileGenerator(std::make_unique<TileGenerator>(this)) {}
 ResourceManager::~ResourceManager() = default;
 
@@ -120,13 +114,7 @@ void ResourceManager::open(float saturation, float lightness) {
     //      Error(localization->str(LSTR_MIGHT_AND_MAGIC_VII_IS_HAVING_TROUBLE), localization->str(LSTR_REINSTALL_NECESSARY));
     // but we can't use localization object here cause it's not yet initialized.
 
-    Blob items = eventsData("items.txt");
-    std::string_view itemsText = items.str();
-
-    _encoding = ENCODING_WINDOWS_1252;
-    for (std::string_view word : RUSSIAN_SWORDS)
-        if (itemsText.contains(word))
-            _encoding = ENCODING_WINDOWS_1251;
+    _encoding = detectLegacyDataEncoding(eventsData("items.txt").str());
 }
 
 Blob ResourceManager::eventsData(std::string_view filename) {
