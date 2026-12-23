@@ -167,7 +167,7 @@ struct SaveGameLite_MM7 {
     SaveGameHeader_MM7 header;
     Blob thumbnail;
     Blob extension; // In `z.json`, OpenEnroth's own data.
-    std::string legacyNames; // Names for detecting the encoding of a save without `z.json`, raw bytes.
+    std::vector<std::string> legacyNames; // Names for detecting the encoding of a save without `z.json`, raw bytes.
 };
 
 /**
