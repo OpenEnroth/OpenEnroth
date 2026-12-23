@@ -824,17 +824,17 @@ static std::string legacySaveNames(const SaveGameHeader_MM7 &header, const Party
  * @param extension                     Contents of the save's `z.json`, empty for a save that doesn't have one.
  * @param legacyNames                   Names stored in the save, raw bytes. Only used when there's no `z.json`.
  * @param gameEncoding                  Encoding of the game data. The encoding of a save whose `z.json` doesn't name
- *                                      one, and the detector's fallback for a save without `z.json`.
+ *                                      one, and of a save without `z.json` whose names don't tell it.
  * @return                              The save's extension data, with the encoding detected for a save without
  *                                      `z.json`.
  */
 static SaveGameExtension readSaveExtension(const Blob &extension, std::string_view legacyNames, TextEncoding gameEncoding) {
     SaveGameExtension result;
+    result.encoding = gameEncoding;
     if (extension) {
-        result.encoding = gameEncoding;
         from_json(Json::parse(extension.str()), result);
-    } else {
-        result.encoding = detectLegacySaveEncoding(legacyNames, gameEncoding);
+    } else if (TextEncoding encoding = detectLegacySaveEncoding(legacyNames); encoding != ENCODING_BYTES) {
+        result.encoding = encoding;
     }
     return result;
 }
