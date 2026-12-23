@@ -1,11 +1,16 @@
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <initializer_list>
+#include <memory>
+#include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "Testing/Unit/UnitTest.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Gui.h"
@@ -107,8 +112,16 @@ UNIT_TEST(Gui, ShortcutOverride) {
         child->setFocusPolicy(child == &clickOnly ? FOCUS_CLICK : FOCUS_ARROWS);
         panel.addChild(child, {0, 0});
     }
+    int activations = 0;
+    Shortcut shortcut(&panel);
+    shortcut.activated().connect(&gui, [&] { activations++; });
     std::initializer_list<InputAction> arrows = {INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_RIGHT};
-    auto wants = [&](InputAction action) { return gui.shortcutOverride({.key = keyboardActionMapping->keyFor(action)}); };
+    auto wants = [&](InputAction action) {
+        shortcut.setActions({action});
+        activations = 0;
+        EXPECT_TRUE(gui.keyPress({.key = keyboardActionMapping->keyFor(action)}));
+        return activations == 0;
+    };
 
     EXPECT_FALSE(wants(INPUT_ACTION_DIALOG_PRESS));
     EXPECT_TRUE(std::ranges::none_of(arrows, wants));
@@ -118,9 +131,71 @@ UNIT_TEST(Gui, ShortcutOverride) {
     EXPECT_FALSE(wants(INPUT_ACTION_OPEN_QUESTS));
     button.setAutoDefault(false);
     EXPECT_FALSE(wants(INPUT_ACTION_DIALOG_PRESS));
+    last.setFocus();
+    EXPECT_FALSE(wants(INPUT_ACTION_DIALOG_RIGHT)); // Nothing to go to.
     clickOnly.setFocus();
     EXPECT_TRUE(wants(INPUT_ACTION_DIALOG_PRESS));
     EXPECT_TRUE(std::ranges::none_of(arrows, wants));
+}
+
+UNIT_TEST(Gui, KeyOrder) {
+    // A key should activate the shortcut of the topmost shown window that has one for it, down to the first modal
+    // window. Two shortcuts of one window for the key should both stay still, and so should one that doesn't repeat for
+    // a held key, and the key should go no further. A key that the text being typed took should skip the shortcuts. The
+    // top window should get what nothing else takes, and Escape should call its `escape()`, once for a held key.
+    class EscapeWindow : public WidgetWindow {
+     public:
+        using WidgetWindow::setModal;
+
+        virtual void escape() override {
+            escapes++;
+        }
+
+        int escapes = 0;
+    };
+
+    Gui gui;
+    EscapeWindow bottom, top;
+    CanvasPanel bottomPanel, topPanel;
+    gui.root().addChild(&bottomPanel.layoutBox(), 0, 0);
+    gui.root().addChild(&topPanel.layoutBox(), 0, 0);
+    gui.addWindow(&bottom);
+    gui.addWindow(&top);
+    gui.addWidget(&bottomPanel, &bottom);
+    gui.addWidget(&topPanel, &top);
+    std::string activated;
+    Shortcut bottomQuests(&bottomPanel), bottomRest(&bottomPanel), topRest(&topPanel);
+    for (auto [shortcut, action, name] : {std::tuple(&bottomQuests, INPUT_ACTION_OPEN_QUESTS, 'q'), std::tuple(&bottomRest, INPUT_ACTION_REST, 'b'),
+                                          std::tuple(&topRest, INPUT_ACTION_REST, 't')}) {
+        shortcut->setActions({action});
+        shortcut->activated().connect(&gui, [&activated, name] { activated += name; });
+    }
+    auto press = [&](InputAction action, bool isAutoRepeat = false, bool isTextInput = false) {
+        activated.clear();
+        bool taken = gui.keyPress({.key = keyboardActionMapping->keyFor(action), .isAutoRepeat = isAutoRepeat, .isTextInput = isTextInput});
+        return std::pair(taken, activated);
+    };
+
+    EXPECT_EQ(press(INPUT_ACTION_REST), std::pair(true, std::string("t")));
+    EXPECT_EQ(press(INPUT_ACTION_REST, true), std::pair(true, std::string("t")));
+    topRest.setAutoRepeat(false);
+    EXPECT_EQ(press(INPUT_ACTION_REST, true), std::pair(true, std::string()));
+    EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string("q")));
+    EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS, false, true), std::pair(false, std::string()));
+    bottomRest.setActions({INPUT_ACTION_OPEN_QUESTS});
+    EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string()));
+    top.setModal(true);
+    EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(false, std::string()));
+    top.setVisible(false);
+    EXPECT_EQ(press(INPUT_ACTION_REST), std::pair(false, std::string()));
+    top.setVisible(true);
+
+    EXPECT_TRUE(press(INPUT_ACTION_ESCAPE).first);
+    EXPECT_FALSE(press(INPUT_ACTION_ESCAPE, true).first);
+    EXPECT_EQ(top.escapes, 0); // The calls are deferred.
+    deferredCalls().runAll();
+    EXPECT_EQ(top.escapes, 1);
+    EXPECT_EQ(bottom.escapes, 0);
 }
 
 UNIT_TEST(Gui, FocusLifetime) {
@@ -188,7 +263,7 @@ UNIT_TEST(Gui, FocusLifetime) {
     EXPECT_FALSE(second.hasFocus());
 }
 
-UNIT_TEST(Gui, FocusScopes) {
+UNIT_TEST(Gui, WindowFocus) {
     // Each window should keep its focus widget, the keys should go to the active window's, and a window that is active
     // again should have its focus widget back. A window's focus widget that leaves the tree should go. The tree should
     // tell each change of the active window's focus widget, also when another window becomes the active one, and
@@ -265,9 +340,9 @@ UNIT_TEST(Gui, FocusLeavesTree) {
 }
 
 UNIT_TEST(Gui, ClickFocus) {
-    // A press should give the focus to the widget under it if it takes the focus from a click, or else to the first
+    // A left press should give the focus to the widget under it if it takes the focus from a click, or else to the first
     // panel above that widget that does, and not to a widget under the one drawn there. A press on a widget that takes
-    // the focus only from the keys shouldn't move it.
+    // the focus only from the keys shouldn't move it, and neither should a right press.
     Gui gui;
     WidgetWindow window;
     gui.addWindow(&window);
@@ -292,7 +367,7 @@ UNIT_TEST(Gui, ClickFocus) {
         widget->setFocusPolicy(FOCUS_STRONG);
     keysOnly.setFocusPolicy(FOCUS_ARROWS);
     pressOnly.setFocusPolicy(FOCUS_CLICK);
-    gui.layout({640, 480});
+    gui.layout({.size = {640, 480}});
     auto at = [&](int x) { return panel.rect().topLeft() + Pointi(x + 10, 10); };
 
     std::vector<const Widget *> focus;
@@ -302,6 +377,9 @@ UNIT_TEST(Gui, ClickFocus) {
         focus.push_back(gui.focusWidget());
     }
     EXPECT_EQ(focus, std::vector<const Widget *>({&first, &first, &first, &pressOnly, &list}));
+    gui.mousePress(BUTTON_RIGHT, at(0));
+    gui.mouseRelease(BUTTON_RIGHT, at(0));
+    EXPECT_EQ(gui.focusWidget(), &list);
 }
 
 UNIT_TEST(Gui, Hover) {
@@ -321,7 +399,7 @@ UNIT_TEST(Gui, Hover) {
     }
     panel.addChild(&first, {0, 0});
     panel.addChild(&second, {40, 0});
-    gui.layout({640, 480});
+    gui.layout({.size = {640, 480}});
     auto at = [&](int x) { return panel.rect().topLeft() + Pointi(x + 10, 10); };
     int firstHovers = 0;
     first.hovered().connect(&gui, [&] { firstHovers++; });
@@ -349,7 +427,7 @@ UNIT_TEST(Gui, WindowOrder) {
     }
     gui.addWidget(&over, &top);
     gui.addWidget(&under, &bottom);
-    gui.layout({640, 480});
+    gui.layout({.size = {640, 480}});
 
     EXPECT_EQ(gui.widgetAt({5, 5}), &over);
     top.setVisible(false);
@@ -384,19 +462,129 @@ UNIT_TEST(Gui, BlockedInput) {
     gui.addWidget(&panels[1], &house);
     gui.addWidget(&panels[2], &conversation);
     menu.setVisible(false);
-    auto blocked = [&](const WidgetWindow &window) {
+    using Blockers = std::pair<const WidgetWindow *, const WidgetWindow *>;
+    auto blockers = [&](const WidgetWindow &window) {
         BlockedInput result = gui.blockedInput(&window);
-        return std::pair(result.mouse, result.shortcuts);
+        return Blockers(result.mouse, result.shortcuts);
     };
 
-    EXPECT_EQ(blocked(conversation), std::pair(false, false));
-    EXPECT_EQ(blocked(house), std::pair(false, false));
-    EXPECT_EQ(blocked(screen), std::pair(true, false));
+    EXPECT_EQ(blockers(conversation), Blockers(nullptr, nullptr));
+    EXPECT_EQ(blockers(house), Blockers(nullptr, nullptr));
+    EXPECT_EQ(blockers(screen), Blockers(&house, nullptr));
     menu.setVisible(true);
-    EXPECT_EQ(blocked(conversation), std::pair(false, true));
+    EXPECT_EQ(blockers(conversation), Blockers(nullptr, &menu));
     gui.addWidget(&panels[3], &menu);
-    EXPECT_EQ(blocked(conversation), std::pair(true, true));
-    EXPECT_EQ(blocked(menu), std::pair(false, false));
+    EXPECT_EQ(blockers(conversation), Blockers(&menu, &menu));
+    EXPECT_EQ(blockers(screen), Blockers(&menu, &menu));
+    EXPECT_EQ(blockers(menu), Blockers(nullptr, nullptr));
+}
+
+UNIT_TEST(Gui, MouseThroughWindow) {
+    // A press should go through a window that keeps the mouse from the windows under it only to the widget and with the
+    // button that this window lets through, also when a window that is a part of it is on top.
+    class Slot : public CanvasPanel {
+     public:
+        virtual bool mousePressEvent(const WidgetMouseEvent &event) override {
+            presses.push_back(event.button);
+            return true;
+        }
+
+        std::vector<PlatformMouseButton> presses;
+    };
+    class Book : public WidgetWindow {
+     public:
+        virtual bool letsMouseThrough(const Widget *widget, PlatformMouseButton button) const override {
+            return widget == slot && button == BUTTON_RIGHT;
+        }
+
+        const Widget *slot = nullptr;
+    };
+    class PartWindow : public WidgetWindow {
+     public:
+        virtual bool belongsToWindowBelow() const override {
+            return true;
+        }
+    };
+    Gui gui;
+    WidgetWindow screen;
+    Book book;
+    PartWindow part;
+    CanvasPanel band, page, partPanel;
+    Slot slot, otherSlot;
+    Button portrait;
+    for (WidgetWindow *window : std::initializer_list<WidgetWindow *>{&screen, &book, &part})
+        gui.addWindow(window);
+    gui.root().addChild(&band.layoutBox(), 0, 0);
+    gui.root().addChild(&page.layoutBox(), 1, 0);
+    gui.root().addChild(&partPanel.layoutBox(), 2, 0);
+    gui.addWidget(&band, &screen);
+    gui.addWidget(&page, &book);
+    gui.addWidget(&partPanel, &part);
+    band.setSize({200, 50});
+    for (Slot *child : {&slot, &otherSlot})
+        child->setSize({50, 50});
+    band.addChild(&slot, {0, 0});
+    band.addChild(&otherSlot, {100, 0});
+    portrait.setSize({20, 20});
+    slot.addChild(&portrait, {0, 0});
+    book.slot = &slot;
+    gui.layout({.size = {640, 480}});
+
+    EXPECT_EQ(gui.widgetAt(portrait.rect().center(), BUTTON_RIGHT), &slot);
+    for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_RIGHT}) {
+        for (Slot *child : {&slot, &otherSlot}) {
+            gui.mousePress(button, child->rect().topLeft() + Pointi(5, 5));
+            gui.mouseRelease(button, child->rect().topLeft() + Pointi(5, 5));
+        }
+    }
+    EXPECT_EQ(slot.presses, std::vector({BUTTON_RIGHT}));
+    EXPECT_TRUE(otherSlot.presses.empty());
+}
+
+UNIT_TEST(Gui, NeedsLayout) {
+    // A tree should need a layout before its first one, after a window was added, removed, shown or hidden, after a widget
+    // changed its size, and after another tree was laid out.
+    Gui gui, other;
+    WidgetWindow window;
+    Button button;
+    UiTransform transform = {.size = {640, 480}};
+    EXPECT_TRUE(gui.needsLayout());
+    gui.root().addChild(&button.box(), 0, 0);
+    for (std::function<void()> change : std::initializer_list<std::function<void()>>{
+             [&] { gui.addWindow(&window); }, [&] { window.setVisible(false); }, [&] { window.setVisible(true); },
+             [&] { gui.removeWindow(&window); }, [&] { button.setSize({20, 20}); }, [&] { other.layout(transform); }}) {
+        gui.layout(transform);
+        EXPECT_FALSE(gui.needsLayout());
+        change();
+        EXPECT_TRUE(gui.needsLayout());
+    }
+}
+
+UNIT_TEST(Gui, CloseWindow) {
+    // A window that its owner closes should pass the focus to the window under it in one change.
+    class Menu : public GUIWindow {
+     public:
+        Menu() : GUIWindow(WINDOW_GAME_MENU, {0, 0}, {0, 0}) {}
+
+        Button button;
+    };
+    std::vector<std::pair<const Widget *, const Widget *>> changes;
+    Gui gui;
+    WidgetWindow house;
+    Button topic;
+    WindowPtr<Menu> menu = std::make_unique<Menu>();
+    gui.addWindow(&house);
+    gui.addWindow(menu.get());
+    gui.addWidget(&topic, &house);
+    gui.addWidget(&menu->button, menu.get());
+    topic.setFocus();
+    menu->button.setFocus();
+    const Widget *closed = &menu->button;
+    gui.focusChanged().connect(&gui, [&](Widget *old, Widget *now) { changes.emplace_back(old, now); });
+    menu.reset();
+
+    using Changes = std::vector<std::pair<const Widget *, const Widget *>>;
+    EXPECT_EQ(changes, Changes({{closed, &topic}}));
 }
 
 UNIT_TEST(Shortcut, ButtonActions) {

@@ -112,7 +112,7 @@ void GUIProgressBar::Draw() {
         Recti barArea(172, 459, 300, 12); // The slot of the bar in the picture.
         float progress = static_cast<float>(uProgressCurrent) / uProgressMax;
         if (loading_bg) {
-            PaintingPlacement placement = placePainting(loading_bg->size());
+            PaintingPlacement placement = placePainting(render->uiTransform(), loading_bg->size());
             render->DrawPainting(loading_bg, placement.rect);
             // The bar is clipped to the slot like vanilla's and scaled with the picture.
             int width = std::min(progressbar_loading->width(), static_cast<int>(std::lround(barArea.w * progress)));

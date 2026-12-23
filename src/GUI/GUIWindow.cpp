@@ -4,13 +4,11 @@
 #include <cassert>
 #include <cstdlib>
 #include <functional>
-#include <iterator>
 #include <string>
 #include <sstream>
 #include <utility>
 #include <list>
 #include <memory>
-#include <ranges>
 #include <vector>
 
 #include "Engine/Engine.h"
@@ -50,7 +48,6 @@
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/GuiTimer.h"
-#include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Widget.h"
 
 #include "Io/InputEnums.h"
@@ -63,8 +60,6 @@
 #include "Library/Serialization/EnumSerialization.h"
 #include "Library/Logger/Logger.h"
 #include "Library/Signals/DeferredCalls.h"
-
-#include "Core/Serialization/PlatformKeySerialization.h"
 
 WindowPtr<GUIWindow> pPrimaryWindow;
 WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
@@ -149,47 +144,6 @@ bool PauseGameDrawing() {
     return false;
 }
 
-bool focusOverridesShortcuts(const WidgetKeyEvent &event) {
-    GUIWindow *window = activeWindow();
-    return window && window->gui()->shortcutOverride(event);
-}
-
-bool tryShortcut(const WidgetKeyEvent &event) {
-    GUIWindow *active = activeWindow();
-    if (!active)
-        return false;
-
-    Gui *gui = active->gui();
-    for (WidgetWindow *window : std::views::reverse(gui->windows())) {
-        if (gui->blockedInput(window).shortcuts)
-            break;
-        if (!window->isVisible())
-            continue;
-
-        std::vector<Shortcut *> matches;
-        for (Shortcut *shortcut : window->shortcuts())
-            if (shortcut->isEnabled() && shortcut->matches(event))
-                matches.push_back(shortcut);
-        if (matches.size() == 1) {
-            if (!event.isAutoRepeat || matches[0]->autoRepeat())
-                matches[0]->activate();
-            return true;
-        }
-        if (matches.size() > 1) {
-            auto *gameWindow = dynamic_cast<GUIWindow *>(window);
-            MM_WARNING("Key '{}' is bound to {} shortcuts of the window '{}', none of them acts", toString(event.key),
-                       matches.size(), toString(gameWindow ? gameWindow->eWindowType : WINDOW_NULL));
-            return true;
-        }
-    }
-    return false;
-}
-
-bool deliverKeyPress(const WidgetKeyEvent &event) {
-    GUIWindow *window = activeWindow();
-    return window && (window->gui()->keyPress(event) || window->keyPressEvent(event));
-}
-
 void processGuiEvents(const std::function<bool()> &stop) {
     GuiTimer::runTimers();
     deferredCalls().runAll(stop);
@@ -209,13 +163,6 @@ GUIWindow::~GUIWindow() {
     lWindowList.remove(this);
     // TODO(captainurist): logger can be NULL here if we're called from cxa_finalize.
     MM_TRACE("Release window: {}", toString(eWindowType));
-}
-
-bool GUIWindow::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat || !event.matches(INPUT_ACTION_ESCAPE))
-        return false;
-    defer([this] { escape(); }, DEFERRED_CALL_INPUT);
-    return true;
 }
 
 std::string MakeDateTimeString(Duration time) {
@@ -847,10 +794,15 @@ void UI_Create() {
         primaryWindow->setVisible(false); // Shown while a game runs.
         primaryWindow->createGui();
         pPrimaryWindow = std::move(primaryWindow);
+    } else {
+        gameScreen()->applySkin();
     }
 }
 
 GUIWindow *activeWindow() {
     auto active = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return window->isVisible() && window->gui(); });
-    return active == lWindowList.end() ? nullptr : *active;
+    if (active == lWindowList.end())
+        return nullptr;
+    assert((*active)->gui()->topWindow() == *active);
+    return *active;
 }

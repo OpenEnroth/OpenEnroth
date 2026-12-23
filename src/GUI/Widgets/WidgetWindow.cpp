@@ -4,6 +4,8 @@
 #include <iterator>
 #include <vector>
 
+#include "Library/Signals/DeferredCalls.h"
+
 #include "Gui.h"
 #include "Widget.h"
 
@@ -13,9 +15,20 @@ WidgetWindow::~WidgetWindow() {
 }
 
 void WidgetWindow::setVisible(bool visible) {
+    if (_visible == visible)
+        return;
     _visible = visible;
-    if (_gui)
-        _gui->notifyFocusChange();
+    if (!_gui)
+        return;
+    _gui->root().invalidate();
+    _gui->notifyFocusChange();
+}
+
+bool WidgetWindow::keyPressEvent(const WidgetKeyEvent &event) {
+    if (event.isAutoRepeat || !event.matches(INPUT_ACTION_ESCAPE))
+        return false;
+    defer([this] { escape(); }, DEFERRED_CALL_INPUT);
+    return true;
 }
 
 static void appendWidgetTree(Widget *widget, std::vector<Widget *> *result) {

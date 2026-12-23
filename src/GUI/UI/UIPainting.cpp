@@ -3,10 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Engine/Graphics/Renderer/Renderer.h"
-
-PaintingPlacement placePainting(Sizei paintingSize) {
-    const UiTransform &transform = render->uiTransform();
+PaintingPlacement placePainting(const UiTransform &transform, Sizei paintingSize) {
     Recti area = transform.toPixels(Recti(Pointi(0, 0), transform.size));
     float factor = std::min(static_cast<float>(area.w) / paintingSize.w, static_cast<float>(area.h) / paintingSize.h);
 
@@ -28,8 +25,7 @@ Recti paintingPixels(const PaintingPlacement &placement, const Recti &area) {
     return Recti(left, top, right - left, bottom - top);
 }
 
-Pointi panelOverPainting(const PaintingPlacement &placement, const Recti &area) {
-    const UiTransform &transform = render->uiTransform();
+Pointi panelOverPainting(const UiTransform &transform, const PaintingPlacement &placement, const Recti &area) {
     float centerX = placement.rect.x + (area.x + area.w / 2.0f) * placement.factor;
     float centerY = placement.rect.y + (area.y + area.h / 2.0f) * placement.factor;
     int left = std::max(0, static_cast<int>(std::lround((centerX - transform.origin.x) / transform.scale - area.w / 2.0f)));

@@ -222,26 +222,13 @@ class Renderer {
     virtual Sizei GetPresentDimensions() = 0;
 
     /**
-     * @param position                  Window pixel.
-     * @return                          Point in interface units of the frame on screen.
-     */
-    virtual Pointi MapToRender(Pointi position) = 0;
-
-    /**
-     * @param position                  Point in interface units of the frame on screen.
-     * @return                          Window pixel inside that unit.
-     */
-    virtual Pointi MapToPresent(Pointi position) = 0;
-
-    /**
      * @return                          Where the interface goes in the window. Every 2D call takes interface
      *                                  units, and so does `pViewport`.
      */
     virtual const UiTransform &uiTransform() const = 0;
 
     /**
-     * @return                          Transform of the frame on screen, the one mouse positions are mapped with.
-     *                                  Between frames it's the transform code that hit-tests the mouse has to use.
+     * @return                          Transform of the frame on screen.
      */
     virtual const UiTransform &presentedUiTransform() const = 0;
 

@@ -1155,8 +1155,6 @@ static void finishGame() {
     assets->evict(std::move(pArcomageGame->pGameBackground));
     assets->evict(std::move(pArcomageGame->pSprites));
 
-    pArcomageGame->_gameInProgress = false;
-
     if (pMovie_Track) BackToHouseMenu();
 
     render->Present(); // The game ends in a frame of its own, which draws nothing.

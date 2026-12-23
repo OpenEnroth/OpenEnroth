@@ -97,6 +97,10 @@ static constexpr IndexedArray<std::array<int, 4>, HOUSE_FIRST_TRANSPORT, HOUSE_L
     {HOUSE_73,                      { 255, 255, 255, 255 }}
 };
 
+GUIWindow_Transport::GUIWindow_Transport(HouseId houseId) : GUIWindow_House(houseId) {
+    _departure.timeout().connect(this, [this] { depart(); });
+}
+
 bool GUIWindow_Transport::isTopicOffered(DialogueId topic) const {
     const std::array<int, 4> &routes = transportRoutes[houseId()];
     int slot = std::to_underlying(topic) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1);
@@ -140,15 +144,6 @@ void GUIWindow_Transport::mainDialogue() {
     }
 }
 
-void GUIWindow_Transport::transportDialogue() {
-    // TODO(captainurist): depart from a timer that the payment starts, not from a poll in the draw, in the same frame.
-    if (_departureTime && platform->tickCount() >= *_departureTime) {
-        depart();
-        houseDialogueGoBackToTop();
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
-    }
-}
-
 void GUIWindow_Transport::payForTrip() {
     int pPrice = PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
@@ -178,8 +173,8 @@ void GUIWindow_Transport::payForTrip() {
         }
 
         pParty->activeCharacter().playReaction(pSpeech);
-        _routeId = routeId;
-        _departureTime = platform->tickCount() + houseSoundLengthMs(houseId(), HOUSE_SOUND_TRANSPORT_TRAVEL);
+        _paidRouteId = routeId;
+        _departure.startOnce(Duration::fromRealtimeMilliseconds(houseSoundLengthMs(houseId(), HOUSE_SOUND_TRANSPORT_TRAVEL)));
         return;
     }
 
@@ -188,10 +183,13 @@ void GUIWindow_Transport::payForTrip() {
 }
 
 void GUIWindow_Transport::depart() {
-    const TransportInfo &route = transportSchedule[_routeId];
-    _departureTime.reset();
-    restAndHeal(Duration::fromDays(getTravelTimeTransportDays(_routeId)));
+    restAndHeal(Duration::fromDays(getTravelTimeTransportDays(*_paidRouteId)));
+    defer([this] { arrive(); }, DEFERRED_CALL_NEXT_FRAME); // TODO(captainurist): arrive at once, a frame earlier.
+}
 
+void GUIWindow_Transport::arrive() {
+    const TransportInfo &route = transportSchedule[*_paidRouteId];
+    _paidRouteId.reset();
     if (engine->_currentLoadedMapId != route.uMapInfoID) {
         engine->_pendingTransition = MapDestination(route.uMapInfoID, PartyPlacement(route.arrivalPos, route.arrival_view_yaw, 0, 0));
         engineFlags |= ENGINE_SKIP_NEXT_WORLD_UPDATE;
@@ -203,28 +201,20 @@ void GUIWindow_Transport::depart() {
         pParty->_viewPitch = 0;
         pParty->_viewYaw = route.arrival_view_yaw;
     }
+
+    houseDialogueGoBackToTop();
+    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
 void GUIWindow_Transport::houseSpecificDialogue() {
     assert(pParty->hasActiveCharacter());
 
-    switch (_currentDialogue) {
-      case DIALOGUE_MAIN:
+    if (_currentDialogue == DIALOGUE_MAIN)
         mainDialogue();
-        break;
-      case DIALOGUE_TRANSPORT_SCHEDULE_1:
-      case DIALOGUE_TRANSPORT_SCHEDULE_2:
-      case DIALOGUE_TRANSPORT_SCHEDULE_3:
-      case DIALOGUE_TRANSPORT_SCHEDULE_4:
-        transportDialogue();
-        break;
-      default:
-        break;
-    }
 }
 
 void GUIWindow_Transport::updateDialogueOnEscape() {
-    if (_departureTime)
+    if (_paidRouteId)
         return; // The party has paid and can't go back to the menu.
     GUIWindow_House::updateDialogueOnEscape();
 }

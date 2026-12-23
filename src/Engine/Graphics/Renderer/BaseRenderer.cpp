@@ -555,11 +555,3 @@ void BaseRenderer::updateRenderDimensions() {
     _presentedUiTransform = _uiTransform;
     pViewport = LEGACY_VIEWPORT;
 }
-
-Pointi BaseRenderer::MapToRender(Pointi position) {
-    return _presentedUiTransform.toUnits(position);
-}
-
-Pointi BaseRenderer::MapToPresent(Pointi position) {
-    return _presentedUiTransform.toPixel(position);
-}

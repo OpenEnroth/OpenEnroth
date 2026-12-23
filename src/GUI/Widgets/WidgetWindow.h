@@ -4,16 +4,19 @@
 #include <string_view>
 #include <vector>
 
+#include "Library/Platform/Interface/PlatformEnums.h"
 #include "Library/Signals/SignalEndpoint.h"
 
 #include "Widget.h"
 
 class Gui;
 class Shortcut;
+struct WidgetKeyEvent;
 
 /**
  * Window whose widgets are in a widget tree, as a top-level `QWidget` is a window in Qt. A tree keeps its windows in
- * z-order, each with the widgets it put on the tree and its focus widget, see `Gui::addWindow()`.
+ * z-order, each with the widgets it put on the tree and its focus widget, see `Gui::addWindow()`. A window that is in
+ * no tree has no widgets and takes no input, see `gui()`.
  */
 class WidgetWindow : public SignalEndpoint {
  public:
@@ -25,7 +28,7 @@ class WidgetWindow : public SignalEndpoint {
 
     /**
      * @return                          Tree the window is in, or null for a window that only draws over whatever
-     *                                  screen is under it, in that screen's layout, like a popup.
+     *                                  screen is under it, in that screen's layout, like a message scroll.
      */
     [[nodiscard]] Gui *gui() const {
         return _gui;
@@ -57,6 +60,32 @@ class WidgetWindow : public SignalEndpoint {
     [[nodiscard]] virtual bool belongsToWindowBelow() const {
         return false;
     }
+
+    /**
+     * Asked for the widgets under a window that keeps the mouse from the windows under it, see `Gui::blockedInput()`.
+     *
+     * @param widget                    Widget of a window under this one.
+     * @param button                    Button pressed, or `BUTTON_NONE` for the hover, the hint and the wheel.
+     * @return                          Whether the mouse goes to the widget all the same.
+     */
+    [[nodiscard]] virtual bool letsMouseThrough(const Widget *widget, PlatformMouseButton button) const {
+        return false;
+    }
+
+    /**
+     * Does what Escape does in the window, like closing it. The window's exit button calls it too.
+     */
+    virtual void escape() {}
+
+    /**
+     * Called for a key that neither a shortcut nor the window's focus widget and the panels above it took, as a key
+     * reaches a Qt window last, see `Gui::keyPress()`. Escape calls `escape()` where the frame runs deferred calls, a
+     * held Escape doesn't call it again. A window with keys of its own overrides it.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was handled.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event);
 
     /**
      * @return                          Widgets the window put on its tree with `Gui::addWidget()`, in the order they

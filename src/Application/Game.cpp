@@ -248,7 +248,7 @@ void Game::gameLoop() {
         do {
             MessageLoopWithWait();
 
-            if (!pArcomageGame->_gameInProgress) { // Arcomage takes its keys itself, and the world waits under it.
+            if (!pArcomageGame->isInProgress()) { // Arcomage takes its keys itself, and the world waits under it.
                 engine->particle_engine->UpdateParticles();
                 engine->decal_builder->bloodsplat_container->uNumBloodsplats = 0;
                 if (engine->uNumStationaryLights_in_pStationaryLightsStack != pStationaryLightsStack->uNumLightsActive)
@@ -257,7 +257,7 @@ void Game::gameLoop() {
                 keyboardInputHandler->GenerateInputActions();
             }
             runInput();
-            if (pArcomageGame->_gameInProgress) {
+            if (pArcomageGame->isInProgress()) {
                 ArcomageGame::runFrame();
                 continue;
             }

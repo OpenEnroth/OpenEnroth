@@ -24,7 +24,7 @@ GUICredits::CreditsGui::CreditsGui(GUICredits *credits) : _credits(credits) {
 }
 
 void GUICredits::CreditsGui::prepareLayout(Sizei size) {
-    Pointi position = panelOverPainting(placePainting(_credits->_mm6TitleTexture->size()), creditsRect);
+    Pointi position = panelOverPainting(uiTransform(), placePainting(uiTransform(), _credits->_mm6TitleTexture->size()), creditsRect);
     root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
     root().setRow(0, {.minSize = position.y, .maxSize = position.y});
 }
@@ -43,7 +43,7 @@ GUICredits::~GUICredits() {
 }
 
 void GUICredits::Update() {
-    render->DrawPainting(_mm6TitleTexture, placePainting(_mm6TitleTexture->size()).rect);
+    render->DrawPainting(_mm6TitleTexture, placePainting(_gui->uiTransform(), _mm6TitleTexture->size()).rect);
     _gui->paint();
     if (_text->scroll(0.25)) // TODO(captainurist): #time gotta be dt-based.
         _finished.emit();

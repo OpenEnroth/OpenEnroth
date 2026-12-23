@@ -1,15 +1,15 @@
 #pragma once
 
-#include <cstdint>
 #include <optional>
 #include <vector>
 
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
+#include "GUI/Widgets/GuiTimer.h"
 
 class GUIWindow_Transport : public GUIWindow_House {
  public:
-    explicit GUIWindow_Transport(HouseId houseId) : GUIWindow_House(houseId) {}
+    explicit GUIWindow_Transport(HouseId houseId);
     virtual ~GUIWindow_Transport() {}
 
     virtual void houseDialogueOptionSelected(DialogueId option) override;
@@ -21,13 +21,17 @@ class GUIWindow_Transport : public GUIWindow_House {
     [[nodiscard]] virtual bool isTopicOffered(DialogueId topic) const override;
 
     void mainDialogue();
-    void transportDialogue();
     void payForTrip();
 
     /**
-     * Sends the paid party on its way: rests it for the trip and moves it to the destination.
+     * Sends the paid party on its way: rests it for the trip, and has it arrive in the next frame.
      */
     void depart();
+
+    /**
+     * Moves the party to the destination it paid for and leaves the house.
+     */
+    void arrive();
 
  private:
     /**
@@ -39,8 +43,8 @@ class GUIWindow_Transport : public GUIWindow_House {
      */
     int getTravelTimeTransportDays(int schedule_id);
 
-    std::optional<int64_t> _departureTime; // Platform tick count at which the paid party leaves.
-    int _routeId = 0; // Index into the transport schedule of the route the party paid for.
+    GuiTimer _departure; // Runs while the sound of a trip that the party paid for plays.
+    std::optional<int> _paidRouteId; // Index into the transport schedule of the route the party paid for.
 };
 
 bool isTravelAvailable(HouseId houseId);

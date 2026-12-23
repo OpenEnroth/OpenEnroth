@@ -18,13 +18,18 @@ class Mouse {
         pCursorBitmap2_sysmem = nullptr;
     }
 
-    Pointi position() const;
-    Pointi setPosition(Pointi position);
     /**
-     * Moves the mouse pointer.
-     * @param position                  Position in render coordinates to move mouse pointer to.
+     * @return                          Where the mouse is in interface units, see `inputUiTransform()`, or the middle of
+     *                                  the 3D view with mouse look, where the crosshair is.
      */
-    void warpMouse(Pointi position);
+    [[nodiscard]] Pointi position() const;
+
+    /**
+     * @param pixel                     Where a mouse event says the mouse is, in window pixels.
+     */
+    void setPixel(Pointi pixel) {
+        _pixel = pixel;
+    }
 
     void SetCursorBitmapFromItemID(ItemId uItemID);
     void SetCurrentCursorBitmap();
@@ -54,7 +59,7 @@ class Mouse {
     Pointi pickedItemOffset = {}; // Offset of the item's bitmap relative to cursor position, always non-positive.
     Pointi pCursorBitmapPos{};
     std::string cursor_name;
-    Pointi _position;
+    Pointi _pixel; // Where the mouse is in the window.
 
     enum class MouseLookState { Disabled, Enabled, Suspended };
     using enum MouseLookState;

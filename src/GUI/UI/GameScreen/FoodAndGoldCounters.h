@@ -14,6 +14,11 @@ class FoodAndGoldCounters : public CanvasPanel {
 
     void setFont(GUIFont *font);
 
+    /**
+     * Takes the current skin's text colors, see `SetUserInterface()`.
+     */
+    void applySkin();
+
     virtual void paint() override;
 
  private:

@@ -16,9 +16,6 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Components/Control/EngineControlComponent.h"
 #include "Engine/Components/Control/EngineController.h"
-#include "Engine/Graphics/Camera.h"
-#include "Engine/Graphics/Viewport.h"
-#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/Timer.h"
@@ -168,36 +165,32 @@ void GameWindowHandler::OnScreenshot() {
     }
 }
 
-void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
-    position = mouse->setPosition(position);
-    if (!pArcomageGame->_gameInProgress) { // The house's movie and the world wait under Arcomage.
+bool GameWindowHandler::event(const PlatformEvent *event) {
+    layOutActiveGui();
+    return PlatformEventFilter::event(event);
+}
+
+void GameWindowHandler::OnMouseLeftClick(bool isDoubleClick) {
+    if (!pArcomageGame->isInProgress()) // The house's movie waits under Arcomage.
         pMediaPlayer->StopMovie();
-        if (engine) {
-            engine->PickMouse(engine->config->gameplay.MouseInteractionDepth.value(), position.x, position.y,
-                              &vis_decoration_noevent_filter, &vis_door_filter);
-        }
-    }
 
     mouse->UI_OnMouseLeftClick(isDoubleClick);
 }
 
-void GameWindowHandler::OnMouseRightClick(Pointi position) {
-    position = mouse->setPosition(position);
+void GameWindowHandler::OnMouseRightClick() {
+    Pointi position = mouse->position();
     if (Gui *gui = activeGui())
         gui->mousePress(BUTTON_RIGHT, position);
-    if (pArcomageGame->_gameInProgress)
+    if (pArcomageGame->isInProgress())
         return; // The house's movie, the world and the popups wait under Arcomage.
 
     pMediaPlayer->StopMovie();
-
-    if (engine)
-        engine->PickMouse(pCamera3D->GetMouseInfoDepth(), position.x, position.y, &vis_anything_filter, &vis_door_filter);
 
     // Decide here whether the right-press should enter "show popup" mode.
     if (current_screen_type == SCREEN_VIDEO || GetCurrentMenuID() == MENU_MAIN)
         return; // No popup mode on these screens.
 
-    Sizei size = render->presentedUiTransform().size;
+    Sizei size = inputUiTransform().size;
     if (position.x < 1 || position.y < 1 || position.x > size.w - 2 || position.y > size.h - 2) {
         back_to_game(); // Explicit cancel via edge of screen.
         return;
@@ -219,33 +212,21 @@ void GameWindowHandler::OnMouseRightClick(Pointi position) {
 void GameWindowHandler::OnMouseLeftUp() {
     if (Gui *gui = activeGui())
         gui->mouseRelease(BUTTON_LEFT, mouse->position());
-    if (!pArcomageGame->_gameInProgress && !isHoldingMouseRightButton())
+    if (!isHoldingMouseRightButton())
         back_to_game();
 }
 
 void GameWindowHandler::OnMouseRightUp() {
     if (Gui *gui = activeGui())
         gui->mouseRelease(BUTTON_RIGHT, mouse->position());
-    if (!pArcomageGame->_gameInProgress)
-        back_to_game();
+    back_to_game();
 }
 
-void GameWindowHandler::OnMouseLeftDoubleClick(Pointi position) {
-    OnMouseLeftClick(position, true);
-}
-
-void GameWindowHandler::OnMouseRightDoubleClick(Pointi position) {
-    OnMouseRightClick(position);
-}
-
-void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, PlatformMouseButtons buttons) {
-    if (mouse) {
-        position = mouse->setPosition(position);
-        if (!pArcomageGame->_gameInProgress)
-            mouse->DoMouseLook(relative);
-    }
+void GameWindowHandler::OnMouseMove(Pointi relative, PlatformMouseButtons buttons) {
+    if (!pArcomageGame->isInProgress())
+        mouse->DoMouseLook(relative);
     if (Gui *gui = activeGui())
-        gui->mouseMove(position, buttons);
+        gui->mouseMove(mouse->position(), buttons);
 }
 
 
@@ -276,7 +257,7 @@ void GameWindowHandler::OnActivated() {
 
         engineFlags &= ~ENGINE_APP_INACTIVE;
 
-        if (!pArcomageGame->_gameInProgress) {
+        if (!pArcomageGame->isInProgress()) {
             if (engineFlags & ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE) {
                 engineFlags &= ~ENGINE_GAME_TIMER_PAUSED_BEFORE_DEACTIVATE;
             } else {
@@ -362,11 +343,12 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
     if (currently_selected_action_for_binding != INPUT_ACTION_INVALID)
         return; // The key options take the key as the binding they wait for.
 
-    if (!isAutoRepeat && !pArcomageGame->_gameInProgress) // The house's movie waits under Arcomage.
+    if (!isAutoRepeat && !pArcomageGame->isInProgress()) // The house's movie waits under Arcomage.
         pMediaPlayer->StopMovie();
-    WidgetKeyEvent event = {.key = key, .text = text, .isAutoRepeat = isAutoRepeat};
-    bool shortcuts = !textInput && !focusOverridesShortcuts(event);
-    if ((shortcuts && tryShortcut(event)) || deliverKeyPress(event) || isAutoRepeat)
+    Gui *gui = activeGui();
+    if (gui && gui->keyPress({.key = key, .text = text, .isAutoRepeat = isAutoRepeat, .isTextInput = textInput}))
+        return;
+    if (isAutoRepeat)
         return;
 
     if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
@@ -404,8 +386,8 @@ static void quickSave() {
 }
 
 void GameWindowHandler::handleGameKey(PlatformKey key) {
-    GUIWindow *window = activeWindow();
-    if (!window || window->gui() != gameScreen()) // The main menu, party creation, Arcomage and the final certificate have trees of their own.
+    Gui *gui = activeGui();
+    if (!gui || gui != gameScreen()) // The main menu, party creation, Arcomage and the final certificate have trees of their own.
         return;
 
     if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_SAVE, key)) {
@@ -427,24 +409,17 @@ bool GameWindowHandler::keyReleaseEvent(const PlatformKeyEvent *event) {
 }
 
 bool GameWindowHandler::mouseMoveEvent(const PlatformMouseEvent *event) {
-    OnMouseMove(render->MapToRender(event->pos), event->rel, event->buttons);
+    mouse->setPixel(event->pos);
+    OnMouseMove(event->rel, event->buttons);
     return false;
 }
 
 bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
-    Pointi position = render->MapToRender(event->pos);
+    mouse->setPixel(event->pos);
     if (event->button == BUTTON_LEFT) {
-        if (event->isDoubleClick) {
-            OnMouseLeftDoubleClick(position);
-        } else {
-            OnMouseLeftClick(position, false);
-        }
+        OnMouseLeftClick(event->isDoubleClick);
     } else if (event->button == BUTTON_RIGHT) {
-        if (event->isDoubleClick) {
-            OnMouseRightDoubleClick(position);
-        } else {
-            OnMouseRightClick(position);
-        }
+        OnMouseRightClick();
     }
     return false;
 }

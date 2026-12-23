@@ -22,19 +22,7 @@
 std::shared_ptr<Io::Mouse> mouse = nullptr;
 
 Pointi Io::Mouse::position() const {
-    return _position;
-}
-
-Pointi Io::Mouse::setPosition(Pointi position) {
-    // Crosshair is drawn at viewport center; keep _position in sync so that picking
-    // and interaction hit-testing use the same point the player is aiming at.
-    if (_mouseLook == MouseLookState::Enabled) {
-        _position = pViewport.center();
-    } else {
-        _position = position;
-    }
-
-    return _position;
+    return _mouseLook == MouseLookState::Enabled ? pViewport.center() : inputUiTransform().toUnits(_pixel);
 }
 
 void Io::Mouse::SetCursorBitmapFromItemID(ItemId uItemID) {
@@ -102,7 +90,7 @@ void Io::Mouse::DrawCursor() {
     Pointi pos = this->position();
 
     // manage mouse look state - if only game screen is active and no overlay (console) is open, try enable
-    if (lWindowList.size() == 1 && !engine->isOverlayOpen()) {
+    if (activeWindow() == pPrimaryWindow.get() && !pGUIWindow_ScrollWindow && !engine->isOverlayOpen()) {
         RestoreMouseLook();
     } else {
         SetMouseLook(Suspended);
@@ -211,8 +199,8 @@ void Io::Mouse::SetMouseLook(MouseLookState look) {
     if (look == MouseLookState::Suspended && _mouseLook == MouseLookState::Disabled) return;
 
     if (_mouseLook != look) {
-        _position = pViewport.center();
-        warpMouse(_position);
+        _pixel = inputUiTransform().toPixel(pViewport.center());
+        window->warpMouse(_pixel);
         window->setMouseRelative(look == MouseLookState::Enabled);
     }
     _mouseLook = look;
@@ -243,10 +231,4 @@ void Io::Mouse::DoMouseLook(Pointi relChange) {
 void Io::Mouse::RestoreMouseLook() {
     if (_mouseLook == MouseLookState::Suspended)
         SetMouseLook(MouseLookState::Enabled);
-}
-
-void Io::Mouse::warpMouse(Pointi position) {
-    // Map position to output window coords
-    Pointi pos = render->MapToPresent(position);
-    window->warpMouse(pos);
 }

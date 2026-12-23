@@ -799,14 +799,14 @@ void GameUI_WritePointedObjectStatusString() {
 
     // int testing;
 
+    layOutActiveGui(); // For the widgets and windows changed since the last frame.
     Pointi mousePos = mouse->position();
     pX = mousePos.x;
     pY = mousePos.y;
-    Sizei renDims = render->presentedUiTransform().size;
+    Sizei renDims = inputUiTransform().size;
     if (pX < 0 || pX > renDims.w - 1 || pY < 0 || pY > renDims.h - 1)
         return;
 
-    relayoutPresentedGui();
     if (Gui *gui = activeGui()) {
         if (std::string hint = gui->hint(mousePos); !hint.empty()) {
             engine->_statusBar->setPermanent(hint);

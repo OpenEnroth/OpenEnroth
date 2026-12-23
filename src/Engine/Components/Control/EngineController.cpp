@@ -71,6 +71,15 @@ class ThrowingTicker {
 };
 } // anonymous namespace
 
+/**
+ * @param point                         Point in interface units.
+ * @return                              Window pixel for a mouse event that finds the mouse at the point.
+ */
+static Pointi windowPixel(Pointi point) {
+    layOutActiveGui();
+    return inputUiTransform().toPixel(point);
+}
+
 EngineController::EngineController(EngineControlStateHandle state): _state(std::move(state)) {}
 
 EngineController::~EngineController() = default;
@@ -150,7 +159,7 @@ void EngineController::moveMouse(int x, int y) {
     event->window = ::application->window();
     event->button = BUTTON_NONE;
     event->buttons = _heldButtons;
-    event->pos = render->MapToPresent({ x, y });
+    event->pos = windowPixel({ x, y });
     event->isDoubleClick = false;
     postEvent(std::move(event));
 }
@@ -198,20 +207,20 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Platfor
             releaseKey(key);
 }
 
-void EngineController::pressGuiButton(std::string_view buttonId, PlatformMouseButton button) {
-    pressAndReleaseButton(button, guiWidgetRect(buttonId).center());
+void EngineController::pressGuiButton(std::string_view widgetId, PlatformMouseButton button) {
+    pressAndReleaseButton(button, guiWidgetRect(widgetId).center());
 }
 
-void EngineController::doubleClickGuiButton(std::string_view buttonId) {
-    Pointi center = guiWidgetRect(buttonId).center();
+void EngineController::doubleClickGuiButton(std::string_view widgetId) {
+    Pointi center = guiWidgetRect(widgetId).center();
     pressAndReleaseButton(BUTTON_LEFT, center.x, center.y);
     tick(1);
     pressButton(BUTTON_LEFT, center.x, center.y, true);
     releaseButton(BUTTON_LEFT, center.x, center.y);
 }
 
-void EngineController::hoverGuiButton(std::string_view buttonId) {
-    moveMouse(guiWidgetRect(buttonId).center());
+void EngineController::hoverGuiButton(std::string_view widgetId) {
+    moveMouse(guiWidgetRect(widgetId).center());
 }
 
 void EngineController::goToGame() {
@@ -514,12 +523,13 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
     } else {
         _heldButtons &= ~PlatformMouseButtons(button);
     }
-    event->pos = render->MapToPresent({ x, y });
+    event->pos = windowPixel({ x, y });
     event->isDoubleClick = isDoubleClick;
     postEvent(std::move(event));
 }
 
 Recti EngineController::guiWidgetRect(std::string_view widgetId) {
+    layOutActiveGui();
     for (GUIWindow *window : lWindowList) {
         Widget *widget = window->findWidget<Widget>(widgetId);
         if (!widget)

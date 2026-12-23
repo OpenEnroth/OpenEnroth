@@ -212,6 +212,10 @@ class ArcomageGui : public Gui {
      */
     explicit ArcomageGui(WidgetWindow *window);
 
+    [[nodiscard]] virtual bool scalesInWholeSteps() const override {
+        return true;
+    }
+
  private:
     ArcomageBoard _board;
 };
@@ -224,10 +228,6 @@ class GUIWindow_Arcomage : public GUIWindow {
  public:
     GUIWindow_Arcomage();
     virtual ~GUIWindow_Arcomage() override;
-
-    [[nodiscard]] virtual bool scalesInWholeSteps() const override {
-        return true;
-    }
 
  private:
     ArcomageGui _gui{this};
@@ -251,6 +251,10 @@ struct ArcomageGame {
      * ends in a frame of its own, which draws nothing.
      */
     static void runFrame();
+
+    [[nodiscard]] bool isInProgress() const {
+        return _window != nullptr;
+    }
 
     // TODO(captainurist): advance the Arcomage animations with time, they advance once per frame now, so the
     //                     frame rate decides how fast the game plays.
@@ -279,7 +283,6 @@ struct ArcomageGame {
     bool _forceExit = false;
     bool _gameOver = false;
     bool _checkExit = false;
-    bool _gameInProgress = false;
 };
 
 extern ArcomageGame *pArcomageGame;

@@ -160,8 +160,8 @@ MainMenuGui::~MainMenuGui() = default;
 
 void MainMenuGui::draw() {
     // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
-    PaintingPlacement placement = placePainting(_painting->size());
-    if (placement.factor == 1.0f && render->uiTransform().scale == 1.0f) {
+    PaintingPlacement placement = placePainting(uiTransform(), _painting->size());
+    if (placement.factor == 1.0f && uiTransform().scale == 1.0f) {
         render->DrawPainting(_title, placement.rect);
     } else {
         render->DrawPainting(_painting, placement.rect);
@@ -171,7 +171,7 @@ void MainMenuGui::draw() {
 }
 
 void MainMenuGui::prepareLayout(Sizei size) {
-    Pointi position = panelOverPainting(placePainting(_painting->size()), _swordRect);
+    Pointi position = panelOverPainting(uiTransform(), placePainting(uiTransform(), _painting->size()), _swordRect);
     root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
     root().setRow(0, {.minSize = position.y, .maxSize = position.y});
 }

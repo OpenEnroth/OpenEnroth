@@ -34,6 +34,14 @@ class Label : public Widget {
         return _text;
     }
 
+    [[nodiscard]] Color color() const {
+        return _color;
+    }
+
+    [[nodiscard]] Color shadowColor() const {
+        return _shadowColor;
+    }
+
     void setFont(GUIFont *font);
 
     /**

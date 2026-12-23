@@ -7,11 +7,17 @@
 #include <utility>
 #include <vector>
 
+#include "Core/Serialization/PlatformKeySerialization.h"
+
+#include "Library/Logger/Logger.h"
+#include "Library/Serialization/EnumSerialization.h"
+
 #include "Panel.h"
+#include "Shortcut.h"
 #include "Widget.h"
 #include "WidgetWindow.h"
 
-static Gui *presentedGui = nullptr;
+static Gui *laidOutGui = nullptr;
 static std::vector<Gui *> allGuis;
 
 Gui::Gui() {
@@ -19,8 +25,8 @@ Gui::Gui() {
 }
 
 Gui::~Gui() {
-    if (presentedGui == this)
-        presentedGui = nullptr;
+    if (laidOutGui == this)
+        laidOutGui = nullptr;
     for (WidgetWindow *window : _windows) {
         window->_gui = nullptr;
         window->_rootWidgets.clear();
@@ -29,8 +35,8 @@ Gui::~Gui() {
     std::erase(allGuis, this);
 }
 
-Gui *Gui::presented() {
-    return presentedGui;
+Gui *Gui::laidOut() {
+    return laidOutGui;
 }
 
 static const Widget *topLevel(const Widget *widget) {
@@ -69,17 +75,12 @@ void Gui::widgetRemoved(Widget *widget) {
         gui->forget(widget, gui->windowOf(widget));
 }
 
-void Gui::setPresented(Gui *gui) {
-    if (presentedGui && presentedGui != gui)
-        presentedGui->unplace();
-    presentedGui = gui;
-}
-
 void Gui::addWindow(WidgetWindow *window) {
     if (window->_gui)
         window->_gui->removeWindow(window);
     window->_gui = this;
     _windows.push_back(window);
+    _root.invalidate();
     notifyFocusChange();
 }
 
@@ -92,6 +93,7 @@ void Gui::removeWindow(WidgetWindow *window) {
     window->_gui = nullptr;
     window->_rootWidgets.clear();
     window->_focus = nullptr;
+    _root.invalidate();
     notifyFocusChange();
 }
 
@@ -110,10 +112,10 @@ BlockedInput Gui::blockedInput(const WidgetWindow *window) const {
             break;
         if (!over->isVisible())
             continue;
-        if (!over->_rootWidgets.empty() && !over->belongsToWindowBelow())
-            result.mouse = true;
-        if (over->isModal())
-            result.shortcuts = true;
+        if (!result.mouse && !over->_rootWidgets.empty() && !over->belongsToWindowBelow())
+            result.mouse = over;
+        if (!result.shortcuts && over->isModal())
+            result.shortcuts = over;
     }
     return result;
 }
@@ -137,13 +139,15 @@ void Gui::removeWidget(Widget *widget) {
     forget(widget, window);
 }
 
-Widget *Gui::widgetAt(Pointi point) const {
+Widget *Gui::widgetAt(Pointi point, PlatformMouseButton button) const {
     for (WidgetWindow *window : std::views::reverse(_windows)) {
         if (!window->isVisible())
             continue;
-        for (Widget *widget : std::views::reverse(window->_rootWidgets))
-            if (Widget *result = widget->widgetAt(point))
-                return result;
+        const WidgetWindow *blocker = blockedInput(window).mouse;
+        for (Widget *root : std::views::reverse(window->_rootWidgets))
+            for (Widget *widget = root->widgetAt(point); widget; widget = widget->parent())
+                if (!blocker || blocker->letsMouseThrough(widget, button))
+                    return widget;
     }
     return nullptr;
 }
@@ -159,7 +163,7 @@ bool Gui::mousePress(PlatformMouseButton button, Pointi position, bool isDoubleC
         _grabber->mousePressEvent(event);
         return true;
     }
-    Widget *target = widgetAt(position);
+    Widget *target = widgetAt(position, button);
     bool givesFocus = button == BUTTON_LEFT; // Party creation selects the stat with the focus, and a right press on a stat shows its popup.
     for (Widget *widget = givesFocus ? target : nullptr; widget; widget = widget->parent()) {
         if (widget->focusPolicy() == FOCUS_CLICK || widget->focusPolicy() == FOCUS_STRONG) {
@@ -187,7 +191,6 @@ void Gui::mouseRelease(PlatformMouseButton button, Pointi position) {
 }
 
 void Gui::mouseMove(Pointi point, PlatformMouseButtons buttons) {
-    _mousePosition = point;
     for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
         if ((_grabButtons & button) && !(buttons & button))
             mouseRelease(button, point); // Lost to an overlay or to the window losing focus.
@@ -208,6 +211,7 @@ bool Gui::wheel(const WidgetWheelEvent &event) {
 }
 
 void Gui::updateHover(Pointi point) {
+    _mousePosition = point;
     if (Widget *hovered = widgetAt(point); hovered != _hovered) {
         if (_hovered)
             _hovered->hoverEvent(false);
@@ -229,11 +233,36 @@ bool Gui::shortcutOverride(const WidgetKeyEvent &event) {
     return false;
 }
 
+bool Gui::tryShortcut(const WidgetKeyEvent &event) {
+    for (WidgetWindow *window : std::views::reverse(_windows)) {
+        if (blockedInput(window).shortcuts)
+            break;
+        if (!window->isVisible())
+            continue;
+
+        std::vector<Shortcut *> matches;
+        for (Shortcut *shortcut : window->shortcuts())
+            if (shortcut->isEnabled() && shortcut->matches(event))
+                matches.push_back(shortcut);
+        if (matches.size() == 1 && (!event.isAutoRepeat || matches[0]->autoRepeat()))
+            matches[0]->activate();
+        if (matches.size() > 1)
+            MM_WARNING("Key '{}' is bound to more than one shortcut, of the widgets '{}' and '{}', none of them acts",
+                       toString(event.key), matches[0]->parent()->id(), matches[1]->parent()->id());
+        if (!matches.empty())
+            return true;
+    }
+    return false;
+}
+
 bool Gui::keyPress(const WidgetKeyEvent &event) {
+    if (!event.isTextInput && !shortcutOverride(event) && tryShortcut(event))
+        return true;
     for (Widget *widget = focusWidget(); widget; widget = widget->parent())
         if (widget->keyPressEvent(event))
             return true;
-    return false;
+    WidgetWindow *window = topWindow();
+    return window && window->keyPressEvent(event);
 }
 
 std::string Gui::hint(Pointi point) const {
@@ -243,11 +272,17 @@ std::string Gui::hint(Pointi point) const {
     return {};
 }
 
-void Gui::layout(Sizei size) {
-    _size = size;
-    _laidOut = true;
-    prepareLayout(size);
-    _root.layout(Recti(Pointi(0, 0), size));
+bool Gui::needsLayout() const {
+    return laidOutGui != this || _root.isDirty();
+}
+
+void Gui::layout(const UiTransform &transform) {
+    if (laidOutGui && laidOutGui != this)
+        laidOutGui->unplace();
+    laidOutGui = this;
+    _uiTransform = transform;
+    prepareLayout(transform.size);
+    _root.layout(Recti(Pointi(0, 0), transform.size));
     for (WidgetWindow *window : _windows)
         for (Widget *widget : window->_rootWidgets)
             widget->placed();
@@ -255,11 +290,13 @@ void Gui::layout(Sizei size) {
 }
 
 void Gui::relayout() {
-    if (_laidOut)
-        layout(_size);
+    if (laidOutGui == this)
+        layout(UiTransform(_uiTransform));
 }
 
 void Gui::unplace() {
+    assert(laidOutGui == this);
+    laidOutGui = nullptr;
     releaseGrab();
     if (_hovered)
         _hovered->hoverEvent(false);

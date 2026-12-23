@@ -1,13 +1,15 @@
 #pragma once
 
+#include "Engine/Graphics/Renderer/UiTransform.h"
+
 class Gui;
 
 /**
  * Picks the layout of the frame about to be drawn, and has to be called before `BeginScene2D()`. The tree of the
  * active window is drawn, see `activeWindow()`, laid out over the whole window if the resizable interface is switched
- * on, and at 640x480 units centered in the window if not. A window whose art is only scaled by whole steps, like
- * Arcomage's, see `GUIWindow::scalesInWholeSteps()`, is laid out over the whole window at a whole scale when the switch
- * is on, and on the pixels of the vanilla layout when not, see `extendedLegacyUiTransform()`. Popups have no tree and
+ * on, and at 640x480 units centered in the window if not. A tree whose art is only scaled by whole steps, like
+ * Arcomage's, see `Gui::scalesInWholeSteps()`, is laid out over the whole window at a whole scale when the switch is
+ * on, and on the pixels of the vanilla layout when not, see `extendedLegacyUiTransform()`. Popups have no tree and
  * draw in the layout of the screen under them. With no tree to draw, the frame gets the layout of
  * `updateFullScreenUiPresentation()`. The widget that the layout brought under the mouse gets the hover, see
  * `Gui::updateHover()`.
@@ -28,15 +30,21 @@ void updateFullScreenUiPresentation();
 
 /**
  * @return                              Tree of the active window, see `activeWindow()`, or null. The mouse, the keys
- *                                      and the hover go to it. When it isn't the tree laid out last, see
- *                                      `Gui::presented()`, it's laid out now in the layout it will be drawn in, so that
- *                                      the input of the first frame of a screen finds the widgets where that frame
- *                                      draws them.
+ *                                      and the hover go to it.
  */
 [[nodiscard]] Gui *activeGui();
 
 /**
- * Lays the tree laid out last out again in the layout of the frame on screen, for the widgets its windows changed
- * while that frame was drawn. The hover text then reads what the frame shows.
+ * Lays the active window's tree out in the layout it will be drawn in, if it isn't laid out like that already, see
+ * `Gui::needsLayout()`. It's called before the platform's events reach the interface, as Qt does the layouts asked for
+ * before it delivers input, so that the input that comes ahead of the first frame of a window finds the widgets where
+ * that frame draws them.
  */
-void relayoutPresentedGui();
+void layOutActiveGui();
+
+/**
+ * @return                              Where the interface that the mouse is over goes in the window: the tree laid out
+ *                                      last, see `Gui::laidOut()`, which is the active one when input comes, or the
+ *                                      frame on screen when there's none.
+ */
+[[nodiscard]] const UiTransform &inputUiTransform();

@@ -26,6 +26,13 @@ class GuiTimer : public SignalEndpoint {
      */
     void start(Duration delay, Duration interval);
 
+    /**
+     * Starts the timer, or starts it over, for a single timeout, as `QTimer::setSingleShot()` and `QTimer::start()`.
+     *
+     * @param delay                     Time until the timeout, see `start()`.
+     */
+    void startOnce(Duration delay);
+
     void stop();
 
     /**
@@ -45,5 +52,6 @@ class GuiTimer : public SignalEndpoint {
     Duration _interval;
     Duration _deadline; // Of the next timeout.
     bool _active = false;
+    bool _singleShot = false;
     Signal<> _timeout{this};
 };

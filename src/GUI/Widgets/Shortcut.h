@@ -15,7 +15,7 @@ struct WidgetKeyEvent;
  * Keys of a widget that act wherever the focus is, as Qt's `QShortcut`. The keys are those of input actions, so that
  * the key bindings choose them. A shortcut acts while its widget is shown and enabled and no modal window is over the
  * widget's window, also when that isn't the active window, unlike with `Qt::WindowShortcut`: a key goes down the
- * windows until one has a shortcut for it, see `tryShortcut()`. When one key is bound to two shortcuts of a window,
+ * windows until one has a shortcut for it, see `Gui::keyPress()`. When one key is bound to two shortcuts of a window,
  * neither acts, as in Qt.
  */
 class Shortcut : public SignalEndpoint {
@@ -25,6 +25,10 @@ class Shortcut : public SignalEndpoint {
      */
     explicit Shortcut(Widget *parent);
     virtual ~Shortcut() override;
+
+    [[nodiscard]] const Widget *parent() const {
+        return _parent;
+    }
 
     /**
      * @param actions                   Actions whose keys activate the shortcut, as `QAction::setShortcuts()`.
@@ -65,7 +69,7 @@ class Shortcut : public SignalEndpoint {
     }
 
     /**
-     * Emits `activated()`. Whoever gives the keys to the windows calls it for the shortcut a key activates.
+     * Emits `activated()`.
      */
     void activate() {
         _activated.emit();

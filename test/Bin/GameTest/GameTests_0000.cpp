@@ -501,7 +501,7 @@ GAME_TEST(Issues, Issue355_2520) {
 
 GAME_TEST(Issues, Issue388) {
     // Clicking Play in a tavern's Arcomage menu crashed.
-    auto arcomageTape = tapes.custom([] { return !!pArcomageGame->_gameInProgress; });
+    auto arcomageTape = tapes.custom([] { return !!pArcomageGame->isInProgress(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
     pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));

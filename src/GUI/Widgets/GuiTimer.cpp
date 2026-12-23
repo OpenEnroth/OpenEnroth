@@ -25,6 +25,12 @@ void GuiTimer::start(Duration delay, Duration interval) {
     if (!_active)
         activeTimers.push_back(this);
     _active = true;
+    _singleShot = false;
+}
+
+void GuiTimer::startOnce(Duration delay) {
+    start(delay, Duration());
+    _singleShot = true;
 }
 
 void GuiTimer::stop() {
@@ -39,7 +45,11 @@ void GuiTimer::runTimers() {
     for (GuiTimer *timer : timers) {
         if (!std::ranges::contains(activeTimers, timer) || now < timer->_deadline)
             continue;
-        timer->_deadline = std::max(timer->_deadline, now - timer->_interval) + timer->_interval; // Frames longer than the interval leave no backlog.
+        if (timer->_singleShot) {
+            timer->stop();
+        } else {
+            timer->_deadline = std::max(timer->_deadline, now - timer->_interval) + timer->_interval; // Frames longer than the interval leave no backlog.
+        }
         timer->_timeout.emit();
     }
 }

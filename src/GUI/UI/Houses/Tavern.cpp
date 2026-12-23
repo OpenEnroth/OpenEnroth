@@ -66,7 +66,7 @@ void GUIWindow_Tavern::arcomageResultDialogue() {
         return;
     }
 
-    if (pArcomageGame->_gameInProgress == true)
+    if (pArcomageGame->isInProgress())
         return;
     std::string pText;
     if (pArcomageGame->_gameWinner) {
@@ -139,8 +139,8 @@ void GUIWindow_Tavern::buyFood() {
 }
 
 static void playArcomage() {
+    back_to_game(); // Closes the popup of a right button that's held.
     BackToHouseMenu();
-    pArcomageGame->_gameInProgress = true;
     pArcomageGame->_window = std::make_unique<GUIWindow_Arcomage>();
     ArcomageGame::PrepareArcomage();
 }

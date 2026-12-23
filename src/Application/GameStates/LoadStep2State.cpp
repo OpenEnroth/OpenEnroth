@@ -30,7 +30,7 @@ FsmAction LoadStep2State::update() {
     // We resolve this state in 2 frames. The first pass is drawing the main bkg texture and the copyrights
     // The second pass perform the loading part.
     if (_isFirstPass) {
-        PaintingPlacement placement = placePainting(_fullscreenTexture->size());
+        PaintingPlacement placement = placePainting(render->uiTransform(), _fullscreenTexture->size());
         render->DrawPainting(_fullscreenTexture, placement.rect);
         _drawMM7CopyrightWindow(placement);
         _isFirstPass = false;
@@ -56,5 +56,5 @@ void LoadStep2State::_drawMM7CopyrightWindow(const PaintingPlacement &placement)
     window.y = 470 - window.h;
     PopupBox box;
     box.addTitle(assets->pFontSmallnum.get(), {12, 24}, window.w - 24, ui_mainmenu_copyright_color, std::move(text));
-    box.show(Recti(panelOverPainting(placement, window), window.size()));
+    box.show(Recti(panelOverPainting(render->uiTransform(), placement, window), window.size()));
 }

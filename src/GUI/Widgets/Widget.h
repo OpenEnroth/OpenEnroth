@@ -22,7 +22,7 @@ class Shortcut;
 enum class FocusPolicy {
     FOCUS_NONE,     // Nothing does, as `Qt::NoFocus`.
     FOCUS_ARROWS,   // The arrow keys, see `Panel::keyPressEvent()`, as `Qt::TabFocus` with Tab, which the game has no use for.
-    FOCUS_CLICK,    // A press of a mouse button on it, see `Gui::mousePress()`, as `Qt::ClickFocus`.
+    FOCUS_CLICK,    // A press of the left mouse button on it, see `Gui::mousePress()`, as `Qt::ClickFocus`.
     FOCUS_STRONG,   // Both, as `Qt::StrongFocus`.
 };
 using enum FocusPolicy;
@@ -34,6 +34,7 @@ struct WidgetKeyEvent {
     PlatformKey key = PlatformKey::KEY_NONE;
     char text = 0; // Letter or digit the key types, or 0, as `QKeyEvent::text()`.
     bool isAutoRepeat = false; // Whether the key is held and the press repeats it, as `QKeyEvent::isAutoRepeat()`.
+    bool isTextInput = false; // Whether the text being typed took the key, so that no shortcut does.
 
     /**
      * @param action                    Action of the key bindings.
@@ -156,8 +157,7 @@ class Widget : public SignalEndpoint {
     /**
      * @param transparent               Whether the mouse goes through the widget and the widgets in it to what's
      *                                  under them, as with Qt's `WA_TransparentForMouseEvents`, for a widget that only
-     *                                  shows something, or one that a window over it covers. Unlike a disabled
-     *                                  widget's, their shortcuts still act.
+     *                                  shows something. Unlike a disabled widget's, their shortcuts still act.
      */
     void setTransparentForMouseEvents(bool transparent) {
         _transparentForMouseEvents = transparent;

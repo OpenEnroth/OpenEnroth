@@ -3,8 +3,8 @@
 #include <array>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 #include "GUI/GUIWindow.h"
@@ -65,6 +65,12 @@ class GameScreenGui : public Gui, public PopupHost {
     void draw();
 
     /**
+     * Takes the art and the colors of the current skin, see `SetUserInterface()`. The windows over the screen take
+     * theirs when they open.
+     */
+    void applySkin();
+
+    /**
      * @return                          Whether the world shows around a window's panel that covers the 3D view, which
      *                                  happens when the 3D view is larger than it and no window hides the world.
      */
@@ -72,7 +78,7 @@ class GameScreenGui : public Gui, public PopupHost {
 
     /**
      * Puts a panel of a window over the game screen on it, as one of the window's widgets in the tree, see
-     * `Gui::addWidget()`. The window paints the panel.
+     * `Gui::addWidget()`. The window paints the panel, and has it as one of its `parts()`.
      *
      * @param window                    Window the panel belongs to, one of `windows()`.
      * @param panel                     Panel to put on the screen. A panel that goes over a panel of the game screen
@@ -84,7 +90,7 @@ class GameScreenGui : public Gui, public PopupHost {
     /**
      * Takes the panels of a window off the screen.
      *
-     * @param window                    Window that put them on it with `addPart()`.
+     * @param window                    Window whose `parts()` to take off.
      */
     void removeParts(GameScreenOverlay *window);
 
@@ -113,6 +119,19 @@ class GameScreenGui : public Gui, public PopupHost {
      * @return                          0 or 1 for the hireling portrait at the point, or nothing.
      */
     [[nodiscard]] std::optional<int> hirelingAt(Pointi point) const;
+
+    /**
+     * @param widget                    Widget of the tree.
+     * @return                          Whether the widget is a character's place on the band or in one.
+     */
+    [[nodiscard]] bool isInCharacterSlot(const Widget *widget) const;
+
+    /**
+     * @param widget                    Widget of the tree.
+     * @return                          Whether the widget scrolls the hirelings: an arrow, or the row the arrows are
+     *                                  in, where the wheel does.
+     */
+    [[nodiscard]] bool scrollsHirelings(const Widget *widget) const;
 
     /**
      * @param point                     Point in interface units.
@@ -205,11 +224,6 @@ class GameScreenGui : public Gui, public PopupHost {
      */
     [[nodiscard]] const Panel *partAt(GameScreenPlace place) const;
 
-    /**
-     * Gives the buttons whose art follows the party's alignment their pressed art.
-     */
-    void setSkinnedButtonImages();
-
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
     [[nodiscard]] RgbaImage composeRightColumn(Sizei size) const;
 
@@ -247,10 +261,9 @@ class GameScreenGui : public Gui, public PopupHost {
     int _courses = 0; // Extra courses of stones in the minimap frame, 55 units each.
     bool _columnCovered = false;
     bool _columnTablet = false; // The frame's window in the covered column reaches down to its bottom panel.
-    GraphicsImage *_skin = nullptr; // Right panel image the frame art was composed from.
+    GraphicsImage *_rightPanel = nullptr; // Image the right column was composed from.
     Time _bookFlashTime; // When the flashing tomes last turned on or off.
     bool _bookFlashOn = false;
-    std::unordered_map<const Widget *, GameScreenPlace> _places; // Of the windows' panels on the screen.
 
     GridLayout _bandGrid;
     GridLayout _rightGrid;
@@ -323,14 +336,24 @@ using enum HirelingInput;
 
 /**
  * Window over the game screen whose widgets are in the game screen's tree, on panels that it owns. It paints them when
- * it's updated, in its place among the windows. Neither the game screen's own controls nor the panels of the windows
- * under it take the mouse, like under vanilla's windows, which cover the whole screen, see `Gui::blockedInput()`.
+ * it's updated, in its place among the windows. It keeps the mouse from the game screen's own controls and from the
+ * panels of the windows under it, as vanilla's windows cover the whole screen, see `Gui::blockedInput()`. Only the
+ * controls that `CharacterInput` and `HirelingInput` leave active still take it. A window that `belongsToWindowBelow()`
+ * keeps the mouse from nothing.
  *
  * The window's `frameRect` is the vanilla 640x480 screen placed so that the view panel is where vanilla has the 3D
  * view. Vanilla's hover code takes a frame 480 units tall for one that covers the windows behind it.
  */
 class GameScreenOverlay : public GUIWindow {
  public:
+    /**
+     * Panel of the window on the game screen.
+     */
+    struct Part {
+        Panel *panel = nullptr;
+        GameScreenPlace place = GAME_SCREEN_VIEW;
+    };
+
     /**
      * @param type                      Type of the window.
      * @param characters                Whether the characters on the band take the mouse while the window is open.
@@ -345,12 +368,13 @@ class GameScreenOverlay : public GUIWindow {
      */
     virtual void Update() override;
 
-    [[nodiscard]] CharacterInput characterInput() const {
-        return _characters;
-    }
+    virtual bool letsMouseThrough(const Widget *widget, PlatformMouseButton button) const override;
 
-    [[nodiscard]] HirelingInput hirelingInput() const {
-        return _hirelings;
+    /**
+     * @return                          Panels of the window on the game screen, in the order it put them there.
+     */
+    [[nodiscard]] std::span<const Part> parts() const {
+        return _parts;
     }
 
     /**
@@ -521,6 +545,7 @@ class GameScreenOverlay : public GUIWindow {
  private:
     CharacterInput _characters = CHARACTERS_INACTIVE;
     HirelingInput _hirelings = HIRELINGS_INACTIVE;
+    std::vector<Part> _parts;
     bool _showsStatusText = true;
     ViewFrameStyle _viewFrameStyle = VIEW_FRAME_NONE;
     bool _hidesWorld = false;

@@ -27,16 +27,22 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     std::tuple<int, Pointi, Sizei> GetWindowConfigPosition(const GameConfig *config);
     std::tuple<int, Pointi, Sizei> GetWindowRelativePosition(Pointi *position = nullptr);
 
+    /**
+     * Lays the active window's tree out if it has to be, see `layOutActiveGui()`, and then delivers the event.
+     *
+     * @param event                     The event.
+     * @return                          Whether the event was handled.
+     */
+    virtual bool event(const PlatformEvent *event) override;
+
  private:
     friend class PlatformIntrospection;
 
-    void OnMouseLeftClick(Pointi position, bool isDoubleClick);
-    void OnMouseRightClick(Pointi position);
+    void OnMouseLeftClick(bool isDoubleClick);
+    void OnMouseRightClick();
     void OnMouseLeftUp();
     void OnMouseRightUp();
-    void OnMouseLeftDoubleClick(Pointi position);
-    void OnMouseRightDoubleClick(Pointi position);
-    void OnMouseMove(Pointi position, Pointi relative, PlatformMouseButtons buttons);
+    void OnMouseMove(Pointi relative, PlatformMouseButtons buttons);
     void OnScreenshot();
     void OnFocus();
     void OnFocusLost();
@@ -46,11 +52,10 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnToggleWindowMode();
 
     /**
-     * Gives a key to the text input, to the command keys, see `handleCommandKey()`, and then to the windows. A key that
-     * the focus wants as a key press, see `focusOverridesShortcuts()`, and a key that the text input took skip the
-     * shortcuts, see `tryShortcut()`, and the rest goes to the focus, see `deliverKeyPress()`. A key that no window
-     * takes opens or closes the console when it's the console key, and unless the text input took it, it saves the game
-     * or loads the quick save, see `handleGameKey()`. A held key does neither again.
+     * Gives a key to the text input, to the command keys, see `handleCommandKey()`, and then to the active window's
+     * tree, see `Gui::keyPress()`. A key that nothing in the tree takes opens or closes the console when it's the
+     * console key, and unless the text input took it, it saves the game or loads the quick save, see `handleGameKey()`.
+     * A held key does neither again.
      *
      * @param key                       The key pressed.
      * @param mods                      Modifiers held.

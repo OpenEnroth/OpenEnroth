@@ -509,7 +509,7 @@ class Movie : public IMovie {
                     RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(video.last_frame.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
                     tex = GraphicsImage::Create(std::move(frameImage));
 
-                    render->DrawPainting(tex, placePainting(tex->size()).rect);
+                    render->DrawPainting(tex, placePainting(render->uiTransform(), tex->size()).rect);
                     render->Present();
                 }
             }
@@ -652,7 +652,7 @@ class Movie : public IMovie {
         RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), GetWidth(), GetHeight());
         _texture = GraphicsImage::Create(std::move(frameImage));
 
-        render->DrawPainting(_texture, placePainting(_texture->size()).rect);
+        render->DrawPainting(_texture, placePainting(render->uiTransform(), _texture->size()).rect);
     }
 
  protected:
@@ -821,7 +821,7 @@ void MPlayer::PlayFullscreenMovie(std::string_view pFilename) {
                 RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), pMovie_Track->GetWidth(), pMovie_Track->GetHeight());
                 tex = GraphicsImage::Create(std::move(frameImage));
 
-                render->DrawPainting(tex, placePainting(tex->size()).rect);
+                render->DrawPainting(tex, placePainting(render->uiTransform(), tex->size()).rect);
             }
 
             render->Present();

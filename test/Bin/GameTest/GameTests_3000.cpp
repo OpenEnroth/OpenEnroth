@@ -15,6 +15,7 @@
 #include "Testing/Game/GameTest.h"
 
 #include "Engine/Engine.h"
+#include "Engine/EngineGlobals.h"
 #include "Engine/EngineIocContainer.h"
 #include "Engine/MapEnums.h"
 #include "Engine/Party.h"
@@ -47,6 +48,7 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIDialogue.h"
@@ -65,13 +67,49 @@
 #include "Utility/Streams/BlobOutputStream.h"
 
 #include "Library/Color/ColorTable.h"
+#include "Library/Platform/Application/PlatformApplication.h"
+#include "Library/Platform/Interface/PlatformEventHandler.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
+#include "Library/Platform/Proxy/ProxyEventLoop.h"
 #include "Library/Serialization/Serialization.h"
 #include "Library/TrueType/Mm7Typefaces.h"
 
 #include "Media/MediaPlayer.h"
 
 #include "GameTestCommon.h"
+
+static PlatformMouseEvent mouseEvent(PlatformEventType type, Pointi pixel) {
+    // The event of the mouse moving to a pixel of the window, or of the left button going down or up there.
+    PlatformMouseEvent result;
+    result.type = type;
+    result.window = application->window();
+    result.button = type == EVENT_MOUSE_MOVE ? BUTTON_NONE : BUTTON_LEFT;
+    result.buttons = type == EVENT_MOUSE_BUTTON_PRESS ? BUTTON_LEFT : BUTTON_NONE;
+    result.pos = pixel;
+    result.isDoubleClick = false;
+    return result;
+}
+
+class SecondPassClicker : public ProxyEventLoop {
+    // Left clicks at a pixel of the window in the second pass of events after it's installed, for a click that comes
+    // between two passes with no frame between them.
+ public:
+    explicit SecondPassClicker(Pointi pixel) : _pixel(pixel) {}
+
+    virtual void processMessages(PlatformEventHandler *eventHandler) override {
+        ProxyEventLoop::processMessages(eventHandler);
+        if (++_passes != 2)
+            return;
+        for (PlatformEventType type : {EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_BUTTON_RELEASE}) {
+            PlatformMouseEvent event = mouseEvent(type, _pixel);
+            eventHandler->event(&event);
+        }
+    }
+
+ private:
+    Pointi _pixel;
+    int _passes = 0;
+};
 
 static void sellInShopAt1920x1080(EngineController &game, TestController &test, CommonTapeRecorder &tapes, bool video) {
     // Sells a sword in a shop at 1920x1080 through the inventory the shop shows, and checks where the inventory is.
@@ -108,7 +146,8 @@ static void sellInShopAt1920x1080(EngineController &game, TestController &test, 
 
 template<class T>
 static const T *findGuiWidget(std::string_view id) {
-    // The shown widget with the id that is a `T`, from the topmost window down, or null.
+    // The first widget with the id that is a `T` and is shown in its window, from the topmost window down, or null. The
+    // window can be hidden.
     for (GUIWindow *window : lWindowList)
         if (const T *widget = window->findWidget<T>(id); widget && widget->isVisible())
             return widget;
@@ -133,6 +172,25 @@ static int checkedState(std::string_view buttonId) {
     // 1 if the button is checked, 0 if it isn't, -1 if no window has it.
     const Button *button = findGuiWidget<Button>(buttonId);
     return button ? static_cast<int>(button->isChecked()) : -1;
+}
+
+static std::pair<Color, Color> goldColors() {
+    // The color and the shadow's color of the party's gold in the topmost window that shows it, or of the game screen's
+    // when no window does.
+    const auto *gold = findGuiWidget<Label>("Game_Gold");
+    if (!gold)
+        gold = pPrimaryWindow->findWidget<Label>("Game_Gold");
+    return {gold->color(), gold->shadowColor()};
+}
+
+static void bringJudgeToArbiter(EngineController &game, int judge) {
+    // Makes a judge follow the party, as he does when it picks him, and enters the Arbiter's house in Harmondale. The
+    // judge's movie plays at the door.
+    pNPCStats->pNPCData[judge].flags |= NPC_HIRED;
+    pParty->CountHirelings();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(20992, -6586, 672), 90);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
 }
 
 static int droppedSwordCount() {
@@ -191,8 +249,8 @@ static int selectedCreationCharacter() {
     return creation ? creation->selectedCharacter() : -1;
 }
 
-static void playArcomageInHarmondale(EngineController &game) {
-    // Gives the party a deck and presses Play in Corbie's Arcomage topic in On the House, Harmondale's tavern.
+static void openArcomageTopicInHarmondale(EngineController &game) {
+    // Gives the party a deck and picks Corbie's Arcomage topic in On the House, Harmondale's tavern.
     pParty->pCharacters[0].inventory.add(Item(ITEM_QUEST_ARCOMAGE_DECK));
     game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
@@ -201,6 +259,10 @@ static void playArcomageInHarmondale(EngineController &game) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option3"); // Play Arcomage.
     game.tick();
+}
+
+static void playArcomageInHarmondale(EngineController &game) {
+    openArcomageTopicInHarmondale(game);
     game.pressGuiButton("HouseDialogue_Option2"); // Play.
 }
 
@@ -219,7 +281,7 @@ static int arcomageBricks() {
 
 static Pointi arcomageBoardOrigin() {
     // The top left corner of the Arcomage board, at the same pixel of a 1920x1080 window in both interfaces.
-    return render->presentedUiTransform().toUnits({320, 60});
+    return inputUiTransform().toUnits({320, 60});
 }
 
 static std::string focusedWidgetId() {
@@ -3095,7 +3157,7 @@ GAME_TEST(Prs, Pr3087df) {
     // Clicking the black bars around the Arcomage board after a game should leave the game for the tavern, which tells
     // who won.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
-    auto arcomageTape = tapes.custom([] { return pArcomageGame->_gameInProgress; });
+    auto arcomageTape = tapes.custom([] { return pArcomageGame->isInProgress(); });
     auto winsTape = tapes.custom([] { return pParty->uNumArcomageWins; });
     auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
@@ -3713,14 +3775,14 @@ GAME_TEST(Prs, Pr3087eh) {
 }
 
 GAME_TEST(Prs, Pr3087ei) {
-    // During a game of Arcomage the keys should go to the board's window, and the game screen's shortcuts under it
-    // shouldn't act: a character's key doesn't make the character active.
+    // The game screen's shortcuts shouldn't act during a game of Arcomage: a character's key shouldn't make the character
+    // active.
     auto activeTape = tapes.activeCharacterIndex();
-    auto playingTape = tapes.custom([] { return pArcomageGame->_gameInProgress; });
+    auto playingTape = tapes.custom([] { return pArcomageGame->isInProgress(); });
     game.startNewGame();
     test.startTaping();
     playArcomageInHarmondale(game);
-    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick();
 
@@ -3729,26 +3791,27 @@ GAME_TEST(Prs, Pr3087ei) {
 }
 
 GAME_TEST(Prs, Pr3087ej) {
-    // A change of the party's alignment in a house, as the Arbiter's movies make, put the game screen over the house, and
-    // Escape opened the game menu instead of leaving the house.
-    auto screenTape = tapes.screen();
-    auto houseTape = tapes.custom([] { return window_SpeakInHouse != nullptr; });
-    auto alignmentTape = tapes.custom([] { return pParty->alignment; });
-    game.startNewGame();
-    game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of the tavern.
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.runGameRoutine([] { // What the Arbiter's evil movie does after it plays.
-        pParty->alignment = PartyAlignment_Evil;
-        SetUserInterface(pParty->alignment);
-    });
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
+    // When the party brings its judge to the Arbiter's house in Harmondale, it takes the judge's side, and the food and
+    // gold and the buttons of the game screen should take that side's look. Escape should leave the house.
+    for (auto [judge, alignment, color, shadow] : {std::tuple(77, PartyAlignment_Good, colorTable.MediumBlue, colorTable.White),
+                                                   std::tuple(78, PartyAlignment_Evil, colorTable.MediumRed, colorTable.Diesel)}) {
+        SCOPED_TRACE(fmt::format("judge={}", judge));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto alignmentTape = tapes.custom([] { return pParty->alignment; });
+        auto colorTape = tapes.custom([] { return goldColors(); });
+        auto buttonTape = tapes.custom([] { return pPrimaryWindow->findWidget<Button>("Game_CastSpell")->rect().w; });
+        game.startNewGame();
+        test.startTaping();
+        bringJudgeToArbiter(game, judge);
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
 
-    EXPECT_EQ(alignmentTape, tape(PartyAlignment_Neutral, PartyAlignment_Evil));
-    EXPECT_EQ(houseTape, tape(true, false));
-    EXPECT_MISSES(screenTape, SCREEN_MENU);
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
+        EXPECT_EQ(alignmentTape, tape(PartyAlignment_Neutral, alignment));
+        EXPECT_EQ(colorTape, tape(std::pair(colorTable.Diesel, colorTable.StarkWhite), std::pair(color, shadow)));
+        EXPECT_EQ(buttonTape, alignment == PartyAlignment_Good ? tape(34) : tape(34, 35)); // Evil's button is wider.
+    }
 }
 
 GAME_TEST(Prs, Pr3087ek) {
@@ -3981,6 +4044,142 @@ GAME_TEST(Prs, Pr3087et) {
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU));
     EXPECT_MISSES(statusTape, localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT));
+}
+
+GAME_TEST(Prs, Pr3087eu) {
+    // A click that comes between the Escape that opens the Esc menu and the menu's first frame should go to the menu,
+    // and not to the tome under it.
+    auto screenTape = tapes.screen();
+    auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
+    game.startNewGame();
+    test.startTaping();
+    application->installComponent(std::make_unique<SecondPassClicker>(inputUiTransform().toPixel(game.guiWidgetRect("Game_QuestBook").center())));
+    MM_AT_SCOPE_EXIT(application->removeComponent<SecondPassClicker>());
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2); // The menu ends after the frame of the input is presented.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
+    EXPECT_EQ(windowTape, tape(WINDOW_GAME_MENU, WINDOW_NULL));
+}
+
+GAME_TEST(Prs, Pr3087ev) {
+    // A click right after a game of Arcomage, before the tavern is drawn again, should go to what the tavern shows at
+    // that pixel. The tavern fills the window, and the game's last frame is laid out as vanilla's screen.
+    bool newUi = engine->config->graphics.NewUi.value();
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto arcomageTape = tapes.custom([] { return pArcomageGame->isInProgress(); });
+    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+    engine->config->graphics.NewUi.setValue(true);
+    game.startNewGame();
+    game.resizeWindow(1920, 1080);
+    test.startTaping();
+    playArcomageInHarmondale(game);
+    Pointi exit = inputUiTransform().toPixel(game.guiWidgetRect("House_Exit").center());
+    game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+    for (int i = 0; i < 2; i++) { // Arcomage asks whether to resign, and then the party does.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+    }
+    game.tick(); // The game ends in a frame of its own.
+    for (PlatformEventType type : {EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_BUTTON_RELEASE})
+        game.postEvent(std::make_unique<PlatformMouseEvent>(mouseEvent(type, exit)));
+    game.tick();
+
+    EXPECT_EQ(arcomageTape, tape(false, true, false));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_NULL, DIALOGUE_MAIN, DIALOGUE_TAVERN_ARCOMAGE_MAIN, DIALOGUE_TAVERN_ARCOMAGE_RESULT,
+                                 DIALOGUE_TAVERN_ARCOMAGE_MAIN)); // The click went a level back.
+}
+
+GAME_TEST(Prs, Pr3087ew) {
+    // A topic that a resize of the window brings under a mouse that rests should become the current one, as one the
+    // mouse comes over does.
+    bool newUi = engine->config->graphics.NewUi.value();
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    engine->config->graphics.NewUi.setValue(true);
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.resizeWindow(1600, 900);
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    Pointi topic = inputUiTransform().toPixel(game.guiWidgetRect("HouseDialogue_Option1").center());
+    game.resizeWindow(1920, 1080); // The column with the topics moves right of the pixel.
+    game.postEvent(std::make_unique<PlatformMouseEvent>(mouseEvent(EVENT_MOUSE_MOVE, topic)));
+    game.tick(2);
+    EXPECT_EQ(topicTape, tape("HouseDialogue_Option0"));
+    game.resizeWindow(1600, 900);
+    game.tick();
+
+    EXPECT_EQ(topicTape, tape("HouseDialogue_Option0", "HouseDialogue_Option1"));
+}
+
+GAME_TEST(Prs, Pr3087ex) {
+    // The food and gold of an evil party's save should be in the evil party's colors after a new game of a neutral one.
+    auto alignmentTape = tapes.custom([] { return pParty->alignment; });
+    auto colorTape = tapes.custom([] { return goldColors(); });
+    game.startNewGame();
+    bringJudgeToArbiter(game, 78);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    Blob save = game.saveGame();
+    game.startNewGame();
+    test.startTaping();
+    game.tick();
+    game.loadGame(save);
+    game.tick();
+
+    EXPECT_EQ(alignmentTape, tape(PartyAlignment_Neutral, PartyAlignment_Evil));
+    EXPECT_EQ(colorTape, tape(std::pair(colorTable.Diesel, colorTable.StarkWhite), std::pair(colorTable.MediumRed, colorTable.Diesel)));
+}
+
+GAME_TEST(Prs, Pr3087ey) {
+    // A click should play a card of Arcomage while the right button is held since before the game, and after its release.
+    for (bool release : {false, true}) {
+        SCOPED_TRACE(fmt::format("release={}", release));
+        test.prepareForNextTest();
+        auto handSizeTape = tapes.custom([] { return arcomageHand().size(); });
+        game.startNewGame();
+        test.startTaping();
+        openArcomageTopicInHarmondale(game);
+        game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
+        game.tick();
+        for (PlatformKey key : {PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN}) { // Down to Play.
+            game.pressAndReleaseKey(key);
+            game.tick();
+        }
+        if (release)
+            game.releaseButton(BUTTON_RIGHT);
+        game.tick(66); // The board's first frame, then six cards dealt one at a time in 11 frames each, but for the last frame.
+        game.moveMouse(162, 391); // The middle of the second card.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT);
+        game.tick();
+
+        EXPECT_EQ(handSizeTape, tape(0, 1, 2, 3, 4, 5, 6, 5));
+    }
+}
+
+GAME_TEST(Prs, Pr3087ez) {
+    // A click on a window that has no frame yet should find the window's buttons where its first frame draws them. Load
+    // Game should open the save list right after Cancel closed it.
+    auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
+    game.goToMainMenu();
+    test.startTaping();
+    Pointi loadGame = inputUiTransform().toPixel(game.guiWidgetRect("MainMenu_LoadGame").center());
+    game.pressGuiButton("MainMenu_LoadGame");
+    game.tick();
+    game.pressGuiButton("LoadMenu_Cancel");
+    game.tick(3); // The pressed button shows for two frames, the main menu opens in the next one.
+    ASSERT_NE(Gui::laidOut(), activeGui()); // The frame that draws the main menu is still to come.
+    for (PlatformEventType type : {EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_BUTTON_RELEASE})
+        game.postEvent(std::make_unique<PlatformMouseEvent>(mouseEvent(type, loadGame)));
+    game.tick();
+
+    EXPECT_EQ(menuTape, tape(MENU_SAVELOAD, MENU_MAIN, MENU_SAVELOAD));
 }
 
 GAME_TEST(Issues, Issue3130) {

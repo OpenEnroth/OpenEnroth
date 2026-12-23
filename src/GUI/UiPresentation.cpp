@@ -14,33 +14,29 @@ static UiTransform screenUiTransform(Sizei window) {
     return engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
 }
 
-/**
- * @param window                        Window that has a widget tree.
- * @return                              Layout the window's tree is drawn in.
- */
-static UiTransform windowUiTransform(const GUIWindow *window) {
+static UiTransform guiUiTransform(const Gui *gui) {
     Sizei size = render->GetPresentDimensions();
-    if (!window->scalesInWholeSteps())
+    if (!gui->scalesInWholeSteps())
         return screenUiTransform(size);
     return engine->config->graphics.NewUi.value() ? integerUiTransform(size) : extendedLegacyUiTransform(size);
 }
 
 static void layOut(Gui *gui, const UiTransform &transform) {
-    Gui::setPresented(gui);
-    render->setUiTransform(transform);
-    gui->layout(transform.size);
+    gui->layout(transform);
     gui->updateHover(mouse->position());
 }
 
 void updateUiPresentation() {
-    GUIWindow *active = activeWindow();
-    if (!active) {
-        Gui::setPresented(nullptr);
+    Gui *gui = activeGui();
+    if (!gui) {
+        if (Gui *old = Gui::laidOut())
+            old->unplace();
         updateFullScreenUiPresentation();
         return;
     }
 
-    layOut(active->gui(), windowUiTransform(active));
+    layOut(gui, guiUiTransform(gui));
+    render->setUiTransform(gui->uiTransform());
 }
 
 void updateFullScreenUiPresentation() {
@@ -48,25 +44,20 @@ void updateFullScreenUiPresentation() {
 }
 
 Gui *activeGui() {
-    GUIWindow *active = activeWindow();
-    if (!active)
-        return nullptr;
-
-    Gui *gui = active->gui();
-    if (gui != Gui::presented()) {
-        UiTransform transform = render->uiTransform();
-        layOut(gui, windowUiTransform(active));
-        render->setUiTransform(transform);
-    }
-    return gui;
+    GUIWindow *window = activeWindow();
+    return window ? window->gui() : nullptr;
 }
 
-void relayoutPresentedGui() {
-    Gui *gui = Gui::presented();
+void layOutActiveGui() {
+    Gui *gui = activeGui();
     if (!gui)
         return;
-    UiTransform transform = render->uiTransform();
-    render->setUiTransform(render->presentedUiTransform()); // Screens read it while they lay their trees out.
-    gui->relayout();
-    render->setUiTransform(transform);
+    UiTransform transform = guiUiTransform(gui);
+    if (gui->needsLayout() || gui->uiTransform() != transform)
+        layOut(gui, transform);
+}
+
+const UiTransform &inputUiTransform() {
+    Gui *gui = Gui::laidOut();
+    return gui ? gui->uiTransform() : render->presentedUiTransform();
 }

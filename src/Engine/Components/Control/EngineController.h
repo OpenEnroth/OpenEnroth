@@ -82,27 +82,27 @@ class EngineController {
     /**
      * Presses a GUI widget identified by the provided id by sending a mouse press and release event at its center.
      *
-     * @param buttonId                  Widget id.
+     * @param widgetId                  Id of the widget to press.
      * @param button                    Mouse button to press with.
      * @throws Exception                See `guiWidgetRect()`.
      */
-    void pressGuiButton(std::string_view buttonId, PlatformMouseButton button = BUTTON_LEFT);
+    void pressGuiButton(std::string_view widgetId, PlatformMouseButton button = BUTTON_LEFT);
 
     /**
      * Clicks a GUI widget twice, the second click carrying the double click flag the platform would set.
      *
-     * @param buttonId                  Id of the widget to click.
+     * @param widgetId                  Id of the widget to click.
      * @throws Exception                See `guiWidgetRect()`.
      */
-    void doubleClickGuiButton(std::string_view buttonId);
+    void doubleClickGuiButton(std::string_view widgetId);
 
     /**
      * Moves the mouse over a GUI widget identified by the provided id.
      *
-     * @param buttonId                  Widget id.
+     * @param widgetId                  Id of the widget to hover.
      * @throws Exception                See `guiWidgetRect()`.
      */
-    void hoverGuiButton(std::string_view buttonId);
+    void hoverGuiButton(std::string_view widgetId);
 
     /**
      * @param widgetId                  Id of a widget of one of the open windows, see `WidgetWindow::findWidget()`.

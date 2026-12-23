@@ -22,15 +22,16 @@ static std::string toCompactString(int value) {
 
 FoodAndGoldCounters::FoodAndGoldCounters() {
     setBackgroundTransparentForMouseEvents(true);
-    for (Label *label : {&_food, &_gold}) {
-        label->setColor(uGameUIFontMain, uGameUIFontShadow);
-        label->setAlignment(LABEL_ALIGN_RIGHT);
-    }
+    _food.setId("Game_Food");
+    _gold.setId("Game_Gold");
+    _food.setAlignment(LABEL_ALIGN_RIGHT);
+    _gold.setAlignment(LABEL_ALIGN_RIGHT);
     // Each counter ends 5 units before the right end of its box, which for the gold is where the coins start.
     _food.setFixedWidth(77);
     _gold.setFixedWidth(46);
     addChild(&_food, {0, 0});
     addChild(&_gold, {87, 0});
+    applySkin();
 }
 
 FoodAndGoldCounters::~FoodAndGoldCounters() = default;
@@ -39,6 +40,11 @@ void FoodAndGoldCounters::setFont(GUIFont *font) {
     _food.setFont(font);
     _gold.setFont(font);
     setSize({144, font->GetHeight()});
+}
+
+void FoodAndGoldCounters::applySkin() {
+    _food.setColor(uGameUIFontMain, uGameUIFontShadow);
+    _gold.setColor(uGameUIFontMain, uGameUIFontShadow);
 }
 
 void FoodAndGoldCounters::paint() {

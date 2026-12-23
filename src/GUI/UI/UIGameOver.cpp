@@ -73,10 +73,10 @@ GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _ga
 }
 
 void GUIWindow_GameOver::GameOverGui::prepareLayout(Sizei size) {
-    PaintingPlacement placement = placePainting(_gameOver->_art->size());
+    PaintingPlacement placement = placePainting(uiTransform(), _gameOver->_art->size());
     _gameOver->_canvas.setSize(size);
-    _gameOver->_canvas.moveChild(&_gameOver->_text, panelOverPainting(placement, Recti(TEXT_POSITION, _gameOver->_text.layoutBox().minSize())));
-    _gameOver->_canvas.moveChild(&_gameOver->_box, panelOverPainting(placement, Recti(BOX_POSITION, _gameOver->_box.layoutBox().minSize())));
+    _gameOver->_canvas.moveChild(&_gameOver->_text, panelOverPainting(uiTransform(), placement, Recti(TEXT_POSITION, _gameOver->_text.layoutBox().minSize())));
+    _gameOver->_canvas.moveChild(&_gameOver->_box, panelOverPainting(uiTransform(), placement, Recti(BOX_POSITION, _gameOver->_box.layoutBox().minSize())));
 }
 
 GUIWindow_GameOver::GUIWindow_GameOver() : GUIWindow(WINDOW_GAME_OVER, {0, 0}, render->GetRenderDimensions()) {
@@ -109,7 +109,7 @@ GUIWindow_GameOver::~GUIWindow_GameOver() {
 }
 
 void GUIWindow_GameOver::Update() {
-    render->DrawPainting(_art.get(), placePainting(_art->size()).rect);
+    render->DrawPainting(_art.get(), placePainting(_gui->uiTransform(), _art->size()).rect);
     _gui->paint();
 }
 

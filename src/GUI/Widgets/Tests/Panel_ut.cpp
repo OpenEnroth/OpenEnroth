@@ -68,7 +68,6 @@ UNIT_TEST(Panel, LeftAndRight) {
                                  std::pair(INPUT_ACTION_DIALOG_RIGHT, false), std::pair(INPUT_ACTION_DIALOG_LEFT, true),
                                  std::pair(INPUT_ACTION_DIALOG_LEFT, true), std::pair(INPUT_ACTION_DIALOG_LEFT, false),
                                  std::pair(INPUT_ACTION_DIALOG_DOWN, true)}) {
-        EXPECT_EQ(gui.shortcutOverride({.key = keyboardActionMapping->keyFor(action)}), moves);
         EXPECT_EQ(pressKey(gui, action), moves);
         focus.push_back(gui.focusWidget());
     }
@@ -97,7 +96,6 @@ UNIT_TEST(Panel, OtherKeys) {
 
     EXPECT_FALSE(gui.keyPress({.key = PlatformKey::KEY_A}));
     EXPECT_FALSE(pressKey(gui, INPUT_ACTION_DIALOG_DOWN));
-    EXPECT_FALSE(gui.shortcutOverride({.key = keyboardActionMapping->keyFor(INPUT_ACTION_DIALOG_DOWN)}));
     EXPECT_TRUE(button.hasFocus());
     nested.setFocus();
     EXPECT_FALSE(pressKey(gui, INPUT_ACTION_DIALOG_DOWN));
@@ -121,7 +119,7 @@ UNIT_TEST(Panel, MouseThrough) {
     gui.root().addChild(&panel.layoutBox(), 0, 0);
     gui.addWidget(&under, &window);
     gui.addWidget(&panel, &window);
-    gui.layout({640, 480});
+    gui.layout({.size = {640, 480}});
     Pointi onChild = child.rect().center();
     Pointi onBackground = panel.rect().topLeft() + Pointi(50, 50);
 
