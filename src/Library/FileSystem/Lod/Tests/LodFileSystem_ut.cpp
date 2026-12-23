@@ -11,7 +11,6 @@
 #include "Library/Lod/LodWriter.h"
 
 #include "Utility/Streams/BlobOutputStream.h"
-#include "Utility/System/Fs.h"
 #include "Utility/Exception.h"
 
 static Blob makeLodBlob(std::initializer_list<std::pair<std::string, std::string>> entries) {
@@ -61,7 +60,7 @@ UNIT_TEST(LodFileSystem, ReadFileOrArchiveEntry) {
     // throw for a missing entry, a directory or a missing archive.
     ScopedTestFolder dir("tmp_lodfs");
     Blob lod = makeLodBlob({{"a.fnt", "first"}});
-    fs::write("tmp_lodfs/test.lod", lod);
+    ScopedTestFile file("tmp_lodfs/test.lod", lod.str());
     EXPECT_EQ(readFileOrArchiveEntry("tmp_lodfs/test.lod").str(), lod.str());
     EXPECT_EQ(readFileOrArchiveEntry("tmp_lodfs/test.lod/a.fnt").str(), "first");
     EXPECT_THROW((void) readFileOrArchiveEntry("tmp_lodfs/test.lod/b.fnt"), Exception);
