@@ -37,7 +37,6 @@ class LodFileSystem : public ReadOnlyFileSystem {
      * @return                          Contents of the file, memory-mapped, or of the entry, as `read` gives it.
      * @throws Exception                If there is no such file or entry, or the path goes on past a file that isn't
      *                                  an archive.
-     * @throws std::runtime_error       On an OS error reading the file.
      */
     [[nodiscard]] static Blob readMaybeThroughArchive(PathView path);
 
