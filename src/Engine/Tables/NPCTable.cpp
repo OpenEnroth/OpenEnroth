@@ -292,7 +292,7 @@ static char32_t foldCase(char32_t c) {
 
 //----- (00495366) --------------------------------------------------------
 const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, Sex gender) {
-    char32_t firstLetter = txt::firstUtf8Character(name);
+    char32_t firstLetter = txt::encodedToUtf32(name, ENCODING_UTF8)[0]; // Zero for an empty name.
     if (firstLetter == unicode::REPLACEMENT_CHARACTER)
         MM_WARNING("Can't match '{}' to NPC names, its first character can't be decoded", name);
     int pickedName;
@@ -308,7 +308,7 @@ const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, 
 
         std::vector<int> matches;
         for (int i = 0; i < static_cast<int>(names.size()); ++i)
-            if (!names[i].empty() && foldCase(txt::firstUtf8Character(names[i])) == foldCase(firstLetter))
+            if (!names[i].empty() && foldCase(txt::encodedToUtf32(names[i], ENCODING_UTF8)[0]) == foldCase(firstLetter))
                 matches.push_back(i);
 
         if (!matches.empty()) {
