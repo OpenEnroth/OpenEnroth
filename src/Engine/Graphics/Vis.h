@@ -13,6 +13,7 @@ class Actor;
 class BSPModel;
 struct BLVFace;
 struct RenderVertexD3D3;
+struct SpriteObject;
 
 enum class VisObjectType : uint32_t {
     VisObjectType_Any = 0,
@@ -91,6 +92,7 @@ class Vis {
                          VisSelectFlags selectFlags, int not_at_ai_state, int at_ai_state);
 
     std::vector<Actor *> getActorsInViewport(int pDepth);
+    std::vector<SpriteObject *> spriteObjectsInViewport(int pDepth);
 
  private:
     void PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,

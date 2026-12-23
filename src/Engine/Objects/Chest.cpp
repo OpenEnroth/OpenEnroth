@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "Engine/Engine.h"
+#include "Engine/GameType.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Tables/DecorationTable.h"
 #include "Engine/Objects/Decoration.h"
@@ -277,13 +278,21 @@ void Chest::GrabItem(bool all) {  // new function to grab items from chest using
             pParty->partyFindsGold(entry->goldAmount, GOLD_RECEIVE_SHARE);
             goldamount += entry->goldAmount;
             goldcount++;
-        } else {  // this should add item to invetory of active char - if that fails set as holding item and break
+        } else {
+            Character *receiver = nullptr;
             std::optional<Pointi> pos;
-            if (pParty->hasActiveCharacter())
-                pos = pParty->activeCharacter().inventory.findSpace(*entry);
+            if (gameType() == GAME_TYPE_MM8) {  // active member first, then the rest of the party in turn
+                for (int i = 0; i < pParty->activeCharacterCount() && !pos; i++) {
+                    receiver = &pParty->pCharacters[(pParty->activeCharacterIndex() + i) % pParty->activeCharacterCount()];
+                    pos = receiver->inventory.findSpace(*entry);
+                }
+            } else {
+                receiver = &pParty->activeCharacter();
+                pos = receiver->inventory.findSpace(*entry);
+            }
 
             if (pos) {  // can place
-                pParty->activeCharacter().inventory.add(*pos, *entry);
+                receiver->inventory.add(*pos, *entry);
                 grabcount++;
                 engine->_statusBar->setEvent(LSTR_YOU_FOUND_AN_ITEM_S, pItemTable->items[entry->itemId].unidentifiedName);
             } else {  // no room so set as holding item

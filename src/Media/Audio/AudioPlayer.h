@@ -1,5 +1,6 @@
 #pragma once
 
+#include <set>
 #include <string>
 #include <memory>
 
@@ -42,6 +43,11 @@ class AudioPlayer {
     void resumeSounds();
     void stopSounds();
     void stopVoiceSounds();
+
+    /**
+     * Blocks until the voice and regular sounds that are playing have finished, for 10 seconds at most.
+     */
+    void soundDrain();
     void stopWalkingSounds();
     bool isWalkingSoundPlays();
 
@@ -151,6 +157,8 @@ class AudioPlayer {
     AudioSamplePool _loopingSoundPool = AudioSamplePool(true);
     PAudioSample _currentWalkingSample;
     SndReader _sndReader;
+    std::set<std::string> _missingSounds;
+    std::set<SoundId> _failedSoundIds;
 };
 
 extern std::unique_ptr<AudioPlayer> pAudioPlayer;

@@ -4,6 +4,8 @@
 #include <memory>
 #include <cstdint>
 
+#include "Engine/PartySlots.h"
+
 #include "Engine/Spells/SpellEnums.h"
 
 #include "Core/Time/Duration.h"
@@ -145,7 +147,7 @@ struct SpellFxRenderer {
 
     int field_204 = 0;  // fireball sphere tally
 
-    std::array<PlayerBuffAnim, 4> pCharacterBuffs;
+    PartySlots<PlayerBuffAnim> pCharacterBuffs; // One per `Party::pCharacters` slot.
     std::array<ProjectileAnim, 32> pProjectiles;
     int uNumProjectiles = 0;
     SpellFX_Billboard *_spellFXSphereInstance = nullptr;

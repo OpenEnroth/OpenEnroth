@@ -72,7 +72,8 @@ struct Item {
     bool canSellRepairIdentifyAt(HouseId houseId);
 
     bool isGold() const {
-        return type() == ITEM_TYPE_GOLD;
+        // By id in MM8: its rows 197-199 are untyped placeholders, its own piles are 187-189.
+        return gameType() == GAME_TYPE_MM8 ? ::isGold(itemId) : type() == ITEM_TYPE_GOLD;
     }
     bool isShield() const {
         return type() == ITEM_TYPE_SHIELD;

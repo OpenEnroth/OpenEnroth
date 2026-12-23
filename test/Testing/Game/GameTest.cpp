@@ -6,6 +6,8 @@
 #include "Engine/EngineGlobals.h"
 #include "Engine/Components/Control/EngineController.h"
 #include "Engine/Components/Control/EngineControlState.h"
+#include "Engine/Random/Random.h"
+#include "Engine/Snapshots/CompositeSnapshots.h"
 
 #include "Library/Platform/Application/PlatformApplication.h"
 
@@ -14,6 +16,10 @@
 static EngineController *globalEngineController = nullptr;
 static TestController *globalTestController = nullptr;
 static bool globalTerminating = false;
+
+// `grng` is seeded once from the wall clock and shared by every `GAME_TEST` in the process. Reseeding it in
+// `SetUp()` makes each MM8 test independent of the ones before it.
+static constexpr int kFixedGameTestRngSeed = 20260926;
 
 void GameTest::init(EngineController *engineController, TestController *testController) {
     assert(!globalEngineController && !globalTestController);
@@ -30,6 +36,11 @@ void GameTest::SetUp() {
 
     const_cast<EngineController *&>(game) = globalEngineController;
     const_cast<TestController *&>(test) = globalTestController;
+
+    if (gameType() == GAME_TYPE_MM8)
+        grng->seed(kFixedGameTestRngSeed);
+
+    clearPartyTemplate_MM8(); // Left behind by setPartyTemplate_MM8 and by loading an MM8 save.
 
     test->prepareForNextTest();
 }

@@ -3,6 +3,8 @@
 #include <memory>
 #include <string>
 
+#include "Engine/Objects/CombinedSkillValue.h"
+
 #include "Library/Geometry/Point.h"
 
 void DrawPopupWindow(int uX, int uY, int uWidth, int uHeight);
@@ -27,6 +29,22 @@ bool tryUseItemOnPortrait(Pointi mousePos);
  * @offset 0x00416D62
  */
 void UI_OnMouseRightClick(Pointi mousePos);
+
+/// What the monster info popup shows about a monster, by the Identify Monster skill of one character.
+struct MonsterIdDetail {
+    bool normal = false;       // Hit points and armor class.
+    bool expert = false;       // Attack type and damage.
+    bool master = false;       // Spells, special attack and ability.
+    bool grandmaster = false;  // Resistances.
+    bool effects = false;      // Active effects on the monster.
+};
+
+/**
+ * @param monsterLevel                  Level of the monster being identified.
+ * @param skill                         The character's Identify Monster skill.
+ * @return                              The popup's detail levels, exactly as `MonsterPopup_Draw` shows them for this skill.
+ */
+MonsterIdDetail monsterIdDetail(int monsterLevel, CombinedSkillValue skill);
 
 class GraphicsImage;
 

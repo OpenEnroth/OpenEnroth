@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "Engine/Engine.h"
+#include "Engine/GameType.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Timer.h"
 #include "Engine/Evt/Processor.h"
@@ -21,6 +22,7 @@
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Objects/MonsterEnumFunctions.h"
 #include "Engine/Objects/SpriteEnumFunctions.h"
+#include "Engine/Spells/RacialSpells.h"
 
 #include "Engine/Tables/ItemTable.h"
 
@@ -89,6 +91,9 @@ int SpriteObject::Create(int yaw, int pitch, int speed, int which_char) {
             break;
         case 4:
             vPosition += Vec3f::fromPolar(24, uFacing - TrigLUT.uIntegerHalfPi, 0);
+            break;
+        case 5:  // MM8's fifth member, one more 16-unit step to the right
+            vPosition += Vec3f::fromPolar(40, uFacing - TrigLUT.uIntegerHalfPi, 0);
             break;
         default:
             assert(false);
@@ -489,7 +494,7 @@ void SpriteObject::explosionTraps() {
     int dir_x = pParty->pos.x - this->vPosition.x;
     int dir_y = pParty->pos.y - this->vPosition.y;
     int dir_z = pParty->pos.z + pParty->eyeLevel - this->vPosition.z;
-    if (Vec3i(dir_x, dir_y, dir_z).length() <= 768) {
+    if (gameplayLength(Vec3i(dir_x, dir_y, dir_z)) <= 768) {
         int trapDamage = 5;
         if (mapData->trapDamageD20DiceCount)
             trapDamage += grng->randomDice(mapData->trapDamageD20DiceCount, 20);
@@ -510,7 +515,7 @@ void SpriteObject::explosionTraps() {
             default:
                 return;
         }
-        for (Character &player : pParty->pCharacters) {
+        for (Character &player : pParty->activeCharacters()) {
             int perceptionCheckValue = player.GetPerception() + 20;
             if (player.CanAct() && (grng->random(perceptionCheckValue) > 20)) {
                 player.playReaction(SPEECH_AVOID_DAMAGE);
@@ -707,6 +712,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
                 return 1;
             if (pid.type() != OBJECT_Sprite) {
                 applySpellSpriteDamage(uLayingItemID, pid);
+                object = &pSpriteObjects[uLayingItemID]; // The hit may have killed a monster that spawns objects, and the array moves when it grows.
                 updateSpriteOnImpact(object);
                 if (object->uObjectDescID == 0)
                     SpriteObject::Remove(uLayingItemID);
@@ -733,6 +739,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
         case SPRITE_PROJECTILE_DARK_BOLT:
         case SPRITE_PROJECTILE_BLASTER: {
             applySpellSpriteDamage(uLayingItemID, pid);
+            object = &pSpriteObjects[uLayingItemID]; // The hit may have killed a monster that spawns objects, and the array moves when it grows.
             updateSpriteOnImpact(object);
             if (object->uObjectDescID == 0)
                 SpriteObject::Remove(uLayingItemID);
@@ -748,6 +755,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
                 object->containing_item.specialEnchantment != ITEM_ENCHANTMENT_OF_CARNAGE) {
                 object->spellSpriteStop();
                 applySpellSpriteDamage(uLayingItemID, pid);
+                object = &pSpriteObjects[uLayingItemID]; // The hit may have killed a monster that spawns objects, and the array moves when it grows.
                 SpriteObject::Remove(uLayingItemID);
                 pAudioPlayer->playSpellSound(object->uSpellID, true, SOUND_MODE_PID, Pid(OBJECT_Sprite, uLayingItemID));
                 return 0;
@@ -797,8 +805,11 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
         case SPRITE_SPELL_BODY_FLYING_FIST:
         case SPRITE_SPELL_LIGHT_LIGHT_BOLT:
         case SPRITE_SPELL_LIGHT_SUNRAY:
-        case SPRITE_SPELL_DARK_SHARPMETAL: {
+        case SPRITE_SPELL_DARK_SHARPMETAL:
+        case SPRITE_SPELL_DARK_ELF_DARKFIRE_BOLT:
+        case SPRITE_SPELL_VAMPIRE_LIFEDRAIN: {
             applySpellSpriteDamage(uLayingItemID, pid);
+            object = &pSpriteObjects[uLayingItemID]; // The hit may have killed a monster that spawns objects, and the array moves when it grows.
             updateSpriteOnImpact(object);
             if (object->uObjectDescID == 0)
                 SpriteObject::Remove(uLayingItemID);
@@ -832,6 +843,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
                 SpriteObject::Remove(uLayingItemID);
             object->spellSpriteStop();
             applySpellSpriteDamage(uLayingItemID, pid);
+            object = &pSpriteObjects[uLayingItemID]; // The hit may have killed a monster that spawns objects, and the array moves when it grows.
             pAudioPlayer->playSpellSound(object->uSpellID, true, SOUND_MODE_PID, Pid(OBJECT_Sprite, uLayingItemID));
             return 0;
         }
@@ -884,6 +896,7 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
             if (pid.type() == OBJECT_Actor &&
                 supertypeForMonsterId(pActors[pid.id()].monsterInfo.id) == MONSTER_SUPERTYPE_UNDEAD) {
                 applySpellSpriteDamage(uLayingItemID, pid);
+                object = &pSpriteObjects[uLayingItemID]; // The hit may have killed a monster that spawns objects, and the array moves when it grows.
             }
             updateSpriteOnImpact(object);
             if (object->uObjectDescID == 0)
@@ -1007,7 +1020,8 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
         }
 
         case SPRITE_SPELL_FIRE_FIREBALL:
-        case SPRITE_SPELL_DARK_DRAGON_BREATH: {
+        case SPRITE_SPELL_DARK_DRAGON_BREATH:
+        case SPRITE_SPELL_DRAGON_FLAME_BLAST: {
             updateSpriteOnImpact(object);
             if (object->uObjectDescID == 0)
                 SpriteObject::Remove(uLayingItemID);
@@ -1019,6 +1033,22 @@ bool processSpellImpact(unsigned int uLayingItemID, Pid pid) {
                     object->vPosition.x, object->vPosition.y, object->vPosition.z,
                     objectData->uParticleTrailColor);
             }
+            pAudioPlayer->playSpellSound(object->uSpellID, true, SOUND_MODE_PID, Pid(OBJECT_Sprite, uLayingItemID));
+            return 0;
+        }
+
+        case SPRITE_SPELL_DARK_ELF_BLIND:
+        case SPRITE_SPELL_VAMPIRE_CHARM:
+        case SPRITE_SPELL_DRAGON_FEAR: {
+            if (!applyRacialSpellImpact(*object, pid)) {
+                SpriteObject::Remove(uLayingItemID);
+                return 0;
+            }
+            updateSpriteOnImpact(object);
+            if (object->uObjectDescID == 0) {
+                SpriteObject::Remove(uLayingItemID);
+            }
+            object->spellSpriteStop();
             pAudioPlayer->playSpellSound(object->uSpellID, true, SOUND_MODE_PID, Pid(OBJECT_Sprite, uLayingItemID));
             return 0;
         }

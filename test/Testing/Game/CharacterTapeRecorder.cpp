@@ -12,7 +12,7 @@ CharacterTapeRecorder::CharacterTapeRecorder(TestController *controller) : _cont
 }
 
 std::span<Character> CharacterTapeRecorder::characters() {
-    return pParty->pCharacters;
+    return pParty->activeCharacters();
 }
 
 TestTape<int64_t> CharacterTapeRecorder::experience(int characterIndex) {
