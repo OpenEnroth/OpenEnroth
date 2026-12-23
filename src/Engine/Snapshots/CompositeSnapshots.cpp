@@ -810,13 +810,11 @@ static std::string rawString(const std::array<char, N> &src) {
     return result;
 }
 
-static std::string legacySaveNames(const SaveGameHeader_MM7 &header, const Party_MM7 &party) {
+static std::vector<std::string> legacySaveNames(const SaveGameHeader_MM7 &header, const Party_MM7 &party) {
     // TODO(captainurist): Can also use actor names from level deltas.
-    std::string result = rawString(header.name);
-    for (int i = 0; i < 4; i++)
-        result += ' ' + rawString(party.characters[i].name);
-    result += ' ' + rawString(party.hireling1Name);
-    result += ' ' + rawString(party.hireling2Name);
+    std::vector<std::string> result = {rawString(header.name), rawString(party.hireling1Name), rawString(party.hireling2Name)};
+    for (const Character_MM7 &character : party.characters)
+        result.push_back(rawString(character.name));
     return result;
 }
 
@@ -828,7 +826,7 @@ static std::string legacySaveNames(const SaveGameHeader_MM7 &header, const Party
  * @return                              The save's extension data, with the encoding detected for a save without
  *                                      `z.json`.
  */
-static SaveGameExtension readSaveExtension(const Blob &extension, std::string_view legacyNames, TextEncoding gameEncoding) {
+static SaveGameExtension readSaveExtension(const Blob &extension, const std::vector<std::string> &legacyNames, TextEncoding gameEncoding) {
     SaveGameExtension result;
     result.encoding = gameEncoding;
     if (extension) {
@@ -859,8 +857,7 @@ static void restoreWholeName(const std::array<char, N> &field, const std::string
 }
 
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding) {
-    std::string legacyNames = src.extension ? std::string() : legacySaveNames(src.header, src.party);
-    SaveGameExtension extension = readSaveExtension(src.extension, legacyNames, *gameEncoding);
+    SaveGameExtension extension = readSaveExtension(src.extension, legacySaveNames(src.header, src.party), *gameEncoding);
     if (!src.extension)
         MM_INFO("Savegame encoding '{}' detected.", toString(extension.encoding));
 
