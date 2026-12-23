@@ -28,7 +28,7 @@ class ResourceManager {
     ~ResourceManager();
 
     /**
-     * Opens the LODs in `data`, loads the mask table, and detects the encoding of the game's texts.
+     * Opens the LODs in `data`.
      *
      * @param saturation                Saturation multiplier for the bitmaps and palettes this class returns.
      * @param lightness                 Lightness multiplier for the bitmaps and palettes this class returns.

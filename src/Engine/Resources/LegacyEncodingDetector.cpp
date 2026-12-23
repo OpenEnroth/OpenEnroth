@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-TextEncoding detectLegacySaveEncoding(std::string_view names, TextEncoding fallback) {
+TextEncoding detectLegacySaveEncoding(std::string_view names) {
     // Cyrillic words are all non-ASCII in windows-1251, while western words are ASCII letters with an accented one
     // here and there, at most two in a row as in German "Größe". So a run of three or more non-ASCII bytes counts for
     // windows-1251, and a shorter one counts for windows-1252 when it's part of a word with ASCII letters in it. Of the
@@ -36,7 +36,7 @@ TextEncoding detectLegacySaveEncoding(std::string_view names, TextEncoding fallb
     }
 
     if (cyrillicVotes == westernVotes)
-        return fallback;
+        return ENCODING_BYTES;
     return cyrillicVotes > westernVotes ? ENCODING_WINDOWS_1251 : ENCODING_WINDOWS_1252;
 }
 
