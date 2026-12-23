@@ -58,9 +58,12 @@ bool LodFileSystem::_exists(NormalPathView path) const noexcept {
 FileStat LodFileSystem::_stat(NormalPathView path) const noexcept {
     if (!_exists(path))
         return {};
-    if (std::holds_alternative<SndReader>(_reader))
+
+    if (std::holds_alternative<SndReader>(_reader)) {
         return FileStat(FILE_REGULAR, -1); // Reading an SND entry can decompress it.
-    return FileStat(FILE_REGULAR, _read(path).size()); // Reading a LOD or VID entry is only a view into the archive.
+    } else {
+        return FileStat(FILE_REGULAR, _read(path).size()); // Reading a LOD or VID entry is only a view into the archive.
+    }
 }
 
 void LodFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const {
