@@ -77,8 +77,7 @@ void snapshot(const std::string &src, std::array<char, N> *dst, EncodingTag enco
         memset(dst->data(), 0, N);
         memcpy(dst->data(), src.data(), std::min(src.size(), N - 1));
     } else {
-        std::string encoded = txt::utf8ToEncoded(txt::truncateUtf8(src, *encoding, N - 1), *encoding);
-        snapshot(encoded, dst, tags::encoding(ENCODING_BYTES));
+        snapshot(txt::utf8ToEncoded(src, *encoding), dst, tags::encoding(ENCODING_BYTES));
     }
 }
 
