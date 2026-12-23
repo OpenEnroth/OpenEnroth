@@ -593,7 +593,7 @@ GAME_TEST(Issues, Issue3212) {
     game.tick();
 
     EXPECT_EQ(mapTape, tape(MAP_STRANGE_TEMPLE));
-    EXPECT_EQ(loadingTape, tape(false));
+    EXPECT_EQ(loadingTape, tape(false)); // The first trip's loading isn't taped, and there was no second one.
     EXPECT_EQ(heldTape, tape(ITEM_TEMPLE_IN_A_BOTTLE));
     EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
     EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
