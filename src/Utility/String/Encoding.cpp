@@ -149,13 +149,3 @@ char32_t txt::encodedToChar32(char c, TextEncoding encoding) {
     });
     return result;
 }
-
-std::string txt::truncateUtf8(std::string_view utf8, TextEncoding encoding, size_t maxEncodedSize) {
-    if (utf8ToEncoded(utf8, encoding).size() <= maxEncodedSize)
-        return std::string(utf8);
-
-    std::u32string chars = encodedToUtf32(utf8, ENCODING_UTF8);
-    while (!chars.empty() && utf32ToEncoded(chars, encoding).size() > maxEncodedSize)
-        chars.pop_back();
-    return utf32ToEncoded(chars, ENCODING_UTF8);
-}
