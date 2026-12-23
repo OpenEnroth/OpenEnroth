@@ -21,11 +21,6 @@ static UiTransform guiUiTransform(const Gui *gui) {
     return engine->config->graphics.NewUi.value() ? integerUiTransform(size) : extendedLegacyUiTransform(size);
 }
 
-static void layOut(Gui *gui, const UiTransform &transform) {
-    gui->layout(transform);
-    gui->updateHover(mouse->position());
-}
-
 void updateUiPresentation() {
     Gui *gui = activeGui();
     if (!gui) {
@@ -35,7 +30,9 @@ void updateUiPresentation() {
         return;
     }
 
-    layOut(gui, guiUiTransform(gui));
+    gui->updateWidgets();
+    layOutActiveGui();
+    gui->updateHover(mouse->position()); // Widgets also start and stop taking the mouse without a layout.
     render->setUiTransform(gui->uiTransform());
 }
 
@@ -53,8 +50,10 @@ void layOutActiveGui() {
     if (!gui)
         return;
     UiTransform transform = guiUiTransform(gui);
-    if (gui->needsLayout() || gui->uiTransform() != transform)
-        layOut(gui, transform);
+    if (!gui->needsLayout(transform))
+        return;
+    gui->layout(transform);
+    gui->updateHover(mouse->position());
 }
 
 const UiTransform &inputUiTransform() {

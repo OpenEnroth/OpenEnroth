@@ -580,7 +580,7 @@ class Movie : public IMovie {
         return true;
     }
 
-    virtual bool renderFrame() override {
+    virtual bool decodeFrame() override {
         Blob buffer;
         if (GetFormat() == "bink") {
             if (av_read_frame(format_ctx, &_binkPacket) >= 0) {
@@ -594,8 +594,6 @@ class Movie : public IMovie {
                 } while (_lastVideoPts == desired_frame_number);
 
                 if (_binkPacket.stream_index != video.stream_idx) { // prepare() decoded all the audio up front, and no other stream plays.
-                    if (video.last_frame)
-                        _renderTexture(video.last_frame);
                     av_packet_unref(&_binkPacket);
                     return false;
                 }
@@ -620,7 +618,7 @@ class Movie : public IMovie {
                 _lastVideoPts = _binkPacket.pts;
                 video.decode_frame(&_binkPacket);
                 if (video.last_frame)
-                    _renderTexture(video.last_frame);
+                    _updateTexture(video.last_frame);
 
                 av_packet_unref(&_binkPacket);
 
@@ -639,20 +637,22 @@ class Movie : public IMovie {
                 return true;
 
             if (buffer)
-                _renderTexture(buffer);
+                _updateTexture(buffer);
         }
 
         return false;
     }
 
+    virtual GraphicsImage *frame() const override {
+        return _texture.get();
+    }
+
  protected:
-    void _renderTexture(const Blob &buffer) {
+    void _updateTexture(const Blob &buffer) {
         // create texture from buffer
         // TODO(captainurist): no need to copy here.
         RgbaImage frameImage = RgbaImage::copy(static_cast<const Color *>(buffer.data()), GetWidth(), GetHeight());
         _texture = GraphicsImage::Create(std::move(frameImage));
-
-        render->DrawPainting(_texture, placePainting(render->uiTransform(), _texture->size()).rect);
     }
 
  protected:

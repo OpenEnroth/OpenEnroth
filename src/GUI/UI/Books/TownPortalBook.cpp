@@ -126,14 +126,12 @@ GUIWindow_TownPortalBook::GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags
     setTitle(std::string(localization->str(LSTR_TOWN_PORTAL)), colorTable.White, Recti(0, 22, LEGACY_VIEWPORT.w, 0));
 }
 
-void GUIWindow_TownPortalBook::Update() {
+void GUIWindow_TownPortalBook::updateWidgets() {
     bool townPortalCheats = engine->config->debug.TownPortal.value();
     for (int i = 0; i < _markers.size(); ++i) {
         bool available = townPortalCheats || pParty->_questBits[townPortalList[i].qBit];
         _markers[i]->setHoverImage(available ? ui_book_townportal_icons[i] : nullptr);
     }
-
-    GUIWindow_Book::Update();
 }
 
 void GUIWindow_TownPortalBook::portalTo(int townId) {

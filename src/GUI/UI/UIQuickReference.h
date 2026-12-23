@@ -14,7 +14,7 @@ class GUIWindow_QuickReference : public GameScreenOverlay {
     GUIWindow_QuickReference();
     virtual ~GUIWindow_QuickReference() override;
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
     /**
      * Closes the quick reference.

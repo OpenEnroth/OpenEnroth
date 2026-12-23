@@ -10,6 +10,8 @@
 
 #include "Core/Serialization/PlatformKeySerialization.h"
 
+#include "Engine/Graphics/Renderer/Renderer.h"
+
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/EnumSerialization.h"
 
@@ -105,9 +107,9 @@ WidgetWindow *Gui::topWindow() const {
     return nullptr;
 }
 
-BlockedInput Gui::blockedInput(const WidgetWindow *window) const {
+InputBlockers Gui::inputBlockers(const WidgetWindow *window) const {
     assert(std::ranges::contains(_windows, window));
-    BlockedInput result;
+    InputBlockers result;
     for (WidgetWindow *over : std::views::reverse(_windows)) {
         if (over == window)
             break;
@@ -144,7 +146,7 @@ Widget *Gui::widgetAt(Pointi point, PlatformMouseButton button) const {
     for (WidgetWindow *window : std::views::reverse(_windows)) {
         if (!window->isVisible())
             continue;
-        const WidgetWindow *blocker = blockedInput(window).mouse;
+        const WidgetWindow *blocker = inputBlockers(window).mouse;
         for (Widget *root : std::views::reverse(window->_rootWidgets))
             for (Widget *widget = root->widgetAt(point); widget; widget = widget->parent())
                 if (!blocker || blocker->letsMouseThrough(widget, button))
@@ -227,6 +229,67 @@ Widget *Gui::focusWidget() const {
     return window ? window->focusWidget() : nullptr;
 }
 
+bool Gui::keyPress(const WidgetKeyEvent &event) {
+    if (!event.isTextInput && !shortcutOverride(event) && tryShortcut(event))
+        return true;
+    for (Widget *widget = focusWidget(); widget; widget = widget->parent())
+        if (widget->keyPressEvent(event))
+            return true;
+    WidgetWindow *window = topWindow();
+    return window && window->keyPressEvent(event);
+}
+
+std::string Gui::hint(Pointi point) const {
+    for (Widget *widget = widgetAt(point); widget; widget = widget->parent())
+        if (std::string result = widget->hint(); !result.empty())
+            return result;
+    return {};
+}
+
+void Gui::updateWidgets() {
+    for (WidgetWindow *window : _windows)
+        if (window->isVisible())
+            window->updateWidgets();
+}
+
+bool Gui::needsLayout(const UiTransform &transform) const {
+    return laidOutGui != this || _uiTransform != transform || _root.isDirty();
+}
+
+void Gui::layout(const UiTransform &transform) {
+    if (laidOutGui && laidOutGui != this)
+        laidOutGui->unplace();
+    laidOutGui = this;
+    _uiTransform = transform;
+    prepareLayout(transform.size);
+    _root.layout(Recti(Pointi(0, 0), transform.size));
+    for (WidgetWindow *window : _windows)
+        for (Widget *widget : window->_rootWidgets)
+            widget->placed();
+}
+
+void Gui::unplace() {
+    assert(laidOutGui == this);
+    laidOutGui = nullptr;
+    releaseGrab();
+    if (_hovered)
+        _hovered->hoverEvent(false);
+    _hovered = nullptr;
+    for (WidgetWindow *window : _windows)
+        for (Widget *widget : window->_rootWidgets)
+            widget->unplaced();
+}
+
+void Gui::paint() {
+    assert(!needsLayout(_uiTransform));
+    for (WidgetWindow *window : _windows) {
+        if (!window->isVisible())
+            continue;
+        window->paint();
+        render->flush2D(); // Text is drawn after the quads, so the window's text goes out before the next window.
+    }
+}
+
 bool Gui::shortcutOverride(const WidgetKeyEvent &event) {
     for (Widget *widget = focusWidget(); widget; widget = widget->parent())
         if (widget->shortcutOverrideEvent(event))
@@ -237,7 +300,7 @@ bool Gui::shortcutOverride(const WidgetKeyEvent &event) {
 
 bool Gui::tryShortcut(const WidgetKeyEvent &event) {
     for (WidgetWindow *window : std::views::reverse(_windows)) {
-        if (blockedInput(window).shortcuts)
+        if (inputBlockers(window).shortcuts)
             break;
         if (!window->isVisible())
             continue;
@@ -258,65 +321,6 @@ bool Gui::tryShortcut(const WidgetKeyEvent &event) {
             return true;
     }
     return false;
-}
-
-bool Gui::keyPress(const WidgetKeyEvent &event) {
-    if (!event.isTextInput && !shortcutOverride(event) && tryShortcut(event))
-        return true;
-    for (Widget *widget = focusWidget(); widget; widget = widget->parent())
-        if (widget->keyPressEvent(event))
-            return true;
-    WidgetWindow *window = topWindow();
-    return window && window->keyPressEvent(event);
-}
-
-std::string Gui::hint(Pointi point) const {
-    for (Widget *widget = widgetAt(point); widget; widget = widget->parent())
-        if (std::string result = widget->hint(); !result.empty())
-            return result;
-    return {};
-}
-
-bool Gui::needsLayout() const {
-    return laidOutGui != this || _root.isDirty();
-}
-
-void Gui::layout(const UiTransform &transform) {
-    if (laidOutGui && laidOutGui != this)
-        laidOutGui->unplace();
-    laidOutGui = this;
-    _uiTransform = transform;
-    prepareLayout(transform.size);
-    _root.layout(Recti(Pointi(0, 0), transform.size));
-    for (WidgetWindow *window : _windows)
-        for (Widget *widget : window->_rootWidgets)
-            widget->placed();
-    finishLayout();
-}
-
-void Gui::relayout() {
-    if (laidOutGui == this)
-        layout(UiTransform(_uiTransform));
-}
-
-void Gui::unplace() {
-    assert(laidOutGui == this);
-    laidOutGui = nullptr;
-    releaseGrab();
-    if (_hovered)
-        _hovered->hoverEvent(false);
-    _hovered = nullptr;
-    for (WidgetWindow *window : _windows)
-        for (Widget *widget : window->_rootWidgets)
-            widget->unplaced();
-}
-
-void Gui::paint() {
-    if (_windows.empty())
-        return;
-    for (Widget *widget : _windows.front()->_rootWidgets)
-        if (widget->isVisible())
-            widget->paint();
 }
 
 WidgetWindow *Gui::windowOf(const Widget *widget) const {

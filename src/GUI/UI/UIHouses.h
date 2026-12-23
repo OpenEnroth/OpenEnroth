@@ -101,8 +101,8 @@ struct HouseNpcDesc {
 };
 
 /**
- * Topics of a conversation in a house, over the house's window, which gives them their texts, see
- * `GUIWindow_House::updateTopics()`. The house's exit steps the conversation back, and ends it from its main topics.
+ * Topics of a conversation in a house, over the house's window, which gives them their texts. The house's exit steps
+ * the conversation back, and ends it from its main topics.
  */
 class GUIWindow_HouseDialogue : public GameScreenOverlay {
  public:
@@ -181,7 +181,7 @@ class GUIWindow_House : public GameScreenOverlay {
     explicit GUIWindow_House(HouseId houseId);
     virtual ~GUIWindow_House() override;
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
     /**
      * Goes back, see `goBack()`.
@@ -189,10 +189,15 @@ class GUIWindow_House : public GameScreenOverlay {
     virtual void escape() override;
 
     /**
-     * Backs the conversation up a level, and from its top, leaves the house. A transaction defers it on the house to
-     * go back once it's done.
+     * Backs the conversation up a level, and from its top, leaves the house.
      */
     void goBack();
+
+    /**
+     * Goes back from the current topic later in the frame, unless the party left the topic by then. A topic without a
+     * page of its own, like a skill to learn, does it once its transaction is done.
+     */
+    void leaveTopic();
 
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
         return _movie.still();
@@ -236,7 +241,6 @@ class GUIWindow_House : public GameScreenOverlay {
      */
     void forgetDialogue(GUIWindow_HouseDialogue *dialogue);
 
-    void houseDialogManager();
     void houseNPCDialogue();
     void initializeProprietorDialogue();
     void initializeNPCDialogue(int npc);
@@ -244,28 +248,20 @@ class GUIWindow_House : public GameScreenOverlay {
 
     /**
      * Teaches the active character a skill for gold, if the character's class can learn it and the party can pay,
-     * then goes back, see `goBack()`.
+     * then goes back, see `leaveTopic()`.
      *
      * @param skill                     Skill to learn.
      */
     void learnSelectedSkill(Skill skill);
 
-    void reinitDialogueWindow();
-
     /**
      * Shows that the active character can't do anything in the conversation, for the frame being drawn, if that's so.
      *
      * @return                          Whether there's an active character who can act. Without an active character
-     *                                  it's false and nothing is shown. With one it's true when no conversation is open.
+     *                                  it's false and nothing is shown. With one it's true when no conversation is
+     *                                  open.
      */
     bool checkIfPlayerCanInteract();
-
-    /**
-     * Brings the topics of the open conversation up to date with the party: gives each one its text, and hides the
-     * ones that whoever the party talks to doesn't offer now. The game's loop calls it after the frame's input, which
-     * can make another character active, or heal this one with a potion.
-     */
-    void updateTopics();
 
     /**
      * Lays the topics of the conversation out for the frame being drawn.
@@ -383,6 +379,12 @@ class GUIWindow_House : public GameScreenOverlay {
      * @return                          Text of the topic, or none when whoever the party talks to doesn't offer it now.
      */
     [[nodiscard]] std::optional<std::string> offeredTopicText(DialogueId topic) const;
+
+    /**
+     * Brings the topics of the open conversation up to date with the party: gives each one its text, and hides the
+     * ones that whoever the party talks to doesn't offer now. A proprietor who `needsActiveCharacter()` gets one.
+     */
+    void updateTopics();
 
     void hideFrameContent();
 

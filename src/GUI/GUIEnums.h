@@ -111,6 +111,8 @@ enum class WindowType {
     WINDOW_GAME_UI,             // Vanilla MM7 uses 1.
     WINDOW_CREDITS,             // Vanilla MM7 uses 1.
     WINDOW_ARCOMAGE,            // Vanilla MM7 has no window for Arcomage.
+    WINDOW_MOVIE,               // Vanilla MM7 has no window for movies.
+    WINDOW_COPYRIGHT,           // Vanilla MM7 has no window for the picture it starts with.
 };
 using enum WindowType;
 

@@ -76,8 +76,6 @@ GUIWindow_Transition::~GUIWindow_Transition() {
 
 void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, TransitionIconFrame frame, const std::string &okHint,
                                          const std::string &cancelHint) {
-    this->sHint = okHint;
-
     showColumnTablet();
 
     _icon.setPortrait(std::move(icon), frame == TRANSITION_ICON_FRAMED);
@@ -157,7 +155,7 @@ GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREE
     createButtons(assets->getIcon("outside"), TRANSITION_ICON_UNFRAMED, hint, std::string(localization->str(LSTR_STAY_IN_THIS_AREA)));
 }
 
-void GUIWindow_Travel::Update() {
+void GUIWindow_Travel::updateWidgets() {
     MapId destinationMap = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y).map();
     if (destinationMap == MAP_INVALID) {
         setTexts({}, {});
@@ -172,7 +170,6 @@ void GUIWindow_Travel::Update() {
         str += localization->format(LSTR_DO_YOU_WISH_TO_LEAVE_S_1, pMapTable->pInfos[engine->_currentLoadedMapId].name);
         setTexts(pMapTable->pInfos[destinationMap].name, str);
     }
-    GameScreenOverlay::Update();
 }
 
 void GUIWindow_Travel::escape() {
@@ -287,7 +284,7 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
     createButtons(assets->getIcon(pHouse_ExitPictures[exit_pic_id]), TRANSITION_ICON_FRAMED, hint, std::string(localization->str(LSTR_CANCEL)));
 }
 
-void GUIWindow_IndoorEntryExit::Update() {
+void GUIWindow_IndoorEntryExit::updateWidgets() {
     MapId map_id = engine->_currentLoadedMapId;
     if (pMovie_Track || getSpecialTransferMessageIndex(_mapName))
         map_id = pMapTable->GetMapInfo(_mapName);
@@ -301,7 +298,6 @@ void GUIWindow_IndoorEntryExit::Update() {
         MM_ERROR("Troubles in da house");
     }
     setTexts(pMapTable->pInfos[map_id].name, text);
-    GameScreenOverlay::Update();
 }
 
 void GUIWindow_IndoorEntryExit::escape() {

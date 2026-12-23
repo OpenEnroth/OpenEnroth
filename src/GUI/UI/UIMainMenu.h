@@ -39,9 +39,9 @@ class MainMenuGui : public Gui {
     }
 
     /**
-     * Draws the screen. The painting is drawn in window pixels, which no widget does.
+     * Paints what the buttons go on. It's drawn in window pixels, which no widget does.
      */
-    void draw();
+    void paintPainting();
 
  protected:
     virtual void prepareLayout(Sizei size) override;
@@ -63,7 +63,7 @@ class GUIWindow_MainMenu : public GUIWindow {
     GUIWindow_MainMenu();
     virtual ~GUIWindow_MainMenu() override;
 
-    virtual void Update() override;
+    virtual void paint() override;
 
     /**
      * Emits `quickLoadRequested()` for the quick load key.

@@ -23,6 +23,7 @@
 #include "Engine/Graphics/LocationFunctions.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Graphics/Viewport.h"
+#include "Engine/Graphics/Weather.h"
 #include "Engine/Localization.h"
 #include "Engine/MapEnumFunctions.h"
 #include "Engine/Objects/Actor.h"
@@ -423,32 +424,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
 
 GameScreenGui::~GameScreenGui() = default;
 
-void GameScreenGui::applySkin() {
-    for (ComposedPicture *picture : {&_topStrip, &_leftStrip, &_band, &_rightColumn, &_minimapFrame})
-        picture->recompose();
-    _counters.applySkin();
-
-    auto setArt = [](Button *button, const std::shared_ptr<GraphicsImage> &pressed, Pointi offset = {}) {
-        button->setSize(pressed->size());
-        button->setPressedImage(pressed, offset);
-    };
-    setArt(&_zoomIn, game_ui_btn_zoomin);
-    setArt(&_zoomOut, game_ui_btn_zoomout);
-    setArt(&_npcLeft, ui_btn_npc_left, {0, 1}); // The pressed arrows sit lower than the buttons.
-    setArt(&_npcRight, ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
-    setArt(&_castSpell, game_ui_btn_cast);
-    setArt(&_rest, game_ui_btn_rest);
-    setArt(&_quickReference, game_ui_btn_quickref);
-    setArt(&_gameSettings, game_ui_btn_settings);
-}
-
-void GameScreenGui::draw() {
-    if (_rightPanel != PartyBuffIcons::rightPanelImage()) { // The scale picks the image too.
-        _rightPanel = PartyBuffIcons::rightPanelImage();
-        _rightColumn.recompose();
-    }
-
-    pParty->updateDelayedReaction();
+void GameScreenGui::updateHud() {
     _status.setFont(assets->pFontLucida.get()); // The game screen is made before the fonts are loaded.
     _counters.setFont(assets->pFontSmallnum.get());
     if (std::optional<StatusBar::ForcedText> forced = engine->_statusBar->takeForced()) {
@@ -471,9 +447,21 @@ void GameScreenGui::draw() {
     for (Tome &tome : _tomes)
         tome.button.setChecked(flashing && tome.flashes && *tome.flashes);
 
+    bool showsMap = !pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION;
+    for (Widget *widget : std::initializer_list<Widget *>{&_minimapView, &_compass, &_minimapFrame})
+        widget->setVisible(showsMap);
+    _minimapIcons.setVisible(!pMovie_Track);
+}
+
+void GameScreenGui::paintHud() {
+    if (_rightPanel != PartyBuffIcons::rightPanelImage()) { // The scale picks the image too.
+        _rightPanel = PartyBuffIcons::rightPanelImage();
+        _rightColumn.recompose();
+    }
+
     if (!_columnCovered)
         _rightColumn.paint();
-    paint();
+    _primaryWindow->GUIWindow::paint();
 
     GraphicsImage *backdrop = viewIsLarger() ? viewBackdrop() : nullptr; // The panels cover vanilla's 3D view.
     if (backdrop) {
@@ -493,6 +481,26 @@ void GameScreenGui::draw() {
 
     if (const Panel *columnTop = partAt(GAME_SCREEN_COLUMN_TOP); _columnCovered && columnTop && !pMovie_Track)
         MinimapIcons::paintAt(columnTop->rect().topLeft());
+}
+
+void GameScreenGui::applySkin() {
+    for (ComposedPicture *picture : {&_topStrip, &_leftStrip, &_band, &_rightColumn, &_minimapFrame})
+        picture->recompose();
+    _counters.applySkin();
+
+    auto setArt = [](Button *button, const std::shared_ptr<GraphicsImage> &pressed, Pointi offset = {}) {
+        button->setSize(pressed->size());
+        button->setPressedImage(pressed, offset);
+    };
+    setArt(&_zoomIn, game_ui_btn_zoomin);
+    setArt(&_zoomOut, game_ui_btn_zoomout);
+    setArt(&_npcLeft, ui_btn_npc_left, {0, 1}); // The pressed arrows sit lower than the buttons.
+    setArt(&_npcRight, ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
+    setArt(&_castSpell, game_ui_btn_cast);
+    setArt(&_rest, game_ui_btn_rest);
+    setArt(&_quickReference, game_ui_btn_quickref);
+    setArt(&_gameSettings, game_ui_btn_settings);
+    root().invalidate(); // The minimap's widgets have the sizes of the skin's art.
 }
 
 bool GameScreenGui::viewIsLarger() const {
@@ -622,12 +630,6 @@ void GameScreenGui::scrollHirelingsRight() {
         ++pParty->hirelingScrollPosition;
 }
 
-void GameScreenGui::unplace() {
-    Gui::unplace();
-    for (const Part &part : parts())
-        part.window->frameRect = Recti(Pointi(0, 0), LEGACY_UI_SIZE);
-}
-
 void GameScreenGui::prepareLayout(Sizei size) {
     std::vector<Part> parts = this->parts();
     for (Tome &tome : _tomes)
@@ -679,21 +681,11 @@ void GameScreenGui::prepareLayout(Sizei size) {
     int growth = COURSE_HEIGHT * _courses;
     _minimap.setSize({172, 130 + growth});
     _dateTime.setSize({139, 117 + growth});
-    bool showsMap = !pMovie_Track && uGameState != GAME_STATE_CHANGE_LOCATION;
-    for (Widget *widget : std::initializer_list<Widget *>{&_minimapView, &_compass, &_minimapFrame})
-        widget->setVisible(showsMap);
-    _minimapIcons.setVisible(!pMovie_Track);
     _minimapView.box().setFixedSize({137, 117 + growth});
     _compass.box().setFixedSize({26, game_ui_minimap_compass ? game_ui_minimap_compass->height() : 0});
     _minimap.moveChild(&_compass, {73, 136 + growth});
     _minimapFrame.box().setFixedSize({game_ui_minimap_frame ? game_ui_minimap_frame->width() : 0, 148 + growth});
     _minimapIcons.box().setFixedSize({172, 130 + growth});
-}
-
-void GameScreenGui::finishLayout() {
-    for (const Part &part : parts())
-        if (part.place == GAME_SCREEN_VIEW)
-            part.window->frameRect = Recti(part.panel->rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE);
 }
 
 std::vector<GameScreenGui::LegacyRegion> GameScreenGui::legacyRegions() const {
@@ -952,19 +944,12 @@ GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters,
         screen->addWindow(this);
 }
 
-bool GameScreenOverlay::letsMouseThrough(const Widget *widget, PlatformMouseButton button) const {
-    if (_hirelings == HIRELINGS_SCROLLABLE && gameScreen()->scrollsHirelings(widget))
-        return true;
-    return _characters == CHARACTERS_ACTIVE && gameScreen()->isInCharacterSlot(widget);
-}
-
 GameScreenOverlay::~GameScreenOverlay() {
     if (GameScreenGui *screen = gameScreen(); screen && gui() == screen)
         screen->removeParts(this);
 }
 
-void GameScreenOverlay::Update() {
-    gameScreen()->relayout(); // For the widgets the window changed in its Update().
+void GameScreenOverlay::paint() {
     if (std::ranges::contains(rootWidgets(), &_columnWindow) && _columnWindow.isVisible()) {
         _columnWindow.paint();
         gameScreen()->paintColumnFrame();
@@ -972,6 +957,12 @@ void GameScreenOverlay::Update() {
     for (Widget *part : rootWidgets())
         if (part != &_columnWindow && part->isVisible())
             part->paint();
+}
+
+bool GameScreenOverlay::letsMouseThrough(const Widget *widget, PlatformMouseButton button) const {
+    if (_hirelings == HIRELINGS_SCROLLABLE && gameScreen()->scrollsHirelings(widget))
+        return true;
+    return _characters == CHARACTERS_ACTIVE && gameScreen()->isInCharacterSlot(widget);
 }
 
 void GameScreenOverlay::setColumnHeight(int height) {
@@ -1078,6 +1069,17 @@ void GameScreenOverlay::addPart(Panel *panel, GameScreenPlace place) {
 GUIWindow_GameUi::GUIWindow_GameUi() : GUIWindow(WINDOW_GAME_UI, {0, 0}, render->GetRenderDimensions()) {}
 
 GUIWindow_GameUi::~GUIWindow_GameUi() = default;
+
+void GUIWindow_GameUi::updateWidgets() {
+    _gui->updateHud();
+}
+
+void GUIWindow_GameUi::paint() {
+    _gui->paintHud();
+    if (current_screen_type == SCREEN_GAME && uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
+        pWeather->Draw();
+    engine->drawDebugText();
+}
 
 void GUIWindow_GameUi::escape() {
     back_to_game();

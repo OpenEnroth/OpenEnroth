@@ -77,12 +77,10 @@ GUIWindow_MapBook::GUIWindow_MapBook() :
     view().addChild(&_coordinates, {MAP_RECT.x, 320});
 }
 
-void GUIWindow_MapBook::Update() {
+void GUIWindow_MapBook::updateWidgets() {
     if (engine->_currentLoadedMapId != MAP_INVALID)
         setTitle(pMapTable->pInfos[engine->_currentLoadedMapId].name, ui_book_map_title_color, Recti(MAP_RECT.x, 12, MAP_RECT.w, 0));
     _coordinates.setText(localization->format(LSTR_X_D_Y_D, static_cast<int>(pParty->pos.x), static_cast<int>(pParty->pos.y)));
-
-    GUIWindow_Book::Update();
 }
 
 std::string GUIWindow_MapBook::hintUnderMouse() {

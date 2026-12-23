@@ -111,7 +111,7 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
     pParty->pCharacters[casterId].cleanupBeacons();
 }
 
-void GUIWindow_LloydsBook::Update() {
+void GUIWindow_LloydsBook::updateWidgets() {
     Character *pPlayer = &pParty->pCharacters[_casterPid.id()];
 
     setTitle(std::string(localization->str(_recallingBeacon ? LSTR_RECALL_BEACON : LSTR_SET_BEACON)), colorTable.White,
@@ -150,8 +150,6 @@ void GUIWindow_LloydsBook::Update() {
             _times[beaconId].setText(fmt::format("{} {}", d.minutes, localization->str(d.minutes == 1 ? LSTR_MINUTE : LSTR_MINUTES)));
         }
     }
-
-    GUIWindow_Book::Update();
 }
 
 void GUIWindow_LloydsBook::showSetPage() {

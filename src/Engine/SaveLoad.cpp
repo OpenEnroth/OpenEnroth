@@ -34,6 +34,7 @@
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/UiPresentation.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -189,7 +190,7 @@ std::pair<SaveGameHeader, Blob> createSaveData(bool resetWorld, std::string_view
     }
 
     // Capture thumbnail.
-    state.thumbnail = pcx::encode(render->MakeViewportScreenshot(150, 112));
+    state.thumbnail = pcx::encode(render->MakeViewportScreenshot(150, 112, inputUiTransform()));
 
     Blob blob;
     serialize(state, &blob, tags::via<SaveGame_MM7>);
@@ -239,7 +240,6 @@ void doSavegame(std::string fileName, std::string_view title) {
 
     saveGame(false, false, fmt::format("saves/{}", fileName), title);
 
-    GUI_UpdateWindows();
     pGUIWindow_CurrentMenu = nullptr;
     current_screen_type = SCREEN_GAME;
 

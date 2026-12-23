@@ -19,6 +19,9 @@ inline constexpr Recti LEGACY_VIEWPORT = {8, 8, 461, 345};
  */
 inline constexpr Sizei VIEW_OPENING_SIZE = {460, 344};
 
+/**
+ * Rectangle of the 3D view in interface units, which `GameViewport` keeps up to date.
+ */
 extern Recti pViewport;
 
 struct ViewingParams {

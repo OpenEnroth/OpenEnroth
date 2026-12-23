@@ -553,5 +553,4 @@ void BaseRenderer::updateRenderDimensions() {
     outputPresent = window->size();
     _uiTransform = legacyUiTransform(outputPresent);
     _presentedUiTransform = _uiTransform;
-    pViewport = LEGACY_VIEWPORT;
 }

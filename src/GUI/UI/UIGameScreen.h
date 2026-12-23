@@ -62,7 +62,15 @@ class GameScreenGui : public Gui, public PopupHost {
     explicit GameScreenGui(GUIWindow *primaryWindow);
     virtual ~GameScreenGui() override;
 
-    void draw();
+    /**
+     * Brings the screen's widgets up to date with the party and the game.
+     */
+    void updateHud();
+
+    /**
+     * Paints the screen's widgets, and in the 3D view what goes around the windows' panels.
+     */
+    void paintHud();
 
     /**
      * Takes the art and the colors of the current skin, see `SetUserInterface()`. The windows over the screen take
@@ -173,11 +181,8 @@ class GameScreenGui : public Gui, public PopupHost {
         return _npcLeft;
     }
 
-    virtual void unplace() override;
-
  protected:
     virtual void prepareLayout(Sizei size) override;
-    virtual void finishLayout() override;
 
  private:
     struct Part {
@@ -331,19 +336,15 @@ using enum CharacterInput;
  */
 enum class HirelingInput {
     HIRELINGS_INACTIVE,
-    HIRELINGS_SCROLLABLE, // Only the arrows that scroll the portraits, for a window that targets the hirelings.
+    HIRELINGS_SCROLLABLE, // Only what scrolls the portraits, for a window that targets the hirelings.
 };
 using enum HirelingInput;
 
 /**
- * Window over the game screen whose widgets are in the game screen's tree, on panels that it owns. It paints them when
- * it's updated, in its place among the windows. It keeps the mouse from the game screen's own controls and from the
- * panels of the windows under it, as vanilla's windows cover the whole screen, see `Gui::blockedInput()`. Only the
- * controls that `CharacterInput` and `HirelingInput` leave active still take it. A window that `belongsToWindowBelow()`
- * keeps the mouse from nothing.
- *
- * The window's `frameRect` is the vanilla 640x480 screen placed so that the view panel is where vanilla has the 3D
- * view. Vanilla's hover code takes a frame 480 units tall for one that covers the windows behind it.
+ * Window over the game screen whose widgets are in the game screen's tree, on panels that it owns. It keeps the mouse
+ * from the game screen's own controls and from the panels of the windows under it, as vanilla's windows cover the whole
+ * screen, see `Gui::inputBlockers()`. Only the controls that `CharacterInput` and `HirelingInput` leave active still
+ * take it. A window that `belongsToWindowBelow()` keeps the mouse from nothing.
  */
 class GameScreenOverlay : public GUIWindow {
  public:
@@ -365,9 +366,9 @@ class GameScreenOverlay : public GUIWindow {
     virtual ~GameScreenOverlay() override;
 
     /**
-     * Paints the window's panels. A derived window brings their widgets up to date before.
+     * Paints the window's panels, the one in the column's window under the column's frame.
      */
-    virtual void Update() override;
+    virtual void paint() override;
 
     virtual bool letsMouseThrough(const Widget *widget, PlatformMouseButton button) const override;
 
@@ -573,6 +574,13 @@ class GUIWindow_GameUi : public GUIWindow {
  public:
     GUIWindow_GameUi();
     virtual ~GUIWindow_GameUi() override;
+
+    virtual void updateWidgets() override;
+
+    /**
+     * Paints the game screen, the weather over the 3D view and the debug text.
+     */
+    virtual void paint() override;
 
     /**
      * Opens the Esc menu.

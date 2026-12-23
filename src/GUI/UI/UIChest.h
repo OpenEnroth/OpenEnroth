@@ -23,6 +23,8 @@ class GUIWindow_Chest : public GameScreenOverlay {
      */
     virtual void escape() override;
 
+    virtual void updateWidgets() override;
+
     virtual void fitView(Sizei viewSize) override;
 
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {

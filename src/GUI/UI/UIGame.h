@@ -97,7 +97,7 @@ class GUIWindow_GameOptions : public GameMenuPage {
     GUIWindow_GameOptions();
     virtual ~GUIWindow_GameOptions() override;
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
  private:
     Picture _background;
@@ -122,7 +122,7 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
     GUIWindow_GameKeyBindings();
     virtual ~GUIWindow_GameKeyBindings() override;
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
     /**
      * Applies the bindings and goes back to the Esc menu, or refuses with an error sound while two actions share a
@@ -165,7 +165,7 @@ class GUIWindow_GameVideoOptions : public GameMenuPage {
     GUIWindow_GameVideoOptions();
     virtual ~GUIWindow_GameVideoOptions() override;
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
  private:
     Button _return;

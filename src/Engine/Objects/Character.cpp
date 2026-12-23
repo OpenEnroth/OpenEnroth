@@ -51,9 +51,11 @@
 #include "GUI/UI/UIMessageScroll.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIDialogue.h"
+#include "GUI/UI/UIInventory.h"
 #include "GUI/UI/Books/AutonotesBook.h"
 #include "GUI/UI/ItemGrid.h"
 #include "GUI/UI/UIGameScreen.h"
+#include "GUI/UiPresentation.h"
 
 #include "Library/Logger/Logger.h"
 #include "Library/Signals/DeferredCalls.h"
@@ -4080,23 +4082,8 @@ void Character::OnInventoryLeftClick(Pointi gridPoint) {
 
     if (inventory.gridRect().contains(inventoryPos)) {
         if (IsEnchantingInProgress) {
-            InventoryEntry enchantedItemPos = inventory.entry(inventoryPos);
-
-            if (enchantedItemPos) {
-                CastSpellInfo* pSpellInfo;
-                pSpellInfo = pGUIWindow_CastTargetedSpell->spellInfo();
-                pSpellInfo->flags &= ~ON_CAST_TargetedEnchantment;
-                pSpellInfo->targetCharacterIndex = pParty->activeCharacterIndex();
-                pSpellInfo->targetInventoryIndex = enchantedItemPos.index();
-                ptr_50C9A4_ItemToEnchant = enchantedItemPos.get();
-                IsEnchantingInProgress = false;
-
-                deferredCalls().clearInput();
-
-                mouse->SetCursorImage("MICON1");
-                AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
-            }
-
+            if (InventoryEntry entry = inventory.entry(inventoryPos))
+                enchantingWindow()->pickItem(entry);
             return;
         }
 
@@ -4738,7 +4725,7 @@ bool Character::setBeacon(int index, Duration duration) {
 
     LloydBeacon beacon;
 
-    beacon.image = GraphicsImage::Create(render->MakeViewportScreenshot(92, 68));
+    beacon.image = GraphicsImage::Create(render->MakeViewportScreenshot(92, 68, inputUiTransform()));
     beacon.uBeaconTime = pParty->GetPlayingTime() + duration;
     beacon._partyPos = pParty->pos;
     beacon._partyViewYaw = pParty->_viewYaw;

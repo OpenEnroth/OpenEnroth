@@ -2,6 +2,7 @@
 
 #include <Library/Fsm/FsmState.h>
 #include <GUI/GUIEnums.h>
+#include <GUI/GUIWindow.h>
 #include <Media/Movie.h>
 
 #include <string>
@@ -16,6 +17,7 @@ class VideoState : public FsmState {
     using enum Type;
 
     explicit VideoState(Type type, std::string_view videoFileName);
+    virtual ~VideoState();
     virtual FsmAction update() override;
     virtual FsmAction enter() override;
     virtual void exit() override;
@@ -27,6 +29,7 @@ class VideoState : public FsmState {
     Type _type;
     std::string _videoFileName;
     std::unique_ptr<IMovie> _movie;
+    std::unique_ptr<GUIWindow> _window;
     ScreenType _previousScreenType = SCREEN_GAME;
     bool _isPaused = false;
     bool _skipVideo = false;

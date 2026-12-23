@@ -11,7 +11,7 @@ struct GUIWindow_MapBook : public GUIWindow_Book {
     GUIWindow_MapBook();
     virtual ~GUIWindow_MapBook() {}
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
     /**
      * @return                          Hint of the building on the map under the mouse while it's over the pages, or

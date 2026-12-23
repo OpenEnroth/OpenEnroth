@@ -95,8 +95,7 @@ void GUIProgressBar::Draw() {
     render->BeginScene2D();
 
     if (uType != TYPE_Fullscreen) {
-        engine->DrawGUI();
-        GUI_UpdateWindows();
+        paintWindows();
         pParty->updateCharactersAndHirelingsEmotions();
 
         CanvasPanel box;

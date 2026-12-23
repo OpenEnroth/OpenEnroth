@@ -5,6 +5,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/CreditsText.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/GuiTimer.h"
 
 #include "Library/Signals/Signal.h"
 
@@ -19,7 +20,7 @@ class GUICredits : public GUIWindow {
     GUICredits();
     virtual ~GUICredits();
 
-    virtual void Update() override;
+    virtual void paint() override;
 
     /**
      * Emits `closeRequested()`.
@@ -60,6 +61,7 @@ class GUICredits : public GUIWindow {
     std::shared_ptr<GraphicsImage> _mm6TitleTexture;
     std::unique_ptr<CreditsText> _text;
     std::unique_ptr<CreditsGui> _gui;
+    GuiTimer _scrollTimer;
     Signal<> _finished{this, SIGNAL_DELIVERY_DEFERRED};
     Signal<> _closeRequested{this};
 };

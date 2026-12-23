@@ -96,15 +96,13 @@ int Game::run() {
             Fsm *fsm = application->installComponent(GameFsmBuilder::buildFsm(startingState));
             MM_AT_SCOPE_EXIT(application->removeComponent<Fsm>());
             while (!fsm->hasReachedExitState()) {
+                fsm->update();
+
                 updateUiPresentation();
                 render->ClearTarget();
                 render->BeginScene2D();
 
-                fsm->update();
-
-                // This method should be interpreted as a future RetainedUISystem::update()
-                // It does update all the GUIWindow alive + it does various hacks
-                GUI_UpdateWindows();
+                paintWindows();
                 render->flush2D();
                 engine->drawOverlay();
                 render->swapBuffers();
@@ -201,15 +199,7 @@ void Game::runInput() {
 
     deferredCalls().nextFrame();
 
-    if (AfterEnchClickEscapeTimeout) {
-        AfterEnchClickEscapeTimeout = std::max(0_ticks, AfterEnchClickEscapeTimeout - gameTimer->dt());
-        if (!AfterEnchClickEscapeTimeout)
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
-    }
     CastSpellInfoHelpers::castSpell();
-
-    if (window_SpeakInHouse)
-        window_SpeakInHouse->updateTopics();
 }
 
 void Game::gameLoop() {
@@ -302,6 +292,7 @@ void Game::gameLoop() {
             turnBasedOverlay.update(animTimer->dt(), pTurnEngine->turn_stage);
 
             if (uGameState == GAME_STATE_PLAYING) {
+                pParty->updateDelayedReaction();
                 engine->Draw();
                 continue;
             }
@@ -327,7 +318,7 @@ void Game::gameLoop() {
                 updateUiPresentation();
                 render->ClearTarget(); // The certificate doesn't cover a window of another shape.
                 render->BeginScene2D();
-                GUI_UpdateWindows();
+                paintWindows();
                 render->Present();
                 continue;
             }

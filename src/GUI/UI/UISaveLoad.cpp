@@ -192,28 +192,18 @@ GUIWindow_SaveLoad::~GUIWindow_SaveLoad() {
     keyboardInputHandler->EndTextInput(this); // Save slots are renamed in place.
 }
 
-void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
-    auto pos = std::ranges::find(_slots, fileName, &SavegameSlot::fileName);
-    if (pos == _slots.end())
-        return;
-    _selectedSlot = pos - _slots.begin();
-    _scrollBar.setMaximum(std::max<int>(0, std::ssize(_slots) - 7));
-    _scrollBar.setValue(_selectedSlot);
-}
-
-void GUIWindow_SaveLoad::showReading() {
-    _reading.setText(localization->str(LSTR_READING));
-    updateUiPresentation();
-    if (_mainMenuGui) {
-        _mainMenuGui->paint();
-    } else {
-        GameScreenOverlay::Update();
-    }
-    render->Present();
-    _reading.setText("");
-}
-
 void GUIWindow_SaveLoad::updateWidgets() {
+    if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
+        keyboard_input_status = WINDOW_INPUT_NONE;
+        if (keyboardInputHandler->GetTextInput().empty()) {
+            // Saves need a name, keep the input open.
+            keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
+        } else {
+            setSelectedSlotName(keyboardInputHandler->GetTextInput());
+            _saveLoad.click();
+        }
+    }
+
     bool showSlot = hasSelectedSlot() && !selectedSlot().fileName.empty();
     _thumbnail.setImage(showSlot ? selectedSlot().thumbnail : nullptr);
     if (showSlot) {
@@ -252,25 +242,21 @@ void GUIWindow_SaveLoad::updateWidgets() {
     }
 }
 
-void GUIWindow_SaveLoad::Update() {
-    if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
-        keyboard_input_status = WINDOW_INPUT_NONE;
-        if (keyboardInputHandler->GetTextInput().empty()) {
-            // Saves need a name, keep the input open.
-            keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
-        } else {
-            setSelectedSlotName(keyboardInputHandler->GetTextInput());
-            _saveLoad.click();
-        }
-    }
+void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
+    auto pos = std::ranges::find(_slots, fileName, &SavegameSlot::fileName);
+    if (pos == _slots.end())
+        return;
+    _selectedSlot = pos - _slots.begin();
+    _scrollBar.setMaximum(std::max<int>(0, std::ssize(_slots) - 7));
+    _scrollBar.setValue(_selectedSlot);
+}
 
-    updateWidgets();
-    if (_mainMenuGui) {
-        _mainMenuGui->relayout(); // For the labels updateWidgets() changed.
-        _mainMenuGui->paint();
-    } else {
-        GameScreenOverlay::Update();
-    }
+void GUIWindow_SaveLoad::showReading() {
+    _reading.setText(localization->str(LSTR_READING));
+    updateUiPresentation();
+    paint();
+    render->Present();
+    _reading.setText("");
 }
 
 GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {

@@ -19,8 +19,8 @@ class Mouse {
     }
 
     /**
-     * @return                          Where the mouse is in interface units, see `inputUiTransform()`, or the middle of
-     *                                  the 3D view with mouse look, where the crosshair is.
+     * @return                          Where the mouse is in interface units, see `inputUiTransform()`, or the middle
+     *                                  of the 3D view with mouse look, where the crosshair is.
      */
     [[nodiscard]] Pointi position() const;
 

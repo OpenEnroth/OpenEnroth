@@ -49,7 +49,6 @@
 
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UIRest.h"
 #include "GUI/UI/UITransition.h"
 
 #include "Media/Audio/AudioPlayer.h"
@@ -204,7 +203,7 @@ void OutdoorLocation::Draw() {
     pOutdoor->ExecDraw();
 
     engine->DrawParticles();
-    // pWeather->Draw(); // Engine::DrawGUI already calls this once a frame, a second call doubles the snow speed.
+    // pWeather->Draw(); // GUIWindow_GameUi::paint() already calls this once a frame, a second call doubles the snow speed.
     trail_particle_generator.UpdateParticles();
 }
 
@@ -849,13 +848,6 @@ void ODM_UpdateUserInputAndOther() {
     }
 
     UpdateActors_ODM();
-}
-//----- (0041F54A) --------------------------------------------------------
-void OutdoorLocation::LoadActualSkyFrame() {
-    assets->evict(std::move(rest_ui_sky_frame_current));
-
-    rest_ui_sky_frame_current = assets->getIcon(
-        fmt::format("TERRA{:03}", pParty->uCurrentMinute / 6 + 10 * pParty->uCurrentHour));
 }
 
 OutdoorLocation::OutdoorLocation() {

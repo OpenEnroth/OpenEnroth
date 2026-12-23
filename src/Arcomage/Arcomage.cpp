@@ -3054,7 +3054,7 @@ void SetStartConditions() {
 }
 
 void am_DrawText(std::string_view str, Pointi *pXY) {
-    GUIWindow::DrawText(assets->pFontComic.get(), {pXY->x, pXY->y - ((assets->pFontComic->GetHeight() - 3) / 2) + 3}, colorTable.White, str, pPrimaryWindow->frameRect);
+    GUIWindow::DrawText(assets->pFontComic.get(), {pXY->x, pXY->y - ((assets->pFontComic->GetHeight() - 3) / 2) + 3}, colorTable.White, str, Recti(Pointi(0, 0), LEGACY_UI_SIZE));
 }
 
 void DrawRect(Recti *pRect, Color uColor, char bSolidFill) {

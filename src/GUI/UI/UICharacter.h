@@ -32,7 +32,12 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
     explicit GUIWindow_CharacterRecord(ScreenType screen, std::optional<WindowType> page = {});
     virtual ~GUIWindow_CharacterRecord() override;
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
+
+    /**
+     * Paints the screen while there's an active character to show.
+     */
+    virtual void paint() override;
 
     /**
      * Closes the character screen, or over a shop, goes back to the shop.

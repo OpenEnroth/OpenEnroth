@@ -7,7 +7,7 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Party.h"
 
-Recti pViewport;
+Recti pViewport = LEGACY_VIEWPORT;
 std::unique_ptr<ViewingParams> viewparams;
 
 //----- (00443219) --------------------------------------------------------

@@ -472,7 +472,7 @@ Button &GUIWindow_CharacterRecord::pageTab(WindowType page) {
     }
 }
 
-void GUIWindow_CharacterRecord::Update() {
+void GUIWindow_CharacterRecord::updateWidgets() {
     if (!pParty->hasActiveCharacter())
         return;
     Character *player = &pParty->activeCharacter();
@@ -502,8 +502,11 @@ void GUIWindow_CharacterRecord::Update() {
         releaseSkillRows();
 
     _paperdoll.setCharacter(player);
+}
 
-    GameScreenOverlay::Update();
+void GUIWindow_CharacterRecord::paint() {
+    if (pParty->hasActiveCharacter())
+        GameScreenOverlay::paint();
 }
 
 void GUIWindow_CharacterRecord::escape() {
@@ -908,7 +911,6 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
     Skill pSkillType = SKILL_INVALID;
 
     ItemType pEquipType = ITEM_TYPE_INVALID;
-    CastSpellInfo *pSpellInfo;
 
     InventoryEntry twohandedequip;
     Item _this;  // [sp+Ch] [bp-40h]@1
@@ -1182,16 +1184,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
 
         // enchant / recharge item
         if (IsEnchantingInProgress) {
-            pSpellInfo = pGUIWindow_CastTargetedSpell->spellInfo();
-            pSpellInfo->flags &= ~ON_CAST_TargetedEnchantment;
-            pSpellInfo->targetCharacterIndex = pParty->activeCharacterIndex();
-            pSpellInfo->targetInventoryIndex = entry.index();
-
-            ptr_50C9A4_ItemToEnchant = entry.get();
-            IsEnchantingInProgress = false;
-            deferredCalls().clearInput();
-            mouse->SetCursorImage("MICON1");
-            AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
+            enchantingWindow()->pickItem(entry);
         } else if (!ptr_50C9A4_ItemToEnchant) {
             pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
         }
@@ -1229,16 +1222,7 @@ void OnPaperdollLeftClick(Pointi point, ItemSlot clickedSlot, bool ringViewShown
             }
 
             if (IsEnchantingInProgress) {
-                pSpellInfo = pGUIWindow_CastTargetedSpell->spellInfo();
-                pSpellInfo->flags &= ~ON_CAST_TargetedEnchantment;
-                pSpellInfo->targetCharacterIndex = pParty->activeCharacterIndex();
-                pSpellInfo->targetInventoryIndex = entry.index();
-
-                ptr_50C9A4_ItemToEnchant = entry.get();
-                IsEnchantingInProgress = false;
-                deferredCalls().clearInput();
-                mouse->SetCursorImage("MICON1");
-                AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(2);
+                enchantingWindow()->pickItem(entry);
             } else if (!ptr_50C9A4_ItemToEnchant) {
                 pParty->setHoldingItem(pParty->activeCharacter().inventory.take(entry));
             }

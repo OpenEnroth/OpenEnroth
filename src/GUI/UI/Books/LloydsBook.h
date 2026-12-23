@@ -16,7 +16,7 @@ class GUIWindow_LloydsBook : public GUIWindow_Book {
     GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFlags);
     virtual ~GUIWindow_LloydsBook() {}
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
  private:
     void showSetPage();

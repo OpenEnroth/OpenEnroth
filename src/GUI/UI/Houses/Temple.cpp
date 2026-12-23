@@ -42,7 +42,7 @@ void GUIWindow_Temple::heal() {
     if (pParty->GetGold() < price) {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
         playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+        leaveTopic();
         return;
     }
 
@@ -60,7 +60,7 @@ void GUIWindow_Temple::heal() {
     character.mana = character.GetMaxMana();
     pAudioPlayer->playExclusiveSound(SOUND_heal);
     character.playReaction(SPEECH_TEMPLE_HEAL);
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    leaveTopic();
 }
 
 void GUIWindow_Temple::donate() {
@@ -91,7 +91,7 @@ void GUIWindow_Temple::donate() {
     } else {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     }
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    leaveTopic();
 }
 
 GUIWindow_Temple::GUIWindow_Temple(HouseId houseId) : GUIWindow_House(houseId) {
@@ -119,7 +119,6 @@ void GUIWindow_Temple::houseSpecificDialogue() {
         learnSkillsDialogue(colorTable.PaleCanary);
         break;
       default:
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         break;
     }
 }

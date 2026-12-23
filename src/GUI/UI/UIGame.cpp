@@ -456,7 +456,7 @@ void GUIWindow_GameKeyBindings::changeKey(int index) {
 }
 
 //----- (004142D3) --------------------------------------------------------
-void GUIWindow_GameKeyBindings::Update() {
+void GUIWindow_GameKeyBindings::updateWidgets() {
     if (pGUIWindow_CurrentMenu->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
         InputAction action = currently_selected_action_for_binding;
         PlatformKey newKey = keyboardInputHandler->LastPressedKey();
@@ -495,8 +495,6 @@ void GUIWindow_GameKeyBindings::Update() {
         _keyNames[i].setText(GetDisplayName(curr_key_map[action]));
         _keyNames[i].setColor(GameMenuUI_GetKeyBindingColor(action));
     }
-
-    GameScreenOverlay::Update();
 }
 
 void GUIWindow_GameKeyBindings::escape() {
@@ -545,7 +543,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_V
     view().addChild(&_gamma, {13, 152});
     _gamma.valueEdited().connect(this, [] {
         pAudioPlayer->playUISound(SOUND_ClickMovingSelector);
-        gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
+        gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117, inputUiTransform()));
     });
 
     struct Toggle {
@@ -577,17 +575,15 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_V
     view().addChild(&_gammaText, {14, 182});
 
     // update gamma preview
-    gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
+    gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117, inputUiTransform()));
 }
 
 GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
 
 //----- (00414D9A) --------------------------------------------------------
-void GUIWindow_GameVideoOptions::Update() {
+void GUIWindow_GameVideoOptions::updateWidgets() {
     _gamma.setThumb(game_ui_menu_options_video_gamma_positions[_gamma.value()], {0, 2});
     _gammaPreview.setImage(gamma_preview_image);
-
-    GameScreenOverlay::Update();
 }
 
 OptionsMenuSkin options_menu_skin;  // 507C60
@@ -709,11 +705,9 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameMenuPage(WINDOW_GAME_OPTION
 
 GUIWindow_GameOptions::~GUIWindow_GameOptions() = default;
 
-void GUIWindow_GameOptions::Update() {
+void GUIWindow_GameOptions::updateWidgets() {
     for (Slider *slider : {&_sound, &_music, &_voice})
         slider->setThumb(options_menu_skin.uTextureID_SoundLevels[slider->value()], {2, 0});
-
-    GameScreenOverlay::Update();
 }
 
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {

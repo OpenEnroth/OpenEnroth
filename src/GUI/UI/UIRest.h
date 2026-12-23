@@ -4,6 +4,7 @@
 
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
 
@@ -21,11 +22,9 @@ class GUIWindow_Rest : public GameScreenOverlay {
     virtual ~GUIWindow_Rest() override;
 
     /**
-     * Passes a frame of the rest in progress, and closes the screen once a heal is done.
-     *
      * @offset 0x41FA01
      */
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
     /**
      * Closes the rest screen. A rest that's in progress passes the rest of its time at once.
@@ -41,8 +40,26 @@ class GUIWindow_Rest : public GameScreenOverlay {
      */
     void startWait(Button &button, Duration duration);
 
+    /**
+     * Calls `passFrame()` once the clicks of this frame are handled, which can start a rest.
+     */
+    void passFrameAfterInput();
+
+    /**
+     * Passes a frame of the rest in progress. Closes the screen once a heal is done, or once nobody is alive.
+     */
+    void passFrame();
+
+    /**
+     * Shows the sky of the party's time.
+     *
+     * @offset 0x41F54A
+     */
+    void showSky();
+
  private:
-    Duration hourglassLoopTimer;
+    Duration _openTime; // Of `animTimer`.
+    GuiTimer _frameTimer;
     Picture _sky;
     Picture _hourglass;
     Button _restAndHeal;
@@ -68,8 +85,6 @@ enum class RestType {
     REST_HEAL = 2
 };
 using enum RestType;
-
-extern std::shared_ptr<GraphicsImage> rest_ui_sky_frame_current;
 
 extern int foodRequiredToRest;
 extern Duration remainingRestTime;

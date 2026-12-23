@@ -80,7 +80,7 @@ class GUIWindow_SaveLoad : public GameMenuPage {
         return _scrollBar.value();
     }
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
  protected:
     void preselectSlot(std::string_view fileName); // Selects & scrolls to the slot for the given file. No-op if there's no such slot.
@@ -94,9 +94,6 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     std::vector<SavegameSlot> _slots;
     int _selectedSlot = 0;
     Button _saveLoad;
-
- private:
-    void updateWidgets();
 
  private:
     CanvasPanel _dialog;

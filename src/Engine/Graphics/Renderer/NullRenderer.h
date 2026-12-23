@@ -56,7 +56,7 @@ class NullRenderer : public BaseRenderer {
     virtual void DrawOutdoorSky() override;
     virtual void DrawOutdoorTerrain() override;
 
-    virtual RgbaImage MakeViewportScreenshot(const int width, const int height) override;
+    virtual RgbaImage MakeViewportScreenshot(int width, int height, const UiTransform &transform) override;
     virtual RgbaImage MakeFullScreenshot() override;
 
     virtual void BeginDecals() override;

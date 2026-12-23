@@ -47,7 +47,7 @@ class WidgetWindow : public SignalEndpoint {
 
     /**
      * @return                          Whether the window is modal: the windows under it take no shortcuts, see
-     *                                  `Gui::blockedInput()`.
+     *                                  `Gui::inputBlockers()`.
      */
     [[nodiscard]] bool isModal() const {
         return _modal;
@@ -55,14 +55,14 @@ class WidgetWindow : public SignalEndpoint {
 
     /**
      * @return                          Whether the window is a part of the window under it, like a conversation in a
-     *                                  house, so that the window under it keeps the mouse, see `Gui::blockedInput()`.
+     *                                  house, so that the window under it keeps the mouse, see `Gui::inputBlockers()`.
      */
     [[nodiscard]] virtual bool belongsToWindowBelow() const {
         return false;
     }
 
     /**
-     * Asked for the widgets under a window that keeps the mouse from the windows under it, see `Gui::blockedInput()`.
+     * Asked for the widgets under a window that keeps the mouse from the windows under it, see `Gui::inputBlockers()`.
      *
      * @param widget                    Widget of a window under this one.
      * @param button                    Button pressed, or `BUTTON_NONE` for the hover, the hint and the wheel.
@@ -71,6 +71,18 @@ class WidgetWindow : public SignalEndpoint {
     [[nodiscard]] virtual bool letsMouseThrough(const Widget *widget, PlatformMouseButton button) const {
         return false;
     }
+
+    /**
+     * Brings the window's widgets up to date with the game. It's called for a shown window before the layout of each
+     * frame, see `Gui::updateWidgets()`, and can't open or close windows.
+     */
+    virtual void updateWidgets() {}
+
+    /**
+     * Paints the window's shown `rootWidgets()`, in the order they were added. A window that shows something that isn't
+     * a widget paints it too.
+     */
+    virtual void paint();
 
     /**
      * Does what Escape does in the window, like closing it. The window's exit button calls it too.

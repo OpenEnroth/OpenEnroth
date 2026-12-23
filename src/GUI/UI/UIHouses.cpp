@@ -468,7 +468,7 @@ static void selectHouseNPCDialogueOption(DialogueId topic) {
 
         if (newTopic != DIALOGUE_MAIN) {
             window_SpeakInHouse->setCurrentDialogue(DIALOGUE_OTHER);
-            window_SpeakInHouse->reinitDialogueWindow();
+            window_SpeakInHouse->openDialogue();
             window_SpeakInHouse->initializeNPCDialogueButtons(listNPCDialogueOptions(newTopic));
         }
         BackToHouseMenu();
@@ -524,7 +524,7 @@ static void pickHouseSpeaker(int npc) {
         pDialogueWindow = std::make_unique<GUIWindow_HouseTransition>(houseNpcs[npc].label);
     } else {
         window_SpeakInHouse->setCurrentDialogue(DIALOGUE_MAIN);
-        window_SpeakInHouse->reinitDialogueWindow();
+        window_SpeakInHouse->openDialogue();
         if (houseNpcs[npc].type == HOUSE_PROPRIETOR) {
             window_SpeakInHouse->initializeProprietorDialogue();
         } else {
@@ -537,7 +537,7 @@ void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
     pParty->placeHeldItemInInventoryOrDrop();
 
     houseDialogueOptionSelected(option);
-    reinitDialogueWindow();
+    openDialogue();
     initializeProprietorDialogue();
 }
 
@@ -559,8 +559,7 @@ bool houseDialogueGoBack() {
         window_SpeakInHouse->currentDialogue() == DIALOGUE_MAIN) {
         currentHouseNpc = -1;
         window_SpeakInHouse->updateDialogueOnEscape();
-        // we are in the middle of the update windows loop, so we need to delay closing the dialogue window until the end of the frame
-        if (pDialogueWindow) {
+        if (pDialogueWindow) { // Renting a room goes back in the middle of picking a topic, which still uses the window.
             pDialogueWindow->defer([] { pDialogueWindow = nullptr; }, DEFERRED_CALL_INPUT);
         }
 
@@ -572,7 +571,7 @@ bool houseDialogueGoBack() {
     }
 
     window_SpeakInHouse->updateDialogueOnEscape();
-    window_SpeakInHouse->reinitDialogueWindow();
+    window_SpeakInHouse->openDialogue();
     window_SpeakInHouse->initializeProprietorDialogue();
 
     return true;
@@ -766,10 +765,6 @@ void GUIWindow_House::showNpcHouseGreetingMessage(NPCData *npcData) {
     }
 }
 
-void GUIWindow_House::reinitDialogueWindow() {
-    openDialogue().sHint = "";
-}
-
 GUIWindow_HouseDialogue &GUIWindow_House::openDialogue() {
     if (!_dialogue) {
         auto dialogue = std::make_unique<GUIWindow_HouseDialogue>();
@@ -808,24 +803,6 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
     return false;
 }
 
-void GUIWindow_House::updateTopics() {
-    if (!_dialogue || currentHouseNpc == -1)
-        return;
-
-    if (isProprietorPicked() && needsActiveCharacter() && !pParty->hasActiveCharacter())
-        pParty->setActiveToFirstCanAct();
-
-    DialogueOptionList &options = _dialogue->options();
-    std::vector<std::optional<std::string>> texts;
-    for (int i = 0; i < options.size(); i++)
-        texts.push_back(offeredTopicText(options.topic(i)));
-    options.setTexts(texts);
-
-    bool shown = !isProprietorPicked() || showsProprietorTopics();
-    if (shown != options.isEnabled())
-        _dialogue->setTopicsShown(shown);
-}
-
 // TODO(Nik-RE-dev): maybe need to unify currentColor for all dialogue
 void GUIWindow_House::showOptions(Color currentColor, int topOptionShift, DialogueOptionSpacing spacing) {
     if (_dialogue)
@@ -855,6 +832,24 @@ std::optional<std::string> GUIWindow_House::offeredTopicText(DialogueId topic) c
 
     std::string result = npcDialogueOptionString(topic, houseNpcs[currentHouseNpc].npc);
     return result.empty() ? std::nullopt : std::optional(result);
+}
+
+void GUIWindow_House::updateTopics() {
+    if (!_dialogue || currentHouseNpc == -1)
+        return;
+
+    if (isProprietorPicked() && needsActiveCharacter() && !pParty->hasActiveCharacter())
+        pParty->setActiveToFirstCanAct();
+
+    DialogueOptionList &options = _dialogue->options();
+    std::vector<std::optional<std::string>> texts;
+    for (int i = 0; i < options.size(); i++)
+        texts.push_back(offeredTopicText(options.topic(i)));
+    options.setTexts(texts);
+
+    bool shown = !isProprietorPicked() || showsProprietorTopics();
+    if (shown != options.isVisible())
+        _dialogue->setTopicsShown(shown);
 }
 
 void GUIWindow_House::showColumnLine(int y, std::string_view text, Color color) {
@@ -919,9 +914,8 @@ void GUIWindow_House::hideFrameContent() {
 
 void GUIWindow_House::showItemPopup() {}
 
-void GUIWindow_House::houseDialogManager() {
-    assert(window_SpeakInHouse != nullptr);
-
+void GUIWindow_House::updateWidgets() {
+    updateTopics();
     hideFrameContent();
     bool transition = isTransitionPicked();
     _exit.setVisible(!transition);
@@ -1048,7 +1042,7 @@ void GUIWindow_House::learnSelectedSkill(Skill skill) {
             }
         }
     }
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    leaveTopic();
 }
 
 GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOUSE_INTERIOR, CHARACTERS_ACTIVE), _houseId(houseId) {
@@ -1131,26 +1125,19 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     columnBottom().addChild(&_exit, {3, 93});
 }
 
-void GUIWindow_House::Update() {
-    if (!window_SpeakInHouse)
-        return;
-    houseDialogManager();
-    GameScreenOverlay::Update();
-    if (!isShop(houseId()))
-        return;
-    if (pParty->PartyTimes.shopBanTimes[houseId()] <= pParty->GetPlayingTime()) {
-        pParty->PartyTimes.shopBanTimes[houseId()] = Time();
-        return;
-    }
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);  // banned from shop so leaving
-}
-
 void GUIWindow_House::escape() {
     goBack();
 }
 
 void GUIWindow_House::goBack() {
     goBackInHouse(); // Can destroy this window.
+}
+
+void GUIWindow_House::leaveTopic() {
+    defer([this, topic = _currentDialogue] {
+        if (_currentDialogue == topic)
+            goBack();
+    });
 }
 
 GUIWindow_House::~GUIWindow_House() {
@@ -1185,7 +1172,6 @@ void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics, H
 
 void GUIWindow_HouseDialogue::setTopicsShown(bool shown) {
     _options.setVisible(shown);
-    _options.setEnabled(shown); // A widget that stops taking input gives up the focus.
     if (shown)
         _options.setFocus();
 }

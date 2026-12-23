@@ -83,7 +83,7 @@ GUIWindow_QuickReference::GUIWindow_QuickReference() : GameScreenOverlay(WINDOW_
 
 GUIWindow_QuickReference::~GUIWindow_QuickReference() = default;
 
-void GUIWindow_QuickReference::Update() {
+void GUIWindow_QuickReference::updateWidgets() {
     for (int i = 0; i < _cells.size(); i++) {
         Character &character = pParty->pCharacters[i];
         std::array<Label, ROW_COUNT> &cells = _cells[i];
@@ -118,8 +118,6 @@ void GUIWindow_QuickReference::Update() {
                                     GetReputationString(pParty->GetPartyReputation())));
 
     _fame.setText(fmt::format("{}: {}", localization->str(LSTR_FAME), pParty->fame()));
-
-    GameScreenOverlay::Update();
 }
 
 void GUIWindow_QuickReference::escape() {

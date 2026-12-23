@@ -6,10 +6,13 @@
 #include "Engine/Engine.h"
 #include "Engine/Localization.h"
 #include "Engine/Party.h"
+#include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/mm7_data.h"
 
 #include "GUI/UI/UICharacter.h"
+
+#include "Io/Mouse.h"
 
 #include "Library/Signals/DeferredCalls.h"
 
@@ -22,7 +25,6 @@ static void closeCastWindow() {
         enchantingActiveCharacter = -1;
         if (pParty->bTurnBasedModeOn)
             pTurnEngine->ApplyPlayerAction();
-        AfterEnchClickEscapeTimeout = 0_ticks;
     }
     if (ptr_50C9A4_ItemToEnchant &&
         ptr_50C9A4_ItemToEnchant->itemId != ITEM_NULL) {
@@ -51,16 +53,39 @@ GUIWindow_Inventory_CastSpell::GUIWindow_Inventory_CastSpell(CastSpellInfo *spel
     _paperdoll.addTo(dollWindow, columnTop(), "CastSpell_Paperdoll");
     _paperdoll.leftClicked().connect(this, OnPaperdollLeftClick);
     columnBottom();
+
+    _escapeTimer.timeout().connect(this, [this] { escape(); });
 }
 
-GUIWindow_Inventory_CastSpell::~GUIWindow_Inventory_CastSpell() = default;
+GUIWindow_Inventory_CastSpell::~GUIWindow_Inventory_CastSpell() {
+    enchantingActiveCharacter = -1;
+    ptr_50C9A4_ItemToEnchant = nullptr;
+}
 
-void GUIWindow_Inventory_CastSpell::Update() {
+void GUIWindow_Inventory_CastSpell::updateWidgets() {
     _inventory.setInventory(&pParty->activeCharacter().inventory);
     _paperdoll.setCharacter(&pParty->activeCharacter());
-    GameScreenOverlay::Update();
 }
 
 void GUIWindow_Inventory_CastSpell::escape() {
     closeCastWindow(); // Destroys this window.
+}
+
+void GUIWindow_Inventory_CastSpell::pickItem(InventoryEntry item) {
+    spellInfo()->flags &= ~ON_CAST_TargetedEnchantment;
+    spellInfo()->targetCharacterIndex = pParty->activeCharacterIndex();
+    spellInfo()->targetInventoryIndex = item.index();
+    ptr_50C9A4_ItemToEnchant = item.get();
+    IsEnchantingInProgress = false;
+    deferredCalls().clearInput();
+    mouse->SetCursorImage("MICON1");
+    escapeAfter(Duration::fromRealtimeSeconds(2));
+}
+
+void GUIWindow_Inventory_CastSpell::escapeAfter(Duration delay) {
+    _escapeTimer.startOnce(delay);
+}
+
+GUIWindow_Inventory_CastSpell *enchantingWindow() {
+    return dynamic_cast<GUIWindow_Inventory_CastSpell *>(pGUIWindow_CastTargetedSpell.get());
 }

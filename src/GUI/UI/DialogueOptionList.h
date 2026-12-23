@@ -42,7 +42,8 @@ struct DialogueOptionStyle {
  *
  * The list takes the focus as one widget and keeps a current option, as `QListView` keeps its current index. Up and
  * down move it, and so does the mouse when it comes over an option. When the current option is hidden, the list has
- * none until the option is shown again or another one becomes the current one, as vanilla's keys stay on a hidden topic.
+ * none until the option is shown again or another one becomes the current one, as vanilla's keys stay on a hidden
+ * topic.
  */
 class DialogueOptionList : public CanvasPanel {
  public:

@@ -182,7 +182,7 @@ void GameWindowHandler::OnMouseRightClick() {
     if (Gui *gui = activeGui())
         gui->mousePress(BUTTON_RIGHT, position);
     if (pArcomageGame->isInProgress())
-        return; // The house's movie, the world and the popups wait under Arcomage.
+        return; // The house's movie and the popups wait under Arcomage.
 
     pMediaPlayer->StopMovie();
 
@@ -198,7 +198,7 @@ void GameWindowHandler::OnMouseRightClick() {
 
     // TODO(captainurist): `UI_OnMouseRightClick` is a mixed-concern dispatcher — it both draws popups and runs actions
     // (potion mixing, identify/repair, monster-id speech). It should be split into two functions: one for popup
-    // rendering (called from `GUI_UpdateWindows`) and one for press-time actions (called from here). When that split
+    // rendering (called from `paintWindows()`) and one for press-time actions (called from here). When that split
     // happens, this `tryUseItemOnPortrait` call should be folded into the actions function so all "right-click
     // mutates something" paths sit alongside each other in the press handler.
     if (tryUseItemOnPortrait(position))
@@ -425,6 +425,7 @@ bool GameWindowHandler::mousePressEvent(const PlatformMouseEvent *event) {
 }
 
 bool GameWindowHandler::mouseReleaseEvent(const PlatformMouseEvent *event) {
+    mouse->setPixel(event->pos);
     if (event->button == BUTTON_LEFT) {
         OnMouseLeftUp();
     } else if (event->button == BUTTON_RIGHT) {

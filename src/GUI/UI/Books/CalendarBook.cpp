@@ -85,7 +85,7 @@ static std::string getDayPart(int hour) {
     }
 }
 
-void GUIWindow_CalendarBook::Update() {
+void GUIWindow_CalendarBook::updateWidgets() {
     CivilTime time = pParty->GetPlayingTime().toCivilTime();
     std::string mapName = "Unknown";
     if (engine->_currentLoadedMapId != MAP_INVALID)
@@ -97,6 +97,4 @@ void GUIWindow_CalendarBook::Update() {
     _values[3].setText(std::to_string(time.year));
     _values[4].setText(std::string(localization->moonPhaseName(pDayMoonPhase[time.day - 1])));
     _values[5].setText(mapName);
-
-    GUIWindow_Book::Update();
 }

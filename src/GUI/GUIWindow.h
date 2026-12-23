@@ -32,10 +32,6 @@
 
 #include "Utility/IndexedArray.h"
 
-namespace Io {
-class Mouse;
-} // namespace Io
-
 class GUIFont;
 class Gui;
 class Shortcut;
@@ -54,25 +50,20 @@ struct Item;
 
 /**
  * Window of the game. A window with a widget tree is one of the tree's windows, see `WidgetWindow::gui()`, and one
- * without draws over whatever screen is under it, in that screen's layout, like a popup. The windows are in
+ * without draws over whatever screen is under it, in that screen's layout, like a message scroll. The windows are in
  * `lWindowList`, topmost first.
  */
 class GUIWindow : public WidgetWindow {
  public:
-    GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::string_view hint = {});
+    GUIWindow(WindowType windowType, Pointi position, Sizei dimensions);
     virtual ~GUIWindow();
 
     static void InitializeGUI();
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
 
-    virtual void Update() {}
-
     Recti frameRect;
     WindowType eWindowType = WINDOW_NULL;
     WindowInputStatus keyboard_input_status = WINDOW_INPUT_NONE;
-    std::string sHint;
-
-    std::shared_ptr<Io::Mouse> mouse = nullptr;
 };
 
 /**
@@ -103,15 +94,10 @@ extern std::list<GUIWindow*> lWindowList;
  */
 [[nodiscard]] GUIWindow *activeWindow();
 
-class WindowManager {
- public:
-    WindowManager() {}
-    virtual ~WindowManager() {}
-
-    void DeleteAllVisibleWindows();
-};
-
-extern WindowManager windowManager;
+/**
+ * Closes every window over the game screen and goes back to it. Also drops the deferred input and unloads the movie.
+ */
+void closeAllWindows();
 
 // main menu ui
 void MainMenuUI_LoadFontsAndSomeStuff();
@@ -133,7 +119,11 @@ void UI_Create();
  */
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery);
 
-void GUI_UpdateWindows();
+/**
+ * Paints the windows of the active tree, see `activeGui()`, then the windows without a tree, from the bottom one up,
+ * and then the popup of a right mouse button that's held.
+ */
+void paintWindows();
 Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);

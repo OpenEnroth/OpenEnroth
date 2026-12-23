@@ -24,6 +24,12 @@ void WidgetWindow::setVisible(bool visible) {
     _gui->notifyFocusChange();
 }
 
+void WidgetWindow::paint() {
+    for (Widget *widget : _rootWidgets)
+        if (widget->isVisible())
+            widget->paint();
+}
+
 bool WidgetWindow::keyPressEvent(const WidgetKeyEvent &event) {
     if (event.isAutoRepeat || !event.matches(INPUT_ACTION_ESCAPE))
         return false;

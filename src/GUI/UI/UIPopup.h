@@ -77,9 +77,8 @@ std::string CharacterUI_GetSkillDescText(int uPlayerID, Skill uPlayerSkillType);
 bool tryUseItemOnPortrait(Pointi mousePos);
 
 /**
- * Right-click dispatcher for the current screen. Called every frame from `GUI_UpdateWindows` while
- * `holdingMouseRightButton` is set, as its last step, so the resulting popup lands on top of every
- * window's `Update()` output.
+ * Right-click dispatcher for the current screen. Called every frame from `paintWindows()` while
+ * `holdingMouseRightButton` is set, as its last step, so the resulting popup lands on top of every window.
  *
  * Not every branch is pure rendering. Does potion mixing, identification, repair, plays the monster-id speech reaction.
  *

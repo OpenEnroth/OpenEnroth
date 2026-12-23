@@ -20,7 +20,7 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
     GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation);
     virtual ~GUIWindow_BranchlessDialogue() override;
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
     /**
      * Closes the dialogue, see `releaseBranchlessDialogue()`.
@@ -30,7 +30,8 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
     /**
      * @param event                     The press.
      * @return                          Whether the dialogue keeps the key from the game screen: every key but the one
-     *                                  that makes the next character active, and that one too if it closes the dialogue.
+     *                                  that makes the next character active, and that one too if it closes the
+     *                                  dialogue.
      */
     virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
 
@@ -72,8 +73,8 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
 };
 
 /**
- * @param opcode                        Command that opens the dialogue, `EVENT_PressAnyKey` or `EVENT_InputString`, or `EVENT_Invalid` for an
- *                                      NPC's catchphrase.
+ * @param opcode                        Command that opens the dialogue, `EVENT_PressAnyKey` or `EVENT_InputString`, or
+ *                                      `EVENT_Invalid` for an NPC's catchphrase.
  * @param continuation                  Event paused on the dialogue, or none for a catchphrase.
  */
 void startBranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation);

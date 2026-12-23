@@ -9,6 +9,7 @@
 #include "GUI/UI/InventoryView.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIHouseEnums.h"
+#include "GUI/Widgets/GuiTimer.h"
 
 class GUIWindow_Shop : public GUIWindow_House {
  public:
@@ -73,6 +74,7 @@ class GUIWindow_Shop : public GUIWindow_House {
  private:
     ShopShelves _shelves;
     InventoryView _inventory;
+    GuiTimer _throwOutTimer; // Runs once the shopkeeper bans the party.
 };
 
 class GUIWindow_WeaponShop : public GUIWindow_Shop {

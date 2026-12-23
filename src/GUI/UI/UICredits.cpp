@@ -36,17 +36,20 @@ GUICredits::GUICredits() : GUIWindow(WINDOW_CREDITS, {0, 0}, render->GetRenderDi
     std::string text{ engine->resources()->eventsText("credits.txt").str() };
     _text = std::make_unique<CreditsText>(_fontQuick.get(), _fontCChar.get(), text, creditsRect.size());
     _gui = std::make_unique<CreditsGui>(this);
+    _scrollTimer.timeout().connect(this, [this] {
+        if (_text->scroll(0.25)) // TODO(captainurist): #time gotta be dt-based.
+            _finished.emit();
+    });
+    _scrollTimer.start(Duration(), Duration());
 }
 
 GUICredits::~GUICredits() {
     assets->evict(std::move(_mm6TitleTexture));
 }
 
-void GUICredits::Update() {
+void GUICredits::paint() {
     render->DrawPainting(_mm6TitleTexture, placePainting(_gui->uiTransform(), _mm6TitleTexture->size()).rect);
-    _gui->paint();
-    if (_text->scroll(0.25)) // TODO(captainurist): #time gotta be dt-based.
-        _finished.emit();
+    GUIWindow::paint();
 }
 
 void GUICredits::escape() {

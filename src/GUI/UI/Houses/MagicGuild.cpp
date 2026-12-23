@@ -133,7 +133,6 @@ void GUIWindow_MagicGuild::houseSpecificDialogue() {
         buyBooksDialogue();
         break;
       default:
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         break;
     }
 }

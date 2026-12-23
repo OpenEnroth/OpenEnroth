@@ -31,7 +31,7 @@ void GUIWindow_Bank::putGoldDialogue() {
         showColumnInput();
         return;
     }
-    if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): deposit where the typed amount is confirmed, not in the draw.
+    if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): deposit where the typed amount is confirmed.
         int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
         if (sum <= 0) {
             defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
@@ -63,7 +63,7 @@ void GUIWindow_Bank::getGoldDialogue() {
         showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_WITHDRAW), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
         showColumnInput();
         return;
-    } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): withdraw where the typed amount is confirmed, not in the draw.
+    } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): withdraw where the typed amount is confirmed.
         keyboard_input_status = WINDOW_INPUT_NONE;
         int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
         if (sum <= 0) {

@@ -109,7 +109,11 @@ class Engine {
     void drawWorld();
     void drawHUD();
     void drawOverlay();
-    void DrawGUI();
+
+    /**
+     * Counts the frame, and shows the frame rate, the draw calls and where the party is, if the config asks for that.
+     */
+    void drawDebugText();
 
     void ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows();
     void SecondaryInitialization();

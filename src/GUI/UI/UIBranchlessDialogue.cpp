@@ -45,12 +45,11 @@ GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() {
     current_screen_type = prev_screen_type;
 }
 
-void GUIWindow_BranchlessDialogue::Update() {
+void GUIWindow_BranchlessDialogue::updateWidgets() {
     if (current_npc_text.length() > 0 && branchless_dialogue_str.empty())
         branchless_dialogue_str = current_npc_text;
 
     _panel.setText(branchless_dialogue_str);
-    GameScreenOverlay::Update();
 
     // TODO(Nik-RE-dev): this code related to text input in MM6/MM8, revisit
     // this functionality when it's time to support it.

@@ -46,8 +46,8 @@ class BaseRenderer : public Renderer {
 
  protected:
     /**
-     * Called when a frame is complete, right before it's swapped onto the screen. Mouse positions are mapped with the
-     * transform of that frame from then on, and the next frame starts with the vanilla layout.
+     * Called when a frame is complete, right before it's swapped onto the screen. Its transform becomes the
+     * `presentedUiTransform()`, and the next frame starts with the vanilla layout.
      */
     void finishFrame();
 

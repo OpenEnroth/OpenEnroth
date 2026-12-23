@@ -253,6 +253,7 @@ GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _she
     scene().addChild(&_shelves, {0, 0});
     scene().addChild(&_inventory, {0, 0});
     hideSceneContent();
+    _throwOutTimer.timeout().connect(this, [this] { goBack(); });
 }
 
 GUIWindow_Shop::~GUIWindow_Shop() = default;
@@ -312,7 +313,6 @@ void GUIWindow_Shop::houseSpecificDialogue() {
         learnSkillsDialogue(colorTable.Sunflower);
         break;
       default:
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         break;
     }
 }
@@ -556,6 +556,7 @@ void GUIWindow_Shop::processStealingResult(int stealingResult, int fineToAdd) { 
 
         // only ban when caught
         pParty->PartyTimes.shopBanTimes[houseId()] = pParty->GetPlayingTime() + Duration::fromDays(1);
+        _throwOutTimer.start(Duration(), Duration()); // Goes back a level a frame, until the party is out of the shop.
     } else {
         reputationDelta = 2;
     }

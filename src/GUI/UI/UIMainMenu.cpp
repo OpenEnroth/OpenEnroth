@@ -158,7 +158,7 @@ MainMenuGui::MainMenuGui(WidgetWindow *window) {
 
 MainMenuGui::~MainMenuGui() = default;
 
-void MainMenuGui::draw() {
+void MainMenuGui::paintPainting() {
     // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
     PaintingPlacement placement = placePainting(uiTransform(), _painting->size());
     if (placement.factor == 1.0f && uiTransform().scale == 1.0f) {
@@ -167,7 +167,6 @@ void MainMenuGui::draw() {
         render->DrawPainting(_painting, placement.rect);
         render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
     }
-    paint();
 }
 
 void MainMenuGui::prepareLayout(Sizei size) {
@@ -183,8 +182,9 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
 
 GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
 
-void GUIWindow_MainMenu::Update() {
-    _gui->draw();
+void GUIWindow_MainMenu::paint() {
+    _gui->paintPainting();
+    GUIWindow::paint();
 }
 
 bool GUIWindow_MainMenu::keyPressEvent(const WidgetKeyEvent &event) {

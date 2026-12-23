@@ -19,9 +19,9 @@ struct WidgetKeyEvent;
 struct WidgetWheelEvent;
 
 /**
- * The windows that keep input from a window under them, see `Gui::blockedInput()`. Null where nothing does.
+ * The windows that keep input from a window under them, see `Gui::inputBlockers()`. Null where nothing does.
  */
-struct BlockedInput {
+struct InputBlockers {
     const WidgetWindow *mouse = nullptr;
     const WidgetWindow *shortcuts = nullptr;
 };
@@ -112,7 +112,7 @@ class Gui : public SignalEndpoint {
      * @param window                    One of `windows()`.
      * @return                          The topmost window that keeps each kind of input from it.
      */
-    [[nodiscard]] BlockedInput blockedInput(const WidgetWindow *window) const;
+    [[nodiscard]] InputBlockers inputBlockers(const WidgetWindow *window) const;
 
     /**
      * Puts a widget on the tree as one of a window's `rootWidgets()`, over the ones that the window put there before.
@@ -135,7 +135,7 @@ class Gui : public SignalEndpoint {
      * @param button                    Button pressed, or `BUTTON_NONE` for the hover, the hint and the wheel.
      * @return                          Widget that takes the mouse at the point, or null. The shown windows are tried
      *                                  from the top down. Of a window that another one keeps the mouse from, see
-     *                                  `blockedInput()`, only the widgets that the other one lets through take it, see
+     *                                  `inputBlockers()`, only the widgets that the other one lets through take it, see
      *                                  `WidgetWindow::letsMouseThrough()`.
      */
     [[nodiscard]] Widget *widgetAt(Pointi point, PlatformMouseButton button = BUTTON_NONE) const;
@@ -183,8 +183,8 @@ class Gui : public SignalEndpoint {
     /**
      * Lets the widget under the mouse know that the mouse came over it, and the one that was under it before that the
      * mouse left it, when the mouse is over another widget than in the last call. `mouseMove()` calls it, and so do
-     * `updateUiPresentation()` and `layOutActiveGui()` after a layout, as widgets can move under a mouse that rests,
-     * and Qt sends them enter and leave events then.
+     * `updateUiPresentation()` and `layOutActiveGui()`, as widgets can move under a mouse that rests, and Qt sends them
+     * enter and leave events then.
      *
      * @param point                     Mouse position in interface units.
      */
@@ -214,7 +214,7 @@ class Gui : public SignalEndpoint {
      * the top window, see `WidgetWindow::keyPressEvent()`.
      *
      * For the shortcuts the shown windows are tried from the top one down, up to the first modal one, see
-     * `blockedInput()`. The first window that has an enabled shortcut for the key takes it. When it has more than one,
+     * `inputBlockers()`. The first window that has an enabled shortcut for the key takes it. When it has more than one,
      * the one whose key the player chose in the key menu acts. If that isn't exactly one either, none of them acts and
      * the clash is logged. A held key activates only a shortcut that repeats, see `Shortcut::setAutoRepeat()`.
      *
@@ -246,10 +246,18 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * @return                          Whether the widgets aren't where a layout would put them: a widget or a window
-     *                                  of the tree changed since the last layout, or another tree was laid out since.
+     * Brings the widgets of the shown windows up to date, from the bottom window up, see
+     * `WidgetWindow::updateWidgets()`.
      */
-    [[nodiscard]] bool needsLayout() const;
+    void updateWidgets();
+
+    /**
+     * @param transform                 Where the interface goes in the window.
+     * @return                          Whether `layout()` would move anything: the tree isn't the one laid out last, or
+     *                                  the interface was somewhere else then, or a widget or a window of the tree
+     *                                  changed since.
+     */
+    [[nodiscard]] bool needsLayout(const UiTransform &transform) const;
 
     /**
      * Lays the tree out, then lets every widget know. The tree laid out before is unplaced, see `unplace()`.
@@ -259,45 +267,30 @@ class Gui : public SignalEndpoint {
     void layout(const UiTransform &transform);
 
     /**
-     * Lays the tree out again where it was in the last layout, for widgets changed since then. Does nothing when it
-     * isn't the tree laid out last.
+     * Lets every widget know that the tree stops being shown, and leaves no tree as the `laidOut()` one, which this one
+     * has to be. A grab of the mouse ends with the releases of its buttons.
      */
-    void relayout();
+    void unplace();
 
     /**
-     * Lets every widget know that the tree stops being shown. A grab of the mouse ends with the releases of its
-     * buttons.
-     */
-    virtual void unplace();
-
-    /**
-     * Paints the shown widgets of the tree's first window, the screen's own, in the order they were added. The windows
-     * over it paint theirs.
+     * Paints the shown windows, from the bottom window up, see `WidgetWindow::paint()`. The tree has to be laid out,
+     * see `needsLayout()`.
      */
     void paint();
 
  protected:
     /**
-     * Lets a screen adjust its tree for a new size before it's laid out.
+     * Lets a screen adjust its tree for a new size before it's laid out. A screen that adjusts it for something else
+     * too has to invalidate `root()` when that changes, see `needsLayout()`.
      *
      * @param size                      Size of the interface in units.
      */
     virtual void prepareLayout(Sizei size) {}
 
-    /**
-     * Lets a screen move what isn't a widget after the tree is laid out and the widgets are placed.
-     */
-    virtual void finishLayout() {}
-
  private:
     friend class Widget;
     friend class WidgetWindow;
 
-    /**
-     * @param event                     The press.
-     * @return                          Whether the focus widget, a panel above it or the top window wants the key as a
-     *                                  key press, as Qt asks with `QEvent::ShortcutOverride`.
-     */
     [[nodiscard]] bool shortcutOverride(const WidgetKeyEvent &event);
 
     /**
@@ -349,7 +342,7 @@ class Gui : public SignalEndpoint {
     std::vector<WidgetWindow *> _windows; // From the bottom up.
     Widget *_grabber = nullptr;
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
-    Pointi _mousePosition; // Of the last mouse event, for the releases that end a grab without one.
+    Pointi _mousePosition; // As last told by a mouse event or `updateHover()`, for the releases that end a grab without an event.
     Widget *_hovered = nullptr;
     Widget *_notifiedFocus = nullptr; // `focusWidget()` as `focusChanged()` last told it.
     GridLayout _root;

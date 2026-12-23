@@ -63,7 +63,7 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
      */
     void paintSpokenText(std::string_view text);
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
  private:
     [[nodiscard]] std::string spokenText(NPCData *npc) const;

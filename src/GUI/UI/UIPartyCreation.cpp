@@ -138,10 +138,10 @@ class PartyCreationGui : public Gui, public PopupHost {
     [[nodiscard]] Attribute selectedAttribute() const;
 
     /**
-     * Brings the widgets up to date with the party, the selection and the name being typed, then paints them. It also
-     * gives a character the name the player confirmed for it.
+     * Brings the widgets up to date with the party, the selection and the name being typed. It also gives a character
+     * the name the player confirmed for it.
      */
-    void draw();
+    void updateScreen();
 
     /**
      * @param point                     Mouse position in the window.
@@ -457,7 +457,7 @@ Attribute PartyCreationGui::selectedAttribute() const {
     return statsInRows[_selectedRow];
 }
 
-void PartyCreationGui::draw() {
+void PartyCreationGui::updateScreen() {
     Character &selected = pParty->pCharacters[selectedCharacter()];
 
     _screen.moveChild(&_frame, {frameX[selectedCharacter()], 29});
@@ -497,9 +497,6 @@ void PartyCreationGui::draw() {
         _error.setText(std::string(bonus < 0 ? localization->str(LSTR_YOU_CANT_SPEND_MORE_THAN_50_POINTS)
                                              : localization->str(LSTR_CREATE_PARTY_CANNOT_BE_COMPLETED_UNLESS)), 300);
     }
-
-    relayout();
-    paint();
 }
 
 std::pair<std::string, std::string> PartyCreationGui::popupAt(Pointi point) const {
@@ -671,8 +668,8 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
 GUIWindow_PartyCreation::~GUIWindow_PartyCreation() = default;
 
 //----- (00495B39) --------------------------------------------------------
-void GUIWindow_PartyCreation::Update() {
-    _gui->draw();
+void GUIWindow_PartyCreation::updateWidgets() {
+    _gui->updateScreen();
 }
 
 void GUIWindow_PartyCreation::escape() {
@@ -710,7 +707,7 @@ bool PartyCreationUI_LoopInternal() {
         updateUiPresentation();
         render->ClearTarget(); // The screen doesn't cover a bigger window.
         render->BeginScene2D();
-        GUI_UpdateWindows();
+        paintWindows();
         render->Present();
         if (window->isCancelled()) {
             party_not_creation_flag = true;

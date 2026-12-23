@@ -10,16 +10,14 @@
 
 class GUIWindow_MessageScroll : public GUIWindow {
  public:
-    GUIWindow_MessageScroll(Pointi position, Sizei dimensions, ItemId scroll_type, std::string_view hint = {}) :
-        GUIWindow(WINDOW_SCROLL, position, dimensions, hint) {
+    GUIWindow_MessageScroll(Pointi position, Sizei dimensions, ItemId scroll_type) : GUIWindow(WINDOW_SCROLL, position, dimensions) {
         assert(isMessageScroll(scroll_type));
 
         this->scroll_type = scroll_type;
     }
     virtual ~GUIWindow_MessageScroll() {}
 
-    virtual void Update() override;
-
+    virtual void paint() override;
 
     ItemId scroll_type = ITEM_NULL;
 };

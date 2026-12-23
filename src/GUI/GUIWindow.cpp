@@ -9,6 +9,7 @@
 #include <utility>
 #include <list>
 #include <memory>
+#include <ranges>
 #include <vector>
 
 #include "Engine/Engine.h"
@@ -25,7 +26,6 @@
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Party.h"
 #include "Engine/PriceCalculator.h"
-#include "Engine/EngineIocContainer.h"
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Tables/IconFrameTable.h"
 #include "Engine/Timer.h"
@@ -215,14 +215,10 @@ void GUIWindow::InitializeGUI() {
     MainMenuUI_LoadFontsAndSomeStuff();
 }
 
-GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::string_view hint): eWindowType(windowType) {
-    this->mouse = EngineIocContainer::ResolveMouse();
-
+GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions): eWindowType(windowType) {
     MM_TRACE("New window: {}", toString(windowType));
     lWindowList.push_front(this);
     frameRect = Recti(position.x, position.y, dimensions.w, dimensions.h);
-
-    this->sHint = hint;
 }
 
 void DialogueEnding() {
@@ -259,23 +255,18 @@ void onEscape() {
     current_screen_type = SCREEN_GAME;
 }
 
-void GUI_UpdateWindows() {
-    // should never activte this - gameui window should always be open
-    if (lWindowList.size() < 1) assert(false);
-
-    std::list<GUIWindow *> tmpWindowList(lWindowList);
-    tmpWindowList.reverse();  // new windows are push front - but front should be drawn last?? testing
-    for (GUIWindow *pWindow : tmpWindowList) {
-        if (!pWindow->isVisible())
+void paintWindows() {
+    if (Gui *gui = activeGui())
+        gui->paint();
+    for (GUIWindow *window : std::views::reverse(lWindowList)) {
+        if (window->gui() || !window->isVisible())
             continue;
-        pWindow->Update();
-        render->flush2D(); // Text is drawn after the quads, so the window's text goes out before the next window.
+        window->paint();
+        render->flush2D();
     }
 
-    if (isHoldingMouseRightButton()) {
-        std::shared_ptr<Io::Mouse> mouse = EngineIocContainer::ResolveMouse();
+    if (isHoldingMouseRightButton())
         UI_OnMouseRightClick(mouse->position());
-    }
 }
 
 //----- (004226EF) --------------------------------------------------------
@@ -701,9 +692,7 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
     return result;
 }
 
-WindowManager windowManager;
-
-void WindowManager::DeleteAllVisibleWindows() {
+void closeAllWindows() {
     pDialogueWindow = nullptr;
     pGUIWindow_ScrollWindow = nullptr;
     pGUIWindow_CastTargetedSpell = nullptr;

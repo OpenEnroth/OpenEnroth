@@ -79,20 +79,20 @@ void GUIWindow_Chest::escape() {
     }
 }
 
-void GUIWindow_Chest::fitView(Sizei viewSize) {
+void GUIWindow_Chest::updateWidgets() {
     bool inventory = current_screen_type == SCREEN_CHEST_INVENTORY && pParty->hasActiveCharacter();
     _items.setVisible(!inventory);
     _inventory.setVisible(inventory);
     if (inventory)
         _inventory.setInventory(&pParty->activeCharacter().inventory);
+    view().setBackground(inventory ? nullptr : _chestArt);
+}
 
-    _inventory.setTrimmed(inventory && viewFrameFits(viewFrameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
-    if (inventory) {
-        view().setBackground(nullptr);
-        view().setSize(_inventory.layoutBox().minSize());
-    } else {
-        view().setBackground(_chestArt);
-    }
+void GUIWindow_Chest::fitView(Sizei viewSize) {
+    if (!_inventory.isVisible())
+        return;
+    _inventory.setTrimmed(viewFrameFits(viewFrameStyle(), InventoryView::TRIMMED_SIZE, viewSize));
+    view().setSize(_inventory.layoutBox().minSize());
 }
 
 void GUIWindow_Chest::takeItem() {

@@ -18,7 +18,7 @@ class GUIWindow_GameOver : public GUIWindow {
     GUIWindow_GameOver();
     virtual ~GUIWindow_GameOver();
 
-    virtual void Update() override;
+    virtual void paint() override;
 
     /**
      * Shows the box with the game's totals, or once it's shown, closes the certificate and sends the party back to

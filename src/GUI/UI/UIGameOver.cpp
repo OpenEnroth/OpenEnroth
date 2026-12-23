@@ -88,12 +88,12 @@ GUIWindow_GameOver::GUIWindow_GameOver() : GUIWindow(WINDOW_GAME_OVER, {0, 0}, r
     saveCertificate();
     engineFlags |= ENGINE_ESCAPE_ENABLED;
 
-    this->sHint = fmt::format(
-        "{}\n \n{}\n \n{}",
+    _box.setText(fmt::format(
+        "{}\n \n{}\n \n{}\n \n{}",
         localization->str(LSTR_CONGRATULATIONS_ADVENTURER),
         localization->str(LSTR_WE_HOPE_THAT_YOUVE_ENJOYED_PLAYING_MIGHT),
-        localization->str(LSTR_THE_MIGHT_AND_MAGIC_VII_DEVELOPMENT_TEAM));
-    _box.setText(fmt::format("{}\n \n{}", sHint, localization->str(LSTR_PRESS_ESCAPE)), BOX_WIDTH);
+        localization->str(LSTR_THE_MIGHT_AND_MAGIC_VII_DEVELOPMENT_TEAM),
+        localization->str(LSTR_PRESS_ESCAPE)), BOX_WIDTH);
     _box.setVisible(false);
     _canvas.addChild(&_text, {0, 0});
     _canvas.addChild(&_box, {0, 0});
@@ -108,9 +108,9 @@ GUIWindow_GameOver::~GUIWindow_GameOver() {
     assets->evict(std::move(_art));
 }
 
-void GUIWindow_GameOver::Update() {
+void GUIWindow_GameOver::paint() {
     render->DrawPainting(_art.get(), placePainting(_gui->uiTransform(), _art->size()).rect);
-    _gui->paint();
+    GUIWindow::paint();
 }
 
 void GUIWindow_GameOver::escape() {

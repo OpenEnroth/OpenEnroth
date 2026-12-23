@@ -80,6 +80,14 @@ static Pointi windowPixel(Pointi point) {
     return inputUiTransform().toPixel(point);
 }
 
+/**
+ * @return                              Mouse position in the interface units that the next event finds it in.
+ */
+static Pointi mousePosition() {
+    layOutActiveGui();
+    return mouse->position();
+}
+
 EngineController::EngineController(EngineControlStateHandle state): _state(std::move(state)) {}
 
 EngineController::~EngineController() = default;
@@ -138,7 +146,7 @@ void EngineController::pressButton(PlatformMouseButton button, Pointi point, boo
 }
 
 void EngineController::pressButton(PlatformMouseButton button, bool isDoubleClick) {
-    pressButton(button, mouse->position(), isDoubleClick);
+    pressButton(button, mousePosition(), isDoubleClick);
 }
 
 void EngineController::releaseButton(PlatformMouseButton button, int x, int y) {
@@ -150,7 +158,7 @@ void EngineController::releaseButton(PlatformMouseButton button, Pointi point) {
 }
 
 void EngineController::releaseButton(PlatformMouseButton button) {
-    releaseButton(button, mouse->position());
+    releaseButton(button, mousePosition());
 }
 
 void EngineController::moveMouse(int x, int y) {
@@ -201,7 +209,7 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Platfor
     for (auto [mod, key] : modifierKeys)
         if (mods & mod)
             pressKey(key);
-    pressAndReleaseButton(button, mouse->position());
+    pressAndReleaseButton(button, mousePosition());
     for (auto [mod, key] : modifierKeys)
         if (mods & mod)
             releaseKey(key);

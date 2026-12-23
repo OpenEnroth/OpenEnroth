@@ -1,12 +1,12 @@
 #pragma once
 
 #include <Library/Fsm/FsmState.h>
+#include <GUI/GUIWindow.h>
 #include <memory>
 
-class GraphicsImage;
-
-struct PaintingPlacement;
-
+/**
+ * Loads the game's data, with the main menu's painting and the copyright on the screen.
+ */
 class LoadStep2State : public FsmState {
  public:
     virtual FsmAction update() override;
@@ -14,7 +14,6 @@ class LoadStep2State : public FsmState {
     virtual void exit() override;
 
  private:
-    void _drawMM7CopyrightWindow(const PaintingPlacement &placement);
-    std::shared_ptr<GraphicsImage> _fullscreenTexture;
+    std::unique_ptr<GUIWindow> _window;
     bool _isFirstPass = false;
 };

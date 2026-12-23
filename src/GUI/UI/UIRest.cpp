@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <utility>
@@ -34,8 +36,6 @@ std::shared_ptr<GraphicsImage> rest_ui_btn_3;
 std::shared_ptr<GraphicsImage> rest_ui_btn_1;
 std::shared_ptr<GraphicsImage> rest_ui_btn_2;
 std::shared_ptr<GraphicsImage> rest_ui_restmain;
-
-std::shared_ptr<GraphicsImage> rest_ui_sky_frame_current;
 
 int foodRequiredToRest;
 Duration remainingRestTime;
@@ -129,6 +129,12 @@ static void startRestAndHeal(GUIWindow_Rest *rest) {
     }
 }
 
+static bool isAnyoneAlive() {
+    return std::ranges::any_of(pParty->pCharacters, [](const Character &character) {
+        return !character.IsDead() && !character.IsEradicated() && character.health > 0;
+    });
+}
+
 static void closeRest() {
     back_to_game();
     deferredCalls().clearInput();
@@ -137,7 +143,6 @@ static void closeRest() {
         for (Character &character : pParty->pCharacters)
             character.conditions.reset(CONDITION_SLEEP);
     }
-    assets->evict(std::move(rest_ui_sky_frame_current));
 
     if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         pOutdoor->UpdateSunlightVectors();
@@ -153,7 +158,7 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     calculateRequiredFood();
     current_screen_type = SCREEN_REST;
 
-    hourglassLoopTimer = 0_ticks;
+    _openTime = animTimer->time();
 
     rest_ui_restmain = assets->getIcon("restmain");
     rest_ui_btn_1 = assets->getIcon("restb1");
@@ -162,9 +167,8 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     rest_ui_btn_4 = assets->getIcon("restb4");
     rest_ui_btn_exit = assets->getIcon("restexit");
 
-    OutdoorLocation::LoadActualSkyFrame();
-
     view().setBackground(rest_ui_restmain);
+    showSky();
     view().addChild(&_sky, {8, 18});
     view().addChild(&_hourglass, {259, 151});
 
@@ -232,31 +236,24 @@ GUIWindow_Rest::GUIWindow_Rest() : GameScreenOverlay(WINDOW_REST, CHARACTERS_INA
     _dayLabel.setText(std::string(localization->str(LSTR_DAY_CAPITALIZED)));
     _monthLabel.setText(std::string(localization->str(LSTR_MONTH)));
     _yearLabel.setText(std::string(localization->str(LSTR_YEAR)));
+
+    _frameTimer.timeout().connect(this, [this] { passFrameAfterInput(); });
+    _frameTimer.start(Duration(), Duration());
+    passFrameAfterInput(); // The timer starts in the next frame, and a rented room starts resting in this one.
 }
 
-GUIWindow_Rest::~GUIWindow_Rest() = default;
+GUIWindow_Rest::~GUIWindow_Rest() {
+    std::shared_ptr<GraphicsImage> sky = _sky.image();
+    _sky.setImage(nullptr);
+    assets->evict(std::move(sky));
+}
 
-void GUIWindow_Rest::Update() {
-    int liveCharacters = 0;
-    for (Character &player : pParty->pCharacters)
-        if (!player.IsDead() && !player.IsEradicated() && player.health > 0)
-            ++liveCharacters;
-
-    if (!liveCharacters) {
-        if (!_exit.isShowingPressed())
-            _exit.press();
-        GameScreenOverlay::Update();
-        return;
-    }
-
-    hourglassLoopTimer += gameTimer->dt();
-    if (hourglassLoopTimer >= Duration::fromRealtimeSeconds(4))
-        hourglassLoopTimer = 0_ticks;
-    int hourglass_icon_idx = (int)floorf(((double)hourglassLoopTimer.ticks() / 512.0 * 120.0) + 0.5f) % 256 + 1;
-    if (hourglass_icon_idx >= 120)
-        hourglass_icon_idx = 1;
-    _hourglass.setImage(assets->getIcon(fmt::format("hglas{:03}", hourglass_icon_idx)));
-    _sky.setImage(rest_ui_sky_frame_current);
+void GUIWindow_Rest::updateWidgets() {
+    Duration hourglassTime = (animTimer->time() - _openTime) % Duration::fromRealtimeSeconds(4);
+    int hourglassFrame = static_cast<int>(std::lround(hourglassTime.ticks() / 512.0 * 120.0)) + 1;
+    if (hourglassFrame >= 120)
+        hourglassFrame = 1;
+    _hourglass.setImage(assets->getIcon(fmt::format("hglas{:03}", hourglassFrame)));
 
     CivilTime time = pParty->GetPlayingTime().toCivilTime();
     _foodLabel.setText(std::to_string(foodRequiredToRest));
@@ -264,15 +261,6 @@ void GUIWindow_Rest::Update() {
     _dayValue.setText(std::to_string(time.day));
     _monthValue.setText(std::to_string(time.month));
     _yearValue.setText(std::to_string(time.year));
-
-    GameScreenOverlay::Update();
-    _sky.setImage(nullptr); // Resting swaps the frame, and the cache only evicts a frame nobody else holds.
-
-    if (currentRestType != REST_NONE)
-        Party::restOneFrame();
-    if (currentRestType == REST_HEAL && !remainingRestTime) {
-        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
-    }
 }
 
 void GUIWindow_Rest::escape() {
@@ -289,4 +277,30 @@ void GUIWindow_Rest::startWait(Button &button, Duration duration) {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     currentRestType = REST_WAIT;
     remainingRestTime = duration;
+}
+
+void GUIWindow_Rest::passFrameAfterInput() {
+    defer([this] { passFrame(); });
+}
+
+void GUIWindow_Rest::passFrame() {
+    if (!isAnyoneAlive()) {
+        if (!_exit.isShowingPressed())
+            _exit.press();
+        return;
+    }
+
+    if (currentRestType != REST_NONE) {
+        Party::restOneFrame();
+        showSky();
+    }
+    if (currentRestType == REST_HEAL && !remainingRestTime) {
+        defer([this] { escape(); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+    }
+}
+
+void GUIWindow_Rest::showSky() {
+    std::shared_ptr<GraphicsImage> previous = _sky.image();
+    _sky.setImage(assets->getIcon(fmt::format("TERRA{:03}", pParty->uCurrentMinute / 6 + 10 * pParty->uCurrentHour)));
+    assets->evict(std::move(previous)); // A night's rest goes through most of the sky's 240 images.
 }

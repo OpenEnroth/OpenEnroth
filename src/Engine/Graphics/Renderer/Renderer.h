@@ -188,11 +188,13 @@ class Renderer {
      * Takes a screenshot of the game viewport, w/o the UI elements. A viewport with other proportions than vanilla's is
      * cropped to its middle part with vanilla's proportions.
      *
-     * @param width                         Required width
-     * @param height                        Required height.
-     * @return                              Taken screenshot image.
+     * @param width                     Required width.
+     * @param height                    Required height.
+     * @param transform                 Where the interface that `pViewport` is in goes in the window, see
+     *                                  `inputUiTransform()`.
+     * @return                          Taken screenshot image.
      */
-    virtual RgbaImage MakeViewportScreenshot(int width, int height) = 0;
+    virtual RgbaImage MakeViewportScreenshot(int width, int height, const UiTransform &transform) = 0;
 
     virtual RgbaImage MakeFullScreenshot() = 0;
 

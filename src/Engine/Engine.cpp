@@ -178,8 +178,7 @@ void Engine::drawHUD() {
     // 2d from now on
     render->BeginScene2D();
 
-    DrawGUI();
-    GUI_UpdateWindows();
+    paintWindows();
     pParty->updateCharactersAndHirelingsEmotions();
 
     // mouse->DrawPickedItem();
@@ -197,22 +196,13 @@ void Engine::Draw() {
 }
 
 
-void Engine::DrawGUI() {
-    render->ResetUIClipRect();
-
-    if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()))
-        screen->draw();
-
+void Engine::drawDebugText() {
     // TODO(captainurist): function-local statics, move the FPS counter state into Engine.
     static bool render_framerate = false;
     static float framerate = 0.0f;
     static unsigned frames_this_second = 0;
     static unsigned last_frame_time = platform->tickCount();
     static unsigned framerate_time_elapsed = 0;
-
-    if (current_screen_type == SCREEN_GAME &&
-        uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
-        pWeather->Draw();  // Ritor1: my include
 
     // while(GetTickCount() - last_frame_time < 33 );//FPS control
     unsigned frame_dt = platform->tickCount() - last_frame_time;
@@ -229,26 +219,27 @@ void Engine::DrawGUI() {
     ++frames_this_second;
 
     if (engine->config->debug.ShowFPS.value()) {
+        Recti screen(Pointi(0, 0), render->GetRenderDimensions());
         if (render_framerate)
-            GUIWindow::DrawText(assets->pFontArrus.get(), {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate), pPrimaryWindow->frameRect);
+            GUIWindow::DrawText(assets->pFontArrus.get(), {494, 0}, colorTable.White, fmt::format("FPS: {: .4f}", framerate), screen);
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls), pPrimaryWindow->frameRect);
+        GUIWindow::DrawText(assets->pFontArrus.get(), {300, 0}, colorTable.White, fmt::format("DrawCalls: {}", render->drawcalls), screen);
         render->drawcalls = 0;
 
 
         int debug_info_offset = 16;
         GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White,
-                                 fmt::format("Party position:         {:.2f} {:.2f} {:.2f}", pParty->pos.x, pParty->pos.y, pParty->pos.z), pPrimaryWindow->frameRect);
+                                 fmt::format("Party position:         {:.2f} {:.2f} {:.2f}", pParty->pos.x, pParty->pos.y, pParty->pos.z), screen);
         debug_info_offset += 16;
 
         GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White,
-                                 fmt::format("Party yaw/pitch:     {} {}", pParty->_viewYaw, pParty->_viewPitch), pPrimaryWindow->frameRect);
+                                 fmt::format("Party yaw/pitch:     {} {}", pParty->_viewYaw, pParty->_viewPitch), screen);
         debug_info_offset += 16;
 
         if (uCurrentlyLoadedLevelType == LEVEL_INDOOR) {
             int sector_id = pBLVRenderParams->uPartySectorID;
             GUIWindow::DrawText(assets->pFontArrus.get(), { 16, debug_info_offset }, colorTable.White,
-                                     fmt::format("Party Sector ID:       {}/{} ({})\n", sector_id, pIndoor->sectors.size(), pBLVRenderParams->uPartyEyeSectorID), pPrimaryWindow->frameRect);
+                                     fmt::format("Party Sector ID:       {}/{} ({})\n", sector_id, pIndoor->sectors.size(), pBLVRenderParams->uPartyEyeSectorID), screen);
             debug_info_offset += 16;
         }
 
@@ -276,7 +267,7 @@ void Engine::DrawGUI() {
             );
         }
 
-        GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White, floor_level_str, pPrimaryWindow->frameRect);
+        GUIWindow::DrawText(assets->pFontArrus.get(), {16, debug_info_offset}, colorTable.White, floor_level_str, screen);
     }
 }
 
@@ -1001,7 +992,7 @@ void Engine::ResetCursor_Palettes_LODs_Level_Audio_SFT_Windows() {
     uCurrentlyLoadedLevelType = LEVEL_NULL;
     pParty->armageddon_timer = 0_ticks;
 
-    windowManager.DeleteAllVisibleWindows();
+    closeAllWindows();
 }
 
 //----- (00461103) --------------------------------------------------------

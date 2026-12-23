@@ -787,11 +787,10 @@ void Party::restOneFrame() {
         Rest(restTick);
         remainingRestTime -= restTick;
         assert(remainingRestTime >= 0_ticks);
-        OutdoorLocation::LoadActualSkyFrame();
     }
 
     if (!remainingRestTime && currentRestType == REST_WAIT)
-        currentRestType = REST_NONE; // A heal keeps its type until the rest screen closes, see `GUIWindow_Rest::Update()`.
+        currentRestType = REST_NONE; // A heal keeps its type until the rest screen closes, see `GUIWindow_Rest`.
 }
 
 bool TestPartyQuestBit(QuestBit bit) {

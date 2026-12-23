@@ -48,7 +48,7 @@ void runGameMenu() {
 
     pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
 
-    gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
+    gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117, inputUiTransform()));
 
     pParty->resetCharacterEmotions();
 
@@ -57,12 +57,12 @@ void runGameMenu() {
         processGuiEvents();
 
         GameUI_WritePointedObjectStatusString();
+        pParty->updateDelayedReaction();
         updateUiPresentation();
         if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()); screen && screen->showsWorldAroundView())
             engine->drawWorld();
         render->BeginScene2D();
-        engine->DrawGUI();
-        GUI_UpdateWindows();
+        paintWindows();
         mouse->DrawCursor();
         render->Present();
     }

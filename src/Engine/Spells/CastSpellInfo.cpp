@@ -36,6 +36,7 @@
 #include "GUI/UI/Books/TownPortalBook.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpell.h"
+#include "GUI/UI/UIInventory.h"
 
 #include "Io/Mouse.h"
 
@@ -81,6 +82,18 @@ static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
     engine->_statusBar->setEvent(error_str_id);
     pAudioPlayer->playUISound(SOUND_spellfail0201);
     pCastSpell->uSpellID = SPELL_NONE;
+}
+
+/**
+ * Notifies that a spell failed on the item picked for it, and closes the window that waited for the item in a second.
+ *
+ * @param pCastSpell                    Spell that failed.
+ * @param error_str_id                  Status bar text that says why.
+ */
+static void enchantingFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
+    spellFailed(pCastSpell, error_str_id);
+    GUIWindow_Inventory_CastSpell *window = enchantingWindow();
+    window->defer([window] { window->escapeAfter(Duration::fromRealtimeSeconds(1)); }); // Vanilla closes it before the text can be read.
 }
 
 /**
@@ -671,8 +684,7 @@ void CastSpellInfoHelpers::castSpell() {
                             item->specialEnchantment != ITEM_ENCHANTMENT_NULL ||
                             item->standardEnchantment ||
                             !item->isWeapon()) {
-                        AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(1); // was 1 tick, increased to make message readable
-                        spellFailed(pCastSpell, LSTR_SPELL_FAILED);
+                        enchantingFailed(pCastSpell, LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure
                         setSpellRecovery(pCastSpell, recoveryTime);
                         continue;
@@ -1297,8 +1309,7 @@ void CastSpellInfoHelpers::castSpell() {
                 {
                     InventoryEntry entry = pParty->pCharacters[pCastSpell->targetCharacterIndex].inventory.entry(pCastSpell->targetInventoryIndex);
                     if (!entry || !entry->isWand() || entry->IsBroken()) {
-                        AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(1); // was 1 tick, increased to make message readable
-                        spellFailed(pCastSpell, LSTR_SPELL_FAILED);
+                        enchantingFailed(pCastSpell, LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure
                         setSpellRecovery(pCastSpell, recoveryTime);
                         continue;
@@ -1330,8 +1341,7 @@ void CastSpellInfoHelpers::castSpell() {
                     }
 
                     if (uNewCharges <= 0 || chargeFailed) {
-                        AfterEnchClickEscapeTimeout = Duration::fromRealtimeSeconds(1); // was 1 tick, increased to make message readable
-                        spellFailed(pCastSpell, chargeFailed ? LSTR_WAND_ALREADY_CHARGED : LSTR_SPELL_FAILED);
+                        enchantingFailed(pCastSpell, chargeFailed ? LSTR_WAND_ALREADY_CHARGED : LSTR_SPELL_FAILED);
                         pPlayer->SpendMana(uRequiredMana); // decrease mana on failure
                         setSpellRecovery(pCastSpell, recoveryTime);
                         continue;

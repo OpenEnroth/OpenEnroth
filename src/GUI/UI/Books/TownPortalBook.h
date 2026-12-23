@@ -14,7 +14,7 @@ class GUIWindow_TownPortalBook : public GUIWindow_Book {
     explicit GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags castFlags);
     virtual ~GUIWindow_TownPortalBook() {}
 
-    virtual void Update() override;
+    virtual void updateWidgets() override;
 
  private:
     /**

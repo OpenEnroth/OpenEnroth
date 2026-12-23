@@ -23,6 +23,7 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/NPCTopics.h"
+#include "GUI/UiPresentation.h"
 
 #include "Io/KeyboardInputHandler.h"
 
@@ -244,11 +245,11 @@ void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
 
 void GUIWindow_Dialogue::paintSpokenText(std::string_view text) {
     _panel.setText(std::string(text));
-    gameScreen()->relayout();
+    layOutActiveGui();
     _panel.paint();
 }
 
-void GUIWindow_Dialogue::Update() {
+void GUIWindow_Dialogue::updateWidgets() {
     NPCData *pNPC = getNPCData(speakingNpcId);
     _name.setText(NameAndTitle(pNPC));
     _panel.setText(spokenText(pNPC));
@@ -278,8 +279,6 @@ void GUIWindow_Dialogue::Update() {
     _options.setTexts(texts);
     _options.layOut({.gap = 0, .buttonMargin = 1, .color = ui_game_dialogue_option_normal_color,
                      .currentColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
-
-    GameScreenOverlay::Update();
 }
 
 std::string GUIWindow_Dialogue::spokenText(NPCData *pNPC) const {

@@ -59,11 +59,6 @@ void GUIWindow_Tavern::arcomageVictoryCondDialogue() {
 }
 
 void GUIWindow_Tavern::arcomageResultDialogue() {
-    if (!pParty->hasItem(ITEM_QUEST_ARCOMAGE_DECK)) {
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
-        return;
-    }
-
     if (pArcomageGame->isInProgress())
         return;
     std::string pText;
@@ -111,7 +106,7 @@ void GUIWindow_Tavern::payForRoom() {
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    leaveTopic();
 }
 
 void GUIWindow_Tavern::buyFood() {
@@ -121,19 +116,19 @@ void GUIWindow_Tavern::buyFood() {
         engine->_statusBar->setEvent(LSTR_YOUR_PACKS_ARE_ALREADY_FULL);
         if (pParty->hasActiveCharacter())
             pParty->activeCharacter().playReaction(SPEECH_PACKS_FULL);
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+        leaveTopic();
         return;
     }
     if (pParty->GetGold() >= pPriceFood) {
         pParty->TakeGold(pPriceFood);
         pParty->SetFood(houseTable[houseId()].fPriceMultiplier);
         playHouseSound(houseId(), HOUSE_SOUND_TAVERN_BUY_FOOD);
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+        leaveTopic();
         return;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    leaveTopic();
 }
 
 static void playArcomage() {
@@ -175,7 +170,6 @@ void GUIWindow_Tavern::houseSpecificDialogue() {
         learnSkillsDialogue(colorTable.PaleCanary);
         break;
       default:
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
         break;
     }
 }

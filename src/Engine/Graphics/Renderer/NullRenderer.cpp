@@ -89,7 +89,7 @@ void NullRenderer::DrawOutdoorBuildings() {}
 void NullRenderer::DrawOutdoorSky() {}
 void NullRenderer::DrawOutdoorTerrain() {}
 
-RgbaImage NullRenderer::MakeViewportScreenshot(const int width, const int height) {
+RgbaImage NullRenderer::MakeViewportScreenshot(int width, int height, const UiTransform &transform) {
     return RgbaImage::solid(Color(), width, height);
 }
 

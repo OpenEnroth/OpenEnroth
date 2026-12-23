@@ -784,11 +784,11 @@ void OpenGLRenderer::DrawIndoorSkyPolygon(int uNumVertices, Ptr<GraphicsImage> t
     }
 }
 
-RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int height) {
+RgbaImage OpenGLRenderer::MakeViewportScreenshot(int width, int height, const UiTransform &transform) {
     // TODO(pskelton): should this call drawworld instead??
 
     UiTransform savedTransform = _uiTransform;
-    _uiTransform = _presentedUiTransform; // Called between frames, pViewport is in the units of the frame on screen.
+    _uiTransform = transform;
 
     pCamera3D->_viewPitch = pParty->_viewPitch;
     pCamera3D->_viewYaw = pParty->_viewYaw;

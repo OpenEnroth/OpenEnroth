@@ -139,7 +139,7 @@ void GUIWindow_Transport::payForTrip() {
     if (pParty->GetGold() < pPrice) {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
         playHouseSound(houseId(), HOUSE_SOUND_TRANSPORT_NOT_ENOUGH_GOLD);
-        defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+        leaveTopic();
         return;
     }
 
@@ -168,7 +168,7 @@ void GUIWindow_Transport::payForTrip() {
     }
 
     pAudioPlayer->playUISound(SOUND_error);
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    leaveTopic();
 }
 
 void GUIWindow_Transport::depart() {

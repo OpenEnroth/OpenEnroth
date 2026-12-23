@@ -69,7 +69,7 @@ void GUIWindow_MercenaryGuild::houseDialogueOptionSelected(DialogueId option) {
             playHouseSound(houseId(), HouseSoundType(v27));
         }
     }
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    leaveTopic();
 }
 
 bool GUIWindow_MercenaryGuild::showsProprietorTopics() const {

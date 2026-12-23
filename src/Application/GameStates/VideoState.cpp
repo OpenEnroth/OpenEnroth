@@ -3,13 +3,38 @@
 #include <Engine/Engine.h>
 #include <Engine/EngineGlobals.h>
 #include <Engine/Timer.h>
+#include <Engine/Graphics/Image.h>
+#include <Engine/Graphics/Renderer/Renderer.h>
 #include <Media/Audio/AudioPlayer.h>
 #include <Media/MediaPlayer.h>
 
-#include <GUI/GUIWindow.h>
+#include <GUI/UI/UIPainting.h>
+
+#include <memory>
+
+/**
+ * Window of a movie, which fills the interface's area.
+ */
+class MovieWindow : public GUIWindow {
+ public:
+    /**
+     * @param movie                     Movie to show, which has to outlive the window.
+     */
+    explicit MovieWindow(const IMovie *movie) : GUIWindow(WINDOW_MOVIE, {0, 0}, render->GetRenderDimensions()), _movie(movie) {}
+
+    virtual void paint() override {
+        if (GraphicsImage *frame = _movie->frame())
+            render->DrawPainting(frame, placePainting(render->uiTransform(), frame->size()).rect);
+    }
+
+ private:
+    const IMovie *_movie = nullptr;
+};
 
 VideoState::VideoState(VideoState::Type type, std::string_view videoFileName) : _type(type), _videoFileName(videoFileName) {
 }
+
+VideoState::~VideoState() = default;
 
 FsmAction VideoState::enter() {
     _skipVideo = false;
@@ -38,6 +63,7 @@ FsmAction VideoState::enter() {
 
     // Actually, calling Play() does not play something but just setup some internal flags.
     _movie->Play();
+    _window = std::make_unique<MovieWindow>(_movie.get());
     return FsmAction::none();
 }
 
@@ -45,7 +71,7 @@ FsmAction VideoState::update() {
     if (!_movie || _skipVideo)
         return FsmAction::transition("videoEnd");
 
-    bool isOver = _movie->renderFrame();
+    bool isOver = _movie->decodeFrame();
     if (isOver)
         return FsmAction::transition("videoEnd");
 
@@ -53,6 +79,7 @@ FsmAction VideoState::update() {
 }
 
 void VideoState::exit() {
+    _window.reset();
     _movie.reset();
     // restore the screen type that was set before the video started
     current_screen_type = _previousScreenType;

@@ -72,8 +72,6 @@ struct OutdoorLocation : public SignalEndpoint {
     double GetPolygonMaxZ(RenderVertexSoft *pVertex, unsigned int unumverts);
     double GetPolygonMinZ(RenderVertexSoft *pVertices, unsigned int unumverts);
 
-    static void LoadActualSkyFrame();
-
     BLVFace &face(Pid pid) {
         assert(pid.type() == OBJECT_Face);
         return faces[pid.id()];

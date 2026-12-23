@@ -69,7 +69,6 @@ extern int enchantingActiveCharacter;
 extern int uSpriteID_Spell11;
 extern bool IsEnchantingInProgress; // 50C9A0 Indicates that inventory window is opened for enchant-like spell
 extern Duration ItemEnchantmentTimer; // 50C9A8 Timer for enchanting animation for item in inventory
-extern Duration AfterEnchClickEscapeTimeout; // 50C9D8 Time left until the Escape that follows a click on the item to enchant, zero when none is pending.
 
 extern unsigned int uNumBlueFacesInBLVMinimap;
 extern std::array<uint16_t, 50> pBlueFacesInBLVMinimapIDs;

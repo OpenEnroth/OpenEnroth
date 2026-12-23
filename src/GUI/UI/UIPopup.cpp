@@ -1227,7 +1227,7 @@ void showSpellbookInfo(ItemId spellbook) {
 //----- new function
 void ShowPopupShopSkills() {
     GUIWindow_HouseDialogue *dialogue = window_SpeakInHouse->dialogue();
-    if (!dialogue || !dialogue->options().isEnabled())
+    if (!dialogue || !dialogue->options().isVisible())
         return;
 
     std::optional<DialogueId> topic = dialogue->options().topicAt(mouse->position());

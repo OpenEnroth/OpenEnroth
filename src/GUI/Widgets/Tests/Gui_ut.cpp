@@ -360,9 +360,9 @@ UNIT_TEST(Gui, FocusLeavesTree) {
 }
 
 UNIT_TEST(Gui, ClickFocus) {
-    // A left press should give the focus to the widget under it if it takes the focus from a click, or else to the first
-    // panel above that widget that does, and not to a widget under the one drawn there. A press on a widget that takes
-    // the focus only from the keys shouldn't move it, and neither should a right press.
+    // A left press should give the focus to the widget under it if it takes the focus from a click, or else to the
+    // first panel above that widget that does, and not to a widget under the one drawn there. A press on a widget that
+    // takes the focus only from the keys shouldn't move it, and neither should a right press.
     Gui gui;
     WidgetWindow window;
     gui.addWindow(&window);
@@ -454,7 +454,7 @@ UNIT_TEST(Gui, WindowOrder) {
     EXPECT_EQ(gui.widgetAt({5, 5}), &under);
 }
 
-UNIT_TEST(Gui, BlockedInput) {
+UNIT_TEST(Gui, InputBlockers) {
     // A window should lose the mouse under a shown window with widgets on the tree, unless that window is a part of the
     // window under it, and its shortcuts under a shown modal window. A hidden window takes nothing from the windows
     // under it.
@@ -484,7 +484,7 @@ UNIT_TEST(Gui, BlockedInput) {
     menu.setVisible(false);
     using Blockers = std::pair<const WidgetWindow *, const WidgetWindow *>;
     auto blockers = [&](const WidgetWindow &window) {
-        BlockedInput result = gui.blockedInput(&window);
+        InputBlockers result = gui.inputBlockers(&window);
         return Blockers(result.mouse, result.shortcuts);
     };
 
@@ -562,22 +562,73 @@ UNIT_TEST(Gui, MouseThroughWindow) {
 }
 
 UNIT_TEST(Gui, NeedsLayout) {
-    // A tree should need a layout before its first one, after a window was added, removed, shown or hidden, after a widget
-    // changed its size, and after another tree was laid out.
+    // A tree should need a layout before its first one, after a window was added, removed, shown or hidden, after a
+    // widget changed its size, after another tree was laid out, and for another place of the interface in the window.
     Gui gui, other;
     WidgetWindow window;
     Button button;
     UiTransform transform = {.size = {640, 480}};
-    EXPECT_TRUE(gui.needsLayout());
+    EXPECT_TRUE(gui.needsLayout(transform));
     gui.root().addChild(&button.box(), 0, 0);
     for (std::function<void()> change : std::initializer_list<std::function<void()>>{
              [&] { gui.addWindow(&window); }, [&] { window.setVisible(false); }, [&] { window.setVisible(true); },
              [&] { gui.removeWindow(&window); }, [&] { button.setSize({20, 20}); }, [&] { other.layout(transform); }}) {
         gui.layout(transform);
-        EXPECT_FALSE(gui.needsLayout());
+        EXPECT_FALSE(gui.needsLayout(transform));
         change();
-        EXPECT_TRUE(gui.needsLayout());
+        EXPECT_TRUE(gui.needsLayout(transform));
     }
+    gui.layout(transform);
+    EXPECT_TRUE(gui.needsLayout({.size = {1280, 720}}));
+}
+
+UNIT_TEST(Gui, PaintWindows) {
+    // Each frame should bring the widgets of the shown windows up to date and then paint them, from the bottom window
+    // up. Hidden widgets shouldn't be painted.
+    static std::vector<std::string> calls;
+    calls.clear();
+    class Recorder : public Widget {
+     public:
+        explicit Recorder(std::string name) : _name(std::move(name)) {}
+
+        virtual void paint() override {
+            calls.push_back("paint " + _name);
+        }
+
+     private:
+        std::string _name;
+    };
+    class RecorderWindow : public WidgetWindow {
+     public:
+        RecorderWindow(Gui *gui, std::string name) : _name(name), _first(name + " first"), _second(name + " second") {
+            gui->addWindow(this);
+            gui->addWidget(&_first, this);
+            gui->addWidget(&_second, this);
+        }
+
+        virtual void updateWidgets() override {
+            calls.push_back("update " + _name);
+        }
+
+        void hideFirst() {
+            _first.setVisible(false);
+        }
+
+     private:
+        std::string _name;
+        Recorder _first;
+        Recorder _second;
+    };
+    Gui gui;
+    RecorderWindow screen(&gui, "screen"), closed(&gui, "closed"), menu(&gui, "menu");
+    closed.setVisible(false);
+    menu.hideFirst();
+
+    gui.updateWidgets();
+    gui.layout({.size = {640, 480}});
+    gui.paint();
+    EXPECT_EQ(calls, std::vector<std::string>({"update screen", "update menu", "paint screen first", "paint screen second",
+                                               "paint menu second"}));
 }
 
 UNIT_TEST(Gui, CloseWindow) {
