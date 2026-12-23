@@ -54,12 +54,14 @@ UNIT_TEST(LodFileSystem, StatSnd) {
     // An SND entry should stat as a file of unknown size, since telling it can take decompressing the entry.
     SndEntry_MM6 entry = {};
     snapshot(std::string("a.wav"), &entry.name);
-    entry.offset = sizeof(uint32_t) + sizeof(entry);
+    entry.offset = sizeof(uint32_t) + 2 * sizeof(entry);
     entry.size = 5;
 
     Blob snd;
     BlobOutputStream stream(&snd);
-    serialize(uint32_t(1), &stream);
+    serialize(uint32_t(2), &stream); // An SND with one entry is a valid VID too.
+    serialize(entry, &stream);
+    snapshot(std::string("b.wav"), &entry.name);
     serialize(entry, &stream);
     stream.write("first");
     stream.close();
