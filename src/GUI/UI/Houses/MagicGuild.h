@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "GUI/UI/Houses/ShopShelves.h"
@@ -17,7 +19,8 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
     virtual void showItemPopup() override;
 
  protected:
-    [[nodiscard]] virtual bool canPickTopic() const override;
+    [[nodiscard]] virtual bool showsProprietorTopics() const override;
+    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
     virtual void hideSceneContent() override;
 
     /**

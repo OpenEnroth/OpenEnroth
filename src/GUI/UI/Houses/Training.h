@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "GUI/UI/UIHouses.h"
@@ -18,6 +20,11 @@ class GUIWindow_Training : public GUIWindow_House {
     virtual void updateDialogueOnEscape() override;
 
  protected:
+    [[nodiscard]] virtual bool needsActiveCharacter() const override {
+        return true;
+    }
+    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
+
     void mainDialogue();
     void train();
 

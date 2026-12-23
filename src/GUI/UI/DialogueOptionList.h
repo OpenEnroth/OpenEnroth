@@ -41,8 +41,8 @@ struct DialogueOptionStyle {
  * text.
  *
  * The list takes the focus as one widget and keeps a current option, as `QListView` keeps its current index. Up and
- * down move it, and so does the mouse when it comes over an option. A hidden list keeps it. A hidden option is never
- * the current one, so the list can have none.
+ * down move it, and so does the mouse when it comes over an option. When the current option is hidden, the list has
+ * none until the option is shown again or another one becomes the current one, as vanilla's keys stay on a hidden topic.
  */
 class DialogueOptionList : public CanvasPanel {
  public:
@@ -58,10 +58,17 @@ class DialogueOptionList : public CanvasPanel {
     void setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics);
 
     /**
+     * Gives the options their texts, and shows the ones that have one. A hidden option takes no room and no input.
+     *
+     * @param texts                     Text of each option, or none for an option to hide.
+     */
+    void setTexts(const std::vector<std::optional<std::string>> &texts);
+
+    /**
      * @return                          Index of the current option, or -1 when the list has none.
      */
     [[nodiscard]] int currentOption() const {
-        return _currentOption;
+        return _currentOption >= 0 && isOptionShown(_currentOption) ? _currentOption : -1;
     }
 
     /**
@@ -88,13 +95,7 @@ class DialogueOptionList : public CanvasPanel {
         return _options[index]->shown;
     }
 
-    /**
-     * @param index                     Index of the option.
-     * @param shown                     Whether the option is shown. A hidden one takes no room and no input. Hiding the
-     *                                  current option leaves the list without one, as Enter does nothing in vanilla
-     *                                  when the topic that the keys start on is hidden.
-     */
-    void setOptionShown(int index, bool shown);
+    [[nodiscard]] bool hasShownOptions() const;
 
     /**
      * @param point                     Point in the interface.
@@ -104,22 +105,19 @@ class DialogueOptionList : public CanvasPanel {
     [[nodiscard]] std::optional<DialogueId> topicAt(Pointi point) const;
 
     /**
-     * Gives the options their texts and lays them out. The current option is drawn in the style's `currentColor`.
+     * Lays the shown options out. The current one is drawn in the style's `currentColor`.
      *
-     * @param texts                     Text of each option. The hidden ones' aren't used.
      * @param style                     Margins and colors of the options.
      * @param spacing                   How the options are stacked.
      * @param topShift                  Units the options start further down. With dense spacing, the y where the
      *                                  first option starts.
      */
-    void update(const std::vector<std::string> &texts, const DialogueOptionStyle &style,
-                DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD, int topShift = 0);
+    void layOut(const DialogueOptionStyle &style, DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD, int topShift = 0);
 
     /**
      * Moves the current option with up and down, around the ends and past the hidden options, and clicks it with the
-     * dialog select key, Enter by default. Without a current option, down picks the first shown option, up the last
-     * one and the dialog select key does nothing, as in vanilla, where the keys then stand on a hidden first topic. A
-     * held key does nothing again.
+     * dialog select key, Enter by default. When the current option is hidden, up and down start from it, and the select
+     * key does nothing. A held key does nothing again.
      *
      * @param event                     The press.
      * @return                          Whether the key was one of those, in a list with options.
@@ -141,8 +139,8 @@ class DialogueOptionList : public CanvasPanel {
     };
 
     /**
-     * Makes the next shown option the current one, going around the ends, or the first or the last shown one when the
-     * list has none. The current option stays where it is when no other option is shown.
+     * Makes the next shown option the current one, going around the ends. The current option stays where it is when no
+     * other option is shown.
      *
      * @param step                      1 to go down, -1 to go up.
      */
@@ -150,6 +148,6 @@ class DialogueOptionList : public CanvasPanel {
 
  private:
     std::vector<std::unique_ptr<Option>> _options;
-    int _currentOption = -1;
+    int _currentOption = -1; // Can be hidden, see `currentOption()`.
     Signal<DialogueId> _topicClicked{this};
 };

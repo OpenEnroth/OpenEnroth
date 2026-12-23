@@ -88,6 +88,6 @@ UiTransform extendedLegacyUiTransform(Sizei window) {
     return result;
 }
 
-Pointi legacyUiOrigin(Sizei size) {
+Pointi legacyUiOffset(Sizei size) {
     return Pointi((size.w - LEGACY_UI_SIZE.w) / 2, (size.h - LEGACY_UI_SIZE.h) / 2);
 }

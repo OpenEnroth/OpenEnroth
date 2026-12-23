@@ -63,4 +63,11 @@ void saveNewGame();
 
 void quickSaveGame();
 void quickLoadGame();
+
+/**
+ * Finds the save that the quick load key loads. Plays the error sound when there's none.
+ *
+ * @return                          File name of the quick save, or empty when there's none.
+ */
+std::string findQuickSave();
 std::string getCurrentQuickSave();

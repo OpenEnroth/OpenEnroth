@@ -39,6 +39,7 @@
 #include "GUI/UI/Books/JournalBook.h"
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/Books/QuestBook.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIQuickReference.h"
@@ -370,6 +371,12 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _nextCharacter.setActions({INPUT_ACTION_NEXT_CHAR});
     _nextCharacter.activated().connect(this, [this] {
         defer(cycleActiveCharacter, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME); // TODO(Nik-RE-dev): why next frame?
+    });
+    _openInventory.setActions({INPUT_ACTION_OPEN_INVENTORY});
+    _openInventory.setAutoRepeat(false);
+    _openInventory.activated().connect(this, [this] {
+        if (current_screen_type == SCREEN_GAME && !gameTimer->isPaused())
+            defer([this] { defer(openInventory, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME); }); // After the quick spell, whose key is polled later in the frame.
     });
 
     // The portraits stay centered on the band.
@@ -933,9 +940,6 @@ void GameScreenGui::openGameMenu() {
         current_screen_type = SCREEN_GAME;
     }
 
-    gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117));
-
-    _gameSettings.showPressed();
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     defer([this] { _primaryWindow->escape(); }, DEFERRED_CALL_INPUT);
 }

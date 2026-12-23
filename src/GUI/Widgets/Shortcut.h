@@ -16,7 +16,7 @@ struct WidgetKeyEvent;
  * the key bindings choose them. A shortcut acts while its widget is shown and enabled and no modal window is over the
  * widget's window, also when that isn't the active window, unlike with `Qt::WindowShortcut`: a key goes down the
  * windows until one has a shortcut for it, see `Gui::keyPress()`. When one key is bound to two shortcuts of a window,
- * neither acts, as in Qt.
+ * neither acts, as in Qt, unless the player chose the key for one of them.
  */
 class Shortcut : public SignalEndpoint {
  public:
@@ -54,6 +54,13 @@ class Shortcut : public SignalEndpoint {
      * @return                          Whether the key is bound to one of the shortcut's actions.
      */
     [[nodiscard]] bool matches(const WidgetKeyEvent &event) const;
+
+    /**
+     * @param event                     The press.
+     * @return                          Whether the key is bound to one of the shortcut's actions that the key menu
+     *                                  shows, see `allConfigurableInputActions()`.
+     */
+    [[nodiscard]] bool matchesConfigurable(const WidgetKeyEvent &event) const;
 
     /**
      * @return                          Whether the shortcut's widget is shown and enabled.

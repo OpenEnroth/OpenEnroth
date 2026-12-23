@@ -32,7 +32,6 @@ static void escapeBranchlessDialogue() {
 
 GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
     : GameScreenOverlay(WINDOW_GREETING_NPC, CHARACTERS_ACTIVE), _opcode(opcode), _continuation(continuation) {
-    setModal(true);
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 
@@ -80,14 +79,21 @@ void GUIWindow_BranchlessDialogue::escape() {
     escapeBranchlessDialogue(); // Destroys this window.
 }
 
+static bool closesDialogue(const WidgetKeyEvent &event) {
+    return event.text || event.key == PlatformKey::KEY_SPACE || event.key == PlatformKey::KEY_RETURN || event.matches(INPUT_ACTION_ESCAPE);
+}
+
+bool GUIWindow_BranchlessDialogue::shortcutOverrideEvent(const WidgetKeyEvent &event) {
+    return closesDialogue(event) || !event.matches(INPUT_ACTION_NEXT_CHAR);
+}
+
 bool GUIWindow_BranchlessDialogue::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.matches(INPUT_ACTION_ESCAPE)) {
-        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
-        return true;
-    }
-    if (!event.text && event.key != PlatformKey::KEY_SPACE && event.key != PlatformKey::KEY_RETURN)
+    if (!closesDialogue(event))
         return false;
-    defer([this] { escape(); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+    DeferredCallFlags flags = DEFERRED_CALL_INPUT;
+    if (!event.matches(INPUT_ACTION_ESCAPE))
+        flags |= DEFERRED_CALL_NEXT_FRAME; // The trace of Issue2479 has a frame between the key and the end of the dialogue.
+    defer([this] { escape(); }, flags);
     return true;
 }
 

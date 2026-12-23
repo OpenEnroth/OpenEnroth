@@ -1,6 +1,8 @@
 #pragma once
 
 #include <memory>
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "GUI/UI/Houses/ShopShelves.h"
@@ -33,7 +35,8 @@ class GUIWindow_Shop : public GUIWindow_House {
      */
     [[nodiscard]] Pointi inventoryMousePoint() const;
 
-    [[nodiscard]] virtual bool canPickTopic() const override;
+    [[nodiscard]] virtual bool showsProprietorTopics() const override;
+    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
     virtual void hideSceneContent() override;
     virtual void fitView(Sizei viewSize) override;
 

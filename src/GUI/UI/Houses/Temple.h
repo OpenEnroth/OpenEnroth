@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+#include <string>
 #include <vector>
 
 #include "GUI/UI/UIHouses.h"
@@ -18,10 +20,12 @@ class GUIWindow_Temple : public GUIWindow_House {
     virtual void playHouseGoodbyeSpeech() override;
 
  protected:
-    [[nodiscard]] virtual bool canPickTopic() const override;
-    [[nodiscard]] virtual bool isTopicOffered(DialogueId topic) const override;
+    [[nodiscard]] virtual bool needsActiveCharacter() const override {
+        return true;
+    }
+    [[nodiscard]] virtual bool showsProprietorTopics() const override;
+    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
 
-    void mainDialogue();
     void heal();
     void donate();
 

@@ -1,6 +1,7 @@
 #include "Bank.h"
 
 #include <cstdlib>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -13,10 +14,13 @@
 
 #include "Io/KeyboardActionMapping.h"
 
+std::optional<std::string> GUIWindow_Bank::topicText(DialogueId topic) const {
+    return localization->str(topic == DIALOGUE_BANK_PUT_GOLD ? LSTR_DEPOSIT : LSTR_WITHDRAW);
+}
+
 void GUIWindow_Bank::mainDialogue() {
-    std::vector<std::string> optionsText = {localization->str(LSTR_DEPOSIT), localization->str(LSTR_WITHDRAW)};
     showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
-    showOptions(optionsText, colorTable.PaleCanary, 146, DIALOGUE_OPTIONS_DENSE);
+    showOptions(colorTable.PaleCanary, 146, DIALOGUE_OPTIONS_DENSE);
 }
 
 void GUIWindow_Bank::putGoldDialogue() {

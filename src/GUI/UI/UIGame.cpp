@@ -217,9 +217,30 @@ static void openMenuPage(ScreenType screen) {
     current_screen_type = screen;
 }
 
-GUIWindow_GameMenu::GUIWindow_GameMenu() : GameScreenOverlay(WINDOW_GAME_MENU, CHARACTERS_INACTIVE) {
+GameMenuPage::GameMenuPage(WindowType type) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
     setModal(true);
     setViewFrameStyle(VIEW_FRAME_STONE);
+}
+
+GameMenuPage::~GameMenuPage() = default;
+
+void GameMenuPage::escape() {
+    returnToGameMenu(); // Destroys this window.
+}
+
+bool GameMenuPage::keyPressEvent(const WidgetKeyEvent &event) {
+    if (event.isAutoRepeat || event.isTextInput || !event.matches(INPUT_ACTION_QUICK_LOAD))
+        return GameScreenOverlay::keyPressEvent(event);
+    defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT);
+    return true;
+}
+
+void GameMenuPage::quickLoad() {
+    if (!findQuickSave().empty())
+        leaveGameMenu(quickLoadGame);
+}
+
+GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
     game_ui_menu_options = assets->getIcon("options");
     view().setBackground(game_ui_menu_options);
 
@@ -353,9 +374,7 @@ static Color GameMenuUI_GetKeyBindingColor(InputAction action) {
     return ui_gamemenu_keys_key_default_color;
 }
 
-GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameScreenOverlay(WINDOW_KEY_MAPPING_OPTIONS, CHARACTERS_INACTIVE) {
-    setModal(true);
-    setViewFrameStyle(VIEW_FRAME_STONE);
+GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY_MAPPING_OPTIONS) {
     game_ui_options_controls[0] = assets->getIcon("optkb");
     game_ui_options_controls[1] = assets->getIcon("optkb_h");
     game_ui_options_controls[2] = assets->getIcon("resume1");
@@ -493,9 +512,7 @@ void GUIWindow_GameKeyBindings::escape() {
     returnToGameMenu(); // Destroys this window.
 }
 
-GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameScreenOverlay(WINDOW_VIDEO_OPTIONS, CHARACTERS_INACTIVE) {
-    setModal(true);
-    setViewFrameStyle(VIEW_FRAME_STONE);
+GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_VIDEO_OPTIONS) {
     // -------------------------------------
     // GameMenuUI_OptionsVideo_Load --- part
     game_ui_menu_options_video_background = assets->getIcon("optvid");
@@ -573,15 +590,9 @@ void GUIWindow_GameVideoOptions::Update() {
     GameScreenOverlay::Update();
 }
 
-void GUIWindow_GameVideoOptions::escape() {
-    returnToGameMenu(); // Destroys this window.
-}
-
 OptionsMenuSkin options_menu_skin;  // 507C60
 
-GUIWindow_GameOptions::GUIWindow_GameOptions() : GameScreenOverlay(WINDOW_GAME_OPTIONS, CHARACTERS_INACTIVE) {
-    setModal(true);
-    setViewFrameStyle(VIEW_FRAME_STONE);
+GUIWindow_GameOptions::GUIWindow_GameOptions() : GameMenuPage(WINDOW_GAME_OPTIONS) {
     options_menu_skin.uTextureID_Background = assets->getIcon("ControlBG");
     options_menu_skin.uTextureID_TurnSpeed[2] = assets->getIcon("con_16x");
     options_menu_skin.uTextureID_TurnSpeed[1] = assets->getIcon("con_32x");
@@ -703,10 +714,6 @@ void GUIWindow_GameOptions::Update() {
         slider->setThumb(options_menu_skin.uTextureID_SoundLevels[slider->value()], {2, 0});
 
     GameScreenOverlay::Update();
-}
-
-void GUIWindow_GameOptions::escape() {
-    returnToGameMenu(); // Destroys this window.
 }
 
 void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {

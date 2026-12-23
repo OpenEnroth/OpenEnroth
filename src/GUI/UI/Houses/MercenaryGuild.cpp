@@ -72,8 +72,8 @@ void GUIWindow_MercenaryGuild::houseDialogueOptionSelected(DialogueId option) {
     defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
 }
 
-bool GUIWindow_MercenaryGuild::canPickTopic() const {
-    return GUIWindow_House::canPickTopic() && isMember();
+bool GUIWindow_MercenaryGuild::showsProprietorTopics() const {
+    return GUIWindow_House::showsProprietorTopics() && isMember();
 }
 
 bool GUIWindow_MercenaryGuild::isMember() const {

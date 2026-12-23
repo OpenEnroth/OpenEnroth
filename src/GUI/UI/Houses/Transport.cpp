@@ -1,6 +1,7 @@
 #include "Transport.h"
 
 #include <cassert>
+#include <optional>
 #include <string>
 #include <array>
 #include <vector>
@@ -101,15 +102,17 @@ GUIWindow_Transport::GUIWindow_Transport(HouseId houseId) : GUIWindow_House(hous
     _departure.timeout().connect(this, [this] { depart(); });
 }
 
-bool GUIWindow_Transport::isTopicOffered(DialogueId topic) const {
+std::optional<std::string> GUIWindow_Transport::topicText(DialogueId topic) const {
     const std::array<int, 4> &routes = transportRoutes[houseId()];
     int slot = std::to_underlying(topic) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1);
     if (routes[slot] == 255 || (slot > 0 && routes[slot] == routes[slot - 1]))
-        return false;
+        return std::nullopt;
 
     assert(routes[slot] < transportSchedule.size());
     const TransportInfo &route = transportSchedule[routes[slot]];
-    return route.pSchedule[pParty->uCurrentDayOfMonth % 7] && (route.uQuestBit == QBIT_INVALID || pParty->_questBits[route.uQuestBit]);
+    if (!route.pSchedule[pParty->uCurrentDayOfMonth % 7] || (route.uQuestBit != QBIT_INVALID && !pParty->_questBits[route.uQuestBit]))
+        return std::nullopt;
+    return localization->format(LSTR_D_DAYS_TO_S, getTravelTimeTransportDays(routes[slot]), pMapTable->pInfos[route.uMapInfoID].name);
 }
 
 void GUIWindow_Transport::mainDialogue() {
@@ -118,27 +121,13 @@ void GUIWindow_Transport::mainDialogue() {
     if (!checkIfPlayerCanInteract())
         return;
 
-    std::vector<std::string> optionsText;
     int price = PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
     std::string travelCost = localization->format(LSTR_TRAVEL_COST_D_GOLD, price);
     int startingOffset = assets->pFontArrus->CalcTextHeight(travelCost, SIDE_TEXT_BOX_WIDTH, 0) + (assets->pFontArrus->GetHeight() - 3) + 146;
-    bool hasActiveRoute = false;
 
-    const DialogueOptionList &options = dialogue()->options();
-    for (int i = 0; i < options.size(); i++) {
-        int schedule_id = transportRoutes[houseId()][i];
-        if (options.isOptionShown(i)) {
-            int travel_time = getTravelTimeTransportDays(schedule_id);
-            optionsText.push_back(localization->format(LSTR_D_DAYS_TO_S, travel_time, pMapTable->pInfos[transportSchedule[schedule_id].uMapInfoID].name));
-            hasActiveRoute = true;
-        } else {
-            optionsText.push_back("");
-        }
-    }
-
-    if (hasActiveRoute) {
+    if (dialogue()->options().hasShownOptions()) {
         showColumnLine(146, travelCost, colorTable.White);
-        showOptions(optionsText, colorTable.PaleCanary, startingOffset, DIALOGUE_OPTIONS_DENSE);
+        showOptions(colorTable.PaleCanary, startingOffset, DIALOGUE_OPTIONS_DENSE);
     } else {
         showColumnMessage(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), colorTable.White, COLUMN_MESSAGE_REPLY);
     }
@@ -234,7 +223,7 @@ std::vector<DialogueId> GUIWindow_Transport::listDialogueOptions() {
     }
 }
 
-int GUIWindow_Transport::getTravelTimeTransportDays(int schedule_id) {
+int GUIWindow_Transport::getTravelTimeTransportDays(int schedule_id) const {
     int travel_time = transportSchedule[schedule_id].uTravelTime;
     if (isBoat(houseId())) {
         if (CheckHiredNPCSpeciality(NPC_PROFESSION_SAILOR))

@@ -272,16 +272,23 @@ void quickSaveGame() {
 }
 
 void quickLoadGame() {
-    std::string fileName = getCurrentQuickSave();
+    std::string fileName = findQuickSave();
+    if (fileName.empty())
+        return;
 
-    if (ufs->exists(fmt::format("saves/{}", fileName))) {
-        loadGame(fileName);
-        uGameState = GAME_STATE_LOADING_GAME;
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    } else {
-        MM_ERROR("QuickLoadGame:: No quick save could be found!");
-        pAudioPlayer->playUISound(SOUND_error);
-    }
+    loadGame(fileName);
+    uGameState = GAME_STATE_LOADING_GAME;
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+}
+
+std::string findQuickSave() {
+    std::string fileName = getCurrentQuickSave();
+    if (ufs->exists(fmt::format("saves/{}", fileName)))
+        return fileName;
+
+    MM_ERROR("No quick save could be found!");
+    pAudioPlayer->playUISound(SOUND_error);
+    return {};
 }
 
 std::string getCurrentQuickSave() {

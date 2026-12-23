@@ -572,8 +572,27 @@ Pointi GUIWindow_Shop::inventoryMousePoint() const {
     return _inventory.mousePoint();
 }
 
-bool GUIWindow_Shop::canPickTopic() const {
-    return _currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || GUIWindow_House::canPickTopic();
+bool GUIWindow_Shop::showsProprietorTopics() const {
+    return _currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || GUIWindow_House::showsProprietorTopics();
+}
+
+std::optional<std::string> GUIWindow_Shop::topicText(DialogueId topic) const {
+    switch (topic) {
+      case DIALOGUE_SHOP_BUY_STANDARD:
+        return localization->str(LSTR_STANDARD);
+      case DIALOGUE_SHOP_BUY_SPECIAL:
+        return localization->str(LSTR_SPECIAL);
+      case DIALOGUE_SHOP_DISPLAY_EQUIPMENT:
+        return localization->str(LSTR_DISPLAY_INVENTORY);
+      case DIALOGUE_SHOP_SELL:
+        return localization->str(LSTR_SELL);
+      case DIALOGUE_SHOP_IDENTIFY:
+        return localization->str(LSTR_IDENTIFY);
+      case DIALOGUE_SHOP_REPAIR:
+        return localization->str(LSTR_REPAIR);
+      default:
+        return GUIWindow_House::topicText(topic);
+    }
 }
 
 void GUIWindow_Shop::hideSceneContent() {
@@ -588,25 +607,13 @@ void GUIWindow_Shop::fitView(Sizei viewSize) {
 }
 
 void GUIWindow_Shop::mainDialogue() {
-    if (!checkIfPlayerCanInteract())
-        return;
-
-    std::vector<std::string> optionsText = {localization->str(LSTR_STANDARD), localization->str(LSTR_SPECIAL), localization->str(LSTR_DISPLAY_INVENTORY)};
-    if (!listShopLearnableSkills().empty()) // Vanilla MM7 always offers "Learn Skills", even in Vander's Blades & Bows in Tatalia, which has nothing to teach.
-        optionsText.push_back(localization->str(LSTR_LEARN_SKILLS));
-
-    showOptions(optionsText, colorTable.Sunflower);
+    if (checkIfPlayerCanInteract())
+        showOptions(colorTable.Sunflower);
 }
 
 void GUIWindow_Shop::displayEquipmentDialogue() {
     showInventory();
-
-    std::vector<std::string> optionsText = {localization->str(LSTR_SELL), localization->str(LSTR_IDENTIFY)};
-
-    if (buildingType() != HOUSE_TYPE_ALCHEMY_SHOP)
-        optionsText.push_back(localization->str(LSTR_REPAIR));
-
-    showOptions(optionsText, colorTable.Sunflower);
+    showOptions(colorTable.Sunflower);
 }
 
 Pointi GUIWindow_WeaponShop::shelfPosition(int slot) const {

@@ -87,14 +87,14 @@ struct UiTransform {
  * @return                              `legacyUiTransform()` grown by whole units towards the edges of the window, for
  *                                      a screen that fills the window around the vanilla layout. Its units fall on the
  *                                      pixels of `legacyUiTransform()`, whose 640x480 units start at
- *                                      `legacyUiOrigin()` of its size. Less than a unit of the window is left at each
+ *                                      `legacyUiOffset()` of its size. Less than a unit of the window is left at each
  *                                      edge.
  */
 [[nodiscard]] UiTransform extendedLegacyUiTransform(Sizei window);
 
 /**
  * @param size                          Size of a layout in units.
- * @return                              Where `LEGACY_UI_SIZE` units centered in the layout start. An odd unit of margin
- *                                      goes after them, as an odd pixel does in `legacyUiTransform()`.
+ * @return                              Units from the layout's start to `LEGACY_UI_SIZE` units centered in it. An odd
+ *                                      unit of margin goes after them, as an odd pixel does in `legacyUiTransform()`.
  */
-[[nodiscard]] Pointi legacyUiOrigin(Sizei size);
+[[nodiscard]] Pointi legacyUiOffset(Sizei size);

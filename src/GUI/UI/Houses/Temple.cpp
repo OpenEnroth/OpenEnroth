@@ -1,6 +1,7 @@
 #include "Temple.h"
 
 #include <cassert>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -18,22 +19,20 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
-bool GUIWindow_Temple::canPickTopic() const {
-    return _currentDialogue == DIALOGUE_MAIN || GUIWindow_House::canPickTopic(); // The temple also heals those who can't act.
+bool GUIWindow_Temple::showsProprietorTopics() const {
+    return _currentDialogue == DIALOGUE_MAIN || GUIWindow_House::showsProprietorTopics(); // The temple also heals those who can't act.
 }
 
-bool GUIWindow_Temple::isTopicOffered(DialogueId topic) const {
-    if (topic == DIALOGUE_TEMPLE_HEAL)
-        return pParty->hasActiveCharacter() && isPlayerHealableByTemple(pParty->activeCharacter());
-    return GUIWindow_House::isTopicOffered(topic);
-}
-
-void GUIWindow_Temple::mainDialogue() {
-    int price = PriceCalculator::templeHealingCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()].fPriceMultiplier);
-    std::string healString = fmt::format("{} {} {}", localization->str(LSTR_HEAL), price, localization->str(LSTR_GOLD));
-    std::vector<std::string> optionsText = {healString, localization->str(LSTR_DONATE), localization->str(LSTR_LEARN_SKILLS)};
-
-    showOptions(optionsText, colorTable.PaleCanary);
+std::optional<std::string> GUIWindow_Temple::topicText(DialogueId topic) const {
+    if (topic == DIALOGUE_TEMPLE_HEAL) {
+        if (!pParty->hasActiveCharacter() || !isPlayerHealableByTemple(pParty->activeCharacter()))
+            return std::nullopt;
+        int price = PriceCalculator::templeHealingCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()].fPriceMultiplier);
+        return fmt::format("{} {} {}", localization->str(LSTR_HEAL), price, localization->str(LSTR_GOLD));
+    }
+    if (topic == DIALOGUE_TEMPLE_DONATE)
+        return localization->str(LSTR_DONATE);
+    return GUIWindow_House::topicText(topic);
 }
 
 void GUIWindow_Temple::heal() {
@@ -101,8 +100,6 @@ GUIWindow_Temple::GUIWindow_Temple(HouseId houseId) : GUIWindow_House(houseId) {
 }
 
 void GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
-    if (option == DIALOGUE_TEMPLE_HEAL && !isPlayerHealableByTemple(pParty->activeCharacter()))
-        return; // Vanilla MM7 ignores the click and stays on the main topics.
     _currentDialogue = option;
     if (option == DIALOGUE_TEMPLE_HEAL) {
         heal();
@@ -114,15 +111,9 @@ void GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
 }
 
 void GUIWindow_Temple::houseSpecificDialogue() {
-    // TODO(pskelton): check this behaviour
-    if (!pParty->hasActiveCharacter()) {  // avoid nzi
-        pParty->setActiveToFirstCanAct();
-        updateTopics();
-    }
-
     switch (_currentDialogue) {
       case DIALOGUE_MAIN:
-        mainDialogue();
+        showOptions(colorTable.PaleCanary);
         break;
       case DIALOGUE_LEARN_SKILLS:
         learnSkillsDialogue(colorTable.PaleCanary);

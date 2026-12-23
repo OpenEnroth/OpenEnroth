@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,9 +26,10 @@ class GUIWindow_TownHall : public GUIWindow_House {
     static MonsterId randomMonsterForHunting(HouseId townhall);
 
  protected:
-    [[nodiscard]] virtual bool canPickTopic() const override {
+    [[nodiscard]] virtual bool showsProprietorTopics() const override {
         return true;
     }
+    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
 
     void mainDialogue();
     void bountyHuntDialogue();

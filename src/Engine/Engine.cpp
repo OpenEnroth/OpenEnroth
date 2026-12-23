@@ -1615,5 +1615,6 @@ void TeleportToNWCDungeon() {
     // start tranistion to dungeon
     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
     startMapTransition(MapDestination(pMapTable->GetMapInfo("nwc.blv"), MAP_START_POINT_PARTY));
+    pGUIWindow_CurrentMenu = nullptr;
     current_screen_type = SCREEN_GAME;
 }

@@ -22,9 +22,40 @@ void buttonbox(int x, int y, std::string_view text, int col);
 void returnToGameMenu();
 
 /**
+ * Page of the Esc menu, see `runGameMenu()`. It's modal, so the game screen's shortcuts don't act under it.
+ */
+class GameMenuPage : public GameScreenOverlay {
+ public:
+    /**
+     * @param type                      Type of the window.
+     */
+    explicit GameMenuPage(WindowType type);
+    virtual ~GameMenuPage() override;
+
+    /**
+     * Goes back to the menu itself.
+     */
+    virtual void escape() override;
+
+    /**
+     * Loads the quick save for the quick load key, see `quickLoad()`.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was handled.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+
+ private:
+    /**
+     * Leaves the menu for the quick save, if there's one, see `findQuickSave()`.
+     */
+    virtual void quickLoad();
+};
+
+/**
  * The menu that Esc opens over the game.
  */
-class GUIWindow_GameMenu : public GameScreenOverlay {
+class GUIWindow_GameMenu : public GameMenuPage {
  public:
     GUIWindow_GameMenu();
     virtual ~GUIWindow_GameMenu() override;
@@ -61,17 +92,12 @@ class GUIWindow_GameMenu : public GameScreenOverlay {
 /**
  * The game's sound, turning and walking options.
  */
-class GUIWindow_GameOptions : public GameScreenOverlay {
+class GUIWindow_GameOptions : public GameMenuPage {
  public:
     GUIWindow_GameOptions();
     virtual ~GUIWindow_GameOptions() override;
 
     virtual void Update() override;
-
-    /**
-     * Goes back to the Esc menu.
-     */
-    virtual void escape() override;
 
  private:
     Picture _background;
@@ -91,7 +117,7 @@ class GUIWindow_GameOptions : public GameScreenOverlay {
 /**
  * The key bindings, on two pages.
  */
-class GUIWindow_GameKeyBindings : public GameScreenOverlay {
+class GUIWindow_GameKeyBindings : public GameMenuPage {
  public:
     GUIWindow_GameKeyBindings();
     virtual ~GUIWindow_GameKeyBindings() override;
@@ -134,17 +160,12 @@ class GUIWindow_GameKeyBindings : public GameScreenOverlay {
 /**
  * Gamma and the 3D view's effects.
  */
-class GUIWindow_GameVideoOptions : public GameScreenOverlay {
+class GUIWindow_GameVideoOptions : public GameMenuPage {
  public:
     GUIWindow_GameVideoOptions();
     virtual ~GUIWindow_GameVideoOptions() override;
 
     virtual void Update() override;
-
-    /**
-     * Goes back to the Esc menu.
-     */
-    virtual void escape() override;
 
  private:
     Button _return;

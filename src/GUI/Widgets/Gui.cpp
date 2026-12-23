@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <functional>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -230,7 +231,8 @@ bool Gui::shortcutOverride(const WidgetKeyEvent &event) {
     for (Widget *widget = focusWidget(); widget; widget = widget->parent())
         if (widget->shortcutOverrideEvent(event))
             return true;
-    return false;
+    WidgetWindow *window = topWindow();
+    return window && window->shortcutOverrideEvent(event);
 }
 
 bool Gui::tryShortcut(const WidgetKeyEvent &event) {
@@ -244,6 +246,9 @@ bool Gui::tryShortcut(const WidgetKeyEvent &event) {
         for (Shortcut *shortcut : window->shortcuts())
             if (shortcut->isEnabled() && shortcut->matches(event))
                 matches.push_back(shortcut);
+        auto isConfigurable = [&](const Shortcut *shortcut) { return shortcut->matchesConfigurable(event); };
+        if (std::ranges::count_if(matches, isConfigurable) == 1)
+            std::erase_if(matches, std::not_fn(isConfigurable)); // The key menu doesn't show the other actions' keys.
         if (matches.size() == 1 && (!event.isAutoRepeat || matches[0]->autoRepeat()))
             matches[0]->activate();
         if (matches.size() > 1)

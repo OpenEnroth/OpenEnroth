@@ -1,3 +1,4 @@
+#include <optional>
 #include <string>
 #include <vector>
 #include <limits>
@@ -26,26 +27,23 @@ static constexpr IndexedArray<int, HOUSE_FIRST_TRAINING_HALL, HOUSE_LAST_TRAININ
     {HOUSE_TRAINING_HALL_STONE_CITY, 100},
 };
 
+std::optional<std::string> GUIWindow_Training::topicText(DialogueId topic) const {
+    if (topic != DIALOGUE_TRAINING_HALL_TRAIN)
+        return GUIWindow_House::topicText(topic);
+
+    const Character &character = pParty->activeCharacter();
+    int pPrice = PriceCalculator::trainingCostForPlayer(&character, houseTable[houseId()]);
+    uint64_t expForNextLevel = 1000ull * character.uLevel * (character.uLevel + 1) / 2;
+    if (character.uLevel >= trainingHallMaxLevels[houseId()])
+        return fmt::format("{}\n \n{}", localization->str(LSTR_WITH_YOUR_SKILLS_YOU_SHOULD_BE_WORKING), localization->str(LSTR_SORRY_BUT_WE_ARE_UNABLE_TO_TRAIN_YOU));
+    if (character.experience < expForNextLevel)
+        return localization->format(LSTR_YOU_NEED_D_MORE_EXPERIENCE_TO_TRAIN_TO, expForNextLevel - character.experience, character.uLevel + 1);
+    return localization->format(LSTR_TRAIN_TO_LEVEL_D_FOR_D_GOLD, character.uLevel + 1, pPrice);
+}
+
 void GUIWindow_Training::mainDialogue() {
-    if (!checkIfPlayerCanInteract())
-        return;
-
-    int pPrice = PriceCalculator::trainingCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
-    uint64_t expForNextLevel = 1000ull * pParty->activeCharacter().uLevel * (pParty->activeCharacter().uLevel + 1) / 2;
-    std::string trainText = "";
-
-    if (pParty->activeCharacter().uLevel >= trainingHallMaxLevels[houseId()]) {
-        trainText = fmt::format("{}\n \n{}", localization->str(LSTR_WITH_YOUR_SKILLS_YOU_SHOULD_BE_WORKING), localization->str(LSTR_SORRY_BUT_WE_ARE_UNABLE_TO_TRAIN_YOU));
-    } else if (pParty->activeCharacter().experience < expForNextLevel) {
-        uint64_t expDelta = expForNextLevel - pParty->activeCharacter().experience;
-        trainText = localization->format(LSTR_YOU_NEED_D_MORE_EXPERIENCE_TO_TRAIN_TO, expDelta, pParty->activeCharacter().uLevel + 1);
-    } else {
-        trainText = localization->format(LSTR_TRAIN_TO_LEVEL_D_FOR_D_GOLD, pParty->activeCharacter().uLevel + 1, pPrice);
-    }
-
-    std::vector<std::string> optionsText = {trainText, localization->str(LSTR_LEARN_SKILLS)};
-
-    showOptions(optionsText, colorTable.Sunflower);
+    if (checkIfPlayerCanInteract())
+        showOptions(colorTable.Sunflower);
 }
 
 void GUIWindow_Training::train() {
@@ -113,12 +111,6 @@ void GUIWindow_Training::houseDialogueOptionSelected(DialogueId option) {
 }
 
 void GUIWindow_Training::houseSpecificDialogue() {
-    // TODO(pskelton): check this behaviour
-    if (!pParty->hasActiveCharacter()) {  // avoid nzi
-        pParty->setActiveToFirstCanAct();
-        updateTopics();
-    }
-
     switch (_currentDialogue) {
       case DIALOGUE_MAIN:
         mainDialogue();

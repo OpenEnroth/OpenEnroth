@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstdlib>
+#include <optional>
 #include <vector>
 #include <string>
 
@@ -24,13 +25,13 @@
 
 #include "Engine/AssetsManager.h"
 
-void GUIWindow_TownHall::mainDialogue() {
-    std::vector<std::string> optionsText = {localization->str(LSTR_BOUNTY_HUNT)};
-    showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
-    if (pParty->uFine > 0)
-        optionsText.push_back(localization->str(LSTR_PAY_FINE));
+std::optional<std::string> GUIWindow_TownHall::topicText(DialogueId topic) const {
+    return localization->str(topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT ? LSTR_BOUNTY_HUNT : LSTR_PAY_FINE);
+}
 
-    showOptions(optionsText, colorTable.PaleCanary, 170, DIALOGUE_OPTIONS_DENSE);
+void GUIWindow_TownHall::mainDialogue() {
+    showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
+    showOptions(colorTable.PaleCanary, 170, DIALOGUE_OPTIONS_DENSE);
 }
 
 void GUIWindow_TownHall::bountyHuntDialogue() {

@@ -1498,7 +1498,7 @@ void ArcomageBoard::pressKey(const WidgetKeyEvent &event) {
 }
 
 Pointi ArcomageBoard::boardOrigin() const {
-    return rect().topLeft() + legacyUiOrigin(rect().size());
+    return rect().topLeft() + legacyUiOffset(rect().size());
 }
 
 ArcomageGui::ArcomageGui(WidgetWindow *window) {

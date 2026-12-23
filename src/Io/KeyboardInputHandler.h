@@ -41,6 +41,12 @@ class KeyboardInputHandler {
     bool IsSpellBackcycleToggled() const;
     bool IsCastOnClickToggled() const;
 
+    /**
+     * @param action                    Action of the key bindings.
+     * @return                          Whether a key or a gamepad button bound to the action is held down this frame.
+     */
+    [[nodiscard]] bool isHeld(InputAction action) const;
+
     void GenerateInputActions();
 
     inline PlatformKey LastPressedKey() const {

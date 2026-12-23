@@ -78,6 +78,17 @@ class WidgetWindow : public SignalEndpoint {
     virtual void escape() {}
 
     /**
+     * Asks whether the window wants a key, after its focus widget and the panels above it, see
+     * `Widget::shortcutOverrideEvent()`.
+     *
+     * @param event                     The press.
+     * @return                          Whether the window wants the key as a key press, so that no shortcut takes it.
+     */
+    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) {
+        return false;
+    }
+
+    /**
      * Called for a key that neither a shortcut nor the window's focus widget and the panels above it took, as a key
      * reaches a Qt window last, see `Gui::keyPress()`. Escape calls `escape()` where the frame runs deferred calls, a
      * held Escape doesn't call it again. A window with keys of its own overrides it.

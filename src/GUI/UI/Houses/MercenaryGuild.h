@@ -19,7 +19,7 @@ class GUIWindow_MercenaryGuild : public GUIWindow_House {
     virtual void houseSpecificDialogue() override;
 
  protected:
-    [[nodiscard]] virtual bool canPickTopic() const override;
+    [[nodiscard]] virtual bool showsProprietorTopics() const override;
 
  private:
     /**

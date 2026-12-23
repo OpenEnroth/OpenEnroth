@@ -182,8 +182,9 @@ class Gui : public SignalEndpoint {
 
     /**
      * Lets the widget under the mouse know that the mouse came over it, and the one that was under it before that the
-     * mouse left it, when the mouse is over another widget than in the last call. Whoever lays the tree out calls it
-     * too, as widgets can move under a mouse that rests, and Qt sends them enter and leave events then.
+     * mouse left it, when the mouse is over another widget than in the last call. `mouseMove()` calls it, and so do
+     * `updateUiPresentation()` and `layOutActiveGui()` after a layout, as widgets can move under a mouse that rests,
+     * and Qt sends them enter and leave events then.
      *
      * @param point                     Mouse position in interface units.
      */
@@ -208,14 +209,14 @@ class Gui : public SignalEndpoint {
 
     /**
      * Gives a key press to the tree in Qt's order. The shortcuts get it first, unless the text being typed took it or
-     * the focus widget or a panel above it wants it as a key press, see `Widget::shortcutOverrideEvent()`. Then the
-     * focus widget gets it, the panels above it until one takes it, and the tree's top window, see
-     * `WidgetWindow::keyPressEvent()`.
+     * the focus widget, a panel above it or the tree's top window wants it as a key press, see
+     * `Widget::shortcutOverrideEvent()`. Then the focus widget gets it, the panels above it until one takes it, and
+     * the top window, see `WidgetWindow::keyPressEvent()`.
      *
      * For the shortcuts the shown windows are tried from the top one down, up to the first modal one, see
      * `blockedInput()`. The first window that has an enabled shortcut for the key takes it. When it has more than one,
-     * none of them acts and the clash is logged. A held key activates only a shortcut that repeats, see
-     * `Shortcut::setAutoRepeat()`.
+     * the one whose key the player chose in the key menu acts. If that isn't exactly one either, none of them acts and
+     * the clash is logged. A held key activates only a shortcut that repeats, see `Shortcut::setAutoRepeat()`.
      *
      * @param event                     The press.
      * @return                          Whether a shortcut, a widget or the window took the key.
@@ -294,8 +295,8 @@ class Gui : public SignalEndpoint {
 
     /**
      * @param event                     The press.
-     * @return                          Whether the focus widget or a panel above it wants the key as a key press, as
-     *                                  Qt asks with `QEvent::ShortcutOverride`.
+     * @return                          Whether the focus widget, a panel above it or the top window wants the key as a
+     *                                  key press, as Qt asks with `QEvent::ShortcutOverride`.
      */
     [[nodiscard]] bool shortcutOverride(const WidgetKeyEvent &event);
 

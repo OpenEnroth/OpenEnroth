@@ -1549,6 +1549,7 @@ GAME_TEST(Prs, Pr3087ap) {
     // The inventory key pressed with the key of a quick spell cast on an item opened the character screen over the
     // spell's window, and after Escape a click on that window's paperdoll crashed.
     auto screenTape = tapes.screen();
+    auto menuTape = tapes.custom([] { return pGUIWindow_CurrentMenu != nullptr; });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
     test.startTaping();
@@ -1564,6 +1565,7 @@ GAME_TEST(Prs, Pr3087ap) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CASTING, SCREEN_GAME));
+    EXPECT_EQ(menuTape, tape(false));
 }
 
 GAME_TEST(Prs, Pr3087aq) {
@@ -2048,7 +2050,7 @@ GAME_TEST(Prs, Pr3087bj) {
 }
 
 GAME_TEST(Prs, Pr3087bk) {
-    // The hotkeys of the game screen should do nothing while the game menu is open.
+    // The keys of the game screen's buttons should do nothing while the game menu is open.
     auto screenTape = tapes.screen();
     auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
     auto activeCharacterTape = tapes.activeCharacterIndex();
@@ -2067,7 +2069,7 @@ GAME_TEST(Prs, Pr3087bk) {
 }
 
 GAME_TEST(Prs, Pr3087bl) {
-    // The hotkeys of the game screen should do nothing in the main menu.
+    // The keys of the game screen's buttons should do nothing in the main menu.
     auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
     auto screenTape = tapes.screen();
     auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
@@ -2241,7 +2243,7 @@ GAME_TEST(Prs, Pr3087bs) {
 }
 
 GAME_TEST(Prs, Pr3087bt) {
-    // A character's hotkey in party creation should select the character, and a class clicked then should go to that
+    // A character's key in party creation should select the character, and a class clicked then should go to that
     // character.
     auto selectedTape = tapes.custom([] { return selectedCreationCharacter(); });
     auto classTape = charTapes.custom(1, [](const Character &character) { return character.classType; });
@@ -3369,7 +3371,7 @@ GAME_TEST(Prs, Pr3087dn) {
 }
 
 GAME_TEST(Prs, Pr3087do) {
-    // The bookshelf's hotkeys should work while a book is open: a tome's key should switch to its book from another
+    // The bookshelf's keys should work while a book is open: a tome's key should switch to its book from another
     // one, and close its own book.
     auto bookTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
     auto screenTape = tapes.screen();
@@ -3385,7 +3387,7 @@ GAME_TEST(Prs, Pr3087do) {
 }
 
 GAME_TEST(Prs, Pr3087dp) {
-    // The cast spell and quick reference hotkeys should close the spellbook and the quick reference while they're open.
+    // The cast spell and quick reference keys should close the spellbook and the quick reference while they're open.
     auto screenTape = tapes.screen();
     game.startNewGame();
     test.startTaping();
@@ -3398,7 +3400,7 @@ GAME_TEST(Prs, Pr3087dp) {
 }
 
 GAME_TEST(Prs, Pr3087dq) {
-    // A character's hotkey should make the character active while a book is open.
+    // A character's key should make the character active while a book is open.
     auto activeTape = tapes.activeCharacterIndex();
     auto screenTape = tapes.screen();
     game.startNewGame();
@@ -3488,6 +3490,7 @@ GAME_TEST(Prs, Pr3087du) {
         SCOPED_TRACE(fmt::format("house={}, gamepad={}", house, gamepad));
         test.prepareForNextTest();
         auto mapTape = tapes.map();
+        auto screenTape = tapes.screen();
         engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the shop's door.
         game.startNewGame();
         if (house) {
@@ -3514,6 +3517,7 @@ GAME_TEST(Prs, Pr3087du) {
         game.skipLoadingScreen();
 
         EXPECT_EQ(mapTape, house ? tape(MAP_EMERALD_ISLAND, MAP_HARMONDALE) : tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+        EXPECT_EQ(screenTape, house ? tape(SCREEN_HOUSE, SCREEN_GAME) : tape(SCREEN_GAME, SCREEN_CHANGE_LOCATION, SCREEN_GAME));
     }
 }
 
@@ -3644,6 +3648,7 @@ GAME_TEST(Prs, Pr3087eb) {
     output.close();
     BlobInputStream input(config);
     engine->config->load(&input);
+    repairGamepadKeys(engine->config.get());
     game.startNewGame();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
@@ -3815,9 +3820,9 @@ GAME_TEST(Prs, Pr3087ej) {
 }
 
 GAME_TEST(Prs, Pr3087ek) {
-    // The quick load key should load the quick save in the game and from the Esc menu's save list, but not while the
-    // name of a save is being typed.
-    for (auto [list, typing] : {std::pair(false, false), std::pair(true, false), std::pair(true, true)}) {
+    // The quick load key should load the quick save from the Esc menu's lists of saves, but not while the name of a save
+    // is being typed.
+    for (auto [list, typing] : {std::pair("GameMenu_LoadGame", false), std::pair("GameMenu_SaveGame", false), std::pair("GameMenu_SaveGame", true)}) {
         SCOPED_TRACE(fmt::format("list={}, typing={}", list, typing));
         test.prepareForNextTest();
         auto goldTape = tapes.gold();
@@ -3827,12 +3832,10 @@ GAME_TEST(Prs, Pr3087ek) {
         test.startTaping();
         pParty->SetGold(300); // The quick save has the 200 of a new party.
         game.tick();
-        if (list) {
-            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-            game.tick();
-            game.pressGuiButton("GameMenu_SaveGame");
-            game.tick();
-        }
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton(list);
+        game.tick();
         if (typing) {
             game.doubleClickGuiButton("SaveMenu_Slot0");
             game.tick();
@@ -3868,8 +3871,8 @@ GAME_TEST(Prs, Pr3087el) {
 GAME_TEST(Prs, Pr3087em) {
     // Escape should cancel a spell that waits for its target. When the spell waits over the character screen, Escape
     // should close that first and leave the spell waiting.
-    for (bool records : {false, true}) {
-        SCOPED_TRACE(fmt::format("records={}", records));
+    for (bool overCharacterScreen : {false, true}) {
+        SCOPED_TRACE(fmt::format("overCharacterScreen={}", overCharacterScreen));
         test.prepareForNextTest();
         auto targetingTape = tapes.custom([] { return pGUIWindow_CastTargetedSpell != nullptr; });
         auto screenTape = tapes.screen();
@@ -3880,17 +3883,17 @@ GAME_TEST(Prs, Pr3087em) {
         test.startTaping();
         game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
         game.tick();
-        if (records)
+        if (overCharacterScreen)
             game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3); // Opens the active character's screen in this frame.
         game.pressAndReleaseKey(PlatformKey::KEY_S);
-        game.tick(2); // The spell is cast in the frame after the key, over the character screen.
+        game.tick(2); // The spell is cast in the frame after the key.
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
 
-        EXPECT_EQ(targetingTape, records ? tape(false, true) : tape(false, true, false));
-        EXPECT_EQ(screenTape, records ? tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME) : tape(SCREEN_GAME));
+        EXPECT_EQ(targetingTape, overCharacterScreen ? tape(false, true) : tape(false, true, false));
+        EXPECT_EQ(screenTape, overCharacterScreen ? tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME) : tape(SCREEN_GAME));
 
-        if (records) {
+        if (overCharacterScreen) {
             game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
             game.tick();
             EXPECT_EQ(targetingTape, tape(false, true, false));
@@ -3955,9 +3958,9 @@ GAME_TEST(Prs, Pr3087ep) {
 }
 
 GAME_TEST(Prs, Pr3087eq) {
-    // A guild's topics should follow the active character. The first character isn't a member and gets none. Learning
-    // should stop being the current topic with the fourth character, who has the skill, and Enter should do nothing
-    // then.
+    // A guild's topics should follow the active character. The first character isn't a member and gets none. The fourth
+    // one has the Learning skill, so that topic should stop being the current one, with Enter doing nothing, and be
+    // the current one again when the second character is back.
     auto topicTape = tapes.custom([] { return currentTopicId(); });
     auto activeTape = tapes.activeCharacterIndex();
     auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
@@ -3971,13 +3974,15 @@ GAME_TEST(Prs, Pr3087eq) {
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
     test.startTaping();
     for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DOWN, PlatformKey::KEY_DIGIT_4,
-                            PlatformKey::KEY_RETURN, PlatformKey::KEY_DOWN, PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_RETURN}) {
+                            PlatformKey::KEY_RETURN, PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DIGIT_4, PlatformKey::KEY_DOWN,
+                            PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_RETURN}) {
         game.pressAndReleaseKey(key);
         game.tick();
     }
 
-    EXPECT_EQ(topicTape, tape("", "HouseDialogue_Option0", "HouseDialogue_Option2", "", "HouseDialogue_Option0", ""));
-    EXPECT_EQ(activeTape, tape(0, 1, 3, 0));
+    EXPECT_EQ(topicTape, tape("", "HouseDialogue_Option0", "HouseDialogue_Option2", "", "HouseDialogue_Option2", "",
+                              "HouseDialogue_Option0", ""));
+    EXPECT_EQ(activeTape, tape(0, 1, 3, 1, 3, 0));
     EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
     EXPECT_EQ(goldTape, tape(1000));
 }
@@ -4180,6 +4185,152 @@ GAME_TEST(Prs, Pr3087ez) {
     game.tick();
 
     EXPECT_EQ(menuTape, tape(MENU_SAVELOAD, MENU_MAIN, MENU_SAVELOAD));
+}
+
+GAME_TEST(Prs, Pr3087fa) {
+    // A character should read a scroll of Fire Aura over the game menu. The menu should close for the choice of the
+    // item, and the party should be free to walk after Escape.
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto posTape = tapes.custom([] { return pParty->pos; });
+    game.startNewGame();
+    Pointi portrait = game.guiWidgetRect("Game_Character1").center();
+    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_FIRE_AURA));
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_RIGHT, portrait);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(2); // The party's step shows in the frame after it.
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_CASTING, SCREEN_GAME));
+    EXPECT_EQ(heldTape, tape(ITEM_SCROLL_FIRE_AURA, ITEM_NULL));
+    EXPECT_NE(posTape.front(), posTape.back());
+}
+
+GAME_TEST(Prs, Pr3087fb) {
+    // The Temple in a Bottle should close the game menu and take the party to the Strange Temple.
+    auto screenTape = tapes.screen();
+    auto mapTape = tapes.map();
+    game.startNewGame();
+    Pointi portrait = game.guiWidgetRect("Game_Character1").center();
+    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_TEMPLE_IN_A_BOTTLE));
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_RIGHT, portrait);
+    game.tick();
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
+    EXPECT_EQ(mapTape, tape(MAP_EMERALD_ISLAND, MAP_STRANGE_TEMPLE));
+}
+
+GAME_TEST(Prs, Pr3087fc) {
+    // Tab and then Enter opened a guild's spells to a character who isn't a member, when the one before was.
+    for (bool member : {true, false}) {
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+        game.startNewGame();
+        pParty->pCharacters[0]._achievedAwardsBits.set(AWARD_MEMBERSHIP_FIRE_GUILD);
+        pParty->pCharacters[1]._achievedAwardsBits.set(AWARD_MEMBERSHIP_FIRE_GUILD, member);
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+        test.startTaping();
+        for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_TAB, PlatformKey::KEY_RETURN}) {
+            game.pressAndReleaseKey(key);
+            game.tick();
+        }
+
+        EXPECT_EQ(activeTape, tape(0, 1));
+        EXPECT_EQ(dialogueTape, member ? tape(DIALOGUE_MAIN, DIALOGUE_GUILD_BUY_BOOKS) : tape(DIALOGUE_MAIN));
+    }
+}
+
+GAME_TEST(Prs, Pr3087fd) {
+    // A key that the player chose for cycling the characters should do that, also when it's the key that selects the
+    // first character. The other digits should still select theirs.
+    auto activeTape = tapes.activeCharacterIndex();
+    engine->config->keybindings.CharCycle.setValue(PlatformKey::KEY_DIGIT_1);
+    game.startNewGame();
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_4}) {
+        game.pressAndReleaseKey(key);
+        game.tick(2); // Cycling acts in the frame after the key.
+    }
+
+    EXPECT_EQ(activeTape, tape(0, 1, 2, 3));
+}
+
+GAME_TEST(Prs, Pr3087fe) {
+    // Tab should make the next character active under the dialogue that an event shows until a key is pressed. The keys
+    // of the game screen's buttons should do nothing there, F3 opens the quest book here.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto screenTape = tapes.screen();
+    engine->config->keybindings.Quest.setValue(PlatformKey::KEY_F3);
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    scriptHiddenTombExit({EvtInstruction(EVENT_PressAnyKey)});
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_TAB, PlatformKey::KEY_F3, PlatformKey::KEY_ESCAPE}) {
+        game.pressAndReleaseKey(key);
+        game.tick(2); // Tab acts in the frame after the key.
+    }
+
+    EXPECT_EQ(activeTape, tape(0, 1));
+    EXPECT_EQ(screenTape, tape(SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087ff) {
+    // Space and the gamepad's A should take an item out of an open chest for each press, and one after another while
+    // they're held. They should take nothing while a character's inventory has the chest's place.
+    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_GAMEPAD_A}) {
+        SCOPED_TRACE(toString(key));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto itemsTape = tapes.custom([] { return std::pair(vChests[6].inventory.size(), current_screen_type == SCREEN_CHEST_INVENTORY); });
+        game.startNewGame();
+        pParty->pos = Vec3f(8600, 5200, 1); // Next to the chest.
+        game.tick();
+        test.startTaping();
+        for (PlatformKey next : {key, key, PlatformKey::KEY_DIGIT_1, key, PlatformKey::KEY_ESCAPE}) {
+            game.pressAndReleaseKey(next);
+            game.tick();
+        }
+        game.pressKey(key);
+        game.tick(7); // The first repeat comes half a second after the press, the second one in the frame after it.
+        game.releaseKey(key);
+        game.tick();
+
+        EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_CHEST));
+        EXPECT_EQ(itemsTape, tape(std::pair(9, false), std::pair(8, false), std::pair(8, true), std::pair(8, false), std::pair(7, false),
+                                  std::pair(6, false), std::pair(5, false)));
+    }
+}
+
+GAME_TEST(Prs, Pr3087fg) {
+    // The inventory key should open the active character's inventory, and do nothing while a popup is held open.
+    for (bool popup : {false, true}) {
+        SCOPED_TRACE(fmt::format("popup={}", popup));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        game.startNewGame();
+        test.startTaping();
+        if (popup)
+            game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center());
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.tick(2); // The key acts in the frame after it.
+        game.releaseButton(BUTTON_RIGHT);
+        game.tick();
+
+        EXPECT_EQ(screenTape, popup ? tape(SCREEN_GAME) : tape(SCREEN_GAME, SCREEN_CHARACTERS));
+    }
 }
 
 GAME_TEST(Issues, Issue3130) {

@@ -13,8 +13,7 @@
 
 /**
  * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by a letter, a digit, Space,
- * Return or Escape. It's modal, so that one of those keys doesn't also open a book. The status bar is empty while it's
- * shown.
+ * Return or Escape. The status bar is empty while it's shown.
  */
 class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
  public:
@@ -29,8 +28,14 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
     virtual void escape() override;
 
     /**
-     * Closes the dialogue, held keys included: for Escape in this frame, and for a key that types a letter or a digit,
-     * Space and Return in the next one.
+     * @param event                     The press.
+     * @return                          Whether the dialogue keeps the key from the game screen: every key but the one
+     *                                  that makes the next character active, and that one too if it closes the dialogue.
+     */
+    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
+
+    /**
+     * Closes the dialogue for the keys that do that, held ones included.
      *
      * @param event                     The press.
      * @return                          Whether the key was one of those.

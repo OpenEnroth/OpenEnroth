@@ -9,14 +9,12 @@
 #include "Engine/Interaction.h"
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/Character.h"
-#include "Engine/Objects/Chest.h"
 #include "Engine/Party.h"
 #include "Engine/Spells/CastSpellInfo.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/Engine.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UICharacter.h"
 
 #include "AutoRepeat.h"
 #include "InputEnumFunctions.h"
@@ -29,16 +27,11 @@ std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler = nullptr;
 extern InputAction currently_selected_action_for_binding;  // 506E68
 
 /**
- * Drops the rest of the frame's input. Then takes the first item from the open chest, or all of them while the
- * take-all key is held, or interacts with the object the keyboard picks.
+ * Drops the rest of the frame's input and interacts with the object the keyboard picks.
  */
 static void interact() {
     deferredCalls().clearInput();
-    if (current_screen_type == SCREEN_CHEST) {
-        Chest::GrabItem(keyboardInputHandler->IsTakeAllToggled());
-    } else {
-        interactWithPickedObject();
-    }
+    interactWithPickedObject();
 }
 
 static bool PartyDoTurnBasedAwareAction(PartyAction action) {
@@ -121,7 +114,7 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
 void Io::KeyboardInputHandler::ProcessPausedAction(InputAction action) {
     switch (action) {
     case INPUT_ACTION_INTERACT:
-        if (current_screen_type == SCREEN_GAME || current_screen_type == SCREEN_CHEST)
+        if (current_screen_type == SCREEN_GAME)
             postCommand(interact, DEFERRED_CALL_INPUT);
         break;
     default:
@@ -295,11 +288,6 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         engine->config->settings.AlwaysRun.toggle();
         break;
 
-    case INPUT_ACTION_OPEN_INVENTORY:
-        if (current_screen_type == SCREEN_GAME)
-            postCommand(openInventory, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
-        break;
-
     default:
         break;
     }
@@ -428,4 +416,8 @@ bool Io::KeyboardInputHandler::IsSpellBackcycleToggled() const {
 
 bool Io::KeyboardInputHandler::IsCastOnClickToggled() const {
     return controller->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
+}
+
+bool Io::KeyboardInputHandler::isHeld(InputAction action) const {
+    return controller->isKeyDownThisFrame(actionMapping->keyFor(action)) || controller->isKeyDownThisFrame(actionMapping->gamepadKeyFor(action));
 }

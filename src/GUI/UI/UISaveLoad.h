@@ -13,7 +13,7 @@
 #include "Library/Signals/Signal.h"
 
 #include "GUI/GUIEnums.h"
-#include "GUI/UI/UIGameScreen.h"
+#include "GUI/UI/UIGame.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Label.h"
@@ -31,7 +31,7 @@ struct SavegameSlot {
  * Save or load menu. Over the game it's in the middle of the 3D view, in the main menu the load menu is in its frame
  * in the middle of the window.
  */
-class GUIWindow_SaveLoad : public GameScreenOverlay {
+class GUIWindow_SaveLoad : public GameMenuPage {
  public:
     /**
      * @param type                      Type of the window.
@@ -120,11 +120,6 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
 
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
 
-    /**
-     * Goes back to the Esc menu.
-     */
-    virtual void escape() override;
-
  private:
     void save();
 };
@@ -139,14 +134,6 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
      * Emits `closeRequested()`.
      */
     virtual void escape() override;
-
-    /**
-     * Loads the quick save for the quick load key, see `quickLoad()`.
-     *
-     * @param event                     The press.
-     * @return                          Whether the key was handled.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
     /**
      * @return                          Signal with the file name of the save to load, for each click on Load with a
@@ -165,9 +152,9 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
 
  private:
     /**
-     * Selects the quick save and clicks Load, or plays the error sound when there's none.
+     * Selects the quick save and clicks Load.
      */
-    void quickLoad();
+    virtual void quickLoad() override;
 
  private:
     Signal<std::string> _loadChosen{this};

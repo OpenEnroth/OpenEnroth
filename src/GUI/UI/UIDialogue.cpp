@@ -268,15 +268,16 @@ void GUIWindow_Dialogue::Update() {
         arenaWon = num_dead_actors == pActors.size();
     }
 
-    std::vector<std::string> texts;
+    std::vector<std::optional<std::string>> texts;
     for (int i = 0; i < _options.size(); i++) {
         std::string text = npcDialogueOptionString(_options.topic(i), pNPC);
         if (arenaWon)
             text = localization->str(LSTR_COLLECT_PRIZE);
         texts.push_back(std::move(text));
     }
-    _options.update(texts, {.gap = 0, .buttonMargin = 1, .color = ui_game_dialogue_option_normal_color,
-                            .currentColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
+    _options.setTexts(texts);
+    _options.layOut({.gap = 0, .buttonMargin = 1, .color = ui_game_dialogue_option_normal_color,
+                     .currentColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
 
     GameScreenOverlay::Update();
 }

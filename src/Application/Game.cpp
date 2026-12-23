@@ -207,6 +207,9 @@ void Game::runInput() {
             postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
     }
     CastSpellInfoHelpers::castSpell();
+
+    if (window_SpeakInHouse)
+        window_SpeakInHouse->updateTopics();
 }
 
 void Game::gameLoop() {

@@ -3,8 +3,8 @@
 #include <functional>
 
 /**
- * Runs the Esc menu over the game until `leaveGameMenu()`, or until the game state changes, as the quick load key
- * changes it.
+ * Runs the Esc menu over the game until `leaveGameMenu()`, or until its window is closed, as `QDialog::exec()` runs a
+ * dialog. An item used on a portrait closes the window, like a scroll whose spell waits for a target.
  */
 void runGameMenu();
 

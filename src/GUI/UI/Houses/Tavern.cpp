@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,33 +24,30 @@
 
 #include "Media/MediaPlayer.h"
 
-void GUIWindow_Tavern::mainDialogue() {
-    if (!checkIfPlayerCanInteract())
-        return;
-
-    int pPriceRoom = PriceCalculator::tavernRoomCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
-    int pPriceFood = PriceCalculator::tavernFoodCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
-    int foodNum = houseTable[houseId()].fPriceMultiplier;
-
-    std::vector<std::string> optionsText = {localization->format(LSTR_RENT_ROOM_FOR_D_GOLD, pPriceRoom),
-                                            localization->format(LSTR_FILL_PACKS_TO_D_DAYS_FOR_D_GOLD, foodNum, pPriceFood),
-                                            localization->str(LSTR_LEARN_SKILLS)};
-
-    if (houseId() != HOUSE_TAVERN_EMERALD_ISLAND)
-        optionsText.push_back(localization->str(LSTR_PLAY_ARCOMAGE));
-
-    showOptions(optionsText, colorTable.PaleCanary);
+std::optional<std::string> GUIWindow_Tavern::topicText(DialogueId topic) const {
+    const HouseData &house = houseTable[houseId()];
+    switch (topic) {
+      case DIALOGUE_TAVERN_REST:
+        return localization->format(LSTR_RENT_ROOM_FOR_D_GOLD, PriceCalculator::tavernRoomCostForPlayer(&pParty->activeCharacter(), house));
+      case DIALOGUE_TAVERN_BUY_FOOD:
+        return localization->format(LSTR_FILL_PACKS_TO_D_DAYS_FOR_D_GOLD, static_cast<int>(house.fPriceMultiplier),
+                                    PriceCalculator::tavernFoodCostForPlayer(&pParty->activeCharacter(), house));
+      case DIALOGUE_TAVERN_ARCOMAGE_MAIN:
+        return localization->str(LSTR_PLAY_ARCOMAGE);
+      case DIALOGUE_TAVERN_ARCOMAGE_RULES:
+        return localization->str(LSTR_RULES);
+      case DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS:
+        return localization->str(LSTR_VICTORY_CONDITIONS);
+      case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
+        return localization->str(LSTR_PLAY);
+      default:
+        return GUIWindow_House::topicText(topic);
+    }
 }
 
-void GUIWindow_Tavern::arcomageMainDialogue() {
-    if (!checkIfPlayerCanInteract())
-        return;
-
-    std::vector<std::string> optionsText = {localization->str(LSTR_RULES), localization->str(LSTR_VICTORY_CONDITIONS)};
-    if (pParty->hasItem(ITEM_QUEST_ARCOMAGE_DECK))
-        optionsText.push_back(localization->str(LSTR_PLAY));
-
-    showOptions(optionsText, colorTable.PaleCanary);
+void GUIWindow_Tavern::mainDialogue() {
+    if (checkIfPlayerCanInteract())
+        showOptions(colorTable.PaleCanary);
 }
 
 void GUIWindow_Tavern::arcomageRulesDialogue() {
@@ -159,18 +157,10 @@ void GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
 }
 
 void GUIWindow_Tavern::houseSpecificDialogue() {
-    // TODO(pskelton): check this behaviour
-    if (!pParty->hasActiveCharacter()) {  // avoid nzi
-        pParty->setActiveToFirstCanAct();
-        updateTopics();
-    }
-
     switch (_currentDialogue) {
       case DIALOGUE_MAIN:
-        mainDialogue();
-        break;
       case DIALOGUE_TAVERN_ARCOMAGE_MAIN:
-        arcomageMainDialogue();
+        mainDialogue();
         break;
       case DIALOGUE_TAVERN_ARCOMAGE_RULES:
         arcomageRulesDialogue();

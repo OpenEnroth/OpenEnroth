@@ -35,6 +35,14 @@ bool Widget::isVisible() const {
     return true;
 }
 
+void Widget::setVisible(bool visible) {
+    _layoutBox->setVisible(visible);
+    if (visible)
+        return;
+    if (Gui *gui = Gui::containing(this))
+        gui->clearFocusIn(this);
+}
+
 bool Widget::isEnabled() const {
     for (const Widget *widget = this; widget; widget = widget->parent())
         if (!widget->_enabled)

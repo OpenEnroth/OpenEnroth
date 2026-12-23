@@ -44,13 +44,19 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
     _currentOption = topics.empty() ? -1 : 0;
 }
 
-void DialogueOptionList::setOptionShown(int index, bool shown) {
-    Option &option = *_options[index];
-    option.shown = shown;
-    option.button.setVisible(shown);
-    option.label.setVisible(shown);
-    if (!shown && _currentOption == index)
-        _currentOption = -1;
+void DialogueOptionList::setTexts(const std::vector<std::optional<std::string>> &texts) {
+    assert(texts.size() == _options.size());
+    for (int i = 0; i < size(); i++) {
+        Option &option = *_options[i];
+        option.shown = texts[i].has_value();
+        option.label.setText(texts[i].value_or(""));
+        option.button.setVisible(option.shown);
+        option.label.setVisible(option.shown);
+    }
+}
+
+bool DialogueOptionList::hasShownOptions() const {
+    return std::ranges::any_of(_options, &Option::shown);
 }
 
 std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) const {
@@ -60,19 +66,15 @@ std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) const {
     return std::nullopt;
 }
 
-void DialogueOptionList::update(const std::vector<std::string> &texts, const DialogueOptionStyle &style,
-                                DialogueOptionSpacing spacing, int topShift) {
-    assert(texts.size() == _options.size());
-    assert(_currentOption == -1 || _options[_currentOption]->shown);
-
+void DialogueOptionList::layOut(const DialogueOptionStyle &style, DialogueOptionSpacing spacing, int topShift) {
     GUIFont *font = assets->pFontArrus.get();
 
     int allTextHeight = 0;
     int count = 0;
-    for (int i = 0; i < std::ssize(texts); i++) {
-        if (!_options[i]->shown)
+    for (const std::unique_ptr<Option> &option : _options) {
+        if (!option->shown)
             continue;
-        allTextHeight += font->CalcTextHeight(texts[i], TEXT_WIDTH, 0);
+        allTextHeight += font->CalcTextHeight(option->label.text(), TEXT_WIDTH, 0);
         count++;
     }
 
@@ -90,16 +92,16 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, const Dia
         y = BODY_TOP + topShift + (boxHeight - blockHeight) / 2;
     }
 
-    for (int i = 0; i < std::ssize(texts); i++) {
+    for (int i = 0; i < size(); i++) {
         Option &option = *_options[i];
         if (!option.shown)
             continue;
 
-        int textHeight = font->CalcTextHeight(texts[i], TEXT_WIDTH, 0);
+        const std::string &text = option.label.text();
+        int textHeight = font->CalcTextHeight(text, TEXT_WIDTH, 0);
         option.button.setSize({TEXT_WIDTH - 1, textHeight + style.buttonMargin - 1}); // A button takes the column and the row after it too.
         moveChild(&option.button, {TEXT_X, y - style.buttonMargin / 2});
-        option.label.setText(texts[i]);
-        option.button.setHint(style.textAsHint ? texts[i] : std::string());
+        option.button.setHint(style.textAsHint ? text : std::string());
         option.label.setColor(i == _currentOption ? style.currentColor : style.color);
         moveChild(&option.label, {TEXT_X, y});
 
@@ -119,8 +121,8 @@ bool DialogueOptionList::keyPressEvent(const WidgetKeyEvent &event) {
         stepCurrentOption(1);
     } else if (event.matches(INPUT_ACTION_DIALOG_UP)) {
         stepCurrentOption(-1);
-    } else if (_currentOption >= 0) {
-        _options[_currentOption]->button.click();
+    } else if (int current = currentOption(); current >= 0) {
+        _options[current]->button.click();
     }
     return true;
 }
@@ -131,9 +133,8 @@ bool DialogueOptionList::shortcutOverrideEvent(const WidgetKeyEvent &event) {
 
 void DialogueOptionList::stepCurrentOption(int step) {
     int count = size();
-    int from = _currentOption >= 0 ? _currentOption : (step > 0 ? count - 1 : 0);
     for (int distance = 1; distance <= count; distance++) {
-        int i = ((from + distance * step) % count + count) % count;
+        int i = ((_currentOption + distance * step) % count + count) % count;
         if (_options[i]->shown) {
             _currentOption = i;
             return;

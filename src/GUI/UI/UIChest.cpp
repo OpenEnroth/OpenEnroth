@@ -15,6 +15,9 @@
 
 #include "GUI/UI/UICharacter.h"
 
+#include "Io/AutoRepeat.h"
+#include "Io/KeyboardInputHandler.h"
+
 #include "Library/Signals/DeferredCalls.h"
 
 static void closeChest() {
@@ -47,6 +50,18 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
         pParty->activeCharacter().OnInventoryLeftClick(_inventory.grid().mousePoint());
     });
 
+    _take.setActions({INPUT_ACTION_INTERACT});
+    _take.setAutoRepeat(false);
+    _take.activated().connect(this, [this] {
+        takeItem();
+        _takeRepeat.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
+    });
+    _takeRepeat.timeout().connect(this, [this] {
+        if (_take.isEnabled() && keyboardInputHandler->isHeld(INPUT_ACTION_INTERACT))
+            takeItem();
+    });
+    _takeRepeat.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL); // The key can be held since it opened the chest.
+
     current_screen_type = SCREEN_CHEST;
     gameTimer->setPaused(true);
 }
@@ -78,4 +93,11 @@ void GUIWindow_Chest::fitView(Sizei viewSize) {
     } else {
         view().setBackground(_chestArt);
     }
+}
+
+void GUIWindow_Chest::takeItem() {
+    defer([] {
+        deferredCalls().clearInput();
+        Chest::GrabItem(keyboardInputHandler->IsTakeAllToggled());
+    }, DEFERRED_CALL_INPUT);
 }

@@ -314,6 +314,7 @@ class GameScreenGui : public Gui, public PopupHost {
     Label _status;
     std::array<CharacterSlot, 4> _characters = {CharacterSlot(0), CharacterSlot(1), CharacterSlot(2), CharacterSlot(3)};
     Shortcut _nextCharacter{&_bandPanel}; // Makes the next character active, or the previous one while the key that cycles back is held.
+    Shortcut _openInventory{&_bandPanel}; // Opens the active character's inventory.
 };
 
 /**

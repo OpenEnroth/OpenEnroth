@@ -354,7 +354,7 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
     if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
         engine->toggleOverlays();
     } else if (!textInput) {
-        handleGameKey(key);
+        handleQuickSaveKeys(key);
     }
 }
 
@@ -385,7 +385,7 @@ static void quickSave() {
     }
 }
 
-void GameWindowHandler::handleGameKey(PlatformKey key) {
+void GameWindowHandler::handleQuickSaveKeys(PlatformKey key) {
     Gui *gui = activeGui();
     if (!gui || gui != gameScreen()) // The main menu, party creation, Arcomage and the final certificate have trees of their own.
         return;

@@ -82,6 +82,7 @@ void GameStarter::initialize() {
     _config = std::make_shared<GameConfig>();
     if (ufs->exists(configName)) {
         _config->load(ufs->openForReading(configName).get());
+        repairGamepadKeys(_config.get());
         MM_INFO("Configuration file '{}' loaded!", ufs->displayPath(configName));
     } else {
         _config->reset();

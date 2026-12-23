@@ -139,9 +139,11 @@ class Widget : public SignalEndpoint {
      */
     [[nodiscard]] bool isVisible() const;
 
-    void setVisible(bool visible) {
-        _layoutBox->setVisible(visible);
-    }
+    /**
+     * @param visible                   Whether the widget is shown. A widget that's hidden gives up the focus of its
+     *                                  window, if it or a widget in it has it, as with `QWidget::hide()`.
+     */
+    void setVisible(bool visible);
 
     /**
      * @return                          Whether the widget and every panel above it take input.

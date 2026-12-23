@@ -53,9 +53,8 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
 
     /**
      * Gives a key to the text input, to the command keys, see `handleCommandKey()`, and then to the active window's
-     * tree, see `Gui::keyPress()`. A key that nothing in the tree takes opens or closes the console when it's the
-     * console key, and unless the text input took it, it saves the game or loads the quick save, see `handleGameKey()`.
-     * A held key does neither again.
+     * tree, see `Gui::keyPress()`. What's left goes to the console key and to the quick save keys, see
+     * `handleQuickSaveKeys()`.
      *
      * @param key                       The key pressed.
      * @param mods                      Modifiers held.
@@ -74,11 +73,11 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
 
     /**
      * Posts the commands of the quick save and quick load keys while a game runs: the game is saved only from the game
-     * screen, and the quick save is loaded also from the screens over it, the Esc menu included.
+     * screen, and the quick save is loaded also from the screens over it.
      *
      * @param key                       The key pressed.
      */
-    void handleGameKey(PlatformKey key);
+    void handleQuickSaveKeys(PlatformKey key);
 
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     virtual bool keyReleaseEvent(const PlatformKeyEvent *event) override;

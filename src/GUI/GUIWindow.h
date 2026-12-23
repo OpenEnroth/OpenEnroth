@@ -139,9 +139,9 @@ Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos
 int GetSizeInInventorySlots(int uNumPixels);
 
 /**
- * Runs what the interface has waiting in a pass of a loop, after the platform's events, as
- * `QCoreApplication::processEvents()` does: emits the timeouts of the timers that are due, see `GuiTimer`, and runs the
- * deferred calls of the frame.
+ * Emits the timeouts of the timers that are due, see `GuiTimer`, and then runs the frame's deferred calls, see
+ * `DeferredCalls`. A loop calls it once a frame after it delivered the platform's events, the part of
+ * `QCoreApplication::processEvents()` that isn't in here.
  *
  * @param stop                          Checked before each deferred call, see `DeferredCalls::runAll()`. Empty to run
  *                                      them all.

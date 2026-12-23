@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "GUI/UI/UIHouses.h"
@@ -18,7 +19,7 @@ class GUIWindow_Transport : public GUIWindow_House {
     virtual void updateDialogueOnEscape() override;
 
  protected:
-    [[nodiscard]] virtual bool isTopicOffered(DialogueId topic) const override;
+    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
 
     void mainDialogue();
     void payForTrip();
@@ -41,7 +42,7 @@ class GUIWindow_Transport : public GUIWindow_House {
      *
      * @return                              Number of days travel by transport will take with hireling modifiers.
      */
-    int getTravelTimeTransportDays(int schedule_id);
+    int getTravelTimeTransportDays(int schedule_id) const;
 
     GuiTimer _departure; // Runs while the sound of a trip that the party paid for plays.
     std::optional<int> _paidRouteId; // Index into the transport schedule of the route the party paid for.

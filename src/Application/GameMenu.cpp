@@ -52,11 +52,9 @@ void runGameMenu() {
 
     pParty->resetCharacterEmotions();
 
-    while (!leaveAction) {
+    while (!leaveAction && pGUIWindow_CurrentMenu) {
         MessageLoopWithWait();
         processGuiEvents();
-        if (uGameState != GAME_STATE_PLAYING)
-            break; // Quick load has loaded the party already, and the map is still the old one.
 
         GameUI_WritePointedObjectStatusString();
         updateUiPresentation();

@@ -112,9 +112,7 @@ GUIWindow_SaveLoad *saveLoadMenu() {
     return static_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
 }
 
-GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
-    setModal(true);
-    setViewFrameStyle(VIEW_FRAME_STONE);
+GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameMenuPage(type) {
     bool save = type == WINDOW_SAVE;
     std::string_view prefix = save ? "SaveMenu" : "LoadMenu";
 
@@ -314,10 +312,6 @@ void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
     }
 }
 
-void GUIWindow_Save::escape() {
-    returnToGameMenu(); // Destroys this window.
-}
-
 GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, ingame) {
     current_screen_type = SCREEN_LOADGAME;
 
@@ -349,21 +343,17 @@ void GUIWindow_Load::escape() {
     _closeRequested.emit();
 }
 
-bool GUIWindow_Load::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat || !event.matches(INPUT_ACTION_QUICK_LOAD))
-        return GUIWindow_SaveLoad::keyPressEvent(event);
-    defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT);
-    return true;
-}
-
 void GUIWindow_Load::quickLoad() {
-    auto pos = std::ranges::find(_slots, getCurrentQuickSave(), &SavegameSlot::fileName);
-    if (pos != _slots.end()) {
-        pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-        _selectedSlot = pos - _slots.begin();
-        _saveLoad.click();
-    } else {
-        MM_ERROR("QuickLoadGame:: No quick save could be found!");
+    std::string fileName = findQuickSave();
+    if (fileName.empty())
+        return;
+
+    auto pos = std::ranges::find(_slots, fileName, &SavegameSlot::fileName);
+    if (pos == _slots.end()) { // A save that can't be read isn't listed.
         pAudioPlayer->playUISound(SOUND_error);
+        return;
     }
+    pAudioPlayer->playUISound(SOUND_StartMainChoice02);
+    _selectedSlot = pos - _slots.begin();
+    _saveLoad.click();
 }

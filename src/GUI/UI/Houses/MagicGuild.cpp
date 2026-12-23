@@ -1,5 +1,6 @@
 #include "MagicGuild.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -195,8 +196,14 @@ void GUIWindow_MagicGuild::showItemPopup() {
         showSpellbookInfo(pParty->spellBooksInGuilds[houseId()][slot].itemId);
 }
 
-bool GUIWindow_MagicGuild::canPickTopic() const {
-    return GUIWindow_House::canPickTopic() && isMember();
+bool GUIWindow_MagicGuild::showsProprietorTopics() const {
+    return GUIWindow_House::showsProprietorTopics() && isMember();
+}
+
+std::optional<std::string> GUIWindow_MagicGuild::topicText(DialogueId topic) const {
+    if (topic == DIALOGUE_GUILD_BUY_BOOKS)
+        return localization->str(LSTR_BUY_SPELLS);
+    return GUIWindow_House::topicText(topic);
 }
 
 void GUIWindow_MagicGuild::hideSceneContent() {
@@ -239,25 +246,17 @@ void GUIWindow_MagicGuild::mainDialogue() {
     if (!checkIfPlayerCanInteract())
         return;
 
-    std::vector<std::string> optionsText;
-
     bool haveLearnableSkills = false;
     const DialogueOptionList &options = dialogue()->options();
-    for (int i = 0; i < options.size(); ++i) {
-        if (options.topic(i) == DIALOGUE_GUILD_BUY_BOOKS) {
-            optionsText.push_back(localization->str(LSTR_BUY_SPELLS));
-        } else {
-            optionsText.push_back(localization->skillName(GetLearningDialogueSkill(options.topic(i))));
-            haveLearnableSkills |= options.isOptionShown(i);
-        }
-    }
+    for (int i = 0; i < options.size(); ++i)
+        haveLearnableSkills |= IsSkillLearningDialogue(options.topic(i)) && options.isOptionShown(i);
 
     int pPrice = PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
     if (haveLearnableSkills)
         showColumnLine(146, localization->format(LSTR_SKILL_COST_LU, pPrice), colorTable.White);
 
-    showOptions(optionsText, colorTable.PaleCanary, 24);
+    showOptions(colorTable.PaleCanary, 24);
 }
 
 void GUIWindow_MagicGuild::buyBooksDialogue() {

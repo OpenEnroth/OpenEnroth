@@ -141,8 +141,9 @@ UNIT_TEST(Gui, ShortcutOverride) {
 UNIT_TEST(Gui, KeyOrder) {
     // A key should activate the shortcut of the topmost shown window that has one for it, down to the first modal
     // window. Two shortcuts of one window for the key should both stay still, and so should one that doesn't repeat for
-    // a held key, and the key should go no further. A key that the text being typed took should skip the shortcuts. The
-    // top window should get what nothing else takes, and Escape should call its `escape()`, once for a held key.
+    // a held key, and the key should go no further. When the key menu configures only one of the two, that one should
+    // act. A key that the text being typed took or that the top window wants should skip the shortcuts. The top window
+    // should get what nothing else takes, and Escape should call its `escape()`, once for a held key.
     class EscapeWindow : public WidgetWindow {
      public:
         using WidgetWindow::setModal;
@@ -151,7 +152,12 @@ UNIT_TEST(Gui, KeyOrder) {
             escapes++;
         }
 
+        virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override {
+            return wantsKeys;
+        }
+
         int escapes = 0;
+        bool wantsKeys = false;
     };
 
     Gui gui;
@@ -184,6 +190,11 @@ UNIT_TEST(Gui, KeyOrder) {
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS, false, true), std::pair(false, std::string()));
     bottomRest.setActions({INPUT_ACTION_OPEN_QUESTS});
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string()));
+    bottomRest.setActions({INPUT_ACTION_EXIT_GAME}); // The same key by default, and not in the key menu.
+    EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string("q")));
+    top.wantsKeys = true;
+    EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(false, std::string()));
+    top.wantsKeys = false;
     top.setModal(true);
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(false, std::string()));
     top.setVisible(false);
@@ -200,8 +211,8 @@ UNIT_TEST(Gui, KeyOrder) {
 
 UNIT_TEST(Gui, FocusLifetime) {
     // The focus should go away with its widget, with a panel above it that leaves the tree, leaves its panel or is
-    // destroyed, on `clearFocus()`, and when the widget or a panel above it stops taking input. A widget that takes no
-    // input shouldn't take the focus.
+    // destroyed, on `clearFocus()`, and when the widget or a panel above it is hidden or stops taking input. A widget
+    // that takes no input shouldn't take the focus.
     Gui gui;
     WidgetWindow window;
     gui.addWindow(&window);
@@ -234,6 +245,11 @@ UNIT_TEST(Gui, FocusLifetime) {
     first.setFocus();
     EXPECT_EQ(gui.focusWidget(), nullptr);
     first.setEnabled(true);
+    first.setFocus();
+    first.setVisible(false);
+    EXPECT_EQ(gui.focusWidget(), nullptr);
+    first.setVisible(true);
+    EXPECT_EQ(gui.focusWidget(), nullptr);
 
     CanvasPanel inner;
     KeyRecorder nested;
@@ -243,6 +259,10 @@ UNIT_TEST(Gui, FocusLifetime) {
     inner.setEnabled(false);
     EXPECT_EQ(gui.focusWidget(), nullptr);
     inner.setEnabled(true);
+    nested.setFocus();
+    inner.setVisible(false);
+    EXPECT_EQ(gui.focusWidget(), nullptr);
+    inner.setVisible(true);
     nested.setFocus();
     panel.removeChild(&inner);
     EXPECT_EQ(gui.focusWidget(), nullptr);
