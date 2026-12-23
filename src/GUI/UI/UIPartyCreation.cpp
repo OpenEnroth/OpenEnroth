@@ -290,7 +290,6 @@ void GUIWindow_PartyCreation::Update() {
     signed int v104;
     signed int pBonusNum;
     std::string pText;
-    int v126;
     int pIntervalY;
     int pX_Numbers;
     int uX;
@@ -366,12 +365,8 @@ void GUIWindow_PartyCreation::Update() {
                 break;
             case WINDOW_INPUT_CONFIRMED: // press enter
                 pGUIWindow_CurrentMenu->keyboard_input_status = WINDOW_INPUT_NONE;
-                v126 = 0;
-                for (int j = 0; j < keyboardInputHandler->GetTextInput().size(); ++j) // edit name
-                    if (keyboardInputHandler->GetTextInput()[j] == ' ')
-                        ++v126;
-                if (keyboardInputHandler->GetTextInput().size() > 0 && v126 != keyboardInputHandler->GetTextInput().size())
-                    pParty->pCharacters[i].name = keyboardInputHandler->GetTextInput();
+                if (std::string name = keyboardInputHandler->GetTextInput(); name.find_first_not_of(' ') != std::string::npos)
+                    pParty->pCharacters[i].name = name;
                 pGUIWindow_CurrentMenu->DrawTextInRect(assets->pFontCreate.get(), {pIntervalX, 124}, colorTable.White, pParty->pCharacters[i].name, 130, 0);
                 break;
             default:

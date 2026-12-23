@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "Library/Binary/BinaryConcepts.h"
-#include "Library/Binary/BinaryTags.h"
 
 #include "Utility/IndexedArray.h"
 #include "Utility/IndexedBitset.h"

@@ -43,7 +43,6 @@
 
 #include "Engine/Graphics/Image.h"
 
-#include "EnumSnapshots.h"
 
 /**
  * OpenEnroth's own save data, stored in `z.json` next to the vanilla files.
@@ -858,7 +857,7 @@ static void restoreWholeName(const std::array<char, N> &field, const std::string
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding) {
     SaveGameExtension extension = readSaveExtension(src.extension, legacySaveNames(src.header, src.party), *gameEncoding);
     if (!src.extension)
-        MM_INFO("Reading a savegame that doesn't name its encoding as '{}'.", toString(extension.encoding));
+        MM_INFO("Savegame doesn't say which encoding it's in, reading it as '{}'.", toString(extension.encoding));
 
     reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
     reconstruct(src.party, &dst->party, tags::encoding(extension.encoding));

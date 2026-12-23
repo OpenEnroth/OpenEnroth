@@ -5,6 +5,7 @@
 #include <cassert>
 #include <cstdlib>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 
 #include "Library/Logger/Logger.h"
@@ -14,14 +15,13 @@
 #include "Utility/String/TransparentFunctors.h"
 
 #include "Utility/String/Ascii.h"
-#include "Utility/String/Encoding.h"
 
 struct GenderTableEntry {
-    const char *name;
+    std::string_view name;
     int gender; // 0 for masculine, 1 for feminine, 2 for neuter.
 };
 
-static constexpr GenderTableEntry gender_table_caps[] = {
+static constexpr GenderTableEntry gender_table[] = {
                          {"Авель", 0},        {"Адам", 0},
                          {"Адриан", 0},       {"Адрианис", 0},
                          {"Адская", 1},       {"Айр", 0},
@@ -541,9 +541,7 @@ static constexpr GenderTableEntry gender_table_caps[] = {
                          {"Ядовитый", 0},     {"Якоб", 0},
                          {"Ян", 0},           {"Янси", 0},
                          {"Ярод", 0},         {"Яспер", 0},
-};
 
-static constexpr GenderTableEntry gender_table[] = {
       {"ад", 0},        {"акула", 1},      {"банк", 0},       {"башня", 1},
       {"бластер", 0},   {"вампир", 0},     {"вдова", 1},      {"ведьма", 1},
       {"витерсмит", 0}, {"владыка", 0},    {"владычица", 1},  {"воин", 0},
@@ -565,7 +563,7 @@ static constexpr GenderTableEntry gender_table[] = {
 };
 
 struct SpecialNameEntry {
-    const char *name;
+    std::string_view name;
     int gender;
     std::array<const char *, 6> cases; // I, R, D, V, T, P. All nullptr for indeclinable names.
 };
@@ -612,11 +610,9 @@ static int genderOf(std::string_view name) {
         return 0; // The tables have only Russian names.
 
     // Same semantics as the original mm7text.dll: a table entry matches if it starts with the looked-up name.
-    auto matches = [&](const GenderTableEntry &entry) { return std::string_view(entry.name).starts_with(name); };
-    if (auto pos = std::ranges::find_if(gender_table_caps, matches); pos != std::end(gender_table_caps))
-        return pos->gender;
-    if (auto pos = std::ranges::find_if(gender_table, matches); pos != std::end(gender_table))
-        return pos->gender;
+    for (const GenderTableEntry &entry : gender_table)
+        if (entry.name.starts_with(name))
+            return entry.gender;
 
     if (shouldWarnAbout(name))
         MM_WARNING("sprintfex: unknown gender: '{}'", name);
@@ -625,7 +621,8 @@ static int genderOf(std::string_view name) {
 
 /**
  * @param c                             Grammatical case letter from a `^P` token, `IRDVTP` upper- or lowercase.
- * @return                              Index of the case into `SpecialNameEntry::cases`, or -1 if `c` is not a case letter.
+ * @return                              Index of the case into `SpecialNameEntry::cases`, or -1 if `c` is not a case
+ *                                      letter.
  */
 static int caseIndex(char c) {
     switch (ascii::toLower(c)) {
@@ -754,7 +751,7 @@ static size_t expandToken(std::string_view str, size_t pos, gch::small_vector<in
             *result += special->cases[nameCase] ? special->cases[nameCase] : special->name;
 
             // TODO(captainurist): this is sus!
-            *result += contents.substr(std::string_view(special->name).size()); // Keep whatever follows the matched prefix.
+            *result += contents.substr(special->name.size()); // Keep whatever follows the matched prefix.
         } else {
             // Regular names are not declined, the case letter is ignored - that's what the original DLL
             // did, so Buka players saw "наносит удар Гоблин" instead of "Гоблину".
