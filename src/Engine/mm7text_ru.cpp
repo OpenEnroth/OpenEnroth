@@ -3,12 +3,9 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <functional>
 #include <cstdlib>
 #include <string>
 #include <unordered_set>
-#include <utility>
-#include <vector>
 
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
@@ -18,7 +15,6 @@
 
 #include "Utility/String/Ascii.h"
 #include "Utility/String/Encoding.h"
-#include "Utility/String/Unicode.h"
 
 struct GenderTableEntry {
     const char *name;
@@ -591,40 +587,6 @@ static constexpr SpecialNameEntry special_name_table[] = {
     {"Стены тумана", 1, {"Стены тумана", "Стен тумана", "Стенам тумана", "Стены тумана", "Стенами тумана", "Стенах тумана"}},
 };
 
-struct SpecialName {
-    std::string name;
-    int gender = 0;
-    std::array<std::string, 6> cases;
-};
-
-struct GenderTables {
-    std::vector<std::pair<std::string, int>> caps; // Names starting with an uppercase letter, sorted.
-    std::vector<std::pair<std::string, int>> lower; // Common nouns, sorted.
-    std::vector<SpecialName> specials;
-};
-
-static const GenderTables &genderTables() {
-    static const GenderTables result = [] {
-        GenderTables tables;
-        for (const GenderTableEntry &entry : gender_table_caps)
-            tables.caps.emplace_back(entry.name, entry.gender);
-        for (const GenderTableEntry &entry : gender_table)
-            tables.lower.emplace_back(entry.name, entry.gender);
-        std::ranges::sort(tables.caps);
-        std::ranges::sort(tables.lower);
-
-        for (const SpecialNameEntry &entry : special_name_table) {
-            SpecialName &special = tables.specials.emplace_back();
-            special.name = entry.name;
-            special.gender = entry.gender;
-            for (size_t i = 0; i < special.cases.size(); i++)
-                special.cases[i] = entry.cases[i] ? entry.cases[i] : special.name;
-        }
-        return tables;
-    }();
-    return result;
-}
-
 /**
  * Some of the strings we're called on are re-formatted every frame, so each warning is logged once per distinct
  * offender, and repeat calls don't pay for message formatting.
@@ -646,27 +608,15 @@ static bool shouldWarnAbout(std::string_view key) {
  *                                      masculine, 1 for feminine, 2 for neuter. Masculine if not recognized.
  */
 static int genderOf(std::string_view name) {
-    if (name.empty())
-        return 0;
-
-    const GenderTables &tables = genderTables();
-
-    const std::vector<std::pair<std::string, int>> *table = nullptr;
-    char32_t first = txt::encodedToUtf32(name, ENCODING_UTF8)[0];
-    if (first == unicode::REPLACEMENT_CHARACTER && shouldWarnAbout(name))
-        MM_WARNING("Can't tell the grammatical gender of '{}', its first character can't be decoded", name);
-    if (first >= U'а' && first <= U'я') {
-        table = &tables.lower;
-    } else if (first >= U'А' && first <= U'Я') {
-        table = &tables.caps;
-    } else {
-        return 0;
-    }
+    if (name.empty() || static_cast<unsigned char>(name[0]) < 0x80)
+        return 0; // The tables have only Russian names.
 
     // Same semantics as the original mm7text.dll: a table entry matches if it starts with the looked-up name.
-    auto entry = std::ranges::lower_bound(*table, name, std::less<>(), &std::pair<std::string, int>::first);
-    if (entry != table->end() && entry->first.starts_with(name))
-        return entry->second;
+    auto matches = [&](const GenderTableEntry &entry) { return std::string_view(entry.name).starts_with(name); };
+    if (auto pos = std::ranges::find_if(gender_table_caps, matches); pos != std::end(gender_table_caps))
+        return pos->gender;
+    if (auto pos = std::ranges::find_if(gender_table, matches); pos != std::end(gender_table))
+        return pos->gender;
 
     if (shouldWarnAbout(name))
         MM_WARNING("sprintfex: unknown gender: '{}'", name);
@@ -675,7 +625,7 @@ static int genderOf(std::string_view name) {
 
 /**
  * @param c                             Grammatical case letter from a `^P` token, `IRDVTP` upper- or lowercase.
- * @return                              Index of the case into `SpecialName::cases`, or -1 if `c` is not a case letter.
+ * @return                              Index of the case into `SpecialNameEntry::cases`, or -1 if `c` is not a case letter.
  */
 static int caseIndex(char c) {
     switch (ascii::toLower(c)) {
@@ -792,8 +742,8 @@ static size_t expandToken(std::string_view str, size_t pos, gch::small_vector<in
     } break;
 
     case 'P': {
-        const SpecialName *special = nullptr;
-        for (const SpecialName &candidate : genderTables().specials) {
+        const SpecialNameEntry *special = nullptr;
+        for (const SpecialNameEntry &candidate : special_name_table) {
             if (contents.starts_with(candidate.name)) {
                 special = &candidate;
                 break;
@@ -801,10 +751,10 @@ static size_t expandToken(std::string_view str, size_t pos, gch::small_vector<in
         }
         if (special) {
             *gender = special->gender;
-            *result += special->cases[nameCase];
+            *result += special->cases[nameCase] ? special->cases[nameCase] : special->name;
 
             // TODO(captainurist): this is sus!
-            *result += contents.substr(special->name.size()); // Keep whatever follows the matched prefix.
+            *result += contents.substr(std::string_view(special->name).size()); // Keep whatever follows the matched prefix.
         } else {
             // Regular names are not declined, the case letter is ignored - that's what the original DLL
             // did, so Buka players saw "наносит удар Гоблин" instead of "Гоблину".

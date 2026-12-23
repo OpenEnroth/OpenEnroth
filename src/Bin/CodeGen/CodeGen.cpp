@@ -556,18 +556,17 @@ int runLstrCodegen(const CodeGenOptions &options, ResourceManager *resourceManag
             enumName += std::isupper(text[0]) ? "_CAPITALIZED" : "_LOWERCASE";
         }
 
-        std::u32string chars = txt::encodedToUtf32(text, ENCODING_UTF8);
-        if (chars.size() > 80) {
-            auto pos = chars.find_last_of(U",. ", 80);
-            if (pos != std::u32string::npos)
-                chars = chars.substr(0, pos) + U"...";
+        std::string comment;
+        for (char32_t c : txt::encodedToUtf32(text, ENCODING_UTF8))
+            comment += c < 0x80 ? static_cast<char>(c) : ' ';
+
+        if (comment.size() > 80) {
+            auto pos = comment.find_last_of(",. ", 80);
+            if (pos != std::string_view::npos)
+                comment = comment.substr(0, pos) + "...";
         }
 
-        for (char32_t &c : chars)
-            if (c > 0x7f)
-                c = U' ';
-
-        map.insert(id, enumName, "\"" + txt::utf32ToEncoded(chars, ENCODING_UTF8) + "\"");
+        map.insert(id, enumName, "\"" + comment + "\"");
     }
 
     map.dump(stdout, "LSTR_");
