@@ -19,8 +19,8 @@
  * can name, like `..` or `a/b`, are left out with a warning.
  *
  * SND entries read decompressed, the others as stored. An entry can share the archive's memory, so a mapped archive
- * stays mapped while an entry read from it is alive. `stat` gives a size of -1 for every entry, read an entry to learn
- * its size.
+ * stays mapped while an entry read from it is alive. `stat` gives a size of -1 for an SND entry, read it to learn its
+ * size.
  */
 class LodFileSystem : public ReadOnlyFileSystem {
  public:

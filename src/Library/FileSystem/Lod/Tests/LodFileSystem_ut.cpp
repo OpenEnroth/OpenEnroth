@@ -11,6 +11,8 @@
 #include "Library/Logger/BufferLogSink.h"
 #include "Library/Logger/Logger.h"
 #include "Library/Lod/LodWriter.h"
+#include "Library/Snapshots/CommonSnapshots.h"
+#include "Library/Snd/SndSnapshots.h"
 
 #include "Utility/Streams/BlobOutputStream.h"
 #include "Utility/Exception.h"
@@ -40,12 +42,31 @@ UNIT_TEST(LodFileSystem, Ls) {
 }
 
 UNIT_TEST(LodFileSystem, StatExists) {
-    // An entry should exist and stat as a file of unknown size, and a missing one shouldn't.
+    // An entry should exist and stat as a file of its size, and a missing one shouldn't.
     LodFileSystem fs(makeLodBlob({{"a.fnt", "first"}}));
     EXPECT_TRUE(fs.exists("a.fnt"));
-    EXPECT_EQ(fs.stat("a.fnt"), FileStat(FILE_REGULAR, -1));
+    EXPECT_EQ(fs.stat("a.fnt"), FileStat(FILE_REGULAR, 5));
     EXPECT_FALSE(fs.exists("c.fnt"));
     EXPECT_EQ(fs.stat("c.fnt"), FileStat());
+}
+
+UNIT_TEST(LodFileSystem, StatSnd) {
+    // An SND entry should stat as a file of unknown size, since telling it can take decompressing the entry.
+    SndEntry_MM6 entry = {};
+    snapshot(std::string("a.wav"), &entry.name);
+    entry.offset = sizeof(uint32_t) + sizeof(entry);
+    entry.size = 5;
+
+    Blob snd;
+    BlobOutputStream stream(&snd);
+    serialize(uint32_t(1), &stream);
+    serialize(entry, &stream);
+    stream.write("first");
+    stream.close();
+
+    LodFileSystem fs(std::move(snd));
+    EXPECT_EQ(fs.stat("a.wav"), FileStat(FILE_REGULAR, -1));
+    EXPECT_EQ(fs.read("a.wav").str(), "first");
 }
 
 UNIT_TEST(LodFileSystem, Read) {
