@@ -203,8 +203,9 @@ GUIWindow_CharacterRecord *characterRecord();
 void setCharacterScreenPage(WindowType page);
 
 /**
- * Opens the active character's inventory, for the inventory key. Does nothing outside the game screen or without an
- * active character.
+ * Opens the active character's inventory, for the inventory key, from the game screen or in place of a book, the
+ * spellbook, the quick reference, the rest screen or a chest. Does nothing on another screen or without an active
+ * character.
  */
 void openInventory();
 

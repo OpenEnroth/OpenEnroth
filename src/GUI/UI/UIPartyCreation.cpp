@@ -665,7 +665,9 @@ GUIWindow_PartyCreation::GUIWindow_PartyCreation() :
     _gui = std::make_unique<PartyCreationGui>(this);
 }
 
-GUIWindow_PartyCreation::~GUIWindow_PartyCreation() = default;
+GUIWindow_PartyCreation::~GUIWindow_PartyCreation() {
+    keyboardInputHandler->EndTextInput(this); // The party can be accepted while a name is typed.
+}
 
 //----- (00495B39) --------------------------------------------------------
 void GUIWindow_PartyCreation::updateWidgets() {

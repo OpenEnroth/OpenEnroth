@@ -199,10 +199,10 @@ bool GUIWindow_MagicGuild::showsProprietorTopics() const {
     return GUIWindow_House::showsProprietorTopics() && isMember();
 }
 
-std::optional<std::string> GUIWindow_MagicGuild::topicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_MagicGuild::proprietorTopicText(DialogueId topic) const {
     if (topic == DIALOGUE_GUILD_BUY_BOOKS)
         return localization->str(LSTR_BUY_SPELLS);
-    return GUIWindow_House::topicText(topic);
+    return GUIWindow_House::proprietorTopicText(topic);
 }
 
 void GUIWindow_MagicGuild::hideSceneContent() {
@@ -255,7 +255,7 @@ void GUIWindow_MagicGuild::mainDialogue() {
     if (haveLearnableSkills)
         showColumnLine(146, localization->format(LSTR_SKILL_COST_LU, pPrice), colorTable.White);
 
-    showOptions(colorTable.PaleCanary, 24);
+    layOutTopics(colorTable.PaleCanary, 24);
 }
 
 void GUIWindow_MagicGuild::buyBooksDialogue() {

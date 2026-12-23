@@ -100,6 +100,7 @@ void GUIWindow_Transition::createButtons(std::shared_ptr<GraphicsImage> icon, Tr
     _no.setImage(dialogue_ui_x_x_u, {0, 6});
     _yes.setId("Transition_Yes");
     _yes.setActions({INPUT_ACTION_TRANSITION_YES, INPUT_ACTION_INTERACT});
+    _yes.yieldTo({INPUT_ACTION_TRANSITION_NO});
     _yes.setHint(okHint);
     _yes.setSize({75, 33});
     _yes.setImage(dialogue_ui_x_ok_u, {0, 6});

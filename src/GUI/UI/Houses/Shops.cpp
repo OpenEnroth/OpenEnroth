@@ -577,7 +577,7 @@ bool GUIWindow_Shop::showsProprietorTopics() const {
     return _currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || GUIWindow_House::showsProprietorTopics();
 }
 
-std::optional<std::string> GUIWindow_Shop::topicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_Shop::proprietorTopicText(DialogueId topic) const {
     switch (topic) {
       case DIALOGUE_SHOP_BUY_STANDARD:
         return localization->str(LSTR_STANDARD);
@@ -592,7 +592,7 @@ std::optional<std::string> GUIWindow_Shop::topicText(DialogueId topic) const {
       case DIALOGUE_SHOP_REPAIR:
         return localization->str(LSTR_REPAIR);
       default:
-        return GUIWindow_House::topicText(topic);
+        return GUIWindow_House::proprietorTopicText(topic);
     }
 }
 
@@ -609,12 +609,12 @@ void GUIWindow_Shop::fitView(Sizei viewSize) {
 
 void GUIWindow_Shop::mainDialogue() {
     if (checkIfPlayerCanInteract())
-        showOptions(colorTable.Sunflower);
+        layOutTopics(colorTable.Sunflower);
 }
 
 void GUIWindow_Shop::displayEquipmentDialogue() {
     showInventory();
-    showOptions(colorTable.Sunflower);
+    layOutTopics(colorTable.Sunflower);
 }
 
 Pointi GUIWindow_WeaponShop::shelfPosition(int slot) const {

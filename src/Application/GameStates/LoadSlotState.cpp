@@ -23,6 +23,7 @@ FsmAction LoadSlotState::enter() {
         SetCurrentMenuID(MENU_LoadingProcInMainMenu);
         requestTransition("slotConfirmed");
     });
+    _uiLoadSaveSlot->quickLoadRequested().connect(this, [this] { _uiLoadSaveSlot->quickLoad(); });
     _uiLoadSaveSlot->closeRequested().connect(this, [this] {
         gameTimer->setPaused(false);
         SetCurrentMenuID(MENU_MAIN);

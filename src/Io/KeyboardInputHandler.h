@@ -41,12 +41,6 @@ class KeyboardInputHandler {
     bool IsSpellBackcycleToggled() const;
     bool IsCastOnClickToggled() const;
 
-    /**
-     * @param action                    Action of the key bindings.
-     * @return                          Whether a key or a gamepad button bound to the action is held down this frame.
-     */
-    [[nodiscard]] bool isHeld(InputAction action) const;
-
     void GenerateInputActions();
 
     inline PlatformKey LastPressedKey() const {
@@ -67,6 +61,14 @@ class KeyboardInputHandler {
      * @param window                    Window that's going away.
      */
     void EndTextInput(GUIWindow *window);
+
+    /**
+     * @return                          Whether the keys go to a window as text, or as the binding that the key bindings
+     *                                  page waits for.
+     */
+    [[nodiscard]] bool isTextInputActive() const {
+        return inputType != TEXT_INPUT_NONE;
+    }
 
     const std::string &GetTextInput() const;
     void SetTextInput(std::string_view text);

@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <functional>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -298,6 +297,10 @@ bool Gui::shortcutOverride(const WidgetKeyEvent &event) {
     return window && window->shortcutOverrideEvent(event);
 }
 
+static std::string ownerName(const Shortcut *shortcut) {
+    return shortcut->parent() ? fmt::format("the widget '{}'", shortcut->parent()->id()) : "the window";
+}
+
 bool Gui::tryShortcut(const WidgetKeyEvent &event) {
     for (WidgetWindow *window : std::views::reverse(_windows)) {
         if (inputBlockers(window).shortcuts)
@@ -309,14 +312,11 @@ bool Gui::tryShortcut(const WidgetKeyEvent &event) {
         for (Shortcut *shortcut : window->shortcuts())
             if (shortcut->isEnabled() && shortcut->matches(event))
                 matches.push_back(shortcut);
-        auto isConfigurable = [&](const Shortcut *shortcut) { return shortcut->matchesConfigurable(event); };
-        if (std::ranges::count_if(matches, isConfigurable) == 1)
-            std::erase_if(matches, std::not_fn(isConfigurable)); // The key menu doesn't show the other actions' keys.
         if (matches.size() == 1 && (!event.isAutoRepeat || matches[0]->autoRepeat()))
             matches[0]->activate();
         if (matches.size() > 1)
-            MM_WARNING("Key '{}' is bound to more than one shortcut, of the widgets '{}' and '{}', none of them acts",
-                       toString(event.key), matches[0]->parent()->id(), matches[1]->parent()->id());
+            MM_WARNING("Key '{}' is bound to more than one shortcut, of {} and {}, none of them acts",
+                       toString(event.key), ownerName(matches[0]), ownerName(matches[1]));
         if (!matches.empty())
             return true;
     }

@@ -14,13 +14,13 @@
 
 #include "Io/KeyboardActionMapping.h"
 
-std::optional<std::string> GUIWindow_Bank::topicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_Bank::proprietorTopicText(DialogueId topic) const {
     return localization->str(topic == DIALOGUE_BANK_PUT_GOLD ? LSTR_DEPOSIT : LSTR_WITHDRAW);
 }
 
 void GUIWindow_Bank::mainDialogue() {
     showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
-    showOptions(colorTable.PaleCanary, 146, DIALOGUE_OPTIONS_DENSE);
+    layOutTopics(colorTable.PaleCanary, 146, DIALOGUE_OPTIONS_DENSE);
 }
 
 void GUIWindow_Bank::putGoldDialogue() {

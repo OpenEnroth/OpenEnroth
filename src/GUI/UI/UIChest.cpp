@@ -15,7 +15,6 @@
 
 #include "GUI/UI/UICharacter.h"
 
-#include "Io/AutoRepeat.h"
 #include "Io/KeyboardInputHandler.h"
 
 #include "Library/Signals/DeferredCalls.h"
@@ -51,16 +50,7 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     });
 
     _take.setActions({INPUT_ACTION_INTERACT});
-    _take.setAutoRepeat(false);
-    _take.activated().connect(this, [this] {
-        takeItem();
-        _takeRepeat.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
-    });
-    _takeRepeat.timeout().connect(this, [this] {
-        if (_take.isEnabled() && keyboardInputHandler->isHeld(INPUT_ACTION_INTERACT))
-            takeItem();
-    });
-    _takeRepeat.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL); // The key can be held since it opened the chest.
+    _take.activated().connect(this, [this] { takeItem(); });
 
     current_screen_type = SCREEN_CHEST;
     gameTimer->setPaused(true);

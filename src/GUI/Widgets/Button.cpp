@@ -1,5 +1,7 @@
 #include "Button.h"
 
+#include <cassert>
+#include <initializer_list>
 #include <memory>
 #include <string>
 #include <utility>
@@ -35,6 +37,11 @@ void Button::setActions(std::initializer_list<InputAction> actions) {
         _shortcut->activated().connect(this, [this] { press(); });
     }
     _shortcut->setActions(actions);
+}
+
+void Button::yieldTo(std::initializer_list<InputAction> actions) {
+    assert(_shortcut);
+    _shortcut->yieldTo(actions);
 }
 
 void Button::setSize(Sizei size) {

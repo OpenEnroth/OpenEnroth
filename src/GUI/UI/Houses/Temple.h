@@ -20,11 +20,11 @@ class GUIWindow_Temple : public GUIWindow_House {
     virtual void playHouseGoodbyeSpeech() override;
 
  protected:
-    [[nodiscard]] virtual bool needsActiveCharacter() const override {
+    [[nodiscard]] virtual bool picksActiveCharacter() const override {
         return true;
     }
     [[nodiscard]] virtual bool showsProprietorTopics() const override;
-    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
+    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
     void heal();
     void donate();

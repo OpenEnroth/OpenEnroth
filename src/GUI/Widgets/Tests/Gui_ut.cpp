@@ -139,11 +139,12 @@ UNIT_TEST(Gui, ShortcutOverride) {
 }
 
 UNIT_TEST(Gui, KeyOrder) {
-    // A key should activate the shortcut of the topmost shown window that has one for it, down to the first modal
-    // window. Two shortcuts of one window for the key should both stay still, and so should one that doesn't repeat for
-    // a held key, and the key should go no further. When the key menu configures only one of the two, that one should
-    // act. A key that the text being typed took or that the top window wants should skip the shortcuts. The top window
-    // should get what nothing else takes, and Escape should call its `escape()`, once for a held key.
+    // A key should activate the shortcut of the topmost shown window that has one for it, the window's own or a
+    // widget's, down to the first modal window. Two shortcuts of one window for the key should both stay still, and so
+    // should one that doesn't repeat for a held key, and the key should go no further. When one of the two yields to
+    // the other, that one should act. A key that the text being typed took or that the top window wants should skip the
+    // shortcuts. The top window should get what nothing else takes, and Escape should call its `escape()`, once for a
+    // held key.
     class EscapeWindow : public WidgetWindow {
      public:
         using WidgetWindow::setModal;
@@ -170,7 +171,7 @@ UNIT_TEST(Gui, KeyOrder) {
     gui.addWidget(&bottomPanel, &bottom);
     gui.addWidget(&topPanel, &top);
     std::string activated;
-    Shortcut bottomQuests(&bottomPanel), bottomRest(&bottomPanel), topRest(&topPanel);
+    Shortcut bottomQuests(&bottom), bottomRest(&bottomPanel), topRest(&topPanel);
     for (auto [shortcut, action, name] : {std::tuple(&bottomQuests, INPUT_ACTION_OPEN_QUESTS, 'q'), std::tuple(&bottomRest, INPUT_ACTION_REST, 'b'),
                                           std::tuple(&topRest, INPUT_ACTION_REST, 't')}) {
         shortcut->setActions({action});
@@ -190,7 +191,9 @@ UNIT_TEST(Gui, KeyOrder) {
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS, false, true), std::pair(false, std::string()));
     bottomRest.setActions({INPUT_ACTION_OPEN_QUESTS});
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string()));
-    bottomRest.setActions({INPUT_ACTION_EXIT_GAME}); // The same key by default, and not in the key menu.
+    bottomRest.setActions({INPUT_ACTION_EXIT_GAME}); // The same key by default.
+    EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string()));
+    bottomRest.yieldTo({INPUT_ACTION_OPEN_QUESTS});
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string("q")));
     top.wantsKeys = true;
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(false, std::string()));

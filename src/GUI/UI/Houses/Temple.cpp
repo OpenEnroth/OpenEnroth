@@ -23,7 +23,7 @@ bool GUIWindow_Temple::showsProprietorTopics() const {
     return _currentDialogue == DIALOGUE_MAIN || GUIWindow_House::showsProprietorTopics(); // The temple also heals those who can't act.
 }
 
-std::optional<std::string> GUIWindow_Temple::topicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_Temple::proprietorTopicText(DialogueId topic) const {
     if (topic == DIALOGUE_TEMPLE_HEAL) {
         if (!pParty->hasActiveCharacter() || !isPlayerHealableByTemple(pParty->activeCharacter()))
             return std::nullopt;
@@ -32,7 +32,7 @@ std::optional<std::string> GUIWindow_Temple::topicText(DialogueId topic) const {
     }
     if (topic == DIALOGUE_TEMPLE_DONATE)
         return localization->str(LSTR_DONATE);
-    return GUIWindow_House::topicText(topic);
+    return GUIWindow_House::proprietorTopicText(topic);
 }
 
 void GUIWindow_Temple::heal() {
@@ -113,7 +113,7 @@ void GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
 void GUIWindow_Temple::houseSpecificDialogue() {
     switch (_currentDialogue) {
       case DIALOGUE_MAIN:
-        showOptions(colorTable.PaleCanary);
+        layOutTopics(colorTable.PaleCanary);
         break;
       case DIALOGUE_LEARN_SKILLS:
         learnSkillsDialogue(colorTable.PaleCanary);

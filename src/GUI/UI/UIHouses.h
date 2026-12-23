@@ -271,7 +271,7 @@ class GUIWindow_House : public GameScreenOverlay {
      *                                  first topic starts.
      * @param spacing                   How the topics are stacked.
      */
-    void showOptions(Color currentColor, int topOptionShift = 0, DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
+    void layOutTopics(Color currentColor, int topOptionShift = 0, DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD);
 
     /**
      * Shows the popup of the item under the mouse, while the right button is held, when the house shows items.
@@ -289,10 +289,10 @@ class GUIWindow_House : public GameScreenOverlay {
 
  protected:
     /**
-     * @return                          Whether the proprietor talks only to an active character, so that the first one
-     *                                  who can act becomes active when there's none.
+     * @return                          Whether the first character who can act becomes active for the proprietor when
+     *                                  there's no active one.
      */
-    [[nodiscard]] virtual bool needsActiveCharacter() const {
+    [[nodiscard]] virtual bool picksActiveCharacter() const {
         return false;
     }
 
@@ -307,7 +307,7 @@ class GUIWindow_House : public GameScreenOverlay {
      * @return                          Text of the topic, or none when the proprietor doesn't offer it to the active
      *                                  character. A skill is offered to a character who can learn it.
      */
-    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const;
+    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const;
 
     /**
      * Shows a line of text centered in the right column's text box for the frame being drawn.
@@ -378,11 +378,12 @@ class GUIWindow_House : public GameScreenOverlay {
      * @param topic                     Topic of the open conversation.
      * @return                          Text of the topic, or none when whoever the party talks to doesn't offer it now.
      */
-    [[nodiscard]] std::optional<std::string> offeredTopicText(DialogueId topic) const;
+    [[nodiscard]] std::optional<std::string> topicText(DialogueId topic) const;
 
     /**
      * Brings the topics of the open conversation up to date with the party: gives each one its text, and hides the
-     * ones that whoever the party talks to doesn't offer now. A proprietor who `needsActiveCharacter()` gets one.
+     * ones that whoever the party talks to doesn't offer now. First makes a character active if there's none and the
+     * proprietor `picksActiveCharacter()`.
      */
     void updateTopics();
 

@@ -25,13 +25,13 @@
 
 #include "Engine/AssetsManager.h"
 
-std::optional<std::string> GUIWindow_TownHall::topicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_TownHall::proprietorTopicText(DialogueId topic) const {
     return localization->str(topic == DIALOGUE_TOWNHALL_BOUNTY_HUNT ? LSTR_BOUNTY_HUNT : LSTR_PAY_FINE);
 }
 
 void GUIWindow_TownHall::mainDialogue() {
     showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
-    showOptions(colorTable.PaleCanary, 170, DIALOGUE_OPTIONS_DENSE);
+    layOutTopics(colorTable.PaleCanary, 170, DIALOGUE_OPTIONS_DENSE);
 }
 
 void GUIWindow_TownHall::bountyHuntDialogue() {

@@ -24,7 +24,7 @@
 
 #include "Media/MediaPlayer.h"
 
-std::optional<std::string> GUIWindow_Tavern::topicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_Tavern::proprietorTopicText(DialogueId topic) const {
     const HouseData &house = houseTable[houseId()];
     switch (topic) {
       case DIALOGUE_TAVERN_REST:
@@ -41,13 +41,13 @@ std::optional<std::string> GUIWindow_Tavern::topicText(DialogueId topic) const {
       case DIALOGUE_TAVERN_ARCOMAGE_RESULT:
         return localization->str(LSTR_PLAY);
       default:
-        return GUIWindow_House::topicText(topic);
+        return GUIWindow_House::proprietorTopicText(topic);
     }
 }
 
 void GUIWindow_Tavern::mainDialogue() {
     if (checkIfPlayerCanInteract())
-        showOptions(colorTable.PaleCanary);
+        layOutTopics(colorTable.PaleCanary);
 }
 
 void GUIWindow_Tavern::arcomageRulesDialogue() {

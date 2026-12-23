@@ -140,7 +140,8 @@ class WidgetWindow : public SignalEndpoint {
     }
 
     /**
-     * @return                          Shortcuts of the window's widgets, in the order of `widgets()`.
+     * @return                          Shortcuts of the window, followed by those of its widgets in the order of
+     *                                  `widgets()`.
      */
     [[nodiscard]] std::vector<Shortcut *> shortcuts() const;
 
@@ -160,10 +161,12 @@ class WidgetWindow : public SignalEndpoint {
 
  private:
     friend class Gui;
+    friend class Shortcut;
 
     Gui *_gui = nullptr;
     std::vector<Widget *> _rootWidgets;
     Widget *_focus = nullptr;
+    std::vector<Shortcut *> _shortcuts; // Of the window itself.
     bool _visible = true;
     bool _modal = false;
 };

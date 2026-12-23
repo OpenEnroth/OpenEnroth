@@ -417,7 +417,3 @@ bool Io::KeyboardInputHandler::IsSpellBackcycleToggled() const {
 bool Io::KeyboardInputHandler::IsCastOnClickToggled() const {
     return controller->isKeyDownThisFrame(PlatformKey::KEY_SHIFT);
 }
-
-bool Io::KeyboardInputHandler::isHeld(InputAction action) const {
-    return controller->isKeyDownThisFrame(actionMapping->keyFor(action)) || controller->isKeyDownThisFrame(actionMapping->gamepadKeyFor(action));
-}

@@ -102,7 +102,7 @@ GUIWindow_Transport::GUIWindow_Transport(HouseId houseId) : GUIWindow_House(hous
     _departure.timeout().connect(this, [this] { depart(); });
 }
 
-std::optional<std::string> GUIWindow_Transport::topicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_Transport::proprietorTopicText(DialogueId topic) const {
     const std::array<int, 4> &routes = transportRoutes[houseId()];
     int slot = std::to_underlying(topic) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1);
     if (routes[slot] == 255 || (slot > 0 && routes[slot] == routes[slot - 1]))
@@ -127,7 +127,7 @@ void GUIWindow_Transport::mainDialogue() {
 
     if (dialogue()->options().hasShownOptions()) {
         showColumnLine(146, travelCost, colorTable.White);
-        showOptions(colorTable.PaleCanary, startingOffset, DIALOGUE_OPTIONS_DENSE);
+        layOutTopics(colorTable.PaleCanary, startingOffset, DIALOGUE_OPTIONS_DENSE);
     } else {
         showColumnMessage(localization->str(LSTR_SORRY_COME_BACK_ANOTHER_DAY), colorTable.White, COLUMN_MESSAGE_REPLY);
     }

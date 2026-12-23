@@ -51,7 +51,7 @@ std::vector<Widget *> WidgetWindow::widgets() const {
 }
 
 std::vector<Shortcut *> WidgetWindow::shortcuts() const {
-    std::vector<Shortcut *> result;
+    std::vector<Shortcut *> result = _shortcuts;
     for (Widget *widget : widgets())
         std::ranges::copy(widget->shortcuts(), std::back_inserter(result));
     return result;

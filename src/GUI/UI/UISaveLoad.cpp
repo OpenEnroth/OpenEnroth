@@ -330,12 +330,9 @@ void GUIWindow_Load::escape() {
 }
 
 void GUIWindow_Load::quickLoad() {
-    std::string fileName = findQuickSave();
-    if (fileName.empty())
-        return;
-
-    auto pos = std::ranges::find(_slots, fileName, &SavegameSlot::fileName);
-    if (pos == _slots.end()) { // A save that can't be read isn't listed.
+    auto pos = std::ranges::find(_slots, getCurrentQuickSave(), &SavegameSlot::fileName);
+    if (pos == _slots.end()) { // A save that can't be read isn't listed either.
+        MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }

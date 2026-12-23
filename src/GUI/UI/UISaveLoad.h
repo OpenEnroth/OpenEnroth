@@ -147,11 +147,10 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
         return _closeRequested.view();
     }
 
- private:
     /**
-     * Selects the quick save and clicks Load.
+     * Selects the quick save and clicks Load, or plays the error sound when it isn't in the list.
      */
-    virtual void quickLoad() override;
+    void quickLoad();
 
  private:
     Signal<std::string> _loadChosen{this};

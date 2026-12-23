@@ -8,7 +8,10 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/Picture.h"
+#include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Slider.h"
+
+#include "Library/Signals/Signal.h"
 
 void GameUI_LoadPlayerPortraitsAndVoices();
 void GameUI_ReloadPlayerPortraits(int player_id, int face_id);
@@ -17,12 +20,13 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID);
 void buttonbox(int x, int y, std::string_view text, int col);
 
 /**
- * Replaces the page of the Esc menu that's open, like the options, with the menu itself.
+ * Shows the Esc menu itself, in place of its page that's open, like the options, if there's one.
  */
-void returnToGameMenu();
+void showGameMenu();
 
 /**
- * Page of the Esc menu, see `runGameMenu()`. It's modal, so the game screen's shortcuts don't act under it.
+ * The Esc menu or one of its pages, see `runGameMenu()`, or the main menu's load menu. It's modal, so the game screen's
+ * shortcuts don't act under it.
  */
 class GameMenuPage : public GameScreenOverlay {
  public:
@@ -38,18 +42,16 @@ class GameMenuPage : public GameScreenOverlay {
     virtual void escape() override;
 
     /**
-     * Loads the quick save for the quick load key, see `quickLoad()`.
-     *
-     * @param event                     The press.
-     * @return                          Whether the key was handled.
+     * @return                          Signal of the quick load key, emitted where the frame runs deferred calls.
+     *                                  Whoever opens the page does the loading.
      */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+    [[nodiscard]] SignalView<> quickLoadRequested() {
+        return _quickLoadRequested.view();
+    }
 
  private:
-    /**
-     * Leaves the menu for the quick save, if there's one, see `findQuickSave()`.
-     */
-    virtual void quickLoad();
+    Shortcut _quickLoad{this};
+    Signal<> _quickLoadRequested{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
 };
 
 /**

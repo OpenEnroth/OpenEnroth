@@ -77,6 +77,14 @@ class Button : public Widget {
     void setActions(std::initializer_list<InputAction> actions);
 
     /**
+     * Leaves the keys that the player bound to other actions too to the shortcuts of those, see `Shortcut::yieldTo()`.
+     * The button needs an action before the call.
+     *
+     * @param actions                   Actions whose keys don't press the button.
+     */
+    void yieldTo(std::initializer_list<InputAction> actions);
+
+    /**
      * @param autoDefault               Whether the dialog select key clicks the button while it has the focus, as
      *                                  `QPushButton::autoDefault()`. It does by default.
      */

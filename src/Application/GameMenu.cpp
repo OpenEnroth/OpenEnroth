@@ -44,9 +44,7 @@ void runGameMenu() {
     std::shared_ptr<Io::Mouse> mouse = EngineIocContainer::ResolveMouse();
 
     gameTimer->setPaused(true);
-    current_screen_type = SCREEN_MENU;
-
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
+    showGameMenu();
 
     gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117, inputUiTransform()));
 

@@ -309,8 +309,12 @@ void setCharacterScreenPage(WindowType page) {
 }
 
 void openInventory() {
-    if (current_screen_type != SCREEN_GAME)
-        return; // Another key of the same frame opened a screen, like a quick spell's item window.
+    // A key shared with the inventory's can have opened the screen a frame ago. A house and the item window of a quick
+    // spell don't give way.
+    static constexpr std::array<ScreenType, 6> screens = {SCREEN_GAME, SCREEN_BOOKS, SCREEN_SPELL_BOOK, SCREEN_QUICK_REFERENCE,
+                                                          SCREEN_REST, SCREEN_CHEST};
+    if (!std::ranges::contains(screens, current_screen_type))
+        return;
     if (pParty->hasActiveCharacter()) {
         pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_CharacterRecord>(SCREEN_CHARACTERS);
         characterRecord()->showPage(WINDOW_CHARACTER_INVENTORY);

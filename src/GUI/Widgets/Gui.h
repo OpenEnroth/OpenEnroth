@@ -215,8 +215,8 @@ class Gui : public SignalEndpoint {
      *
      * For the shortcuts the shown windows are tried from the top one down, up to the first modal one, see
      * `inputBlockers()`. The first window that has an enabled shortcut for the key takes it. When it has more than one,
-     * the one whose key the player chose in the key menu acts. If that isn't exactly one either, none of them acts and
-     * the clash is logged. A held key activates only a shortcut that repeats, see `Shortcut::setAutoRepeat()`.
+     * none of them acts and the clash is logged. A held key activates only a shortcut that repeats, see
+     * `Shortcut::setAutoRepeat()`.
      *
      * @param event                     The press.
      * @return                          Whether a shortcut, a widget or the window took the key.
@@ -310,7 +310,7 @@ class Gui : public SignalEndpoint {
 
     /**
      * Makes a widget the focus widget of a window, for `Widget::setFocus()`, `Widget::clearFocus()` and a widget that
-     * stops taking input, and emits `focusChanged()` if that changes `focusWidget()`.
+     * is hidden or stops taking input, and emits `focusChanged()` if that changes `focusWidget()`.
      *
      * @param window                    The window, the one `windowOf()` returns for the widget.
      * @param widget                    Widget of the window, or null for none.

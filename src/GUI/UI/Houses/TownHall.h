@@ -29,7 +29,7 @@ class GUIWindow_TownHall : public GUIWindow_House {
     [[nodiscard]] virtual bool showsProprietorTopics() const override {
         return true;
     }
-    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
+    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
     void mainDialogue();
     void bountyHuntDialogue();

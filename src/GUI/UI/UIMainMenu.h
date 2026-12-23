@@ -7,6 +7,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/Shortcut.h"
 
 #include "Library/Signals/Signal.h"
 
@@ -65,14 +66,6 @@ class GUIWindow_MainMenu : public GUIWindow {
 
     virtual void paint() override;
 
-    /**
-     * Emits `quickLoadRequested()` for the quick load key.
-     *
-     * @param event                     The press.
-     * @return                          Whether the key was handled.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-
     [[nodiscard]] MainMenuGui &mainMenu() {
         return *_gui;
     }
@@ -87,5 +80,6 @@ class GUIWindow_MainMenu : public GUIWindow {
 
  private:
     std::unique_ptr<MainMenuGui> _gui;
+    Shortcut _quickLoad{this};
     Signal<> _quickLoadRequested{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
 };

@@ -53,6 +53,7 @@
 
 #include "Core/Serialization/PlatformKeySerialization.h"
 
+#include "Library/Logger/Logger.h"
 #include "Library/Signals/DeferredCalls.h"
 
 std::array<int, 8> BtnTurnCoord = {
@@ -147,9 +148,33 @@ static void setUpMenuButton(Button *button, std::string_view id, InputAction act
     button->setHint(std::string(hint));
 }
 
-void returnToGameMenu() {
+/**
+ * Leaves the Esc menu for the quick save, or plays the error sound when there's none.
+ */
+static void quickLoadFromGameMenu() {
+    if (findQuickSave()) {
+        leaveGameMenu(quickLoadGame);
+    } else {
+        MM_ERROR("No quick save could be found!");
+        pAudioPlayer->playUISound(SOUND_error);
+    }
+}
+
+/**
+ * Shows a page of the Esc menu in place of the one that's open.
+ *
+ * @tparam Page                         Window of the page.
+ */
+template<class Page>
+static void showMenuPage() {
+    auto page = std::make_unique<Page>();
+    page->quickLoadRequested().connect(page.get(), quickLoadFromGameMenu);
+    pGUIWindow_CurrentMenu = std::move(page);
+}
+
+void showGameMenu() {
     current_screen_type = SCREEN_MENU;
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_GameMenu>();
+    showMenuPage<GUIWindow_GameMenu>();
 }
 
 static void openSaveMenu() {
@@ -160,7 +185,7 @@ static void openSaveMenu() {
     }
     engine->_statusBar->clearEvent();
     current_screen_type = SCREEN_SAVEGAME;
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Save>();
+    showMenuPage<GUIWindow_Save>();
 }
 
 static void openLoadMenu() {
@@ -174,7 +199,8 @@ static void openLoadMenu() {
             uGameState = GAME_STATE_LOADING_GAME;
         });
     });
-    menu->closeRequested().connect(menu.get(), [] { returnToGameMenu(); });
+    menu->closeRequested().connect(menu.get(), [] { showGameMenu(); });
+    menu->quickLoadRequested().connect(menu.get(), [menu = menu.get()] { menu->quickLoad(); });
     pGUIWindow_CurrentMenu = std::move(menu);
 }
 
@@ -205,7 +231,7 @@ static void bindSlider(GUIWindow *window, Slider *slider, ConfigEntry<int> &opti
 }
 
 /**
- * Replaces the Esc menu's current page.
+ * Shows a page of the Esc menu for a click on its button, see `showMenuPage()`.
  *
  * @tparam Page                         Window of the page.
  * @param screen                        Screen type of the page.
@@ -213,31 +239,22 @@ static void bindSlider(GUIWindow *window, Slider *slider, ConfigEntry<int> &opti
 template<class Page>
 static void openMenuPage(ScreenType screen) {
     deferredCalls().clearInput();
-    pGUIWindow_CurrentMenu = std::make_unique<Page>();
+    showMenuPage<Page>();
     current_screen_type = screen;
 }
 
 GameMenuPage::GameMenuPage(WindowType type) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
     setModal(true);
     setViewFrameStyle(VIEW_FRAME_STONE);
+    _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
+    _quickLoad.setAutoRepeat(false);
+    _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
 }
 
 GameMenuPage::~GameMenuPage() = default;
 
 void GameMenuPage::escape() {
-    returnToGameMenu(); // Destroys this window.
-}
-
-bool GameMenuPage::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat || event.isTextInput || !event.matches(INPUT_ACTION_QUICK_LOAD))
-        return GameScreenOverlay::keyPressEvent(event);
-    defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT);
-    return true;
-}
-
-void GameMenuPage::quickLoad() {
-    if (!findQuickSave().empty())
-        leaveGameMenu(quickLoadGame);
+    showGameMenu(); // Destroys this window.
 }
 
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
@@ -392,7 +409,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
     setUpMenuButton(&_page1, "", INPUT_ACTION_INVALID, "");
     _page1.setSize({108, 20});
     view().addChild(&_page1, {11, 294}); // Wins the column it shares with the second page's button.
-    setUpMenuButton(&_options, "", INPUT_ACTION_INVALID, "");
+    setUpMenuButton(&_options, "KeyBinding_Options", INPUT_ACTION_INVALID, "");
     _options.setSize({108, 20});
     view().addChild(&_options, {11, 316});
     setUpMenuButton(&_default, "KeyBinding_Default", INPUT_ACTION_INVALID, "");
@@ -418,7 +435,7 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
         int row = i % ROWS;
         Pointi actionCell(11 + 223 * column, 134 + 21 * row);
         Pointi keyCell(115 + 223 * column, 134 + 21 * row);
-        setUpMenuButton(&_keys[i], "", INPUT_ACTION_INVALID, "");
+        setUpMenuButton(&_keys[i], fmt::format("KeyBinding_Key{}", i), INPUT_ACTION_INVALID, "");
         _keys[i].setSize({110, 19});
         view().addChild(&_keys[i], keyCell);
         _keys[i].clicked().connect(this, [this, i] { changeKey(i); });
@@ -431,14 +448,16 @@ GUIWindow_GameKeyBindings::GUIWindow_GameKeyBindings() : GameMenuPage(WINDOW_KEY
         view().addChild(&_keyNames[i], keyCell + Pointi(4, 0));
     }
 
-    currently_selected_action_for_binding = INPUT_ACTION_INVALID;
     showPage(0);
 
     key_map_conflicted.clear();
     curr_key_map = keyboardActionMapping->currentKeybindings(KEYBINDINGS_CONFIGURABLE);
 }
 
-GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() = default;
+GUIWindow_GameKeyBindings::~GUIWindow_GameKeyBindings() {
+    keyboardInputHandler->EndTextInput(this); // The page can close while it waits for a key.
+    currently_selected_action_for_binding = INPUT_ACTION_INVALID;
+}
 
 void GUIWindow_GameKeyBindings::showPage(int page) {
     _page = page;
@@ -507,7 +526,7 @@ void GUIWindow_GameKeyBindings::escape() {
         keyboardActionMapping->applyKeybindings(curr_key_map);
     }
 
-    returnToGameMenu(); // Destroys this window.
+    showGameMenu(); // Destroys this window.
 }
 
 GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_VIDEO_OPTIONS) {
@@ -697,6 +716,8 @@ GUIWindow_GameOptions::GUIWindow_GameOptions() : GameMenuPage(WINDOW_GAME_OPTION
     _keyBindings.setSize({214, 40});
     view().addChild(&_keyBindings, {11, 132});
     setUpMenuButton(&_video, "GameOptions_Video", INPUT_ACTION_OPEN_OPTIONS, "");
+    _video.yieldTo({INPUT_ACTION_PASS});
+    _keyBindings.yieldTo({INPUT_ACTION_QUICK_LOAD});
     _video.setSize({214, 40});
     view().addChild(&_video, {11, 186});
     _keyBindings.clicked().connect(this, [] { openMenuPage<GUIWindow_GameKeyBindings>(SCREEN_KEYBOARD_OPTIONS); });

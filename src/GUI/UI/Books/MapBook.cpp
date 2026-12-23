@@ -49,6 +49,8 @@ GUIWindow_MapBook::GUIWindow_MapBook() :
                      ui_book_button5_on, {397, 188}, ui_book_button5_off, {408, 188});
     _left = &addTab({397, 226}, {50, 34}, [this] { scrollLeft(); }, INPUT_ACTION_DIALOG_LEFT, localization->str(LSTR_SCROLL_LEFT),
                     ui_book_button6_on, {397, 226}, ui_book_button6_off, {408, 226});
+    for (Button *tab : {_up, _down, _right, _left})
+        tab->yieldTo({INPUT_ACTION_ZOOM_IN, INPUT_ACTION_ZOOM_OUT});
     _zoomIn->setId("MapBook_ZoomIn");
     _zoomOut->setId("MapBook_ZoomOut");
     _up->setId("MapBook_Up");

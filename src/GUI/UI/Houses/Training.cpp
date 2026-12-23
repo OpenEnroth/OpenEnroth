@@ -27,9 +27,9 @@ static constexpr IndexedArray<int, HOUSE_FIRST_TRAINING_HALL, HOUSE_LAST_TRAININ
     {HOUSE_TRAINING_HALL_STONE_CITY, 100},
 };
 
-std::optional<std::string> GUIWindow_Training::topicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_Training::proprietorTopicText(DialogueId topic) const {
     if (topic != DIALOGUE_TRAINING_HALL_TRAIN)
-        return GUIWindow_House::topicText(topic);
+        return GUIWindow_House::proprietorTopicText(topic);
 
     const Character &character = pParty->activeCharacter();
     int pPrice = PriceCalculator::trainingCostForPlayer(&character, houseTable[houseId()]);
@@ -43,7 +43,7 @@ std::optional<std::string> GUIWindow_Training::topicText(DialogueId topic) const
 
 void GUIWindow_Training::mainDialogue() {
     if (checkIfPlayerCanInteract())
-        showOptions(colorTable.Sunflower);
+        layOutTopics(colorTable.Sunflower);
 }
 
 void GUIWindow_Training::train() {

@@ -6,7 +6,6 @@
 #include "GUI/UI/InventoryGrid.h"
 #include "GUI/UI/InventoryView.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Shortcut.h"
 
 /**
@@ -54,5 +53,4 @@ class GUIWindow_Chest : public GameScreenOverlay {
     InventoryView _inventory;
     Button _exit;
     Shortcut _take{&_items};
-    GuiTimer _takeRepeat; // Repeats `_take` while its key is held, which a gamepad's button doesn't do by itself.
 };

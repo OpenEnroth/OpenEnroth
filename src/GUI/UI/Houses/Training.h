@@ -20,10 +20,10 @@ class GUIWindow_Training : public GUIWindow_House {
     virtual void updateDialogueOnEscape() override;
 
  protected:
-    [[nodiscard]] virtual bool needsActiveCharacter() const override {
+    [[nodiscard]] virtual bool picksActiveCharacter() const override {
         return true;
     }
-    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
+    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
     void mainDialogue();
     void train();

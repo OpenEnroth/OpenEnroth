@@ -40,7 +40,6 @@
 #include "GUI/UI/Books/JournalBook.h"
 #include "GUI/UI/Books/MapBook.h"
 #include "GUI/UI/Books/QuestBook.h"
-#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIDialogue.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIQuickReference.h"
@@ -122,6 +121,16 @@ static RgbaImage growMinimapArea(RgbaImageView image, int courses) {
 static RgbaImage flagstones(int height) {
     return growHeight(cropImage(game_ui_right_panel_frame->rgba(), {0, 418, 172, 60}), height, 8);
 }
+
+/**
+ * What the game screen's shortcuts do that the key menu shows. The keys of the other shortcuts yield to these, as the
+ * key menu doesn't tell the player when they clash.
+ */
+static constexpr std::initializer_list<InputAction> KEY_MENU_ACTIONS = {
+    INPUT_ACTION_OPEN_QUESTS, INPUT_ACTION_OPEN_AUTONOTES, INPUT_ACTION_OPEN_MAP, INPUT_ACTION_OPEN_CALENDAR,
+    INPUT_ACTION_OPEN_SPELLBOOK, INPUT_ACTION_REST, INPUT_ACTION_OPEN_QUICK_REFERENCE, INPUT_ACTION_ZOOM_IN,
+    INPUT_ACTION_ZOOM_OUT, INPUT_ACTION_NEXT_CHAR
+};
 
 /**
  * @param button                        Button to set up.
@@ -287,8 +296,10 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _zoomOut.clicked().connect(this, [this] { zoomOut(); });
     _npcLeft.clicked().connect(this, [this] { scrollHirelingsLeft(); });
     _npcRight.clicked().connect(this, [this] { scrollHirelingsRight(); });
-    for (int i = 0; i < _hirelings.size(); i++)
+    for (int i = 0; i < _hirelings.size(); i++) {
+        _hirelings[i].yieldTo(KEY_MENU_ACTIONS);
         _hirelings[i].clicked().connect(this, [i] { startHirelingDialogue(i); });
+    }
     _zoomRow.setSize({172, 19});
     _zoomRow.addChild(&_zoomIn, {51, 6});
     _zoomRow.addChild(&_zoomOut, {106, 6});
@@ -339,6 +350,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         tome.book = tomes[i].book;
         _lower.addChild(&tome.button, tomes[i].position);
     }
+    _tomes.back().button.yieldTo(KEY_MENU_ACTIONS); // The history.
     for (size_t i = 0; i < tomes.size(); i++)
         _lower.addChild(&_tomes[i].pulledOut, tomes[i].position + tomes[i].imageOffset);
 
@@ -364,6 +376,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _bandPanel.addChild(&_status, {11, 5});
     for (int i = 0; i < _characters.size(); i++) {
         _bandPanel.addChild(&_characters[i], {pPlayerPortraitsXCoords_For_PlayerBuffAnimsDrawing[i] - 11, 28});
+        _characters[i].portrait().yieldTo(KEY_MENU_ACTIONS);
         _characters[i].portrait().clicked().connect(this, [i] {
             deferredCalls().clearInput();
             GameUI_OnPlayerPortraitLeftClick(i);
@@ -372,12 +385,6 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     _nextCharacter.setActions({INPUT_ACTION_NEXT_CHAR});
     _nextCharacter.activated().connect(this, [this] {
         defer(cycleActiveCharacter, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME); // TODO(Nik-RE-dev): why next frame?
-    });
-    _openInventory.setActions({INPUT_ACTION_OPEN_INVENTORY});
-    _openInventory.setAutoRepeat(false);
-    _openInventory.activated().connect(this, [this] {
-        if (current_screen_type == SCREEN_GAME && !gameTimer->isPaused())
-            defer([this] { defer(openInventory, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME); }); // After the quick spell, whose key is polled later in the frame.
     });
 
     // The portraits stay centered on the band.

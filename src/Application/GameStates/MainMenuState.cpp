@@ -6,9 +6,11 @@
 #include <GUI/GUIWindow.h>
 #include <GUI/UI/UIBranchlessDialogue.h>
 #include <Engine/Graphics/Renderer/Renderer.h>
+#include <Library/Logger/Logger.h>
 #include <Library/Signals/DeferredCalls.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 MainMenuState::MainMenuState() {
@@ -54,12 +56,15 @@ void MainMenuState::exit() {
 }
 
 void MainMenuState::quickLoad() {
-    std::string fileName = findQuickSave();
-    if (fileName.empty())
+    std::optional<std::string> fileName = findQuickSave();
+    if (!fileName) {
+        MM_ERROR("No quick save could be found!");
+        pAudioPlayer->playUISound(SOUND_error);
         return;
+    }
 
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    engine->_pendingLoadFileName = fileName;
+    engine->_pendingLoadFileName = *fileName;
     SetCurrentMenuID(MENU_LoadingProcInMainMenu);
     requestTransition("quickLoadGame");
 }

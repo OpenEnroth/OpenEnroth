@@ -20,7 +20,7 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
 
  protected:
     [[nodiscard]] virtual bool showsProprietorTopics() const override;
-    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
+    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
     virtual void hideSceneContent() override;
 
     /**

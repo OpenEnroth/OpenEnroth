@@ -5,6 +5,7 @@
 #include <string>
 #include <string_view>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -272,23 +273,23 @@ void quickSaveGame() {
 }
 
 void quickLoadGame() {
-    std::string fileName = findQuickSave();
-    if (fileName.empty())
+    std::optional<std::string> fileName = findQuickSave();
+    if (!fileName) {
+        MM_ERROR("No quick save could be found!");
+        pAudioPlayer->playUISound(SOUND_error);
         return;
+    }
 
-    loadGame(fileName);
+    loadGame(*fileName);
     uGameState = GAME_STATE_LOADING_GAME;
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 }
 
-std::string findQuickSave() {
+std::optional<std::string> findQuickSave() {
     std::string fileName = getCurrentQuickSave();
-    if (ufs->exists(fmt::format("saves/{}", fileName)))
-        return fileName;
-
-    MM_ERROR("No quick save could be found!");
-    pAudioPlayer->playUISound(SOUND_error);
-    return {};
+    if (!ufs->exists(fmt::format("saves/{}", fileName)))
+        return std::nullopt;
+    return fileName;
 }
 
 std::string getCurrentQuickSave() {

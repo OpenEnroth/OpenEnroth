@@ -91,7 +91,7 @@ bool GUIWindow_BranchlessDialogue::keyPressEvent(const WidgetKeyEvent &event) {
         return false;
     DeferredCallFlags flags = DEFERRED_CALL_INPUT;
     if (!event.matches(INPUT_ACTION_ESCAPE))
-        flags |= DEFERRED_CALL_NEXT_FRAME; // The trace of Issue2479 has a frame between the key and the end of the dialogue.
+        flags |= DEFERRED_CALL_NEXT_FRAME; // TODO(captainurist): drop the frame, and retrace Issue2479.
     defer([this] { escape(); }, flags);
     return true;
 }

@@ -742,7 +742,7 @@ void GUIWindow_House::houseNPCDialogue() {
     NPCData *pNPC = houseNpcs[currentHouseNpc].npc;
     showNpcHouseNameAndTitle(pNPC);
     showNpcHouseGreetingMessage(pNPC);
-    showOptions(colorTable.Sunflower);
+    layOutTopics(colorTable.Sunflower);
     showSpokenText(current_npc_text);
 }
 
@@ -772,7 +772,7 @@ GUIWindow_HouseDialogue &GUIWindow_House::openDialogue() {
         pDialogueWindow = std::move(dialogue);
         _dialogue->options().topicClicked().connect(this, [this](DialogueId topic) {
             assert(currentHouseNpc != -1);
-            if (!offeredTopicText(topic))
+            if (!topicText(topic))
                 return; // Another character became active since the click.
             if (isProprietorPicked()) {
                 selectProprietorDialogueOption(topic);
@@ -804,7 +804,7 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
 }
 
 // TODO(Nik-RE-dev): maybe need to unify currentColor for all dialogue
-void GUIWindow_House::showOptions(Color currentColor, int topOptionShift, DialogueOptionSpacing spacing) {
+void GUIWindow_House::layOutTopics(Color currentColor, int topOptionShift, DialogueOptionSpacing spacing) {
     if (_dialogue)
         _dialogue->options().layOut({.color = colorTable.White, .currentColor = currentColor, .textAsHint = houseNpcs[currentHouseNpc].type == HOUSE_NPC},
                                     spacing, topOptionShift);
@@ -814,7 +814,7 @@ bool GUIWindow_House::showsProprietorTopics() const {
     return pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct();
 }
 
-std::optional<std::string> GUIWindow_House::topicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_House::proprietorTopicText(DialogueId topic) const {
     if (topic == DIALOGUE_LEARN_SKILLS)
         return localization->str(LSTR_LEARN_SKILLS);
 
@@ -826,9 +826,9 @@ std::optional<std::string> GUIWindow_House::topicText(DialogueId topic) const {
     return localization->skillName(skill);
 }
 
-std::optional<std::string> GUIWindow_House::offeredTopicText(DialogueId topic) const {
+std::optional<std::string> GUIWindow_House::topicText(DialogueId topic) const {
     if (isProprietorPicked())
-        return showsProprietorTopics() ? topicText(topic) : std::nullopt;
+        return showsProprietorTopics() ? proprietorTopicText(topic) : std::nullopt;
 
     std::string result = npcDialogueOptionString(topic, houseNpcs[currentHouseNpc].npc);
     return result.empty() ? std::nullopt : std::optional(result);
@@ -838,13 +838,13 @@ void GUIWindow_House::updateTopics() {
     if (!_dialogue || currentHouseNpc == -1)
         return;
 
-    if (isProprietorPicked() && needsActiveCharacter() && !pParty->hasActiveCharacter())
+    if (isProprietorPicked() && picksActiveCharacter() && !pParty->hasActiveCharacter())
         pParty->setActiveToFirstCanAct();
 
     DialogueOptionList &options = _dialogue->options();
     std::vector<std::optional<std::string>> texts;
     for (int i = 0; i < options.size(); i++)
-        texts.push_back(offeredTopicText(options.topic(i)));
+        texts.push_back(topicText(options.topic(i)));
     options.setTexts(texts);
 
     bool shown = !isProprietorPicked() || showsProprietorTopics();
@@ -1018,7 +1018,7 @@ void GUIWindow_House::learnSkillsDialogue(Color currentColor) {
         showColumnLine(146, localization->format(LSTR_SKILL_COST_LU, cost), colorTable.White);
     }
 
-    showOptions(currentColor, 18);
+    layOutTopics(currentColor, 18);
 }
 
 void GUIWindow_House::learnSelectedSkill(Skill skill) {
@@ -1190,6 +1190,7 @@ GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : Ga
     _yes.setId("HouseTransition_Yes");
     _yes.clicked().connect(this, [] { confirmHouseTransition(); });
     _yes.setActions({INPUT_ACTION_TRANSITION_YES, INPUT_ACTION_INTERACT});
+    _yes.yieldTo({INPUT_ACTION_TRANSITION_NO});
     _yes.setHint(std::string(hint));
     _yes.setSize({75, 33});
     _yes.setImage(dialogue_ui_x_ok_u, {0, 6});

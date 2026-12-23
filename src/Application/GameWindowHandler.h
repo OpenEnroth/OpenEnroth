@@ -2,7 +2,10 @@
 
 #include <memory>
 #include <tuple>
+#include <unordered_map>
 #include <vector>
+
+#include "GUI/Widgets/GuiTimer.h"
 
 #include "Library/Fsm/FsmEventHandler.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
@@ -52,15 +55,26 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnToggleWindowMode();
 
     /**
-     * Gives a key to the text input, to the command keys, see `handleCommandKey()`, and then to the active window's
-     * tree, see `Gui::keyPress()`. What's left goes to the console key and to the quick save keys, see
-     * `handleQuickSaveKeys()`.
+     * Gives a key to the text input, to the command keys, see `handleCommandKey()`, to the inventory key, see
+     * `handleInventoryKey()`, and then to the active window's tree, see `Gui::keyPress()`. A press that the tree
+     * doesn't take opens the console or goes to the quick save keys, see `handleQuickSaveKeys()`. A repeated press goes
+     * only to the text input and the tree, and a typed key opens no inventory and saves or loads nothing.
      *
      * @param key                       The key pressed.
      * @param mods                      Modifiers held.
      * @param isAutoRepeat              Whether the key is held and the press repeats it.
      */
     void handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
+
+    /**
+     * Repeats the press of a key while it's held, see `AUTO_REPEAT_DELAY`. As with the system's repeats, the press of
+     * another key ends it, unless the key is for the next character or for taking items from a chest. The system's
+     * repeats take over while text is typed.
+     *
+     * @param key                       Key of the keyboard that was pressed.
+     * @param mods                      Modifiers held.
+     */
+    void startRepeating(PlatformKey key, PlatformModifiers mods);
     void handleKeyRelease(PlatformKey key);
 
     /**
@@ -70,6 +84,14 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
      * @return                          Whether the key was one of them.
      */
     bool handleCommandKey(PlatformKey key);
+
+    /**
+     * Posts the command of the inventory key on the game screen, unless the game is paused. It runs in the next frame,
+     * after a quick spell and after the screen that the window's shortcut for the same key opens.
+     *
+     * @param key                       The key pressed.
+     */
+    void handleInventoryKey(PlatformKey key);
 
     /**
      * Posts the commands of the quick save and quick load keys while a game runs: the game is saved only from the game
@@ -95,7 +117,13 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     virtual bool gamepadAxisEvent(const PlatformGamepadAxisEvent *event) override;
 
  private:
+    struct HeldKey {
+        PlatformModifiers mods = 0;
+        GuiTimer repeatTimer;
+    };
+
     std::shared_ptr<Io::Mouse> mouse = nullptr;
+    std::unordered_map<PlatformKey, HeldKey> _heldKeys; // Has the released ones too, their timers stop at the next timeout.
     bool _closing = false;
     int _wheelDelta = 0; // Turn of the wheel short of a whole notch, in eighths of a degree.
 };

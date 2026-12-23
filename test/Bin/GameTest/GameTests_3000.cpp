@@ -66,8 +66,6 @@
 #include "Io/InputEnumFunctions.h"
 
 #include "Utility/ScopeGuard.h"
-#include "Utility/Streams/BlobInputStream.h"
-#include "Utility/Streams/BlobOutputStream.h"
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Platform/Application/PlatformApplication.h"
@@ -3648,12 +3646,6 @@ GAME_TEST(Prs, Pr3087eb) {
     auto screenTape = tapes.screen();
     auto statusTape = tapes.statusBar();
     engine->config->gamepad.ExitGame.setValue(PlatformKey::KEY_GAMEPAD_B);
-    Blob config;
-    BlobOutputStream output(&config);
-    engine->config->save(&output);
-    output.close();
-    BlobInputStream input(config);
-    engine->config->load(&input);
     repairGamepadKeys(engine->config.get());
     game.startNewGame();
     test.startTaping();
@@ -3996,9 +3988,8 @@ GAME_TEST(Prs, Pr3087eq) {
 }
 
 GAME_TEST(Prs, Pr3087er) {
-    // A held Escape should close the dialogue that an event shows until a key is pressed, as a held letter does. Escape
-    // is held here since it closed the map book. MM6's scripts show the dialogue, the test gives the Hidden Tomb's exit
-    // one.
+    // Escape held since it closed the map book should also close the dialogue that a click opened meanwhile, which
+    // waits for a key. MM6's scripts show such dialogues, the test gives the Hidden Tomb's exit one.
     auto screenTape = tapes.screen();
     game.startNewGame();
     game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
@@ -4008,11 +3999,10 @@ GAME_TEST(Prs, Pr3087er) {
     game.tick();
     game.pressKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressAutoRepeatedKey(PlatformKey::KEY_ESCAPE);
-    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("Game_Viewport").center());
+    game.tick(5); // Escape repeats half a second after the press.
     game.releaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
 }
@@ -4264,17 +4254,17 @@ GAME_TEST(Prs, Pr3087fd) {
     engine->config->keybindings.CharCycle.setValue(PlatformKey::KEY_DIGIT_1);
     game.startNewGame();
     test.startTaping();
-    for (PlatformKey key : {PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_4}) {
+    for (PlatformKey key : {PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_DIGIT_2}) {
         game.pressAndReleaseKey(key);
         game.tick(2); // Cycling acts in the frame after the key.
     }
 
-    EXPECT_EQ(activeTape, tape(0, 1, 2, 3));
+    EXPECT_EQ(activeTape, tape(0, 1, 2, 1));
 }
 
 GAME_TEST(Prs, Pr3087fe) {
     // Tab should make the next character active under the dialogue that an event shows until a key is pressed. The keys
-    // of the game screen's buttons should do nothing there, F3 opens the quest book here.
+    // of the game screen's buttons should do nothing there, like F3, which the test makes the quest book's key.
     auto activeTape = tapes.activeCharacterIndex();
     auto screenTape = tapes.screen();
     engine->config->keybindings.Quest.setValue(PlatformKey::KEY_F3);
@@ -4292,29 +4282,37 @@ GAME_TEST(Prs, Pr3087fe) {
 }
 
 GAME_TEST(Prs, Pr3087ff) {
-    // Space and the gamepad's A should take an item out of an open chest for each press, and one after another while
-    // they're held. They should take nothing while a character's inventory has the chest's place.
-    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_GAMEPAD_A}) {
-        SCOPED_TRACE(toString(key));
+    // Space and the gamepad's A should take an item out of an open chest for each press. They should take nothing while
+    // a character's inventory has the chest's place.
+    for (bool gamepad : {false, true}) {
+        SCOPED_TRACE(fmt::format("gamepad={}", gamepad));
         test.prepareForNextTest();
+        auto take = [&] {
+            if (gamepad) {
+                pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
+            } else {
+                game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            }
+            game.tick();
+        };
         auto screenTape = tapes.screen();
         auto itemsTape = tapes.custom([] { return std::pair(vChests[6].inventory.size(), current_screen_type == SCREEN_CHEST_INVENTORY); });
         game.startNewGame();
         pParty->pos = Vec3f(8600, 5200, 1); // Next to the chest.
         game.tick();
         test.startTaping();
-        for (PlatformKey next : {key, key, PlatformKey::KEY_DIGIT_1, key, PlatformKey::KEY_ESCAPE}) {
-            game.pressAndReleaseKey(next);
-            game.tick();
-        }
-        game.pressKey(key);
-        game.tick(7); // The first repeat comes half a second after the press, the second one in the frame after it.
-        game.releaseKey(key);
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
         game.tick();
+        take();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1);
+        game.tick();
+        take();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        take();
 
         EXPECT_EQ(screenTape, tape(SCREEN_CHEST, SCREEN_CHEST_INVENTORY, SCREEN_CHEST));
-        EXPECT_EQ(itemsTape, tape(std::pair(9, false), std::pair(8, false), std::pair(8, true), std::pair(8, false), std::pair(7, false),
-                                  std::pair(6, false), std::pair(5, false)));
+        EXPECT_EQ(itemsTape, tape(std::pair(9, false), std::pair(8, false), std::pair(8, true), std::pair(8, false), std::pair(7, false)));
     }
 }
 
@@ -4528,6 +4526,258 @@ GAME_TEST(Prs, Pr3087fo) {
     EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_POTION_CURE_WOUNDS, ITEM_NULL));
     EXPECT_EQ(activeTape, tape(0));
     EXPECT_EQ(donateTape, tape(true));
+}
+
+GAME_TEST(Prs, Pr3087fp) {
+    // N should say no to the question whether to travel also when the player moved the interaction to it, at the edge of
+    // a map and in a house with a way into another map. No door of MM7 opens such a house, so the test puts a way to
+    // Harmondale into The Knight's Blade.
+    HouseData &shop = houseTable[HOUSE_WEAPON_SHOP_EMERALD_ISLAND];
+    MM_AT_SCOPE_EXIT(shop.uExitPicID = 0; shop.uExitMapID = MAP_INVALID);
+    shop.uExitPicID = 1;
+    shop.uExitMapID = MAP_HARMONDALE;
+    for (bool house : {false, true}) {
+        SCOPED_TRACE(fmt::format("house={}", house));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        auto screenTape = tapes.screen();
+        auto foodTape = tapes.food();
+        auto questionTape = tapes.custom([] { return findGuiWidget<Button>("HouseTransition_No") || findGuiWidget<Button>("Transition_No"); });
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the shop's door.
+        engine->config->keybindings.EventTrigger.setValue(PlatformKey::KEY_N);
+        engine->config->keybindings.AutoNotes.setValue(PlatformKey::KEY_SPACE);
+        game.startNewGame();
+        if (house) {
+            game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
+        } else {
+            game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+        }
+        test.startTaping();
+        if (house) {
+            game.pressAndReleaseKey(PlatformKey::KEY_N);
+            game.tick();
+            game.pressGuiButton("House_Npc1"); // The way to Harmondale, after the shopkeeper.
+            game.tick();
+        } else {
+            game.pressKey(PlatformKey::KEY_UP);
+            game.tick(10); // The party walks off the edge and the travel window opens.
+            game.releaseKey(PlatformKey::KEY_UP);
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_N);
+        game.tick();
+
+        EXPECT_EQ(mapTape, house ? tape(MAP_EMERALD_ISLAND) : tape(MAP_HARMONDALE));
+        EXPECT_EQ(screenTape, house ? tape(SCREEN_HOUSE) : tape(SCREEN_GAME, SCREEN_CHANGE_LOCATION, SCREEN_GAME));
+        EXPECT_EQ(questionTape, tape(false, true, false));
+        EXPECT_EQ(foodTape.delta(), 0); // Traveling to the next map takes food.
+    }
+}
+
+GAME_TEST(Prs, Pr3087fq) {
+    // The keyboard went dead when the key bindings page closed while it waited for a key, with a click on Return or
+    // Options, or with a scroll, a potion or a Temple in a Bottle used on a portrait.
+    struct Way {
+        std::string_view button; // Or empty for the item.
+        ItemId item;
+        AccessibleVector<ScreenType> screens; // The last one after Escape.
+    };
+    for (const Way &way : {Way{"KeyBinding_Return", ITEM_NULL, tape(SCREEN_MENU, SCREEN_GAME)},
+                           Way{"KeyBinding_Options", ITEM_NULL, tape(SCREEN_OPTIONS, SCREEN_MENU)},
+                           Way{"", ITEM_SCROLL_FIRE_AURA, tape(SCREEN_CASTING, SCREEN_GAME)},
+                           Way{"", ITEM_POTION_CURE_WOUNDS, tape(SCREEN_MENU, SCREEN_GAME)},
+                           Way{"", ITEM_TEMPLE_IN_A_BOTTLE, tape(SCREEN_KEYBOARD_OPTIONS, SCREEN_GAME, SCREEN_MENU)}}) {
+        SCOPED_TRACE(fmt::format("button={}, item={}", way.button, std::to_underlying(way.item)));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        game.startNewGame();
+        Pointi portrait = game.guiWidgetRect("Game_Character1").center();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        for (std::string_view button : {"GameMenu_Controls", "GameOptions_KeyBindings", "KeyBinding_Key0"}) {
+            game.pressGuiButton(button);
+            game.tick();
+        }
+        test.startTaping();
+        if (way.item == ITEM_NULL) {
+            game.pressGuiButton(way.button);
+        } else {
+            pParty->setHoldingItem(Item(way.item));
+            game.pressAndReleaseButton(BUTTON_RIGHT, portrait);
+        }
+        if (way.item == ITEM_TEMPLE_IN_A_BOTTLE) {
+            game.skipLoadingScreen();
+        } else {
+            game.tick();
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick(2); // The menu ends after the frame of the input is presented.
+
+        EXPECT_EQ(screenTape, way.screens);
+    }
+}
+
+GAME_TEST(Prs, Pr3087fr) {
+    // The keys did nothing in a new game until Enter was pressed, when the party was accepted while a name was typed.
+    auto screenTape = tapes.screen();
+    game.goToMainMenu();
+    game.pressGuiButton("MainMenu_NewGame");
+    game.tick(2);
+    game.pressGuiButton("PartyCreation_Name_0");
+    game.tick();
+    game.pressGuiButton("PartyCreation_OK");
+    game.skipLoadingScreen();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BOOKS));
+}
+
+GAME_TEST(Prs, Pr3087fs) {
+    // The inventory key should open the inventory also when it's the key of another screen, in place of that screen.
+    // The key menu doesn't show the inventory's key, so the player can put Rest or the quest book on it.
+    for (bool rest : {true, false}) {
+        SCOPED_TRACE(fmt::format("rest={}", rest));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto pageTape = tapes.characterScreenPage();
+        (rest ? engine->config->keybindings.Rest : engine->config->keybindings.Quest).setValue(PlatformKey::KEY_I);
+        game.startNewGame();
+        test.startTaping();
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_I);
+        game.tick(2); // The inventory opens in the frame after the key.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, rest ? SCREEN_REST : SCREEN_BOOKS, SCREEN_CHARACTERS, SCREEN_GAME));
+        EXPECT_EQ(pageTape, tape(WINDOW_NULL, WINDOW_CHARACTER_INVENTORY, WINDOW_NULL));
+    }
+}
+
+GAME_TEST(Prs, Pr3087ft) {
+    // Space held at a chest should take the items one after another, starting half a second after the press. When it
+    // was held on the way to the chest, the first item should go right after the chest opens.
+    for (bool heldBefore : {false, true}) {
+        SCOPED_TRACE(fmt::format("heldBefore={}", heldBefore));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto itemsTape = tapes.custom([] { return vChests[6].inventory.size(); });
+        game.startNewGame();
+        if (heldBefore) {
+            game.pressKey(PlatformKey::KEY_SPACE);
+            game.tick(8);
+        }
+        pParty->pos = Vec3f(8600, 5200, 1); // Next to the chest.
+        game.tick();
+        test.startTaping();
+        if (!heldBefore)
+            game.pressKey(PlatformKey::KEY_SPACE);
+        for (int i = 0; i < 7; i++) {
+            game.tick();
+            game.pressAutoRepeatedKey(PlatformKey::KEY_SPACE); // The system's repeats shouldn't take more.
+        }
+        game.releaseKey(PlatformKey::KEY_SPACE);
+
+        EXPECT_EQ(screenTape, tape(SCREEN_CHEST));
+        if (heldBefore) {
+            EXPECT_EQ(itemsTape, tape(9, 8, 7, 6, 5, 4, 3));
+        } else {
+            EXPECT_EQ(itemsTape, tape(9, 8, 7));
+        }
+    }
+}
+
+GAME_TEST(Prs, Pr3087fu) {
+    // Tab should cycle through the characters while it's held, starting half a second after the press, and go on when
+    // another key is pressed.
+    auto activeTape = tapes.activeCharacterIndex();
+    game.startNewGame();
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_TAB);
+    game.tick(2);
+    game.pressAndReleaseKey(PlatformKey::KEY_UP);
+    game.tick(7);
+    game.releaseKey(PlatformKey::KEY_TAB);
+
+    EXPECT_EQ(activeTape, tape(0, 1, 2, 3, 0));
+}
+
+GAME_TEST(Prs, Pr3087fv) {
+    // The attack key held since before the character screen opened should not switch the screen to the awards, whose
+    // key it is too.
+    auto pageTape = tapes.characterScreenPage();
+    game.startNewGame();
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_A);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick(7);
+    game.releaseKey(PlatformKey::KEY_A);
+
+    EXPECT_EQ(pageTape, tape(WINDOW_NULL, WINDOW_CHARACTER_INVENTORY));
+}
+
+GAME_TEST(Prs, Pr3087fw) {
+    // The quick load key should play the error sound once for each press when there's no quick save, on the game
+    // screen, in the Esc menu, in the main menu and in the load menu of each.
+    for (auto [inGame, menu] : {std::pair(true, ""), std::pair(true, "GameMenu_Resume"), std::pair(true, "GameMenu_LoadGame"),
+                                std::pair(false, ""), std::pair(false, "MainMenu_LoadGame")}) {
+        SCOPED_TRACE(fmt::format("inGame={}, menu={}", inGame, menu));
+        test.prepareForNextTest();
+        auto soundsTape = tapes.sounds();
+        if (inGame) {
+            game.startNewGame();
+        } else {
+            game.goToMainMenu();
+        }
+        if (inGame && *menu)
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        if (*menu && std::string_view(menu) != "GameMenu_Resume")
+            game.pressGuiButton(menu);
+        game.tick(2); // The load menu shows "Reading..." in a frame of its own.
+        test.startTaping();
+        game.pressKey(PlatformKey::KEY_F9);
+        game.tick(7);
+        game.releaseKey(PlatformKey::KEY_F9);
+
+        EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error));
+    }
+}
+
+GAME_TEST(Prs, Pr3087fx) {
+    // A key that the player chose for zooming in should zoom the map book, also when it's one of the arrows that move
+    // the map.
+    auto zoomTape = tapes.custom([] { return viewparams->uMapBookMapZoom; });
+    engine->config->keybindings.ZoomIn.setValue(PlatformKey::KEY_UP);
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_UP);
+    game.tick(2);
+
+    EXPECT_EQ(zoomTape, tape(384, 768));
+}
+
+GAME_TEST(Prs, Pr3087fy) {
+    // The key that the player chose for passing the turn should open the key bindings from the options, also when it's
+    // the key that opens the video options there.
+    auto screenTape = tapes.screen();
+    engine->config->keybindings.Pass.setValue(PlatformKey::KEY_O);
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_Controls");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_O);
+    game.tick(2);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS));
 }
 
 GAME_TEST(Issues, Issue3130) {

@@ -37,7 +37,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     [[nodiscard]] Pointi inventoryMousePoint() const;
 
     [[nodiscard]] virtual bool showsProprietorTopics() const override;
-    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
+    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
     virtual void hideSceneContent() override;
     virtual void fitView(Sizei viewSize) override;
 

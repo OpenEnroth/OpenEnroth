@@ -19,7 +19,7 @@ class GUIWindow_Transport : public GUIWindow_House {
     virtual void updateDialogueOnEscape() override;
 
  protected:
-    [[nodiscard]] virtual std::optional<std::string> topicText(DialogueId topic) const override;
+    [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
     void mainDialogue();
     void payForTrip();

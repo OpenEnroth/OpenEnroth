@@ -178,6 +178,9 @@ void MainMenuGui::prepareLayout(Sizei size) {
 GUIWindow_MainMenu::GUIWindow_MainMenu() :
     GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
     _gui = std::make_unique<MainMenuGui>(this);
+    _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
+    _quickLoad.setAutoRepeat(false);
+    _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
 }
 
 GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
@@ -185,11 +188,4 @@ GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
 void GUIWindow_MainMenu::paint() {
     _gui->paintPainting();
     GUIWindow::paint();
-}
-
-bool GUIWindow_MainMenu::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat || !event.matches(INPUT_ACTION_QUICK_LOAD))
-        return GUIWindow::keyPressEvent(event);
-    _quickLoadRequested.emit();
-    return true;
 }

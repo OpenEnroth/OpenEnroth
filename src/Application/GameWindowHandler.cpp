@@ -21,13 +21,16 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
 
+#include "Io/AutoRepeat.h"
 #include "Io/InputEnums.h"
+#include "Io/KeyboardController.h"
 #include "Io/KeyboardInputHandler.h"
 #include "Io/Mouse.h"
 
@@ -345,6 +348,8 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
 
     if (!isAutoRepeat && !pArcomageGame->isInProgress()) // The house's movie waits under Arcomage.
         pMediaPlayer->StopMovie();
+    if (!isAutoRepeat && !textInput)
+        handleInventoryKey(key);
     Gui *gui = activeGui();
     if (gui && gui->keyPress({.key = key, .text = text, .isAutoRepeat = isAutoRepeat, .isTextInput = textInput}))
         return;
@@ -356,6 +361,26 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
     } else if (!textInput) {
         handleQuickSaveKeys(key);
     }
+}
+
+void GameWindowHandler::startRepeating(PlatformKey key, PlatformModifiers mods) {
+    for (auto &[otherKey, held] : _heldKeys)
+        if (!keyboardActionMapping->isBound(INPUT_ACTION_NEXT_CHAR, otherKey) && !keyboardActionMapping->isBound(INPUT_ACTION_INTERACT, otherKey))
+            held.repeatTimer.stop();
+
+    auto [pos, isNew] = _heldKeys.try_emplace(key);
+    HeldKey &held = pos->second;
+    held.mods = mods;
+    if (isNew) {
+        held.repeatTimer.timeout().connect(&held.repeatTimer, [this, key, &held] {
+            if (!component<KeyboardController>()->isKeyDownThisFrame(key)) {
+                held.repeatTimer.stop();
+            } else if (!keyboardInputHandler->isTextInputActive()) {
+                handleKeyPress(key, held.mods, true);
+            }
+        });
+    }
+    held.repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
 }
 
 void GameWindowHandler::handleKeyRelease(PlatformKey key) {
@@ -376,6 +401,23 @@ bool GameWindowHandler::handleCommandKey(PlatformKey key) {
     return true;
 }
 
+/**
+ * @return                              Whether a game runs. The main menu, party creation, Arcomage and the final
+ *                                      certificate have trees of their own.
+ */
+static bool isGameScreenActive() {
+    Gui *gui = activeGui();
+    return gui && gui == gameScreen();
+}
+
+void GameWindowHandler::handleInventoryKey(PlatformKey key) {
+    if (!isGameScreenActive() || current_screen_type != SCREEN_GAME || gameTimer->isPaused())
+        return;
+    if (!keyboardActionMapping->isBound(INPUT_ACTION_OPEN_INVENTORY, key))
+        return;
+    postCommand([] { postCommand(openInventory, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME); }, {}); // After the quick spell, whose key is polled later in the frame.
+}
+
 static void quickSave() {
     if (engine->_currentLoadedMapId == MAP_ARENA) {
         engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
@@ -386,8 +428,7 @@ static void quickSave() {
 }
 
 void GameWindowHandler::handleQuickSaveKeys(PlatformKey key) {
-    Gui *gui = activeGui();
-    if (!gui || gui != gameScreen()) // The main menu, party creation, Arcomage and the final certificate have trees of their own.
+    if (!isGameScreenActive())
         return;
 
     if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_SAVE, key)) {
@@ -399,7 +440,14 @@ void GameWindowHandler::handleQuickSaveKeys(PlatformKey key) {
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    handleKeyPress(event->key, event->mods, event->isAutoRepeat);
+    if (!keyboardInputHandler || !keyboardActionMapping)
+        return false;
+    if (!event->isAutoRepeat) {
+        handleKeyPress(event->key, event->mods, false);
+        startRepeating(event->key, event->mods);
+    } else if (keyboardInputHandler->isTextInputActive()) {
+        handleKeyPress(event->key, event->mods, true);
+    }
     return false;
 }
 
