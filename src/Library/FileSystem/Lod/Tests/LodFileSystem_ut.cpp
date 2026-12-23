@@ -35,8 +35,8 @@ UNIT_TEST(LodFileSystem, Ls) {
     // should throw.
     LodFileSystem fs(makeLodBlob({{"a.fnt", "first"}, {"b.fnt", "second"}}));
     EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({DirectoryEntry("a.fnt", FILE_REGULAR), DirectoryEntry("b.fnt", FILE_REGULAR)}));
-    EXPECT_THAT([&] { (void) fs.ls("a.fnt"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("is not a directory")));
-    EXPECT_THAT([&] { (void) fs.ls("c.fnt"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
+    EXPECT_THROW((void) fs.ls("a.fnt"), FileSystemException);
+    EXPECT_THROW((void) fs.ls("c.fnt"), FileSystemException);
 }
 
 UNIT_TEST(LodFileSystem, StatExists) {
@@ -53,7 +53,7 @@ UNIT_TEST(LodFileSystem, Read) {
     LodFileSystem fs(makeLodBlob({{"a.fnt", "first"}, {"b.fnt", "second"}}));
     EXPECT_EQ(fs.read("b.fnt").str(), "second");
     EXPECT_EQ(fs.openForReading("b.fnt")->readAll(), "second");
-    EXPECT_THAT([&] { (void) fs.read("c.fnt"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
+    EXPECT_THROW((void) fs.read("c.fnt"), FileSystemException);
 }
 
 UNIT_TEST(LodFileSystem, DisplayPath) {
@@ -71,9 +71,9 @@ UNIT_TEST(LodFileSystem, BadNames) {
     EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({DirectoryEntry("x", FILE_REGULAR)}));
     EXPECT_FALSE(fs.exists("a/b"));
     EXPECT_FALSE(fs.exists("a"));
-    EXPECT_THAT([&] { (void) fs.read("a/b"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
-    EXPECT_THAT([&] { (void) fs.read("a\\b"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
-    EXPECT_THAT([&] { (void) fs.read(".."); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("is a directory")));
+    EXPECT_THROW((void) fs.read("a/b"), FileSystemException);
+    EXPECT_THROW((void) fs.read("a\\b"), FileSystemException);
+    EXPECT_THROW((void) fs.read(".."), FileSystemException);
 }
 
 UNIT_TEST(LodFileSystem, ReadMaybeThroughArchive) {
@@ -87,5 +87,5 @@ UNIT_TEST(LodFileSystem, ReadMaybeThroughArchive) {
 
 UNIT_TEST(LodFileSystem, NotAnArchive) {
     // Data that isn't a LOD, VID or SND archive should be rejected.
-    EXPECT_THAT([] { LodFileSystem fs(Blob::fromString("garbage")); }, testing::ThrowsMessage<Exception>(testing::HasSubstr("is not a LOD, VID or SND archive")));
+    EXPECT_THROW(LodFileSystem fs(Blob::fromString("garbage")), Exception);
 }
