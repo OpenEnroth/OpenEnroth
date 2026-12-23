@@ -1,0 +1,15 @@
+# Sample scenario for the comparison harness: Enter switches turn-based mode on, and a second Enter
+# switches it off again. Only blind-replayable verbs. The fork reports the mode as screen: combat
+# while it is on.
+id: harness-sample-turn-based-toggle
+precondition: { new-game-default-char: true }
+steps:
+  - { do: press-key, key: RETURN }
+  - { do: press-key, key: RETURN }
+checkpoints:
+  - at: step-1
+    screenshot: canon/harness-sample-turn-based-toggle/step1.png
+    facts: { screen: combat, turn_based: true, party_hp_decreased: false, gold: 200 }
+  - at: step-2
+    screenshot: canon/harness-sample-turn-based-toggle/step2.png
+    facts: { screen: world, turn_based: false, party_hp_decreased: false, gold: 200 }

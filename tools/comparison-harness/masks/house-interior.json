@@ -1,0 +1,6 @@
+{
+  "_comment": "Mask for the MM8 house-interior screen (scenarios/starting/new-game-first-building.yaml step-2). Named, ticketed known-difference regions for the specific still-unported HUD widgets found while closing the proof-rung re-verify - NOT a blanket allowlist (project notes rule #9's retired visual:s2:* entry is what this replaces). Loaded by tools/comparison-harness/scripts/pdiff.py and tools/comparison-harness/scripts/pdiff_regions.py via --mask. Boxes are measured off the corrected real-GL capture with a small margin, same discipline as tools/comparison-harness/masks/character-record.json.",
+  "screen": "house-interior",
+  "regions": [],
+  "_resolved": "fixed and removed: book-flash-icons (draw skipped for MM8, no matching asset exists) and exit-button-background (real 'c_close_up' Close-button asset ported, see tracked-gaps.json's resolved section)."
+}

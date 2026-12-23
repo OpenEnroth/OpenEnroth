@@ -1,0 +1,6 @@
+{
+  "_comment": "Mask for the MM8 world screen (scenarios/starting/new-game-first-building.yaml step-1). Named, ticketed known-difference regions for the specific still-unported HUD widgets found while closing the proof-rung re-verify - NOT a blanket allowlist (project notes rule #9's retired visual:s2:* entry is what this replaces). Loaded by tools/comparison-harness/scripts/pdiff.py and tools/comparison-harness/scripts/pdiff_regions.py via --mask. Boxes are measured off the corrected real-GL capture (canon/starting/new-game-first-building-step1.png vs the fork's own render) with a small margin, same discipline as tools/comparison-harness/masks/character-record.json.",
+  "screen": "world",
+  "regions": [],
+  "_resolved": "fixed and removed: minimap-frame + minimap-compass (real 'mapframe' asset ported, see tracked-gaps.json's resolved section) and book-flash-icons (draw skipped for MM8, no matching asset exists)."
+}

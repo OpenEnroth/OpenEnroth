@@ -1,0 +1,35 @@
+{
+  "_comment": "Fact keys that verify_scenarios.py and parity_diff.py never assert verbatim (design doc's volatility rule: loot/names/AI-ish content). A checkpoint that flakes on one of these is a SCENARIO bug (fix the scenario/mask), not an engine regression, so the harness reports the canon/fork values informationally and never gates on them. Every entry needs a reason + ticket, same provenance discipline as masks/*.json. un-masked skills_taught/skill_cost_gold (previously listed here) after root-causing them as a deterministic content bug, not genuine shop-inventory volatility - see project notes and tracked-gaps.json's fact:skills_taught/fact:skill_cost_gold entries.",
+  "keys": [
+    {
+      "key": "turn_based_icon_cv",
+      "reason": "own original-replay executor documents this as best-effort-only CV (a fixed-coordinate color check that misses several of the overlay's own sub-states) - never authoritative even on the original side, so it can't be a fair fork-vs-original comparison point. The scenario's real `turn_based` fact (driven state, not CV) is the one both sides assert.",
+      "ticket": ""
+    },
+    {
+      "key": "hp_bar_fraction",
+      "reason": "Raw RNG-dependent damage readout (original-side CV of the portrait HP bar) - each backend rolls its own independent RNG stream, so the exact fraction never matches across sides by construction (game-explorer-scenario-format.md's Combat facts section: mask raw combat numbers, assert booleans like party_hp_decreased instead).",
+      "ticket": ""
+    },
+    {
+      "key": "combat_log",
+      "reason": "OCR'd text of the original's RNG-dependent hit/damage line (also carries its own OCR noise, e.g. a real capture read as 'BuUGGEheer' for 'Buccaneer') - the fork has no equivalent OCR step at all, so this key never has a fork-side value to compare against.",
+      "ticket": ""
+    },
+    {
+      "key": "position",
+      "reason": "(save-load rung): exact party world XYZ has no on-screen readout in MM8 at all (unlike gold/food, which HUD port made OCR-able) - there is no fair original-side value to ever compare against. Verified instead via the fork's own snapshot/resume self-consistency proof (mechanism) - see project notes",
+      "ticket": ""
+    },
+    {
+      "key": "actor_count",
+      "reason": "(save-load rung): live actor headcount on the current map has no on-screen readout either - same reasoning as `position` above.",
+      "ticket": ""
+    },
+    {
+      "key": "level",
+      "reason": "(save-load rung): visible only by opening the character-record screen (`check-character-record`'s own rung, out of scope here) - this scenario doesn't add that extra UI navigation just to cross-check a value the round-trip can't plausibly change anyway (no level-up happens between these two checkpoints). Verified instead via the fork's own snapshot/resume self-consistency proof, same as `position`/`actor_count`.",
+      "ticket": ""
+    }
+  ]
+}

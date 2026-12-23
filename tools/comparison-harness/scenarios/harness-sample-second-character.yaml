@@ -1,0 +1,12 @@
+# Sample scenario for the comparison harness: open the second character's record screen right after
+# a new game. Only blind-replayable verbs. The facts name the screen only, since the second
+# character's stats are not asserted here.
+id: harness-sample-second-character
+precondition: { new-game-default-char: true }
+steps:
+  - { do: click-ui, target: "character-2" }
+checkpoints:
+  - at: step-1
+    screenshot: canon/harness-sample-second-character/step1.png
+    facts: { screen: character-record, level: 1, gold: 200 }
+    masks: [character-name]

@@ -1,0 +1,13 @@
+# Sample scenario for the comparison harness: open the first character's record screen right after
+# a new game. Only blind-replayable verbs, so the original game can play it. Schema:
+# tools/comparison-harness/docs/game-explorer-scenario-format.md.
+# The screenshot path is where oe-replay-scenario.py writes the recorded frame.
+id: harness-sample-character-record
+precondition: { new-game-default-char: true }
+steps:
+  - { do: click-ui, target: "character-1" }
+checkpoints:
+  - at: step-1
+    screenshot: canon/harness-sample-character-record/step1.png
+    facts: { screen: character-record, class: "Knight", level: 1, hp: "45/45", sp: "0/0", ac: 1, gold: 200 }
+    masks: [character-name]
