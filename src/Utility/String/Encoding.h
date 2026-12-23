@@ -178,11 +178,4 @@ char32_t encodedToChar32(char c, TextEncoding encoding);
  */
 std::string truncateUtf8(std::string_view utf8, TextEncoding encoding, size_t maxEncodedSize);
 
-/**
- * @param utf8                          UTF-8 string.
- * @return                              First character of `utf8`, U+FFFD if it can't be decoded, or zero if `utf8`
- *                                      is empty.
- */
-char32_t firstUtf8Character(std::string_view utf8);
-
 } // namespace txt

@@ -642,10 +642,3 @@ UNIT_TEST(Encoding, TruncateUtf8) {
     EXPECT_EQ(txt::truncateUtf8("ЖЖЖ", ENCODING_UTF8, 1), "");
     EXPECT_EQ(txt::truncateUtf8("ЖЖЖ", ENCODING_WINDOWS_1251, 2), "ЖЖ");
 }
-
-UNIT_TEST(Encoding, FirstUtf8Character) {
-    // The first character should come back whole, or as U+FFFD if it can't be decoded.
-    EXPECT_EQ(txt::firstUtf8Character(""), U'\0');
-    EXPECT_EQ(txt::firstUtf8Character("Жук"), U'Ж');
-    EXPECT_EQ(txt::firstUtf8Character("\xFF" "abc"), unicode::REPLACEMENT_CHARACTER);
-}
