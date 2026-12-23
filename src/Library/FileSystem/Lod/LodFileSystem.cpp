@@ -37,9 +37,8 @@ LodFileSystem::~LodFileSystem() = default;
 Blob LodFileSystem::readMaybeThroughArchive(PathView path) {
     PathView tail;
     PathView head = fs::walk(path, &tail);
-    FileType headType = fs::stat(head).type;
-    if (headType != FILE_REGULAR)
-        FileSystemException::raise(tail.isEmpty() && headType == FILE_DIRECTORY ? FS_READ_FAILED_PATH_IS_DIR : FS_READ_FAILED_PATH_DOESNT_EXIST, path);
+    if (fs::stat(head).type != FILE_REGULAR)
+        throw Exception("'{}' {}", path.displayString(), tail.isEmpty() ? "is not a file" : "doesn't exist");
 
     Blob data = fs::read(head);
     if (tail.isEmpty()) {
