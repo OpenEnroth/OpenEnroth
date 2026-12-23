@@ -138,7 +138,7 @@ Language features:
   * We sometimes use namespaces to group related functions, e.g. see `namespace lod`.
   * Exception is `namespace detail` that you're encouraged to use to hide implementation details and to prevent cluttering of the global namespace.
   * Use `static` for functions and variables that are private to a `.cpp` file, and not an anonymous namespace. This is the opposite of what the Google style guide advises, but it reads better, and it's what the codebase does.
-* `std::string`s in the code are assumed to be UTF8-encoded as advised by [utf8everywhere](https://utf8everywhere.org/). On Windows this is ensured by the `UnicodeCrt` class that sets up the standard library to use UTF8 encoding. Thus, you don't need to bother with `std::u8string`.
+* `std::string`s in the code are assumed to be UTF8-encoded as advised by [utf8everywhere](https://utf8everywhere.org/). Thus, you don't need to bother with `std::u8string`.
   * Paths are the exception. A file name can be invalid UTF-8 on Linux, and on Windows it can have unpaired surrogates, which make `std::filesystem::path::string()` throw. Use `Path` and the functions in `Fs.h` instead of `std::filesystem`.
 
 Error handling:
