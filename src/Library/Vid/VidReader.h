@@ -54,6 +54,13 @@ class VidReader {
     [[nodiscard]] Blob read(std::string_view filename) const;
 
     /**
+     * @param filename                  Name of the VID file entry.
+     * @return                          Display path for the given VID entry. Same as `read(filename).displayPath()` but
+     *                                  also works for non-existent entries.
+     */
+    [[nodiscard]] std::string displayPath(std::string_view filename) const;
+
+    /**
      * @return                          List of all files in the VID.
      */
     [[nodiscard]] std::vector<std::string> ls() const;

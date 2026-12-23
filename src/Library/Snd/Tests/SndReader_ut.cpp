@@ -157,3 +157,10 @@ UNIT_TEST(SndDetect, OffsetPastEnd) {
     stream.close();
     EXPECT_FALSE(snd::detect(result));
 }
+
+UNIT_TEST(SndReader, DisplayPath) {
+    // An entry's display path should be the archive's path and the entry's name as asked for.
+    SndReader reader(makeSndBlob(2).withDisplayPath("test.snd"));
+    EXPECT_EQ(reader.displayPath("sound0.wav"), "test.snd/sound0.wav");
+    EXPECT_EQ(reader.read("SOUND0.WAV").displayPath(), "test.snd/SOUND0.WAV");
+}

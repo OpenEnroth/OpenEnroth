@@ -97,3 +97,10 @@ UNIT_TEST(VidDetect, NonMonotonicOffsets) {
     stream.close();
     EXPECT_FALSE(vid::detect(result));
 }
+
+UNIT_TEST(VidReader, DisplayPath) {
+    // An entry's display path should be the archive's path and the entry's name as asked for.
+    VidReader reader(makeVidBlob(2).withDisplayPath("test.vid"));
+    EXPECT_EQ(reader.displayPath("video0.smk"), "test.vid/video0.smk");
+    EXPECT_EQ(reader.read("VIDEO0.SMK").displayPath(), "test.vid/VIDEO0.SMK");
+}
