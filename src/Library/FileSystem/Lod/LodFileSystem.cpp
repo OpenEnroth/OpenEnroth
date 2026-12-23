@@ -8,11 +8,17 @@
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
 #include "Library/FileSystem/Interface/NormalPath.h"
+#include "Library/Logger/Logger.h"
 
 #include "Utility/Exception.h"
 #include "Utility/Streams/BlobInputStream.h"
 #include "Utility/String/Join.h"
 #include "Utility/System/Fs.h"
+
+static bool isFileName(std::string_view name) {
+    NormalPath path(name);
+    return !name.empty() && !name.contains('/') && path.str() == name && path.isAccessible();
+}
 
 LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {
     if (lod::detect(data)) {
@@ -31,8 +37,9 @@ LodFileSystem::~LodFileSystem() = default;
 Blob LodFileSystem::readMaybeThroughArchive(PathView path) {
     PathView tail;
     PathView head = fs::walk(path, &tail);
-    if (fs::stat(head).type != FILE_REGULAR)
-        throw Exception("'{}' {}", path.displayString(), tail.isEmpty() ? "is not a file" : "doesn't exist");
+    FileType headType = fs::stat(head).type;
+    if (headType != FILE_REGULAR)
+        FileSystemException::raise(tail.isEmpty() && headType == FILE_DIRECTORY ? FS_READ_FAILED_PATH_IS_DIR : FS_READ_FAILED_PATH_DOESNT_EXIST, path);
 
     Blob data = fs::read(head);
     if (tail.isEmpty()) {
@@ -40,11 +47,6 @@ Blob LodFileSystem::readMaybeThroughArchive(PathView path) {
     } else {
         return LodFileSystem(std::move(data)).read(tail);
     }
-}
-
-bool LodFileSystem::isFileName(std::string_view name) {
-    NormalPath path(name);
-    return !name.empty() && !name.contains('/') && path.str() == name && path.isAccessible();
 }
 
 bool LodFileSystem::_exists(NormalPathView path) const noexcept {
@@ -62,8 +64,14 @@ FileStat LodFileSystem::_stat(NormalPathView path) const noexcept {
 void LodFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *entries) const {
     if (!path.isEmpty())
         FileSystemException::raise(this, _exists(path) ? FS_LS_FAILED_PATH_IS_FILE : FS_LS_FAILED_PATH_DOESNT_EXIST, path);
-    for (std::string &name : std::visit([](const auto &reader) { return reader.ls(); }, _reader))
-        entries->push_back(DirectoryEntry(std::move(name), FILE_REGULAR));
+
+    for (std::string &name : std::visit([](const auto &reader) { return reader.ls(); }, _reader)) {
+        if (isFileName(name)) {
+            entries->push_back(DirectoryEntry(std::move(name), FILE_REGULAR));
+        } else {
+            MM_WARNING("Entry '{}' in '{}' can't be read, its name isn't a file name", name, _displayName);
+        }
+    }
 }
 
 Blob LodFileSystem::_read(NormalPathView path) const {

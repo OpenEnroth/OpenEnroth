@@ -119,13 +119,8 @@ static int runExtract(const LodToolOptions &options) {
         throw Exception("'{}' is not a LOD, VID or SND archive, use cat to decompress a single file", options.path);
 
     LodFileSystem archive(std::move(data));
-    std::vector<DirectoryEntry> entries = archive.ls("");
-    for (const DirectoryEntry &entry : entries)
-        if (!LodFileSystem::isFileName(entry.name))
-            throw Exception("Entry '{}' in '{}' is not a valid file name", entry.name, options.path);
-
     fs::mkdirs(options.output);
-    for (const DirectoryEntry &entry : entries) {
+    for (const DirectoryEntry &entry : archive.ls("")) {
         Blob contents = archive.read(entry.name);
         fs::write(options.output / entry.name, options.raw ? std::move(contents) : lod::decodeMaybeCompressed(contents));
     }

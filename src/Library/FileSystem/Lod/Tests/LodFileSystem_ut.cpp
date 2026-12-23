@@ -1,7 +1,6 @@
 #include <initializer_list>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -9,6 +8,8 @@
 
 #include "Library/FileSystem/Interface/FileSystemException.h"
 #include "Library/FileSystem/Lod/LodFileSystem.h"
+#include "Library/Logger/BufferLogSink.h"
+#include "Library/Logger/Logger.h"
 #include "Library/Lod/LodWriter.h"
 
 #include "Utility/Streams/BlobOutputStream.h"
@@ -63,22 +64,16 @@ UNIT_TEST(LodFileSystem, DisplayPath) {
 }
 
 UNIT_TEST(LodFileSystem, BadNames) {
-    // Entries whose names aren't file names should still be listed, but no path should read them.
-    LodFileSystem fs(makeLodBlob({{"..", "dots"}, {"a/b", "slash"}, {"a\\b", "backslash"}, {"c.fnt", "good"}}));
-    EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({DirectoryEntry("..", FILE_REGULAR), DirectoryEntry("a/b", FILE_REGULAR),
-                                                      DirectoryEntry("a\\b", FILE_REGULAR), DirectoryEntry("c.fnt", FILE_REGULAR)}));
+    // Entries whose names aren't file names should be left out, since paths can't name them.
+    BufferLogSink sink;
+    Logger logger(LOG_TRACE, &sink);
+    LodFileSystem fs(makeLodBlob({{"..", "dots"}, {"a/b", "slash"}, {"a\\b", "backslash"}, {"x\\", "trailing"}, {"x", "good"}}));
+    EXPECT_EQ(fs.ls(""), std::vector<DirectoryEntry>({DirectoryEntry("x", FILE_REGULAR)}));
     EXPECT_FALSE(fs.exists("a/b"));
     EXPECT_FALSE(fs.exists("a"));
     EXPECT_THAT([&] { (void) fs.read("a/b"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
     EXPECT_THAT([&] { (void) fs.read("a\\b"); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("doesn't exist")));
     EXPECT_THAT([&] { (void) fs.read(".."); }, testing::ThrowsMessage<FileSystemException>(testing::HasSubstr("is a directory")));
-}
-
-UNIT_TEST(LodFileSystem, IsFileName) {
-    // Only a name that `read` reads back as itself should be a file name.
-    EXPECT_TRUE(LodFileSystem::isFileName("c.fnt"));
-    for (std::string_view name : {"", ".", "..", "a/b", "a\\b", "x\\", "../x"})
-        EXPECT_FALSE(LodFileSystem::isFileName(name)) << name;
 }
 
 UNIT_TEST(LodFileSystem, ReadMaybeThroughArchive) {
@@ -97,7 +92,7 @@ UNIT_TEST(LodFileSystem, ReadMaybeThroughArchiveErrors) {
     EXPECT_THAT([] { (void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/b.fnt"); }, // The message names the archive by its absolute path.
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("test.lod/b.fnt'"), testing::HasSubstr("doesn't exist"))));
     EXPECT_THAT([] { (void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs"); },
-                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("'tmp_lodfs'"), testing::HasSubstr("is not a file"))));
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("'tmp_lodfs'"), testing::HasSubstr("is a directory"))));
     EXPECT_THAT([] { (void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs/missing.lod/a.fnt"); },
                 testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("'tmp_lodfs/missing.lod/a.fnt'"), testing::HasSubstr("doesn't exist"))));
 }
