@@ -38,14 +38,13 @@ void GUIWindow_TownHall::mainDialogue() {
 void GUIWindow_TownHall::bountyHuntDialogue() {
     showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
 
-    current_npc_text = bountyHuntingText();
-    showSpokenText(current_npc_text);
+    showSpokenText(bountyHuntingText());
 }
 
 void GUIWindow_TownHall::payFineDialogue() {
     showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
 
-    if (keyboard_input_status != WINDOW_INPUT_IN_PROGRESS)
+    if (!keyboardInputHandler->isTextInputActive(this))
         return;
     showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
     showColumnInput();
@@ -84,13 +83,14 @@ void GUIWindow_TownHall::houseSpecificDialogue() {
     }
 }
 
-void GUIWindow_TownHall::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
+TopicResult GUIWindow_TownHall::houseDialogueOptionSelected(DialogueId option) {
+    TopicResult result = GUIWindow_House::houseDialogueOptionSelected(option);
     if (option == DIALOGUE_TOWNHALL_BOUNTY_HUNT) {
         bountyHuntingDialogueOptionClicked();
     } else if (option == DIALOGUE_TOWNHALL_PAY_FINE) {
         keyboardInputHandler->StartTextInput(TEXT_INPUT_NUMBER, 10, this);
     }
+    return result;
 }
 
 std::vector<DialogueId> GUIWindow_TownHall::listDialogueOptions() {
@@ -106,7 +106,8 @@ std::vector<DialogueId> GUIWindow_TownHall::listDialogueOptions() {
     }
 }
 
-void GUIWindow_TownHall::textInputEvent(TextInputResult result) {
+void GUIWindow_TownHall::textInputFinishedEvent(TextInputResult result) {
+    assert(_currentDialogue == DIALOGUE_TOWNHALL_PAY_FINE);
     if (result == TEXT_INPUT_CONFIRMED)
         payFine(std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10));
     leavePage();

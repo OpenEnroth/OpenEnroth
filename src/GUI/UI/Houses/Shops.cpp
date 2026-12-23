@@ -258,13 +258,7 @@ GUIWindow_Shop::GUIWindow_Shop(HouseId houseId) : GUIWindow_House(houseId), _she
 
 GUIWindow_Shop::~GUIWindow_Shop() = default;
 
-void GUIWindow_Shop::houseDialogueOptionSelected(DialogueId option) {
-    if (IsSkillLearningDialogue(option)) {
-        learnSelectedSkill(GetLearningDialogueSkill(option));
-        return;
-    }
-
-    _currentDialogue = option;
+TopicResult GUIWindow_Shop::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_SHOP_BUY_STANDARD || option == DIALOGUE_SHOP_BUY_SPECIAL) {
         if (pParty->PartyTimes.shopNextRefreshTime[houseId()] < pParty->GetPlayingTime()) {
             generateShopItems(false);
@@ -287,6 +281,7 @@ void GUIWindow_Shop::houseDialogueOptionSelected(DialogueId option) {
     } else if (option == DIALOGUE_SHOP_SELL || option == DIALOGUE_SHOP_IDENTIFY || option == DIALOGUE_SHOP_REPAIR) {
         pParty->placeHeldItemInInventoryOrDrop();
     }
+    return GUIWindow_House::houseDialogueOptionSelected(option);
 }
 
 void GUIWindow_Shop::houseSpecificDialogue() {
@@ -337,14 +332,14 @@ std::vector<DialogueId> GUIWindow_Shop::listDialogueOptions() {
 
 void GUIWindow_Shop::updateDialogueOnEscape() {
     if (_currentDialogue == DIALOGUE_SHOP_SELL || _currentDialogue == DIALOGUE_SHOP_IDENTIFY || _currentDialogue == DIALOGUE_SHOP_REPAIR) {
-        _currentDialogue = DIALOGUE_SHOP_DISPLAY_EQUIPMENT;
+        setCurrentDialogue(DIALOGUE_SHOP_DISPLAY_EQUIPMENT);
         return;
     }
     if (_currentDialogue == DIALOGUE_MAIN) {
-        _currentDialogue = DIALOGUE_NULL;
+        setCurrentDialogue(DIALOGUE_NULL);
         return;
     }
-    _currentDialogue = DIALOGUE_MAIN;
+    setCurrentDialogue(DIALOGUE_MAIN);
 }
 
 void GUIWindow_Shop::houseScreenClick() {

@@ -96,16 +96,15 @@ GUIWindow_Temple::GUIWindow_Temple(HouseId houseId) : GUIWindow_House(houseId) {
     std::fill(_templeSpellCounter.begin(), _templeSpellCounter.end(), 0);
 }
 
-void GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
+TopicResult GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
     if (option == DIALOGUE_TEMPLE_HEAL) {
         heal();
     } else if (option == DIALOGUE_TEMPLE_DONATE) {
         donate();
-    } else if (IsSkillLearningDialogue(option)) {
-        learnSelectedSkill(GetLearningDialogueSkill(option));
     } else {
-        _currentDialogue = option;
+        return GUIWindow_House::houseDialogueOptionSelected(option);
     }
+    return TOPIC_ACTED;
 }
 
 void GUIWindow_Temple::houseSpecificDialogue() {

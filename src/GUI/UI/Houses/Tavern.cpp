@@ -90,22 +90,23 @@ static void rentRoom(HouseId tavern) {
         character.conditions.set(CONDITION_SLEEP, Time::fromTicks(1));
 }
 
-void GUIWindow_Tavern::payForRoom() {
+TopicResult GUIWindow_Tavern::payForRoom() {
     int pPriceRoom = PriceCalculator::tavernRoomCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
     if (pParty->GetGold() >= pPriceRoom) {
         pParty->TakeGold(pPriceRoom);
         playHouseSound(houseId(), HOUSE_SOUND_TAVERN_RENT_ROOM);
-        _currentDialogue = DIALOGUE_NULL;
+        setCurrentDialogue(DIALOGUE_NULL);
         houseDialogueGoBack();
         playHouseGoodbyeSpeech();
         pMediaPlayer->Unload();
 
         defer([tavern = houseId()] { rentRoom(tavern); }, DEFERRED_CALL_INPUT);
-        return;
+        return TOPIC_OPENED;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
+    return TOPIC_ACTED;
 }
 
 void GUIWindow_Tavern::buyFood() {
@@ -134,18 +135,18 @@ static void playArcomage() {
     ArcomageGame::PrepareArcomage();
 }
 
-void GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
-    if (option == DIALOGUE_TAVERN_REST) {
-        payForRoom();
-    } else if (option == DIALOGUE_TAVERN_BUY_FOOD) {
+TopicResult GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
+    if (option == DIALOGUE_TAVERN_REST)
+        return payForRoom();
+    if (option == DIALOGUE_TAVERN_BUY_FOOD) {
         buyFood();
-    } else if (IsSkillLearningDialogue(option)) {
-        learnSelectedSkill(GetLearningDialogueSkill(option));
-    } else {
-        _currentDialogue = option;
-        if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT)
-            playArcomage();
+        return TOPIC_ACTED;
     }
+
+    TopicResult result = GUIWindow_House::houseDialogueOptionSelected(option);
+    if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT)
+        playArcomage();
+    return result;
 }
 
 void GUIWindow_Tavern::houseSpecificDialogue() {
@@ -196,12 +197,12 @@ void GUIWindow_Tavern::updateDialogueOnEscape() {
     if (_currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_RULES ||
         _currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS ||
         _currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_RESULT) {
-        _currentDialogue = DIALOGUE_TAVERN_ARCOMAGE_MAIN;
+        setCurrentDialogue(DIALOGUE_TAVERN_ARCOMAGE_MAIN);
         return;
     }
     if (_currentDialogue == DIALOGUE_MAIN) {
-        _currentDialogue = DIALOGUE_NULL;
+        setCurrentDialogue(DIALOGUE_NULL);
         return;
     }
-    _currentDialogue = DIALOGUE_MAIN;
+    setCurrentDialogue(DIALOGUE_MAIN);
 }

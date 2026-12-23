@@ -14,14 +14,16 @@ class GUIWindow_TownHall : public GUIWindow_House {
     explicit GUIWindow_TownHall(HouseId houseId) : GUIWindow_House(houseId) {}
     virtual ~GUIWindow_TownHall() {}
 
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
 
     /**
      * Pays the amount that the player confirmed towards the fine, and goes back to the topics.
+     *
+     * @param result                    Whether the player confirmed the text or cancelled it.
      */
-    virtual void textInputEvent(TextInputResult result) override;
+    virtual void textInputFinishedEvent(TextInputResult result) override;
 
     /**
      * @return   Text to show after the player has clicked on the "Bounty Hunt" dialogue option.

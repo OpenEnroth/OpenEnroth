@@ -13,6 +13,16 @@ class WidgetWindow;
 struct WidgetKeyEvent;
 
 /**
+ * What activates a shortcut again while its key is held.
+ */
+enum class ShortcutRepeat {
+    SHORTCUT_REPEAT_NONE,   // Nothing does.
+    SHORTCUT_REPEAT_SYSTEM, // The presses that the player's system repeats, of the key pressed last and at the system's rate.
+    SHORTCUT_REPEAT_HELD,   // The game while the key is held, whatever else is pressed, see `Gui::repeatHeldKey()`.
+};
+using enum ShortcutRepeat;
+
+/**
  * Keys of a widget or a window that act wherever the focus is, as Qt's `QShortcut`. The keys are those of input
  * actions, so that the key bindings choose them. A shortcut acts while its widget is shown and enabled and no modal
  * window is over its window, also when that isn't the active window, unlike with `Qt::WindowShortcut`: a key goes down
@@ -56,15 +66,15 @@ class Shortcut : public SignalEndpoint {
     }
 
     /**
-     * @param autoRepeat                Whether a held key activates the shortcut again each time the press repeats, as
-     *                                  `QShortcut::setAutoRepeat()`. It does by default.
+     * @param repeat                    What activates the shortcut again while its key is held. The system's presses do
+     *                                  by default, as in Qt, see `QShortcut::setAutoRepeat()`.
      */
-    void setAutoRepeat(bool autoRepeat) {
-        _autoRepeat = autoRepeat;
+    void setRepeat(ShortcutRepeat repeat) {
+        _repeat = repeat;
     }
 
-    [[nodiscard]] bool autoRepeat() const {
-        return _autoRepeat;
+    [[nodiscard]] ShortcutRepeat repeat() const {
+        return _repeat;
     }
 
     /**
@@ -100,6 +110,6 @@ class Shortcut : public SignalEndpoint {
     WidgetWindow *_window = nullptr; // For a window's shortcut, which has no `_parent`.
     std::vector<InputAction> _actions;
     std::vector<InputAction> _strongerActions; // That the shortcut yields to.
-    bool _autoRepeat = true;
+    ShortcutRepeat _repeat = SHORTCUT_REPEAT_SYSTEM;
     Signal<> _activated{this};
 };

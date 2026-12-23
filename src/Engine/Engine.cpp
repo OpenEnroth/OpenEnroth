@@ -177,7 +177,7 @@ void Engine::drawOverlay() {
 
 //----- (0044103C) --------------------------------------------------------
 void Engine::Draw() {
-    presentUi([this] { drawWorld(); }, [this] {
+    presentFrame([this] { drawWorld(); }, [this] {
         mouse->DrawCursor();
         drawOverlay();
     });

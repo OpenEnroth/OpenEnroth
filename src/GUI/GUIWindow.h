@@ -50,8 +50,8 @@ struct Item;
 
 /**
  * Window of the game. A window with a widget tree is one of the tree's windows, see `WidgetWindow::gui()`. One without
- * draws over whatever screen is under it, in that screen's layout, like a message scroll, or fills the window by
- * itself, like a movie. The windows are in `lWindowList`, topmost first.
+ * draws over whatever screen is under it, in that screen's layout, like a message scroll, or fills the interface's area
+ * by itself, like a movie. The windows are in `lWindowList`, topmost first.
  */
 class GUIWindow : public WidgetWindow {
  public:
@@ -64,14 +64,13 @@ class GUIWindow : public WidgetWindow {
      *
      * @param result                    Whether the player confirmed the text or cancelled it.
      */
-    virtual void textInputEvent(TextInputResult result) {}
+    virtual void textInputFinishedEvent(TextInputResult result) {}
 
     static void InitializeGUI();
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
 
     Recti frameRect;
     WindowType eWindowType = WINDOW_NULL;
-    WindowInputStatus keyboard_input_status = WINDOW_INPUT_NONE;
 };
 
 /**

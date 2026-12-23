@@ -355,7 +355,7 @@ void PartyCreationGui::updateColumn(int i) {
     column.race.setText(character.GetRaceName());
 
     std::string name = character.name;
-    if (_window->keyboard_input_status == WINDOW_INPUT_IN_PROGRESS && _nameEditCharacter == i) {
+    if (keyboardInputHandler->isTextInputActive(_window) && _nameEditCharacter == i) {
         bool cursor = platform->tickCount() % 1000 > 500;
         name = keyboardInputHandler->GetTextInput() + (cursor ? "_" : "");
     }

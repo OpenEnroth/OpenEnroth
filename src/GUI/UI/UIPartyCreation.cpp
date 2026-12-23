@@ -88,7 +88,7 @@ void GUIWindow_PartyCreation::escape() {
     cancel();
 }
 
-void GUIWindow_PartyCreation::textInputEvent(TextInputResult result) {
+void GUIWindow_PartyCreation::textInputFinishedEvent(TextInputResult result) {
     if (result == TEXT_INPUT_CONFIRMED)
         _gui->setTypedName(keyboardInputHandler->GetTextInput());
 }
@@ -109,7 +109,6 @@ bool PartyCreationUI_LoopInternal() {
     party_not_creation_flag = false;
 
     auto *window = static_cast<GUIWindow_PartyCreation *>(pGUIWindow_CurrentMenu.get());
-    window->keyboard_input_status = WINDOW_INPUT_NONE;
     SetCurrentMenuID(MENU_CREATEPARTY);
     while (GetCurrentMenuID() == MENU_CREATEPARTY) {
         MessageLoopWithWait();
@@ -119,7 +118,7 @@ bool PartyCreationUI_LoopInternal() {
         // PlayerCreationUI_Draw();
         // MainMenu_EventLoop();
         CreateParty_EventLoop();
-        presentUi();
+        presentFrame(drawBlackBackground);
         if (window->isCancelled()) {
             party_not_creation_flag = true;
             SetCurrentMenuID(MENU_MAIN);

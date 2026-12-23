@@ -42,13 +42,15 @@ void updateFullScreenUiPresentation() {
     render->setUiTransform(screenUiTransform(render->GetPresentDimensions()));
 }
 
-void presentUi(const std::function<void()> &drawUnder, const std::function<void()> &drawOver) {
+void drawBlackBackground() {
+    render->ClearTarget();
+}
+
+void keepLastFrame() {}
+
+void presentFrame(const std::function<void()> &drawUnder, const std::function<void()> &drawOver) {
     updateUiPresentation();
-    if (drawUnder) {
-        drawUnder();
-    } else {
-        render->ClearTarget();
-    }
+    drawUnder();
     render->BeginScene2D();
     paintWindows();
     if (drawOver)

@@ -30,7 +30,8 @@ struct SavegameSlot {
 
 /**
  * Save or load menu. Over the game it's in the middle of the 3D view, in the main menu the load menu is in its frame
- * in the middle of the window. The arrow keys select a slot, and Enter presses the menu's Save or Load button.
+ * in the middle of the window. The arrow keys select a slot, and Enter presses the menu's Save or Load button. Once
+ * the player pressed Save, Load, Cancel or Escape, the menu takes no input until that has acted.
  */
 class GUIWindow_SaveLoad : public GameMenuPage {
  public:
@@ -81,6 +82,16 @@ class GUIWindow_SaveLoad : public GameMenuPage {
         return _scrollBar.value();
     }
 
+    virtual bool takesInput() const override;
+
+    /**
+     * Drops the rest of the frame's input after Escape, see `takesInput()`.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was handled.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+
     virtual void updateWidgets() override;
 
  protected:
@@ -100,7 +111,12 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     }
 
     /**
-     * Draws the menu with "Reading..." in the list, for the frame in which the saves are read.
+     * Takes no input until the frame runs its deferred calls, for a choice of the player's that acts there.
+     */
+    void dropFrameInput();
+
+    /**
+     * Draws the menu over the last frame, with "Reading..." in the list, for the frame in which the saves are read.
      */
     void showReading();
 
@@ -120,6 +136,7 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     Label _location;
     Label _time;
     Label _reading;
+    bool _dropsFrameInput = false;
 
     std::unique_ptr<Gui> _mainMenuGui; // In the main menu.
     CanvasPanel _mainMenuFrame;
@@ -132,12 +149,26 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
 
     /**
-     * Saves under the name that the player confirmed. A save needs one, so an empty name keeps the input open.
+     * Saves under the name that the player confirmed, see `acceptName()`.
+     *
+     * @param result                    Whether the player confirmed the text or cancelled it.
      */
-    virtual void textInputEvent(TextInputResult result) override;
+    virtual void textInputFinishedEvent(TextInputResult result) override;
 
  private:
     void save();
+
+    /**
+     * Starts typing the name of the selected save.
+     */
+    void editName();
+
+    /**
+     * Gives the selected save the typed name. A save needs one, so an empty name is typed on instead.
+     *
+     * @return                          Whether the save has its name.
+     */
+    bool acceptName();
 };
 
 class GUIWindow_Load : public GUIWindow_SaveLoad {

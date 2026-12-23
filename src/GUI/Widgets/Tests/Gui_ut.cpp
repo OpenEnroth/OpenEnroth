@@ -116,11 +116,10 @@ UNIT_TEST(Gui, ShortcutOverride) {
 
 UNIT_TEST(Gui, KeyOrder) {
     // A key should activate the shortcut of the topmost shown window that has one for it, the window's own or a
-    // widget's, down to the first modal window. Two shortcuts of one window for the key should both stay still, and so
-    // should one that doesn't repeat for a held key, and the key should go no further. When one of the two yields to
-    // the other, that one should act. A key that the text being typed took or that the top window wants should skip the
-    // shortcuts. The top window should get what nothing else takes, and Escape should call its `escape()`, once for a
-    // held key.
+    // widget's, down to the first modal window. Two shortcuts of one window for the key should both stay still, and the
+    // key should go no further. When one of the two yields to the other, that one should act. A key that the text being
+    // typed took or that the top window wants should skip the shortcuts. The top window should get what nothing else
+    // takes, and Escape should call its `escape()`, once for a held key.
     class EscapeWindow : public WidgetWindow {
      public:
         using WidgetWindow::setModal;
@@ -160,9 +159,6 @@ UNIT_TEST(Gui, KeyOrder) {
     };
 
     EXPECT_EQ(press(INPUT_ACTION_REST), std::pair(true, std::string("t")));
-    EXPECT_EQ(press(INPUT_ACTION_REST, true), std::pair(true, std::string("t")));
-    topRest.setAutoRepeat(false);
-    EXPECT_EQ(press(INPUT_ACTION_REST, true), std::pair(true, std::string()));
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string("q")));
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS, false, true), std::pair(false, std::string()));
     bottomRest.setActions({INPUT_ACTION_OPEN_QUESTS});
@@ -186,6 +182,106 @@ UNIT_TEST(Gui, KeyOrder) {
     deferredCalls().runAll();
     EXPECT_EQ(top.escapes, 1);
     EXPECT_EQ(bottom.escapes, 0);
+}
+
+UNIT_TEST(Gui, HeldKey) {
+    // A held key should activate a shortcut again only the way the shortcut repeats, with the presses that the system
+    // repeats or with the game's. It shouldn't reach a shortcut of a window below that repeats the other way, and the
+    // game's repeats should do nothing for a key that the top window wants.
+    class KeyWindow : public WidgetWindow {
+     public:
+        virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override { return wantsKeys; }
+
+        bool wantsKeys = false;
+    };
+    Gui gui;
+    WidgetWindow bottom;
+    KeyWindow top;
+    gui.addWindow(&bottom);
+    gui.addWindow(&top);
+    std::string activated;
+    Shortcut bottomRest(&bottom), topRest(&top);
+    for (auto [shortcut, name] : {std::pair(&bottomRest, 'b'), std::pair(&topRest, 't')}) {
+        shortcut->setActions({INPUT_ACTION_REST});
+        shortcut->activated().connect(&gui, [&activated, name] { activated += name; });
+    }
+    auto repeats = [&] {
+        // Activations by a press that the system repeats, and by one that the game does.
+        WidgetKeyEvent event = {.key = keyboardActionMapping->keyFor(INPUT_ACTION_REST), .isAutoRepeat = true};
+        gui.keyPress(event);
+        std::string system = std::exchange(activated, {});
+        gui.repeatHeldKey(event);
+        return std::pair(system, std::exchange(activated, {}));
+    };
+
+    EXPECT_EQ(repeats(), std::pair(std::string("t"), std::string()));
+    bottomRest.setRepeat(SHORTCUT_REPEAT_HELD);
+    EXPECT_EQ(repeats(), std::pair(std::string("t"), std::string()));
+    topRest.setRepeat(SHORTCUT_REPEAT_NONE);
+    EXPECT_EQ(repeats(), std::pair(std::string(), std::string()));
+    topRest.setRepeat(SHORTCUT_REPEAT_HELD);
+    EXPECT_EQ(repeats(), std::pair(std::string(), std::string("t")));
+    top.wantsKeys = true;
+    EXPECT_EQ(repeats(), std::pair(std::string(), std::string()));
+}
+
+UNIT_TEST(Gui, TakesInput) {
+    // The keys, the mouse presses and the turns of the wheel should reach neither the widgets nor the shortcuts nor the
+    // window while the top window takes no input. The caller should see them as taken.
+    class Recorder : public Widget {
+     public:
+        explicit Recorder(std::string *log) : _log(log) {
+            box().setFixedSize({10, 10});
+        }
+
+        virtual bool mousePressEvent(const WidgetMouseEvent &event) override { return record('m'); }
+        virtual bool wheelEvent(const WidgetWheelEvent &event) override { return record('w'); }
+        virtual bool keyPressEvent(const WidgetKeyEvent &event) override { return record('k'); }
+
+     private:
+        bool record(char event) {
+            *_log += event;
+            return false;
+        }
+
+     private:
+        std::string *_log;
+    };
+    class BusyWindow : public WidgetWindow {
+     public:
+        virtual bool takesInput() const override { return !busy; }
+        virtual bool keyPressEvent(const WidgetKeyEvent &event) override {
+            log += 'K';
+            return false;
+        }
+
+        bool busy = false;
+        std::string log;
+    };
+    Gui gui;
+    BusyWindow window;
+    gui.addWindow(&window);
+    Recorder widget(&window.log);
+    gui.root().addChild(&widget.box(), 0, 0);
+    gui.addWidget(&widget, &window);
+    widget.setFocus();
+    Shortcut rest(&window);
+    rest.setActions({INPUT_ACTION_REST});
+    rest.setRepeat(SHORTCUT_REPEAT_HELD);
+    rest.activated().connect(&gui, [&] { window.log += 's'; });
+    gui.layout({.size = {10, 10}});
+    WidgetKeyEvent restKey = {.key = keyboardActionMapping->keyFor(INPUT_ACTION_REST)};
+    auto input = [&] {
+        // Whether each of the events was taken, and what they did.
+        std::vector<bool> taken = {gui.mousePress(BUTTON_LEFT, {5, 5}), gui.wheel({.position = {5, 5}}),
+                                   gui.keyPress({.key = PlatformKey::KEY_NONE}), gui.keyPress(restKey)};
+        gui.repeatHeldKey(restKey);
+        return std::pair(taken, std::exchange(window.log, {}));
+    };
+
+    EXPECT_EQ(input(), std::pair(std::vector({false, false, false, true}), std::string("mwkKss")));
+    window.busy = true;
+    EXPECT_EQ(input(), std::pair(std::vector({true, true, true, true}), std::string()));
 }
 
 UNIT_TEST(Gui, FocusLifetime) {
@@ -605,7 +701,7 @@ UNIT_TEST(Gui, CloseWindow) {
 
 UNIT_TEST(Button, ClickAfterShown) {
     // A button that clicks after its pressed art should click once, in the frame after the last one that shows the art,
-    // whether it's painted or not.
+    // also when it's never painted.
     for (int frames : {1, 2}) {
         SCOPED_TRACE(frames);
         int clicks = 0;

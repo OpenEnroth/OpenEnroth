@@ -29,8 +29,10 @@ class GUIWindow_PartyCreation : public GUIWindow {
 
     /**
      * Gives the character the name that the player confirmed, unless it's blank.
+     *
+     * @param result                    Whether the player confirmed the text or cancelled it.
      */
-    virtual void textInputEvent(TextInputResult result) override;
+    virtual void textInputFinishedEvent(TextInputResult result) override;
 
     /**
      * @return                          Index of the selected character, whose stat the plus and minus buttons change.

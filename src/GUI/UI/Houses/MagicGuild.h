@@ -12,7 +12,7 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
     explicit GUIWindow_MagicGuild(HouseId houseId);
     virtual ~GUIWindow_MagicGuild() override;
 
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
     virtual void houseScreenClick() override;

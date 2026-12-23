@@ -62,14 +62,13 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
      *
      * @param key                       The key pressed.
      * @param mods                      Modifiers held.
-     * @param isAutoRepeat              Whether the key is held and the press repeats it.
+     * @param isAutoRepeat              Whether the key is held and the player's system repeats the press.
      */
     void handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
 
     /**
-     * Repeats the press of a key while it's held, see `AUTO_REPEAT_DELAY`. As with the system's repeats, the press of
-     * another key ends it, unless the key is for the next character or for taking items from a chest. The system's
-     * repeats take over while text is typed.
+     * Repeats a key in the active window's tree while it's held and no text is typed, at `AUTO_REPEAT_DELAY` and
+     * `AUTO_REPEAT_INTERVAL`, see `Gui::repeatHeldKey()`.
      *
      * @param key                       Key of the keyboard that was pressed.
      * @param mods                      Modifiers held.
@@ -117,13 +116,8 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     virtual bool gamepadAxisEvent(const PlatformGamepadAxisEvent *event) override;
 
  private:
-    struct HeldKey {
-        PlatformModifiers mods = 0;
-        GuiTimer repeatTimer;
-    };
-
     std::shared_ptr<Io::Mouse> mouse = nullptr;
-    std::unordered_map<PlatformKey, HeldKey> _heldKeys; // Has the released ones too, their timers stop at the next timeout.
+    std::unordered_map<PlatformKey, std::unique_ptr<GuiTimer>> _repeatTimers; // Of the keys pressed so far. The timer of a released one stops at its next timeout.
     bool _closing = false;
     int _wheelDelta = 0; // Turn of the wheel short of a whole notch, in eighths of a degree.
 };

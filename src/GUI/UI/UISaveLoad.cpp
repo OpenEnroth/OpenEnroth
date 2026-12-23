@@ -139,6 +139,8 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameMenuP
     _dialog.addChild(&_title, {10, 131});
 
     _slotList.setSize({192, 7 * 21});
+    _slotList.setArrowsRepeat(true);
+    _slotList.setWrapAround(false);
     _slotList.currentMoved().connect(this, [this] {
         int index = _slotList.currentIndex();
         _scrollBar.setValue(std::clamp(_scrollBar.value(), index - 6, index)); // Into the seven rows.
@@ -200,6 +202,17 @@ GUIWindow_SaveLoad::~GUIWindow_SaveLoad() {
     keyboardInputHandler->EndTextInput(this); // Save slots are renamed in place.
 }
 
+bool GUIWindow_SaveLoad::takesInput() const {
+    return !_dropsFrameInput && !_saveLoad.isShowingPressed() && !_cancel.isShowingPressed();
+}
+
+bool GUIWindow_SaveLoad::keyPressEvent(const WidgetKeyEvent &event) {
+    bool taken = GameMenuPage::keyPressEvent(event);
+    if (taken)
+        dropFrameInput();
+    return taken;
+}
+
 void GUIWindow_SaveLoad::updateWidgets() {
     bool showSlot = hasSelectedSlot() && !selectedSlot().fileName.empty();
     _thumbnail.setImage(showSlot ? selectedSlot().thumbnail : nullptr);
@@ -223,7 +236,7 @@ void GUIWindow_SaveLoad::updateWidgets() {
             continue;
         }
 
-        bool editing = keyboard_input_status == WINDOW_INPUT_IN_PROGRESS && i == _slotList.currentIndex();
+        bool editing = keyboardInputHandler->isTextInputActive(this) && i == _slotList.currentIndex();
         bool cursor = platform->tickCount() % 1000 > 500;
         name.setColor(i == _slotList.currentIndex() ? colorTable.LaserLemon : colorTable.White);
         if (editing) {
@@ -246,6 +259,11 @@ void GUIWindow_SaveLoad::setSlots(std::vector<SavegameSlot> slots) {
     }
 }
 
+void GUIWindow_SaveLoad::dropFrameInput() {
+    _dropsFrameInput = true;
+    defer([this] { _dropsFrameInput = false; });
+}
+
 void GUIWindow_SaveLoad::showReading() {
     _reading.setText(localization->str(LSTR_READING));
     updateUiPresentation();
@@ -264,40 +282,49 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
 
 void GUIWindow_Save::save() {
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
-        if (keyboardInputHandler->GetTextInput().empty())
-            return; // Saves need a name, keep the input open.
-        setSelectedSlotName(keyboardInputHandler->GetTextInput());
-        keyboardInputHandler->EndTextInput();
+    if (keyboardInputHandler->isTextInputActive(this)) {
+        if (!acceptName())
+            return;
     } else if (selectedSlot().fileName.empty() && selectedSlot().header.name.empty()) {
         // Don't just save into the new save slot, ask for the save name first.
-        keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
+        editName();
         return;
     }
     leaveGameMenu([fileName = selectedSlot().fileName, title = selectedSlot().header.name] { doSavegame(fileName, title); });
 }
 
+void GUIWindow_Save::editName() {
+    keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
+}
+
+bool GUIWindow_Save::acceptName() {
+    std::string name = keyboardInputHandler->GetTextInput();
+    if (name.empty()) {
+        editName();
+        return false;
+    }
+    setSelectedSlotName(name);
+    keyboardInputHandler->EndTextInput();
+    return true;
+}
+
 void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
-    if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
+    if (keyboardInputHandler->isTextInputActive(this))
         keyboardInputHandler->EndTextInput();
     int slot = scrollPosition() + slotIndex;
     if (slot >= std::ssize(slots()))
         return; // Clicked below the last slot.
     selectSlot(slot);
     if (isDoubleClick) {
-        keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
+        editName();
         if (!selectedSlot().fileName.empty())
             keyboardInputHandler->SetTextInput(selectedSlot().header.name);
     }
 }
 
-void GUIWindow_Save::textInputEvent(TextInputResult result) {
-    if (result != TEXT_INPUT_CONFIRMED)
-        return;
-    if (keyboardInputHandler->GetTextInput().empty()) {
-        keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
-    } else {
-        setSelectedSlotName(keyboardInputHandler->GetTextInput());
+void GUIWindow_Save::textInputFinishedEvent(TextInputResult result) {
+    if (result == TEXT_INPUT_CONFIRMED && acceptName()) {
+        dropFrameInput();
         _saveLoad.click();
     }
 }
@@ -316,7 +343,7 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
 }
 
 void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
-    if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
+    if (keyboardInputHandler->isTextInputActive(this))
         keyboardInputHandler->EndTextInput();
     int slot = scrollPosition() + slotIndex;
     if (slot >= std::ssize(slots()))

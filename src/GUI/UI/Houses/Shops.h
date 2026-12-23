@@ -16,7 +16,7 @@ class GUIWindow_Shop : public GUIWindow_House {
     explicit GUIWindow_Shop(HouseId houseId);
     virtual ~GUIWindow_Shop() override;
 
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
     virtual void updateDialogueOnEscape() override;

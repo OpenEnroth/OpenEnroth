@@ -5,25 +5,25 @@
 #include "GUI/Widgets/Widget.h"
 
 class GraphicsImage;
-class PaintingPicture;
+class FullScreenPicture;
 
 /**
  * Bar in its slot in the picture of the full-screen loading screen, which fills up as the map loads.
  */
-class PaintingLoadingBar : public Widget {
+class FullScreenLoadingBar : public Widget {
  public:
     /**
      * @param picture                   The picture, which has to outlive the bar.
      * @param image                     Image of the full bar, scaled with the picture.
      * @param progress                  How much of the bar is filled, from 0 to 1.
      */
-    PaintingLoadingBar(const PaintingPicture *picture, std::shared_ptr<GraphicsImage> image, float progress);
-    virtual ~PaintingLoadingBar() override;
+    FullScreenLoadingBar(const FullScreenPicture *picture, std::shared_ptr<GraphicsImage> image, float progress);
+    virtual ~FullScreenLoadingBar() override;
 
     virtual void paint() override;
 
  private:
-    const PaintingPicture *_picture = nullptr;
+    const FullScreenPicture *_picture = nullptr;
     std::shared_ptr<GraphicsImage> _image;
     float _progress = 0.0f;
 };

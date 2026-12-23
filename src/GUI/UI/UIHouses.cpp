@@ -536,9 +536,7 @@ static void pickHouseSpeaker(int npc) {
 void GUIWindow_House::selectProprietorDialogueOption(DialogueId option) {
     pParty->placeHeldItemInInventoryOrDrop();
 
-    DialogueId page = _currentDialogue;
-    houseDialogueOptionSelected(option);
-    if (_currentDialogue == page) { // The topic only acted.
+    if (houseDialogueOptionSelected(option) == TOPIC_ACTED) {
         back_to_game(); // Closes the popup of a right button that's held.
         PlayButtonClickSound();
     }
@@ -768,6 +766,11 @@ void GUIWindow_House::showNpcHouseGreetingMessage(NPCData *npcData) {
             }
         }
     }
+}
+
+void GUIWindow_House::setCurrentDialogue(DialogueId dialogue) {
+    keyboardInputHandler->EndTextInput(this);
+    _currentDialogue = dialogue;
 }
 
 GUIWindow_HouseDialogue &GUIWindow_House::openDialogue() {
@@ -1055,6 +1058,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     }
 
     _exit.setId("House_Exit");
+    _exit.pressed().connect(this, [this] { keyboardInputHandler->EndTextInput(this); }); // The click comes after the frame's keys.
     _exit.clicked().connect(this, [this] { escape(); });
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));
@@ -1213,8 +1217,13 @@ void GUIWindow_HouseTransition::escape() {
     window_SpeakInHouse->escape(); // Destroys this window.
 }
 
-void GUIWindow_House::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
+TopicResult GUIWindow_House::houseDialogueOptionSelected(DialogueId option) {
+    if (IsSkillLearningDialogue(option)) {
+        learnSelectedSkill(GetLearningDialogueSkill(option));
+        return TOPIC_ACTED;
+    }
+    setCurrentDialogue(option);
+    return TOPIC_OPENED;
 }
 
 void GUIWindow_House::houseSpecificDialogue() {
@@ -1227,10 +1236,10 @@ std::vector<DialogueId> GUIWindow_House::listDialogueOptions() {
 
 void GUIWindow_House::updateDialogueOnEscape() {
     if (_currentDialogue == DIALOGUE_MAIN) {
-        _currentDialogue = DIALOGUE_NULL;
+        setCurrentDialogue(DIALOGUE_NULL);
         return;
     }
-    _currentDialogue = DIALOGUE_MAIN;
+    setCurrentDialogue(DIALOGUE_MAIN);
 }
 
 void GUIWindow_House::houseScreenClick() {

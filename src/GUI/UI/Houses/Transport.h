@@ -13,7 +13,7 @@ class GUIWindow_Transport : public GUIWindow_House {
     explicit GUIWindow_Transport(HouseId houseId);
     virtual ~GUIWindow_Transport() {}
 
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
     virtual void updateDialogueOnEscape() override;
@@ -28,8 +28,9 @@ class GUIWindow_Transport : public GUIWindow_House {
      * pay.
      *
      * @param topic                     Topic of the trip.
+     * @return                          What the topic did.
      */
-    void payForTrip(DialogueId topic);
+    TopicResult payForTrip(DialogueId topic);
 
     /**
      * Sends the paid party on its way: rests it for the trip, and has it arrive in the next frame.

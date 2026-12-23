@@ -383,6 +383,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
         });
     }
     _nextCharacter.setActions({INPUT_ACTION_NEXT_CHAR});
+    _nextCharacter.setRepeat(SHORTCUT_REPEAT_HELD);
     _nextCharacter.activated().connect(this, [this] {
         defer(cycleActiveCharacter, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME); // TODO(Nik-RE-dev): why next frame?
     });

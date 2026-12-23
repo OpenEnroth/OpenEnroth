@@ -179,7 +179,7 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
     GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
     _gui = std::make_unique<MainMenuGui>(this);
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
-    _quickLoad.setAutoRepeat(false);
+    _quickLoad.setRepeat(SHORTCUT_REPEAT_NONE);
     _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
 }
 

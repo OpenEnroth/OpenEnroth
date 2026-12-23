@@ -6,6 +6,7 @@ set(GUI_UI_SOURCES
         CreditsText.cpp
         DialogueOptionList.cpp
         DialoguePanel.cpp
+        FullScreenPicture.cpp
         HouseMovieView.cpp
         InventoryGrid.cpp
         InventoryView.cpp
@@ -14,7 +15,6 @@ set(GUI_UI_SOURCES
         MonsterHealthBar.cpp
         NPCTopics.cpp
         NpcPortrait.cpp
-        PaintingPicture.cpp
         Paperdoll.cpp
         ParchmentBox.cpp
         PartyCreationGui.cpp
@@ -52,6 +52,7 @@ set(GUI_UI_HEADERS
         CreditsText.h
         DialogueOptionList.h
         DialoguePanel.h
+        FullScreenPicture.h
         HouseMovieView.h
         InventoryGrid.h
         InventoryView.h
@@ -60,7 +61,6 @@ set(GUI_UI_HEADERS
         MonsterHealthBar.h
         NPCTopics.h
         NpcPortrait.h
-        PaintingPicture.h
         Paperdoll.h
         ParchmentBox.h
         PartyCreationGui.h

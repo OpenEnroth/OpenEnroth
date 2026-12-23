@@ -76,6 +76,12 @@ void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, 
     }
 }
 
+void startEnchantmentAnimation(Item *item, ItemFlag aura) {
+    item->ResetEnchantAnimation();
+    item->flags |= aura;
+    ItemEnchantmentTimer = Duration::fromRealtimeSeconds(2);
+}
+
 static bool isItemScreenOpen() {
     switch (current_screen_type) {
     case SCREEN_CHARACTERS:

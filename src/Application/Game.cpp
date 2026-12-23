@@ -99,7 +99,7 @@ int Game::run() {
             while (!fsm->hasReachedExitState()) {
                 fsm->update();
 
-                presentUi({}, [] { engine->drawOverlay(); });
+                presentFrame(drawBlackBackground, [] { engine->drawOverlay(); });
                 MessageLoopWithWait();
             }
         }
@@ -318,7 +318,7 @@ void Game::gameLoop() {
                 continue;
             }
             if (uGameState == GAME_STATE_FINAL_WINDOW) {
-                presentUi();
+                presentFrame(drawBlackBackground);
                 continue;
             }
             if (uGameState != GAME_STATE_PARTY_DIED) {

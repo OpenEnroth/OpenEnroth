@@ -1,6 +1,7 @@
 #include "GameWindowHandler.h"
 
 #include <algorithm>
+#include <memory>
 #include <vector>
 #include <tuple>
 #include <string>
@@ -365,23 +366,17 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
 }
 
 void GameWindowHandler::startRepeating(PlatformKey key, PlatformModifiers mods) {
-    for (auto &[otherKey, held] : _heldKeys)
-        if (!keyboardActionMapping->isBound(INPUT_ACTION_NEXT_CHAR, otherKey) && !keyboardActionMapping->isBound(INPUT_ACTION_INTERACT, otherKey))
-            held.repeatTimer.stop();
-
-    auto [pos, isNew] = _heldKeys.try_emplace(key);
-    HeldKey &held = pos->second;
-    held.mods = mods;
-    if (isNew) {
-        held.repeatTimer.timeout().connect(&held.repeatTimer, [this, key, &held] {
-            if (!component<KeyboardController>()->isKeyDownThisFrame(key)) {
-                held.repeatTimer.stop();
-            } else if (!keyboardInputHandler->isTextInputActive()) {
-                handleKeyPress(key, held.mods, true);
-            }
-        });
-    }
-    held.repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
+    WidgetKeyEvent event = {.key = key, .text = PlatformKeyToChar(key, mods), .isAutoRepeat = true};
+    _repeatTimers[key] = std::make_unique<GuiTimer>();
+    GuiTimer *timer = _repeatTimers[key].get();
+    timer->timeout().connect(timer, [this, event, timer] {
+        if (!component<KeyboardController>()->isKeyDownThisFrame(event.key)) {
+            timer->stop();
+        } else if (Gui *gui = activeGui(); gui && !keyboardInputHandler->isTextInputActive()) {
+            gui->repeatHeldKey(event);
+        }
+    });
+    timer->start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
 }
 
 void GameWindowHandler::handleKeyRelease(PlatformKey key) {
@@ -441,14 +436,9 @@ void GameWindowHandler::handleQuickSaveKeys(PlatformKey key) {
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {
-    if (!keyboardInputHandler || !keyboardActionMapping)
-        return false;
-    if (!event->isAutoRepeat) {
-        handleKeyPress(event->key, event->mods, false);
+    handleKeyPress(event->key, event->mods, event->isAutoRepeat);
+    if (!event->isAutoRepeat)
         startRepeating(event->key, event->mods);
-    } else if (keyboardInputHandler->isTextInputActive()) {
-        handleKeyPress(event->key, event->mods, true);
-    }
     return false;
 }
 

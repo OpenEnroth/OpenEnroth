@@ -24,7 +24,7 @@ void GUIWindow_MercenaryGuild::houseSpecificDialogue() {
     learnSkillsDialogue(colorTable.PaleCanary);
 }
 
-void GUIWindow_MercenaryGuild::houseDialogueOptionSelected(DialogueId option) {
+TopicResult GUIWindow_MercenaryGuild::houseDialogueOptionSelected(DialogueId option) {
     /**
      * archiving this code just in case
      * I believe it is 250 gold cost for mercenary guild from mm6 and 100 for all other skill-learning house types in mm6
@@ -67,6 +67,7 @@ void GUIWindow_MercenaryGuild::houseDialogueOptionSelected(DialogueId option) {
             playHouseSound(houseId(), HouseSoundType(v27));
         }
     }
+    return TOPIC_ACTED;
 }
 
 bool GUIWindow_MercenaryGuild::showsProprietorTopics() const {

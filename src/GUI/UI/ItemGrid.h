@@ -45,8 +45,17 @@ Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item *heldIt
 void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified);
 
 /**
- * Passes the time of the enchantment animation of the active character's items, which stands still while no screen with
- * the items is open.
+ * Starts the enchantment animation of an item, in place of one that still runs.
+ *
+ * @param item                          The item.
+ * @param aura                          Color of the animation, one of the `ITEM_AURA_EFFECT_*` flags.
+ */
+void startEnchantmentAnimation(Item *item, ItemFlag aura);
+
+/**
+ * Passes the time of the enchantment animation of the active character's items. It passes on any page of the character
+ * screen, when a spell asks for an item, in the inventory over a chest or a shop, and in every house. In the other
+ * screens it stands still.
  *
  * @param dt                            Time that passed.
  */

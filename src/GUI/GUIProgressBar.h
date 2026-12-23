@@ -30,6 +30,7 @@ class GUIProgressBar {
     void drawFullScreen();
     void drawBox();
 
+ protected:
     int uX = 0;
     int uY = 0;
     int uWidth = 0;

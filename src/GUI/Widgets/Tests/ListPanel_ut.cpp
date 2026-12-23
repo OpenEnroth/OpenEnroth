@@ -49,7 +49,8 @@ class ListGui : public Gui {
 
 UNIT_TEST(ListPanel, UpAndDown) {
     // Up and down should move the current item past the disabled ones and around the ends, and tell each move. A held
-    // key should move it once and go on. The only item should take the keys without a move.
+    // key should move it once and go on, unless the list lets the arrows repeat. The only item should take the keys
+    // without a move.
     ListGui gui(5);
     gui.list.setItemEnabled(1, false);
     gui.list.setItemEnabled(4, false);
@@ -60,11 +61,29 @@ UNIT_TEST(ListPanel, UpAndDown) {
     EXPECT_EQ(gui.moves, std::vector({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP}));
     EXPECT_FALSE(gui.press(INPUT_ACTION_DIALOG_UP, true));
     EXPECT_EQ(gui.list.currentIndex(), 3);
+    gui.list.setArrowsRepeat(true);
+    EXPECT_TRUE(gui.press(INPUT_ACTION_DIALOG_UP, true));
+    EXPECT_EQ(gui.list.currentIndex(), 2);
     gui.moves.clear();
     gui.list.setCount(1);
     EXPECT_TRUE(gui.press(INPUT_ACTION_DIALOG_DOWN));
     EXPECT_EQ(gui.list.currentIndex(), 0);
     EXPECT_TRUE(gui.moves.empty());
+}
+
+UNIT_TEST(ListPanel, WrapAround) {
+    // In a list that doesn't wrap around, up on the first enabled item and down on the last one should take the key and
+    // leave the current item, without a move.
+    ListGui gui(5);
+    gui.list.setItemEnabled(0, false);
+    gui.list.setItemEnabled(4, false);
+    gui.list.setCurrentIndex(2);
+    gui.list.setWrapAround(false);
+
+    EXPECT_EQ(gui.indicesAfter({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_UP}),
+              std::vector({3, 3, 2, 1, 1}));
+    EXPECT_EQ(gui.moves, std::vector({INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_UP}));
+    EXPECT_TRUE(gui.press(INPUT_ACTION_DIALOG_UP));
 }
 
 UNIT_TEST(ListPanel, LeftAndRight) {
@@ -110,10 +129,11 @@ UNIT_TEST(ListPanel, DisabledCurrent) {
 }
 
 UNIT_TEST(ListPanel, Activate) {
-    // The select key should activate the current item once, however long it's held, and go on in a list that it doesn't
-    // activate in. In a list whose arrows activate, each of the four should activate the item they leave current, also
-    // when it stays.
+    // The select key should activate the current item once, however long it's held and also when the arrows repeat, and
+    // go on in a list that it doesn't activate in. In a list whose arrows activate, each of the four should activate the
+    // item they leave current, also when it stays.
     ListGui gui(2);
+    gui.list.setArrowsRepeat(true);
     gui.list.setCurrentIndex(1);
     EXPECT_TRUE(gui.press(INPUT_ACTION_DIALOG_PRESS));
     EXPECT_FALSE(gui.press(INPUT_ACTION_DIALOG_PRESS, true));

@@ -14,10 +14,10 @@
 #include "Engine/Tables/IconFrameTable.h"
 #include "Engine/Random/Random.h"
 
+#include "GUI/FullScreenLoadingBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/LoadingBar.h"
-#include "GUI/PaintingLoadingBar.h"
-#include "GUI/UI/PaintingPicture.h"
+#include "GUI/UI/FullScreenPicture.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
@@ -95,13 +95,17 @@ void GUIProgressBar::Draw() {
     }
 }
 
+bool GUIProgressBar::IsActive() {
+    return uType != TYPE_None;
+}
+
 void GUIProgressBar::drawFullScreen() {
     updateFullScreenUiPresentation();
     render->ClearTarget(); // The picture can leave bars at the sides of the window.
     render->BeginScene2D();
 
-    PaintingPicture picture(loading_bg);
-    PaintingLoadingBar bar(&picture, progressbar_loading, static_cast<float>(uProgressCurrent) / uProgressMax);
+    FullScreenPicture picture(loading_bg);
+    FullScreenLoadingBar bar(&picture, progressbar_loading, static_cast<float>(uProgressCurrent) / uProgressMax);
     picture.paint();
     bar.paint();
 
@@ -109,7 +113,7 @@ void GUIProgressBar::drawFullScreen() {
 }
 
 void GUIProgressBar::drawBox() {
-    presentUi([] {}, [this] { // The world stays as the last frame has drawn it.
+    presentFrame(keepLastFrame, [this] {
         CanvasPanel box;
         box.setBackground(progressbar_dungeon);
         Picture icon(pIconsFrameTable->animationFrame(turnHourIconId, 0_ticks));
@@ -120,8 +124,4 @@ void GUIProgressBar::drawBox() {
         box.layoutBox().layout(Recti(pViewport.center() - Pointi(size.w / 2, size.h / 2), size));
         box.paint();
     });
-}
-
-bool GUIProgressBar::IsActive() {
-    return uType != TYPE_None;
 }

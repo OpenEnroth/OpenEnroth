@@ -12,14 +12,8 @@
 
 class GUIWindow;
 
-enum class WindowInputStatus : int32_t {
-    WINDOW_INPUT_NONE = 0,
-    WINDOW_INPUT_IN_PROGRESS = 1,
-};
-using enum WindowInputStatus;
-
 /**
- * How the player ended a text input, see `GUIWindow::textInputEvent()`.
+ * How the player ended a text input, see `GUIWindow::textInputFinishedEvent()`.
  */
 enum class TextInputResult {
     TEXT_INPUT_CONFIRMED,
@@ -76,6 +70,14 @@ class KeyboardInputHandler {
      */
     [[nodiscard]] bool isTextInputActive() const {
         return inputType != TEXT_INPUT_NONE;
+    }
+
+    /**
+     * @param window                    Window to ask about.
+     * @return                          Whether the player types into the window.
+     */
+    [[nodiscard]] bool isTextInputActive(const GUIWindow *window) const {
+        return isTextInputActive() && this->window == window;
     }
 
     const std::string &GetTextInput() const;

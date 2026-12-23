@@ -154,6 +154,8 @@ bool Gui::mousePress(PlatformMouseButton button, Pointi position, bool isDoubleC
     _mousePosition = position;
     if (_grabButtons & button)
         mouseRelease(button, position); // Its release was lost to an overlay or to the window losing focus.
+    if (!takesInput())
+        return true;
 
     WidgetMouseEvent event = {.button = button, .buttons = _grabButtons | button, .position = position, .isDoubleClick = isDoubleClick};
     if (_grabber) {
@@ -201,6 +203,8 @@ void Gui::mouseMove(Pointi point, PlatformMouseButtons buttons) {
 }
 
 bool Gui::wheel(const WidgetWheelEvent &event) {
+    if (!takesInput())
+        return true;
     for (Widget *widget = widgetAt(event.position); widget; widget = widget->parent())
         if (widget->wheelEvent(event))
             return true;
@@ -224,13 +228,20 @@ Widget *Gui::focusWidget() const {
 }
 
 bool Gui::keyPress(const WidgetKeyEvent &event) {
-    if (!event.isTextInput && !shortcutOverride(event) && tryShortcut(event))
+    if (!takesInput())
+        return true;
+    if (!event.isTextInput && !shortcutOverride(event) && tryShortcut(event, event.isAutoRepeat ? SHORTCUT_REPEAT_SYSTEM : SHORTCUT_REPEAT_NONE))
         return true;
     for (Widget *widget = focusWidget(); widget; widget = widget->parent())
         if (widget->keyPressEvent(event))
             return true;
     WidgetWindow *window = topWindow();
     return window && window->keyPressEvent(event);
+}
+
+void Gui::repeatHeldKey(const WidgetKeyEvent &event) {
+    if (takesInput() && !shortcutOverride(event))
+        tryShortcut(event, SHORTCUT_REPEAT_HELD);
 }
 
 std::string Gui::hint(Pointi point) const {
@@ -296,7 +307,7 @@ static std::string ownerName(const Shortcut *shortcut) {
     return shortcut->parent() ? fmt::format("the widget '{}'", shortcut->parent()->id()) : "the window";
 }
 
-bool Gui::tryShortcut(const WidgetKeyEvent &event) {
+bool Gui::tryShortcut(const WidgetKeyEvent &event, ShortcutRepeat repeat) {
     for (WidgetWindow *window : std::views::reverse(_windows)) {
         if (inputBlockers(window).shortcuts)
             break;
@@ -307,7 +318,7 @@ bool Gui::tryShortcut(const WidgetKeyEvent &event) {
         for (Shortcut *shortcut : window->shortcuts())
             if (shortcut->isEnabled() && shortcut->matches(event))
                 matches.push_back(shortcut);
-        if (matches.size() == 1 && (!event.isAutoRepeat || matches[0]->autoRepeat()))
+        if (matches.size() == 1 && (repeat == SHORTCUT_REPEAT_NONE || matches[0]->repeat() == repeat))
             matches[0]->activate();
         if (matches.size() > 1)
             MM_WARNING("Key '{}' is bound to more than one shortcut, of {} and {}, none of them acts",
@@ -316,6 +327,11 @@ bool Gui::tryShortcut(const WidgetKeyEvent &event) {
             return true;
     }
     return false;
+}
+
+bool Gui::takesInput() const {
+    WidgetWindow *window = topWindow();
+    return !window || window->takesInput();
 }
 
 WidgetWindow *Gui::windowOf(const Widget *widget) const {

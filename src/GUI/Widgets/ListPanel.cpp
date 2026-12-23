@@ -35,10 +35,12 @@ void ListPanel::setItemButton(int index, Button *button) {
 }
 
 bool ListPanel::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat || !takesKey(event))
+    if (!takesKey(event))
+        return false;
+    InputAction arrow = takenArrow(event);
+    if (event.isAutoRepeat && (arrow == INPUT_ACTION_INVALID || !_arrowsRepeat))
         return false;
 
-    InputAction arrow = takenArrow(event);
     if (int next = arrow == INPUT_ACTION_INVALID ? -1 : nextIndex(arrow); next >= 0) {
         _current = next;
         _currentMoved.emit(arrow);
@@ -72,10 +74,11 @@ InputAction ListPanel::takenArrow(const WidgetKeyEvent &event) const {
 
 int ListPanel::nextIndex(InputAction arrow) const {
     if (arrow == INPUT_ACTION_DIALOG_UP || arrow == INPUT_ACTION_DIALOG_DOWN) {
-        int step = arrow == INPUT_ACTION_DIALOG_DOWN ? 1 : count() - 1;
-        for (int i = (_current + step) % count(); i != _current; i = (i + step) % count())
-            if (_enabled[i])
-                return i;
+        int step = arrow == INPUT_ACTION_DIALOG_DOWN ? 1 : -1;
+        int itemsToEnd = arrow == INPUT_ACTION_DIALOG_DOWN ? count() - 1 - _current : _current;
+        for (int i = 1; i <= (_wrapsAround ? count() - 1 : itemsToEnd); i++)
+            if (int next = (_current + i * step + count()) % count(); _enabled[next])
+                return next;
     } else if (_columnRows > 0) {
         int step = arrow == INPUT_ACTION_DIALOG_RIGHT ? _columnRows : -_columnRows;
         for (int i = _current + step; i >= 0 && i < count(); i += step)

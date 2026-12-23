@@ -319,17 +319,10 @@ void Io::KeyboardInputHandler::StartTextInput(TextInputType type, int max_string
 
     this->max_input_string_len = max_string_len;
     this->window = window;
-
-    if (window != nullptr)
-        window->keyboard_input_status = WINDOW_INPUT_IN_PROGRESS;
 }
 
 void Io::KeyboardInputHandler::EndTextInput() {
-    if (window != nullptr) {
-        window->keyboard_input_status = WINDOW_INPUT_NONE;
-        window = nullptr;
-    }
-
+    window = nullptr;
     pPressedKeysBuffer.clear();
     inputType = TEXT_INPUT_NONE;
 }
@@ -342,10 +335,8 @@ void Io::KeyboardInputHandler::EndTextInput(GUIWindow *window) {
 //----- (00459ED1) --------------------------------------------------------
 void Io::KeyboardInputHandler::finishTextInput(TextInputResult result) {
     inputType = TEXT_INPUT_NONE;
-    if (!window)
-        return;
-    window->keyboard_input_status = WINDOW_INPUT_NONE;
-    window->textInputEvent(result);
+    if (window)
+        window->textInputFinishedEvent(result);
 }
 
 //----- (00459F10) --------------------------------------------------------
@@ -353,6 +344,8 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
     if (currently_selected_action_for_binding == INPUT_ACTION_INVALID) {
         if (inputType != TEXT_INPUT_TEXT && inputType != TEXT_INPUT_NUMBER)
             return false;
+        if (window && !window->takesInput())
+            return true;
 
         if (key == PlatformKey::KEY_BACKSPACE) {
             if (!pPressedKeysBuffer.empty())

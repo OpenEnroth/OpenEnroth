@@ -8,15 +8,15 @@
 class GraphicsImage;
 
 /**
- * Picture that fills the window at whatever factor fits, see `placePainting()`.
+ * Picture that fills the interface's area at whatever factor fits, see `placePainting()`.
  */
-class PaintingPicture : public Widget {
+class FullScreenPicture : public Widget {
  public:
     /**
      * @param image                     Image to draw.
      */
-    explicit PaintingPicture(std::shared_ptr<GraphicsImage> image);
-    virtual ~PaintingPicture() override;
+    explicit FullScreenPicture(std::shared_ptr<GraphicsImage> image);
+    virtual ~FullScreenPicture() override;
 
     /**
      * @return                          Where the picture goes in the frame being drawn.

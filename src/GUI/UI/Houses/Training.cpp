@@ -91,14 +91,11 @@ GUIWindow_Training::GUIWindow_Training(HouseId houseId) : GUIWindow_House(houseI
     std::fill(_charactersTrainedLevels.begin(), _charactersTrainedLevels.end(), 0);
 }
 
-void GUIWindow_Training::houseDialogueOptionSelected(DialogueId option) {
-    if (option == DIALOGUE_TRAINING_HALL_TRAIN) {
-        train();
-    } else if (IsSkillLearningDialogue(option)) {
-        learnSelectedSkill(GetLearningDialogueSkill(option));
-    } else {
-        _currentDialogue = option;
-    }
+TopicResult GUIWindow_Training::houseDialogueOptionSelected(DialogueId option) {
+    if (option != DIALOGUE_TRAINING_HALL_TRAIN)
+        return GUIWindow_House::houseDialogueOptionSelected(option);
+    train();
+    return TOPIC_ACTED;
 }
 
 void GUIWindow_Training::houseSpecificDialogue() {

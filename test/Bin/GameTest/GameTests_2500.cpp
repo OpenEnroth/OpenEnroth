@@ -519,11 +519,11 @@ GAME_TEST(Issues, Pr2635) {
     game.tick(2);
     game.pressGuiButton("SaveMenu_Slot0");
     game.tick(2);
-    EXPECT_NE(saveLoadMenu()->keyboard_input_status, WINDOW_INPUT_IN_PROGRESS);
+    EXPECT_FALSE(keyboardInputHandler->isTextInputActive(saveLoadMenu()));
 
     game.doubleClickGuiButton("SaveMenu_Slot0");
     game.tick(2);
-    EXPECT_EQ(saveLoadMenu()->keyboard_input_status, WINDOW_INPUT_IN_PROGRESS);
+    EXPECT_TRUE(keyboardInputHandler->isTextInputActive(saveLoadMenu()));
 }
 
 GAME_TEST(Issues, Issue2636) {

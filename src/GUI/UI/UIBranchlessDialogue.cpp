@@ -18,8 +18,6 @@
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
 
-#include "Io/KeyboardInputHandler.h"
-
 #include "Library/Signals/DeferredCalls.h"
 
 static void escapeBranchlessDialogue() {
@@ -31,53 +29,31 @@ static void escapeBranchlessDialogue() {
 }
 
 GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation)
-    : GameScreenOverlay(WINDOW_GREETING_NPC, CHARACTERS_ACTIVE), _opcode(opcode), _continuation(continuation) {
+    : GameScreenOverlay(WINDOW_GREETING_NPC, CHARACTERS_ACTIVE), _continuation(continuation) {
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 
+    if (branchless_dialogue_str.empty())
+        branchless_dialogue_str = current_npc_text;
+    _panel.setText(branchless_dialogue_str);
     world().addChild(&_panel, 0, 0);
     _clickArea.clicked().connect(this, [this] { escape(); }); // Destroys this window.
     if (opcode == EVENT_PressAnyKey)
         wholeScreen().addChild(&_clickArea, 0, 0);
     setShowsStatusText(false);
+
+    // TODO(Nik-RE-dev): the questions of MM6 and MM8, `EVENT_InputString`, need a text input that starts here, the
+    //                   question and the typed text in the status bar, and `textInputFinishedEvent()` to pass the
+    //                   answer on to the event before the dialogue closes.
 }
 
 GUIWindow_BranchlessDialogue::~GUIWindow_BranchlessDialogue() {
     current_screen_type = prev_screen_type;
 }
 
-void GUIWindow_BranchlessDialogue::updateWidgets() {
-    if (current_npc_text.length() > 0 && branchless_dialogue_str.empty())
-        branchless_dialogue_str = current_npc_text;
-
-    _panel.setText(branchless_dialogue_str);
-
-    // TODO(Nik-RE-dev): this code related to text input in MM6/MM8, revisit
-    // this functionality when it's time to support it.
-#if 0
-    if (pGUIWindow_BranchlessDialogue->opcode() == EVENT_InputString) {
-        auto str = fmt::format("{} {}", GameUI_StatusBar_GetInput(), keyboardInputHandler->GetTextInput());
-        pGUIWindow_BranchlessDialogue->DrawText(pFontLucida, {13, 357}, colorTable.White, str);
-        pGUIWindow_BranchlessDialogue->DrawFlashingInputCursor(pFontLucida->GetLineWidth(str) + 13, 357, pFontLucida);
-        return;
-    }
-#endif
-}
-
 void GUIWindow_BranchlessDialogue::escape() {
     escapeBranchlessDialogue(); // Destroys this window.
 }
-
-#if 0 // The end of the text input in MM6/MM8, see `updateWidgets()`.
-void GUIWindow_BranchlessDialogue::textInputEvent(TextInputResult result) {
-    if (result == TEXT_INPUT_CONFIRMED) {
-        GameUI_StatusBar_OnInput(keyboardInputHandler->GetTextInput());
-    } else {
-        GameUI_StatusBar_ClearInputString();
-    }
-    releaseBranchlessDialogue();
-}
-#endif
 
 static bool closesDialogue(const WidgetKeyEvent &event) {
     return event.text || event.key == PlatformKey::KEY_SPACE || event.key == PlatformKey::KEY_RETURN || event.matches(INPUT_ACTION_ESCAPE);

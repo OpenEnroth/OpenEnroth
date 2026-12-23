@@ -14,7 +14,7 @@ class GUIWindow_Training : public GUIWindow_House {
     explicit GUIWindow_Training(HouseId houseId);
     virtual ~GUIWindow_Training() {}
 
-    virtual void houseDialogueOptionSelected(DialogueId option) override;
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
 

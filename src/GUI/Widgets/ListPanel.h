@@ -13,7 +13,7 @@ class Button;
 /**
  * Panel with a list of items that keeps a current item, as `QListView` keeps its `currentIndex()`. The list takes the
  * focus and its items don't. The arrow keys move the current item, and the dialog select key, Enter by default,
- * activates it. A held key does nothing again.
+ * activates it. A held key does nothing again, unless `setArrowsRepeat()` says otherwise.
  *
  * The list knows its items only as indices from 0 to `count()`, and which of them are enabled. What an item is, the
  * widgets that show it and how the current one looks are up to whoever uses the list. A list with a button for each
@@ -98,6 +98,23 @@ class ListPanel : public CanvasPanel {
     }
 
     /**
+     * @param repeat                    Whether an arrow key moves the current item again each time the player's system
+     *                                  repeats the press, as in `QListView`. It doesn't by default.
+     */
+    void setArrowsRepeat(bool repeat) {
+        _arrowsRepeat = repeat;
+    }
+
+    /**
+     * @param wraps                     Whether up on the first item goes to the last one, and down on the last one to
+     *                                  the first, as with `QCompleter::setWrapAround()`. They do by default. Otherwise
+     *                                  the current item stays there, as in `QListView`.
+     */
+    void setWrapAround(bool wraps) {
+        _wrapsAround = wraps;
+    }
+
+    /**
      * @param rows                      How many items a column has, for items that are in columns side by side, or 0 for
      *                                  items that left and right don't move between, as by default.
      */
@@ -124,12 +141,13 @@ class ListPanel : public CanvasPanel {
 
     /**
      * Moves the current item with the arrow keys, past the disabled ones. Up and down go to the previous and the next
-     * item, around the ends. Left and right go to the same row of the columns beside, see `setColumnRows()`, and don't
-     * go past the first and the last column. The dialog select key activates the current item.
+     * item, see `setWrapAround()` for the ends. Left and right go to the same row of the columns beside, see
+     * `setColumnRows()`, and don't go past the first and the last column. The dialog select key activates the current
+     * item.
      *
      * @param event                     The press.
-     * @return                          Whether the key was one of the list's, see `shortcutOverrideEvent()`, and not
-     *                                  held.
+     * @return                          Whether the key was one of the list's, see `shortcutOverrideEvent()`, and did
+     *                                  something, as a repeated press may not.
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
@@ -163,6 +181,8 @@ class ListPanel : public CanvasPanel {
     bool _currentFollowsMouse = false;
     bool _enterActivates = true;
     bool _arrowsActivate = false;
+    bool _arrowsRepeat = false;
+    bool _wrapsAround = true;
     int _columnRows = 0;
     Signal<InputAction> _currentMoved{this};
     Signal<int> _activated{this};

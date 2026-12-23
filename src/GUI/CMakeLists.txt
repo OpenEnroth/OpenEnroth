@@ -1,22 +1,22 @@
 cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 
 set(GUI_SOURCES
+        FullScreenLoadingBar.cpp
         GUIEnums.cpp
         GUIFont.cpp
         GUIProgressBar.cpp
         GUIWindow.cpp
         LoadingBar.cpp
-        PaintingLoadingBar.cpp
         UiPresentation.cpp)
 
 set(GUI_HEADERS
+        FullScreenLoadingBar.h
         GUIDialogues.h
         GUIEnums.h
         GUIFont.h
         GUIProgressBar.h
         GUIWindow.h
         LoadingBar.h
-        PaintingLoadingBar.h
         UiPresentation.h)
 
 add_library(gui STATIC ${GUI_SOURCES} ${GUI_HEADERS})

@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <initializer_list>
 #include <memory>
 #include <string>
 #include <utility>
@@ -184,11 +183,7 @@ static void discardOverLimit() {
     }
 }
 
-/**
- * What the play key and the left button do: play the lit card on the player's turn, or discard it while the hand is
- * over the limit, or leave the game over screen.
- */
-static void playLitCard() {
+void ArcomageGame::playLitCard() {
     pArcomageGame->_inputTaken = true;
     if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
         pArcomageGame->_phase = ARCOMAGE_FINISHED;
@@ -204,11 +199,7 @@ static void playLitCard() {
     }
 }
 
-/**
- * What the discard key and the right button do: discard the lit card on the player's turn, or leave the game over
- * screen.
- */
-static void discardLitCard() {
+void ArcomageGame::discardLitCard() {
     pArcomageGame->_inputTaken = true;
     if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
         pArcomageGame->_phase = ARCOMAGE_FINISHED;
@@ -223,10 +214,7 @@ static void discardLitCard() {
     }
 }
 
-/**
- * What Escape does: ask whether to resign, resign when asked already, or leave the game over screen.
- */
-static void escapeGame() {
+void ArcomageGame::escapeGame() {
     pArcomageGame->_inputTaken = true;
     if (pArcomageGame->_phase == ARCOMAGE_GAME_OVER) {
         pArcomageGame->_phase = ARCOMAGE_FINISHED;
@@ -242,7 +230,7 @@ static void escapeGame() {
     }
 }
 
-static void selectCardToLeft() {
+void ArcomageGame::selectCardToLeft() {
     pArcomageGame->_inputTaken = true;
     if (!isTurnPhase(pArcomageGame->_phase))
         return;
@@ -254,7 +242,7 @@ static void selectCardToLeft() {
     }
 }
 
-static void selectCardToRight() {
+void ArcomageGame::selectCardToRight() {
     pArcomageGame->_inputTaken = true;
     if (!isTurnPhase(pArcomageGame->_phase))
         return;
@@ -1375,16 +1363,10 @@ bool IsGameOver() {
 }
 
 void DrawGameUI() {
-    presentUi();
+    presentFrame(drawBlackBackground);
 }
 
-ArcomageBoard::ArcomageBoard() {
-    setMouseTracking(true);
-}
-
-void ArcomageBoard::paint() {
-    ScopedUiTranslation translation(boardOrigin());
-
+void ArcomageGame::drawBoard() {
     // draw background
     render->DrawQuad2D(pArcomageGame->pGameBackground, {0, 0});
     if (!pArcomageGame->pSprites)
@@ -1419,82 +1401,6 @@ void ArcomageBoard::paint() {
         Pointi p(270, 200);
         am_DrawText(t, &p);
     }
-}
-
-void ArcomageBoard::click(PlatformMouseButton button) {
-    mouseControl = true;
-    // only accept one input a frame
-    if (pArcomageGame->_inputTaken)
-        return;
-    pArcomageGame->_checkExit = 0;
-    if (button == BUTTON_RIGHT) {
-        discardLitCard();
-    } else {
-        playLitCard();
-    }
-}
-
-bool ArcomageBoard::mousePressEvent(const WidgetMouseEvent &event) {
-    _pressedButtons = event.buttons;
-    defer([button = event.button] { click(button); }, DEFERRED_CALL_INPUT);
-    return true;
-}
-
-void ArcomageBoard::mouseReleaseEvent(const WidgetMouseEvent &event) {
-    _pressedButtons = event.buttons;
-    defer([] { mouseControl = true; }, DEFERRED_CALL_INPUT);
-}
-
-void ArcomageBoard::mouseMoveEvent(const WidgetMouseEvent &event) {
-    PlatformMouseButtons held = event.buttons & _pressedButtons; // A move clicks again with what's held since a press on the board.
-    defer([position = event.position - boardOrigin(), held] {
-        mouseControl = true;
-        pArcomageGame->_mousePos = position;
-        if (held & BUTTON_LEFT)
-            click(BUTTON_LEFT);
-        if (held & BUTTON_RIGHT)
-            click(BUTTON_RIGHT); // With both held the play wins, the game takes one input a frame.
-    }, DEFERRED_CALL_INPUT);
-}
-
-bool ArcomageBoard::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat)
-        return false;
-    std::initializer_list<InputAction> actions = {INPUT_ACTION_ESCAPE, INPUT_ACTION_ARCOMAGE_PLAY_CARD, INPUT_ACTION_ARCOMAGE_DISCARD,
-                                                  INPUT_ACTION_ARCOMAGE_LEFT, INPUT_ACTION_ARCOMAGE_RIGHT};
-    bool boardKey = std::ranges::any_of(actions, [&](InputAction action) { return event.matches(action); });
-    if (!boardKey && !pArcomageGame->_checkExit)
-        return false;
-    defer([event] { pressKey(event); }, DEFERRED_CALL_INPUT);
-    return true;
-}
-
-void ArcomageBoard::pressKey(const WidgetKeyEvent &event) {
-    // only accept one input a frame
-    if (pArcomageGame->_inputTaken)
-        return;
-
-    if (event.matches(INPUT_ACTION_ESCAPE)) {
-        escapeGame();
-    } else if (pArcomageGame->_checkExit == 1) {
-        pArcomageGame->_checkExit = 0; // absorb the keypress and reset the check status
-    } else if (event.matches(INPUT_ACTION_ARCOMAGE_PLAY_CARD)) {
-        mouseControl = false;
-        playLitCard();
-    } else if (event.matches(INPUT_ACTION_ARCOMAGE_DISCARD)) {
-        mouseControl = false;
-        discardLitCard();
-    } else if (event.matches(INPUT_ACTION_ARCOMAGE_LEFT)) {
-        mouseControl = false;
-        selectCardToLeft();
-    } else if (event.matches(INPUT_ACTION_ARCOMAGE_RIGHT)) {
-        mouseControl = false;
-        selectCardToRight();
-    }
-}
-
-Pointi ArcomageBoard::boardOrigin() const {
-    return rect().topLeft() + legacyUiOffset(rect().size());
 }
 
 ArcomageGui::ArcomageGui(WidgetWindow *window) {

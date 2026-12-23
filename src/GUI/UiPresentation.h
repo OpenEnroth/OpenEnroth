@@ -16,8 +16,9 @@ class Gui;
  * of `updateFullScreenUiPresentation()`. The widget that is under the mouse now gets the hover, see
  * `Gui::updateHover()`.
  *
- * `presentUi()` calls this. The loading screen's and the movies' loops call `updateFullScreenUiPresentation()`. The
- * renderer starts every frame with the vanilla layout.
+ * `presentFrame()` calls this, and so do the Arena's "Please wait" frame, see `prepareArenaFight()`, and the "Reading..."
+ * one, see `GUIWindow_SaveLoad::showReading()`. The loading screen's and the movies' loops call
+ * `updateFullScreenUiPresentation()`. The renderer starts every frame with the vanilla layout.
  */
 void updateUiPresentation();
 
@@ -29,14 +30,24 @@ void updateUiPresentation();
 void updateFullScreenUiPresentation();
 
 /**
+ * Background for `presentFrame()`: black.
+ */
+void drawBlackBackground();
+
+/**
+ * Background for `presentFrame()`: whatever the last frame has drawn.
+ */
+void keepLastFrame();
+
+/**
  * Draws a frame and shows it: brings the interface up to date, see `updateUiPresentation()`, and paints the windows,
  * see `paintWindows()`. A loop calls it once a frame.
  *
- * @param drawUnder                     Draws what the windows are painted over, like the world. When empty, that's
- *                                      black.
+ * @param drawUnder                     Draws what the windows are painted over: the world, or one of the backgrounds
+ *                                      above.
  * @param drawOver                      Draws over the windows, like the cursor.
  */
-void presentUi(const std::function<void()> &drawUnder = {}, const std::function<void()> &drawOver = {});
+void presentFrame(const std::function<void()> &drawUnder, const std::function<void()> &drawOver = {});
 
 /**
  * @return                              Tree of the active window, see `activeWindow()`, or null. The mouse, the keys

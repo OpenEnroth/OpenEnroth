@@ -136,8 +136,10 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
 
     /**
      * Binds the pressed key to the action that waits for one.
+     *
+     * @param result                    Whether the player confirmed the text or cancelled it.
      */
-    virtual void textInputEvent(TextInputResult result) override;
+    virtual void textInputFinishedEvent(TextInputResult result) override;
 
  private:
     static constexpr int ROWS = 7; // Bindings in each of the two columns of a page.

@@ -1,5 +1,6 @@
 #include "Bank.h"
 
+#include <cassert>
 #include <cstdlib>
 #include <optional>
 #include <string>
@@ -25,7 +26,7 @@ void GUIWindow_Bank::mainDialogue() {
 
 void GUIWindow_Bank::amountDialogue() {
     showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
-    if (keyboard_input_status != WINDOW_INPUT_IN_PROGRESS)
+    if (!keyboardInputHandler->isTextInputActive(this))
         return;
     showColumnLine(146, fmt::format("{}\n{}", *proprietorTopicText(_currentDialogue), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
     showColumnInput();
@@ -61,10 +62,11 @@ void GUIWindow_Bank::withdraw(int amount) {
     _transactionPerformed = true;
 }
 
-void GUIWindow_Bank::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
+TopicResult GUIWindow_Bank::houseDialogueOptionSelected(DialogueId option) {
+    TopicResult result = GUIWindow_House::houseDialogueOptionSelected(option);
     if (option == DIALOGUE_BANK_PUT_GOLD || option == DIALOGUE_BANK_GET_GOLD)
         keyboardInputHandler->StartTextInput(TEXT_INPUT_NUMBER, 10, this);
+    return result;
 }
 
 void GUIWindow_Bank::houseSpecificDialogue() {
@@ -95,7 +97,8 @@ void GUIWindow_Bank::playHouseGoodbyeSpeech() {
         playHouseSound(houseId(), HOUSE_SOUND_BANK_GOODBYE);
 }
 
-void GUIWindow_Bank::textInputEvent(TextInputResult result) {
+void GUIWindow_Bank::textInputFinishedEvent(TextInputResult result) {
+    assert(_currentDialogue == DIALOGUE_BANK_PUT_GOLD || _currentDialogue == DIALOGUE_BANK_GET_GOLD);
     if (result == TEXT_INPUT_CONFIRMED) {
         int amount = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
         if (_currentDialogue == DIALOGUE_BANK_PUT_GOLD) {

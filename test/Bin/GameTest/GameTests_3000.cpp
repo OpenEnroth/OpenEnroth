@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <functional>
 #include <initializer_list>
 #include <iterator>
 #include <memory>
@@ -8,6 +9,7 @@
 #include <set>
 #include <span>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -21,7 +23,9 @@
 #include "Engine/Party.h"
 #include "Engine/SpellFxRenderer.h"
 #include "Engine/Data/AwardEnumFunctions.h"
+#include "Engine/Evt/EvtContext.h"
 #include "Engine/Evt/EvtVariables.h"
+#include "Engine/Evt/Processor.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/LocationFunctions.h"
 #include "Engine/Graphics/Viewport.h"
@@ -4011,7 +4015,9 @@ GAME_TEST(Prs, Pr3087er) {
     game.pressKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("Game_Viewport").center());
-    game.tick(5); // Escape repeats half a second after the press.
+    game.tick();
+    game.pressAutoRepeatedKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
     game.releaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
 
@@ -4414,8 +4420,9 @@ GAME_TEST(Prs, Pr3087fj) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
+    Pointi firstWeapon(60, weaponYPos[0] + 30 + shop_ui_items_in_store[0]->height() / 2); // Its picture is centered at 60 and hangs 30 units lower.
     game.pressKey(PlatformKey::KEY_CONTROL);
-    game.pressAndReleaseButton(BUTTON_LEFT, pViewport.topLeft() + Pointi(60, weaponYPos[0] + 30 + 20)); // The first weapon, whose picture is centered at 60 and hangs 30 units lower.
+    game.pressAndReleaseButton(BUTTON_LEFT, pViewport.topLeft() + firstWeapon);
     game.tick();
     game.releaseKey(PlatformKey::KEY_CONTROL);
     EXPECT_EQ(fineTape, tape(false, true));
@@ -4467,7 +4474,7 @@ GAME_TEST(Prs, Pr3087fl) {
         return std::ranges::count_if(pParty->pCharacters, [](const Character &character) { return !character.IsDead(); });
     });
     game.startNewGame();
-    pParty->days_played_without_rest = 20; // The next one makes it certain.
+    pParty->days_played_without_rest = 19; // The next one makes it certain.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
@@ -4755,7 +4762,12 @@ GAME_TEST(Prs, Pr3087fw) {
         game.tick(2); // The load menu shows "Reading..." in a frame of its own.
         test.startTaping();
         game.pressKey(PlatformKey::KEY_F9);
-        game.tick(7);
+        game.tick();
+        for (int i = 0; i < 2; i++) {
+            game.tick(); // The tape would merge the sounds of two frames in a row.
+            game.pressAutoRepeatedKey(PlatformKey::KEY_F9);
+            game.tick();
+        }
         game.releaseKey(PlatformKey::KEY_F9);
 
         EXPECT_EQ(soundsTape.flatten(), tape(SOUND_error));
@@ -4796,11 +4808,11 @@ GAME_TEST(Prs, Pr3087fy) {
 }
 
 GAME_TEST(Prs, Pr3087fz) {
-    // The town hall should take the gold that the player types towards the fine, no more than the party has, and Escape
-    // should take none. Both should lead back to the topics, and not out of the town hall when the player clicks the
-    // exit in the same frame.
+    // A payment towards the fine was lost when the player clicked the exit in the frame that confirmed it. The town hall
+    // should take the typed gold, no more than the party has, and none when Escape cancels it. Either key should lead
+    // back to the topics, also with a click on the exit in the same frame.
     for (auto [key, clicksExit] : {std::pair(PlatformKey::KEY_RETURN, false), std::pair(PlatformKey::KEY_RETURN, true),
-                                   std::pair(PlatformKey::KEY_ESCAPE, false)}) {
+                                   std::pair(PlatformKey::KEY_ESCAPE, false), std::pair(PlatformKey::KEY_ESCAPE, true)}) {
         SCOPED_TRACE(fmt::format("key={}, clicksExit={}", std::to_underlying(key), clicksExit));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -4859,7 +4871,8 @@ GAME_TEST(Prs, Pr3087ga) {
 }
 
 GAME_TEST(Prs, Pr3087gb) {
-    // Escape in the frame of a donation should leave the temple, as the donation leaves its topics open.
+    // A donation was lost when Escape came in the same frame. The temple should take it, and Escape should leave the
+    // temple, as a donation leaves the topics open.
     auto screenTape = tapes.screen();
     auto goldTape = tapes.gold();
     game.startNewGame();
@@ -4910,7 +4923,7 @@ GAME_TEST(Prs, Pr3087gd) {
     pParty->pCharacters[3].setBeacon(0, Duration::fromDays(7));
     test.startTaping();
     pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
-    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Alexis reads the scroll.
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Alexis reads the scroll, which gives five slots.
     game.tick(3); // The scroll casts the spell, then the spell opens the book.
     for (std::string_view button : {"LloydsBook_RecallBeacon", "LloydsBook_SetBeacon", "LloydsBook_Slot1"}) {
         game.pressGuiButton(button);
@@ -4924,8 +4937,8 @@ GAME_TEST(Prs, Pr3087gd) {
 }
 
 GAME_TEST(Prs, Pr3087ge) {
-    // Up and down should select the save above and below in the list of saves, around the ends, and scroll it into view,
-    // also when the wheel scrolled the selected save out of it.
+    // Up and down should select the save above and below in the list of saves, stop at the first and the last one, and
+    // scroll it into view, also when the wheel scrolled the selected save out of it.
     auto positionTape = tapes.custom([] { return saveListPosition(); });
     game.startNewGame();
     game.runGameRoutine([] { // With the new game's autosave, 9 rows for a list that shows 7.
@@ -4939,19 +4952,20 @@ GAME_TEST(Prs, Pr3087ge) {
     game.tick(2); // The saves are read in a frame of their own.
     game.pressAndReleaseKey(PlatformKey::KEY_UP);
     game.tick();
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 7; i++) {
         game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
         game.tick();
     }
     game.hoverGuiButton("LoadMenu_Slot0");
     game.turnWheel(1);
     game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
-    game.tick();
+    for (int i = 0; i < 2; i++) { // To the last save and one more.
+        game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+        game.tick();
+    }
 
-    EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(8, 2), std::pair(0, 0), std::pair(1, 0), std::pair(2, 0),
-                                 std::pair(3, 0), std::pair(4, 0), std::pair(5, 0), std::pair(6, 0), std::pair(7, 1),
-                                 std::pair(7, 0), std::pair(8, 2))); // The last two are the wheel and the down after it.
+    EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(1, 0), std::pair(2, 0), std::pair(3, 0), std::pair(4, 0),
+                                 std::pair(5, 0), std::pair(6, 0), std::pair(7, 1), std::pair(7, 0), std::pair(8, 2))); // The last two are the wheel and down.
 }
 
 GAME_TEST(Prs, Pr3087gf) {
@@ -5098,6 +5112,372 @@ GAME_TEST(Prs, Pr3087gj) {
     game.tick();
 
     EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_PROTECTION_FROM_FIRE, SPELL_FIRE_FIRE_BOLT));
+}
+
+GAME_TEST(Prs, Pr3087gk) {
+    // The question whether to travel should stay open when the player walks off the map's edge with Space, which answers
+    // it, held from before.
+    auto screenTape = tapes.screen();
+    auto foodTape = tapes.food();
+    game.startNewGame();
+    game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+    test.startTaping();
+    game.pressKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(20); // The party walks off the edge and the travel window opens.
+    game.releaseKey(PlatformKey::KEY_UP);
+    game.releaseKey(PlatformKey::KEY_SPACE);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHANGE_LOCATION));
+    EXPECT_EQ(foodTape.delta(), 0); // Traveling to the next map takes food.
+}
+
+GAME_TEST(Prs, Pr3087gl) {
+    // An arrow held in the map book should move the map once for the press, and once more for each repeat that the
+    // player's system sends.
+    auto offsetTape = tapes.custom([] { return viewparams->sViewCenterY - static_cast<int>(pParty->pos.y); });
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+    game.pressGuiButton("MapBook_ZoomIn");
+    game.tick();
+    test.startTaping();
+    game.tick();
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick(10);
+    EXPECT_EQ(offsetTape, tape(0, 512));
+    for (int i = 0; i < 3; i++) {
+        game.pressAutoRepeatedKey(PlatformKey::KEY_UP);
+        game.tick();
+    }
+    game.releaseKey(PlatformKey::KEY_UP);
+    EXPECT_EQ(offsetTape, tape(0, 512, 1024, 1536, 2048));
+}
+
+GAME_TEST(Prs, Pr3087gm) {
+    // An arrow held in the list of saves should go to the next save for the press, and once more for each repeat that
+    // the player's system sends.
+    auto positionTape = tapes.custom([] { return saveListPosition(); });
+    game.startNewGame();
+    game.runGameRoutine([] {
+        for (int i = 0; i < 4; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(2); // The saves are read in a frame of their own.
+    test.startTaping();
+    game.tick();
+    game.pressKey(PlatformKey::KEY_DOWN);
+    game.tick(10);
+    EXPECT_EQ(positionTape, tape(std::pair(0, 0), std::pair(1, 0)));
+    for (int i = 0; i < 2; i++) {
+        game.pressAutoRepeatedKey(PlatformKey::KEY_DOWN);
+        game.tick();
+    }
+    game.releaseKey(PlatformKey::KEY_DOWN);
+    EXPECT_EQ(positionTape, tape(std::pair(0, 0), std::pair(1, 0), std::pair(2, 0), std::pair(3, 0)));
+}
+
+GAME_TEST(Prs, Pr3087gn) {
+    // Each topic of a tavern that isn't a page should play a single click. Food and a skill leave the topics open, and
+    // a room leads to the rest screen, where the click is the Rest button's.
+    for (auto [topics, screen] : {std::pair(std::vector<std::string_view>{"HouseDialogue_Option0"}, SCREEN_REST), // Rent Room.
+                                  std::pair(std::vector<std::string_view>{"HouseDialogue_Option1"}, SCREEN_HOUSE), // Fill Packs.
+                                  std::pair(std::vector<std::string_view>{"HouseDialogue_Option2", "HouseDialogue_Option2"}, SCREEN_HOUSE)}) { // Learn Skills, Perception.
+        SCOPED_TRACE(topics.back());
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto goldTape = tapes.gold();
+        auto soundsTape = tapes.sounds();
+        game.startNewGame();
+        pParty->SetGold(1000);
+        pParty->SetFood(1);
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        test.startTaping();
+        game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+        game.tick();
+        for (std::string_view topic : topics) {
+            game.pressGuiButton(topic);
+            game.tick();
+        }
+
+        EXPECT_EQ(screenTape.back(), screen);
+        EXPECT_LT(goldTape.delta(), 0);
+        EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 1);
+    }
+}
+
+GAME_TEST(Prs, Pr3087go) {
+    // The save menu should write the save that was selected when the player pressed Enter, clicked Save or confirmed a
+    // name, also when an arrow key or a click on another save comes right after that.
+    auto pressEnter = [&] { game.pressAndReleaseKey(PlatformKey::KEY_RETURN); };
+    auto pressDown = [&] { game.pressAndReleaseKey(PlatformKey::KEY_DOWN); };
+    auto clickSave = [&] { game.pressGuiButton("SaveMenu_Save"); };
+    Pointi otherRow;
+    auto clickOther = [&] { game.pressAndReleaseButton(BUTTON_LEFT, otherRow); };
+    auto confirmName = [&] {
+        game.doubleClickGuiButton("SaveMenu_Slot1");
+        game.tick();
+        pressEnter();
+    };
+    std::initializer_list<std::tuple<std::string_view, std::function<void()>, std::function<void()>>> cases = {
+        {"Enter", pressEnter, pressDown}, {"Save", clickSave, clickOther}, {"name", confirmName, pressDown}};
+    for (const auto &[name, save, selectOther] : cases) {
+        SCOPED_TRACE(name);
+        test.prepareForNextTest();
+        auto goldTape = tapes.gold();
+        game.startNewGame();
+        game.runGameRoutine([] {
+            for (int i = 0; i < 2; i++)
+                saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+        });
+        test.startTaping();
+        pParty->SetGold(300); // The two saves have the 200 of a new party.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_SaveGame");
+        game.tick();
+        otherRow = game.guiWidgetRect("SaveMenu_Slot2").center();
+        pressDown(); // From the slot for a new save to Save 0.
+        game.tick();
+        save();
+        selectOther();
+        game.tick();
+        selectOther();
+        game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
+        pParty->SetGold(400);
+        game.tick();
+        for (std::string_view slot : {"LoadMenu_Slot1", "LoadMenu_Slot2"}) {
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+            game.pressGuiButton("GameMenu_LoadGame");
+            game.tick(2); // The saves are read in a frame of their own.
+            game.pressGuiButton(slot);
+            game.tick();
+            game.pressGuiButton("LoadMenu_Load");
+            game.skipLoadingScreen();
+        }
+
+        EXPECT_EQ(goldTape, tape(300, 400, 300, 200)); // Save 1 still has the 200.
+    }
+}
+
+GAME_TEST(Prs, Pr3087gp) {
+    // While the save menu asks for the name of a new save, a click on another save should select that one, and the arrow
+    // keys should go on from it.
+    auto positionTape = tapes.custom([] { return saveListPosition(); });
+    auto typingTape = tapes.custom([] { return keyboardInputHandler->isTextInputActive(); });
+    game.startNewGame();
+    game.runGameRoutine([] {
+        for (int i = 0; i < 2; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN); // On the slot for a new save.
+    game.tick(2); // The Save button is drawn pressed, and then it clicks.
+    game.pressGuiButton("SaveMenu_Slot1");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.tick();
+
+    EXPECT_EQ(typingTape, tape(false, true, false));
+    EXPECT_EQ(positionTape, tape(std::pair(0, 0), std::pair(1, 0), std::pair(2, 0)));
+}
+
+GAME_TEST(Prs, Pr3087gq) {
+    // A bank and a town hall should take no gold once the player left the page that asks for an amount, with the exit or
+    // the gamepad's B, also when Return follows the click on the exit in the same frame. The keys should be those of the
+    // topics again then: a digit picks a character and Return opens the page anew.
+    for (auto [map, door, yaw, topic] : {std::tuple(MAP_TULAREAN_FOREST, Vec3f(-11514, -10816, 1344), 0, "HouseDialogue_Option0"), // The bank, Deposit.
+                                         std::tuple(MAP_HARMONDALE, Vec3f(-13376, 13374, 64), 90, "HouseDialogue_Option1")}) { // The town hall, Pay Fine.
+        for (auto [clicksExit, sameFrame] : {std::pair(true, false), std::pair(true, true), std::pair(false, false)}) {
+            SCOPED_TRACE(fmt::format("topic={}, clicksExit={}, sameFrame={}", topic, clicksExit, sameFrame));
+            test.prepareForNextTest();
+            auto topicsTape = tapes.custom([] { return window_SpeakInHouse && window_SpeakInHouse->currentDialogue() == DIALOGUE_MAIN; });
+            auto goldTape = tapes.gold();
+            auto bankTape = tapes.custom([] { return pParty->GetBankGold(); });
+            auto fineTape = tapes.custom([] { return pParty->uFine; });
+            auto activeTape = tapes.activeCharacterIndex();
+            game.startNewGame();
+            pParty->AddBankGold(1000);
+            pParty->uFine = 500;
+            game.teleportTo(map, door, yaw);
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            test.startTaping();
+            game.tick();
+            game.pressGuiButton(topic);
+            game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_9);
+            if (clicksExit) {
+                game.pressGuiButton("House_Exit");
+            } else {
+                pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_B);
+            }
+            if (!sameFrame)
+                game.tick();
+            game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+            game.tick();
+            if (sameFrame) {
+                game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+                game.tick();
+            }
+
+            EXPECT_EQ(topicsTape, sameFrame ? tape(true, false, true) : tape(true, false, true, false));
+            EXPECT_EQ(activeTape, sameFrame ? tape(0, 1) : tape(0));
+            EXPECT_EQ(goldTape, tape(200));
+            EXPECT_EQ(bankTape, tape(1000));
+            EXPECT_EQ(fineTape, tape(500));
+        }
+    }
+}
+
+GAME_TEST(Prs, Pr3087gr) {
+    // Whichever of Save, Cancel, Return and Escape comes first in the save menu should decide whether the game is
+    // saved. The menu should ignore what comes until then, also the letters of the name being typed.
+    auto pressReturn = [&] { game.pressAndReleaseKey(PlatformKey::KEY_RETURN); };
+    auto pressEscape = [&] { game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); };
+    auto pressB = [&] { game.pressAndReleaseKey(PlatformKey::KEY_B); };
+    auto clickSave = [&] { game.pressGuiButton("SaveMenu_Save"); };
+    auto clickCancel = [&] { game.pressGuiButton("SaveMenu_Cancel"); };
+    struct Case {
+        std::string_view name;
+        std::function<void()> first;
+        int ticksBetween;
+        std::function<void()> second;
+        bool saves;
+    };
+    std::initializer_list<Case> cases = {
+        {"Cancel and Return", clickCancel, 0, pressReturn, false}, {"Cancel, then Return", clickCancel, 1, pressReturn, false},
+        {"Escape and Save", pressEscape, 0, clickSave, false}, {"Return and Cancel", pressReturn, 0, clickCancel, true},
+        {"Save and Escape", clickSave, 0, pressEscape, true}, {"Save, then Cancel", clickSave, 1, clickCancel, true},
+        {"Save, then B", clickSave, 1, pressB, true}};
+    for (const auto &[name, first, ticksBetween, second, saves] : cases) {
+        SCOPED_TRACE(name);
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto namesTape = tapes.custom([] {
+            std::vector<std::string> result;
+            if (auto *menu = dynamic_cast<GUIWindow_Load *>(pGUIWindow_CurrentMenu.get()))
+                std::ranges::transform(menu->slots(), std::back_inserter(result), [](const SavegameSlot &slot) { return slot.header.name; });
+            return result;
+        });
+        game.startNewGame();
+        ufs->remove("saves/autosave.mm7"); // So that the load menu lists only the save made here.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_SaveGame");
+        game.tick();
+        game.doubleClickGuiButton("SaveMenu_Slot0"); // The slot for a new save.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+        first();
+        if (ticksBetween)
+            game.tick(ticksBetween);
+        second();
+        game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
+        if (saves) {
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+        }
+        game.pressGuiButton("GameMenu_LoadGame");
+        game.tick(2); // The saves are read in a frame of their own.
+
+        EXPECT_EQ(screenTape, saves ? tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_GAME, SCREEN_MENU, SCREEN_LOADGAME)
+                                    : tape(SCREEN_MENU, SCREEN_SAVEGAME, SCREEN_MENU, SCREEN_LOADGAME));
+        EXPECT_EQ(namesTape.back(), saves ? std::vector<std::string>{"a"} : std::vector<std::string>{});
+    }
+}
+
+GAME_TEST(Prs, Pr3087gs) {
+    // The game crashed when an item got a second enchantment of another color while it still glowed from the first one.
+    auto glowTape = tapes.custom([] {
+        InventoryEntry wand = pParty->pCharacters[0].inventory.find(ITEM_WAND_OF_FIRE);
+        return wand ? wand->flags & ITEM_ENCHANT_ANIMATION_MASK : ItemFlags();
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    Item wand(ITEM_WAND_OF_FIRE);
+    wand.maxCharges = 10;
+    wand.numCharges = 1;
+    pParty->pCharacters[0].inventory.add(Pointi(0, 0), wand);
+    test.startTaping();
+    game.goToInventory(0);
+    Pointi position = game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft() + Pointi(22, 25); // The middle of the wand's first cell.
+    for (ItemId potion : {ITEM_POTION_HARDEN_ITEM, ITEM_POTION_RECHARGE_ITEM}) {
+        pParty->setHoldingItem(Item(potion));
+        game.pressButton(BUTTON_RIGHT, position);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, position);
+        game.tick();
+    }
+    game.tick(20); // Two seconds, and the glow ends.
+
+    EXPECT_EQ(glowTape, tape(ItemFlags(), ITEM_AURA_EFFECT_RED, ITEM_AURA_EFFECT_GREEN, ItemFlags()));
+}
+
+GAME_TEST(Prs, Pr3087gt) {
+    // A peasant with nothing to discuss should say their line over the view, and closing it should take the line away.
+    test.prepareForNextTest(10, RANDOM_ENGINE_MERSENNE_TWISTER); // Short frames keep wandering peasants under the cursor.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_EMERALD_ISLAND_MARGARET_TOUR_OFF); // Margaret's tour hints fire where the party lands.
+    const Actor &peasant = *std::ranges::find_if(pActors, [](const Actor &actor) { return !actor.npcId; });
+    game.teleportTo(MAP_EMERALD_ISLAND, peasant.pos - Vec3f(300, 0, 0), 0);
+    game.pointMouseAtActor(peasant.id);
+    test.startTaping();
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
+    EXPECT_EQ(textTape.map([](const auto &frame) { return frame.count("Good luck in the contest!"); }).unique(), tape(0, 1, 0));
+}
+
+GAME_TEST(Prs, Pr3087gu) {
+    // The dialogue that waits for a key should show the message that the event set before it, whether the event is one
+    // of the map or a global one. MM6's scripts have both, so the test adds the same two.
+    auto screenTape = tapes.screen();
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    EvtInstruction message(EVENT_ShowMessage);
+    EvtInstruction anyKey(EVENT_PressAnyKey);
+    message.data.text_id = 9;
+    scriptHiddenTombExit({message, anyKey});
+    message.data.text_id = 17;
+    message.step = 0;
+    anyKey.step = 1;
+    for (const EvtInstruction &instruction : {message, anyKey})
+        engine->_globalEventMap.add(9000, instruction);
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.runGameRoutine([] { runEvent(EvtContext(EVT_SOURCE_GLOBAL, 9000)); });
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG));
+    auto messagesTape = textTape.map([](const auto &frame) {
+        return std::pair(frame.count("Sarcophagus"), frame.count("Thanks for the hat, friend!"));
+    });
+    EXPECT_EQ(messagesTape.unique(), tape(std::pair(1, 0), std::pair(0, 0), std::pair(0, 1)));
 }
 
 GAME_TEST(Issues, Issue3130) {

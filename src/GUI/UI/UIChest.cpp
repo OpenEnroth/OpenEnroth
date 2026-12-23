@@ -50,6 +50,7 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
     });
 
     _take.setActions({INPUT_ACTION_INTERACT});
+    _take.setRepeat(SHORTCUT_REPEAT_HELD);
     _take.activated().connect(this, [this] { takeItem(); });
 
     current_screen_type = SCREEN_CHEST;

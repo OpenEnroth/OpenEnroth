@@ -20,8 +20,6 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
     GUIWindow_BranchlessDialogue(EvtOpcode opcode, std::optional<EvtContinuation> continuation);
     virtual ~GUIWindow_BranchlessDialogue() override;
 
-    virtual void updateWidgets() override;
-
     /**
      * Closes the dialogue, see `releaseBranchlessDialogue()`.
      */
@@ -43,16 +41,11 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
-    EvtOpcode opcode() const {
-        return _opcode;
-    }
-
     [[nodiscard]] std::optional<EvtContinuation> continuation() const {
         return _continuation;
     }
 
  private:
-    EvtOpcode _opcode = EVENT_Invalid;
     std::optional<EvtContinuation> _continuation;
     DialoguePanel _panel;
     Button _clickArea; // The whole screen, which closes the dialogue of `EVENT_PressAnyKey`.

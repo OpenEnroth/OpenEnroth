@@ -56,7 +56,7 @@ void runGameMenu() {
 
         GameUI_WritePointedObjectStatusString();
         pParty->updateDelayedReaction();
-        presentUi([] {
+        presentFrame([] {
             if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()); screen && screen->showsWorldAroundView())
                 engine->drawWorld();
         }, [&] { mouse->DrawCursor(); });

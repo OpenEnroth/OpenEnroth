@@ -248,7 +248,7 @@ GameMenuPage::GameMenuPage(WindowType type) : GameScreenOverlay(type, CHARACTERS
     setModal(true);
     setViewFrameStyle(VIEW_FRAME_STONE);
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
-    _quickLoad.setAutoRepeat(false);
+    _quickLoad.setRepeat(SHORTCUT_REPEAT_NONE);
     _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
 }
 
@@ -507,7 +507,7 @@ void GUIWindow_GameKeyBindings::escape() {
     showGameMenu(); // Destroys this window.
 }
 
-void GUIWindow_GameKeyBindings::textInputEvent(TextInputResult result) {
+void GUIWindow_GameKeyBindings::textInputFinishedEvent(TextInputResult result) {
     curr_key_map[currently_selected_action_for_binding] = keyboardInputHandler->LastPressedKey();
     currently_selected_action_for_binding = INPUT_ACTION_INVALID;
 
@@ -791,7 +791,7 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
         pParty->setActiveCharacterIndex(uPlayerID);
         return;
     }
-    if (window_SpeakInHouse->keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
+    if (keyboardInputHandler->isTextInputActive(window_SpeakInHouse.get()))
         return;
 
     if (pParty->activeCharacterIndex() != uPlayerID) {

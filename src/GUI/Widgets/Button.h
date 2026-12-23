@@ -180,9 +180,6 @@ class Button : public Widget {
      */
     void showPressed();
 
-    /**
-     * @return                          Whether the button shows the pressed art.
-     */
     [[nodiscard]] bool isShowingPressed() const {
         return _pressedFramesLeft > 0;
     }

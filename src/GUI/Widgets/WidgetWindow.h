@@ -29,7 +29,7 @@ class WidgetWindow : public SignalEndpoint {
     /**
      * @return                          Tree the window is in, or null for a window that only draws over whatever
      *                                  screen is under it, in that screen's layout, like a message scroll, or fills
-     *                                  the window by itself, like a movie.
+     *                                  the interface's area by itself, like a movie.
      */
     [[nodiscard]] Gui *gui() const {
         return _gui;
@@ -74,10 +74,20 @@ class WidgetWindow : public SignalEndpoint {
     }
 
     /**
+     * Asked before each mouse press, turn of the wheel and key that comes while the window is its tree's top window, see
+     * `Gui::topWindow()`, and before each key of a text that's typed into it.
+     *
+     * @return                          Whether the window takes input now. One that doesn't drops it.
+     */
+    [[nodiscard]] virtual bool takesInput() const {
+        return true;
+    }
+
+    /**
      * Brings the window's widgets up to date with the game. It's called for a shown window before the layout of each
-     * frame, see `Gui::updateWidgets()`. It only shows the game and never acts, so it can't open or close windows
-     * either. The one exception is `GUIWindow_House::updateTopics()`, which makes a character active. What can't change
-     * while the window is open is set once, when the window opens.
+     * frame, see `Gui::updateWidgets()`. It should only show the game. What changes the game or opens and closes windows
+     * belongs in a signal's handler, an event or a timer, and what can't change while the window is open in the
+     * constructor.
      */
     virtual void updateWidgets() {}
 

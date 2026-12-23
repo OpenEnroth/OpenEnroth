@@ -4,16 +4,15 @@
 #include <memory>
 #include <string>
 
+#include "ArcomageBoard.h"
+
 #include "Engine/Graphics/FrameLimiter.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/Widget.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
-
-#include "Library/Platform/Interface/PlatformEnums.h"
 
 class GraphicsImage;
 
@@ -155,54 +154,6 @@ using enum ArcomagePhase;
 class GUIFont;
 
 /**
- * Arcomage's board, which fills its screen. The game's drawing code draws it in 640x480 units in the middle, and the
- * mouse goes to the game in the same units, also off the board, on the bars around it.
- */
-class ArcomageBoard : public Widget {
- public:
-    ArcomageBoard();
-
-    virtual void paint() override;
-    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
-    virtual void mouseReleaseEvent(const WidgetMouseEvent &event) override;
-    virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
-
-    /**
-     * Takes the keys of the Arcomage actions and Escape, and while the game asks whether to resign, any key, see
-     * `pressKey()`. A held key does nothing again.
-     *
-     * @param event                     The press.
-     * @return                          Whether the board took the key.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-
- private:
-    /**
-     * What a press on the board does, and a move with the button held since then.
-     *
-     * @param button                    The button, left to play the lit card and right to discard it.
-     */
-    static void click(PlatformMouseButton button);
-
-    /**
-     * What a key does during a game, where the frame runs deferred calls: Escape asks whether to resign, and resigns
-     * when asked already, any other key takes the question back, and the Arcomage actions play or discard the lit card
-     * or light the card beside it. The game takes one click or key a frame.
-     *
-     * @param event                     The press.
-     */
-    static void pressKey(const WidgetKeyEvent &event);
-
-    /**
-     * @return                          Top left corner of the 640x480 board in interface units, as of the last layout.
-     */
-    [[nodiscard]] Pointi boardOrigin() const;
-
- private:
-    PlatformMouseButtons _pressedButtons; // Held since a press on the board.
-};
-
-/**
  * Arcomage's screen, the board in the middle of the window.
  */
 class ArcomageGui : public Gui {
@@ -236,6 +187,26 @@ class GUIWindow_Arcomage : public GUIWindow {
 struct ArcomageGame {
     ArcomageGame() {}
 
+    /**
+     * What the play key and the left button do: play the lit card on the player's turn, or discard it while the hand is
+     * over the limit, or leave the game over screen.
+     */
+    static void playLitCard();
+
+    /**
+     * What the discard key and the right button do: discard the lit card on the player's turn, or leave the game over
+     * screen.
+     */
+    static void discardLitCard();
+
+    /**
+     * What Escape does: ask whether to resign, resign when asked already, or leave the game over screen.
+     */
+    static void escapeGame();
+
+    static void selectCardToLeft();
+    static void selectCardToRight();
+
     static bool LoadSprites();
     static void playSound(int event_id);
 
@@ -251,6 +222,11 @@ struct ArcomageGame {
      * ends in a frame of its own, which draws nothing.
      */
     static void runFrame();
+
+    /**
+     * Draws the game at the interface's origin, 640x480 units big.
+     */
+    static void drawBoard();
 
     [[nodiscard]] bool isInProgress() const {
         return _window != nullptr;
@@ -289,6 +265,7 @@ extern ArcomageGame *pArcomageGame;
 extern ArcomageCard pCards[87];
 extern std::array<ArcomagePlayer, 2> am_Players;
 extern int current_card_slot_index; // Slot of the lit card in the player's hand, or -1.
+extern bool mouseControl; // Whether the card under the mouse is lit, and not the one the keys picked.
 
 struct spark_point_struct {
     int spark_remaining_life = 0;

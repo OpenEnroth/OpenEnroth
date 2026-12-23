@@ -101,6 +101,15 @@ struct HouseNpcDesc {
 };
 
 /**
+ * What a topic of the proprietor's did when the player picked it, see `GUIWindow_House::houseDialogueOptionSelected()`.
+ */
+enum class TopicResult {
+    TOPIC_OPENED,   // Opened its page, or the screen that takes the house's place, as renting a room does.
+    TOPIC_ACTED,    // Acted and left the current page open.
+};
+using enum TopicResult;
+
+/**
  * Topics of a conversation in a house, over the house's window, which gives them their texts. The house's exit steps
  * the conversation back, and ends it from its main topics.
  */
@@ -214,9 +223,13 @@ class GUIWindow_House : public GameScreenOverlay {
         return _currentDialogue;
     }
 
-    void setCurrentDialogue(DialogueId dialogue) {
-        _currentDialogue = dialogue;
-    }
+    /**
+     * Opens a page of the house. An amount being typed on the page that it takes the place of is dropped.
+     *
+     * @param dialogue                  Topic whose page to open, `DIALOGUE_MAIN` for the topics, or `DIALOGUE_NULL` when
+     *                                  no one is talked to.
+     */
+    void setCurrentDialogue(DialogueId dialogue);
 
     /**
      * @return                          The conversation window with topics that the house opened, or null when none
@@ -246,13 +259,6 @@ class GUIWindow_House : public GameScreenOverlay {
     void initializeNPCDialogueButtons(std::vector<DialogueId> optionList);
 
     /**
-     * Teaches the active character a skill for gold, if the character's class can learn it and the party can pay.
-     *
-     * @param skill                     Skill to learn.
-     */
-    void learnSelectedSkill(Skill skill);
-
-    /**
      * Shows that the active character can't do anything in the conversation, for the frame about to be drawn, if that's
      * so.
      *
@@ -280,12 +286,13 @@ class GUIWindow_House : public GameScreenOverlay {
     virtual void showItemPopup();
 
     /**
-     * Opens the page of a topic of the proprietor's, by making the topic the current dialogue. A topic that only acts,
-     * like a skill to learn, acts and leaves the current page open.
+     * Opens the page of a topic of the proprietor's, by making the topic the current dialogue, or does what a topic
+     * that has no page does. Of those the base class has the skills, which the active character learns.
      *
      * @param option                    The topic.
+     * @return                          What the topic did.
      */
-    virtual void houseDialogueOptionSelected(DialogueId option);
+    virtual TopicResult houseDialogueOptionSelected(DialogueId option);
 
     virtual void houseSpecificDialogue();
     virtual std::vector<DialogueId> listDialogueOptions();
@@ -379,6 +386,13 @@ class GUIWindow_House : public GameScreenOverlay {
      * @offset 0x4BCACC
      */
     void selectProprietorDialogueOption(DialogueId option);
+
+    /**
+     * Teaches the active character a skill for gold, if the character's class can learn it and the party can pay.
+     *
+     * @param skill                     Skill to learn.
+     */
+    void learnSelectedSkill(Skill skill);
 
     /**
      * @param topic                     Topic of the open conversation.

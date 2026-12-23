@@ -14,6 +14,7 @@
 
 class Widget;
 class WidgetWindow;
+enum class ShortcutRepeat;
 struct WidgetKeyEvent;
 struct WidgetWheelEvent;
 
@@ -144,12 +145,13 @@ class Gui : public SignalEndpoint {
      * that takes it grabs the mouse, as in Qt: the presses of other buttons go to it too, and the grab lasts until
      * every button pressed since is up. A press of a button that the grab holds releases it first, for a release that
      * never came. Before the press goes anywhere, the widget under it or the first panel above it that takes the focus
-     * from a click gets the focus, as `FocusPolicy` says.
+     * from a click gets the focus, as `FocusPolicy` says. A top window that takes no input drops the press before all
+     * of that, see `WidgetWindow::takesInput()`.
      *
      * @param button                    The button pressed.
      * @param position                  Mouse position in interface units.
      * @param isDoubleClick             Whether the press is the second click of a double click.
-     * @return                          Whether a widget took the press, or the grab did.
+     * @return                          Whether a widget took the press, or the grab did, or it was dropped.
      */
     bool mousePress(PlatformMouseButton button, Pointi position, bool isDoubleClick = false);
 
@@ -172,10 +174,11 @@ class Gui : public SignalEndpoint {
     void mouseMove(Pointi point, PlatformMouseButtons buttons);
 
     /**
-     * Gives a turn of the mouse wheel to the widget under the mouse, or to the first panel above it that takes it.
+     * Gives a turn of the mouse wheel to the widget under the mouse, or to the first panel above it that takes it. A
+     * top window that takes no input drops the turn, see `WidgetWindow::takesInput()`.
      *
      * @param event                     The turn of the wheel.
-     * @return                          Whether a widget took the turn.
+     * @return                          Whether a widget took the turn, or it was dropped.
      */
     bool wheel(const WidgetWheelEvent &event);
 
@@ -203,13 +206,24 @@ class Gui : public SignalEndpoint {
      *
      * For the shortcuts the shown windows are tried from the top one down, up to the first modal one, see
      * `inputBlockers()`. The first window that has an enabled shortcut for the key takes it. When it has more than one,
-     * none of them acts and the clash is logged. A held key activates only a shortcut that repeats, see
-     * `Shortcut::setAutoRepeat()`.
+     * none of them acts and the clash is logged. A press that the player's system repeats activates only a shortcut that
+     * repeats with the system, see `Shortcut::setRepeat()`.
+     *
+     * A top window that takes no input drops the key before all of that, see `WidgetWindow::takesInput()`.
      *
      * @param event                     The press.
-     * @return                          Whether a shortcut, a widget or the window took the key.
+     * @return                          Whether a shortcut, a widget or the window took the key, or it was dropped.
      */
     bool keyPress(const WidgetKeyEvent &event);
+
+    /**
+     * Activates the shortcut that `keyPress()` gives a key to again, if it's one that repeats while its key is held,
+     * see `SHORTCUT_REPEAT_HELD`. The game calls it at its own rate for each key that is held, also for one pressed
+     * before the shortcut's window opened.
+     *
+     * @param event                     The press being repeated.
+     */
+    void repeatHeldKey(const WidgetKeyEvent &event);
 
     /**
      * @param point                     Point in interface units.
@@ -284,9 +298,16 @@ class Gui : public SignalEndpoint {
      * Activates the shortcut a key is bound to, as Qt's `QShortcutMap::tryShortcut()`, see `keyPress()`.
      *
      * @param event                     The press.
+     * @param repeat                    What repeats the press, so that only a shortcut that repeats like that is
+     *                                  activated, or `SHORTCUT_REPEAT_NONE` for a key that goes down.
      * @return                          Whether the key is bound to an enabled shortcut, also when it activated none.
      */
-    bool tryShortcut(const WidgetKeyEvent &event);
+    bool tryShortcut(const WidgetKeyEvent &event, ShortcutRepeat repeat);
+
+    /**
+     * @return                          Whether the top window, if there's one, takes input now.
+     */
+    [[nodiscard]] bool takesInput() const;
 
     /**
      * @param widget                    Widget to look for.
