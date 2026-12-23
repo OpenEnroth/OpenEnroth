@@ -14,7 +14,6 @@
 
 AbstractSlider::AbstractSlider() {
     _repeatTimer.timeout().connect(this, [this] { repeatHeldArrow(); });
-    _clickedTimer.timeout().connect(this, [this] { _clickedArrow = nullptr; });
 }
 
 AbstractSlider::~AbstractSlider() = default;
@@ -97,7 +96,8 @@ bool AbstractSlider::mousePressEvent(const WidgetMouseEvent &event) {
     deferredCalls().clearInput(); // A click drops what's queued, the way a button's does.
     defer([this, action = arrow->action] { triggerAction(action); }, DEFERRED_CALL_INPUT);
     _clickedArrow = arrow;
-    _clickedTimer.startNextFrame();
+    deferredCalls().drop(&_clickedCalls);
+    _clickedCalls.defer([this] { _clickedArrow = nullptr; }, DEFERRED_CALL_NEXT_FRAME);
     _heldArrow = arrow;
     _onHeldArrow = true;
     _repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);

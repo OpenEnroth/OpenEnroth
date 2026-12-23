@@ -31,7 +31,6 @@
 
 #include "Engine/Spells/CastSpellInfo.h"
 
-#include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/UI/UIStatusBar.h"
@@ -240,11 +239,6 @@ void doSavegame(std::string fileName, std::string_view title) {
     }
 
     saveGame(false, false, fmt::format("saves/{}", fileName), title);
-
-    pGUIWindow_CurrentMenu = nullptr;
-    current_screen_type = SCREEN_GAME;
-
-    gameTimer->setPaused(false);
     engine->_statusBar->setEvent(LSTR_GAME_SAVED);
 }
 

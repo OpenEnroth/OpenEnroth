@@ -2,6 +2,8 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <algorithm>
+#include <cassert>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -11,8 +13,6 @@
 #include "GUI/UI/UIGame.h"
 
 #include "ItemGrid.h"
-#include "Application/Game.h"
-#include "Application/GameMenu.h"
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
@@ -127,9 +127,9 @@ bool bFlashHistoryBook;
 bool bFlashAutonotesBook;
 bool bFlashQuestBook;
 
-extern InputAction currently_selected_action_for_binding;  // 506E68
-extern std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
-extern std::unordered_map<InputAction, PlatformKey> curr_key_map;
+InputAction currently_selected_action_for_binding = INPUT_ACTION_INVALID;  // 506E68
+std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
+std::unordered_map<InputAction, PlatformKey> curr_key_map;
 
 /**
  * @param button                        Button to set up.
@@ -145,31 +145,58 @@ static void setUpMenuButton(Button *button, std::string_view id, InputAction act
 
 /**
  * Leaves the Esc menu for the quick save, or plays the error sound when there's none.
+ *
+ * @param page                          Page of the menu that's open.
  */
-static void quickLoadFromGameMenu() {
+static void quickLoadFromGameMenu(GameMenuPage *page) {
     if (findQuickSave()) {
-        leaveGameMenu(quickLoadGame);
+        page->leaveMenu(quickLoadGame);
     } else {
         MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
     }
 }
 
+static void resumeGame() {
+    gameTimer->setPaused(false);
+    current_screen_type = SCREEN_GAME;
+}
+
+static void leaveForNewGame() {
+    uGameState = GAME_STATE_NEWGAME_OUT_GAMEMENU;
+    current_screen_type = SCREEN_GAME;
+    engine->_statusBar->clearAll();
+}
+
+static void leaveForMainMenu() {
+    current_screen_type = SCREEN_GAME;
+    pAudioPlayer->stopSounds();
+    pAudioPlayer->playUISound(SOUND_WoodDoorClosing);
+    uGameState = GAME_STATE_GAME_QUITTING_TO_MAIN_MENU;
+    engine->_statusBar->clearAll();
+}
+
 /**
  * Shows a page of the Esc menu in place of the one that's open.
  *
  * @tparam Page                         Window of the page.
+ * @return                              The page.
  */
 template<class Page>
-static void showMenuPage() {
+static Page *showMenuPage() {
     auto page = std::make_unique<Page>();
-    page->quickLoadRequested().connect(page.get(), quickLoadFromGameMenu);
+    Page *result = page.get();
+    page->quickLoadRequested().connect(result, [result] { quickLoadFromGameMenu(result); });
     pGUIWindow_CurrentMenu = std::move(page);
+    return result;
 }
 
 void showGameMenu() {
     current_screen_type = SCREEN_MENU;
-    showMenuPage<GUIWindow_GameMenu>();
+    auto *menu = showMenuPage<GUIWindow_GameMenu>();
+    menu->resumeRequested().connect(menu, [menu] { menu->leaveMenu(resumeGame); });
+    menu->newGameRequested().connect(menu, [menu] { menu->leaveMenu(leaveForNewGame); });
+    menu->quitRequested().connect(menu, [menu] { menu->leaveMenu(leaveForMainMenu); });
 }
 
 static void openSaveMenu() {
@@ -180,7 +207,13 @@ static void openSaveMenu() {
     }
     engine->_statusBar->clearEvent();
     current_screen_type = SCREEN_SAVEGAME;
-    showMenuPage<GUIWindow_Save>();
+    auto *menu = showMenuPage<GUIWindow_Save>();
+    menu->saveChosen().connect(menu, [menu](const std::string &fileName, const std::string &title) {
+        menu->leaveMenu([fileName, title] {
+            doSavegame(fileName, title);
+            resumeGame();
+        });
+    });
 }
 
 static void openLoadMenu() {
@@ -188,8 +221,8 @@ static void openLoadMenu() {
     engine->_statusBar->clearEvent();
     current_screen_type = SCREEN_LOADGAME;
     auto menu = std::make_unique<GUIWindow_Load>(true);
-    menu->loadChosen().connect(menu.get(), [](const std::string &fileName) {
-        leaveGameMenu([fileName] {
+    menu->loadChosen().connect(menu.get(), [menu = menu.get()](const std::string &fileName) {
+        menu->leaveMenu([fileName] {
             loadGame(fileName);
             uGameState = GAME_STATE_LOADING_GAME;
         });
@@ -252,6 +285,18 @@ void GameMenuPage::escape() {
     showGameMenu(); // Destroys this window.
 }
 
+void GameMenuPage::leaveMenu(std::function<void()> action) {
+    assert(!_leaving);
+    deferredCalls().clearInput();
+    _leaving = true;
+    // TODO(captainurist): the menu can close right here once the traces are retraced without the frame that it's still
+    //                     presented in.
+    defer([action = std::move(action)] {
+        action();
+        pGUIWindow_CurrentMenu = nullptr;
+    }, DEFERRED_CALL_NEXT_FRAME);
+}
+
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
     game_ui_menu_options = assets->getIcon("options");
     view().setBackground(game_ui_menu_options);
@@ -283,11 +328,11 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
         _buttons.addChild(spec.button, spec.position);
         _buttons.setItemButton(i, spec.button);
     }
-    _newGame.clicked().connect(this, [this] { startNewGame(); });
+    _newGame.clicked().connect(this, [this] { confirm(CONFIRM_NEW_GAME, LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW, &_newGameRequested); });
     _saveGame.clicked().connect(this, [] { openSaveMenu(); });
     _loadGame.clicked().connect(this, [] { openLoadMenu(); });
     _controls.clicked().connect(this, [] { openMenuPage<GUIWindow_GameOptions>(SCREEN_OPTIONS); });
-    _quit.clicked().connect(this, [this] { quit(); });
+    _quit.clicked().connect(this, [this] { confirm(CONFIRM_QUIT, LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT, &_quitRequested); });
     _resume.clicked().connect(this, [this] { escape(); });
 
     _buttons.setFocus();
@@ -296,40 +341,17 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
 GUIWindow_GameMenu::~GUIWindow_GameMenu() = default;
 
 void GUIWindow_GameMenu::escape() {
-    leaveGameMenu([] {
-        gameTimer->setPaused(false);
-        current_screen_type = SCREEN_GAME;
-    });
+    _resumeRequested.emit();
 }
 
-void GUIWindow_GameMenu::startNewGame() {
-    if (_confirmation != CONFIRM_NEW_GAME) {
-        engine->_statusBar->setEvent(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW);
-        pAudioPlayer->playUISound(SOUND_quest);
-        _confirmation = CONFIRM_NEW_GAME;
+void GUIWindow_GameMenu::confirm(Confirmation confirmation, LstrId question, Signal<> *confirmed) {
+    if (_confirmation == confirmation) {
+        confirmed->emit();
         return;
     }
-    leaveGameMenu([] {
-        uGameState = GAME_STATE_NEWGAME_OUT_GAMEMENU;
-        current_screen_type = SCREEN_GAME;
-        engine->_statusBar->clearAll();
-    });
-}
-
-void GUIWindow_GameMenu::quit() {
-    if (_confirmation != CONFIRM_QUIT) {
-        engine->_statusBar->setEvent(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT);
-        pAudioPlayer->playUISound(SOUND_quest);
-        _confirmation = CONFIRM_QUIT;
-        return;
-    }
-    leaveGameMenu([] {
-        current_screen_type = SCREEN_GAME;
-        pAudioPlayer->stopSounds();
-        pAudioPlayer->playUISound(SOUND_WoodDoorClosing);
-        uGameState = GAME_STATE_GAME_QUITTING_TO_MAIN_MENU;
-        engine->_statusBar->clearAll();
-    });
+    engine->_statusBar->setEvent(question);
+    pAudioPlayer->playUISound(SOUND_quest);
+    _confirmation = confirmation;
 }
 
 //----- (00491CB5) --------------------------------------------------------
@@ -550,9 +572,9 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_V
     _gamma.setArrows({17, 17}, options_menu_skin.uTextureID_ArrowLeft, {-21, 1}, options_menu_skin.uTextureID_ArrowRight, {171, 1});
     bindSlider(this, &_gamma, engine->config->graphics.Gamma);
     view().addChild(&_gamma, {13, 152});
-    _gamma.valueEdited().connect(this, [] {
+    _gamma.valueEdited().connect(this, [this] {
         pAudioPlayer->playUISound(SOUND_ClickMovingSelector);
-        gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117, inputUiTransform()));
+        updateGammaPreview();
     });
 
     struct Toggle {
@@ -583,8 +605,7 @@ GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_V
     _gammaText.setText(localization->str(LSTR_GAMMA_CONTROLS_THE_RELATIVE_BRIGHTNESS));
     view().addChild(&_gammaText, {14, 182});
 
-    // update gamma preview
-    gamma_preview_image = GraphicsImage::Create(render->MakeViewportScreenshot(155, 117, inputUiTransform()));
+    updateGammaPreview();
 }
 
 GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
@@ -592,7 +613,10 @@ GUIWindow_GameVideoOptions::~GUIWindow_GameVideoOptions() = default;
 //----- (00414D9A) --------------------------------------------------------
 void GUIWindow_GameVideoOptions::updateWidgets() {
     _gamma.setThumb(game_ui_menu_options_video_gamma_positions[_gamma.value()], {0, 2});
-    _gammaPreview.setImage(gamma_preview_image);
+}
+
+void GUIWindow_GameVideoOptions::updateGammaPreview() {
+    _gammaPreview.setImage(GraphicsImage::Create(render->MakeViewportScreenshot(155, 117, inputUiTransform())));
 }
 
 OptionsMenuSkin options_menu_skin;  // 507C60

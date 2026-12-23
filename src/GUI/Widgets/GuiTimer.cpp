@@ -6,7 +6,6 @@
 #include "Engine/EngineGlobals.h"
 
 #include "Library/Platform/Interface/Platform.h"
-#include "Library/Signals/DeferredCalls.h"
 
 static std::vector<GuiTimer *> activeTimers;
 
@@ -34,13 +33,7 @@ void GuiTimer::startOnce(Duration delay) {
     _singleShot = true;
 }
 
-void GuiTimer::startNextFrame() {
-    stop();
-    defer([this] { startOnce(Duration()); }); // A frame runs its deferred calls after its timers.
-}
-
 void GuiTimer::stop() {
-    deferredCalls().drop(this); // The start in `startNextFrame()`.
     if (_active)
         std::erase(activeTimers, this);
     _active = false;

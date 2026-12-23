@@ -9,8 +9,6 @@
 #include <utility>
 #include <vector>
 
-#include "Application/GameMenu.h"
-
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/AssetsManager.h"
@@ -199,7 +197,7 @@ void GUIWindow_SaveLoad::setSelectedSlotName(std::string_view name) {
 }
 
 bool GUIWindow_SaveLoad::takesInput() const {
-    return !_dropsFrameInput && !_saveLoad.isShowingPressed() && !_cancel.isShowingPressed();
+    return GameMenuPage::takesInput() && !_dropsFrameInput && !_saveLoad.isShowingPressed() && !_cancel.isShowingPressed();
 }
 
 bool GUIWindow_SaveLoad::keyPressEvent(const WidgetKeyEvent &event) {
@@ -279,7 +277,7 @@ void GUIWindow_Save::save() {
         editName();
         return;
     }
-    leaveGameMenu([fileName = selectedSlot().fileName, title = selectedSlot().header.name] { doSavegame(fileName, title); });
+    _saveChosen.emit(selectedSlot().fileName, selectedSlot().header.name);
 }
 
 void GUIWindow_Save::editName() {

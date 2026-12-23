@@ -16,9 +16,7 @@
 
 #include "Library/Signals/DeferredCalls.h"
 
-Button::Button() {
-    _pressedTimer.timeout().connect(this, [this] { passPressedFrame(); });
-}
+Button::Button() = default;
 
 Button::~Button() = default;
 
@@ -108,7 +106,7 @@ void Button::click(bool isDoubleClick) {
 
 void Button::showPressed() {
     _pressedFramesLeft = _pressedFrames;
-    _pressedTimer.startNextFrame();
+    awaitPressedFrame();
 }
 
 Recti Button::hitRect() const {
@@ -153,10 +151,17 @@ void Button::hoverEvent(bool hovered) {
         _hovered.emit();
 }
 
+void Button::awaitPressedFrame() {
+    deferredCalls().drop(&_pressedCalls);
+    _pressedCalls.defer([this] {
+        _pressedCalls.defer([this] { passPressedFrame(); }, DEFERRED_CALL_NEXT_FRAME);
+    });
+}
+
 void Button::passPressedFrame() {
     _pressedFramesLeft--;
     if (_pressedFramesLeft > 0) {
-        _pressedTimer.startNextFrame();
+        awaitPressedFrame();
     } else if (std::optional<bool> isDoubleClick = std::exchange(_clickAfterPressed, {})) {
         _clicked.emit(*isDoubleClick); // Comes before the input of this frame, and can destroy the button.
     }

@@ -185,6 +185,8 @@ void GameWindowHandler::OnMouseRightClick() {
     Pointi position = mouse->position();
     if (Gui *gui = activeGui())
         gui->mousePress(BUTTON_RIGHT, position);
+    if (GUIWindow *window = activeWindow(); window && !window->takesInput())
+        return;
     if (pArcomageGame->isInProgress())
         return; // The house's movie and the popups wait under Arcomage.
 

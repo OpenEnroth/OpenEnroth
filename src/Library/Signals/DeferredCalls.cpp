@@ -1,7 +1,10 @@
 #include "DeferredCalls.h"
 
+#include <algorithm>
 #include <cassert>
 #include <deque>
+#include <functional>
+#include <iterator>
 #include <utility>
 
 void DeferredCalls::post(SignalEndpoint *owner, std::function<void()> call, DeferredCallFlags flags) {
@@ -24,8 +27,14 @@ void DeferredCalls::runAll(const std::function<bool()> &stop) {
 }
 
 void DeferredCalls::nextFrame() {
-    assert(_calls.empty());
-    _calls.swap(_nextFrameCalls);
+    std::ranges::move(_nextFrameCalls, std::back_inserter(_calls));
+    _nextFrameCalls.clear();
+}
+
+void DeferredCalls::nextFrameHoldingInput() {
+    auto input = std::ranges::stable_partition(_nextFrameCalls, std::not_fn(&Call::input));
+    std::ranges::move(_nextFrameCalls.begin(), input.begin(), std::back_inserter(_calls));
+    _nextFrameCalls.erase(_nextFrameCalls.begin(), input.begin());
 }
 
 void DeferredCalls::clearInput() {

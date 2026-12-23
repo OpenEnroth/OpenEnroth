@@ -102,6 +102,12 @@ extern std::list<GUIWindow*> lWindowList;
 [[nodiscard]] GUIWindow *activeWindow();
 
 /**
+ * @return                              Whether the active window is modal, see `WidgetWindow::isModal()`, like the Esc
+ *                                      menu.
+ */
+[[nodiscard]] bool isModalWindowActive();
+
+/**
  * Closes every window over the game screen and goes back to it. Also drops the deferred input and unloads the movie.
  */
 void closeAllWindows();
@@ -137,8 +143,9 @@ int GetSizeInInventorySlots(int uNumPixels);
 
 /**
  * Emits the timeouts of the timers that are due, see `GuiTimer`, and then runs the frame's deferred calls, see
- * `DeferredCalls`. A loop calls it once a frame after it delivered the platform's events, the part of
- * `QCoreApplication::processEvents()` that isn't in here.
+ * `DeferredCalls`. Calls deferred to the next frame run in the next call, before the input that comes until then, and
+ * the input among them waits for as long as a modal window is active. A loop calls this once a frame after it delivered
+ * the platform's events, the part of `QCoreApplication::processEvents()` that isn't in here.
  *
  * @param stop                          Checked before each deferred call, see `DeferredCalls::runAll()`. Empty to run
  *                                      them all.

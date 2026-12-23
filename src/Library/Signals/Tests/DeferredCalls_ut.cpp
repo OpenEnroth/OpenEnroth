@@ -98,6 +98,37 @@ UNIT_TEST(DeferredCalls, NextFrame) {
     EXPECT_EQ(calls, std::vector<int>({1, 2}));
 }
 
+UNIT_TEST(DeferredCalls, NextFrameAfterStop) {
+    // The calls left by a stopped run should go before the calls deferred to the next frame.
+    SignalEndpoint owner;
+    std::vector<int> calls;
+    deferredCalls().post(&owner, [&] { calls.push_back(3); }, DEFERRED_CALL_NEXT_FRAME);
+    owner.defer([&] { calls.push_back(1); });
+    owner.defer([&] { calls.push_back(2); });
+    deferredCalls().runAll([&] { return !calls.empty(); });
+    EXPECT_EQ(calls, std::vector<int>({1}));
+    deferredCalls().nextFrame();
+    deferredCalls().runAll();
+    EXPECT_EQ(calls, std::vector<int>({1, 2, 3}));
+}
+
+UNIT_TEST(DeferredCalls, NextFrameHoldingInput) {
+    // Input deferred to the next frame should wait for as long as it's held, and then run in the order it was posted.
+    SignalEndpoint owner;
+    std::vector<int> calls;
+    deferredCalls().post(&owner, [&] { calls.push_back(1); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+    deferredCalls().post(&owner, [&] { calls.push_back(2); }, DEFERRED_CALL_NEXT_FRAME);
+    deferredCalls().post(&owner, [&] { calls.push_back(3); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
+    for (int i = 0; i < 2; i++) {
+        deferredCalls().nextFrameHoldingInput();
+        deferredCalls().runAll();
+        EXPECT_EQ(calls, std::vector<int>({2}));
+    }
+    deferredCalls().nextFrame();
+    deferredCalls().runAll();
+    EXPECT_EQ(calls, std::vector<int>({2, 1, 3}));
+}
+
 UNIT_TEST(DeferredCalls, ClearInputKeepsNextFrame) {
     // Clearing the input should keep the input deferred to the next frame.
     SignalEndpoint owner;

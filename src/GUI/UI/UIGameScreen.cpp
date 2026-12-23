@@ -14,7 +14,6 @@
 
 #include "Application/Game.h"
 #include "Application/GameConfig.h"
-#include "Application/GameMenu.h"
 
 #include "Engine/AssetsManager.h"
 #include "Engine/Engine.h"
@@ -1093,7 +1092,9 @@ void GUIWindow_GameUi::escape() {
     back_to_game();
     deferredCalls().clearInput();
     _gui->gameSettingsButton().showPressed();
-    runGameMenu();
+    gameTimer->setPaused(true);
+    pParty->resetCharacterEmotions();
+    showGameMenu();
 }
 
 void GUIWindow_GameUi::createGui() {

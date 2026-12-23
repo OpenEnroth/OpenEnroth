@@ -75,9 +75,7 @@
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Platform/Application/PlatformApplication.h"
-#include "Library/Platform/Interface/PlatformEventHandler.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
-#include "Library/Platform/Proxy/ProxyEventLoop.h"
 #include "Library/Serialization/Serialization.h"
 #include "Library/TrueType/Mm7Typefaces.h"
 
@@ -96,27 +94,6 @@ static PlatformMouseEvent mouseEvent(PlatformEventType type, Pointi pixel) {
     result.isDoubleClick = false;
     return result;
 }
-
-class SecondPassClicker : public ProxyEventLoop {
-    // Left clicks at a pixel of the window in the second pass of events after it's installed, for a click that comes
-    // between two passes with no frame between them.
- public:
-    explicit SecondPassClicker(Pointi pixel) : _pixel(pixel) {}
-
-    virtual void processMessages(PlatformEventHandler *eventHandler) override {
-        ProxyEventLoop::processMessages(eventHandler);
-        if (++_passes != 2)
-            return;
-        for (PlatformEventType type : {EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_BUTTON_RELEASE}) {
-            PlatformMouseEvent event = mouseEvent(type, _pixel);
-            eventHandler->event(&event);
-        }
-    }
-
- private:
-    Pointi _pixel;
-    int _passes = 0;
-};
 
 static void sellInShopAt1920x1080(EngineController &game, TestController &test, CommonTapeRecorder &tapes, bool video) {
     // Sells a sword in a shop at 1920x1080 through the inventory the shop shows, and checks where the inventory is.
@@ -4067,15 +4044,15 @@ GAME_TEST(Prs, Pr3087et) {
 }
 
 GAME_TEST(Prs, Pr3087eu) {
-    // A click that comes between the Escape that opens the Esc menu and the menu's first frame shouldn't reach the tome
-    // under the menu.
+    // A click on a tome while the Esc menu is open shouldn't open the book under the menu.
     auto screenTape = tapes.screen();
     auto windowTape = tapes.custom([] { return pGUIWindow_CurrentMenu ? pGUIWindow_CurrentMenu->eWindowType : WINDOW_NULL; });
     game.startNewGame();
+    Pointi tome = game.guiWidgetRect("Game_QuestBook").center();
     test.startTaping();
-    application->installComponent(std::make_unique<SecondPassClicker>(inputUiTransform().toPixel(game.guiWidgetRect("Game_QuestBook").center())));
-    MM_AT_SCOPE_EXIT(application->removeComponent<SecondPassClicker>());
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseButton(BUTTON_LEFT, tome);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick(2); // The menu ends after the frame of the input is presented.
@@ -5583,6 +5560,150 @@ GAME_TEST(Prs, Pr3087gx) {
     EXPECT_EQ(usedTape, tape(false, true));
     EXPECT_EQ(hpTape.front(), 1);
     EXPECT_GT(hpTape.delta(), 0);
+}
+
+GAME_TEST(Prs, Pr3087gy) {
+    // Tab in the frame of a click on the character screen's exit should switch the character, and the screen should close.
+    auto screenTape = tapes.screen();
+    auto activeTape = tapes.activeCharacterIndex();
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_I);
+    game.tick(2); // The key acts in the frame after it.
+    game.pressGuiButton("CharacterScreen_Exit");
+    game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+    game.tick(2); // The exit is drawn pressed, and then it clicks.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
+    EXPECT_EQ(activeTape, tape(0, 1));
+}
+
+GAME_TEST(Prs, Pr3087gz) {
+    // The world should stand still while the Esc menu is open, with the key to walk held down too: the clock, the
+    // party, a goblin on its way to it, a fire bolt in flight and the portraits. All of it should go on once the menu
+    // closes.
+    auto timeTape = tapes.time();
+    auto partyTape = tapes.custom([] { return pParty->pos; });
+    auto goblinTape = tapes.custom([] { return pActors.empty() ? Vec3f() : pActors.back().pos; });
+    auto boltTape = tapes.custom([] {
+        auto bolt = std::ranges::find(pSpriteObjects, SPRITE_SPELL_FIRE_FIRE_BOLT, &SpriteObject::spriteId);
+        return bolt != pSpriteObjects.end() ? bolt->vPosition : Vec3f();
+    });
+    auto portraitsTape = charTapes.portraits();
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(12552, 800, 193), 90, 30); // Where a new game starts, with a view of the sky.
+    game.spawnMonster(pParty->pos + Vec3f(0, 2000, 0), MONSTER_GOBLIN_A);
+    game.castQuickSpell(3, SPELL_FIRE_FIRE_BOLT);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.pressKey(PlatformKey::KEY_UP);
+    game.tick();
+    test.startTaping();
+    game.tick(50);
+
+    EXPECT_EQ(timeTape.size(), 1);
+    EXPECT_EQ(partyTape.size(), 1);
+    EXPECT_EQ(goblinTape.size(), 1);
+    EXPECT_EQ(boltTape.size(), 1);
+    EXPECT_NE(boltTape.back(), Vec3f());
+    EXPECT_EQ(portraitsTape.size(), 1);
+
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(50);
+    game.releaseKey(PlatformKey::KEY_UP);
+
+    EXPECT_GT(timeTape.delta(), Duration());
+    EXPECT_GT(partyTape.size(), 1);
+    EXPECT_GT(goblinTape.size(), 1);
+    EXPECT_GT(boltTape.size(), 1);
+    EXPECT_GT(portraitsTape.size(), 1);
+}
+
+GAME_TEST(Prs, Pr3087ha) {
+    // A quick spell whose key is pressed with Escape or a frame before it should be cast once the Esc menu closes, not
+    // under it.
+    for (bool sameFrame : {true, false}) {
+        SCOPED_TRACE(fmt::format("sameFrame={}", sameFrame));
+        test.prepareForNextTest();
+        auto castTape = tapes.custom([] { return std::pair(current_screen_type, pParty->wizardEyeActive()); });
+        engine->config->debug.AllMagic.setValue(true);
+        game.startNewGame();
+        pParty->pCharacters[0].uQuickSpell = SPELL_AIR_WIZARD_EYE;
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_S);
+        if (!sameFrame)
+            game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick(2); // The key acts in the frame after it.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick(3); // The menu closes a frame after the key, and the next frame runs the key pressed before it opened.
+        EXPECT_EQ(castTape.back(), std::pair(SCREEN_GAME, true));
+        EXPECT_MISSES(castTape, std::pair(SCREEN_MENU, true));
+        EXPECT_CONTAINS(castTape, std::pair(SCREEN_MENU, false));
+    }
+}
+
+GAME_TEST(Prs, Pr3087hb) {
+    // The Esc menu should drop the input that comes between the Escape that closes it and the frame it closes in, like a
+    // click on one of its buttons and a potion used on a portrait, which closes the page that's open.
+    Pointi portrait;
+    Pointi save;
+    std::initializer_list<std::pair<std::string_view, std::function<void()>>> cases = {
+        {"Save Game", [&] { game.pressAndReleaseButton(BUTTON_LEFT, save); }},
+        {"potion", [&] { game.pressAndReleaseButton(BUTTON_RIGHT, portrait); }}};
+    for (const auto &[name, input] : cases) {
+        SCOPED_TRACE(name);
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto pausedTape = tapes.custom([] { return gameTimer->isPaused(); });
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        game.startNewGame();
+        pParty->setHoldingItem(Item(ITEM_POTION_CURE_WOUNDS));
+        portrait = game.guiWidgetRect("Game_Character1").center();
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        save = game.guiWidgetRect("GameMenu_SaveGame").center();
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        input();
+        game.tick(2); // The menu closes in the first frame, and the game acts on what's left in the second.
+
+        EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
+        EXPECT_EQ(pausedTape, tape(true, false));
+        EXPECT_EQ(heldTape, tape(ITEM_POTION_CURE_WOUNDS));
+    }
+}
+
+GAME_TEST(Prs, Pr3087hc) {
+    // The question whether to start a new game should stay on the status bar for as long as the Esc menu waits for the
+    // second click.
+    auto statusTape = tapes.statusBar();
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_NewGame");
+    game.tick();
+    test.startTaping();
+    game.tick(30); // The game's own messages go after two seconds.
+
+    EXPECT_EQ(statusTape, tape(localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW)));
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU));
+}
+
+GAME_TEST(Prs, Pr3087hd) {
+    // Tab pressed with Escape should switch the character once the Esc menu closes, not under it.
+    auto activeTape = tapes.custom([] { return std::pair(current_screen_type, pParty->activeCharacterIndex()); });
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_TAB);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(2); // The key acts in the frame after it.
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick(3); // The menu closes a frame after the key, and the next frame runs the key pressed before it opened.
+
+    EXPECT_EQ(activeTape, tape(std::pair(SCREEN_MENU, 0), std::pair(SCREEN_GAME, 0), std::pair(SCREEN_GAME, 1)));
 }
 
 GAME_TEST(Issues, Issue3130) {

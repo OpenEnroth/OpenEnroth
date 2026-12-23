@@ -45,9 +45,14 @@ class DeferredCalls {
     void runAll(const std::function<bool()> &stop = {});
 
     /**
-     * Makes the calls deferred to the next frame the calls of this frame. This frame's calls must have run.
+     * Makes the calls deferred to the next frame the calls of this frame, after the ones that `runAll()` left.
      */
     void nextFrame();
+
+    /**
+     * Same as `nextFrame()`, but the calls posted with `DEFERRED_CALL_INPUT` go on waiting for the next frame.
+     */
+    void nextFrameHoldingInput();
 
     /**
      * @return                          Whether no call waits, in this frame or the next.

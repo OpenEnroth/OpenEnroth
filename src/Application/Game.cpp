@@ -180,8 +180,6 @@ bool Game::loop() {
     return true;
 }
 
-std::shared_ptr<GraphicsImage> gamma_preview_image;  // 506E40
-
 void Game::runInput() {
     if (engine->_pendingDialogueNpcId) {
         initializeNPCDialogue(*engine->_pendingDialogueNpcId, false);
@@ -190,9 +188,8 @@ void Game::runInput() {
 
     processGuiEvents();
 
-    deferredCalls().nextFrame();
-
-    CastSpellInfoHelpers::castSpell();
+    if (!isModalWindowActive()) // A spell cast before the Esc menu opened waits until it closes.
+        CastSpellInfoHelpers::castSpell();
 }
 
 /**
@@ -203,6 +200,19 @@ static void drawFrame() {
     engine->Draw(); // A potion enchants an item in here, whose time starts in the next frame.
     endEnchantmentAnimation();
     pParty->updateCharactersAndHirelingsEmotions();
+}
+
+/**
+ * Draws a frame of the Esc menu, the only modal window of a game. The world, the portraits' emotions and the status
+ * bar's messages stand still under it.
+ */
+static void drawModalFrame() {
+    GameUI_WritePointedObjectStatusString();
+    pParty->updateDelayedReaction();
+    presentFrame([] {
+        if (gameScreen()->showsWorldAroundView())
+            engine->drawWorld();
+    }, [] { mouse->DrawCursor(); });
 }
 
 void Game::gameLoop() {
@@ -244,7 +254,7 @@ void Game::gameLoop() {
         do {
             MessageLoopWithWait();
 
-            if (!pArcomageGame->isInProgress()) { // Arcomage takes its keys itself, and the world waits under it.
+            if (!pArcomageGame->isInProgress() && !isModalWindowActive()) { // The world and its keys wait under both.
                 engine->particle_engine->UpdateParticles();
                 engine->decal_builder->bloodsplat_container->uNumBloodsplats = 0;
                 if (engine->uNumStationaryLights_in_pStationaryLightsStack != pStationaryLightsStack->uNumLightsActive)
@@ -255,6 +265,10 @@ void Game::gameLoop() {
             runInput();
             if (pArcomageGame->isInProgress()) {
                 ArcomageGame::runFrame();
+                continue;
+            }
+            if (isModalWindowActive()) {
+                drawModalFrame();
                 continue;
             }
 

@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "Library/Signals/Signal.h"
+#include "Library/Signals/SignalEndpoint.h"
 
 #include "GuiTimer.h"
 #include "Widget.h"
@@ -181,7 +182,7 @@ class AbstractSlider : public Widget {
     bool _onHeldArrow = false; // Whether the mouse is on `_heldArrow`.
     GuiTimer _repeatTimer; // Of `_heldArrow`, while the mouse is on it.
     Arrow *_clickedArrow = nullptr; // Shows pressed for a frame, also when it isn't held that long.
-    GuiTimer _clickedTimer;
+    SignalEndpoint _clickedCalls; // Owns the call that ends that.
     Signal<int> _valueEdited{this, SIGNAL_DELIVERY_DEFERRED};
     Signal<SliderAction> _actionTriggered{this, SIGNAL_DELIVERY_DEFERRED};
 };

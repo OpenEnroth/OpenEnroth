@@ -147,6 +147,11 @@ bool PauseGameDrawing() {
 void processGuiEvents(const std::function<bool()> &stop) {
     GuiTimer::runTimers();
     deferredCalls().runAll(stop);
+    if (isModalWindowActive()) {
+        deferredCalls().nextFrameHoldingInput();
+    } else {
+        deferredCalls().nextFrame();
+    }
 }
 
 void escapeTopWindow() {
@@ -794,4 +799,9 @@ GUIWindow *activeWindow() {
         return nullptr;
     assert((*active)->gui()->topWindow() == *active);
     return *active;
+}
+
+bool isModalWindowActive() {
+    GUIWindow *active = activeWindow();
+    return active && active->isModal();
 }

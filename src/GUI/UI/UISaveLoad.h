@@ -126,6 +126,15 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
     GUIWindow_Save();
 
     /**
+     * @return                          Signal with the file name and the title of the save to write, for each click on
+     *                                  Save once the save has a name. The file name of a new save is empty. Whoever
+     *                                  opens the menu does the saving.
+     */
+    [[nodiscard]] SignalView<std::string, std::string> saveChosen() {
+        return _saveChosen.view();
+    }
+
+    /**
      * Saves under the name that the player confirmed, see `acceptName()`.
      *
      * @param result                    Whether the player confirmed the text or cancelled it.
@@ -133,6 +142,9 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
     virtual void textInputFinishedEvent(TextInputResult result) override;
 
  private:
+    /**
+     * Emits `saveChosen()`, or starts typing the name that a new save doesn't have yet.
+     */
     void save();
 
     /**
@@ -146,6 +158,9 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
      * @return                          Whether the save has its name.
      */
     bool acceptName();
+
+ private:
+    Signal<std::string, std::string> _saveChosen{this};
 };
 
 class GUIWindow_Load : public GUIWindow_SaveLoad {

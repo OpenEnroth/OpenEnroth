@@ -3,7 +3,6 @@ cmake_minimum_required(VERSION 3.27 FATAL_ERROR)
 set(APPLICATION_SOURCES
         Game.cpp
         GameConfig.cpp
-        GameMenu.cpp
         GameOver.cpp
         GameTraceHandler.cpp
         GameWindowHandler.cpp)
@@ -11,7 +10,6 @@ set(APPLICATION_SOURCES
 set(APPLICATION_HEADERS
         Game.h
         GameConfig.h
-        GameMenu.h
         GameOver.h
         GameTraceHandler.h
         GameWindowHandler.h

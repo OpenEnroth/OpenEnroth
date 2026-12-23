@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <functional>
 #include <memory>
 #include <string_view>
 
@@ -26,8 +28,8 @@ void buttonbox(int x, int y, std::string_view text, int col);
 void showGameMenu();
 
 /**
- * The Esc menu or one of its pages, see `runGameMenu()`, or the main menu's load menu. It's modal, so the game screen's
- * shortcuts don't act under it.
+ * The Esc menu or one of its pages, or the main menu's load menu. It's modal, so the game screen's shortcuts don't act
+ * under it, and the game waits while it's open, see `Game::gameLoop()`.
  */
 class GameMenuPage : public GameScreenOverlay {
  public:
@@ -42,6 +44,18 @@ class GameMenuPage : public GameScreenOverlay {
      */
     virtual void escape() override;
 
+    virtual bool takesInput() const override {
+        return !_leaving;
+    }
+
+    /**
+     * Closes the Esc menu in the next frame, and drops the input that comes until then.
+     *
+     * @param action                    What the menu is left for, like going back to the game or loading another one.
+     *                                  Called right before the page closes.
+     */
+    void leaveMenu(std::function<void()> action);
+
     /**
      * @return                          Signal of the quick load key, emitted where the frame runs deferred calls.
      *                                  Whoever opens the page does the loading.
@@ -51,6 +65,7 @@ class GameMenuPage : public GameScreenOverlay {
     }
 
  private:
+    bool _leaving = false;
     Shortcut _quickLoad{this};
     Signal<> _quickLoadRequested{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
 };
@@ -64,9 +79,31 @@ class GUIWindow_GameMenu : public GameMenuPage {
     virtual ~GUIWindow_GameMenu() override;
 
     /**
-     * Closes the menu, back to the game.
+     * Emits `resumeRequested()`.
      */
     virtual void escape() override;
+
+    /**
+     * @return                          Signal for Escape and for the button that goes back to the game. Whoever opens
+     *                                  the menu closes it.
+     */
+    [[nodiscard]] SignalView<> resumeRequested() {
+        return _resumeRequested.view();
+    }
+
+    /**
+     * @return                          Signal for the second click on New Game, which confirms the first one.
+     */
+    [[nodiscard]] SignalView<> newGameRequested() {
+        return _newGameRequested.view();
+    }
+
+    /**
+     * @return                          Signal for the second click on Quit, which confirms the first one.
+     */
+    [[nodiscard]] SignalView<> quitRequested() {
+        return _quitRequested.view();
+    }
 
  private:
     /**
@@ -79,8 +116,14 @@ class GUIWindow_GameMenu : public GameMenuPage {
     };
     using enum Confirmation;
 
-    void startNewGame();
-    void quit();
+    /**
+     * Emits the signal of a button whose first click asks for a second one, or asks for that.
+     *
+     * @param confirmation              The button.
+     * @param question                  Status bar text that asks.
+     * @param confirmed                 Signal of the button.
+     */
+    void confirm(Confirmation confirmation, LstrId question, Signal<> *confirmed);
 
  private:
     Confirmation _confirmation = CONFIRM_NONE;
@@ -91,6 +134,9 @@ class GUIWindow_GameMenu : public GameMenuPage {
     Button _controls;
     Button _quit;
     Button _resume;
+    Signal<> _resumeRequested{this};
+    Signal<> _newGameRequested{this};
+    Signal<> _quitRequested{this};
 };
 
 /**
@@ -177,6 +223,12 @@ class GUIWindow_GameVideoOptions : public GameMenuPage {
     virtual ~GUIWindow_GameVideoOptions() override;
 
     virtual void updateWidgets() override;
+
+ private:
+    /**
+     * Shows the 3D view at the current gamma as the preview.
+     */
+    void updateGammaPreview();
 
  private:
     Button _return;

@@ -11,8 +11,8 @@
 #include "Io/InputEnums.h"
 
 #include "Library/Signals/Signal.h"
+#include "Library/Signals/SignalEndpoint.h"
 
-#include "GuiTimer.h"
 #include "Shortcut.h"
 #include "Widget.h"
 
@@ -195,6 +195,12 @@ class Button : public Widget {
 
  private:
     /**
+     * Has the next frame call `passPressedFrame()`, after the calls that this frame's input deferred to it, and once
+     * however often the button is pressed until then.
+     */
+    void awaitPressedFrame();
+
+    /**
      * Counts a frame that showed the pressed art, and after the last one clicks if the press didn't.
      */
     void passPressedFrame();
@@ -220,7 +226,7 @@ class Button : public Widget {
     bool _underMouse = false;
     int _pressedFrames = 1;
     int _pressedFramesLeft = 0;
-    GuiTimer _pressedTimer; // Runs once a frame while the button shows pressed.
+    SignalEndpoint _pressedCalls; // Owns the calls that lead to `passPressedFrame()`.
     std::optional<bool> _clickAfterPressed; // Argument of the click that comes after the pressed art, if one does.
     Signal<bool> _clicked{this};
     Signal<> _mousePressed{this};

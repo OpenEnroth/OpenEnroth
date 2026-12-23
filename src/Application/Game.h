@@ -30,5 +30,3 @@ class Game {
     std::shared_ptr<GameConfig> _config;
     DecalBuilder *_decalBuilder = nullptr;
 };
-
-extern std::shared_ptr<GraphicsImage> gamma_preview_image;  // 506E40
