@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <optional>
+#include <string>
 #include <utility>
 #include <algorithm>
 #include <vector>
@@ -76,28 +77,27 @@ static int runLs(const LodToolOptions &options) {
     PathView tail;
     PathView head = fs::walk(options.path, &tail);
     FileType headType = fs::stat(head).type;
-    Blob data = headType == FILE_REGULAR ? fs::read(head) : Blob();
     std::optional<LodFileSystem> archive;
-    if (isArchive(magic(data)))
+    if (Blob data = headType == FILE_REGULAR ? fs::read(head) : Blob(); isArchive(magic(data)))
         archive.emplace(std::move(data));
 
     FileType entryType = archive ? archive->stat(tail).type : FILE_INVALID;
-
+    std::vector<DirectoryEntry> entries;
     if (tail.isEmpty() && headType == FILE_DIRECTORY) {
-        std::vector<DirectoryEntry> entries = fs::ls(head);
-        std::ranges::sort(entries, std::ranges::less(), &DirectoryEntry::name);
-        for (const DirectoryEntry &entry : entries)
-            fmt::println("{}", entry.name);
+        entries = fs::ls(head);
     } else if (tail.isEmpty() && archive) {
-        for (const DirectoryEntry &entry : archive->ls(""))
-            fmt::println("{}", entry.name);
+        entries = archive->ls("");
     } else if (tail.isEmpty() && headType == FILE_REGULAR) {
-        fmt::println("{}", options.path); // Same as ls on a file.
+        entries.emplace_back(options.path.str(), FILE_REGULAR); // Same as ls on a file.
     } else if (entryType == FILE_REGULAR) {
-        fmt::println("{}", tail);
+        entries.emplace_back(std::string(tail.str()), FILE_REGULAR);
     } else {
         throw Exception("'{}' doesn't exist", options.path.displayString());
     }
+
+    std::ranges::sort(entries);
+    for (const DirectoryEntry &entry : entries)
+        fmt::println("{}", entry.name);
     return 0;
 }
 
