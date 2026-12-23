@@ -1,43 +1,51 @@
 #include "LegacyEncodingDetector.h"
 
-#include <cstdint>
+#include <string>
+
+static constexpr std::u32string_view ASCII_LETTERS = U"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+// All non-ASCII letters of an encoding.
+static constexpr std::u32string_view WINDOWS_1251_LETTERS =
+    U"АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+    U"ЂЃЄЅІЇЈЉЊЋЌЎЏҐђѓєѕіїјљњћќўџґ";
+static constexpr std::u32string_view WINDOWS_1252_LETTERS =
+    U"ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ"
+    U"ŠŒŽšœžŸ";
 
 TextEncoding detectLegacySaveEncoding(std::string_view names) {
-    // Cyrillic words are all non-ASCII in windows-1251, while western words are ASCII letters with an accented one
-    // here and there, at most two in a row as in German "Größe". So a run of three or more non-ASCII bytes counts for
-    // windows-1251, and a shorter one counts for windows-1252 when it's part of a word with ASCII letters in it. Of the
-    // shorter runs that stand alone, two bytes count for windows-1251, as in the name "Ян", and a single byte could be
-    // either, like French "à" or "№".
-    auto isNonAscii = [&](size_t i) { return i < names.size() && static_cast<uint8_t>(names[i]) >= 0x80; };
-    auto isAsciiLetter = [&](size_t i) {
-        return i < names.size() && ((names[i] >= 'a' && names[i] <= 'z') || (names[i] >= 'A' && names[i] <= 'Z'));
-    };
+    std::u32string chars1251 = txt::encodedToUtf32(names, ENCODING_WINDOWS_1251);
+    std::u32string chars1252 = txt::encodedToUtf32(names, ENCODING_WINDOWS_1252);
 
-    int cyrillicVotes = 0;
-    int westernVotes = 0;
-    for (size_t start = 0; start < names.size(); start++) {
-        if (!isNonAscii(start))
-            continue;
+    int words1251 = 0;
+    int words1252 = 0;
+    for (size_t i = 0; i < names.size(); i++) {
+        // Go through one word. Anything that isn't a letter in either encoding ends it.
+        size_t length = 0;
+        size_t asciiLetters = 0;
+        size_t letters1251 = 0;
+        size_t letters1252 = 0;
+        for (; i < names.size(); i++, length++) {
+            bool isAscii = ASCII_LETTERS.contains(chars1252[i]);
+            bool is1251 = WINDOWS_1251_LETTERS.contains(chars1251[i]);
+            bool is1252 = WINDOWS_1252_LETTERS.contains(chars1252[i]);
+            if (!isAscii && !is1251 && !is1252)
+                break;
 
-        size_t end = start;
-        while (isNonAscii(end))
-            end++;
-
-        size_t length = end - start;
-        bool inLatinWord = (start > 0 && isAsciiLetter(start - 1)) || isAsciiLetter(end);
-        if (length >= 3) {
-            cyrillicVotes++;
-        } else if (inLatinWord) {
-            westernVotes++;
-        } else if (length == 2) {
-            cyrillicVotes++;
+            asciiLetters += isAscii;
+            letters1251 += is1251;
+            letters1252 += is1252;
         }
-        start = end;
+
+        if (length >= 2 && letters1251 == length) { // One letter could be either, like the French "à".
+            words1251++;
+        } else if (asciiLetters > 0 && letters1252 > 0 && asciiLetters + letters1252 == length) {
+            words1252++;
+        }
     }
 
-    if (cyrillicVotes == westernVotes)
+    if (words1251 == words1252)
         return ENCODING_BYTES;
-    return cyrillicVotes > westernVotes ? ENCODING_WINDOWS_1251 : ENCODING_WINDOWS_1252;
+    return words1251 > words1252 ? ENCODING_WINDOWS_1251 : ENCODING_WINDOWS_1252;
 }
 
 TextEncoding detectLegacyDataEncoding(std::string_view items) {
