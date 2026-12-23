@@ -74,7 +74,7 @@ PathView fs::walk(PathView path, PathView *tail) noexcept {
 
     if (tail)
         *tail = {};
-    return path.headAt(lastSegment);
+    return path.headAt(lastSegment); // TODO(captainurist): this drops a trailing slash, so "file.txt/" walks to an existing "file.txt", while `exists` refuses it on POSIX.
 }
 
 std::vector<DirectoryEntry> fs::ls(PathView path) {
