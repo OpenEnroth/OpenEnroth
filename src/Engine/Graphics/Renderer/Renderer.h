@@ -2,7 +2,6 @@
 
 #include <array>
 #include <memory>
-#include <vector>
 
 #include "Library/Image/Image.h"
 #include "Library/Color/Color.h"
@@ -15,14 +14,11 @@
 #include "Engine/Graphics/ParticleEngine.h"
 #include "Engine/Graphics/RenderEntities.h"
 
-class Actor;
 class GraphicsImage;
 class GameConfig;
-class SpriteFrame;
 struct DecalBuilder;
 struct SpellFxRenderer;
 struct SpellFX_Billboard;
-class Vis;
 struct Decal;
 struct nk_context;
 
@@ -42,8 +38,7 @@ class Renderer {
     Renderer(
         std::shared_ptr<GameConfig> config,
         DecalBuilder *decal_builder,
-        SpellFxRenderer *spellfx,
-        Vis *vis
+        SpellFxRenderer *spellfx
     );
     virtual ~Renderer();
 
@@ -65,7 +60,6 @@ class Renderer {
 
     virtual void MakeParticleBillboardAndPush(const Particle& p) = 0;
 
-    virtual void DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene() = 0;
     virtual void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) = 0;
     virtual void TransformBillboards() = 0;
     virtual bool AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette, const Vec3f& pos, const Vec2f& scale, BillboardFlags flags, Pid id, int sector = 0) = 0;
@@ -102,7 +96,6 @@ class Renderer {
     virtual void DrawImage(Ptr<GraphicsImage>, const Recti &rect, int paletteid = 0, Color colourmask32 = colorTable.White) = 0;
 
     virtual void BlendTextures(int a2, int a3, Ptr<GraphicsImage> a4, Ptr<GraphicsImage> a5, int t, int start_opacity, int end_opacity) = 0;
-    virtual void DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait_Sprite, int Y_Offset) = 0;
 
     virtual void BeginTextNew(Ptr<GraphicsImage> texture) = 0;
     virtual void EndTextNew() = 0;
@@ -125,13 +118,9 @@ class Renderer {
 
     virtual RgbaImage MakeFullScreenshot() = 0;
 
-    virtual std::vector<Actor *> getActorsInViewport(int pDepth) = 0;
-
     virtual void BeginDecals() = 0;
     virtual void EndDecals() = 0;
     virtual void DrawDecal(Decal *pDecal, float z_bias) = 0;
-
-    virtual void DrawSpecialEffectsQuad(Ptr<GraphicsImage> texture, int palette) = 0;
 
     virtual void DrawIndoorFaces() = 0;
 
@@ -174,7 +163,6 @@ class Renderer {
 
     DecalBuilder *decal_builder = nullptr;
     SpellFxRenderer *spell_fx_renderer = nullptr;
-    Vis *vis = nullptr;
 
  private:
     std::unique_ptr<GraphicsImage> _solidFillTexture;

@@ -10,13 +10,11 @@ Renderer *render = nullptr;
 Renderer::Renderer(
     std::shared_ptr<GameConfig> config,
     DecalBuilder *decal_builder,
-    SpellFxRenderer *spellfx,
-    Vis *vis
+    SpellFxRenderer *spellfx
 ) {
     this->config = config;
     this->decal_builder = decal_builder;
     this->spell_fx_renderer = spellfx;
-    this->vis = vis;
 
     memset(pBillboardRenderListD3D, 0, sizeof(pBillboardRenderListD3D));
     pSortedBillboardRenderListD3D.fill(nullptr);

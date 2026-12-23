@@ -24,6 +24,7 @@
 #include "Engine/Tables/ItemTable.h"
 #include "Engine/Evt/Processor.h"
 #include "Engine/Random/Random.h"
+#include "Engine/SpellFxRenderer.h"
 
 #include "GUI/GUIWindow.h"
 #include "GUI/GUIMessageQueue.h"
@@ -281,7 +282,9 @@ void prepareArenaFight(ArenaLevel level) {
     } else if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         pOutdoor->Draw();
     }
-    render->DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
+    render->DoRenderBillboards_D3D();
+    engine->draw_debug_outlines();
+    engine->spell_fx_renedrer->RenderSpecialEffects();
     render->BeginScene2D();
     pDialogueWindow->DrawDialoguePanel(localization->str(LSTR_PLEASE_WAIT_WHILE_I_SUMMON_THE_MONSTERS));
     render->Present();

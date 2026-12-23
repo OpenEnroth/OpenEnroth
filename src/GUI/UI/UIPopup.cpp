@@ -620,6 +620,18 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     }
 }
 
+static void DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait, int Y_Offset) {
+    Recti rct;
+    rct.x = rc.x + 64 - Portrait->sprites[0]->width() / 2;
+    rct.y = rc.y + Y_Offset;
+    rct.w = Portrait->sprites[0]->width();
+    rct.h = Portrait->sprites[0]->height();
+
+    render->SetUIClipRect(rc);
+    render->DrawImage(Portrait->sprites[0], rct, Portrait->paletteId);
+    render->ResetUIClipRect();
+}
+
 /**
  * Render the monster info popup
  * @param uActorID ID of the actor to show info for
@@ -698,7 +710,7 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
 
             // Draw portrait
             int Popup_Y_Offset = monster_popup_y_offsets[monsterTypeForMonsterId(monsterInfo.id)] - 40;
-            render->DrawMonsterPortrait(doll_rect, Portrait_Sprite, Popup_Y_Offset);
+            DrawMonsterPortrait(doll_rect, Portrait_Sprite, Popup_Y_Offset);
         }
         pMonsterInfoUI_Doll.currentActionTime += animTimer->dt();
 

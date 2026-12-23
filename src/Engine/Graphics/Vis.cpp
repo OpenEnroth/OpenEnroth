@@ -823,6 +823,32 @@ bool Vis::DoesRayIntersectBillboard(float fDepth, unsigned int uD3DBillboardIdx)
     return false;
 }
 
+std::vector<Actor*> Vis::getActorsInViewport(int pDepth) {
+    std::vector<Actor*> foundActors;
+
+    for (int i = 0; i < render->uNumBillboardsToDraw; i++) {
+        int renderId = render->pSortedBillboardRenderListD3D[i]->sParentBillboardID;
+        if(renderId == -1)
+            continue; // E.g. spell particle.
+
+        Pid pid = pBillboardRenderList[renderId].object_pid;
+        if (pid.type() == OBJECT_Actor) {
+            if (pBillboardRenderList[renderId].view_space_z <= pDepth) {
+                int id = pid.id();
+                if (pActors[id].aiState != Dead &&
+                    pActors[id].aiState != Dying &&
+                    pActors[id].aiState != Removed &&
+                    pActors[id].aiState != Disabled &&
+                    pActors[id].aiState != Materializing) {
+                    if (DoesRayIntersectBillboard(static_cast<float>(pDepth), i))
+                        foundActors.push_back(&pActors[id]);
+                }
+            }
+        }
+    }
+    return foundActors;
+}
+
 bool Vis::DoesRayMissLevelGeom(float test_x, float test_y, float fDepth, float fTestDepth) {
     Vec3f rayOrigin, rayStep;
     Vec3f rayOrigin2, rayStep2;

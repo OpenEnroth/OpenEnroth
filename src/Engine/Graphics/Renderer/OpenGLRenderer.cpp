@@ -200,9 +200,8 @@ static int waterAnimationFrame() {
 OpenGLRenderer::OpenGLRenderer(
     std::shared_ptr<GameConfig> config,
     DecalBuilder *decal_builder,
-    SpellFxRenderer *spellfx,
-    Vis *vis
-) : BaseRenderer(config, decal_builder, spellfx, vis) {}
+    SpellFxRenderer *spellfx
+) : BaseRenderer(config, decal_builder, spellfx) {}
 
 OpenGLRenderer::~OpenGLRenderer() {
     MM_INFO("RenderGl - Destructor");
@@ -765,7 +764,9 @@ RgbaImage OpenGLRenderer::MakeViewportScreenshot(const int width, const int heig
     } else if (uCurrentlyLoadedLevelType == LEVEL_OUTDOOR) {
         pOutdoor->Draw();
     }
-    DrawBillboards_And_MaybeRenderSpecialEffects_And_EndScene();
+    DoRenderBillboards_D3D();
+    engine->draw_debug_outlines();
+    spell_fx_renderer->RenderSpecialEffects();
 
     // TODO(captainurist): subImage().scale()
     RgbaImage sPixels = ReadScreenPixels();
