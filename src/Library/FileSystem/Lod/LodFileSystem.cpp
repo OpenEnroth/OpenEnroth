@@ -13,7 +13,6 @@
 
 #include "Utility/Exception.h"
 #include "Utility/Streams/BlobInputStream.h"
-#include "Utility/String/Join.h"
 #include "Utility/System/Fs.h"
 
 static bool isFileName(std::string_view name) {
@@ -21,7 +20,7 @@ static bool isFileName(std::string_view name) {
     return !name.empty() && !name.contains('/') && path.str() == name && path.isAccessible();
 }
 
-LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {
+LodFileSystem::LodFileSystem(Blob data) {
     if (lod::detect(data)) {
         _reader.emplace<LodReader>().open(std::move(data), LOD_ALLOW_DUPLICATES);
     } else if (vid::detect(data)) {
@@ -29,7 +28,7 @@ LodFileSystem::LodFileSystem(Blob data) : _displayName(data.displayPath()) {
     } else if (snd::detect(data)) {
         _reader.emplace<SndReader>().open(std::move(data));
     } else {
-        throw Exception("File '{}' is not a LOD, VID or SND archive", _displayName);
+        throw Exception("File '{}' is not a LOD, VID or SND archive", data.displayPath());
     }
 }
 
@@ -72,7 +71,7 @@ void LodFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *entrie
         if (isFileName(name)) {
             entries->push_back(DirectoryEntry(std::move(name), FILE_REGULAR));
         } else {
-            MM_WARNING("Entry '{}' in '{}' can't be read, its name isn't a file name", name, _displayName);
+            MM_WARNING("Entry '{}' can't be read, its name isn't a file name", std::visit([&](const auto &reader) { return reader.displayPath(name); }, _reader));
         }
     }
 }
@@ -88,5 +87,5 @@ std::unique_ptr<InputStream> LodFileSystem::_openForReading(NormalPathView path)
 }
 
 std::string LodFileSystem::_displayPath(NormalPathView path) const noexcept {
-    return join(_displayName, "/", path.displayString()); // Same as the paths the readers give the entries they return.
+    return std::visit([&](const auto &reader) { return reader.displayPath(path.displayString()); }, _reader);
 }

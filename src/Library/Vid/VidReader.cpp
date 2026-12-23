@@ -86,7 +86,11 @@ Blob VidReader::read(std::string_view filename) const {
         throw Exception("Entry '{}' doesn't exist in VID file '{}'", filename, _vid.displayPath());
     const VidRegion &region = pos->second;
 
-    return _vid.subBlob(region.offset, region.size).withDisplayPath(fmt::format("{}/{}", _vid.displayPath(), filename));
+    return _vid.subBlob(region.offset, region.size).withDisplayPath(displayPath(filename));
+}
+
+std::string VidReader::displayPath(std::string_view filename) const {
+    return fmt::format("{}/{}", _vid.displayPath(), filename);
 }
 
 std::vector<std::string> VidReader::ls() const {

@@ -51,5 +51,4 @@ class LodFileSystem : public ReadOnlyFileSystem {
 
  private:
     std::variant<LodReader, VidReader, SndReader> _reader;
-    std::string _displayName;
 };

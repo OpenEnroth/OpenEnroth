@@ -60,6 +60,13 @@ class SndReader {
     [[nodiscard]] Blob read(std::string_view filename) const;
 
     /**
+     * @param filename                  Name of the SND file entry.
+     * @return                          Display path for the given SND entry. Same as `read(filename).displayPath()` but
+     *                                  also works for non-existent entries.
+     */
+    [[nodiscard]] std::string displayPath(std::string_view filename) const;
+
+    /**
      * @return                          List of all files in the SND.
      */
     [[nodiscard]] std::vector<std::string> ls() const;

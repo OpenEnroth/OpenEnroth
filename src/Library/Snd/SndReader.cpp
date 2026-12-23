@@ -78,7 +78,7 @@ Blob SndReader::read(std::string_view filename) const {
     const SndEntry &entry = pos->second;
 
     Blob result = _snd.subBlob(entry.offset, entry.size);
-    std::string path = fmt::format("{}/{}", _snd.displayPath(), filename);
+    std::string path = displayPath(filename);
     if (entry.decompressedSize && entry.decompressedSize != entry.size) {
         ZlibErrors errors;
         result = zlib::uncompress(result.withDisplayPath(path), entry.decompressedSize, &errors);
@@ -94,6 +94,10 @@ Blob SndReader::read(std::string_view filename) const {
         }
     }
     return result.withDisplayPath(path);
+}
+
+std::string SndReader::displayPath(std::string_view filename) const {
+    return fmt::format("{}/{}", _snd.displayPath(), filename);
 }
 
 std::vector<std::string> SndReader::ls() const {
