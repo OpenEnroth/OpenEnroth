@@ -590,7 +590,7 @@ GAME_TEST(Issues, Issue3212) {
     game.skipLoadingScreen();
     test.startTaping();
     game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
-    game.tick();
+    game.tick(2);
 
     EXPECT_EQ(mapTape, tape(MAP_STRANGE_TEMPLE));
     EXPECT_EQ(loadingTape, tape(false)); // The first trip's loading isn't taped, and there was no second one.
