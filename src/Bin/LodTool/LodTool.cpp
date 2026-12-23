@@ -114,7 +114,7 @@ static int runCat(const LodToolOptions &options) {
 }
 
 static int runExtract(const LodToolOptions &options) {
-    Blob data = LodFileSystem::readMaybeThroughArchive(options.path);
+    Blob data = fs::read(options.path);
     if (!isArchive(magic(data)))
         throw Exception("'{}' is not a LOD, VID or SND archive, use cat to decompress a single file", options.path);
 
