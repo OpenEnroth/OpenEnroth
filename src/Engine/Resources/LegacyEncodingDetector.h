@@ -7,12 +7,12 @@
 #include "Utility/String/Encoding.h"
 
 /**
- * Detects the encoding of the strings stored in a legacy Might & Magic VII savegame. MM7 shipped in English, German,
- * French and Russian, so the only options are windows-1251 and windows-1252.
+ * Tells windows-1251, which the Russian localization uses, from windows-1252, which the English, German and French ones
+ * use, by the names in a savegame.
  *
  * @param names                         Names stored in the savegame, raw bytes.
  * @return                              `ENCODING_WINDOWS_1251`, `ENCODING_WINDOWS_1252`, or `ENCODING_BYTES` when the
- *                                      names give nothing to go on, as when they are all ASCII.
+ *                                      names don't tell, as when they are all ASCII.
  */
 TextEncoding detectLegacySaveEncoding(const std::vector<std::string> &names);
 

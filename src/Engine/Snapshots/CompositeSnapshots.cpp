@@ -1,6 +1,5 @@
 #include "CompositeSnapshots.h"
 
-#include <memory>
 #include <string>
 #include <algorithm>
 #include <numeric>
@@ -859,7 +858,7 @@ static void restoreWholeName(const std::array<char, N> &field, const std::string
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding) {
     SaveGameExtension extension = readSaveExtension(src.extension, legacySaveNames(src.header, src.party), *gameEncoding);
     if (!src.extension)
-        MM_INFO("Savegame encoding '{}' detected.", toString(extension.encoding));
+        MM_INFO("Reading a savegame that doesn't name its encoding as '{}'.", toString(extension.encoding));
 
     reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
     reconstruct(src.party, &dst->party, tags::encoding(extension.encoding));
@@ -958,7 +957,7 @@ void deserialize(const Blob &src, SaveGame_MM7 *dst) {
 }
 
 void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, ContextTag<TextEncoding> gameEncoding) {
-    SaveGameExtension extension = readSaveExtension(src.extension, src.legacyNames, *gameEncoding);
+    SaveGameExtension extension = readSaveExtension(src.extension, {rawString(src.header.name)}, *gameEncoding);
     reconstruct(src.header, &dst->header, tags::encoding(extension.encoding));
     restoreWholeName(src.header.name, extension.name, extension.encoding, &dst->header.name);
     dst->thumbnail = Blob::share(src.thumbnail);
@@ -969,12 +968,6 @@ void deserialize(const Blob &src, SaveGameLite_MM7 *dst) {
     deserialize(lodReader.read("header.bin"), &dst->header);
     dst->thumbnail = lodReader.read("image.pcx");
     dst->extension = lodReader.exists("z.json") ? lodReader.read("z.json") : Blob();
-    dst->legacyNames.clear();
-    if (!dst->extension) {
-        std::unique_ptr<Party_MM7> party = std::make_unique<Party_MM7>(); // 90KB.
-        deserialize(lodReader.read("party.bin"), party.get());
-        dst->legacyNames = legacySaveNames(dst->header, *party);
-    }
 }
 
 void reconstruct(const SpriteFrameTable_MM7 &src, SpriteFrameTable *dst) {

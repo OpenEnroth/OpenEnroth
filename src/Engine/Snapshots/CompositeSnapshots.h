@@ -155,8 +155,7 @@ void snapshot(const SaveGame &src, SaveGame_MM7 *dst, EncodingTag encoding);
 /**
  * @param src                           Save files to read.
  * @param[out] dst                      Save, with the names `z.json` keeps whole put back.
- * @param gameEncoding                  Encoding of the game data. A save's own encoding comes from its `z.json`, and
- *                                      this one is used only when it doesn't have one.
+ * @param gameEncoding                  Encoding of the game data, for a save that doesn't tell its own.
  */
 void reconstruct(const SaveGame_MM7 &src, SaveGame *dst, ContextTag<TextEncoding> gameEncoding);
 void serialize(const SaveGame_MM7 &src, Blob *dst);
@@ -167,14 +166,12 @@ struct SaveGameLite_MM7 {
     SaveGameHeader_MM7 header;
     Blob thumbnail;
     Blob extension; // In `z.json`, OpenEnroth's own data.
-    std::vector<std::string> legacyNames; // Names for detecting the encoding of a save without `z.json`, raw bytes.
 };
 
 /**
  * @param src                           Save files to read.
  * @param[out] dst                      Save header and thumbnail, with the save name `z.json` keeps whole put back.
- * @param gameEncoding                  Encoding of the game data. A save's own encoding comes from its `z.json`, and
- *                                      this one is used only when it doesn't have one.
+ * @param gameEncoding                  Encoding of the game data, for a save that doesn't tell its own.
  */
 void reconstruct(const SaveGameLite_MM7 &src, SaveGameLite *dst, ContextTag<TextEncoding> gameEncoding);
 void deserialize(const Blob &src, SaveGameLite_MM7 *dst);
