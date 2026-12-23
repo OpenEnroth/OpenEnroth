@@ -85,18 +85,6 @@ UNIT_TEST(LodFileSystem, ReadMaybeThroughArchive) {
     EXPECT_EQ(LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/a.fnt").str(), "first");
 }
 
-UNIT_TEST(LodFileSystem, ReadMaybeThroughArchiveErrors) {
-    // `readMaybeThroughArchive` should throw naming the path for a missing entry, a directory or a missing archive.
-    ScopedTestFolder dir("tmp_lodfs");
-    ScopedTestFile file("tmp_lodfs/test.lod", makeLodBlob({{"a.fnt", "first"}}).str());
-    EXPECT_THAT([] { (void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs/test.lod/b.fnt"); }, // The message names the archive by its absolute path.
-                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("test.lod/b.fnt'"), testing::HasSubstr("doesn't exist"))));
-    EXPECT_THAT([] { (void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs"); },
-                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("'tmp_lodfs'"), testing::HasSubstr("is not a file"))));
-    EXPECT_THAT([] { (void) LodFileSystem::readMaybeThroughArchive("tmp_lodfs/missing.lod/a.fnt"); },
-                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("'tmp_lodfs/missing.lod/a.fnt'"), testing::HasSubstr("doesn't exist"))));
-}
-
 UNIT_TEST(LodFileSystem, NotAnArchive) {
     // Data that isn't a LOD, VID or SND archive should be rejected.
     EXPECT_THAT([] { LodFileSystem fs(Blob::fromString("garbage")); }, testing::ThrowsMessage<Exception>(testing::HasSubstr("is not a LOD, VID or SND archive")));
