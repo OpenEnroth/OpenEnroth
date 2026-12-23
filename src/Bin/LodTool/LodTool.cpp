@@ -59,8 +59,8 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
         if (palettesLodPath.isEmpty())
             return png::encode(lodSprite.image);
 
-        LodFileSystem palettes(fs::read(palettesLodPath));
-        Palette palette = lod::decodePalette(palettes.read(fmt::format("pal{:03}", lodSprite.paletteId)));
+        Path palettePath = palettesLodPath / fmt::format("pal{:03}", lodSprite.paletteId);
+        Palette palette = lod::decodePalette(LodFileSystem::readMaybeThroughArchive(palettePath));
         return png::encode(makeRgbaImage(lodSprite.image, palette));
     }
     case MAGIC_LOD_FONT_MM6:
