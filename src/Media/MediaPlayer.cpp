@@ -749,12 +749,12 @@ GraphicsImage *MPlayer::houseMovieFrame() const {
     return pMovie_Track ? _houseMovieFrame.get() : nullptr;
 }
 
-GraphicsImage *MPlayer::houseMovieStill() {
+std::shared_ptr<GraphicsImage> MPlayer::houseMovieStill() {
     if (!pMovie_Track || !_houseMovieFrame)
         return nullptr;
     if (!_houseMovieStill)
         _houseMovieStill = GraphicsImage::Create(RgbaImage::copy(_houseMovieFrame->rgba().pixels().data(), _houseMovieFrame->size()));
-    return _houseMovieStill.get();
+    return _houseMovieStill;
 }
 
 std::unique_ptr<IMovie> MPlayer::loadFullScreenMovie(std::string_view movieFileName) {

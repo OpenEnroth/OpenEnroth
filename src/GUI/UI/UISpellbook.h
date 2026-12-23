@@ -32,9 +32,10 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     virtual void escape() override;
 
     /**
-     * @return                          The spell whose icon is under the mouse, or `SPELL_NONE`.
+     * @param point                     Point in interface units.
+     * @return                          The spell whose icon takes the mouse at the point, or `SPELL_NONE`.
      */
-    [[nodiscard]] SpellId hoveredSpell() const;
+    [[nodiscard]] SpellId spellAt(Pointi point);
 
     /**
      * @return                          The spell selected on the open page, which a click on its icon casts, or

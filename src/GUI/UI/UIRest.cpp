@@ -248,6 +248,11 @@ GUIWindow_Rest::~GUIWindow_Rest() {
     assets->evict(std::move(sky));
 }
 
+void GUIWindow_Rest::setBackdrop(std::shared_ptr<GraphicsImage> backdrop) {
+    setHidesWorld(true);
+    _backdrop = std::move(backdrop);
+}
+
 void GUIWindow_Rest::updateWidgets() {
     Duration hourglassTime = (animTimer->time() - _openTime) % Duration::fromRealtimeSeconds(4);
     int hourglassFrame = static_cast<int>(std::lround(hourglassTime.ticks() / 512.0 * 120.0)) + 1;

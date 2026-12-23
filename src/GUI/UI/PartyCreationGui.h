@@ -79,9 +79,6 @@ class PartyCreationGui : public Gui, public PopupHost {
     }
 
  private:
-    /**
-     * @return                          The selected row of stats, see `statsInRows`.
-     */
     [[nodiscard]] int selectedRow() const {
         return _stats.currentIndex() % 7;
     }

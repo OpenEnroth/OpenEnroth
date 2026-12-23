@@ -163,14 +163,7 @@ bool Gui::mousePress(PlatformMouseButton button, Pointi position, bool isDoubleC
         _grabber->mousePressEvent(event);
         return true;
     }
-    Widget *target = widgetAt(position, button);
-    for (Widget *widget = target; widget; widget = widget->parent()) {
-        if (widget->focusPolicy() == FOCUS_CLICK) {
-            widget->setFocus();
-            break;
-        }
-    }
-    for (Widget *widget = target; widget; widget = widget->parent()) {
+    for (Widget *widget = widgetAt(position, button); widget; widget = widget->parent()) {
         if (widget->mousePressEvent(event)) {
             _grabber = widget;
             _grabButtons = button;

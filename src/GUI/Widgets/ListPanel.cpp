@@ -1,18 +1,19 @@
 #include "ListPanel.h"
 
+#include <algorithm>
 #include <cassert>
 
 #include "Button.h"
 
 ListPanel::ListPanel() {
     setBackgroundTransparentForMouseEvents(true);
-    setFocusPolicy(FOCUS_CLICK);
 }
 
 ListPanel::~ListPanel() = default;
 
 void ListPanel::setCount(int count) {
     _enabled.assign(count, true);
+    _buttons.assign(count, nullptr);
     _current = count > 0 ? 0 : -1;
 }
 
@@ -27,11 +28,19 @@ void ListPanel::setCurrentIndex(int index) {
 
 void ListPanel::setItemButton(int index, Button *button) {
     assert(index >= 0 && index < count());
-    button->pressed().connect(this, [this, index] { setCurrentIndex(index); });
-    button->hovered().connect(this, [this, index] {
-        if (_currentFollowsMouse)
+    _buttons[index] = button;
+    button->mousePressed().connect(this, [this, button] {
+        if (int index = indexOf(button); index >= 0 && _enabled[index] && _currentFollowsPress)
             setCurrentIndex(index);
     });
+    button->hovered().connect(this, [this, button] {
+        if (int index = indexOf(button); index >= 0 && _enabled[index] && _currentFollowsMouse)
+            setCurrentIndex(index);
+    });
+}
+
+int ListPanel::indexAt(Pointi point) {
+    return indexOf(widgetAt(point));
 }
 
 bool ListPanel::keyPressEvent(const WidgetKeyEvent &event) {
@@ -43,15 +52,23 @@ bool ListPanel::keyPressEvent(const WidgetKeyEvent &event) {
 
     if (int next = arrow == INPUT_ACTION_INVALID ? -1 : nextIndex(arrow); next >= 0) {
         _current = next;
-        _currentMoved.emit(arrow);
+        _currentMovedByKey.emit(arrow);
     }
-    if ((arrow == INPUT_ACTION_INVALID || _arrowsActivate) && currentIndex() >= 0)
-        _activated.emit(currentIndex());
+    if (int index = currentIndex(); index >= 0 && (arrow == INPUT_ACTION_INVALID || _arrowsActivate)) {
+        if (_buttons[index])
+            _buttons[index]->click();
+        _activated.emit(index);
+    }
     return true;
 }
 
 bool ListPanel::shortcutOverrideEvent(const WidgetKeyEvent &event) {
     return takesKey(event);
+}
+
+int ListPanel::indexOf(const Widget *widget) const {
+    auto pos = std::ranges::find(_buttons, widget);
+    return widget && pos != _buttons.end() ? static_cast<int>(pos - _buttons.begin()) : -1;
 }
 
 bool ListPanel::takesKey(const WidgetKeyEvent &event) const {

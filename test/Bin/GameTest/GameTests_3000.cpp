@@ -56,7 +56,6 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/UI/DialogueOptionList.h"
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/Houses/Shops.h"
 #include "GUI/UI/UIDialogue.h"
@@ -64,6 +63,7 @@
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIHouses.h"
 #include "GUI/UI/UIPartyCreation.h"
+#include "GUI/UI/UIRest.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/Widgets/AbstractSlider.h"
 #include "GUI/Widgets/ListPanel.h"
@@ -295,13 +295,12 @@ static Pointi arcomageBoardOrigin() {
 }
 
 static std::string currentItemId() {
-    // Id of the button of the current item in the list that has the focus, or empty when none has it or when it's the
-    // list of saves, which has no button for an item.
-    for (GUIWindow *window : lWindowList)
-        for (Widget *widget : window->widgets())
-            if (auto *list = dynamic_cast<ListPanel *>(widget); list && list->hasFocus() && !dynamic_cast<SaveSlotList *>(list) && list->currentIndex() >= 0)
-                return list->children()[list->currentIndex()]->id();
-    return {};
+    // Id of the button of the current item in the list that has the focus, like the highlighted topic of a conversation.
+    // Empty when no list has the focus, and for the list of saves, whose rows show different saves as it scrolls.
+    Gui *gui = activeGui();
+    auto *list = dynamic_cast<ListPanel *>(gui ? gui->focusWidget() : nullptr);
+    const Button *button = list && list->currentIndex() >= 0 ? list->itemButton(list->currentIndex()) : nullptr;
+    return button ? button->id() : std::string();
 }
 
 static void pressAndReleaseGamepadKey(EngineController &game, PlatformKey key) {
@@ -314,21 +313,22 @@ static void pressAndReleaseGamepadKey(EngineController &game, PlatformKey key) {
     }
 }
 
-static std::string currentTopicId() {
-    // Id of the button of a conversation's current topic, the one drawn highlighted, or empty while there's none.
-    for (GUIWindow *window : lWindowList)
-        for (Widget *widget : window->widgets())
-            if (auto *topics = dynamic_cast<DialogueOptionList *>(widget); topics && topics->isVisible() && topics->currentIndex() >= 0)
-                return topics->button(topics->currentIndex()).id();
-    return {};
-}
-
 static std::pair<int, int> saveListPosition() {
     // Index of the selected save and of the one in the top row of the open save or load menu's list, or -1 and -1.
     auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
     if (!menu)
         return {-1, -1};
     return {&menu->selectedSlot() - menu->slots().data(), menu->scrollPosition()};
+}
+
+static std::string listedSaves(const AccessibleVector<std::string> &texts) {
+    // The names in the rows of the save or the load menu, out of the texts drawn in a frame, for saves that are named
+    // "Save" and something. The one being typed comes without its cursor.
+    std::string result;
+    for (const std::string &text : texts)
+        if (text.starts_with("Save ") || text == localization->str(LSTR_NEW_SAVE))
+            result += (result.empty() ? "" : ", ") + text.substr(0, text.find('_'));
+    return result;
 }
 
 static void openArenaLevels(EngineController &game) {
@@ -2667,7 +2667,7 @@ GAME_TEST(Prs, Pr3087cj) {
 GAME_TEST(Prs, Pr3087ck) {
     // Enter in a temple should do nothing for a character the temple can't heal and keep the temple's topics, as
     // vanilla MM7 does. The keyboard would start on Heal, which is hidden for such a character, so no topic is current.
-    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    auto topicTape = tapes.custom([] { return currentItemId(); });
     auto dialogueTape = tapes.dialogueType();
     auto goldTape = tapes.gold();
     auto hpsTape = charTapes.hps();
@@ -3286,7 +3286,7 @@ GAME_TEST(Prs, Pr3087di) {
 
 GAME_TEST(Prs, Pr3087dj) {
     // The arrow keys should move the current topic of a conversation, around the ends, and Enter should pick it.
-    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    auto topicTape = tapes.custom([] { return currentItemId(); });
     auto dialogueTape = tapes.dialogueType();
     game.startNewGame();
     test.startTaping();
@@ -3303,7 +3303,7 @@ GAME_TEST(Prs, Pr3087dj) {
 GAME_TEST(Prs, Pr3087dk) {
     // The arrow keys did nothing in a conversation while the mouse rested on a topic, which took the highlight back in
     // every frame.
-    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    auto topicTape = tapes.custom([] { return currentItemId(); });
     auto dialogueTape = tapes.dialogueType();
     game.startNewGame();
     test.startTaping();
@@ -3621,7 +3621,7 @@ GAME_TEST(Prs, Pr3087dz) {
     // A shop's list of skills to learn should have no current skill when the first one is hidden, a skill the active
     // character has, and down should pick the first one shown, which Enter learns. The Knight's Blade teaches Sword and
     // Bow first, which Zoltan, a knight, has.
-    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    auto topicTape = tapes.custom([] { return currentItemId(); });
     auto axeTape = charTapes.hasSkill(0, SKILL_AXE);
     auto goldTape = tapes.gold();
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
@@ -3955,7 +3955,7 @@ GAME_TEST(Prs, Pr3087eo) {
 
 GAME_TEST(Prs, Pr3087ep) {
     // A topic that comes up under a mouse that rests should become the current one, as one the mouse comes over does.
-    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    auto topicTape = tapes.custom([] { return currentItemId(); });
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
     game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
@@ -3976,7 +3976,7 @@ GAME_TEST(Prs, Pr3087eq) {
     // A guild's topics should follow the active character. The first character isn't a member and gets none. The fourth
     // one has the Learning skill, so that topic should stop being the current one, with Enter doing nothing, and be
     // the current one again when the second character is back.
-    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    auto topicTape = tapes.custom([] { return currentItemId(); });
     auto activeTape = tapes.activeCharacterIndex();
     auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
     auto goldTape = tapes.gold();
@@ -4117,7 +4117,7 @@ GAME_TEST(Prs, Pr3087ew) {
     // mouse comes over does.
     bool newUi = engine->config->graphics.NewUi.value();
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
-    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    auto topicTape = tapes.custom([] { return currentItemId(); });
     engine->config->graphics.NewUi.setValue(true);
     engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
     game.startNewGame();
@@ -4940,6 +4940,7 @@ GAME_TEST(Prs, Pr3087ge) {
     // Up and down should select the save above and below in the list of saves, stop at the first and the last one, and
     // scroll it into view, also when the wheel scrolled the selected save out of it.
     auto positionTape = tapes.custom([] { return saveListPosition(); });
+    auto textTape = tapes.allGUIWindowsText();
     game.startNewGame();
     game.runGameRoutine([] { // With the new game's autosave, 9 rows for a list that shows 7.
         for (int i = 0; i < 8; i++)
@@ -4966,6 +4967,7 @@ GAME_TEST(Prs, Pr3087ge) {
 
     EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(1, 0), std::pair(2, 0), std::pair(3, 0), std::pair(4, 0),
                                  std::pair(5, 0), std::pair(6, 0), std::pair(7, 1), std::pair(7, 0), std::pair(8, 2))); // The last two are the wheel and down.
+    EXPECT_EQ(listedSaves(textTape.back()), "Save 1, Save 2, Save 3, Save 4, Save 5, Save 6, Save 7");
 }
 
 GAME_TEST(Prs, Pr3087gf) {
@@ -4977,6 +4979,7 @@ GAME_TEST(Prs, Pr3087gf) {
         auto goldTape = tapes.gold();
         auto texturesTape = tapes.hudTextures();
         game.startNewGame();
+        test.startTaping();
         for (int gold : {300, 400, 500}) {
             pParty->SetGold(gold);
             game.runGameRoutine([&] { saveGame(false, false, fmt::format("saves/{}.mm7", gold), fmt::format("Save {}", gold)); });
@@ -4990,7 +4993,6 @@ GAME_TEST(Prs, Pr3087gf) {
             game.pressGuiButton("GameMenu_LoadGame");
         }
         game.tick(2); // The saves are read in a frame of their own.
-        test.startTaping();
         for (PlatformKey key : {PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN}) { // Past the autosave and the first save.
             game.pressAndReleaseKey(key);
             game.tick();
@@ -5007,13 +5009,12 @@ GAME_TEST(Prs, Pr3087gg) {
     auto goldTape = tapes.gold();
     auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
     game.startNewGame();
+    test.startTaping();
     game.runGameRoutine([] {
         for (int i = 0; i < 2; i++)
             saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
     });
-    test.startTaping();
     pParty->SetGold(300); // The two saves have the 200 of a new party.
-    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
@@ -5024,7 +5025,6 @@ GAME_TEST(Prs, Pr3087gg) {
     }
     game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
     pParty->SetGold(400);
-    game.tick();
     for (std::string_view slot : {"LoadMenu_Slot1", "LoadMenu_Slot2"}) {
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
@@ -5047,22 +5047,25 @@ GAME_TEST(Prs, Pr3087gh) {
     auto typingTape = tapes.custom([] { return keyboardInputHandler->isTextInputActive(); });
     auto soundsTape = tapes.sounds();
     game.startNewGame();
+    test.startTaping();
     game.runGameRoutine([] { saveGame(false, false, "saves/0.mm7", "Save 0"); });
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
-    game.tick(2);
-    test.startTaping();
-    for (PlatformKey key : {PlatformKey::KEY_RETURN, PlatformKey::KEY_RETURN, PlatformKey::KEY_DOWN, PlatformKey::KEY_A, PlatformKey::KEY_RETURN}) {
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(3); // The Save button is drawn pressed, and then it clicks.
+    for (PlatformKey key : {PlatformKey::KEY_RETURN, PlatformKey::KEY_DOWN, PlatformKey::KEY_A, PlatformKey::KEY_RETURN}) {
         game.pressAndReleaseKey(key);
-        game.tick(3); // The Save button is drawn pressed, and then it clicks.
+        game.tick();
     }
+    game.tick(); // The game saves in this frame, which reads no keys.
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
     game.tick(2); // The saves are read in a frame of their own.
 
-    EXPECT_EQ(positionTape, tape(std::pair(0, 0), std::pair(-1, -1), std::pair(0, 0)));
+    EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(-1, -1), std::pair(0, 0)));
     EXPECT_EQ(typingTape, tape(false, true, false));
     EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02));
     std::vector<std::string> names;
@@ -5072,15 +5075,17 @@ GAME_TEST(Prs, Pr3087gh) {
 }
 
 GAME_TEST(Prs, Pr3087gi) {
-    // A quick load key that is an arrow key too should load the quick save from the list of saves, and not select a save.
+    // A quick load key that is an arrow key too should load the quick save from the list of saves, and select it there
+    // instead of the next save.
     auto goldTape = tapes.gold();
+    auto positionTape = tapes.custom([] { return saveListPosition(); });
     engine->config->keybindings.QuickLoad.setValue(PlatformKey::KEY_DOWN);
     game.startNewGame();
+    test.startTaping();
+    game.runGameRoutine([] { saveGame(false, false, "saves/0.mm7", "Camp"); }); // Listed between the autosave and the quick save.
     game.pressAndReleaseKey(PlatformKey::KEY_F5);
     game.tick();
-    test.startTaping();
     pParty->SetGold(300); // The quick save has the 200 of a new party.
-    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
@@ -5088,7 +5093,8 @@ GAME_TEST(Prs, Pr3087gi) {
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
     game.skipLoadingScreen();
 
-    EXPECT_EQ(goldTape, tape(300, 200));
+    EXPECT_EQ(goldTape, tape(200, 300, 200));
+    EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(2, 0), std::pair(-1, -1)));
 }
 
 GAME_TEST(Prs, Pr3087gj) {
@@ -5478,6 +5484,105 @@ GAME_TEST(Prs, Pr3087gu) {
         return std::pair(frame.count("Sarcophagus"), frame.count("Thanks for the hat, friend!"));
     });
     EXPECT_EQ(messagesTape.unique(), tape(std::pair(1, 0), std::pair(0, 0), std::pair(0, 1)));
+}
+
+GAME_TEST(Prs, Pr3087gv) {
+    // While a save is renamed, its row should show the name being typed. A click below the last save should cancel that,
+    // and the row should show the old name again and stay selected.
+    auto positionTape = tapes.custom([] { return saveListPosition(); });
+    auto typingTape = tapes.custom([] { return keyboardInputHandler->isTextInputActive(); });
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    test.startTaping();
+    game.runGameRoutine([] {
+        for (int i = 0; i < 2; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick();
+    game.doubleClickGuiButton("SaveMenu_Slot1");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.tick();
+    game.pressGuiButton("SaveMenu_Slot3"); // The menu lists the slot for a new save and the two saves.
+    game.tick();
+
+    EXPECT_EQ(textTape.map([](const auto &frame) { return listedSaves(frame); }).unique(),
+              tape("", "[New Save], Save 0, Save 1", "[New Save], Save 0a, Save 1", "[New Save], Save 0, Save 1"));
+    EXPECT_EQ(typingTape, tape(false, true, false));
+    EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(1, 0)));
+}
+
+GAME_TEST(Prs, Pr3087gw) {
+    // In the resizable interface the rest screen of a rented room should show the tavern around it, and black without a
+    // movie to show. The rest screen of a camp outdoors should show the world.
+    bool newUi = engine->config->graphics.NewUi.value();
+    MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
+    auto restScreen = [] { return dynamic_cast<GUIWindow_Rest *>(pGUIWindow_CurrentMenu.get()); };
+    for (auto [rentsRoom, video] : {std::pair(true, true), std::pair(true, false), std::pair(false, false)}) {
+        SCOPED_TRACE(fmt::format("rentsRoom={}, video={}", rentsRoom, video));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto worldTape = tapes.custom([&] { return restScreen() && gameScreen()->showsWorldAroundView(); });
+        auto backdropTape = tapes.custom([&] { return restScreen() && restScreen()->viewBackdrop(); });
+        engine->config->graphics.NewUi.setValue(true);
+        game.startNewGame();
+        engine->config->debug.NoVideo.setValue(!video);
+        game.resizeWindow(1920, 1080);
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-5184, 13370, 0), 270); // In front of On the House, Harmondale's tavern.
+        test.startTaping();
+        game.tick();
+        if (rentsRoom) {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            game.pressGuiButton("House_Npc0"); // Corbie, the innkeeper.
+            game.tick();
+            game.pressGuiButton("HouseDialogue_Option0"); // Rent Room.
+        } else {
+            game.pressGuiButton("Game_Rest");
+        }
+        game.tick();
+
+        EXPECT_EQ(screenTape, rentsRoom ? tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_REST) : tape(SCREEN_GAME, SCREEN_REST));
+        EXPECT_EQ(worldTape, rentsRoom ? tape(false) : tape(false, true));
+        EXPECT_EQ(backdropTape, video ? tape(false, true) : tape(false));
+    }
+}
+
+GAME_TEST(Prs, Pr3087gx) {
+    // The keys in a hireling's conversation stopped on an invisible topic after his ability. Up from the first topic
+    // should go to the ability, the mouse over the empty place below shouldn't take the highlight away, and Enter should
+    // use the ability.
+    auto topicTape = tapes.custom([] { return currentItemId(); });
+    auto usedTape = tapes.custom([] { return static_cast<bool>(pParty->pHirelings[0].hasUsedAbility); });
+    auto hpTape = charTapes.hp(0);
+    game.startNewGame();
+    NPCData &healer = pParty->pHirelings[0];
+    healer.name = "Healer";
+    healer.portraitId = 1;
+    healer.profession = NPC_PROFESSION_HEALER;
+    healer.canJoin = true;
+    healer.flags = NPC_HIRED;
+    pParty->pHireling1Name = healer.name;
+    pParty->CountHirelings();
+    pParty->pCharacters[0].health = 1;
+    test.startTaping();
+    game.tick();
+    game.pressGuiButton("Game_Hireling1");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_UP);
+    game.tick();
+    game.hoverGuiButton("NpcDialogue_Option3");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick();
+
+    EXPECT_EQ(topicTape, tape("", "NpcDialogue_Option0", "NpcDialogue_Option2", ""));
+    EXPECT_EQ(usedTape, tape(false, true));
+    EXPECT_EQ(hpTape.front(), 1);
+    EXPECT_GT(hpTape.delta(), 0);
 }
 
 GAME_TEST(Issues, Issue3130) {

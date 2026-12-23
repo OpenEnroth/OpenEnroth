@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <cassert>
 #include <memory>
 #include <string>
@@ -20,7 +19,6 @@
 #include "GUI/Widgets/Label.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
-#include "GUI/Widgets/ScrollBar.h"
 
 struct SavegameSlot {
     std::string fileName;
@@ -30,8 +28,8 @@ struct SavegameSlot {
 
 /**
  * Save or load menu. Over the game it's in the middle of the 3D view, in the main menu the load menu is in its frame
- * in the middle of the window. The arrow keys select a slot, and Enter presses the menu's Save or Load button. Once
- * the player pressed Save, Load, Cancel or Escape, the menu takes no input until that has acted.
+ * in the middle of the window. Up and down select a slot, and Enter presses the menu's Save or Load button. Once the
+ * player pressed Save, Load, Cancel or Escape, the menu takes no input until that has acted.
  */
 class GUIWindow_SaveLoad : public GameMenuPage {
  public:
@@ -61,25 +59,16 @@ class GUIWindow_SaveLoad : public GameMenuPage {
         return _slots[_slotList.currentIndex()];
     }
 
-    void setSelectedSlotName(std::string_view name) {
-        assert(hasSelectedSlot());
-        _slots[_slotList.currentIndex()].header.name = name;
-    }
-
     /**
-     * Handles a click on one of the visible slot rows. A single click selects the slot, and a double click on
-     * the selected slot acts on it - loading it in the load menu, renaming it in the save menu.
-     *
-     * @param slotIndex             Index of the clicked row in the visible part of the list, in [0, 7).
-     * @param isDoubleClick         Whether this click is the second click of a double click.
+     * @param name                      New name of the selected slot, and of the save made in it.
      */
-    virtual void slotClicked(int slotIndex, bool isDoubleClick) = 0;
+    void setSelectedSlotName(std::string_view name);
 
     /**
      * @return                          Index of the save in the top row of the list.
      */
     [[nodiscard]] int scrollPosition() const {
-        return _scrollBar.value();
+        return _slotList.scrollPosition();
     }
 
     virtual bool takesInput() const override;
@@ -104,13 +93,6 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     void setSlots(std::vector<SavegameSlot> slots);
 
     /**
-     * @param index                     Index of the slot to select.
-     */
-    void selectSlot(int index) {
-        _slotList.setCurrentIndex(index);
-    }
-
-    /**
      * Takes no input until the frame runs its deferred calls, for a choice of the player's that acts there.
      */
     void dropFrameInput();
@@ -121,17 +103,14 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     void showReading();
 
  protected:
+    SaveSlotList _slotList; // With an item for each of `slots()`.
     Button _saveLoad;
 
  private:
     std::vector<SavegameSlot> _slots;
     CanvasPanel _dialog;
     Picture _title;
-    SaveSlotList _slotList; // With an item for each of `_slots`, of which seven rows are shown.
-    std::array<Button, 7> _slotButtons;
-    std::array<Label, 7> _slotNames;
     Button _cancel;
-    ScrollBar _scrollBar;
     Picture _thumbnail;
     Label _location;
     Label _time;
@@ -145,8 +124,6 @@ class GUIWindow_SaveLoad : public GameMenuPage {
 class GUIWindow_Save : public GUIWindow_SaveLoad {
  public:
     GUIWindow_Save();
-
-    virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
 
     /**
      * Saves under the name that the player confirmed, see `acceptName()`.
@@ -174,8 +151,6 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
 class GUIWindow_Load : public GUIWindow_SaveLoad {
  public:
     explicit GUIWindow_Load(bool ingame);
-
-    virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
 
     /**
      * Emits `closeRequested()`.

@@ -13,6 +13,8 @@
 
 #include "Io/KeyboardActionMapping.h"
 
+#include "Library/Signals/DeferredCalls.h"
+
 class ListGui : public Gui {
  public:
     explicit ListGui(int count) {
@@ -23,7 +25,7 @@ class ListGui : public Gui {
         list.setSize({200, 200});
         list.setCount(count);
         list.setFocus();
-        list.currentMoved().connect(this, [this](InputAction arrow) { moves.push_back(arrow); });
+        list.currentMovedByKey().connect(this, [this](InputAction arrow) { moves.push_back(arrow); });
         list.activated().connect(this, [this](int index) { activated.push_back(index); });
     }
 
@@ -105,8 +107,8 @@ UNIT_TEST(ListPanel, LeftAndRight) {
 
 UNIT_TEST(ListPanel, DisabledCurrent) {
     // A list should have no current item while its current item is disabled, and the select key should do nothing then.
-    // The item should be the current one again once it's enabled, unless the arrows, which start from it, or the mouse
-    // picked another one. Replaced items should all be enabled, with the first one current.
+    // The item should be the current one again once it's enabled, unless the arrows, which start from it, picked another
+    // one. Replaced items should all be enabled, with the first one current.
     ListGui gui(3);
     gui.list.setCurrentIndex(1);
     gui.list.setItemEnabled(1, false);
@@ -116,10 +118,13 @@ UNIT_TEST(ListPanel, DisabledCurrent) {
     gui.list.setItemEnabled(1, true);
     EXPECT_EQ(gui.list.currentIndex(), 1);
 
-    gui.list.setItemEnabled(1, false);
-    EXPECT_TRUE(gui.press(INPUT_ACTION_DIALOG_DOWN));
-    gui.list.setItemEnabled(1, true);
-    EXPECT_EQ(gui.list.currentIndex(), 2);
+    for (auto [arrow, index] : {std::pair(INPUT_ACTION_DIALOG_UP, 0), std::pair(INPUT_ACTION_DIALOG_DOWN, 2)}) {
+        gui.list.setCurrentIndex(1);
+        gui.list.setItemEnabled(1, false);
+        EXPECT_TRUE(gui.press(arrow));
+        gui.list.setItemEnabled(1, true);
+        EXPECT_EQ(gui.list.currentIndex(), index);
+    }
 
     gui.list.setItemEnabled(0, false);
     gui.list.setCount(2);
@@ -152,9 +157,10 @@ UNIT_TEST(ListPanel, Activate) {
 }
 
 UNIT_TEST(ListPanel, Mouse) {
-    // A left press on an item's button should make the item the current one. A right press and the button's shortcut
-    // shouldn't. The mouse coming over a button should do it only in a list whose current item follows the mouse. None of
-    // them should count as a move or an activation by the keys.
+    // A left press on an item's button should make the item the current one, unless the list says otherwise. A right
+    // press and the button's shortcut shouldn't. The mouse coming over a button should do it only in a list whose current
+    // item follows the mouse. The mouse shouldn't pick a disabled item. None of it should count as a move or an activation
+    // by the keys.
     ListGui gui(3);
     std::array<Button, 3> buttons;
     for (int i = 0; i < 3; i++) {
@@ -176,13 +182,66 @@ UNIT_TEST(ListPanel, Mouse) {
     indices.push_back(gui.list.currentIndex());
     gui.mouseMove(buttons[2].rect().center(), {});
     indices.push_back(gui.list.currentIndex());
+    gui.list.setCurrentFollowsPress(false);
+    gui.mousePress(BUTTON_LEFT, buttons[2].rect().center());
+    gui.mouseRelease(BUTTON_LEFT, buttons[2].rect().center());
+    indices.push_back(gui.list.currentIndex());
     gui.list.setCurrentFollowsMouse(true);
     gui.mouseMove(buttons[0].rect().center(), {});
     indices.push_back(gui.list.currentIndex());
+    gui.list.setCurrentFollowsPress(true);
+    gui.list.setItemEnabled(1, false);
+    gui.mouseMove(buttons[1].rect().center(), {});
+    gui.mousePress(BUTTON_LEFT, buttons[1].rect().center());
+    gui.mouseRelease(BUTTON_LEFT, buttons[1].rect().center());
+    indices.push_back(gui.list.currentIndex());
 
-    EXPECT_EQ(indices, std::vector({1, 1, 1, 1, 0}));
+    EXPECT_EQ(indices, std::vector({1, 1, 1, 1, 1, 0, 0}));
     EXPECT_TRUE(gui.moves.empty());
     EXPECT_TRUE(gui.activated.empty());
+}
+
+UNIT_TEST(ListPanel, ItemButtons) {
+    // A key that activates an item should click the item's button. The item at a point should be the one whose button is
+    // on top there. A button should stand for no item once the items are replaced, and for its new item once it has one.
+    ListGui gui(3);
+    std::array<Button, 3> buttons;
+    std::vector<int> clicks;
+    for (int i = 0; i < 3; i++) {
+        buttons[i].setSize({20, 20});
+        buttons[i].clicked().connect(&gui, [&clicks, i] { clicks.push_back(i); });
+        gui.list.addChild(&buttons[i], {0, 10 * i});
+        gui.list.setItemButton(i, &buttons[i]);
+    }
+    gui.layout({.size = {640, 480}});
+    auto indicesAt = [&] {
+        std::vector<int> result;
+        for (int y : {5, 15, 25, 35, 45})
+            result.push_back(gui.list.indexAt(gui.list.rect().topLeft() + Pointi(10, y)));
+        return result;
+    };
+
+    gui.list.setCurrentIndex(1);
+    gui.press(INPUT_ACTION_DIALOG_PRESS);
+    deferredCalls().runAll();
+    EXPECT_EQ(clicks, std::vector({1}));
+    EXPECT_EQ(indicesAt(), std::vector({0, 1, 2, 2, -1}));
+
+    gui.list.setCount(2);
+    gui.list.setItemButton(0, &buttons[2]);
+    gui.press(INPUT_ACTION_DIALOG_PRESS);
+    deferredCalls().runAll();
+    EXPECT_EQ(clicks, std::vector({1, 2}));
+    EXPECT_EQ(indicesAt(), std::vector({-1, -1, 0, 0, -1}));
+    gui.list.setCurrentIndex(1);
+    gui.press(INPUT_ACTION_DIALOG_PRESS);
+    deferredCalls().runAll();
+    EXPECT_EQ(clicks, std::vector({1, 2}));
+    for (auto [y, index] : {std::pair(5, 1), std::pair(35, 0)}) { // On the first button, which has no item, and on the last one.
+        gui.mousePress(BUTTON_LEFT, gui.list.rect().topLeft() + Pointi(10, y));
+        gui.mouseRelease(BUTTON_LEFT, gui.list.rect().topLeft() + Pointi(10, y));
+        EXPECT_EQ(gui.list.currentIndex(), index);
+    }
 }
 
 UNIT_TEST(ListPanel, ShortcutOverride) {
@@ -215,6 +274,7 @@ UNIT_TEST(ListPanel, ShortcutOverride) {
     gui.list.setCount(0);
     EXPECT_EQ(wanted(), std::vector<InputAction>());
     gui.list.setCount(4);
-    gui.list.clearFocus();
+    gui.list.setVisible(false); // Gives up the focus.
+    gui.list.setVisible(true);
     EXPECT_EQ(wanted(), std::vector<InputAction>());
 }

@@ -11,18 +11,19 @@
 class Button;
 
 /**
- * Panel with a list of items that keeps a current item, as `QListView` keeps its `currentIndex()`. The list takes the
- * focus and its items don't. The arrow keys move the current item, and the dialog select key, Enter by default,
- * activates it. A held key does nothing again, unless `setArrowsRepeat()` says otherwise.
+ * Panel with a list of items that keeps a current item, as `QListView` keeps its `currentIndex()`. The arrow keys move
+ * the current item, and the dialog select key, Enter by default, activates it. A held key does nothing again, unless
+ * `setArrowsRepeat()` says otherwise.
  *
- * The list knows its items only as indices from 0 to `count()`, and which of them are enabled. What an item is, the
- * widgets that show it and how the current one looks are up to whoever uses the list. A list with a button for each
- * item adds the buttons as children and names them with `setItemButton()`, so that the mouse picks the current item. A
- * list that shows a part of its items at a time, in rows that scroll, calls `setCurrentIndex()` when a row is clicked,
- * and brings the current item into view on `currentMoved()`.
+ * The list knows its items only as indices from 0 to `count()`, which of them are enabled, and the button of each if
+ * it has one. What an item is, the widgets that show it and how the current one looks are up to whoever uses the list.
+ * A list with a button for each item adds the buttons as children and names them with `setItemButton()`. The mouse then
+ * makes an item the current one through its button, and a key that activates the item clicks it. A list that shows a
+ * part of its items at a time, in rows that scroll, calls `setCurrentIndex()` when a row is clicked, and brings the
+ * current item into view on `currentMovedByKey()`.
  *
- * The keys reach a list that has the focus, so a window gives it to its list with `setFocus()` when it opens. A click
- * on one of the list's children does too. The mouse goes through the list where it has no children.
+ * The keys reach a list that has the focus, so a window gives it to its list with `setFocus()` when it opens. The mouse
+ * goes through the list where it has no children.
  */
 class ListPanel : public CanvasPanel {
  public:
@@ -34,7 +35,7 @@ class ListPanel : public CanvasPanel {
     }
 
     /**
-     * Replaces the items. All of them are enabled, and the first one is the current one.
+     * Replaces the items. All of them are enabled, none has a button, and the first one is the current one.
      *
      * @param count                     How many items the list has.
      */
@@ -66,17 +67,37 @@ class ListPanel : public CanvasPanel {
     void setCurrentIndex(int index);
 
     /**
-     * Lets the mouse make an item the current one: a press of the button does, and so does the mouse when it comes over
-     * the button if `setCurrentFollowsMouse()` says so.
-     *
      * @param index                     Index of the item.
-     * @param button                    Button that shows the item, until the items are replaced.
+     * @return                          Button that shows the item, or null when it has none.
+     */
+    [[nodiscard]] Button *itemButton(int index) const {
+        return _buttons[index];
+    }
+
+    /**
+     * @param index                     Index of the item.
+     * @param button                    Button that shows the item. It has to stay until `setCount()` replaces the item.
      */
     void setItemButton(int index, Button *button);
 
     /**
-     * @param follows                   Whether the current item is the last one that the mouse came over. It isn't by
-     *                                  default.
+     * @param point                     Point in interface units.
+     * @return                          Index of the item whose button takes the mouse at the point, or -1, as
+     *                                  `QAbstractItemView::indexAt()`.
+     */
+    [[nodiscard]] int indexAt(Pointi point);
+
+    /**
+     * @param follows                   Whether a press of the left mouse button makes an item current when it's on the
+     *                                  item's button. It does by default.
+     */
+    void setCurrentFollowsPress(bool follows) {
+        _currentFollowsPress = follows;
+    }
+
+    /**
+     * @param follows                   Whether the mouse makes an item current when it comes over its button. It doesn't
+     *                                  by default.
      */
     void setCurrentFollowsMouse(bool follows) {
         _currentFollowsMouse = follows;
@@ -90,11 +111,11 @@ class ListPanel : public CanvasPanel {
     }
 
     /**
-     * @param activate                  Whether each arrow key activates the current item, after it moved or stayed. None
+     * @param activates                 Whether each arrow key activates the current item, after it moved or stayed. None
      *                                  does by default.
      */
-    void setArrowsActivate(bool activate) {
-        _arrowsActivate = activate;
+    void setArrowsActivate(bool activates) {
+        _arrowsActivate = activates;
     }
 
     /**
@@ -126,14 +147,14 @@ class ListPanel : public CanvasPanel {
      * @return                          Signal of an arrow key that moved the current item, with the key's action,
      *                                  emitted at once. `setCurrentIndex()` and the mouse don't emit it.
      */
-    [[nodiscard]] SignalView<InputAction> currentMoved() {
-        return _currentMoved.view();
+    [[nodiscard]] SignalView<InputAction> currentMovedByKey() {
+        return _currentMovedByKey.view();
     }
 
     /**
      * @return                          Signal of a key that activated the current item, with the item's index, emitted at
-     *                                  once, as `QAbstractItemView::activated()`. Clicks don't emit it. A slot leaves
-     *                                  what the item does to the frame's input, like a click on the item's button does.
+     *                                  once, as `QAbstractItemView::activated()`. The click that the key makes on the
+     *                                  item's button comes later, see `Button::clicked()`. The mouse doesn't emit it.
      */
     [[nodiscard]] SignalView<int> activated() {
         return _activated.view();
@@ -161,6 +182,12 @@ class ListPanel : public CanvasPanel {
     virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
 
  private:
+    /**
+     * @param widget                    Widget to look for, or null.
+     * @return                          Index of the item that has the widget as its button, or -1.
+     */
+    [[nodiscard]] int indexOf(const Widget *widget) const;
+
     [[nodiscard]] bool takesKey(const WidgetKeyEvent &event) const;
 
     /**
@@ -177,13 +204,15 @@ class ListPanel : public CanvasPanel {
 
  private:
     std::vector<bool> _enabled; // For each item.
+    std::vector<Button *> _buttons; // For each item, null where there's none.
     int _current = -1; // Can be disabled, see `currentIndex()`.
+    bool _currentFollowsPress = true;
     bool _currentFollowsMouse = false;
     bool _enterActivates = true;
     bool _arrowsActivate = false;
     bool _arrowsRepeat = false;
     bool _wrapsAround = true;
     int _columnRows = 0;
-    Signal<InputAction> _currentMoved{this};
+    Signal<InputAction> _currentMovedByKey{this};
     Signal<int> _activated{this};
 };

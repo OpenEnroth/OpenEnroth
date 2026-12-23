@@ -4,6 +4,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "GUI/UI/UIRest.h"
@@ -74,11 +75,19 @@ void GUIWindow_Tavern::arcomageResultDialogue() {
     showColumnMessage(pText, colorTable.PaleCanary, COLUMN_MESSAGE_REPLY);
 }
 
-static void rentRoom(HouseId tavern) {
+/**
+ * Leaves the tavern for the rest screen and starts to rest there.
+ *
+ * @param tavern                        The tavern.
+ * @param still                         Still of the tavern's movie to show around the rest screen, or null.
+ */
+static void rentRoom(HouseId tavern, std::shared_ptr<GraphicsImage> still) {
     assert(isTavern(tavern));
 
     window_SpeakInHouse.reset();
-    pGUIWindow_CurrentMenu = std::make_unique<GUIWindow_Rest>();
+    auto rest = std::make_unique<GUIWindow_Rest>();
+    rest->setBackdrop(std::move(still));
+    pGUIWindow_CurrentMenu = std::move(rest);
 
     remainingRestTime = timeUntilDawn() + Duration::fromHours(1);
     if (tavern == HOUSE_TAVERN_DEYJA || tavern == HOUSE_TAVERN_PIT || tavern == HOUSE_TAVERN_MOUNT_NIGHON)
@@ -99,9 +108,10 @@ TopicResult GUIWindow_Tavern::payForRoom() {
         setCurrentDialogue(DIALOGUE_NULL);
         houseDialogueGoBack();
         playHouseGoodbyeSpeech();
+        std::shared_ptr<GraphicsImage> still = pMediaPlayer->houseMovieStill();
         pMediaPlayer->Unload();
 
-        defer([tavern = houseId()] { rentRoom(tavern); }, DEFERRED_CALL_INPUT);
+        defer([tavern = houseId(), still = std::move(still)] { rentRoom(tavern, still); }, DEFERRED_CALL_INPUT);
         return TOPIC_OPENED;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);

@@ -144,9 +144,7 @@ class Gui : public SignalEndpoint {
      * Gives a press to the widget under it, and then to the panels above that widget until one takes it. The widget
      * that takes it grabs the mouse, as in Qt: the presses of other buttons go to it too, and the grab lasts until
      * every button pressed since is up. A press of a button that the grab holds releases it first, for a release that
-     * never came. Before the press goes anywhere, the widget under it or the first panel above it that takes the focus
-     * from a click gets the focus, as `FocusPolicy` says. A top window that takes no input drops the press before all
-     * of that, see `WidgetWindow::takesInput()`.
+     * never came. A top window that takes no input drops the press, see `WidgetWindow::takesInput()`.
      *
      * @param button                    The button pressed.
      * @param position                  Mouse position in interface units.
@@ -317,8 +315,8 @@ class Gui : public SignalEndpoint {
     [[nodiscard]] WidgetWindow *windowOf(const Widget *widget) const;
 
     /**
-     * Makes a widget the focus widget of a window, for `Widget::setFocus()`, `Widget::clearFocus()` and a widget that
-     * is hidden or stops taking input.
+     * Makes a widget the focus widget of a window, for `Widget::setFocus()` and a widget that is hidden or stops taking
+     * input.
      *
      * @param window                    The window, the one `windowOf()` returns for the widget.
      * @param widget                    Widget of the window, or null for none.

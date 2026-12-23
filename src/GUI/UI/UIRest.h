@@ -22,6 +22,17 @@ class GUIWindow_Rest : public GameScreenOverlay {
     virtual ~GUIWindow_Rest() override;
 
     /**
+     * Hides the world around the rest screen, for a rest in a room.
+     *
+     * @param backdrop                  Picture of the room that shows there instead, or null for black.
+     */
+    void setBackdrop(std::shared_ptr<GraphicsImage> backdrop);
+
+    [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
+        return _backdrop.get();
+    }
+
+    /**
      * @offset 0x41FA01
      */
     virtual void updateWidgets() override;
@@ -58,6 +69,7 @@ class GUIWindow_Rest : public GameScreenOverlay {
     void showSky();
 
  private:
+    std::shared_ptr<GraphicsImage> _backdrop;
     Duration _openTime; // Of `animTimer`.
     GuiTimer _frameTimer;
     Picture _sky;

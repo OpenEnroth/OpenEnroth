@@ -77,12 +77,6 @@ std::shared_ptr<GraphicsImage> game_ui_minimap_frame;              // 5079D8
 std::shared_ptr<GraphicsImage> game_ui_minimap_compass;            // 5079B4
 std::array<std::shared_ptr<GraphicsImage>, 8> game_ui_minimap_dirs;
 
-std::shared_ptr<GraphicsImage> game_ui_menu_quit;
-std::shared_ptr<GraphicsImage> game_ui_menu_resume;
-std::shared_ptr<GraphicsImage> game_ui_menu_controls;
-std::shared_ptr<GraphicsImage> game_ui_menu_save;
-std::shared_ptr<GraphicsImage> game_ui_menu_load;
-std::shared_ptr<GraphicsImage> game_ui_menu_new;
 std::shared_ptr<GraphicsImage> game_ui_menu_options;
 
 std::shared_ptr<GraphicsImage> game_ui_tome_storyline;
@@ -289,7 +283,6 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
         _buttons.addChild(spec.button, spec.position);
         _buttons.setItemButton(i, spec.button);
     }
-    _buttons.activated().connect(this, [specs](int index) { specs[index].button->click(); });
     _newGame.clicked().connect(this, [this] { startNewGame(); });
     _saveGame.clicked().connect(this, [] { openSaveMenu(); });
     _loadGame.clicked().connect(this, [] { openLoadMenu(); });

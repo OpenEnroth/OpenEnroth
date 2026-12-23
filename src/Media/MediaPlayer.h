@@ -44,10 +44,10 @@ class MPlayer {
 
     /**
      * @return                          A still of the house movie, or null when no house movie plays. It's the frame
-     *                                  decoded last at the first call after `OpenHouseMovie()`, kept while that movie
-     *                                  plays.
+     *                                  decoded last at the first call after `OpenHouseMovie()`, the same one while that
+     *                                  movie plays.
      */
-    [[nodiscard]] GraphicsImage *houseMovieStill();
+    [[nodiscard]] std::shared_ptr<GraphicsImage> houseMovieStill();
 
     bool IsMoviePlaying() const;
     bool StopMovie();
@@ -61,7 +61,7 @@ class MPlayer {
     std::string sInHouseMovie;
     Blob _houseMovieBuffer;
     std::unique_ptr<GraphicsImage> _houseMovieFrame;
-    std::unique_ptr<GraphicsImage> _houseMovieStill;
+    std::shared_ptr<GraphicsImage> _houseMovieStill;
 
     Blob LoadMovie(std::string_view video_name);
 };

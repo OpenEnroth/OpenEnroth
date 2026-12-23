@@ -17,15 +17,6 @@ class Panel;
 class Shortcut;
 
 /**
- * What gives a widget the keyboard focus of its window, see `Widget::setFocus()`, as `Qt::FocusPolicy`.
- */
-enum class FocusPolicy {
-    FOCUS_NONE,     // Nothing does, as `Qt::NoFocus`.
-    FOCUS_CLICK,    // A press of a mouse button on it, see `Gui::mousePress()`, as `Qt::ClickFocus`.
-};
-using enum FocusPolicy;
-
-/**
  * Press of a key.
  */
 struct WidgetKeyEvent {
@@ -175,30 +166,12 @@ class Widget : public SignalEndpoint {
         return _mouseTracking;
     }
 
-    void setFocusPolicy(FocusPolicy policy) {
-        _focusPolicy = policy;
-    }
-
-    [[nodiscard]] FocusPolicy focusPolicy() const {
-        return _focusPolicy;
-    }
-
     /**
-     * Makes the widget the focus widget of its window, whatever its policy, as `QWidget::setFocus()` does. It gets the
-     * keys while its window is the active one of its tree, see `Gui::focusWidget()`. A widget that doesn't take input
-     * stays without it. The widget has to be in a tree.
+     * Makes the widget the focus widget of its window, as `QWidget::setFocus()` does. It gets the keys while its window
+     * is the active one of its tree, see `Gui::focusWidget()`. A widget that doesn't take input stays without it. The
+     * widget has to be in a tree.
      */
     void setFocus();
-
-    /**
-     * Leaves the widget's window without a focus widget, if the widget is its focus widget.
-     */
-    void clearFocus();
-
-    /**
-     * @return                          Whether the widget gets the keys, see `Gui::focusWidget()`.
-     */
-    [[nodiscard]] bool hasFocus() const;
 
     /**
      * @param hint                      Text for the status bar while the mouse is over the widget.
@@ -351,7 +324,6 @@ class Widget : public SignalEndpoint {
     bool _enabled = true;
     bool _transparentForMouseEvents = false;
     bool _mouseTracking = false;
-    FocusPolicy _focusPolicy = FOCUS_NONE;
     std::string _hint;
     std::function<std::string()> _hintFunction;
     std::vector<Shortcut *> _shortcuts;

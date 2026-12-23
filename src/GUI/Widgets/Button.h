@@ -50,10 +50,10 @@ class Button : public Widget {
 
     /**
      * @return                          Signal emitted at once when the left mouse button presses the button, before its
-     *                                  click, as `QAbstractButton::pressed()`. The shortcut doesn't emit it.
+     *                                  click. The shortcut and `press()` don't emit it.
      */
-    [[nodiscard]] SignalView<> pressed() {
-        return _pressed.view();
+    [[nodiscard]] SignalView<> mousePressed() {
+        return _mousePressed.view();
     }
 
     /**
@@ -223,6 +223,6 @@ class Button : public Widget {
     GuiTimer _pressedTimer; // Runs once a frame while the button shows pressed.
     std::optional<bool> _clickAfterPressed; // Argument of the click that comes after the pressed art, if one does.
     Signal<bool> _clicked{this};
-    Signal<> _pressed{this};
+    Signal<> _mousePressed{this};
     Signal<> _hovered{this};
 };

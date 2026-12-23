@@ -1446,7 +1446,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         }
         case SCREEN_SPELL_BOOK: {
             auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
-            SpellId spell = book && pParty->hasActiveCharacter() ? book->hoveredSpell() : SPELL_NONE;
+            SpellId spell = book && pParty->hasActiveCharacter() ? book->spellAt(mouse->position()) : SPELL_NONE;
             if (spell != SPELL_NONE)
                 DrawSpellDescriptionPopup(spell);
             break;

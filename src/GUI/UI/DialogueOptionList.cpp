@@ -21,14 +21,13 @@ static constexpr int MAX_SPACING = 32;
 DialogueOptionList::DialogueOptionList() {
     setSize({172, 352});
     setCurrentFollowsMouse(true);
-    activated().connect(this, [this](int index) { button(index).click(); });
 }
 
 DialogueOptionList::~DialogueOptionList() = default;
 
 void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics) {
-    _options.clear();
     setCount(std::ssize(topics));
+    _options.clear();
     for (int i = 0; i < count(); i++) {
         Option &option = *_options.emplace_back(std::make_unique<Option>());
         option.button.setId(fmt::format("{}{}", idPrefix, i));
@@ -48,26 +47,21 @@ void DialogueOptionList::setTexts(const std::vector<std::optional<std::string>> 
     assert(texts.size() == _options.size());
     for (int i = 0; i < count(); i++) {
         Option &option = *_options[i];
-        bool shown = texts[i].has_value();
+        option.shown = texts[i].has_value();
         option.label.setText(texts[i].value_or(""));
-        option.button.setVisible(shown);
-        option.label.setVisible(shown);
-        setItemEnabled(i, shown);
+        option.button.setVisible(option.shown);
+        option.label.setVisible(option.shown);
+        setItemEnabled(i, !option.label.text().empty());
     }
 }
 
 bool DialogueOptionList::hasShownOptions() const {
-    for (int i = 0; i < count(); i++)
-        if (isItemEnabled(i))
-            return true;
-    return false;
+    return std::ranges::any_of(_options, [](const auto &option) { return option->shown; });
 }
 
-std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) const {
-    for (const std::unique_ptr<Option> &option : _options)
-        if (option->button.isVisible() && option->button.hitRect().contains(point))
-            return option->topic;
-    return std::nullopt;
+std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) {
+    int index = indexAt(point);
+    return index >= 0 ? std::optional(topic(index)) : std::nullopt;
 }
 
 void DialogueOptionList::layOut(const DialogueOptionStyle &style, DialogueOptionSpacing spacing, int topShift) {
@@ -76,7 +70,7 @@ void DialogueOptionList::layOut(const DialogueOptionStyle &style, DialogueOption
     int allTextHeight = 0;
     int shownCount = 0;
     for (int i = 0; i < count(); i++) {
-        if (!isItemEnabled(i))
+        if (!_options[i]->shown)
             continue;
         allTextHeight += font->CalcTextHeight(_options[i]->label.text(), TEXT_WIDTH, 0);
         shownCount++;
@@ -97,10 +91,10 @@ void DialogueOptionList::layOut(const DialogueOptionStyle &style, DialogueOption
     }
 
     for (int i = 0; i < count(); i++) {
-        if (!isItemEnabled(i))
+        Option &option = *_options[i];
+        if (!option.shown)
             continue;
 
-        Option &option = *_options[i];
         const std::string &text = option.label.text();
         int textHeight = font->CalcTextHeight(text, TEXT_WIDTH, 0);
         option.button.setSize({TEXT_WIDTH - 1, textHeight + style.buttonMargin - 1}); // A button takes the column and the row after it too.

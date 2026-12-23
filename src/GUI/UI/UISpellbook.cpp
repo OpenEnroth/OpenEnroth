@@ -157,7 +157,7 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
         view().addChild(button.get(), tabPositions[school]); // Before the spells, which win where they overlap the tabs.
     }
     _page.setArrowsActivate(true);
-    _page.activated().connect(this, [this](int index) { _spells[index].second->click(); });
+    _page.setCurrentFollowsPress(false);
     view().addChild(&_page, {0, 0});
     _page.setFocus();
 
@@ -285,6 +285,8 @@ void GUIWindow_Spellbook::openSpellbook() {
         _page.addChild(&button, {iconPos.Xpos, iconPos.Ypos});
     }
     _page.setCount(std::ssize(_spells));
+    for (int i = 0; i < _page.count(); i++)
+        _page.setItemButton(i, _spells[i].second.get());
 
     if (player.uQuickSpell != SPELL_NONE && magicSchoolForSpell(player.uQuickSpell) == chapter) {
         setSelectedSpell(player.uQuickSpell);
@@ -293,11 +295,9 @@ void GUIWindow_Spellbook::openSpellbook() {
     }
 }
 
-SpellId GUIWindow_Spellbook::hoveredSpell() const {
-    for (const auto &[spell, button] : _spells)
-        if (button->isHovered())
-            return spell;
-    return SPELL_NONE;
+SpellId GUIWindow_Spellbook::spellAt(Pointi point) {
+    int index = _page.indexAt(point);
+    return index >= 0 ? _spells[index].first : SPELL_NONE;
 }
 
 std::string GUIWindow_Spellbook::quickSpellHint() const {
@@ -356,5 +356,6 @@ void GUIWindow_Spellbook::onCloseSpellBook() {
 void GUIWindow_Spellbook::onCloseSpellBookPage() {
     SBPageCSpellsTextureList.fill(nullptr);
     SBPageSSpellsTextureList.fill(nullptr);
+    _page.setCount(0);
     _spells.clear();
 }

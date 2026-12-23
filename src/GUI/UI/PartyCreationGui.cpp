@@ -160,7 +160,7 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
     _stats.setCount(4 * 7);
     _stats.setColumnRows(7);
     _stats.setEnterActivates(false); // It's the key of the OK button.
-    _stats.currentMoved().connect(this, [](InputAction arrow) {
+    _stats.currentMovedByKey().connect(this, [](InputAction arrow) {
         if (arrow == INPUT_ACTION_DIALOG_LEFT || arrow == INPUT_ACTION_DIALOG_RIGHT)
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
     });

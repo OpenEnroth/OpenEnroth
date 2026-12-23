@@ -142,7 +142,7 @@ bool Button::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
     deferredCalls().clearInput();
-    _pressed.emit();
+    _mousePressed.emit();
     press(event.isDoubleClick);
     return true;
 }

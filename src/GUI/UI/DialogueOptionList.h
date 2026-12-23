@@ -40,8 +40,9 @@ struct DialogueOptionStyle {
  * the box from x 16, and the buttons cover the same 144 units, as tall as the text and a margin and centered on the
  * text.
  *
- * The current option follows the mouse, and the dialog select key clicks it. A hidden option is a disabled item of the
- * list.
+ * The current option follows the mouse, and the dialog select key clicks it. An option that's hidden or has an empty
+ * text is a disabled item of the list. When the current option becomes one, the arrow keys still start from it, as
+ * vanilla's keys stay on a hidden topic.
  */
 class DialogueOptionList : public ListPanel {
  public:
@@ -57,7 +58,8 @@ class DialogueOptionList : public ListPanel {
     void setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics);
 
     /**
-     * Gives the options their texts, and shows the ones that have one. A hidden option takes no room and no input.
+     * Gives the options their texts, and shows the ones that have one. A hidden option takes no room and no input. One
+     * with an empty text keeps its place, where only a click finds it.
      *
      * @param texts                     Text of each option, or none for an option to hide.
      */
@@ -71,10 +73,6 @@ class DialogueOptionList : public ListPanel {
         return _topicClicked.view();
     }
 
-    [[nodiscard]] Button &button(int index) {
-        return _options[index]->button;
-    }
-
     [[nodiscard]] DialogueId topic(int index) const {
         return _options[index]->topic;
     }
@@ -83,10 +81,9 @@ class DialogueOptionList : public ListPanel {
 
     /**
      * @param point                     Point in the interface.
-     * @return                          Topic of the first shown option whose button takes the mouse at the point, or
-     *                                  none.
+     * @return                          Topic of the option whose button takes the mouse at the point, or none.
      */
-    [[nodiscard]] std::optional<DialogueId> topicAt(Pointi point) const;
+    [[nodiscard]] std::optional<DialogueId> topicAt(Pointi point);
 
     /**
      * Lays the shown options out. The current one is drawn in the style's `currentColor`.
@@ -103,6 +100,7 @@ class DialogueOptionList : public ListPanel {
         Button button;
         Label label;
         DialogueId topic = DIALOGUE_NULL;
+        bool shown = true;
     };
 
  private:

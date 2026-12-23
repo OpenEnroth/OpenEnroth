@@ -13,7 +13,7 @@ HouseMovieView::HouseMovieView() {
 HouseMovieView::~HouseMovieView() = default;
 
 GraphicsImage *HouseMovieView::still() const {
-    return pMediaPlayer->houseMovieStill();
+    return pMediaPlayer->houseMovieStill().get();
 }
 
 void HouseMovieView::paint() {

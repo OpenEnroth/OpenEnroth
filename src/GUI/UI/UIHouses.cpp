@@ -1058,7 +1058,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     }
 
     _exit.setId("House_Exit");
-    _exit.pressed().connect(this, [this] { keyboardInputHandler->EndTextInput(this); }); // The click comes after the frame's keys.
+    _exit.mousePressed().connect(this, [this] { keyboardInputHandler->EndTextInput(this); }); // The click comes after the frame's keys.
     _exit.clicked().connect(this, [this] { escape(); });
     _exit.setImage(ui_exit_cancel_button_background);
     _exit.setHint(std::string(localization->str(LSTR_EXIT_BUILDING)));

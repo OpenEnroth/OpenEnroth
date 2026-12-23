@@ -65,17 +65,6 @@ void Widget::setFocus() {
         gui->setWindowFocus(gui->windowOf(this), this);
 }
 
-void Widget::clearFocus() {
-    Gui *gui = Gui::containing(this);
-    if (WidgetWindow *window = gui ? gui->windowOf(this) : nullptr; window && window->focusWidget() == this)
-        gui->setWindowFocus(window, nullptr);
-}
-
-bool Widget::hasFocus() const {
-    Gui *gui = Gui::containing(this);
-    return gui && gui->focusWidget() == this;
-}
-
 Widget *Widget::widgetAt(Pointi point) {
     if (!isVisible() || !isEnabled() || _transparentForMouseEvents)
         return nullptr;

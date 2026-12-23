@@ -206,12 +206,6 @@ extern std::shared_ptr<GraphicsImage> game_ui_minimap_frame;    // 5079D8
 extern std::shared_ptr<GraphicsImage> game_ui_minimap_compass;  // 5079B4
 extern std::array<std::shared_ptr<GraphicsImage>, 8> game_ui_minimap_dirs;
 
-extern std::shared_ptr<GraphicsImage> game_ui_menu_quit;
-extern std::shared_ptr<GraphicsImage> game_ui_menu_resume;
-extern std::shared_ptr<GraphicsImage> game_ui_menu_controls;
-extern std::shared_ptr<GraphicsImage> game_ui_menu_save;
-extern std::shared_ptr<GraphicsImage> game_ui_menu_load;
-extern std::shared_ptr<GraphicsImage> game_ui_menu_new;
 extern std::shared_ptr<GraphicsImage> game_ui_menu_options;
 
 extern std::shared_ptr<GraphicsImage> game_ui_tome_storyline;
