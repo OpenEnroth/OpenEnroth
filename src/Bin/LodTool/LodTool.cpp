@@ -88,7 +88,7 @@ static int runLs(const LodToolOptions &options) {
     } else if (tail.isEmpty() && archive) {
         entries = archive->ls("");
     } else if (entryType == FILE_REGULAR || (tail.isEmpty() && headType == FILE_REGULAR)) {
-        entries.emplace_back(std::string(options.path.normalized().name()), FILE_REGULAR);
+        entries.emplace_back(std::string(options.path.name()), FILE_REGULAR);
     } else {
         throw Exception("'{}' doesn't exist", options.path.displayString());
     }
