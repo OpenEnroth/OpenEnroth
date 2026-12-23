@@ -85,14 +85,14 @@ class Vis {
     Vis_PIDAndDepth PickMouse(float fDepth, float fMouseX, float fMouseY,
                               Vis_SelectionFilter *sprite_filter, Vis_SelectionFilter *face_filter);
 
+    bool DoesRayIntersectBillboard(float fDepth, unsigned int uD3DBillboardIdx);
+
     Pid PickClosestActor(ObjectType object_type, unsigned int pick_depth,
                          VisSelectFlags selectFlags, int not_at_ai_state, int at_ai_state);
 
-    std::vector<Actor*> getActorsInViewport(int pDepth);
+    std::vector<Actor *> getActorsInViewport(int pDepth);
 
  private:
-    bool DoesRayIntersectBillboard(float fDepth, unsigned int uD3DBillboardIdx);
-
     void PickBillboards_Keyboard(float pick_depth, Vis_SelectionList *list,
                                  Vis_SelectionFilter *filter);
     void PickIndoorFaces_Keyboard(float pick_depth, Vis_SelectionList *list,
