@@ -2,21 +2,24 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <memory>
+#include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
-#include "Utility/Exception.h"
+#include <mio/mmap.hpp>
 
-// TODO(captainurist): on Windows ec.message() is in the ANSI code page, format it as Exception::throwFromErrorCode
-//                     does, here and in fs::cwd() and fs::tmp().
+#include "Utility/Exception.h"
+#include "Utility/System/FileHandle.h"
+
 [[noreturn]] static void throwError(std::string_view action, PathView path, std::error_code ec) {
-    throw Exception("Couldn't {} '{}': {}", action, path.displayString(), ec.message());
+    Exception::throwFromErrorCode(ec, fmt::format("Couldn't {} '{}'", action, path.displayString()));
 }
 
-static void checkNotEmpty(std::string_view action, PathView path) {
-    if (path.isEmpty())
-        throwError(action, path, std::make_error_code(std::errc::invalid_argument));
+[[noreturn]] static void throwEmptyPathError(std::string_view action) {
+    throwError(action, PathView(), std::make_error_code(std::errc::invalid_argument));
 }
 
 static std::filesystem::path toStdPath(PathView path) {
@@ -81,7 +84,8 @@ std::vector<DirectoryEntry> fs::ls(PathView path) {
 }
 
 void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
-    checkNotEmpty("list", path);
+    if (path.isEmpty())
+        throwEmptyPathError("list");
 
     std::error_code walkEc;
     std::filesystem::directory_iterator pos(toStdPath(path), walkEc);
@@ -113,6 +117,43 @@ void fs::ls(PathView path, std::vector<DirectoryEntry> *entries) {
     }
 }
 
+Blob fs::read(PathView path) {
+    if (path.isEmpty())
+        throwEmptyPathError("read");
+
+    std::string displayPath = fs::absolute(path).displayString(); // Absolute, so that it's still meaningful in logs.
+
+    // On Mac mapping an empty file fails, so empty files don't get mapped.
+    // TODO(captainurist): most files in `/proc` report a size of 0 whatever they hold, so they read as empty here.
+    //                     `FileHandle::size()` has a workaround for them, read such files through `FileHandle`.
+    if (FileStat stat = fs::stat(path); stat.type == FILE_REGULAR && stat.size == 0)
+        return Blob().withDisplayPath(displayPath);
+
+    std::error_code ec;
+    std::shared_ptr<mio::mmap_source> mmap = std::make_shared<mio::mmap_source>();
+    mmap->map(path.native(), ec); // `native()` is a `wchar_t` string on Windows, so a WTF-16 name is passed as-is.
+    if (ec)
+        throwError("read", path, ec);
+
+    return Blob::custom(mmap->data(), mmap->size(), mmap).withDisplayPath(displayPath);
+}
+
+void fs::write(PathView path, const Blob &data) {
+    if (path.isEmpty())
+        throwEmptyPathError("write");
+
+    if (PathView parent = path.parent(); !parent.isEmpty())
+        fs::mkdirs(parent);
+
+    FileHandle file;
+    if (auto result = file.openForWriting(path); !result)
+        throwError("write", path, result.error());
+    if (auto result = file.write(data.data(), data.size()); !result)
+        throwError("write", path, result.error());
+    if (auto result = file.close(); !result)
+        throwError("write", path, result.error());
+}
+
 bool fs::remove(PathView path) {
     if (path.isEmpty())
         return false;
@@ -125,7 +166,11 @@ bool fs::remove(PathView path) {
 }
 
 void fs::mkdirs(PathView path) {
-    checkNotEmpty("create", path);
+    if (path.isEmpty())
+        throwEmptyPathError("create");
+
+    if (fs::stat(path).type == FILE_DIRECTORY) // MSVC's `create_directories` fails with access denied on a drive root, which always exists.
+        return;
 
     std::error_code ec;
     std::filesystem::create_directories(toStdPath(path), ec);
@@ -137,7 +182,7 @@ Path fs::cwd() {
     std::error_code ec;
     std::filesystem::path result = std::filesystem::current_path(ec);
     if (ec)
-        throw Exception("Couldn't get the current directory: {}", ec.message());
+        Exception::throwFromErrorCode(ec, "Couldn't get the current directory");
     return fromStdPath(result);
 }
 
@@ -145,12 +190,13 @@ Path fs::tmp() {
     std::error_code ec;
     std::filesystem::path result = std::filesystem::temp_directory_path(ec);
     if (ec)
-        throw Exception("Couldn't get the temp directory: {}", ec.message());
+        Exception::throwFromErrorCode(ec, "Couldn't get the temp directory");
     return fromStdPath(result);
 }
 
 Path fs::absolute(PathView path) {
-    checkNotEmpty("resolve", path);
+    if (path.isEmpty())
+        throwEmptyPathError("resolve");
 
     std::error_code ec;
     std::filesystem::path result = std::filesystem::absolute(toStdPath(path), ec);

@@ -48,16 +48,12 @@ void NativeFileSystem::_ls(NormalPathView path, std::vector<DirectoryEntry> *ent
 
 Blob NativeFileSystem::_read(NormalPathView path) const {
     assert(!path.isEmpty());
-    return Blob::fromFile(makeBasePath(path));
+    return fs::read(makeBasePath(path));
 }
 
 void NativeFileSystem::_write(NormalPathView path, const Blob &data) {
     assert(!path.isEmpty());
-    Path basePath = makeBasePath(path);
-    fs::mkdirs(basePath.parent());
-    FileOutputStream stream(basePath);
-    stream.write(data.data(), data.size());
-    stream.close();
+    fs::write(makeBasePath(path), data);
 }
 
 std::unique_ptr<InputStream> NativeFileSystem::_openForReading(NormalPathView path) const {

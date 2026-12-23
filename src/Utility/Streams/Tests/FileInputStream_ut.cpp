@@ -13,6 +13,13 @@
 #include "Utility/Streams/Tests/InPlaceTests.h"
 #include "Utility/System/Fs.h"
 
+UNIT_TEST(FileInputStream, NonAsciiName) {
+    // A file with a non-ASCII name should open.
+    Path path = Path("tmp_\xd0\xbb\xd0\xbe\xd0\xbb_stream.txt");
+    ScopedTestFile file(path, "lol");
+    EXPECT_EQ(FileInputStream(path).readAll(), "lol");
+}
+
 UNIT_TEST(FileInputStream, Skip) {
     Path tmpfile = Path("tmp_test.txt");
     std::string data(3000, 'a');

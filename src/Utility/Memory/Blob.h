@@ -7,8 +7,6 @@
 #include <string>
 #include <type_traits>
 
-#include "Utility/System/Path.h"
-
 #include "FreeDeleter.h"
 
 class InputStream;
@@ -70,14 +68,6 @@ class Blob final {
     [[nodiscard]] static Blob fromMalloc(std::unique_ptr<T, FreeDeleter> data, size_t size) {
         return fromMalloc(data.release(), size);
     }
-
-    /**
-     * @param path                      Path to a file.
-     * @return                          Blob that wraps the memory mapping of the provided file, with display path
-     *                                  set to the absolute path of the file.
-     * @throws std::runtime_error       If file doesn't exist or on some other OS error.
-     */
-    [[nodiscard]] static Blob fromFile(PathView path);
 
     /**
      * @param string                    String to create a blob from.

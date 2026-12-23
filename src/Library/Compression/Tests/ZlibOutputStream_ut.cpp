@@ -12,6 +12,7 @@
 #include "Utility/Streams/BlobOutputStream.h"
 #include "Utility/Streams/FileOutputStream.h"
 #include "Utility/Streams/Tests/InPlaceTests.h"
+#include "Utility/System/Fs.h"
 
 class FailOnceOutputStream : public BlobOutputStream {
  public:
@@ -109,7 +110,7 @@ UNIT_TEST(ZlibOutputStream, FlushIntoSmallBuffer) {
     target.flush();
 
     ZlibErrors errors; // The zlib stream isn't finished yet, so this takes the overload that doesn't throw.
-    EXPECT_EQ(zlib::uncompress(Blob::fromFile(tmpfile), 0, &errors).str(), data);
+    EXPECT_EQ(zlib::uncompress(fs::read(tmpfile), 0, &errors).str(), data);
 }
 
 UNIT_TEST(ZlibOutputStream, LeavesTargetOpen) {

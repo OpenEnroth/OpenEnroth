@@ -21,7 +21,6 @@
 #include "Library/LodFormats/LodFormats.h"
 #include "Library/Magic/Magic.h"
 
-#include "Utility/Streams/FileOutputStream.h"
 #include "Utility/String/Format.h"
 #include "Utility/String/Ascii.h"
 #include "Utility/System/Fs.h"
@@ -41,31 +40,24 @@ static bool isCompressed(MagicFileFormat format) {
 
 static Blob readFile(PathView path) {
     PathView tail;
-    PathView prefix = fs::walk(path, &tail);
+    PathView head = fs::walk(path, &tail);
 
-    FileStat stat = fs::stat(prefix);
+    FileStat stat = fs::stat(head);
     if (tail.isEmpty()) {
         if (stat.type != FILE_REGULAR)
             throw Exception("'{}' is not a file", path.displayString());
-        return Blob::fromFile(prefix);
+        return fs::read(head);
     }
 
     if (stat.type != FILE_REGULAR)
         throw Exception("'{}' doesn't exist", path.displayString());
-    return ArchiveReader::createArchiveReader(Blob::fromFile(prefix))->read(tail.str());
-}
-
-static void writeFile(PathView path, const Blob &data) {
-    Blob copy = Blob::copy(data); // `data` can be a mapping of the file at `path`, which opening it for writing truncates.
-    FileOutputStream output(path);
-    output.write(copy);
-    output.close();
+    return ArchiveReader::createArchiveReader(fs::read(head))->read(tail.str());
 }
 
 static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
     switch (magic(data)) {
     case MAGIC_PNG:
-        return Blob::share(data);
+        return Blob::copy(data); // `convert` can write over its input, and `data` maps it.
     case MAGIC_PCX:
         return png::encode(pcx::decode(data));
     case MAGIC_LOD_IMAGE_MM6:
@@ -85,7 +77,7 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
         if (palettesLodPath.isEmpty())
             return png::encode(lodSprite.image);
 
-        std::unique_ptr<ArchiveReader> paletteReader = ArchiveReader::createArchiveReader(Blob::fromFile(palettesLodPath));
+        std::unique_ptr<ArchiveReader> paletteReader = ArchiveReader::createArchiveReader(fs::read(palettesLodPath));
         Palette palette = lod::decodePalette(paletteReader->read(fmt::format("pal{:03}", lodSprite.paletteId)));
         return png::encode(makeRgbaImage(lodSprite.image, palette));
     }
@@ -100,7 +92,7 @@ static Blob convertToPng(const Blob &data, PathView palettesLodPath) {
 
 static int runLs(const LodToolOptions &options) {
     PathView tail;
-    PathView prefix = fs::walk(options.path, &tail);
+    PathView head = fs::walk(options.path, &tail);
 
     if (!tail.isEmpty()) {
         (void) readFile(options.path); // Throws if there is no such entry.
@@ -108,15 +100,15 @@ static int runLs(const LodToolOptions &options) {
         return 0;
     }
 
-    if (fs::stat(prefix).type == FILE_DIRECTORY) {
-        std::vector<DirectoryEntry> entries = fs::ls(prefix);
+    if (fs::stat(head).type == FILE_DIRECTORY) {
+        std::vector<DirectoryEntry> entries = fs::ls(head);
         std::ranges::sort(entries, std::ranges::less(), &DirectoryEntry::name);
         for (const DirectoryEntry &entry : entries)
             fmt::println("{}", entry.name);
         return 0;
     }
 
-    Blob data = Blob::fromFile(prefix);
+    Blob data = fs::read(head);
     if (!isArchive(magic(data))) {
         fmt::println("{}", options.path); // Same as ls on a file.
         return 0;
@@ -155,7 +147,7 @@ static int runExtract(const LodToolOptions &options) {
     fs::mkdirs(options.output);
     for (const std::string &name : names) {
         Blob entry = reader->read(name);
-        writeFile(options.output / name, options.raw ? std::move(entry) : lod::decodeMaybeCompressed(entry));
+        fs::write(options.output / name, options.raw ? std::move(entry) : lod::decodeMaybeCompressed(entry));
     }
     return 0;
 }
@@ -164,7 +156,7 @@ static int runConvert(const LodToolOptions &options) {
     if (ascii::toLower(options.output.extension()) != ".png")
         throw Exception("Can't convert to '{}', only png output is supported", options.output);
 
-    writeFile(options.output, convertToPng(lod::decodeMaybeCompressed(readFile(options.path)), options.palettesLodPath));
+    fs::write(options.output, convertToPng(lod::decodeMaybeCompressed(readFile(options.path)), options.palettesLodPath));
     return 0;
 }
 

@@ -48,6 +48,11 @@ UNIT_TEST(Fs, Walk) {
 #endif
 }
 
+UNIT_TEST(Fs, MkdirsRoot) {
+    // Creating the root directory, a drive root on Windows, does nothing.
+    EXPECT_NO_THROW(fs::mkdirs(fs::cwd().root()));
+}
+
 UNIT_TEST(Fs, LsRemoveMkdirs) {
     // A directory tree gets created, listed and removed.
     ScopedTestFolder dir("tmp_fs_dir");
@@ -105,6 +110,68 @@ UNIT_TEST(Fs, EmptyPath) {
     EXPECT_FALSE(fs::remove(""));
     EXPECT_THROW(fs::mkdirs(""), Exception);
     EXPECT_THROW((void) fs::absolute(""), Exception);
+    EXPECT_THROW((void) fs::read(""), Exception);
+    EXPECT_THROW(fs::write("", Blob::view("lol")), Exception);
+}
+
+UNIT_TEST(Fs, Read) {
+    // A file reads back as written, with its absolute path as the display path.
+    ScopedTestFile file("tmp_fs_read.txt", "0123456789");
+    Blob blob = fs::read("tmp_fs_read.txt");
+    EXPECT_EQ(blob.str(), "0123456789");
+    // On Windows the OS spells the cwd with backslashes, and joins add "/".
+    EXPECT_EQ(PathView(blob.displayPath()).normalized(), (fs::cwd() / "tmp_fs_read.txt").normalized());
+}
+
+UNIT_TEST(Fs, ReadSubBlob) {
+    // A part of a file's blob keeps the mapping alive after the blob itself is gone.
+    ScopedTestFile file("tmp_fs_read_sub.txt", "0123456789");
+    Blob blob = fs::read("tmp_fs_read_sub.txt");
+    Blob tail = blob.subBlob(5, 5);
+    blob = Blob();
+    EXPECT_EQ(tail.str(), "56789");
+}
+
+UNIT_TEST(Fs, ReadEmptyFile) {
+    // An empty file reads as an empty blob, with its absolute path as the display path.
+    ScopedTestFile file("tmp_fs_read_empty.txt", "");
+    Blob blob = fs::read("tmp_fs_read_empty.txt");
+    EXPECT_TRUE(!blob);
+    EXPECT_EQ(PathView(blob.displayPath()).normalized(), (fs::cwd() / "tmp_fs_read_empty.txt").normalized());
+}
+
+UNIT_TEST(Fs, ReadNonAscii) {
+    // A file with a non-ASCII name reads through `fs::read`.
+    Path path = Path("tmp_\xd0\xbb\xd0\xbe\xd0\xbb.txt");
+    ScopedTestFile file(path, "lol");
+    EXPECT_EQ(fs::read(path).str(), "lol");
+}
+
+UNIT_TEST(Fs, ReadErrors) {
+    // Reading a missing file or a directory throws an `Exception` naming the action and the path.
+    ScopedTestFolder dir("tmp_fs_errors");
+    EXPECT_THAT([] { (void) fs::read("tmp_fs_errors/missing"); },
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("read"), testing::HasSubstr("'tmp_fs_errors/missing'"))));
+    EXPECT_THAT([] { (void) fs::read("tmp_fs_errors"); },
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("read"), testing::HasSubstr("'tmp_fs_errors'"))));
+}
+
+UNIT_TEST(Fs, WriteCreatesDirectories) {
+    // Writing a file into directories that don't exist yet creates them.
+    ScopedTestFolder dir("tmp_fs_write_dirs");
+    fs::write("tmp_fs_write_dirs/a/b/c.txt", Blob::view("lol"));
+    EXPECT_EQ(fs::read("tmp_fs_write_dirs/a/b/c.txt").str(), "lol");
+}
+
+UNIT_TEST(Fs, WriteErrors) {
+    // A write that fails at opening the file or at writing it throws an `Exception` naming the action and the path.
+    ScopedTestFolder dir("tmp_fs_errors");
+    EXPECT_THAT([] { fs::write("tmp_fs_errors", Blob::view("lol")); },
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("write"), testing::HasSubstr("'tmp_fs_errors'"))));
+#ifdef __linux__
+    EXPECT_THAT([] { fs::write("/dev/full", Blob::view("lol")); }, // `/dev/full` opens, but every write to it fails.
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("write"), testing::HasSubstr("'/dev/full'"))));
+#endif
 }
 
 UNIT_TEST(Fs, Tmp) {
