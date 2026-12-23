@@ -90,7 +90,7 @@ class GUIFont {
                        Color color, std::string_view text, int rect_width,
                        int reverse_text);
 
-    std::string WrapText(std::string_view inString, int width, int uX, bool return_on_carriage = false);
+    std::string WrapText(std::string_view inString, int width, int uX);
 
     void DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY,
                           unsigned int w, unsigned int h, Color firstColor,
@@ -109,12 +109,12 @@ class GUIFont {
      */
     int GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int &resultWidth);
 
-    std::u32string WrapText(std::u32string_view chars, int width, int uX, bool return_on_carriage = false);
+    std::u32string WrapText(std::u32string_view chars, int width, int uX);
     void DrawText(const Recti &rect, Pointi position, Color defaultColor, std::u32string_view text, int maxY,
                   Color shadowColor);
 
     std::u32string FitTwoFontStringInWindow(std::string_view inString, GUIFont *pFontSecond, int width, int x);
-    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width);
+    void DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::u32string_view chars, int line_width);
 
     /**
      * @param c                         Character to look up.

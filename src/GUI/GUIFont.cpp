@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
-#include <sstream>
 #include <string>
 #include <utility>
 
@@ -15,7 +14,6 @@
 
 #include "Utility/Exception.h"
 #include "Utility/String/Encoding.h"
-#include "Utility/String/Format.h"
 
 /**
  * Reads a fixed-width decimal number embedded in the markup, e.g. the offset in a `\tXXX` tag, or the color code in
@@ -228,15 +226,11 @@ static void DrawCharToBuff(Color *draw_buff, GrayscaleImageView image, Color dra
     }
 }
 
-void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::string_view text, int line_width) {
+void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_buff_pos, std::u32string_view chars, int line_width) {
     assert(startColor.a > 0);
-
-    if (text.empty())
-        return;
 
     Color color = startColor;
     Color *uX_pos = uX_buff_pos;
-    std::u32string chars = txt::encodedToUtf32(text, ENCODING_UTF8);
     for (size_t pos = 0; pos < chars.size();) {
         size_t charPos = pos;
         char32_t c = chars[pos++];
@@ -267,8 +261,8 @@ void GUIFont::DrawTextLineToBuff(Color startColor, Color shadowColor, Color *uX_
     }
 }
 
-std::string GUIFont::WrapText(std::string_view inString, int width, int uX, bool return_on_carriage) {
-    std::u32string wrapped = WrapText(txt::encodedToUtf32(inString, ENCODING_UTF8), width, uX, return_on_carriage);
+std::string GUIFont::WrapText(std::string_view inString, int width, int uX) {
+    std::u32string wrapped = WrapText(txt::encodedToUtf32(inString, ENCODING_UTF8), width, uX);
     return txt::utf32ToEncoded(wrapped, ENCODING_UTF8);
 }
 
@@ -298,33 +292,24 @@ int GUIFont::DrawTextInRect(const Recti &rect, Pointi position, Color color, std
 void GUIFont::DrawCreditsEntry(GUIFont *pSecondFont, int uFrameX, int uFrameY, unsigned int w, unsigned int h,
                                Color firstColor, Color secondColor, Color shadowColor, std::string_view pString,
                                RgbaImage *image) {
-    std::string work_string = txt::utf32ToEncoded(FitTwoFontStringInWindow(pString, pSecondFont, w, 0), ENCODING_UTF8);
-    std::istringstream stream(work_string);
-    std::getline(stream, work_string);
+    std::u32string text = FitTwoFontStringInWindow(pString, pSecondFont, w, 0);
+    Color *curr_pixel_pos = image->pixels().data() + image->width() * uFrameY;
+    int half_frameX = uFrameX >> 1;
 
-    Color *pPixels = image->pixels().data();
-    Color *curr_pixel_pos = &pPixels[image->width() * uFrameY];
-    if (!work_string.empty()) {
-        int half_frameX = uFrameX >> 1;
-        while (!stream.eof()) {
-            GUIFont *currentFont = this;
-            int start_str_pos = 0;
-            Color currentColor = firstColor;
-            if (work_string[0] == '_') {
-                currentFont = pSecondFont;
-                currentColor = secondColor;
-                start_str_pos = 1;
-            }
-            int line_w = (int)(w - currentFont->GetLineWidth(&work_string[start_str_pos])) / 2;
-            if (line_w < 0)
-                line_w = 0;
-            currentFont->DrawTextLineToBuff(currentColor, shadowColor, &curr_pixel_pos[line_w + half_frameX],
-                work_string, image->width());
-            curr_pixel_pos += image->width() * (currentFont->GetHeight() - 3);
-            std::getline(stream, work_string);
-            if (work_string.empty())
-                break;
-        }
+    for (size_t start = 0;;) {
+        size_t end = text.find(U'\n', start);
+        if (end == std::u32string::npos || end == start)
+            break; // Drawing stops at an empty line, and a last line without a newline isn't drawn.
+
+        std::u32string_view line = std::u32string_view(text).substr(start, end - start);
+        start = end + 1;
+
+        bool isSecondFont = line[0] == U'_';
+        GUIFont *currentFont = isSecondFont ? pSecondFont : this;
+        int line_w = std::max(0, static_cast<int>(w - currentFont->GetLineWidth(line.substr(isSecondFont))) / 2);
+        currentFont->DrawTextLineToBuff(isSecondFont ? secondColor : firstColor, shadowColor, &curr_pixel_pos[line_w + half_frameX],
+                                        line, image->width());
+        curr_pixel_pos += image->width() * (currentFont->GetHeight() - 3);
     }
 }
 
@@ -356,7 +341,7 @@ std::u32string GUIFont::FitTwoFontStringInWindow(std::string_view inString, GUIF
             currentFont = this;
             break;
         case U'\f': // Color tag.
-            parseMarkupNumber(chars, &pos, 5);
+            pos += 5;
             break;
         case U'\r': // Surprise! Here it's just a \r\n!
             break;
@@ -445,7 +430,7 @@ int GUIFont::GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int
         case U'\r': // Right-justify, offset from the right border.
             return charPos;
         case U'\f': // Color tag.
-            parseMarkupNumber(str, &pos, 5);
+            pos += 5;
             break;
         default: {
             int glyph = glyphIndex(c);
@@ -465,7 +450,7 @@ int GUIFont::GetTextLenLimitedByWidth(std::u32string_view str, int maxWidth, int
     return str.length();
 }
 
-std::u32string GUIFont::WrapText(std::u32string_view chars, int width, int uX, bool return_on_carriage) {
+std::u32string GUIFont::WrapText(std::u32string_view chars, int width, int uX) {
     assert(uX < width);
 
     if (chars.empty())
@@ -490,12 +475,10 @@ std::u32string GUIFont::WrapText(std::u32string_view chars, int width, int uX, b
             lastCopyPos = pos;
             break;
         case U'\f': // Color tag.
-            parseMarkupNumber(chars, &pos, 5);
+            pos += 5;
             break;
         case U'\r': // Right-justify, offset from the right border.
-            if (!return_on_carriage)
-                return std::u32string(chars); // TODO(captainurist): this return is very sus.
-            break;
+            return std::u32string(chars); // TODO(captainurist): this return is very sus.
         case U' ':
             lineWidth += _font.metrics(glyphIndex(U' ')).width;
             newlinePos = charPos;
