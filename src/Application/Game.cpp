@@ -641,7 +641,7 @@ void Game::processQueuedMessages() {
                         CharacterUI_ReleaseButtons();
                         //ReleaseAwardsScrollBar();
                     }
-                    // assert(false);  // which GAME_MENU is this? debug / fallback
+                    // assert(false); // which GAME_MENU is this? debug / fallback
                     onEscape();
                     continue;
                 }
@@ -674,7 +674,7 @@ void Game::processQueuedMessages() {
                 // PID_INVALID was used (exclusive sound)
                 pAudioPlayer->playUISound(SOUND_StartMainChoice02);
 
-                // PlayHouseSound(  // this is wrong - what is it meant to do??
+                // PlayHouseSound( // this is wrong - what is it meant to do??
                 //    uCurrentHouse_Animation,
                 //    HouseSound_NotEnoughMoney);
 
@@ -886,7 +886,7 @@ void Game::processQueuedMessages() {
                     character.playEmotion(PORTRAIT_WIDE_SMILE, 0_ticks);
 
                 // strcpy((char *)userInputHandler->pPressedKeysBuffer, "2");
-                // assert(false);  // missed break/continue?
+                // assert(false); // missed break/continue?
                 continue;
 
             case UIMSG_DD: {

@@ -783,7 +783,7 @@ void BLV_UpdateActors() {
         if (actor.sectorId == 0 || floorZ <= -30000 || uFaceID == -1) {
             // TODO(pskelton): asserts trips on test 416 with Dragons OOB - consider running actor check on file load
             // to correct positions so this assert can be reinstated.
-            //assert(false);  // level built with errors
+            //assert(false); // level built with errors
             continue;
         }
 

@@ -113,8 +113,8 @@ static constexpr IndexedArray<int, MASTERY_FIRST, MASTERY_LAST> StealingMasteryB
     {MASTERY_EXPERT, 200},
     {MASTERY_MASTER, 300},
     {MASTERY_GRANDMASTER, 500}
-}; // dword_4EDEA0        //the zeroth element isn't accessed, it just
-                          // helps avoid -1 indexing, originally 4 element array off by one
+}; // dword_4EDEA0 //the zeroth element isn't accessed, it just
+                   // helps avoid -1 indexing, originally 4 element array off by one
 static constexpr std::array<int, 5> StealingRandomBonuses = { -200, -100, 0, 100, 200 }; // dword_4EDEB4
 
 /**

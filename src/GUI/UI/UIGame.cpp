@@ -1004,7 +1004,7 @@ void GameUI_WritePointedObjectStatusString() {
 
         // gets here when glitched
 
-        /* if (current_screen_type == SCREEN_HOUSE)  // this is required
+        /* if (current_screen_type == SCREEN_HOUSE) // this is required
         when displaying inventory in a house/shop??
         {
         if (window_SpeakInHouse->currentDialogue() != DIALOGUE_SHOP_BUY_STANDARD

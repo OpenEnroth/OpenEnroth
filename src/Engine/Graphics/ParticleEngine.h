@@ -53,7 +53,7 @@ struct Particle {
     Color uParticleColor;
     Duration timeToLive;
     GraphicsImage *texture = nullptr; // unsigned int resource_id;// bitmap IDirect3DTexture
-                       // idx or sprite idx depending on type
+                                      // idx or sprite idx depending on type
     int paletteID = 0;
     float particle_size = 0;
     float _x = 0;
@@ -68,7 +68,7 @@ struct Particle {
     short view_space_z = 0;
     float view_space_L2 = 0.0f;
     int view_space_z_lineEnd = 0; // line end z
-    float screenspace_scale = 1.0; // fixed screenspace_scale {};  // int _screenspace_scale;
+    float screenspace_scale = 1.0; // fixed screenspace_scale {}; // int _screenspace_scale;
     float fov_x = 0;
     /** Color the particle is drawn with, `uParticleColor` dimmed to black over the last 128 ticks of `timeToLive`.
      * Particle billboards are drawn with additive blending, so black is invisible. */

@@ -22,7 +22,7 @@ bool ClippingFunctions::ClipVertsToPortal(RenderVertexSoft *pPortalBounding, // 
     // thisa = this;
 
 
-    // return true;  // testing bypass
+    // return true; // testing bypass
 
     if (pPortalBounding->vWorldPosition.x == 0 && pPortalBounding->vWorldPosition.y == 0 && pPortalBounding->vWorldPosition.z == 0) {
         MM_INFO("no portal bounding");

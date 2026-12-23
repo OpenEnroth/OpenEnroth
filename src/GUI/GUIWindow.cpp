@@ -983,8 +983,8 @@ void WindowManager::DeleteAllVisibleWindows() {
 }
 
 void MainMenuUI_LoadFontsAndSomeStuff() {
-    // for (unsigned i = 0; i < 480; ++i) {  // must be 480 - needs sorting
-    //     pSRZBufferLineOffsets[i] = 640 * i;  // must be 640 - needs sorting
+    // for (unsigned i = 0; i < 480; ++i) { // must be 480 - needs sorting
+    //     pSRZBufferLineOffsets[i] = 640 * i; // must be 640 - needs sorting
     // }
     if (!assets->pFontArrus)
         assets->pFontArrus = GUIFont::LoadFont("arrus.fnt");

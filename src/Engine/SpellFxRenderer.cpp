@@ -784,7 +784,7 @@ bool SpellFxRenderer::RenderAsSprite(SpriteObject *a2) {
             return false;
 
         case SPRITE_OBJECT_EXPLODE_IMPACT:
-            // assert(false);  // what kind of effect is this?
+            // assert(false); // what kind of effect is this?
             AddMobileLight(a2, colorTable.OrangeyRed, 256);
             return true;
 

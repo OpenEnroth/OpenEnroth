@@ -528,7 +528,7 @@ void GUIWindow_PartyCreation::Update() {
             pText.clear();
 
         pCorrective = -10;
-        //if ((signed int)pLenText < 8)  // if ( (signed int)v124 > 2 )
+        //if ((signed int)pLenText < 8) // if ( (signed int)v124 > 2 )
         //    pCorrective = 0;
         pColorText = colorTable.Aqua;
         if (!pParty->pCharacters[uPlayerCreationUI_SelectedCharacter].pActiveSkills[pSkillId])

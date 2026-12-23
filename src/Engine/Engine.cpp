@@ -313,7 +313,7 @@ void Engine::StackPartyTorchLight() {
             int torchLightFlicker = engine->config->graphics.TorchlightFlicker.value();
             if (torchLightFlicker > 0) {
                 // torchlight flickering effect
-                // TorchLightPower *= pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].uPower;  // 2,3,4
+                // TorchLightPower *= pParty->pPartyBuffs[PARTY_BUFF_TORCHLIGHT].uPower; // 2,3,4
                 int ran = vrng->random(RAND_MAX);
                 int mod = ((ran - (RAND_MAX * .4)) / torchLightFlicker); // TODO(captainurist): this math makes no sense
                 TorchLightDistance = (pParty->TorchLightLastIntensity + mod);
