@@ -38,13 +38,14 @@ UNIT_TEST(LegacyEncodingDetector, LatinPartyCyrillicHireling) {
 }
 
 UNIT_TEST(LegacyEncodingDetector, Undetected) {
-    // Names that don't tell the encodings apart, all ASCII or with a lone accented letter between spaces, should give
-    // no encoding.
+    // Names that don't tell the encodings apart, all ASCII, with a lone accented letter between spaces, or with
+    // non-ASCII characters that aren't letters, should give no encoding.
     EXPECT_EQ(detectLegacySaveEncoding(""), ENCODING_BYTES);
     EXPECT_EQ(detectLegacySaveEncoding("123"), ENCODING_BYTES);
     EXPECT_EQ(detectLegacySaveEncoding("Gareth"), ENCODING_BYTES);
     EXPECT_EQ(detectLegacySaveEncoding("Zoltan"), ENCODING_BYTES);
     EXPECT_EQ(detectLegacySaveEncoding("Retour \xE0 Harmondale"), ENCODING_BYTES); // "Retour à Harmondale".
+    EXPECT_EQ(detectLegacySaveEncoding("\xAB\xAB\xAB Gareth \xBB\xBB\xBB"), ENCODING_BYTES); // "««« Gareth »»»".
 }
 
 UNIT_TEST(LegacyEncodingDetector, Data) {
