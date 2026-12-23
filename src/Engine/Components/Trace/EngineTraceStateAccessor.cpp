@@ -105,7 +105,7 @@ EventTraceGameState EngineTraceStateAccessor::makeGameState() {
     EventTraceGameState result;
     result.locationName = ascii::toLower(pMapTable->pInfos[engine->_currentLoadedMapId].fileName);
     result.partyPosition = pParty->pos.toInt();
-    for (const Character &character : pParty->pCharacters) {
+    for (const Character &character : pParty->activeCharacters()) {
         EventTraceCharacterState &traceCharacter = result.characters.emplace_back();
         traceCharacter.hp = character.health;
         traceCharacter.mp = character.mana;

@@ -1,0 +1,12 @@
+{
+  "_comment": "Mask for project notes. Unlike the default create-character.json mask, this is a STATE-MATCHED reference: identified this live-original capture as pc08 (Necromancer, pose class A) with confidence (Necromancer-class-A is a UNIQUE race/class/pose-class combination in project notes - no other pcNN shares it), so a validation run that sets our engine to pc08 CAN compare portrait-thumb directly (not masked) - only the random name text still needs masking. Same box as tools/comparison-harness/masks/create-character.json's name-text entry (kMm8NameBox is a static UI element, not doll-dependent, so the box is identical across all variants).",
+  "screen": "create-character",
+  "regions": [
+    {
+      "name": "name-text",
+      "x": 68, "y": 74, "w": 124, "h": 23,
+      "reason": "The live original draws a random per-session name (RandomizeName()) regardless of which portrait/pcNN is shown; our engine's matching pc08 render will show its own independently-random name. Never content-for-content comparable.",
+      "ticket": ""
+    }
+  ]
+}

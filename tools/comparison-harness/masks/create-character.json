@@ -1,0 +1,18 @@
+{
+  "_comment": "Masks for the MM8 Create-Character screen pixel metrics (design doc §3 S1). A mask is a DECLARED known-difference list, not a mute button - every region below must carry a reason + provenance ticket. Loaded by tools/comparison-harness/scripts/pdiff.py and tools/comparison-harness/scripts/pdiff_regions.py via --mask.",
+  "screen": "create-character",
+  "regions": [
+    {
+      "name": "name-text",
+      "x": 68, "y": 74, "w": 124, "h": 23,
+      "reason": "project notes holds a random character captured from the live original; our default character is deterministic (name always renders the same fixed default). The name text will never match content-for-content and isn't a bug.",
+      "ticket": "tick 25"
+    },
+    {
+      "name": "portrait-thumb",
+      "x": 8, "y": 166, "w": 52, "h": 71,
+      "reason": "Same state mismatch as name-text: the reference's captured character used a different (random) portrait than our deterministic default. Box is kMm8PortraitThumbBox (src/GUI/UI/UIPartyCreation.cpp) - the ring frame around it (kMm8PortraitRingBox) is a separate, state-independent baked asset and is intentionally NOT masked.",
+      "ticket": "tick 25"
+    }
+  ]
+}

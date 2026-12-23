@@ -183,6 +183,8 @@ enum class PlatformKey : int {
     KEY_LAST = KEY_GAMEPAD_R2,
 };
 
+inline bool platformMainRowPlusMinusKeys = false; // Main-row '-' and '=' report as the keypad keys. Set for MM8.
+
 enum class PlatformModifier : uint32_t {
     MOD_SHIFT   = 0x00000001,
     MOD_CTRL    = 0x00000002,

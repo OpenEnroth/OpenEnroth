@@ -95,7 +95,9 @@ std::array<int16_t, 4> RightClickPortraitXmax = {{83, 198, 312, 423}};
 bool tryUseItemOnPortrait(Pointi mousePos) {
     if (pParty->pPickedItem.itemId == ITEM_NULL)
         return false;
-    for (int i = 0; i < pParty->pCharacters.size(); ++i) {
+    // RightClickPortraitXmin/Xmax have 4 entries, pCharacters has 5. Bound to the smaller of the table and the active party.
+    int slotCount = std::min<int>(pParty->activeCharacterCount(), static_cast<int>(RightClickPortraitXmin.size()));
+    for (int i = 0; i < slotCount; ++i) {
         if (mousePos.x > RightClickPortraitXmin[i] && mousePos.x < RightClickPortraitXmax[i] &&
             mousePos.y > 375 && mousePos.y < 466) {
             pParty->activeCharacter().useItem(i, true);
@@ -621,6 +623,38 @@ void GameUI_DrawItemInfo(Item *inspect_item) {
     }
 }
 
+MonsterIdDetail monsterIdDetail(int monsterLevel, CombinedSkillValue skill) {
+    MonsterIdDetail result;
+    int skill_points = skill.level();
+    if (skill_points <= 0)
+        return result;
+
+    Mastery skill_mastery = skill.mastery();
+    if (skill_mastery == MASTERY_NOVICE) {
+        if (skill_points + 10 >= monsterLevel)
+            result.normal = true;
+    } else if (skill_mastery == MASTERY_EXPERT) {
+        if (2 * skill_points + 10 >= monsterLevel) {
+            result.normal = true;
+            result.expert = true;
+        }
+    } else if (skill_mastery == MASTERY_MASTER) {
+        if (3 * skill_points + 10 >= monsterLevel) {
+            result.normal = true;
+            result.expert = true;
+            result.master = true;
+            result.effects = true;
+        }
+    } else if (skill_mastery == MASTERY_GRANDMASTER) {
+        result.normal = true;
+        result.expert = true;
+        result.master = true;
+        result.grandmaster = true;
+        result.effects = true;
+    }
+    return result;
+}
+
 static void DrawMonsterPortrait(const Recti &rc, SpriteFrame *Portrait, int Y_Offset) {
     Recti rct;
     rct.x = rc.x + 64 - Portrait->sprites[0]->width() / 2;
@@ -734,35 +768,14 @@ std::pair<int, int> MonsterPopup_Draw(unsigned int uActorID, Recti* pWindow) {
     bool showCurrentHp = monster_full_informations || pParty->pPartyBuffs[PARTY_BUFF_DETECT_LIFE].Active();
 
     if (pParty->hasActiveCharacter()) {
-        Mastery skill_mastery = MASTERY_NONE;
         CombinedSkillValue idMonsterSkill = pParty->activeCharacter().getActualSkillValue(SKILL_MONSTER_ID);
-        int skill_points = idMonsterSkill.level();
-
-        if (skill_points > 0) {
-            skill_mastery = idMonsterSkill.mastery();
-            if (skill_mastery == MASTERY_NOVICE) {
-                if (skill_points + 10 >= monsterInfo.level)
-                    normal_level = true;
-            } else if (skill_mastery == MASTERY_EXPERT) {
-                if (2 * skill_points + 10 >= monsterInfo.level) {
-                    normal_level = true;
-                    expert_level = true;
-                }
-            } else if (skill_mastery == MASTERY_MASTER) {
-                if (3 * skill_points + 10 >= monsterInfo.level) {
-                    normal_level = true;
-                    expert_level = true;
-                    master_level = true;
-                    for_effects = true;
-                }
-            } else if (skill_mastery == MASTERY_GRANDMASTER) {
-                normal_level = true;
-                expert_level = true;
-                master_level = true;
-                grandmaster_level = true;
-                for_effects = true;
-            }
-        }
+        Mastery skill_mastery = idMonsterSkill.level() > 0 ? idMonsterSkill.mastery() : MASTERY_NONE;
+        MonsterIdDetail detail = monsterIdDetail(monsterInfo.level, idMonsterSkill);
+        normal_level |= detail.normal;
+        expert_level |= detail.expert;
+        master_level |= detail.master;
+        grandmaster_level |= detail.grandmaster;
+        for_effects |= detail.effects;
 
         // Only play reaction once per right click.
         if (pActors[uActorID].aiState != Dead && pActors[uActorID].aiState != Dying &&
@@ -1451,7 +1464,7 @@ void ShowPopupShopSkills() {
             if (pButton->Contains(pX, pY)) {
                 if (IsSkillLearningDialogue((DialogueId)pButton->msg_param)) {
                     auto skill_id = GetLearningDialogueSkill((DialogueId)pButton->msg_param);
-                    if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill_id] != MASTERY_NONE &&
+                    if (skillMaxMasteryForClass(pParty->activeCharacter().classType, skill_id) != MASTERY_NONE &&
                         !pParty->activeCharacter().pActiveSkills[skill_id]) {
                         // is this skill visible
                         std::string pSkillDescText = CharacterUI_GetSkillDescText(pParty->activeCharacterIndex(), skill_id);
@@ -1733,8 +1746,8 @@ void GameUI_DrawNPCPopup(int _this) {  // PopupWindowForBenefitAndJoinText
                     popup_window.h = 130;
                 popup_window.w = 400;
                 GUIWindow::DrawMessageBox(popup_window, "");
-                auto tex_name = fmt::format("NPC{:03}", pNPC->portraitId);
-                render->DrawQuad2D(assets->getIcon(tex_name),
+                auto tex_name = npcPortraitTextureName(pNPC->portraitId);
+                render->DrawQuad2D(assets->getImage_ColorKey(tex_name),
                                    {popup_window.x + 22, popup_window.y + 36});
 
                 GUIWindow::DrawTitleText(assets->pFontArrus.get(), 0, 12, colorTable.PaleCanary, NameAndTitle(pNPC), 3, popup_window);
@@ -2309,6 +2322,9 @@ Color GetSpellColor(SpellId spellId) {
     case MAGIC_SCHOOL_BODY: return colorTable.FlushOrange;
     case MAGIC_SCHOOL_LIGHT: return colorTable.PaleCanary;
     case MAGIC_SCHOOL_DARK: return colorTable.MoonRaker;
+    case MAGIC_SCHOOL_DARK_ELF:
+    case MAGIC_SCHOOL_VAMPIRE:
+    case MAGIC_SCHOOL_DRAGON: return colorTable.White;
     default:
         assert(false);
         return colorTable.White;

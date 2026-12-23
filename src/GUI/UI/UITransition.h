@@ -48,10 +48,16 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
      */
     [[nodiscard]] EvtContinuation continuation() const { return _continuation; }
 
+    /**
+     * @return                          House whose door the window stands for, HOUSE_INVALID for a way out with no house.
+     */
+    [[nodiscard]] HouseId house() const { return _house; }
+
     std::string _mapName = "";
     int _transitionStringId = 0;
 
  private:
+    HouseId _house;
     MapDestination _destination;
     EvtContinuation _continuation;
 };

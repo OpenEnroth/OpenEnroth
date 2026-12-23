@@ -1,0 +1,12 @@
+{
+  "_comment": "Mask for the MM8 character-record screen (scenarios/starting/check-character-record.yaml). A mask is a DECLARED known-difference list, not a mute button - every region below carries a reason + provenance ticket. Loaded by tools/comparison-harness/scripts/pdiff.py and tools/comparison-harness/scripts/pdiff_regions.py via --mask.",
+  "screen": "character-record",
+  "regions": [
+    {
+      "name": "character-name",
+      "x": 15, "y": 35, "w": 95, "h": 20,
+      "reason": "new-game-default-char is deterministic for portrait/class/stats/skills but NOT the name (RandomizeName(), ) - the character-record screen renders that random name in the top-left banner, unlike the world/house-interior screens recorded where the name text never actually appears onscreen.",
+      "ticket": ""
+    }
+  ]
+}

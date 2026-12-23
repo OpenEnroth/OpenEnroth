@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "Engine/Engine.h"
+#include "Engine/GameType.h"
 #include "Engine/Objects/Decoration.h"
 #include "Engine/Graphics/BspRenderer.h"
 #include "Engine/Graphics/Outdoor.h"
@@ -286,9 +287,11 @@ void Vis::PickIndoorFaces_Mouse(float fDepth, const Vec3f &rayOrigin, const Vec3
 }
 
 bool IsBModelVisible(BSPModel *model, int reachable_depth, bool *reachable) {
+    // approx distance - for reachable checks
     float rayx = model->boundingCenter.x - pCamera3D->vCameraPos.x;
     float rayy = model->boundingCenter.y - pCamera3D->vCameraPos.y;
-    float dist = Vec2f(rayx, rayy).length();
+    float dist = gameType() == GAME_TYPE_MM8 ? gameplayLength(Vec2i(static_cast<int>(rayx), static_cast<int>(rayy)))
+                                             : Vec2f(rayx, rayy).length();
     *reachable = false;
     if (dist < model->boundingRadius + reachable_depth) *reachable = true;
 
@@ -414,6 +417,22 @@ std::vector<Actor *> Vis::getActorsInViewport(int pDepth) {
         }
     }
     return foundActors;
+}
+
+std::vector<SpriteObject *> Vis::spriteObjectsInViewport(int pDepth) {
+    std::vector<SpriteObject *> foundObjects;
+
+    for (int i = 0; i < render->uNumBillboardsToDraw; i++) {
+        int renderId = render->pSortedBillboardRenderListD3D[i]->sParentBillboardID;
+        if (renderId == -1)
+            continue; // E.g. spell particle.
+
+        Pid pid = pBillboardRenderList[renderId].object_pid;
+        if (pid.type() == OBJECT_Sprite && pSpriteObjects[pid.id()].uObjectDescID != 0 && pBillboardRenderList[renderId].view_space_z <= pDepth &&
+            DoesRayIntersectBillboard(static_cast<float>(pDepth), i))
+            foundObjects.push_back(&pSpriteObjects[pid.id()]);
+    }
+    return foundObjects;
 }
 
 // depth sort
