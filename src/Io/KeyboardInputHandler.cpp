@@ -385,24 +385,17 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
         if (inputType != TEXT_INPUT_TEXT && inputType != TEXT_INPUT_NUMBER)
             return false;
 
-        auto hasRoom = [&] {
-            return txt::encodedToUtf32(pPressedKeysBuffer, ENCODING_UTF8).size() < static_cast<size_t>(max_input_string_len);
-        };
-
         if (key == PlatformKey::KEY_BACKSPACE) {
-            std::u32string text = txt::encodedToUtf32(pPressedKeysBuffer, ENCODING_UTF8);
-            if (!text.empty()) {
-                text.pop_back();
-                pPressedKeysBuffer = txt::utf32ToEncoded(text, ENCODING_UTF8);
-            }
+            if (!pPressedKeysBuffer.empty())
+                pPressedKeysBuffer.pop_back();
         } else if (key == PlatformKey::KEY_RETURN) {
             SetWindowInputStatus(WINDOW_INPUT_CONFIRMED);
         } else if (key == PlatformKey::KEY_ESCAPE) {
             SetWindowInputStatus(WINDOW_INPUT_NONE);
-        } else if (key == PlatformKey::KEY_SPACE && hasRoom()) {
+        } else if (key == PlatformKey::KEY_SPACE && pPressedKeysBuffer.size() < this->max_input_string_len) {
             if (inputType == TEXT_INPUT_TEXT)
-                pPressedKeysBuffer.push_back(' ');
-        } else if (key == PlatformKey::KEY_CHAR && hasRoom()) {
+                pPressedKeysBuffer.push_back(U' ');
+        } else if (key == PlatformKey::KEY_CHAR && pPressedKeysBuffer.size() < this->max_input_string_len) {
             assert(c > 0 && c < 0x80); // Typed text is ASCII, see `PlatformKeyToChar`.
             if (inputType == TEXT_INPUT_TEXT) {
                 pPressedKeysBuffer.push_back(c);
@@ -423,15 +416,12 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
 }
 
 
-const std::string &Io::KeyboardInputHandler::GetTextInput() const {
-    return pPressedKeysBuffer;
+std::string Io::KeyboardInputHandler::GetTextInput() const {
+    return txt::utf32ToEncoded(pPressedKeysBuffer, ENCODING_UTF8);
 }
 
 void Io::KeyboardInputHandler::SetTextInput(std::string_view text) {
-    std::u32string chars = txt::encodedToUtf32(text, ENCODING_UTF8);
-    if (chars.size() > static_cast<size_t>(max_input_string_len))
-        chars.resize(max_input_string_len);
-    pPressedKeysBuffer = txt::utf32ToEncoded(chars, ENCODING_UTF8);
+    pPressedKeysBuffer = txt::encodedToUtf32(text, ENCODING_UTF8).substr(0, max_input_string_len);
 }
 
 bool Io::KeyboardInputHandler::IsRunKeyToggled() const {

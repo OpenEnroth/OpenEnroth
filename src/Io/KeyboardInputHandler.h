@@ -67,7 +67,7 @@ class KeyboardInputHandler {
      */
     void EndTextInput(GUIWindow *window);
 
-    const std::string &GetTextInput() const;
+    std::string GetTextInput() const;
 
     /**
      * @param text                      UTF-8 text to put into the input. It's cut to the length limit of the last
@@ -87,7 +87,7 @@ class KeyboardInputHandler {
     PlatformKey lastKeyPressed = PlatformKey::KEY_NONE;
     Duration keydelaytimer;
     int max_input_string_len = 0;
-    std::string pPressedKeysBuffer;
+    std::u32string pPressedKeysBuffer;
     TextInputType inputType = TEXT_INPUT_NONE;
     GUIWindow *window = nullptr;
 };

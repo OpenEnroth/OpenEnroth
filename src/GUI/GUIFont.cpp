@@ -28,13 +28,9 @@
  * @return                              Parsed number.
  */
 static int parseMarkupNumber(std::u32string_view s, size_t *pos, int digitCount) {
-    char digits[6] = {};
-    assert(digitCount > 0 && static_cast<size_t>(digitCount) < sizeof(digits));
-    for (int i = 0; i < digitCount && *pos < s.size(); i++) {
-        char32_t c = s[(*pos)++];
-        digits[i] = c < 0x80 ? static_cast<char>(c) : '\0';
-    }
-    return std::strtol(digits, nullptr, 10);
+    std::u32string_view digits = s.substr(*pos, digitCount);
+    *pos += digits.size();
+    return std::strtol(txt::utf32ToEncoded(digits, ENCODING_UTF8).c_str(), nullptr, 10);
 }
 
 static Color parseColorTag(std::u32string_view s, size_t *pos, const Color &defaultColor) {

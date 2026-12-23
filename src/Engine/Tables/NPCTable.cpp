@@ -11,14 +11,12 @@
 #include "Engine/Resources/ResourceManager.h"
 #include "Engine/Random/Random.h"
 
-#include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/String/Encoding.h"
 #include "Utility/Memory/Blob.h"
 #include "Utility/String/Split.h"
 #include "Utility/String/Transformations.h"
-#include "Utility/String/Unicode.h"
 
 std::array<NPCTopic, 789> pNPCTopics;
 NPCStats *pNPCStats = nullptr;
@@ -283,18 +281,13 @@ void NPCStats::InitializeAdditionalNPCs(NPCData *pNPCDataBuff, MonsterId npc_uid
 }
 
 static char32_t foldCase(char32_t c) {
-    if ((c >= U'A' && c <= U'Z') || (c >= U'À' && c <= U'Þ' && c != U'×') || (c >= U'А' && c <= U'Я'))
-        return c + 0x20; // ASCII, Latin-1 and basic Cyrillic capitals.
-    if (c >= U'Ѐ' && c <= U'Џ')
-        return c + 0x50; // Ё and the other Cyrillic capitals before А.
-    return c;
+    bool isCapital = (c >= U'A' && c <= U'Z') || (c >= U'А' && c <= U'Я'); // All that `npcnames.txt` names start with.
+    return isCapital ? c + 0x20 : c;
 }
 
 //----- (00495366) --------------------------------------------------------
 const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, Sex gender) {
     char32_t firstLetter = txt::encodedToUtf32(name, ENCODING_UTF8)[0]; // Zero for an empty name.
-    if (firstLetter == unicode::REPLACEMENT_CHARACTER)
-        MM_WARNING("Can't match '{}' to NPC names, its first character can't be decoded", name);
     int pickedName;
 
     // TODO(captainurist): Caching in kinda wrong? Revisit when working on #mm6.
@@ -308,7 +301,7 @@ const std::string &NPCStats::sub_495366_MispronounceName(std::string_view name, 
 
         std::vector<int> matches;
         for (int i = 0; i < static_cast<int>(names.size()); ++i)
-            if (!names[i].empty() && foldCase(txt::encodedToUtf32(names[i], ENCODING_UTF8)[0]) == foldCase(firstLetter))
+            if (foldCase(txt::encodedToUtf32(names[i], ENCODING_UTF8)[0]) == foldCase(firstLetter))
                 matches.push_back(i);
 
         if (!matches.empty()) {
