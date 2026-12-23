@@ -576,7 +576,7 @@ GAME_TEST(Issues, Issue3189) {
 
 // 3200
 
-GAME_TEST(Prs, Pr3210) {
+GAME_TEST(Issues, Issue3212) {
     // Using Temple in a Bottle inside the Strange Temple did nothing and said nothing. The status bar should say the
     // party is already inside, with the error sound.
     auto mapTape = tapes.map();
