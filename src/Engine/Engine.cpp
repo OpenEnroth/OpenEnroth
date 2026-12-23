@@ -228,7 +228,7 @@ void Engine::DrawGUI() {
         uCurrentlyLoadedLevelType == LEVEL_OUTDOOR)
         pWeather->Draw(); // Ritor1: my include
 
-    // while(GetTickCount() - last_frame_time < 33 );//FPS control
+    // while(GetTickCount() - last_frame_time < 33 ); //FPS control
     unsigned frame_dt = platform->tickCount() - last_frame_time;
     last_frame_time = platform->tickCount();
     framerate_time_elapsed += frame_dt;

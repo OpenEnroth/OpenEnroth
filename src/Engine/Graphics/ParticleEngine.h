@@ -52,7 +52,7 @@ struct Particle {
     float shift_z = 0;
     Color uParticleColor;
     Duration timeToLive;
-    GraphicsImage *texture = nullptr; // unsigned int resource_id;// bitmap IDirect3DTexture
+    GraphicsImage *texture = nullptr; // unsigned int resource_id; // bitmap IDirect3DTexture
                                       // idx or sprite idx depending on type
     int paletteID = 0;
     float particle_size = 0;

@@ -90,7 +90,7 @@ void *Io::Mouse::DoAllocCursorMem() { return nullptr; }
 void Io::Mouse::Initialize() {
     this->bInitialized = true;
 
-    // this->field_8 = 0;//Ritor1: result incorrect uMouseX,
+    // this->field_8 = 0; //Ritor1: result incorrect uMouseX,
     // this->uMouseY in _469AE4()
 
     this->pCursorBitmapPos.x = 0;

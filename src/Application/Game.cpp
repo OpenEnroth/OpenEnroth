@@ -1543,7 +1543,7 @@ void Game::gameLoop() {
             }
 
             // if ((signed int)uGameState <= GAME_STATE_5 || uGameState ==
-            // GAME_STATE_GAME_QUITTING_TO_MAIN_MENU)//GAME_STATE_NEWGAME_OUT_GAMEMENU,
+            // GAME_STATE_GAME_QUITTING_TO_MAIN_MENU) //GAME_STATE_NEWGAME_OUT_GAMEMENU,
             // GAME_STATE_LOADING_GAME
             if (uGameState == GAME_STATE_LOADING_GAME ||
                 uGameState == GAME_STATE_NEWGAME_OUT_GAMEMENU ||
@@ -1593,9 +1593,9 @@ void Game::gameLoop() {
                     character.pCharacterBuffs.fill(
                         SpellBuff()); // ???
                                       // memset(pParty->pCharacters[i].conditions_times.data(),
-                                      // 0, 0xA0u);//(pConditions, 0, 160)
+                                      // 0, 0xA0u); //(pConditions, 0, 160)
                                       // memset(pParty->pCharacters[i].pCharacterBuffs.data(),
-                                      // 0, 0x180u);//(pCharacterBuffs[0], 0, 384)
+                                      // 0, 0x180u); //(pCharacterBuffs[0], 0, 384)
                     character.health = 1; // TODO(captainurist): MM8 respawns with full HP and SP, implement that for MM8.
                 }
                 pParty->setActiveCharacterIndex(0);

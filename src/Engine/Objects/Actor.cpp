@@ -1606,7 +1606,7 @@ char Actor::_4031C1_update_job_never_gets_called(
       v6 = 65535;
       v7 = &v4->pScheduledJobs[v3];
       v8 = 7;
-      v9 = &v7[7];//(char *)&v7[7].uHour;
+      v9 = &v7[7]; //(char *)&v7[7].uHour;
           while ( !(v9->uAttributes & 1) || v9->uHour > v12 )
       {
         --v8;

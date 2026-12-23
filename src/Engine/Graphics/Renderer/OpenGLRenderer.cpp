@@ -1386,7 +1386,7 @@ void OpenGLRenderer::DrawOutdoorSky() {
     // if ( pParty->uCurrentHour > 20 || pParty->uCurrentHour < 5 )
     // pSkyPolygon.uTileBitmapID = pOutdoor->New_SKY_NIGHT_ID;
     // else
-    // pSkyPolygon.uTileBitmapID = pOutdoor->sSky_TextureID;//179(original 166)
+    // pSkyPolygon.uTileBitmapID = pOutdoor->sSky_TextureID; //179(original 166)
     // pSkyPolygon.pTexture = (Texture_MM7 *)(pSkyPolygon.uTileBitmapID != -1 ?
     // (int)&pBitmaps_LOD->pTextures[pSkyPolygon.uTileBitmapID] : 0);
 
