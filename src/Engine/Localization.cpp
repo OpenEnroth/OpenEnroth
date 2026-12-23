@@ -7,10 +7,12 @@
 
 #include "Engine/Objects/CharacterEnumFunctions.h"
 #include "Engine/Engine.h"
+#include "Engine/GameType.h"
 #include "Engine/mm7text_ru.h"
 #include "Engine/Tables/NPCTable.h"
 #include "Engine/Resources/ResourceManager.h"
 
+#include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
 
 #include "Utility/Memory/Blob.h"
@@ -49,8 +51,14 @@ bool Localization::initialize() {
     // global.txt table structure: index | text (localized).
     for (std::string_view line : split(globalBlob.str()).by("\r\n").drop(2).skip("")) {
         std::array<std::string_view, 2> tokens = split(line).by('\t');
-        LstrId i = static_cast<LstrId>(fromString<int>(tokens[0]));
-        _localizationStrings[i] = unquote(tokens[1]);
+        int i = fromString<int>(tokens[0]);
+        if (i < std::to_underlying(LSTR_FIRST) || i > std::to_underlying(LSTR_LAST)) {
+            // MM8's global.txt real rows run up to index 757 - `LSTR_LAST` (`LSTR_MM8_RESERVED_END`)
+            // covers that range, so this only fires for out-of-range or malformed rows.
+            MM_WARNING("Localization: dropping string #{}, doesn't fit in a {}-entry table", i, std::to_underlying(LSTR_LAST) + 1);
+            continue;
+        }
+        _localizationStrings[static_cast<LstrId>(i)] = unquote(tokens[1]);
     }
 
     // Only the Russian (Buka) localization uses `^`-tokens, see `sprintfex` in `mm7text_ru.h`.
@@ -73,7 +81,8 @@ bool Localization::initialize() {
     this->_localizationStrings[LSTR_ARMOR_HALVED] = "Armor Halved";
     this->_localizationStrings[LSTR_S_HALVES_ARMOR_OF_S] = "%s halves armor of %s";
     this->_localizationStrings[LSTR_THE_CHEST_IS_FULL] = "The chest is full!";
-    this->_localizationStrings[LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE] = "You are already inside the bottle!";
+    if (gameType() != GAME_TYPE_MM8) // MM8 has its own global.txt rows past MM7's.
+        this->_localizationStrings[LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE] = "You are already inside the bottle!";
 
     this->_specialAttackNames[SPECIAL_ATTACK_CURSE] = "Curse";
     this->_specialAttackNames[SPECIAL_ATTACK_WEAK] = "Weaken";
@@ -173,6 +182,9 @@ void Localization::initializeSpellNames() {
     this->_characterBuffNames[CHARACTER_BUFF_SPEED]            = this->_localizationStrings[LSTR_TEMP_SPEED];
     this->_characterBuffNames[CHARACTER_BUFF_RESIST_WATER]     = this->_localizationStrings[LSTR_WATER_RES];
     this->_characterBuffNames[CHARACTER_BUFF_WATER_WALK]       = this->_localizationStrings[LSTR_WATER_BREATHING];
+    this->_characterBuffNames[CHARACTER_BUFF_GLAMOUR]          = this->_localizationStrings[LSTR_GLAMOUR];
+    this->_characterBuffNames[CHARACTER_BUFF_LEVITATE]         = this->_localizationStrings[LSTR_LEVITATION];
+    this->_characterBuffNames[CHARACTER_BUFF_MISTFORM]         = this->_localizationStrings[LSTR_MIST_FORM];
 
     this->_actorBuffNames[ACTOR_BUFF_CHARM]                    = this->_localizationStrings[LSTR_CHARMED];
     this->_actorBuffNames[ACTOR_BUFF_SUMMONED]                 = this->_localizationStrings[LSTR_SUMMONED];
@@ -195,6 +207,9 @@ void Localization::initializeSpellNames() {
     this->_actorBuffNames[ACTOR_BUFF_HASTE]                    = this->_localizationStrings[LSTR_HASTE];
     this->_actorBuffNames[ACTOR_BUFF_PAIN_REFLECTION]          = this->_localizationStrings[LSTR_PAIN_REFLECTION];
     this->_actorBuffNames[ACTOR_BUFF_HAMMERHANDS]              = this->_localizationStrings[LSTR_HAMMERHANDS];
+    this->_actorBuffNames[ACTOR_BUFF_MELEE_ONLY]               = {};
+    this->_actorBuffNames[ACTOR_BUFF_DAMAGE_HALVED]            = {};
+    this->_actorBuffNames[ACTOR_BUFF_BLIND]                    = this->_localizationStrings[LSTR_BLIND];
 }
 
 void Localization::initializeNpcProfessionNames() {
@@ -318,6 +333,10 @@ void Localization::initializeSkillNames() {
     this->_skillNames[SKILL_STEALING]    = this->_localizationStrings[LSTR_STEALING];
     this->_skillNames[SKILL_ALCHEMY]     = this->_localizationStrings[LSTR_ALCHEMY];
     this->_skillNames[SKILL_LEARNING]    = this->_localizationStrings[LSTR_LEARNING];
+    this->_skillNames[SKILL_DARK_ELF]    = "Dark Elf";
+    this->_skillNames[SKILL_VAMPIRE]     = "Vampire";
+    this->_skillNames[SKILL_DRAGON]      = "Dragon";
+    this->_skillNames[SKILL_REGENERATION] = this->_localizationStrings[LSTR_REGENERATION];
     this->_skillNames[SKILL_INVALID]     = this->_localizationStrings[LSTR_NONE]; // "None", used during character creation.
 
     // TODO(captainurist): Not currently used anywhere
@@ -390,6 +409,13 @@ void Localization::initializeClassNames() {
         std::array<std::string_view, 3> tokens = split(line).by('\t');
         _classDescriptions[i] = unquote(tokens[1]);
     }
+
+    // MM8 has no `class.txt`-style localized class names yet, so `_mm8ClassNames` is seeded from `mm8ClassName`
+    // as a stand-in (see `Localization::className`). Promoted classes get their own promotion name (e.g. Lich),
+    // distinct from their race's base name - see `mm8ClassName`.
+    for (Class mm8Class : allMm8Classes()) {
+        _mm8ClassNames[mm8Class] = mm8ClassName(mm8Class);
+    }
 }
 
 //----- (00452B95) --------------------------------------------------------
@@ -448,6 +474,9 @@ void Localization::initializeSpellSchoolNames() {
     this->_spellSchoolNames[MAGIC_SCHOOL_BODY]   = this->_localizationStrings[LSTR_BODY];
     this->_spellSchoolNames[MAGIC_SCHOOL_LIGHT]  = this->_localizationStrings[LSTR_LIGHT];
     this->_spellSchoolNames[MAGIC_SCHOOL_DARK]   = this->_localizationStrings[LSTR_DARK];
+    this->_spellSchoolNames[MAGIC_SCHOOL_DARK_ELF] = "Dark Elf";
+    this->_spellSchoolNames[MAGIC_SCHOOL_VAMPIRE]  = "Vampire";
+    this->_spellSchoolNames[MAGIC_SCHOOL_DRAGON]   = "Dragon";
 }
 
 //----- (0041411B) --------------------------------------------------------
@@ -780,7 +809,8 @@ unsigned char * +		[92]	0x0410338c "Full"	unsigned char *
 +		[115]	0x04103498 "Instructor"	unsigned char *
 +		[116]	0x041034a8 "Intellect"	unsigned char *
 +		[117]	0x041034b7 "Insane"	unsigned char *
-+		[118]	0x041034c3 "We hope that you've enjoyed playing Might and Magic VII as much as we did making it. We have saved this screen as MM7_WIN.PCX in your MM7 directory. You can print it out as proof of your accomplishment."	unsigned char *
++		[118]	0x041034c3 "We hope that you've enjoyed playing Might and Magic VII as much as we did making it. We have saved
+        this screen as MM7_WIN.PCX in your MM7 directory. You can print it out as proof of your accomplishment."	unsigned char *
 +		[119]	0x04103593 "Master Archer"	unsigned char *
 +		[120]	0x041035a6 "Inventory"	unsigned char *
 +		[121]	0x041035b5 "Permanent"	unsigned char *

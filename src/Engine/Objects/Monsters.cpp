@@ -7,10 +7,13 @@
 #include <utility>
 #include <vector>
 
+#include "Engine/GameType.h"
 #include "Engine/Tables/MonsterTable.h"
 
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/Serialization.h"
+
+#include "Engine/Spells/Spells.h"
 
 #include "Utility/MapAccess.h"
 #include "Utility/Memory/Blob.h"
@@ -60,10 +63,24 @@ SpellId ParseSpellType(std::string_view name) {
         {"Stone Skin",         SPELL_EARTH_STONESKIN},
         {"Toxic Cloud",        SPELL_DARK_TOXIC_CLOUD},
     };
+    static const std::map<std::string, SpellId, ascii::NoCaseLess> mm8MonsterSpellMap = {
+        {"Day of the Gods",    SPELL_LIGHT_DAY_OF_THE_GODS},
+        {"Firebolt",           SPELL_FIRE_FIRE_BOLT}, // MM8 monsters.txt spells this without a space, unlike MM7's "Fire Bolt".
+        {"Heal",               SPELL_BODY_FIRST_AID}, // MM8's own spells.txt names spell #68 "Heal".
+        {"Implosion",          SPELL_AIR_IMPLOSION},
+        {"Mass Distortion",    SPELL_EARTH_MASS_DISTORTION},
+        {"Paralyze",           SPELL_LIGHT_PARALYZE},
+        {"Poison Spray",       SPELL_WATER_POISON_SPRAY},
+        {"Spirit Lash",        SPELL_SPIRIT_SPIRIT_LASH},
+    };
 
     auto it = monsterSpellMap.find(name);
     if (it != monsterSpellMap.end())
-        return it->second;
+        return spellWithEffect(it->second);
+    if (gameType() == GAME_TYPE_MM8) {
+        if (auto mm8It = mm8MonsterSpellMap.find(name); mm8It != mm8MonsterSpellMap.end())
+            return spellWithEffect(mm8It->second);
+    }
     MM_WARNING("Unknown monster spell {}", name);
     return SPELL_NONE;
 }
@@ -80,7 +97,8 @@ CombinedSkillValue ParseSkillValue(std::string_view skillString, std::string_vie
         mastery = MASTERY_EXPERT;
     } else if (masteryString == "M") {
         mastery = MASTERY_MASTER;
-    } else if (masteryString == "G") {
+    } else if (masteryString == "G" || masteryString == "GM") {
+        // MM8's monsters.txt spells out grandmaster as "GM" rather than MM7's single-letter "G".
         mastery = MASTERY_GRANDMASTER;
     } else {
         throw Exception("Invalid character skill mastery string '{}'", masteryString);
@@ -324,9 +342,11 @@ void MonsterStats::Initialize(const Blob &monsters) {
     };
 
     auto parseYesNo = [](std::string_view s) -> bool {
-        if (ascii::noCaseEquals(s, "Y"))
+        if (ascii::noCaseEquals(s, "Y") || s == "1")
             return true;
-        if (ascii::noCaseEquals(s, "N"))
+        // MM8's monsters.txt has at least one row (Efreeti Soldier's
+        // "Fly" column) using "0" instead of "N".
+        if (ascii::noCaseEquals(s, "N") || s == "0")
             return false;
         throw Exception("Expected 'Y' or 'N', got '{}'", s);
     };

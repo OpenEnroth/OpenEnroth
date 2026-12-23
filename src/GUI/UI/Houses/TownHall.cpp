@@ -161,7 +161,7 @@ void GUIWindow_TownHall::bountyHuntingDialogueOptionClicked() {
             int bounty = 100 * pMonsterStats->infos[pParty->monster_id_for_hunting[house]].level;
 
             pParty->partyFindsGold(bounty, GOLD_RECEIVE_SHARE);
-            for (Character &player : pParty->pCharacters)
+            for (Character &player : pParty->activeCharacters())
                 player.giveAward(AWARD_BOUNTIES_COLLECTED);
             pParty->uNumBountiesCollected += bounty;
             pParty->monster_id_for_hunting[house] = MONSTER_INVALID;

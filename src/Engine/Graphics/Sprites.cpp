@@ -4,6 +4,7 @@
 #include <cstring>
 #include <algorithm>
 #include <iterator>
+#include <set>
 #include <span>
 #include <string>
 #include <memory>
@@ -18,6 +19,13 @@
 #include "Utility/String/Ascii.h"
 
 SpriteFrameTable *pSpriteFrameTable;
+
+// A missing sprite is requested again on every sprite-frame reload, so log each name once.
+static void warnSpriteNotLoaded(std::string_view name) {
+    static std::set<std::string> reported;
+    if (reported.emplace(name).second)
+        MM_WARNING("Sprite {} not loaded!", name);
+}
 
 //----- (0044D4F6) --------------------------------------------------------
 void SpriteFrameTable::resetLoadedSprites() {
@@ -75,7 +83,7 @@ void SpriteFrameTable::InitializeSprite(int spriteId) {
     visitImages(std::span(pSpriteSFrames), spriteId, [](SpriteFrame *frame, size_t index, std::string_view name) {
         frame->sprites[index] = assets->getSprite(name);
         if (!frame->sprites[index])
-            MM_WARNING("Sprite '{}' not loaded!", name);
+            warnSpriteNotLoaded(name); // MM8 lacks some octant images MM7 shipped, so this repeats on reloads.
     });
 }
 

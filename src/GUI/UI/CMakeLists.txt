@@ -65,3 +65,15 @@ target_link_libraries(gui_ui
 
 add_subdirectory(Books)
 add_subdirectory(Houses)
+
+if(OE_BUILD_TESTS)
+    set(TEST_GUI_UI_UNIT_SOURCES
+            Tests/UICharacter_ut.cpp)
+
+    add_library(test_gui_ui_unit OBJECT ${TEST_GUI_UI_UNIT_SOURCES})
+    target_link_libraries(test_gui_ui_unit PUBLIC testing_unit gui_ui)
+
+    target_check_style(test_gui_ui_unit)
+
+    target_link_libraries(OpenEnroth_UnitTest PUBLIC test_gui_ui_unit)
+endif()

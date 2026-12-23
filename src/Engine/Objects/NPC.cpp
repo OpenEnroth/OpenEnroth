@@ -3,6 +3,7 @@
 #include <string>
 
 #include "Engine/Engine.h"
+#include "Engine/GameType.h"
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Localization.h"
@@ -32,7 +33,7 @@ static const Segment<Condition> standardConditionsIncludeDead = {CONDITION_CURSE
 NPCData *getNPCData(int npcId) {
     if (npcId >= 0) {
         if (npcId < 5000) {
-            if (npcId >= 501)
+            if (static_cast<size_t>(npcId) >= pNPCStats->pNPCData.size())
                 MM_WARNING("NPC id exceeds MAX_DATA!");
             return &pNPCStats->pNPCData[npcId];
         } else {
@@ -75,6 +76,11 @@ NpcType getNPCType(int npcId) {
     return buf.IsFollower(std::abs(npcId) - 1) ? NPC_TYPE_QUEST : NPC_TYPE_HIREABLE;
 }
 
+std::string npcPortraitTextureName(int portraitId) {
+    // MM8's icons.lod ships "npc0800".."npc0884" etc (4-digit-padded), MM7 ships 3-digit "npc800".
+    return gameType() == GAME_TYPE_MM8 ? fmt::format("npc{:04}", portraitId) : fmt::format("npc{:03}", portraitId);
+}
+
 //----- (00445308) --------------------------------------------------------
 const std::string &GetProfessionActionText(NpcProfession prof) {
     switch (prof) {
@@ -103,7 +109,7 @@ const std::string &GetProfessionActionText(NpcProfession prof) {
 int UseNPCSkill(NpcProfession profession, int id) {
     switch (profession) {
         case NPC_PROFESSION_HEALER: {
-            for (Character &player : pParty->pCharacters) {
+            for (Character &player : pParty->activeCharacters()) {
                 player.health = player.GetMaxHealth();
                 player.playReaction(SPEECH_TEMPLE_HEAL);
             }
@@ -111,7 +117,7 @@ int UseNPCSkill(NpcProfession profession, int id) {
         } break;
 
         case NPC_PROFESSION_EXPERT_HEALER: {
-            for (Character &player : pParty->pCharacters) {
+            for (Character &player : pParty->activeCharacters()) {
                 player.health = player.GetMaxHealth();
                 for (Condition condition : standardConditionsExcludeDead)
                     player.conditions.reset(condition);
@@ -121,7 +127,7 @@ int UseNPCSkill(NpcProfession profession, int id) {
         } break;
 
         case NPC_PROFESSION_MASTER_HEALER: {
-            for (Character &player : pParty->pCharacters) {
+            for (Character &player : pParty->activeCharacters()) {
                 player.health = player.GetMaxHealth();
                 for (Condition condition : standardConditionsIncludeDead) // Cures all but eradicated and zombie.
                     if (condition != CONDITION_ERADICATED)

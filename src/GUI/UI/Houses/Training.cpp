@@ -12,6 +12,7 @@
 #include "Engine/Localization.h"
 #include "Engine/PriceCalculator.h"
 #include "Engine/Graphics/Outdoor.h"
+#include "Engine/Objects/CharacterEnums.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
 
@@ -27,6 +28,10 @@ static constexpr IndexedArray<int, HOUSE_FIRST_TRAINING_HALL, HOUSE_LAST_TRAININ
     {HOUSE_TRAINING_HALL_AVLEE, 50},
     {HOUSE_TRAINING_HALL_STONE_CITY, 100},
 };
+
+int trainingHallMaxLevel(HouseId hall) {
+    return trainingHallMaxLevels[hall];
+}
 
 void GUIWindow_Training::mainDialogue() {
     if (!checkIfPlayerCanInteract())

@@ -34,7 +34,7 @@ CommonTapeRecorder::CommonTapeRecorder(TestController *controller) : _controller
 TestTape<int64_t> CommonTapeRecorder::totalExperience() {
     return custom([] {
         int64_t result = 0;
-        for (const Character &character : pParty->pCharacters)
+        for (const Character &character : pParty->activeCharacters())
             result += character.experience;
         return result;
     });
@@ -43,7 +43,7 @@ TestTape<int64_t> CommonTapeRecorder::totalExperience() {
 TestTape<int> CommonTapeRecorder::totalHp() {
     return custom([] {
         int result = 0;
-        for (const Character &character : pParty->pCharacters)
+        for (const Character &character : pParty->activeCharacters())
             result += character.health;
         return result;
     });
@@ -52,7 +52,7 @@ TestTape<int> CommonTapeRecorder::totalHp() {
 TestTape<int> CommonTapeRecorder::totalItemCount() {
     return custom([] {
         int result = 0;
-        for (const Character &character : pParty->pCharacters)
+        for (const Character &character : pParty->activeCharacters())
             result += character.inventory.size();
         if (pParty->pPickedItem.itemId != ITEM_NULL)
             result++;
@@ -63,7 +63,7 @@ TestTape<int> CommonTapeRecorder::totalItemCount() {
 TestTape<int> CommonTapeRecorder::totalItemCount(ItemId itemId) {
     return custom([itemId] {
         int result = 0;
-        for (const Character &character : pParty->pCharacters)
+        for (const Character &character : pParty->activeCharacters())
             result += std::ranges::distance(character.inventory.entries(itemId));
         result += pParty->pPickedItem.itemId == itemId;
         return result;
@@ -73,7 +73,7 @@ TestTape<int> CommonTapeRecorder::totalItemCount(ItemId itemId) {
 TestTape<int> CommonTapeRecorder::totalItemCount(ItemType itemType) {
     return custom([itemType] {
         int result = 0;
-        for (const Character &character : pParty->pCharacters)
+        for (const Character &character : pParty->activeCharacters())
             for (InventoryConstEntry item : character.inventory.entries())
                 result += item->type() == itemType;
         result += pParty->pPickedItem.type() == itemType;
