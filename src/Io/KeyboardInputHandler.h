@@ -21,7 +21,7 @@ enum class WindowInputStatus : int32_t {
 using enum WindowInputStatus;
 
 namespace Io {
-	// TODO(pskelton): Move action mapping and keyboard/gamepad state polling into a dedicated input-action dispatcher?
+    // TODO(pskelton): Move action mapping and keyboard/gamepad state polling into a dedicated input-action dispatcher?
     // Maps keyboard and joystick controller state to game actions using KeyboardActionMapping.
 class KeyboardInputHandler {
  public:
