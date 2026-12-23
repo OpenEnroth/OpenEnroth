@@ -11,6 +11,7 @@
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/Shortcut.h"
 
 /**
  * The active character's spellbook over the 3D view, a page per magic school, with the buttons that set the quick
@@ -23,10 +24,8 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
 
     /**
      * Closes the spellbook.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
     /**
      * @return                          The spell whose icon is under the mouse, or `SPELL_NONE`.
@@ -67,6 +66,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     class SpellPage : public CanvasPanel {
      public:
         virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+        virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
     };
 
     void openSpellbookPage(MagicSchool page);
@@ -98,7 +98,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     SpellId _selectedSpell = SPELL_NONE;
     SpellPage _page;
     std::vector<std::pair<SpellId, std::unique_ptr<Button>>> _spells; // Of the open page, on `_page`.
-    Button _nextPage; // Only a hotkey.
+    Shortcut _nextPage{&_page};
     IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.
     Button _quickSpell;
     Button _close;

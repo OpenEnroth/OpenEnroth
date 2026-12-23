@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <initializer_list>
 #include <utility>
@@ -92,27 +93,34 @@ UNIT_TEST(Gui, AutoDefault) {
 
 UNIT_TEST(Gui, ShortcutOverride) {
     // The focus button should want the dialog select key before the shortcuts see it, unless it doesn't click for it,
-    // and its panel should want the arrow keys. Other keys, and every key without a focus widget, should go to the
-    // shortcuts.
+    // and its panel should want the arrow keys, unless the focus came by a click to a widget that the arrows don't
+    // leave. Other keys, and all of these without a focus widget, should go to the shortcuts.
     Gui gui;
     WidgetWindow window;
     gui.addWindow(&window);
     CanvasPanel panel;
     gui.root().addChild(&panel.layoutBox(), 0, 0);
     gui.addWidget(&panel, &window);
-    Button button;
-    button.setFocusPolicy(FOCUS_ARROWS);
-    panel.addChild(&button, {0, 0});
+    panel.setFocusStep(1);
+    Button first, button, last, clickOnly;
+    for (Button *child : {&first, &button, &last, &clickOnly}) {
+        child->setFocusPolicy(child == &clickOnly ? FOCUS_CLICK : FOCUS_ARROWS);
+        panel.addChild(child, {0, 0});
+    }
+    std::initializer_list<InputAction> arrows = {INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_RIGHT};
     auto wants = [&](InputAction action) { return gui.shortcutOverride({.key = keyboardActionMapping->keyFor(action)}); };
 
     EXPECT_FALSE(wants(INPUT_ACTION_DIALOG_PRESS));
+    EXPECT_TRUE(std::ranges::none_of(arrows, wants));
     button.setFocus();
-    for (InputAction action : {INPUT_ACTION_DIALOG_PRESS, INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN, INPUT_ACTION_DIALOG_LEFT,
-                               INPUT_ACTION_DIALOG_RIGHT})
-        EXPECT_TRUE(wants(action));
+    EXPECT_TRUE(wants(INPUT_ACTION_DIALOG_PRESS));
+    EXPECT_TRUE(std::ranges::all_of(arrows, wants));
     EXPECT_FALSE(wants(INPUT_ACTION_OPEN_QUESTS));
     button.setAutoDefault(false);
     EXPECT_FALSE(wants(INPUT_ACTION_DIALOG_PRESS));
+    clickOnly.setFocus();
+    EXPECT_TRUE(wants(INPUT_ACTION_DIALOG_PRESS));
+    EXPECT_TRUE(std::ranges::none_of(arrows, wants));
 }
 
 UNIT_TEST(Gui, FocusLifetime) {
@@ -320,7 +328,7 @@ UNIT_TEST(Gui, Hover) {
     second.setFocus();
 
     for (int x : {0, 0, 40, 0, 0})
-        gui.updateHover(at(x));
+        gui.mouseMove(at(x), {});
 
     EXPECT_EQ(firstHovers, 2);
     EXPECT_TRUE(second.hasFocus());

@@ -23,10 +23,8 @@ class GUICredits : public GUIWindow {
 
     /**
      * Emits `closeRequested()`.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
     /**
      * @return                          Signal for the end of the text, emitted where the frame runs deferred calls.

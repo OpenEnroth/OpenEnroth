@@ -24,10 +24,8 @@ class GUIWindow_PartyCreation : public GUIWindow {
 
     /**
      * Cancels party creation, while Escape is enabled.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
     /**
      * @return                          Index of the selected character, whose stat the plus and minus buttons change.

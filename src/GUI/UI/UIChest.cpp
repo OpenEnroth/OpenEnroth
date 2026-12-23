@@ -53,7 +53,7 @@ GUIWindow_Chest::GUIWindow_Chest(int chestId) :
 
 GUIWindow_Chest::~GUIWindow_Chest() = default;
 
-bool GUIWindow_Chest::escape() {
+void GUIWindow_Chest::escape() {
     back_to_game();
     deferredCalls().clearInput();
     PlayButtonClickSound();
@@ -62,7 +62,6 @@ bool GUIWindow_Chest::escape() {
     } else {
         closeChest(); // Destroys this window.
     }
-    return true;
 }
 
 void GUIWindow_Chest::fitView(Sizei viewSize) {

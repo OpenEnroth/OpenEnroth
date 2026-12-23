@@ -233,9 +233,8 @@ GUIWindow_Dialogue::~GUIWindow_Dialogue() {
     pParty->switchToNextActiveCharacter();
 }
 
-bool GUIWindow_Dialogue::escape() {
+void GUIWindow_Dialogue::escape() {
     endDialogue(); // Destroys this window.
-    return true;
 }
 
 void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
@@ -276,7 +275,7 @@ void GUIWindow_Dialogue::Update() {
             text = localization->str(LSTR_COLLECT_PRIZE);
         texts.push_back(std::move(text));
     }
-    _options.update(texts, {.gap = 0, .buttonMargin = 1, .emptyOptionsTakeRoom = true, .color = ui_game_dialogue_option_normal_color,
+    _options.update(texts, {.gap = 0, .buttonMargin = 1, .color = ui_game_dialogue_option_normal_color,
                             .currentColor = ui_game_dialogue_option_highlight_color, .textAsHint = true});
 
     GameScreenOverlay::Update();

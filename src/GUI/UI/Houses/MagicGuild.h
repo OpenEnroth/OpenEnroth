@@ -17,8 +17,8 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
     virtual void showItemPopup() override;
 
  protected:
+    [[nodiscard]] virtual bool canPickTopic() const override;
     virtual void hideSceneContent() override;
-
 
     /**
      * @offset 0x4BC8D5
@@ -27,6 +27,12 @@ class GUIWindow_MagicGuild : public GUIWindow_House {
 
     void mainDialogue();
     void buyBooksDialogue();
+
+ private:
+    /**
+     * @return                          Whether the active character is a member of the guild.
+     */
+    [[nodiscard]] bool isMember() const;
 
  private:
     ShopShelves _shelves;

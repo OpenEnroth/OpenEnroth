@@ -1,7 +1,10 @@
 #include "UISpell.h"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
+#include <iterator>
+#include <span>
 
 #include "Engine/Engine.h"
 #include "Engine/Graphics/Image.h"
@@ -22,6 +25,8 @@
 #include "Io/Mouse.h"
 
 #include "Utility/String/Format.h"
+
+#include "GUI/Widgets/Gui.h"
 
 #include "UIStatusBar.h"
 #include "Engine/Graphics/Viewport.h"
@@ -94,6 +99,19 @@ TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo
     gameTimer->setPaused(true);
     mouse->SetCursorImage("MICON2");
     engine->_statusBar->setEvent(LSTR_SELECT_TARGET);
+}
+
+void TargetedSpellUI::escape() {
+    std::span<WidgetWindow *const> windows = gui()->windows();
+    auto *below = dynamic_cast<GUIWindow *>(*std::prev(std::ranges::find(windows, this)));
+    if (below != pPrimaryWindow.get()) {
+        below->escape();
+        return;
+    }
+
+    back_to_game();
+    deferredCalls().clearInput();
+    closeTargetedSpellWindow(); // Destroys this window.
 }
 
 TargetedSpellUI_Hirelings::TargetedSpellUI_Hirelings(CastSpellInfo *spellInfo)

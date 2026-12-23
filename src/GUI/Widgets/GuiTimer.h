@@ -37,7 +37,7 @@ class GuiTimer : public SignalEndpoint {
 
     /**
      * Emits the timeouts of the started timers that are due. The interface runs it once a frame, where it runs the
-     * frame's input, see `runGuiInput()`.
+     * frame's input, see `processGuiEvents()`.
      */
     static void runTimers();
 

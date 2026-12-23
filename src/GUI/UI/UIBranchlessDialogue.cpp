@@ -37,9 +37,8 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 
     world().addChild(&_panel, 0, 0);
-    _anyKey.setTransparentForMouseEvents(opcode != EVENT_PressAnyKey);
-    wholeScreen().addChild(&_anyKey, 0, 0);
-    _anyKey.setFocus();
+    if (opcode == EVENT_PressAnyKey)
+        wholeScreen().addChild(&_clickArea, 0, 0);
     setShowsStatusText(false);
 }
 
@@ -77,23 +76,26 @@ void GUIWindow_BranchlessDialogue::Update() {
 #endif
 }
 
-bool GUIWindow_BranchlessDialogue::escape() {
+void GUIWindow_BranchlessDialogue::escape() {
     escapeBranchlessDialogue(); // Destroys this window.
+}
+
+bool GUIWindow_BranchlessDialogue::keyPressEvent(const WidgetKeyEvent &event) {
+    if (event.matches(INPUT_ACTION_ESCAPE)) {
+        defer([this] { escape(); }, DEFERRED_CALL_INPUT);
+        return true;
+    }
+    if (!event.text && event.key != PlatformKey::KEY_SPACE && event.key != PlatformKey::KEY_RETURN)
+        return false;
+    defer([this] { escape(); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     return true;
 }
 
-bool GUIWindow_BranchlessDialogue::AnyKeyArea::mousePressEvent(const WidgetMouseEvent &event) {
+bool GUIWindow_BranchlessDialogue::ClickArea::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
     deferredCalls().clearInput();
     defer([dialogue = _dialogue] { dialogue->escape(); }, DEFERRED_CALL_INPUT);
-    return true;
-}
-
-bool GUIWindow_BranchlessDialogue::AnyKeyArea::keyPressEvent(const WidgetKeyEvent &event) {
-    if (!event.text && event.key != PlatformKey::KEY_SPACE && event.key != PlatformKey::KEY_RETURN)
-        return false;
-    defer([dialogue = _dialogue] { dialogue->escape(); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     return true;
 }
 

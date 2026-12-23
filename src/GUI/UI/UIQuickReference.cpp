@@ -122,7 +122,6 @@ void GUIWindow_QuickReference::Update() {
     GameScreenOverlay::Update();
 }
 
-bool GUIWindow_QuickReference::escape() {
+void GUIWindow_QuickReference::escape() {
     closeQuickReference(); // Destroys this window.
-    return true;
 }

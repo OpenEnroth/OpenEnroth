@@ -47,9 +47,8 @@ GUIWindow_Book::~GUIWindow_Book() {
     pAudioPlayer->playUISound(SOUND_closebook);
 }
 
-bool GUIWindow_Book::escape() {
+void GUIWindow_Book::escape() {
     closeBook(); // Destroys this window.
-    return true;
 }
 
 void GUIWindow_Book::initializeFonts() {
@@ -67,11 +66,11 @@ void GUIWindow_Book::initializeFonts() {
         assets->pFontBookLloyds = GUIFont::LoadFont("spell.fnt");
 }
 
-Button &GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction hotkey, std::string_view hint) {
+Button &GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint) {
     assert(_buttonCount < _buttons.size());
     Button &button = _buttons[_buttonCount++];
     button.clicked().connect(this, std::move(onClick));
-    button.setAction(hotkey);
+    button.setAction(action);
     button.setHint(std::string(hint));
     button.setSize(size);
     button.setPressedFrames(10);
@@ -79,10 +78,10 @@ Button &GUIWindow_Book::addButton(Pointi position, Sizei size, std::function<voi
     return button;
 }
 
-Button &GUIWindow_Book::addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction hotkey, std::string_view hint,
+Button &GUIWindow_Book::addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
                                std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down,
                                Pointi downPosition) {
-    Button &button = addButton(position, size, std::move(onClick), hotkey, hint);
+    Button &button = addButton(position, size, std::move(onClick), action, hint);
     button.setImage(std::move(up), upPosition - position);
     button.setPressedImage(down, downPosition - position);
     button.setCheckedImage(std::move(down), downPosition - position);

@@ -23,10 +23,8 @@ class GUIWindow_GameOver : public GUIWindow {
     /**
      * Shows the box with the game's totals, or once it's shown, closes the certificate and sends the party back to
      * Harmondale.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
     /**
      * Shows the box with the game's totals over the certificate, or once it's shown, sends the party back to

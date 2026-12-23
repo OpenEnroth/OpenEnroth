@@ -20,7 +20,6 @@
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/ScrollBar.h"
-#include "GUI/Widgets/Shortcut.h"
 
 struct SavegameSlot {
     std::string fileName;
@@ -123,10 +122,8 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
 
     /**
      * Goes back to the Esc menu.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
  private:
     void save();
@@ -140,10 +137,16 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
 
     /**
      * Emits `closeRequested()`.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
+
+    /**
+     * Loads the quick save for the quick load key, see `quickLoad()`.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was handled.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
     /**
      * @return                          Signal with the file name of the save to load, for each click on Load with a
@@ -167,7 +170,6 @@ class GUIWindow_Load : public GUIWindow_SaveLoad {
     void quickLoad();
 
  private:
-    Shortcut _quickLoad; // In the main menu's load menu. In the game, the primary window's loads the quick save.
     Signal<std::string> _loadChosen{this};
     Signal<> _closeRequested{this};
 };

@@ -18,6 +18,8 @@ class GUIWindow_Transport : public GUIWindow_House {
     virtual void updateDialogueOnEscape() override;
 
  protected:
+    [[nodiscard]] virtual bool isTopicOffered(DialogueId topic) const override;
+
     void mainDialogue();
     void transportDialogue();
     void payForTrip();

@@ -65,9 +65,8 @@ UNIT_TEST(UiTransform, ExtendedLegacy) {
             Sizei window(w, h);
             UiTransform legacy = legacyUiTransform(window);
             UiTransform extended = extendedLegacyUiTransform(window);
-            Pointi board((extended.size.w - LEGACY_UI_SIZE.w) / 2, (extended.size.h - LEGACY_UI_SIZE.h) / 2);
             EXPECT_EQ(extended.scale, legacy.scale);
-            EXPECT_EQ(extended.translated(board).origin, legacy.origin);
+            EXPECT_EQ(extended.translated(legacyUiOrigin(extended.size)).origin, legacy.origin);
             Recti covered = extended.toPixels(Recti(Pointi(0, 0), extended.size));
             Recti grown = extended.toPixels(Recti(-1, -1, extended.size.w + 2, extended.size.h + 2));
             EXPECT_GE(covered.x, 0);

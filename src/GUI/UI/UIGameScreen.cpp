@@ -28,7 +28,6 @@
 #include "Engine/Objects/Actor.h"
 #include "Engine/Objects/NPC.h"
 #include "Engine/Party.h"
-#include "Engine/SaveLoad.h"
 #include "Engine/Timer.h"
 #include "Engine/TurnEngine/TurnEngine.h"
 #include "Engine/mm7_data.h"
@@ -49,8 +48,6 @@
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/FrameArt.h"
 #include "GUI/UiPresentation.h"
-
-#include "Io/Mouse.h"
 
 #include "Library/Logger/Logger.h"
 #include "Library/Signals/DeferredCalls.h"
@@ -127,7 +124,7 @@ static RgbaImage flagstones(int height) {
 /**
  * @param button                        Button to set up.
  * @param id                            Id for tests, or empty.
- * @param action                        Hotkey action.
+ * @param action                        Action whose key presses the button, or `INPUT_ACTION_INVALID` for none.
  * @param hint                          Status bar text.
  */
 static void setUpButton(Button *button, std::string_view id, InputAction action, std::string_view hint) {
@@ -238,6 +235,11 @@ static void toggleBook(WindowType book, std::unique_ptr<GUIWindow> (*makeWindow)
     deferredCalls().clearInput();
     if (makeWayForScreen(current_screen_type == SCREEN_BOOKS && pGUIWindow_CurrentMenu->eWindowType == book))
         pGUIWindow_CurrentMenu = makeWindow();
+}
+
+static void cycleActiveCharacter() {
+    if (pParty->hasActiveCharacter())
+        pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
 }
 
 GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
@@ -366,6 +368,10 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
             GameUI_OnPlayerPortraitLeftClick(i);
         });
     }
+    _nextCharacter.setActions({INPUT_ACTION_NEXT_CHAR});
+    _nextCharacter.activated().connect(this, [this] {
+        defer(cycleActiveCharacter, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME); // TODO(Nik-RE-dev): why next frame?
+    });
 
     // The portraits stay centered on the band.
     _bandGrid.addChild(&_band.box(), 0, 0, 1, 3);
@@ -604,7 +610,7 @@ void GameScreenGui::unplace() {
 
 void GameScreenGui::prepareLayout(Sizei size) {
     std::vector<Part> parts = this->parts();
-    auto *overlay = dynamic_cast<GameScreenOverlay *>(activeWindow());
+    auto *overlay = dynamic_cast<GameScreenOverlay *>(topWindow());
     bool covered = blockedInput(_primaryWindow).mouse;
     assert(!covered || overlay);
     for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_lower, &_buffIcons, &_zoomRow, &_hirelings[0], &_hirelings[1]})
@@ -1057,66 +1063,15 @@ void GameScreenOverlay::addPart(Panel *panel, GameScreenPlace place) {
         gameScreen()->addPart(this, panel, place);
 }
 
-/**
- * What the quick save key does: saves the game, except in the Arena. Outside the game, as in the main menu, it does
- * nothing.
- */
-static void quickSave() {
-    if (GetCurrentMenuID() != MENU_NONE)
-        return;
-
-    if (engine->_currentLoadedMapId == MAP_ARENA) {
-        engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
-        pAudioPlayer->playUISound(SOUND_error);
-    } else {
-        quickSaveGame();
-    }
-}
-
-/**
- * What the quick load key does in the game: loads the quick save. Outside the game it does nothing, the main menu and
- * its load screen have shortcuts of their own.
- */
-static void quickLoad() {
-    if (GetCurrentMenuID() != MENU_NONE)
-        return;
-
-    quickLoadGame();
-}
-
-GUIWindow_GameUi::GUIWindow_GameUi() : GUIWindow(WINDOW_GAME_UI, {0, 0}, render->GetRenderDimensions()) {
-    _quickSave.setActions({INPUT_ACTION_QUICK_SAVE});
-    _quickSave.setAutoRepeat(false);
-    _quickSave.activated().connect(this, [this] {
-        if (current_screen_type == SCREEN_GAME)
-            defer(quickSave, DEFERRED_CALL_INPUT);
-    });
-    addShortcut(&_quickSave);
-    _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
-    _quickLoad.setContext(SHORTCUT_APPLICATION);
-    _quickLoad.setAutoRepeat(false);
-    _quickLoad.activated().connect(this, [this] { defer(quickLoad, DEFERRED_CALL_INPUT); });
-    addShortcut(&_quickLoad);
-}
+GUIWindow_GameUi::GUIWindow_GameUi() : GUIWindow(WINDOW_GAME_UI, {0, 0}, render->GetRenderDimensions()) {}
 
 GUIWindow_GameUi::~GUIWindow_GameUi() = default;
 
-bool GUIWindow_GameUi::escape() {
+void GUIWindow_GameUi::escape() {
     back_to_game();
     deferredCalls().clearInput();
-    if (!pGUIWindow_CastTargetedSpell) {
-        _gui->gameSettingsButton().showPressed();
-
-        deferredCalls().clearInput();
-        runGameMenu();
-    } else {
-        pGUIWindow_CastTargetedSpell = nullptr;
-        mouse->SetCursorImage("MICON1");
-        engine->_statusBar->clearEvent();
-        IsEnchantingInProgress = false;
-        back_to_game();
-    }
-    return true;
+    _gui->gameSettingsButton().showPressed();
+    runGameMenu();
 }
 
 void GUIWindow_GameUi::createGui() {

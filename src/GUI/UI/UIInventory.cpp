@@ -61,7 +61,6 @@ void GUIWindow_Inventory_CastSpell::Update() {
     GameScreenOverlay::Update();
 }
 
-bool GUIWindow_Inventory_CastSpell::escape() {
+void GUIWindow_Inventory_CastSpell::escape() {
     closeCastWindow(); // Destroys this window.
-    return true;
 }

@@ -594,7 +594,6 @@ static bool isProprietorPicked() {
 }
 
 static void confirmHouseTransition() {
-    assert(false);
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
     autoSave();
     MapDestination destination(houseNpcs[currentHouseNpc].targetMapID, MAP_START_POINT_PARTY);
@@ -774,7 +773,7 @@ void GUIWindow_House::showNpcHouseDialogueOptions(NPCData *npcData) {
     if (!_dialogue)
         return;
 
-    DialogueOptionList &options = _dialogue->options();
+    const DialogueOptionList &options = _dialogue->options();
     std::vector<std::string> optionsText;
     for (int i = 0; i < options.size(); ++i)
         optionsText.push_back(npcDialogueOptionString(options.topic(i), npcData));
@@ -815,22 +814,12 @@ bool GUIWindow_House::checkIfPlayerCanInteract() {
         return false;
 
     // Do nothing if no current conversation exist
-    if (!_dialogue)
+    if (!_dialogue || pParty->activeCharacter().CanAct())
         return true;
 
-    if (pParty->activeCharacter().CanAct()) {
-        DialogueOptionList &options = _dialogue->options();
-        if (!options.isEnabled()) {
-            options.setEnabled(true);
-            options.setFocus(); // A widget that stops taking input gives up the focus.
-        }
-        return true;
-    } else {
-        _dialogue->options().setEnabled(false);
-        std::string str = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_DO_ANYTHING));
-        showColumnMessage(str, ui_house_player_cant_interact_color);
-        return false;
-    }
+    std::string str = localization->format(LSTR_S_IS_IN_NO_CONDITION_TO_S, pParty->activeCharacter().name, localization->str(LSTR_DO_ANYTHING));
+    showColumnMessage(str, ui_house_player_cant_interact_color);
+    return false;
 }
 
 // TODO(Nik-RE-dev): maybe need to unify currentColor for all dialogue
@@ -841,6 +830,36 @@ void GUIWindow_House::showOptions(const std::vector<std::string> &optionsText, C
     assert(optionsText.empty() || _dialogue->options().isEnabled());
     _dialogue->options().update(optionsText, {.color = colorTable.White, .currentColor = currentColor, .textAsHint = houseNpcs[currentHouseNpc].type == HOUSE_NPC},
                                 spacing, topOptionShift);
+}
+
+bool GUIWindow_House::canPickTopic() const {
+    return pParty->hasActiveCharacter() && pParty->activeCharacter().CanAct();
+}
+
+bool GUIWindow_House::isTopicOffered(DialogueId topic) const {
+    if (!IsSkillLearningDialogue(topic))
+        return true;
+    if (!pParty->hasActiveCharacter())
+        return false;
+    const Character &character = pParty->activeCharacter();
+    Skill skill = GetLearningDialogueSkill(topic);
+    return skillMaxMasteryPerClass[character.classType][skill] != MASTERY_NONE && !character.pActiveSkills[skill];
+}
+
+void GUIWindow_House::updateTopics() {
+    if (!_dialogue || currentHouseNpc == -1)
+        return;
+
+    bool proprietor = isProprietorPicked();
+    DialogueOptionList &options = _dialogue->options();
+    for (int i = 0; i < options.size(); i++) {
+        DialogueId topic = options.topic(i);
+        options.setOptionShown(i, proprietor ? isTopicOffered(topic) : !npcDialogueOptionString(topic, houseNpcs[currentHouseNpc].npc).empty());
+    }
+
+    bool shown = !proprietor || canPickTopic();
+    if (shown != options.isEnabled())
+        _dialogue->setTopicsShown(shown);
 }
 
 void GUIWindow_House::showColumnLine(int y, std::string_view text, Color color) {
@@ -900,8 +919,6 @@ void GUIWindow_House::hideFrameContent() {
     _cursor.setVisible(false);
     _message.setVisible(false);
     _panel.setText({});
-    if (_dialogue)
-        _dialogue->options().hide();
     hideSceneContent();
 }
 
@@ -983,6 +1000,7 @@ void GUIWindow_House::initializeProprietorDialogue() {
     std::vector<DialogueId> optionList = listDialogueOptions();
 
     _dialogue->setTopics(optionList, HOUSE_PROPRIETOR);
+    updateTopics();
 }
 
 void GUIWindow_House::initializeNPCDialogue(int npc) {
@@ -994,6 +1012,7 @@ void GUIWindow_House::initializeNPCDialogue(int npc) {
 
 void GUIWindow_House::initializeNPCDialogueButtons(std::vector<DialogueId> optionList) {
     _dialogue->setTopics(optionList, HOUSE_NPC);
+    updateTopics();
 }
 
 void GUIWindow_House::learnSkillsDialogue(Color currentColor) {
@@ -1003,16 +1022,10 @@ void GUIWindow_House::learnSkillsDialogue(Color currentColor) {
     bool haveLearnableSkills = false;
     std::vector<std::string> optionsText;
     int cost = PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
-    DialogueOptionList &options = _dialogue->options();
+    const DialogueOptionList &options = _dialogue->options();
     for (int i = 0; i < options.size(); i++) {
-        Skill skill = GetLearningDialogueSkill(options.topic(i));
-        if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill] != MASTERY_NONE &&
-            !pParty->activeCharacter().pActiveSkills[skill]) {
-            optionsText.push_back(localization->skillName(skill));
-            haveLearnableSkills = true;
-        } else {
-            optionsText.push_back("");
-        }
+        optionsText.push_back(localization->skillName(GetLearningDialogueSkill(options.topic(i))));
+        haveLearnableSkills |= options.isOptionShown(i);
     }
 
     if (!haveLearnableSkills) {
@@ -1134,6 +1147,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
 void GUIWindow_House::Update() {
     if (!window_SpeakInHouse)
         return;
+    updateTopics(); // Another character can be the active one since the last frame, or a potion could wake or heal this one.
     houseDialogManager();
     GameScreenOverlay::Update();
     if (!isShop(houseId()))
@@ -1145,9 +1159,8 @@ void GUIWindow_House::Update() {
     defer([this] { goBack(); }, DEFERRED_CALL_INPUT);  // banned from shop so leaving
 }
 
-bool GUIWindow_House::escape() {
+void GUIWindow_House::escape() {
     goBack();
-    return true;
 }
 
 void GUIWindow_House::goBack() {
@@ -1175,10 +1188,20 @@ GUIWindow_HouseDialogue::~GUIWindow_HouseDialogue() {
         window_SpeakInHouse->forgetDialogue(this);
 }
 
+void GUIWindow_HouseDialogue::escape() {
+    window_SpeakInHouse->escape(); // Can destroy this window.
+}
+
 void GUIWindow_HouseDialogue::setTopics(const std::vector<DialogueId> &topics, HouseNpcType speaker) {
     _options.setOptions(speaker == HOUSE_PROPRIETOR ? "HouseDialogue_Option" : "HouseNpcDialogue_Option", topics);
-    _options.setEnabled(true);
-    _options.setFocus();
+    setTopicsShown(true);
+}
+
+void GUIWindow_HouseDialogue::setTopicsShown(bool shown) {
+    _options.setVisible(shown);
+    _options.setEnabled(shown); // A widget that stops taking input gives up the focus.
+    if (shown)
+        _options.setFocus();
 }
 
 void GUIWindow_HouseDialogue::clearTopics() {
@@ -1187,7 +1210,7 @@ void GUIWindow_HouseDialogue::clearTopics() {
 
 GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
     _no.setId("HouseTransition_No");
-    _no.clicked().connect(this, [] { window_SpeakInHouse->escape(); });
+    _no.clicked().connect(this, [this] { escape(); });
     _no.setAction(INPUT_ACTION_TRANSITION_NO);
     _no.setHint(std::string(localization->str(LSTR_CANCEL)));
     _no.setSize({75, 33});
@@ -1208,6 +1231,10 @@ GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : Ga
 }
 
 GUIWindow_HouseTransition::~GUIWindow_HouseTransition() = default;
+
+void GUIWindow_HouseTransition::escape() {
+    window_SpeakInHouse->escape(); // Destroys this window.
+}
 
 void GUIWindow_House::houseDialogueOptionSelected(DialogueId option) {
     _currentDialogue = option;

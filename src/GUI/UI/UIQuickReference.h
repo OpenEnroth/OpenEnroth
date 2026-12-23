@@ -18,10 +18,8 @@ class GUIWindow_QuickReference : public GameScreenOverlay {
 
     /**
      * Closes the quick reference.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
  private:
     static constexpr int ROW_COUNT = 14; // The names, then level to quick spell.

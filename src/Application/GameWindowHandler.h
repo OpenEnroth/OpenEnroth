@@ -46,10 +46,11 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void OnToggleWindowMode();
 
     /**
-     * Gives a key to the text input, to the command keys, see `handleCommandKey()`, and then to Arcomage or to the
-     * windows. A key that the focus wants as a key press, see `focusOverridesShortcuts()`, and a key that the text
-     * input took skip the shortcuts, see `activateShortcut()`, and the rest goes to the focus, see
-     * `deliverKeyPress()`. A key that none of them takes opens or closes the console when it's the console key.
+     * Gives a key to the text input, to the command keys, see `handleCommandKey()`, and then to the windows. A key that
+     * the focus wants as a key press, see `focusOverridesShortcuts()`, and a key that the text input took skip the
+     * shortcuts, see `tryShortcut()`, and the rest goes to the focus, see `deliverKeyPress()`. A key that no window
+     * takes opens or closes the console when it's the console key, and unless the text input took it, it saves the game
+     * or loads the quick save, see `handleGameKey()`. A held key does neither again.
      *
      * @param key                       The key pressed.
      * @param mods                      Modifiers held.
@@ -59,13 +60,20 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void handleKeyRelease(PlatformKey key);
 
     /**
-     * Does what the screenshot, window mode and mouse look keys do. They act before a movie stops and before Arcomage
-     * or the windows see the key.
+     * Does what the screenshot, window mode and mouse look keys do.
      *
      * @param key                       The key pressed.
      * @return                          Whether the key was one of them.
      */
     bool handleCommandKey(PlatformKey key);
+
+    /**
+     * Posts the commands of the quick save and quick load keys while a game runs: the game is saved only from the game
+     * screen, and the quick save is loaded also from the screens over it, the Esc menu included.
+     *
+     * @param key                       The key pressed.
+     */
+    void handleGameKey(PlatformKey key);
 
     virtual bool keyPressEvent(const PlatformKeyEvent *event) override;
     virtual bool keyReleaseEvent(const PlatformKeyEvent *event) override;

@@ -160,8 +160,10 @@ void GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
 
 void GUIWindow_Tavern::houseSpecificDialogue() {
     // TODO(pskelton): check this behaviour
-    if (!pParty->hasActiveCharacter())  // avoid nzi
+    if (!pParty->hasActiveCharacter()) {  // avoid nzi
         pParty->setActiveToFirstCanAct();
+        updateTopics();
+    }
 
     switch (_currentDialogue) {
       case DIALOGUE_MAIN:

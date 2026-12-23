@@ -285,6 +285,7 @@ struct ArcomageGame {
 extern ArcomageGame *pArcomageGame;
 extern ArcomageCard pCards[87];
 extern std::array<ArcomagePlayer, 2> am_Players;
+extern int current_card_slot_index; // Slot of the lit card in the player's hand, or -1.
 
 struct spark_point_struct {
     int spark_remaining_life = 0;

@@ -115,13 +115,23 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
     }
 
     /**
-     * Replaces the topics, which then take input and the conversation's focus.
+     * Does the house's Escape, which backs the conversation up a level or leaves the house.
+     */
+    virtual void escape() override;
+
+    /**
+     * Replaces the topics and shows them, see `setTopicsShown()`.
      *
      * @param topics                    The topics.
      * @param speaker                   Who says them, the proprietor or another NPC, which the ids of the topics'
      *                                  buttons tell apart.
      */
     void setTopics(const std::vector<DialogueId> &topics, HouseNpcType speaker);
+
+    /**
+     * @param shown                     Whether the topics are shown. They take input and the conversation's focus then.
+     */
+    void setTopicsShown(bool shown);
 
     /**
      * Removes the topics.
@@ -152,6 +162,11 @@ class GUIWindow_HouseTransition : public GameScreenOverlay {
         return true;
     }
 
+    /**
+     * Says no, with the house's Escape.
+     */
+    virtual void escape() override;
+
  private:
     Button _yes;
     Button _no;
@@ -171,10 +186,8 @@ class GUIWindow_House : public GameScreenOverlay {
 
     /**
      * Goes back, see `goBack()`.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
     /**
      * Backs the conversation up a level, and from its top, leaves the house. A transaction defers it on the house to
@@ -239,12 +252,18 @@ class GUIWindow_House : public GameScreenOverlay {
     void learnSelectedSkill(Skill skill);
 
     void reinitDialogueWindow();
+
+    /**
+     * Shows why the active character can't do anything in the conversation, for the frame being drawn, if that's so.
+     *
+     * @return                          Whether there's an active character who can act. True without a conversation.
+     */
     bool checkIfPlayerCanInteract();
 
     /**
      * Gives the topics of the conversation their texts for the frame being drawn.
      *
-     * @param optionsText               Text of each topic, empty for one that isn't shown.
+     * @param optionsText               Text of each topic. The hidden ones' aren't used.
      * @param currentColor              Color of the current topic, see `DialogueOptionList`.
      * @param topOptionShift            Units the topics start further down. With dense spacing, the y where the
      *                                  first topic starts.
@@ -268,6 +287,24 @@ class GUIWindow_House : public GameScreenOverlay {
     virtual void playHouseGoodbyeSpeech();
 
  protected:
+    /**
+     * @return                          Whether the active character can pick a topic of the proprietor's. The topics
+     *                                  are hidden when not, and the dialogue says why.
+     */
+    [[nodiscard]] virtual bool canPickTopic() const;
+
+    /**
+     * @param topic                     Topic of the proprietor's.
+     * @return                          Whether the proprietor offers the topic to the active character. It's hidden
+     *                                  when not. A skill is offered to a character who can learn it.
+     */
+    [[nodiscard]] virtual bool isTopicOffered(DialogueId topic) const;
+
+    /**
+     * Shows the topics that the active character can pick and hides the others.
+     */
+    void updateTopics();
+
     /**
      * Shows a line of text centered in the right column's text box for the frame being drawn.
      *

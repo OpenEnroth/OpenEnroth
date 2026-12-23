@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "Application/GameMenu.h"
+
 #include "Engine/Engine.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/AssetsManager.h"
@@ -295,7 +297,7 @@ void GUIWindow_Save::save() {
         keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
         return;
     }
-    doSavegame(selectedSlot().fileName, selectedSlot().header.name);
+    leaveGameMenu([fileName = selectedSlot().fileName, title = selectedSlot().header.name] { doSavegame(fileName, title); });
 }
 
 void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
@@ -312,9 +314,8 @@ void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
     }
 }
 
-bool GUIWindow_Save::escape() {
+void GUIWindow_Save::escape() {
     returnToGameMenu(); // Destroys this window.
-    return true;
 }
 
 GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, ingame) {
@@ -331,13 +332,6 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
         if (hasSelectedSlot())
             _loadChosen.emit(selectedSlot().fileName);
     });
-
-    if (!ingame) {
-        _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
-        _quickLoad.setAutoRepeat(false);
-        _quickLoad.activated().connect(this, [this] { defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT); });
-        addShortcut(&_quickLoad);
-    }
 }
 
 void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
@@ -351,8 +345,14 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
         _saveLoad.click();
 }
 
-bool GUIWindow_Load::escape() {
+void GUIWindow_Load::escape() {
     _closeRequested.emit();
+}
+
+bool GUIWindow_Load::keyPressEvent(const WidgetKeyEvent &event) {
+    if (event.isAutoRepeat || !event.matches(INPUT_ACTION_QUICK_LOAD))
+        return GUIWindow_SaveLoad::keyPressEvent(event);
+    defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT);
     return true;
 }
 

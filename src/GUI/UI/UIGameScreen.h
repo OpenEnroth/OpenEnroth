@@ -47,7 +47,7 @@ enum class GameScreenPlace {
     GAME_SCREEN_WORLD, // Over the 3D view, filling it.
     GAME_SCREEN_BAND, // Over the band with the status bar and the characters' portraits.
     GAME_SCREEN_INFO, // Over the panel of the right column with the hirelings.
-    GAME_SCREEN_WHOLE_SCREEN, // Over the whole screen.
+    GAME_SCREEN_WHOLE_SCREEN, // Over the 3D view, the band, the right column and the strips of the frame.
 };
 using enum GameScreenPlace;
 
@@ -238,8 +238,7 @@ class GameScreenGui : public Gui, public PopupHost {
     void toggleQuickReference();
 
     /**
-     * Closes the screen shown and defers the Escape of the primary window, which opens the game menu. While the window
-     * that waits for a spell's target is open, the Escape cancels the spell instead.
+     * Closes the screen shown and defers the Escape of the primary window, which opens the game menu.
      */
     void openGameMenu();
 
@@ -301,6 +300,7 @@ class GameScreenGui : public Gui, public PopupHost {
     HudPanel _bandPanel; // Status bar text and the four characters.
     Label _status;
     std::array<CharacterSlot, 4> _characters = {CharacterSlot(0), CharacterSlot(1), CharacterSlot(2), CharacterSlot(3)};
+    Shortcut _nextCharacter{&_bandPanel}; // Makes the next character active, or the previous one while the key that cycles back is held.
 };
 
 /**
@@ -541,7 +541,7 @@ class GameScreenOverlay : public GUIWindow {
 
 /**
  * The primary window, whose widget tree is the game screen. It's shown while a game runs, see `Game::gameLoop()`, so
- * that the game screen takes no keys before a game is loaded. Its shortcuts save the game and load the quick save.
+ * that the game screen takes no keys before a game is loaded.
  */
 class GUIWindow_GameUi : public GUIWindow {
  public:
@@ -549,11 +549,9 @@ class GUIWindow_GameUi : public GUIWindow {
     virtual ~GUIWindow_GameUi() override;
 
     /**
-     * Opens the Esc menu, or cancels the spell that waits for its target.
-     *
-     * @return                          True.
+     * Opens the Esc menu.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
     [[nodiscard]] GameScreenGui *gameScreen() {
         return _gui.get();
@@ -566,8 +564,6 @@ class GUIWindow_GameUi : public GUIWindow {
 
  private:
     std::unique_ptr<GameScreenGui> _gui;
-    Shortcut _quickSave;
-    Shortcut _quickLoad; // Also under the Esc menu and its pages.
 };
 
 /**

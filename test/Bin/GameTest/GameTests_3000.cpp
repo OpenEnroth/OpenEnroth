@@ -61,6 +61,8 @@
 #include "Io/InputEnumFunctions.h"
 
 #include "Utility/ScopeGuard.h"
+#include "Utility/Streams/BlobInputStream.h"
+#include "Utility/Streams/BlobOutputStream.h"
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
@@ -240,11 +242,10 @@ static void pressAndReleaseGamepadKey(EngineController &game, PlatformKey key) {
 }
 
 static std::string currentTopicId() {
-    // Id of the button of a conversation's current topic, the one drawn highlighted, or empty outside a conversation
-    // and while no topic is current.
+    // Id of the button of a conversation's current topic, the one drawn highlighted, or empty while there's none.
     for (GUIWindow *window : lWindowList)
         for (Widget *widget : window->widgets())
-            if (auto *topics = dynamic_cast<DialogueOptionList *>(widget); topics && topics->currentOption() >= 0)
+            if (auto *topics = dynamic_cast<DialogueOptionList *>(widget); topics && topics->isVisible() && topics->currentOption() >= 0)
                 return topics->button(topics->currentOption()).id();
     return {};
 }
@@ -637,7 +638,7 @@ GAME_TEST(Prs, Pr3087f) {
     game.tick();
     EXPECT_EQ(game.guiWidgetRect("GameMenu_Controls"), Recti(401, 185, 214, 40));
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The menu handles a click after the frame it's in.
+    game.tick();
     EXPECT_EQ(game.guiWidgetRect("GameOptions_WalkSound").topLeft(), Pointi(180, 333));
     Recti track = sliderTrack("GameOptions_SoundVolume");
     game.pressAndReleaseButton(BUTTON_LEFT, track.x + 3 * 17 + 8, track.center().y); // The fourth step.
@@ -647,7 +648,7 @@ GAME_TEST(Prs, Pr3087f) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Back to the menu.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // The menu loop ends in the frame after it handles the key.
+    game.tick(2); // The menu ends after the frame of the input is presented.
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_MENU, SCREEN_GAME));
     EXPECT_EQ(soundTape, tape(soundLevel, 3));
@@ -672,7 +673,7 @@ GAME_TEST(Prs, Pr3087g) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
-    game.tick(2); // The menu handles a click after the frame it's in.
+    game.tick();
     EXPECT_EQ(game.guiWidgetRect("SaveMenu_Slot0"), Recti(181, 228, 191, 18));
     game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
     game.tick();
@@ -812,22 +813,22 @@ GAME_TEST(Prs, Pr3087l) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The menu handles a click after the frame it's in, here and for every click below.
+    game.tick();
     game.pressGuiButton("GameOptions_KeyBindings");
-    game.tick(2);
+    game.tick();
 
     Recti jump = keyCell(5); // Combat is under it.
     game.pressAndReleaseButton(BUTTON_LEFT, jump.center().x, jump.y + jump.h - 1); // The cell's bottom row.
-    game.tick(2);
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_J);
     game.tick();
     Recti left = keyCell(2);
     game.pressAndReleaseButton(BUTTON_LEFT, left.x + left.w - 1, left.center().y); // The cell's right end.
-    game.tick(2);
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_K);
     game.tick();
     game.pressGuiButton("KeyBinding_Return");
-    game.tick(2);
+    game.tick();
 
     EXPECT_EQ(jumpTape, tape(PlatformKey::KEY_X, PlatformKey::KEY_J));
     EXPECT_EQ(combatTape, tape(PlatformKey::KEY_RETURN));
@@ -1545,9 +1546,9 @@ GAME_TEST(Prs, Pr3087ar) {
     });
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
-    game.tick(2);
+    game.tick(2); // The saves are read in a frame of their own.
     Recti rows = game.guiWidgetRect("LoadMenu_Slot3");
     Recti bar = sliderTrack("LoadMenu_Scroll");
     int barX = bar.x + bar.w / 2;
@@ -1580,7 +1581,7 @@ GAME_TEST(Prs, Pr3087as) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
     Recti track = sliderTrack("GameOptions_SoundVolume");
     int y = track.y + track.h / 2;
     auto step = [&](int index) { return track.x + 17 * index + 8; }; // The steps are 17 units wide.
@@ -1593,7 +1594,7 @@ GAME_TEST(Prs, Pr3087as) {
     game.releaseButton(BUTTON_LEFT, step(7), y);
     game.tick();
     game.turnWheel(1);
-    game.tick(2); // The level changes after the frame is presented.
+    game.tick();
     EXPECT_EQ(levelTape, tape(0, 3, 5, 7, 8));
 }
 
@@ -1609,10 +1610,10 @@ GAME_TEST(Prs, Pr3087at) {
         game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
         game.tick();
         game.pressGuiButton("GameMenu_Controls");
-        game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+        game.tick();
         Recti track = sliderTrack("GameOptions_SoundVolume");
         game.pressAndReleaseButton(BUTTON_LEFT, track.x + track.w + 8, track.y + track.h / 2); // The right arrow.
-        game.tick(2); // The level changes after the frame is presented.
+        game.tick();
         if (atEnd) {
             EXPECT_EQ(levelTape, tape(9));
             EXPECT_TRUE(soundsTape.flatten().empty());
@@ -1633,11 +1634,11 @@ GAME_TEST(Prs, Pr3087au) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
     Recti track = sliderTrack("GameOptions_SoundVolume");
     game.pressAndReleaseButton(BUTTON_LEFT, track.x + 17 * 3 + 8, track.y + track.h / 2); // The fourth step.
     game.pressGuiButton("GameOptions_WalkSound");
-    game.tick(2); // The options change after the frame is presented.
+    game.tick();
     EXPECT_EQ(levelTape, tape(0, 3));
     EXPECT_EQ(walkSoundTape, tape(true, false));
 }
@@ -1673,11 +1674,11 @@ GAME_TEST(Prs, Pr3087aw) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
     game.pressGuiButton("GameOptions_Video");
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("VideoOptions_BloodSplats");
-    game.tick(2); // The option changes after the frame is presented.
+    game.tick();
     EXPECT_EQ(optionTape, tape(true, false));
     EXPECT_EQ(checkedTape, tape(-1, 1, 0));
 }
@@ -1995,7 +1996,7 @@ GAME_TEST(Prs, Pr3087bk) {
     game.tick();
     for (PlatformKey key : {PlatformKey::KEY_M, PlatformKey::KEY_Z, PlatformKey::KEY_C, PlatformKey::KEY_DIGIT_2}) { // Map, quick reference, spellbook, second character.
         game.pressAndReleaseKey(key);
-        game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+        game.tick();
     }
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU));
@@ -2446,15 +2447,15 @@ GAME_TEST(Prs, Pr3087cd) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The menu handles a click after the frame it's in, here and for every click below.
+    game.tick();
     game.pressGuiButton("GameOptions_Video");
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("VideoOptions_Return");
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2);
+    game.tick();
     game.pressGuiButton("GameOptions_Return");
-    game.tick(2);
+    game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_VIDEO_OPTIONS, SCREEN_MENU, SCREEN_OPTIONS, SCREEN_MENU));
 }
@@ -2640,7 +2641,7 @@ GAME_TEST(Prs, Pr3087cm) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick(2); // The saves are read in a frame of their own.
     for (auto [arrow, pressedArt] : {std::tuple(SLIDER_SINGLE_STEP_ADD, "ar_dn_dn"), std::tuple(SLIDER_SINGLE_STEP_SUB, "ar_up_dn")}) {
         Pointi point = sliderArrow("LoadMenu_Scroll", arrow);
         game.pressButton(BUTTON_LEFT, point);
@@ -2651,8 +2652,8 @@ GAME_TEST(Prs, Pr3087cm) {
         EXPECT_MISSES(texturesTape.back(), std::string(pressedArt));
     }
 
-    EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1, 0));
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 12);
+    EXPECT_EQ(topTape, tape(-1, 0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_StartMainChoice02), 10);
 }
 
 GAME_TEST(Prs, Pr3087cn) {
@@ -2701,7 +2702,7 @@ GAME_TEST(Prs, Pr3087co) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
     Recti track = sliderTrack("GameOptions_SoundVolume");
     Pointi right(track.x + track.w + 8, track.y + track.h / 2); // The right arrow.
     game.pressButton(BUTTON_LEFT, right);
@@ -2724,17 +2725,17 @@ GAME_TEST(Prs, Pr3087cp) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
     game.pressGuiButton("GameOptions_Video");
-    game.tick(2);
+    game.tick();
     Pointi right(221, 169); // The right arrow of the gamma slider.
     game.pressButton(BUTTON_LEFT, right);
     game.tick(30); // A step for the press, half a second of waiting, then a step every 62.5 ms.
     game.releaseButton(BUTTON_LEFT, right);
     game.tick();
 
-    EXPECT_EQ(gammaTape, tape(0, 1, 2, 3, 4, 5, 6));
-    EXPECT_EQ(soundsTape.flatten().count(SOUND_ClickMovingSelector), 6);
+    EXPECT_EQ(gammaTape, tape(0, 1, 2, 3, 4, 5));
+    EXPECT_EQ(soundsTape.flatten().count(SOUND_ClickMovingSelector), 5);
 }
 
 GAME_TEST(Prs, Pr3087cq) {
@@ -2875,14 +2876,14 @@ GAME_TEST(Prs, Pr3087cw) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_Controls");
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
     game.pressGuiButton("GameOptions_KeyBindings");
-    game.tick(2);
+    game.tick();
     game.moveMouse(pViewport.center()); // On the bindings.
     game.turnWheel(-1);
     game.tick();
     game.turnWheel(1);
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick();
 
     auto pageTape = textTape.map([](const auto &frame) {
         if (frame.contains(GetDisplayName(INPUT_ACTION_MOVE_FORWARD)))
@@ -2999,7 +3000,7 @@ GAME_TEST(Prs, Pr3087db) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick(2); // The saves are read in a frame of their own.
     Pointi down = sliderArrow("LoadMenu_Scroll", SLIDER_SINGLE_STEP_ADD);
     game.pressButton(BUTTON_LEFT, down);
     game.tick();
@@ -3060,7 +3061,7 @@ GAME_TEST(Prs, Pr3087dd) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.pressGuiButton("GameMenu_LoadGame");
-    game.tick(2); // The Esc menu's loop handles input after it presents the frame.
+    game.tick(2); // The saves are read in a frame of their own.
     Pointi down = sliderArrow("LoadMenu_Scroll", SLIDER_SINGLE_STEP_ADD);
     game.pressButton(BUTTON_LEFT, down);
     game.tick(40); // A row for the press and one for the first repeat, then half a second of repeats at the end.
@@ -3250,7 +3251,7 @@ GAME_TEST(Prs, Pr3087dl) {
         game.tick();
     }
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(2); // The Esc menu's loop runs the click after it presents the frame.
+    game.tick();
 
     EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_Resume", "GameMenu_Quit", "GameMenu_Resume", "GameMenu_NewGame", "GameMenu_SaveGame", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME));
@@ -3267,11 +3268,11 @@ GAME_TEST(Prs, Pr3087dm) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     game.hoverGuiButton("GameMenu_LoadGame");
-    game.tick(2); // The Esc menu's loop tells the button under the mouse after it presents the frame.
+    game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.tick(2); // The Esc menu's loop runs the click after it presents the frame.
+    game.tick();
 
     EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_LoadGame", "GameMenu_Controls", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS));
@@ -3414,20 +3415,44 @@ GAME_TEST(Prs, Pr3087dt) {
 }
 
 GAME_TEST(Prs, Pr3087du) {
-    // The gamepad's A should say yes to the question whether to travel. It's the key of Yes and of the interaction.
-    auto mapTape = tapes.map();
-    auto screenTape = tapes.screen();
-    game.startNewGame();
-    game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
-    test.startTaping();
-    game.pressKey(PlatformKey::KEY_UP);
-    game.tick(10); // The party walks off the edge and the travel window opens.
-    game.releaseKey(PlatformKey::KEY_UP);
-    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
-    game.skipLoadingScreen();
+    // The gamepad's A and Space should say yes to the question whether to travel, at the edge of a map and in a house
+    // with a way into another map. A is the key of Yes and of the interaction, Space of the interaction alone. No door
+    // of MM7 opens such a house, so the test puts a way to Harmondale into The Knight's Blade.
+    HouseData &shop = houseTable[HOUSE_WEAPON_SHOP_EMERALD_ISLAND];
+    MM_AT_SCOPE_EXIT(shop.uExitPicID = 0; shop.uExitMapID = MAP_INVALID);
+    shop.uExitPicID = 1;
+    shop.uExitMapID = MAP_HARMONDALE;
+    for (auto [house, gamepad] : {std::pair(false, false), std::pair(false, true), std::pair(true, false), std::pair(true, true)}) {
+        SCOPED_TRACE(fmt::format("house={}, gamepad={}", house, gamepad));
+        test.prepareForNextTest();
+        auto mapTape = tapes.map();
+        engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the shop's door.
+        game.startNewGame();
+        if (house) {
+            game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
+        } else {
+            game.teleportTo(MAP_HARMONDALE, Vec3f(0, 22200, 2384), 90); // Next to the north edge, facing it.
+        }
+        test.startTaping();
+        if (house) {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+            game.tick();
+            game.pressGuiButton("House_Npc1"); // The way to Harmondale, after the shopkeeper.
+            game.tick();
+        } else {
+            game.pressKey(PlatformKey::KEY_UP);
+            game.tick(10); // The party walks off the edge and the travel window opens.
+            game.releaseKey(PlatformKey::KEY_UP);
+        }
+        if (gamepad) {
+            pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        }
+        game.skipLoadingScreen();
 
-    EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
-    EXPECT_CONTAINS(screenTape, SCREEN_CHANGE_LOCATION);
+        EXPECT_EQ(mapTape, house ? tape(MAP_EMERALD_ISLAND, MAP_HARMONDALE) : tape(MAP_HARMONDALE, MAP_TULAREAN_FOREST));
+    }
 }
 
 GAME_TEST(Prs, Pr3087dv) {
@@ -3440,16 +3465,16 @@ GAME_TEST(Prs, Pr3087dv) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_B);
-    game.tick(2); // The Esc menu's loop runs the click after it presents the frame.
+    game.tick(2); // The menu ends after the frame of the input is presented.
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
     EXPECT_MISSES(statusTape, localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT));
 }
 
 GAME_TEST(Prs, Pr3087dw) {
-    // A key pressed in the first frame of a screen with a tree of its own went to the tree shown before, or nowhere once
-    // that one was gone. The main menu's Credits key did nothing in the frame the main menu came back from its load
-    // menu in.
+    // A key pressed in the first frame of a screen with a tree of its own went to the tree shown before, or nowhere
+    // once that one was gone. The main menu's Credits key did nothing in the frame the main menu came back from its
+    // load menu in.
     auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
     auto screenTape = tapes.screen();
     game.goToMainMenu();
@@ -3467,6 +3492,7 @@ GAME_TEST(Prs, Pr3087dw) {
 
 GAME_TEST(Prs, Pr3087dx) {
     // The arrow keys should light the cards of the Arcomage hand, and Space should play the lit card.
+    auto litTape = tapes.custom([] { return arcomageHand().empty() ? -1 : current_card_slot_index; });
     auto handTape = tapes.custom([] { return arcomageHand(); });
     auto bricksTape = tapes.custom([] { return arcomageBricks(); });
     game.startNewGame();
@@ -3478,6 +3504,7 @@ GAME_TEST(Prs, Pr3087dx) {
         game.tick();
     }
 
+    EXPECT_EQ(litTape, tape(-1, 0, 1, 2, 1, 0)); // The card on the left of the played one is lit after it.
     EXPECT_EQ(handTape, tape(std::initializer_list<int>{}, {69}, {69, 2}, {69, 2, 66}, {69, 2, 66, 6}, {69, 2, 66, 6, 27},
                              {69, 2, 66, 6, 27, 44}, {69, 66, 6, 27, 44})); // The second card, Friendly Terrain, left the hand.
     EXPECT_EQ(bricksTape, tape(-1, 12, 11)); // It costs a brick.
@@ -3485,8 +3512,8 @@ GAME_TEST(Prs, Pr3087dx) {
 
 GAME_TEST(Prs, Pr3087dy) {
     // A key should close the dialogue that an event shows until a key is pressed, and the event should go on. The quest
-    // book's key should close it too, and not open the book under it. MM6's scripts show the dialogue, the test gives
-    // the Hidden Tomb's exit one.
+    // book's key should do only that, and not open the book under the dialogue. MM6's scripts show the dialogue, the
+    // test gives the Hidden Tomb's exit one.
     auto screenTape = tapes.screen();
     auto goldTape = tapes.gold();
     game.startNewGame();
@@ -3544,27 +3571,33 @@ GAME_TEST(Prs, Pr3087ea) {
 }
 
 GAME_TEST(Prs, Pr3087eb) {
-    // The gamepad's B did nothing in the Esc menu of a config that has it as the key of Exit Game, the default before,
-    // where it's also the key of Resume and of Escape. A key bound to two shortcuts should go on to the Escape.
+    // The gamepad's B should resume the game from the Esc menu with a config saved while B was the default key of both
+    // Resume and Quit.
     auto screenTape = tapes.screen();
     auto statusTape = tapes.statusBar();
     engine->config->gamepad.ExitGame.setValue(PlatformKey::KEY_GAMEPAD_B);
+    Blob config;
+    BlobOutputStream output(&config);
+    engine->config->save(&output);
+    output.close();
+    BlobInputStream input(config);
+    engine->config->load(&input);
     game.startNewGame();
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_B);
-    game.tick(2); // The Esc menu's loop runs the Escape after it presents the frame.
+    game.tick(2); // The menu ends after the frame of the input is presented.
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
     EXPECT_MISSES(statusTape, localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT));
 }
 
 GAME_TEST(Prs, Pr3087ec) {
-    // The screenshot key took Arcomage's question whether to resign back instead of taking a screenshot, the question
-    // takes any key.
+    // The screenshot key should take a screenshot while Arcomage asks whether to resign, and leave the question up,
+    // though any other key takes the question back.
     auto screenshotTape = tapes.custom([] { return engine->config->settings.ScreenshotNumber.value(); });
-    auto resignTape = tapes.custom([] { return pArcomageGame->_checkExit; });
+    auto resignTape = tapes.custom([] { return pArcomageGame->pSprites && pArcomageGame->_checkExit; });
     game.startNewGame();
     test.startTaping();
     playArcomageInHarmondale(game);
@@ -3579,18 +3612,22 @@ GAME_TEST(Prs, Pr3087ec) {
 }
 
 GAME_TEST(Prs, Pr3087ed) {
-    // The dialog select key should click party creation's OK, its default button, when the focus doesn't take the key,
-    // here with Space as the dialog select key, which isn't OK's own key.
+    // Enter that confirms a name typed in party creation should only do that, and not press OK, whose key it is too.
     auto menuTape = tapes.custom([] { return GetCurrentMenuID(); });
-    engine->config->keybindings.DialogSelect.setValue(PlatformKey::KEY_SPACE);
+    auto nameTape = tapes.custom([] { return pParty->pCharacters[0].name; });
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_NewGame");
     game.tick(2); // The pressed button shows for a frame, the party creation opens on the next one.
     test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick(2); // The click runs in the frame after the key, and the game starts.
+    game.pressGuiButton("PartyCreation_Name_0");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_A);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(2); // A click on OK would act a frame after the key.
 
-    EXPECT_EQ(menuTape, tape(MENU_CREATEPARTY, MENU_NONE));
+    EXPECT_EQ(menuTape, tape(MENU_CREATEPARTY));
+    EXPECT_EQ(nameTape, tape("Zoltan", "a"));
 }
 
 GAME_TEST(Prs, Pr3087ee) {
@@ -3608,7 +3645,7 @@ GAME_TEST(Prs, Pr3087ee) {
         game.tick();
     }
     pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
-    game.tick(2); // The Esc menu's loop runs the click after it presents the frame.
+    game.tick(2); // The menu ends after the frame of the input is presented.
 
     EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_SaveGame", "GameMenu_LoadGame", "GameMenu_Controls", "GameMenu_Quit", "GameMenu_Resume", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
@@ -3617,7 +3654,8 @@ GAME_TEST(Prs, Pr3087ee) {
 
 GAME_TEST(Prs, Pr3087ef) {
     // The gamepad's arrows in the spellbook took the game screen's shortcuts, down closed the spellbook and up opened
-    // the autonotes. They should move the focus between the spells.
+    // the autonotes. They should move the focus between the spells and select the spell that gets it.
+    auto focusTape = tapes.custom([] { return focusedWidgetId(); });
     auto selectedTape = tapes.custom([] {
         auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
         return book ? book->selectedSpell() : SPELL_NONE;
@@ -3635,7 +3673,8 @@ GAME_TEST(Prs, Pr3087ef) {
         game.tick();
     }
 
-    EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_FIRE_BOLT, SPELL_FIRE_TORCH_LIGHT, SPELL_FIRE_FIRE_BOLT)); // Down and up go around the two spells.
+    EXPECT_EQ(focusTape, tape("", "SpellBook_Spell0", "SpellBook_Spell1", "SpellBook_Spell0", "SpellBook_Spell1")); // Down and up go around the two spells.
+    EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_FIRE_BOLT, SPELL_FIRE_TORCH_LIGHT, SPELL_FIRE_FIRE_BOLT));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK));
 }
 
@@ -3710,6 +3749,238 @@ GAME_TEST(Prs, Pr3087ej) {
     EXPECT_EQ(alignmentTape, tape(PartyAlignment_Neutral, PartyAlignment_Evil));
     EXPECT_EQ(houseTape, tape(true, false));
     EXPECT_MISSES(screenTape, SCREEN_MENU);
+}
+
+GAME_TEST(Prs, Pr3087ek) {
+    // The quick load key should load the quick save in the game and from the Esc menu's save list, but not while the
+    // name of a save is being typed.
+    for (auto [list, typing] : {std::pair(false, false), std::pair(true, false), std::pair(true, true)}) {
+        SCOPED_TRACE(fmt::format("list={}, typing={}", list, typing));
+        test.prepareForNextTest();
+        auto goldTape = tapes.gold();
+        game.startNewGame();
+        game.pressAndReleaseKey(PlatformKey::KEY_F5);
+        game.tick();
+        test.startTaping();
+        pParty->SetGold(300); // The quick save has the 200 of a new party.
+        game.tick();
+        if (list) {
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+            game.pressGuiButton("GameMenu_SaveGame");
+            game.tick();
+        }
+        if (typing) {
+            game.doubleClickGuiButton("SaveMenu_Slot0");
+            game.tick();
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_F9);
+        if (typing) {
+            game.tick(2); // A load would start with the frame after the key.
+        } else {
+            game.skipLoadingScreen();
+        }
+
+        EXPECT_EQ(goldTape, typing ? tape(300) : tape(300, 200));
+    }
+}
+
+GAME_TEST(Prs, Pr3087el) {
+    // Escape should take a conversation with a shopkeeper a level back, and leave the shop from the main topics.
+    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+    auto screenTape = tapes.screen();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_UP, PlatformKey::KEY_RETURN, PlatformKey::KEY_ESCAPE, PlatformKey::KEY_ESCAPE}) {
+        game.pressAndReleaseKey(key); // Up goes around to Learn Skills.
+        game.tick();
+    }
+
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_LEARN_SKILLS, DIALOGUE_MAIN, DIALOGUE_NULL));
+    EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087em) {
+    // Escape should cancel a spell that waits for its target. When the spell waits over the character screen, Escape
+    // should close that first and leave the spell waiting.
+    for (bool records : {false, true}) {
+        SCOPED_TRACE(fmt::format("records={}", records));
+        test.prepareForNextTest();
+        auto targetingTape = tapes.custom([] { return pGUIWindow_CastTargetedSpell != nullptr; });
+        auto screenTape = tapes.screen();
+        game.startNewGame();
+        pParty->pCharacters[2].setSkillValue(SKILL_SPIRIT, CombinedSkillValue(1, MASTERY_NOVICE));
+        pParty->pCharacters[2].bHaveSpell[SPELL_SPIRIT_BLESS] = true;
+        pParty->pCharacters[2].uQuickSpell = SPELL_SPIRIT_BLESS;
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3);
+        game.tick();
+        if (records)
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3); // Opens the active character's screen in this frame.
+        game.pressAndReleaseKey(PlatformKey::KEY_S);
+        game.tick(2); // The spell is cast in the frame after the key, over the character screen.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+
+        EXPECT_EQ(targetingTape, records ? tape(false, true) : tape(false, true, false));
+        EXPECT_EQ(screenTape, records ? tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME) : tape(SCREEN_GAME));
+
+        if (records) {
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+            EXPECT_EQ(targetingTape, tape(false, true, false));
+            EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHARACTERS, SCREEN_GAME));
+        }
+    }
+}
+
+GAME_TEST(Prs, Pr3087en) {
+    // Tab should make the next character active, and in the spellbook it should turn the page instead.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto pageTape = tapes.custom([] { return pParty->pCharacters[3].lastOpenedSpellbookPage; });
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    pParty->pCharacters[3].setSkillValue(SKILL_AIR, CombinedSkillValue(1, MASTERY_NOVICE)); // Alexis knows Fire alone otherwise.
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_DIGIT_3, PlatformKey::KEY_TAB, PlatformKey::KEY_C, PlatformKey::KEY_TAB}) {
+        game.pressAndReleaseKey(key);
+        game.tick(2); // Tab acts in the frame after the key.
+    }
+
+    EXPECT_EQ(activeTape, tape(2, 3));
+    EXPECT_EQ(pageTape, tape(MAGIC_SCHOOL_FIRE, MAGIC_SCHOOL_AIR));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK));
+}
+
+GAME_TEST(Prs, Pr3087eo) {
+    // Space should start a conversation with a peasant, and pressed again it should leave the conversation open.
+    test.prepareForNextTest(10, RANDOM_ENGINE_MERSENNE_TWISTER); // Short frames keep wandering peasants under the cursor.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    test.startTaping();
+    pParty->_questBits.set(QBIT_EMERALD_ISLAND_MARGARET_TOUR_OFF); // Margaret's tour hints fire where the party lands.
+    const Actor &peasant = *std::ranges::find_if(pActors, [](const Actor &actor) { return actor.npcId >= 5000; });
+    game.teleportTo(MAP_EMERALD_ISLAND, peasant.pos - Vec3f(300, 0, 0), 0);
+    game.pointMouseAtActor(peasant.id);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_NPC_DIALOGUE));
+}
+
+GAME_TEST(Prs, Pr3087ep) {
+    // A topic that comes up under a mouse that rests should become the current one, as one the mouse comes over does.
+    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(13360, 4480, 125), 0); // In front of The Knight's Blade.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.hoverGuiButton("HouseDialogue_Option1");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick(2); // The topics get their places in the first frame, the second one finds them under the mouse.
+
+    EXPECT_EQ(topicTape, tape("HouseDialogue_Option0", "HouseDialogue_Option1", "", "HouseDialogue_Option0", "HouseDialogue_Option1"));
+}
+
+GAME_TEST(Prs, Pr3087eq) {
+    // A guild's topics should follow the active character. The first character isn't a member and gets none. Learning
+    // should stop being the current topic with the fourth character, who has the skill, and Enter should do nothing
+    // then.
+    auto topicTape = tapes.custom([] { return currentTopicId(); });
+    auto activeTape = tapes.activeCharacterIndex();
+    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+    auto goldTape = tapes.gold();
+    engine->config->debug.NoMargaret.setValue(true); // Her tour would stop the party at the door.
+    game.startNewGame();
+    for (Character &character : pParty->pCharacters)
+        character._achievedAwardsBits[AWARD_MEMBERSHIP_FIRE_GUILD] = &character != &pParty->pCharacters[0];
+    pParty->pCharacters[3].setSkillValue(SKILL_LEARNING, CombinedSkillValue(1, MASTERY_NOVICE));
+    pParty->SetGold(1000); // The guild asks 1000 for a skill, a new party has 200.
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(2386, 9696, 960), 180); // In front of the fire guild's door.
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_SPACE, PlatformKey::KEY_DIGIT_2, PlatformKey::KEY_DOWN, PlatformKey::KEY_DIGIT_4,
+                            PlatformKey::KEY_RETURN, PlatformKey::KEY_DOWN, PlatformKey::KEY_DIGIT_1, PlatformKey::KEY_RETURN}) {
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+
+    EXPECT_EQ(topicTape, tape("", "HouseDialogue_Option0", "HouseDialogue_Option2", "", "HouseDialogue_Option0", ""));
+    EXPECT_EQ(activeTape, tape(0, 1, 3, 0));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+    EXPECT_EQ(goldTape, tape(1000));
+}
+
+GAME_TEST(Prs, Pr3087er) {
+    // A held Escape should close the dialogue that an event shows until a key is pressed, as a held letter does. Escape
+    // is held here since it closed the map book. MM6's scripts show the dialogue, the test gives the Hidden Tomb's exit
+    // one.
+    auto screenTape = tapes.screen();
+    game.startNewGame();
+    game.teleportTo(MAP_HIDDEN_TOMB, Vec3f(-300, 64, 1), 0); // In front of the exit.
+    scriptHiddenTombExit({EvtInstruction(EVENT_PressAnyKey)});
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_M);
+    game.tick();
+    game.pressKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAutoRepeatedKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.releaseKey(PlatformKey::KEY_ESCAPE);
+
+    EXPECT_EQ(screenTape, tape(SCREEN_BOOKS, SCREEN_GAME, SCREEN_BRANCHLESS_NPC_DIALOG, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087es) {
+    // A left click while the right button holds a message scroll open should do nothing on the game screen under it. It
+    // shouldn't open the quest book, throw the scroll into the world or put it into a character's inventory.
+    for (std::string_view target : {"Game_QuestBook", "Game_Viewport", "Game_Character2"}) {
+        SCOPED_TRACE(target);
+        test.prepareForNextTest();
+        auto scrollTape = tapes.custom([] { return pGUIWindow_ScrollWindow != nullptr; });
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto screenTape = tapes.screen();
+        game.startNewGame();
+        test.startTaping();
+        pParty->setHoldingItem(Item(ITEM_MESSAGE_FROM_ERATHIA));
+        game.pressButton(BUTTON_RIGHT, game.guiWidgetRect("Game_Character1").center()); // The first character reads the scroll.
+        game.tick();
+        game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect(target).center());
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT);
+        game.tick();
+
+        EXPECT_EQ(scrollTape, tape(true, false));
+        EXPECT_EQ(heldTape, tape(ITEM_MESSAGE_FROM_ERATHIA));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME));
+    }
+}
+
+GAME_TEST(Prs, Pr3087et) {
+    // A key that two buttons of the Esc menu share should press neither, and shouldn't go on to the menu as Escape,
+    // which it's the key of too.
+    auto screenTape = tapes.screen();
+    auto statusTape = tapes.statusBar();
+    engine->config->gamepad.ExitGame.setValue(PlatformKey::KEY_GAMEPAD_B); // Resume is on B too.
+    game.startNewGame();
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_B);
+    game.tick(2); // A menu that ends does so after the frame of the input is presented.
+
+    EXPECT_EQ(screenTape, tape(SCREEN_MENU));
+    EXPECT_MISSES(statusTape, localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_QUIT));
 }
 
 GAME_TEST(Issues, Issue3130) {

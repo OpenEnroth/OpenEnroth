@@ -19,10 +19,11 @@ class Config {
     Config() = default;
     Config(const Config &other) = delete; // non-copyable
     Config(Config &&other) = delete; // non-movable
+    virtual ~Config() = default;
 
     void load(PathView path);
     void save(PathView path) const;
-    void load(InputStream *stream);
+    virtual void load(InputStream *stream);
     void save(OutputStream *stream) const;
 
     void reset();

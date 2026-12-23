@@ -28,9 +28,9 @@ enum class ButtonPressMode {
 using enum ButtonPressMode;
 
 /**
- * Button that clicks when it's pressed with the left mouse button or by its hotkey: it emits `clicked()`. It draws its
- * image, or instead of it the image of its state: shown pressed for some frames after a press, then checked. Over that
- * it draws an image while the mouse is over it and it isn't shown pressed, and a line of text centered on it.
+ * Button that clicks when it's pressed with the left mouse button or by its shortcut: it emits `clicked()`. It draws
+ * its image, or instead of it the image of its state: shown pressed for some frames after a press, then checked. Over
+ * that it draws an image while the mouse is over it and it isn't shown pressed, and a line of text centered on it.
  */
 class Button : public Widget {
  public:
@@ -82,20 +82,6 @@ class Button : public Widget {
      */
     void setAutoDefault(bool autoDefault) {
         _autoDefault = autoDefault;
-    }
-
-    /**
-     * @param isDefault                 Whether the button is its window's default button, which the dialog select
-     *                                  key clicks when the focus widget doesn't take the key, as
-     *                                  `QPushButton::setDefault()` makes it in a `QDialog`, see
-     *                                  `GUIWindow::keyPressEvent()`.
-     */
-    void setDefault(bool isDefault) {
-        _default = isDefault;
-    }
-
-    [[nodiscard]] bool isDefault() const {
-        return _default;
     }
 
     /**
@@ -234,7 +220,6 @@ class Button : public Widget {
     Color _pressedTextColor;
     Color _pressedTextShadowColor;
     bool _autoDefault = true;
-    bool _default = false;
     bool _sized = false;
     bool _checked = false;
     bool _underMouse = false;

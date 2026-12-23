@@ -37,10 +37,7 @@ FsmAction MainMenuState::enter() {
     connectChoice(mainMenu.loadGameButton(), MENU_SAVELOAD, "loadGame");
     connectChoice(mainMenu.creditsButton(), MENU_CREDITS, "credits");
     connectChoice(mainMenu.exitButton(), MENU_EXIT_GAME, "exitGame");
-    GUIWindow_MainMenu *window = _mainMenuUI.get();
-    window->quickLoadShortcut().activated().connect(this, [this, window] {
-        window->defer([this] { quickLoad(); }, DEFERRED_CALL_INPUT);
-    });
+    _mainMenuUI->quickLoadRequested().connect(this, [this] { quickLoad(); });
 
     // In the future we won't need a concept of "CurrentMenuID" if all the states are managed inside an Fsm
     SetCurrentMenuID(MENU_MAIN);
@@ -49,7 +46,7 @@ FsmAction MainMenuState::enter() {
 }
 
 FsmAction MainMenuState::update() {
-    runGuiInput([this] { return hasRequestedTransition(); });
+    processGuiEvents([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

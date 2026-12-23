@@ -17,4 +17,13 @@ class GUIWindow_MercenaryGuild : public GUIWindow_House {
      */
     virtual void houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
+
+ protected:
+    [[nodiscard]] virtual bool canPickTopic() const override;
+
+ private:
+    /**
+     * @return                          Whether the active character is a member of the guild.
+     */
+    [[nodiscard]] bool isMember() const;
 };

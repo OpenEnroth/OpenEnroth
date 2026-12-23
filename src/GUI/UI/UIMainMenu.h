@@ -7,7 +7,8 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/CanvasPanel.h"
-#include "GUI/Widgets/Shortcut.h"
+
+#include "Library/Signals/Signal.h"
 
 /**
  * Main menu. The painting fills the interface's area at whatever factor fits, and the sword with its buttons is drawn
@@ -64,18 +65,27 @@ class GUIWindow_MainMenu : public GUIWindow {
 
     virtual void Update() override;
 
+    /**
+     * Emits `quickLoadRequested()` for the quick load key.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was handled.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
+
     [[nodiscard]] MainMenuGui &mainMenu() {
         return *_gui;
     }
 
     /**
-     * @return                          Shortcut of the quick load key in the whole window.
+     * @return                          Signal of the quick load key, emitted where the frame runs deferred calls.
+     *                                  Whoever opens the menu does the loading.
      */
-    [[nodiscard]] Shortcut &quickLoadShortcut() {
-        return _quickLoad;
+    [[nodiscard]] SignalView<> quickLoadRequested() {
+        return _quickLoadRequested.view();
     }
 
  private:
     std::unique_ptr<MainMenuGui> _gui;
-    Shortcut _quickLoad;
+    Signal<> _quickLoadRequested{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
 };

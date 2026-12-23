@@ -29,7 +29,6 @@ using enum DialogueOptionSpacing;
 struct DialogueOptionStyle {
     int gap = 6;                    // Units between an option's text and the next option's spacing, when spread.
     int buttonMargin = 6;           // Units that an option's button is taller than its text, half above and half below.
-    bool emptyOptionsTakeRoom = false; // Whether an option without text still takes a row, with a button.
     Color color;                    // Color of an option that isn't the current one.
     Color currentColor;             // Color of the current option.
     bool textAsHint = false;        // Whether the status bar shows an option's text while the mouse is over it.
@@ -42,9 +41,8 @@ struct DialogueOptionStyle {
  * text.
  *
  * The list takes the focus as one widget and keeps a current option, as `QListView` keeps its current index. Up and
- * down move it, and so does the mouse when it comes over an option. A list that doesn't take input keeps it. A hidden
- * option is never the current one once the list is laid out, see `update()`, so the list can have none, as a
- * `QListView` can have an invalid current index.
+ * down move it, and so does the mouse when it comes over an option. A hidden list keeps it. A hidden option is never
+ * the current one, so the list can have none.
  */
 class DialogueOptionList : public CanvasPanel {
  public:
@@ -52,8 +50,7 @@ class DialogueOptionList : public CanvasPanel {
     virtual ~DialogueOptionList() override;
 
     /**
-     * Replaces the options, and makes the first one the current one, as `QAbstractItemView::setModel()` does. The
-     * options are hidden until the next `update()`.
+     * Replaces the options. All of them are shown, and the first one is the current one.
      *
      * @param idPrefix                  Ids of the buttons are the prefix and the option's index.
      * @param topics                    Topic of each option.
@@ -87,6 +84,18 @@ class DialogueOptionList : public CanvasPanel {
         return _options[index]->topic;
     }
 
+    [[nodiscard]] bool isOptionShown(int index) const {
+        return _options[index]->shown;
+    }
+
+    /**
+     * @param index                     Index of the option.
+     * @param shown                     Whether the option is shown. A hidden one takes no room and no input. Hiding the
+     *                                  current option leaves the list without one, as Enter does nothing in vanilla
+     *                                  when the topic that the keys start on is hidden.
+     */
+    void setOptionShown(int index, bool shown);
+
     /**
      * @param point                     Point in the interface.
      * @return                          Topic of the first shown option whose button takes the mouse at the point, or
@@ -95,11 +104,9 @@ class DialogueOptionList : public CanvasPanel {
     [[nodiscard]] std::optional<DialogueId> topicAt(Pointi point) const;
 
     /**
-     * Gives the options their texts and lays them out. An option with an empty text is hidden and takes no room,
-     * unless the style's `emptyOptionsTakeRoom` says so. A current option that is hidden leaves the list without one,
-     * and the current option is drawn in the style's `currentColor`.
+     * Gives the options their texts and lays them out. The current option is drawn in the style's `currentColor`.
      *
-     * @param texts                     Text of each option.
+     * @param texts                     Text of each option. The hidden ones' aren't used.
      * @param style                     Margins and colors of the options.
      * @param spacing                   How the options are stacked.
      * @param topShift                  Units the options start further down. With dense spacing, the y where the
@@ -109,15 +116,10 @@ class DialogueOptionList : public CanvasPanel {
                 DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD, int topShift = 0);
 
     /**
-     * Hides the options and their buttons until the next `update()`.
-     */
-    void hide();
-
-    /**
      * Moves the current option with up and down, around the ends and past the hidden options, and clicks it with the
      * dialog select key, Enter by default. Without a current option, down picks the first shown option, up the last
-     * one and the dialog select key does nothing, as in a `QListView` with an invalid current index. A held key does
-     * nothing again.
+     * one and the dialog select key does nothing, as in vanilla, where the keys then stand on a hidden first topic. A
+     * held key does nothing again.
      *
      * @param event                     The press.
      * @return                          Whether the key was one of those, in a list with options.
@@ -135,6 +137,7 @@ class DialogueOptionList : public CanvasPanel {
         Button button;
         Label label;
         DialogueId topic = DIALOGUE_NULL;
+        bool shown = true;
     };
 
     /**
@@ -147,6 +150,6 @@ class DialogueOptionList : public CanvasPanel {
 
  private:
     std::vector<std::unique_ptr<Option>> _options;
-    int _currentOption = 0;
+    int _currentOption = -1;
     Signal<DialogueId> _topicClicked{this};
 };

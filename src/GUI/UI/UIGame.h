@@ -31,10 +31,8 @@ class GUIWindow_GameMenu : public GameScreenOverlay {
 
     /**
      * Closes the menu, back to the game.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
  private:
     /**
@@ -72,10 +70,8 @@ class GUIWindow_GameOptions : public GameScreenOverlay {
 
     /**
      * Goes back to the Esc menu.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
  private:
     Picture _background;
@@ -105,10 +101,8 @@ class GUIWindow_GameKeyBindings : public GameScreenOverlay {
     /**
      * Applies the bindings and goes back to the Esc menu, or refuses with an error sound while two actions share a
      * key.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
  private:
     static constexpr int ROWS = 7; // Bindings in each of the two columns of a page.
@@ -149,10 +143,8 @@ class GUIWindow_GameVideoOptions : public GameScreenOverlay {
 
     /**
      * Goes back to the Esc menu.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
  private:
     Button _return;

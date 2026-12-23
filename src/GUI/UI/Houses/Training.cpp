@@ -114,8 +114,10 @@ void GUIWindow_Training::houseDialogueOptionSelected(DialogueId option) {
 
 void GUIWindow_Training::houseSpecificDialogue() {
     // TODO(pskelton): check this behaviour
-    if (!pParty->hasActiveCharacter())  // avoid nzi
+    if (!pParty->hasActiveCharacter()) {  // avoid nzi
         pParty->setActiveToFirstCanAct();
+        updateTopics();
+    }
 
     switch (_currentDialogue) {
       case DIALOGUE_MAIN:

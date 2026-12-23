@@ -40,10 +40,17 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
         option.label.setAlignment(LABEL_ALIGN_CENTER);
         addChild(&option.button, {TEXT_X, 0});
         addChild(&option.label, {TEXT_X, 0});
-        option.button.setVisible(false);
-        option.label.setVisible(false);
     }
     _currentOption = topics.empty() ? -1 : 0;
+}
+
+void DialogueOptionList::setOptionShown(int index, bool shown) {
+    Option &option = *_options[index];
+    option.shown = shown;
+    option.button.setVisible(shown);
+    option.label.setVisible(shown);
+    if (!shown && _currentOption == index)
+        _currentOption = -1;
 }
 
 std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) const {
@@ -56,14 +63,14 @@ std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) const {
 void DialogueOptionList::update(const std::vector<std::string> &texts, const DialogueOptionStyle &style,
                                 DialogueOptionSpacing spacing, int topShift) {
     assert(texts.size() == _options.size());
+    assert(_currentOption == -1 || _options[_currentOption]->shown);
 
     GUIFont *font = assets->pFontArrus.get();
-    auto takesRoom = [&](int i) { return style.emptyOptionsTakeRoom || !texts[i].empty(); };
 
     int allTextHeight = 0;
     int count = 0;
     for (int i = 0; i < std::ssize(texts); i++) {
-        if (!takesRoom(i))
+        if (!_options[i]->shown)
             continue;
         allTextHeight += font->CalcTextHeight(texts[i], TEXT_WIDTH, 0);
         count++;
@@ -84,15 +91,8 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, const Dia
     }
 
     for (int i = 0; i < std::ssize(texts); i++) {
-        _options[i]->button.setVisible(takesRoom(i));
-        _options[i]->label.setVisible(takesRoom(i) && !texts[i].empty());
-    }
-    if (_currentOption >= 0 && !_options[_currentOption]->button.isVisible())
-        _currentOption = -1;
-
-    for (int i = 0; i < std::ssize(texts); i++) {
         Option &option = *_options[i];
-        if (!takesRoom(i))
+        if (!option.shown)
             continue;
 
         int textHeight = font->CalcTextHeight(texts[i], TEXT_WIDTH, 0);
@@ -111,30 +111,16 @@ void DialogueOptionList::update(const std::vector<std::string> &texts, const Dia
     }
 }
 
-void DialogueOptionList::hide() {
-    for (const std::unique_ptr<Option> &option : _options) {
-        option->button.setVisible(false);
-        option->label.setVisible(false);
-    }
-}
-
 bool DialogueOptionList::keyPressEvent(const WidgetKeyEvent &event) {
-    int count = size();
-    if (count == 0 || event.isAutoRepeat)
+    if (event.isAutoRepeat || !shortcutOverrideEvent(event))
         return false;
-
-    if (event.matches(INPUT_ACTION_DIALOG_PRESS)) {
-        if (_currentOption >= 0 && _options[_currentOption]->button.isVisible())
-            _options[_currentOption]->button.click();
-        return true;
-    }
 
     if (event.matches(INPUT_ACTION_DIALOG_DOWN)) {
         stepCurrentOption(1);
     } else if (event.matches(INPUT_ACTION_DIALOG_UP)) {
         stepCurrentOption(-1);
-    } else {
-        return false;
+    } else if (_currentOption >= 0) {
+        _options[_currentOption]->button.click();
     }
     return true;
 }
@@ -148,7 +134,7 @@ void DialogueOptionList::stepCurrentOption(int step) {
     int from = _currentOption >= 0 ? _currentOption : (step > 0 ? count - 1 : 0);
     for (int distance = 1; distance <= count; distance++) {
         int i = ((from + distance * step) % count + count) % count;
-        if (_options[i]->button.isVisible()) {
+        if (_options[i]->shown) {
             _currentOption = i;
             return;
         }

@@ -23,6 +23,12 @@ class TargetedSpellUI : public GameScreenOverlay {
     TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo, CharacterInput characters = CHARACTERS_INACTIVE,
                     HirelingInput hirelings = HIRELINGS_INACTIVE);
 
+    /**
+     * Cancels the spell and closes the window. Over a screen on the game screen, like the character screen, it does the
+     * `escape()` of that screen instead, and the spell waits on.
+     */
+    virtual void escape() override;
+
     CastSpellInfo *spellInfo() const {
         return _spellInfo;
     }

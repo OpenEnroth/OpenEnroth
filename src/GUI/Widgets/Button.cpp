@@ -146,7 +146,7 @@ void Button::hoverEvent(bool hovered) {
 }
 
 bool Button::keyPressEvent(const WidgetKeyEvent &event) {
-    if (!_autoDefault || event.isAutoRepeat || !event.matches(INPUT_ACTION_DIALOG_PRESS))
+    if (event.isAutoRepeat || !shortcutOverrideEvent(event))
         return false;
     click();
     return true;

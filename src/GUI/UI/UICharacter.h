@@ -36,10 +36,8 @@ class GUIWindow_CharacterRecord : public GameScreenOverlay {
 
     /**
      * Closes the character screen, or over a shop, goes back to the shop.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
     /**
      * Opens a page with its tab shown pressed and a click, as the tab does.

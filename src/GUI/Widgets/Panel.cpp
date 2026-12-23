@@ -53,43 +53,15 @@ bool Panel::wheelEvent(const WidgetWheelEvent &event) {
 }
 
 bool Panel::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat)
+    Widget *next = event.isAutoRepeat ? nullptr : nextFocus(event);
+    if (!next)
         return false;
-
-    std::vector<Widget *> chain; // The focus, and the children it can go to.
-    for (Widget *child : _children) {
-        bool takesKeys = child->focusPolicy() == FOCUS_ARROWS || child->focusPolicy() == FOCUS_STRONG;
-        if (takesKeys && (child->hasFocus() || (child->isVisible() && child->isEnabled())))
-            chain.push_back(child);
-    }
-    auto focus = std::ranges::find_if(chain, &Widget::hasFocus);
-    if (focus == chain.end())
-        return false;
-
-    int count = std::ssize(chain);
-    int index = std::distance(chain.begin(), focus);
-    if (event.matches(INPUT_ACTION_DIALOG_LEFT) || event.matches(INPUT_ACTION_DIALOG_RIGHT)) {
-        int next = index + (event.matches(INPUT_ACTION_DIALOG_LEFT) ? -_focusStep : _focusStep);
-        if (next >= 0 && next < count)
-            index = next;
-    } else if (event.matches(INPUT_ACTION_DIALOG_DOWN)) {
-        index = index == count - 1 ? 0 : index + 1;
-    } else if (event.matches(INPUT_ACTION_DIALOG_UP)) {
-        index = index == 0 ? count - 1 : index - 1;
-    } else {
-        return false;
-    }
-
-    chain[index]->setFocus();
+    next->setFocus();
     return true;
 }
 
 bool Panel::shortcutOverrideEvent(const WidgetKeyEvent &event) {
-    bool arrow = event.matches(INPUT_ACTION_DIALOG_LEFT) || event.matches(INPUT_ACTION_DIALOG_RIGHT) ||
-                 event.matches(INPUT_ACTION_DIALOG_UP) || event.matches(INPUT_ACTION_DIALOG_DOWN);
-    return arrow && std::ranges::any_of(_children, [](const Widget *child) {
-        return child->hasFocus() && (child->focusPolicy() == FOCUS_ARROWS || child->focusPolicy() == FOCUS_STRONG);
-    });
+    return nextFocus(event) != nullptr;
 }
 
 void Panel::paintChildren() {
@@ -102,4 +74,30 @@ void Panel::appendChild(Widget *child) {
     assert(!child->_parent);
     child->_parent = this;
     _children.push_back(child);
+}
+
+Widget *Panel::nextFocus(const WidgetKeyEvent &event) const {
+    std::vector<Widget *> chain; // The focus, and the children it can go to.
+    for (Widget *child : _children) {
+        bool takesKeys = child->focusPolicy() == FOCUS_ARROWS || child->focusPolicy() == FOCUS_STRONG;
+        if (takesKeys && (child->hasFocus() || (child->isVisible() && child->isEnabled())))
+            chain.push_back(child);
+    }
+    auto focus = std::ranges::find_if(chain, &Widget::hasFocus);
+    if (focus == chain.end())
+        return nullptr;
+
+    int count = std::ssize(chain);
+    int index = std::distance(chain.begin(), focus);
+    int next = index;
+    if (event.matches(INPUT_ACTION_DIALOG_LEFT)) {
+        next = index - _focusStep;
+    } else if (event.matches(INPUT_ACTION_DIALOG_RIGHT)) {
+        next = index + _focusStep;
+    } else if (event.matches(INPUT_ACTION_DIALOG_DOWN)) {
+        next = index == count - 1 ? 0 : index + 1;
+    } else if (event.matches(INPUT_ACTION_DIALOG_UP)) {
+        next = index == 0 ? count - 1 : index - 1;
+    }
+    return next != index && next >= 0 && next < count ? chain[next] : nullptr;
 }

@@ -197,7 +197,7 @@ void Game::runInput() {
         engine->_pendingDialogueNpcId.reset();
     }
 
-    runGuiInput();
+    processGuiEvents();
 
     deferredCalls().nextFrame();
 

@@ -195,6 +195,10 @@ void GUIWindow_MagicGuild::showItemPopup() {
         showSpellbookInfo(pParty->spellBooksInGuilds[houseId()][slot].itemId);
 }
 
+bool GUIWindow_MagicGuild::canPickTopic() const {
+    return GUIWindow_House::canPickTopic() && isMember();
+}
+
 void GUIWindow_MagicGuild::hideSceneContent() {
     _shelves.setVisible(false);
     _shelves.clear();
@@ -226,10 +230,9 @@ void GUIWindow_MagicGuild::generateSpellBooksForGuild() {
 }
 
 void GUIWindow_MagicGuild::mainDialogue() {
-    if (!pParty->activeCharacter()._achievedAwardsBits[membershipAwardForGuild(houseId())]) {
+    if (!isMember()) {
         // you must be a member
         showColumnMessage(pNPCTopics[121].pText, colorTable.PaleCanary);
-        dialogue()->options().setEnabled(false);
         return;
     }
 
@@ -239,19 +242,13 @@ void GUIWindow_MagicGuild::mainDialogue() {
     std::vector<std::string> optionsText;
 
     bool haveLearnableSkills = false;
-    DialogueOptionList &options = dialogue()->options();
+    const DialogueOptionList &options = dialogue()->options();
     for (int i = 0; i < options.size(); ++i) {
         if (options.topic(i) == DIALOGUE_GUILD_BUY_BOOKS) {
             optionsText.push_back(localization->str(LSTR_BUY_SPELLS));
         } else {
-            Skill skill = GetLearningDialogueSkill(options.topic(i));
-            if (skillMaxMasteryPerClass[pParty->activeCharacter().classType][skill] != MASTERY_NONE &&
-                !pParty->activeCharacter().pActiveSkills[skill]) {
-                optionsText.push_back(localization->skillName(skill));
-                haveLearnableSkills = true;
-            } else {
-                optionsText.push_back("");
-            }
+            optionsText.push_back(localization->skillName(GetLearningDialogueSkill(options.topic(i))));
+            haveLearnableSkills |= options.isOptionShown(i);
         }
     }
 
@@ -295,4 +292,8 @@ void GUIWindow_MagicGuild::buyBooksDialogue() {
     MerchantPhrase phrase = pParty->activeCharacter().SelectPhrasesTransaction(item, HOUSE_TYPE_MAGIC_SHOP, houseId(), SHOP_SCREEN_BUY);
     std::string str = BuildDialogueString(pMerchantsBuyPhrases[phrase], pParty->activeCharacterIndex(), houseNpcs[currentHouseNpc].npc, item, houseId(), SHOP_SCREEN_BUY);
     showColumnMessage(str, colorTable.White, COLUMN_MESSAGE_REPLY);
+}
+
+bool GUIWindow_MagicGuild::isMember() const {
+    return pParty->activeCharacter()._achievedAwardsBits[membershipAwardForGuild(houseId())];
 }

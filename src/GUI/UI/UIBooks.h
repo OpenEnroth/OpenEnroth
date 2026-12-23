@@ -36,10 +36,8 @@ class GUIWindow_Book : public GameScreenOverlay {
 
     /**
      * Closes the book.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
  protected:
     /**
@@ -48,11 +46,11 @@ class GUIWindow_Book : public GameScreenOverlay {
      * @param position                  Top left corner on the pages.
      * @param size                      Size of the button.
      * @param onClick                   What the button does, called with this book as the receiver.
-     * @param hotkey                    Action whose key presses the button.
+     * @param action                    Action whose key presses the button.
      * @param hint                      Status bar text.
      * @return                          The button.
      */
-    Button &addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction hotkey, std::string_view hint);
+    Button &addButton(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint);
 
     /**
      * Adds a tab on the side of the pages, a button with the tab's art: up while it can act, and down, a bit to the
@@ -61,7 +59,7 @@ class GUIWindow_Book : public GameScreenOverlay {
      * @param position                  Top left corner of the button on the pages.
      * @param size                      Size of the button.
      * @param onClick                   What the tab does, called with this book as the receiver.
-     * @param hotkey                    Action whose key presses the tab.
+     * @param action                    Action whose key presses the tab.
      * @param hint                      Status bar text.
      * @param up                        Art of the tab sticking out.
      * @param upPosition                Top left corner of that art on the pages.
@@ -69,7 +67,7 @@ class GUIWindow_Book : public GameScreenOverlay {
      * @param downPosition              Top left corner of that art on the pages.
      * @return                          The button.
      */
-    Button &addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction hotkey, std::string_view hint,
+    Button &addTab(Pointi position, Sizei size, std::function<void()> onClick, InputAction action, std::string_view hint,
                    std::shared_ptr<GraphicsImage> up, Pointi upPosition, std::shared_ptr<GraphicsImage> down, Pointi downPosition);
 
     /**

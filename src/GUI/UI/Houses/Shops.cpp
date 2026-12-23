@@ -572,6 +572,10 @@ Pointi GUIWindow_Shop::inventoryMousePoint() const {
     return _inventory.mousePoint();
 }
 
+bool GUIWindow_Shop::canPickTopic() const {
+    return _currentDialogue == DIALOGUE_SHOP_DISPLAY_EQUIPMENT || GUIWindow_House::canPickTopic();
+}
+
 void GUIWindow_Shop::hideSceneContent() {
     _shelves.setVisible(false);
     _shelves.clear();

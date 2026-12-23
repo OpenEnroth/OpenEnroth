@@ -49,7 +49,6 @@ void GUICredits::Update() {
         _finished.emit();
 }
 
-bool GUICredits::escape() {
+void GUICredits::escape() {
     _closeRequested.emit();
-    return true;
 }

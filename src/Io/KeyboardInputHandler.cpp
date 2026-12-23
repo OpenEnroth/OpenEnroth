@@ -28,11 +28,6 @@ std::shared_ptr<Io::KeyboardInputHandler> keyboardInputHandler = nullptr;
 
 extern InputAction currently_selected_action_for_binding;  // 506E68
 
-static void cycleActiveCharacter() {
-    if (pParty->hasActiveCharacter())
-        pParty->setActiveCharacterIndex(cycleCharacter(keyboardInputHandler->IsAdventurerBackcycleToggled()));
-}
-
 /**
  * Drops the rest of the frame's input. Then takes the first item from the open chest, or all of them while the
  * take-all key is held, or interacts with the object the keyboard picks.
@@ -125,17 +120,9 @@ void Io::KeyboardInputHandler::GenerateActions(bool isPaused) {
 
 void Io::KeyboardInputHandler::ProcessPausedAction(InputAction action) {
     switch (action) {
-    case INPUT_ACTION_NEXT_CHAR:
-        // TODO(Nik-RE-dev): why next frame?
-        if (current_screen_type != SCREEN_SPELL_BOOK)
-            postCommand(cycleActiveCharacter, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
-        break;
     case INPUT_ACTION_INTERACT:
         if (current_screen_type == SCREEN_GAME || current_screen_type == SCREEN_CHEST)
             postCommand(interact, DEFERRED_CALL_INPUT);
-        if (current_screen_type == SCREEN_NPC_DIALOGUE || current_screen_type == SCREEN_BRANCHLESS_NPC_DIALOG) {
-            // postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
-        }
         break;
     default:
         break;
@@ -273,21 +260,8 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
         break;
 
     case INPUT_ACTION_INTERACT:
-        if (current_screen_type == SCREEN_GAME) {
+        if (current_screen_type == SCREEN_GAME)
             postCommand(interact, DEFERRED_CALL_INPUT);
-            break;
-        }
-
-        if (current_screen_type == SCREEN_NPC_DIALOGUE) {
-            deferredCalls().clearInput();
-            postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
-        }
-        break;
-
-    case INPUT_ACTION_NEXT_CHAR:
-        // TODO(Nik-RE-dev): why next frame?
-        if (current_screen_type != SCREEN_SPELL_BOOK)
-            postCommand(cycleActiveCharacter, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
         break;
 
     case INPUT_ACTION_LOOK_UP:
@@ -319,10 +293,6 @@ void Io::KeyboardInputHandler::ProcessGameplayAction(InputAction action) {
 
     case INPUT_ACTION_TOGGLE_ALWAYS_RUN:
         engine->config->settings.AlwaysRun.toggle();
-        break;
-
-    case INPUT_ACTION_ESCAPE:
-        // postCommand(escapeTopWindow, DEFERRED_CALL_INPUT);
         break;
 
     case INPUT_ACTION_OPEN_INVENTORY:

@@ -12,9 +12,9 @@
 #include "GUI/Widgets/Widget.h"
 
 /**
- * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by any key that types, Return
- * or Escape. The dialogue takes the keys, so the windows under it take no shortcuts. The status bar is empty while
- * it's shown.
+ * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by a letter, a digit, Space,
+ * Return or Escape. It's modal, so that one of those keys doesn't also open a book. The status bar is empty while it's
+ * shown.
  */
 class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
  public:
@@ -25,10 +25,17 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
 
     /**
      * Closes the dialogue, see `releaseBranchlessDialogue()`.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
+
+    /**
+     * Closes the dialogue, held keys included: for Escape in this frame, and for a key that types a letter or a digit,
+     * Space and Return in the next one.
+     *
+     * @param event                     The press.
+     * @return                          Whether the key was one of those.
+     */
+    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
     EvtOpcode opcode() const {
         return _opcode;
@@ -40,16 +47,13 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
 
  private:
     /**
-     * Area over the whole screen that holds the dialogue's focus. A key that types a letter or a digit, Space and
-     * Return close the dialogue in the next frame. For `EVENT_PressAnyKey` the area takes the mouse too, and a left
-     * press anywhere closes the dialogue.
+     * Area over the whole screen that closes the dialogue of `EVENT_PressAnyKey` for a left press.
      */
-    class AnyKeyArea : public Widget {
+    class ClickArea : public Widget {
      public:
-        explicit AnyKeyArea(GUIWindow_BranchlessDialogue *dialogue) : _dialogue(dialogue) {}
+        explicit ClickArea(GUIWindow_BranchlessDialogue *dialogue) : _dialogue(dialogue) {}
 
         virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
-        virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
      private:
         GUIWindow_BranchlessDialogue *_dialogue = nullptr;
@@ -59,7 +63,7 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
     EvtOpcode _opcode = EVENT_Invalid;
     std::optional<EvtContinuation> _continuation;
     DialoguePanel _panel;
-    AnyKeyArea _anyKey{this};
+    ClickArea _clickArea{this};
 };
 
 /**

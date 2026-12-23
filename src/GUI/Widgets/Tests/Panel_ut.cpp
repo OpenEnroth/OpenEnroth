@@ -17,7 +17,7 @@ static bool pressKey(Gui &gui, InputAction action) {
 
 UNIT_TEST(Panel, UpAndDown) {
     // Up and down should move the focus between the shown children that take it from the keys and take input, in the
-    // order they were added, around the ends.
+    // order they were added, around the ends. A held one should move it once.
     Gui gui;
     WidgetWindow window;
     gui.addWindow(&window);
@@ -40,11 +40,13 @@ UNIT_TEST(Panel, UpAndDown) {
         focus.push_back(static_cast<const Button *>(gui.focusWidget()));
     }
     EXPECT_EQ(focus, std::vector<const Button *>({&second, &third, &first, &third}));
+    EXPECT_FALSE(gui.keyPress({.key = keyboardActionMapping->keyFor(INPUT_ACTION_DIALOG_DOWN), .isAutoRepeat = true}));
+    EXPECT_TRUE(third.hasFocus());
 }
 
 UNIT_TEST(Panel, LeftAndRight) {
-    // Left and right should move the focus by the panel's step, and leave it where it is when the step would go past
-    // an end. The tree should tell each move of the focus, and only the moves.
+    // Left and right should move the focus by the panel's step, and go past the panel when the step would go past an
+    // end. The tree should tell each move of the focus, and only the moves.
     std::vector<std::pair<const Widget *, const Widget *>> changes;
     Gui gui;
     WidgetWindow window;
@@ -62,9 +64,12 @@ UNIT_TEST(Panel, LeftAndRight) {
     buttons[0].setFocus();
 
     std::vector<const Widget *> focus;
-    for (InputAction action : {INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_RIGHT, INPUT_ACTION_DIALOG_LEFT,
-                               INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_DOWN}) {
-        EXPECT_TRUE(pressKey(gui, action));
+    for (auto [action, moves] : {std::pair(INPUT_ACTION_DIALOG_RIGHT, true), std::pair(INPUT_ACTION_DIALOG_RIGHT, true),
+                                 std::pair(INPUT_ACTION_DIALOG_RIGHT, false), std::pair(INPUT_ACTION_DIALOG_LEFT, true),
+                                 std::pair(INPUT_ACTION_DIALOG_LEFT, true), std::pair(INPUT_ACTION_DIALOG_LEFT, false),
+                                 std::pair(INPUT_ACTION_DIALOG_DOWN, true)}) {
+        EXPECT_EQ(gui.shortcutOverride({.key = keyboardActionMapping->keyFor(action)}), moves);
+        EXPECT_EQ(pressKey(gui, action), moves);
         focus.push_back(gui.focusWidget());
     }
     EXPECT_EQ(focus, std::vector<const Widget *>({&buttons[2], &buttons[4], &buttons[4], &buttons[2], &buttons[0], &buttons[0], &buttons[1]}));
@@ -74,8 +79,8 @@ UNIT_TEST(Panel, LeftAndRight) {
 }
 
 UNIT_TEST(Panel, OtherKeys) {
-    // Keys other than the arrows should go past the panel, and so should a held arrow, and the arrows while the focus
-    // is deeper in it than its children.
+    // Keys other than the arrows should go past the panel, and so should the arrows while the focus is its only child
+    // that takes it, or is deeper in the panel than its children.
     Gui gui;
     WidgetWindow window;
     gui.addWindow(&window);
@@ -91,7 +96,8 @@ UNIT_TEST(Panel, OtherKeys) {
     button.setFocus();
 
     EXPECT_FALSE(gui.keyPress({.key = PlatformKey::KEY_A}));
-    EXPECT_FALSE(gui.keyPress({.key = keyboardActionMapping->keyFor(INPUT_ACTION_DIALOG_DOWN), .isAutoRepeat = true}));
+    EXPECT_FALSE(pressKey(gui, INPUT_ACTION_DIALOG_DOWN));
+    EXPECT_FALSE(gui.shortcutOverride({.key = keyboardActionMapping->keyFor(INPUT_ACTION_DIALOG_DOWN)}));
     EXPECT_TRUE(button.hasFocus());
     nested.setFocus();
     EXPECT_FALSE(pressKey(gui, INPUT_ACTION_DIALOG_DOWN));

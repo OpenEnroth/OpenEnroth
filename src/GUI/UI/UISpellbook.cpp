@@ -1,6 +1,6 @@
 #include "GUI/UI/UISpellbook.h"
 
-#include <cassert>
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <utility>
@@ -141,9 +141,8 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
     gameTimer->setPaused(true);
     initializeTextures();
 
-    _nextPage.clicked().connect(this, [this] { cyclePage(); });
-    _nextPage.setAction(INPUT_ACTION_NEXT_CHAR);
-    view().addChild(&_nextPage, {0, 0});
+    _nextPage.setActions({INPUT_ACTION_NEXT_CHAR});
+    _nextPage.activated().connect(this, [this] { defer([this] { cyclePage(); }, DEFERRED_CALL_INPUT); });
     setViewFrameStyle(VIEW_FRAME_CHAIN);
 
     const Character &player = pParty->activeCharacter();
@@ -317,9 +316,8 @@ GUIWindow_Spellbook::~GUIWindow_Spellbook() {
     onCloseSpellBook();
 }
 
-bool GUIWindow_Spellbook::escape() {
+void GUIWindow_Spellbook::escape() {
     closeSpellbook(); // Destroys this window.
-    return true;
 }
 
 void GUIWindow_Spellbook::loadSpellbook() {
@@ -365,10 +363,15 @@ void GUIWindow_Spellbook::onCloseSpellBookPage() {
 }
 
 bool GUIWindow_Spellbook::SpellPage::keyPressEvent(const WidgetKeyEvent &event) {
-    if (!CanvasPanel::keyPressEvent(event))
+    if (event.isAutoRepeat || !shortcutOverrideEvent(event))
         return false;
-    Widget *spell = Gui::containing(this)->focusWidget();
-    assert(spell && spell->parent() == this);
-    static_cast<Button *>(spell)->click();
+    CanvasPanel::keyPressEvent(event);
+    static_cast<Button *>(Gui::containing(this)->focusWidget())->click();
     return true;
+}
+
+bool GUIWindow_Spellbook::SpellPage::shortcutOverrideEvent(const WidgetKeyEvent &event) {
+    bool arrow = event.matches(INPUT_ACTION_DIALOG_LEFT) || event.matches(INPUT_ACTION_DIALOG_RIGHT) ||
+                 event.matches(INPUT_ACTION_DIALOG_UP) || event.matches(INPUT_ACTION_DIALOG_DOWN);
+    return arrow && std::ranges::any_of(children(), &Widget::hasFocus);
 }

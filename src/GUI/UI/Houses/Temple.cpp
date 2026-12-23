@@ -18,11 +18,20 @@
 
 #include "Media/Audio/AudioPlayer.h"
 
+bool GUIWindow_Temple::canPickTopic() const {
+    return _currentDialogue == DIALOGUE_MAIN || GUIWindow_House::canPickTopic(); // The temple also heals those who can't act.
+}
+
+bool GUIWindow_Temple::isTopicOffered(DialogueId topic) const {
+    if (topic == DIALOGUE_TEMPLE_HEAL)
+        return pParty->hasActiveCharacter() && isPlayerHealableByTemple(pParty->activeCharacter());
+    return GUIWindow_House::isTopicOffered(topic);
+}
+
 void GUIWindow_Temple::mainDialogue() {
     int price = PriceCalculator::templeHealingCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()].fPriceMultiplier);
     std::string healString = fmt::format("{} {} {}", localization->str(LSTR_HEAL), price, localization->str(LSTR_GOLD));
-    std::vector<std::string> optionsText = {isPlayerHealableByTemple(pParty->activeCharacter()) ? healString : "",
-                                            localization->str(LSTR_DONATE), localization->str(LSTR_LEARN_SKILLS)};
+    std::vector<std::string> optionsText = {healString, localization->str(LSTR_DONATE), localization->str(LSTR_LEARN_SKILLS)};
 
     showOptions(optionsText, colorTable.PaleCanary);
 }
@@ -106,8 +115,10 @@ void GUIWindow_Temple::houseDialogueOptionSelected(DialogueId option) {
 
 void GUIWindow_Temple::houseSpecificDialogue() {
     // TODO(pskelton): check this behaviour
-    if (!pParty->hasActiveCharacter())  // avoid nzi
+    if (!pParty->hasActiveCharacter()) {  // avoid nzi
         pParty->setActiveToFirstCanAct();
+        updateTopics();
+    }
 
     switch (_currentDialogue) {
       case DIALOGUE_MAIN:

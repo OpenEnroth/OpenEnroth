@@ -25,6 +25,10 @@ class GUIWindow_TownHall : public GUIWindow_House {
     static MonsterId randomMonsterForHunting(HouseId townhall);
 
  protected:
+    [[nodiscard]] virtual bool canPickTopic() const override {
+        return true;
+    }
+
     void mainDialogue();
     void bountyHuntDialogue();
     void payFineDialogue();

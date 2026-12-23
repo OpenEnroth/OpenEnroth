@@ -200,7 +200,7 @@ void Io::Mouse::DrawPickedItem() {
 }
 
 void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
-    if (current_screen_type == SCREEN_VIDEO || isHoldingMouseRightButton())
+    if (current_screen_type == SCREEN_VIDEO || isHoldingMouseRightButton() || pGUIWindow_ScrollWindow)
         return;
 
     if (Gui *gui = activeGui())

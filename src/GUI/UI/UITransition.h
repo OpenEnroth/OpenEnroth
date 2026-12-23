@@ -86,10 +86,8 @@ class GUIWindow_Travel : public GUIWindow_Transition {
 
     /**
      * Stays where the party is, inside the map's bounds. Closes the window.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
  private:
     virtual void confirm() override;
@@ -106,10 +104,8 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
 
     /**
      * Stays where the party is, and dismisses the hireling a conversation was dismissing. Closes the window.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
     std::string _mapName = "";
     int _transitionStringId = 0;

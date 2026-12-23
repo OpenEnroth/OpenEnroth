@@ -113,9 +113,8 @@ void GUIWindow_GameOver::Update() {
     _gui->paint();
 }
 
-bool GUIWindow_GameOver::escape() {
+void GUIWindow_GameOver::escape() {
     escapeGameOver(); // Can destroy this window.
-    return true;
 }
 
 bool GUIWindow_GameOver::advance() {

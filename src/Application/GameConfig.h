@@ -32,7 +32,17 @@
 class GameConfig : public Config {
  public:
     GameConfig();
-    ~GameConfig();
+    virtual ~GameConfig() override;
+
+    using Config::load;
+
+    /**
+     * Loads the config, and gives the gamepad's Exit Game key its default when both it and the Return to Game key are
+     * B. B was the default of both, and a key that two buttons of the Esc menu share presses neither.
+     *
+     * @param stream                    Stream to load from.
+     */
+    virtual void load(InputStream *stream) override;
 
     using Bool = ConfigEntry<bool>;
     using Int = ConfigEntry<int>;

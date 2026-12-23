@@ -18,6 +18,9 @@ class GUIWindow_Temple : public GUIWindow_House {
     virtual void playHouseGoodbyeSpeech() override;
 
  protected:
+    [[nodiscard]] virtual bool canPickTopic() const override;
+    [[nodiscard]] virtual bool isTopicOffered(DialogueId topic) const override;
+
     void mainDialogue();
     void heal();
     void donate();

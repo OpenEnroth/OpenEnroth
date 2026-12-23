@@ -8,6 +8,8 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Gui.h"
 
+#include "Io/Mouse.h"
+
 static UiTransform screenUiTransform(Sizei window) {
     return engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
 }
@@ -27,6 +29,7 @@ static void layOut(Gui *gui, const UiTransform &transform) {
     Gui::setPresented(gui);
     render->setUiTransform(transform);
     gui->layout(transform.size);
+    gui->updateHover(mouse->position());
 }
 
 void updateUiPresentation() {

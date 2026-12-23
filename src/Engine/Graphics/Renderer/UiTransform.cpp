@@ -87,3 +87,7 @@ UiTransform extendedLegacyUiTransform(Sizei window) {
     result.size.h = static_cast<int>((window.h - result.origin.y) / legacy.scale);
     return result;
 }
+
+Pointi legacyUiOrigin(Sizei size) {
+    return Pointi((size.w - LEGACY_UI_SIZE.w) / 2, (size.h - LEGACY_UI_SIZE.h) / 2);
+}

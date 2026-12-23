@@ -26,7 +26,7 @@ FsmAction CreditsState::enter() {
 }
 
 FsmAction CreditsState::update() {
-    runGuiInput([this] { return hasRequestedTransition(); });
+    processGuiEvents([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

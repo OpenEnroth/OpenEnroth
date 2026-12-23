@@ -506,13 +506,12 @@ void GUIWindow_CharacterRecord::Update() {
     GameScreenOverlay::Update();
 }
 
-bool GUIWindow_CharacterRecord::escape() {
+void GUIWindow_CharacterRecord::escape() {
     if (_screen == SCREEN_SHOP_INVENTORY) {
         leaveShopInventory(); // Destroys this window.
     } else {
         closeCharacterScreen(); // Destroys this window.
     }
-    return true;
 }
 
 void GUIWindow_CharacterRecord::showPage(WindowType page) {

@@ -62,7 +62,7 @@ bool PlayerCreation_Choose4Skills() {
 }
 
 void CreateParty_EventLoop() {
-    runGuiInput();
+    processGuiEvents();
 }
 
 bool PartyCreationUI_Loop() {
@@ -100,12 +100,9 @@ static Recti availableSkillCell(int k, int row) {
 class PartyCreationScreen : public CanvasPanel {
  public:
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override {
-        Gui *gui = Gui::containing(this);
-        Widget *old = gui->focusWidget();
         if (!CanvasPanel::keyPressEvent(event))
             return false;
-        bool sideways = event.matches(INPUT_ACTION_DIALOG_LEFT) || event.matches(INPUT_ACTION_DIALOG_RIGHT);
-        if (sideways && gui->focusWidget() != old)
+        if (event.matches(INPUT_ACTION_DIALOG_LEFT) || event.matches(INPUT_ACTION_DIALOG_RIGHT))
             pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
         return true;
     }
@@ -351,7 +348,7 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
         select.setSize({153, 365});
         _screen.addChild(&select, {selectX[i], 21});
     }
-    int overlap = std::max(0, 21 - row); // Vanilla's stats take their 20 rows and the row a button takes past its size, a row of text apart, and the stat above takes the rows they share.
+    int overlap = std::max(0, 21 - row); // Vanilla's stats cover 21 rows, as a button includes its bottom row, and are a row of text apart. The stat above takes the rows they share.
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
             Button &button = _columns[i].stats[k];
@@ -438,7 +435,6 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
         spec.button->setPressedImage(assets->getIcon(spec.image));
         _screen.addChild(spec.button, spec.position);
     }
-    _ok.setDefault(true);
     _ok.clicked().connect(this, [this] { tryAcceptParty(); });
     _clear.clicked().connect(this, [this] { resetParty(); });
     _minus.clicked().connect(this, [this] { decreaseAttribute(); });
@@ -679,11 +675,10 @@ void GUIWindow_PartyCreation::Update() {
     _gui->draw();
 }
 
-bool GUIWindow_PartyCreation::escape() {
+void GUIWindow_PartyCreation::escape() {
     if (!(engineFlags & ENGINE_ESCAPE_ENABLED))
-        return true;
+        return;
     cancel();
-    return true;
 }
 
 int GUIWindow_PartyCreation::selectedCharacter() const {

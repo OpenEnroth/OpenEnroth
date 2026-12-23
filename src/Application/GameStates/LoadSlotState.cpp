@@ -33,7 +33,7 @@ FsmAction LoadSlotState::enter() {
 }
 
 FsmAction LoadSlotState::update() {
-    runGuiInput([this] { return hasRequestedTransition(); });
+    processGuiEvents([this] { return hasRequestedTransition(); });
 
     return FsmAction::none();
 }

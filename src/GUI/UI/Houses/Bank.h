@@ -16,6 +16,10 @@ class GUIWindow_Bank : public GUIWindow_House {
     virtual void playHouseGoodbyeSpeech() override;
 
  protected:
+    [[nodiscard]] virtual bool canPickTopic() const override {
+        return true;
+    }
+
     void mainDialogue();
     void putGoldDialogue();
     void getGoldDialogue();

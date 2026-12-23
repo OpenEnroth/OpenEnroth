@@ -16,10 +16,9 @@ std::array<AwardId, 49> word_4F0754;
 void GUIWindow_MercenaryGuild::houseSpecificDialogue() {
     if (_currentDialogue != DIALOGUE_MAIN)
         return;
-    if (!pParty->activeCharacter()._achievedAwardsBits[word_4F0754[2 * std::to_underlying(window_SpeakInHouse->houseId())]]) {
+    if (!isMember()) {
         // 171 looks like Mercenary Stronghold message from NPCNews.txt in MM6
         showColumnMessage(pNPCTopics[171].pText, colorTable.PaleCanary);
-        dialogue()->options().setEnabled(false);
         return;
     }
     learnSkillsDialogue(colorTable.PaleCanary);
@@ -71,4 +70,12 @@ void GUIWindow_MercenaryGuild::houseDialogueOptionSelected(DialogueId option) {
         }
     }
     defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+}
+
+bool GUIWindow_MercenaryGuild::canPickTopic() const {
+    return GUIWindow_House::canPickTopic() && isMember();
+}
+
+bool GUIWindow_MercenaryGuild::isMember() const {
+    return pParty->activeCharacter()._achievedAwardsBits[word_4F0754[2 * std::to_underlying(houseId())]];
 }

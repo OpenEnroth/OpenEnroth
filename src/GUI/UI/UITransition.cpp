@@ -175,9 +175,8 @@ void GUIWindow_Travel::Update() {
     GameScreenOverlay::Update();
 }
 
-bool GUIWindow_Travel::escape() {
+void GUIWindow_Travel::escape() {
     stayAfterTravelQuestion(); // Destroys this window.
-    return true;
 }
 
 static void travelByFoot() {
@@ -305,9 +304,8 @@ void GUIWindow_IndoorEntryExit::Update() {
     GameScreenOverlay::Update();
 }
 
-bool GUIWindow_IndoorEntryExit::escape() {
+void GUIWindow_IndoorEntryExit::escape() {
     stayAfterEntryQuestion(); // Destroys this window.
-    return true;
 }
 
 /**

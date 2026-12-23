@@ -1,17 +1,17 @@
 #include "Shortcut.h"
 
 #include <algorithm>
+#include <cassert>
 
 #include "Widget.h"
 
 Shortcut::Shortcut(Widget *parent) : _parent(parent) {
-    if (_parent)
-        _parent->_shortcuts.push_back(this);
+    assert(parent);
+    _parent->_shortcuts.push_back(this);
 }
 
 Shortcut::~Shortcut() {
-    if (_parent)
-        std::erase(_parent->_shortcuts, this);
+    std::erase(_parent->_shortcuts, this);
 }
 
 bool Shortcut::matches(const WidgetKeyEvent &event) const {
@@ -19,5 +19,5 @@ bool Shortcut::matches(const WidgetKeyEvent &event) const {
 }
 
 bool Shortcut::isEnabled() const {
-    return !_parent || (_parent->isVisible() && _parent->isEnabled());
+    return _parent->isVisible() && _parent->isEnabled();
 }

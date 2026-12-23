@@ -11,7 +11,6 @@
 #include <list>
 #include <memory>
 #include <ranges>
-#include <span>
 #include <vector>
 
 #include "Engine/Engine.h"
@@ -49,7 +48,6 @@
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UiPresentation.h"
-#include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/GuiTimer.h"
 #include "GUI/Widgets/Shortcut.h"
@@ -156,20 +154,21 @@ bool focusOverridesShortcuts(const WidgetKeyEvent &event) {
     return window && window->gui()->shortcutOverride(event);
 }
 
-bool activateShortcut(const WidgetKeyEvent &event) {
+bool tryShortcut(const WidgetKeyEvent &event) {
     GUIWindow *active = activeWindow();
     if (!active)
         return false;
 
     Gui *gui = active->gui();
     for (WidgetWindow *window : std::views::reverse(gui->windows())) {
+        if (gui->blockedInput(window).shortcuts)
+            break;
         if (!window->isVisible())
             continue;
 
-        bool blocked = gui->blockedInput(window).shortcuts;
         std::vector<Shortcut *> matches;
         for (Shortcut *shortcut : window->shortcuts())
-            if ((!blocked || shortcut->context() == SHORTCUT_APPLICATION) && shortcut->isEnabled() && shortcut->matches(event))
+            if (shortcut->isEnabled() && shortcut->matches(event))
                 matches.push_back(shortcut);
         if (matches.size() == 1) {
             if (!event.isAutoRepeat || matches[0]->autoRepeat())
@@ -180,7 +179,7 @@ bool activateShortcut(const WidgetKeyEvent &event) {
             auto *gameWindow = dynamic_cast<GUIWindow *>(window);
             MM_WARNING("Key '{}' is bound to {} shortcuts of the window '{}', none of them acts", toString(event.key),
                        matches.size(), toString(gameWindow ? gameWindow->eWindowType : WINDOW_NULL));
-            return false;
+            return true;
         }
     }
     return false;
@@ -191,50 +190,14 @@ bool deliverKeyPress(const WidgetKeyEvent &event) {
     return window && (window->gui()->keyPress(event) || window->keyPressEvent(event));
 }
 
-void runGuiInput(const std::function<bool()> &stop) {
-    if (Gui *gui = activeGui())
-        gui->updateHover(mouse->position());
+void processGuiEvents(const std::function<bool()> &stop) {
     GuiTimer::runTimers();
     deferredCalls().runAll(stop);
 }
 
-void escapeFrom(GUIWindow *window) {
-    Gui *gui = window->gui();
-    assert(gui);
-    std::span<WidgetWindow *const> windows = gui->windows();
-    for (auto pos = std::ranges::find(windows.rbegin(), windows.rend(), window); pos != windows.rend(); ++pos) {
-        auto *below = dynamic_cast<GUIWindow *>(*pos);
-        if (below != window && gui->blockedInput(below).shortcuts)
-            break;
-        if (below->isVisible() && below->escape())
-            return;
-    }
-}
-
-bool GUIWindow::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat)
-        return false;
-
-    if (event.matches(INPUT_ACTION_ESCAPE)) {
-        defer([this] { escapeFrom(this); }, DEFERRED_CALL_INPUT);
-        return true;
-    }
-
-    if (event.matches(INPUT_ACTION_DIALOG_PRESS) && keyboard_input_status == WINDOW_INPUT_NONE) {
-        for (Widget *widget : widgets()) {
-            if (auto *button = dynamic_cast<Button *>(widget); button && button->isDefault() && button->isVisible()) {
-                if (button->isEnabled())
-                    button->click();
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 void escapeTopWindow() {
     if (GUIWindow *window = activeWindow())
-        escapeFrom(window);
+        window->escape();
 }
 
 void WindowDeleter::operator()(GUIWindow *window) const {
@@ -246,6 +209,13 @@ GUIWindow::~GUIWindow() {
     lWindowList.remove(this);
     // TODO(captainurist): logger can be NULL here if we're called from cxa_finalize.
     MM_TRACE("Release window: {}", toString(eWindowType));
+}
+
+bool GUIWindow::keyPressEvent(const WidgetKeyEvent &event) {
+    if (event.isAutoRepeat || !event.matches(INPUT_ACTION_ESCAPE))
+        return false;
+    defer([this] { escape(); }, DEFERRED_CALL_INPUT);
+    return true;
 }
 
 std::string MakeDateTimeString(Duration time) {

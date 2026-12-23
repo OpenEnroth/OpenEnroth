@@ -72,14 +72,14 @@ class Panel : public Widget {
      * doesn't move the focus again.
      *
      * @param event                     The press.
-     * @return                          Whether the key was an arrow key that the panel took.
+     * @return                          Whether the key moved the focus.
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
 
     /**
      * @param event                     The press.
-     * @return                          Whether the key is an arrow key while a child that takes the focus from the
-     *                                  arrow keys has it, see `keyPressEvent()`.
+     * @return                          Whether the key is an arrow key that moves the focus, see `keyPressEvent()`. A
+     *                                  held one counts too, though it doesn't move the focus again.
      */
     virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
 
@@ -99,6 +99,14 @@ class Panel : public Widget {
      *                                  panel's layout by the caller.
      */
     void appendChild(Widget *child);
+
+ private:
+    /**
+     * @param event                     The press.
+     * @return                          The child that the key moves the focus to, see `keyPressEvent()`, or null when
+     *                                  it moves the focus nowhere.
+     */
+    [[nodiscard]] Widget *nextFocus(const WidgetKeyEvent &event) const;
 
  private:
     std::vector<Widget *> _children;

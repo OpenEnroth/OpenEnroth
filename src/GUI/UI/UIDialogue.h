@@ -38,10 +38,8 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
 
     /**
      * Ends the conversation, and dismisses the hireling it was dismissing.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
     void setDisplayedDialogueType(DialogueId type) {
         _displayedDialogue = type;
@@ -52,7 +50,7 @@ class GUIWindow_Dialogue : public GameScreenOverlay {
     }
 
     /**
-     * Replaces the topics, for a branch of the NPC's script.
+     * Replaces the topics, for a branch of the NPC's script, and gives them the conversation's focus.
      *
      * @param topics                    New topics.
      */

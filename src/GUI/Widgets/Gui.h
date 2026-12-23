@@ -21,7 +21,7 @@ struct WidgetWheelEvent;
  */
 struct BlockedInput {
     bool mouse = false; // A window with widgets on the tree that isn't a part of the window under it is over it, as vanilla's windows cover the whole screen.
-    bool shortcuts = false; // A modal window is over it: its shortcuts of `SHORTCUT_WINDOW` don't act and Escape doesn't reach it, as Qt blocks a window under a modal one.
+    bool shortcuts = false; // A modal window is over it, as Qt blocks a window under a modal one.
 };
 
 /**
@@ -105,14 +105,15 @@ class Gui : public SignalEndpoint {
     }
 
     /**
-     * @return                          The topmost shown window, which has the tree's focus, or null.
+     * @return                          The topmost shown window of the tree, or null. It's the active window when the
+     *                                  tree is the active one, see `activeGui()`.
      */
-    [[nodiscard]] WidgetWindow *activeWindow() const;
+    [[nodiscard]] WidgetWindow *topWindow() const;
 
     /**
      * What a window loses to the shown windows over it. The mouse goes to the windows from the top down, through the
      * first one with widgets on the tree that isn't a part of the window under it, see
-     * `WidgetWindow::belongsToWindowBelow()`. The shortcuts and Escape go to them through the first modal one, see
+     * `WidgetWindow::belongsToWindowBelow()`. The shortcuts go to them through the first modal one, see
      * `WidgetWindow::isModal()`.
      *
      * @param window                    One of `windows()`.
@@ -161,9 +162,9 @@ class Gui : public SignalEndpoint {
     void mouseRelease(PlatformMouseButton button, Pointi position);
 
     /**
-     * Tells the widget that grabs the mouse that the mouse moved. A button that the grab holds and the move doesn't is
-     * released first, for a release that never came. With no grab, a widget under the mouse that tracks it gets the
-     * move.
+     * Updates the hover, see `updateHover()`, and tells the widget that grabs the mouse that the mouse moved. A button
+     * that the grab holds and the move doesn't is released first, for a release that never came. With no grab, a widget
+     * under the mouse that tracks it gets the move.
      *
      * @param point                     Mouse position in interface units.
      * @param buttons                   Mouse buttons held.
@@ -180,24 +181,25 @@ class Gui : public SignalEndpoint {
 
     /**
      * Lets the widget under the mouse know that the mouse came over it, and the one that was under it before that the
-     * mouse left it, when the mouse is over another widget than in the last call.
+     * mouse left it, when the mouse is over another widget than in the last call. Whoever lays the tree out calls it
+     * too, as widgets can move under a mouse that rests, and Qt sends them enter and leave events then.
      *
      * @param point                     Mouse position in interface units.
      */
     void updateHover(Pointi point);
 
     /**
-     * @return                          Focus widget of the active window, see `activeWindow()`, the widget that gets
-     *                                  the keys, or null.
+     * @return                          Focus widget of the tree's top window, see `topWindow()`, or null. It gets the
+     *                                  keys while the tree is the active one.
      */
     [[nodiscard]] Widget *focusWidget() const;
 
     /**
      * @return                          Signal emitted at once when `focusWidget()` changes, with the old one and the
      *                                  new one, either of them null for none, as `QApplication::focusChanged()`: when
-     *                                  the active window's focus widget changes, when another window becomes the
-     *                                  active one, and when the focus widget leaves the tree or is destroyed, which
-     *                                  passes it as the old one while it's being destroyed.
+     *                                  the top window's focus widget changes, when another window becomes the top one,
+     *                                  and when the focus widget leaves the tree or is destroyed, which passes it as
+     *                                  the old one while it's being destroyed.
      */
     [[nodiscard]] SignalView<Widget *, Widget *> focusChanged() {
         return _focusChanged.view();

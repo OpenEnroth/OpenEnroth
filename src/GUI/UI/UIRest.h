@@ -29,10 +29,8 @@ class GUIWindow_Rest : public GameScreenOverlay {
 
     /**
      * Closes the rest screen. A rest that's in progress passes the rest of its time at once.
-     *
-     * @return                          True.
      */
-    virtual bool escape() override;
+    virtual void escape() override;
 
  private:
     /**

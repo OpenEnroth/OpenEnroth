@@ -1,7 +1,10 @@
+#include <cassert>
+#include <functional>
 #include <memory>
 #include <unordered_set>
 #include <unordered_map>
 #include <string>
+#include <utility>
 
 #include "GameMenu.h"
 
@@ -18,6 +21,7 @@
 #include "Engine/EngineIocContainer.h"
 
 #include "Library/Platform/Interface/PlatformEnums.h"
+#include "Library/Signals/DeferredCalls.h"
 #include "Io/InputEnums.h"
 
 #include "GUI/GUIWindow.h"
@@ -33,7 +37,10 @@ InputAction currently_selected_action_for_binding = INPUT_ACTION_INVALID;  // 50
 std::unordered_set<InputAction> key_map_conflicted;  // 506E6C
 std::unordered_map<InputAction, PlatformKey> curr_key_map;
 
+static std::function<void()> leaveAction; // What the Esc menu is left for, empty while it goes on.
+
 void runGameMenu() {
+    assert(!leaveAction);
     std::shared_ptr<Io::Mouse> mouse = EngineIocContainer::ResolveMouse();
 
     gameTimer->setPaused(true);
@@ -45,14 +52,11 @@ void runGameMenu() {
 
     pParty->resetCharacterEmotions();
 
-    while (uGameState == GAME_STATE_PLAYING &&
-           (current_screen_type == SCREEN_MENU ||
-            current_screen_type == SCREEN_SAVEGAME ||
-            current_screen_type == SCREEN_LOADGAME ||
-            current_screen_type == SCREEN_OPTIONS ||
-            current_screen_type == SCREEN_VIDEO_OPTIONS ||
-            current_screen_type == SCREEN_KEYBOARD_OPTIONS)) {
+    while (!leaveAction) {
         MessageLoopWithWait();
+        processGuiEvents();
+        if (uGameState != GAME_STATE_PLAYING)
+            break; // Quick load has loaded the party already, and the map is still the old one.
 
         GameUI_WritePointedObjectStatusString();
         updateUiPresentation();
@@ -63,11 +67,17 @@ void runGameMenu() {
         GUI_UpdateWindows();
         mouse->DrawCursor();
         render->Present();
-
-        runGuiInput();
     }
+
+    if (leaveAction)
+        std::exchange(leaveAction, {})();
 
     pGUIWindow_CurrentMenu = nullptr;
 
     gamma_preview_image.reset();
+}
+
+void leaveGameMenu(std::function<void()> action) {
+    deferredCalls().clearInput();
+    leaveAction = std::move(action);
 }

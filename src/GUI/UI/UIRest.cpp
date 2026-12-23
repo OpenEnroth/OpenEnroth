@@ -275,9 +275,8 @@ void GUIWindow_Rest::Update() {
     }
 }
 
-bool GUIWindow_Rest::escape() {
+void GUIWindow_Rest::escape() {
     closeRest(); // Destroys this window.
-    return true;
 }
 
 void GUIWindow_Rest::startWait(Button &button, Duration duration) {

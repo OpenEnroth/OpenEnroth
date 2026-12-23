@@ -9,7 +9,9 @@
 
 #include "GUI/UI/UIPopup.h"
 
+#include "Engine/Commands.h"
 #include "Engine/Engine.h"
+#include "Engine/SaveLoad.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/EngineGlobals.h"
 #include "Engine/Components/Control/EngineControlComponent.h"
@@ -22,6 +24,7 @@
 #include "Engine/Timer.h"
 
 #include "GUI/GUIWindow.h"
+#include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
@@ -237,7 +240,7 @@ void GameWindowHandler::OnMouseRightDoubleClick(Pointi position) {
 
 void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, PlatformMouseButtons buttons) {
     if (mouse) {
-        mouse->setPosition(position);
+        position = mouse->setPosition(position);
         if (!pArcomageGame->_gameInProgress)
             mouse->DoMouseLook(relative);
     }
@@ -363,10 +366,14 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
         pMediaPlayer->StopMovie();
     WidgetKeyEvent event = {.key = key, .text = text, .isAutoRepeat = isAutoRepeat};
     bool shortcuts = !textInput && !focusOverridesShortcuts(event);
-    bool taken = (shortcuts && activateShortcut(event)) || deliverKeyPress(event);
+    if ((shortcuts && tryShortcut(event)) || deliverKeyPress(event) || isAutoRepeat)
+        return;
 
-    if (!taken && !isAutoRepeat && keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key))
+    if (keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key)) {
         engine->toggleOverlays();
+    } else if (!textInput) {
+        handleGameKey(key);
+    }
 }
 
 void GameWindowHandler::handleKeyRelease(PlatformKey key) {
@@ -385,6 +392,28 @@ bool GameWindowHandler::handleCommandKey(PlatformKey key) {
         return false;
     }
     return true;
+}
+
+static void quickSave() {
+    if (engine->_currentLoadedMapId == MAP_ARENA) {
+        engine->_statusBar->setEvent(LSTR_NO_SAVING_IN_THE_ARENA);
+        pAudioPlayer->playUISound(SOUND_error);
+    } else {
+        quickSaveGame();
+    }
+}
+
+void GameWindowHandler::handleGameKey(PlatformKey key) {
+    GUIWindow *window = activeWindow();
+    if (!window || window->gui() != gameScreen()) // The main menu, party creation, Arcomage and the final certificate have trees of their own.
+        return;
+
+    if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_SAVE, key)) {
+        if (current_screen_type == SCREEN_GAME)
+            postCommand(quickSave, DEFERRED_CALL_INPUT);
+    } else if (keyboardActionMapping->isBound(INPUT_ACTION_QUICK_LOAD, key)) {
+        postCommand(quickLoadGame, DEFERRED_CALL_INPUT);
+    }
 }
 
 bool GameWindowHandler::keyPressEvent(const PlatformKeyEvent *event) {

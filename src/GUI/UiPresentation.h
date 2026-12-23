@@ -9,7 +9,8 @@ class Gui;
  * Arcomage's, see `GUIWindow::scalesInWholeSteps()`, is laid out over the whole window at a whole scale when the switch
  * is on, and on the pixels of the vanilla layout when not, see `extendedLegacyUiTransform()`. Popups have no tree and
  * draw in the layout of the screen under them. With no tree to draw, the frame gets the layout of
- * `updateFullScreenUiPresentation()`.
+ * `updateFullScreenUiPresentation()`. The widget that the layout brought under the mouse gets the hover, see
+ * `Gui::updateHover()`.
  *
  * The loops that draw the ported screens call this: the loop of the game's states, the game's, the Esc menu's, party
  * creation's, the final certificate's, Arcomage's and the box progress bar's over the game screen. The loading screen's

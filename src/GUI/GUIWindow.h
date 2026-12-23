@@ -72,19 +72,13 @@ class GUIWindow : public WidgetWindow {
 
     /**
      * Does what Escape does in the window, like closing it. The window's exit button calls it too.
-     *
-     * @return                          Whether the window took the Escape. One that doesn't leaves it to the windows
-     *                                  under it, see `escapeFrom()`.
      */
-    virtual bool escape() {
-        return false;
-    }
+    virtual void escape() {}
 
     /**
      * Called for a key that neither a shortcut nor the window's focus widget and the panels above it took, as a key
-     * reaches a Qt window last, see `deliverKeyPress()`. Escape calls `escapeFrom()` with the window where the frame
-     * runs deferred calls. The dialog select key clicks the window's shown default button, see `Button::setDefault()`,
-     * as `QDialog` does, unless the window takes text. A held key does nothing again.
+     * reaches a Qt window last, see `deliverKeyPress()`. Escape calls `escape()` where the frame runs deferred calls, a
+     * held Escape doesn't call it again. A window with keys of its own overrides it.
      *
      * @param event                     The press.
      * @return                          Whether the key was handled.
@@ -129,7 +123,7 @@ extern std::list<GUIWindow*> lWindowList;
 /**
  * @return                              The active window, as `QApplication::activeWindow()`: the topmost shown window
  *                                      that has a widget tree, or null. It gets the keys and the mouse and its tree is
- *                                      drawn, see `activeGui()`. Within its tree it's `Gui::activeWindow()`.
+ *                                      drawn, see `activeGui()`. It's the `Gui::topWindow()` of its tree.
  */
 [[nodiscard]] GUIWindow *activeWindow();
 
@@ -167,6 +161,7 @@ void GUI_UpdateWindows();
 Color GetConditionDrawColor(Condition uConditionIdx);
 Color UI_GetHealthManaAndOtherQualitiesStringColor(int current_pos, int base_pos);
 int GetSizeInInventorySlots(int uNumPixels);
+
 /**
  * @param event                         The press.
  * @return                              Whether the active window's focus widget or a panel above it wants a key as a
@@ -176,18 +171,17 @@ int GetSizeInInventorySlots(int uNumPixels);
 [[nodiscard]] bool focusOverridesShortcuts(const WidgetKeyEvent &event);
 
 /**
- * Activates the shortcut that a key is bound to in the topmost window that has one, as Qt's shortcut map does before
- * the key reaches a widget, see `Shortcut`. The windows go from the active one down, see `activeWindow()`, and only
- * the shown windows of its tree take shortcuts. A window that loses its shortcuts to a modal one over it, see
- * `Gui::blockedInput()`, takes only those of `SHORTCUT_APPLICATION`.
- * When the key is bound to more than one enabled shortcut of the first window that has one, none of them acts and the
- * clash is logged, and the key goes on to the focus as a key that no shortcut took. A held key takes the shortcut
- * without activating it when it doesn't repeat, see `Shortcut::setAutoRepeat()`.
+ * Activates the shortcut a key is bound to before the key reaches a widget, as Qt's `QShortcutMap::tryShortcut()`. The
+ * shown windows of the active window's tree are tried from the active one down, see `activeWindow()`, up to the first
+ * modal one, see `Gui::blockedInput()`, and the first of them that has an enabled shortcut for the key takes it. When
+ * that window has more than one, none of them acts and the clash is logged. A held key activates only a shortcut that
+ * repeats, see `Shortcut::setAutoRepeat()`.
  *
  * @param event                         The press.
- * @return                              Whether a shortcut took the key.
+ * @return                              Whether the key is bound to an enabled shortcut of one of the windows, also when
+ *                                      it activated none. The key goes no further then.
  */
-bool activateShortcut(const WidgetKeyEvent &event);
+bool tryShortcut(const WidgetKeyEvent &event);
 
 /**
  * Gives a key press to the active window, see `activeWindow()`, as Qt does: to the window's focus widget and then to
@@ -201,29 +195,19 @@ bool activateShortcut(const WidgetKeyEvent &event);
 bool deliverKeyPress(const WidgetKeyEvent &event);
 
 /**
- * Runs the interface's input of a pass of a loop, after the platform's events, as Qt's event loop does: lets the
- * active tree know where the mouse is, see `activeGui()` and `Gui::updateHover()`, emits the timeouts of the timers
- * that are due, see `GuiTimer`, and runs the deferred calls of the frame.
+ * Runs what the interface has waiting in a pass of a loop, after the platform's events, as
+ * `QCoreApplication::processEvents()` does: emits the timeouts of the timers that are due, see `GuiTimer`, and runs the
+ * deferred calls of the frame.
  *
  * @param stop                          Checked before each deferred call, see `DeferredCalls::runAll()`. Empty to run
  *                                      them all.
  */
-void runGuiInput(const std::function<bool()> &stop = {});
+void processGuiEvents(const std::function<bool()> &stop = {});
 
 /**
- * Calls `escape()` of a window and then of the shown windows under it in its tree, until one takes the Escape. A
- * window that loses Escape to a modal one, see `Gui::blockedInput()`, doesn't get it.
- *
- * @param window                        Window that got the Escape.
- */
-void escapeFrom(GUIWindow *window);
-
-/**
- * Gives Escape to the active window, see `escapeFrom()` and `activeWindow()`. Game code posts it to close whatever
- * window is on top.
+ * Calls `escape()` of the active window, see `activeWindow()`, for game code that closes whatever window is on top.
  */
 void escapeTopWindow();
-void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
 void SetUserInterface(PartyAlignment alignment);
 void CreateMsgScrollWindow(ItemId mscroll_id);
 void CreateScrollWindow();

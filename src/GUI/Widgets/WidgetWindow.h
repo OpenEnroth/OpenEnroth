@@ -33,7 +33,7 @@ class WidgetWindow : public SignalEndpoint {
 
     /**
      * @param visible                   Whether the window is shown, as `QWidget::setVisible()`. A hidden window isn't
-     *                                  an active window, see `Gui::activeWindow()`, and takes no input. A window is
+     *                                  its tree's top window, see `Gui::topWindow()`, and takes no input. A window is
      *                                  shown when it's made.
      */
     void setVisible(bool visible);
@@ -43,7 +43,8 @@ class WidgetWindow : public SignalEndpoint {
     }
 
     /**
-     * @return                          Whether the window is modal, see `Gui::blockedInput()`.
+     * @return                          Whether the window is modal: the windows under it take no shortcuts, see
+     *                                  `Gui::blockedInput()`.
      */
     [[nodiscard]] bool isModal() const {
         return _modal;
@@ -87,15 +88,14 @@ class WidgetWindow : public SignalEndpoint {
     }
 
     /**
-     * @return                          The shortcuts of the window: its own, see `addShortcut()`, and then those of its
-     *                                  widgets, in the order of `widgets()`.
+     * @return                          Shortcuts of the window's widgets, in the order of `widgets()`.
      */
     [[nodiscard]] std::vector<Shortcut *> shortcuts() const;
 
     /**
      * @return                          The window's focus widget, as `QWidget::focusWidget()` of a window: the widget
-     *                                  that gets the keys while the window is the active one of its tree. A window
-     *                                  under another keeps it.
+     *                                  that gets the keys while the window is the active one. A window under another
+     *                                  keeps it.
      */
     [[nodiscard]] Widget *focusWidget() const {
         return _focus;
@@ -106,14 +106,6 @@ class WidgetWindow : public SignalEndpoint {
         _modal = modal;
     }
 
-    /**
-     * @param shortcut                  Shortcut without a widget that acts in the whole window, as a `QShortcut` of a
-     *                                  Qt window. The window doesn't own it.
-     */
-    void addShortcut(Shortcut *shortcut) {
-        _shortcuts.push_back(shortcut);
-    }
-
  private:
     friend class Gui;
 
@@ -122,5 +114,4 @@ class WidgetWindow : public SignalEndpoint {
     Widget *_focus = nullptr;
     bool _visible = true;
     bool _modal = false;
-    std::vector<Shortcut *> _shortcuts;
 };

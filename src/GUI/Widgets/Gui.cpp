@@ -95,7 +95,7 @@ void Gui::removeWindow(WidgetWindow *window) {
     notifyFocusChange();
 }
 
-WidgetWindow *Gui::activeWindow() const {
+WidgetWindow *Gui::topWindow() const {
     for (WidgetWindow *window : std::views::reverse(_windows))
         if (window->isVisible())
             return window;
@@ -191,6 +191,7 @@ void Gui::mouseMove(Pointi point, PlatformMouseButtons buttons) {
     for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT})
         if ((_grabButtons & button) && !(buttons & button))
             mouseRelease(button, point); // Lost to an overlay or to the window losing focus.
+    updateHover(point);
 
     if (_grabber) {
         _grabber->mouseMoveEvent({.button = BUTTON_NONE, .buttons = buttons, .position = point});
@@ -217,7 +218,7 @@ void Gui::updateHover(Pointi point) {
 }
 
 Widget *Gui::focusWidget() const {
-    WidgetWindow *window = activeWindow();
+    WidgetWindow *window = topWindow();
     return window ? window->focusWidget() : nullptr;
 }
 
