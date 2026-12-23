@@ -9,7 +9,7 @@
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/DialoguePanel.h"
 #include "GUI/UI/UIGameScreen.h"
-#include "GUI/Widgets/Widget.h"
+#include "GUI/Widgets/Button.h"
 
 /**
  * Text that an event or an NPC shows at the bottom of the 3D view without topics, closed by a letter, a digit, Space,
@@ -52,24 +52,10 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
     }
 
  private:
-    /**
-     * Area over the whole screen that closes the dialogue of `EVENT_PressAnyKey` for a left press.
-     */
-    class ClickArea : public Widget {
-     public:
-        explicit ClickArea(GUIWindow_BranchlessDialogue *dialogue) : _dialogue(dialogue) {}
-
-        virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
-
-     private:
-        GUIWindow_BranchlessDialogue *_dialogue = nullptr;
-    };
-
- private:
     EvtOpcode _opcode = EVENT_Invalid;
     std::optional<EvtContinuation> _continuation;
     DialoguePanel _panel;
-    ClickArea _clickArea{this};
+    Button _clickArea; // The whole screen, which closes the dialogue of `EVENT_PressAnyKey`.
 };
 
 /**

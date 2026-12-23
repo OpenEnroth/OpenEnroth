@@ -16,7 +16,8 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/LoadingBar.h"
-#include "GUI/UI/UIPainting.h"
+#include "GUI/PaintingLoadingBar.h"
+#include "GUI/UI/PaintingPicture.h"
 #include "GUI/UiPresentation.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Picture.h"
@@ -64,6 +65,7 @@ bool GUIProgressBar::Initialize(Type type) {
     uProgressCurrent = 0;
     uProgressMax = 8;
     Draw();
+    pParty->updateCharactersAndHirelingsEmotions();
     return true;
 }
 
@@ -75,6 +77,8 @@ void GUIProgressBar::Reset(int maxProgress) {
 void GUIProgressBar::Progress() {
     uProgressCurrent = std::min(uProgressCurrent + 1, uProgressMax);
     Draw();
+    if (uType != TYPE_Fullscreen)
+        pParty->updateCharactersAndHirelingsEmotions();
 }
 
 void GUIProgressBar::Release() {
@@ -84,20 +88,28 @@ void GUIProgressBar::Release() {
 }
 
 void GUIProgressBar::Draw() {
-    if (uType != TYPE_Fullscreen) {
-        updateUiPresentation(); // The HUD is drawn under the bar.
+    if (uType == TYPE_Fullscreen) {
+        drawFullScreen();
     } else {
-        updateFullScreenUiPresentation();
-        render->ClearTarget(); // The picture can leave bars at the sides of the window.
+        drawBox();
     }
+}
 
-    // render->BeginScene3D();
+void GUIProgressBar::drawFullScreen() {
+    updateFullScreenUiPresentation();
+    render->ClearTarget(); // The picture can leave bars at the sides of the window.
     render->BeginScene2D();
 
-    if (uType != TYPE_Fullscreen) {
-        paintWindows();
-        pParty->updateCharactersAndHirelingsEmotions();
+    PaintingPicture picture(loading_bg);
+    PaintingLoadingBar bar(&picture, progressbar_loading, static_cast<float>(uProgressCurrent) / uProgressMax);
+    picture.paint();
+    bar.paint();
 
+    render->Present();
+}
+
+void GUIProgressBar::drawBox() {
+    presentUi([] {}, [this] { // The world stays as the last frame has drawn it.
         CanvasPanel box;
         box.setBackground(progressbar_dungeon);
         Picture icon(pIconsFrameTable->animationFrame(turnHourIconId, 0_ticks));
@@ -107,26 +119,7 @@ void GUIProgressBar::Draw() {
         Sizei size = progressbar_dungeon->size();
         box.layoutBox().layout(Recti(pViewport.center() - Pointi(size.w / 2, size.h / 2), size));
         box.paint();
-    } else {
-        Recti barArea(172, 459, 300, 12); // The slot of the bar in the picture.
-        float progress = static_cast<float>(uProgressCurrent) / uProgressMax;
-        if (loading_bg) {
-            PaintingPlacement placement = placePainting(render->uiTransform(), loading_bg->size());
-            render->DrawPainting(loading_bg, placement.rect);
-            // The bar is clipped to the slot like vanilla's and scaled with the picture.
-            int width = std::min(progressbar_loading->width(), static_cast<int>(std::lround(barArea.w * progress)));
-            if (width > 0) {
-                Recti source(0, 0, width, barArea.h);
-                render->DrawPainting(progressbar_loading, paintingPixels(placement, Recti(barArea.topLeft(), source.size())), source);
-            }
-        } else {
-            render->SetUIClipRect(Recti(barArea.topLeft(), Sizei(barArea.w * progress, barArea.h)));
-            render->DrawQuad2D(progressbar_loading, barArea.topLeft());
-            render->ResetUIClipRect();
-        }
-    }
-
-    render->Present();
+    });
 }
 
 bool GUIProgressBar::IsActive() {

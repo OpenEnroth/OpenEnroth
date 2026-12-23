@@ -3,6 +3,7 @@
 #include <cassert>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -15,7 +16,9 @@
 
 #include "Library/Signals/DeferredCalls.h"
 
-Button::Button() = default;
+Button::Button() {
+    _pressedTimer.timeout().connect(this, [this] { passPressedFrame(); });
+}
 
 Button::~Button() = default;
 
@@ -93,15 +96,19 @@ void Button::press(bool isDoubleClick) {
         click(isDoubleClick);
         break;
     case BUTTON_PRESS_AFTER_SHOWN:
-        _postAfterPaint = true;
-        _doubleClickAfterPaint = isDoubleClick;
+        _clickAfterPressed = isDoubleClick;
         showPressed();
         break;
     }
 }
 
 void Button::click(bool isDoubleClick) {
-    _clicked.emit(isDoubleClick);
+    defer([this, isDoubleClick] { _clicked.emit(isDoubleClick); }, DEFERRED_CALL_INPUT);
+}
+
+void Button::showPressed() {
+    _pressedFramesLeft = _pressedFrames;
+    _pressedTimer.startNextFrame();
 }
 
 Recti Button::hitRect() const {
@@ -129,13 +136,6 @@ void Button::paint() {
         _font->drawLine(_text, textPosition, pressed ? _pressedTextColor : _textColor, pressed ? _pressedTextColor : _textColor,
                         pressed ? _pressedTextShadowColor : _textShadowColor);
     }
-
-    if (_pressedFramesLeft > 0)
-        _pressedFramesLeft--;
-    if (_postAfterPaint) {
-        _postAfterPaint = false;
-        click(_doubleClickAfterPaint);
-    }
 }
 
 bool Button::mousePressEvent(const WidgetMouseEvent &event) {
@@ -161,4 +161,13 @@ bool Button::keyPressEvent(const WidgetKeyEvent &event) {
 
 bool Button::shortcutOverrideEvent(const WidgetKeyEvent &event) {
     return _autoDefault && event.matches(INPUT_ACTION_DIALOG_PRESS);
+}
+
+void Button::passPressedFrame() {
+    _pressedFramesLeft--;
+    if (_pressedFramesLeft > 0) {
+        _pressedTimer.startNextFrame();
+    } else if (std::optional<bool> isDoubleClick = std::exchange(_clickAfterPressed, {})) {
+        _clicked.emit(*isDoubleClick); // Comes before the input of this frame, and can destroy the button.
+    }
 }

@@ -171,28 +171,16 @@ void Engine::drawWorld() {
 }
 
 void Engine::drawOverlay() {
+    render->flush2D(); // The overlays go over the interface's text too.
     _overlaySystem.drawOverlays();
-}
-
-void Engine::drawHUD() {
-    // 2d from now on
-    render->BeginScene2D();
-
-    paintWindows();
-    pParty->updateCharactersAndHirelingsEmotions();
-
-    // mouse->DrawPickedItem();
-    mouse->DrawCursor();
 }
 
 //----- (0044103C) --------------------------------------------------------
 void Engine::Draw() {
-    updateUiPresentation();
-    drawWorld();
-    drawHUD();
-    render->flush2D();
-    drawOverlay();
-    render->swapBuffers();
+    presentUi([this] { drawWorld(); }, [this] {
+        mouse->DrawCursor();
+        drawOverlay();
+    });
 }
 
 

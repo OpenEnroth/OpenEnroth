@@ -23,68 +23,42 @@ void GUIWindow_Bank::mainDialogue() {
     layOutTopics(colorTable.PaleCanary, 146, DIALOGUE_OPTIONS_DENSE);
 }
 
-void GUIWindow_Bank::putGoldDialogue() {
+void GUIWindow_Bank::amountDialogue() {
     showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
-
-    if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
-        showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_DEPOSIT), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
-        showColumnInput();
+    if (keyboard_input_status != WINDOW_INPUT_IN_PROGRESS)
         return;
-    }
-    if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): deposit where the typed amount is confirmed.
-        int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
-        if (sum <= 0) {
-            defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
-            return;
-        }
-
-        int party_gold = pParty->GetGold();
-        if (sum > party_gold) {
-            playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
-            sum = party_gold;
-        }
-
-        if (sum > 0) {
-            pParty->TakeGold(sum);
-            pParty->AddBankGold(sum);
-            _transactionPerformed = true;
-            if (pParty->hasActiveCharacter())
-                pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
-        }
-    }
-    keyboard_input_status = WINDOW_INPUT_NONE;
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    showColumnLine(146, fmt::format("{}\n{}", *proprietorTopicText(_currentDialogue), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
+    showColumnInput();
 }
 
-void GUIWindow_Bank::getGoldDialogue() {
-    showColumnLine(220, fmt::format("{}: {}", localization->str(LSTR_BALANCE), pParty->uNumGoldInBank), colorTable.PaleCanary);
-
-    if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
-        showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_WITHDRAW), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
-        showColumnInput();
-        return;
-    } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): withdraw where the typed amount is confirmed.
-        keyboard_input_status = WINDOW_INPUT_NONE;
-        int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
-        if (sum <= 0) {
-            defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
-            return;
-        }
-
-        int bank_gold = pParty->GetBankGold();
-        if (sum > bank_gold) {
-            playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
-            sum = bank_gold;
-        }
-
-        if (sum > 0) {
-            _transactionPerformed = true;
-            pParty->TakeBankGold(sum);
-            pParty->AddGold(sum);
-        }
+void GUIWindow_Bank::deposit(int amount) {
+    int partyGold = pParty->GetGold();
+    if (amount > partyGold) {
+        playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
+        amount = partyGold;
     }
-    keyboard_input_status = WINDOW_INPUT_NONE;
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    if (amount <= 0)
+        return;
+
+    pParty->TakeGold(amount);
+    pParty->AddBankGold(amount);
+    _transactionPerformed = true;
+    if (pParty->hasActiveCharacter())
+        pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
+}
+
+void GUIWindow_Bank::withdraw(int amount) {
+    int bankGold = pParty->GetBankGold();
+    if (amount > bankGold) {
+        playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
+        amount = bankGold;
+    }
+    if (amount <= 0)
+        return;
+
+    pParty->TakeBankGold(amount);
+    pParty->AddGold(amount);
+    _transactionPerformed = true;
 }
 
 void GUIWindow_Bank::houseDialogueOptionSelected(DialogueId option) {
@@ -99,10 +73,8 @@ void GUIWindow_Bank::houseSpecificDialogue() {
         mainDialogue();
         break;
       case DIALOGUE_BANK_PUT_GOLD:
-        putGoldDialogue();
-        break;
       case DIALOGUE_BANK_GET_GOLD:
-        getGoldDialogue();
+        amountDialogue();
         break;
       default:
         break;
@@ -121,4 +93,16 @@ std::vector<DialogueId> GUIWindow_Bank::listDialogueOptions() {
 void GUIWindow_Bank::playHouseGoodbyeSpeech() {
     if (_transactionPerformed)
         playHouseSound(houseId(), HOUSE_SOUND_BANK_GOODBYE);
+}
+
+void GUIWindow_Bank::textInputEvent(TextInputResult result) {
+    if (result == TEXT_INPUT_CONFIRMED) {
+        int amount = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
+        if (_currentDialogue == DIALOGUE_BANK_PUT_GOLD) {
+            deposit(amount);
+        } else {
+            withdraw(amount);
+        }
+    }
+    leavePage();
 }

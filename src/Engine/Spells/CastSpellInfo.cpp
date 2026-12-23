@@ -85,7 +85,7 @@ static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
 }
 
 /**
- * Notifies that a spell failed on the item picked for it, and closes the window that waited for the item in a second.
+ * Notifies that a spell failed on the item picked for it, and closes its window a second later.
  *
  * @param pCastSpell                    Spell that failed.
  * @param error_str_id                  Status bar text that says why.
@@ -93,7 +93,9 @@ static void spellFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
 static void enchantingFailed(CastSpellInfo *pCastSpell, LstrId error_str_id) {
     spellFailed(pCastSpell, error_str_id);
     GUIWindow_Inventory_CastSpell *window = enchantingWindow();
-    window->defer([window] { window->escapeAfter(Duration::fromRealtimeSeconds(1)); }); // Vanilla closes it before the text can be read.
+    window->defer([window] { // The second starts once a frame has shown the text.
+        window->escapeAfter(Duration::fromRealtimeSeconds(1)); // Vanilla closes it before the text can be read.
+    });
 }
 
 /**

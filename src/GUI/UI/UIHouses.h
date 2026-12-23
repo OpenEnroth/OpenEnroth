@@ -194,10 +194,9 @@ class GUIWindow_House : public GameScreenOverlay {
     void goBack();
 
     /**
-     * Goes back from the current topic later in the frame, unless the party left the topic by then. A topic without a
-     * page of its own, like a skill to learn, does it once its transaction is done.
+     * Goes back from the current page in the next frame, unless the party leaves the page before.
      */
-    void leaveTopic();
+    void leavePage();
 
     [[nodiscard]] virtual GraphicsImage *viewBackdrop() override {
         return _movie.still();
@@ -247,15 +246,15 @@ class GUIWindow_House : public GameScreenOverlay {
     void initializeNPCDialogueButtons(std::vector<DialogueId> optionList);
 
     /**
-     * Teaches the active character a skill for gold, if the character's class can learn it and the party can pay,
-     * then goes back, see `leaveTopic()`.
+     * Teaches the active character a skill for gold, if the character's class can learn it and the party can pay.
      *
      * @param skill                     Skill to learn.
      */
     void learnSelectedSkill(Skill skill);
 
     /**
-     * Shows that the active character can't do anything in the conversation, for the frame being drawn, if that's so.
+     * Shows that the active character can't do anything in the conversation, for the frame about to be drawn, if that's
+     * so.
      *
      * @return                          Whether there's an active character who can act. Without an active character
      *                                  it's false and nothing is shown. With one it's true when no conversation is
@@ -264,7 +263,7 @@ class GUIWindow_House : public GameScreenOverlay {
     bool checkIfPlayerCanInteract();
 
     /**
-     * Lays the topics of the conversation out for the frame being drawn.
+     * Lays the topics of the conversation out for the frame about to be drawn.
      *
      * @param currentColor              Color of the current topic, see `DialogueOptionList`.
      * @param topOptionShift            Units the topics start further down. With dense spacing, the y where the
@@ -280,7 +279,14 @@ class GUIWindow_House : public GameScreenOverlay {
      */
     virtual void showItemPopup();
 
+    /**
+     * Opens the page of a topic of the proprietor's, by making the topic the current dialogue. A topic that only acts,
+     * like a skill to learn, acts and leaves the current page open.
+     *
+     * @param option                    The topic.
+     */
     virtual void houseDialogueOptionSelected(DialogueId option);
+
     virtual void houseSpecificDialogue();
     virtual std::vector<DialogueId> listDialogueOptions();
     virtual void updateDialogueOnEscape();
@@ -310,7 +316,7 @@ class GUIWindow_House : public GameScreenOverlay {
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const;
 
     /**
-     * Shows a line of text centered in the right column's text box for the frame being drawn.
+     * Shows a line of text centered in the right column's text box for the frame about to be drawn.
      *
      * @param y                         Top of the text in vanilla's column, see `GameScreenOverlay::columnBody()`.
      * @param text                      The text, which can wrap.
@@ -319,12 +325,12 @@ class GUIWindow_House : public GameScreenOverlay {
     void showColumnLine(int y, std::string_view text, Color color);
 
     /**
-     * Shows the number the player types, with a flashing cursor, for the frame being drawn.
+     * Shows the number the player types, with a flashing cursor, for the frame about to be drawn.
      */
     void showColumnInput();
 
     /**
-     * Shows a text centered in a box of the right column for the frame being drawn.
+     * Shows a text centered in a box of the right column for the frame about to be drawn.
      *
      * @param text                      The text.
      * @param color                     Color of the text.
@@ -334,8 +340,8 @@ class GUIWindow_House : public GameScreenOverlay {
     void showColumnMessage(std::string_view text, Color color, ColumnMessageBox box = COLUMN_MESSAGE_NOTICE, GUIFont *font = nullptr);
 
     /**
-     * Shows what the speaker says at the bottom of the 3D view for the frame being drawn. An empty text leaves the
-     * panel as it is.
+     * Shows what the speaker says at the bottom of the 3D view for the frame about to be drawn. An empty text leaves
+     * the panel as it is.
      *
      * @param text                      What the speaker says.
      */

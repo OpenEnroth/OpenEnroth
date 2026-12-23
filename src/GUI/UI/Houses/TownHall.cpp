@@ -1,5 +1,6 @@
 #include "TownHall.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstdlib>
 #include <optional>
@@ -44,34 +45,27 @@ void GUIWindow_TownHall::bountyHuntDialogue() {
 void GUIWindow_TownHall::payFineDialogue() {
     showColumnLine(260, fmt::format("{}: {}", localization->str(LSTR_CURRENT_FINE), pParty->uFine), colorTable.PaleCanary);
 
-    if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS) {
-        showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
-        showColumnInput();
+    if (keyboard_input_status != WINDOW_INPUT_IN_PROGRESS)
         return;
-    } else if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) { // TODO(captainurist): pay the fine where the typed amount is confirmed.
-        int sum = std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10);
-        if (sum > 0) {
-            int party_gold = pParty->GetGold();
-            if (sum > party_gold) {
-                // TODO(Nik-RE-dev): game resources does not contain such sounds for town halls
-                playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
-                sum = party_gold;
-            }
+    showColumnLine(146, fmt::format("{}\n{}", localization->str(LSTR_PAY), localization->str(LSTR_HOW_MUCH)), colorTable.PaleCanary);
+    showColumnInput();
+}
 
-            if (sum > 0) {
-                int required_sum = pParty->GetFine();
-                if (sum > required_sum)
-                    sum = required_sum;
-
-                pParty->TakeGold(sum);
-                pParty->TakeFine(sum);
-                if (pParty->hasActiveCharacter())
-                    pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
-            }
-        }
+void GUIWindow_TownHall::payFine(int amount) {
+    int partyGold = pParty->GetGold();
+    if (amount > partyGold) {
+        // TODO(Nik-RE-dev): game resources does not contain such sounds for town halls
+        playHouseSound(houseId(), HOUSE_SOUND_GENERAL_NOT_ENOUGH_GOLD);
+        amount = partyGold;
     }
-    keyboard_input_status = WINDOW_INPUT_NONE;
-    defer([this] { goBack(); }, DEFERRED_CALL_INPUT);
+    if (amount <= 0)
+        return;
+
+    amount = std::min(amount, pParty->GetFine());
+    pParty->TakeGold(amount);
+    pParty->TakeFine(amount);
+    if (pParty->hasActiveCharacter())
+        pParty->activeCharacter().playReaction(SPEECH_BANK_DEPOSIT);
 }
 
 void GUIWindow_TownHall::houseSpecificDialogue() {
@@ -110,6 +104,12 @@ std::vector<DialogueId> GUIWindow_TownHall::listDialogueOptions() {
       default:
         return {};
     }
+}
+
+void GUIWindow_TownHall::textInputEvent(TextInputResult result) {
+    if (result == TEXT_INPUT_CONFIRMED)
+        payFine(std::strtol(keyboardInputHandler->GetTextInput().c_str(), nullptr, 10));
+    leavePage();
 }
 
 MonsterId GUIWindow_TownHall::randomMonsterForHunting(HouseId townhall) {

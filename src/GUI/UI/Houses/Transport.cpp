@@ -133,17 +133,16 @@ void GUIWindow_Transport::mainDialogue() {
     }
 }
 
-void GUIWindow_Transport::payForTrip() {
+void GUIWindow_Transport::payForTrip(DialogueId topic) {
     int pPrice = PriceCalculator::transportCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 
     if (pParty->GetGold() < pPrice) {
         engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
         playHouseSound(houseId(), HOUSE_SOUND_TRANSPORT_NOT_ENOUGH_GOLD);
-        leaveTopic();
         return;
     }
 
-    int choice_id = std::to_underlying(_currentDialogue) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1);
+    int choice_id = std::to_underlying(topic) - std::to_underlying(DIALOGUE_TRANSPORT_SCHEDULE_1);
     int routeId = transportRoutes[houseId()][choice_id];
     const TransportInfo *pTravel = &transportSchedule[routeId];
 
@@ -162,13 +161,13 @@ void GUIWindow_Transport::payForTrip() {
         }
 
         pParty->activeCharacter().playReaction(pSpeech);
+        _currentDialogue = topic;
         _paidRouteId = routeId;
         _departure.startOnce(Duration::fromRealtimeMilliseconds(houseSoundLengthMs(houseId(), HOUSE_SOUND_TRANSPORT_TRAVEL)));
         return;
     }
 
     pAudioPlayer->playUISound(SOUND_error);
-    leaveTopic();
 }
 
 void GUIWindow_Transport::depart() {
@@ -209,9 +208,7 @@ void GUIWindow_Transport::updateDialogueOnEscape() {
 }
 
 void GUIWindow_Transport::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
-    if (option >= DIALOGUE_TRANSPORT_SCHEDULE_1 && option <= DIALOGUE_TRANSPORT_SCHEDULE_4)
-        payForTrip();
+    payForTrip(option);
 }
 
 std::vector<DialogueId> GUIWindow_Transport::listDialogueOptions() {

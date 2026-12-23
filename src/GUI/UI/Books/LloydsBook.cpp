@@ -109,9 +109,10 @@ GUIWindow_LloydsBook::GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFla
 
     // purges expired beacons
     pParty->pCharacters[casterId].cleanupBeacons();
+    showBeacons();
 }
 
-void GUIWindow_LloydsBook::updateWidgets() {
+void GUIWindow_LloydsBook::showBeacons() {
     Character *pPlayer = &pParty->pCharacters[_casterPid.id()];
 
     setTitle(std::string(localization->str(_recallingBeacon ? LSTR_RECALL_BEACON : LSTR_SET_BEACON)), colorTable.White,
@@ -154,11 +155,13 @@ void GUIWindow_LloydsBook::updateWidgets() {
 
 void GUIWindow_LloydsBook::showSetPage() {
     _recallingBeacon = false;
+    showBeacons();
     pAudioPlayer->playUISound(SOUND_TurnPage1);
 }
 
 void GUIWindow_LloydsBook::showRecallPage() {
     _recallingBeacon = true;
+    showBeacons();
     pAudioPlayer->playUISound(SOUND_TurnPage2);
 }
 
@@ -205,6 +208,7 @@ void GUIWindow_LloydsBook::installOrRecallBeacon(int beaconId) {
         escape(); // Destroys this window.
     } else {
         character.setBeacon(beaconId, Duration::fromDays(7 * _spellLevel));
+        showBeacons();
         defer([this] { escape(); }, DEFERRED_CALL_INPUT | DEFERRED_CALL_NEXT_FRAME);
     }
 }

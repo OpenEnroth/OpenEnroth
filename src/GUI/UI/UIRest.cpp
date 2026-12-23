@@ -302,5 +302,5 @@ void GUIWindow_Rest::passFrame() {
 void GUIWindow_Rest::showSky() {
     std::shared_ptr<GraphicsImage> previous = _sky.image();
     _sky.setImage(assets->getIcon(fmt::format("TERRA{:03}", pParty->uCurrentMinute / 6 + 10 * pParty->uCurrentHour)));
-    assets->evict(std::move(previous)); // A night's rest goes through most of the sky's 240 images.
+    assets->evict(std::move(previous)); // The sky has 240 images, one for every 6 minutes.
 }

@@ -36,6 +36,7 @@ GUIWindow_BranchlessDialogue::GUIWindow_BranchlessDialogue(EvtOpcode opcode, std
     current_screen_type = SCREEN_BRANCHLESS_NPC_DIALOG;
 
     world().addChild(&_panel, 0, 0);
+    _clickArea.clicked().connect(this, [this] { escape(); }); // Destroys this window.
     if (opcode == EVENT_PressAnyKey)
         wholeScreen().addChild(&_clickArea, 0, 0);
     setShowsStatusText(false);
@@ -54,17 +55,6 @@ void GUIWindow_BranchlessDialogue::updateWidgets() {
     // TODO(Nik-RE-dev): this code related to text input in MM6/MM8, revisit
     // this functionality when it's time to support it.
 #if 0
-    if (pGUIWindow_BranchlessDialogue->keyboard_input_status != WINDOW_INPUT_IN_PROGRESS) {
-        if (pGUIWindow_BranchlessDialogue->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
-            pGUIWindow_BranchlessDialogue->keyboard_input_status = WINDOW_INPUT_NONE;
-            GameUI_StatusBar_OnInput(keyboardInputHandler->GetTextInput());
-        } else {
-            GameUI_StatusBar_ClearInputString();
-        }
-        releaseBranchlessDialogue();
-        return;
-    }
-
     if (pGUIWindow_BranchlessDialogue->opcode() == EVENT_InputString) {
         auto str = fmt::format("{} {}", GameUI_StatusBar_GetInput(), keyboardInputHandler->GetTextInput());
         pGUIWindow_BranchlessDialogue->DrawText(pFontLucida, {13, 357}, colorTable.White, str);
@@ -77,6 +67,17 @@ void GUIWindow_BranchlessDialogue::updateWidgets() {
 void GUIWindow_BranchlessDialogue::escape() {
     escapeBranchlessDialogue(); // Destroys this window.
 }
+
+#if 0 // The end of the text input in MM6/MM8, see `updateWidgets()`.
+void GUIWindow_BranchlessDialogue::textInputEvent(TextInputResult result) {
+    if (result == TEXT_INPUT_CONFIRMED) {
+        GameUI_StatusBar_OnInput(keyboardInputHandler->GetTextInput());
+    } else {
+        GameUI_StatusBar_ClearInputString();
+    }
+    releaseBranchlessDialogue();
+}
+#endif
 
 static bool closesDialogue(const WidgetKeyEvent &event) {
     return event.text || event.key == PlatformKey::KEY_SPACE || event.key == PlatformKey::KEY_RETURN || event.matches(INPUT_ACTION_ESCAPE);
@@ -93,14 +94,6 @@ bool GUIWindow_BranchlessDialogue::keyPressEvent(const WidgetKeyEvent &event) {
     if (!event.matches(INPUT_ACTION_ESCAPE))
         flags |= DEFERRED_CALL_NEXT_FRAME; // TODO(captainurist): drop the frame, and retrace Issue2479.
     defer([this] { escape(); }, flags);
-    return true;
-}
-
-bool GUIWindow_BranchlessDialogue::ClickArea::mousePressEvent(const WidgetMouseEvent &event) {
-    if (event.button != BUTTON_LEFT)
-        return false;
-    deferredCalls().clearInput();
-    defer([dialogue = _dialogue] { dialogue->escape(); }, DEFERRED_CALL_INPUT);
     return true;
 }
 

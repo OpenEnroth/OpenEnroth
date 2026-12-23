@@ -150,7 +150,6 @@ class AbstractSlider : public Widget {
         SliderAction action = SLIDER_SINGLE_STEP_SUB;
         Pointi offset; // From the track's top left corner.
         std::shared_ptr<GraphicsImage> pressedImage;
-        int pressedFramesLeft = 0; // A click shows the arrow pressed for a frame.
     };
 
     [[nodiscard]] Recti arrowRect(const Arrow &arrow) const;
@@ -181,6 +180,8 @@ class AbstractSlider : public Widget {
     Arrow *_heldArrow = nullptr;
     bool _onHeldArrow = false; // Whether the mouse is on `_heldArrow`.
     GuiTimer _repeatTimer; // Of `_heldArrow`, while the mouse is on it.
+    Arrow *_clickedArrow = nullptr; // Shows pressed for a frame, also when it isn't held that long.
+    GuiTimer _clickedTimer;
     Signal<int> _valueEdited{this, SIGNAL_DELIVERY_DEFERRED};
     Signal<SliderAction> _actionTriggered{this, SIGNAL_DELIVERY_DEFERRED};
 };

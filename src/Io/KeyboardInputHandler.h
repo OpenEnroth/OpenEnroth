@@ -15,9 +15,17 @@ class GUIWindow;
 enum class WindowInputStatus : int32_t {
     WINDOW_INPUT_NONE = 0,
     WINDOW_INPUT_IN_PROGRESS = 1,
-    WINDOW_INPUT_CONFIRMED = 2,
 };
 using enum WindowInputStatus;
+
+/**
+ * How the player ended a text input, see `GUIWindow::textInputEvent()`.
+ */
+enum class TextInputResult {
+    TEXT_INPUT_CONFIRMED,
+    TEXT_INPUT_CANCELLED,
+};
+using enum TextInputResult;
 
 namespace Io {
     // Handles events from OSWindow through GameWindowHandler/IKeyboardController
@@ -74,7 +82,12 @@ class KeyboardInputHandler {
     void SetTextInput(std::string_view text);
 
  private:
-    void SetWindowInputStatus(WindowInputStatus status);
+    /**
+     * Ends the text input and lets its window know, which can start another one.
+     *
+     * @param result                    How the player ended it.
+     */
+    void finishTextInput(TextInputResult result);
     void GenerateActions(bool isPaused);
     void ProcessPausedAction(InputAction action);
     void ProcessGameplayAction(InputAction action);

@@ -14,11 +14,15 @@ set(GUI_UI_SOURCES
         MonsterHealthBar.cpp
         NPCTopics.cpp
         NpcPortrait.cpp
+        PaintingPicture.cpp
         Paperdoll.cpp
         ParchmentBox.cpp
+        PartyCreationGui.cpp
+        PartyCreationScreen.cpp
         PopupBorder.cpp
         PopupBox.cpp
         ScrollingSky.cpp
+        SpellPage.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -57,11 +61,15 @@ set(GUI_UI_HEADERS
         MonsterHealthBar.h
         NPCTopics.h
         NpcPortrait.h
+        PaintingPicture.h
         Paperdoll.h
         ParchmentBox.h
+        PartyCreationGui.h
+        PartyCreationScreen.h
         PopupBorder.h
         PopupBox.h
         ScrollingSky.h
+        SpellPage.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h

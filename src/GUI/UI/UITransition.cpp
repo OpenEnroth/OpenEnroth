@@ -154,23 +154,18 @@ GUIWindow_Travel::GUIWindow_Travel() : GUIWindow_Transition(WINDOW_TRAVEL, SCREE
     }
 
     createButtons(assets->getIcon("outside"), TRANSITION_ICON_UNFRAMED, hint, std::string(localization->str(LSTR_STAY_IN_THIS_AREA)));
-}
 
-void GUIWindow_Travel::updateWidgets() {
     MapId destinationMap = pOutdoor->getTravelDestination(pParty->pos.x, pParty->pos.y).map();
-    if (destinationMap == MAP_INVALID) {
-        setTexts({}, {});
+    assert(destinationMap != MAP_INVALID);
+    std::string text;
+    if (getTravelTime() == 1) {
+        text = localization->format(LSTR_IT_WILL_TAKE_D_DAY_TO_CROSS_TO_S, 1, pMapTable->pInfos[destinationMap].name);
     } else {
-        std::string str;
-        if (getTravelTime() == 1) {
-            str = localization->format(LSTR_IT_WILL_TAKE_D_DAY_TO_CROSS_TO_S, 1, pMapTable->pInfos[destinationMap].name);
-        } else {
-            str = localization->format(LSTR_IT_WILL_TAKE_D_DAYS_TO_TRAVEL_TO_S, getTravelTime(), pMapTable->pInfos[destinationMap].name);
-        }
-        str += "\n \n";
-        str += localization->format(LSTR_DO_YOU_WISH_TO_LEAVE_S_1, pMapTable->pInfos[engine->_currentLoadedMapId].name);
-        setTexts(pMapTable->pInfos[destinationMap].name, str);
+        text = localization->format(LSTR_IT_WILL_TAKE_D_DAYS_TO_TRAVEL_TO_S, getTravelTime(), pMapTable->pInfos[destinationMap].name);
     }
+    text += "\n \n";
+    text += localization->format(LSTR_DO_YOU_WISH_TO_LEAVE_S_1, pMapTable->pInfos[engine->_currentLoadedMapId].name);
+    setTexts(pMapTable->pInfos[destinationMap].name, text);
 }
 
 void GUIWindow_Travel::escape() {
@@ -283,9 +278,7 @@ GUIWindow_IndoorEntryExit::GUIWindow_IndoorEntryExit(HouseId transitionHouse, un
     }
 
     createButtons(assets->getIcon(pHouse_ExitPictures[exit_pic_id]), TRANSITION_ICON_FRAMED, hint, std::string(localization->str(LSTR_CANCEL)));
-}
 
-void GUIWindow_IndoorEntryExit::updateWidgets() {
     MapId map_id = engine->_currentLoadedMapId;
     if (pMovie_Track || getSpecialTransferMessageIndex(_mapName))
         map_id = pMapTable->GetMapInfo(_mapName);

@@ -49,14 +49,22 @@ class TargetedSpellUI;
 struct Item;
 
 /**
- * Window of the game. A window with a widget tree is one of the tree's windows, see `WidgetWindow::gui()`, and one
- * without draws over whatever screen is under it, in that screen's layout, like a message scroll. The windows are in
- * `lWindowList`, topmost first.
+ * Window of the game. A window with a widget tree is one of the tree's windows, see `WidgetWindow::gui()`. One without
+ * draws over whatever screen is under it, in that screen's layout, like a message scroll, or fills the window by
+ * itself, like a movie. The windows are in `lWindowList`, topmost first.
  */
 class GUIWindow : public WidgetWindow {
  public:
     GUIWindow(WindowType windowType, Pointi position, Sizei dimensions);
     virtual ~GUIWindow();
+
+    /**
+     * Called once, at the key press, when the player ends the text input that the window started, see
+     * `KeyboardInputHandler::StartTextInput()`. `KeyboardInputHandler::GetTextInput()` has the text then.
+     *
+     * @param result                    Whether the player confirmed the text or cancelled it.
+     */
+    virtual void textInputEvent(TextInputResult result) {}
 
     static void InitializeGUI();
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);

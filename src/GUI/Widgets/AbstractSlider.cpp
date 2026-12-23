@@ -14,6 +14,7 @@
 
 AbstractSlider::AbstractSlider() {
     _repeatTimer.timeout().connect(this, [this] { repeatHeldArrow(); });
+    _clickedTimer.timeout().connect(this, [this] { _clickedArrow = nullptr; });
 }
 
 AbstractSlider::~AbstractSlider() = default;
@@ -83,12 +84,9 @@ bool AbstractSlider::hitTest(Pointi point) const {
 void AbstractSlider::paint() {
     paintThumb();
 
-    for (Arrow &arrow : _arrows) {
-        if (arrow.pressedImage && (arrow.pressedFramesLeft > 0 || (&arrow == _heldArrow && _onHeldArrow)))
+    for (const Arrow &arrow : _arrows)
+        if (arrow.pressedImage && (&arrow == _clickedArrow || (&arrow == _heldArrow && _onHeldArrow)))
             render->DrawQuad2D(arrow.pressedImage, arrowRect(arrow).topLeft());
-        if (arrow.pressedFramesLeft > 0)
-            arrow.pressedFramesLeft--;
-    }
 }
 
 bool AbstractSlider::mousePressEvent(const WidgetMouseEvent &event) {
@@ -98,7 +96,8 @@ bool AbstractSlider::mousePressEvent(const WidgetMouseEvent &event) {
     Arrow *arrow = &_arrows[index];
     deferredCalls().clearInput(); // A click drops what's queued, the way a button's does.
     defer([this, action = arrow->action] { triggerAction(action); }, DEFERRED_CALL_INPUT);
-    arrow->pressedFramesLeft = 1;
+    _clickedArrow = arrow;
+    _clickedTimer.startNextFrame();
     _heldArrow = arrow;
     _onHeldArrow = true;
     _repeatTimer.start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);

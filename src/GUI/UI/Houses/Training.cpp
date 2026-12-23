@@ -50,11 +50,6 @@ void GUIWindow_Training::train() {
     int pPrice = PriceCalculator::trainingCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
     uint64_t expForNextLevel = 1000ull * pParty->activeCharacter().uLevel * (pParty->activeCharacter().uLevel + 1) / 2;
 
-    if (!checkIfPlayerCanInteract()) {
-        leaveTopic();
-        return;
-    }
-
     if (pParty->activeCharacter().uLevel < trainingHallMaxLevels[houseId()]) {
         if (pParty->activeCharacter().experience >= expForNextLevel) {
             if (pParty->GetGold() >= pPrice) {
@@ -79,21 +74,16 @@ void GUIWindow_Training::train() {
 
                 engine->_statusBar->setEvent(LSTR_S_IS_NOW_LEVEL_LU_AND_HAS_EARNED_LU, pParty->activeCharacter().name,
                                     pParty->activeCharacter().uLevel, pParty->activeCharacter().uLevel / 10 + 5);
-
-                leaveTopic();
                 return;
             }
 
             engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
             playHouseSound(houseId(), HOUSE_SOUND_TRAINING_NOT_ENOUGH_GOLD);
-            leaveTopic();
             return;
         }
     }
 
     playHouseSound(houseId(), HOUSE_SOUND_TRAINING_CANT_TRAIN);
-    leaveTopic();
-    return;
 }
 
 GUIWindow_Training::GUIWindow_Training(HouseId houseId) : GUIWindow_House(houseId) {
@@ -102,11 +92,12 @@ GUIWindow_Training::GUIWindow_Training(HouseId houseId) : GUIWindow_House(houseI
 }
 
 void GUIWindow_Training::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
     if (option == DIALOGUE_TRAINING_HALL_TRAIN) {
         train();
     } else if (IsSkillLearningDialogue(option)) {
         learnSelectedSkill(GetLearningDialogueSkill(option));
+    } else {
+        _currentDialogue = option;
     }
 }
 
@@ -132,16 +123,4 @@ std::vector<DialogueId> GUIWindow_Training::listDialogueOptions() {
       default:
         return {};
     }
-}
-
-void GUIWindow_Training::updateDialogueOnEscape() {
-    if (IsSkillLearningDialogue(_currentDialogue)) {
-        _currentDialogue = DIALOGUE_LEARN_SKILLS;
-        return;
-    }
-    if (_currentDialogue == DIALOGUE_MAIN) {
-        _currentDialogue = DIALOGUE_NULL;
-        return;
-    }
-    _currentDialogue = DIALOGUE_MAIN;
 }

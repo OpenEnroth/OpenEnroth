@@ -17,6 +17,11 @@ class GUIWindow_Bank : public GUIWindow_House {
     virtual std::vector<DialogueId> listDialogueOptions() override;
     virtual void playHouseGoodbyeSpeech() override;
 
+    /**
+     * Moves the amount of gold that the player confirmed, and goes back to the topics.
+     */
+    virtual void textInputEvent(TextInputResult result) override;
+
  protected:
     [[nodiscard]] virtual bool showsProprietorTopics() const override {
         return true;
@@ -24,6 +29,7 @@ class GUIWindow_Bank : public GUIWindow_House {
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
     void mainDialogue();
-    void putGoldDialogue();
-    void getGoldDialogue();
+    void amountDialogue();
+    void deposit(int amount);
+    void withdraw(int amount);
 };

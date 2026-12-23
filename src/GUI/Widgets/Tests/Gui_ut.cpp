@@ -586,8 +586,8 @@ UNIT_TEST(Gui, NeedsLayout) {
 }
 
 UNIT_TEST(Gui, PaintWindows) {
-    // Each frame should bring the widgets of the shown windows up to date and then paint them, from the bottom window
-    // up. Hidden widgets shouldn't be painted.
+    // The widgets of the shown windows should be brought up to date and painted from the bottom window up. Hidden
+    // widgets shouldn't be painted.
     static std::vector<std::string> calls;
     calls.clear();
     class Recorder : public Widget {
@@ -659,6 +659,30 @@ UNIT_TEST(Gui, CloseWindow) {
 
     using Changes = std::vector<std::pair<const Widget *, const Widget *>>;
     EXPECT_EQ(changes, Changes({{closed, &topic}}));
+}
+
+UNIT_TEST(Button, ClickAfterShown) {
+    // A button that clicks after its pressed art should click once, in the frame after the last one that shows the art,
+    // whether it's painted or not.
+    for (int frames : {1, 2}) {
+        SCOPED_TRACE(frames);
+        int clicks = 0;
+        Button button;
+        button.setPressMode(BUTTON_PRESS_AFTER_SHOWN);
+        button.setPressedFrames(frames);
+        button.clicked().connect(&button, [&] { clicks++; });
+        button.press();
+        for (int i = 0; i < frames; i++) {
+            processGuiEvents();
+            EXPECT_TRUE(button.isShowingPressed());
+            EXPECT_EQ(clicks, 0);
+        }
+        for (int i = 0; i < 2; i++) {
+            processGuiEvents();
+            EXPECT_FALSE(button.isShowingPressed());
+            EXPECT_EQ(clicks, 1);
+        }
+    }
 }
 
 UNIT_TEST(Shortcut, ButtonActions) {

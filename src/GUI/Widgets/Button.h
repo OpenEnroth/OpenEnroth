@@ -2,6 +2,7 @@
 
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -11,6 +12,7 @@
 
 #include "Library/Signals/Signal.h"
 
+#include "GuiTimer.h"
 #include "Shortcut.h"
 #include "Widget.h"
 
@@ -23,7 +25,7 @@ class GUIFont;
 enum class ButtonPressMode {
     BUTTON_PRESS_IMMEDIATE,     // Clicks at once and shows the pressed art from the next frame on.
     BUTTON_PRESS_IF_ACCEPTED,   // Clicks at once, the handler shows the pressed art if it acts.
-    BUTTON_PRESS_AFTER_SHOWN,   // Shows the pressed art from the next frame on and clicks after drawing it.
+    BUTTON_PRESS_AFTER_SHOWN,   // Shows the pressed art from the next frame on and clicks after its last frame.
 };
 using enum ButtonPressMode;
 
@@ -38,8 +40,9 @@ class Button : public Widget {
     virtual ~Button() override;
 
     /**
-     * @return                          Signal for each click, emitted where the frame runs deferred calls. Its argument
-     *                                  says whether the click was the second one of a double click.
+     * @return                          Signal for each click, emitted where the frame runs the interface's input, see
+     *                                  `processGuiEvents()`. Its argument says whether the click was the second one of
+     *                                  a double click.
      */
     [[nodiscard]] SignalView<bool> clicked() {
         return _clicked.view();
@@ -175,12 +178,10 @@ class Button : public Widget {
     /**
      * Shows the pressed art from the next frame on without clicking.
      */
-    void showPressed() {
-        _pressedFramesLeft = _pressedFrames;
-    }
+    void showPressed();
 
     /**
-     * @return                          Whether the next paint shows the pressed art.
+     * @return                          Whether the button shows the pressed art.
      */
     [[nodiscard]] bool isShowingPressed() const {
         return _pressedFramesLeft > 0;
@@ -212,6 +213,12 @@ class Button : public Widget {
     virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
 
  private:
+    /**
+     * Counts a frame that showed the pressed art, and after the last one clicks if the press didn't.
+     */
+    void passPressedFrame();
+
+ private:
     std::unique_ptr<Shortcut> _shortcut;
     ButtonPressMode _pressMode = BUTTON_PRESS_IMMEDIATE;
     std::shared_ptr<GraphicsImage> _image;
@@ -231,10 +238,10 @@ class Button : public Widget {
     bool _sized = false;
     bool _checked = false;
     bool _underMouse = false;
-    bool _postAfterPaint = false;
-    bool _doubleClickAfterPaint = false;
     int _pressedFrames = 1;
     int _pressedFramesLeft = 0;
-    Signal<bool> _clicked{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
+    GuiTimer _pressedTimer; // Runs once a frame while the button shows pressed.
+    std::optional<bool> _clickAfterPressed; // Argument of the click that comes after the pressed art, if one does.
+    Signal<bool> _clicked{this};
     Signal<> _hovered{this};
 };

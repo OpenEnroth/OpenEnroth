@@ -476,36 +476,6 @@ void GUIWindow_GameKeyBindings::changeKey(int index) {
 
 //----- (004142D3) --------------------------------------------------------
 void GUIWindow_GameKeyBindings::updateWidgets() {
-    if (pGUIWindow_CurrentMenu->keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
-        InputAction action = currently_selected_action_for_binding;
-        PlatformKey newKey = keyboardInputHandler->LastPressedKey();
-        curr_key_map[action] = newKey;
-
-        engine->_statusBar->clearAll();
-
-        key_map_conflicted.clear();
-
-        bool anyConflicts = false;
-        for (auto x : curr_key_map) {
-            for (auto y : curr_key_map) {
-                if (x.first != y.first && x.second == y.second) {
-                    key_map_conflicted.insert(x.first);
-                    key_map_conflicted.insert(y.first);
-                    anyConflicts = true;
-                }
-            }
-        }
-
-        if (anyConflicts) {
-            engine->_statusBar->setEvent(LSTR_KEY_CONFLICT);
-        } else {
-            engine->_statusBar->clearAll();
-        }
-
-        keyboardInputHandler->EndTextInput();
-        currently_selected_action_for_binding = INPUT_ACTION_INVALID;
-    }
-
     int firstAction = _page * 2 * ROWS;
     for (int i = 0; i < 2 * ROWS; i++) {
         InputAction action = static_cast<InputAction>(firstAction + i);
@@ -527,6 +497,25 @@ void GUIWindow_GameKeyBindings::escape() {
     }
 
     showGameMenu(); // Destroys this window.
+}
+
+void GUIWindow_GameKeyBindings::textInputEvent(TextInputResult result) {
+    curr_key_map[currently_selected_action_for_binding] = keyboardInputHandler->LastPressedKey();
+    currently_selected_action_for_binding = INPUT_ACTION_INVALID;
+
+    key_map_conflicted.clear();
+    for (auto x : curr_key_map) {
+        for (auto y : curr_key_map) {
+            if (x.first != y.first && x.second == y.second) {
+                key_map_conflicted.insert(x.first);
+                key_map_conflicted.insert(y.first);
+            }
+        }
+    }
+
+    engine->_statusBar->clearAll();
+    if (!key_map_conflicted.empty())
+        engine->_statusBar->setEvent(LSTR_KEY_CONFLICT);
 }
 
 GUIWindow_GameVideoOptions::GUIWindow_GameVideoOptions() : GameMenuPage(WINDOW_VIDEO_OPTIONS) {

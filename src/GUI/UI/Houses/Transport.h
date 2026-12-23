@@ -22,7 +22,14 @@ class GUIWindow_Transport : public GUIWindow_House {
     [[nodiscard]] virtual std::optional<std::string> proprietorTopicText(DialogueId topic) const override;
 
     void mainDialogue();
-    void payForTrip();
+
+    /**
+     * Takes the gold for a trip and has the party wait on an empty page until it departs, or tells it that it can't
+     * pay.
+     *
+     * @param topic                     Topic of the trip.
+     */
+    void payForTrip(DialogueId topic);
 
     /**
      * Sends the paid party on its way: rests it for the trip, and has it arrive in the next frame.

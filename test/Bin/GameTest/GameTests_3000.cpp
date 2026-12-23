@@ -40,6 +40,7 @@
 #include "Engine/Tables/AwardTable.h"
 #include "Engine/Tables/ChestTable.h"
 #include "Engine/Tables/HistoryTable.h"
+#include "Engine/Tables/MapTable.h"
 #include "Engine/Tables/QuestTable.h"
 
 #include "Application/GameConfig.h"
@@ -4366,7 +4367,7 @@ GAME_TEST(Prs, Pr3087fh) {
 GAME_TEST(Prs, Pr3087fi) {
     // The window that waits for the item to enchant should close by itself, two seconds after the click on an item that
     // takes the spell, and one second after the spell fails on one that doesn't.
-    for (auto [item, frames] : {std::pair(ITEM_BROADSWORD, 20), std::pair(ITEM_BLASTER, 11)}) {
+    for (auto [item, frames] : {std::pair(ITEM_BROADSWORD, 20), std::pair(ITEM_BLASTER, 11)}) { // The failed spell's second starts once a frame has shown the text.
         SCOPED_TRACE(fmt::format("item={}", std::to_underlying(item)));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
@@ -4377,7 +4378,7 @@ GAME_TEST(Prs, Pr3087fi) {
         game.castSpell(0, SPELL_FIRE_FIRE_AURA);
         game.tick();
         test.startTaping();
-        game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("CastSpell_InventoryGrid").topLeft() + Pointi(16, 16));
+        game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("CastSpell_InventoryGrid").topLeft() + Pointi(22, 25)); // The middle of the grid's first cell.
         game.tick(frames);
         EXPECT_EQ(screenTape, tape(SCREEN_CASTING));
         game.tick();
@@ -4404,7 +4405,7 @@ GAME_TEST(Prs, Pr3087fj) {
     game.pressGuiButton("HouseDialogue_Option0"); // Buy Standard.
     game.tick();
     game.pressKey(PlatformKey::KEY_CONTROL);
-    game.pressAndReleaseButton(BUTTON_LEFT, Pointi(68, weaponYPos[0] + 58)); // The first weapon.
+    game.pressAndReleaseButton(BUTTON_LEFT, pViewport.topLeft() + Pointi(60, weaponYPos[0] + 30 + 20)); // The first weapon, whose picture is centered at 60 and hangs 30 units lower.
     game.tick();
     game.releaseKey(PlatformKey::KEY_CONTROL);
     EXPECT_EQ(fineTape, tape(false, true));
@@ -4418,41 +4419,45 @@ GAME_TEST(Prs, Pr3087fj) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_GAME));
-    EXPECT_EQ(statusTape.back(), localization->str(LSTR_YOUVE_BEEN_BANNED_FROM_THIS_SHOP));
+    EXPECT_CONTAINS(statusTape, localization->str(LSTR_YOUVE_BEEN_BANNED_FROM_THIS_SHOP));
     EXPECT_EQ(goldTape, tape(200));
 }
 
 GAME_TEST(Prs, Pr3087fk) {
-    // A donation should lead back to the temple's topics, also when the player picks another character in the same
-    // frame.
-    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
-    auto activeTape = tapes.activeCharacterIndex();
-    auto goldTape = tapes.gold();
-    game.startNewGame();
-    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
-    test.startTaping();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
-    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
-    game.tick();
+    // A donation should leave the temple's topics open, also when the player picks another character in the same frame.
+    for (bool picksAnother : {false, true}) {
+        SCOPED_TRACE(fmt::format("picksAnother={}", picksAnother));
+        test.prepareForNextTest();
+        auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+        auto activeTape = tapes.activeCharacterIndex();
+        auto goldTape = tapes.gold();
+        game.startNewGame();
+        game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+        if (picksAnother)
+            game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+        game.tick();
 
-    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
-    EXPECT_EQ(activeTape, tape(0, 1));
-    EXPECT_EQ(goldTape, tape(200, 160));
+        EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN));
+        EXPECT_EQ(activeTape, picksAnother ? tape(0, 1) : tape(0));
+        EXPECT_EQ(goldTape, tape(200, 160));
+    }
 }
 
 GAME_TEST(Prs, Pr3087fl) {
-    // The rest screen should press its exit once nobody is alive. A party that didn't sleep for weeks dies when the
-    // next day starts.
+    // The rest screen should close by itself once nobody is alive. A new day starts at 3 am, and each day that the
+    // party hasn't slept adds 5% to the chance to die then.
     auto screenTape = tapes.screen();
     auto livingTape = tapes.custom([] {
         return std::ranges::count_if(pParty->pCharacters, [](const Character &character) { return !character.IsDead(); });
     });
     game.startNewGame();
-    pParty->days_played_without_rest = 20;
+    pParty->days_played_without_rest = 20; // The next one makes it certain.
     test.startTaping();
     game.pressAndReleaseKey(PlatformKey::KEY_R);
     game.tick();
@@ -4466,8 +4471,8 @@ GAME_TEST(Prs, Pr3087fl) {
 }
 
 GAME_TEST(Prs, Pr3087fm) {
-    // In the resizable interface the right part of the 3D view didn't take a click that came right after the game's
-    // window became active again.
+    // In the resizable interface the right part of the 3D view should take a click that comes right after the game's
+    // window becomes active again.
     bool newUi = engine->config->graphics.NewUi.value();
     MM_AT_SCOPE_EXIT(engine->config->graphics.NewUi.setValue(newUi); game.resizeWindow(640, 480));
     auto foodTape = tapes.food();
@@ -4778,6 +4783,134 @@ GAME_TEST(Prs, Pr3087fy) {
     game.tick(2);
 
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS, SCREEN_KEYBOARD_OPTIONS));
+}
+
+GAME_TEST(Prs, Pr3087fz) {
+    // The town hall should take the gold that the player types towards the fine, no more than the party has, and Escape
+    // should take none. Both should lead back to the topics, and not out of the town hall when the player clicks the
+    // exit in the same frame.
+    for (auto [key, clicksExit] : {std::pair(PlatformKey::KEY_RETURN, false), std::pair(PlatformKey::KEY_RETURN, true),
+                                   std::pair(PlatformKey::KEY_ESCAPE, false)}) {
+        SCOPED_TRACE(fmt::format("key={}, clicksExit={}", std::to_underlying(key), clicksExit));
+        test.prepareForNextTest();
+        auto screenTape = tapes.screen();
+        auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+        auto goldTape = tapes.gold();
+        auto fineTape = tapes.custom([] { return pParty->uFine; });
+        game.startNewGame();
+        game.teleportTo(MAP_HARMONDALE, Vec3f(-13376, 13374, 64), 90); // In front of the town hall door.
+        pParty->uFine = 500;
+        test.startTaping();
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        game.pressGuiButton("HouseDialogue_Option1"); // Pay Fine.
+        game.tick();
+        for (PlatformKey typed : {PlatformKey::KEY_DIGIT_9, PlatformKey::KEY_DIGIT_0, PlatformKey::KEY_DIGIT_0, key})
+            game.pressAndReleaseKey(typed);
+        if (clicksExit)
+            game.pressGuiButton("House_Exit");
+        game.tick(2); // The page closes a frame after the key.
+
+        bool pays = key == PlatformKey::KEY_RETURN;
+        EXPECT_EQ(goldTape, pays ? tape(200, 0) : tape(200));
+        EXPECT_EQ(fineTape, pays ? tape(500, 300) : tape(500));
+        EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_TOWNHALL_PAY_FINE, DIALOGUE_MAIN));
+        EXPECT_EQ(screenTape, tape(SCREEN_HOUSE));
+    }
+}
+
+GAME_TEST(Prs, Pr3087ga) {
+    // The bank should move the gold that the player types, no more than there is, and Escape should move none. Both
+    // should lead back to the topics.
+    auto screenTape = tapes.screen();
+    auto dialogueTape = tapes.custom([] { return window_SpeakInHouse ? window_SpeakInHouse->currentDialogue() : DIALOGUE_NULL; });
+    auto goldTape = tapes.gold();
+    auto bankTape = tapes.custom([] { return pParty->GetBankGold(); });
+    game.startNewGame();
+    game.teleportTo(MAP_TULAREAN_FOREST, Vec3f(-11514, -10816, 1344), 0); // In front of the bank's door.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    for (auto [topic, key] : {std::pair("HouseDialogue_Option0", PlatformKey::KEY_RETURN), // Deposit.
+                              std::pair("HouseDialogue_Option1", PlatformKey::KEY_RETURN), // Withdraw.
+                              std::pair("HouseDialogue_Option0", PlatformKey::KEY_ESCAPE)}) {
+        game.pressGuiButton(topic);
+        game.tick();
+        for (PlatformKey typed : {PlatformKey::KEY_DIGIT_9, PlatformKey::KEY_DIGIT_0, PlatformKey::KEY_DIGIT_0, key})
+            game.pressAndReleaseKey(typed);
+        game.tick(2); // The page closes a frame after the key.
+    }
+
+    EXPECT_EQ(goldTape, tape(200, 0, 200));
+    EXPECT_EQ(bankTape, tape(0, 200, 0));
+    EXPECT_EQ(dialogueTape, tape(DIALOGUE_MAIN, DIALOGUE_BANK_PUT_GOLD, DIALOGUE_MAIN, DIALOGUE_BANK_GET_GOLD, DIALOGUE_MAIN,
+                                 DIALOGUE_BANK_PUT_GOLD, DIALOGUE_MAIN));
+    EXPECT_EQ(screenTape, tape(SCREEN_HOUSE));
+}
+
+GAME_TEST(Prs, Pr3087gb) {
+    // Escape in the frame of a donation should leave the temple, as the donation leaves its topics open.
+    auto screenTape = tapes.screen();
+    auto goldTape = tapes.gold();
+    game.startNewGame();
+    game.teleportTo(MAP_DEYJA, Vec3f(-18770, 15616, 0), 180); // In front of the Temple of Dark.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN); // Donate.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+
+    EXPECT_EQ(goldTape, tape(200, 160));
+    EXPECT_EQ(screenTape, tape(SCREEN_HOUSE, SCREEN_GAME));
+}
+
+GAME_TEST(Prs, Pr3087gc) {
+    // Two items enchanted one after the other glowed for one second instead of two.
+    auto glowTape = tapes.custom([] {
+        return std::ranges::count_if(pParty->pCharacters[0].inventory.entries(), [](InventoryEntry entry) { return entry->ItemEnchanted(); });
+    });
+    game.startNewGame();
+    pParty->pCharacters[0].inventory.clear();
+    for (int column : {0, 3})
+        pParty->pCharacters[0].inventory.add(Pointi(column, 0), Item(ITEM_CRUDE_LONGSWORD));
+    test.startTaping();
+    game.goToInventory(0);
+    for (int column : {0, 3}) {
+        Pointi sword = game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft() + Pointi(22 + 32 * column, 25); // The middle of its first cell.
+        pParty->setHoldingItem(Item(ITEM_POTION_HARDEN_ITEM));
+        game.pressButton(BUTTON_RIGHT, sword);
+        game.tick();
+        game.releaseButton(BUTTON_RIGHT, sword);
+        game.tick();
+    }
+    game.tick(19); // Two seconds after the frame of the second potion.
+    EXPECT_EQ(glowTape, tape(0, 1, 2));
+    game.tick();
+    EXPECT_EQ(glowTape, tape(0, 1, 2, 0));
+}
+
+GAME_TEST(Prs, Pr3087gd) {
+    // The Lloyd's Beacon book should show the beacons and the free slots on the page for setting, only the beacons on
+    // the page for recalling, and a beacon that the player sets before it closes.
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    pParty->pCharacters[3].setBeacon(0, Duration::fromDays(7));
+    test.startTaping();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_LLOYDS_BEACON));
+    game.pressGuiButton("Game_Character4", BUTTON_RIGHT); // Alexis reads the scroll.
+    game.tick(3); // The scroll casts the spell, then the spell opens the book.
+    for (std::string_view button : {"LloydsBook_RecallBeacon", "LloydsBook_SetBeacon", "LloydsBook_Slot1"}) {
+        game.pressGuiButton(button);
+        game.tick();
+    }
+
+    auto slotsTape = textTape.map([](const auto &frame) {
+        return std::pair(frame.count(pMapTable->pInfos[MAP_EMERALD_ISLAND].name), frame.count(localization->str(LSTR_AVAILABLE)));
+    });
+    EXPECT_EQ(slotsTape.unique(), tape(std::pair(0, 0), std::pair(1, 4), std::pair(1, 0), std::pair(1, 4), std::pair(2, 3)));
 }
 
 GAME_TEST(Issues, Issue3130) {

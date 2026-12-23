@@ -59,6 +59,7 @@
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/UI/UISpell.h"
 #include "GUI/UI/UIChest.h"
+#include "GUI/UI/ItemGrid.h"
 
 #include "Io/Mouse.h"
 #include "Io/KeyboardInputHandler.h"
@@ -98,15 +99,7 @@ int Game::run() {
             while (!fsm->hasReachedExitState()) {
                 fsm->update();
 
-                updateUiPresentation();
-                render->ClearTarget();
-                render->BeginScene2D();
-
-                paintWindows();
-                render->flush2D();
-                engine->drawOverlay();
-                render->swapBuffers();
-
+                presentUi({}, [] { engine->drawOverlay(); });
                 MessageLoopWithWait();
             }
         }
@@ -202,6 +195,16 @@ void Game::runInput() {
     CastSpellInfoHelpers::castSpell();
 }
 
+/**
+ * Draws a frame of the game, and advances what the interface animates.
+ */
+static void drawFrame() {
+    passEnchantmentAnimationTime(gameTimer->dt());
+    engine->Draw(); // A potion enchants an item in here, whose time starts in the next frame.
+    endEnchantmentAnimation();
+    pParty->updateCharactersAndHirelingsEmotions();
+}
+
 void Game::gameLoop() {
     pPrimaryWindow->setVisible(true);
     MM_AT_SCOPE_EXIT(pPrimaryWindow->setVisible(false));
@@ -293,7 +296,7 @@ void Game::gameLoop() {
 
             if (uGameState == GAME_STATE_PLAYING) {
                 pParty->updateDelayedReaction();
-                engine->Draw();
+                drawFrame();
                 continue;
             }
 
@@ -315,15 +318,11 @@ void Game::gameLoop() {
                 continue;
             }
             if (uGameState == GAME_STATE_FINAL_WINDOW) {
-                updateUiPresentation();
-                render->ClearTarget(); // The certificate doesn't cover a window of another shape.
-                render->BeginScene2D();
-                paintWindows();
-                render->Present();
+                presentUi();
                 continue;
             }
             if (uGameState != GAME_STATE_PARTY_DIED) {
-                engine->Draw();  // when could this occur - can it be dropped?
+                drawFrame();  // when could this occur - can it be dropped?
                 continue;
             }
             if (uGameState == GAME_STATE_PARTY_DIED) {

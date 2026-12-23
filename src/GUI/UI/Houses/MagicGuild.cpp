@@ -108,6 +108,11 @@ GUIWindow_MagicGuild::GUIWindow_MagicGuild(HouseId houseId) : GUIWindow_House(ho
 GUIWindow_MagicGuild::~GUIWindow_MagicGuild() = default;
 
 void GUIWindow_MagicGuild::houseDialogueOptionSelected(DialogueId option) {
+    if (IsSkillLearningDialogue(option)) {
+        learnSelectedSkill(GetLearningDialogueSkill(option));
+        return;
+    }
+
     _currentDialogue = option;
     if (option == DIALOGUE_GUILD_BUY_BOOKS) {
         if (pParty->PartyTimes.guildNextRefreshTime[houseId()] >= pParty->GetPlayingTime()) {
@@ -119,8 +124,6 @@ void GUIWindow_MagicGuild::houseDialogueOptionSelected(DialogueId option) {
             generateSpellBooksForGuild();
             pParty->PartyTimes.guildNextRefreshTime[houseId()] = nextGenTime;
         }
-    } else if (IsSkillLearningDialogue(option)) {
-        learnSelectedSkill(GetLearningDialogueSkill(option));
     }
 }
 

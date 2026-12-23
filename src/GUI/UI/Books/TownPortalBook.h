@@ -14,8 +14,6 @@ class GUIWindow_TownPortalBook : public GUIWindow_Book {
     explicit GUIWindow_TownPortalBook(Pid casterPid, SpellCastFlags castFlags);
     virtual ~GUIWindow_TownPortalBook() {}
 
-    virtual void updateWidgets() override;
-
  private:
     /**
      * Moves the party to a town if the town is open, pays for the spell and closes the book.

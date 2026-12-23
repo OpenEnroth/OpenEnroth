@@ -340,10 +340,12 @@ void Io::KeyboardInputHandler::EndTextInput(GUIWindow *window) {
 }
 
 //----- (00459ED1) --------------------------------------------------------
-void Io::KeyboardInputHandler::SetWindowInputStatus(WindowInputStatus status) {
+void Io::KeyboardInputHandler::finishTextInput(TextInputResult result) {
     inputType = TEXT_INPUT_NONE;
-    if (window)
-        window->keyboard_input_status = status;
+    if (!window)
+        return;
+    window->keyboard_input_status = WINDOW_INPUT_NONE;
+    window->textInputEvent(result);
 }
 
 //----- (00459F10) --------------------------------------------------------
@@ -356,9 +358,9 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
             if (!pPressedKeysBuffer.empty())
                 pPressedKeysBuffer.pop_back();
         } else if (key == PlatformKey::KEY_RETURN) {
-            SetWindowInputStatus(WINDOW_INPUT_CONFIRMED);
+            finishTextInput(TEXT_INPUT_CONFIRMED);
         } else if (key == PlatformKey::KEY_ESCAPE) {
-            SetWindowInputStatus(WINDOW_INPUT_NONE);
+            finishTextInput(TEXT_INPUT_CANCELLED);
         } else if (key == PlatformKey::KEY_SPACE && pPressedKeysBuffer.size() < this->max_input_string_len) {
             if (inputType == TEXT_INPUT_TEXT)
                 pPressedKeysBuffer.push_back(' ');
@@ -375,7 +377,7 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
             // pPressedKeysBuffer[uNumKeysPressed++] = c;
             // pPressedKeysBuffer[uNumKeysPressed] = 0;
             lastKeyPressed = key;
-            SetWindowInputStatus(WINDOW_INPUT_CONFIRMED);
+            finishTextInput(TEXT_INPUT_CONFIRMED);
         }
     }
     return true;

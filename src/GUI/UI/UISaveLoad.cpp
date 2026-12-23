@@ -193,17 +193,6 @@ GUIWindow_SaveLoad::~GUIWindow_SaveLoad() {
 }
 
 void GUIWindow_SaveLoad::updateWidgets() {
-    if (keyboard_input_status == WINDOW_INPUT_CONFIRMED) {
-        keyboard_input_status = WINDOW_INPUT_NONE;
-        if (keyboardInputHandler->GetTextInput().empty()) {
-            // Saves need a name, keep the input open.
-            keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
-        } else {
-            setSelectedSlotName(keyboardInputHandler->GetTextInput());
-            _saveLoad.click();
-        }
-    }
-
     bool showSlot = hasSelectedSlot() && !selectedSlot().fileName.empty();
     _thumbnail.setImage(showSlot ? selectedSlot().thumbnail : nullptr);
     if (showSlot) {
@@ -295,6 +284,17 @@ void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
         keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
         if (!selectedSlot().fileName.empty())
             keyboardInputHandler->SetTextInput(selectedSlot().header.name);
+    }
+}
+
+void GUIWindow_Save::textInputEvent(TextInputResult result) {
+    if (result != TEXT_INPUT_CONFIRMED)
+        return;
+    if (keyboardInputHandler->GetTextInput().empty()) {
+        keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
+    } else {
+        setSelectedSlotName(keyboardInputHandler->GetTextInput());
+        _saveLoad.click();
     }
 }
 

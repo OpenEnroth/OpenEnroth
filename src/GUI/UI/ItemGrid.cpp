@@ -3,13 +3,16 @@
 #include <cassert>
 #include <algorithm>
 #include <memory>
+
 #include "Engine/Objects/Item.h"
 #include "Engine/AssetsManager.h"
 #include "Engine/Graphics/Image.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/mm7_data.h"
 #include "Engine/EngineGlobals.h"
-#include "Engine/Timer.h"
+#include "Engine/Party.h"
+
+#include "GUI/GUIWindow.h"
 
 #include "Library/Platform/Interface/Platform.h"
 
@@ -62,12 +65,6 @@ void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, 
             assert(false);
         }
 
-        ItemEnchantmentTimer = std::max(0_ticks, ItemEnchantmentTimer - gameTimer->dt());
-        if (!ItemEnchantmentTimer) {
-            item->ResetEnchantAnimation(); // TODO(captainurist): doesn't belong here, and doesn't belong in Item.
-            ptr_50C9A4_ItemToEnchant = nullptr;
-        }
-
         // TODO(pskelton): #time check tickcount usage here
         render->BlendTextures(position.x, position.y, texture, enchantment, platform->tickCount() / 10, 0, 255);
     } else if (item->IsBroken()) {
@@ -77,4 +74,36 @@ void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, 
     } else {
         render->DrawQuad2D(texture, position);
     }
+}
+
+static bool isItemScreenOpen() {
+    switch (current_screen_type) {
+    case SCREEN_CHARACTERS:
+    case SCREEN_CASTING:
+    case SCREEN_CHEST_INVENTORY:
+    case SCREEN_SHOP_INVENTORY:
+    case SCREEN_HOUSE: // Shops show the inventory to sell, identify and repair.
+        return true;
+    default:
+        return false;
+    }
+}
+
+static bool isEnchantmentAnimationShown() {
+    if (!isItemScreenOpen() || !pParty->hasActiveCharacter())
+        return false;
+    return std::ranges::any_of(pParty->activeCharacter().inventory.entries(), [](InventoryEntry entry) { return entry->ItemEnchanted(); });
+}
+
+void passEnchantmentAnimationTime(Duration dt) {
+    if (isEnchantmentAnimationShown())
+        ItemEnchantmentTimer = std::max(0_ticks, ItemEnchantmentTimer - dt);
+}
+
+void endEnchantmentAnimation() {
+    if (ItemEnchantmentTimer || !isEnchantmentAnimationShown())
+        return;
+    for (InventoryEntry entry : pParty->activeCharacter().inventory.entries())
+        entry->ResetEnchantAnimation(); // TODO(captainurist): doesn't belong in Item.
+    ptr_50C9A4_ItemToEnchant = nullptr;
 }

@@ -107,7 +107,6 @@ class Engine {
     void DrawParticles();
     void Draw();
     void drawWorld();
-    void drawHUD();
     void drawOverlay();
 
     /**

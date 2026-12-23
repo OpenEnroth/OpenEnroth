@@ -28,6 +28,11 @@ class GUIWindow_PartyCreation : public GUIWindow {
     virtual void escape() override;
 
     /**
+     * Gives the character the name that the player confirmed, unless it's blank.
+     */
+    virtual void textInputEvent(TextInputResult result) override;
+
+    /**
      * @return                          Index of the selected character, whose stat the plus and minus buttons change.
      */
     [[nodiscard]] int selectedCharacter() const;

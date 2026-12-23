@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "Engine/Graphics/Renderer/UiTransform.h"
 
 class Gui;
@@ -14,10 +16,8 @@ class Gui;
  * of `updateFullScreenUiPresentation()`. The widget that is under the mouse now gets the hover, see
  * `Gui::updateHover()`.
  *
- * The loops that draw the ported screens call this: the loop of the game's states, the game's, the Esc menu's, party
- * creation's, the final certificate's, Arcomage's and the box progress bar's over the game screen. The loading screen's
- * and the movies' loops call `updateFullScreenUiPresentation()`. The renderer starts every frame with the vanilla
- * layout.
+ * `presentUi()` calls this. The loading screen's and the movies' loops call `updateFullScreenUiPresentation()`. The
+ * renderer starts every frame with the vanilla layout.
  */
 void updateUiPresentation();
 
@@ -27,6 +27,16 @@ void updateUiPresentation();
  * be called before `BeginScene2D()`.
  */
 void updateFullScreenUiPresentation();
+
+/**
+ * Draws a frame and shows it: brings the interface up to date, see `updateUiPresentation()`, and paints the windows,
+ * see `paintWindows()`. A loop calls it once a frame.
+ *
+ * @param drawUnder                     Draws what the windows are painted over, like the world. When empty, that's
+ *                                      black.
+ * @param drawOver                      Draws over the windows, like the cursor.
+ */
+void presentUi(const std::function<void()> &drawUnder = {}, const std::function<void()> &drawOver = {});
 
 /**
  * @return                              Tree of the active window, see `activeWindow()`, or null. The mouse, the keys

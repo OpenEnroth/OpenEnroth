@@ -337,14 +337,15 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
     if (!keyboardInputHandler || !keyboardActionMapping)
         return;
 
+    bool waitsForBinding = currently_selected_action_for_binding != INPUT_ACTION_INVALID;
     bool textInput = keyboardInputHandler->ProcessTextInput(key, -1);
     char text = PlatformKeyToChar(key, mods);
     if (text != 0)
         keyboardInputHandler->ProcessTextInput(PlatformKey::KEY_CHAR, text);
     if (!isAutoRepeat && handleCommandKey(key))
         return;
-    if (currently_selected_action_for_binding != INPUT_ACTION_INVALID)
-        return; // The key options take the key as the binding they wait for.
+    if (waitsForBinding)
+        return; // The key options took the key as the binding they waited for.
 
     if (!isAutoRepeat && !pArcomageGame->isInProgress()) // The house's movie waits under Arcomage.
         pMediaPlayer->StopMovie();

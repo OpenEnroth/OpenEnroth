@@ -33,6 +33,12 @@ class GuiTimer : public SignalEndpoint {
      */
     void startOnce(Duration delay);
 
+    /**
+     * Starts the timer, or starts it over, for a single timeout in the next frame, once this one is drawn. A timer
+     * started without a delay is due in this one still if the frame's timers haven't run yet.
+     */
+    void startNextFrame();
+
     void stop();
 
     /**

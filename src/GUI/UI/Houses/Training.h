@@ -17,7 +17,6 @@ class GUIWindow_Training : public GUIWindow_House {
     virtual void houseDialogueOptionSelected(DialogueId option) override;
     virtual void houseSpecificDialogue() override;
     virtual std::vector<DialogueId> listDialogueOptions() override;
-    virtual void updateDialogueOnEscape() override;
 
  protected:
     [[nodiscard]] virtual bool picksActiveCharacter() const override {

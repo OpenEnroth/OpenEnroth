@@ -132,6 +132,11 @@ class GUIWindow_GameKeyBindings : public GameMenuPage {
      */
     virtual void escape() override;
 
+    /**
+     * Binds the pressed key to the action that waits for one.
+     */
+    virtual void textInputEvent(TextInputResult result) override;
+
  private:
     static constexpr int ROWS = 7; // Bindings in each of the two columns of a page.
 

@@ -9,8 +9,6 @@ struct GUIWindow_CalendarBook : public GUIWindow_Book {
     GUIWindow_CalendarBook();
     virtual ~GUIWindow_CalendarBook() {}
 
-    virtual void updateWidgets() override;
-
  private:
     GridPanel _rows;
     std::array<Label, 6> _names;

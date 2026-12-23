@@ -74,7 +74,7 @@ class GUIWindow_Shop : public GUIWindow_House {
  private:
     ShopShelves _shelves;
     InventoryView _inventory;
-    GuiTimer _throwOutTimer; // Runs once the shopkeeper bans the party.
+    GuiTimer _throwOutTimer; // Started when the shopkeeper bans the party.
 };
 
 class GUIWindow_WeaponShop : public GUIWindow_Shop {

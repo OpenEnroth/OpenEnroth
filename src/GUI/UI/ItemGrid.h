@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Time/Duration.h"
+
 #include "Library/Geometry/Point.h"
 #include "Engine/Objects/Item.h"
 
@@ -41,3 +43,16 @@ Pointi mapToInventoryGrid(Pointi mousePos, Pointi inventoryTopLeft, Item *heldIt
  * @param markUnidentified              Whether an unidentified item is drawn green.
  */
 void drawInventoryItem(Pointi position, Item *item, Ptr<GraphicsImage> texture, bool markUnidentified);
+
+/**
+ * Passes the time of the enchantment animation of the active character's items, which stands still while no screen with
+ * the items is open.
+ *
+ * @param dt                            Time that passed.
+ */
+void passEnchantmentAnimationTime(Duration dt);
+
+/**
+ * Ends the enchantment animation of the active character's items if its time is over.
+ */
+void endEnchantmentAnimation();

@@ -82,8 +82,6 @@ class GUIWindow_Travel : public GUIWindow_Transition {
     GUIWindow_Travel();
     virtual ~GUIWindow_Travel() override = default;
 
-    virtual void updateWidgets() override;
-
     /**
      * Stays where the party is, inside the map's bounds. Closes the window.
      */
@@ -99,8 +97,6 @@ class GUIWindow_IndoorEntryExit : public GUIWindow_Transition {
     GUIWindow_IndoorEntryExit(HouseId transitionHouse, uint32_t exit_pic_id, const MapDestination &destination, std::string_view locationName,
                               EvtContinuation continuation);
     virtual ~GUIWindow_IndoorEntryExit() override = default;
-
-    virtual void updateWidgets() override;
 
     /**
      * Stays where the party is, and dismisses the hireling a conversation was dismissing. Closes the window.

@@ -106,7 +106,6 @@ void GUIWindow_Tavern::payForRoom() {
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
-    leaveTopic();
 }
 
 void GUIWindow_Tavern::buyFood() {
@@ -116,19 +115,16 @@ void GUIWindow_Tavern::buyFood() {
         engine->_statusBar->setEvent(LSTR_YOUR_PACKS_ARE_ALREADY_FULL);
         if (pParty->hasActiveCharacter())
             pParty->activeCharacter().playReaction(SPEECH_PACKS_FULL);
-        leaveTopic();
         return;
     }
     if (pParty->GetGold() >= pPriceFood) {
         pParty->TakeGold(pPriceFood);
         pParty->SetFood(houseTable[houseId()].fPriceMultiplier);
         playHouseSound(houseId(), HOUSE_SOUND_TAVERN_BUY_FOOD);
-        leaveTopic();
         return;
     }
     engine->_statusBar->setEvent(LSTR_YOU_DONT_HAVE_ENOUGH_GOLD);
     playHouseSound(houseId(), HOUSE_SOUND_TAVERN_NOT_ENOUGH_GOLD);
-    leaveTopic();
 }
 
 static void playArcomage() {
@@ -139,15 +135,16 @@ static void playArcomage() {
 }
 
 void GUIWindow_Tavern::houseDialogueOptionSelected(DialogueId option) {
-    _currentDialogue = option;
-    if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT) {
-        playArcomage();
-    } else if (option == DIALOGUE_TAVERN_REST) {
+    if (option == DIALOGUE_TAVERN_REST) {
         payForRoom();
     } else if (option == DIALOGUE_TAVERN_BUY_FOOD) {
         buyFood();
     } else if (IsSkillLearningDialogue(option)) {
         learnSelectedSkill(GetLearningDialogueSkill(option));
+    } else {
+        _currentDialogue = option;
+        if (option == DIALOGUE_TAVERN_ARCOMAGE_RESULT)
+            playArcomage();
     }
 }
 
@@ -196,10 +193,6 @@ std::vector<DialogueId> GUIWindow_Tavern::listDialogueOptions() {
 }
 
 void GUIWindow_Tavern::updateDialogueOnEscape() {
-    if (IsSkillLearningDialogue(_currentDialogue)) {
-        _currentDialogue = DIALOGUE_LEARN_SKILLS;
-        return;
-    }
     if (_currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_RULES ||
         _currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_VICTORY_CONDITIONS ||
         _currentDialogue == DIALOGUE_TAVERN_ARCOMAGE_RESULT) {

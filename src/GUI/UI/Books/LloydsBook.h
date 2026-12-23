@@ -16,9 +16,12 @@ class GUIWindow_LloydsBook : public GUIWindow_Book {
     GUIWindow_LloydsBook(Pid casterPid, SpellCastFlags castFlags);
     virtual ~GUIWindow_LloydsBook() {}
 
-    virtual void updateWidgets() override;
-
  private:
+    /**
+     * Shows the open page's title and the caster's beacons in the slots.
+     */
+    void showBeacons();
+
     void showSetPage();
     void showRecallPage();
 

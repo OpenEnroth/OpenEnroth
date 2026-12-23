@@ -1,5 +1,7 @@
 #include "UiPresentation.h"
 
+#include <functional>
+
 #include "Application/GameConfig.h"
 
 #include "Engine/Engine.h"
@@ -38,6 +40,20 @@ void updateUiPresentation() {
 
 void updateFullScreenUiPresentation() {
     render->setUiTransform(screenUiTransform(render->GetPresentDimensions()));
+}
+
+void presentUi(const std::function<void()> &drawUnder, const std::function<void()> &drawOver) {
+    updateUiPresentation();
+    if (drawUnder) {
+        drawUnder();
+    } else {
+        render->ClearTarget();
+    }
+    render->BeginScene2D();
+    paintWindows();
+    if (drawOver)
+        drawOver();
+    render->Present();
 }
 
 Gui *activeGui() {

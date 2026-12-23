@@ -117,6 +117,11 @@ class GUIWindow_Save : public GUIWindow_SaveLoad {
 
     virtual void slotClicked(int slotIndex, bool isDoubleClick) override;
 
+    /**
+     * Saves under the name that the player confirmed. A save needs one, so an empty name keeps the input open.
+     */
+    virtual void textInputEvent(TextInputResult result) override;
+
  private:
     void save();
 };

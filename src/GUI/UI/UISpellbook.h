@@ -8,9 +8,9 @@
 
 #include "Engine/Spells/SpellEnums.h"
 
+#include "GUI/UI/SpellPage.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
 /**
@@ -59,16 +59,6 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
     std::array<std::shared_ptr<GraphicsImage>, 12> SBPageSSpellsTextureList;
 
  private:
-    /**
-     * The spells of the open page, over the whole page. An arrow key moves the focus between them and then clicks the
-     * spell that has it. Left and right don't move the focus, so they cast the spell the last arrow selected.
-     */
-    class SpellPage : public CanvasPanel {
-     public:
-        virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-        virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
-    };
-
     void openSpellbookPage(MagicSchool page);
     void openSchool(MagicSchool school);
 

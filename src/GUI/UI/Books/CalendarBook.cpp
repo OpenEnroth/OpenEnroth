@@ -34,6 +34,22 @@ static std::array<int, 28> pDayMoonPhase = {
         1, 1, 1, 1
 };
 
+/**
+ * @offset 0x413D3C
+ */
+static std::string getDayPart(int hour) {
+    assert(hour >= 0 && hour < 24);
+
+    if (hour > 5 && hour < 20) {
+        return localization->str(LSTR_DAY_CAPITALIZED);
+    } else if (hour == 5) {
+        return localization->str(LSTR_DAWN);
+    } else if (hour == 20) {
+        return localization->str(LSTR_DUSK);
+    } else {
+        return localization->str(LSTR_NIGHT);
+    }
+}
 
 GUIWindow_CalendarBook::GUIWindow_CalendarBook() :
     GUIWindow_Book(WINDOW_CALENDAR_BOOK, assets->getIcon("sbdate-time")) {
@@ -66,26 +82,7 @@ GUIWindow_CalendarBook::GUIWindow_CalendarBook() :
         _rows.addChild(&_values[i], i, 3);
     }
     view().addChild(&_rows, Recti(BOOK_PARCHMENT.x, 55, BOOK_PARCHMENT.w, 0));
-}
 
-/**
- * @offset 0x413D3C
- */
-static std::string getDayPart(int hour) {
-    assert(hour >= 0 && hour < 24);
-
-    if (hour > 5 && hour < 20) {
-        return localization->str(LSTR_DAY_CAPITALIZED);
-    } else if (hour == 5) {
-        return localization->str(LSTR_DAWN);
-    } else if (hour == 20) {
-        return localization->str(LSTR_DUSK);
-    } else {
-        return localization->str(LSTR_NIGHT);
-    }
-}
-
-void GUIWindow_CalendarBook::updateWidgets() {
     CivilTime time = pParty->GetPlayingTime().toCivilTime();
     std::string mapName = "Unknown";
     if (engine->_currentLoadedMapId != MAP_INVALID)

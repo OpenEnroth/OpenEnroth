@@ -1375,11 +1375,7 @@ bool IsGameOver() {
 }
 
 void DrawGameUI() {
-    updateUiPresentation();
-    render->ClearTarget(); // Black around the board.
-    render->BeginScene2D();
-    pArcomageGame->_window->gui()->paint();
-    render->Present();
+    presentUi();
 }
 
 ArcomageBoard::ArcomageBoard() {

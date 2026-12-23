@@ -56,13 +56,10 @@ void runGameMenu() {
 
         GameUI_WritePointedObjectStatusString();
         pParty->updateDelayedReaction();
-        updateUiPresentation();
-        if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()); screen && screen->showsWorldAroundView())
-            engine->drawWorld();
-        render->BeginScene2D();
-        paintWindows();
-        mouse->DrawCursor();
-        render->Present();
+        presentUi([] {
+            if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()); screen && screen->showsWorldAroundView())
+                engine->drawWorld();
+        }, [&] { mouse->DrawCursor(); });
     }
 
     if (leaveAction)

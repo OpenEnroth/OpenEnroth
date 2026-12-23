@@ -158,7 +158,7 @@ MainMenuGui::MainMenuGui(WidgetWindow *window) {
 
 MainMenuGui::~MainMenuGui() = default;
 
-void MainMenuGui::paintPainting() {
+void MainMenuGui::paintBackground() {
     // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
     PaintingPlacement placement = placePainting(uiTransform(), _painting->size());
     if (placement.factor == 1.0f && uiTransform().scale == 1.0f) {
@@ -186,6 +186,6 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
 GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
 
 void GUIWindow_MainMenu::paint() {
-    _gui->paintPainting();
+    _gui->paintBackground();
     GUIWindow::paint();
 }

@@ -58,6 +58,6 @@ class GUIWindow_Inventory_CastSpell : public TargetedSpellUI {
 };
 
 /**
- * @return                              The open window that waits for the item a spell is cast on, or null.
+ * @return                              The open window of a spell cast on an item, or null.
  */
 [[nodiscard]] GUIWindow_Inventory_CastSpell *enchantingWindow();

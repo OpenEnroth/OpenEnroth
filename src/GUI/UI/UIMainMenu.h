@@ -42,7 +42,7 @@ class MainMenuGui : public Gui {
     /**
      * Paints what the buttons go on. It's drawn in window pixels, which no widget does.
      */
-    void paintPainting();
+    void paintBackground();
 
  protected:
     virtual void prepareLayout(Sizei size) override;
