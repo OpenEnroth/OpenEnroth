@@ -13,6 +13,7 @@
 #include "Library/Signals/Signal.h"
 
 #include "GUI/GUIEnums.h"
+#include "GUI/UI/SaveSlotList.h"
 #include "GUI/UI/UIGame.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
@@ -29,7 +30,7 @@ struct SavegameSlot {
 
 /**
  * Save or load menu. Over the game it's in the middle of the 3D view, in the main menu the load menu is in its frame
- * in the middle of the window.
+ * in the middle of the window. The arrow keys select a slot, and Enter presses the menu's Save or Load button.
  */
 class GUIWindow_SaveLoad : public GameMenuPage {
  public:
@@ -51,17 +52,17 @@ class GUIWindow_SaveLoad : public GameMenuPage {
      * @return                      Whether a slot is selected. False only for a load menu with no saves to show.
      */
     [[nodiscard]] bool hasSelectedSlot() const {
-        return _selectedSlot < std::ssize(_slots);
+        return _slotList.currentIndex() >= 0;
     }
 
     [[nodiscard]] const SavegameSlot &selectedSlot() const {
         assert(hasSelectedSlot());
-        return _slots[_selectedSlot];
+        return _slots[_slotList.currentIndex()];
     }
 
     void setSelectedSlotName(std::string_view name) {
         assert(hasSelectedSlot());
-        _slots[_selectedSlot].header.name = name;
+        _slots[_slotList.currentIndex()].header.name = name;
     }
 
     /**
@@ -83,7 +84,20 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     virtual void updateWidgets() override;
 
  protected:
-    void preselectSlot(std::string_view fileName); // Selects & scrolls to the slot for the given file. No-op if there's no such slot.
+    /**
+     * Shows the slots, and selects the last loaded save, see `Engine::_lastLoadedSaveFileName`, or the first slot when
+     * that save isn't there.
+     *
+     * @param slots                     Slots in display order.
+     */
+    void setSlots(std::vector<SavegameSlot> slots);
+
+    /**
+     * @param index                     Index of the slot to select.
+     */
+    void selectSlot(int index) {
+        _slotList.setCurrentIndex(index);
+    }
 
     /**
      * Draws the menu with "Reading..." in the list, for the frame in which the saves are read.
@@ -91,13 +105,13 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     void showReading();
 
  protected:
-    std::vector<SavegameSlot> _slots;
-    int _selectedSlot = 0;
     Button _saveLoad;
 
  private:
+    std::vector<SavegameSlot> _slots;
     CanvasPanel _dialog;
     Picture _title;
+    SaveSlotList _slotList; // With an item for each of `_slots`, of which seven rows are shown.
     std::array<Button, 7> _slotButtons;
     std::array<Label, 7> _slotNames;
     Button _cancel;

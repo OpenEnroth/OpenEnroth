@@ -49,39 +49,11 @@ class Panel : public Widget {
         _wheelToward = std::move(toward);
     }
 
-    /**
-     * Sets how far left and right move the focus between the children that take it, see `keyPressEvent()`.
-     *
-     * @param step                      How many of those children left and right go by, 0 by default.
-     */
-    void setFocusStep(int step) {
-        _focusStep = step;
-    }
-
     virtual void paint() override;
     virtual void placed() override;
     virtual void unplaced() override;
     [[nodiscard]] virtual bool hitTest(Pointi point) const override;
     virtual bool wheelEvent(const WidgetWheelEvent &event) override;
-
-    /**
-     * Moves the focus between the children that take it from the arrow keys, see `FocusPolicy`, in the order they were
-     * added, while one of them has it. Hidden children and children that don't take input are passed over, as Qt's
-     * navigation passes them. Up and down go to the previous and the next one, around the ends. Left and right go back
-     * and forth by the focus step, and leave the focus where it is when the step would go past an end. A held arrow
-     * doesn't move the focus again.
-     *
-     * @param event                     The press.
-     * @return                          Whether the key moved the focus.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-
-    /**
-     * @param event                     The press.
-     * @return                          Whether the key is an arrow key that moves the focus, see `keyPressEvent()`. A
-     *                                  held one counts too, though it doesn't move the focus again.
-     */
-    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
 
  protected:
     /**
@@ -101,17 +73,8 @@ class Panel : public Widget {
     void appendChild(Widget *child);
 
  private:
-    /**
-     * @param event                     The press.
-     * @return                          The child that the key moves the focus to, see `keyPressEvent()`, or null when
-     *                                  it moves the focus nowhere.
-     */
-    [[nodiscard]] Widget *nextFocus(const WidgetKeyEvent &event) const;
-
- private:
     std::vector<Widget *> _children;
     bool _backgroundTransparentForMouseEvents = false;
     std::function<void()> _wheelAway;
     std::function<void()> _wheelToward;
-    int _focusStep = 0;
 };

@@ -156,8 +156,10 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
         button->setCheckedImage(ui_spellbook_school_tabs[school][1], openTabPositions[school] - tabPositions[school]);
         view().addChild(button.get(), tabPositions[school]); // Before the spells, which win where they overlap the tabs.
     }
-    _page.setBackgroundTransparentForMouseEvents(true);
+    _page.setArrowsActivate(true);
+    _page.activated().connect(this, [this](int index) { _spells[index].second->click(); });
     view().addChild(&_page, {0, 0});
+    _page.setFocus();
 
     _quickSpell.setId("SpellBook_QuickSpell");
     _quickSpell.clicked().connect(this, [this] { installOrRemoveQuickSpell(); });
@@ -280,11 +282,9 @@ void GUIWindow_Spellbook::openSpellbook() {
         });
         button.setSize(SBPageSSpellsTextureList[index + 1]->size());
         button.setHoverImage(SBPageCSpellsTextureList[index + 1]);
-        button.setFocusPolicy(FOCUS_ARROWS);
         _page.addChild(&button, {iconPos.Xpos, iconPos.Ypos});
     }
-    if (!_spells.empty())
-        _spells.front().second->setFocus();
+    _page.setCount(std::ssize(_spells));
 
     if (player.uQuickSpell != SPELL_NONE && magicSchoolForSpell(player.uQuickSpell) == chapter) {
         setSelectedSpell(player.uQuickSpell);

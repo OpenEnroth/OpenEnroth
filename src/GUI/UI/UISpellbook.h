@@ -8,14 +8,18 @@
 
 #include "Engine/Spells/SpellEnums.h"
 
-#include "GUI/UI/SpellPage.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
 /**
  * The active character's spellbook over the 3D view, a page per magic school, with the buttons that set the quick
  * spell and close the book over the four buttons of the right column.
+ *
+ * Up and down go through the spells of the open page and click each one they get to. Left and right go nowhere and
+ * click the same spell again, which casts it if it's selected. The keys start from the page's first spell, and a click
+ * with the mouse doesn't change which spell they go on from.
  */
 class GUIWindow_Spellbook : public GameScreenOverlay {
  public:
@@ -86,7 +90,7 @@ class GUIWindow_Spellbook : public GameScreenOverlay {
 
  private:
     SpellId _selectedSpell = SPELL_NONE;
-    SpellPage _page;
+    ListPanel _page; // With an item for each of `_spells`.
     std::vector<std::pair<SpellId, std::unique_ptr<Button>>> _spells; // Of the open page, on `_page`.
     Shortcut _nextPage{&_page};
     IndexedArray<std::unique_ptr<Button>, MAGIC_SCHOOL_FIRST, MAGIC_SCHOOL_LAST> _schools; // Null for a school the character doesn't have.

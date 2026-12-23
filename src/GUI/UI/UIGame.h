@@ -7,6 +7,7 @@
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Picture.h"
 #include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Slider.h"
@@ -83,6 +84,7 @@ class GUIWindow_GameMenu : public GameMenuPage {
 
  private:
     Confirmation _confirmation = CONFIRM_NONE;
+    ListPanel _buttons;
     Button _newGame;
     Button _saveGame;
     Button _loadGame;

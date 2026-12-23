@@ -11,12 +11,13 @@
 #include "Engine/Objects/CharacterEnums.h"
 
 #include "GUI/UI/ParchmentBox.h"
-#include "GUI/UI/PartyCreationScreen.h"
 #include "GUI/UI/ScrollingSky.h"
 #include "GUI/UI/UIPopup.h"
 #include "GUI/Widgets/Button.h"
+#include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Label.h"
+#include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/Picture.h"
 
 class GraphicsImage;
@@ -25,8 +26,8 @@ class GUIWindow_PartyCreation;
 
 /**
  * Tree of party creation: the screen's art with the four characters, their stats and skills, the classes and the
- * skills to pick from, laid out where vanilla has them. A character and a row of stats are selected. The arrow keys
- * move the focus between the stats, and a click gives it to a stat, which selects the stat's character and row.
+ * skills to pick from, laid out where vanilla has them. The selected character and row of stats are the ones of the
+ * current item in the list of the stats, which has a column for each character.
  */
 class PartyCreationGui : public Gui, public PopupHost {
  public:
@@ -37,11 +38,11 @@ class PartyCreationGui : public Gui, public PopupHost {
     virtual ~PartyCreationGui() override;
 
     [[nodiscard]] int selectedCharacter() const {
-        return _selectedCharacter;
+        return _stats.currentIndex() / 7;
     }
 
     /**
-     * Selects a character, and gives the focus to its stat of the selected row.
+     * Selects a character, and keeps the selected row.
      *
      * @param characterIndex            The character.
      */
@@ -78,6 +79,12 @@ class PartyCreationGui : public Gui, public PopupHost {
     }
 
  private:
+    /**
+     * @return                          The selected row of stats, see `statsInRows`.
+     */
+    [[nodiscard]] int selectedRow() const {
+        return _stats.currentIndex() % 7;
+    }
     void updateColumn(int i);
     void selectCharacter(int characterIndex);
     void stepFace(int characterIndex, int step);
@@ -115,8 +122,6 @@ class PartyCreationGui : public Gui, public PopupHost {
     GUIWindow_PartyCreation *_window = nullptr;
     Duration _errorExpireTime;
     int _nameEditCharacter = 0;
-    int _selectedCharacter = 0;
-    int _selectedRow = 0; // Of the stats, see `statsInRows`.
 
     std::shared_ptr<GraphicsImage> _backgroundImage;
     std::array<std::shared_ptr<GraphicsImage>, 9> _classIcons;
@@ -127,9 +132,10 @@ class PartyCreationGui : public Gui, public PopupHost {
 
     Picture _background;
     ScrollingSky _sky;
-    PartyCreationScreen _screen;
+    CanvasPanel _screen;
     Picture _top;
     Label _title;
+    ListPanel _stats; // Seven of each character.
     std::array<Column, 4> _columns;
     Picture _frame;
     Picture _arrowLeft;

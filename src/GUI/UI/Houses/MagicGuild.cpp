@@ -250,8 +250,8 @@ void GUIWindow_MagicGuild::mainDialogue() {
 
     bool haveLearnableSkills = false;
     const DialogueOptionList &options = dialogue()->options();
-    for (int i = 0; i < options.size(); ++i)
-        haveLearnableSkills |= IsSkillLearningDialogue(options.topic(i)) && options.isOptionShown(i);
+    for (int i = 0; i < options.count(); ++i)
+        haveLearnableSkills |= IsSkillLearningDialogue(options.topic(i)) && options.isItemEnabled(i);
 
     int pPrice = PriceCalculator::skillLearningCostForPlayer(&pParty->activeCharacter(), houseTable[houseId()]);
 

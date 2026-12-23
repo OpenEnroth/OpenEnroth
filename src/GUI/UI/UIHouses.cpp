@@ -893,7 +893,7 @@ void GUIWindow_House::updateTopics() {
 
     DialogueOptionList &options = _dialogue->options();
     std::vector<std::optional<std::string>> texts;
-    for (int i = 0; i < options.size(); i++)
+    for (int i = 0; i < options.count(); i++)
         texts.push_back(topicText(options.topic(i)));
     options.setTexts(texts);
 

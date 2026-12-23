@@ -4,7 +4,6 @@
 #include <cassert>
 #include <cstdlib>
 #include <functional>
-#include <vector>
 
 #include "Gui.h"
 
@@ -52,18 +51,6 @@ bool Panel::wheelEvent(const WidgetWheelEvent &event) {
     return true;
 }
 
-bool Panel::keyPressEvent(const WidgetKeyEvent &event) {
-    Widget *next = event.isAutoRepeat ? nullptr : nextFocus(event);
-    if (!next)
-        return false;
-    next->setFocus();
-    return true;
-}
-
-bool Panel::shortcutOverrideEvent(const WidgetKeyEvent &event) {
-    return nextFocus(event) != nullptr;
-}
-
 void Panel::paintChildren() {
     for (Widget *child : _children)
         if (child->layoutBox().isVisible())
@@ -74,30 +61,4 @@ void Panel::appendChild(Widget *child) {
     assert(!child->_parent);
     child->_parent = this;
     _children.push_back(child);
-}
-
-Widget *Panel::nextFocus(const WidgetKeyEvent &event) const {
-    std::vector<Widget *> chain; // The focus, and the children it can go to.
-    for (Widget *child : _children) {
-        bool takesKeys = child->focusPolicy() == FOCUS_ARROWS || child->focusPolicy() == FOCUS_STRONG;
-        if (takesKeys && (child->hasFocus() || (child->isVisible() && child->isEnabled())))
-            chain.push_back(child);
-    }
-    auto focus = std::ranges::find_if(chain, &Widget::hasFocus);
-    if (focus == chain.end())
-        return nullptr;
-
-    int count = std::ssize(chain);
-    int index = std::distance(chain.begin(), focus);
-    int next = index;
-    if (event.matches(INPUT_ACTION_DIALOG_LEFT)) {
-        next = index - _focusStep;
-    } else if (event.matches(INPUT_ACTION_DIALOG_RIGHT)) {
-        next = index + _focusStep;
-    } else if (event.matches(INPUT_ACTION_DIALOG_DOWN)) {
-        next = index == count - 1 ? 0 : index + 1;
-    } else if (event.matches(INPUT_ACTION_DIALOG_UP)) {
-        next = index == 0 ? count - 1 : index - 1;
-    }
-    return next != index && next >= 0 && next < count ? chain[next] : nullptr;
 }

@@ -21,9 +21,7 @@ class Shortcut;
  */
 enum class FocusPolicy {
     FOCUS_NONE,     // Nothing does, as `Qt::NoFocus`.
-    FOCUS_ARROWS,   // The arrow keys, see `Panel::keyPressEvent()`, as `Qt::TabFocus` with Tab, which the game has no use for.
-    FOCUS_CLICK,    // A press of the left mouse button on it, see `Gui::mousePress()`, as `Qt::ClickFocus`.
-    FOCUS_STRONG,   // Both, as `Qt::StrongFocus`.
+    FOCUS_CLICK,    // A press of a mouse button on it, see `Gui::mousePress()`, as `Qt::ClickFocus`.
 };
 using enum FocusPolicy;
 

@@ -138,18 +138,26 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameMenuP
     }
     _dialog.addChild(&_title, {10, 131});
 
+    _slotList.setSize({192, 7 * 21});
+    _slotList.currentMoved().connect(this, [this] {
+        int index = _slotList.currentIndex();
+        _scrollBar.setValue(std::clamp(_scrollBar.value(), index - 6, index)); // Into the seven rows.
+    });
+    _slotList.activated().connect(this, [this] { _saveLoad.press(); });
+    _dialog.addChild(&_slotList, {13, 190});
+    _slotList.setFocus();
     for (int i = 0; i < 7; i++) {
         Button &button = _slotButtons[i];
         button.setId(fmt::format("{}_Slot{}", prefix, i));
         button.setSize({191, 18});
         button.clicked().connect(this, [this, i](bool isDoubleClick) { slotClicked(i, isDoubleClick); });
-        _dialog.addChild(&button, {13, 190 + 21 * i});
+        _slotList.addChild(&button, {0, 21 * i});
 
         Label &name = _slotNames[i];
         name.setFont(assets->pFontSmallnum.get());
         name.setFixedWidth(185);
         name.setTruncated(true);
-        _dialog.addChild(&name, {19, 191 + 21 * i});
+        _slotList.addChild(&name, {6, 1 + 21 * i});
     }
 
     _saveLoad.setId(fmt::format("{}_{}", prefix, save ? "Save" : "Load"));
@@ -207,20 +215,17 @@ void GUIWindow_SaveLoad::updateWidgets() {
         _time.setText("");
     }
 
-    int slotCount = std::ssize(_slots);
-    _scrollBar.setMaximum(std::max(0, slotCount - 7));
-
     for (int row = 0; row < 7; row++) {
         Label &name = _slotNames[row];
         int i = _scrollBar.value() + row;
-        if (i >= slotCount || !_reading.text().empty()) {
+        if (i >= std::ssize(_slots) || !_reading.text().empty()) {
             name.setText("");
             continue;
         }
 
-        bool editing = keyboard_input_status == WINDOW_INPUT_IN_PROGRESS && i == _selectedSlot;
+        bool editing = keyboard_input_status == WINDOW_INPUT_IN_PROGRESS && i == _slotList.currentIndex();
         bool cursor = platform->tickCount() % 1000 > 500;
-        name.setColor(i == _selectedSlot ? colorTable.LaserLemon : colorTable.White);
+        name.setColor(i == _slotList.currentIndex() ? colorTable.LaserLemon : colorTable.White);
         if (editing) {
             name.setFixedWidth(175);
             name.setText(keyboardInputHandler->GetTextInput() + (cursor ? "_" : ""));
@@ -231,13 +236,14 @@ void GUIWindow_SaveLoad::updateWidgets() {
     }
 }
 
-void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {
-    auto pos = std::ranges::find(_slots, fileName, &SavegameSlot::fileName);
-    if (pos == _slots.end())
-        return;
-    _selectedSlot = pos - _slots.begin();
-    _scrollBar.setMaximum(std::max<int>(0, std::ssize(_slots) - 7));
-    _scrollBar.setValue(_selectedSlot);
+void GUIWindow_SaveLoad::setSlots(std::vector<SavegameSlot> slots) {
+    _slots = std::move(slots);
+    _slotList.setCount(std::ssize(_slots));
+    _scrollBar.setMaximum(std::ssize(_slots) - 7);
+    if (auto pos = std::ranges::find(_slots, engine->_lastLoadedSaveFileName, &SavegameSlot::fileName); pos != _slots.end()) {
+        selectSlot(pos - _slots.begin());
+        _scrollBar.setValue(pos - _slots.begin());
+    }
 }
 
 void GUIWindow_SaveLoad::showReading() {
@@ -249,11 +255,9 @@ void GUIWindow_SaveLoad::showReading() {
 }
 
 GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(WINDOW_SAVE, true) {
-    _slots = saveMenuSlots(); // New save slot is shown first.
-
-    // Pre-select the currently loaded save, so that just clicking the save button saves over it. There might be
-    // none, e.g. when playing a new game - then the new save slot stays selected.
-    preselectSlot(engine->_lastLoadedSaveFileName);
+    // The currently loaded save is selected, so that just clicking the save button saves over it. There might be none,
+    // e.g. when playing a new game - then it's the new save slot, which is shown first.
+    setSlots(saveMenuSlots());
 
     _saveLoad.clicked().connect(this, [this] { save(); });
 }
@@ -277,9 +281,9 @@ void GUIWindow_Save::slotClicked(int slotIndex, bool isDoubleClick) {
     if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
         keyboardInputHandler->EndTextInput();
     int slot = scrollPosition() + slotIndex;
-    if (slot >= std::ssize(_slots))
+    if (slot >= std::ssize(slots()))
         return; // Clicked below the last slot.
-    _selectedSlot = slot;
+    selectSlot(slot);
     if (isDoubleClick) {
         keyboardInputHandler->StartTextInput(TEXT_INPUT_TEXT, 19, this);
         if (!selectedSlot().fileName.empty())
@@ -303,10 +307,7 @@ GUIWindow_Load::GUIWindow_Load(bool ingame) : GUIWindow_SaveLoad(WINDOW_LOAD, in
 
     showReading();
 
-    _slots = loadMenuSlots();
-
-    // Pre-select the last loaded save.
-    preselectSlot(engine->_lastLoadedSaveFileName);
+    setSlots(loadMenuSlots());
 
     _saveLoad.clicked().connect(this, [this] {
         if (hasSelectedSlot())
@@ -318,9 +319,9 @@ void GUIWindow_Load::slotClicked(int slotIndex, bool isDoubleClick) {
     if (keyboard_input_status == WINDOW_INPUT_IN_PROGRESS)
         keyboardInputHandler->EndTextInput();
     int slot = scrollPosition() + slotIndex;
-    if (slot >= std::ssize(_slots))
+    if (slot >= std::ssize(slots()))
         return; // Clicked below the last save.
-    _selectedSlot = slot;
+    selectSlot(slot);
     if (isDoubleClick)
         _saveLoad.click();
 }
@@ -330,13 +331,13 @@ void GUIWindow_Load::escape() {
 }
 
 void GUIWindow_Load::quickLoad() {
-    auto pos = std::ranges::find(_slots, getCurrentQuickSave(), &SavegameSlot::fileName);
-    if (pos == _slots.end()) { // A save that can't be read isn't listed either.
+    auto pos = std::ranges::find(slots(), getCurrentQuickSave(), &SavegameSlot::fileName);
+    if (pos == slots().end()) { // A save that can't be read isn't listed either.
         MM_ERROR("No quick save could be found!");
         pAudioPlayer->playUISound(SOUND_error);
         return;
     }
     pAudioPlayer->playUISound(SOUND_StartMainChoice02);
-    _selectedSlot = pos - _slots.begin();
+    selectSlot(pos - slots().begin());
     _saveLoad.click();
 }

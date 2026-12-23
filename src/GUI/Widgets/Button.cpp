@@ -142,6 +142,7 @@ bool Button::mousePressEvent(const WidgetMouseEvent &event) {
     if (event.button != BUTTON_LEFT)
         return false;
     deferredCalls().clearInput();
+    _pressed.emit();
     press(event.isDoubleClick);
     return true;
 }
@@ -150,17 +151,6 @@ void Button::hoverEvent(bool hovered) {
     _underMouse = hovered;
     if (hovered)
         _hovered.emit();
-}
-
-bool Button::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat || !shortcutOverrideEvent(event))
-        return false;
-    click();
-    return true;
-}
-
-bool Button::shortcutOverrideEvent(const WidgetKeyEvent &event) {
-    return _autoDefault && event.matches(INPUT_ACTION_DIALOG_PRESS);
 }
 
 void Button::passPressedFrame() {

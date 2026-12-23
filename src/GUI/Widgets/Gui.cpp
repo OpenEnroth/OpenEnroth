@@ -67,8 +67,6 @@ void Gui::widgetDestroyed(Widget *widget) {
                 window->_focus = nullptr;
             std::erase(window->_rootWidgets, widget);
         }
-        if (gui->_notifiedFocus == widget)
-            gui->notifyFocusChange();
     }
 }
 
@@ -83,7 +81,6 @@ void Gui::addWindow(WidgetWindow *window) {
     window->_gui = this;
     _windows.push_back(window);
     _root.invalidate();
-    notifyFocusChange();
 }
 
 void Gui::removeWindow(WidgetWindow *window) {
@@ -96,7 +93,6 @@ void Gui::removeWindow(WidgetWindow *window) {
     window->_rootWidgets.clear();
     window->_focus = nullptr;
     _root.invalidate();
-    notifyFocusChange();
 }
 
 WidgetWindow *Gui::topWindow() const {
@@ -166,9 +162,8 @@ bool Gui::mousePress(PlatformMouseButton button, Pointi position, bool isDoubleC
         return true;
     }
     Widget *target = widgetAt(position, button);
-    bool givesFocus = button == BUTTON_LEFT; // Party creation selects the stat with the focus, and a right press on a stat shows its popup.
-    for (Widget *widget = givesFocus ? target : nullptr; widget; widget = widget->parent()) {
-        if (widget->focusPolicy() == FOCUS_CLICK || widget->focusPolicy() == FOCUS_STRONG) {
+    for (Widget *widget = target; widget; widget = widget->parent()) {
+        if (widget->focusPolicy() == FOCUS_CLICK) {
             widget->setFocus();
             break;
         }
@@ -334,12 +329,6 @@ WidgetWindow *Gui::windowOf(const Widget *widget) const {
 void Gui::setWindowFocus(WidgetWindow *window, Widget *widget) {
     assert(!widget || windowOf(widget) == window);
     window->_focus = widget;
-    notifyFocusChange();
-}
-
-void Gui::notifyFocusChange() {
-    if (Widget *now = focusWidget(); now != _notifiedFocus)
-        _focusChanged.emit(std::exchange(_notifiedFocus, now), now);
 }
 
 void Gui::clearFocusIn(const Widget *widget) {
@@ -355,8 +344,6 @@ void Gui::forget(Widget *widget, WidgetWindow *window) {
         _hovered = nullptr;
     if (window && isInside(window->_focus, widget))
         window->_focus = nullptr;
-    if (isInside(_notifiedFocus, widget))
-        notifyFocusChange();
 }
 
 void Gui::releaseGrab() {

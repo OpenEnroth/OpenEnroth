@@ -49,6 +49,14 @@ class Button : public Widget {
     }
 
     /**
+     * @return                          Signal emitted at once when the left mouse button presses the button, before its
+     *                                  click, as `QAbstractButton::pressed()`. The shortcut doesn't emit it.
+     */
+    [[nodiscard]] SignalView<> pressed() {
+        return _pressed.view();
+    }
+
+    /**
      * @return                          Signal emitted at once when the mouse comes over the button, as
      *                                  `QAction::hovered()` is. A mouse resting on the button doesn't emit it again.
      */
@@ -86,14 +94,6 @@ class Button : public Widget {
      * @param actions                   Actions whose keys don't press the button.
      */
     void yieldTo(std::initializer_list<InputAction> actions);
-
-    /**
-     * @param autoDefault               Whether the dialog select key clicks the button while it has the focus, as
-     *                                  `QPushButton::autoDefault()`. It does by default.
-     */
-    void setAutoDefault(bool autoDefault) {
-        _autoDefault = autoDefault;
-    }
 
     /**
      * @param size                      Size of the button. An image set later doesn't change it.
@@ -169,7 +169,7 @@ class Button : public Widget {
     void press(bool isDoubleClick = false);
 
     /**
-     * Clicks without showing the button pressed, as the dialog select key does while the button has the focus.
+     * Clicks without showing the button pressed.
      *
      * @param isDoubleClick             Whether the click is the second one of a double click.
      */
@@ -196,22 +196,6 @@ class Button : public Widget {
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
     virtual void hoverEvent(bool hovered) override;
 
-    /**
-     * Clicks for the dialog select key, Enter by default, see `click()` and `setAutoDefault()`. A held key doesn't
-     * click again.
-     *
-     * @param event                     The press.
-     * @return                          Whether the button clicked.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-
-    /**
-     * @param event                     The press.
-     * @return                          Whether the key is the dialog select key, which the button takes while it has
-     *                                  the focus, unless it isn't `setAutoDefault()`.
-     */
-    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
-
  private:
     /**
      * Counts a frame that showed the pressed art, and after the last one clicks if the press didn't.
@@ -234,7 +218,6 @@ class Button : public Widget {
     Color _textShadowColor;
     Color _pressedTextColor;
     Color _pressedTextShadowColor;
-    bool _autoDefault = true;
     bool _sized = false;
     bool _checked = false;
     bool _underMouse = false;
@@ -243,5 +226,6 @@ class Button : public Widget {
     GuiTimer _pressedTimer; // Runs once a frame while the button shows pressed.
     std::optional<bool> _clickAfterPressed; // Argument of the click that comes after the pressed art, if one does.
     Signal<bool> _clicked{this};
+    Signal<> _pressed{this};
     Signal<> _hovered{this};
 };

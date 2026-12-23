@@ -19,19 +19,19 @@ static constexpr int BODY_HEIGHT = 174;
 static constexpr int MAX_SPACING = 32;
 
 DialogueOptionList::DialogueOptionList() {
-    setBackgroundTransparentForMouseEvents(true);
-    setFocusPolicy(FOCUS_STRONG);
     setSize({172, 352});
+    setCurrentFollowsMouse(true);
+    activated().connect(this, [this](int index) { button(index).click(); });
 }
 
 DialogueOptionList::~DialogueOptionList() = default;
 
 void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector<DialogueId> &topics) {
     _options.clear();
-    for (int i = 0; i < std::ssize(topics); i++) {
+    setCount(std::ssize(topics));
+    for (int i = 0; i < count(); i++) {
         Option &option = *_options.emplace_back(std::make_unique<Option>());
         option.button.setId(fmt::format("{}{}", idPrefix, i));
-        option.button.hovered().connect(this, [this, i] { _currentOption = i; });
         option.button.clicked().connect(this, [this, topic = topics[i]] { _topicClicked.emit(topic); }); // A slot can destroy this button and this list.
         option.topic = topics[i];
         option.label.setFont(assets->pFontArrus.get());
@@ -39,24 +39,28 @@ void DialogueOptionList::setOptions(std::string_view idPrefix, const std::vector
         option.label.setFixedWidth(TEXT_WIDTH);
         option.label.setAlignment(LABEL_ALIGN_CENTER);
         addChild(&option.button, {TEXT_X, 0});
+        setItemButton(i, &option.button);
         addChild(&option.label, {TEXT_X, 0});
     }
-    _currentOption = topics.empty() ? -1 : 0;
 }
 
 void DialogueOptionList::setTexts(const std::vector<std::optional<std::string>> &texts) {
     assert(texts.size() == _options.size());
-    for (int i = 0; i < size(); i++) {
+    for (int i = 0; i < count(); i++) {
         Option &option = *_options[i];
-        option.shown = texts[i].has_value();
+        bool shown = texts[i].has_value();
         option.label.setText(texts[i].value_or(""));
-        option.button.setVisible(option.shown);
-        option.label.setVisible(option.shown);
+        option.button.setVisible(shown);
+        option.label.setVisible(shown);
+        setItemEnabled(i, shown);
     }
 }
 
 bool DialogueOptionList::hasShownOptions() const {
-    return std::ranges::any_of(_options, &Option::shown);
+    for (int i = 0; i < count(); i++)
+        if (isItemEnabled(i))
+            return true;
+    return false;
 }
 
 std::optional<DialogueId> DialogueOptionList::topicAt(Pointi point) const {
@@ -70,12 +74,12 @@ void DialogueOptionList::layOut(const DialogueOptionStyle &style, DialogueOption
     GUIFont *font = assets->pFontArrus.get();
 
     int allTextHeight = 0;
-    int count = 0;
-    for (const std::unique_ptr<Option> &option : _options) {
-        if (!option->shown)
+    int shownCount = 0;
+    for (int i = 0; i < count(); i++) {
+        if (!isItemEnabled(i))
             continue;
-        allTextHeight += font->CalcTextHeight(option->label.text(), TEXT_WIDTH, 0);
-        count++;
+        allTextHeight += font->CalcTextHeight(_options[i]->label.text(), TEXT_WIDTH, 0);
+        shownCount++;
     }
 
     // Spread options keep vanilla's gap where the box has room for it, and the block they make is centered in the box.
@@ -84,60 +88,31 @@ void DialogueOptionList::layOut(const DialogueOptionStyle &style, DialogueOption
     if (spacing == DIALOGUE_OPTIONS_SPREAD) {
         int boxHeight = BODY_HEIGHT - topShift;
         int between = style.gap - 1; // Between an option's text and the next option, besides the gap.
-        gap = std::min(MAX_SPACING, (boxHeight - allTextHeight) / std::max(count, 1));
-        if (count > 1)
-            gap = std::min(gap, (boxHeight - allTextHeight) / (count - 1) - between); // So that the block fits.
+        gap = std::min(MAX_SPACING, (boxHeight - allTextHeight) / std::max(shownCount, 1));
+        if (shownCount > 1)
+            gap = std::min(gap, (boxHeight - allTextHeight) / (shownCount - 1) - between); // So that the block fits.
         gap = std::max(gap, 0);
-        int blockHeight = allTextHeight + (count - 1) * (gap + between);
+        int blockHeight = allTextHeight + (shownCount - 1) * (gap + between);
         y = BODY_TOP + topShift + (boxHeight - blockHeight) / 2;
     }
 
-    for (int i = 0; i < size(); i++) {
-        Option &option = *_options[i];
-        if (!option.shown)
+    for (int i = 0; i < count(); i++) {
+        if (!isItemEnabled(i))
             continue;
 
+        Option &option = *_options[i];
         const std::string &text = option.label.text();
         int textHeight = font->CalcTextHeight(text, TEXT_WIDTH, 0);
         option.button.setSize({TEXT_WIDTH - 1, textHeight + style.buttonMargin - 1}); // A button takes the column and the row after it too.
         moveChild(&option.button, {TEXT_X, y - style.buttonMargin / 2});
         option.button.setHint(style.textAsHint ? text : std::string());
-        option.label.setColor(i == _currentOption ? style.currentColor : style.color);
+        option.label.setColor(i == currentIndex() ? style.currentColor : style.color);
         moveChild(&option.label, {TEXT_X, y});
 
         if (spacing == DIALOGUE_OPTIONS_DENSE) {
             y += font->GetHeight() - 3 + textHeight;
         } else {
             y += textHeight - 1 + style.gap + gap;
-        }
-    }
-}
-
-bool DialogueOptionList::keyPressEvent(const WidgetKeyEvent &event) {
-    if (event.isAutoRepeat || !shortcutOverrideEvent(event))
-        return false;
-
-    if (event.matches(INPUT_ACTION_DIALOG_DOWN)) {
-        stepCurrentOption(1);
-    } else if (event.matches(INPUT_ACTION_DIALOG_UP)) {
-        stepCurrentOption(-1);
-    } else if (int current = currentOption(); current >= 0) {
-        _options[current]->button.click();
-    }
-    return true;
-}
-
-bool DialogueOptionList::shortcutOverrideEvent(const WidgetKeyEvent &event) {
-    return size() > 0 && (event.matches(INPUT_ACTION_DIALOG_PRESS) || event.matches(INPUT_ACTION_DIALOG_UP) || event.matches(INPUT_ACTION_DIALOG_DOWN));
-}
-
-void DialogueOptionList::stepCurrentOption(int step) {
-    int count = size();
-    for (int distance = 1; distance <= count; distance++) {
-        int i = ((_currentOption + distance * step) % count + count) % count;
-        if (_options[i]->shown) {
-            _currentOption = i;
-            return;
         }
     }
 }

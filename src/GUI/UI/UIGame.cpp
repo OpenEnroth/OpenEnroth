@@ -1,3 +1,4 @@
+#include <array>
 #include <unordered_map>
 #include <unordered_set>
 #include <algorithm>
@@ -260,6 +261,8 @@ void GameMenuPage::escape() {
 GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
     game_ui_menu_options = assets->getIcon("options");
     view().setBackground(game_ui_menu_options);
+    _buttons.setSize(game_ui_menu_options->size());
+    view().addChild(&_buttons, {0, 0});
 
     struct Spec {
         Button *button;
@@ -269,19 +272,24 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
         LstrId hint;
     };
     // In the order the arrow keys go through them.
-    for (const Spec &spec : {Spec{&_newGame, "GameMenu_NewGame", {11, 147}, INPUT_ACTION_NEW_GAME, LSTR_NEW_GAME},
-                             Spec{&_saveGame, "GameMenu_SaveGame", {11, 201}, INPUT_ACTION_SAVE_GAME, LSTR_SAVE_GAME},
-                             Spec{&_loadGame, "GameMenu_LoadGame", {11, 255}, INPUT_ACTION_LOAD_GAME, LSTR_LOAD_GAME},
-                             Spec{&_controls, "GameMenu_Controls", {233, 147}, INPUT_ACTION_OPEN_OPTIONS,
-                                  LSTR_SOUND_KEYBOARD_GAME_OPTIONS},
-                             Spec{&_quit, "GameMenu_Quit", {233, 201}, INPUT_ACTION_EXIT_GAME, LSTR_QUIT},
-                             Spec{&_resume, "GameMenu_Resume", {233, 255}, INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}}) {
+    const std::array<Spec, 6> specs = {{
+        {&_newGame, "GameMenu_NewGame", {11, 147}, INPUT_ACTION_NEW_GAME, LSTR_NEW_GAME},
+        {&_saveGame, "GameMenu_SaveGame", {11, 201}, INPUT_ACTION_SAVE_GAME, LSTR_SAVE_GAME},
+        {&_loadGame, "GameMenu_LoadGame", {11, 255}, INPUT_ACTION_LOAD_GAME, LSTR_LOAD_GAME},
+        {&_controls, "GameMenu_Controls", {233, 147}, INPUT_ACTION_OPEN_OPTIONS, LSTR_SOUND_KEYBOARD_GAME_OPTIONS},
+        {&_quit, "GameMenu_Quit", {233, 201}, INPUT_ACTION_EXIT_GAME, LSTR_QUIT},
+        {&_resume, "GameMenu_Resume", {233, 255}, INPUT_ACTION_BACK_TO_GAME, LSTR_RETURN_TO_GAME}
+    }};
+    _buttons.setCount(specs.size());
+    _buttons.setCurrentFollowsMouse(true);
+    for (int i = 0; i < specs.size(); i++) {
+        const Spec &spec = specs[i];
         setUpMenuButton(spec.button, spec.id, spec.action, localization->str(spec.hint));
         spec.button->setSize({214, 40});
-        spec.button->setFocusPolicy(FOCUS_ARROWS);
-        spec.button->hovered().connect(this, [button = spec.button] { button->setFocus(); });
-        view().addChild(spec.button, spec.position);
+        _buttons.addChild(spec.button, spec.position);
+        _buttons.setItemButton(i, spec.button);
     }
+    _buttons.activated().connect(this, [specs](int index) { specs[index].button->click(); });
     _newGame.clicked().connect(this, [this] { startNewGame(); });
     _saveGame.clicked().connect(this, [] { openSaveMenu(); });
     _loadGame.clicked().connect(this, [] { openLoadMenu(); });
@@ -289,7 +297,7 @@ GUIWindow_GameMenu::GUIWindow_GameMenu() : GameMenuPage(WINDOW_GAME_MENU) {
     _quit.clicked().connect(this, [this] { quit(); });
     _resume.clicked().connect(this, [this] { escape(); });
 
-    _newGame.setFocus();
+    _buttons.setFocus();
 }
 
 GUIWindow_GameMenu::~GUIWindow_GameMenu() = default;

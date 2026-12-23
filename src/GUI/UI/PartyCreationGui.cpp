@@ -156,6 +156,16 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
         select.setSize({153, 365});
         _screen.addChild(&select, {selectX[i], 21});
     }
+    _stats.setSize(LEGACY_UI_SIZE);
+    _stats.setCount(4 * 7);
+    _stats.setColumnRows(7);
+    _stats.setEnterActivates(false); // It's the key of the OK button.
+    _stats.currentMoved().connect(this, [](InputAction arrow) {
+        if (arrow == INPUT_ACTION_DIALOG_LEFT || arrow == INPUT_ACTION_DIALOG_RIGHT)
+            pAudioPlayer->playUISound(SOUND_SelectingANewCharacter);
+    });
+    _screen.addChild(&_stats, {0, 0});
+    _stats.setFocus();
     int overlap = std::max(0, 21 - row); // Vanilla's stats cover 21 rows, as a button includes its bottom row, and are a row of text apart. The stat above takes the rows they share.
     for (int i = 0; i < 4; ++i) {
         for (int k = 0; k < 7; ++k) {
@@ -163,24 +173,11 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
             int shared = k == 0 ? 0 : overlap;
             button.setId(fmt::format("PartyCreation_Stat{}_{}", k, i));
             button.clicked().connect(this, [this, i] { selectCharacter(i); });
-            button.setAutoDefault(false);
             button.setSize({120, 20 - shared});
-            button.setFocusPolicy(FOCUS_STRONG);
-            _screen.addChild(&button, {23 + 158 * i, 169 + k * row + shared});
+            _stats.addChild(&button, {23 + 158 * i, 169 + k * row + shared});
+            _stats.setItemButton(7 * i + k, &button);
         }
     }
-    _screen.setFocusStep(7); // Left and right go to the same stat of the next character.
-    focusChanged().connect(this, [this](Widget *, Widget *now) {
-        for (int i = 0; i < 4; ++i) {
-            for (int k = 0; k < 7; ++k) {
-                if (now == &_columns[i].stats[k]) {
-                    _selectedCharacter = i;
-                    _selectedRow = k;
-                }
-            }
-        }
-    });
-    _columns[0].stats[0].setFocus();
     std::shared_ptr<GraphicsImage> left = assets->getIcon("presleft");
     std::shared_ptr<GraphicsImage> right = assets->getIcon("presrigh");
     for (int i = 0; i < 4; ++i) {
@@ -257,19 +254,18 @@ PartyCreationGui::~PartyCreationGui() {
 }
 
 void PartyCreationGui::setSelectedCharacter(int characterIndex) {
-    _selectedCharacter = characterIndex;
-    _columns[characterIndex].stats[_selectedRow].setFocus();
+    _stats.setCurrentIndex(7 * characterIndex + selectedRow());
 }
 
 Attribute PartyCreationGui::selectedAttribute() const {
-    return statsInRows[_selectedRow];
+    return statsInRows[selectedRow()];
 }
 
 void PartyCreationGui::updateScreen() {
     Character &selected = pParty->pCharacters[selectedCharacter()];
 
     _screen.moveChild(&_frame, {frameX[selectedCharacter()], 29});
-    Pointi statPosition = {23 + 158 * selectedCharacter(), 169 + (assets->pFontCreate->GetHeight() - 2) * _selectedRow};
+    Pointi statPosition = {23 + 158 * selectedCharacter(), 169 + (assets->pFontCreate->GetHeight() - 2) * selectedRow()};
     // Cycle the arrows backwards.
     int frame = _arrowlFrames.size() - 1 - (animTimer->time().realtimeMilliseconds() % ARROW_SPIN_PERIOD_MS) / (ARROW_SPIN_PERIOD_MS / _arrowlFrames.size());
     _arrowLeft.setImage(_arrowrFrames[frame]); // Vanilla draws arrowr left of the stat and arrowl right of it.

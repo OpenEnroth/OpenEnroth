@@ -62,6 +62,7 @@
 #include "GUI/UI/UIPartyCreation.h"
 #include "GUI/UI/UISaveLoad.h"
 #include "GUI/Widgets/AbstractSlider.h"
+#include "GUI/Widgets/ListPanel.h"
 #include "GUI/Widgets/ScrollBar.h"
 
 #include "Io/InputEnumFunctions.h"
@@ -289,12 +290,13 @@ static Pointi arcomageBoardOrigin() {
     return inputUiTransform().toUnits({320, 60});
 }
 
-static std::string focusedWidgetId() {
-    // Id of the window widget that has the keyboard focus, or empty when none has it.
+static std::string currentItemId() {
+    // Id of the button of the current item in the list that has the focus, or empty when none has it or when it's the
+    // list of saves, which has no button for an item.
     for (GUIWindow *window : lWindowList)
         for (Widget *widget : window->widgets())
-            if (widget->hasFocus())
-                return widget->id();
+            if (auto *list = dynamic_cast<ListPanel *>(widget); list && list->hasFocus() && !dynamic_cast<SaveSlotList *>(list) && list->currentIndex() >= 0)
+                return list->children()[list->currentIndex()]->id();
     return {};
 }
 
@@ -312,9 +314,17 @@ static std::string currentTopicId() {
     // Id of the button of a conversation's current topic, the one drawn highlighted, or empty while there's none.
     for (GUIWindow *window : lWindowList)
         for (Widget *widget : window->widgets())
-            if (auto *topics = dynamic_cast<DialogueOptionList *>(widget); topics && topics->isVisible() && topics->currentOption() >= 0)
-                return topics->button(topics->currentOption()).id();
+            if (auto *topics = dynamic_cast<DialogueOptionList *>(widget); topics && topics->isVisible() && topics->currentIndex() >= 0)
+                return topics->button(topics->currentIndex()).id();
     return {};
+}
+
+static std::pair<int, int> saveListPosition() {
+    // Index of the selected save and of the one in the top row of the open save or load menu's list, or -1 and -1.
+    auto *menu = dynamic_cast<GUIWindow_SaveLoad *>(pGUIWindow_CurrentMenu.get());
+    if (!menu)
+        return {-1, -1};
+    return {&menu->selectedSlot() - menu->slots().data(), menu->scrollPosition()};
 }
 
 static void openArenaLevels(EngineController &game) {
@@ -3306,9 +3316,9 @@ GAME_TEST(Prs, Pr3087dk) {
 }
 
 GAME_TEST(Prs, Pr3087dl) {
-    // The arrow keys should move the focus between the Esc menu's buttons, around the ends, and Enter should click the
-    // button that has it.
-    auto focusTape = tapes.custom([] { return focusedWidgetId(); });
+    // The arrow keys should go through the Esc menu's buttons, around the ends, and Enter should click the one that they
+    // came to.
+    auto itemTape = tapes.custom([] { return currentItemId(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
     game.moveMouse(240, 60); // Over the 3D view, above the menu's buttons.
@@ -3322,14 +3332,14 @@ GAME_TEST(Prs, Pr3087dl) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
 
-    EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_Resume", "GameMenu_Quit", "GameMenu_Resume", "GameMenu_NewGame", "GameMenu_SaveGame", ""));
+    EXPECT_EQ(itemTape, tape("GameMenu_NewGame", "GameMenu_Resume", "GameMenu_Quit", "GameMenu_Resume", "GameMenu_NewGame", "GameMenu_SaveGame", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_SAVEGAME));
 }
 
 GAME_TEST(Prs, Pr3087dm) {
     // The arrow keys did nothing in the Esc menu while the mouse rested on a button, which took the focus back in every
     // frame.
-    auto focusTape = tapes.custom([] { return focusedWidgetId(); });
+    auto itemTape = tapes.custom([] { return currentItemId(); });
     auto screenTape = tapes.screen();
     game.startNewGame();
     game.moveMouse(240, 60); // Over the 3D view, above the menu's buttons.
@@ -3343,7 +3353,7 @@ GAME_TEST(Prs, Pr3087dm) {
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
 
-    EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_LoadGame", "GameMenu_Controls", ""));
+    EXPECT_EQ(itemTape, tape("GameMenu_NewGame", "GameMenu_LoadGame", "GameMenu_Controls", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_OPTIONS));
 }
 
@@ -3697,9 +3707,9 @@ GAME_TEST(Prs, Pr3087ed) {
 }
 
 GAME_TEST(Prs, Pr3087ee) {
-    // The gamepad's A in the Esc menu pressed New Game, whose key it is too, whatever button had the focus. A on Resume
-    // should resume the game.
-    auto focusTape = tapes.custom([] { return focusedWidgetId(); });
+    // The gamepad's A in the Esc menu pressed New Game, whose key it is too, whatever button the arrows had come to. A
+    // on Resume should resume the game.
+    auto itemTape = tapes.custom([] { return currentItemId(); });
     auto screenTape = tapes.screen();
     auto statusTape = tapes.statusBar();
     game.startNewGame();
@@ -3713,15 +3723,15 @@ GAME_TEST(Prs, Pr3087ee) {
     pressAndReleaseGamepadKey(game, PlatformKey::KEY_GAMEPAD_A);
     game.tick(2); // The menu ends after the frame of the input is presented.
 
-    EXPECT_EQ(focusTape, tape("GameMenu_NewGame", "GameMenu_SaveGame", "GameMenu_LoadGame", "GameMenu_Controls", "GameMenu_Quit", "GameMenu_Resume", ""));
+    EXPECT_EQ(itemTape, tape("GameMenu_NewGame", "GameMenu_SaveGame", "GameMenu_LoadGame", "GameMenu_Controls", "GameMenu_Quit", "GameMenu_Resume", ""));
     EXPECT_EQ(screenTape, tape(SCREEN_MENU, SCREEN_GAME));
     EXPECT_MISSES(statusTape, localization->str(LSTR_ARE_YOU_SURE_CLICK_AGAIN_TO_START_A_NEW));
 }
 
 GAME_TEST(Prs, Pr3087ef) {
     // The gamepad's arrows in the spellbook took the game screen's shortcuts, down closed the spellbook and up opened
-    // the autonotes. They should move the focus between the spells and select the spell that gets it.
-    auto focusTape = tapes.custom([] { return focusedWidgetId(); });
+    // the autonotes. They should go through the spells and select each one that they come to.
+    auto itemTape = tapes.custom([] { return currentItemId(); });
     auto selectedTape = tapes.custom([] {
         auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
         return book ? book->selectedSpell() : SPELL_NONE;
@@ -3739,7 +3749,7 @@ GAME_TEST(Prs, Pr3087ef) {
         game.tick();
     }
 
-    EXPECT_EQ(focusTape, tape("", "SpellBook_Spell0", "SpellBook_Spell1", "SpellBook_Spell0", "SpellBook_Spell1")); // Down and up go around the two spells.
+    EXPECT_EQ(itemTape, tape("", "SpellBook_Spell0", "SpellBook_Spell1", "SpellBook_Spell0", "SpellBook_Spell1")); // Down and up go around the two spells.
     EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_FIRE_BOLT, SPELL_FIRE_TORCH_LIGHT, SPELL_FIRE_FIRE_BOLT));
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK));
 }
@@ -4911,6 +4921,183 @@ GAME_TEST(Prs, Pr3087gd) {
         return std::pair(frame.count(pMapTable->pInfos[MAP_EMERALD_ISLAND].name), frame.count(localization->str(LSTR_AVAILABLE)));
     });
     EXPECT_EQ(slotsTape.unique(), tape(std::pair(0, 0), std::pair(1, 4), std::pair(1, 0), std::pair(1, 4), std::pair(2, 3)));
+}
+
+GAME_TEST(Prs, Pr3087ge) {
+    // Up and down should select the save above and below in the list of saves, around the ends, and scroll it into view,
+    // also when the wheel scrolled the selected save out of it.
+    auto positionTape = tapes.custom([] { return saveListPosition(); });
+    game.startNewGame();
+    game.runGameRoutine([] { // With the new game's autosave, 9 rows for a list that shows 7.
+        for (int i = 0; i < 8; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(2); // The saves are read in a frame of their own.
+    game.pressAndReleaseKey(PlatformKey::KEY_UP);
+    game.tick();
+    for (int i = 0; i < 8; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+        game.tick();
+    }
+    game.hoverGuiButton("LoadMenu_Slot0");
+    game.turnWheel(1);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.tick();
+
+    EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(8, 2), std::pair(0, 0), std::pair(1, 0), std::pair(2, 0),
+                                 std::pair(3, 0), std::pair(4, 0), std::pair(5, 0), std::pair(6, 0), std::pair(7, 1),
+                                 std::pair(7, 0), std::pair(8, 2))); // The last two are the wheel and the down after it.
+}
+
+GAME_TEST(Prs, Pr3087gf) {
+    // Enter in a load menu should load the selected save, as the Load button does, in the game's one and in the main
+    // menu's, which has a tree of its own.
+    for (bool mainMenu : {false, true}) {
+        SCOPED_TRACE(fmt::format("mainMenu={}", mainMenu));
+        test.prepareForNextTest();
+        auto goldTape = tapes.gold();
+        auto texturesTape = tapes.hudTextures();
+        game.startNewGame();
+        for (int gold : {300, 400, 500}) {
+            pParty->SetGold(gold);
+            game.runGameRoutine([&] { saveGame(false, false, fmt::format("saves/{}.mm7", gold), fmt::format("Save {}", gold)); });
+        }
+        if (mainMenu) {
+            game.goToMainMenu();
+            game.pressGuiButton("MainMenu_LoadGame");
+        } else {
+            game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+            game.tick();
+            game.pressGuiButton("GameMenu_LoadGame");
+        }
+        game.tick(2); // The saves are read in a frame of their own.
+        test.startTaping();
+        for (PlatformKey key : {PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN}) { // Past the autosave and the first save.
+            game.pressAndReleaseKey(key);
+            game.tick();
+        }
+        game.skipLoadingScreen();
+
+        EXPECT_EQ(goldTape, tape(500, 400));
+        EXPECT_CONTAINS(texturesTape.flatten(), "ls_loadd"); // The pressed Load button.
+    }
+}
+
+GAME_TEST(Prs, Pr3087gg) {
+    // Enter in the save menu should save over the selected save, as the Save button does.
+    auto goldTape = tapes.gold();
+    auto savesTape = tapes.custom([] { return ufs->ls("saves").size(); });
+    game.startNewGame();
+    game.runGameRoutine([] {
+        for (int i = 0; i < 2; i++)
+            saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+    });
+    test.startTaping();
+    pParty->SetGold(300); // The two saves have the 200 of a new party.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick();
+    for (PlatformKey key : {PlatformKey::KEY_DOWN, PlatformKey::KEY_DOWN, PlatformKey::KEY_RETURN}) { // Past the slot for a new save and Save 0.
+        game.pressAndReleaseKey(key);
+        game.tick();
+    }
+    game.tick(3); // The button is drawn pressed, then the menu posts the save, which the next frame handles.
+    pParty->SetGold(400);
+    game.tick();
+    for (std::string_view slot : {"LoadMenu_Slot1", "LoadMenu_Slot2"}) {
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_LoadGame");
+        game.tick(2); // The saves are read in a frame of their own.
+        game.pressGuiButton(slot);
+        game.tick();
+        game.pressGuiButton("LoadMenu_Load");
+        game.skipLoadingScreen();
+    }
+
+    EXPECT_EQ(goldTape, tape(300, 400, 200, 300)); // Save 0 still has the 200.
+    EXPECT_EQ(savesTape, tape(3));
+}
+
+GAME_TEST(Prs, Pr3087gh) {
+    // Enter on the slot for a new save should ask for its name. While the name is typed, down shouldn't select another
+    // save, Enter should do nothing until there's a name, and then it should save under the name.
+    auto positionTape = tapes.custom([] { return saveListPosition(); });
+    auto typingTape = tapes.custom([] { return keyboardInputHandler->isTextInputActive(); });
+    auto soundsTape = tapes.sounds();
+    game.startNewGame();
+    game.runGameRoutine([] { saveGame(false, false, "saves/0.mm7", "Save 0"); });
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_SaveGame");
+    game.tick(2);
+    test.startTaping();
+    for (PlatformKey key : {PlatformKey::KEY_RETURN, PlatformKey::KEY_RETURN, PlatformKey::KEY_DOWN, PlatformKey::KEY_A, PlatformKey::KEY_RETURN}) {
+        game.pressAndReleaseKey(key);
+        game.tick(3); // The Save button is drawn pressed, and then it clicks.
+    }
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(2); // The saves are read in a frame of their own.
+
+    EXPECT_EQ(positionTape, tape(std::pair(0, 0), std::pair(-1, -1), std::pair(0, 0)));
+    EXPECT_EQ(typingTape, tape(false, true, false));
+    EXPECT_EQ(soundsTape.flatten(), tape(SOUND_StartMainChoice02, SOUND_StartMainChoice02));
+    std::vector<std::string> names;
+    for (const SavegameSlot &slot : saveLoadMenu()->slots())
+        names.push_back(slot.header.name);
+    EXPECT_EQ(names, std::vector<std::string>({"a", "Autosave", "Save 0"}));
+}
+
+GAME_TEST(Prs, Pr3087gi) {
+    // A quick load key that is an arrow key too should load the quick save from the list of saves, and not select a save.
+    auto goldTape = tapes.gold();
+    engine->config->keybindings.QuickLoad.setValue(PlatformKey::KEY_DOWN);
+    game.startNewGame();
+    game.pressAndReleaseKey(PlatformKey::KEY_F5);
+    game.tick();
+    test.startTaping();
+    pParty->SetGold(300); // The quick save has the 200 of a new party.
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
+    game.pressGuiButton("GameMenu_LoadGame");
+    game.tick(2); // The saves are read in a frame of their own.
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.skipLoadingScreen();
+
+    EXPECT_EQ(goldTape, tape(300, 200));
+}
+
+GAME_TEST(Prs, Pr3087gj) {
+    // A click on a spell should select it, and the arrow keys should still go on from the spell that they came to last,
+    // the page's first one here.
+    auto selectedTape = tapes.custom([] {
+        auto *book = dynamic_cast<GUIWindow_Spellbook *>(pGUIWindow_CurrentMenu.get());
+        return book ? book->selectedSpell() : SPELL_NONE;
+    });
+    game.startNewGame();
+    for (SpellId spell : {SPELL_FIRE_FIRE_BOLT, SPELL_FIRE_PROTECTION_FROM_FIRE})
+        pParty->pCharacters[3].bHaveSpell[spell] = true; // Alexis's fire page has Torch Light alone otherwise.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_4);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_C);
+    game.tick();
+    game.pressGuiButton("SpellBook_Spell2");
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+    game.tick();
+
+    EXPECT_EQ(selectedTape, tape(SPELL_NONE, SPELL_FIRE_PROTECTION_FROM_FIRE, SPELL_FIRE_FIRE_BOLT));
 }
 
 GAME_TEST(Issues, Issue3130) {

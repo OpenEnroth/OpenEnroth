@@ -9,7 +9,7 @@
 #include "GUI/GUIDialogues.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Label.h"
-#include "GUI/Widgets/CanvasPanel.h"
+#include "GUI/Widgets/ListPanel.h"
 
 #include "Library/Color/Color.h"
 #include "Library/Signals/Signal.h"
@@ -40,12 +40,10 @@ struct DialogueOptionStyle {
  * the box from x 16, and the buttons cover the same 144 units, as tall as the text and a margin and centered on the
  * text.
  *
- * The list takes the focus as one widget and keeps a current option, as `QListView` keeps its current index. Up and
- * down move it, and so does the mouse when it comes over an option. When the current option is hidden, the list has
- * none until the option is shown again or another one becomes the current one, as vanilla's keys stay on a hidden
- * topic.
+ * The current option follows the mouse, and the dialog select key clicks it. A hidden option is a disabled item of the
+ * list.
  */
-class DialogueOptionList : public CanvasPanel {
+class DialogueOptionList : public ListPanel {
  public:
     DialogueOptionList();
     virtual ~DialogueOptionList() override;
@@ -66,13 +64,6 @@ class DialogueOptionList : public CanvasPanel {
     void setTexts(const std::vector<std::optional<std::string>> &texts);
 
     /**
-     * @return                          Index of the current option, or -1 when the list has none.
-     */
-    [[nodiscard]] int currentOption() const {
-        return _currentOption >= 0 && isOptionShown(_currentOption) ? _currentOption : -1;
-    }
-
-    /**
      * @return                          Signal of a click on an option, with its topic, emitted where the click is
      *                                  handled. A slot can replace the options or destroy the list.
      */
@@ -84,16 +75,8 @@ class DialogueOptionList : public CanvasPanel {
         return _options[index]->button;
     }
 
-    [[nodiscard]] int size() const {
-        return static_cast<int>(_options.size());
-    }
-
     [[nodiscard]] DialogueId topic(int index) const {
         return _options[index]->topic;
-    }
-
-    [[nodiscard]] bool isOptionShown(int index) const {
-        return _options[index]->shown;
     }
 
     [[nodiscard]] bool hasShownOptions() const;
@@ -115,40 +98,14 @@ class DialogueOptionList : public CanvasPanel {
      */
     void layOut(const DialogueOptionStyle &style, DialogueOptionSpacing spacing = DIALOGUE_OPTIONS_SPREAD, int topShift = 0);
 
-    /**
-     * Moves the current option with up and down, around the ends and past the hidden options, and clicks it with the
-     * dialog select key, Enter by default. When the current option is hidden, up and down start from it, and the select
-     * key does nothing. A held key does nothing again.
-     *
-     * @param event                     The press.
-     * @return                          Whether the key was one of those, in a list with options.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-
-    /**
-     * @param event                     The press.
-     * @return                          Whether the key is up, down or the dialog select key, in a list with options.
-     */
-    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
-
  private:
     struct Option {
         Button button;
         Label label;
         DialogueId topic = DIALOGUE_NULL;
-        bool shown = true;
     };
-
-    /**
-     * Makes the next shown option the current one, going around the ends. The current option stays where it is when no
-     * other option is shown.
-     *
-     * @param step                      1 to go down, -1 to go up.
-     */
-    void stepCurrentOption(int step);
 
  private:
     std::vector<std::unique_ptr<Option>> _options;
-    int _currentOption = -1; // Can be hidden, see `currentOption()`.
     Signal<DialogueId> _topicClicked{this};
 };

@@ -18,10 +18,8 @@ void WidgetWindow::setVisible(bool visible) {
     if (_visible == visible)
         return;
     _visible = visible;
-    if (!_gui)
-        return;
-    _gui->root().invalidate();
-    _gui->notifyFocusChange();
+    if (_gui)
+        _gui->root().invalidate();
 }
 
 void WidgetWindow::paint() {

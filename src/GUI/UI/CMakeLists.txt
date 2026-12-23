@@ -18,11 +18,10 @@ set(GUI_UI_SOURCES
         Paperdoll.cpp
         ParchmentBox.cpp
         PartyCreationGui.cpp
-        PartyCreationScreen.cpp
         PopupBorder.cpp
         PopupBox.cpp
+        SaveSlotList.cpp
         ScrollingSky.cpp
-        SpellPage.cpp
         UISpellbook.cpp
         UIBooks.cpp
         UICharacter.cpp
@@ -65,11 +64,10 @@ set(GUI_UI_HEADERS
         Paperdoll.h
         ParchmentBox.h
         PartyCreationGui.h
-        PartyCreationScreen.h
         PopupBorder.h
         PopupBox.h
+        SaveSlotList.h
         ScrollingSky.h
-        SpellPage.h
         UISpellbook.h
         UIBooks.h
         UICharacter.h

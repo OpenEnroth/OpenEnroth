@@ -11,6 +11,7 @@ set(GUI_WIDGETS_SOURCES
         GuiTimer.cpp
         HintArea.cpp
         Label.cpp
+        ListPanel.cpp
         OvalButton.cpp
         Panel.cpp
         Picture.cpp
@@ -31,6 +32,7 @@ set(GUI_WIDGETS_HEADERS
         GuiTimer.h
         HintArea.h
         Label.h
+        ListPanel.h
         OvalButton.h
         Panel.h
         Picture.h
@@ -48,6 +50,7 @@ target_link_libraries(gui_widgets PUBLIC library_layout library_image library_si
 if(OE_BUILD_TESTS)
     set(TEST_GUI_WIDGETS_SOURCES
             Tests/Gui_ut.cpp
+            Tests/ListPanel_ut.cpp
             Tests/Panel_ut.cpp)
 
     add_library(test_gui_widgets OBJECT ${TEST_GUI_WIDGETS_SOURCES})

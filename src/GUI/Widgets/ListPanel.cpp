@@ -1,0 +1,86 @@
+#include "ListPanel.h"
+
+#include <cassert>
+
+#include "Button.h"
+
+ListPanel::ListPanel() {
+    setBackgroundTransparentForMouseEvents(true);
+    setFocusPolicy(FOCUS_CLICK);
+}
+
+ListPanel::~ListPanel() = default;
+
+void ListPanel::setCount(int count) {
+    _enabled.assign(count, true);
+    _current = count > 0 ? 0 : -1;
+}
+
+void ListPanel::setItemEnabled(int index, bool enabled) {
+    _enabled[index] = enabled;
+}
+
+void ListPanel::setCurrentIndex(int index) {
+    assert(index >= 0 && index < count());
+    _current = index;
+}
+
+void ListPanel::setItemButton(int index, Button *button) {
+    assert(index >= 0 && index < count());
+    button->pressed().connect(this, [this, index] { setCurrentIndex(index); });
+    button->hovered().connect(this, [this, index] {
+        if (_currentFollowsMouse)
+            setCurrentIndex(index);
+    });
+}
+
+bool ListPanel::keyPressEvent(const WidgetKeyEvent &event) {
+    if (event.isAutoRepeat || !takesKey(event))
+        return false;
+
+    InputAction arrow = takenArrow(event);
+    if (int next = arrow == INPUT_ACTION_INVALID ? -1 : nextIndex(arrow); next >= 0) {
+        _current = next;
+        _currentMoved.emit(arrow);
+    }
+    if ((arrow == INPUT_ACTION_INVALID || _arrowsActivate) && currentIndex() >= 0)
+        _activated.emit(currentIndex());
+    return true;
+}
+
+bool ListPanel::shortcutOverrideEvent(const WidgetKeyEvent &event) {
+    return takesKey(event);
+}
+
+bool ListPanel::takesKey(const WidgetKeyEvent &event) const {
+    if (takenArrow(event) != INPUT_ACTION_INVALID)
+        return true;
+    return count() > 0 && _enterActivates && event.matches(INPUT_ACTION_DIALOG_PRESS);
+}
+
+InputAction ListPanel::takenArrow(const WidgetKeyEvent &event) const {
+    if (count() == 0)
+        return INPUT_ACTION_INVALID;
+    for (InputAction arrow : {INPUT_ACTION_DIALOG_UP, INPUT_ACTION_DIALOG_DOWN})
+        if (event.matches(arrow))
+            return arrow;
+    for (InputAction arrow : {INPUT_ACTION_DIALOG_LEFT, INPUT_ACTION_DIALOG_RIGHT})
+        if (event.matches(arrow) && (_arrowsActivate || nextIndex(arrow) >= 0))
+            return arrow;
+    return INPUT_ACTION_INVALID;
+}
+
+int ListPanel::nextIndex(InputAction arrow) const {
+    if (arrow == INPUT_ACTION_DIALOG_UP || arrow == INPUT_ACTION_DIALOG_DOWN) {
+        int step = arrow == INPUT_ACTION_DIALOG_DOWN ? 1 : count() - 1;
+        for (int i = (_current + step) % count(); i != _current; i = (i + step) % count())
+            if (_enabled[i])
+                return i;
+    } else if (_columnRows > 0) {
+        int step = arrow == INPUT_ACTION_DIALOG_RIGHT ? _columnRows : -_columnRows;
+        for (int i = _current + step; i >= 0 && i < count(); i += step)
+            if (_enabled[i])
+                return i;
+    }
+    return -1;
+}

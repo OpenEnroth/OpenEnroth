@@ -270,7 +270,7 @@ void GUIWindow_Dialogue::updateWidgets() {
     }
 
     std::vector<std::optional<std::string>> texts;
-    for (int i = 0; i < _options.size(); i++) {
+    for (int i = 0; i < _options.count(); i++) {
         std::string text = npcDialogueOptionString(_options.topic(i), pNPC);
         if (arenaWon)
             text = localization->str(LSTR_COLLECT_PRIZE);

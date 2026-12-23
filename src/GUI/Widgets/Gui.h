@@ -10,7 +10,6 @@
 #include "Library/Geometry/Size.h"
 #include "Library/Layout/GridLayout.h"
 #include "Library/Platform/Interface/PlatformEnums.h"
-#include "Library/Signals/Signal.h"
 #include "Library/Signals/SignalEndpoint.h"
 
 class Widget;
@@ -144,8 +143,8 @@ class Gui : public SignalEndpoint {
      * Gives a press to the widget under it, and then to the panels above that widget until one takes it. The widget
      * that takes it grabs the mouse, as in Qt: the presses of other buttons go to it too, and the grab lasts until
      * every button pressed since is up. A press of a button that the grab holds releases it first, for a release that
-     * never came. Before a left press goes anywhere, the widget under it or the first panel above it that takes the
-     * focus from a click gets the focus, as `FocusPolicy` says, as in Qt, where any button gives it.
+     * never came. Before the press goes anywhere, the widget under it or the first panel above it that takes the focus
+     * from a click gets the focus, as `FocusPolicy` says.
      *
      * @param button                    The button pressed.
      * @param position                  Mouse position in interface units.
@@ -195,17 +194,6 @@ class Gui : public SignalEndpoint {
      *                                  keys while the tree is the active one.
      */
     [[nodiscard]] Widget *focusWidget() const;
-
-    /**
-     * @return                          Signal emitted at once when `focusWidget()` changes, with the old one and the
-     *                                  new one, either of them null for none, as `QApplication::focusChanged()`: when
-     *                                  the top window's focus widget changes, when another window becomes the top one,
-     *                                  and when the focus widget leaves the tree or is destroyed, which passes it as
-     *                                  the old one while it's being destroyed.
-     */
-    [[nodiscard]] SignalView<Widget *, Widget *> focusChanged() {
-        return _focusChanged.view();
-    }
 
     /**
      * Gives a key press to the tree in Qt's order. The shortcuts get it first, unless the text being typed took it or
@@ -289,7 +277,6 @@ class Gui : public SignalEndpoint {
 
  private:
     friend class Widget;
-    friend class WidgetWindow;
 
     [[nodiscard]] bool shortcutOverride(const WidgetKeyEvent &event);
 
@@ -310,17 +297,12 @@ class Gui : public SignalEndpoint {
 
     /**
      * Makes a widget the focus widget of a window, for `Widget::setFocus()`, `Widget::clearFocus()` and a widget that
-     * is hidden or stops taking input, and emits `focusChanged()` if that changes `focusWidget()`.
+     * is hidden or stops taking input.
      *
      * @param window                    The window, the one `windowOf()` returns for the widget.
      * @param widget                    Widget of the window, or null for none.
      */
     void setWindowFocus(WidgetWindow *window, Widget *widget);
-
-    /**
-     * Emits `focusChanged()` if `focusWidget()` isn't the widget it was in the last emit.
-     */
-    void notifyFocusChange();
 
     /**
      * Leaves the window of a widget without a focus widget, if its focus widget is the widget or in it.
@@ -344,8 +326,6 @@ class Gui : public SignalEndpoint {
     PlatformMouseButtons _grabButtons; // Pressed since `_grabber` took the first of them, and not released yet.
     Pointi _mousePosition; // As last told by a mouse event or `updateHover()`, for the releases that end a grab without an event.
     Widget *_hovered = nullptr;
-    Widget *_notifiedFocus = nullptr; // `focusWidget()` as `focusChanged()` last told it.
     GridLayout _root;
     UiTransform _uiTransform;
-    Signal<Widget *, Widget *> _focusChanged{this};
 };
