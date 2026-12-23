@@ -3,7 +3,7 @@
 
 #include "Testing/Unit/UnitTest.h"
 
-#include "Engine/Snapshots/LegacyEncodingDetector.h"
+#include "Engine/Resources/LegacyEncodingDetector.h"
 
 static TextEncoding detect(std::string_view names) {
     // Names are raw bytes, as a savegame stores them. A fallback that no test expects keeps a tie from passing.
@@ -55,4 +55,12 @@ UNIT_TEST(LegacyEncodingDetector, Fallback) {
         EXPECT_EQ(detectLegacySaveEncoding("Zoltan", fallback), fallback);
         EXPECT_EQ(detectLegacySaveEncoding("Retour \xE0 Harmondale", fallback), fallback); // "Retour à Harmondale".
     }
+}
+
+UNIT_TEST(LegacyEncodingDetector, Data) {
+    // Game data should be windows-1251 when it calls a sword "меч", and windows-1252 otherwise.
+    EXPECT_EQ(detectLegacyDataEncoding("1\t\xC4\xEB\xE8\xED\xED\xFB\xE9 \xEC\xE5\xF7\t50"), ENCODING_WINDOWS_1251); // "Длинный меч".
+    EXPECT_EQ(detectLegacyDataEncoding("1\t\xCC\xE5\xF7\t50"), ENCODING_WINDOWS_1251); // "Меч".
+    EXPECT_EQ(detectLegacyDataEncoding("1\tLongsword\t50"), ENCODING_WINDOWS_1252);
+    EXPECT_EQ(detectLegacyDataEncoding("1\t\xC9p\xE9\x65 longue\t50"), ENCODING_WINDOWS_1252); // "Épée longue".
 }

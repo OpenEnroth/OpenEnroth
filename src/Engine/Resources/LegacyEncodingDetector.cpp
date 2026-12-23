@@ -39,3 +39,13 @@ TextEncoding detectLegacySaveEncoding(std::string_view names, TextEncoding fallb
         return fallback;
     return cyrillicVotes > westernVotes ? ENCODING_WINDOWS_1251 : ENCODING_WINDOWS_1252;
 }
+
+TextEncoding detectLegacyDataEncoding(std::string_view items) {
+    // TODO(captainurist): the Czech fan translation is in windows-1250, which we don't have. Its texts and fonts are
+    //                     both read as windows-1252, so they look right on screen, but the characters are wrong. Add
+    //                     the encoding and detect it by "me\xE8", "meč".
+    for (std::string_view sword : {"\xEC\xE5\xF7", "\xCC\xE5\xF7"}) // "меч" and "Меч" in windows-1251.
+        if (items.contains(sword))
+            return ENCODING_WINDOWS_1251;
+    return ENCODING_WINDOWS_1252;
+}

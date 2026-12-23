@@ -14,3 +14,12 @@
  * @return                              `ENCODING_WINDOWS_1251`, `ENCODING_WINDOWS_1252`, or `fallback`.
  */
 TextEncoding detectLegacySaveEncoding(std::string_view names, TextEncoding fallback);
+
+/**
+ * Detects the encoding of the texts in the data of Might & Magic VII, by the word for "sword".
+ *
+ * @param items                         Contents of `items.txt`, raw bytes.
+ * @return                              `ENCODING_WINDOWS_1251` for the Russian localization, `ENCODING_WINDOWS_1252`
+ *                                      for any other.
+ */
+TextEncoding detectLegacyDataEncoding(std::string_view items);
