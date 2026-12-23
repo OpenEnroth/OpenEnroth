@@ -19,5 +19,5 @@ class MainMenuState : public FsmState {
     void quickLoad();
 
  private:
-    std::unique_ptr<GUIWindow_MainMenu> _mainMenuUI;
+    WindowPtr<GUIWindow_MainMenu> _mainMenuUI;
 };

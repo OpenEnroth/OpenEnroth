@@ -7,6 +7,7 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/WidgetWindow.h"
 
 #include "Io/KeyboardActionMapping.h"
 
@@ -18,9 +19,11 @@ UNIT_TEST(Panel, UpAndDown) {
     // Up and down should move the focus between the shown children that take it from the keys and take input, in the
     // order they were added, around the ends.
     Gui gui;
+    WidgetWindow window;
+    gui.addWindow(&window);
     CanvasPanel panel;
     gui.root().addChild(&panel.layoutBox(), 0, 0);
-    gui.addWidget(&panel);
+    gui.addWidget(&panel, &window);
     Button first, pressOnly, hidden, disabled, second, third;
     for (Button *button : {&first, &pressOnly, &hidden, &disabled, &second, &third})
         panel.addChild(button, {0, 0});
@@ -44,9 +47,11 @@ UNIT_TEST(Panel, LeftAndRight) {
     // an end. The tree should tell each move of the focus, and only the moves.
     std::vector<std::pair<const Widget *, const Widget *>> changes;
     Gui gui;
+    WidgetWindow window;
+    gui.addWindow(&window);
     CanvasPanel panel;
     gui.root().addChild(&panel.layoutBox(), 0, 0);
-    gui.addWidget(&panel);
+    gui.addWidget(&panel, &window);
     std::array<Button, 5> buttons;
     for (Button &button : buttons) {
         panel.addChild(&button, {0, 0});
@@ -72,10 +77,12 @@ UNIT_TEST(Panel, OtherKeys) {
     // Keys other than the arrows should go past the panel, and so should a held arrow, and the arrows while the focus
     // is deeper in it than its children.
     Gui gui;
+    WidgetWindow window;
+    gui.addWindow(&window);
     CanvasPanel panel;
     CanvasPanel inner;
     gui.root().addChild(&panel.layoutBox(), 0, 0);
-    gui.addWidget(&panel);
+    gui.addWidget(&panel, &window);
     Button button, nested;
     panel.addChild(&button, {0, 0});
     panel.addChild(&inner, {0, 0});
@@ -89,4 +96,34 @@ UNIT_TEST(Panel, OtherKeys) {
     nested.setFocus();
     EXPECT_FALSE(pressKey(gui, INPUT_ACTION_DIALOG_DOWN));
     EXPECT_TRUE(nested.hasFocus());
+}
+
+UNIT_TEST(Panel, MouseThrough) {
+    // The mouse should stop at a panel's background, go through a transparent background to what's under the panel
+    // while the panel's children take it, and go through a widget transparent for mouse events and the widgets in it.
+    Gui gui;
+    WidgetWindow window;
+    gui.addWindow(&window);
+    Button under;
+    CanvasPanel panel;
+    Button child;
+    under.setSize({100, 100});
+    panel.setSize({100, 100});
+    child.setSize({20, 20});
+    panel.addChild(&child, {0, 0});
+    gui.root().addChild(&under.box(), 0, 0);
+    gui.root().addChild(&panel.layoutBox(), 0, 0);
+    gui.addWidget(&under, &window);
+    gui.addWidget(&panel, &window);
+    gui.layout({640, 480});
+    Pointi onChild = child.rect().center();
+    Pointi onBackground = panel.rect().topLeft() + Pointi(50, 50);
+
+    EXPECT_EQ(gui.widgetAt(onChild), &child);
+    EXPECT_EQ(gui.widgetAt(onBackground), &panel);
+    panel.setBackgroundTransparentForMouseEvents(true);
+    EXPECT_EQ(gui.widgetAt(onChild), &child);
+    EXPECT_EQ(gui.widgetAt(onBackground), &under);
+    panel.setTransparentForMouseEvents(true);
+    EXPECT_EQ(gui.widgetAt(onChild), &under);
 }

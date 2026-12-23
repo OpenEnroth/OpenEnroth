@@ -67,7 +67,14 @@ static int lloydsBookSlotCount() {
     // Zero when the Lloyd's Beacon book isn't open.
     if (!pGUIWindow_CurrentMenu || pGUIWindow_CurrentMenu->eWindowType != WINDOW_LLOYDS_BEACON)
         return 0;
-    return std::ranges::count_if(pGUIWindow_CurrentMenu->widgets(), [](std::string_view id) { return id.starts_with("LloydsBook_Slot"); }, &Widget::id);
+    auto shown = [](int slot) {
+        const Button *button = pGUIWindow_CurrentMenu->findWidget<Button>(fmt::format("LloydsBook_Slot{}", slot));
+        return button && button->isVisible();
+    };
+    int count = 0;
+    while (shown(count))
+        count++;
+    return count;
 }
 
 // 2500

@@ -30,7 +30,7 @@ static void drawPopupArt(const Recti &area) {
 }
 
 PopupBox::PopupBox() {
-    setMouseTransparent(true);
+    setBackgroundTransparentForMouseEvents(true);
 }
 
 PopupBox::~PopupBox() = default;

@@ -1071,7 +1071,7 @@ GUIWindow_House::GUIWindow_House(HouseId houseId) : GameScreenOverlay(WINDOW_HOU
     });
     _viewButton.setSize({450, 320});
     view().addChild(&_viewButton, {0, 0});
-    _scene.setMouseTransparent(true);
+    _scene.setBackgroundTransparentForMouseEvents(true);
     _scene.setSize(VIEW_OPENING_SIZE);
     view().addChild(&_scene, {0, 0});
     view().addChild(&_panel, Recti(Pointi(0, 0), VIEW_OPENING_SIZE));

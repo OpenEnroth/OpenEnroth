@@ -6,6 +6,7 @@
 
 #include "Engine/Graphics/FrameLimiter.h"
 
+#include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -206,10 +207,30 @@ class ArcomageBoard : public Widget {
  */
 class ArcomageGui : public Gui {
  public:
-    ArcomageGui();
+    /**
+     * @param window                    Window of the game, the screen's.
+     */
+    explicit ArcomageGui(WidgetWindow *window);
 
  private:
     ArcomageBoard _board;
+};
+
+/**
+ * Window of a game of Arcomage, over the tavern, from the tavern's Play to the end of the game. The game draws its
+ * frames itself, see `ArcomageGame::runFrame()`.
+ */
+class GUIWindow_Arcomage : public GUIWindow {
+ public:
+    GUIWindow_Arcomage();
+    virtual ~GUIWindow_Arcomage() override;
+
+    [[nodiscard]] virtual bool scalesInWholeSteps() const override {
+        return true;
+    }
+
+ private:
+    ArcomageGui _gui{this};
 };
 
 struct ArcomageGame {
@@ -248,7 +269,7 @@ struct ArcomageGame {
     std::shared_ptr<GraphicsImage> pGameBackground;
     std::shared_ptr<GraphicsImage> pSprites;
 
-    std::unique_ptr<ArcomageGui> _gui; // While a game is in progress.
+    WindowPtr<GUIWindow_Arcomage> _window; // While a game is in progress.
 
     int _gameWinner = 0; // 0 = none, 1 = player, 2 = enemy
     int _victoryType = 0;

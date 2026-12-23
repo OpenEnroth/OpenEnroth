@@ -118,11 +118,15 @@ class AbstractSlider : public Widget {
 
     /**
      * @return                          The track and the column and row after it, see `vanillaHitRect()`. The arrows
-     *                                  take the mouse too, see `widgetAt()`.
+     *                                  take the mouse too, see `hitTest()`.
      */
     [[nodiscard]] virtual Recti hitRect() const override;
 
-    [[nodiscard]] virtual Widget *widgetAt(Pointi point) override;
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Whether the point is in `hitRect()` or on an arrow.
+     */
+    [[nodiscard]] virtual bool hitTest(Pointi point) const override;
     virtual void paint() override;
     virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
     virtual void mouseMoveEvent(const WidgetMouseEvent &event) override;
@@ -150,7 +154,12 @@ class AbstractSlider : public Widget {
     };
 
     [[nodiscard]] Recti arrowRect(const Arrow &arrow) const;
-    [[nodiscard]] Arrow *arrowAt(Pointi point);
+
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Index of the arrow that takes the mouse at the point, or -1.
+     */
+    [[nodiscard]] int arrowAt(Pointi point) const;
 
     /**
      * Sizes the slider to cover the track and the arrows.

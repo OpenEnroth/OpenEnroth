@@ -48,7 +48,7 @@ static RgbaImage composeChainFrame(Sizei size, PopupBorderEdges edges) {
 }
 
 ViewFrame::ViewFrame() : ComposedPicture([this](Sizei size) { return composeChainFrame(size, _edges); }) {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 }
 
 ViewFrame::~ViewFrame() = default;

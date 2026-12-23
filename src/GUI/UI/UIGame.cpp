@@ -807,14 +807,11 @@ void GameUI_WritePointedObjectStatusString() {
         return;
 
     relayoutPresentedGui();
-    if (Gui *gui = Gui::active()) {
-        GUIWindow *active = activeWindow();
-        if (active && active->gui() == gui) {
-            if (std::string hint = gui->hint(mousePos); !hint.empty()) {
-                engine->_statusBar->setPermanent(hint);
-                uLastPointedObjectID = Pid::dummy();
-                return;
-            }
+    if (Gui *gui = activeGui()) {
+        if (std::string hint = gui->hint(mousePos); !hint.empty()) {
+            engine->_statusBar->setPermanent(hint);
+            uLastPointedObjectID = Pid::dummy();
+            return;
         }
     }
 

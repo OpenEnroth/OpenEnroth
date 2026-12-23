@@ -20,7 +20,6 @@ class GUICredits : public GUIWindow {
     virtual ~GUICredits();
 
     virtual void Update() override;
-    virtual Gui *gui() override;
 
     /**
      * Emits `closeRequested()`.

@@ -4,6 +4,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "GUI/GUIWindow.h"
@@ -70,10 +71,10 @@ class GameScreenGui : public Gui, public PopupHost {
     [[nodiscard]] bool showsWorldAroundView() const;
 
     /**
-     * Puts a panel of a window over the game screen on it. The window paints the panel, and the panel takes the
-     * mouse before the game screen's own controls.
+     * Puts a panel of a window over the game screen on it, as one of the window's widgets in the tree, see
+     * `Gui::addWidget()`. The window paints the panel.
      *
-     * @param window                    Window the panel belongs to.
+     * @param window                    Window the panel belongs to, one of `windows()`.
      * @param panel                     Panel to put on the screen. A panel that goes over a panel of the game screen
      *                                  gets that panel's size.
      * @param place                     Where it goes.
@@ -83,7 +84,7 @@ class GameScreenGui : public Gui, public PopupHost {
     /**
      * Takes the panels of a window off the screen.
      *
-     * @param window                    Window that added them with `addPart()`.
+     * @param window                    Window that put them on it with `addPart()`.
      */
     void removeParts(GameScreenOverlay *window);
 
@@ -156,12 +157,6 @@ class GameScreenGui : public Gui, public PopupHost {
     virtual void unplace() override;
 
  protected:
-    /**
-     * @return                          Focus of the screen's active window, see `activeWindow()`, the screen's own for
-     *                                  the primary window.
-     */
-    [[nodiscard]] virtual const FocusScope *activeFocusScope() const override;
-
     virtual void prepareLayout(Sizei size) override;
     virtual void finishLayout() override;
 
@@ -180,12 +175,13 @@ class GameScreenGui : public Gui, public PopupHost {
         Recti rect; // Where that part is now, with the same size.
     };
 
-    [[nodiscard]] std::vector<LegacyRegion> legacyRegions() const;
-
     /**
-     * @return                          The topmost window that has widgets on the screen, or null.
+     * @return                          Panels of the shown windows over the screen, from the bottom window up, each
+     *                                  window's in the order it put them on the screen.
      */
-    [[nodiscard]] GameScreenOverlay *topOverlay() const;
+    [[nodiscard]] std::vector<Part> parts() const;
+
+    [[nodiscard]] std::vector<LegacyRegion> legacyRegions() const;
 
     [[nodiscard]] bool coversView() const;
 
@@ -208,6 +204,11 @@ class GameScreenGui : public Gui, public PopupHost {
      * @return                          The panel a window has there, or null.
      */
     [[nodiscard]] const Panel *partAt(GameScreenPlace place) const;
+
+    /**
+     * Gives the buttons whose art follows the party's alignment their pressed art.
+     */
+    void setSkinnedButtonImages();
 
     [[nodiscard]] RgbaImage composeBand(Sizei size) const;
     [[nodiscard]] RgbaImage composeRightColumn(Sizei size) const;
@@ -250,7 +251,7 @@ class GameScreenGui : public Gui, public PopupHost {
     GraphicsImage *_skin = nullptr; // Right panel image the frame art was composed from.
     Time _bookFlashTime; // When the flashing tomes last turned on or off.
     bool _bookFlashOn = false;
-    std::vector<Part> _parts;
+    std::unordered_map<const Widget *, GameScreenPlace> _places; // Of the windows' panels on the screen.
 
     GridLayout _bandGrid;
     GridLayout _rightGrid;
@@ -322,9 +323,8 @@ using enum HirelingInput;
 
 /**
  * Window over the game screen whose widgets are in the game screen's tree, on panels that it owns. It paints them when
- * it's updated, in its place among the windows. While it's the topmost such window, neither the game screen's own
- * controls nor the panels of the windows under it take the mouse, like under vanilla's windows, which cover the whole
- * screen. A window can belong to the one under it, which then keeps taking the mouse.
+ * it's updated, in its place among the windows. Neither the game screen's own controls nor the panels of the windows
+ * under it take the mouse, like under vanilla's windows, which cover the whole screen, see `Gui::blockedInput()`.
  *
  * The window's `frameRect` is the vanilla 640x480 screen placed so that the view panel is where vanilla has the 3D
  * view. Vanilla's hover code takes a frame 480 units tall for one that covers the windows behind it.
@@ -340,8 +340,6 @@ class GameScreenOverlay : public GUIWindow {
     GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings = HIRELINGS_INACTIVE);
     virtual ~GameScreenOverlay() override;
 
-    virtual Gui *gui() override;
-
     /**
      * Paints the window's panels. A derived window brings their widgets up to date before.
      */
@@ -353,29 +351,6 @@ class GameScreenOverlay : public GUIWindow {
 
     [[nodiscard]] HirelingInput hirelingInput() const {
         return _hirelings;
-    }
-
-    /**
-     * @return                          Focus of the window's widgets, which they keep while windows over this one are
-     *                                  open.
-     */
-    [[nodiscard]] FocusScope &focusScope() {
-        return _focusScope;
-    }
-
-    /**
-     * @return                          Whether the window has panels on the screen.
-     */
-    [[nodiscard]] bool hasParts() const {
-        return !_parts.empty();
-    }
-
-    /**
-     * @return                          Whether the window is a part of the window under it, like a conversation in a
-     *                                  house, so that the window under it keeps taking the mouse.
-     */
-    [[nodiscard]] virtual bool belongsToWindowBelow() const {
-        return false;
     }
 
     /**
@@ -433,15 +408,9 @@ class GameScreenOverlay : public GUIWindow {
 
  protected:
     /**
-     * @return                          The window's panels on the game screen, in the order they went on it, or the
-     *                                  widgets of its own tree for a window that has one.
-     */
-    [[nodiscard]] virtual std::vector<Widget *> topLevelWidgets() override;
-
-    /**
      * @return                          Panel of the window in the middle of the 3D view, which goes on the screen
      *                                  with the first call. The window gives it a background or a size, and children.
-     *                                  It takes every click on it.
+     *                                  Nothing under it takes the mouse.
      */
     CanvasPanel &view();
 
@@ -568,8 +537,6 @@ class GameScreenOverlay : public GUIWindow {
     GridPanel _wholeScreen;
     ComposedPicture _tablet;
     FoodAndGoldCounters _counters;
-    std::vector<Panel *> _parts; // The panels on the screen, in the order they are painted.
-    FocusScope _focusScope;
 };
 
 /**
@@ -580,8 +547,6 @@ class GUIWindow_GameUi : public GUIWindow {
  public:
     GUIWindow_GameUi();
     virtual ~GUIWindow_GameUi() override;
-
-    virtual Gui *gui() override;
 
     /**
      * Opens the Esc menu, or cancels the spell that waits for its target.

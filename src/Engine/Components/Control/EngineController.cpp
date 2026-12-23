@@ -12,6 +12,8 @@
 #include "GUI/GUIProgressBar.h"
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UICharacter.h"
+#include "GUI/UI/UISpell.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -197,11 +199,11 @@ void EngineController::pressAndReleaseButton(PlatformMouseButton button, Platfor
 }
 
 void EngineController::pressGuiButton(std::string_view buttonId, PlatformMouseButton button) {
-    pressAndReleaseButton(button, guiButtonRect(buttonId).center());
+    pressAndReleaseButton(button, guiWidgetRect(buttonId).center());
 }
 
 void EngineController::doubleClickGuiButton(std::string_view buttonId) {
-    Pointi center = guiButtonRect(buttonId).center();
+    Pointi center = guiWidgetRect(buttonId).center();
     pressAndReleaseButton(BUTTON_LEFT, center.x, center.y);
     tick(1);
     pressButton(BUTTON_LEFT, center.x, center.y, true);
@@ -209,7 +211,7 @@ void EngineController::doubleClickGuiButton(std::string_view buttonId) {
 }
 
 void EngineController::hoverGuiButton(std::string_view buttonId) {
-    moveMouse(guiButtonRect(buttonId).center());
+    moveMouse(guiWidgetRect(buttonId).center());
 }
 
 void EngineController::goToGame() {
@@ -517,19 +519,20 @@ void EngineController::pressOrReleaseButton(PlatformEventType type, PlatformMous
     postEvent(std::move(event));
 }
 
-Recti EngineController::guiButtonRect(std::string_view buttonId) {
+Recti EngineController::guiWidgetRect(std::string_view widgetId) {
     for (GUIWindow *window : lWindowList) {
-        for (Widget *widget : window->widgets()) {
-            if (widget->id() != buttonId || !widget->isVisible())
-                continue;
-            Gui *gui = Gui::active();
-            if (!gui || gui->widgetAt(widget->rect().center()) != widget)
-                throw Exception("GUI button '{}' is covered or not in the shown screen", buttonId);
-            return widget->rect();
-        }
+        Widget *widget = window->findWidget<Widget>(widgetId);
+        if (!widget)
+            continue;
+        if (!widget->isVisible())
+            throw Exception("GUI widget '{}' is hidden", widgetId);
+        Gui *gui = activeGui();
+        if (!gui || gui->widgetAt(widget->rect().center()) != widget)
+            throw Exception("GUI widget '{}' is covered or not in the active screen", widgetId);
+        return widget->rect();
     }
 
-    throw Exception("GUI button '{}' not found", buttonId);
+    throw Exception("GUI widget '{}' not found", widgetId);
 }
 
 void EngineController::pointMouseAt(Pid target) {
@@ -565,12 +568,8 @@ void EngineController::pointMouseAt(Pid target) {
     // Sprites can be transparent in places, and a pick there goes through to whatever is behind. Points outside the
     // viewport button are skipped, because a pick still works there but a click doesn't reach the game. A window that
     // waits for a spell's target takes the clicks on the 3D view with a button of its own.
-    bool targeting = std::ranges::any_of(lWindowList, [](GUIWindow *window) {
-        return std::ranges::any_of(window->widgets(), [](Widget *widget) {
-            return widget->id() == "CastSpell_View" && widget->isVisible();
-        });
-    });
-    Recti viewport = guiButtonRect(targeting ? "CastSpell_View" : "Game_Viewport");
+    Widget *spellView = pGUIWindow_CastTargetedSpell ? pGUIWindow_CastTargetedSpell->findWidget<Widget>("CastSpell_View") : nullptr;
+    Recti viewport = guiWidgetRect(spellView && spellView->isVisible() ? "CastSpell_View" : "Game_Viewport");
     auto pickAt = [](Pointi point) {
         return engine->PickMouse(engine->config->gameplay.RangedAttackDepth.value(), point.x, point.y, &vis_anything_filter, &vis_face_filter).pid;
     };

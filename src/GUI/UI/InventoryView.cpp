@@ -19,7 +19,7 @@ static constexpr int TRIMMED_STRIP = 4; // The strip's light top line and three 
 static_assert(InventoryView::TRIMMED_SIZE == Sizei(WHOLE_SIZE.w, STRIP_TOP - TRIMMED_TOP + TRIMMED_STRIP));
 
 InventoryView::InventoryView(std::string id) {
-    setMouseTransparent(true);
+    setBackgroundTransparentForMouseEvents(true);
     setBackground(ui_leather_mm7); // Shows around MM6's smaller art.
     _art.setImage(ui_character_inventory_background);
     addChild(&_art, {0, 0});

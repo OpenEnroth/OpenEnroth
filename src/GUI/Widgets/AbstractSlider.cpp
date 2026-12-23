@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <memory>
 #include <utility>
 
@@ -75,10 +76,8 @@ Recti AbstractSlider::hitRect() const {
     return vanillaHitRect(trackRect());
 }
 
-Widget *AbstractSlider::widgetAt(Pointi point) {
-    if (arrowAt(point) && isVisible() && isEnabled() && !isTransparentForMouseEvents())
-        return this;
-    return Widget::widgetAt(point);
+bool AbstractSlider::hitTest(Pointi point) const {
+    return arrowAt(point) != -1 || Widget::hitTest(point);
 }
 
 void AbstractSlider::paint() {
@@ -93,9 +92,10 @@ void AbstractSlider::paint() {
 }
 
 bool AbstractSlider::mousePressEvent(const WidgetMouseEvent &event) {
-    Arrow *arrow = event.button == BUTTON_LEFT ? arrowAt(event.position) : nullptr;
-    if (!arrow)
+    int index = event.button == BUTTON_LEFT ? arrowAt(event.position) : -1;
+    if (index == -1)
         return false;
+    Arrow *arrow = &_arrows[index];
     deferredCalls().clearInput(); // A click drops what's queued, the way a button's does.
     defer([this, action = arrow->action] { triggerAction(action); }, DEFERRED_CALL_INPUT);
     arrow->pressedFramesLeft = 1;
@@ -108,7 +108,8 @@ bool AbstractSlider::mousePressEvent(const WidgetMouseEvent &event) {
 void AbstractSlider::mouseMoveEvent(const WidgetMouseEvent &event) {
     if (!_heldArrow)
         return;
-    bool onHeldArrow = arrowAt(event.position) == _heldArrow;
+    int index = arrowAt(event.position);
+    bool onHeldArrow = index != -1 && &_arrows[index] == _heldArrow;
     if (onHeldArrow == _onHeldArrow)
         return;
     _onHeldArrow = onHeldArrow;
@@ -138,17 +139,13 @@ Recti AbstractSlider::arrowRect(const Arrow &arrow) const {
     return Recti(rect().topLeft() + _track.topLeft() + arrow.offset, _arrowSize);
 }
 
-AbstractSlider::Arrow *AbstractSlider::arrowAt(Pointi point) {
+int AbstractSlider::arrowAt(Pointi point) const {
     if (_arrowSize.isEmpty())
-        return nullptr;
-    for (Arrow &arrow : _arrows) {
-        Recti hit = arrowRect(arrow);
-        hit.w++; // The arrows take the mouse a column and a row further, as buttons do.
-        hit.h++;
-        if (hit.contains(point))
-            return &arrow;
-    }
-    return nullptr;
+        return -1;
+    for (int i = 0; i < std::ssize(_arrows); i++)
+        if (vanillaHitRect(arrowRect(_arrows[i])).contains(point))
+            return i;
+    return -1;
 }
 
 void AbstractSlider::updateSize() {

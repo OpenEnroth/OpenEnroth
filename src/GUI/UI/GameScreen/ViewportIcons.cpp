@@ -43,7 +43,7 @@ static void drawWaterWalkIcon(Pointi position) {
 }
 
 ViewportIcons::ViewportIcons() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 }
 
 void ViewportIcons::paint() {

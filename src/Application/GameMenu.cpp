@@ -56,7 +56,7 @@ void runGameMenu() {
 
         GameUI_WritePointedObjectStatusString();
         updateUiPresentation();
-        if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()); screen && screen->showsWorldAroundView())
+        if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()); screen && screen->showsWorldAroundView())
             engine->drawWorld();
         render->BeginScene2D();
         engine->DrawGUI();

@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 MonsterDoll::MonsterDoll(SpriteFrame *frame, int yOffset) : _frame(frame), _yOffset(yOffset) {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
     box().setFixedSize({128, 128});
 }
 

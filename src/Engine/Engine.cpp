@@ -200,7 +200,7 @@ void Engine::Draw() {
 void Engine::DrawGUI() {
     render->ResetUIClipRect();
 
-    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
+    if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()))
         screen->draw();
 
     // TODO(captainurist): function-local statics, move the FPS counter state into Engine.

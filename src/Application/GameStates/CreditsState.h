@@ -13,5 +13,5 @@ class CreditsState : public FsmState {
     virtual void exit() override;
 
  private:
-    std::unique_ptr<GUICredits> _uiCredits;
+    WindowPtr<GUICredits> _uiCredits;
 };

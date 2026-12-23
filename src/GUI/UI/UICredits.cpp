@@ -16,10 +16,11 @@
 constexpr Recti creditsRect(389, 19, 250, 440);
 
 GUICredits::CreditsGui::CreditsGui(GUICredits *credits) : _credits(credits) {
+    addWindow(credits);
     root().addChild(&_credits->_text->box(), 1, 1);
     root().setColumn(2, {.stretch = 1});
     root().setRow(2, {.stretch = 1});
-    addWidget(_credits->_text.get());
+    addWidget(_credits->_text.get(), credits);
 }
 
 void GUICredits::CreditsGui::prepareLayout(Sizei size) {
@@ -46,10 +47,6 @@ void GUICredits::Update() {
     _gui->paint();
     if (_text->scroll(0.25)) // TODO(captainurist): #time gotta be dt-based.
         _finished.emit();
-}
-
-Gui *GUICredits::gui() {
-    return _gui.get();
 }
 
 bool GUICredits::escape() {

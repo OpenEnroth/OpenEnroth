@@ -160,7 +160,7 @@ GUIWindow_Spellbook::GUIWindow_Spellbook() : GameScreenOverlay(WINDOW_SPELL_BOOK
         button->setCheckedImage(ui_spellbook_school_tabs[school][1], openTabPositions[school] - tabPositions[school]);
         view().addChild(button.get(), tabPositions[school]); // Before the spells, which win where they overlap the tabs.
     }
-    _page.setMouseTransparent(true);
+    _page.setBackgroundTransparentForMouseEvents(true);
     view().addChild(&_page, {0, 0});
 
     _quickSpell.setId("SpellBook_QuickSpell");

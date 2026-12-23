@@ -1,6 +1,7 @@
 #include "GUI/GUIWindow.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cstdlib>
 #include <functional>
 #include <iterator>
@@ -9,6 +10,8 @@
 #include <utility>
 #include <list>
 #include <memory>
+#include <ranges>
+#include <span>
 #include <vector>
 
 #include "Engine/Engine.h"
@@ -45,6 +48,7 @@
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIGameScreen.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/GuiTimer.h"
@@ -64,15 +68,15 @@
 
 #include "Core/Serialization/PlatformKeySerialization.h"
 
-std::unique_ptr<GUIWindow> pPrimaryWindow;
-std::unique_ptr<GUIWindow> pGUIWindow_CurrentMenu;
-std::unique_ptr<GUIWindow_Chest> pGUIWindow_CurrentChest;
-std::unique_ptr<GUIWindow_House> window_SpeakInHouse;
-std::unique_ptr<GUIWindow> pDialogueWindow;
-std::unique_ptr<GUIWindow_MessageScroll> pGUIWindow_ScrollWindow; // reading a message scroll
-std::unique_ptr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
-std::unique_ptr<GUIWindow_GameOver> pGameOverWindow;
-std::unique_ptr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
+WindowPtr<GUIWindow> pPrimaryWindow;
+WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
+WindowPtr<GUIWindow_Chest> pGUIWindow_CurrentChest;
+WindowPtr<GUIWindow_House> window_SpeakInHouse;
+WindowPtr<GUIWindow> pDialogueWindow;
+WindowPtr<GUIWindow_MessageScroll> pGUIWindow_ScrollWindow; // reading a message scroll
+WindowPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
+WindowPtr<GUIWindow_GameOver> pGameOverWindow;
+WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
 
 std::list<GUIWindow*> lWindowList;
 
@@ -135,7 +139,7 @@ MenuType GetCurrentMenuID() {
 }
 
 bool PauseGameDrawing() {
-    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()); screen && screen->showsWorldAroundView())
+    if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()); screen && screen->showsWorldAroundView())
         return false;
 
     if (current_screen_type != SCREEN_GAME &&
@@ -158,15 +162,14 @@ bool activateShortcut(const WidgetKeyEvent &event) {
         return false;
 
     Gui *gui = active->gui();
-    bool underModal = false;
-    for (auto pos = std::ranges::find(lWindowList, active); pos != lWindowList.end(); ++pos) {
-        GUIWindow *window = *pos;
-        if (window->gui() != gui || !window->isVisible())
+    for (WidgetWindow *window : std::views::reverse(gui->windows())) {
+        if (!window->isVisible())
             continue;
 
+        bool blocked = gui->blockedInput(window).shortcuts;
         std::vector<Shortcut *> matches;
         for (Shortcut *shortcut : window->shortcuts())
-            if ((!underModal || shortcut->context() == SHORTCUT_APPLICATION) && shortcut->isEnabled() && shortcut->matches(event))
+            if ((!blocked || shortcut->context() == SHORTCUT_APPLICATION) && shortcut->isEnabled() && shortcut->matches(event))
                 matches.push_back(shortcut);
         if (matches.size() == 1) {
             if (!event.isAutoRepeat || matches[0]->autoRepeat())
@@ -174,12 +177,11 @@ bool activateShortcut(const WidgetKeyEvent &event) {
             return true;
         }
         if (matches.size() > 1) {
+            auto *gameWindow = dynamic_cast<GUIWindow *>(window);
             MM_WARNING("Key '{}' is bound to {} shortcuts of the window '{}', none of them acts", toString(event.key),
-                       matches.size(), toString(window->eWindowType));
+                       matches.size(), toString(gameWindow ? gameWindow->eWindowType : WINDOW_NULL));
             return false;
         }
-
-        underModal = underModal || window->isModal();
     }
     return false;
 }
@@ -190,27 +192,22 @@ bool deliverKeyPress(const WidgetKeyEvent &event) {
 }
 
 void runGuiInput(const std::function<bool()> &stop) {
-    if (Gui *gui = Gui::active())
+    if (Gui *gui = activeGui())
         gui->updateHover(mouse->position());
     GuiTimer::runTimers();
     deferredCalls().runAll(stop);
 }
 
-/**
- * Calls `escape()` of a window and then of the windows under it, until one takes the Escape. The windows of other
- * widget trees and the windows under a modal window don't get it.
- *
- * @param window                        Window that got the Escape.
- */
-static void escapeFrom(GUIWindow *window) {
+void escapeFrom(GUIWindow *window) {
     Gui *gui = window->gui();
-    for (auto pos = std::ranges::find(lWindowList, window); pos != lWindowList.end(); ++pos) {
-        if (Gui *windowGui = (*pos)->gui(); windowGui && windowGui != gui)
-            continue;
-        if ((*pos)->escape())
-            return;
-        if ((*pos)->isModal())
+    assert(gui);
+    std::span<WidgetWindow *const> windows = gui->windows();
+    for (auto pos = std::ranges::find(windows.rbegin(), windows.rend(), window); pos != windows.rend(); ++pos) {
+        auto *below = dynamic_cast<GUIWindow *>(*pos);
+        if (below != window && gui->blockedInput(below).shortcuts)
             break;
+        if (below->isVisible() && below->escape())
+            return;
     }
 }
 
@@ -236,47 +233,13 @@ bool GUIWindow::keyPressEvent(const WidgetKeyEvent &event) {
 }
 
 void escapeTopWindow() {
-    for (GUIWindow *window : lWindowList) {
-        if (Gui *gui = window->gui(); gui && Gui::active() && gui != Gui::active()) // No tree is shown in the first frame after the shown one closed, like the main menu's before the game.
-            continue;
-        if (window->escape())
-            return;
-        if (window->isModal())
-            break;
-    }
+    if (GUIWindow *window = activeWindow())
+        escapeFrom(window);
 }
 
-static void appendWidgetTree(Widget *widget, std::vector<Widget *> *result) {
-    result->push_back(widget);
-    for (Widget *child : widget->children())
-        appendWidgetTree(child, result);
-}
-
-std::vector<Widget *> GUIWindow::widgets() {
-    std::vector<Widget *> result;
-    for (Widget *widget : topLevelWidgets())
-        appendWidgetTree(widget, &result);
-    return result;
-}
-
-std::vector<Shortcut *> GUIWindow::shortcuts() {
-    std::vector<Shortcut *> result = _shortcuts;
-    for (Widget *widget : widgets())
-        std::ranges::copy(widget->shortcuts(), std::back_inserter(result));
-    return result;
-}
-
-std::vector<Widget *> GUIWindow::topLevelWidgets() {
-    Gui *gui = this->gui();
-    if (!gui)
-        return {};
-    return std::vector<Widget *>(gui->widgets().begin(), gui->widgets().end());
-}
-
-void GUIWindow::setVisible(bool visible) {
-    _visible = visible;
-    if (Gui *gui = this->gui())
-        gui->activeFocusScopeChanged();
+void WindowDeleter::operator()(GUIWindow *window) const {
+    window->setVisible(false);
+    delete window;
 }
 
 GUIWindow::~GUIWindow() {
@@ -328,12 +291,6 @@ void GUIWindow::DrawText(GUIFont *font, Pointi position, Color color, std::strin
     if (engine->callObserver)
         engine->callObserver->notify(CALL_GUIWINDOW_DRAWTEXT, std::string(text));
     font->DrawText(frameRect, position, color, text, maxY, shadowColor);
-}
-
-bool GUIWindow::Contains(unsigned int x, unsigned int y) {
-    if (Gui *gui = this->gui(); gui && gui == Gui::active())
-        return gui->root().geometry().contains(Pointi(x, y)); // The tree fills the interface.
-    return frameRect.contains(Pointi(x, y));
 }
 
 void GUIWindow::InitializeGUI() {
@@ -392,6 +349,8 @@ void GUI_UpdateWindows() {
     std::list<GUIWindow *> tmpWindowList(lWindowList);
     tmpWindowList.reverse();  // new windows are push front - but front should be drawn last?? testing
     for (GUIWindow *pWindow : tmpWindowList) {
+        if (!pWindow->isVisible())
+            continue;
         pWindow->Update();
         render->flush2D(); // Text is drawn after the quads, so the window's text goes out before the next window.
     }
@@ -902,10 +861,6 @@ void UI_Create() {
     dialogue_ui_x_ok_u = assets->getIcon("x_ok_u");
     ui_buttyes2 = assets->getIcon("BUTTYES2");
 
-    auto primaryWindow = std::make_unique<GUIWindow_GameUi>();
-    primaryWindow->setVisible(pPrimaryWindow && pPrimaryWindow->isVisible()); // A game that runs keeps its screen.
-    GUIWindow_GameUi *gameUi = primaryWindow.get();
-    pPrimaryWindow = std::move(primaryWindow);
     game_ui_tome_quests = assets->getIcon("ib-td1-A");
     game_ui_tome_autonotes = assets->getIcon("ib-td2-A");
     game_ui_tome_maps = assets->getIcon("ib-td3-A");
@@ -917,13 +872,15 @@ void UI_Create() {
     bFlashHistoryBook = false;
 
     LoadPartyBuffIcons();
-    gameUi->createGui();
+    if (!pPrimaryWindow) {
+        auto primaryWindow = std::make_unique<GUIWindow_GameUi>();
+        primaryWindow->setVisible(false); // Shown while a game runs.
+        primaryWindow->createGui();
+        pPrimaryWindow = std::move(primaryWindow);
+    }
 }
 
-GUIWindow *activeWindow(const Gui *gui) {
-    auto active = std::ranges::find_if(lWindowList, [gui](GUIWindow *window) {
-        Gui *windowGui = window->gui();
-        return window->isVisible() && windowGui && (!gui || windowGui == gui);
-    });
+GUIWindow *activeWindow() {
+    auto active = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return window->isVisible() && window->gui(); });
     return active == lWindowList.end() ? nullptr : *active;
 }

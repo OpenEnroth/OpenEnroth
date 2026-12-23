@@ -36,6 +36,12 @@ class Mouse {
     void DrawCursor();
     void DrawPickedItem();
 
+    /**
+     * Gives a left press at the mouse position to the active window's tree, see `activeGui()`, unless a movie plays
+     * or the right button holds a popup.
+     *
+     * @param isDoubleClick             Whether the press is the second click of a double click.
+     */
     void UI_OnMouseLeftClick(bool isDoubleClick);
 
 

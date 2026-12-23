@@ -9,7 +9,7 @@
 #include "GUI/UI/UIGame.h"
 
 MonsterHealthBar::MonsterHealthBar(const Actor &actor) {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 
     unsigned int length = std::clamp(actor.monsterInfo.hp, 25u, 200u);
 

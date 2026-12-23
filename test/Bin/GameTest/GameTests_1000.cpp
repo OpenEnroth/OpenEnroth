@@ -524,7 +524,7 @@ GAME_TEST(Issues, Issue1274a) {
         game.tick();
         test.startTaping();
         if (isMember)
-            learning = game.guiButtonRect("HouseDialogue_Option2").center();
+            learning = game.guiWidgetRect("HouseDialogue_Option2").center();
         game.moveMouse(learning);
         game.tick();
         game.pressButton(BUTTON_RIGHT);

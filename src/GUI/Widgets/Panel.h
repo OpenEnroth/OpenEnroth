@@ -29,11 +29,12 @@ class Panel : public Widget {
     void removeChild(Widget *child);
 
     /**
-     * @param absorbsInput              Whether a press over the panel that no child takes ends at the panel, so that
-     *                                  nothing under it gets it.
+     * @param transparent               Whether the mouse goes through the panel's background, its area between its
+     *                                  children, to what's under the panel, while the children take it. Over a panel
+     *                                  whose background isn't transparent the mouse goes no further than the panel.
      */
-    void setAbsorbsInput(bool absorbsInput) {
-        _absorbsInput = absorbsInput;
+    void setBackgroundTransparentForMouseEvents(bool transparent) {
+        _backgroundTransparentForMouseEvents = transparent;
     }
 
     /**
@@ -60,8 +61,7 @@ class Panel : public Widget {
     virtual void paint() override;
     virtual void placed() override;
     virtual void unplaced() override;
-    [[nodiscard]] virtual Widget *widgetAt(Pointi point) override;
-    virtual bool mousePressEvent(const WidgetMouseEvent &event) override;
+    [[nodiscard]] virtual bool hitTest(Pointi point) const override;
     virtual bool wheelEvent(const WidgetWheelEvent &event) override;
 
     /**
@@ -102,7 +102,7 @@ class Panel : public Widget {
 
  private:
     std::vector<Widget *> _children;
-    bool _absorbsInput = false;
+    bool _backgroundTransparentForMouseEvents = false;
     std::function<void()> _wheelAway;
     std::function<void()> _wheelToward;
     int _focusStep = 0;

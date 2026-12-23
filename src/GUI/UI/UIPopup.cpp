@@ -57,6 +57,7 @@
 #include "GUI/UI/UIChest.h"
 #include "GUI/UI/UIInventory.h"
 #include "GUI/UI/Houses/Shops.h"
+#include "GUI/UiPresentation.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -243,7 +244,7 @@ static Pointi inventoryMousePoint() {
 }
 
 Pointi GameUI_PopupOffset(PopupAnchor anchor) {
-    auto *host = dynamic_cast<PopupHost *>(Gui::active());
+    auto *host = dynamic_cast<PopupHost *>(activeGui());
     return host ? host->popupOffset(anchor) : Pointi(0, 0);
 }
 

@@ -12,35 +12,54 @@ static UiTransform screenUiTransform(Sizei window) {
     return engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
 }
 
-static void updateGuiPresentation(Gui *gui, const UiTransform &transform) {
-    Gui::setActive(gui);
+/**
+ * @param window                        Window that has a widget tree.
+ * @return                              Layout the window's tree is drawn in.
+ */
+static UiTransform windowUiTransform(const GUIWindow *window) {
+    Sizei size = render->GetPresentDimensions();
+    if (!window->scalesInWholeSteps())
+        return screenUiTransform(size);
+    return engine->config->graphics.NewUi.value() ? integerUiTransform(size) : extendedLegacyUiTransform(size);
+}
+
+static void layOut(Gui *gui, const UiTransform &transform) {
+    Gui::setPresented(gui);
     render->setUiTransform(transform);
     gui->layout(transform.size);
 }
 
 void updateUiPresentation() {
     GUIWindow *active = activeWindow();
-    Gui *gui = active ? active->gui() : nullptr;
-    if (!gui) {
-        Gui::setActive(nullptr);
+    if (!active) {
+        Gui::setPresented(nullptr);
         updateFullScreenUiPresentation();
         return;
     }
 
-    updateGuiPresentation(gui, screenUiTransform(render->GetPresentDimensions()));
+    layOut(active->gui(), windowUiTransform(active));
 }
 
 void updateFullScreenUiPresentation() {
     render->setUiTransform(screenUiTransform(render->GetPresentDimensions()));
 }
 
-void updateWholeScaleUiPresentation(Gui *gui) {
-    Sizei window = render->GetPresentDimensions();
-    updateGuiPresentation(gui, engine->config->graphics.NewUi.value() ? integerUiTransform(window) : extendedLegacyUiTransform(window));
+Gui *activeGui() {
+    GUIWindow *active = activeWindow();
+    if (!active)
+        return nullptr;
+
+    Gui *gui = active->gui();
+    if (gui != Gui::presented()) {
+        UiTransform transform = render->uiTransform();
+        layOut(gui, windowUiTransform(active));
+        render->setUiTransform(transform);
+    }
+    return gui;
 }
 
 void relayoutPresentedGui() {
-    Gui *gui = Gui::active();
+    Gui *gui = Gui::presented();
     if (!gui)
         return;
     UiTransform transform = render->uiTransform();

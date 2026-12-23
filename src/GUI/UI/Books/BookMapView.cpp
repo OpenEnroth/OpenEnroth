@@ -185,7 +185,7 @@ static void DrawBook_Map_sub(int tl_x, int tl_y, int br_x, int br_y) {
 }
 
 BookMapView::BookMapView() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 }
 
 std::string BookMapView::hintAt(Pointi point) const {

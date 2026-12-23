@@ -1151,7 +1151,7 @@ static void finishGame() {
         am_effects_array[i].explosion_eff->Free();
     }
 
-    pArcomageGame->_gui.reset();
+    pArcomageGame->_window.reset();
     assets->evict(std::move(pArcomageGame->pGameBackground));
     assets->evict(std::move(pArcomageGame->pSprites));
 
@@ -1377,11 +1377,10 @@ bool IsGameOver() {
 }
 
 void DrawGameUI() {
-    ArcomageGui *gui = pArcomageGame->_gui.get();
-    updateWholeScaleUiPresentation(gui);
+    updateUiPresentation();
     render->ClearTarget(); // Black around the board.
     render->BeginScene2D();
-    gui->paint();
+    pArcomageGame->_window->gui()->paint();
     render->Present();
 }
 
@@ -1507,11 +1506,16 @@ Pointi ArcomageBoard::boardOrigin() const {
     return area.topLeft() + Pointi(x, y);
 }
 
-ArcomageGui::ArcomageGui() {
+ArcomageGui::ArcomageGui(WidgetWindow *window) {
+    addWindow(window);
     root().addChild(&_board.box(), 0, 0);
-    addWidget(&_board);
+    addWidget(&_board, window);
     _board.setFocus();
 }
+
+GUIWindow_Arcomage::GUIWindow_Arcomage() : GUIWindow(WINDOW_ARCOMAGE, {0, 0}, render->GetRenderDimensions()) {}
+
+GUIWindow_Arcomage::~GUIWindow_Arcomage() = default;
 
 void DrawRectanglesForText() {
     Recti pSrcRect;
@@ -3023,7 +3027,6 @@ void ArcomageGame::PrepareArcomage() {
     // stop all audio
 
     // load in background pic, the first frame draws it alone
-    pArcomageGame->_gui = std::make_unique<ArcomageGui>();
     pArcomageGame->pGameBackground = assets->getIcon("layout.pcx");
     pArcomageGame->_phase = ARCOMAGE_LOADING;
     pArcomageGame->_inputTaken = false;

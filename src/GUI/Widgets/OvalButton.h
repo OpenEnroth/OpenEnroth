@@ -7,5 +7,9 @@
  */
 class OvalButton : public Button {
  public:
-    [[nodiscard]] virtual Widget *widgetAt(Pointi point) override;
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Whether the point is in the oval inscribed in `hitRect()`.
+     */
+    [[nodiscard]] virtual bool hitTest(Pointi point) const override;
 };

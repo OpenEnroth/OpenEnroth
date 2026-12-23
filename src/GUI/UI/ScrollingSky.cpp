@@ -10,7 +10,7 @@
 #include "GUI/UiPresentation.h"
 
 ScrollingSky::ScrollingSky() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
     _sky = assets->getIcon("MAKESKY");
 }
 

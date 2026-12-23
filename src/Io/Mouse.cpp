@@ -14,9 +14,8 @@
 #include "Engine/AssetsManager.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/UI/UISpell.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
-#include "GUI/Widgets/Widget.h"
 
 #include "Library/Logger/Logger.h"
 
@@ -204,21 +203,8 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
     if (current_screen_type == SCREEN_VIDEO || isHoldingMouseRightButton())
         return;
 
-    Pointi mousePos = this->position();
-    std::list<GUIWindow*> targetedSpellUI = {pGUIWindow_CastTargetedSpell.get()};
-    std::list<GUIWindow*> *checkWindowList = &lWindowList;
-    if (pGUIWindow_CastTargetedSpell)
-        checkWindowList = &targetedSpellUI; // Block regular UI if targeted spell casting is active.
-    for (GUIWindow *win : *checkWindowList) {
-        // A window shown through the active widget tree gets the press at its place among the windows.
-        if (Gui *gui = win->gui(); gui && gui == Gui::active() && (!pGUIWindow_CastTargetedSpell || pGUIWindow_CastTargetedSpell->hasParts()) &&
-            gui->mousePress(BUTTON_LEFT, mousePos, isDoubleClick)) {
-            return;
-        }
-
-        if (win->Contains(mousePos.x, mousePos.y))
-            break; // A click inside a window doesn't reach the windows under it.
-    }
+    if (Gui *gui = activeGui())
+        gui->mousePress(BUTTON_LEFT, position(), isDoubleClick);
 }
 
 void Io::Mouse::SetMouseLook(MouseLookState look) {

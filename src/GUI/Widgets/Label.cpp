@@ -15,7 +15,7 @@
 #include "Utility/String/Split.h"
 
 Label::Label() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 }
 
 Label::~Label() = default;

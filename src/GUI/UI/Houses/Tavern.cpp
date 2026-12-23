@@ -141,6 +141,7 @@ void GUIWindow_Tavern::buyFood() {
 static void playArcomage() {
     BackToHouseMenu();
     pArcomageGame->_gameInProgress = true;
+    pArcomageGame->_window = std::make_unique<GUIWindow_Arcomage>();
     ArcomageGame::PrepareArcomage();
 }
 

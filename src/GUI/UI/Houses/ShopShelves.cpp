@@ -6,7 +6,7 @@
 #include "Engine/Graphics/Viewport.h"
 
 ShopShelves::ShopShelves(std::shared_ptr<GraphicsImage> shelves) {
-    setMouseTransparent(true);
+    setBackgroundTransparentForMouseEvents(true);
     setBackground(std::move(shelves));
     for (Picture &item : _items)
         addChild(&item, {0, 0});

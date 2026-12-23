@@ -1240,7 +1240,7 @@ GAME_TEST(Issues, Issue929) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Sell.
     game.tick();
-    game.pressAndReleaseButton(BUTTON_LEFT, game.guiButtonRect("House_Inventory").topLeft() + Pointi(22, 25)); // The blaster.
+    game.pressAndReleaseButton(BUTTON_LEFT, game.guiWidgetRect("House_Inventory").topLeft() + Pointi(22, 25)); // The blaster.
     game.tick();
     EXPECT_EQ(goldTape.delta(), +1);
     EXPECT_EQ(itemsTape.delta(), -1);

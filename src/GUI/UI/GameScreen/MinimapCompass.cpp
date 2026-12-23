@@ -9,7 +9,7 @@
 #include "GUI/UI/UIGame.h"
 
 MinimapCompass::MinimapCompass() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 }
 
 void MinimapCompass::paint() {

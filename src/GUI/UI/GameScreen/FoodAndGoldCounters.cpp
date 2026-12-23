@@ -21,7 +21,7 @@ static std::string toCompactString(int value) {
 }
 
 FoodAndGoldCounters::FoodAndGoldCounters() {
-    setMouseTransparent(true);
+    setBackgroundTransparentForMouseEvents(true);
     for (Label *label : {&_food, &_gold}) {
         label->setColor(uGameUIFontMain, uGameUIFontShadow);
         label->setAlignment(LABEL_ALIGN_RIGHT);

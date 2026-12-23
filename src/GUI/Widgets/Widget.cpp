@@ -1,12 +1,14 @@
 #include "Widget.h"
 
 #include <cassert>
+#include <ranges>
 #include <string>
 
 #include "Io/KeyboardActionMapping.h"
 
 #include "Gui.h"
 #include "Panel.h"
+#include "WidgetWindow.h"
 
 bool WidgetKeyEvent::matches(InputAction action) const {
     return keyboardActionMapping->isBound(action, key);
@@ -52,13 +54,13 @@ void Widget::setFocus() {
     Gui *gui = Gui::containing(this);
     assert(gui);
     if (isEnabled())
-        gui->setScopeFocus(gui->focusScope(this), this);
+        gui->setWindowFocus(gui->windowOf(this), this);
 }
 
 void Widget::clearFocus() {
     Gui *gui = Gui::containing(this);
-    if (FocusScope *scope = gui ? gui->focusScope(this) : nullptr; scope && scope->focusWidget() == this)
-        gui->setScopeFocus(scope, nullptr);
+    if (WidgetWindow *window = gui ? gui->windowOf(this) : nullptr; window && window->focusWidget() == this)
+        gui->setWindowFocus(window, nullptr);
 }
 
 bool Widget::hasFocus() const {
@@ -67,7 +69,13 @@ bool Widget::hasFocus() const {
 }
 
 Widget *Widget::widgetAt(Pointi point) {
-    return isVisible() && _enabled && !_mouseTransparent && !_transparentForMouseEvents && hitRect().contains(point) ? this : nullptr;
+    if (!isVisible() || !isEnabled() || _transparentForMouseEvents)
+        return nullptr;
+    if (rect().contains(point))
+        for (Widget *child : std::views::reverse(children()))
+            if (Widget *result = child->widgetAt(point))
+                return result;
+    return hitTest(point) ? this : nullptr;
 }
 
 bool Widget::mousePressEvent(const WidgetMouseEvent &event) {

@@ -6,7 +6,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 Picture::Picture() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 }
 
 Picture::Picture(std::shared_ptr<GraphicsImage> image) : Picture() {

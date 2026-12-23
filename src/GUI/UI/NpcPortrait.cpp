@@ -6,7 +6,7 @@
 #include "GUI/UI/UIGame.h"
 
 NpcPortrait::NpcPortrait() {
-    setMouseTransparent(true);
+    setBackgroundTransparentForMouseEvents(true);
     setSize({71, 81});
     _button.setSize({63, 73});
     addChild(&_frame, {0, 0});

@@ -10,7 +10,7 @@
 #include "GUI/UI/UIGame.h"
 
 MinimapIcons::MinimapIcons() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 }
 
 //----- (00441498) --------------------------------------------------------

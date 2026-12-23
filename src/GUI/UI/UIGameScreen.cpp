@@ -48,6 +48,7 @@
 #include "GUI/UI/UISpellbook.h"
 #include "GUI/UI/UIStatusBar.h"
 #include "GUI/Widgets/FrameArt.h"
+#include "GUI/UiPresentation.h"
 
 #include "Io/Mouse.h"
 
@@ -128,13 +129,11 @@ static RgbaImage flagstones(int height) {
  * @param id                            Id for tests, or empty.
  * @param action                        Hotkey action.
  * @param hint                          Status bar text.
- * @param pressedImage                  Image shown after a press. The button takes its size.
  */
-static void setUpButton(Button *button, std::string_view id, InputAction action, std::string_view hint, std::shared_ptr<GraphicsImage> pressedImage) {
+static void setUpButton(Button *button, std::string_view id, InputAction action, std::string_view hint) {
     button->setId(std::string(id));
     button->setAction(action);
     button->setHint(std::string(hint));
-    button->setPressedImage(std::move(pressedImage));
 }
 
 static std::string dateTimeText() {
@@ -266,7 +265,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     // The minimap and the compass under the frame, which reaches into the info panel, with torchlight and wizard eye
     // in the frame's top corners.
     _minimapFrame.setComposer([](Sizei size) { return growMinimapArea(game_ui_minimap_frame->rgba(), (size.h - 148) / COURSE_HEIGHT); });
-    _minimapFrame.setMouseTransparent(true);
+    _minimapFrame.setTransparentForMouseEvents(true);
     _minimap.addChild(&_minimapView, {20, 16});
     _minimap.addChild(&_compass, {73, 136}); // The compass's opening in the frame. It moves down with the courses.
     _minimap.addChild(&_minimapFrame, {0, 0});
@@ -276,11 +275,11 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     // The party buff icons, with the zoom buttons and the hirelings.
     _buffIcons.box().setFixedSize(_info.legacyRect().size());
     _info.addChild(&_buffIcons, {0, 0});
-    setUpButton(&_zoomIn, "Game_ZoomIn", INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN), game_ui_btn_zoomin);
-    setUpButton(&_zoomOut, "Game_ZoomOut", INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT), game_ui_btn_zoomout);
-    setUpButton(&_npcLeft, "Game_HirelingsLeft", INPUT_ACTION_INVALID, "", ui_btn_npc_left);
-    setUpButton(&_npcRight, "Game_HirelingsRight", INPUT_ACTION_INVALID, "", ui_btn_npc_right);
-    _npcLeft.setPressedImage(ui_btn_npc_left, {0, 1}); // The pressed arrows sit lower than the buttons.
+    setUpButton(&_zoomIn, "Game_ZoomIn", INPUT_ACTION_ZOOM_IN, localization->str(LSTR_ZOOM_IN));
+    setUpButton(&_zoomOut, "Game_ZoomOut", INPUT_ACTION_ZOOM_OUT, localization->str(LSTR_ZOOM_OUT));
+    setUpButton(&_npcLeft, "Game_HirelingsLeft", INPUT_ACTION_INVALID, "");
+    setUpButton(&_npcRight, "Game_HirelingsRight", INPUT_ACTION_INVALID, "");
+    setSkinnedButtonImages();
     _zoomIn.clicked().connect(this, [this] { zoomIn(); });
     _zoomOut.clicked().connect(this, [this] { zoomOut(); });
     _npcLeft.clicked().connect(this, [this] { scrollHirelingsLeft(); });
@@ -326,7 +325,7 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     }};
     for (size_t i = 0; i < tomes.size(); i++) {
         Tome &tome = _tomes[i];
-        setUpButton(&tome.button, tomes[i].id, tomes[i].action, localization->str(tomes[i].hint), nullptr);
+        setUpButton(&tome.button, tomes[i].id, tomes[i].action, localization->str(tomes[i].hint));
         tome.button.clicked().connect(this, [book = tomes[i].book, makeWindow = tomes[i].makeWindow] { toggleBook(book, makeWindow); });
         tome.button.setSize(tomes[i].image->size());
         if (tomes[i].flashes != nullptr)
@@ -340,10 +339,10 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     for (size_t i = 0; i < tomes.size(); i++)
         _lower.addChild(&_tomes[i].pulledOut, tomes[i].position + tomes[i].imageOffset);
 
-    setUpButton(&_castSpell, "Game_CastSpell", INPUT_ACTION_OPEN_SPELLBOOK, localization->str(LSTR_CAST_SPELL), game_ui_btn_cast);
-    setUpButton(&_rest, "Game_Rest", INPUT_ACTION_REST, localization->str(LSTR_REST), game_ui_btn_rest);
-    setUpButton(&_quickReference, "Game_QuickReference", INPUT_ACTION_OPEN_QUICK_REFERENCE, localization->str(LSTR_QUICK_REFERENCE), game_ui_btn_quickref);
-    setUpButton(&_gameSettings, "Game_GameSettings", INPUT_ACTION_INVALID, localization->str(LSTR_GAME_OPTIONS), game_ui_btn_settings);
+    setUpButton(&_castSpell, "Game_CastSpell", INPUT_ACTION_OPEN_SPELLBOOK, localization->str(LSTR_CAST_SPELL));
+    setUpButton(&_rest, "Game_Rest", INPUT_ACTION_REST, localization->str(LSTR_REST));
+    setUpButton(&_quickReference, "Game_QuickReference", INPUT_ACTION_OPEN_QUICK_REFERENCE, localization->str(LSTR_QUICK_REFERENCE));
+    setUpButton(&_gameSettings, "Game_GameSettings", INPUT_ACTION_INVALID, localization->str(LSTR_GAME_OPTIONS));
     _castSpell.clicked().connect(this, [this] { toggleSpellbook(); });
     _rest.clicked().connect(this, [this] { openRest(); });
     _quickReference.clicked().connect(this, [this] { toggleQuickReference(); });
@@ -402,22 +401,24 @@ GameScreenGui::GameScreenGui(GUIWindow *primaryWindow) :
     root().setColumn(1, {.stretch = 1});
     root().setRow(1, {.stretch = 1});
 
+    addWindow(_primaryWindow);
     // The right column isn't painted with the others, a window can show through it.
     for (Widget *widget : std::initializer_list<Widget *>{&_topStrip, &_leftStrip, &_band, &_viewport, &_viewportIcons,
                                                          &_minimap, &_info, &_lower, &_bandPanel})
-        addWidget(widget);
+        addWidget(widget, _primaryWindow);
 }
 
 GameScreenGui::~GameScreenGui() = default;
 
 void GameScreenGui::draw() {
-    if (_skin != PartyBuffIcons::rightPanelImage()) {
+    if (_skin != PartyBuffIcons::rightPanelImage()) { // The party's alignment picks the skin.
         _skin = PartyBuffIcons::rightPanelImage();
         _topStrip.recompose();
         _leftStrip.recompose();
         _band.recompose();
         _rightColumn.recompose();
         _minimapFrame.recompose();
+        setSkinnedButtonImages();
     }
 
     pParty->updateDelayedReaction();
@@ -430,7 +431,6 @@ void GameScreenGui::draw() {
         _status.setText(engine->_statusBar->get());
         _status.setColor(uGameUIFontMain, uGameUIFontShadow);
     }
-    _npcRight.setPressedImage(ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
 
     if (_bookFlashTime > pParty->GetPlayingTime()) { // The party started a new game or loaded an earlier one.
         _bookFlashTime = {};
@@ -466,6 +466,17 @@ void GameScreenGui::draw() {
 
     if (const Panel *columnTop = partAt(GAME_SCREEN_COLUMN_TOP); _columnCovered && columnTop && !pMovie_Track)
         MinimapIcons::paintAt(columnTop->rect().topLeft());
+}
+
+void GameScreenGui::setSkinnedButtonImages() {
+    _zoomIn.setPressedImage(game_ui_btn_zoomin);
+    _zoomOut.setPressedImage(game_ui_btn_zoomout);
+    _npcLeft.setPressedImage(ui_btn_npc_left, {0, 1}); // The pressed arrows sit lower than the buttons.
+    _npcRight.setPressedImage(ui_btn_npc_right, {0, pParty->alignment == PartyAlignment_Evil ? 3 : 1});
+    _castSpell.setPressedImage(game_ui_btn_cast);
+    _rest.setPressedImage(game_ui_btn_rest);
+    _quickReference.setPressedImage(game_ui_btn_quickref);
+    _gameSettings.setPressedImage(game_ui_btn_settings);
 }
 
 bool GameScreenGui::viewIsLarger() const {
@@ -511,8 +522,8 @@ void GameScreenGui::addPart(GameScreenOverlay *window, Panel *panel, GameScreenP
         root().addChild(&panel->layoutBox(), 0, 0, 3, 4);
         break;
     }
-    addOverlay(panel, &window->focusScope());
-    _parts.push_back({window, panel, place});
+    _places[panel] = place;
+    addWidget(panel, window);
 }
 
 void GameScreenGui::paintColumnFrame() {
@@ -587,49 +598,35 @@ void GameScreenGui::scrollHirelingsRight() {
 
 void GameScreenGui::unplace() {
     Gui::unplace();
-    for (const Part &part : _parts)
+    for (const Part &part : parts())
         part.window->frameRect = Recti(Pointi(0, 0), LEGACY_UI_SIZE);
 }
 
-const FocusScope *GameScreenGui::activeFocusScope() const {
-    if (auto *overlay = dynamic_cast<GameScreenOverlay *>(activeWindow(this)))
-        return &overlay->focusScope();
-    return Gui::activeFocusScope();
-}
-
 void GameScreenGui::prepareLayout(Sizei size) {
-    GameScreenOverlay *overlay = topOverlay();
+    std::vector<Part> parts = this->parts();
+    auto *overlay = dynamic_cast<GameScreenOverlay *>(activeWindow());
+    bool covered = blockedInput(_primaryWindow).mouse;
+    assert(!covered || overlay);
     for (Widget *widget : std::initializer_list<Widget *>{&_viewport, &_minimap, &_lower, &_buffIcons, &_zoomRow, &_hirelings[0], &_hirelings[1]})
-        widget->setTransparentForMouseEvents(overlay != nullptr);
-    _info.setTransparentForMouseEvents(overlay && overlay->hirelingInput() != HIRELINGS_SCROLLABLE);
+        widget->setTransparentForMouseEvents(covered);
+    _info.setTransparentForMouseEvents(covered && overlay->hirelingInput() != HIRELINGS_SCROLLABLE);
+    _bandPanel.setTransparentForMouseEvents(covered && overlay->characterInput() != CHARACTERS_ACTIVE);
+    for (WidgetWindow *window : windows())
+        if (window != _primaryWindow)
+            for (Widget *panel : window->rootWidgets())
+                panel->setTransparentForMouseEvents(blockedInput(window).mouse);
     for (Tome &tome : _tomes)
-        tome.pulledOut.setVisible(std::ranges::any_of(_parts, [&](const Part &part) { return part.window->eWindowType == tome.book; }));
+        tome.pulledOut.setVisible(std::ranges::any_of(parts, [&](const Part &part) { return part.window->eWindowType == tome.book; }));
     _viewportIcons.setVisible(!coversView());
-
-    // Like under vanilla's windows, which cover the whole screen, windows under the topmost one don't take the mouse.
-    bool takesMouse = true;
-    for (GUIWindow *window : lWindowList) {
-        auto part = std::ranges::find(_parts, window, &Part::window);
-        if (part == _parts.end())
-            continue;
-        for (const Part &windowPart : _parts)
-            if (windowPart.window == window)
-                windowPart.panel->setTransparentForMouseEvents(!takesMouse);
-        takesMouse = takesMouse && part->window->belongsToWindowBelow();
-    }
-    _bandPanel.setTransparentForMouseEvents(overlay && overlay->characterInput() != CHARACTERS_ACTIVE);
     _status.setVisible(!overlay || overlay->showsStatusText());
 
     bool columnCovered = coversColumn();
     bool columnTablet = false; // Whether the topmost window in the column, a house's conversations aside, has a tablet.
-    for (GUIWindow *window : lWindowList) {
-        auto columnPart = std::ranges::find_if(_parts, [window](const Part &part) {
-            return part.window == window && (part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_WINDOW);
-        });
-        if (columnPart == _parts.end() || columnPart->window->belongsToWindowBelow())
-            continue;
-        columnTablet = columnPart->window->hasColumnTablet();
-        break;
+    for (const Part &part : std::views::reverse(parts)) {
+        if ((part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_WINDOW) && !part.window->belongsToWindowBelow()) {
+            columnTablet = part.window->hasColumnTablet();
+            break;
+        }
     }
     if (columnCovered != _columnCovered || columnTablet != _columnTablet) {
         _columnCovered = columnCovered;
@@ -638,9 +635,8 @@ void GameScreenGui::prepareLayout(Sizei size) {
         for (Widget *panel : std::initializer_list<Widget *>{&_minimap, &_info, &_lower})
             panel->setVisible(!columnCovered);
     }
-    for (const Part &part : _parts) {
+    for (const Part &part : parts)
         part.window->setColumnHeight(size.h - 128);
-    }
 
     float scale = render->uiTransform().scale;
     _courses = std::min(MAX_COURSES, std::max(0, size.h - 480) / COURSE_HEIGHT);
@@ -654,10 +650,10 @@ void GameScreenGui::prepareLayout(Sizei size) {
     root().setColumn(3, {.minSize = margin, .maxSize = margin});
 
     Sizei viewSize(size.w - 8 - 172 - margin, size.h - 8 - 128); // What the strips, the right column and the band leave.
-    for (const Part &part : _parts)
+    for (const Part &part : parts)
         if (part.place == GAME_SCREEN_VIEW)
             part.window->fitView(viewSize);
-    auto topDown = std::views::reverse(_parts);
+    auto topDown = std::views::reverse(parts);
     auto top = std::ranges::find(topDown, GAME_SCREEN_VIEW, &Part::place);
     if (top != topDown.end()) {
         _viewFrame.fit(top->window->viewFrameStyle(), top->panel->layoutBox().minSize(), viewSize);
@@ -680,7 +676,7 @@ void GameScreenGui::prepareLayout(Sizei size) {
 }
 
 void GameScreenGui::finishLayout() {
-    for (const Part &part : _parts)
+    for (const Part &part : parts())
         if (part.place == GAME_SCREEN_VIEW)
             part.window->frameRect = Recti(part.panel->rect().topLeft() - LEGACY_VIEWPORT.topLeft(), LEGACY_UI_SIZE);
 }
@@ -693,7 +689,7 @@ std::vector<GameScreenGui::LegacyRegion> GameScreenGui::legacyRegions() const {
     for (const HudPanel *panel : {&_minimap, &_info, &_lower, &_bandPanel})
         if (panel->isVisible())
             result.push_back(region(panel->legacyRect(), panel));
-    for (const Part &part : std::views::reverse(_parts)) { // Topmost first, the first region that holds a point wins.
+    for (const Part &part : std::views::reverse(parts())) { // Topmost first, the first region that holds a point wins.
         if (!part.panel->isVisible())
             continue;
         if (part.place == GAME_SCREEN_VIEW)
@@ -707,41 +703,44 @@ std::vector<GameScreenGui::LegacyRegion> GameScreenGui::legacyRegions() const {
 }
 
 void GameScreenGui::removeParts(GameScreenOverlay *window) {
-    for (const Part &part : _parts) {
-        if (part.window != window)
-            continue;
-        part.panel->unplaced();
-        part.panel->layoutBox().parent()->removeChild(&part.panel->layoutBox());
-        removeOverlay(part.panel);
+    std::vector<Widget *> panels(window->rootWidgets().begin(), window->rootWidgets().end());
+    for (Widget *panel : panels) {
+        panel->unplaced();
+        panel->layoutBox().parent()->removeChild(&panel->layoutBox());
+        removeWidget(panel);
+        _places.erase(panel);
     }
-    std::erase_if(_parts, [window](const Part &part) { return part.window == window; });
 }
 
-GameScreenOverlay *GameScreenGui::topOverlay() const {
-    for (GUIWindow *window : lWindowList)
-        for (const Part &part : _parts)
-            if (part.window == window)
-                return part.window;
-    return nullptr;
+std::vector<GameScreenGui::Part> GameScreenGui::parts() const {
+    std::vector<Part> result;
+    for (WidgetWindow *window : windows()) {
+        auto *overlay = dynamic_cast<GameScreenOverlay *>(window);
+        if (!overlay || !overlay->isVisible())
+            continue;
+        for (Widget *panel : overlay->rootWidgets())
+            result.push_back({overlay, static_cast<Panel *>(panel), _places.at(panel)});
+    }
+    return result;
 }
 
 bool GameScreenGui::coversView() const {
-    return std::ranges::any_of(_parts, [](const Part &part) { return part.place == GAME_SCREEN_VIEW; });
+    return std::ranges::any_of(parts(), [](const Part &part) { return part.place == GAME_SCREEN_VIEW; });
 }
 
 bool GameScreenGui::coversColumn() const {
-    return std::ranges::any_of(_parts, [](const Part &part) {
+    return std::ranges::any_of(parts(), [](const Part &part) {
         return part.place == GAME_SCREEN_COLUMN_TOP || part.place == GAME_SCREEN_COLUMN_BOTTOM ||
                part.place == GAME_SCREEN_COLUMN_WINDOW;
     });
 }
 
 bool GameScreenGui::hidesWorld() const {
-    return std::ranges::any_of(_parts, [](const Part &part) { return part.window->hidesWorld(); });
+    return std::ranges::any_of(parts(), [](const Part &part) { return part.window->hidesWorld(); });
 }
 
 GraphicsImage *GameScreenGui::viewBackdrop() const {
-    for (const Part &part : std::views::reverse(_parts)) {
+    for (const Part &part : std::views::reverse(parts())) {
         GraphicsImage *backdrop = part.window->viewBackdrop();
         assert(!backdrop || part.window->hidesWorld());
         if (backdrop)
@@ -751,7 +750,7 @@ GraphicsImage *GameScreenGui::viewBackdrop() const {
 }
 
 const Panel *GameScreenGui::partAt(GameScreenPlace place) const {
-    for (const Part &part : std::views::reverse(_parts))
+    for (const Part &part : std::views::reverse(parts()))
         if (part.place == place)
             return part.panel;
     return nullptr;
@@ -940,27 +939,21 @@ GameScreenOverlay::GameScreenOverlay(WindowType type, CharacterInput characters,
     _characters(characters),
     _hirelings(hirelings) {
     if (GameScreenGui *screen = gameScreen())
-        screen->activeFocusScopeChanged(); // The new window is the screen's active one.
+        screen->addWindow(this);
 }
 
 GameScreenOverlay::~GameScreenOverlay() {
-    if (GameScreenGui *screen = gameScreen()) {
-        setVisible(false); // The window under it becomes the active one before this one's parts leave the screen.
+    if (GameScreenGui *screen = gameScreen(); screen && gui() == screen)
         screen->removeParts(this);
-    }
-}
-
-Gui *GameScreenOverlay::gui() {
-    return gameScreen();
 }
 
 void GameScreenOverlay::Update() {
     gameScreen()->relayout(); // For the widgets the window changed in its Update().
-    if (std::ranges::contains(_parts, &_columnWindow) && _columnWindow.isVisible()) {
+    if (std::ranges::contains(rootWidgets(), &_columnWindow) && _columnWindow.isVisible()) {
         _columnWindow.paint();
         gameScreen()->paintColumnFrame();
     }
-    for (Panel *part : _parts)
+    for (Widget *part : rootWidgets())
         if (part != &_columnWindow && part->isVisible())
             part->paint();
 }
@@ -973,45 +966,38 @@ void GameScreenOverlay::setColumnHeight(int height) {
         _columnTop.moveChild(&_columnBody, {0, std::max(0, (height - 352) / 2)});
 }
 
-std::vector<Widget *> GameScreenOverlay::topLevelWidgets() {
-    if (gui() != gameScreen())
-        return GUIWindow::topLevelWidgets();
-    return std::vector<Widget *>(_parts.begin(), _parts.end());
-}
-
 CanvasPanel &GameScreenOverlay::view() {
-    _view.setAbsorbsInput(true);
     addPart(&_view, GAME_SCREEN_VIEW);
     return _view;
 }
 
 CanvasPanel &GameScreenOverlay::lower() {
-    _lower.setMouseTransparent(true);
+    _lower.setBackgroundTransparentForMouseEvents(true);
     addPart(&_lower, GAME_SCREEN_LOWER);
     return _lower;
 }
 
 CanvasPanel &GameScreenOverlay::band() {
-    _band.setMouseTransparent(true);
+    _band.setBackgroundTransparentForMouseEvents(true);
     addPart(&_band, GAME_SCREEN_BAND);
     return _band;
 }
 
 CanvasPanel &GameScreenOverlay::info() {
-    _info.setMouseTransparent(true);
+    _info.setBackgroundTransparentForMouseEvents(true);
     addPart(&_info, GAME_SCREEN_INFO);
     return _info;
 }
 
 CanvasPanel &GameScreenOverlay::columnTop() {
-    _columnTop.setMouseTransparent(true);
+    _columnTop.setBackgroundTransparentForMouseEvents(true);
     addPart(&_columnTop, GAME_SCREEN_COLUMN_TOP);
     return _columnTop;
 }
 
 CanvasPanel &GameScreenOverlay::columnBody() {
     if (!_columnBody.parent()) {
-        _columnBody.setMouseTransparent(true);
+        _columnBody.setBackgroundTransparentForMouseEvents(true);
         _columnBody.setSize({172, 352});
         columnTop().addChild(&_columnBody, {0, 0});
     }
@@ -1019,7 +1005,7 @@ CanvasPanel &GameScreenOverlay::columnBody() {
 }
 
 CanvasPanel &GameScreenOverlay::columnBottom() {
-    _columnBottom.setMouseTransparent(true);
+    _columnBottom.setBackgroundTransparentForMouseEvents(true);
     if (!_counters.parent()) {
         _counters.setFont(assets->pFontSmallnum.get());
         _columnBottom.addChild(&_counters, {0, 29});
@@ -1029,8 +1015,8 @@ CanvasPanel &GameScreenOverlay::columnBottom() {
 }
 
 GridPanel &GameScreenOverlay::viewArea() {
-    assert(!std::ranges::contains(_parts, &_view));
-    _viewArea.setMouseTransparent(true);
+    assert(!std::ranges::contains(rootWidgets(), &_view));
+    _viewArea.setBackgroundTransparentForMouseEvents(true);
     _viewArea.grid().setRow(0, {.stretch = 1});
     _viewArea.grid().setColumn(0, {.stretch = 1});
     addPart(&_viewArea, GAME_SCREEN_VIEW_AREA);
@@ -1038,7 +1024,7 @@ GridPanel &GameScreenOverlay::viewArea() {
 }
 
 GridPanel &GameScreenOverlay::world() {
-    _world.setMouseTransparent(true);
+    _world.setBackgroundTransparentForMouseEvents(true);
     _world.grid().setRow(0, {.stretch = 1});
     _world.grid().setColumn(0, {.stretch = 1});
     addPart(&_world, GAME_SCREEN_WORLD);
@@ -1046,7 +1032,7 @@ GridPanel &GameScreenOverlay::world() {
 }
 
 GridPanel &GameScreenOverlay::wholeScreen() {
-    _wholeScreen.setMouseTransparent(true);
+    _wholeScreen.setBackgroundTransparentForMouseEvents(true);
     _wholeScreen.grid().setRow(0, {.stretch = 1});
     _wholeScreen.grid().setColumn(0, {.stretch = 1});
     addPart(&_wholeScreen, GAME_SCREEN_WHOLE_SCREEN);
@@ -1054,7 +1040,7 @@ GridPanel &GameScreenOverlay::wholeScreen() {
 }
 
 CanvasPanel &GameScreenOverlay::columnWindow() {
-    _columnWindow.setMouseTransparent(true);
+    _columnWindow.setBackgroundTransparentForMouseEvents(true);
     addPart(&_columnWindow, GAME_SCREEN_COLUMN_WINDOW);
     return _columnWindow;
 }
@@ -1067,10 +1053,8 @@ void GameScreenOverlay::showColumnTablet() {
 }
 
 void GameScreenOverlay::addPart(Panel *panel, GameScreenPlace place) {
-    if (!std::ranges::contains(_parts, panel)) {
+    if (!std::ranges::contains(rootWidgets(), panel))
         gameScreen()->addPart(this, panel, place);
-        _parts.push_back(panel);
-    }
 }
 
 /**
@@ -1117,10 +1101,6 @@ GUIWindow_GameUi::GUIWindow_GameUi() : GUIWindow(WINDOW_GAME_UI, {0, 0}, render-
 
 GUIWindow_GameUi::~GUIWindow_GameUi() = default;
 
-Gui *GUIWindow_GameUi::gui() {
-    return _gui.get();
-}
-
 bool GUIWindow_GameUi::escape() {
     back_to_game();
     deferredCalls().clearInput();
@@ -1149,7 +1129,7 @@ GameScreenGui *gameScreen() {
 }
 
 Pointi GameUI_LegacyPoint(Pointi point) {
-    if (auto *screen = dynamic_cast<GameScreenGui *>(Gui::active()))
+    if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()))
         return screen->legacyPoint(point);
     return point;
 }

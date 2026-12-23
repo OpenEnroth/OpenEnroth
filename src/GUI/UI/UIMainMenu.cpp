@@ -120,7 +120,8 @@ static Recti opaqueBounds(RgbaImageView image) {
     return x0 < x1 ? Recti(x0, y0, x1 - x0, y1 - y0) : Recti();
 }
 
-MainMenuGui::MainMenuGui() {
+MainMenuGui::MainMenuGui(WidgetWindow *window) {
+    addWindow(window);
     _title = assets->getIcon("title.pcx");
     _painting = assets->getIcon("mm6title.pcx");
 
@@ -152,7 +153,7 @@ MainMenuGui::MainMenuGui() {
     root().addChild(&_swordPanel.layoutBox(), 1, 1);
     root().setColumn(2, {.stretch = 1});
     root().setRow(2, {.stretch = 1});
-    addWidget(&_swordPanel);
+    addWidget(&_swordPanel, window);
 }
 
 MainMenuGui::~MainMenuGui() = default;
@@ -177,7 +178,7 @@ void MainMenuGui::prepareLayout(Sizei size) {
 
 GUIWindow_MainMenu::GUIWindow_MainMenu() :
     GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
-    _gui = std::make_unique<MainMenuGui>();
+    _gui = std::make_unique<MainMenuGui>(this);
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
     _quickLoad.setAutoRepeat(false);
     addShortcut(&_quickLoad);
@@ -189,7 +190,4 @@ void GUIWindow_MainMenu::Update() {
     _gui->draw();
 }
 
-Gui *GUIWindow_MainMenu::gui() {
-    return _gui.get();
-}
 

@@ -4,7 +4,6 @@
 #include <cassert>
 #include <cstdlib>
 #include <functional>
-#include <ranges>
 #include <vector>
 
 #include "Gui.h"
@@ -40,18 +39,8 @@ void Panel::unplaced() {
         child->unplaced();
 }
 
-Widget *Panel::widgetAt(Pointi point) {
-    if (!isVisible() || !isEnabled() || isTransparentForMouseEvents() || !rect().contains(point))
-        return nullptr;
-
-    for (Widget *child : std::views::reverse(_children))
-        if (Widget *result = child->widgetAt(point))
-            return result;
-    return Widget::widgetAt(point);
-}
-
-bool Panel::mousePressEvent(const WidgetMouseEvent &event) {
-    return _absorbsInput;
+bool Panel::hitTest(Pointi point) const {
+    return !_backgroundTransparentForMouseEvents && Widget::hitTest(point);
 }
 
 bool Panel::wheelEvent(const WidgetWheelEvent &event) {

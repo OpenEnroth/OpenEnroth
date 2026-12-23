@@ -1282,7 +1282,7 @@ GAME_TEST(Issues, Issue1983) {
     game.tick();
     game.pressGuiButton("HouseDialogue_Option0"); // Sell.
     game.tick();
-    Pointi grid = game.guiButtonRect("House_Inventory").topLeft();
+    Pointi grid = game.guiWidgetRect("House_Inventory").topLeft();
     for (size_t i = 0; i < items.size(); i++) {
         game.pressAndReleaseButton(BUTTON_LEFT, grid + Pointi(64 * i + 16, 16)); // The middle of the item's first cell.
         game.tick();

@@ -41,8 +41,6 @@ class GUIWindow_SaveLoad : public GameScreenOverlay {
     GUIWindow_SaveLoad(WindowType type, bool inGame);
     virtual ~GUIWindow_SaveLoad() override;
 
-    virtual Gui *gui() override;
-
     /**
      * @return                      Slots shown in this menu, in display order.
      */

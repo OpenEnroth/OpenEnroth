@@ -6,7 +6,7 @@
 #include "Media/MediaPlayer.h"
 
 HouseMovieView::HouseMovieView() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
     box().setFixedSize({460, 344});
 }
 

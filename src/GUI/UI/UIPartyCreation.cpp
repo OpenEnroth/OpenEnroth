@@ -244,6 +244,7 @@ static constexpr std::array<Attribute, 7> statsInRows = {ATTRIBUTE_MIGHT, ATTRIB
                                                          ATTRIBUTE_ACCURACY, ATTRIBUTE_SPEED, ATTRIBUTE_LUCK};
 
 PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(window) {
+    addWindow(window);
     _backgroundImage = assets->getIcon("makeme.pcx");
     static constexpr std::array<std::string_view, 9> classIconNames = {"IC_KNIGHT", "IC_THIEF", "IC_MONK", "IC_PALAD", "IC_ARCH",
                                                                       "IC_RANGER", "IC_CLER", "IC_DRUID", "IC_SORC"};
@@ -267,9 +268,9 @@ PartyCreationGui::PartyCreationGui(GUIWindow_PartyCreation *window) : _window(wi
     root().addChild(&_background.layoutBox(), 1, 1);
     root().addChild(&_sky.layoutBox(), 1, 1);
     root().addChild(&_screen.layoutBox(), 1, 1);
-    addWidget(&_background);
-    addWidget(&_sky);
-    addWidget(&_screen);
+    addWidget(&_background, window);
+    addWidget(&_sky, window);
+    addWidget(&_screen, window);
 
     _top.setImage(assets->getIcon("MAKETOP"));
     _screen.addChild(&_top, {0, 0});
@@ -676,10 +677,6 @@ GUIWindow_PartyCreation::~GUIWindow_PartyCreation() = default;
 //----- (00495B39) --------------------------------------------------------
 void GUIWindow_PartyCreation::Update() {
     _gui->draw();
-}
-
-Gui *GUIWindow_PartyCreation::gui() {
-    return _gui.get();
 }
 
 bool GUIWindow_PartyCreation::escape() {

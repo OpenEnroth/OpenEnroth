@@ -20,7 +20,7 @@
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
 
-#include "Library/Signals/SignalEndpoint.h"
+#include "GUI/Widgets/WidgetWindow.h"
 
 #include "Core/Time/Time.h"
 
@@ -52,46 +52,29 @@ class GraphicsImage;
 class TargetedSpellUI;
 struct Item;
 
-class GUIWindow : public SignalEndpoint {
+/**
+ * Window of the game. A window with a widget tree is one of the tree's windows, see `WidgetWindow::gui()`, and one
+ * without draws over whatever screen is under it, in that screen's layout, like a popup. The windows are in
+ * `lWindowList`, topmost first.
+ */
+class GUIWindow : public WidgetWindow {
  public:
     GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::string_view hint = {});
     virtual ~GUIWindow();
 
-    // no copying
-    GUIWindow(const GUIWindow& other) = delete;
-    GUIWindow& operator=(const GUIWindow& other) = delete;
-
     /**
-     * @return                          Widget tree of this window, or null for a window that only draws over whatever
-     *                                  screen is under it, in that screen's layout, like a popup.
+     * @return                          Whether the window's tree is laid out at a whole scale, for art that is only
+     *                                  scaled by whole steps, like Arcomage's board, see `updateUiPresentation()`.
      */
-    virtual Gui *gui() {
-        return nullptr;
-    }
-
-    /**
-     * @return                          Whether the window is modal, so that the windows under it take no hotkeys.
-     */
-    [[nodiscard]] bool isModal() const {
-        return _modal;
-    }
-
-    /**
-     * @param visible                   Whether the window is shown, as `QWidget::setVisible()`. A hidden window isn't
-     *                                  the active one, see `activeWindow()`, so it takes no keys and its tree isn't
-     *                                  drawn. A window is shown when it's made.
-     */
-    void setVisible(bool visible);
-
-    [[nodiscard]] bool isVisible() const {
-        return _visible;
+    [[nodiscard]] virtual bool scalesInWholeSteps() const {
+        return false;
     }
 
     /**
      * Does what Escape does in the window, like closing it. The window's exit button calls it too.
      *
      * @return                          Whether the window took the Escape. One that doesn't leaves it to the windows
-     *                                  under it, see `escapeTopWindow()`.
+     *                                  under it, see `escapeFrom()`.
      */
     virtual bool escape() {
         return false;
@@ -99,29 +82,14 @@ class GUIWindow : public SignalEndpoint {
 
     /**
      * Called for a key that neither a shortcut nor the window's focus widget and the panels above it took, as a key
-     * reaches a Qt window last, see `deliverKeyPress()`. Escape calls `escape()` where the frame runs deferred calls,
-     * and when the window doesn't take it, the `escape()` of the windows under it, as `escapeTopWindow()` does. The
-     * dialog select key clicks the window's shown default button, see `Button::setDefault()`, as `QDialog` does,
-     * unless the window takes text. A held key does nothing again.
+     * reaches a Qt window last, see `deliverKeyPress()`. Escape calls `escapeFrom()` with the window where the frame
+     * runs deferred calls. The dialog select key clicks the window's shown default button, see `Button::setDefault()`,
+     * as `QDialog` does, unless the window takes text. A held key does nothing again.
      *
      * @param event                     The press.
      * @return                          Whether the key was handled.
      */
     virtual bool keyPressEvent(const WidgetKeyEvent &event);
-
-    /**
-     * @return                          Every widget of the window, depth first in the order they were added. Tests
-     *                                  find the widgets by id there.
-     */
-    [[nodiscard]] std::vector<Widget *> widgets();
-
-    /**
-     * @return                          The shortcuts of the window: its own, see `addShortcut()`, and then those of its
-     *                                  widgets, in the order of `widgets()`.
-     */
-    [[nodiscard]] std::vector<Shortcut *> shortcuts();
-
-    bool Contains(unsigned int x, unsigned int y);
 
     static void InitializeGUI();
     static void DrawText(GUIFont *font, Pointi position, Color color, std::string_view text, Recti frameRect, int maxY = 0, Color shadowColor = colorTable.Black);
@@ -135,42 +103,35 @@ class GUIWindow : public SignalEndpoint {
     std::string sHint;
 
     std::shared_ptr<Io::Mouse> mouse = nullptr;
-
- protected:
-    void setModal(bool modal) {
-        _modal = modal;
-    }
-
-    /**
-     * @param shortcut                  Shortcut without a widget that acts in the whole window, as a `QShortcut` of a
-     *                                  Qt window. The window doesn't own it.
-     */
-    void addShortcut(Shortcut *shortcut) {
-        _shortcuts.push_back(shortcut);
-    }
-
-    /**
-     * @return                          The window's widgets that no panel holds, in the order they were added. Those
-     *                                  are the widgets of its tree, see `gui()`.
-     */
-    [[nodiscard]] virtual std::vector<Widget *> topLevelWidgets();
-
- private:
-    bool _modal = false;
-    bool _visible = true;
-    std::vector<Shortcut *> _shortcuts;
 };
+
+/**
+ * Deleter of the windows' owners, which hides a window before it's destroyed, as `QWidget::close()` does: the window
+ * under it is the active one before the window's widgets go.
+ */
+struct WindowDeleter {
+    WindowDeleter() = default;
+
+    template<class T>
+    WindowDeleter(std::default_delete<T>) {} // NOLINT: intentionally implicit, a window made with `std::make_unique()` goes to an owner.
+
+    void operator()(GUIWindow *window) const;
+};
+
+/**
+ * Owner of a window, see `WindowDeleter`.
+ */
+template<class T>
+using WindowPtr = std::unique_ptr<T, WindowDeleter>;
 
 extern std::list<GUIWindow*> lWindowList;
 
 /**
- * @param gui                           Widget tree, or null for any.
  * @return                              The active window, as `QApplication::activeWindow()`: the topmost shown window
- *                                      that has a widget tree, or that has the given tree, or null. The active window
- *                                      of all gets the keys and its tree is drawn, and the active window of a tree has
- *                                      the tree's focus, see `Gui::activeFocusScope()`.
+ *                                      that has a widget tree, or null. It gets the keys and the mouse and its tree is
+ *                                      drawn, see `activeGui()`. Within its tree it's `Gui::activeWindow()`.
  */
-[[nodiscard]] GUIWindow *activeWindow(const Gui *gui = nullptr);
+[[nodiscard]] GUIWindow *activeWindow();
 
 class WindowManager {
  public:
@@ -217,7 +178,8 @@ int GetSizeInInventorySlots(int uNumPixels);
 /**
  * Activates the shortcut that a key is bound to in the topmost window that has one, as Qt's shortcut map does before
  * the key reaches a widget, see `Shortcut`. The windows go from the active one down, see `activeWindow()`, and only
- * the shown windows of its tree take shortcuts. Under a modal window only the shortcuts of `SHORTCUT_APPLICATION` act.
+ * the shown windows of its tree take shortcuts. A window that loses its shortcuts to a modal one over it, see
+ * `Gui::blockedInput()`, takes only those of `SHORTCUT_APPLICATION`.
  * When the key is bound to more than one enabled shortcut of the first window that has one, none of them acts and the
  * clash is logged, and the key goes on to the focus as a key that no shortcut took. A held key takes the shortcut
  * without activating it when it doesn't repeat, see `Shortcut::setAutoRepeat()`.
@@ -239,9 +201,9 @@ bool activateShortcut(const WidgetKeyEvent &event);
 bool deliverKeyPress(const WidgetKeyEvent &event);
 
 /**
- * Runs the interface's input of a pass of a loop, after the platform's events, as Qt's event loop does: lets the drawn
- * tree know where the mouse is, see `Gui::updateHover()`, emits the timeouts of the timers that are due, see
- * `GuiTimer`, and runs the deferred calls of the frame.
+ * Runs the interface's input of a pass of a loop, after the platform's events, as Qt's event loop does: lets the
+ * active tree know where the mouse is, see `activeGui()` and `Gui::updateHover()`, emits the timeouts of the timers
+ * that are due, see `GuiTimer`, and runs the deferred calls of the frame.
  *
  * @param stop                          Checked before each deferred call, see `DeferredCalls::runAll()`. Empty to run
  *                                      them all.
@@ -249,9 +211,16 @@ bool deliverKeyPress(const WidgetKeyEvent &event);
 void runGuiInput(const std::function<bool()> &stop = {});
 
 /**
- * Calls `escape()` of the windows from the top down, until one takes the Escape. The windows of a widget tree that
- * isn't shown and the windows under a modal window don't get it. It's the command of the Escape key, and game code
- * posts it to close whatever window is on top.
+ * Calls `escape()` of a window and then of the shown windows under it in its tree, until one takes the Escape. A
+ * window that loses Escape to a modal one, see `Gui::blockedInput()`, doesn't get it.
+ *
+ * @param window                        Window that got the Escape.
+ */
+void escapeFrom(GUIWindow *window);
+
+/**
+ * Gives Escape to the active window, see `escapeFrom()` and `activeWindow()`. Game code posts it to close whatever
+ * window is on top.
  */
 void escapeTopWindow();
 void GUI_ReplaceHotkey(PlatformKey oldKey, PlatformKey newKey, char bFirstCall);
@@ -285,15 +254,15 @@ std::string BuildDialogueString(std::string_view str, int uPlayerID, NPCData *np
                                 Item *item = nullptr, HouseId houseId = HOUSE_INVALID, ShopScreen shop_screen = SHOP_SCREEN_INVALID,
                                 Time *a6 = nullptr);
 
-extern std::unique_ptr<GUIWindow> pPrimaryWindow;
-extern std::unique_ptr<GUIWindow> pGUIWindow_CurrentMenu;
-extern std::unique_ptr<GUIWindow_Chest> pGUIWindow_CurrentChest;
-extern std::unique_ptr<GUIWindow_House> window_SpeakInHouse;
-extern std::unique_ptr<GUIWindow> pDialogueWindow;
-extern std::unique_ptr<GUIWindow_MessageScroll> pGUIWindow_ScrollWindow;
-extern std::unique_ptr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
-extern std::unique_ptr<GUIWindow_GameOver> pGameOverWindow;
-extern std::unique_ptr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
+extern WindowPtr<GUIWindow> pPrimaryWindow;
+extern WindowPtr<GUIWindow> pGUIWindow_CurrentMenu;
+extern WindowPtr<GUIWindow_Chest> pGUIWindow_CurrentChest;
+extern WindowPtr<GUIWindow_House> window_SpeakInHouse;
+extern WindowPtr<GUIWindow> pDialogueWindow;
+extern WindowPtr<GUIWindow_MessageScroll> pGUIWindow_ScrollWindow;
+extern WindowPtr<TargetedSpellUI> pGUIWindow_CastTargetedSpell;
+extern WindowPtr<GUIWindow_GameOver> pGameOverWindow;
+extern WindowPtr<GUIWindow_BranchlessDialogue> pGUIWindow_BranchlessDialogue;
 
 extern Color ui_mainmenu_copyright_color;
 extern Color ui_character_tooltip_header_default_color;

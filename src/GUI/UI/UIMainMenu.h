@@ -15,7 +15,10 @@
  */
 class MainMenuGui : public Gui {
  public:
-    MainMenuGui();
+    /**
+     * @param window                    Window of the main menu, the screen's.
+     */
+    explicit MainMenuGui(WidgetWindow *window);
     virtual ~MainMenuGui() override;
 
     [[nodiscard]] Button &newGameButton() {
@@ -60,7 +63,6 @@ class GUIWindow_MainMenu : public GUIWindow {
     virtual ~GUIWindow_MainMenu() override;
 
     virtual void Update() override;
-    virtual Gui *gui() override;
 
     [[nodiscard]] MainMenuGui &mainMenu() {
         return *_gui;

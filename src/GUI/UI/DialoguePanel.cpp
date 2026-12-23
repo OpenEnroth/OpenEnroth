@@ -19,7 +19,7 @@ static constexpr Marginsi TEXT_MARGINS = {TEXT_INDENT - LEGACY_VIEWPORT.x, 0, 7,
 static constexpr int STRIP_ABOVE_TEXT = 1; // The strip starts this far above the text's lines.
 
 DialoguePanel::DialoguePanel() {
-    setMouseTransparent(true);
+    setBackgroundTransparentForMouseEvents(true);
     _text.setWordWrap(true);
     _text.setColor(colorTable.White);
     _text.setVisible(false);

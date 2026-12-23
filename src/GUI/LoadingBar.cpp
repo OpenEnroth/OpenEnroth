@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Renderer/Renderer.h"
 
 LoadingBar::LoadingBar(int length) {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
     box().setFixedSize({length, 16});
 }
 

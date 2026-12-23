@@ -19,7 +19,7 @@ static constexpr int BODY_HEIGHT = 174;
 static constexpr int MAX_SPACING = 32;
 
 DialogueOptionList::DialogueOptionList() {
-    setMouseTransparent(true);
+    setBackgroundTransparentForMouseEvents(true);
     setFocusPolicy(FOCUS_STRONG);
     setSize({172, 352});
 }

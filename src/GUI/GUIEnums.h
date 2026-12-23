@@ -110,6 +110,7 @@ enum class WindowType {
     WINDOW_PARTY_CREATION,      // Vanilla MM7 uses 1.
     WINDOW_GAME_UI,             // Vanilla MM7 uses 1.
     WINDOW_CREDITS,             // Vanilla MM7 uses 1.
+    WINDOW_ARCOMAGE,            // Vanilla MM7 has no window for Arcomage.
 };
 using enum WindowType;
 

@@ -65,10 +65,11 @@ static void escapeGameOver() {
 }
 
 GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _gameOver(gameOver) {
+    addWindow(gameOver);
     root().addChild(&_gameOver->_canvas.layoutBox(), 0, 0);
     root().addChild(&_gameOver->_advanceButton.box(), 0, 0);
-    addWidget(&_gameOver->_canvas);
-    addWidget(&_gameOver->_advanceButton);
+    addWidget(&_gameOver->_canvas, gameOver);
+    addWidget(&_gameOver->_advanceButton, gameOver);
 }
 
 void GUIWindow_GameOver::GameOverGui::prepareLayout(Sizei size) {
@@ -110,10 +111,6 @@ GUIWindow_GameOver::~GUIWindow_GameOver() {
 void GUIWindow_GameOver::Update() {
     render->DrawPainting(_art.get(), placePainting(_art->size()).rect);
     _gui->paint();
-}
-
-Gui *GUIWindow_GameOver::gui() {
-    return _gui.get();
 }
 
 bool GUIWindow_GameOver::escape() {

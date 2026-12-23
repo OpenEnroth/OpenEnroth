@@ -126,6 +126,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
     } else {
         _dialog.setSize({460, 344}); // The main menu's frame has the art of the dialog in it.
         _mainMenuGui = std::make_unique<Gui>();
+        _mainMenuGui->addWindow(this);
         _mainMenuFrame.setBackground(assets->getIcon("lsave640.pcx"));
         _mainMenuFrame.addChild(&_dialog, {90, 68});
         _mainMenuGui->root().addChild(&_mainMenuFrame.layoutBox(), 1, 1);
@@ -133,7 +134,7 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
         _mainMenuGui->root().setRow(2, {.stretch = 1});
         _mainMenuGui->root().setColumn(0, {.stretch = 1});
         _mainMenuGui->root().setColumn(2, {.stretch = 1});
-        _mainMenuGui->addWidget(&_mainMenuFrame);
+        _mainMenuGui->addWidget(&_mainMenuFrame, this);
     }
     _dialog.addChild(&_title, {10, 131});
 
@@ -189,10 +190,6 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameScree
 
 GUIWindow_SaveLoad::~GUIWindow_SaveLoad() {
     keyboardInputHandler->EndTextInput(this); // Save slots are renamed in place.
-}
-
-Gui *GUIWindow_SaveLoad::gui() {
-    return _mainMenuGui ? _mainMenuGui.get() : GameScreenOverlay::gui();
 }
 
 void GUIWindow_SaveLoad::preselectSlot(std::string_view fileName) {

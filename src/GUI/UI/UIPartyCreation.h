@@ -21,7 +21,6 @@ class GUIWindow_PartyCreation : public GUIWindow {
     virtual ~GUIWindow_PartyCreation() override;
 
     virtual void Update() override;
-    virtual Gui *gui() override;
 
     /**
      * Cancels party creation, while Escape is enabled.

@@ -23,6 +23,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/UIStatusBar.h"
+#include "GUI/UiPresentation.h"
 #include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/Widget.h"
 
@@ -165,30 +166,26 @@ void GameWindowHandler::OnScreenshot() {
 }
 
 void GameWindowHandler::OnMouseLeftClick(Pointi position, bool isDoubleClick) {
-    if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->_gui->mousePress(BUTTON_LEFT, position, isDoubleClick);
-    } else {
+    position = mouse->setPosition(position);
+    if (!pArcomageGame->_gameInProgress) { // The house's movie and the world wait under Arcomage.
         pMediaPlayer->StopMovie();
-
-        position = mouse->setPosition(position);
-
         if (engine) {
             engine->PickMouse(engine->config->gameplay.MouseInteractionDepth.value(), position.x, position.y,
                               &vis_decoration_noevent_filter, &vis_door_filter);
         }
-
-        mouse->UI_OnMouseLeftClick(isDoubleClick);
     }
+
+    mouse->UI_OnMouseLeftClick(isDoubleClick);
 }
 
 void GameWindowHandler::OnMouseRightClick(Pointi position) {
-    if (pArcomageGame->_gameInProgress) {
-        pArcomageGame->_gui->mousePress(BUTTON_RIGHT, position);
-        return;
-    }
+    position = mouse->setPosition(position);
+    if (Gui *gui = activeGui())
+        gui->mousePress(BUTTON_RIGHT, position);
+    if (pArcomageGame->_gameInProgress)
+        return; // The house's movie, the world and the popups wait under Arcomage.
 
     pMediaPlayer->StopMovie();
-    position = mouse->setPosition(position);
 
     if (engine)
         engine->PickMouse(pCamera3D->GetMouseInfoDepth(), position.x, position.y, &vis_anything_filter, &vis_door_filter);
@@ -217,14 +214,14 @@ void GameWindowHandler::OnMouseRightClick(Pointi position) {
 }
 
 void GameWindowHandler::OnMouseLeftUp() {
-    if (Gui *gui = Gui::active())
+    if (Gui *gui = activeGui())
         gui->mouseRelease(BUTTON_LEFT, mouse->position());
     if (!pArcomageGame->_gameInProgress && !isHoldingMouseRightButton())
         back_to_game();
 }
 
 void GameWindowHandler::OnMouseRightUp() {
-    if (Gui *gui = Gui::active())
+    if (Gui *gui = activeGui())
         gui->mouseRelease(BUTTON_RIGHT, mouse->position());
     if (!pArcomageGame->_gameInProgress)
         back_to_game();
@@ -244,7 +241,7 @@ void GameWindowHandler::OnMouseMove(Pointi position, Pointi relative, PlatformMo
         if (!pArcomageGame->_gameInProgress)
             mouse->DoMouseLook(relative);
     }
-    if (Gui *gui = Gui::active())
+    if (Gui *gui = activeGui())
         gui->mouseMove(position, buttons);
 }
 
@@ -362,16 +359,11 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
     if (currently_selected_action_for_binding != INPUT_ACTION_INVALID)
         return; // The key options take the key as the binding they wait for.
 
+    if (!isAutoRepeat && !pArcomageGame->_gameInProgress) // The house's movie waits under Arcomage.
+        pMediaPlayer->StopMovie();
     WidgetKeyEvent event = {.key = key, .text = text, .isAutoRepeat = isAutoRepeat};
-    bool taken = false;
-    if (pArcomageGame->_gameInProgress) {
-        taken = pArcomageGame->_gui->keyPress(event); // Arcomage's screen is a tree without a window.
-    } else {
-        if (!isAutoRepeat)
-            pMediaPlayer->StopMovie();
-        bool shortcuts = !textInput && !focusOverridesShortcuts(event);
-        taken = (shortcuts && activateShortcut(event)) || deliverKeyPress(event);
-    }
+    bool shortcuts = !textInput && !focusOverridesShortcuts(event);
+    bool taken = (shortcuts && activateShortcut(event)) || deliverKeyPress(event);
 
     if (!taken && !isAutoRepeat && keyboardActionMapping->isBound(INPUT_ACTION_OPEN_CONSOLE, key))
         engine->toggleOverlays();
@@ -441,9 +433,9 @@ bool GameWindowHandler::wheelEvent(const PlatformWheelEvent *event) {
     _wheelDelta += event->angleDelta.y;
     int notches = _wheelDelta / WHEEL_NOTCH;
     _wheelDelta -= notches * WHEEL_NOTCH;
-    if (notches == 0 || pArcomageGame->_gameInProgress || !mouse)
+    if (notches == 0 || !mouse)
         return false;
-    if (Gui *gui = Gui::active())
+    if (Gui *gui = activeGui())
         gui->wheel({.position = mouse->position(), .notches = notches});
     return false;
 }

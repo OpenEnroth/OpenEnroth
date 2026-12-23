@@ -17,7 +17,8 @@ set(GUI_WIDGETS_SOURCES
         ScrollBar.cpp
         Shortcut.cpp
         Slider.cpp
-        Widget.cpp)
+        Widget.cpp
+        WidgetWindow.cpp)
 
 set(GUI_WIDGETS_HEADERS
         AbstractSlider.h
@@ -36,7 +37,8 @@ set(GUI_WIDGETS_HEADERS
         ScrollBar.h
         Shortcut.h
         Slider.h
-        Widget.h)
+        Widget.h
+        WidgetWindow.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})
 target_check_style(gui_widgets)

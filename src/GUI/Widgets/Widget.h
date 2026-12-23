@@ -154,24 +154,13 @@ class Widget : public SignalEndpoint {
     void setEnabled(bool enabled);
 
     /**
-     * @param transparent               Whether the mouse goes through the widget to what's under it, for a widget that
-     *                                  only shows something. The widgets in it still take the mouse.
-     */
-    void setMouseTransparent(bool transparent) {
-        _mouseTransparent = transparent;
-    }
-
-    /**
      * @param transparent               Whether the mouse goes through the widget and the widgets in it to what's
-     *                                  under them, as with Qt's `WA_TransparentForMouseEvents`. Unlike a disabled
-     *                                  widget's, their hotkeys still work.
+     *                                  under them, as with Qt's `WA_TransparentForMouseEvents`, for a widget that only
+     *                                  shows something, or one that a window over it covers. Unlike a disabled
+     *                                  widget's, their shortcuts still act.
      */
     void setTransparentForMouseEvents(bool transparent) {
         _transparentForMouseEvents = transparent;
-    }
-
-    [[nodiscard]] bool isTransparentForMouseEvents() const {
-        return _transparentForMouseEvents;
     }
 
     /**
@@ -250,10 +239,23 @@ class Widget : public SignalEndpoint {
 
     /**
      * @param point                     Point in interface units.
-     * @return                          The widget that takes input at the point: this one or one of its children, or
-     *                                  null when the point is outside or nothing there is enabled.
+     * @return                          The widget that takes the mouse at the point: the topmost of the children that
+     *                                  does, see `children()`, then this one, see `hitTest()`, or null when nothing
+     *                                  there takes the mouse. A hidden or disabled widget, or one transparent for
+     *                                  mouse events, doesn't, and neither do the widgets in it. The children take the
+     *                                  mouse only inside `rect()`.
      */
-    [[nodiscard]] virtual Widget *widgetAt(Pointi point);
+    [[nodiscard]] Widget *widgetAt(Pointi point);
+
+    /**
+     * @param point                     Point in interface units.
+     * @return                          Whether the widget itself takes the mouse at the point, as
+     *                                  `QAbstractButton::hitButton()`: inside `hitRect()` unless the widget says
+     *                                  otherwise.
+     */
+    [[nodiscard]] virtual bool hitTest(Pointi point) const {
+        return hitRect().contains(point);
+    }
 
     /**
      * A widget that takes a press grabs the mouse, as in Qt: until every button pressed since is up, the presses of the
@@ -347,7 +349,6 @@ class Widget : public SignalEndpoint {
     LayoutBox *_layoutBox = &_box;
     Panel *_parent = nullptr;
     bool _enabled = true;
-    bool _mouseTransparent = false;
     bool _transparentForMouseEvents = false;
     bool _mouseTracking = false;
     FocusPolicy _focusPolicy = FOCUS_NONE;

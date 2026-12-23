@@ -47,7 +47,7 @@ class InventoryGrid : public Widget {
     }
 
     /**
-     * @param origin                    Top left corner of the first cell in the button.
+     * @param origin                    Top left corner of the first cell in the widget.
      */
     void setGridOrigin(Pointi origin) {
         _gridOrigin = origin;

@@ -335,7 +335,7 @@ static std::string minimapHintText(Pointi offset) {
 }
 
 MinimapView::MinimapView() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 }
 
 std::string MinimapView::hintAt(Pointi point) const {

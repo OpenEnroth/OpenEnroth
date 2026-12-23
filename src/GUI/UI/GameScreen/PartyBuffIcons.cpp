@@ -102,7 +102,7 @@ static RedrawnBuffIcons *redrawnBuffIcons() {
 }
 
 PartyBuffIcons::PartyBuffIcons() {
-    setMouseTransparent(true);
+    setTransparentForMouseEvents(true);
 }
 
 GraphicsImage *PartyBuffIcons::rightPanelImage() {
