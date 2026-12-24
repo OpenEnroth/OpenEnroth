@@ -1283,13 +1283,29 @@ GAME_TEST(Issues, Issue1961) {
 }
 
 GAME_TEST(Issues, Issue1966) {
-    // Assert crash casting Armageddon, happens when monsters are hit with Armageddon rocks.
+    // Armageddon cast next to flying dragons crashed the game when its rocks hit them.
     auto mapTape = tapes.map();
-    auto itemCountTape = tapes.totalItemCount();
+    auto scrollTape = tapes.totalItemCount(ITEM_SCROLL_ARMAGEDDON);
     auto spritesTape = tapes.sprites();
-    test.playTraceFromTestData("issue_1966.mm7", "issue_1966.json");
+    auto turnBasedTape = tapes.turnBasedMode();
+    engine->config->debug.NoDamage.setValue(true); // Armageddon alone would kill a new party.
+    game.startNewGame();
+    pParty->_questBits.set(QBIT_LAND_OF_THE_GIANTS_ALTAR_USED);
+    pParty->_questBits.set(QBIT_ARCHIBALD_MET_IN_LAND_OF_THE_GIANTS); // No dialogue with him on arrival.
+    game.teleportTo(MAP_HARMONDALE, Vec3f(7591, -5174, 129), 270); // In front of the altar.
+    test.startTaping();
+    game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
+    game.tick(10); // The first turn is the monsters'.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.skipLoadingScreen();
+    game.tick();
+    pParty->setHoldingItem(Item(ITEM_SCROLL_ARMAGEDDON));
+    game.tick();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+    game.tick(80); // Rocks fly up around the party and come back down.
     EXPECT_EQ(mapTape, tape(MAP_HARMONDALE, MAP_LAND_OF_THE_GIANTS));
-    EXPECT_EQ(itemCountTape.delta(), -1); // Minus armageddon scroll.
+    EXPECT_TRUE(turnBasedTape.back());
+    EXPECT_EQ(scrollTape, tape(0, 1, 0)); // Minus armageddon scroll.
 
     // Should have had a bunch of rocks in the air at some point due to Armageddon.
     EXPECT_GT(spritesTape.map([] (auto &&sprites) { return sprites.count(SPRITE_SPELL_EARTH_ROCK_BLAST); }).max(), 100);
