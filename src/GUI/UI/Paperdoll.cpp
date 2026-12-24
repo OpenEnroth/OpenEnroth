@@ -42,7 +42,7 @@ static IndexedArray<std::array<std::array<std::shared_ptr<GraphicsImage>, 3>, 17
 // int paperdoll_array_51132C[165];
 static std::shared_ptr<GraphicsImage> paperdoll_dlaus[5];
 static std::shared_ptr<GraphicsImage> paperdoll_dlads[4];
-static std::shared_ptr<GraphicsImage> paperdoll_flying_feet[22];      // 005115E0
+static std::array<std::shared_ptr<GraphicsImage>, 25> paperdoll_flying_feet; // 005115E0
 static IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 6>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_boots_texture;   // 511638
 static IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_collar_texture;
 static IndexedArray<std::array<std::shared_ptr<GraphicsImage>, 10>, BODY_TYPE_FIRST, BODY_TYPE_LAST> paperdoll_cloak_texture;

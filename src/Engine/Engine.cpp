@@ -1553,10 +1553,6 @@ void startMapTransition(const MapDestination &destination) {
 
 //----- (0044C28F) --------------------------------------------------------
 void TeleportToNWCDungeon() {
-    // return if we are already in the NWC dungeon
-    if (engine->_currentLoadedMapId == MAP_STRANGE_TEMPLE)
-        return;
-
     // start tranistion to dungeon
     pGameLoadingUI_ProgressBar->Initialize(GUIProgressBar::TYPE_Fullscreen);
     startMapTransition(MapDestination(pMapTable->GetMapInfo("nwc.blv"), MAP_START_POINT_PARTY));

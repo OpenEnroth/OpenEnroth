@@ -312,6 +312,10 @@ static constexpr int parameter_to_bonus_value[29] = {
     30, 25, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8,
     7,  6,  5,  4,  3,  2,  1,  0,  -1, -2, -3, -4, -5, -6};
 
+static SoundId speechSound(int variant, int voiceId, int subvariant) {
+    return static_cast<SoundId>(subvariant + 2 * (variant + 50 * voiceId) + 4998);
+}
+
 //----- (00490913) --------------------------------------------------------
 int CharacterCreation_GetUnspentAttributePointCount() {
     int CurrentStatValue = 50;
@@ -3599,6 +3603,11 @@ void Character::useItem(int targetCharacter, bool isPortraitClick) {
             engine->_statusBar->setEvent(LSTR_2_SKILL_POINTS);
             playerAffected->uSkillPoints += 2;
         } else if (pParty->pPickedItem.itemId == ITEM_TEMPLE_IN_A_BOTTLE) {
+            if (engine->_currentLoadedMapId == MAP_STRANGE_TEMPLE) {
+                engine->_statusBar->setEvent(LSTR_YOU_ARE_ALREADY_INSIDE_THE_BOTTLE);
+                pAudioPlayer->playUISound(SOUND_error);
+                return;
+            }
             TeleportToNWCDungeon();
             return;
         } else {
@@ -4445,19 +4454,19 @@ void Character::tickRegeneration(int tick5, const RegenData &rData) {
 void Character::playReaction(SpeechId speech, int a3) {
     int speechCount = 0;
     int portraitCount = 0;
-    int pickedSoundID = 0;
+    SoundId pickedSoundID = SOUND_Invalid;
 
     if (engine->config->settings.VoiceLevel.value() > 0) {
         for (int i = 0; i < speechVariants[speech].size(); i++)
             if (speechVariants[speech][i])
                 speechCount++;
         if (speechCount) {
-            // TODO(captainurist): encapsulate the logic here.
+            // TODO(captainurist): roll the sound from speechSounds(speech).
             int pickedVariant = speechVariants[speech][vrng->random(speechCount)];
             int numberOfSubvariants = byte_4ECF08[pickedVariant - 1][uVoiceID];
             if (numberOfSubvariants > 0) {
-                pickedSoundID = vrng->random(numberOfSubvariants) + 2 * (pickedVariant + 50 * uVoiceID) + 4998;
-                pAudioPlayer->playSound((SoundId)pickedSoundID, SOUND_MODE_PID, Pid(OBJECT_Character, characterIndex()));
+                pickedSoundID = speechSound(pickedVariant, uVoiceID, vrng->random(numberOfSubvariants));
+                pAudioPlayer->playSound(pickedSoundID, SOUND_MODE_PID, Pid(OBJECT_Character, characterIndex()));
             }
         }
     }
@@ -4468,10 +4477,21 @@ void Character::playReaction(SpeechId speech, int a3) {
     if (portraitCount) {
         PortraitId portrait = portraitVariants[speech][vrng->random(portraitCount)];
         Duration expressionDuration;
-        if (portrait == PORTRAIT_TALK && pickedSoundID && pickedSoundID >= 0)
-            expressionDuration = Duration::fromRealtimeMilliseconds(1000 * pAudioPlayer->getSoundLength(static_cast<SoundId>(pickedSoundID))); // Was (sLastTrackLengthMS << 7) / 1000;
+        if (portrait == PORTRAIT_TALK && pickedSoundID != SOUND_Invalid)
+            expressionDuration = Duration::fromRealtimeMilliseconds(1000 * pAudioPlayer->getSoundLength(pickedSoundID)); // Was (sLastTrackLengthMS << 7) / 1000;
         playEmotion(portrait, expressionDuration);
     }
+}
+
+gch::small_vector<SoundId, 6> Character::speechSounds(SpeechId speech) const {
+    gch::small_vector<SoundId, 6> result;
+    for (int variant : speechVariants[speech]) {
+        if (!variant)
+            continue;
+        for (int subvariant = 0; subvariant < byte_4ECF08[variant - 1][uVoiceID]; subvariant++)
+            result.push_back(speechSound(variant, uVoiceID, subvariant));
+    }
+    return result;
 }
 
 void Character::playEmotion(PortraitId newPortrait, Duration duration) {

@@ -8,6 +8,7 @@
 
 #include "Inventory.h"
 #include "Engine/Data/AwardEnums.h"
+#include "Engine/Data/SoundEnums.h"
 #include "Engine/Data/HouseEnums.h"
 #include "Engine/Objects/NPCEnums.h"
 #include "Engine/Objects/ActorEnums.h"
@@ -26,6 +27,7 @@
 #include "Library/Geometry/Vec.h"
 
 #include "Utility/IndexedArray.h"
+#include "Utility/SmallVector.h"
 #include "Utility/IndexedBitset.h"
 
 #include "TalkAnimation.h"
@@ -232,6 +234,14 @@ class Character {
      * @offset 0x4948B1
      */
     void playReaction(SpeechId speech, int a3 = 0);
+
+    /**
+     * There are at most six: a speech has room for three variants, and a voice for two clips of each.
+     *
+     * @param speech                    Speech the character would say.
+     * @return                          Every sound this character's voice can play for the speech.
+     */
+    gch::small_vector<SoundId, 6> speechSounds(SpeechId speech) const;
 
     /**
      * @offset 0x494A25

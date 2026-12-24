@@ -82,6 +82,7 @@
 #include "Library/Serialization/Serialization.h"
 
 #include "Media/MediaPlayer.h"
+#include "Media/Audio/AudioPlayer.h"
 
 #include "GameTestCommon.h"
 
@@ -316,6 +317,13 @@ static void openArenaLevels(EngineController &game) {
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_RETURN);
     game.tick();
+}
+
+static std::vector<SoundId> noRoomSounds(std::initializer_list<int> characterIndices) {
+    std::vector<SoundId> result;
+    for (int i : characterIndices)
+        std::ranges::copy(pParty->pCharacters[i].speechSounds(SPEECH_NO_ROOM), std::back_inserter(result));
+    return result;
 }
 
 // 3000
@@ -5839,6 +5847,69 @@ GAME_TEST(Prs, Pr3087hs) {
     EXPECT_CONTAINS(textTape.flatten(), "Identify"); // On the page of Display Inventory.
 }
 
+GAME_TEST(Issues, Issue3128) {
+    // Dropping an item into a full chest did nothing and said nothing. The status bar should say the chest is full,
+    // with the error sound.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto screenTape = tapes.screen();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto soundsTape = tapes.sounds();
+    auto statusTape = tapes.statusBar();
+    auto portraitsTape = charTapes.portraits();
+    game.startNewGame();
+    test.startTaping();
+    game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    ASSERT_EQ(currentScreenType(), SCREEN_CHEST);
+    Chest &chest = vChests[pGUIWindow_CurrentChest->chestId()];
+    while (chest.inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
+    pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
+    game.pressAndReleaseButton(BUTTON_LEFT, 58, 50); // The chest's top left cell.
+    game.tick();
+
+    EXPECT_EQ(activeTape, tape(0));
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
+    EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
+    EXPECT_CONTAINS(statusTape, "The chest is full!");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 2, 3}));
+    EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
+}
+
+GAME_TEST(Issues, Issue3129) {
+    // The prison screen never showed the jail sentence.
+    auto houseTape = tapes.house();
+    auto fineTape = tapes.custom([] { return pParty->GetFine(); });
+    auto prisonTermsTape = tapes.custom([] { return pParty->uNumPrisonTerms; });
+    auto textTape = tapes.allGUIWindowsText();
+    auto movieTape = tapes.movies();
+    engine->config->debug.NoActors.setValue(true);
+    game.startNewGame();
+    engine->config->debug.NoActors.setValue(false);
+    test.startTaping();
+
+    Actor *peasant = game.spawnMonster(pParty->pos + Vec3f(0, 200, 0), MONSTER_PEASANT_HUMAN1_FEMALE_A_A, SPAWN_DUMMY);
+    for (int i = 0; i < 100 && peasant->aiState != Dead; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+    }
+    ASSERT_EQ(peasant->aiState, Dead);
+    game.tick(30); // Attack recovery, a door ignores Space while everyone recovers.
+    ASSERT_TRUE(pParty->hasActiveCharacter());
+
+    // Lord Markham's Chamber is a throne room, entering it with a fine is a year in prison.
+    game.teleportTo(MAP_LORD_MARKHAMS_MANOR, Vec3f(0, 100, 0), 90);
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_JAIL));
+    EXPECT_EQ(fineTape, tape(0, 100, 0));
+    EXPECT_EQ(prisonTermsTape, tape(0, 1));
+    EXPECT_EQ(movieTape.flatten(), tape("Jail"));
+    EXPECT_CONTAINS(textTape.flatten(), "For your numerous crimes and evil deeds, you have been sentenced to one year in prison.");
+}
+
 GAME_TEST(Issues, Issue3130) {
     // Right-clicking an item in a chest whose grid isn't at the default place showed the popup of the item to its left.
     game.startNewGame();
@@ -5896,4 +5967,193 @@ GAME_TEST(Issues, Issue3157b) {
     ASSERT_EQ(swordsTape.frontBack(), tape(0, 600)); // Every click dropped a sword.
     EXPECT_EQ(billboardsTape.back(), 500); // The list is full, the swords that don't fit aren't drawn.
     EXPECT_EQ(decorationsTape.frontBack(), tape(19, 0)); // Indoors decorations go into the list after items, so a list full of swords turns them all away.
+}
+
+GAME_TEST(Issues, Issue3158a) {
+    // Dropping an item on the portrait of a character who couldn't act and had a full pack made the picked character
+    // say there was no room, about someone else's bags, even when they couldn't act either. The status bar should say
+    // the pack is full, and only the pack's owner should say there's no room, or the error sound should play if the
+    // owner can't act.
+    for (auto [ownerDead, pickedDead] : {std::tuple(false, false), std::tuple(true, false), std::tuple(true, true)}) {
+        SCOPED_TRACE(fmt::format("ownerDead={} pickedDead={}", ownerDead, pickedDead));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto screenTape = tapes.screen();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        auto statusTape = tapes.statusBar();
+        auto portraitsTape = charTapes.portraits();
+        game.startNewGame();
+        test.startTaping();
+        if (pickedDead)
+            pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+        if (ownerDead)
+            pParty->pCharacters[2].SetCondDeadWithBlockCheck(false);
+        pAudioPlayer->stopVoiceSounds(); // A death line holds the voice, and a line said over it never plays.
+        while (pParty->pCharacters[2].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_1); // Opens the character screen, where anyone can be picked.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
+        game.tick();
+        pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
+        game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_3); // Tries to drop the armor on the third character, then picks them.
+        game.tick();
+
+        EXPECT_EQ(activeTape, tape(0, 1, 2));
+        EXPECT_EQ(screenTape, tape(SCREEN_CHARACTERS));
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_LEATHER_ARMOR));
+        EXPECT_CONTAINS(statusTape, "Pack is Full!");
+        if (ownerDead) {
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+            EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 2, 3}));
+            EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
+        } else {
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+            EXPECT_CONTAINS(portraitsTape.slice(2), PORTRAIT_NO);
+            for (int i : {0, 1, 3})
+                EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
+            EXPECT_CONTAINS_ANY(soundsTape.flatten(), noRoomSounds({2}));
+            EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 3}));
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3158b) {
+    // On the chest screen, a character who couldn't act said there was no room when Space took an item their full
+    // pack couldn't hold. The status bar should say the pack is full, and the picked character should say there's no
+    // room, or the error sound should play if they can't act.
+    for (bool deadActive : {false, true}) {
+        SCOPED_TRACE(fmt::format("deadActive={}", deadActive));
+        test.prepareForNextTest();
+        auto activeTape = tapes.activeCharacterIndex();
+        auto screenTape = tapes.screen();
+        auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+        auto soundsTape = tapes.sounds();
+        auto statusTape = tapes.statusBar();
+        auto portraitsTape = charTapes.portraits();
+        game.startNewGame();
+        test.startTaping();
+        while (pParty->pCharacters[0].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
+        game.teleportTo(MAP_EMERALD_ISLAND, Vec3f(8600, 5200, 1), 90); // Next to a chest.
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+        game.tick();
+        ASSERT_EQ(currentScreenType(), SCREEN_CHEST);
+        if (deadActive) {
+            pParty->pCharacters[0].SetCondDeadWithBlockCheck(false); // The chest screen pauses the game, so they stay picked.
+            pAudioPlayer->stopVoiceSounds(); // A death line holds the voice, and a line said over it never plays.
+            game.tick();
+        }
+        game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Takes the chest's first item.
+        game.tick();
+
+        EXPECT_EQ(activeTape, tape(0));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_CHEST));
+        EXPECT_EQ(heldTape, tape(ITEM_NULL, ITEM_CRUDE_BOW));
+        EXPECT_CONTAINS(statusTape, "Pack is Full!");
+        if (deadActive) {
+            EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+            EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 2, 3}));
+            EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
+        } else {
+            EXPECT_MISSES(soundsTape.flatten(), SOUND_error);
+            EXPECT_CONTAINS(portraitsTape.slice(0), PORTRAIT_NO);
+            for (int i : {1, 2, 3})
+                EXPECT_MISSES(portraitsTape.slice(i), PORTRAIT_NO);
+            EXPECT_CONTAINS_ANY(soundsTape.flatten(), noRoomSounds({0}));
+            EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({1, 2, 3}));
+        }
+    }
+}
+
+GAME_TEST(Issues, Issue3158c) {
+    // Dropping an item on the portrait of a character who couldn't act and had a full pack crashed when nobody was
+    // picked. The status bar should say the pack is full, with the error sound.
+    auto activeTape = tapes.activeCharacterIndex();
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto soundsTape = tapes.sounds();
+    auto statusTape = tapes.statusBar();
+    auto portraitsTape = charTapes.portraits();
+    game.startNewGame();
+    test.startTaping();
+    pParty->pCharacters[1].SetCondDeadWithBlockCheck(false);
+    pAudioPlayer->stopVoiceSounds(); // A death line holds the voice, and a line said over it never plays.
+    while (pParty->pCharacters[1].inventory.tryAdd(Item(ITEM_BRASS_RING))) {}
+    pParty->setHoldingItem(Item(ITEM_LEATHER_ARMOR));
+    for (int i = 0; i < 3; i++) {
+        game.pressAndReleaseKey(PlatformKey::KEY_A); // Everyone who can act swings at the air and starts recovering.
+        game.tick();
+    }
+    ASSERT_FALSE(pParty->hasActiveCharacter());
+    game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2); // Tries to drop the armor on the dead second character.
+    game.tick();
+
+    EXPECT_EQ(activeTape, tape(2, 3, -1));
+    EXPECT_EQ(heldTape, tape(ITEM_LEATHER_ARMOR));
+    EXPECT_CONTAINS(statusTape, "Pack is Full!");
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    EXPECT_MISSES_ALL(soundsTape.flatten(), noRoomSounds({0, 1, 2, 3}));
+    EXPECT_MISSES(portraitsTape.flatten(), PORTRAIT_NO);
+}
+
+GAME_TEST(Issues, Issue3189) {
+    // A zombie's character screen wrote past the end of the Hermes' Sandals texture table.
+    for (auto [index, digit, face, zombieFace, sandals] : {std::tuple(1, PlatformKey::KEY_DIGIT_2, 3, 23, "item281pc24"),
+                                                           std::tuple(2, PlatformKey::KEY_DIGIT_3, 14, 24, "item281pc25")}) {
+        SCOPED_TRACE(fmt::format("index={}", index));
+        test.prepareForNextTest();
+        auto conditionTape = charTapes.condition(index);
+        auto faceTape = charTapes.face(index);
+        auto screenTape = tapes.screen();
+        auto activeCharacterTape = tapes.activeCharacterIndex();
+        auto texturesTape = tapes.hudTextures();
+        game.startNewGame();
+        test.startTaping();
+
+        Character &target = pParty->pCharacters[index];
+        target.inventory.equip(ITEM_SLOT_BOOTS, Item(ITEM_ARTIFACT_HERMES_SANDALS));
+        target.SetCondition(CONDITION_DEAD, 0);
+
+        Character &caster = pParty->pCharacters[3];
+        caster.setSkillValue(SKILL_DARK, CombinedSkillValue::novice());
+        caster.bHaveSpell[SPELL_DARK_REANIMATE] = true;
+        caster.mana = 100;
+
+        game.castSpell(3, SPELL_DARK_REANIMATE);
+        game.tick(); // The target prompt opens.
+        game.pressAndReleaseKey(digit); // Reanimate the dead character.
+        game.tick();
+        game.pressAndReleaseKey(digit); // Pick the zombie...
+        game.tick();
+        game.pressAndReleaseKey(digit); // ...and open their character screen.
+        game.tick();
+
+        EXPECT_EQ(conditionTape, tape(CONDITION_DEAD, CONDITION_ZOMBIE));
+        EXPECT_EQ(faceTape, tape(face, zombieFace));
+        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_SPELL_BOOK, SCREEN_GAME, SCREEN_CHARACTERS));
+        EXPECT_EQ(activeCharacterTape, tape(3, 0, index));
+        EXPECT_CONTAINS(texturesTape.flatten(), sandals); // The paperdoll wears the zombie face's Hermes' Sandals.
+    }
+}
+
+GAME_TEST(Issues, Issue3212) {
+    // Using Temple in a Bottle inside the Strange Temple did nothing and said nothing. The status bar should say the
+    // party is already inside, with the error sound.
+    auto mapTape = tapes.map();
+    auto loadingTape = tapes.custom([] { return pGameLoadingUI_ProgressBar->IsActive(); });
+    auto heldTape = tapes.custom([] { return pParty->pPickedItem.itemId; });
+    auto soundsTape = tapes.sounds();
+    auto statusTape = tapes.statusBar();
+    game.startNewGame();
+    pParty->setHoldingItem(Item(ITEM_TEMPLE_IN_A_BOTTLE));
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Takes the party to the temple.
+    game.skipLoadingScreen();
+    test.startTaping();
+    game.pressGuiButton("Game_Character1", BUTTON_RIGHT);
+    game.tick(2);
+
+    EXPECT_EQ(mapTape, tape(MAP_STRANGE_TEMPLE));
+    EXPECT_EQ(loadingTape, tape(false)); // The first trip's loading isn't taped, and there was no second one.
+    EXPECT_EQ(heldTape, tape(ITEM_TEMPLE_IN_A_BOTTLE));
+    EXPECT_CONTAINS(soundsTape.flatten(), SOUND_error);
+    EXPECT_CONTAINS(statusTape, "You are already inside the bottle!");
 }

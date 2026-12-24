@@ -756,10 +756,12 @@ void GameUI_OnPlayerPortraitLeftClick(int uPlayerID) {
             return;
         }
 
-        if (!player->CanAct())
-            player = &pParty->activeCharacter();
-        if (player->CanAct() || !pParty->activeCharacter().CanAct())
+        engine->_statusBar->setEvent(LSTR_PACK_IS_FULL);
+        if (player->CanAct()) {
             player->playReaction(SPEECH_NO_ROOM);
+        } else {
+            pAudioPlayer->playUISound(SOUND_error);
+        }
     }
 
     if (currentScreenType() == SCREEN_GAME) {

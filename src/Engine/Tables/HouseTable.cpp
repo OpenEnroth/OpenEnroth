@@ -63,6 +63,7 @@ void initializeHouses(const Blob &houses) {
         {"Town Hall", HOUSE_TYPE_TOWN_HALL},
         {"Tavern", HOUSE_TYPE_TAVERN},
         {"Bank", HOUSE_TYPE_BANK},
+        {"Jail", HOUSE_TYPE_JAIL},
         {"Fire Guild", HOUSE_TYPE_FIRE_GUILD},
         {"Air Guild", HOUSE_TYPE_AIR_GUILD},
         {"Water Guild", HOUSE_TYPE_WATER_GUILD},
