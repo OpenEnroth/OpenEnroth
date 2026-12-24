@@ -216,11 +216,23 @@ GAME_TEST(Issues, Issue1051) {
 }
 
 GAME_TEST(Issues, Issue1068) {
-    // Kills assert if characters don't have learning skill, but party has an npc that gives learning boost.
-    auto expTape = charTapes.experiences();
-    test.playTraceFromTestData("issue_1068.mm7", "issue_1068.json");
-    // party has a scholar +5%
-    EXPECT_EQ(expTape.frontBack(), tape({158039, 156727, 157646, 157417}, {158485, 157173, 158092, 157863}));
+    // Kills asserted when nobody in the party had Learning, but a hireling boosted it.
+    auto learningTape = charTapes.haveSkills(SKILL_LEARNING);
+    auto expTape = tapes.totalExperience();
+    engine->config->debug.NoActors.setValue(true);
+    engine->config->debug.AllMagic.setValue(true);
+    game.startNewGame();
+    NPCData &scholar = pParty->pHirelings[0];
+    scholar.name = "Scholar";
+    scholar.profession = NPC_PROFESSION_SCHOLAR;
+    scholar.flags = NPC_HIRED;
+    test.startTaping();
+    engine->config->debug.NoActors.setValue(false);
+    Actor *magog = game.spawnMonster(pParty->pos + Vec3f(0, 250, 0), MONSTER_GOG_C, SPAWN_DUMMY);
+    magog->hp = 1;
+    game.castQuickSpellAtActor(0, SPELL_FIRE_FIRE_BOLT, magog->id);
+    EXPECT_EQ(learningTape, tape({false, false, false, false}));
+    EXPECT_EQ(expTape.delta(), 4 * (126 + 6)); // A quarter of the magog's 504 for each character, and the Scholar's 5% on top.
 }
 
 GAME_TEST(Issues, Issue1093) {
