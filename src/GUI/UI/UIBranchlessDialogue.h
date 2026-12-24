@@ -25,22 +25,6 @@ class GUIWindow_BranchlessDialogue : public GameScreenOverlay {
      */
     virtual void escape() override;
 
-    /**
-     * @param event                     The press.
-     * @return                          Whether the dialogue keeps the key from the game screen: every key but the one
-     *                                  that makes the next character active, and that one too if it closes the
-     *                                  dialogue.
-     */
-    virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override;
-
-    /**
-     * Closes the dialogue for the keys that do that, held ones included.
-     *
-     * @param event                     The press.
-     * @return                          Whether the key was one of those.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-
     [[nodiscard]] std::optional<EvtContinuation> continuation() const {
         return _continuation;
     }

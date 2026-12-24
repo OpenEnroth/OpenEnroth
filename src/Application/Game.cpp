@@ -216,8 +216,8 @@ static void drawModalFrame() {
 }
 
 void Game::gameLoop() {
-    pPrimaryWindow->setVisible(true);
-    MM_AT_SCOPE_EXIT(pPrimaryWindow->setVisible(false));
+    pPrimaryWindow->layer()->setVisible(true);
+    MM_AT_SCOPE_EXIT(pPrimaryWindow->layer()->setVisible(false));
 
     bool bLoading;
     MapId mapid;

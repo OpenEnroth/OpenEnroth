@@ -18,6 +18,8 @@
 #include "GUI/GUIFont.h"
 #include "GUI/Widgets/FrameArt.h"
 #include "GUI/Widgets/Widget.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/UiPresentation.h"
 
 #include "Io/Mouse.h"
 
@@ -120,8 +122,8 @@ static Recti opaqueBounds(RgbaImageView image) {
     return x0 < x1 ? Recti(x0, y0, x1 - x0, y1 - y0) : Recti();
 }
 
-MainMenuGui::MainMenuGui(WidgetWindow *window) {
-    addWindow(window);
+GUIWindow_MainMenu::GUIWindow_MainMenu() :
+    GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions(), std::make_unique<Layer>(&gui())) {
     _title = assets->getIcon("title.pcx");
     _painting = assets->getIcon("mm6title.pcx");
 
@@ -150,34 +152,17 @@ MainMenuGui::MainMenuGui(WidgetWindow *window) {
         _swordPanel.addChild(spec.button, spec.position - _swordRect.topLeft());
     }
 
-    root().addChild(&_swordPanel.layoutBox(), 1, 1);
-    root().setColumn(2, {.stretch = 1});
-    root().setRow(2, {.stretch = 1});
-    addWidget(&_swordPanel, window);
-}
+    layer()->root().addChild(&_swordPanel.layoutBox(), 1, 1);
+    layer()->root().setColumn(2, {.stretch = 1});
+    layer()->root().setRow(2, {.stretch = 1});
+    layer()->addWidget(&_swordPanel);
+    layer()->aboutToLayOut().connect(this, [this] {
+        const UiTransform &transform = gui().uiTransform();
+        Pointi position = panelOverPainting(transform, placePainting(transform, _painting->size()), _swordRect);
+        layer()->root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
+        layer()->root().setRow(0, {.minSize = position.y, .maxSize = position.y});
+    });
 
-MainMenuGui::~MainMenuGui() = default;
-
-void MainMenuGui::paintBackground() {
-    // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
-    PaintingPlacement placement = placePainting(uiTransform(), _painting->size());
-    if (placement.factor == 1.0f && uiTransform().scale == 1.0f) {
-        render->DrawPainting(_title, placement.rect);
-    } else {
-        render->DrawPainting(_painting, placement.rect);
-        render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
-    }
-}
-
-void MainMenuGui::prepareLayout(Sizei size) {
-    Pointi position = panelOverPainting(uiTransform(), placePainting(uiTransform(), _painting->size()), _swordRect);
-    root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
-    root().setRow(0, {.minSize = position.y, .maxSize = position.y});
-}
-
-GUIWindow_MainMenu::GUIWindow_MainMenu() :
-    GUIWindow(WINDOW_MAIN_MENU, {0, 0}, render->GetRenderDimensions()) {
-    _gui = std::make_unique<MainMenuGui>(this);
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
     _quickLoad.setRepeat(SHORTCUT_REPEAT_NONE);
     _quickLoad.activated().connect(this, [this] { _quickLoadRequested.emit(); });
@@ -186,6 +171,14 @@ GUIWindow_MainMenu::GUIWindow_MainMenu() :
 GUIWindow_MainMenu::~GUIWindow_MainMenu() = default;
 
 void GUIWindow_MainMenu::paint() {
-    _gui->paintBackground();
+    // The cut-out sword only approximates its soft shadow, at 1x the title has the real one.
+    PaintingPlacement placement = placePainting(gui().uiTransform(), _painting->size());
+    if (placement.factor == 1.0f && gui().uiTransform().scale == 1.0f) {
+        render->DrawPainting(_title, placement.rect);
+    } else {
+        render->DrawPainting(_painting, placement.rect);
+        render->DrawQuad2D(_sword, _swordPanel.rect().topLeft());
+    }
+
     GUIWindow::paint();
 }

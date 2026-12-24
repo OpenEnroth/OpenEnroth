@@ -133,7 +133,7 @@ static const T *findGuiWidget(std::string_view id) {
     // The first widget with the id that is a `T` and is shown in its window, from the topmost window down, or null. The
     // window can be hidden.
     for (GUIWindow *window : lWindowList)
-        if (const T *widget = window->findWidget<T>(id); widget && widget->isVisible())
+        if (const T *widget = window->layer() ? window->layer()->findWidget<T>(id) : nullptr; widget && widget->isVisible())
             return widget;
     return nullptr;
 }
@@ -163,7 +163,7 @@ static std::pair<Color, Color> counterColors(std::string_view id) {
     // screen's when no window does.
     const auto *counter = findGuiWidget<Label>(id);
     if (!counter)
-        counter = pPrimaryWindow->findWidget<Label>(id);
+        counter = pPrimaryWindow->layer()->findWidget<Label>(id);
     return {counter->color(), counter->shadowColor()};
 }
 
@@ -274,8 +274,7 @@ static Pointi arcomageBoardOrigin() {
 static std::string currentItemId() {
     // Id of the button of the current item in the list that has the focus, like the highlighted topic of a conversation.
     // Empty when no list has the focus, and for the list of saves, whose rows show different saves as it scrolls.
-    Gui *gui = activeGui();
-    auto *list = dynamic_cast<ListPanel *>(gui ? gui->focusWidget() : nullptr);
+    auto *list = dynamic_cast<ListPanel *>(gui().focusWidget());
     const Button *button = list && list->currentIndex() >= 0 ? list->itemButton(list->currentIndex()) : nullptr;
     return button ? button->id() : std::string();
 }
@@ -3796,7 +3795,7 @@ GAME_TEST(Prs, Pr3087ej) {
         auto alignmentTape = tapes.custom([] { return pParty->alignment; });
         auto foodTape = tapes.custom([] { return counterColors("Game_Food"); });
         auto goldTape = tapes.custom([] { return counterColors("Game_Gold"); });
-        auto buttonTape = tapes.custom([] { return pPrimaryWindow->findWidget<Button>("Game_CastSpell")->rect().w; });
+        auto buttonTape = tapes.custom([] { return pPrimaryWindow->layer()->findWidget<Button>("Game_CastSpell")->rect().w; });
         game.startNewGame();
         test.startTaping();
         bringJudgeToArbiter(game, judge);
@@ -4168,7 +4167,7 @@ GAME_TEST(Prs, Pr3087ez) {
     game.pressGuiButton("LoadMenu_Cancel");
     game.tick(3); // The pressed button shows for two frames, the main menu opens in the next one.
     EXPECT_EQ(menuTape, tape(MENU_SAVELOAD, MENU_MAIN));
-    EXPECT_EQ(Gui::laidOut(), activeGui());
+    EXPECT_EQ(gui().laidOutLayer(), gui().baseLayer());
     for (PlatformEventType type : {EVENT_MOUSE_BUTTON_PRESS, EVENT_MOUSE_BUTTON_RELEASE})
         game.postEvent(std::make_unique<PlatformMouseEvent>(mouseEvent(type, loadGame)));
     game.tick();

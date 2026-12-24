@@ -9,6 +9,7 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Layer.h"
 
 #include "Io/Mouse.h"
 
@@ -16,26 +17,31 @@ static UiTransform screenUiTransform(Sizei window) {
     return engine->config->graphics.NewUi.value() ? fullUiTransform(window) : legacyUiTransform(window);
 }
 
-static UiTransform guiUiTransform(const Gui *gui) {
+static Gui programGui;
+
+Gui &gui() {
+    return programGui;
+}
+
+static UiTransform guiUiTransform() {
     Sizei size = render->GetPresentDimensions();
-    if (!gui->scalesInWholeSteps())
+    if (!gui().baseLayer()->scalesInWholeSteps())
         return screenUiTransform(size);
     return engine->config->graphics.NewUi.value() ? integerUiTransform(size) : extendedLegacyUiTransform(size);
 }
 
 void updateUiPresentation() {
-    Gui *gui = activeGui();
-    if (!gui) {
-        if (Gui *old = Gui::laidOut())
-            old->unplace();
+    if (!gui().baseLayer()) {
+        if (gui().laidOutLayer())
+            gui().unplace();
         updateFullScreenUiPresentation();
         return;
     }
 
-    gui->updateWidgets();
-    layOutActiveGui();
-    gui->updateHover(mouse->position()); // Widgets also start and stop taking the mouse without a layout.
-    render->setUiTransform(gui->uiTransform());
+    gui().updateWidgets();
+    layOutGui();
+    gui().updateHover(mouse->position()); // Widgets also start and stop taking the mouse without a layout.
+    render->setUiTransform(gui().uiTransform());
 }
 
 void updateFullScreenUiPresentation() {
@@ -58,23 +64,16 @@ void presentFrame(const std::function<void()> &drawUnder, const std::function<vo
     render->Present();
 }
 
-Gui *activeGui() {
-    GUIWindow *window = activeWindow();
-    return window ? window->gui() : nullptr;
-}
-
-void layOutActiveGui() {
-    Gui *gui = activeGui();
-    if (!gui)
+void layOutGui() {
+    if (!gui().baseLayer())
         return;
-    UiTransform transform = guiUiTransform(gui);
-    if (!gui->needsLayout(transform))
+    UiTransform transform = guiUiTransform();
+    if (!gui().needsLayout(transform))
         return;
-    gui->layout(transform);
-    gui->updateHover(mouse->position());
+    gui().layout(transform);
+    gui().updateHover(mouse->position());
 }
 
 const UiTransform &inputUiTransform() {
-    Gui *gui = Gui::laidOut();
-    return gui ? gui->uiTransform() : render->presentedUiTransform();
+    return gui().laidOutLayer() ? gui().uiTransform() : render->presentedUiTransform();
 }

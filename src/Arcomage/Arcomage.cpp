@@ -1403,14 +1403,13 @@ void ArcomageGame::drawBoard() {
     }
 }
 
-ArcomageGui::ArcomageGui(WidgetWindow *window) {
-    addWindow(window);
-    root().addChild(&_board.box(), 0, 0);
-    addWidget(&_board, window);
+GUIWindow_Arcomage::GUIWindow_Arcomage() :
+    GUIWindow(WINDOW_ARCOMAGE, {0, 0}, render->GetRenderDimensions(), std::make_unique<Layer>(&gui())) {
+    layer()->setScalesInWholeSteps(true);
+    layer()->root().addChild(&_board.box(), 0, 0);
+    layer()->addWidget(&_board);
     _board.setFocus();
 }
-
-GUIWindow_Arcomage::GUIWindow_Arcomage() : GUIWindow(WINDOW_ARCOMAGE, {0, 0}, render->GetRenderDimensions()) {}
 
 GUIWindow_Arcomage::~GUIWindow_Arcomage() = default;
 

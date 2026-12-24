@@ -127,7 +127,8 @@ static std::string_view idPrefix(WindowType type) {
     return type == WINDOW_SAVE ? "SaveMenu" : "LoadMenu";
 }
 
-GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameMenuPage(type), _slotList(idPrefix(type)) {
+GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) :
+    GameMenuPage(type, inGame ? std::make_unique<Layer>(gameScreen()->layer()) : std::make_unique<Layer>(&gui())), _slotList(idPrefix(type)) {
     bool save = type == WINDOW_SAVE;
 
     if (inGame) {
@@ -139,18 +140,18 @@ GUIWindow_SaveLoad::GUIWindow_SaveLoad(WindowType type, bool inGame) : GameMenuP
         view().addChild(&_dialog, {0, 0});
     } else {
         _dialog.setSize({460, 344}); // The main menu's frame has the art of the dialog in it.
-        _mainMenuGui = std::make_unique<Gui>();
-        _mainMenuGui->addWindow(this);
         _mainMenuFrame.setBackground(assets->getIcon("lsave640.pcx"));
         _mainMenuFrame.addChild(&_dialog, {90, 68});
-        _mainMenuGui->root().addChild(&_mainMenuFrame.layoutBox(), 1, 1);
-        _mainMenuGui->root().setRow(0, {.stretch = 1});
-        _mainMenuGui->root().setRow(2, {.stretch = 1});
-        _mainMenuGui->root().setColumn(0, {.stretch = 1});
-        _mainMenuGui->root().setColumn(2, {.stretch = 1});
-        _mainMenuGui->addWidget(&_mainMenuFrame, this);
+        layer()->root().centerMiddleCell();
+        layer()->root().addChild(&_mainMenuFrame.layoutBox(), 1, 1);
+        layer()->addWidget(&_mainMenuFrame);
     }
     _dialog.addChild(&_title, {10, 131});
+    layer()->setKeyHandler([this](const WidgetKeyEvent &event) {
+        if (!event.isAutoRepeat && event.matches(INPUT_ACTION_ESCAPE))
+            dropFrameInput();
+        return false;
+    });
 
     _slotList.activated().connect(this, [this] { _saveLoad.press(); });
     _dialog.addChild(&_slotList, {13, 190});
@@ -198,13 +199,6 @@ void GUIWindow_SaveLoad::setSelectedSlotName(std::string_view name) {
 
 bool GUIWindow_SaveLoad::takesInput() const {
     return GameMenuPage::takesInput() && !_dropsFrameInput && !_saveLoad.isShowingPressed() && !_cancel.isShowingPressed();
-}
-
-bool GUIWindow_SaveLoad::keyPressEvent(const WidgetKeyEvent &event) {
-    bool taken = GameMenuPage::keyPressEvent(event);
-    if (taken)
-        dropFrameInput();
-    return taken;
 }
 
 void GUIWindow_SaveLoad::updateWidgets() {

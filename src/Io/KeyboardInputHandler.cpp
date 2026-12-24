@@ -344,7 +344,7 @@ bool Io::KeyboardInputHandler::ProcessTextInput(PlatformKey key, int c) {
     if (currently_selected_action_for_binding == INPUT_ACTION_INVALID) {
         if (inputType != TEXT_INPUT_TEXT && inputType != TEXT_INPUT_NUMBER)
             return false;
-        if (window && !window->takesInput())
+        if (window && !window->layer()->takesInput())
             return true;
 
         if (key == PlatformKey::KEY_BACKSPACE) {

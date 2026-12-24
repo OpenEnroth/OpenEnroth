@@ -102,8 +102,8 @@ TargetedSpellUI::TargetedSpellUI(WindowType windowType, CastSpellInfo *spellInfo
 }
 
 void TargetedSpellUI::escape() {
-    std::span<WidgetWindow *const> windows = gui()->windows();
-    WidgetWindow *below = *std::prev(std::ranges::find(windows, this));
+    auto windows = std::ranges::subrange(std::next(std::ranges::find(lWindowList, this)), lWindowList.end());
+    GUIWindow *below = *std::ranges::find_if(windows, &GUIWindow::layer);
     if (below != pPrimaryWindow.get()) {
         below->escape();
         return;

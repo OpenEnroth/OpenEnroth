@@ -17,7 +17,6 @@ set(GUI_UI_SOURCES
         NpcPortrait.cpp
         Paperdoll.cpp
         ParchmentBox.cpp
-        PartyCreationGui.cpp
         PopupBorder.cpp
         PopupBox.cpp
         SaveSlotList.cpp
@@ -63,7 +62,6 @@ set(GUI_UI_HEADERS
         NpcPortrait.h
         Paperdoll.h
         ParchmentBox.h
-        PartyCreationGui.h
         PopupBorder.h
         PopupBox.h
         SaveSlotList.h

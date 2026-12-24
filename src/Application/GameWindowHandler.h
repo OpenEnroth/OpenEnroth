@@ -31,7 +31,7 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     std::tuple<int, Pointi, Sizei> GetWindowRelativePosition(Pointi *position = nullptr);
 
     /**
-     * Lays the active window's tree out if it has to be, see `layOutActiveGui()`, and then delivers the event.
+     * Lays the interface out if it has to be, see `layOutGui()`, and then delivers the event.
      *
      * @param event                     The event.
      * @return                          Whether the event was handled.
@@ -56,9 +56,9 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
 
     /**
      * Gives a key to the text input, to the command keys, see `handleCommandKey()`, to the inventory key, see
-     * `handleInventoryKey()`, and then to the active window's tree, see `Gui::keyPress()`. A press that the tree
-     * doesn't take opens the console or goes to the quick save keys, see `handleQuickSaveKeys()`. A repeated press goes
-     * only to the text input and the tree, and a typed key opens no inventory and saves or loads nothing.
+     * `handleInventoryKey()`, and then to the interface, see `Gui::keyPress()`. A press that the interface doesn't take
+     * opens the console or goes to the quick save keys, see `handleQuickSaveKeys()`. A repeated press goes only to the
+     * text input and the interface, and a typed key opens no inventory and saves or loads nothing.
      *
      * @param key                       The key pressed.
      * @param mods                      Modifiers held.
@@ -67,7 +67,7 @@ class GameWindowHandler : public PlatformEventFilter, private PlatformApplicatio
     void handleKeyPress(PlatformKey key, PlatformModifiers mods, bool isAutoRepeat);
 
     /**
-     * Repeats a key in the active window's tree while it's held and no text is typed, at `AUTO_REPEAT_DELAY` and
+     * Repeats a key in the interface while it's held and no text is typed, at `AUTO_REPEAT_DELAY` and
      * `AUTO_REPEAT_INTERVAL`, see `Gui::repeatHeldKey()`.
      *
      * @param key                       Key of the keyboard that was pressed.

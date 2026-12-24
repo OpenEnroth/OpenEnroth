@@ -73,14 +73,6 @@ class GUIWindow_SaveLoad : public GameMenuPage {
 
     virtual bool takesInput() const override;
 
-    /**
-     * Drops the rest of the frame's input after Escape, see `takesInput()`.
-     *
-     * @param event                     The press.
-     * @return                          Whether the key was handled.
-     */
-    virtual bool keyPressEvent(const WidgetKeyEvent &event) override;
-
     virtual void updateWidgets() override;
 
  protected:
@@ -117,8 +109,7 @@ class GUIWindow_SaveLoad : public GameMenuPage {
     Label _reading;
     bool _dropsFrameInput = false;
 
-    std::unique_ptr<Gui> _mainMenuGui; // In the main menu.
-    CanvasPanel _mainMenuFrame;
+    CanvasPanel _mainMenuFrame; // In the main menu.
 };
 
 class GUIWindow_Save : public GUIWindow_SaveLoad {

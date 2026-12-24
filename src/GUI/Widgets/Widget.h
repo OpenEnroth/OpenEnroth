@@ -13,6 +13,7 @@
 
 #include "Io/InputEnums.h"
 
+class Layer;
 class Panel;
 class Shortcut;
 
@@ -105,6 +106,17 @@ class Widget : public SignalEndpoint {
     }
 
     /**
+     * @param ancestor                  Widget to look for.
+     * @return                          Whether that's this widget or a panel above it.
+     */
+    [[nodiscard]] bool isInside(const Widget *ancestor) const;
+
+    /**
+     * @return                          Layer that the widget or the topmost panel above it was put on, or null.
+     */
+    [[nodiscard]] Layer *layer() const;
+
+    /**
      * @return                          Widgets in this one, in the order they were added. Only a panel has them.
      */
     [[nodiscard]] virtual std::span<Widget *const> children() const {
@@ -130,7 +142,7 @@ class Widget : public SignalEndpoint {
 
     /**
      * @param visible                   Whether the widget is shown. A widget that's hidden gives up the focus of its
-     *                                  window, if it or a widget in it has it, as with `QWidget::hide()`.
+     *                                  layer, if it or a widget in it has it, as with `QWidget::hide()`.
      */
     void setVisible(bool visible);
 
@@ -141,7 +153,7 @@ class Widget : public SignalEndpoint {
 
     /**
      * @param enabled                   Whether the widget takes input. A widget that stops taking it gives up the focus
-     *                                  of its window, if it or a widget in it has it.
+     *                                  of its layer, if it or a widget in it has it.
      */
     void setEnabled(bool enabled);
 
@@ -167,9 +179,9 @@ class Widget : public SignalEndpoint {
     }
 
     /**
-     * Makes the widget the focus widget of its window, as `QWidget::setFocus()` does. It gets the keys while its window
-     * is the active one of its tree, see `Gui::focusWidget()`. A widget that doesn't take input stays without it. The
-     * widget has to be in a tree.
+     * Makes the widget the focus widget of its layer, as `QWidget::setFocus()` does in a window. It gets the keys while
+     * its layer is the top one, see `Gui::focusWidget()`. A widget that doesn't take input stays without it. The widget
+     * has to be on a layer.
      */
     void setFocus();
 
@@ -314,6 +326,7 @@ class Widget : public SignalEndpoint {
     void detach();
 
  private:
+    friend class Layer;
     friend class Panel;
     friend class Shortcut;
 
@@ -321,6 +334,7 @@ class Widget : public SignalEndpoint {
     LeafBox _box;
     LayoutBox *_layoutBox = &_box;
     Panel *_parent = nullptr;
+    Layer *_layer = nullptr; // That the widget was put on, null for one in a panel.
     bool _enabled = true;
     bool _transparentForMouseEvents = false;
     bool _mouseTracking = false;

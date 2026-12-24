@@ -32,7 +32,7 @@ FsmAction MainMenuState::enter() {
             requestTransition(transition);
         });
     };
-    MainMenuGui &mainMenu = _mainMenuUI->mainMenu();
+    GUIWindow_MainMenu &mainMenu = *_mainMenuUI;
     connectChoice(mainMenu.newGameButton(), MENU_NEWGAME, "newGame");
     connectChoice(mainMenu.loadGameButton(), MENU_SAVELOAD, "loadGame");
     connectChoice(mainMenu.creditsButton(), MENU_CREDITS, "credits");

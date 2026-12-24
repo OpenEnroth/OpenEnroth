@@ -5,10 +5,10 @@
 #include <cstdlib>
 #include <functional>
 
-#include "Gui.h"
+#include "Layer.h"
 
 Panel::~Panel() {
-    Gui::widgetRemoved(this);
+    detach();
     for (Widget *child : _children)
         child->_parent = nullptr;
 }
@@ -16,7 +16,8 @@ Panel::~Panel() {
 void Panel::removeChild(Widget *child) {
     auto pos = std::ranges::find(_children, child);
     assert(pos != _children.end());
-    Gui::widgetRemoved(child);
+    if (Layer *layer = child->layer())
+        layer->forget(child);
     _children.erase(pos);
     child->_parent = nullptr;
     if (LayoutBox *layout = child->layoutBox().parent())

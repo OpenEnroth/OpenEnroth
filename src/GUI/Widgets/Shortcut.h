@@ -8,8 +8,8 @@
 
 #include "Io/InputEnums.h"
 
+class Layer;
 class Widget;
-class WidgetWindow;
 struct WidgetKeyEvent;
 
 /**
@@ -23,11 +23,11 @@ enum class ShortcutRepeat {
 using enum ShortcutRepeat;
 
 /**
- * Keys of a widget or a window that act wherever the focus is, as Qt's `QShortcut`. The keys are those of input
+ * Keys of a widget or a layer that act wherever the focus is, as Qt's `QShortcut`. The keys are those of input
  * actions, so that the key bindings choose them. A shortcut acts while its widget is shown and enabled and no modal
- * window is over its window, also when that isn't the active window, unlike with `Qt::WindowShortcut`: a key goes down
- * the windows until one has a shortcut for it, see `Gui::keyPress()`. When one key is bound to two shortcuts of a
- * window, neither acts, as in Qt, unless one of them yields to the other, see `yieldTo()`.
+ * layer is over its layer, also when that isn't the top one, unlike with `Qt::WindowShortcut`: a key goes down the
+ * layers until one has a shortcut for it, see `Gui::keyPress()`. When one key is bound to two shortcuts of a layer,
+ * neither acts, as in Qt, unless one of them yields to the other, see `yieldTo()`.
  */
 class Shortcut : public SignalEndpoint {
  public:
@@ -37,13 +37,13 @@ class Shortcut : public SignalEndpoint {
     explicit Shortcut(Widget *parent);
 
     /**
-     * @param window                    Window the shortcut belongs to, has to outlive it.
+     * @param layer                     Layer the shortcut belongs to, has to outlive it.
      */
-    explicit Shortcut(WidgetWindow *window);
+    explicit Shortcut(Layer *layer);
     virtual ~Shortcut() override;
 
     /**
-     * @return                          Widget the shortcut belongs to, or null for a window's shortcut.
+     * @return                          Widget the shortcut belongs to, or null for a layer's shortcut.
      */
     [[nodiscard]] const Widget *parent() const {
         return _parent;
@@ -85,7 +85,7 @@ class Shortcut : public SignalEndpoint {
     [[nodiscard]] bool matches(const WidgetKeyEvent &event) const;
 
     /**
-     * @return                          Whether the shortcut's widget is shown and enabled. A window's shortcut always
+     * @return                          Whether the shortcut's widget is shown and enabled. A layer's shortcut always
      *                                  is.
      */
     [[nodiscard]] bool isEnabled() const;
@@ -107,7 +107,7 @@ class Shortcut : public SignalEndpoint {
 
  private:
     Widget *_parent = nullptr;
-    WidgetWindow *_window = nullptr; // For a window's shortcut, which has no `_parent`.
+    Layer *_layer = nullptr; // For a layer's shortcut, which has no `_parent`.
     std::vector<InputAction> _actions;
     std::vector<InputAction> _strongerActions; // That the shortcut yields to.
     ShortcutRepeat _repeat = SHORTCUT_REPEAT_SYSTEM;

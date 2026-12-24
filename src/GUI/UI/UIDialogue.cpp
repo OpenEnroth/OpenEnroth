@@ -245,7 +245,7 @@ void GUIWindow_Dialogue::setTopics(const std::vector<DialogueId> &topics) {
 
 void GUIWindow_Dialogue::paintSpokenText(std::string_view text) {
     _panel.setText(std::string(text));
-    layOutActiveGui();
+    layOutGui();
     _panel.paint();
 }
 

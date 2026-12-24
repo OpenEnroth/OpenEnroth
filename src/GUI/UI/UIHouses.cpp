@@ -1161,6 +1161,7 @@ GUIWindow_House::~GUIWindow_House() {
 }
 
 GUIWindow_HouseDialogue::GUIWindow_HouseDialogue() : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
+    layer()->setPartOfLayerBelow(true);
     columnBody().addChild(&_options, {0, 0});
 }
 
@@ -1189,6 +1190,7 @@ void GUIWindow_HouseDialogue::clearTopics() {
 }
 
 GUIWindow_HouseTransition::GUIWindow_HouseTransition(std::string_view hint) : GameScreenOverlay(WINDOW_DIALOGUE, CHARACTERS_ACTIVE) {
+    layer()->setPartOfLayerBelow(true);
     _no.setId("HouseTransition_No");
     _no.clicked().connect(this, [this] { escape(); });
     _no.setAction(INPUT_ACTION_TRANSITION_NO);

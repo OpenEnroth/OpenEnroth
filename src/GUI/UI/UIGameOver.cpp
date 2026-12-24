@@ -21,6 +21,8 @@
 #include "Engine/mm7_data.h"
 
 #include "GUI/UI/UIPainting.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/UiPresentation.h"
 
 #include "Media/Audio/AudioPlayer.h"
 
@@ -64,22 +66,8 @@ static void escapeGameOver() {
     advanceGameOver();
 }
 
-GUIWindow_GameOver::GameOverGui::GameOverGui(GUIWindow_GameOver *gameOver) : _gameOver(gameOver) {
-    addWindow(gameOver);
-    root().addChild(&_gameOver->_canvas.layoutBox(), 0, 0);
-    root().addChild(&_gameOver->_advanceButton.box(), 0, 0);
-    addWidget(&_gameOver->_canvas, gameOver);
-    addWidget(&_gameOver->_advanceButton, gameOver);
-}
-
-void GUIWindow_GameOver::GameOverGui::prepareLayout(Sizei size) {
-    PaintingPlacement placement = placePainting(uiTransform(), _gameOver->_art->size());
-    _gameOver->_canvas.setSize(size);
-    _gameOver->_canvas.moveChild(&_gameOver->_text, panelOverPainting(uiTransform(), placement, Recti(TEXT_POSITION, _gameOver->_text.layoutBox().minSize())));
-    _gameOver->_canvas.moveChild(&_gameOver->_box, panelOverPainting(uiTransform(), placement, Recti(BOX_POSITION, _gameOver->_box.layoutBox().minSize())));
-}
-
-GUIWindow_GameOver::GUIWindow_GameOver() : GUIWindow(WINDOW_GAME_OVER, {0, 0}, render->GetRenderDimensions()) {
+GUIWindow_GameOver::GUIWindow_GameOver() :
+    GUIWindow(WINDOW_GAME_OVER, {0, 0}, render->GetRenderDimensions(), std::make_unique<Layer>(&gui())) {
     gameTimer->setPaused(true);
     prev_screen_type = current_screen_type;
     current_screen_type = SCREEN_GAMEOVER_WINDOW;
@@ -98,7 +86,18 @@ GUIWindow_GameOver::GUIWindow_GameOver() : GUIWindow(WINDOW_GAME_OVER, {0, 0}, r
     _canvas.addChild(&_text, {0, 0});
     _canvas.addChild(&_box, {0, 0});
     _advanceButton.clicked().connect(this, &advanceGameOver); // Can destroy this window.
-    _gui = std::make_unique<GameOverGui>(this);
+
+    layer()->root().addChild(&_canvas.layoutBox(), 0, 0);
+    layer()->root().addChild(&_advanceButton.box(), 0, 0);
+    layer()->addWidget(&_canvas);
+    layer()->addWidget(&_advanceButton);
+    layer()->aboutToLayOut().connect(this, [this](Sizei size) {
+        const UiTransform &transform = gui().uiTransform();
+        PaintingPlacement placement = placePainting(transform, _art->size());
+        _canvas.setSize(size);
+        _canvas.moveChild(&_text, panelOverPainting(transform, placement, Recti(TEXT_POSITION, _text.layoutBox().minSize())));
+        _canvas.moveChild(&_box, panelOverPainting(transform, placement, Recti(BOX_POSITION, _box.layoutBox().minSize())));
+    });
 }
 
 GUIWindow_GameOver::~GUIWindow_GameOver() {
@@ -109,7 +108,7 @@ GUIWindow_GameOver::~GUIWindow_GameOver() {
 }
 
 void GUIWindow_GameOver::paint() {
-    render->DrawPainting(_art.get(), placePainting(_gui->uiTransform(), _art->size()).rect);
+    render->DrawPainting(_art.get(), placePainting(gui().uiTransform(), _art->size()).rect);
     GUIWindow::paint();
 }
 

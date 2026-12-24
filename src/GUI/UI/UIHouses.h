@@ -118,10 +118,6 @@ class GUIWindow_HouseDialogue : public GameScreenOverlay {
     GUIWindow_HouseDialogue();
     virtual ~GUIWindow_HouseDialogue() override;
 
-    [[nodiscard]] virtual bool belongsToWindowBelow() const override {
-        return true;
-    }
-
     /**
      * Does the house's Escape, which backs the conversation up a level or leaves the house.
      */
@@ -165,10 +161,6 @@ class GUIWindow_HouseTransition : public GameScreenOverlay {
      */
     explicit GUIWindow_HouseTransition(std::string_view hint);
     virtual ~GUIWindow_HouseTransition() override;
-
-    [[nodiscard]] virtual bool belongsToWindowBelow() const override {
-        return true;
-    }
 
     /**
      * Says no, with the house's Escape.

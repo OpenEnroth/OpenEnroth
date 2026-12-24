@@ -21,8 +21,8 @@ class Panel : public Widget {
     }
 
     /**
-     * Takes a child out of the panel and its layout, without destroying it. The tree forgets the child and the widgets
-     * in it, see `Gui::widgetRemoved()`.
+     * Takes a child out of the panel and its layout, without destroying it. The child and the widgets in it are
+     * forgotten as hovered, grabbing or focused.
      *
      * @param child                     One of `children()`.
      */

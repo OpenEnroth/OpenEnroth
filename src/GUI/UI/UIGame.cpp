@@ -271,8 +271,11 @@ static void openMenuPage(ScreenType screen) {
     current_screen_type = screen;
 }
 
-GameMenuPage::GameMenuPage(WindowType type) : GameScreenOverlay(type, CHARACTERS_INACTIVE) {
-    setModal(true);
+GameMenuPage::GameMenuPage(WindowType type) : GameMenuPage(type, std::make_unique<Layer>(gameScreen()->layer())) {}
+
+GameMenuPage::GameMenuPage(WindowType type, std::unique_ptr<Layer> layer) : GameScreenOverlay(type, std::move(layer)) {
+    this->layer()->setModal(true);
+    this->layer()->setTakesInput([this] { return takesInput(); });
     setViewFrameStyle(VIEW_FRAME_STONE);
     _quickLoad.setActions({INPUT_ACTION_QUICK_LOAD});
     _quickLoad.setRepeat(SHORTCUT_REPEAT_NONE);
@@ -835,7 +838,7 @@ void GameUI_WritePointedObjectStatusString() {
 
     // int testing;
 
-    layOutActiveGui(); // For the widgets and windows changed since the last frame.
+    layOutGui(); // For the widgets and windows changed since the last frame.
     Pointi mousePos = mouse->position();
     pX = mousePos.x;
     pY = mousePos.y;
@@ -843,12 +846,10 @@ void GameUI_WritePointedObjectStatusString() {
     if (pX < 0 || pX > renDims.w - 1 || pY < 0 || pY > renDims.h - 1)
         return;
 
-    if (Gui *gui = activeGui()) {
-        if (std::string hint = gui->hint(mousePos); !hint.empty()) {
-            engine->_statusBar->setPermanent(hint);
-            uLastPointedObjectID = Pid::dummy();
-            return;
-        }
+    if (std::string hint = gui().hint(mousePos); !hint.empty()) {
+        engine->_statusBar->setPermanent(hint);
+        uLastPointedObjectID = Pid::dummy();
+        return;
     }
 
     if (current_screen_type != SCREEN_GAME) {

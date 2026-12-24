@@ -170,7 +170,7 @@ void GameWindowHandler::OnScreenshot() {
 }
 
 bool GameWindowHandler::event(const PlatformEvent *event) {
-    layOutActiveGui();
+    layOutGui();
     return PlatformEventFilter::event(event);
 }
 
@@ -183,9 +183,8 @@ void GameWindowHandler::OnMouseLeftClick(bool isDoubleClick) {
 
 void GameWindowHandler::OnMouseRightClick() {
     Pointi position = mouse->position();
-    if (Gui *gui = activeGui())
-        gui->mousePress(BUTTON_RIGHT, position);
-    if (GUIWindow *window = activeWindow(); window && !window->takesInput())
+    gui().mousePress(BUTTON_RIGHT, position);
+    if (!gui().takesInput())
         return;
     if (pArcomageGame->isInProgress())
         return; // The house's movie and the popups wait under Arcomage.
@@ -216,23 +215,20 @@ void GameWindowHandler::OnMouseRightClick() {
 }
 
 void GameWindowHandler::OnMouseLeftUp() {
-    if (Gui *gui = activeGui())
-        gui->mouseRelease(BUTTON_LEFT, mouse->position());
+    gui().mouseRelease(BUTTON_LEFT, mouse->position());
     if (!isHoldingMouseRightButton())
         back_to_game();
 }
 
 void GameWindowHandler::OnMouseRightUp() {
-    if (Gui *gui = activeGui())
-        gui->mouseRelease(BUTTON_RIGHT, mouse->position());
+    gui().mouseRelease(BUTTON_RIGHT, mouse->position());
     back_to_game();
 }
 
 void GameWindowHandler::OnMouseMove(Pointi relative, PlatformMouseButtons buttons) {
     if (!pArcomageGame->isInProgress())
         mouse->DoMouseLook(relative);
-    if (Gui *gui = activeGui())
-        gui->mouseMove(mouse->position(), buttons);
+    gui().mouseMove(mouse->position(), buttons);
 }
 
 
@@ -354,8 +350,7 @@ void GameWindowHandler::handleKeyPress(PlatformKey key, PlatformModifiers mods, 
         pMediaPlayer->StopMovie();
     if (!isAutoRepeat && !textInput)
         handleInventoryKey(key);
-    Gui *gui = activeGui();
-    if (gui && gui->keyPress({.key = key, .text = text, .isAutoRepeat = isAutoRepeat, .isTextInput = textInput}))
+    if (gui().keyPress({.key = key, .text = text, .isAutoRepeat = isAutoRepeat, .isTextInput = textInput}))
         return;
     if (isAutoRepeat)
         return;
@@ -374,8 +369,8 @@ void GameWindowHandler::startRepeating(PlatformKey key, PlatformModifiers mods) 
     timer->timeout().connect(timer, [this, event, timer] {
         if (!component<KeyboardController>()->isKeyDownThisFrame(event.key)) {
             timer->stop();
-        } else if (Gui *gui = activeGui(); gui && !keyboardInputHandler->isTextInputActive()) {
-            gui->repeatHeldKey(event);
+        } else if (!keyboardInputHandler->isTextInputActive()) {
+            gui().repeatHeldKey(event);
         }
     });
     timer->start(AUTO_REPEAT_DELAY, AUTO_REPEAT_INTERVAL);
@@ -404,8 +399,8 @@ bool GameWindowHandler::handleCommandKey(PlatformKey key) {
  *                                      certificate have trees of their own.
  */
 static bool isGameScreenActive() {
-    Gui *gui = activeGui();
-    return gui && gui == gameScreen();
+    GUIWindow *base = baseWindow();
+    return base && base == gameScreen();
 }
 
 void GameWindowHandler::handleInventoryKey(PlatformKey key) {
@@ -481,8 +476,7 @@ bool GameWindowHandler::wheelEvent(const PlatformWheelEvent *event) {
     _wheelDelta -= notches * WHEEL_NOTCH;
     if (notches == 0 || !mouse)
         return false;
-    if (Gui *gui = activeGui())
-        gui->wheel({.position = mouse->position(), .notches = notches});
+    gui().wheel({.position = mouse->position(), .notches = notches});
     return false;
 }
 

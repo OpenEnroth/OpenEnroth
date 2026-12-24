@@ -37,6 +37,12 @@ class GameMenuPage : public GameScreenOverlay {
      * @param type                      Type of the window.
      */
     explicit GameMenuPage(WindowType type);
+
+    /**
+     * @param type                      Type of the window.
+     * @param layer                     Layer for the page, a base layer for one that's shown without the game screen.
+     */
+    GameMenuPage(WindowType type, std::unique_ptr<Layer> layer);
     virtual ~GameMenuPage() override;
 
     /**
@@ -44,7 +50,10 @@ class GameMenuPage : public GameScreenOverlay {
      */
     virtual void escape() override;
 
-    virtual bool takesInput() const override {
+    /**
+     * @return                          Whether the page takes input now, see `Layer::setTakesInput()`.
+     */
+    [[nodiscard]] virtual bool takesInput() const {
         return !_leaving;
     }
 
@@ -66,7 +75,7 @@ class GameMenuPage : public GameScreenOverlay {
 
  private:
     bool _leaving = false;
-    Shortcut _quickLoad{this};
+    Shortcut _quickLoad{layer()};
     Signal<> _quickLoadRequested{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
 };
 

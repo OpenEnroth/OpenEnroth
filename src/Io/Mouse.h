@@ -42,7 +42,7 @@ class Mouse {
     void DrawPickedItem();
 
     /**
-     * Gives a left press at the mouse position to the active window's tree, see `activeGui()`, unless a movie plays
+     * Gives a left press at the mouse position to the interface, see `gui()`, unless a movie plays
      * or the right button holds a popup or a message scroll.
      *
      * @param isDoubleClick             Whether the press is the second click of a double click.

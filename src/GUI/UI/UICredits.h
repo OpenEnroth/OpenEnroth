@@ -4,7 +4,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/UI/CreditsText.h"
-#include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/GuiTimer.h"
 
 #include "Library/Signals/Signal.h"
@@ -42,25 +41,10 @@ class GUICredits : public GUIWindow {
     }
 
  private:
-    /**
-     * Tree of the credits, whose only widget is the text.
-     */
-    class CreditsGui : public Gui {
-     public:
-        explicit CreditsGui(GUICredits *credits);
-
-     protected:
-        virtual void prepareLayout(Sizei size) override;
-
-     private:
-        GUICredits *_credits = nullptr;
-    };
-
     std::unique_ptr<GUIFont> _fontQuick;
     std::unique_ptr<GUIFont> _fontCChar;
     std::shared_ptr<GraphicsImage> _mm6TitleTexture;
     std::unique_ptr<CreditsText> _text;
-    std::unique_ptr<CreditsGui> _gui;
     GuiTimer _scrollTimer;
     Signal<> _finished{this, SIGNAL_DELIVERY_DEFERRED};
     Signal<> _closeRequested{this};

@@ -52,25 +52,29 @@ enum class GameScreenPlace {
 using enum GameScreenPlace;
 
 /**
- * Game screen. In an interface bigger than vanilla's, the frame grows around the 3D view: the top and left strips
- * repeat, the minimap grows by courses of stones, flagstones take what is left of the right column, and the portraits
- * stay centered on a band of slab with bays. The pieces of the vanilla frame are panels with their controls where the
- * art has them.
+ * Game screen, the primary window. It's shown while a game runs, see `Game::gameLoop()`, so that it takes no keys
+ * before a game is loaded.
+ *
+ * In an interface bigger than vanilla's, the frame grows around the 3D view: the top and left strips repeat, the
+ * minimap grows by courses of stones, flagstones take what is left of the right column, and the portraits stay centered
+ * on a band of slab with bays. The pieces of the vanilla frame are panels with their controls where the art has them.
  */
-class GameScreenGui : public Gui, public PopupHost {
+class GameScreen : public GUIWindow, public PopupHost {
  public:
-    explicit GameScreenGui(GUIWindow *primaryWindow);
-    virtual ~GameScreenGui() override;
+    GameScreen();
+    virtual ~GameScreen() override;
+
+    virtual void updateWidgets() override;
 
     /**
-     * Brings the screen's widgets up to date with the party and the game.
+     * Paints the screen's widgets, in the 3D view what goes around the windows' panels, the weather and the debug text.
      */
-    void updateHud();
+    virtual void paint() override;
 
     /**
-     * Paints the screen's widgets, and in the 3D view what goes around the windows' panels.
+     * Opens the Esc menu.
      */
-    void paintHud();
+    virtual void escape() override;
 
     /**
      * Takes the art and the colors of the current skin, see `SetUserInterface()`. The windows over the screen take
@@ -85,10 +89,10 @@ class GameScreenGui : public Gui, public PopupHost {
     [[nodiscard]] bool showsWorldAroundView() const;
 
     /**
-     * Puts a panel of a window over the game screen on it, as one of the window's widgets in the tree, see
-     * `Gui::addWidget()`. The window paints the panel, and has it as one of its `parts()`.
+     * Puts a panel of a window over the game screen on it, as one of the widgets on the window's layer. The window
+     * paints the panel, and has it as one of its `parts()`.
      *
-     * @param window                    Window the panel belongs to, one of `windows()`.
+     * @param window                    Window the panel belongs to.
      * @param panel                     Panel to put on the screen. A panel that goes over a panel of the game screen
      *                                  gets that panel's size.
      * @param place                     Where it goes.
@@ -129,13 +133,13 @@ class GameScreenGui : public Gui, public PopupHost {
     [[nodiscard]] std::optional<int> hirelingAt(Pointi point) const;
 
     /**
-     * @param widget                    Widget of the tree.
+     * @param widget                    Widget on screen.
      * @return                          Whether the widget is a character's place on the band or in one.
      */
     [[nodiscard]] bool isInCharacterSlot(const Widget *widget) const;
 
     /**
-     * @param widget                    Widget of the tree.
+     * @param widget                    Widget on screen.
      * @return                          Whether the widget scrolls the hirelings: an arrow, or the row the arrows are
      *                                  in, where the wheel does.
      */
@@ -180,9 +184,6 @@ class GameScreenGui : public Gui, public PopupHost {
     [[nodiscard]] Button &npcLeftButton() {
         return _npcLeft;
     }
-
- protected:
-    virtual void prepareLayout(Sizei size) override;
 
  private:
     struct Part {
@@ -257,12 +258,18 @@ class GameScreenGui : public Gui, public PopupHost {
     void toggleQuickReference();
 
     /**
-     * Closes the screen shown and defers the Escape of the primary window, which opens the game menu.
+     * Closes the screen shown and defers `escape()`, which opens the game menu.
      */
     void openGameMenu();
 
+    /**
+     * Fits the grids and the windows' panels to the size of the interface, see `Layer::aboutToLayOut()`.
+     *
+     * @param size                      Size of the interface in units.
+     */
+    void prepareLayout(Sizei size);
+
  private:
-    GUIWindow *_primaryWindow = nullptr;
     int _courses = 0; // Extra courses of stones in the minimap frame, 55 units each.
     bool _columnCovered = false;
     bool _columnTablet = false; // The frame's window in the covered column reaches down to its bottom panel.
@@ -340,10 +347,9 @@ enum class HirelingInput {
 using enum HirelingInput;
 
 /**
- * Window over the game screen whose widgets are in the game screen's tree, on panels that it owns. It keeps the mouse
+ * Window over the game screen, with its widgets on panels that it owns and puts on the game screen. It keeps the mouse
  * from the game screen's own controls and from the panels of the windows under it, as vanilla's windows cover the whole
- * screen, see `Gui::inputBlockers()`. Only the controls that `CharacterInput` and `HirelingInput` leave active still
- * take it. A window that `belongsToWindowBelow()` keeps the mouse from nothing.
+ * screen, see `Gui::widgetAt()`. Only the controls that `CharacterInput` and `HirelingInput` leave active still take it.
  */
 class GameScreenOverlay : public GUIWindow {
  public:
@@ -362,14 +368,19 @@ class GameScreenOverlay : public GUIWindow {
      *                                  is open.
      */
     GameScreenOverlay(WindowType type, CharacterInput characters, HirelingInput hirelings = HIRELINGS_INACTIVE);
+
+    /**
+     * @param type                      Type of the window.
+     * @param layer                     Base layer for a window that's shown without the game screen, which puts no
+     *                                  panels on it.
+     */
+    GameScreenOverlay(WindowType type, std::unique_ptr<Layer> layer);
     virtual ~GameScreenOverlay() override;
 
     /**
      * Paints the window's panels, the one in the column's window under the column's frame.
      */
     virtual void paint() override;
-
-    virtual bool letsMouseThrough(const Widget *widget, PlatformMouseButton button) const override;
 
     /**
      * @return                          Panels of the window on the game screen, in the order it put them there.
@@ -544,8 +555,6 @@ class GameScreenOverlay : public GUIWindow {
     void addPart(Panel *panel, GameScreenPlace place);
 
  private:
-    CharacterInput _characters = CHARACTERS_INACTIVE;
-    HirelingInput _hirelings = HIRELINGS_INACTIVE;
     std::vector<Part> _parts;
     bool _showsStatusText = true;
     ViewFrameStyle _viewFrameStyle = VIEW_FRAME_NONE;
@@ -566,47 +575,13 @@ class GameScreenOverlay : public GUIWindow {
 };
 
 /**
- * The primary window, whose widget tree is the game screen. It's shown while a game runs, see `Game::gameLoop()`, so
- * that the game screen takes no keys before a game is loaded.
+ * @return                              The game screen, or null before it exists.
  */
-class GUIWindow_GameUi : public GUIWindow {
- public:
-    GUIWindow_GameUi();
-    virtual ~GUIWindow_GameUi() override;
-
-    virtual void updateWidgets() override;
-
-    /**
-     * Paints the game screen, the weather over the 3D view and the debug text.
-     */
-    virtual void paint() override;
-
-    /**
-     * Opens the Esc menu.
-     */
-    virtual void escape() override;
-
-    [[nodiscard]] GameScreenGui *gameScreen() {
-        return _gui.get();
-    }
-
-    /**
-     * Creates the widget tree, once the art it's made of is loaded.
-     */
-    void createGui();
-
- private:
-    std::unique_ptr<GameScreenGui> _gui;
-};
-
-/**
- * @return                              The game screen's widget tree, or null before the game screen exists.
- */
-[[nodiscard]] GameScreenGui *gameScreen();
+[[nodiscard]] GameScreen *gameScreen();
 
 /**
  * @param point                         Mouse position in interface units.
  * @return                              The point of the vanilla game screen it is over when the game screen is shown,
- *                                      see `GameScreenGui::legacyPoint()`, or `point` otherwise.
+ *                                      see `GameScreen::legacyPoint()`, or `point` otherwise.
  */
 [[nodiscard]] Pointi GameUI_LegacyPoint(Pointi point);

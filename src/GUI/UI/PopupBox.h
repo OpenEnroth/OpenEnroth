@@ -17,7 +17,7 @@ class GraphicsImage;
 /**
  * Popup in vanilla's style: parchment in the stone border of the party's skin, with its children at points of the
  * box. A popup over a screen is made for the frame it shows in, and `show()` lays it out and paints it over what is
- * drawn. A box can also be a part of a screen's tree.
+ * drawn. A box can also be a widget of a screen.
  */
 class PopupBox : public CanvasPanel {
  public:

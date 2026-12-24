@@ -8,13 +8,12 @@ class Gui;
 
 /**
  * Brings the widgets up to date for the frame about to be drawn and picks its layout. Has to be called before
- * `BeginScene2D()`. The tree of the active window is drawn, see `activeWindow()`, laid out over the whole window if the
- * resizable interface is switched on, and at 640x480 units centered in the window if not. A tree whose art is only
- * scaled by whole steps, like Arcomage's, see `Gui::scalesInWholeSteps()`, is laid out over the whole window at a whole
- * scale when the switch is on, and on the pixels of the vanilla layout when not, see `extendedLegacyUiTransform()`.
- * Popups have no tree and draw in the layout of the screen under them. With no tree to draw, the frame gets the layout
- * of `updateFullScreenUiPresentation()`. The widget that is under the mouse now gets the hover, see
- * `Gui::updateHover()`.
+ * `BeginScene2D()`. The layers on screen are laid out over the whole window if the resizable interface is switched on,
+ * and at 640x480 units centered in the window if not. A base layer whose art is only scaled by whole steps, like
+ * Arcomage's, see `Layer::setScalesInWholeSteps()`, is laid out over the whole window at a whole scale when the switch
+ * is on, and on the pixels of the vanilla layout when not, see `extendedLegacyUiTransform()`. Popups have no layer and
+ * draw in the layout of the screen under them. With no layer to draw, the frame gets the layout of
+ * `updateFullScreenUiPresentation()`. The widget that is under the mouse now gets the hover, see `Gui::updateHover()`.
  *
  * `presentFrame()` calls this, and so do the Arena's "Please wait" frame, see `prepareArenaFight()`, and the "Reading..."
  * one, see `GUIWindow_SaveLoad::showReading()`. The loading screen's and the movies' loops call
@@ -23,7 +22,7 @@ class Gui;
 void updateUiPresentation();
 
 /**
- * Sets the layout of a screen that fills the window and has no widget tree, like the loading screen and the movies:
+ * Sets the layout of a screen that fills the window and has no layer, like the loading screen and the movies:
  * the whole window when the resizable interface is switched on, 640x480 units centered in the window when not. Has to
  * be called before `BeginScene2D()`.
  */
@@ -50,20 +49,18 @@ void keepLastFrame();
 void presentFrame(const std::function<void()> &drawUnder, const std::function<void()> &drawOver = {});
 
 /**
- * @return                              Tree of the active window, see `activeWindow()`, or null. The mouse, the keys
- *                                      and the hover go to it.
+ * @return                              The interface of the program, with the layers of its screens.
  */
-[[nodiscard]] Gui *activeGui();
+[[nodiscard]] Gui &gui();
 
 /**
- * Lays the active window's tree out in the layout it will be drawn in and updates the hover, unless the tree is laid
+ * Lays the interface out like it will be drawn and updates the hover, unless there's nothing to lay out or it's laid
  * out like that already, see `Gui::needsLayout()`.
  */
-void layOutActiveGui();
+void layOutGui();
 
 /**
- * @return                              Where the interface that the mouse is over goes in the window: the tree laid out
- *                                      last, see `Gui::laidOut()`, which is the active one when input comes, or the
- *                                      frame on screen when there's none.
+ * @return                              Where the interface that the mouse is over goes in the window, as of its last
+ *                                      layout, or where the frame on screen went when nothing is laid out.
  */
 [[nodiscard]] const UiTransform &inputUiTransform();

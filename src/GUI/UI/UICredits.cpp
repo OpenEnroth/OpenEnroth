@@ -12,30 +12,30 @@
 
 #include "GUI/GUIFont.h"
 #include "GUI/UI/UIPainting.h"
+#include "GUI/Widgets/Gui.h"
+#include "GUI/UiPresentation.h"
 
 constexpr Recti creditsRect(389, 19, 250, 440);
 
-GUICredits::CreditsGui::CreditsGui(GUICredits *credits) : _credits(credits) {
-    addWindow(credits);
-    root().addChild(&_credits->_text->box(), 1, 1);
-    root().setColumn(2, {.stretch = 1});
-    root().setRow(2, {.stretch = 1});
-    addWidget(_credits->_text.get(), credits);
-}
-
-void GUICredits::CreditsGui::prepareLayout(Sizei size) {
-    Pointi position = panelOverPainting(uiTransform(), placePainting(uiTransform(), _credits->_mm6TitleTexture->size()), creditsRect);
-    root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
-    root().setRow(0, {.minSize = position.y, .maxSize = position.y});
-}
-
-GUICredits::GUICredits() : GUIWindow(WINDOW_CREDITS, {0, 0}, render->GetRenderDimensions()) {
+GUICredits::GUICredits() :
+    GUIWindow(WINDOW_CREDITS, {0, 0}, render->GetRenderDimensions(), std::make_unique<Layer>(&gui())) {
     _fontQuick = GUIFont::LoadFont("quick.fnt");
     _fontCChar = GUIFont::LoadFont("cchar.fnt");
     _mm6TitleTexture = assets->getIcon("mm6title.pcx");
     std::string text{ engine->resources()->eventsText("credits.txt").str() };
     _text = std::make_unique<CreditsText>(_fontQuick.get(), _fontCChar.get(), text, creditsRect.size());
-    _gui = std::make_unique<CreditsGui>(this);
+
+    layer()->root().addChild(&_text->box(), 1, 1);
+    layer()->root().setColumn(2, {.stretch = 1});
+    layer()->root().setRow(2, {.stretch = 1});
+    layer()->addWidget(_text.get());
+    layer()->aboutToLayOut().connect(this, [this] {
+        const UiTransform &transform = gui().uiTransform();
+        Pointi position = panelOverPainting(transform, placePainting(transform, _mm6TitleTexture->size()), creditsRect);
+        layer()->root().setColumn(0, {.minSize = position.x, .maxSize = position.x});
+        layer()->root().setRow(0, {.minSize = position.y, .maxSize = position.y});
+    });
+
     _scrollTimer.timeout().connect(this, [this] {
         if (_text->scroll(0.25)) // TODO(captainurist): #time gotta be dt-based.
             _finished.emit();
@@ -48,7 +48,7 @@ GUICredits::~GUICredits() {
 }
 
 void GUICredits::paint() {
-    render->DrawPainting(_mm6TitleTexture, placePainting(_gui->uiTransform(), _mm6TitleTexture->size()).rect);
+    render->DrawPainting(_mm6TitleTexture, placePainting(gui().uiTransform(), _mm6TitleTexture->size()).rect);
     GUIWindow::paint();
 }
 

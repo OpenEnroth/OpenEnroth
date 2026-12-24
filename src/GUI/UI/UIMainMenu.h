@@ -5,7 +5,6 @@
 
 #include "GUI/GUIWindow.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Shortcut.h"
 
@@ -15,13 +14,12 @@
  * Main menu. The painting fills the interface's area at whatever factor fits, and the sword with its buttons is drawn
  * at the interface scale where the painting has it.
  */
-class MainMenuGui : public Gui {
+class GUIWindow_MainMenu : public GUIWindow {
  public:
-    /**
-     * @param window                    Window of the main menu, the screen's.
-     */
-    explicit MainMenuGui(WidgetWindow *window);
-    virtual ~MainMenuGui() override;
+    GUIWindow_MainMenu();
+    virtual ~GUIWindow_MainMenu() override;
+
+    virtual void paint() override;
 
     [[nodiscard]] Button &newGameButton() {
         return _newGame;
@@ -40,12 +38,12 @@ class MainMenuGui : public Gui {
     }
 
     /**
-     * Paints what the buttons go on. It's drawn in window pixels.
+     * @return                          Signal of the quick load key, emitted where the frame runs deferred calls.
+     *                                  Whoever opens the menu does the loading.
      */
-    void paintBackground();
-
- protected:
-    virtual void prepareLayout(Sizei size) override;
+    [[nodiscard]] SignalView<> quickLoadRequested() {
+        return _quickLoadRequested.view();
+    }
 
  private:
     std::shared_ptr<GraphicsImage> _title; // The painting with the sword and the buttons, as vanilla shows it.
@@ -57,29 +55,6 @@ class MainMenuGui : public Gui {
     Button _loadGame;
     Button _credits;
     Button _exit;
-};
-
-class GUIWindow_MainMenu : public GUIWindow {
- public:
-    GUIWindow_MainMenu();
-    virtual ~GUIWindow_MainMenu() override;
-
-    virtual void paint() override;
-
-    [[nodiscard]] MainMenuGui &mainMenu() {
-        return *_gui;
-    }
-
-    /**
-     * @return                          Signal of the quick load key, emitted where the frame runs deferred calls.
-     *                                  Whoever opens the menu does the loading.
-     */
-    [[nodiscard]] SignalView<> quickLoadRequested() {
-        return _quickLoadRequested.view();
-    }
-
- private:
-    std::unique_ptr<MainMenuGui> _gui;
-    Shortcut _quickLoad{this};
+    Shortcut _quickLoad{layer()};
     Signal<> _quickLoadRequested{this, SIGNAL_DELIVERY_DEFERRED_INPUT};
 };

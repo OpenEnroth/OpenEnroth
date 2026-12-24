@@ -203,7 +203,7 @@ void OutdoorLocation::Draw() {
     pOutdoor->ExecDraw();
 
     engine->DrawParticles();
-    // pWeather->Draw(); // GUIWindow_GameUi::paint() already calls this once a frame, a second call doubles the snow speed.
+    // pWeather->Draw(); // GameScreen::paint() already calls this once a frame, a second call doubles the snow speed.
     trail_particle_generator.UpdateParticles();
 }
 

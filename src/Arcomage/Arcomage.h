@@ -9,7 +9,6 @@
 #include "Engine/Graphics/FrameLimiter.h"
 
 #include "GUI/GUIWindow.h"
-#include "GUI/Widgets/Gui.h"
 
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
@@ -154,26 +153,8 @@ using enum ArcomagePhase;
 class GUIFont;
 
 /**
- * Arcomage's screen, the board in the middle of the window.
- */
-class ArcomageGui : public Gui {
- public:
-    /**
-     * @param window                    Window of the game, the screen's.
-     */
-    explicit ArcomageGui(WidgetWindow *window);
-
-    [[nodiscard]] virtual bool scalesInWholeSteps() const override {
-        return true;
-    }
-
- private:
-    ArcomageBoard _board;
-};
-
-/**
- * Window of a game of Arcomage, over the tavern, from the tavern's Play to the end of the game. The game draws its
- * frames itself, see `ArcomageGame::runFrame()`.
+ * Window of a game of Arcomage, the board in the middle of the interface, over the tavern, from the tavern's Play to the
+ * end of the game. The game draws its frames itself, see `ArcomageGame::runFrame()`.
  */
 class GUIWindow_Arcomage : public GUIWindow {
  public:
@@ -181,7 +162,7 @@ class GUIWindow_Arcomage : public GUIWindow {
     virtual ~GUIWindow_Arcomage() override;
 
  private:
-    ArcomageGui _gui{this};
+    ArcomageBoard _board;
 };
 
 struct ArcomageGame {

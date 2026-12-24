@@ -22,7 +22,7 @@ class Button;
  * part of its items at a time, in rows that scroll, calls `setCurrentIndex()` when a row is clicked, and brings the
  * current item into view on `currentMovedByKey()`.
  *
- * The keys reach a list that has the focus, so a window gives it to its list with `setFocus()` when it opens. The mouse
+ * The keys reach a list that has the focus, so a screen gives it to its list with `setFocus()` when it opens. The mouse
  * goes through the list where it has no children.
  */
 class ListPanel : public CanvasPanel {

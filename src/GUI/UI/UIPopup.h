@@ -22,7 +22,7 @@ enum class PopupAnchor {
 using enum PopupAnchor;
 
 /**
- * Widget tree of a screen that vanilla popups are drawn over.
+ * Screen that vanilla popups are drawn over.
  */
 class PopupHost {
  public:
@@ -37,7 +37,7 @@ class PopupHost {
 
 /**
  * @param anchor                        Part of the screen that the popup keeps vanilla's distance from.
- * @return                              `PopupHost::popupOffset()` of the active tree, or zero for a tree that isn't
+ * @return                              `PopupHost::popupOffset()` of `baseWindow()`, or zero for a window that isn't
  *                                      one.
  */
 [[nodiscard]] Pointi GameUI_PopupOffset(PopupAnchor anchor = POPUP_ANCHOR_VIEW);

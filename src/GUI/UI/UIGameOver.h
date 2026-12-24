@@ -6,7 +6,6 @@
 #include "GUI/UI/CertificateText.h"
 #include "GUI/UI/ParchmentBox.h"
 #include "GUI/Widgets/Button.h"
-#include "GUI/Widgets/Gui.h"
 #include "GUI/Widgets/CanvasPanel.h"
 
 /**
@@ -39,30 +38,14 @@ class GUIWindow_GameOver : public GUIWindow {
 
  private:
     /**
-     * Tree of the certificate: its text and the message box at their places over the art, under a button that covers
-     * it all and advances the certificate.
-     */
-    class GameOverGui : public Gui {
-     public:
-        explicit GameOverGui(GUIWindow_GameOver *gameOver);
-
-     protected:
-        virtual void prepareLayout(Sizei size) override;
-
-     private:
-        GUIWindow_GameOver *_gameOver = nullptr;
-    };
-
-    /**
      * Saves the certificate as vanilla does, at 640x480, to `MM7_Win.Pcx`.
      */
     void saveCertificate();
 
  private:
     std::shared_ptr<GraphicsImage> _art;
-    CanvasPanel _canvas;
+    CanvasPanel _canvas; // The text and the message box, at their places over the art.
     CertificateText _text;
     ParchmentBox _box;
-    Button _advanceButton;
-    std::unique_ptr<GameOverGui> _gui;
+    Button _advanceButton; // Covers everything and advances the certificate.
 };

@@ -6,9 +6,8 @@
 
 #include "Io/KeyboardActionMapping.h"
 
-#include "Gui.h"
+#include "Layer.h"
 #include "Panel.h"
-#include "WidgetWindow.h"
 
 bool WidgetKeyEvent::matches(InputAction action) const {
     return keyboardActionMapping->isBound(action, key);
@@ -21,7 +20,20 @@ Widget::Widget() {
 Widget::~Widget() {
     assert(_shortcuts.empty());
     detach();
-    Gui::widgetDestroyed(this);
+}
+
+bool Widget::isInside(const Widget *ancestor) const {
+    for (const Widget *widget = this; widget; widget = widget->parent())
+        if (widget == ancestor)
+            return true;
+    return false;
+}
+
+Layer *Widget::layer() const {
+    const Widget *widget = this;
+    while (widget->_parent)
+        widget = widget->_parent;
+    return widget->_layer;
 }
 
 Recti Widget::rect() const {
@@ -39,8 +51,8 @@ void Widget::setVisible(bool visible) {
     _layoutBox->setVisible(visible);
     if (visible)
         return;
-    if (Gui *gui = Gui::containing(this))
-        gui->clearFocusIn(this);
+    if (Layer *layer = this->layer())
+        layer->clearFocusIn(this);
 }
 
 bool Widget::isEnabled() const {
@@ -54,15 +66,15 @@ void Widget::setEnabled(bool enabled) {
     _enabled = enabled;
     if (enabled)
         return;
-    if (Gui *gui = Gui::containing(this))
-        gui->clearFocusIn(this);
+    if (Layer *layer = this->layer())
+        layer->clearFocusIn(this);
 }
 
 void Widget::setFocus() {
-    Gui *gui = Gui::containing(this);
-    assert(gui);
+    Layer *layer = this->layer();
+    assert(layer);
     if (isEnabled())
-        gui->setWindowFocus(gui->windowOf(this), this);
+        layer->_focus = this;
 }
 
 Widget *Widget::widgetAt(Pointi point) {
@@ -91,6 +103,8 @@ void Widget::setLayoutBox(LayoutBox *layoutBox) {
 void Widget::detach() {
     if (_parent)
         _parent->removeChild(this);
+    if (_layer)
+        _layer->removeWidget(this);
 }
 
 Recti rootGeometry(const LayoutBox *box) {

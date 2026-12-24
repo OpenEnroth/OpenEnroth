@@ -11,6 +11,7 @@ set(GUI_WIDGETS_SOURCES
         GuiTimer.cpp
         HintArea.cpp
         Label.cpp
+        Layer.cpp
         ListPanel.cpp
         OvalButton.cpp
         Panel.cpp
@@ -18,8 +19,7 @@ set(GUI_WIDGETS_SOURCES
         ScrollBar.cpp
         Shortcut.cpp
         Slider.cpp
-        Widget.cpp
-        WidgetWindow.cpp)
+        Widget.cpp)
 
 set(GUI_WIDGETS_HEADERS
         AbstractSlider.h
@@ -32,6 +32,7 @@ set(GUI_WIDGETS_HEADERS
         GuiTimer.h
         HintArea.h
         Label.h
+        Layer.h
         ListPanel.h
         OvalButton.h
         Panel.h
@@ -39,8 +40,7 @@ set(GUI_WIDGETS_HEADERS
         ScrollBar.h
         Shortcut.h
         Slider.h
-        Widget.h
-        WidgetWindow.h)
+        Widget.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})
 target_check_style(gui_widgets)

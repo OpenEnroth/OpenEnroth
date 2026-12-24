@@ -244,7 +244,7 @@ static Pointi inventoryMousePoint() {
 }
 
 Pointi GameUI_PopupOffset(PopupAnchor anchor) {
-    auto *host = dynamic_cast<PopupHost *>(activeGui());
+    auto *host = dynamic_cast<PopupHost *>(baseWindow());
     return host ? host->popupOffset(anchor) : Pointi(0, 0);
 }
 
@@ -1381,7 +1381,7 @@ void UI_OnMouseRightClick(Pointi mousePos) {
         case SCREEN_GAME: {
             if (GetCurrentMenuID() > MENU_MAIN) break;
 
-            GameScreenGui *screen = gameScreen();
+            GameScreen *screen = gameScreen();
             Pointi point(pX, pY);
             if ((signed int)pY > pViewport.y + pViewport.h - 1) {
                 if (std::optional<int> character = screen->characterAt(point))

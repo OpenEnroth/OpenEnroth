@@ -105,7 +105,7 @@ class EngineController {
     void hoverGuiButton(std::string_view widgetId);
 
     /**
-     * @param widgetId                  Id of a widget of one of the open windows, see `WidgetWindow::findWidget()`.
+     * @param widgetId                  Id of a widget of one of the open windows, see `Layer::findWidget()`.
      *                                  The windows are searched from the top down.
      * @return                          Rectangle of the widget in interface units.
      * @throws Exception                If there's no such widget, if it's hidden, or if something else would get a

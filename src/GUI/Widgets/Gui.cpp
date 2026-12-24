@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <iterator>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -14,138 +15,66 @@
 #include "Library/Logger/Logger.h"
 #include "Library/Serialization/EnumSerialization.h"
 
+#include "Layer.h"
 #include "Panel.h"
 #include "Shortcut.h"
 #include "Widget.h"
-#include "WidgetWindow.h"
-
-static Gui *laidOutGui = nullptr;
-static std::vector<Gui *> allGuis;
-
-Gui::Gui() {
-    allGuis.push_back(this);
-}
 
 Gui::~Gui() {
-    if (laidOutGui == this)
-        laidOutGui = nullptr;
-    for (WidgetWindow *window : _windows) {
-        window->_gui = nullptr;
-        window->_rootWidgets.clear();
-        window->_focus = nullptr;
-    }
-    std::erase(allGuis, this);
+    for (Layer *layer : _layers)
+        layer->_gui = nullptr;
 }
 
-Gui *Gui::laidOut() {
-    return laidOutGui;
+void Gui::addLayer(Layer *layer) {
+    _layers.push_back(layer);
+    layer->root().invalidate();
 }
 
-static const Widget *topLevel(const Widget *widget) {
-    while (widget->parent())
-        widget = widget->parent();
-    return widget;
+void Gui::removeLayer(Layer *layer) {
+    std::erase(_layers, layer);
+    assert(std::ranges::none_of(_layers, [&](const Layer *other) { return other->base() == layer; }));
+    if (_laidOut == layer)
+        _laidOut = nullptr;
+    layer->root().invalidate();
 }
 
-Gui *Gui::containing(const Widget *widget) {
-    for (Gui *gui : allGuis)
-        if (gui->windowOf(widget))
-            return gui;
+Layer *Gui::topLayer() const {
+    for (Layer *layer : std::views::reverse(_layers))
+        if (layer->isVisible())
+            return layer;
     return nullptr;
 }
 
-void Gui::widgetDestroyed(Widget *widget) {
-    for (Gui *gui : allGuis) {
-        if (gui->_grabber == widget) {
-            gui->_grabber = nullptr;
-            gui->_grabButtons = {};
-        }
-        if (gui->_hovered == widget)
-            gui->_hovered = nullptr;
-        for (WidgetWindow *window : gui->_windows) {
-            if (window->_focus == widget)
-                window->_focus = nullptr;
-            std::erase(window->_rootWidgets, widget);
-        }
-    }
+const Layer *Gui::baseLayer() const {
+    Layer *top = topLayer();
+    return top ? top->base() : nullptr;
 }
 
-void Gui::widgetRemoved(Widget *widget) {
-    if (Gui *gui = containing(widget))
-        gui->forget(widget, gui->windowOf(widget));
-}
-
-void Gui::addWindow(WidgetWindow *window) {
-    if (window->_gui)
-        window->_gui->removeWindow(window);
-    window->_gui = this;
-    _windows.push_back(window);
-    _root.invalidate();
-}
-
-void Gui::removeWindow(WidgetWindow *window) {
-    auto pos = std::ranges::find(_windows, window);
-    assert(pos != _windows.end());
-    _windows.erase(pos);
-    for (Widget *widget : window->_rootWidgets)
-        forget(widget, window);
-    window->_gui = nullptr;
-    window->_rootWidgets.clear();
-    window->_focus = nullptr;
-    _root.invalidate();
-}
-
-WidgetWindow *Gui::topWindow() const {
-    for (WidgetWindow *window : std::views::reverse(_windows))
-        if (window->isVisible())
-            return window;
-    return nullptr;
-}
-
-InputBlockers Gui::inputBlockers(const WidgetWindow *window) const {
-    assert(std::ranges::contains(_windows, window));
-    InputBlockers result;
-    for (WidgetWindow *over : std::views::reverse(_windows)) {
-        if (over == window)
-            break;
-        if (!over->isVisible())
-            continue;
-        if (!result.mouse && !over->_rootWidgets.empty() && !over->belongsToWindowBelow())
-            result.mouse = over;
-        if (!result.shortcuts && over->isModal())
-            result.shortcuts = over;
-    }
+std::vector<Layer *> Gui::layersOnScreen() const {
+    const Layer *base = baseLayer();
+    std::vector<Layer *> result;
+    std::ranges::copy_if(_layers, std::back_inserter(result), [&](const Layer *layer) { return layer->isVisible() && layer->base() == base; });
     return result;
 }
 
-void Gui::addWidget(Widget *widget, WidgetWindow *window) {
-    assert(window->_gui == this);
-    window->_rootWidgets.push_back(widget);
+std::vector<Widget *> Gui::rootWidgetsOf(const Layer *base) const {
+    std::vector<Widget *> result;
+    for (const Layer *layer : _layers)
+        if (layer->base() == base)
+            std::ranges::copy(layer->rootWidgets(), std::back_inserter(result));
+    return result;
 }
 
-static bool isInside(const Widget *widget, const Widget *ancestor) {
-    for (; widget; widget = widget->parent())
-        if (widget == ancestor)
-            return true;
-    return false;
-}
-
-void Gui::removeWidget(Widget *widget) {
-    WidgetWindow *window = windowOf(widget);
-    assert(window && std::ranges::contains(window->_rootWidgets, widget));
-    std::erase(window->_rootWidgets, widget);
-    forget(widget, window);
-}
-
-Widget *Gui::widgetAt(Pointi point, PlatformMouseButton button) const {
-    for (WidgetWindow *window : std::views::reverse(_windows)) {
-        if (!window->isVisible())
-            continue;
-        const WidgetWindow *blocker = inputBlockers(window).mouse;
-        for (Widget *root : std::views::reverse(window->_rootWidgets))
+Widget *Gui::widgetAt(Pointi point) const {
+    const Layer *blocker = nullptr;
+    std::vector<Layer *> layers = layersOnScreen();
+    for (const Layer *layer : std::views::reverse(layers)) {
+        for (Widget *root : std::views::reverse(layer->rootWidgets()))
             for (Widget *widget = root->widgetAt(point); widget; widget = widget->parent())
-                if (!blocker || blocker->letsMouseThrough(widget, button))
+                if (!blocker || blocker->letsMouseThrough(widget))
                     return widget;
+        if (!blocker && !layer->rootWidgets().empty() && !layer->isPartOfLayerBelow())
+            blocker = layer;
     }
     return nullptr;
 }
@@ -163,7 +92,7 @@ bool Gui::mousePress(PlatformMouseButton button, Pointi position, bool isDoubleC
         _grabber->mousePressEvent(event);
         return true;
     }
-    for (Widget *widget = widgetAt(position, button); widget; widget = widget->parent()) {
+    for (Widget *widget = widgetAt(position); widget; widget = widget->parent()) {
         if (widget->mousePressEvent(event)) {
             _grabber = widget;
             _grabButtons = button;
@@ -216,8 +145,13 @@ void Gui::updateHover(Pointi point) {
 }
 
 Widget *Gui::focusWidget() const {
-    WidgetWindow *window = topWindow();
-    return window ? window->focusWidget() : nullptr;
+    Layer *layer = topLayer();
+    return layer ? layer->focusWidget() : nullptr;
+}
+
+bool Gui::takesInput() const {
+    Layer *layer = topLayer();
+    return !layer || layer->takesInput();
 }
 
 bool Gui::keyPress(const WidgetKeyEvent &event) {
@@ -228,8 +162,8 @@ bool Gui::keyPress(const WidgetKeyEvent &event) {
     for (Widget *widget = focusWidget(); widget; widget = widget->parent())
         if (widget->keyPressEvent(event))
             return true;
-    WidgetWindow *window = topWindow();
-    return window && window->keyPressEvent(event);
+    Layer *layer = topLayer();
+    return layer && layer->keyPress(event);
 }
 
 void Gui::repeatHeldKey(const WidgetKeyEvent &event) {
@@ -245,46 +179,43 @@ std::string Gui::hint(Pointi point) const {
 }
 
 void Gui::updateWidgets() {
-    for (WidgetWindow *window : _windows)
-        if (window->isVisible())
-            window->updateWidgets();
+    for (Layer *layer : layersOnScreen())
+        layer->_updating.emit();
 }
 
 bool Gui::needsLayout(const UiTransform &transform) const {
-    return laidOutGui != this || _uiTransform != transform || _root.isDirty();
+    const Layer *base = baseLayer();
+    return _laidOut != base || _uiTransform != transform || base->root().isDirty();
 }
 
 void Gui::layout(const UiTransform &transform) {
-    if (laidOutGui && laidOutGui != this)
-        laidOutGui->unplace();
-    laidOutGui = this;
+    Layer *base = topLayer()->_base;
+    if (_laidOut && _laidOut != base)
+        unplace();
+    _laidOut = base;
     _uiTransform = transform;
-    prepareLayout(transform.size);
-    _root.layout(Recti(Pointi(0, 0), transform.size));
-    for (WidgetWindow *window : _windows)
-        for (Widget *widget : window->_rootWidgets)
-            widget->placed();
+    base->_aboutToLayOut.emit(transform.size);
+    base->root().layout(Recti(Pointi(0, 0), transform.size));
+    for (Widget *widget : rootWidgetsOf(base))
+        widget->placed();
 }
 
 void Gui::unplace() {
-    assert(laidOutGui == this);
-    laidOutGui = nullptr;
+    assert(_laidOut);
+    const Layer *base = std::exchange(_laidOut, nullptr);
     releaseGrab();
     if (_hovered)
         _hovered->hoverEvent(false);
     _hovered = nullptr;
-    for (WidgetWindow *window : _windows)
-        for (Widget *widget : window->_rootWidgets)
-            widget->unplaced();
+    for (Widget *widget : rootWidgetsOf(base))
+        widget->unplaced();
 }
 
 void Gui::paint() {
     assert(!needsLayout(_uiTransform));
-    for (WidgetWindow *window : _windows) {
-        if (!window->isVisible())
-            continue;
-        window->paint();
-        render->flush2D(); // Text is drawn after the quads, so the window's text goes out before the next window.
+    for (Layer *layer : layersOnScreen()) {
+        layer->paint();
+        render->flush2D(); // Text is drawn after the quads, so the layer's text goes out before the next layer.
     }
 }
 
@@ -292,23 +223,19 @@ bool Gui::shortcutOverride(const WidgetKeyEvent &event) {
     for (Widget *widget = focusWidget(); widget; widget = widget->parent())
         if (widget->shortcutOverrideEvent(event))
             return true;
-    WidgetWindow *window = topWindow();
-    return window && window->shortcutOverrideEvent(event);
+    Layer *layer = topLayer();
+    return layer && layer->wantsKey(event);
 }
 
 static std::string ownerName(const Shortcut *shortcut) {
-    return shortcut->parent() ? fmt::format("the widget '{}'", shortcut->parent()->id()) : "the window";
+    return shortcut->parent() ? fmt::format("the widget '{}'", shortcut->parent()->id()) : "the screen";
 }
 
 bool Gui::tryShortcut(const WidgetKeyEvent &event, ShortcutRepeat repeat) {
-    for (WidgetWindow *window : std::views::reverse(_windows)) {
-        if (inputBlockers(window).shortcuts)
-            break;
-        if (!window->isVisible())
-            continue;
-
+    std::vector<Layer *> layers = layersOnScreen();
+    for (Layer *layer : std::views::reverse(layers)) {
         std::vector<Shortcut *> matches;
-        for (Shortcut *shortcut : window->shortcuts())
+        for (Shortcut *shortcut : layer->shortcuts())
             if (shortcut->isEnabled() && shortcut->matches(event))
                 matches.push_back(shortcut);
         if (matches.size() == 1 && (repeat == SHORTCUT_REPEAT_NONE || matches[0]->repeat() == repeat))
@@ -318,41 +245,17 @@ bool Gui::tryShortcut(const WidgetKeyEvent &event, ShortcutRepeat repeat) {
                        toString(event.key), ownerName(matches[0]), ownerName(matches[1]));
         if (!matches.empty())
             return true;
+        if (layer->isModal())
+            break;
     }
     return false;
 }
 
-bool Gui::takesInput() const {
-    WidgetWindow *window = topWindow();
-    return !window || window->takesInput();
-}
-
-WidgetWindow *Gui::windowOf(const Widget *widget) const {
-    const Widget *top = topLevel(widget);
-    for (WidgetWindow *window : _windows)
-        if (std::ranges::contains(window->_rootWidgets, top))
-            return window;
-    return nullptr;
-}
-
-void Gui::setWindowFocus(WidgetWindow *window, Widget *widget) {
-    assert(!widget || windowOf(widget) == window);
-    window->_focus = widget;
-}
-
-void Gui::clearFocusIn(const Widget *widget) {
-    WidgetWindow *window = windowOf(widget);
-    if (window && isInside(window->_focus, widget))
-        setWindowFocus(window, nullptr);
-}
-
-void Gui::forget(Widget *widget, WidgetWindow *window) {
-    if (isInside(_grabber, widget))
+void Gui::forget(const Widget *widget) {
+    if (_grabber && _grabber->isInside(widget))
         releaseGrab();
-    if (isInside(_hovered, widget))
+    if (_hovered && _hovered->isInside(widget))
         _hovered = nullptr;
-    if (window && isInside(window->_focus, widget))
-        window->_focus = nullptr;
 }
 
 void Gui::releaseGrab() {

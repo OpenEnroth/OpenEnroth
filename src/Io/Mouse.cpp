@@ -191,8 +191,7 @@ void Io::Mouse::UI_OnMouseLeftClick(bool isDoubleClick) {
     if (current_screen_type == SCREEN_VIDEO || isHoldingMouseRightButton() || pGUIWindow_ScrollWindow)
         return;
 
-    if (Gui *gui = activeGui())
-        gui->mousePress(BUTTON_LEFT, position(), isDoubleClick);
+    gui().mousePress(BUTTON_LEFT, position(), isDoubleClick);
 }
 
 void Io::Mouse::SetMouseLook(MouseLookState look) {

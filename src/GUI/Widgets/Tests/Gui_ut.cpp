@@ -14,9 +14,9 @@
 #include "GUI/Widgets/Button.h"
 #include "GUI/Widgets/CanvasPanel.h"
 #include "GUI/Widgets/Gui.h"
+#include "GUI/Widgets/Layer.h"
 #include "GUI/Widgets/Shortcut.h"
 #include "GUI/Widgets/Widget.h"
-#include "GUI/Widgets/WidgetWindow.h"
 
 #include "Io/KeyboardActionMapping.h"
 
@@ -58,13 +58,12 @@ UNIT_TEST(Gui, KeyPress) {
     // A key should go to the focus widget and then to the panels above it until one takes it, and nowhere without a
     // focus widget.
     Gui gui;
-    WidgetWindow window;
-    gui.addWindow(&window);
+    Layer layer(&gui);
     PanelKeyRecorder outer;
     PanelKeyRecorder inner;
     KeyRecorder child;
-    gui.root().addChild(&outer.layoutBox(), 0, 0);
-    gui.addWidget(&outer, &window);
+    layer.root().addChild(&outer.layoutBox(), 0, 0);
+    layer.addWidget(&outer);
     outer.addChild(&inner, {0, 0});
     inner.addChild(&child, {0, 0});
 
@@ -86,17 +85,16 @@ UNIT_TEST(Gui, ShortcutOverride) {
     // A key that the focus widget or a panel above it wants should go to the focus widget as a key press and not to a
     // shortcut. Without a focus widget, and when neither of them wants it, the shortcut should get it.
     Gui gui;
-    WidgetWindow window;
-    gui.addWindow(&window);
+    Layer layer(&gui);
     PanelKeyRecorder panel;
     KeyRecorder child;
-    gui.root().addChild(&panel.layoutBox(), 0, 0);
-    gui.addWidget(&panel, &window);
+    layer.root().addChild(&panel.layoutBox(), 0, 0);
+    layer.addWidget(&panel);
     panel.addChild(&child, {0, 0});
     int activations = 0;
     Shortcut shortcut(&panel);
     shortcut.setActions({INPUT_ACTION_OPEN_QUESTS});
-    shortcut.activated().connect(&gui, [&] { activations++; });
+    shortcut.activated().connect(&layer, [&] { activations++; });
     PlatformKey key = keyboardActionMapping->keyFor(INPUT_ACTION_OPEN_QUESTS);
 
     panel.wantsKeys = true;
@@ -115,42 +113,24 @@ UNIT_TEST(Gui, ShortcutOverride) {
 }
 
 UNIT_TEST(Gui, KeyOrder) {
-    // A key should activate the shortcut of the topmost shown window that has one for it, the window's own or a
-    // widget's, down to the first modal window. Two shortcuts of one window for the key should both stay still, and the
-    // key should go no further. When one of the two yields to the other, that one should act. A key that the text being
-    // typed took or that the top window wants should skip the shortcuts. The top window should get what nothing else
-    // takes, and Escape should call its `escape()`, once for a held key.
-    class EscapeWindow : public WidgetWindow {
-     public:
-        using WidgetWindow::setModal;
-
-        virtual void escape() override {
-            escapes++;
-        }
-
-        virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override {
-            return wantsKeys;
-        }
-
-        int escapes = 0;
-        bool wantsKeys = false;
-    };
-
+    // A key should activate the shortcut of the topmost shown layer that has one for it, the layer's own or a widget's,
+    // down to the first modal layer. Two shortcuts of one layer for the key should both stay still, and the key should
+    // go no further. When one of the two yields to the other, that one should act. A key that the text being typed took
+    // or that the top layer wants should skip the shortcuts. The top layer should get what nothing else takes, and
+    // Escape should press Escape there, once for a held key.
     Gui gui;
-    EscapeWindow bottom, top;
+    Layer bottom(&gui), top(&bottom);
     CanvasPanel bottomPanel, topPanel;
-    gui.root().addChild(&bottomPanel.layoutBox(), 0, 0);
-    gui.root().addChild(&topPanel.layoutBox(), 0, 0);
-    gui.addWindow(&bottom);
-    gui.addWindow(&top);
-    gui.addWidget(&bottomPanel, &bottom);
-    gui.addWidget(&topPanel, &top);
+    bottom.root().addChild(&bottomPanel.layoutBox(), 0, 0);
+    bottom.root().addChild(&topPanel.layoutBox(), 0, 0);
+    bottom.addWidget(&bottomPanel);
+    top.addWidget(&topPanel);
     std::string activated;
     Shortcut bottomQuests(&bottom), bottomRest(&bottomPanel), topRest(&topPanel);
     for (auto [shortcut, action, name] : {std::tuple(&bottomQuests, INPUT_ACTION_OPEN_QUESTS, 'q'), std::tuple(&bottomRest, INPUT_ACTION_REST, 'b'),
                                           std::tuple(&topRest, INPUT_ACTION_REST, 't')}) {
         shortcut->setActions({action});
-        shortcut->activated().connect(&gui, [&activated, name] { activated += name; });
+        shortcut->activated().connect(&bottom, [&activated, name] { activated += name; });
     }
     auto press = [&](InputAction action, bool isAutoRepeat = false, bool isTextInput = false) {
         activated.clear();
@@ -167,43 +147,36 @@ UNIT_TEST(Gui, KeyOrder) {
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string()));
     bottomRest.yieldTo({INPUT_ACTION_OPEN_QUESTS});
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(true, std::string("q")));
-    top.wantsKeys = true;
+    top.setShortcutOverride([](const WidgetKeyEvent &event) { return true; });
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(false, std::string()));
-    top.wantsKeys = false;
+    top.setShortcutOverride({});
     top.setModal(true);
     EXPECT_EQ(press(INPUT_ACTION_OPEN_QUESTS), std::pair(false, std::string()));
     top.setVisible(false);
     EXPECT_EQ(press(INPUT_ACTION_REST), std::pair(false, std::string()));
     top.setVisible(true);
 
+    std::string escaped;
+    bottom.escapePressed().connect(&bottom, [&] { escaped += 'b'; });
+    top.escapePressed().connect(&top, [&] { escaped += 't'; });
     EXPECT_TRUE(press(INPUT_ACTION_ESCAPE).first);
     EXPECT_FALSE(press(INPUT_ACTION_ESCAPE, true).first);
-    EXPECT_EQ(top.escapes, 0); // The calls are deferred.
+    EXPECT_EQ(escaped, ""); // The signal is deferred.
     deferredCalls().runAll();
-    EXPECT_EQ(top.escapes, 1);
-    EXPECT_EQ(bottom.escapes, 0);
+    EXPECT_EQ(escaped, "t");
 }
 
 UNIT_TEST(Gui, HeldKey) {
     // A held key should activate a shortcut again only the way the shortcut repeats, with the presses that the system
-    // repeats or with the game's. It shouldn't reach a shortcut of a window below that repeats the other way, and the
-    // game's repeats should do nothing for a key that the top window wants.
-    class KeyWindow : public WidgetWindow {
-     public:
-        virtual bool shortcutOverrideEvent(const WidgetKeyEvent &event) override { return wantsKeys; }
-
-        bool wantsKeys = false;
-    };
+    // repeats or with the game's. It shouldn't reach a shortcut of a layer below that repeats the other way, and the
+    // game's repeats should do nothing for a key that the top layer wants.
     Gui gui;
-    WidgetWindow bottom;
-    KeyWindow top;
-    gui.addWindow(&bottom);
-    gui.addWindow(&top);
+    Layer bottom(&gui), top(&bottom);
     std::string activated;
     Shortcut bottomRest(&bottom), topRest(&top);
     for (auto [shortcut, name] : {std::pair(&bottomRest, 'b'), std::pair(&topRest, 't')}) {
         shortcut->setActions({INPUT_ACTION_REST});
-        shortcut->activated().connect(&gui, [&activated, name] { activated += name; });
+        shortcut->activated().connect(&bottom, [&activated, name] { activated += name; });
     }
     auto repeats = [&] {
         // Activations by a press that the system repeats, and by one that the game does.
@@ -221,13 +194,13 @@ UNIT_TEST(Gui, HeldKey) {
     EXPECT_EQ(repeats(), std::pair(std::string(), std::string()));
     topRest.setRepeat(SHORTCUT_REPEAT_HELD);
     EXPECT_EQ(repeats(), std::pair(std::string(), std::string("t")));
-    top.wantsKeys = true;
+    top.setShortcutOverride([](const WidgetKeyEvent &event) { return true; });
     EXPECT_EQ(repeats(), std::pair(std::string(), std::string()));
 }
 
 UNIT_TEST(Gui, TakesInput) {
     // The keys, the mouse presses and the turns of the wheel should reach neither the widgets nor the shortcuts nor the
-    // window while the top window takes no input. The caller should see them as taken.
+    // top layer while that takes no input. The caller should see them as taken.
     class Recorder : public Widget {
      public:
         explicit Recorder(std::string *log) : _log(log) {
@@ -247,28 +220,23 @@ UNIT_TEST(Gui, TakesInput) {
      private:
         std::string *_log;
     };
-    class BusyWindow : public WidgetWindow {
-     public:
-        virtual bool takesInput() const override { return !busy; }
-        virtual bool keyPressEvent(const WidgetKeyEvent &event) override {
-            log += 'K';
-            return false;
-        }
-
-        bool busy = false;
-        std::string log;
-    };
     Gui gui;
-    BusyWindow window;
-    gui.addWindow(&window);
-    Recorder widget(&window.log);
-    gui.root().addChild(&widget.box(), 0, 0);
-    gui.addWidget(&widget, &window);
+    Layer layer(&gui);
+    bool busy = false;
+    std::string log;
+    layer.setTakesInput([&] { return !busy; });
+    layer.setKeyHandler([&](const WidgetKeyEvent &event) {
+        log += 'K';
+        return false;
+    });
+    Recorder widget(&log);
+    layer.root().addChild(&widget.box(), 0, 0);
+    layer.addWidget(&widget);
     widget.setFocus();
-    Shortcut rest(&window);
+    Shortcut rest(&layer);
     rest.setActions({INPUT_ACTION_REST});
     rest.setRepeat(SHORTCUT_REPEAT_HELD);
-    rest.activated().connect(&gui, [&] { window.log += 's'; });
+    rest.activated().connect(&layer, [&] { log += 's'; });
     gui.layout({.size = {10, 10}});
     WidgetKeyEvent restKey = {.key = keyboardActionMapping->keyFor(INPUT_ACTION_REST)};
     auto input = [&] {
@@ -276,24 +244,23 @@ UNIT_TEST(Gui, TakesInput) {
         std::vector<bool> taken = {gui.mousePress(BUTTON_LEFT, {5, 5}), gui.wheel({.position = {5, 5}}),
                                    gui.keyPress({.key = PlatformKey::KEY_NONE}), gui.keyPress(restKey)};
         gui.repeatHeldKey(restKey);
-        return std::pair(taken, std::exchange(window.log, {}));
+        return std::pair(taken, std::exchange(log, {}));
     };
 
     EXPECT_EQ(input(), std::pair(std::vector({false, false, false, true}), std::string("mwkKss")));
-    window.busy = true;
+    busy = true;
     EXPECT_EQ(input(), std::pair(std::vector({true, true, true, true}), std::string()));
 }
 
 UNIT_TEST(Gui, FocusLifetime) {
-    // The focus should go away with its widget, with a panel above it that leaves the tree, leaves its panel or is
+    // The focus should go away with its widget, with a panel above it that leaves the layer, leaves its panel or is
     // destroyed, and when the widget or a panel above it is hidden or stops taking input. A widget that takes no input
     // shouldn't take the focus.
     Gui gui;
-    WidgetWindow window;
-    gui.addWindow(&window);
+    Layer layer(&gui);
     CanvasPanel panel;
-    gui.root().addChild(&panel.layoutBox(), 0, 0);
-    gui.addWidget(&panel, &window);
+    layer.root().addChild(&panel.layoutBox(), 0, 0);
+    layer.addWidget(&panel);
 
     {
         KeyRecorder child;
@@ -344,25 +311,22 @@ UNIT_TEST(Gui, FocusLifetime) {
     EXPECT_EQ(gui.focusWidget(), nullptr);
 
     first.setFocus();
-    gui.removeWidget(&panel);
+    layer.removeWidget(&panel);
     EXPECT_EQ(gui.focusWidget(), nullptr);
 }
 
-UNIT_TEST(Gui, WindowFocus) {
-    // Each window should keep its focus widget, the keys should go to the active window's, and a window that is active
-    // again should have its focus widget back. A window's focus widget that leaves the tree should go.
+UNIT_TEST(Gui, LayerFocus) {
+    // Each layer should keep its focus widget, the keys should go to the top layer's, and a layer that is the top one
+    // again should have its focus widget back. A focus widget that leaves its layer should go.
     Gui gui;
-    WidgetWindow house;
-    WidgetWindow menu;
+    Layer house(&gui), menu(&house);
     CanvasPanel conversation;
     CanvasPanel menuPanel;
     menu.setVisible(false);
-    gui.addWindow(&house);
-    gui.addWindow(&menu);
-    gui.root().addChild(&conversation.layoutBox(), 0, 0);
-    gui.root().addChild(&menuPanel.layoutBox(), 0, 0);
-    gui.addWidget(&conversation, &house);
-    gui.addWidget(&menuPanel, &menu);
+    house.root().addChild(&conversation.layoutBox(), 0, 0);
+    house.root().addChild(&menuPanel.layoutBox(), 0, 0);
+    house.addWidget(&conversation);
+    menu.addWidget(&menuPanel);
     KeyRecorder topic;
     KeyRecorder menuButton;
     topic.takesKeys = true;
@@ -379,7 +343,7 @@ UNIT_TEST(Gui, WindowFocus) {
     menu.setVisible(false);
     EXPECT_EQ(gui.focusWidget(), &topic);
     EXPECT_TRUE(gui.keyPress({.key = PlatformKey::KEY_B}));
-    gui.removeWidget(&menuPanel);
+    menu.removeWidget(&menuPanel);
 
     using Keys = std::vector<PlatformKey>;
     EXPECT_EQ(menuButton.keys, Keys({PlatformKey::KEY_A}));
@@ -391,12 +355,11 @@ UNIT_TEST(Gui, WindowFocus) {
 UNIT_TEST(Gui, Hover) {
     // The mouse coming over a button should tell the button once, however long the mouse stays there.
     Gui gui;
-    WidgetWindow window;
-    gui.addWindow(&window);
+    Layer layer(&gui);
     CanvasPanel panel;
     panel.setSize({200, 50});
-    gui.root().addChild(&panel.layoutBox(), 0, 0);
-    gui.addWidget(&panel, &window);
+    layer.root().addChild(&panel.layoutBox(), 0, 0);
+    layer.addWidget(&panel);
     Button first, second;
     for (Button *button : {&first, &second})
         button->setSize({20, 20});
@@ -405,7 +368,7 @@ UNIT_TEST(Gui, Hover) {
     gui.layout({.size = {640, 480}});
     auto at = [&](int x) { return panel.rect().topLeft() + Pointi(x + 10, 10); };
     int firstHovers = 0;
-    first.hovered().connect(&gui, [&] { firstHovers++; });
+    first.hovered().connect(&layer, [&] { firstHovers++; });
 
     for (int x : {0, 0, 40, 0, 0})
         gui.mouseMove(at(x), {});
@@ -413,21 +376,18 @@ UNIT_TEST(Gui, Hover) {
     EXPECT_EQ(firstHovers, 2);
 }
 
-UNIT_TEST(Gui, WindowOrder) {
-    // The mouse should go to the topmost shown window's widget, also where a window under it put a widget on the tree
-    // after the window over it was added.
+UNIT_TEST(Gui, LayerOrder) {
+    // The mouse should go to the topmost shown layer's widget, also where a layer under it got a widget after the layer
+    // over it did.
     Gui gui;
-    WidgetWindow bottom;
-    WidgetWindow top;
-    gui.addWindow(&bottom);
-    gui.addWindow(&top);
+    Layer bottom(&gui), top(&bottom);
     Button over, under;
     for (Button *button : {&over, &under}) {
         button->setSize({20, 20});
-        gui.root().addChild(&button->box(), 0, 0);
+        bottom.root().addChild(&button->box(), 0, 0);
     }
-    gui.addWidget(&over, &top);
-    gui.addWidget(&under, &bottom);
+    top.addWidget(&over);
+    bottom.addWidget(&under);
     gui.layout({.size = {640, 480}});
 
     EXPECT_EQ(gui.widgetAt({5, 5}), &over);
@@ -435,54 +395,43 @@ UNIT_TEST(Gui, WindowOrder) {
     EXPECT_EQ(gui.widgetAt({5, 5}), &under);
 }
 
-UNIT_TEST(Gui, InputBlockers) {
-    // A window should lose the mouse under a shown window with widgets on the tree, unless that window is a part of the
-    // window under it, and its shortcuts under a shown modal window. A hidden window takes nothing from the windows
-    // under it.
-    class PartWindow : public WidgetWindow {
-     public:
-        virtual bool belongsToWindowBelow() const override {
-            return true;
-        }
-    };
-    class ModalWindow : public WidgetWindow {
-     public:
-        ModalWindow() {
-            setModal(true);
-        }
-    };
+UNIT_TEST(Gui, MouseBlockers) {
+    // A shown layer with widgets should keep the mouse from the layers under it, also beside its widgets, unless it's a
+    // part of the layer under it. A hidden layer and one without widgets should take nothing from the others.
     Gui gui;
-    WidgetWindow screen;
-    WidgetWindow house;
-    PartWindow conversation;
-    ModalWindow menu;
-    std::array<CanvasPanel, 4> panels;
-    for (WidgetWindow *window : std::initializer_list<WidgetWindow *>{&screen, &house, &conversation, &menu})
-        gui.addWindow(window);
-    gui.addWidget(&panels[0], &screen);
-    gui.addWidget(&panels[1], &house);
-    gui.addWidget(&panels[2], &conversation);
+    Layer screen(&gui), house(&screen), conversation(&screen), menu(&screen);
+    conversation.setPartOfLayerBelow(true);
     menu.setVisible(false);
-    using Blockers = std::pair<const WidgetWindow *, const WidgetWindow *>;
-    auto blockers = [&](const WidgetWindow &window) {
-        InputBlockers result = gui.inputBlockers(&window);
-        return Blockers(result.mouse, result.shortcuts);
+    std::array<Button, 4> buttons;
+    for (int i = 0; i < 4; i++) {
+        buttons[i].setSize({20, 20});
+        screen.root().addChild(&buttons[i].box(), 0, i);
+    }
+    screen.addWidget(&buttons[0]);
+    house.addWidget(&buttons[1]);
+    conversation.addWidget(&buttons[2]);
+    auto taking = [&] {
+        // Indices of the buttons that take the mouse.
+        gui.layout({.size = {640, 480}});
+        std::vector<int> result;
+        for (int i = 0; i < 4; i++)
+            if (gui.widgetAt(buttons[i].rect().center()) == &buttons[i])
+                result.push_back(i);
+        return result;
     };
 
-    EXPECT_EQ(blockers(conversation), Blockers(nullptr, nullptr));
-    EXPECT_EQ(blockers(house), Blockers(nullptr, nullptr));
-    EXPECT_EQ(blockers(screen), Blockers(&house, nullptr));
+    EXPECT_EQ(taking(), std::vector({1, 2}));
+    menu.addWidget(&buttons[3]);
+    EXPECT_EQ(taking(), std::vector({1, 2}));
     menu.setVisible(true);
-    EXPECT_EQ(blockers(conversation), Blockers(nullptr, &menu));
-    gui.addWidget(&panels[3], &menu);
-    EXPECT_EQ(blockers(conversation), Blockers(&menu, &menu));
-    EXPECT_EQ(blockers(screen), Blockers(&menu, &menu));
-    EXPECT_EQ(blockers(menu), Blockers(nullptr, nullptr));
+    EXPECT_EQ(taking(), std::vector({3}));
+    menu.removeWidget(&buttons[3]);
+    EXPECT_EQ(taking(), std::vector({1, 2}));
 }
 
-UNIT_TEST(Gui, MouseThroughWindow) {
-    // A press should go through a window that keeps the mouse from the windows under it only to the widget and with the
-    // button that this window lets through, also when a window that is a part of it is on top.
+UNIT_TEST(Gui, MouseThroughLayer) {
+    // A press should go through a layer that keeps the mouse from the layers under it only to the widget that this layer
+    // lets through, also when a layer that is a part of it is on top.
     class Slot : public CanvasPanel {
      public:
         virtual bool mousePressEvent(const WidgetMouseEvent &event) override {
@@ -492,35 +441,19 @@ UNIT_TEST(Gui, MouseThroughWindow) {
 
         std::vector<PlatformMouseButton> presses;
     };
-    class Book : public WidgetWindow {
-     public:
-        virtual bool letsMouseThrough(const Widget *widget, PlatformMouseButton button) const override {
-            return widget == slot && button == BUTTON_RIGHT;
-        }
-
-        const Widget *slot = nullptr;
-    };
-    class PartWindow : public WidgetWindow {
-     public:
-        virtual bool belongsToWindowBelow() const override {
-            return true;
-        }
-    };
     Gui gui;
-    WidgetWindow screen;
-    Book book;
-    PartWindow part;
+    Layer screen(&gui), book(&screen), part(&screen);
     CanvasPanel band, page, partPanel;
     Slot slot, otherSlot;
     Button portrait;
-    for (WidgetWindow *window : std::initializer_list<WidgetWindow *>{&screen, &book, &part})
-        gui.addWindow(window);
-    gui.root().addChild(&band.layoutBox(), 0, 0);
-    gui.root().addChild(&page.layoutBox(), 1, 0);
-    gui.root().addChild(&partPanel.layoutBox(), 2, 0);
-    gui.addWidget(&band, &screen);
-    gui.addWidget(&page, &book);
-    gui.addWidget(&partPanel, &part);
+    book.setMouseThrough([&](const Widget *widget) { return widget == &slot; });
+    part.setPartOfLayerBelow(true);
+    screen.root().addChild(&band.layoutBox(), 0, 0);
+    screen.root().addChild(&page.layoutBox(), 1, 0);
+    screen.root().addChild(&partPanel.layoutBox(), 2, 0);
+    screen.addWidget(&band);
+    book.addWidget(&page);
+    part.addWidget(&partPanel);
     band.setSize({200, 50});
     for (Slot *child : {&slot, &otherSlot})
         child->setSize({50, 50});
@@ -528,32 +461,36 @@ UNIT_TEST(Gui, MouseThroughWindow) {
     band.addChild(&otherSlot, {100, 0});
     portrait.setSize({20, 20});
     slot.addChild(&portrait, {0, 0});
-    book.slot = &slot;
     gui.layout({.size = {640, 480}});
 
-    EXPECT_EQ(gui.widgetAt(portrait.rect().center(), BUTTON_RIGHT), &slot);
-    for (PlatformMouseButton button : {BUTTON_LEFT, BUTTON_RIGHT}) {
-        for (Slot *child : {&slot, &otherSlot}) {
-            gui.mousePress(button, child->rect().topLeft() + Pointi(5, 5));
-            gui.mouseRelease(button, child->rect().topLeft() + Pointi(5, 5));
-        }
+    EXPECT_EQ(gui.widgetAt(portrait.rect().center()), &slot);
+    for (Slot *child : {&slot, &otherSlot}) {
+        gui.mousePress(BUTTON_LEFT, child->rect().topLeft() + Pointi(5, 5));
+        gui.mouseRelease(BUTTON_LEFT, child->rect().topLeft() + Pointi(5, 5));
     }
-    EXPECT_EQ(slot.presses, std::vector({BUTTON_RIGHT}));
+    EXPECT_EQ(slot.presses, std::vector({BUTTON_LEFT}));
     EXPECT_TRUE(otherSlot.presses.empty());
 }
 
 UNIT_TEST(Gui, NeedsLayout) {
-    // A tree should need a layout before its first one, after a window was added, removed, shown or hidden, after a
-    // widget changed its size, after another tree was laid out, and for another place of the interface in the window.
-    Gui gui, other;
-    WidgetWindow window;
+    // The layers on screen should need a layout before the first one, after a layer was added, removed, shown or hidden,
+    // after a widget changed its size, after another base layer was laid out, and for another place of the interface in
+    // the window.
+    Gui gui;
+    Layer base(&gui);
+    std::unique_ptr<Layer> over;
     Button button;
     UiTransform transform = {.size = {640, 480}};
     EXPECT_TRUE(gui.needsLayout(transform));
-    gui.root().addChild(&button.box(), 0, 0);
+    base.root().addChild(&button.box(), 0, 0);
     for (std::function<void()> change : std::initializer_list<std::function<void()>>{
-             [&] { gui.addWindow(&window); }, [&] { window.setVisible(false); }, [&] { window.setVisible(true); },
-             [&] { gui.removeWindow(&window); }, [&] { button.setSize({20, 20}); }, [&] { other.layout(transform); }}) {
+             [&] { over = std::make_unique<Layer>(&base); }, [&] { over->setVisible(false); }, [&] { over->setVisible(true); },
+             [&] { over.reset(); }, [&] { button.setSize({20, 20}); },
+             [&] {
+                 Layer other(&gui);
+                 EXPECT_TRUE(gui.needsLayout(transform));
+                 gui.layout(transform);
+             }}) {
         gui.layout(transform);
         EXPECT_FALSE(gui.needsLayout(transform));
         change();
@@ -563,9 +500,59 @@ UNIT_TEST(Gui, NeedsLayout) {
     EXPECT_TRUE(gui.needsLayout({.size = {1280, 720}}));
 }
 
-UNIT_TEST(Gui, PaintWindows) {
-    // The widgets of the shown windows should be brought up to date and painted from the bottom window up. Hidden
-    // widgets shouldn't be painted.
+UNIT_TEST(Gui, BaseLayers) {
+    // Only the layers of the top layer's base layer should be on screen: be updated and painted, take the mouse and act
+    // on keys. A widget should be told when its layers come on screen and leave it, and a base layer should come back on
+    // screen with the layers over it, also when it's hidden itself.
+    class PlacedWidget : public Button {
+     public:
+        virtual void paint() override { paints++; }
+        virtual void placed() override { isPlaced = true; }
+        virtual void unplaced() override { isPlaced = false; }
+
+        int paints = 0;
+        bool isPlaced = false;
+    };
+    Gui gui;
+    Layer game(&gui), book(&game), arcomage(&gui);
+    PlacedWidget page, board;
+    Shortcut rest(&book);
+    rest.setActions({INPUT_ACTION_REST});
+    std::string log;
+    rest.activated().connect(&book, [&] { log += 'r'; });
+    book.updating().connect(&book, [&] { log += 'b'; });
+    arcomage.updating().connect(&arcomage, [&] { log += 'a'; });
+    for (auto [layer, widget] : {std::pair(&book, &page), std::pair(&arcomage, &board)}) {
+        widget->setSize({20, 20});
+        layer->root().addChild(&widget->box(), 0, 0);
+        layer->addWidget(widget);
+    }
+    auto frame = [&] {
+        // What the frame's update and the rest key did, and the widget that takes the mouse.
+        log.clear();
+        gui.updateWidgets();
+        gui.layout({.size = {640, 480}});
+        gui.paint();
+        gui.keyPress({.key = keyboardActionMapping->keyFor(INPUT_ACTION_REST)});
+        return std::pair(log, gui.widgetAt({5, 5}));
+    };
+
+    EXPECT_EQ(frame(), std::pair(std::string("a"), static_cast<Widget *>(&board)));
+    EXPECT_EQ(gui.baseLayer(), &arcomage);
+    EXPECT_FALSE(page.isPlaced);
+    game.setVisible(false);
+    arcomage.setVisible(false);
+    EXPECT_EQ(frame(), std::pair(std::string("br"), static_cast<Widget *>(&page)));
+    EXPECT_EQ(gui.baseLayer(), &game);
+    EXPECT_EQ(gui.laidOutLayer(), &game);
+    EXPECT_TRUE(page.isPlaced);
+    EXPECT_FALSE(board.isPlaced);
+    EXPECT_EQ(std::pair(page.paints, board.paints), std::pair(1, 1));
+}
+
+UNIT_TEST(Gui, PaintLayers) {
+    // The widgets of the shown layers should be brought up to date and painted from the bottom layer up. Hidden widgets
+    // shouldn't be painted. A layer with a painter should be painted by that.
     static std::vector<std::string> calls;
     calls.clear();
     class Recorder : public Widget {
@@ -579,37 +566,26 @@ UNIT_TEST(Gui, PaintWindows) {
      private:
         std::string _name;
     };
-    class RecorderWindow : public WidgetWindow {
-     public:
-        RecorderWindow(Gui *gui, std::string name) : _name(name), _first(name + " first"), _second(name + " second") {
-            gui->addWindow(this);
-            gui->addWidget(&_first, this);
-            gui->addWidget(&_second, this);
-        }
-
-        virtual void updateWidgets() override {
-            calls.push_back("update " + _name);
-        }
-
-        void hideFirst() {
-            _first.setVisible(false);
-        }
-
-     private:
-        std::string _name;
-        Recorder _first;
-        Recorder _second;
-    };
     Gui gui;
-    RecorderWindow screen(&gui, "screen"), closed(&gui, "closed"), menu(&gui, "menu");
+    Layer screen(&gui), closed(&screen), menu(&screen);
+    Recorder screenFirst("screen first"), screenSecond("screen second"), closedWidget("closed"), menuFirst("menu first"), menuSecond("menu second");
+    for (auto [layer, widget] : {std::pair(&screen, &screenFirst), std::pair(&screen, &screenSecond), std::pair(&closed, &closedWidget),
+                                 std::pair(&menu, &menuFirst), std::pair(&menu, &menuSecond)})
+        layer->addWidget(widget);
+    for (auto [layer, name] : {std::pair(&screen, "screen"), std::pair(&closed, "closed"), std::pair(&menu, "menu")})
+        layer->updating().connect(layer, [name] { calls.push_back(std::string("update ") + name); });
+    screen.setPainter([&] {
+        calls.push_back("paint background");
+        screen.paintWidgets();
+    });
     closed.setVisible(false);
-    menu.hideFirst();
+    menuFirst.setVisible(false);
 
     gui.updateWidgets();
     gui.layout({.size = {640, 480}});
     gui.paint();
-    EXPECT_EQ(calls, std::vector<std::string>({"update screen", "update menu", "paint screen first", "paint screen second",
-                                               "paint menu second"}));
+    EXPECT_EQ(calls, std::vector<std::string>({"update screen", "update menu", "paint background", "paint screen first",
+                                               "paint screen second", "paint menu second"}));
 }
 
 UNIT_TEST(Gui, CloseWindow) {
@@ -626,19 +602,18 @@ UNIT_TEST(Gui, CloseWindow) {
     };
     class Menu : public GUIWindow {
      public:
-        explicit Menu(std::function<void()> destroyed) : GUIWindow(WINDOW_GAME_MENU, {0, 0}, {0, 0}), widget(std::move(destroyed)) {}
+        Menu(std::unique_ptr<Layer> layer, std::function<void()> destroyed) :
+            GUIWindow(WINDOW_GAME_MENU, {0, 0}, {0, 0}, std::move(layer)), widget(std::move(destroyed)) {}
 
         DestructionObserver widget;
     };
     const Widget *focus = nullptr;
     Gui gui;
-    WidgetWindow house;
+    Layer house(&gui);
     Button topic;
-    WindowPtr<Menu> menu = std::make_unique<Menu>([&] { focus = gui.focusWidget(); });
-    gui.addWindow(&house);
-    gui.addWindow(menu.get());
-    gui.addWidget(&topic, &house);
-    gui.addWidget(&menu->widget, menu.get());
+    WindowPtr<Menu> menu = std::make_unique<Menu>(std::make_unique<Layer>(&house), [&] { focus = gui.focusWidget(); });
+    house.addWidget(&topic);
+    menu->layer()->addWidget(&menu->widget);
     topic.setFocus();
     menu->widget.setFocus();
     menu.reset();
@@ -674,11 +649,10 @@ UNIT_TEST(Shortcut, ButtonActions) {
     // A button's shortcut should match the keys of each of the button's actions, act only while the button is shown and
     // enabled, press the button, and go away with the actions.
     Gui gui;
-    WidgetWindow window;
-    gui.addWindow(&window);
+    Layer layer(&gui);
     CanvasPanel panel;
-    gui.root().addChild(&panel.layoutBox(), 0, 0);
-    gui.addWidget(&panel, &window);
+    layer.root().addChild(&panel.layoutBox(), 0, 0);
+    layer.addWidget(&panel);
     Button button;
     panel.addChild(&button, {0, 0});
     button.setActions({INPUT_ACTION_OPEN_QUESTS, INPUT_ACTION_OPEN_MAP});

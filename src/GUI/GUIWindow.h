@@ -20,7 +20,7 @@
 #include "Io/InputEnums.h"
 #include "Io/KeyboardInputHandler.h"
 
-#include "GUI/Widgets/WidgetWindow.h"
+#include "GUI/Widgets/Layer.h"
 
 #include "Core/Time/Time.h"
 
@@ -29,11 +29,11 @@
 #include "Library/Geometry/Size.h"
 #include "Library/Geometry/Point.h"
 #include "Library/Geometry/Rect.h"
+#include "Library/Signals/SignalEndpoint.h"
 
 #include "Utility/IndexedArray.h"
 
 class GUIFont;
-class Gui;
 class Shortcut;
 class Widget;
 struct WidgetKeyEvent;
@@ -49,14 +49,44 @@ class TargetedSpellUI;
 struct Item;
 
 /**
- * Window of the game. A window with a widget tree is one of the tree's windows, see `WidgetWindow::gui()`. One without
- * draws over whatever screen is under it, in that screen's layout, like a message scroll, or fills the interface's area
- * by itself, like a movie. The windows are in `lWindowList`, topmost first.
+ * Screen of the game. It owns its widgets and its logic, and the layer that its widgets are on. The windows are in
+ * `lWindowList`, topmost first.
  */
-class GUIWindow : public WidgetWindow {
+class GUIWindow : public SignalEndpoint {
  public:
-    GUIWindow(WindowType windowType, Pointi position, Sizei dimensions);
-    virtual ~GUIWindow();
+    /**
+     * @param windowType                Type of the window.
+     * @param position                  Vanilla's position of the window.
+     * @param dimensions                Vanilla's size of the window.
+     * @param layer                     Layer for the window's widgets, or null for a window that has none. That one
+     *                                  draws over whatever screen is under it, in that screen's layout, like a message
+     *                                  scroll, or fills the interface's area by itself, like a movie.
+     */
+    GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::unique_ptr<Layer> layer = nullptr);
+    virtual ~GUIWindow() override;
+
+    /**
+     * @return                          Layer the window's widgets are on, or null.
+     */
+    [[nodiscard]] Layer *layer() const {
+        return _layer.get();
+    }
+
+    /**
+     * Brings the window's widgets up to date with the game, see `Layer::updating()`. What can't change while the window
+     * is open belongs in the constructor.
+     */
+    virtual void updateWidgets() {}
+
+    /**
+     * Paints the window, which is its widgets unless it says otherwise.
+     */
+    virtual void paint();
+
+    /**
+     * Does what Escape does in the window, like closing it. The window's exit button calls it too.
+     */
+    virtual void escape() {}
 
     /**
      * Called once, at the key press, when the player ends the text input that the window started, see
@@ -71,11 +101,14 @@ class GUIWindow : public WidgetWindow {
 
     Recti frameRect;
     WindowType eWindowType = WINDOW_NULL;
+
+ private:
+    std::unique_ptr<Layer> _layer;
 };
 
 /**
- * Deleter of the windows' owners, which hides a window before it's destroyed, as `QWidget::close()` does: the window
- * under it is the active one before the window's widgets go.
+ * Deleter of the windows' owners, which hides a window's layer before it's destroyed, as `QWidget::close()` does: the
+ * window under it is the active one before the window's widgets go.
  */
 struct WindowDeleter {
     WindowDeleter() = default;
@@ -95,15 +128,19 @@ using WindowPtr = std::unique_ptr<T, WindowDeleter>;
 extern std::list<GUIWindow*> lWindowList;
 
 /**
- * @return                              The active window, as `QApplication::activeWindow()`: the topmost shown window
- *                                      that has a widget tree, or null. It gets the keys and the mouse and its tree is
- *                                      drawn, see `activeGui()`. It's the `Gui::topWindow()` of its tree.
+ * @return                              The window of the top layer, see `Gui::topLayer()`, or null. It gets the keys
+ *                                      and the mouse.
  */
 [[nodiscard]] GUIWindow *activeWindow();
 
 /**
- * @return                              Whether the active window is modal, see `WidgetWindow::isModal()`, like the Esc
- *                                      menu.
+ * @return                              The window of the base layer that's on screen, see `Gui::baseLayer()`, or null.
+ *                                      The windows over it show their widgets on it.
+ */
+[[nodiscard]] GUIWindow *baseWindow();
+
+/**
+ * @return                              Whether the active window is modal, see `Layer::setModal()`, like the Esc menu.
  */
 [[nodiscard]] bool isModalWindowActive();
 
@@ -133,8 +170,8 @@ void UI_Create();
 Color GetSkillColor(Class uPlayerClass, Skill uPlayerSkillType, Mastery skill_mastery);
 
 /**
- * Paints the windows of the active tree, see `activeGui()`, then the windows without a tree, from the bottom one up,
- * and then the popup of a right mouse button that's held.
+ * Paints the layers on screen, see `Gui::paint()`, then the windows without a layer, from the bottom one up, and then
+ * the popup of a right mouse button that's held.
  */
 void paintWindows();
 Color GetConditionDrawColor(Condition uConditionIdx);

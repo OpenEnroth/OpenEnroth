@@ -132,7 +132,7 @@ MenuType GetCurrentMenuID() {
 }
 
 bool PauseGameDrawing() {
-    if (auto *screen = dynamic_cast<GameScreenGui *>(activeGui()); screen && screen->showsWorldAroundView())
+    if (auto *screen = dynamic_cast<GameScreen *>(baseWindow()); screen && screen->showsWorldAroundView())
         return false;
 
     if (current_screen_type != SCREEN_GAME &&
@@ -160,7 +160,8 @@ void escapeTopWindow() {
 }
 
 void WindowDeleter::operator()(GUIWindow *window) const {
-    window->setVisible(false);
+    if (window->layer())
+        window->layer()->setVisible(false);
     delete window;
 }
 
@@ -220,10 +221,20 @@ void GUIWindow::InitializeGUI() {
     MainMenuUI_LoadFontsAndSomeStuff();
 }
 
-GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions): eWindowType(windowType) {
+GUIWindow::GUIWindow(WindowType windowType, Pointi position, Sizei dimensions, std::unique_ptr<Layer> layer):
+    eWindowType(windowType), _layer(std::move(layer)) {
     MM_TRACE("New window: {}", toString(windowType));
     lWindowList.push_front(this);
     frameRect = Recti(position.x, position.y, dimensions.w, dimensions.h);
+    if (_layer) {
+        _layer->updating().connect(this, [this] { updateWidgets(); });
+        _layer->setPainter([this] { paint(); });
+        _layer->escapePressed().connect(this, [this] { escape(); });
+    }
+}
+
+void GUIWindow::paint() {
+    _layer->paintWidgets();
 }
 
 void DialogueEnding() {
@@ -261,10 +272,10 @@ void onEscape() {
 }
 
 void paintWindows() {
-    if (Gui *gui = activeGui())
-        gui->paint();
+    if (gui().baseLayer())
+        gui().paint();
     for (GUIWindow *window : std::views::reverse(lWindowList)) {
-        if (window->gui() || !window->isVisible())
+        if (window->layer())
             continue;
         window->paint();
         render->flush2D();
@@ -784,24 +795,27 @@ void UI_Create() {
 
     LoadPartyBuffIcons();
     if (!pPrimaryWindow) {
-        auto primaryWindow = std::make_unique<GUIWindow_GameUi>();
-        primaryWindow->setVisible(false); // Shown while a game runs.
-        primaryWindow->createGui();
-        pPrimaryWindow = std::move(primaryWindow);
+        pPrimaryWindow = std::make_unique<GameScreen>();
+        pPrimaryWindow->layer()->setVisible(false); // Shown while a game runs.
     } else {
         gameScreen()->applySkin();
     }
 }
 
+static GUIWindow *windowOf(const Layer *layer) {
+    auto pos = std::ranges::find_if(lWindowList, [&](const GUIWindow *window) { return layer && window->layer() == layer; });
+    return pos == lWindowList.end() ? nullptr : *pos;
+}
+
 GUIWindow *activeWindow() {
-    auto active = std::ranges::find_if(lWindowList, [](GUIWindow *window) { return window->isVisible() && window->gui(); });
-    if (active == lWindowList.end())
-        return nullptr;
-    assert((*active)->gui()->topWindow() == *active);
-    return *active;
+    return windowOf(gui().topLayer());
+}
+
+GUIWindow *baseWindow() {
+    return windowOf(gui().baseLayer());
 }
 
 bool isModalWindowActive() {
-    GUIWindow *active = activeWindow();
-    return active && active->isModal();
+    const Layer *layer = gui().topLayer();
+    return layer && layer->isModal();
 }
