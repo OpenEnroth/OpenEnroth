@@ -85,6 +85,15 @@ if(OE_BUILD_TESTS)
     set(INSTALL_GTEST OFF)
     set(BUILD_GMOCK ON)
     add_subdirectory(googletest EXCLUDE_FROM_ALL)
+
+    # On Windows, googletest frees a finished thread's data from a detached thread, which can run after main has
+    # returned and crash in a torn down CRT. This turns those threads off, and tests can't assert in parallel then.
+    if(OE_BUILD_PLATFORM STREQUAL "windows")
+        foreach(GTEST_TARGET gtest gmock) # On MSVC gmock compiles its own copy of googletest.
+            target_compile_definitions(${GTEST_TARGET} PUBLIC GTEST_IS_THREADSAFE=0)
+            target_compile_options(${GTEST_TARGET} PRIVATE "/FI${CMAKE_CURRENT_SOURCE_DIR}/googletest_auto_handle.h")
+        endforeach()
+    endif()
 endif()
 
 # cpptrace, it clones libdwarf with FetchContent at configure time. The options below are libdwarf's and
