@@ -32,11 +32,6 @@ void NullRenderer::BeginLines2D() {}
 void NullRenderer::EndLines2D() {}
 void NullRenderer::RasterLine2D(Pointi a, Pointi b, Color acolor, Color bcolor) {}
 
-void NullRenderer::BeginScene3D() {
-    // TODO(captainurist): doesn't belong here.
-    uNumBillboardsToDraw = 0;
-}
-
 void NullRenderer::DrawProjectile(float srcX, float srcY, float a3, float a4,
                                   float dstX, float dstY, float a7, float a8,
                                   Ptr<GraphicsImage> texture) {}
@@ -94,10 +89,6 @@ void NullRenderer::DrawTwodVerts() {}
 
 bool NullRenderer::ReloadShaders() { return true; }
 
-void NullRenderer::DoRenderBillboards_D3D() {
-    SortBillboards();
-}
-
 bool NullRenderer::initOverlays() { return false; }
 void NullRenderer::shutdownOverlays() {}
 void NullRenderer::beginOverlays() {}
@@ -106,3 +97,6 @@ void NullRenderer::flushAndScale() {}
 void NullRenderer::swapBuffers() {
     openGLContext->swapBuffers();
 }
+
+void NullRenderer::_beginScene3D() {}
+void NullRenderer::_doRenderBillboards() {}

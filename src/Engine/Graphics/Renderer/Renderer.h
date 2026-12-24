@@ -151,7 +151,7 @@ class Renderer {
     static const int MAX_BILLBOARDS_D3D = 5000;
     RenderBillboardD3D pBillboardRenderListD3D[MAX_BILLBOARDS_D3D];
     std::array<RenderBillboardD3D*, MAX_BILLBOARDS_D3D> pSortedBillboardRenderListD3D;
-    unsigned int uNumBillboardsToDraw = 0; // TODO(captainurist): this is not properly cleared if BeginScene3D is not called,
+    unsigned int numBillboardsD3D = 0; // TODO(captainurist): this is not properly cleared if BeginScene3D is not called,
                                        //                     resulting in dangling textures in pBillboardRenderListD3D.
 
     int drawcalls = 0;

@@ -24,11 +24,16 @@ void BaseRenderer::Initialize() {
     updateRenderDimensions();
 }
 
+void BaseRenderer::BeginScene3D() {
+    numBillboardsD3D = 0; // Mouse picking and spell targeting read the last frame's billboards until here.
+    _beginScene3D();
+}
+
 unsigned int BaseRenderer::NextBillboardIndex() {
-    if (uNumBillboardsToDraw >= MAX_BILLBOARDS_D3D)
+    if (numBillboardsD3D >= MAX_BILLBOARDS_D3D)
         return 0;
 
-    int index = uNumBillboardsToDraw++;
+    int index = numBillboardsD3D++;
     pSortedBillboardRenderListD3D[index] = &pBillboardRenderListD3D[index];
 
     return index;
@@ -36,7 +41,7 @@ unsigned int BaseRenderer::NextBillboardIndex() {
 
 void BaseRenderer::SortBillboards() {
     // we need to loop over all billboards from farthest to nearest
-    std::stable_sort(pSortedBillboardRenderListD3D.begin(), pSortedBillboardRenderListD3D.begin() + uNumBillboardsToDraw,
+    std::stable_sort(pSortedBillboardRenderListD3D.begin(), pSortedBillboardRenderListD3D.begin() + numBillboardsD3D,
         [](const auto& a, const auto& b) {
             return a->view_space_z < b->view_space_z;
         });
@@ -44,7 +49,7 @@ void BaseRenderer::SortBillboards() {
 
 
 void BaseRenderer::TransformBillboards() {
-    for (unsigned int i = 0; i < ::uNumBillboardsToDraw; ++i) {
+    for (unsigned int i = 0; i < uNumBillboardsToDraw; ++i) {
         RenderBillboard *p = &pBillboardRenderList[i];
         if (p->sprite) {
             TransformBillboard(p, i);
@@ -146,7 +151,7 @@ void BaseRenderer::TransformBillboard(const RenderBillboard *pBillboard, int par
 bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette, const Vec3f& pos, const Vec2f& scale, BillboardFlags flags, Pid id, int sector) {
     assert(sprite != nullptr); // TODO(pskelton): replace with a warning and return false.
 
-    if (::uNumBillboardsToDraw >= pBillboardRenderList.size())
+    if (uNumBillboardsToDraw >= pBillboardRenderList.size())
         return false;
 
     Vec3f viewspace;
@@ -158,7 +163,7 @@ bool BaseRenderer::AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette,
         Rectf billboardRect(projected.x - billboardWidth / 2, projected.y - billboardHeight, billboardWidth, billboardHeight);
 
         if (pViewport.intersects(billboardRect)) {
-            RenderBillboard& bill = pBillboardRenderList[::uNumBillboardsToDraw++];
+            RenderBillboard& bill = pBillboardRenderList[uNumBillboardsToDraw++];
 
             bill.sprite = sprite;
             bill.worldPos = pos;
@@ -288,6 +293,11 @@ void BaseRenderer::BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) 
 bool BaseRenderer::Reinitialize(bool firstInit) {
     updateRenderDimensions();
     return true;
+}
+
+void BaseRenderer::DoRenderBillboards_D3D() {
+    SortBillboards();
+    _doRenderBillboards();
 }
 
 Sizei BaseRenderer::GetRenderDimensions() {

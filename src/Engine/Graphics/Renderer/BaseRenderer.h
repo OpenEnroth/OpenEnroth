@@ -18,6 +18,8 @@ class BaseRenderer : public Renderer {
 
     virtual void Initialize() override;
 
+    virtual void BeginScene3D() override;
+
     virtual void TransformBillboards() override;
     virtual bool AddBillboardIfVisible(Ptr<GraphicsImage> sprite, int palette, const Vec3f& pos, const Vec2f& scale, BillboardFlags flags, Pid id, int sector = 0) override;
 
@@ -26,6 +28,7 @@ class BaseRenderer : public Renderer {
     virtual void BillboardSphereSpellFX(SpellFX_Billboard *a1, Color diffuse) override;
 
     virtual bool Reinitialize(bool firstInit) override;
+    virtual void DoRenderBillboards_D3D() override;
 
     virtual Sizei GetRenderDimensions() override;
     virtual Sizei GetPresentDimensions() override;
@@ -33,6 +36,9 @@ class BaseRenderer : public Renderer {
     virtual Pointi MapToPresent(Pointi position) override;
 
  protected:
+    virtual void _beginScene3D() = 0;
+    virtual void _doRenderBillboards() = 0;
+
     unsigned int NextBillboardIndex();
     void SortBillboards();
     void TransformBillboard(const RenderBillboard *pBillboard, int parent);
