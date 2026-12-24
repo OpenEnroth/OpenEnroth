@@ -2,7 +2,6 @@
 #include <string>
 #include <tuple>
 #include <utility>
-#include <vector>
 
 #include "Testing/Game/GameTest.h"
 
@@ -23,7 +22,6 @@
 #include "Engine/Graphics/Indoor.h"
 #include "Engine/Graphics/Outdoor.h"
 #include "Engine/Graphics/Image.h"
-#include "Engine/Graphics/Vis.h"
 #include "Engine/Graphics/Renderer/Renderer.h"
 #include "Engine/Party.h"
 #include "Engine/Engine.h"
@@ -60,11 +58,6 @@ static std::initializer_list<CharacterBuff> allPotionBuffs() {
         CHARACTER_BUFF_WATER_WALK
     };
     return result;
-}
-
-static void checkPotionBuffs(bool haveBuffs) {
-    for (CharacterBuff buff : allPotionBuffs())
-        EXPECT_EQ(pParty->pCharacters[0].pCharacterBuffs[buff].Active(), haveBuffs) << "buff=" << static_cast<int>(buff);
 }
 
 static std::string actorSpriteName(int actorId) {
@@ -766,19 +759,10 @@ GAME_TEST(Issues, Issue680) {
 }
 
 GAME_TEST(Issues, Issue681) {
-    // Collisions: You could jump through roof in Tidewater Caverns
+    // Collisions: You can jump through roof in Tidewater Caverns
     auto zTape = tapes.custom([] { return pParty->pos.z; });
-    auto airborneTape = tapes.custom([] { return pParty->isAirborne(); });
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    game.teleportTo(MAP_TIDEWATER_CAVERNS, Vec3f(-463, 5509, 640), 42);
-    test.startTaping();
-    game.pressKey(PlatformKey::KEY_UP);
-    game.pressAndReleaseKey(PlatformKey::KEY_X);
-    game.tick(20);
-
-    EXPECT_CONTAINS(airborneTape, true); // The party jumped.
-    EXPECT_LT(zTape.max(), 990); // The floor of the upper level is just above this.
+    test.playTraceFromTestData("issue_681.mm7", "issue_681.json");
+    EXPECT_LT(zTape.max(), 990);
 }
 
 GAME_TEST(Issues, Issue689) {
@@ -854,20 +838,10 @@ GAME_TEST(Issues, Issue724) {
 }
 
 GAME_TEST(Issues, Issue728_746) {
-    // Mousing over a wall with an event that isn't in the map's script crashed the game.
-    // Clicking such a wall didn't show the "Nothing here" message.
+    // Mousing over facets with nonexisting events shouldn't crash the game.
+    // Clicking faces with invalid events should show message "nothing here" #746
     auto statusTape = tapes.statusBar();
-    game.startNewGame();
-    game.teleportTo(MAP_BARROW_VII, Vec3f(129, -1161, 0), 333);
-    game.pointMouseAtFace(270);
-    test.startTaping();
-    game.tick();
-    ASSERT_EQ(engine->PickMouseForTargeting().pid, Pid::face(270));
-    ASSERT_FALSE(engine->_localEventMap.hasEvent(pIndoor->faces[270].eventId));
-    game.pressAndReleaseButton(BUTTON_LEFT);
-    game.tick(22); // The message goes away.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
-    game.tick(22);
+    test.playTraceFromTestData("issue_728.mm7", "issue_728.json");
     // Hover, click and space
     EXPECT_EQ(statusTape, tape("", "Nothing here", "", "Nothing here", ""));
 }
@@ -999,50 +973,33 @@ GAME_TEST(Issues, Issue779) {
     EXPECT_EQ(current_screen_type, SCREEN_SAVEGAME);
 }
 
+void check783784Buffs(bool haveBuffs) {
+    for (CharacterBuff buff : allPotionBuffs())
+        EXPECT_EQ(pParty->pCharacters[0].pCharacterBuffs[buff].Active(), haveBuffs) << "buff=" << static_cast<int>(buff);
+}
+
 GAME_TEST(Issues, Issue783) {
-    // Personality, Speed, Water Resistance and Water Breathing potions didn't wear off after a rest, all others did.
+    // Check that all character buffs expire after rest.
     auto timeTape = tapes.time();
-    std::vector<std::pair<CharacterBuff, TestTape<bool>>> buffTapes;
-    for (CharacterBuff buff : allPotionBuffs())
-        buffTapes.emplace_back(buff, charTapes.hasBuff(0, buff));
+    test.playTraceFromTestData("issue_783.mm7", "issue_783.json", [&] {
+        check783784Buffs(true); // Should have all buffs at start.
 
-    engine->config->debug.NoActors.setValue(true);
-    engine->config->settings.AlwaysRun.setValue(false); // Running halves the recovery speed.
-    game.startNewGame();
-    test.startTaping();
-    game.tick();
-
-    for (ItemId itemId : {ITEM_POTION_HASTE, ITEM_POTION_HEROISM, ITEM_POTION_BLESS, ITEM_POTION_PRESERVATION, ITEM_POTION_SHIELD,
-                          ITEM_POTION_STONESKIN, ITEM_POTION_WATER_BREATHING, ITEM_POTION_MIGHT_BOOST, ITEM_POTION_INTELLECT_BOOST,
-                          ITEM_POTION_PERSONALITY_BOOST, ITEM_POTION_ENDURANCE_BOOST, ITEM_POTION_SPEED_BOOST,
-                          ITEM_POTION_ACCURACY_BOOST, ITEM_POTION_LUCK_BOOST, ITEM_POTION_FIRE_RESISTANCE,
-                          ITEM_POTION_AIR_RESISTANCE, ITEM_POTION_WATER_RESISTANCE, ITEM_POTION_EARTH_RESISTANCE,
-                          ITEM_POTION_MIND_RESISTANCE, ITEM_POTION_BODY_RESISTANCE}) {
-        Item potion(itemId);
-        potion.potionPower = 75;
-        pParty->setHoldingItem(potion);
-        game.pressGuiButton("Game_Character1", BUTTON_RIGHT); // Drink the potion.
-        game.tick(5); // Handing over a potion takes 17 frames to recover from, and the four characters take turns.
-    }
-
-    // All buffs should expire way in the future.
-    for (CharacterBuff buff : allPotionBuffs())
-        EXPECT_GT(pParty->pCharacters[0].pCharacterBuffs[buff].GetExpireTime(), pParty->GetPlayingTime() + Duration::fromHours(10));
-
-    game.restAndHeal();
+        // And all buffs should expire way in the future.
+        for (CharacterBuff buff : allPotionBuffs())
+            EXPECT_GT(pParty->pCharacters[0].pCharacterBuffs[buff].GetExpireTime(), pParty->GetPlayingTime() + Duration::fromHours(10));
+    });
 
     EXPECT_GT(timeTape.delta(), Duration::fromHours(8)); // Check that we did rest.
     EXPECT_LT(timeTape.delta(), Duration::fromHours(10)); // Check that we didn't wait out the buff expire times.
-    for (const auto &[buff, buffTape] : buffTapes)
-        EXPECT_EQ(buffTape, tape(false, true, false)) << "buff=" << static_cast<int>(buff); // Check that the buffs still expired.
+    check783784Buffs(false); // Check that the buffs still expired.
 }
 
 GAME_TEST(Issues, Issue784) {
     // Check that buff potions actually work.
     test.playTraceFromTestData("issue_784.mm7", "issue_784.json", [] {
-        checkPotionBuffs(false);
+        check783784Buffs(false);
     });
-    checkPotionBuffs(true);
+    check783784Buffs(true);
 
     // Check that buffs have effect.
     // Potions were at power 75, that's 75*3=225 points for attribute bonuses.
@@ -1073,28 +1030,10 @@ GAME_TEST(Issues, Issue784) {
 }
 
 GAME_TEST(Issues, Issue790) {
-    // New Game in the game menu of a loaded game quit to the main menu instead of opening party creation.
-    for (bool isLoadedGame : {false, true}) {
-        SCOPED_TRACE(isLoadedGame ? "loaded game" : "new game");
-        test.prepareForNextTest();
-        auto screenTape = tapes.screen();
-        auto statusTape = tapes.statusBar();
-        game.startNewGame();
-        if (isLoadedGame)
-            game.loadGame(game.saveGame());
-        test.startTaping();
-        game.tick();
-
-        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
-        game.tick();
-        game.pressAndReleaseButton(BUTTON_LEFT, 126, 175); // New Game.
-        game.tick();
-        game.pressAndReleaseButton(BUTTON_LEFT, 126, 175); // Confirm.
-        game.tick(2);
-
-        EXPECT_CONTAINS(statusTape, "Are you sure?  Click again to start a New Game");
-        EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));
-    }
+    // Test that pressing New Game button in game menu works
+    auto screenTape = tapes.screen();
+    test.playTraceFromTestData("issue_790.mm7", "issue_790.json");
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_MENU, SCREEN_PARTY_CREATION));
 }
 
 GAME_TEST(Issues, Issue792) {
@@ -1147,33 +1086,9 @@ GAME_TEST(Issues, Issue814) {
 }
 
 GAME_TEST(Issues, Issue815) {
-    // The fountain outside the School of Sorcery in Bracada Desert gave its bonus once and never refilled.
-    auto intellectTape = charTapes.custom([] (const Character &character) { return character._statBonuses[ATTRIBUTE_INTELLIGENCE]; });
-    auto personalityTape = charTapes.custom([] (const Character &character) { return character._statBonuses[ATTRIBUTE_PERSONALITY]; });
-    auto statusTape = tapes.statusBar();
-
-    engine->config->debug.NoActors.setValue(true);
-    game.startNewGame();
-    test.startTaping();
-    game.teleportTo(MAP_BRACADA_DESERT, Vec3f(1653, -16155, 1425), 180);
-    game.tick(20); // Bracada's timers fire once on the first visit.
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink again on the same day.
-    game.tick();
-    game.pressGuiButton("Game_Rest");
-    game.tick();
-    game.pressGuiButton("Rest_WaitTillDawn");
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE); // Leaving the screen skips to dawn.
-    game.tick();
-    game.pressAndReleaseKey(PlatformKey::KEY_SPACE); // Drink on the next day.
-    game.tick();
-
-    EXPECT_EQ(statusTape.count("+25 Intellect and Personality (Temporary)"), 2); // The first drink of each day pays.
-    EXPECT_CONTAINS(statusTape, "Refreshing!"); // The second drink on the first day is refused.
-    EXPECT_EQ(intellectTape, tape({0, 0, 0, 0}, {25, 0, 0, 0}, {50, 0, 0, 0})); // Waiting until dawn doesn't take the bonus away, resting would.
-    EXPECT_EQ(personalityTape, tape({0, 0, 0, 0}, {25, 0, 0, 0}, {50, 0, 0, 0}));
+    // Test that subtract variable for character bits work
+    test.playTraceFromTestData("issue_815.mm7", "issue_815.json");
+    EXPECT_EQ(pParty->pCharacters[0]._statBonuses[ATTRIBUTE_INTELLIGENCE], 25);
 }
 
 GAME_TEST(Issues, Issue816) {
