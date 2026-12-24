@@ -4,8 +4,10 @@
 #include <functional>
 #include <initializer_list>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <numbers>
+#include <ranges>
 #include <set>
 #include <span>
 #include <string>
@@ -38,6 +40,7 @@
 #include "Engine/Objects/SpriteObject.h"
 #include "Engine/Resources/EngineFileSystem.h"
 #include "Engine/SaveLoad.h"
+#include "Engine/Snapshots/CompositeSnapshots.h"
 #include "Engine/Spells/SpellEnumFunctions.h"
 #include "Engine/Tables/AutonoteTable.h"
 #include "Engine/Tables/AwardTable.h"
@@ -73,13 +76,17 @@
 
 #include "Io/InputEnumFunctions.h"
 
+#include "Core/Serialization/PlatformKeySerialization.h"
+
 #include "Utility/ScopeGuard.h"
 
 #include "Library/Color/ColorTable.h"
 #include "Library/Platform/Application/PlatformApplication.h"
 #include "Library/Platform/Interface/PlatformEvents.h"
 #include "Library/Layout/ArtScale.h"
+#include "Library/Serialization/EnumSerialization.h"
 #include "Library/Serialization/Serialization.h"
+#include "Library/Snapshots/SnapshotSerialization.h"
 
 #include "Media/MediaPlayer.h"
 #include "Media/Audio/AudioPlayer.h"
@@ -297,6 +304,17 @@ static std::pair<int, int> saveListPosition() {
     if (!menu)
         return {-1, -1};
     return {&menu->selectedSlot() - menu->slots().data(), menu->scrollPosition()};
+}
+
+static std::map<std::string, Time> savesOnDisk() {
+    // The game time that each save was made at, by its name.
+    std::map<std::string, Time> result;
+    for (const DirectoryEntry &entry : ufs->ls("saves")) {
+        SaveGameLite save;
+        deserialize(ufs->read(fmt::format("saves/{}", entry.name)), &save, tags::via<SaveGameLite_MM7>);
+        result.emplace(save.header.name, save.header.playingTime);
+    }
+    return result;
 }
 
 static std::string listedSaves(const AccessibleVector<std::string> &texts) {
@@ -5867,6 +5885,54 @@ GAME_TEST(Prs, Pr3087ht) {
 
     EXPECT_EQ(mightTape, tape(30, 28, 30));
     EXPECT_EQ(nameTape, tape("Zoltan", "a"));
+}
+
+GAME_TEST(Prs, Pr3087hu) {
+    // A name typed for a new save should be dropped when the wheel scrolls its row out of the list and Down selects the
+    // next save. Escape should then change no save, and Enter should save over the selected one under its own name.
+    for (PlatformKey key : {PlatformKey::KEY_ESCAPE, PlatformKey::KEY_RETURN}) {
+        SCOPED_TRACE(toString(key));
+        test.prepareForNextTest();
+        auto positionTape = tapes.custom([] { return saveListPosition(); });
+        auto typedTape = tapes.custom([] {
+            const auto *edit = findGuiWidget<LineEdit>("SaveMenu_Name");
+            return edit ? edit->text() : "";
+        });
+        auto savesTape = tapes.custom([] { return savesOnDisk(); });
+        game.startNewGame();
+        game.runGameRoutine([] { // With the row for a new save, 8 rows for a list that shows 7.
+            for (int i = 0; i < 7; i++)
+                saveGame(false, false, fmt::format("saves/{}.mm7", i), fmt::format("Save {}", i));
+        });
+        test.startTaping();
+        game.tick(); // Lets the party's time pass between the saves and a new one.
+        game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+        game.tick();
+        game.pressGuiButton("GameMenu_SaveGame");
+        game.tick();
+        game.pressGuiButton("SaveMenu_Save"); // Asks for the new save's name.
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_A);
+        game.tick();
+        game.turnWheel(-1);
+        game.tick();
+        game.pressAndReleaseKey(PlatformKey::KEY_DOWN);
+        game.tick();
+        game.pressAndReleaseKey(key);
+        game.tick(2);
+
+        EXPECT_EQ(typedTape, tape("", "a", ""));
+        EXPECT_EQ(positionTape, tape(std::pair(-1, -1), std::pair(0, 0), std::pair(0, 1), std::pair(1, 1), std::pair(-1, -1)));
+        std::map<std::string, Time> before = savesTape.front();
+        std::map<std::string, Time> after = savesTape.back();
+        EXPECT_EQ(after | std::views::keys | std::ranges::to<std::vector>(),
+                  std::vector<std::string>({"Autosave", "Save 0", "Save 1", "Save 2", "Save 3", "Save 4", "Save 5", "Save 6"}));
+        if (key == PlatformKey::KEY_RETURN) {
+            EXPECT_GT(after["Save 0"], before["Save 0"]); // Saved over.
+            after["Save 0"] = before["Save 0"];
+        }
+        EXPECT_EQ(after, before);
+    }
 }
 
 GAME_TEST(Issues, Issue3128) {

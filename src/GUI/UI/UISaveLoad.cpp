@@ -245,6 +245,7 @@ GUIWindow_Save::GUIWindow_Save() : GUIWindow_SaveLoad(SCREEN_SAVEGAME, true) {
     _nameEdit.cancelled().connect(this, &GUIWindow_Save::escape);
 
     _slotList.rowClicked().connect(this, [this] { _isEditingName = false; });
+    _slotList.currentIndexChanged().connect(this, [this] { _isEditingName = false; });
     _slotList.slotDoubleClicked().connect(this, [this] { editName(selectedSlot().fileName.empty() ? std::string() : selectedSlot().header.name); });
     _saveLoad.clicked().connect(this, &GUIWindow_Save::save);
     updateWidgets();
