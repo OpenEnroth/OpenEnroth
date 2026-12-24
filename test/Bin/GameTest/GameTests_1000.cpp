@@ -187,10 +187,24 @@ GAME_TEST(Issues, Issue1038) {
 }
 
 GAME_TEST(Issues, Issue1040) {
-    // Crash when talking to 4-th dark advisor
+    // Entering the house of an NPC with no topics to offer, like the 4th dark advisor, crashed.
     auto screenTape = tapes.screen();
-    test.playTraceFromTestData("issue_1040.mm7", "issue_1040.json");
+    auto houseTape = tapes.house();
+    auto textTape = tapes.allGUIWindowsText();
+    game.startNewGame();
+    NPCData &tolberti = pNPCStats->pNPCData[87]; // The 4th dark advisor. His topic stays hidden until the other three's quests are done.
+    tolberti.house = HOUSE_PIT_HOSTEL_1; // He moves in once the party joins the Dark Guild.
+    tolberti.greetingIndex = 132;
+    test.startTaping();
+    game.teleportTo(MAP_PIT, Vec3f(-7558, -6672, 59), 180); // In front of his door.
+    game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
+    game.tick();
+    game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
+    game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME));
+    EXPECT_EQ(houseTape, tape(HOUSE_INVALID, HOUSE_PIT_HOSTEL_1, HOUSE_INVALID));
+    EXPECT_CONTAINS(textTape.flatten(), [] (std::string_view text) { return text.starts_with("I, too, have a task for you in mind"); }); // He greets the party.
+    EXPECT_MISSES(textTape.flatten(), "Robert the Wise"); // And has nothing else to say, this is his topic.
 }
 
 GAME_TEST(Issues, Issue1051) {
