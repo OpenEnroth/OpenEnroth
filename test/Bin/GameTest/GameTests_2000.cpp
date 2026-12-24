@@ -1214,7 +1214,7 @@ GAME_TEST(Issues, Issue2425) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAME)); // game / house / game
-    EXPECT_EQ(airMem, tape(false, true)); // and weve bought both memberships
+    EXPECT_EQ(airMem, tape(false, true)); // and we've bought both memberships
     EXPECT_EQ(fireMem, tape(false, true));
     EXPECT_EQ(goldTape, tape(200, 150, 100));
 }
