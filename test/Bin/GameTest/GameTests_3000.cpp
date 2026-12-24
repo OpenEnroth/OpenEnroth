@@ -665,8 +665,8 @@ GAME_TEST(Issues, Issue3219) {
 }
 
 GAME_TEST(Prs, Pr3226) {
-    // Inferno, Turn Undead, Mass Fear, Dispel Magic, Prismatic Light and Souldrinker should reach every monster in front
-    // of the party and none behind it.
+    // Inferno, Turn Undead, Mass Fear, Dispel Magic, Prismatic Light and Souldrinker should reach every monster in
+    // front of the party and none behind it.
 
     // Monsters #0 and #1 are a vampire and a troll in front of the party, #2 and #3 are the same behind it.
     AccessibleVector<bool> none = {false, false, false, false};
