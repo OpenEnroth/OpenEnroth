@@ -1599,7 +1599,7 @@ GAME_TEST(Issues, Issue1485b) {
 }
 
 GAME_TEST(Issues, Issue1489) {
-    // Cannot equip amulets or gauntlets
+    // Characters couldn't wear boots, helmets, belts, cloaks, gauntlets or amulets after loading a game.
     auto equipmentId = [] (ItemSlot slot) -> ItemId {
         InventoryConstEntry item = pParty->pCharacters[0].inventory.entry(slot);
         return item ? item->itemId : ITEM_NULL;
@@ -1610,23 +1610,41 @@ GAME_TEST(Issues, Issue1489) {
     auto cloakTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_CLOAK); });
     auto gauntletTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_GAUNTLETS); });
     auto amuletTape = tapes.custom([=] { return equipmentId(ITEM_SLOT_AMULET); });
-    test.playTraceFromTestData("issue_1489.mm7", "issue_1489.json");
+    game.startNewGame();
+    Character &zoltan = pParty->pCharacters[0];
+    zoltan.inventory.clear();
+    zoltan.inventory.equip(ITEM_SLOT_BOOTS, Item(ITEM_LEATHER_BOOTS));
+    zoltan.inventory.equip(ITEM_SLOT_HELMET, Item(ITEM_HORNED_HELM));
+    zoltan.inventory.equip(ITEM_SLOT_BELT, Item(ITEM_LEATHER_BELT));
+    zoltan.inventory.equip(ITEM_SLOT_CLOAK, Item(ITEM_LEATHER_CLOAK));
+    zoltan.inventory.equip(ITEM_SLOT_GAUNTLETS, Item(ITEM_GAUNTLETS));
+    zoltan.inventory.equip(ITEM_SLOT_AMULET, Item(ITEM_EYEBALL_AMULET));
+    game.loadGame(game.saveGame());
+    test.startTaping();
+    game.goToInventory(0);
+    auto takeOffAndPutOn = [&](Pointi position) {
+        for (int i = 0; i < 2; i++) {
+            game.pressAndReleaseButton(BUTTON_LEFT, position);
+            game.tick();
+        }
+    };
+    takeOffAndPutOn({528, 299}); // Boots.
+    takeOffAndPutOn({561, 65}); // Helmet.
+    takeOffAndPutOn({585, 193}); // Belt.
+    takeOffAndPutOn({563, 131}); // Cloak.
+    game.pressAndReleaseButton(BUTTON_LEFT, 615, 315); // The magnifying glass, it shows the gauntlets and the amulet.
+    game.tick();
+    takeOffAndPutOn({602, 120}); // Gauntlets.
+    takeOffAndPutOn({509, 123}); // Amulet.
 
     for (const auto& character : pParty->pCharacters)
         EXPECT_TRUE(character.HasSkill(SKILL_MISC));
-    // Check items were removed and re-equipped
-    EXPECT_EQ(bootTape.front(), bootTape.back());
-    EXPECT_CONTAINS(bootTape, ITEM_NULL);
-    EXPECT_EQ(helmetTape.front(), helmetTape.back());
-    EXPECT_CONTAINS(helmetTape, ITEM_NULL);
-    EXPECT_EQ(beltTape.front(), beltTape.back());
-    EXPECT_CONTAINS(beltTape, ITEM_NULL);
-    EXPECT_EQ(cloakTape.front(), cloakTape.back());
-    EXPECT_CONTAINS(cloakTape, ITEM_NULL);
-    EXPECT_EQ(gauntletTape.front(), gauntletTape.back());
-    EXPECT_CONTAINS(gauntletTape, ITEM_NULL);
-    EXPECT_EQ(amuletTape.front(), amuletTape.back());
-    EXPECT_CONTAINS(amuletTape, ITEM_NULL);
+    EXPECT_EQ(bootTape, tape(ITEM_LEATHER_BOOTS, ITEM_NULL, ITEM_LEATHER_BOOTS)); // Check items were removed and re-equipped
+    EXPECT_EQ(helmetTape, tape(ITEM_HORNED_HELM, ITEM_NULL, ITEM_HORNED_HELM));
+    EXPECT_EQ(beltTape, tape(ITEM_LEATHER_BELT, ITEM_NULL, ITEM_LEATHER_BELT));
+    EXPECT_EQ(cloakTape, tape(ITEM_LEATHER_CLOAK, ITEM_NULL, ITEM_LEATHER_CLOAK));
+    EXPECT_EQ(gauntletTape, tape(ITEM_GAUNTLETS, ITEM_NULL, ITEM_GAUNTLETS));
+    EXPECT_EQ(amuletTape, tape(ITEM_EYEBALL_AMULET, ITEM_NULL, ITEM_EYEBALL_AMULET));
 }
 
 GAME_TEST(Issues, Issue1492a) {
