@@ -259,6 +259,9 @@ void GUIWindow_MagicGuild::houseScreenClick() {
         return;
     }
 
+    if (_currentDialogue != DIALOGUE_GUILD_BUY_BOOKS)
+        return;
+
     Pointi pt = EngineIocContainer::ResolveMouse()->position();
 
     int testx = (pt.x - 32) / 70;
