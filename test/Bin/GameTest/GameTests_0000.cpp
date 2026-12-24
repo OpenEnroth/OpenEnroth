@@ -606,6 +606,7 @@ GAME_TEST(Issues, Issue408) {
     auto posTape = tapes.custom([] { return pParty->pos; });
     auto certTape = tapes.custom([] { return ufs->exists("MM7_Win.Pcx"); });
     auto overthrusterTape = tapes.hasItem(ITEM_QUEST_OSCILLATION_OVERTHRUSTER);
+    auto movieTape = tapes.movies();
     auto textsTape = tapes.allGUIWindowsText();
     auto messageBoxesTape = tapes.messageBoxes();
     game.startNewGame();
@@ -627,6 +628,7 @@ GAME_TEST(Issues, Issue408) {
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.skipLoadingScreen(); // The certificate closes and Harmondale loads.
     EXPECT_EQ(overthrusterTape, tape(true, false)); // Resurectra took it.
+    EXPECT_CONTAINS(movieTape.flatten(), "Endgame 1 Good");
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_GAMEOVER_WINDOW, SCREEN_GAME)); // Back in the game.
     EXPECT_EQ(lWindowList.size(), 1); // Only the game's own window is left.
     EXPECT_EQ(certTape, tape(false, true)); // Should have saved a winner's certificate.
