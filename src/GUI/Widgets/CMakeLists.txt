@@ -19,6 +19,8 @@ set(GUI_WIDGETS_SOURCES
         ScrollBar.cpp
         Shortcut.cpp
         Slider.cpp
+        StackPanel.cpp
+        SwitchPanel.cpp
         Widget.cpp)
 
 set(GUI_WIDGETS_HEADERS
@@ -40,6 +42,8 @@ set(GUI_WIDGETS_HEADERS
         ScrollBar.h
         Shortcut.h
         Slider.h
+        StackPanel.h
+        SwitchPanel.h
         Widget.h)
 
 add_library(gui_widgets STATIC ${GUI_WIDGETS_SOURCES} ${GUI_WIDGETS_HEADERS})
@@ -51,7 +55,8 @@ if(OE_BUILD_TESTS)
     set(TEST_GUI_WIDGETS_SOURCES
             Tests/Gui_ut.cpp
             Tests/ListPanel_ut.cpp
-            Tests/Panel_ut.cpp)
+            Tests/Panel_ut.cpp
+            Tests/StackPanel_ut.cpp)
 
     add_library(test_gui_widgets OBJECT ${TEST_GUI_WIDGETS_SOURCES})
     target_link_libraries(test_gui_widgets PUBLIC testing_unit gui_widgets)

@@ -70,6 +70,15 @@ void Widget::setEnabled(bool enabled) {
         layer->clearFocusIn(this);
 }
 
+bool Widget::isLive() const {
+    if (!isVisible() || !isEnabled())
+        return false;
+    for (const Widget *widget = this; widget->_parent; widget = widget->_parent)
+        if (widget->_parent->blocksChild(widget))
+            return false;
+    return true;
+}
+
 void Widget::setFocus() {
     Layer *layer = this->layer();
     assert(layer);
@@ -78,7 +87,7 @@ void Widget::setFocus() {
 }
 
 Widget *Widget::widgetAt(Pointi point) {
-    if (!isVisible() || !isEnabled() || _transparentForMouseEvents)
+    if (!isLive() || _transparentForMouseEvents)
         return nullptr;
     if (rect().contains(point))
         for (Widget *child : std::views::reverse(children()))

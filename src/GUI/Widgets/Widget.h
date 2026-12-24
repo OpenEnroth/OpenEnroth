@@ -158,6 +158,12 @@ class Widget : public SignalEndpoint {
     void setEnabled(bool enabled);
 
     /**
+     * @return                          Whether the widget takes input: it's shown and enabled, and no panel above it
+     *                                  blocks it, see `Panel::blocksChild()`.
+     */
+    [[nodiscard]] bool isLive() const;
+
+    /**
      * @param transparent               Whether the mouse goes through the widget and the widgets in it to what's
      *                                  under them, as with Qt's `WA_TransparentForMouseEvents`, for a widget that only
      *                                  shows something. Unlike a disabled widget's, their shortcuts still act.
@@ -226,7 +232,7 @@ class Widget : public SignalEndpoint {
      * @param point                     Point in interface units.
      * @return                          The widget that takes the mouse at the point: the topmost of the children that
      *                                  does, see `children()`, then this one, see `hitTest()`, or null when nothing
-     *                                  there takes the mouse. A hidden or disabled widget, or one transparent for
+     *                                  there takes the mouse. A widget that isn't live, or one transparent for
      *                                  mouse events, doesn't, and neither do the widgets in it. The children take the
      *                                  mouse only inside `rect()`.
      */

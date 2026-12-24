@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <span>
 #include <utility>
@@ -49,6 +50,14 @@ class Panel : public Widget {
         _wheelToward = std::move(toward);
     }
 
+    /**
+     * @param child                     One of `children()`.
+     * @return                          Whether the panel keeps input from the child and the widgets in it.
+     */
+    [[nodiscard]] virtual bool blocksChild(const Widget *child) const {
+        return false;
+    }
+
     virtual void paint() override;
     virtual void placed() override;
     virtual void unplaced() override;
@@ -71,6 +80,13 @@ class Panel : public Widget {
      *                                  panel's layout by the caller.
      */
     void appendChild(Widget *child);
+
+    /**
+     * Lets a derived class drop what it stores for a child. That can be from the destructor of the child.
+     *
+     * @param index                     Index that the child had in `children()`.
+     */
+    virtual void childRemoved(size_t index) {}
 
  private:
     std::vector<Widget *> _children;

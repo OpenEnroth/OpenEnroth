@@ -18,8 +18,10 @@ void Panel::removeChild(Widget *child) {
     assert(pos != _children.end());
     if (Layer *layer = child->layer())
         layer->forget(child);
+    size_t index = pos - _children.begin();
     _children.erase(pos);
     child->_parent = nullptr;
+    childRemoved(index);
     if (LayoutBox *layout = child->layoutBox().parent())
         layout->removeChild(&child->layoutBox());
 }
