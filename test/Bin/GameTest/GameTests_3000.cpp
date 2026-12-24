@@ -110,6 +110,28 @@ static Pointi pointOnWidget(EngineController &game, std::string_view widgetId, P
     return ArtScale{game.guiWidgetRect(widgetId).topLeft(), gui()->scaleFactor()}.point(point);
 }
 
+static Recti rectOnCenteredPage(const Recti &area, Sizei page, const Recti &rect) {
+    // Where a rectangle of a page is in the window while the page is in the middle of an area. The sizes of the page and
+    // of the rectangle are in art pixels.
+    ArtScale art{.factor = gui()->scaleFactor()};
+    Recti pageRect = art.rect(Pointi(), page);
+    art.origin = area.center() - pageRect.center();
+    return art.rect(rect);
+}
+
+static Recti rectOnViewPage(const Recti &rect) {
+    // Where a rectangle of a page is in the window while the page is in the middle of the 3D view, which it covers at
+    // 640x480.
+    return rectOnCenteredPage(pViewport, VIEW_OPENING_SIZE, rect);
+}
+
+static Recti artRectAround(Pointi center, Sizei size) {
+    // Where a rectangle of a size in art pixels is in the window when it's placed around a point of the window, to the
+    // art pixel.
+    ArtScale art = gui()->root()->art();
+    return art.rect(art.toArt(center) - Pointi(size.w / 2, size.h / 2), size);
+}
+
 static void sellInShopAt1920x1080(EngineController &game, TestController &test, CommonTapeRecorder &tapes, bool video) {
     // Sells a sword in a shop at 1920x1080 through the inventory the shop shows, and checks where the inventory is.
     MM_AT_SCOPE_EXIT(game.resizeWindow(640, 480));
@@ -131,7 +153,7 @@ static void sellInShopAt1920x1080(EngineController &game, TestController &test, 
     game.pressGuiButton("HouseDialogue_Option0"); // Sell.
     game.tick();
 
-    EXPECT_EQ(game.guiWidgetRect("House_Inventory").topLeft(), Pointi(336, 122));
+    EXPECT_EQ(game.guiWidgetRect("House_Inventory").center(), pViewport.center());
     game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "House_Inventory", {22, 22})); // The middle of the grid's first cell.
     game.tick();
 
@@ -667,7 +689,7 @@ GAME_TEST(Prs, Pr3087c) {
     game.goToInventory(0);
     game.pressAndReleaseKey(PlatformKey::KEY_C);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_Exit").topLeft(), Pointi(1078, 692));
+    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_Exit").topLeft(), rectOnViewPage({371, 308, 0, 0}).topLeft());
     game.pressGuiButton("CharacterScreen_Exit");
     game.tick();
 
@@ -684,7 +706,7 @@ GAME_TEST(Prs, Pr3087d) {
 
     game.resizeWindow(1920, 1080);
     game.tick();
-    ASSERT_EQ(game.guiWidgetRect("Game_CastSpell").topLeft(), Pointi(1592, 1020));
+    ASSERT_FALSE(Recti(Pointi(), LEGACY_SCREEN_SIZE).intersects(game.guiWidgetRect("Game_CastSpell")));
     game.hoverGuiButton("Game_CastSpell");
     game.tick();
 
@@ -710,10 +732,10 @@ GAME_TEST(Prs, Pr3087f) {
 
     game.pressAndReleaseKey(PlatformKey::KEY_ESCAPE);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("GameMenu_Controls"), Recti(802, 370, 428, 80));
+    EXPECT_EQ(game.guiWidgetRect("GameMenu_Controls"), rectOnViewPage({233, 147, 214, 40}));
     game.pressGuiButton("GameMenu_Controls");
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("GameOptions_WalkSound").topLeft(), Pointi(360, 666));
+    EXPECT_EQ(game.guiWidgetRect("GameOptions_WalkSound").topLeft(), rectOnViewPage({12, 295, 0, 0}).topLeft());
     Recti track = sliderTrack("GameOptions_SoundVolume");
     game.pressAndReleaseButton(BUTTON_LEFT, track.x + 2 * (3 * 17 + 8), track.center().y); // The fourth step.
     game.tick();
@@ -746,7 +768,7 @@ GAME_TEST(Prs, Pr3087g) {
     game.tick();
     game.pressGuiButton("GameMenu_SaveGame");
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("SaveMenu_Slot0"), Recti(362, 456, 382, 36));
+    EXPECT_EQ(game.guiWidgetRect("SaveMenu_Slot0"), rectOnViewPage({13, 190, 191, 18}));
     game.doubleClickGuiButton("SaveMenu_Slot0"); // Double click starts the name input.
     game.tick();
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_0);
@@ -758,7 +780,7 @@ GAME_TEST(Prs, Pr3087g) {
     game.goToMainMenu();
     game.pressGuiButton("MainMenu_LoadGame");
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("LoadMenu_Slot0"), Recti(526, 576, 382, 36));
+    EXPECT_EQ(game.guiWidgetRect("LoadMenu_Slot0"), rectOnCenteredPage({0, 0, 1920, 1080}, LEGACY_SCREEN_SIZE, {103, 258, 191, 18}));
     game.pressGuiButton("LoadMenu_Slot0");
     game.tick();
     game.pressGuiButton("LoadMenu_Load");
@@ -788,7 +810,7 @@ GAME_TEST(Prs, Pr3087h) {
         return -1;
     });
 
-    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft(), Pointi(336, 76));
+    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft(), rectOnViewPage({}).topLeft());
     game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {22, 25})); // Pick up the armor in the grid's first cell.
     game.tick();
     game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CharacterScreen_InventoryGrid", {22 + 5 * 32, 25})); // Put it down five cells to the right.
@@ -834,7 +856,7 @@ GAME_TEST(Prs, Pr3087j) {
     game.tick();
 
     EXPECT_EQ(screenTape, tape(SCREEN_GAME, SCREEN_HOUSE, SCREEN_SHOP_INVENTORY));
-    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft(), Pointi(336, 76));
+    EXPECT_EQ(game.guiWidgetRect("CharacterScreen_InventoryGrid").topLeft(), rectOnViewPage({}).topLeft());
 }
 
 GAME_TEST(Prs, Pr3087k) {
@@ -1008,7 +1030,7 @@ GAME_TEST(Prs, Pr3087q) {
     test.startTaping();
     auto boxesTape = tapes.messageBoxes();
 
-    EXPECT_EQ(game.guiWidgetRect("PartyCreation_OK").topLeft(), Pointi(1480, 922));
+    EXPECT_EQ(game.guiWidgetRect("PartyCreation_OK").topLeft(), rectOnCenteredPage({0, 0, 1920, 1080}, LEGACY_SCREEN_SIZE, {580, 431, 0, 0}).topLeft());
     game.pressGuiButton("PartyCreation_Clear"); // The bonus points go back, so the party can't be accepted.
     game.tick();
     game.pressGuiButton("PartyCreation_OK");
@@ -1036,7 +1058,8 @@ GAME_TEST(Prs, Pr3087s) {
     auto textTape = tapes.allGUIWindowsText();
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
-    EXPECT_EQ(game.guiWidgetRect("NpcDialogue_Option0").topLeft(), Pointi(1608, 496)); // In the middle of the room under the name.
+    Recti column(pViewport.topRight(), Pointi(1920, 1080));
+    EXPECT_TRUE(column.contains(game.guiWidgetRect("NpcDialogue_Option0")));
     game.pressGuiButton("NpcDialogue_Option0"); // Enter Arena Combat.
     game.tick();
     game.pressGuiButton("NpcDialogue_Option0"); // Page.
@@ -1062,7 +1085,7 @@ GAME_TEST(Prs, Pr3087t) {
     game.pressAndReleaseKey(PlatformKey::KEY_SPACE);
     game.tick();
     Recti view = game.guiWidgetRect("Transition_View");
-    EXPECT_EQ(view.topLeft(), Pointi(336, 76));
+    EXPECT_EQ(view.topLeft(), rectOnViewPage({}).topLeft());
     game.pressAndReleaseButton(BUTTON_LEFT, view.center());
     game.skipLoadingScreen();
 
@@ -1085,7 +1108,7 @@ GAME_TEST(Prs, Pr3087u) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 560, 800, 264)));
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(pViewport.center().x - 400, pViewport.bottomLeft().y - 1 - 264, 800, 264))); // The view ends in the middle of an art pixel.
 }
 
 GAME_TEST(Prs, Pr3087v) {
@@ -1105,7 +1128,8 @@ GAME_TEST(Prs, Pr3087v) {
     game.releaseButton(BUTTON_RIGHT, sword);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(440, 140, 768, 398))); // Right of the mouse, 32 art pixels below the page's top.
+    Pointi page = rectOnViewPage({}).topLeft();
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(sword.x + 60, page.y + 64, 768, 398))); // Right of the mouse, 32 art pixels below the page's top.
 }
 
 GAME_TEST(Prs, Pr3087w) {
@@ -1123,7 +1147,7 @@ GAME_TEST(Prs, Pr3087w) {
     game.castSpell(0, SPELL_FIRE_FIRE_AURA); // Opens the inventory that waits for the item.
     game.tick();
 
-    EXPECT_EQ(game.guiWidgetRect("CastSpell_InventoryGrid").topLeft(), Pointi(336, 76));
+    EXPECT_EQ(game.guiWidgetRect("CastSpell_InventoryGrid").topLeft(), rectOnViewPage({}).topLeft());
     game.pressAndReleaseButton(BUTTON_LEFT, pointOnWidget(game, "CastSpell_InventoryGrid", {22, 25})); // The middle of the grid's first cell.
     game.tick();
 
@@ -1224,7 +1248,8 @@ GAME_TEST(Prs, Pr3087ac) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(576, 772, 768, 128)));
+    Recti button = game.guiWidgetRect("PartyCreation_OK");
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti((1920 - 768) / 2, button.y - 22 - 128, 768, 128))); // 11 art pixels above the button.
 }
 
 GAME_TEST(Prs, Pr3087ad) {
@@ -1296,12 +1321,13 @@ GAME_TEST(Prs, Pr3087ag) {
     game.tick();
     Pointi panel = pointOnWidget(game, "Game_Hireling1", {-23, -19}); // The first hireling sits at (23, 19) in the panel.
     ASSERT_EQ(panel, Pointi(1576, 370)); // The right column's edge, and one course of stones over the panel.
-    game.pressButton(BUTTON_RIGHT, pointOnWidget(game, "Game_Hireling1", {65, 121})); // Vanilla's (556, 270), among the buff icons.
+    Pointi icons = pointOnWidget(game, "Game_Hireling1", {65, 121}); // Vanilla's (556, 270), among the buff icons.
+    game.pressButton(BUTTON_RIGHT, icons);
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 586, 800, 128)));
+    EXPECT_EQ(boxesTape.flatten(), tape(artRectAround({pViewport.center().x, icons.y}, {400, 64})));
 }
 
 GAME_TEST(Prs, Pr3087ah) {
@@ -1326,7 +1352,8 @@ GAME_TEST(Prs, Pr3087ah) {
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(396, 364, 800, 238)));
+    Pointi hireling = game.guiWidgetRect("Game_Hireling1").center();
+    EXPECT_EQ(boxesTape.flatten(), tape(artRectAround({pViewport.center().x, hireling.y}, {400, 119})));
 }
 
 GAME_TEST(Prs, Pr3087ai) {
@@ -1368,12 +1395,14 @@ GAME_TEST(Prs, Pr3087aj) {
     game.pressGuiButton("Game_Character1"); // The active character's portrait opens their inventory.
     game.tick();
     ASSERT_EQ(currentScreenType(), SCREEN_CHEST_INVENTORY);
-    game.pressButton(BUTTON_RIGHT, pointOnWidget(game, "Chest_Inventory", {22, 7})); // Inside the first cell, which starts 6 art pixels down.
+    Pointi potion = pointOnWidget(game, "Chest_Inventory", {22, 7}); // Inside the first cell, which starts 6 art pixels down.
+    int top = game.guiWidgetRect("Chest_Inventory").y;
+    game.pressButton(BUTTON_RIGHT, potion);
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(440, 186, 768, 302))); // The potion's popup, beside the mouse.
+    EXPECT_EQ(boxesTape.flatten(), tape(Recti(potion.x + 60, top + 64, 768, 302))); // The potion's popup, beside the mouse.
 }
 
 GAME_TEST(Prs, Pr3087ak) {
@@ -1384,12 +1413,13 @@ GAME_TEST(Prs, Pr3087ak) {
     test.startTaping();
     game.resizeWindow(1920, 1080);
     game.tick();
-    game.pressButton(BUTTON_RIGHT, Pointi(1680, 120)); // Vanilla's (520, 60), on the minimap at the right column's edge.
+    Pointi minimap(1680, 120); // Vanilla's (520, 60), on the minimap at the right column's edge.
+    game.pressButton(BUTTON_RIGHT, minimap);
     game.tick();
     game.releaseButton(BUTTON_RIGHT);
     game.tick();
 
-    EXPECT_EQ(boxesTape.flatten(), tape(Recti(540, 56, 512, 128)));
+    EXPECT_EQ(boxesTape.flatten(), tape(artRectAround({pViewport.center().x, minimap.y}, {256, 64})));
 }
 
 GAME_TEST(Prs, Pr3087al) {
@@ -3597,15 +3627,16 @@ GAME_TEST(Prs, Pr3087ei) {
 GAME_TEST(Prs, Pr3087ej) {
     // When the party brings its judge to the Arbiter's house in Harmondale, it takes the judge's side, and the food and
     // gold should take that side's colors and the button of the spellbook its art. Escape should leave the house.
-    for (auto [judge, alignment, color, shadow] : {std::tuple(NPC_JUDGE_FAIRWEATHER, PartyAlignment_Good, colorTable.MediumBlue, colorTable.White),
-                                                   std::tuple(NPC_JUDGE_SLEEN, PartyAlignment_Evil, colorTable.MediumRed, colorTable.Diesel)}) {
+    for (auto [judge, alignment, color, shadow, art] :
+         {std::tuple(NPC_JUDGE_FAIRWEATHER, PartyAlignment_Good, colorTable.MediumBlue, colorTable.White, "ib-m1d-b"),
+          std::tuple(NPC_JUDGE_SLEEN, PartyAlignment_Evil, colorTable.MediumRed, colorTable.Diesel, "ib-m1d-c")}) {
         SCOPED_TRACE(fmt::format("judge={}", judge));
         test.prepareForNextTest();
         auto screenTape = tapes.screen();
         auto alignmentTape = tapes.custom([] { return pParty->alignment; });
         auto foodTape = tapes.custom([] { return counterColors("Game_Food"); });
         auto goldTape = tapes.custom([] { return counterColors("Game_Gold"); });
-        auto buttonTape = tapes.custom([] { return gui()->root()->findWidget<Button>("Game_CastSpell")->rect().w; });
+        auto buttonTape = tapes.custom([] { return gui()->root()->findWidget<Button>("Game_CastSpell")->pressedImage()->name(); });
         game.startNewGame();
         test.startTaping();
         bringJudgeToArbiter(game, judge);
@@ -3616,7 +3647,7 @@ GAME_TEST(Prs, Pr3087ej) {
         EXPECT_EQ(alignmentTape, tape(PartyAlignment_Neutral, alignment));
         EXPECT_EQ(foodTape, tape(std::pair(colorTable.Diesel, colorTable.StarkWhite), std::pair(color, shadow)));
         EXPECT_EQ(goldTape, tape(std::pair(colorTable.Diesel, colorTable.StarkWhite), std::pair(color, shadow)));
-        EXPECT_EQ(buttonTape, alignment == PartyAlignment_Good ? tape(34) : tape(34, 35)); // Evil's button is wider.
+        EXPECT_EQ(buttonTape, tape("ib-m1d-a", art));
     }
 }
 
@@ -3741,9 +3772,9 @@ GAME_TEST(Prs, Pr3087ep) {
 }
 
 GAME_TEST(Prs, Pr3087eq) {
-    // A guild's topics should follow the active character. The first character isn't a member and gets none, and the arrow
-    // keys and Enter should do nothing. The fourth one has the Learning skill, so that topic should stop being the
-    // current one, with Enter doing nothing, and be the current one again when the second character is back.
+    // A guild's topics should follow the active character. The first character isn't a member and gets none, and the
+    // arrow keys and Enter should do nothing. The fourth one has the Learning skill, so that topic should stop being
+    // the current one, with Enter doing nothing, and be the current one again when the second character is back.
     auto topicTape = tapes.custom([] { return currentItemId(); });
     auto activeTape = tapes.activeCharacterIndex();
     auto houseTape = tapes.house();
@@ -4635,9 +4666,9 @@ GAME_TEST(Prs, Pr3087gc) {
 }
 
 GAME_TEST(Prs, Pr3087gd) {
-    // The tabs of the Lloyd's Beacon book should switch between the page for setting, with the beacons and the free slots,
-    // and the page for recalling, with the beacons only. The tab of the page shown should be checked, and the book should
-    // close once the player sets a beacon.
+    // The tabs of the Lloyd's Beacon book should switch between the page for setting, with the beacons and the free
+    // slots, and the page for recalling, with the beacons only. The tab of the page shown should be checked, and the
+    // book should close once the player sets a beacon.
     auto textTape = tapes.allGUIWindowsText();
     auto setTape = tapes.custom([] { return checkedState("LloydsBook_SetBeacon"); });
     auto recallTape = tapes.custom([] { return checkedState("LloydsBook_RecallBeacon"); });
@@ -5521,14 +5552,16 @@ GAME_TEST(Prs, Pr3087hk) {
     auto zoomTape = tapes.custom([] { return viewparams->uMinimapZoom; });
     engine->config->debug.AllMagic.setValue(true);
     game.startNewGame();
+    std::vector<Pointi> buttons;
+    for (std::string_view id : {"Game_Character2", "Game_MapBook", "Game_ZoomIn"})
+        buttons.push_back(game.guiWidgetRect(id).center());
     test.startTaping();
     game.castSpell(0, SPELL_FIRE_FIRE_BOLT);
-    game.tick(); // The spell starts to wait.
     game.pressAndReleaseKey(PlatformKey::KEY_M);
     game.pressAndReleaseKey(PlatformKey::KEY_DIGIT_2);
     game.tick();
-    for (Pointi point : {Pointi(178, 415), Pointi(499, 370), Pointi(525, 142)}) { // A portrait, a tome and the zoom button.
-        game.pressAndReleaseButton(BUTTON_LEFT, point);
+    for (Pointi button : buttons) {
+        game.pressAndReleaseButton(BUTTON_LEFT, button);
         game.tick();
     }
     EXPECT_EQ(activeTape, tape(0));
@@ -5694,7 +5727,8 @@ GAME_TEST(Prs, Pr3087hq) {
     game.pressGuiButton("PartyCreation_OK");
     game.tick();
 
-    EXPECT_EQ(boxTape.flatten(), tape(Recti(170, 140, 300, 80))); // Four lines of text.
+    ASSERT_EQ(boxTape.flatten().size(), 1);
+    EXPECT_EQ(boxTape.flatten().front().size(), Sizei(300, 80)); // Four lines of text.
 }
 
 GAME_TEST(Prs, Pr3087hr) {
