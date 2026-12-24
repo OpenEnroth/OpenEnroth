@@ -1286,12 +1286,21 @@ GAME_TEST(Issues, Issue1462) {
 }
 
 GAME_TEST(Issues, Issue1464) {
-    // Can talk to the npc being dark-sacrificed.
-    // Talking to the last NPC while he's being dark-sacrificed asserts.
+    // Talking to a hireling who was being dark sacrificed crashed the game.
     auto screenTape = tapes.screen();
     auto hirelingsTape = tapes.totalHirelings();
-    test.playTraceFromTestData("issue_1464.mm7", "issue_1464.json");
-    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // No SCREEN_NPC_DIALOG.
+    startGameWithHireling(game);
+    test.startTaping();
+    game.hoverGuiButton("Game_Hireling1");
+    game.tick();
+    game.castQuickSpell(0, SPELL_DARK_SACRIFICE);
+    game.pressAndReleaseButton(BUTTON_LEFT); // Picks the hireling.
+    game.tick();
+    game.pressGuiButton("Game_Hireling1"); // Tries to talk to him.
+    game.tick();
+    EXPECT_EQ(hirelingsTape, tape(1)); // He was still there.
+    game.tick(10); // The sacrifice ends.
+    EXPECT_EQ(screenTape, tape(SCREEN_GAME)); // No SCREEN_NPC_DIALOGUE.
     EXPECT_EQ(hirelingsTape, tape(1, 0)); // We did sacrifice the last one.
 }
 
